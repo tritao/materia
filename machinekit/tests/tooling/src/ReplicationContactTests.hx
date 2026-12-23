@@ -86,46 +86,151 @@ class ReplicationContactTests {
       near(steel.volume(),
         40 * 30 * 20, "replication layer is not silently added to the steel");
     }
-    jigs[0].masters[0].body = materia.casting.CastingSolid.Box(25, 40, 2);
+    function withMasterBody(body:materia.casting.CastingSolid):Array<materia.tooling.casting.ReplicationJig> {
+      var j0 = jigs[0], m0 = j0.masters[0];
+      return [{
+        id: j0.id,
+        datumSchemeId: j0.datumSchemeId,
+        frameReference: j0.frameReference,
+        pose: j0.pose,
+        masters: [{
+          id: m0.id,
+          kind: m0.kind,
+          body: body,
+          pose: m0.pose,
+          reference: m0.reference,
+          members: m0.members,
+          finish: m0.finish,
+          jacks: m0.jacks,
+          releaseSpec: m0.releaseSpec,
+          flatnessMm: m0.flatnessMm,
+          inspectionReference: m0.inspectionReference
+        }].concat(j0.masters.slice(1))
+      }].concat(jigs.slice(1));
+    }
+    function withInsert0(holes:Array<materia.casting.InsertHole>,
+        origin:materia.casting.InsertOrigin):materia.tooling.casting.CastingToolingInput {
+      var i0 = input.inserts[0];
+      return {
+        id: input.id,
+        revision: input.revision,
+        lengthUnit: input.lengthUnit,
+        datumScheme: input.datumScheme,
+        interfaceContext: input.interfaceContext,
+        interfaces: input.interfaces,
+        envelope: input.envelope,
+        features: input.features,
+        postCureInserts: input.postCureInserts,
+        inserts: [{
+          id: i0.id,
+          body: i0.body,
+          holes: holes,
+          origin: origin,
+          anchorage: i0.anchorage,
+          interfaces: i0.interfaces,
+          material: i0.material,
+          pose: i0.pose,
+          role: i0.role,
+          label: i0.label,
+          positionTolerance: i0.positionTolerance,
+          finish: i0.finish
+        }].concat(input.inserts.slice(1)),
+        liftingPoints: input.liftingPoints
+      };
+    }
+    jigs = withMasterBody(materia.casting.CastingSolid.Box(25, 40, 2));
     check(ReplicationContactCad.review(input, jigs)[0].status == ToolingCheckStatus.Fail,
       "undersized master fails coverage of the actual layer region");
-    input.inserts[0].holes = machinekit.structural.InsertHoles.records(machinekit.structural.InsertHoles.through(6,
-      20));
+    input = withInsert0(machinekit.structural.InsertHoles.records(machinekit.structural.InsertHoles.through(6, 20)),
+      input.inserts[0].origin);
     check(ReplicationContactCad.review(input, jigs)[0].status == ToolingCheckStatus.Unsupported,
       "an undecided hole route cannot become a qualified layer footprint");
-    jigs[0].masters[0].body = materia.casting.CastingSolid.Box(50, 40, 2);
-    var back =
+    jigs = withMasterBody(materia.casting.CastingSolid.Box(50, 40, 2));
+    var b0 =
       machinekit.structural.InsertHoles.records(machinekit.structural.InsertHoles.tappedBlind(machinekit.structural
       .InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(6).mating()),
       20))[0];
-    back.frame = F.identity();
-    input.inserts[0].holes = [back];
-    switch input.inserts[0].origin {
-      case Fabricated(manufacturing):
-        manufacturing.holeRoutes = [{
-          holeId: back.id,
-          route: materia.casting.InsertManufacturing.InsertHoleRoute.BeforeCasting
-        }];
+    var back:materia.casting.InsertHole = {
+      id: b0.id,
+      frame: F.identity(),
+      diameter: b0.diameter,
+      depth: b0.depth,
+      extent: b0.extent,
+      thread: b0.thread,
+      tapDrill: b0.tapDrill,
+      threadDepth: b0.threadDepth,
+      clearanceDiameter: b0.clearanceDiameter,
+      counterbore: b0.counterbore,
+      relief: b0.relief,
+      limits: b0.limits
+    };
+    var beforeOrigin = switch input.inserts[0].origin {
+      case Fabricated(mfg):
+        materia.casting.InsertOrigin.Fabricated({
+          material: mfg.material,
+          blank: mfg.blank,
+          holeRoutes: [{
+            holeId: back.id,
+            route: materia.casting.InsertManufacturing.InsertHoleRoute.BeforeCasting
+          }],
+          mountingRequirements: mfg.mountingRequirements,
+          inspections: mfg.inspections,
+          processReference: mfg.processReference
+        });
       case Catalogue(_):
         throw "Expected manufactured source";
-    }
+    };
+    input = withInsert0([back], beforeOrigin);
     check(ReplicationContactCad.review(input, jigs)[0].status == ToolingCheckStatus.Pass,
       "blind back-face anchorage does not need front-layer bore protection");
-    back.frame = F.fromRotationMatrix(0, 0, 20, [1, 0, 0, 0, -1, 0, 0, 0, -1]);
+    var frontBack:materia.casting.InsertHole = {
+      id: back.id,
+      frame: F.fromRotationMatrix(0, 0, 20, [1, 0, 0, 0, -1, 0, 0, 0, -1]),
+      diameter: back.diameter,
+      depth: back.depth,
+      extent: back.extent,
+      thread: back.thread,
+      tapDrill: back.tapDrill,
+      threadDepth: back.threadDepth,
+      clearanceDiameter: back.clearanceDiameter,
+      counterbore: back.counterbore,
+      relief: back.relief,
+      limits: back.limits
+    };
+    input = withInsert0([frontBack], beforeOrigin);
     check(ReplicationContactCad.review(input, jigs)[0].status == ToolingCheckStatus.Unsupported,
       "a pre-cast front hole requires its actual layer-protection geometry");
-    switch input.inserts[0].origin {
-      case Fabricated(manufacturing):
-        manufacturing.holeRoutes[0].route = materia.casting.InsertManufacturing.InsertHoleRoute.TransferAfterCasting;
+    var afterOrigin = switch input.inserts[0].origin {
+      case Fabricated(mfg):
+        materia.casting.InsertOrigin.Fabricated({
+          material: mfg.material,
+          blank: mfg.blank,
+          holeRoutes: [{
+            holeId: mfg.holeRoutes[0].holeId,
+            route: materia.casting.InsertManufacturing.InsertHoleRoute.TransferAfterCasting
+          }],
+          mountingRequirements: mfg.mountingRequirements,
+          inspections: mfg.inspections,
+          processReference: mfg.processReference
+        });
       case Catalogue(_):
         throw "Expected manufactured source";
-    }
+    };
+    input = withInsert0([frontBack], afterOrigin);
     check(ReplicationContactCad.review(input, jigs)[0].status == ToolingCheckStatus.Pass,
       "a hole drilled after replication does not remove the as-replicated contact footprint");
-    var ground = materia.casting.InterfaceRequirement.InterfaceRequirements.copy([requirement])[0];
-    ground.geometry = materia.casting.InterfaceRequirement.PrecisionGeometry.Plane(F.translation(0, 0, 19));
-    ground.route = materia.casting.InterfaceRequirement.InterfaceRoute.Ground;
-    ground.permittedFinishes = [materia.casting.InterfaceRequirement.InterfaceFinish.Ground];
+    var g0 = materia.casting.InterfaceRequirement.InterfaceRequirements.copy([requirement])[0];
+    var ground:materia.casting.InterfaceRequirement = {
+      id: g0.id,
+      geometry: materia.casting.InterfaceRequirement.PrecisionGeometry.Plane(F.translation(0, 0, 19)),
+      route: materia.casting.InterfaceRequirement.InterfaceRoute.Ground,
+      allowanceMm: g0.allowanceMm,
+      finishingProcessErrorMm: g0.finishingProcessErrorMm,
+      permittedFinishes: [materia.casting.InterfaceRequirement.InterfaceFinish.Ground],
+      positionToleranceMm: g0.positionToleranceMm,
+      datumReference: g0.datumReference,
+      relationshipIds: g0.relationshipIds
+    };
     var roundValues = values.copy().setToken("body",
       materia.casting.InsertSpec
       .InsertBodyCodec.encode(materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Cylinder(40,
@@ -209,8 +314,10 @@ class ReplicationContactTests {
         F.translation(0, 0, -0.005));
       check(report.status == ToolingCheckStatus.Unsupported,
         "noncoincident planes do not become an invented tolerance-aware layer projection");
-      var invalid = F.identity(), error = "";
-      invalid.qw = 0;
+      var bi = F.identity(), error = "";
+      var invalid:materia.assembly.AssemblyRecord.AssemblyFrame = {
+        x: bi.x, y: bi.y, z: bi.z, qx: bi.qx, qy: bi.qy, qz: bi.qz, qw: 0
+      };
       try machinekit.tooling.PlanarContactCad.coverage(master,
         F.identity(), target, invalid) catch (failure:Exception) error = '$failure';
       check(error.indexOf("finite position and unit rotation") >= 0,

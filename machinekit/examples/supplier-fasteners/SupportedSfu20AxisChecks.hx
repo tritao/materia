@@ -147,11 +147,52 @@ class SupportedSfu20AxisChecks {
       "SFU2005-BK15-BF15-DSG20-HGR20-axis"),
       definition = scene.assemblyDefinition;
     if (definition == null) throw "Missing preview definition";
-    for (j in definition.joints) if (j.id == "travel") j.driven = true;
-    scene.presentation = materia.presentation.Presentations.assembled(definition,
-      Math.PI - 0.9652516631899266,
-      0.5639426413606289,
-      "supplier-fasteners");
+    for (j in 0...definition.joints.length) {
+      var joint = definition.joints[j];
+      if (joint.id == "travel") definition.joints[j] = {
+        id: joint.id,
+        type: joint.type,
+        role: joint.role,
+        parent: joint.parent,
+        parentConnector: joint.parentConnector,
+        child: joint.child,
+        childConnector: joint.childConnector,
+        axis: joint.axis,
+        limits: joint.limits,
+        defaultValue: joint.defaultValue,
+        closureTolerance: joint.closureTolerance,
+        driven: true,
+        includePath: joint.includePath,
+        passive: joint.passive,
+        stop: joint.stop,
+        biasForce: joint.biasForce
+      };
+    }
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: materia.presentation.Presentations.assembled(definition,
+        Math.PI - 0.9652516631899266,
+        0.5639426413606289,
+        "supplier-fasteners"),
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     std.fs.Files.write(output + "sfu20-axis.mtrg", SceneArtifact.encode(scene)).unwrap();
     std.fs.Files.writeText(output + "sfu20-axis.assembly.json", saved).unwrap();
     std.fs.Files.writeText(output + "sfu20-axis.bom.json",

@@ -436,24 +436,70 @@ class ZeroErrArmPreview {
     var planningHash:Null<String> = null;
     var geometryReview = std.process.Environment.arguments().indexOf("--geometry-review-export") >= 0;
     if (geometryReview && !straight()) throw "Geometry review export requires --straight";
+    var diagnostics = scene.recipeDiagnostics;
     if (straight() && !geometryReview) {
       planningHash = StraightPlanningWindow.apply(definition, layoutPath());
-      if (scene.recipeDiagnostics == null) scene.recipeDiagnostics = [];
-      scene.recipeDiagnostics
-        .push("J3/J4 carry additional simulation planning restrictions from conditional hull slices. Collision checks remain required; these are not commissioned physical stops.");
+      if (diagnostics == null) diagnostics = [];
+      diagnostics.push("J3/J4 carry additional simulation planning restrictions from conditional hull slices. Collision checks remain required; these are not commissioned physical stops.");
     }
     var state = new AssemblyState(definition);
     for (i in 0...6) state.setJoint('j${i+1}', ready()[i]);
-    scene.assemblyState = state.record();
     // Source tool face normal is -Y; RobotKit's flange approach axis is +Z.
     var terminal = [for (o in definition.occurrences) if (o.id == "toolFlange") o][0];
-    for (component in definition.definitions) if (component.id == terminal.definition) {
-      component.connectors.push({
-        name: "flangeZ",
-        frame: AssemblyFrames.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, 0, -1, 0, 1, 0])
-      });
-      component.robotFlangeConnector = "flangeZ";
-    }
+    var updatedDefinitions = [for (component in definition.definitions) {
+      if (component.id == terminal.definition) {
+        var connectors = component.connectors.copy();
+        connectors.push({
+          name: "flangeZ",
+          frame: AssemblyFrames.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, 0, -1, 0, 1, 0])
+        });
+        {
+          id:component.id,
+            connectors:connectors,
+            robotFlangeConnector:"flangeZ",
+            collisionHulls:component.collisionHulls
+        };
+      } else component;
+    }];
+    definition = {
+      schemaVersion: definition.schemaVersion,
+      id: definition.id,
+      lengthUnit: definition.lengthUnit,
+      definitions: updatedDefinitions,
+      occurrences: definition.occurrences,
+      joints: definition.joints,
+      couplings: definition.couplings,
+      assemblies: definition.assemblies,
+      exposedConnectors: definition.exposedConnectors,
+      mates: definition.mates,
+      actuators: definition.actuators,
+      encoders: definition.encoders,
+      elasticNetworks: definition.elasticNetworks,
+      sensors: definition.sensors,
+      switches: definition.switches
+    };
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: definition,
+      assemblyState: state.record(),
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: diagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     var stem = buildDirectory() + (straight()
       ? "/zeroerr5-straight80" : revised() ? "/zeroerr5-wrist80" : "/zeroerr5") + (geometryReview ? "-geometry" : "");
     var artifact = SceneArtifact.encode(scene);
@@ -518,9 +564,31 @@ class ZeroErrArmPreview {
     var planningHash = StraightPlanningWindow.apply(definition, layout);
     // Validate that the saved review configuration also respects the window.
     var checked = new AssemblyState(definition, scene.assemblyState);
-    if (scene.recipeDiagnostics == null) scene.recipeDiagnostics = [];
-    scene.recipeDiagnostics
-      .push("J3/J4 simulation planning restrictions from conditional hull slices; pose and continuous collision checks remain required. Physical travel is uncommissioned.");
+    var diagnostics = scene.recipeDiagnostics;
+    if (diagnostics == null) diagnostics = [];
+    diagnostics.push("J3/J4 simulation planning restrictions from conditional hull slices; pose and continuous collision checks remain required. Physical travel is uncommissioned.");
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: diagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     bytes = SceneArtifact.encode(scene);
     hash = std.crypto.Sha256.digest(bytes);
     hex = new StringBuilder();

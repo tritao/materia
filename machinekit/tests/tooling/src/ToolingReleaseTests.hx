@@ -56,8 +56,14 @@ class ToolingReleaseTests {
           stock: null
         }
       ];
-      var system = ReleaseSystems.unresolved(2, 5, 1, EPSCoveringKind.Tape);
-      system.epsSafety = EPSReleaseSafety.DeclaredSafe;
+      var baseSystem = ReleaseSystems.unresolved(2, 5, 1, EPSCoveringKind.Tape);
+      var system:ReleaseSystem = {
+        sealer: baseSystem.sealer,
+        agent: baseSystem.agent,
+        pva: baseSystem.pva,
+        epsCovering: baseSystem.epsCovering,
+        epsSafety: EPSReleaseSafety.DeclaredSafe
+      };
       var initialVolume = resin.volume();
       var plan = ToolingReleaseExport.fromGeometry("casting", system, 0.1, resin, parts);
       var checks = ReleasePlans.validate(plan);
@@ -88,7 +94,23 @@ class ToolingReleaseTests {
       }
       near(resin.volume(), initialVolume, "Surface extraction leaves borrowed resin geometry unchanged");
       check(bed.valid() && insert.valid() && anchor.valid(), "Borrowed component geometry survives extraction");
-      plan.system.epsSafety = EPSReleaseSafety.Unsafe;
+      var ps = plan.system;
+      plan = {
+        sourceId: plan.sourceId,
+        system: {
+          sealer: ps.sealer,
+          agent: ps.agent,
+          pva: ps.pva,
+          epsCovering: ps.epsCovering,
+          epsSafety: EPSReleaseSafety.Unsafe
+        },
+        coveringThicknessMm: plan.coveringThicknessMm,
+        faces: plan.faces,
+        coatedFaceIds: plan.coatedFaceIds,
+        mustNotCoatFaceIds: plan.mustNotCoatFaceIds,
+        steps: plan.steps,
+        prepareBeforePartIds: plan.prepareBeforePartIds
+      };
       var unsafe = ReleasePlans.validate(plan).filter(row -> row.rule == "fabrication.release.eps-safety")[0];
       check(unsafe.status == "fail" && unsafe.affectedIds.length == 6,
         "Unsafe agent fails against every actual EPS-contact face");

@@ -55,7 +55,21 @@ class InsertHoles {
 
   public static function tappedThrough(choice:ThreadedHoleChoice, depth:Float):String {
     var holes = records(through(choice.tapDrill, depth, choice.thread));
-    holes[0].clearanceDiameter = choice.clearanceDiameter;
+    var first = holes[0];
+    holes[0] = {
+      id: first.id,
+      frame: first.frame,
+      diameter: first.diameter,
+      depth: first.depth,
+      extent: first.extent,
+      thread: first.thread,
+      tapDrill: first.tapDrill,
+      threadDepth: first.threadDepth,
+      clearanceDiameter: choice.clearanceDiameter,
+      counterbore: first.counterbore,
+      relief: first.relief,
+      limits: first.limits
+    };
     return fromNeutral(holes);
   }
 
@@ -71,10 +85,21 @@ class InsertHoles {
     if (usable < limits.minEngagement
       + limits.minTipGap) throw "Blind insert thread needs thicker stock: " + choice.thread.designation;
     var holes = records(tappedThrough(choice, thickness));
-    holes[0].limits = machinekit.design.ThreadedHolePolicy.neutral(limits);
-    holes[0].extent = Blind;
-    holes[0].depth = depth;
-    holes[0].threadDepth = usable;
+    var first = holes[0];
+    holes[0] = {
+      id: first.id,
+      frame: first.frame,
+      diameter: first.diameter,
+      depth: depth,
+      extent: Blind,
+      thread: first.thread,
+      tapDrill: first.tapDrill,
+      threadDepth: usable,
+      clearanceDiameter: first.clearanceDiameter,
+      counterbore: first.counterbore,
+      relief: first.relief,
+      limits: machinekit.design.ThreadedHolePolicy.neutral(limits)
+    };
     return fromNeutral(holes);
   }
 

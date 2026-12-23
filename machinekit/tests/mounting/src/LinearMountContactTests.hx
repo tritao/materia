@@ -128,7 +128,16 @@ class LinearMountContactTests {
       for (body in supportedFem.parts) bodyMass += body.massKg;
       check(Math.abs(supportedFem.totalMassKg - bodyMass) < 1e-12 && supportedFem.parts.length == 3,
         "compliance export creates neither duplicate bodies nor additional lumped mass");
-      model.terms[0].members = ["missing"];
+      var term = model.terms[0];
+      model.terms[0] = {
+        name: term.name,
+        members: ["missing"],
+        xMPerN: term.xMPerN,
+        yMPerN: term.yMPerN,
+        zMPerN: term.zMPerN,
+        reference: term.reference,
+        assumed: term.assumed
+      };
       var broken = new machinekit.assembly.MachineAssembly();
       broken.addComponent("receiver",
         new machinekit.structural.LinearMountSteel(member.values().setToken("compliance",

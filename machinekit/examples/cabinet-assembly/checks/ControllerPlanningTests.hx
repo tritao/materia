@@ -141,8 +141,16 @@ class ControllerPlanningTests {
     var before = robot.coordinates();
     check(!robot.solveFlange(impossible),
       "An unreachable cabinet target must be refused");
-    impossible.x = Math.NaN;
-    check(!robot.solveFlange(impossible), "A nonfinite target must be refused");
+    var nonfinite:materia.assembly.AssemblyRecord.AssemblyFrame = {
+      x: Math.NaN,
+      y: impossible.y,
+      z: impossible.z,
+      qx: impossible.qx,
+      qy: impossible.qy,
+      qz: impossible.qz,
+      qw: impossible.qw
+    };
+    check(!robot.solveFlange(nonfinite), "A nonfinite target must be refused");
     for (i in 0...before.length) check(robot.coordinates()[i] == before[i],
       "A failed IK solve must preserve the last accepted arm state");
   }
@@ -205,7 +213,7 @@ class ControllerPlanningTests {
     rejects(() -> planner.carry(job.screw, handoff, stale), "Pickup handoff must match the current robot state");
     planner.carry(job.screw, handoff, planner.coordinates());
     var work = state.worldPose(job.frame);
-    var entry = materia.assembly.AssemblyFrames.compose(work, {
+    var entryBase = materia.assembly.AssemblyFrames.compose(work, {
       x: job.entry.x * 1000,
       y: job.entry.y * 1000,
       z: job.entry.z * 1000,
@@ -214,10 +222,16 @@ class ControllerPlanningTests {
       qz: job.entry.qz,
       qw: job.entry.qw
     });
-    var axis = materia.assembly.AssemblyFrames.transformVector(entry, 0, 0, 1);
-    entry.x -= axis.x * 40;
-    entry.y -= axis.y * 40;
-    entry.z -= axis.z * 40;
+    var axis = materia.assembly.AssemblyFrames.transformVector(entryBase, 0, 0, 1);
+    var entry:materia.assembly.AssemblyRecord.AssemblyFrame = {
+      x: entryBase.x - axis.x * 40,
+      y: entryBase.y - axis.y * 40,
+      z: entryBase.z - axis.z * 40,
+      qx: entryBase.qx,
+      qy: entryBase.qy,
+      qz: entryBase.qz,
+      qw: entryBase.qw
+    };
     check(robot.solveToolFrame(entry), "Actual work approach must be reachable");
     play(entry);
     var atWork = planner.coordinates();
@@ -236,10 +250,16 @@ class ControllerPlanningTests {
     if (presenter2 == null) throw "Second screw lost its presenter";
     var pickup2 = materia.assembly.AssemblyFrames.compose(state.worldPose(presenter2), scaled(pick2));
     var pickAxis = materia.assembly.AssemblyFrames.transformVector(pickup2, 0, 0, 1);
-    var approach2 = materia.assembly.AssemblyFrames.compose(pickup2, materia.assembly.AssemblyFrames.identity());
-    approach2.x -= pickAxis.x * 40;
-    approach2.y -= pickAxis.y * 40;
-    approach2.z -= pickAxis.z * 40;
+    var approach2Base = materia.assembly.AssemblyFrames.compose(pickup2, materia.assembly.AssemblyFrames.identity());
+    var approach2:materia.assembly.AssemblyRecord.AssemblyFrame = {
+      x: approach2Base.x - pickAxis.x * 40,
+      y: approach2Base.y - pickAxis.y * 40,
+      z: approach2Base.z - pickAxis.z * 40,
+      qx: approach2Base.qx,
+      qy: approach2Base.qy,
+      qz: approach2Base.qz,
+      qw: approach2Base.qw
+    };
     check(robot.solveToolFrame(approach2), "Second pickup approach must be reachable");
     play(approach2);
     var atSecond = planner.coordinates();
@@ -253,11 +273,17 @@ class ControllerPlanningTests {
       (body2.y + approach2.y - pickup2.y) * 0.001, (body2.z + approach2.z - pickup2.z) * 0.001),
       new Quat(body2.qx, body2.qy, body2.qz, body2.qw)), atSecond);
     var work2 = state.worldPose(second.frame),
-      entry2 = materia.assembly.AssemblyFrames.compose(work2, scaled(second.entry));
-    var axis2 = materia.assembly.AssemblyFrames.transformVector(entry2, 0, 0, 1);
-    entry2.x -= axis2.x * 40;
-    entry2.y -= axis2.y * 40;
-    entry2.z -= axis2.z * 40;
+      entry2Base = materia.assembly.AssemblyFrames.compose(work2, scaled(second.entry));
+    var axis2 = materia.assembly.AssemblyFrames.transformVector(entry2Base, 0, 0, 1);
+    var entry2:materia.assembly.AssemblyRecord.AssemblyFrame = {
+      x: entry2Base.x - axis2.x * 40,
+      y: entry2Base.y - axis2.y * 40,
+      z: entry2Base.z - axis2.z * 40,
+      qx: entry2Base.qx,
+      qy: entry2Base.qy,
+      qz: entry2Base.qz,
+      qw: entry2Base.qw
+    };
     check(robot.solveToolFrame(entry2), "Second actual work approach must be reachable");
     play(entry2);
     check(planner.timeSeconds > firstClock && metric(planner.state.worldPose(job.screw)).translation()

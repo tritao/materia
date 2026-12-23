@@ -103,12 +103,41 @@ class CobotJoint extends GearedArmJoint implements machinekit.motion.EncoderPart
       joint:String, volts:Float, margin:Float, ?current:Float):materia.assembly.AssemblyDefinition.AssemblyActuator {
     var result = super.actuator(id, joint, volts, margin, current);
     var stiffness = motor.rating.peakTorque / 0.01;
-    result.servoStiffness = stiffness;
-    result.servoDamping = 2 * Math.sqrt(stiffness * motor.rating.rotorInertia);
     var assumed:Array<String> = result.assumed == null ? [] : [for (label in result.assumed) label];
     assumed.push("servo position-loop gains");
-    result.assumed = assumed;
-    return result;
+    return {
+      id: result.id,
+      joint: result.joint,
+      maxEffort: result.maxEffort,
+      maxRate: result.maxRate,
+      rotorInertia: result.rotorInertia,
+      fullStepsPerRevolution: result.fullStepsPerRevolution,
+      drive: result.drive,
+      torqueSpeed: result.torqueSpeed,
+      holdingTorque: result.holdingTorque,
+      ratedTorque: result.ratedTorque,
+      peakTorque: result.peakTorque,
+      ratedSpeed: result.ratedSpeed,
+      maxSpeed: result.maxSpeed,
+      encoderCounts: result.encoderCounts,
+      servoStiffness: stiffness,
+      servoDamping: 2 * Math.sqrt(stiffness * motor.rating.rotorInertia),
+      encoder: result.encoder,
+      gearRatio: result.gearRatio,
+      gearEfficiency: result.gearEfficiency,
+      assumed: assumed,
+      microsteps: result.microsteps,
+      maxStepRate: result.maxStepRate,
+      assumptions: result.assumptions,
+      positionLoopRate: result.positionLoopRate,
+      processVelocity: result.processVelocity,
+      brake: result.brake,
+      cylinder: result.cylinder,
+      gearStiffness: result.gearStiffness,
+      servoEncoderPlacement: result.servoEncoderPlacement,
+      servoBandwidthHz: result.servoBandwidthHz,
+      servoDampingRatio: result.servoDampingRatio
+    };
   }
 
   /** Assumed absolute encoder on the joint output, independent of the motor feedback. */

@@ -93,8 +93,16 @@ class HobberLoadingSizing {
       state.setJoint(FlexsplineHobber.A, deg * Math.PI / 180);
       state.forwardKinematics();
       for (m in members) {
-        var p = F.compose(canonical, state.worldPose(m.id));
-        p.x -= machine.travel[0].upper;
+        var raw = F.compose(canonical, state.worldPose(m.id));
+        var p:AssemblyFrame = {
+          x: raw.x - machine.travel[0].upper,
+          y: raw.y,
+          z: raw.z,
+          qx: raw.qx,
+          qy: raw.qy,
+          qz: raw.qz,
+          qw: raw.qw
+        };
         poses.push({part: m.component, id: m.id, pose: p});
       }
     }

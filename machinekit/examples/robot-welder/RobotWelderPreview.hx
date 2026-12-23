@@ -59,9 +59,28 @@ class RobotWelderPreview {
   static function encode(cell:WeldingCell,
       steps:(WeldingCell, SceneArtifactData) -> Array<materia.project.SceneArtifact.SceneArtifactMissionStep>):Bytes {
     var scene = AssemblyPreview.scene(cell, ASSEMBLY_ID);
-    scene.assemblyState = readyState(cell).record();
-    scene.robotTools = RobotScene.robotTools(cell.arm.tool, TOOL_PREFIX, cell.equipment());
-    scene.missions = [{steps: steps(cell, scene)}];
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: readyState(cell).record(),
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: [{steps: steps(cell, scene)}],
+      robotTools: RobotScene.robotTools(cell.arm.tool, TOOL_PREFIX, cell.equipment()),
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     return SceneArtifact.encode(scene);
   }
 

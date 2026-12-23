@@ -84,7 +84,7 @@ class MachineAssemblyMechanical {
         || replacement.role != port.role || !machinekit.component.PortInterfaces.compatible(replacement.iface,
         port.iface)) throw 'Replacement changes the port interface "$id/${port.name}"';
     }
-    entry.component = component;
+    assembly.mechanical.replaceMember(id, component);
     assembly.changed();
   }
 
@@ -151,7 +151,24 @@ class MachineAssemblyMechanical {
     assembly.requireConnector(joint.parent, joint.parentConnector);
     assembly.requireConnector(joint.child, joint.childConnector);
     var saved = MechanicalAssembly.copyJoint(joint, same);
-    if (joint.role == AssemblyJointRole.Closure && tolerance != null) saved.closureTolerance = tolerance;
+    if (joint.role == AssemblyJointRole.Closure && tolerance != null) saved = {
+      id: saved.id,
+      type: saved.type,
+      role: saved.role,
+      parent: saved.parent,
+      parentConnector: saved.parentConnector,
+      child: saved.child,
+      childConnector: saved.childConnector,
+      axis: saved.axis,
+      limits: saved.limits,
+      defaultValue: saved.defaultValue,
+      closureTolerance: tolerance,
+      driven: saved.driven,
+      includePath: saved.includePath,
+      passive: saved.passive,
+      stop: saved.stop,
+      biasForce: saved.biasForce
+    };
     assembly.mechanical.joints.push(saved);
     assembly.changed();
   }
@@ -162,29 +179,84 @@ class MachineAssemblyMechanical {
       source:String):Void {
     if (!Math.isFinite(maximum) || maximum < 0 || source == null || source.trim().length
       == 0) throw "A stated joint jerk ceiling needs a finite nonnegative value and nonempty source";
-    for (joint in assembly.mechanical.joints) if (joint.id == jointId) {
-      if (joint.role != AssemblyJointRole.Tree || !AssemblyDefinitionCodec.hasCoordinate(joint.type))
-        throw 'Assembly joint "$jointId" needs a scalar tree coordinate for its jerk ceiling';
-      joint.limits.jerk = {maximum: maximum, source: source};
-      assembly.changed();
-      return;
+    for (i in 0...assembly.mechanical.joints.length) {
+      var joint = assembly.mechanical.joints[i];
+      if (joint.id == jointId) {
+        if (joint.role != AssemblyJointRole.Tree || !AssemblyDefinitionCodec.hasCoordinate(joint.type))
+          throw 'Assembly joint "$jointId" needs a scalar tree coordinate for its jerk ceiling';
+        var limits = joint.limits;
+        assembly.mechanical.joints[i] = {
+          id: joint.id,
+          type: joint.type,
+          role: joint.role,
+          parent: joint.parent,
+          parentConnector: joint.parentConnector,
+          child: joint.child,
+          childConnector: joint.childConnector,
+          axis: joint.axis,
+          limits: {
+            lower: limits.lower,
+            upper: limits.upper,
+            velocity: limits.velocity,
+            effort: limits.effort,
+            overtravel: limits.overtravel,
+            acceleration: limits.acceleration,
+            jerk: {maximum: maximum, source: source},
+            rackingTolerance: limits.rackingTolerance,
+            assumptions: limits.assumptions,
+            detents: limits.detents,
+            rest: limits.rest
+          },
+          defaultValue: joint.defaultValue,
+          closureTolerance: joint.closureTolerance,
+          driven: joint.driven,
+          includePath: joint.includePath,
+          passive: joint.passive,
+          stop: joint.stop,
+          biasForce: joint.biasForce
+        };
+        assembly.changed();
+        return;
+      }
     }
     throw 'Missing assembly joint "$jointId"';
   }
 
   public static function setPassive(assembly:MachineAssembly, jointId:String, passive:Bool = true):Void {
-    for (joint in assembly.mechanical.joints) if (joint.id == jointId) {
-      if (joint.role != AssemblyJointRole.Tree || !AssemblyDefinitionCodec.hasCoordinate(joint.type)
-        || (passive && joint.driven == true)) throw 'Assembly joint "$jointId" cannot be passive';
-      if (passive) {
-        for (motor in assembly.drives.motors) if (motor.joint
-          == jointId) throw 'Passive assembly joint "$jointId" cannot have a motor';
-        for (cylinder in assembly.drives.cylinders) if (cylinder.joint
-          == jointId) throw 'Passive assembly joint "$jointId" cannot have a cylinder';
-        joint.passive = true;
-      } else joint.passive = null;
-      assembly.changed();
-      return;
+    for (i in 0...assembly.mechanical.joints.length) {
+      var joint = assembly.mechanical.joints[i];
+      if (joint.id == jointId) {
+        if (joint.role != AssemblyJointRole.Tree || !AssemblyDefinitionCodec.hasCoordinate(joint.type)
+          || (passive && joint.driven == true)) throw 'Assembly joint "$jointId" cannot be passive';
+        var nextPassive:Null<Bool> = null;
+        if (passive) {
+          for (motor in assembly.drives.motors) if (motor.joint
+            == jointId) throw 'Passive assembly joint "$jointId" cannot have a motor';
+          for (cylinder in assembly.drives.cylinders) if (cylinder.joint
+            == jointId) throw 'Passive assembly joint "$jointId" cannot have a cylinder';
+          nextPassive = true;
+        }
+        assembly.mechanical.joints[i] = {
+          id: joint.id,
+          type: joint.type,
+          role: joint.role,
+          parent: joint.parent,
+          parentConnector: joint.parentConnector,
+          child: joint.child,
+          childConnector: joint.childConnector,
+          axis: joint.axis,
+          limits: joint.limits,
+          defaultValue: joint.defaultValue,
+          closureTolerance: joint.closureTolerance,
+          driven: joint.driven,
+          includePath: joint.includePath,
+          passive: nextPassive,
+          stop: joint.stop,
+          biasForce: joint.biasForce
+        };
+        assembly.changed();
+        return;
+      }
     }
     throw 'Missing assembly joint "$jointId"';
   }
@@ -193,13 +265,33 @@ class MachineAssemblyMechanical {
       jointId:String,
       stop:materia.assembly.AssemblyJointStop):Void {
     AssemblyDefinitionCodec.validateStop(stop, jointId);
-    for (joint in assembly.mechanical.joints) if (joint.id == jointId) {
-      if (joint.role != AssemblyJointRole.Tree || !AssemblyDefinitionCodec.hasCoordinate(joint.type)
-        || joint.limits.lower == null || joint.limits.upper == null || joint.limits.lower
-        >= joint.limits.upper) throw 'Assembly joint "$jointId" needs bounded tree travel for its end stops';
-      joint.stop = {timeConstantSec: stop.timeConstantSec, dampingRatio: stop.dampingRatio};
-      assembly.changed();
-      return;
+    for (i in 0...assembly.mechanical.joints.length) {
+      var joint = assembly.mechanical.joints[i];
+      if (joint.id == jointId) {
+        if (joint.role != AssemblyJointRole.Tree || !AssemblyDefinitionCodec.hasCoordinate(joint.type)
+          || joint.limits.lower == null || joint.limits.upper == null || joint.limits.lower
+          >= joint.limits.upper) throw 'Assembly joint "$jointId" needs bounded tree travel for its end stops';
+        assembly.mechanical.joints[i] = {
+          id: joint.id,
+          type: joint.type,
+          role: joint.role,
+          parent: joint.parent,
+          parentConnector: joint.parentConnector,
+          child: joint.child,
+          childConnector: joint.childConnector,
+          axis: joint.axis,
+          limits: joint.limits,
+          defaultValue: joint.defaultValue,
+          closureTolerance: joint.closureTolerance,
+          driven: joint.driven,
+          includePath: joint.includePath,
+          passive: joint.passive,
+          stop: {timeConstantSec: stop.timeConstantSec, dampingRatio: stop.dampingRatio},
+          biasForce: joint.biasForce
+        };
+        assembly.changed();
+        return;
+      }
     }
     throw 'Missing assembly joint "$jointId"';
   }
@@ -229,22 +321,21 @@ class MachineAssemblyMechanical {
       source: source,
       target: target,
       ratio: ratio,
-      offset: offset
+      offset: offset,
+      efficiency: efficiency,
+      stiffness: stiffness,
+      stiffnessLaw: stiffnessLaw == null ? null
+        : materia.assembly.AssemblyDefinitionFlattener.copyComplianceLaw(stiffnessLaw, id -> id),
+      calibration: calibration == null ? null
+        : materia.assembly.BeltCalibration.BeltCalibrations.copy(calibration, same),
+      dampingRatio: dampingRatio,
+      backlash: backlash,
+      drag: drag,
+      assumptions: assumptions != null && assumptions.length > 0
+        ? [for (value in assumptions) {quantity: value.quantity, label: value.label}]
+        : null,
+      assumed: assumed != null && assumed.length > 0 ? [for (label in assumed) label] : null
     };
-    if (efficiency != null) coupling.efficiency = efficiency;
-    if (stiffness != null) coupling.stiffness = stiffness;
-    if (stiffnessLaw != null) coupling.stiffnessLaw =
-      materia.assembly.AssemblyDefinitionFlattener.copyComplianceLaw(stiffnessLaw,
-      id -> id);
-    if (calibration != null) coupling.calibration = materia.assembly.BeltCalibration.BeltCalibrations.copy(calibration,
-      same);
-    if (dampingRatio != null) coupling.dampingRatio = dampingRatio;
-    if (backlash != null) coupling.backlash = backlash;
-    if (drag != null) coupling.drag = drag;
-    if (assumptions != null && assumptions.length > 0) coupling.assumptions = [for (value in assumptions) {
-      quantity: value.quantity, label: value.label
-    }];
-    if (assumed != null && assumed.length > 0) coupling.assumed = [for (label in assumed) label];
     assembly.mechanical.couplings.push(coupling);
     assembly.changed();
   }

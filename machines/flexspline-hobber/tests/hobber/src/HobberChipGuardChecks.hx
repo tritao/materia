@@ -12,9 +12,41 @@ class HobberChipGuardChecks {
     var model = new cadkit.modeling.AssemblyModel("mm");
     machine.addTo(model, "");
     var definition = model.definition("chip-coverage");
-    for (j in definition.joints) if (j.id == "X") {
-      j.limits.lower = 20;
-      j.limits.upper = 115;
+    for (i in 0...definition.joints.length) {
+      var j = definition.joints[i];
+      if (j.id == "X") {
+        var limits = j.limits;
+        definition.joints[i] = {
+          id: j.id,
+          type: j.type,
+          role: j.role,
+          parent: j.parent,
+          parentConnector: j.parentConnector,
+          child: j.child,
+          childConnector: j.childConnector,
+          axis: j.axis,
+          limits: {
+            lower: 20,
+            upper: 115,
+            velocity: limits.velocity,
+            effort: limits.effort,
+            overtravel: limits.overtravel,
+            acceleration: limits.acceleration,
+            jerk: limits.jerk,
+            rackingTolerance: limits.rackingTolerance,
+            assumptions: limits.assumptions,
+            detents: limits.detents,
+            rest: limits.rest
+          },
+          defaultValue: j.defaultValue,
+          closureTolerance: j.closureTolerance,
+          driven: j.driven,
+          includePath: j.includePath,
+          passive: j.passive,
+          stop: j.stop,
+          biasForce: j.biasForce
+        };
+      }
     }
     var state = new cadkit.modeling.AssemblyState(definition), cache = new PosedParts();
     var members = machine.components(), back = F.inverse(hobber.HobberSkeleton.reference().workFrame()), count = 0;

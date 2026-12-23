@@ -163,16 +163,36 @@ class CabinetScrewdrivingCell extends MachineAssembly {
       "arm/tool/" + contact.instanceId, contact.connectorName);
     if (initial == null) throw "Controller screw presenter has no initial full-frame arm pose";
     for (i in 0...6) state.setJoint('arm/j${i+1}', initial[i]);
-    scene.assemblyState = state.record();
-    scene.robotTools = machinekit.robot.RobotScene.robotTools(fitted, "arm/tool");
-    SceneArtifact.assignToolControllers(scene);
+    var stagedScene:SceneArtifact.SceneArtifactData = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: state.record(),
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: machinekit.robot.RobotScene.robotTools(fitted, "arm/tool"),
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
+    SceneArtifact.assignToolControllers(stagedScene);
     var jobs = [for (index in 0...candidates.length) {
       var connection = candidates[index], nest = presenterId(index);
       ScrewdrivingScene.fromFastening(
         cell.work,
         connection,
         "work/",
-        scene,
+        stagedScene,
         nest + "/nest",
         nest + "/screw",
         nest + "/part-present",
@@ -198,7 +218,7 @@ class CabinetScrewdrivingCell extends MachineAssembly {
         }
       );
     }];
-    ScrewdrivingScene.stage(scene, [for (index in 0...jobs.length)
+    stagedScene = ScrewdrivingScene.stage(stagedScene, [for (index in 0...jobs.length)
       {body: jobs[index].screw, template: presenterId(index) + "/screw", like: jobs[index].screw}]);
     // Cabinet planning uses the shared process owner after geometric engagement.
     // Planning pickup and entry use canonical attachment events; no parallel
@@ -206,15 +226,35 @@ class CabinetScrewdrivingCell extends MachineAssembly {
     var engagement:materia.project.SceneArtifact.SceneArtifactScrewEngagement = {
       mode: materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.ProcessModel
     };
-    scene.missions = [{
-      controllerId: "robotController",
-      steps: [for (planned in jobs) {
-        kind: "screw",
-        screw: materia.project.SceneScrewInvocation.ScrewInvocation.Single(planned)
+    return {
+      sheets: stagedScene.sheets,
+      lengthUnit: stagedScene.lengthUnit,
+      metresPerUnit: stagedScene.metresPerUnit,
+      parts: stagedScene.parts,
+      assemblyDefinition: stagedScene.assemblyDefinition,
+      assemblyState: stagedScene.assemblyState,
+      presentation: stagedScene.presentation,
+      recipeDocument: stagedScene.recipeDocument,
+      recipeDiagnostics: stagedScene.recipeDiagnostics,
+      machining: stagedScene.machining,
+      mobileBase: stagedScene.mobileBase,
+      missions: [{
+        controllerId: "robotController",
+        steps: [for (planned in jobs) {
+          kind: "screw",
+          screw: materia.project.SceneScrewInvocation.ScrewInvocation.Single(planned)
+        }],
+        screwEngagement: engagement
       }],
-      screwEngagement: engagement
-    }];
-    return scene;
+      robotTools: stagedScene.robotTools,
+      robotSensors: stagedScene.robotSensors,
+      machineMotion: stagedScene.machineMotion,
+      controllers: stagedScene.controllers,
+      signals: stagedScene.signals,
+      project: stagedScene.project,
+      printing: stagedScene.printing,
+      wireCutting: stagedScene.wireCutting
+    };
   }
   public static function preview():Bytes return SceneArtifact.encode(scene());
 }

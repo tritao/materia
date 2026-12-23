@@ -87,8 +87,19 @@ class MountingHoles {
       along[2]
     ]);
     var hole = placed(tapped([{x: 0, y: 0}], thread, depth, false), frame)[0];
-    hole.name = name;
-    return hole;
+    return {
+      frame: hole.frame,
+      x: hole.x,
+      y: hole.y,
+      diameter: hole.diameter,
+      depth: hole.depth,
+      through: hole.through,
+      kind: hole.kind,
+      fit: hole.fit,
+      name: name,
+      nominal: hole.nominal,
+      recess: hole.recess
+    };
   }
 
   /**

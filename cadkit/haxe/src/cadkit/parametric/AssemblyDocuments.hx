@@ -175,16 +175,16 @@ class AssemblyDocuments {
       var data = new AssemblyDocumentScope();
       data.hasCouplings = bool(element, "hasCouplings");
       scopes.set(scope, data);
+      var exposure = readOrNull(element, "exposed");
       var nested:AssemblySubdefinition = {
         id: scope,
         definitions: data.definitions,
         occurrences: data.occurrences,
-        joints: data.joints
+        joints: data.joints,
+        couplings: data.hasCouplings || data.couplings.length > 0 ? data.couplings : null,
+        exposedConnectors: exposure != null ? decodeExposed(exposure) : null
       };
-      if (data.hasCouplings || data.couplings.length > 0) nested.couplings = data.couplings;
       nestedScopes.push({nested: nested, scope: data});
-      var exposure = readOrNull(element, "exposed");
-      if (exposure != null) nested.exposedConnectors = decodeExposed(exposure);
       subdefinitions.push(nested);
     }
     var byElement = new Map<String, {scope:String, id:String}>();
@@ -214,31 +214,33 @@ class AssemblyDocuments {
             seenDefinitions.set(key, true);
           }
         }
+        var assembly = readOrNull(element, "assembly");
+        var includePath = readOrNull(element, "includePath"), visible = readOrNull(element, "visible");
+        var groupPath = readOrNull(element, "groupPath"), kinds = readOrNull(element, "selectionKinds");
+        var includeFolder = readOrNull(element, "includeFolder");
+        var selectionKinds:Null<Array<String>> = null;
+        if (kinds != null) {
+          var parsedKinds = std.json.Json.parse(kinds).unwrap().asList();
+          if (parsedKinds == null) throw "expected selectionKinds array";
+          selectionKinds = [for (kind in parsedKinds) {
+            var text = kind.asText();
+            text == null ? std.json.Json.print(kind) : text;
+          }];
+        }
         var occurrence:AssemblyComponentOccurrence = {
           id: read(element, "id"),
           definition: read(element, "definition"),
           initialPose: element.kind
             == "instance" ? PlacementFrames.toAssemblyFrame(element.localPlacement) : decodeFrame(read(element,
-            "initialPose"))
+            "initialPose")),
+          assembly: assembly,
+          grounded: readOrNull(element, "grounded") == "true" ? true : null,
+          includePath: includePath,
+          visible: visible != null ? visible == "true" : null,
+          groupPath: groupPath,
+          selectionKinds: selectionKinds,
+          includeFolder: includeFolder != null ? includeFolder == "true" : null
         };
-        var assembly = readOrNull(element, "assembly");
-        if (assembly != null) occurrence.assembly = assembly;
-        if (readOrNull(element, "grounded") == "true") occurrence.grounded = true;
-        var includePath = readOrNull(element, "includePath"), visible = readOrNull(element, "visible");
-        var groupPath = readOrNull(element, "groupPath"), kinds = readOrNull(element, "selectionKinds");
-        var includeFolder = readOrNull(element, "includeFolder");
-        if (includePath != null) occurrence.includePath = includePath;
-        if (visible != null) occurrence.visible = visible == "true";
-        if (groupPath != null) occurrence.groupPath = groupPath;
-        if (kinds != null) {
-          var parsedKinds = std.json.Json.parse(kinds).unwrap().asList();
-          if (parsedKinds == null) throw "expected selectionKinds array";
-          occurrence.selectionKinds = [for (kind in parsedKinds) {
-            var text = kind.asText();
-            text == null ? std.json.Json.print(kind) : text;
-          }];
-        }
-        if (includeFolder != null) occurrence.includeFolder = includeFolder == "true";
         scope.occurrences.push(occurrence);
         byElement.set(element.id.value, {scope: scopeName, id: occurrence.id});
       }
@@ -259,6 +261,9 @@ class AssemblyDocuments {
       if (scope == null) throw 'Unknown joint scope "$scopeName"';
       var axis:AssemblyVector = readAxis(relationship);
       var limits:AssemblyJointLimits = readLimits(relationship);
+      var tolerance = relationship.property(PREFIX + "closureTolerance");
+      var driven = relationship.property(PREFIX + "driven");
+      var drivenFlag:Null<Bool> = driven != null && (cast driven.value:Bool) ? true : null;
       var joint:KinematicJoint = {
         id: readRelationship(relationship, "id"),
         type: cast readRelationship(relationship, "type"),
@@ -269,15 +274,10 @@ class AssemblyDocuments {
         childConnector: readRelationship(relationship, "childConnector"),
         axis: axis,
         limits: limits,
-        defaultValue: number(relationship, "defaultValue")
+        defaultValue: number(relationship, "defaultValue"),
+        closureTolerance: tolerance != null ? (cast tolerance.value: Float) : null,
+        driven: drivenFlag
       };
-      var tolerance = relationship.property(PREFIX + "closureTolerance");
-      if (tolerance != null) joint.closureTolerance = cast tolerance.value;
-      var driven = relationship.property(PREFIX + "driven");
-      if (driven != null) {
-        var flag:Bool = cast driven.value;
-        if (flag) joint.driven = true;
-      }
       scope.joints.push(joint);
     }
     for (relationship in document.allRelationships()) if (relationship.typeName == COUPLING) {
@@ -314,6 +314,7 @@ class AssemblyDocuments {
       var scopeName = readRelationship(relationship, "scope"), scope = scopes.get(scopeName);
       if (scope == null) throw 'Unknown mate scope "$scopeName"';
       if (first.scope != scopeName || second.scope != scopeName) throw "Mate crosses assembly scopes";
+      var value = optionalNumber(relationship, "value");
       var mate:AssemblyMate = {
         id: readRelationship(relationship, "id"),
         kind: cast readRelationship(relationship, "kind"),
@@ -321,27 +322,44 @@ class AssemblyDocuments {
         firstConnector: readRelationship(relationship, "firstConnector"),
         second: second.id,
         secondConnector: readRelationship(relationship, "secondConnector"),
-        axis: readAxis(relationship)
+        axis: readAxis(relationship),
+        value: value
       };
-      var value = optionalNumber(relationship, "value");
-      if (value != null) mate.value = value;
       scope.mates.push(mate);
     }
-    for (entry in nestedScopes) if (entry.scope.mates.length > 0) entry.nested.mates = entry.scope.mates;
+    var updatedSubdefinitions:Array<AssemblySubdefinition> = [];
+    for (entry in nestedScopes) {
+      var n = entry.nested;
+      updatedSubdefinitions.push(entry.scope.mates.length > 0 ? {
+        id: n.id,
+        definitions: n.definitions,
+        occurrences: n.occurrences,
+        joints: n.joints,
+        couplings: n.couplings,
+        exposedConnectors: n.exposedConnectors,
+        mates: entry.scope.mates,
+        actuators: n.actuators,
+        encoders: n.encoders,
+        elasticNetworks: n.elasticNetworks,
+        sensors: n.sensors,
+        switches: n.switches
+      } : n);
+    }
+    subdefinitions = updatedSubdefinitions;
+    var unit = readOrNull(root, "lengthUnit");
+    var exposed = readOrNull(root, "exposed");
     var definition:AssemblyDefinition = {
       schemaVersion: integer(root, "schemaVersion"),
       id: read(root, "id"),
       definitions: rootScope.definitions,
       occurrences: rootScope.occurrences,
-      joints: rootScope.joints
+      joints: rootScope.joints,
+      couplings: rootScope.hasCouplings || rootScope.couplings.length > 0 ? rootScope.couplings : null,
+      mates: rootScope.mates.length > 0 ? rootScope.mates : null,
+      assemblies: bool(root, "hasAssemblies") || subdefinitions.length > 0 ? subdefinitions : null,
+      lengthUnit: unit,
+      exposedConnectors: exposed != null ? decodeExposed(exposed) : null
     };
-    if (rootScope.hasCouplings || rootScope.couplings.length > 0) definition.couplings = rootScope.couplings;
-    if (rootScope.mates.length > 0) definition.mates = rootScope.mates;
-    if (bool(root, "hasAssemblies") || subdefinitions.length > 0) definition.assemblies = subdefinitions;
-    var unit = readOrNull(root, "lengthUnit");
-    if (unit != null) definition.lengthUnit = unit;
-    var exposed = readOrNull(root, "exposed");
-    if (exposed != null) definition.exposedConnectors = decodeExposed(exposed);
     sortScope(rootScope);
     for (scope in scopes) if (scope != rootScope) sortScope(scope);
     subdefinitions.sort((a, b) -> std.Comparison.compare(a.id, b.id));

@@ -126,7 +126,21 @@ class MillCastingDetails {
   }
 
   public function new() {
-    anchorRule.allowedNominalDiametersMm = CastingShopRecipe.anchorDiametersMm();
+    var baseAnchor = anchorRule;
+    anchorRule = {
+      id: baseAnchor.id,
+      demandFactor: baseAnchor.demandFactor,
+      maximumCount: baseAnchor.maximumCount,
+      liftingLoadPaths: baseAnchor.liftingLoadPaths,
+      gravityMps2: baseAnchor.gravityMps2,
+      minimumCount: baseAnchor.minimumCount,
+      maximumPitchInShortWidths: baseAnchor.maximumPitchInShortWidths,
+      embedmentDiameters: baseAnchor.embedmentDiameters,
+      coverDiameters: baseAnchor.coverDiameters,
+      spacingDiameters: baseAnchor.spacingDiameters,
+      screwLengthsMm: baseAnchor.screwLengthsMm,
+      allowedNominalDiametersMm: CastingShopRecipe.anchorDiametersMm()
+    };
     levelingThread = machinekit.standard.FastenerThreads.metric(16, 2);
     liftingThread =
       machinekit.structural.InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(12).mating());

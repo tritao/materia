@@ -61,15 +61,40 @@ class TendingReachReuseChecks {
     require(crossing.length == 2, "repair does not rewrite the caller's proposal");
     var absent = TendingReachReuse.route(wall, null, from, to, timing);
     require(!absent.reused && absent.positions != null, "a missing route is planned");
-    var f = materia.assembly.AssemblyFrames.identity(), malformed = TendingReachReuse.copyFrame(f);
-    malformed.qw = 2;
+    var f = materia.assembly.AssemblyFrames.identity(), baseMalformed = TendingReachReuse.copyFrame(f);
+    var malformed:materia.assembly.AssemblyRecord.AssemblyFrame = {
+      x: baseMalformed.x,
+      y: baseMalformed.y,
+      z: baseMalformed.z,
+      qx: baseMalformed.qx,
+      qy: baseMalformed.qy,
+      qz: baseMalformed.qz,
+      qw: 2
+    };
     require(!TendingReachReuse.sameFrame(f, malformed), "malformed quaternion is refused");
-    var opposite = TendingReachReuse.copyFrame(f);
-    opposite.qw = -1;
+    var baseOpposite = TendingReachReuse.copyFrame(f);
+    var opposite:materia.assembly.AssemblyRecord.AssemblyFrame = {
+      x: baseOpposite.x,
+      y: baseOpposite.y,
+      z: baseOpposite.z,
+      qx: baseOpposite.qx,
+      qy: baseOpposite.qy,
+      qz: baseOpposite.qz,
+      qw: -1
+    };
     require(TendingReachReuse.sameFrame(f, opposite), "quaternion sign does not change the target rotation");
 
     var changed = saved();
-    changed.trays[0].width += 1;
+    var firstTray = changed.trays[0];
+    changed.trays[0] = {
+      id: firstTray.id,
+      frame: firstTray.frame,
+      slots: firstTray.slots,
+      pitchX: firstTray.pitchX,
+      pitchY: firstTray.pitchY,
+      width: firstTray.width + 1,
+      depth: firstTray.depth
+    };
     refused(changed, "layout, fixtures");
     changed = saved();
     changed.poses[0].position[0] += 0.1;

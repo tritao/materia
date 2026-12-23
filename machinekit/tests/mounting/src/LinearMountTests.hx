@@ -138,18 +138,36 @@ class LinearMountTests {
       default:
         throw "Known fixture layer interval expected";
     }
-    inputs.cureDistortionMm = null;
+    inputs = {
+      compoundReference: inputs.compoundReference,
+      minimumMm: inputs.minimumMm,
+      maximumMm: inputs.maximumMm,
+      fixtureErrorMm: inputs.fixtureErrorMm,
+      cureDistortionMm: null
+    };
     switch machinekit.structural.LinearMountDatum.allowance(inputs) {
       case AwaitLayerInputs(missing):
         check(missing.indexOf("cureDistortionMm") >= 0, "missing cure input remains pending");
       default:
         throw "Unknown layer must not resolve";
     }
-    inputs.cureDistortionMm = 4;
+    inputs = {
+      compoundReference: inputs.compoundReference,
+      minimumMm: inputs.minimumMm,
+      maximumMm: inputs.maximumMm,
+      fixtureErrorMm: inputs.fixtureErrorMm,
+      cureDistortionMm: 4
+    };
     rejected(() -> {
       machinekit.structural.LinearMountDatum.allowance(inputs);
     }, "impossible layer envelope fails");
-    inputs.cureDistortionMm = 0.1;
+    inputs = {
+      compoundReference: inputs.compoundReference,
+      minimumMm: inputs.minimumMm,
+      maximumMm: inputs.maximumMm,
+      fixtureErrorMm: inputs.fixtureErrorMm,
+      cureDistortionMm: 0.1
+    };
     var assembly = new machinekit.assembly.MachineAssembly();
     function plate(name:String,
         material:String):machinekit.structural.SeatedPlate return new machinekit.structural.SeatedPlate("TEST-"
@@ -337,7 +355,16 @@ class LinearMountTests {
     var compliance = new machinekit.structural.LinearMountCompliance(record);
     check(Math.abs(compliance.stiffnessNPerM().x - 1 / (axial + bar)) < 1e-6,
       "series flexibility is summed before inversion");
-    record.terms[0].xMPerN = 0;
+    var firstTerm = record.terms[0];
+    record.terms[0] = {
+      name: firstTerm.name,
+      members: firstTerm.members,
+      xMPerN: 0,
+      yMPerN: firstTerm.yMPerN,
+      zMPerN: firstTerm.zMPerN,
+      reference: firstTerm.reference,
+      assumed: firstTerm.assumed
+    };
     rejected(() -> {
       new machinekit.structural.LinearMountCompliance(record);
     }, "unknown or rigid default direction fails");

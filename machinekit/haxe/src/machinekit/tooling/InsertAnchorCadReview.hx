@@ -202,8 +202,14 @@ class InsertAnchorCadReview {
           conflicts.length == 0,
           conflicts.length == 0 ? "Exact source anchor hardware clears all realized mold members."
           : "Source anchor intersects mold members: " + conflicts.join(", "));
-        finding.affectedIds = finding.affectedIds.concat(conflicts);
-        checks.push(finding);
+        checks.push({
+          rule: finding.rule,
+          affectedIds: finding.affectedIds.concat(conflicts),
+          status: finding.status,
+          severity: finding.severity,
+          message: finding.message,
+          evidence: finding.evidence
+        });
       }
     }
     checks.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));

@@ -10,39 +10,56 @@ class DesignRequirements {
     var r:DesignRequirement = JsonWire.decode<DesignRequirement>(JsonWire.encode(requirement)).unwrap();
     return switch (r) {
       case FastenerJoint(id, screw, target, through):
-        target.member = map(target.member);
-        for (ref in through) ref.member = map(ref.member);
-        FastenerJoint(map(id), map(screw), target, through);
+        FastenerJoint(map(id),
+          map(screw),
+          {member: map(target.member), feature: target.feature},
+          [for (ref in through) {member: map(ref.member), feature: ref.feature}]);
       case AccessPath(id, anchor, envelopes, pose, obstacles):
-        anchor.member = map(anchor.member);
-        for (j in pose) j.joint = map(j.joint);
         var selection = switch (obstacles) {
           case WholeAssembly:
             WholeAssembly;
           case InstalledMembers(m):
             InstalledMembers(m.map(map));
         };
-        AccessPath(map(id), anchor, envelopes, pose, selection);
+        AccessPath(map(id),
+          {member: map(anchor.member), feature: anchor.feature},
+          envelopes,
+          [for (j in pose) {joint: map(j.joint), value: j.value}],
+          selection);
       case InterfaceAlignment(id, relationship):
         InterfaceAlignment(map(id),
           materia.casting.InterfaceRelationship.InterfaceRelationships.remapMembers(relationship, map));
       case Coaxial(id, first, second, tolerance):
-        first.member = map(first.member);
-        second.member = map(second.member);
-        Coaxial(map(id), first, second, tolerance);
+        Coaxial(map(id),
+          {member: map(first.member), feature: first.feature},
+          {member: map(second.member), feature: second.feature},
+          tolerance);
       case FoundationConnection(id, joint):
         FoundationConnection(map(id), materia.casting.FoundationJoint.FoundationJoints.remap(joint, map));
       case ServiceRemoval(id, members, steps, prerequisites, pose):
-        for (j in pose) j.joint = map(j.joint);
-        if (frame != null) for (step in steps) {
+        var mappedSteps = frame == null ? steps : [for (step in steps) {
           var v = materia.assembly.AssemblyFrames.transformVector(frame, step.direction[0], step.direction[1],
             step.direction[2]);
-          step.direction = [v.x, v.y, v.z];
-        }
-        ServiceRemoval(map(id), members.map(map), steps, prerequisites.map(map), pose);
+          {
+            direction:[v.x, v.y, v.z], distance:step.distance
+          };
+        }];
+        ServiceRemoval(map(id),
+          members.map(map),
+          mappedSteps,
+          prerequisites.map(map),
+          [for (j in pose) {joint: map(j.joint), value: j.value}]);
       case GuardedChannel(id, channel, covers, drain):
-        for (d in drain) d.drain = map(d.drain);
-        GuardedChannel(map(id), map(channel), covers.map(map), drain);
+        GuardedChannel(map(id),
+          map(channel),
+          covers.map(map),
+          [for (d in drain) {
+            high: d.high,
+            low: d.low,
+            drain: map(d.drain),
+            diameter: d.diameter,
+            outletZ: d.outletZ
+          }]);
     };
   }
   public static function id(r:DesignRequirement):String return switch (r) {

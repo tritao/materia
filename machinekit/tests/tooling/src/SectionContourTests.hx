@@ -85,13 +85,19 @@ class SectionContourTests {
         && Math.abs(directional.sections[0].plane.z) < 1e-9 && Math.abs(directional.sections[2].plane.z - 40) < 1e-9,
         "drawing end sections use actual geometry extrema rather than inflated stock bounds: "
         + [for (view in directional.sections) view.plane.z].join(","));
-      var drafted = materia.tooling.casting.MoldRegions.MoldVolumeRecords.copy(record);
-      drafted.id = "draft-former";
-      drafted.regions = [materia.casting.CastingRegion.Drafted("rounded-draft",
-        draft.opening,
-        draft.pose,
-        draft.depth,
-        2)];
+      var baseDrafted = materia.tooling.casting.MoldRegions.MoldVolumeRecords.copy(record);
+      var drafted:materia.tooling.casting.CastingMoldPlan.MoldVolume = {
+        id: "draft-former",
+        material: baseDrafted.material,
+        pieces: baseDrafted.pieces,
+        profiles: baseDrafted.profiles,
+        cuts: baseDrafted.cuts,
+        regions: [materia.casting.CastingRegion.Drafted("rounded-draft",
+          draft.opening,
+          draft.pose,
+          draft.depth,
+          2)]
+      };
       check(machinekit.tooling.ToolingSectionDrawing.byDirection(drafted, {x: 0, y: 0, z: 1}).sections.length == 3,
         "drafted walls support reproducible end and middle reference sections");
       check(sheet.sections.length == 2 && sheet.sections[0].contours[1].depth == 1,

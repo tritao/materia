@@ -53,10 +53,42 @@ class BackplateGuardTests {
       }, book.generation));
       check(book.completed().length == 8 && assembly.owner.cell.parent(job.screw) == null,
         "An OK result without the actual screw attachment must leave recipe completion pending");
-      var target = job.program.targetTorque;
-      job.program.targetTorque += 0.01;
-      refuses(() -> assembly.recipe.requireJob(job, book.generation));
-      job.program.targetTorque = target;
+      var alteredProgram:materia.project.SceneScrewDefinition.TighteningSettings = {
+        runDownSpeed: job.program.runDownSpeed,
+        finalSpeed: job.program.finalSpeed,
+        targetTorque: job.program.targetTorque + 0.01,
+        minimumAngle: job.program.minimumAngle,
+        maximumAngle: job.program.maximumAngle,
+        runDownTorqueLimit: job.program.runDownTorqueLimit,
+        finalTorqueLimit: job.program.finalTorqueLimit,
+        maximumRunDownAngle: job.program.maximumRunDownAngle,
+        minimumStroke: job.program.minimumStroke,
+        maximumStroke: job.program.maximumStroke,
+        targetTorqueSource: job.program.targetTorqueSource
+      };
+      var alteredJob:materia.project.SceneScrewDefinition.SceneScrew = {
+        fastening: job.fastening,
+        screw: job.screw,
+        frame: job.frame,
+        threadFace: job.threadFace,
+        presenter: job.presenter,
+        presentSensor: job.presentSensor,
+        socket: job.socket,
+        pickup: job.pickup,
+        entry: job.entry,
+        seat: job.seat,
+        hole: job.hole,
+        leadMm: job.leadMm,
+        hand: job.hand,
+        slot: job.slot,
+        program: alteredProgram,
+        simulation: job.simulation,
+        approach: job.approach,
+        recovery: job.recovery,
+        delivery: job.delivery,
+        clamped: job.clamped
+      };
+      refuses(() -> assembly.recipe.requireJob(alteredJob, book.generation));
       assembly.recipe.requireJob(job, book.generation);
       book.invalidate("place-controller");
       refuses(() -> assembly.recipe.requireReady("fasten-controller"));

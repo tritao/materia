@@ -192,14 +192,40 @@ class MineralFoundation extends MachineAssembly {
     if (Math.abs(common.volume() - tool.volume())
       > 1e-6) throw "Post-cure receiver breaks into a cavity or outside the casting: " + row.id;
     // The declared back-wall rule is physical source geometry, not evidence.
-    var back = materia.casting.InsertHole.InsertHoleCodec.snapshot([hole])[0];
-    back.depth += hole.limits.minBack;
+    var rawBack = materia.casting.InsertHole.InsertHoleCodec.snapshot([hole])[0];
+    var back:materia.casting.InsertHole = {
+      id: rawBack.id,
+      frame: rawBack.frame,
+      diameter: rawBack.diameter,
+      depth: rawBack.depth + hole.limits.minBack,
+      extent: rawBack.extent,
+      thread: rawBack.thread,
+      tapDrill: rawBack.tapDrill,
+      threadDepth: rawBack.threadDepth,
+      clearanceDiameter: rawBack.clearanceDiameter,
+      counterbore: rawBack.counterbore,
+      relief: rawBack.relief,
+      limits: rawBack.limits
+    };
     var backTool = scope.own(CastingCavityCad.receiver(back));
     var backCommon = scope.own(casting.intersect(backTool));
     if (Math.abs(backCommon.volume() - backTool.volume())
       > 1e-6) throw "Post-cure receiver lacks its declared back wall: " + row.id;
-    var wall = materia.casting.InsertHole.InsertHoleCodec.snapshot([hole])[0];
-    wall.diameter += 2 * hole.limits.minWall;
+    var rawWall = materia.casting.InsertHole.InsertHoleCodec.snapshot([hole])[0];
+    var wall:materia.casting.InsertHole = {
+      id: rawWall.id,
+      frame: rawWall.frame,
+      diameter: rawWall.diameter + 2 * hole.limits.minWall,
+      depth: rawWall.depth,
+      extent: rawWall.extent,
+      thread: rawWall.thread,
+      tapDrill: rawWall.tapDrill,
+      threadDepth: rawWall.threadDepth,
+      clearanceDiameter: rawWall.clearanceDiameter,
+      counterbore: rawWall.counterbore,
+      relief: rawWall.relief,
+      limits: rawWall.limits
+    };
     var wallTool = scope.own(CastingCavityCad.receiver(wall));
     var wallCommon = scope.own(casting.intersect(wallTool));
     if (Math.abs(wallCommon.volume() - wallTool.volume())

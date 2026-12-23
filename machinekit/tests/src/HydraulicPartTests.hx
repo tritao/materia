@@ -45,8 +45,19 @@ class HydraulicPartTests {
     if (records == null || records.length != 1) throw "Saved hydraulic fixture lost its cylinder record";
     var phases = records[0].phases;
     if (phases == null) throw "Saved hydraulic fixture lost its authored flow setup";
-    phases.working = 4;
-    phases.changePoint = 60;
+    var rec = records[0];
+    records[0] = {
+      actuator: rec.actuator,
+      joint: rec.joint,
+      cylinder: rec.cylinder,
+      valve: rec.valve,
+      phases: {
+        approach: phases.approach,
+        working: 4,
+        returning: phases.returning,
+        changePoint: 60
+      }
+    };
     var edited = hydraulic(compiled(MachineAssembly.fromDescription(saved)));
     close(edited.workingSpeed, 4, "edited flow setup rebuilt");
     close(edited.changePoint, 60, "edited change point rebuilt");

@@ -56,6 +56,6 @@ class ScrewdrivingExecution {
     state.setJoint(initialJoints[5], initial[5] + (sense > 0 ? roll : -roll));
   }
 
-  public static function stage(scene:SceneArtifactData, supplies:Array<ScrewStaging>):Void
-    machinekit.process.screwdriving.ScrewdrivingScene.stage(scene, supplies);
+  public static function stage(scene:SceneArtifactData, supplies:Array<ScrewStaging>):SceneArtifactData
+    return machinekit.process.screwdriving.ScrewdrivingScene.stage(scene, supplies);
 }

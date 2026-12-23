@@ -112,20 +112,64 @@ class BomDocumentTests {
       procurement: Buy(null, null, null),
       maturity: "Stated"
     }, 3);
-    var originalPanel = new machinekit.enclosure.EnclosurePanel(100, 200).bom;
-    originalPanel.procurement = Buy(null, null, null);
-    originalPanel.maturity = "Stated";
-    var sourcePanel = originalPanel.properties;
-    if (sourcePanel == null) throw "Panel metadata missing";
+    var basePanel = new machinekit.enclosure.EnclosurePanel(100, 200).bom;
+    var baseProps = basePanel.properties;
+    if (baseProps == null) throw "Panel metadata missing";
     var heat:machinekit.enclosure.LaminatedPanel.PanelProperty = {value: 80, basis: Assumed, source: "test"};
-    sourcePanel.construction.qualifications.heatLimitC = heat;
+    var baseC = baseProps.construction;
+    var baseQ = baseC.qualifications;
+    var sourcePanel:machinekit.component.BomItem.BomProperties = {
+      construction: {
+        constructionId: baseC.constructionId,
+        layers: baseC.layers,
+        thicknessMm: baseC.thicknessMm,
+        thicknessBasis: baseC.thicknessBasis,
+        arealMassKgM2: baseC.arealMassKgM2,
+        massBasis: baseC.massBasis,
+        fabrication: baseC.fabrication,
+        jointMethod: baseC.jointMethod,
+        coating: baseC.coating,
+        qualifications: {
+          coolantRecord: baseQ.coolantRecord,
+          heatLimitC: heat,
+          fireClass: baseQ.fireClass,
+          fireRecord: baseQ.fireRecord,
+          impactRecord: baseQ.impactRecord
+        },
+        stiffnessPa: baseC.stiffnessPa,
+        costPerM2: baseC.costPerM2
+      },
+      widthMm: baseProps.widthMm,
+      heightMm: baseProps.heightMm,
+      areaM2: baseProps.areaM2,
+      massKg: baseProps.massKg
+    };
+    var originalPanel:machinekit.component.BomItem = {
+      partNumber: basePanel.partNumber,
+      description: basePanel.description,
+      quantity: basePanel.quantity,
+      material: basePanel.material,
+      familyId: basePanel.familyId,
+      manufacturingVariant: basePanel.manufacturingVariant,
+      manufacturingProcess: basePanel.manufacturingProcess,
+      typeId: basePanel.typeId,
+      valuesKey: basePanel.valuesKey,
+      fingerprint: basePanel.fingerprint,
+      procurement: Buy(null, null, null),
+      maturity: "Stated",
+      requirements: basePanel.requirements,
+      properties: sourcePanel,
+      measure: basePanel.measure,
+      cuts: basePanel.cuts
+    };
     child.addBomItem(originalPanel);
     var root = new MachineAssembly();
     root.addComponent("second", new BomTestPart());
     root.include("child", child);
     var originalThickness = sourcePanel.construction.layers[0].thicknessMm;
-    sourcePanel.construction.layers[0].thicknessMm = 999;
-    heat.value = 200;
+    var firstLayer = sourcePanel.construction.layers[0];
+    sourcePanel.construction.layers[0] = {materialId: firstLayer.materialId, thicknessMm: 999};
+    heat = {value: 200, basis: heat.basis, source: heat.source};
     var doc = root.bomDocument("example", "abc", "2026-01-01T00:00:00Z");
     if (doc.version != 1 || doc.machineId != "example" || doc.assembly.children.length != 1
       || doc.assembly.children[0].path != "child" || doc.procurement.length != 3) throw "BOM document structure";
@@ -137,8 +181,9 @@ class BomDocumentTests {
       || part.uses[2].path != "child/@inventory/0" || part.uses[2].quantity.value != 2) throw "BOM member uses";
     if (wire.item.partNumber != "WIRE" || wire.item.quantity.value != 6 || wire.uses.length != 1
       || wire.uses[0].path != "child/@inventory/1" || wire.uses[0].quantity.value != 6) throw "BOM inventory uses";
-    part.uses[0].quantity.value = 99;
-    if (doc.assembly.lines[0].uses[0].quantity.value != 1)
+    var firstUse = part.uses[0];
+    part.uses[0] = {kind: firstUse.kind, path: firstUse.path, quantity: {value: 99, unit: firstUse.quantity.unit}};
+    if (part.uses[0].quantity.value != 99 || doc.assembly.lines[0].uses[0].quantity.value != 1)
       throw "Procurement uses must not alias the engineering tree";
     var panel = doc.procurement[2].item.properties;
     if (doc.procurement[2].item.quantity.value != 0.02
@@ -148,8 +193,11 @@ class BomDocumentTests {
     if (panel.construction.layers[0].thicknessMm != originalThickness) throw "Included panel must be a snapshot";
     var exportedHeat = panel.construction.qualifications.heatLimitC;
     if (exportedHeat == null || exportedHeat.value != 80) throw "Panel qualification must be a snapshot";
-    exportedHeat.value = 300;
-    panel.construction.layers[0].thicknessMm = 888;
+    exportedHeat = {value: 300, basis: exportedHeat.basis, source: exportedHeat.source};
+    var panelLayer = panel.construction.layers[0];
+    panel.construction.layers[0] = {materialId: panelLayer.materialId, thicknessMm: 888};
+    if (exportedHeat.value != 300 || panel.construction.layers[0].thicknessMm != 888)
+      throw "Local panel test mutation failed";
     var newPanel = root.bomDocument("example", "abc", "2026-01-01T00:00:00Z").procurement[2].item.properties;
     if (newPanel == null || newPanel.construction.layers[0].thicknessMm != originalThickness)
       throw "Exported panel metadata must not mutate the assembly";
@@ -209,8 +257,29 @@ class BomDocumentTests {
       try machinekit.component.BomJson.parse(invalid) catch (_:Exception) rejectedSchema = true;
       if (!rejectedSchema) throw "BOM reader must reject unsupported or incomplete envelopes";
     }
-    doc.assembly.children[0].lines[2].item.procurement = {
-      kind: "NotSupplied", process: null, manufacturer: null, mpn: null, standard: null
+    var line2 = doc.assembly.children[0].lines[2], li = line2.item;
+    doc.assembly.children[0].lines[2] = {
+      item: {
+        partNumber: li.partNumber,
+        description: li.description,
+        quantity: li.quantity,
+        material: li.material,
+        typeId: li.typeId,
+        valuesKey: li.valuesKey,
+        familyId: li.familyId,
+        manufacturingVariant: li.manufacturingVariant,
+        manufacturingProcess: li.manufacturingProcess,
+        properties: li.properties,
+        cuts: li.cuts,
+        includedIn: li.includedIn,
+        procurement: {kind: "NotSupplied", process: null, manufacturer: null, mpn: null, standard: null},
+        maturity: li.maturity,
+        requirements: li.requirements,
+        fingerprint: li.fingerprint,
+        releasedRevision: li.releasedRevision,
+        releaseCurrent: li.releaseCurrent
+      },
+      uses: line2.uses
     };
     var procurement = machinekit.assembly.BomDocument.procurementView(doc.assembly);
     if (doc.assembly.children[0].lines.length != 4 || procurement.length != 2)
@@ -235,11 +304,11 @@ class BomDocumentTests {
       throw "Stock quantities and cuts must retain their units and multiplicity";
     var measure = cable.measure;
     if (measure == null) throw "The cable line lost its measure";
-    measure.value = 9;
+    measure = {value: 9, unit: measure.unit};
     var cuts = cable.cuts;
     if (cuts == null) throw "The cable line lost its cuts";
-    cuts[0].count = 9;
-    if (stockLine.quantity.value != 5 || stockLine.cuts[0].count != 4)
+    cuts[0] = {length: cuts[0].length, count: 9};
+    if (measure.value != 9 || stockLine.quantity.value != 5 || stockLine.cuts[0].count != 4)
       throw "Exported stock quantities must be snapshots";
     var invalid = new MachineAssembly();
     invalid.addBomItem({

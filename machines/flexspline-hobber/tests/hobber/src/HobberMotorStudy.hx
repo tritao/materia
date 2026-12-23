@@ -62,18 +62,58 @@ class HobberMotorStudy {
     // Independent study snapshot extends linear limits by the design overtravel.
     // The installed machine definition and its operational limits stay intact.
     var studyDefinition = model.definition("motor-layout-study");
-    for (j in studyDefinition.joints) {
+    for (i in 0...studyDefinition.joints.length) {
+      var j = studyDefinition.joints[i];
+      var nextLower:Null<Float> = j.limits.lower;
+      var nextUpper:Null<Float> = j.limits.upper;
+      var updated = false;
       if (j.id == "X") {
-        j.limits.lower = hobber.HobberSkeleton.reference().xMin - 5;
-        j.limits.upper = 115;
+        nextLower = hobber.HobberSkeleton.reference().xMin - 5;
+        nextUpper = 115;
+        updated = true;
       }
       if (j.id == "Y") {
-        j.limits.lower = -15;
-        j.limits.upper = 15;
+        nextLower = -15;
+        nextUpper = 15;
+        updated = true;
       }
       if (j.id == "Z") {
-        j.limits.lower = -15;
-        j.limits.upper = 195;
+        nextLower = -15;
+        nextUpper = 195;
+        updated = true;
+      }
+      if (updated) {
+        var limits = j.limits;
+        studyDefinition.joints[i] = {
+          id: j.id,
+          type: j.type,
+          role: j.role,
+          parent: j.parent,
+          parentConnector: j.parentConnector,
+          child: j.child,
+          childConnector: j.childConnector,
+          axis: j.axis,
+          limits: {
+            lower: nextLower,
+            upper: nextUpper,
+            velocity: limits.velocity,
+            effort: limits.effort,
+            overtravel: limits.overtravel,
+            acceleration: limits.acceleration,
+            jerk: limits.jerk,
+            rackingTolerance: limits.rackingTolerance,
+            assumptions: limits.assumptions,
+            detents: limits.detents,
+            rest: limits.rest
+          },
+          defaultValue: j.defaultValue,
+          closureTolerance: j.closureTolerance,
+          driven: j.driven,
+          includePath: j.includePath,
+          passive: j.passive,
+          stop: j.stop,
+          biasForce: j.biasForce
+        };
       }
     }
     var state = new cadkit.modeling.AssemblyState(studyDefinition);

@@ -136,7 +136,29 @@ class MotorMount extends MachineComponent {
       case _:
         "integrated";
     };
-    var spec:MotorMountSpec = {
+    // The BK12 STEP's datums belong to the corrected drawing revision; older revisions keep their drawing's interfaces.
+    var reviewed = HzMotionCatalog.cadModels().indexOf(model) >= 0
+      && (model != "M60D-BK12-C" || s.drawingRevision == HzMotionCatalog.revision());
+    var width = s.width;
+    var baseHoles:Array<MotorMountHole> = [for (h in s.baseHoles) {
+      x: h.x, z: h.z, diameter: h.diameter
+    }];
+    var bearingCentreZ:Null<Float> = null;
+    var boltSeatY:Null<Float> = null;
+    var cadSha256:Null<String> = null;
+    if (reviewed) {
+      var asset = HzMotionCatalog.cadAsset(model);
+      cadSha256 = asset.sha256;
+      if (asset.interfaces != null) {
+        width = asset.interfaces.width;
+        baseHoles = [for (h in asset.interfaces.baseHoles) {
+          x: h.x, z: h.z, diameter: h.diameter
+        }];
+        bearingCentreZ = asset.interfaces.bearingCentreZ;
+        boltSeatY = asset.interfaces.boltSeatY;
+      }
+    }
+    return {
       model: model,
       maker: "HZMotion",
       revision: s.drawingRevision,
@@ -163,7 +185,7 @@ class MotorMount extends MachineComponent {
       flange: s.flange,
       length: s.length,
       shaftHeight: s.shaftHeight,
-      width: s.width,
+      width: width,
       rearStart: s.rearStart,
       rearEnd: s.rearEnd,
       rearWidth: s.rearWidth,
@@ -171,9 +193,7 @@ class MotorMount extends MachineComponent {
       shaftBore: s.shaftBore,
       shoulderZ: s.shoulderZ,
       massKg: s.massKg,
-      baseHoles: [for (h in s.baseHoles) {
-        x: h.x, z: h.z, diameter: h.diameter
-      }],
+      baseHoles: baseHoles,
       auxiliaryHoles: [],
       underhang: 0,
       bearing: s.bearing,
@@ -182,26 +202,10 @@ class MotorMount extends MachineComponent {
       oppositeSupport: s.oppositeSupport,
       endProfile: s.endProfile,
       geometryBasis: s.geometryBasis,
-      bearingCentreZ: null,
-      boltSeatY: null,
-      cadSha256: null
+      bearingCentreZ: bearingCentreZ,
+      boltSeatY: boltSeatY,
+      cadSha256: cadSha256
     };
-    // The BK12 STEP's datums belong to the corrected drawing revision; older revisions keep their drawing's interfaces.
-    var reviewed = HzMotionCatalog.cadModels().indexOf(model) >= 0
-      && (model != "M60D-BK12-C" || s.drawingRevision == HzMotionCatalog.revision());
-    if (reviewed) {
-      var asset = HzMotionCatalog.cadAsset(model);
-      spec.cadSha256 = asset.sha256;
-      if (asset.interfaces != null) {
-        spec.width = asset.interfaces.width;
-        spec.baseHoles = [for (h in asset.interfaces.baseHoles) {
-          x: h.x, z: h.z, diameter: h.diameter
-        }];
-        spec.bearingCentreZ = asset.interfaces.bearingCentreZ;
-        spec.boltSeatY = asset.interfaces.boltSeatY;
-      }
-    }
-    return spec;
   }
 
   static function requireArray(obj:JsonObject, key:String, message:String):Array<JsonValue> {
@@ -266,19 +270,15 @@ class MotorMount extends MachineComponent {
       var h = raw.asObject();
       if (h == null) throw "Invalid RBK hole";
       var hz = requireNumber(h, "z", "Invalid RBK hole z");
-      var result:MotorMountHole = {
+      deepest = Math.max(deepest, hz);
+      return {
         x: requireNumber(h, "x", "Invalid RBK hole x"),
         z: hz,
-        diameter: requireNumber(h, "diameter", "Invalid RBK hole diameter")
+        diameter: requireNumber(h, "diameter", "Invalid RBK hole diameter"),
+        topY: h.number("top_y_mm"),
+        counterboreDepth: h.number("counterbore_depth_mm"),
+        counterboreDiameter: h.number("counterbore_diameter")
       };
-      var topY = h.number("top_y_mm");
-      if (topY != null) result.topY = topY;
-      var cbDepth = h.number("counterbore_depth_mm");
-      if (cbDepth != null) result.counterboreDepth = cbDepth;
-      var cbDia = h.number("counterbore_diameter");
-      if (cbDia != null) result.counterboreDiameter = cbDia;
-      deepest = Math.max(deepest, hz);
-      return result;
     }
     var base = [for (h in holes) hole(h)], auxiliary = [for (h in aux) hole(h)];
     var length = deepest + 12, flange = requireNumber(e, "motor_flange_thickness_mm", "Invalid RBK flange thickness");

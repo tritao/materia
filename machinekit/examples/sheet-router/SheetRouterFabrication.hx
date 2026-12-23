@@ -43,12 +43,18 @@ class SheetRouterFabrication {
       var groups:Map<String, {designation:String, description:String, quantity:Int, totalLength:Float}> = new Map();
       for (m in members) {
         var g = groups.get(m.profile);
-        if (g == null) {
-          g = {designation: m.profile, description: m.profile, quantity: 0, totalLength: 0.0};
-          groups.set(m.profile, g);
-        }
-        g.quantity += 1;
-        g.totalLength += m.stockLengthMm;
+        var next = g == null ? {
+          designation: m.profile,
+          description: m.profile,
+          quantity: 1,
+          totalLength: m.stockLengthMm
+        } : {
+          designation: g.designation,
+          description: g.description,
+          quantity: g.quantity + 1,
+          totalLength: g.totalLength + m.stockLengthMm
+        };
+        groups.set(m.profile, next);
       }
       var feet = [for (side in 0...2) for (station in 0...4) {
         id: 'foot$side$station', x: machine.zeroPose('foot$side$station').x,

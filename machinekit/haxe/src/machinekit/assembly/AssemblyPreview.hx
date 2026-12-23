@@ -39,7 +39,15 @@ class AssemblyPreview {
     for (occurrence in definition.occurrences) if (marked.exists(occurrence.definition)
       && !listed.exists(occurrence.id))
       throw 'Visual-only definition "${occurrence.definition}" is shared with collidable "${occurrence.id}"';
-    for (component in definition.definitions) if (marked.exists(component.id)) component.collisionHulls = [];
+    for (i in 0...definition.definitions.length) {
+      var component = definition.definitions[i];
+      if (marked.exists(component.id)) definition.definitions[i] = {
+        id: component.id,
+        connectors: component.connectors,
+        robotFlangeConnector: component.robotFlangeConnector,
+        collisionHulls: []
+      };
+    }
   }
 
   /**
@@ -60,13 +68,12 @@ class AssemblyPreview {
     var model = new AssemblyModel("mm");
     assembly.addTo(model, "");
     var parts:Array<SceneArtifactPart> = [];
-    var machineMotion = movingBelts(assembly);
+    var baseMotion = movingBelts(assembly);
     var contacts:Array<materia.project.SceneArtifact.SceneArtifactHullContact> = [];
     for (entry in assembly.components()) {
       var surface = entry.component.simulationContact();
       if (surface != null) contacts.push({occurrence: entry.id, surface: surface});
     }
-    if (contacts.length > 0) machineMotion.contacts = contacts;
     var patterns:Array<materia.project.SceneArtifact.SceneArtifactPrintedPattern> = [];
     for (entry in assembly.components()) for (pattern in entry.component.printedPatterns()) {
       var frame = pattern.frame;
@@ -80,7 +87,18 @@ class AssemblyPreview {
         board: pattern.board
       });
     }
-    if (patterns.length > 0) machineMotion.printedPatterns = patterns;
+    var machineMotion:materia.project.SceneArtifact.SceneArtifactMachineMotion = {
+      belts: baseMotion.belts,
+      program: baseMotion.program,
+      virtualDevice: baseMotion.virtualDevice,
+      contacts: contacts.length > 0 ? contacts : null,
+      digitalProgram: baseMotion.digitalProgram,
+      pressBrake: baseMotion.pressBrake,
+      hobbing: baseMotion.hobbing,
+      enclosureGuard: baseMotion.enclosureGuard,
+      cableChains: baseMotion.cableChains,
+      printedPatterns: patterns.length > 0 ? patterns : null
+    };
     var definitionByOccurrence = new Map<String, String>();
     var definition = model.definition(assemblyId);
     var definitions:Map<String, AssemblyComponentDefinition> = [for (item in definition.definitions) item.id => item];
@@ -185,12 +203,12 @@ class AssemblyPreview {
         if ((entry.component is machinekit.transmission.TimingBelt)) {
           var belt:machinekit.transmission.TimingBelt = cast entry.component;
           var moving = [for (value in machineMotion.belts) if (value.occurrence == entry.id) value];
-          displayBelt(rendered,
+          rendered = displayBelt(rendered,
             belt,
             moving.length == 0 ? belt.wraps()[0].side : moving[0].wraps[moving[0].driverWrap].side);
         }
         var display = machinekit.component.ComponentDisplayMesh.of(entry.component);
-        if (display != null) displayMesh(rendered, display.build());
+        if (display != null) rendered = displayMesh(rendered, display.build());
         parts.push(rendered);
         var history = inspectionGeometry
           && detail == ComponentDetail.Preview ? entry.component.recordedHistory() : null;
@@ -227,45 +245,62 @@ class AssemblyPreview {
       parts: parts,
       assemblyDefinition: definition,
       assemblyState: state,
-      machineMotion: machineMotion
-    };
-    if (cell != null) {
-      result.controllers = cell.controllers;
-      result.signals = cell.signals;
-    }
-    if (histories.length > 0) result.project = {
-      dynamicParts: [],
-      motions: [],
-      sources: {features: steps, members: []},
-      histories: histories
+      machineMotion: machineMotion,
+      controllers: cell == null ? null : cell.controllers,
+      signals: cell == null ? null : cell.signals,
+      project: histories.length == 0 ? null : {
+        dynamicParts: [],
+        motions: [],
+        sources: {features: steps, members: []},
+        histories: histories
+      }
     };
     return result;
   }
 
-  static function displayBelt(part:SceneArtifactPart, belt:machinekit.transmission.TimingBelt, side:Int):Void {
+  static function displayBelt(part:SceneArtifactPart, belt:machinekit.transmission.TimingBelt,
+      side:Int):SceneArtifactPart {
     var mesh = machinekit.transmission.TimingBeltMesh.build(belt, 0.0, side);
-    displayMesh(part, mesh);
+    return displayMesh(part, mesh);
   }
 
   static function displayMesh(part:SceneArtifactPart,
-      mesh:machinekit.component.ComponentDisplayMesh.ComponentDisplayMeshData):Void {
+      mesh:machinekit.component.ComponentDisplayMesh.ComponentDisplayMeshData):SceneArtifactPart {
     var vertices = std.bytes.Bytes.alloc(mesh.positions.length * 8),
       normals = std.bytes.Bytes.alloc(mesh.normals.length * 8);
     var indices = std.bytes.Bytes.alloc(mesh.indices.length * 4);
     for (i in 0...mesh.positions.length) vertices.setDouble(i * 8, mesh.positions[i]);
     for (i in 0...mesh.normals.length) normals.setDouble(i * 8, mesh.normals[i]);
     for (i in 0...mesh.indices.length) indices.setInt32(i * 4, mesh.indices[i]);
-    part.vertexCount = (mesh.positions.length / 3).toInt();
-    part.indexCount = mesh.indices.length;
-    part.vertices = vertices;
-    part.normals = normals;
-    part.indices = indices;
-    part.faceRanges = [];
-    part.faceDescriptors = null;
-    part.edgeSegments = null;
-    part.edgeIds = null;
-    part.threads = new Array<materia.project.ThreadRenderData>();
-    part.details = new Array<materia.project.SurfaceDetailRenderData>();
+    return {
+      id: part.id,
+      name: part.name,
+      closed: part.closed,
+      red: part.red,
+      green: part.green,
+      blue: part.blue,
+      appearance: part.appearance,
+      materialId: part.materialId,
+      materialDensity: part.materialDensity,
+      materialSpec: part.materialSpec,
+      volume: part.volume,
+      centerOfMass: part.centerOfMass,
+      inertia: part.inertia,
+      physicalMassKg: part.physicalMassKg,
+      physicalMassDeclared: part.physicalMassDeclared,
+      physicalInertiaKgM2: part.physicalInertiaKgM2,
+      vertexCount: (mesh.positions.length / 3).toInt(),
+      indexCount: mesh.indices.length,
+      vertices: vertices,
+      normals: normals,
+      indices: indices,
+      edgeSegments: null,
+      edgeIds: null,
+      faceRanges: [],
+      faceDescriptors: null,
+      threads: new Array<materia.project.ThreadRenderData>(),
+      details: new Array<materia.project.SurfaceDetailRenderData>()
+    };
   }
 
   static function movingBelts(assembly:MachineAssembly):materia.project.SceneArtifact.SceneArtifactMachineMotion {
@@ -320,18 +355,62 @@ class AssemblyPreview {
 
   /** Preserve include scopes and component metadata from the flattened export. */
   public static function preserveOwnership(definition:AssemblyDefinition, source:AssemblyDefinition):Void {
-    for (occurrence in definition.occurrences) for (original in source.occurrences) if (original.id == occurrence.id) {
-      occurrence.includePath = original.includePath;
-      occurrence.groupPath = original.groupPath;
-      if (original.selectionKinds != null) occurrence.selectionKinds = original.selectionKinds.copy();
-      for (entry in source.definitions) if (entry.id
-        == original.definition) for (target in definition.definitions) if (target.id == occurrence.definition) {
-        target.robotFlangeConnector = entry.robotFlangeConnector;
-        if (entry.collisionHulls != null) target.collisionHulls = [for (hull in entry.collisionHulls) hull.copy()];
+    for (i in 0...definition.occurrences.length) {
+      var occurrence = definition.occurrences[i];
+      for (original in source.occurrences) if (original.id == occurrence.id) {
+        occurrence = {
+          id: occurrence.id,
+          definition: occurrence.definition,
+          initialPose: occurrence.initialPose,
+          assembly: occurrence.assembly,
+          grounded: occurrence.grounded,
+          includePath: original.includePath,
+          visible: occurrence.visible,
+          groupPath: original.groupPath,
+          selectionKinds: original.selectionKinds == null ? occurrence.selectionKinds : original.selectionKinds.copy(),
+          includeFolder: occurrence.includeFolder
+        };
+        definition.occurrences[i] = occurrence;
+        for (entry in source.definitions) if (entry.id == original.definition)
+          for (j in 0...definition.definitions.length) {
+          var target = definition.definitions[j];
+          if (target.id == occurrence.definition) {
+            definition.definitions[j] = {
+              id: target.id,
+              connectors: target.connectors,
+              robotFlangeConnector: entry.robotFlangeConnector,
+              collisionHulls: entry.collisionHulls == null
+                ? target.collisionHulls
+                : [for (hull in entry.collisionHulls) hull.copy()]
+            };
+          }
+        }
       }
     }
-    for (joint in definition.joints) for (original in source.joints) if (original.id
-      == joint.id) joint.includePath = original.includePath;
+    for (i in 0...definition.joints.length) {
+      var joint = definition.joints[i];
+      for (original in source.joints) if (original.id == joint.id) {
+        joint = {
+          id: joint.id,
+          type: joint.type,
+          role: joint.role,
+          parent: joint.parent,
+          parentConnector: joint.parentConnector,
+          child: joint.child,
+          childConnector: joint.childConnector,
+          axis: joint.axis,
+          limits: joint.limits,
+          defaultValue: joint.defaultValue,
+          closureTolerance: joint.closureTolerance,
+          driven: joint.driven,
+          includePath: original.includePath,
+          passive: joint.passive,
+          stop: joint.stop,
+          biasForce: joint.biasForce
+        };
+        definition.joints[i] = joint;
+      }
+    }
   }
 
   /**
@@ -360,8 +439,24 @@ class AssemblyPreview {
           throw 'Occurrences sharing "${owner.id}" give connector "${connector.name}" different frames';
       }
     }
-    definition.definitions = [for (component in definition.definitions) if (kept.exists(component.id)) component];
-    for (occurrence in definition.occurrences) occurrence.definition = sharedId(occurrence.id);
+    var keptList = [for (component in definition.definitions) if (kept.exists(component.id)) component];
+    definition.definitions.truncate(0);
+    for (component in keptList) definition.definitions.push(component);
+    for (i in 0...definition.occurrences.length) {
+      var occurrence = definition.occurrences[i];
+      definition.occurrences[i] = {
+        id: occurrence.id,
+        definition: sharedId(occurrence.id),
+        initialPose: occurrence.initialPose,
+        assembly: occurrence.assembly,
+        grounded: occurrence.grounded,
+        includePath: occurrence.includePath,
+        visible: occurrence.visible,
+        groupPath: occurrence.groupPath,
+        selectionKinds: occurrence.selectionKinds,
+        includeFolder: occurrence.includeFolder
+      };
+    }
   }
 
   /**
@@ -400,9 +495,7 @@ class AssemblyPreview {
         proxyHulls);
     });
     if (!built) part.close();
-    result.id = id;
-    result.name = name;
-    return result;
+    return withIdentity(result, id, name);
   }
 
   /**
@@ -479,43 +572,40 @@ class AssemblyPreview {
       maxGeometricFaces,
       inspectionGeometry,
       proxyHulls));
-    result.id = id;
-    result.name = name;
-    return result;
+    return withIdentity(result, id, name);
   }
 
-  static function copyPart(value:SceneArtifactPart):SceneArtifactPart {
-    var copy:SceneArtifactPart = {
-      id: value.id,
-      name: value.name,
-      red: value.red,
-      green: value.green,
-      blue: value.blue,
-      vertexCount: value.vertexCount,
-      indexCount: value.indexCount,
-      vertices: value.vertices,
-      normals: value.normals,
-      indices: value.indices,
-      faceRanges: value.faceRanges
-    };
-    if (value.closed != null) copy.closed = value.closed;
-    if (value.appearance != null) copy.appearance = value.appearance;
-    if (value.materialId != null) copy.materialId = value.materialId;
-    if (value.materialDensity != null) copy.materialDensity = value.materialDensity;
-    if (value.materialSpec != null) copy.materialSpec = value.materialSpec;
-    if (value.volume != null) copy.volume = value.volume;
-    if (value.centerOfMass != null) copy.centerOfMass = value.centerOfMass;
-    if (value.inertia != null) copy.inertia = value.inertia;
-    if (value.physicalMassKg != null) copy.physicalMassKg = value.physicalMassKg;
-    if (value.physicalMassDeclared != null) copy.physicalMassDeclared = value.physicalMassDeclared;
-    if (value.physicalInertiaKgM2 != null) copy.physicalInertiaKgM2 = value.physicalInertiaKgM2;
-    if (value.edgeSegments != null) copy.edgeSegments = value.edgeSegments;
-    if (value.edgeIds != null) copy.edgeIds = value.edgeIds;
-    if (value.faceDescriptors != null) copy.faceDescriptors = value.faceDescriptors;
-    if (value.threads != null) copy.threads = value.threads;
-    if (value.details != null) copy.details = value.details;
-    return copy;
-  }
+  static function withIdentity(value:SceneArtifactPart, id:String, name:String):SceneArtifactPart return {
+    id: id,
+    name: name,
+    closed: value.closed,
+    red: value.red,
+    green: value.green,
+    blue: value.blue,
+    appearance: value.appearance,
+    materialId: value.materialId,
+    materialDensity: value.materialDensity,
+    materialSpec: value.materialSpec,
+    volume: value.volume,
+    centerOfMass: value.centerOfMass,
+    inertia: value.inertia,
+    physicalMassKg: value.physicalMassKg,
+    physicalMassDeclared: value.physicalMassDeclared,
+    physicalInertiaKgM2: value.physicalInertiaKgM2,
+    vertexCount: value.vertexCount,
+    indexCount: value.indexCount,
+    vertices: value.vertices,
+    normals: value.normals,
+    indices: value.indices,
+    edgeSegments: value.edgeSegments,
+    edgeIds: value.edgeIds,
+    faceRanges: value.faceRanges,
+    faceDescriptors: value.faceDescriptors,
+    threads: value.threads,
+    details: value.details
+  };
+
+  static function copyPart(value:SceneArtifactPart):SceneArtifactPart return withIdentity(value, value.id, value.name);
 
   static final componentParts:machinekit.cache.Memo<SceneArtifactPart> =
     new machinekit.cache.Memo<SceneArtifactPart>("scene-component-part",

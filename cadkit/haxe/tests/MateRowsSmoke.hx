@@ -52,7 +52,7 @@ class MateRowsSmoke {
   }
 
   static function solveAndCheck(kind:AssemblyMateKind, value:Null<Float>):Void {
-    var definition = floatingPart();
+    var baseDef = floatingPart();
     var mate:AssemblyMate = {
       id: "mate",
       kind: kind,
@@ -60,10 +60,26 @@ class MateRowsSmoke {
       firstConnector: "g",
       second: "part",
       secondConnector: "p",
-      axis: {x: 0, y: 0, z: 1}
+      axis: {x: 0, y: 0, z: 1},
+      value: value
     };
-    if (value != null) mate.value = value;
-    definition.mates = [mate];
+    var definition:AssemblyDefinition = {
+      schemaVersion: baseDef.schemaVersion,
+      id: baseDef.id,
+      lengthUnit: baseDef.lengthUnit,
+      definitions: baseDef.definitions,
+      occurrences: baseDef.occurrences,
+      joints: baseDef.joints,
+      couplings: baseDef.couplings,
+      assemblies: baseDef.assemblies,
+      exposedConnectors: baseDef.exposedConnectors,
+      mates: [mate],
+      actuators: baseDef.actuators,
+      encoders: baseDef.encoders,
+      elasticNetworks: baseDef.elasticNetworks,
+      sensors: baseDef.sensors,
+      switches: baseDef.switches
+    };
     AssemblyDefinitionCodec.validate(definition);
     var model = AssemblyKinematics.compile(AssemblyDefinitionFlattener.flatten(definition), true).model;
     check(model.closureCount() == 1, '$kind compiles to one closure');
@@ -146,51 +162,148 @@ class MateRowsSmoke {
   }
 
   static function checkCodec():Void {
-    var definition = floatingPart();
-    definition.mates = [{
-      id: "seat",
-      kind: AssemblyMateKind.Distance,
-      first: "ground",
-      firstConnector: "g",
-      second: "part",
-      secondConnector: "p",
-      axis: {x: 0, y: 0, z: 1},
-      value: 40
-    }];
-    definition.occurrences[0].grounded = true;
+    var baseDef = floatingPart();
+    var occ0 = baseDef.occurrences[0];
+    baseDef.occurrences[0] = {
+      id: occ0.id,
+      definition: occ0.definition,
+      initialPose: occ0.initialPose,
+      assembly: occ0.assembly,
+      grounded: true,
+      includePath: occ0.includePath,
+      visible: occ0.visible,
+      groupPath: occ0.groupPath,
+      selectionKinds: occ0.selectionKinds,
+      includeFolder: occ0.includeFolder
+    };
+    var definition:AssemblyDefinition = {
+      schemaVersion: baseDef.schemaVersion,
+      id: baseDef.id,
+      lengthUnit: baseDef.lengthUnit,
+      definitions: baseDef.definitions,
+      occurrences: baseDef.occurrences,
+      joints: baseDef.joints,
+      couplings: baseDef.couplings,
+      assemblies: baseDef.assemblies,
+      exposedConnectors: baseDef.exposedConnectors,
+      mates: [{
+        id: "seat",
+        kind: AssemblyMateKind.Distance,
+        first: "ground",
+        firstConnector: "g",
+        second: "part",
+        secondConnector: "p",
+        axis: {x: 0, y: 0, z: 1},
+        value: 40
+      }],
+      actuators: baseDef.actuators,
+      encoders: baseDef.encoders,
+      elasticNetworks: baseDef.elasticNetworks,
+      sensors: baseDef.sensors,
+      switches: baseDef.switches
+    };
     var decoded = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(definition));
     var decodedMates = decoded.mates;
     check(decodedMates != null
       && decodedMates.length == 1 && decodedMates[0].value == 40.0 && decoded.occurrences[0].grounded == true,
       "mates and grounded occurrences survive the codec");
     var invalid:Array<{label:String,
-      change:AssemblyMate->Void}> = [{label: "a distance mate without a value", change: m -> {
-        m.value = null;
-      }
-    }, {label: "a negative distance", change: m -> {
-      m.value = -1;
-    }
-    }, {label: "a zero distance", change: m -> {
-      m.value = 0;
-    }
-    }, {label: "an angle beyond π", change: m -> {
-      m.kind = AssemblyMateKind.Angle;
-      m.value = 4;
-    }
-    }, {label: "a missing connector", change: m -> {
-      m.secondConnector = "nowhere";
-    }
-    }, {label: "a mate of a part with itself", change: m -> {
-      m.second = "ground";
-    }
-    }, {label: "a mate id that is also a joint id", change: m -> {
-      m.id = "j0";
-    }
-    },];
+      change:AssemblyMate->AssemblyMate}> = [
+        {
+          label: "a distance mate without a value",
+          change: m -> {
+            id: m.id,
+            kind: m.kind,
+            first: m.first,
+            firstConnector: m.firstConnector,
+            second: m.second,
+            secondConnector: m.secondConnector,
+            axis: m.axis
+          }
+        },
+        {
+          label: "a negative distance",
+          change: m -> {
+            id: m.id,
+            kind: m.kind,
+            first: m.first,
+            firstConnector: m.firstConnector,
+            second: m.second,
+            secondConnector: m.secondConnector,
+            axis: m.axis,
+            value: -1
+          }
+        },
+        {
+          label: "a zero distance",
+          change: m -> {
+            id: m.id,
+            kind: m.kind,
+            first: m.first,
+            firstConnector: m.firstConnector,
+            second: m.second,
+            secondConnector: m.secondConnector,
+            axis: m.axis,
+            value: 0
+          }
+        },
+        {
+          label: "an angle beyond π",
+          change: m -> {
+            id: m.id,
+            kind: AssemblyMateKind.Angle,
+            first: m.first,
+            firstConnector: m.firstConnector,
+            second: m.second,
+            secondConnector: m.secondConnector,
+            axis: m.axis,
+            value: 4
+          }
+        },
+        {
+          label: "a missing connector",
+          change: m -> {
+            id: m.id,
+            kind: m.kind,
+            first: m.first,
+            firstConnector: m.firstConnector,
+            second: m.second,
+            secondConnector: "nowhere",
+            axis: m.axis,
+            value: m.value
+          }
+        },
+        {
+          label: "a mate of a part with itself",
+          change: m -> {
+            id: m.id,
+            kind: m.kind,
+            first: m.first,
+            firstConnector: m.firstConnector,
+            second: "ground",
+            secondConnector: m.secondConnector,
+            axis: m.axis,
+            value: m.value
+          }
+        },
+        {
+          label: "a mate id that is also a joint id",
+          change: m -> {
+            id: "j0",
+            kind: m.kind,
+            first: m.first,
+            firstConnector: m.firstConnector,
+            second: m.second,
+            secondConnector: m.secondConnector,
+            axis: m.axis,
+            value: m.value
+          }
+        },
+      ];
     for (entry in invalid) {
       var copy = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(definition));
       var copyMates = copy.mates;
-      if (copyMates != null) entry.change(copyMates[0]);
+      if (copyMates != null) copyMates[0] = entry.change(copyMates[0]);
       var threw = false;
       try AssemblyDefinitionCodec.validate(copy) catch (_:Exception) threw = true;
       check(threw, '${entry.label} is refused');

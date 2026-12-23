@@ -16,13 +16,42 @@ class TerminalPresentationTests {
     if (def == null) throw "Missing closure definition";
     var state = new AssemblyState(def, scene.assemblyState);
     for (id in product.modules) if (id != "controller" && id != "terminals") {
-      var target = AssemblyFrames.compose(state.worldPose("work/backplate"), product.plate.connector(id).frame);
-      target.z += CabinetBackplateLayout.CONTACT_GAP_MM;
+      var targetBase = AssemblyFrames.compose(state.worldPose("work/backplate"), product.plate.connector(id).frame);
+      var target:materia.assembly.AssemblyRecord.AssemblyFrame = {
+        x: targetBase.x,
+        y: targetBase.y,
+        z: targetBase.z + CabinetBackplateLayout.CONTACT_GAP_MM,
+        qx: targetBase.qx,
+        qy: targetBase.qy,
+        qz: targetBase.qz,
+        qw: targetBase.qw
+      };
       state.setRootPose("work/" + id,
         AssemblyFrames.compose(target, AssemblyFrames.inverse(product.member(id).component.connector("mount").frame)));
     }
-    scene.assemblyState = state.record();
-    var assets = CabinetToolExchange.prepare(scene, CabinetToolSet.cabinetTools()),
+    var updatedScene:materia.project.SceneArtifact.SceneArtifactData = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: state.record(),
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
+    var assets = CabinetToolExchange.prepare(updatedScene, CabinetToolSet.cabinetTools()),
       assembly = new CabinetBackplateAssembly(assets),
       owner = assembly.owner;
     defer assembly.dispose();

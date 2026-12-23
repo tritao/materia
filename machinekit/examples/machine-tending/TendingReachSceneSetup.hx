@@ -392,12 +392,28 @@ class TendingReachSceneSetup {
       - frontReserve;
     for (index in fixtureStart...environment.length) {
       var part = environment[index];
-      part.frame = AssemblyFrames.translated(part.frame, 0, trayY / 1000 / part.scale, 0);
+      environment[index] = {
+        id: part.id,
+        vertices: part.vertices,
+        frame: AssemblyFrames.translated(part.frame, 0, trayY / 1000 / part.scale, 0),
+        scale: part.scale,
+        loose: part.loose
+      };
     }
-    for (tray in trayLayouts) {
-      tray.frame = AssemblyFrames.translated(tray.frame, 0, trayY, 0);
-      for (slot in tray.slots) slot.frame = AssemblyFrames.translated(slot.frame, 0, trayY, 0);
-    }
+    trayLayouts = [for (tray in trayLayouts) {
+      id: tray.id,
+      frame: AssemblyFrames.translated(tray.frame, 0, trayY, 0),
+      slots: [for (slot in tray.slots) {
+        name: slot.name,
+        row: slot.row,
+        column: slot.column,
+        frame: AssemblyFrames.translated(slot.frame, 0, trayY, 0)
+      }],
+      pitchX: tray.pitchX,
+      pitchY: tray.pitchY,
+      width: tray.width,
+      depth: tray.depth
+    }];
     tableFrame = AssemblyFrames.withTranslation(tableFrame, tableFrame.x, trayY, tableFrame.z);
     TendingReachCollision.checkFixtureDoorSweep(doorSweeps, environment.slice(fixtureStart));
     TendingReachGeometry.memory("fixture hulls and door sweep");

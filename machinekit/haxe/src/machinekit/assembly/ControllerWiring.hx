@@ -205,13 +205,21 @@ class ControllerWiring {
         analog: analog
       });
     }
-    for (entry in controllers) {
+    for (i in 0...controllers.length) {
+      var entry = controllers[i];
       var channels:Array<String> = [];
       for (channel in entry.channels) if (channels.indexOf(channel) < 0) channels.push(channel);
-      entry.channels = channels;
       std.Comparison.sort(entry.joints);
       std.Comparison.sort(entry.sensors);
-      std.Comparison.sort(entry.channels);
+      std.Comparison.sort(channels);
+      controllers[i] = {
+        id: entry.id,
+        kind: entry.kind,
+        joints: entry.joints,
+        sensors: entry.sensors,
+        channels: channels,
+        analogChannels: entry.analogChannels
+      };
     }
     signals.sort((a, b) -> std.Comparison.compare(a.name, b.name));
     return {controllers: controllers, signals: signals};

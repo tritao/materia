@@ -23,13 +23,24 @@ class AxisServoMotor extends ServoMotor {
   /** The flange is another model of the selected motor, not a separate purchase. */
   override function get_bom():BomItem {
     var item = super.get_bom(), purchased = source.bom;
-    item.typeId = purchased.typeId;
-    item.valuesKey = purchased.valuesKey;
-    item.fingerprint = purchased.fingerprint;
-    item.procurement = purchased.procurement;
-    item.maturity = purchased.maturity;
-    item.requirements = machinekit.component.Procurement.ProcurementCodec.copyRequirements(purchased.requirements);
-    return item;
+    return {
+      partNumber: item.partNumber,
+      description: item.description,
+      quantity: item.quantity,
+      material: item.material,
+      familyId: item.familyId,
+      manufacturingVariant: item.manufacturingVariant,
+      manufacturingProcess: item.manufacturingProcess,
+      typeId: purchased.typeId,
+      valuesKey: purchased.valuesKey,
+      fingerprint: purchased.fingerprint,
+      procurement: purchased.procurement,
+      maturity: purchased.maturity,
+      requirements: machinekit.component.Procurement.ProcurementCodec.copyRequirements(purchased.requirements),
+      properties: item.properties,
+      measure: item.measure,
+      cuts: item.cuts
+    };
   }
   /** The selected motor's body with this flange and pilot added in front of its face. */
   override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {

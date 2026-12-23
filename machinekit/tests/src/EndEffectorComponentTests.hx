@@ -309,8 +309,29 @@ class EndEffectorComponentTests {
     armCell.connectPorts("gripper-air", "airSupply", "air", "arm", "compressedAir");
     var mountedTool = mountedArm.tool;
     if (mountedTool == null) throw "Cobot gripper assembly has no tool";
-    var gripperArtifact = AssemblyPreview.scene(armCell, "physical-gripper-tool");
-    gripperArtifact.robotTools = RobotScene.robotTools(mountedTool, "arm/tool");
+    var baseGripperArtifact = AssemblyPreview.scene(armCell, "physical-gripper-tool");
+    var gripperArtifact:materia.project.SceneArtifact.SceneArtifactData = {
+      sheets: baseGripperArtifact.sheets,
+      lengthUnit: baseGripperArtifact.lengthUnit,
+      metresPerUnit: baseGripperArtifact.metresPerUnit,
+      parts: baseGripperArtifact.parts,
+      assemblyDefinition: baseGripperArtifact.assemblyDefinition,
+      assemblyState: baseGripperArtifact.assemblyState,
+      presentation: baseGripperArtifact.presentation,
+      recipeDocument: baseGripperArtifact.recipeDocument,
+      recipeDiagnostics: baseGripperArtifact.recipeDiagnostics,
+      machining: baseGripperArtifact.machining,
+      mobileBase: baseGripperArtifact.mobileBase,
+      missions: baseGripperArtifact.missions,
+      robotTools: RobotScene.robotTools(mountedTool, "arm/tool"),
+      robotSensors: baseGripperArtifact.robotSensors,
+      machineMotion: baseGripperArtifact.machineMotion,
+      controllers: baseGripperArtifact.controllers,
+      signals: baseGripperArtifact.signals,
+      project: baseGripperArtifact.project,
+      printing: baseGripperArtifact.printing,
+      wireCutting: baseGripperArtifact.wireCutting
+    };
     var restoredGripper = SceneArtifact.decode(SceneArtifact.encode(gripperArtifact));
     var restoredTools = restoredGripper.robotTools;
     if (restoredTools == null || restoredTools.length

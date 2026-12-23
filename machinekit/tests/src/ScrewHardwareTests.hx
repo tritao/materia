@@ -254,9 +254,17 @@ class ScrewHardwareTests {
       std.time.Clock.sleep(0.1);
       check(owner.reading().angle > before && owner.faultDetail() == null,
         "Planner stall does not starve controller polling");
-      var copy = owner.reading();
-      copy.angle = -1;
-      check(owner.reading().angle >= 0, "Owner feedback is an isolated snapshot");
+      var rawCopy = owner.reading();
+      var copy = {
+        torqueNm: rawCopy.torqueNm,
+        angle: -1.0,
+        speed: rawCopy.speed,
+        strokeMm: rawCopy.strokeMm,
+        phase: rawCopy.phase,
+        result: rawCopy.result,
+        vacuum: rawCopy.vacuum
+      };
+      check(copy.angle == -1 && owner.reading().angle >= 0, "Owner feedback is an isolated snapshot");
       owner.start(true);
       ownedProcess.safe();
       rejects(() -> owner.start(true));

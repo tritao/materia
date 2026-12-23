@@ -214,9 +214,29 @@ class DhExpertToolPreview {
       var band = machinekit.component.Solids.cut(box(-25, y, 15, 44, 10, 26), [box(-25, y, 16, 42, 12, 24)]);
       add("expert-strap-" + y.toInt(), "Reusable splitter retention strap: estimated envelope", band, dark);
     }
-    var def = model.definition("dh-dual-expert-layout");
-    def.exposedConnectors = source.exposedConnectors;
-    for (d in def.definitions) d.collisionHulls = [];
+    var baseDef = model.definition("dh-dual-expert-layout");
+    var def:materia.assembly.AssemblyDefinition = {
+      schemaVersion: baseDef.schemaVersion,
+      id: baseDef.id,
+      lengthUnit: baseDef.lengthUnit,
+      definitions: [for (d in baseDef.definitions) {
+        id: d.id,
+        connectors: d.connectors,
+        robotFlangeConnector: d.robotFlangeConnector,
+        collisionHulls: []
+      }],
+      occurrences: baseDef.occurrences,
+      joints: baseDef.joints,
+      couplings: baseDef.couplings,
+      assemblies: baseDef.assemblies,
+      exposedConnectors: source.exposedConnectors,
+      mates: baseDef.mates,
+      actuators: baseDef.actuators,
+      encoders: baseDef.encoders,
+      elasticNetworks: baseDef.elasticNetworks,
+      sensors: baseDef.sensors,
+      switches: baseDef.switches
+    };
     var state = new AssemblyState(def);
     state.setJoint("a-" + DhGripperJaws.MASTER, 17);
     state.setJoint("b-" + DhGripperJaws.MASTER, 17);

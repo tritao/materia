@@ -31,8 +31,18 @@ class CabinetProcessExecutionTests {
     assembly.installHarnesses(assembly.harnesses.plan.referenceKit);
     clock = owner.cell.timeSeconds;
     process.execute("inspect-backplate", program.reference("inspect-backplate", clock, 0));
-    var bad = program.reference("test-backplate", owner.cell.timeSeconds, 0);
-    for (value in bad.values) if (value.id == "continuity/power-controller") value.value = 4;
+    var badBase = program.reference("test-backplate", owner.cell.timeSeconds, 0);
+    var bad:CabinetProcessProgram.CabinetProcessSample = {
+      unit: badBase.unit,
+      source: badBase.source,
+      clock: badBase.clock,
+      operation: badBase.operation,
+      generation: badBase.generation,
+      startedAt: badBase.startedAt,
+      seconds: badBase.seconds,
+      values: [for (value in badBase.values) value.id == "continuity/power-controller" ? {id: value.id,
+        value: 4} : value]
+    };
     clock = owner.cell.timeSeconds;
     refuses(() -> process.execute("test-backplate", bad));
     check(owner.cell.timeSeconds == clock + 10 && assembly.recipe.run.completed().indexOf("test-backplate") < 0,
@@ -43,8 +53,19 @@ class CabinetProcessExecutionTests {
     refuses(() -> process.execute("test-backplate", bad));
     check(owner.cell.timeSeconds == clock, "Replay of a previous process window must refuse before consuming time");
     process.execute("test-backplate", program.reference("test-backplate", owner.cell.timeSeconds, 0));
-    var clamped = program.reference("release-fixture", owner.cell.timeSeconds, 0);
-    clamped.values[0].value = 0;
+    var clampedBase = program.reference("release-fixture", owner.cell.timeSeconds, 0);
+    var clampedValues = clampedBase.values.copy();
+    clampedValues[0] = {id: clampedValues[0].id, value: 0};
+    var clamped:CabinetProcessProgram.CabinetProcessSample = {
+      unit: clampedBase.unit,
+      source: clampedBase.source,
+      clock: clampedBase.clock,
+      operation: clampedBase.operation,
+      generation: clampedBase.generation,
+      startedAt: clampedBase.startedAt,
+      seconds: clampedBase.seconds,
+      values: clampedValues
+    };
     clock = owner.cell.timeSeconds;
     refuses(() -> process.execute("release-fixture", clamped));
     check(owner.cell.timeSeconds == clock + 0.5 && owner.cell.parent("work/backplate") == "fixture"
@@ -80,8 +101,19 @@ class CabinetProcessExecutionTests {
       "Process results must retain the numerical failure channels and consumed clock windows");
     check(results.filter(r -> r.unit != "reference-process-unit").length == 0,
       "Every result must retain its bound unit identity");
-    results[0].unit = "mutated-unit";
-    results[0].values[0].value = 0;
+    var r0 = results[0];
+    var r0Values = r0.values.copy();
+    r0Values[0] = {id: r0Values[0].id, value: 0};
+    results[0] = {
+      unit: "mutated-unit",
+      source: r0.source,
+      operation: r0.operation,
+      generation: r0.generation,
+      startedAt: r0.startedAt,
+      finishedAt: r0.finishedAt,
+      values: r0Values,
+      failed: r0.failed
+    };
     check(process.results()[0].values[0].value == 1 && process.results()[0].unit == "reference-process-unit",
       "Editing an exported result must not change the accepted process record");
     check(owner.cell.timeSeconds == owner.planner.timeSeconds && !assembly.recipe.run.finished(),

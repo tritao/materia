@@ -196,7 +196,14 @@ class TendingTableChecks {
     check(mounts.length == 4, "Top machining pattern");
     for (m in mounts) check(m.depth >= h.screwSpec().headHeight && table.topThickness - m.depth >= 2,
       "Recess head while retaining plate thickness");
-    mounts[0].x = 1e9;
+    var firstMount = mounts[0];
+    mounts[0] = {
+      x: 1e9,
+      y: firstMount.y,
+      clearance: firstMount.clearance,
+      counterbore: firstMount.counterbore,
+      depth: firstMount.depth
+    };
     check(table.topMounts()[0].x != 1e9, "Machining data is an owned copy");
   }
 

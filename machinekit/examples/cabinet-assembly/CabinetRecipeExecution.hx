@@ -26,15 +26,33 @@ class CabinetRecipeExecution {
       var screw = productId(job.screw), member = productId(job.frame), module = productId(job.clamped);
       if (seen.exists(screw)) throw "Planning recipe needs distinct fasteners";
       seen.set(screw, true);
-      var check = [for (check in recipe.operation('fasten-$module').checks) if (check.subject == screw) check][0];
-      if (check == null) throw "Executed fastening does not belong to its product operation";
+      var checks = recipe.operation('fasten-$module').checks;
+      var checkIndex = -1;
+      for (i in 0...checks.length) if (checks[i].subject == screw) {
+        checkIndex = i;
+        break;
+      }
+      if (checkIndex < 0) throw "Executed fastening does not belong to its product operation";
+      var check = checks[checkIndex];
       // Reference cycle budget, not supplier qualification. Every supplied
       // module/panel job is bound; recipe precedence gates its execution.
-      check.planningFastening = {
-        fastening: job.fastening,
-        member: member,
-        program: materia.project.SceneScrewDefinition.copyProgram(job.program),
-        maximumSeconds: 120
+      checks[checkIndex] = {
+        id: check.id,
+        kind: check.kind,
+        subject: check.subject,
+        positionToleranceMm: check.positionToleranceMm,
+        angleToleranceRad: check.angleToleranceRad,
+        fasteningPolicy: check.fasteningPolicy,
+        fasteningTorqueSource: check.fasteningTorqueSource,
+        fasteningScope: check.fasteningScope,
+        fasteningRetention: check.fasteningRetention,
+        fasteningLeadInM: check.fasteningLeadInM,
+        planningFastening: {
+          fastening: job.fastening,
+          member: member,
+          program: materia.project.SceneScrewDefinition.copyProgram(job.program),
+          maximumSeconds: 120
+        }
       };
     }
     recipe.validate();

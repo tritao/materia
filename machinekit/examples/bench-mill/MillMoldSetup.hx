@@ -34,22 +34,54 @@ class MillMoldSetup {
       thickness:Float = CastingShopRecipe.BOARD_THICKNESS_MM,
       casting:MillMoldCasting = MillMoldCasting.Base):ToolingDocument {
     if (casting == MillMoldCasting.Column) {
-      var document = document(frame, thickness, MillMoldCasting.Base), source = input(frame, MillMoldCasting.Column);
+      var baseDocument = document(frame, thickness, MillMoldCasting.Base),
+        source = input(frame, MillMoldCasting.Column);
       var depth = frame.layout.columnDepth;
-      document.input = source;
-      document.setup = {
-        id: "column-front-on-bed",
-        revision: 1,
-        sourceFingerprint: ToolingCodec.inputFingerprint(source),
-        fillHeightMm: depth,
-        freeboardMm: 0,
-        sourceToMold: F.fromRotationMatrix(0, 0, depth / 2, [0, 0, 1, 1, 0, 0, 0, 1, 0])
+      var baseRecipe = baseDocument.recipe;
+      return {
+        input: source,
+        setup: {
+          id: "column-front-on-bed",
+          revision: 1,
+          sourceFingerprint: ToolingCodec.inputFingerprint(source),
+          fillHeightMm: depth,
+          freeboardMm: 0,
+          sourceToMold: F.fromRotationMatrix(0, 0, depth / 2, [0, 0, 1, 1, 0, 0, 0, 1, 0])
+        },
+        recipe: {
+          former: baseRecipe.former,
+          featureRules: [for (rule in baseRecipe.featureRules) rule.kind
+            == materia.casting.CastingFeature.CastingFeatureKind.ServiceOpening ? {
+              kind: rule.kind,
+              opening: rule.opening,
+              strategy: rule.strategy,
+              priority: rule.priority,
+              preferredAxis: materia.tooling.casting.CastingStrategies.WithdrawalAxis.Y,
+              useEPSAboveBoardThickness: rule.useEPSAboveBoardThickness
+            } : rule],
+          designReview: baseRecipe.designReview,
+          id: "mill-column-panel-eps-review",
+          revision: baseRecipe.revision,
+          panel: baseRecipe.panel,
+          core: baseRecipe.core,
+          jointClearance: baseRecipe.jointClearance,
+          jointLiningAllowance: baseRecipe.jointLiningAllowance,
+          jointMachiningAllowance: baseRecipe.jointMachiningAllowance,
+          hardware: baseRecipe.hardware,
+          coreWireAxis: materia.tooling.ToolingRecipe.CoreWireAxis.Z,
+          adhesiveLineThickness: baseRecipe.adhesiveLineThickness,
+          mixDensityKgM3: baseRecipe.mixDensityKgM3,
+          steelDensityKgM3: baseRecipe.steelDensityKgM3,
+          handlingLoadFactor: baseRecipe.handlingLoadFactor,
+          linerThickness: baseRecipe.linerThickness,
+          routerDiameter: baseRecipe.routerDiameter,
+          minimumLigament: baseRecipe.minimumLigament,
+          resinSpec: baseRecipe.resinSpec,
+          releaseSystem: baseRecipe.releaseSystem,
+          adhesiveSpec: baseRecipe.adhesiveSpec,
+          processEvidence: baseRecipe.processEvidence
+        }
       };
-      document.recipe.id = "mill-column-panel-eps-review";
-      document.recipe.coreWireAxis = materia.tooling.ToolingRecipe.CoreWireAxis.Z;
-      for (rule in document.recipe.featureRules) if (rule.kind == materia.casting.CastingFeature.CastingFeatureKind
-        .ServiceOpening) rule.preferredAxis = materia.tooling.casting.CastingStrategies.WithdrawalAxis.Y;
-      return document;
     }
     var input = input(frame), height = frame.layout.railPlane;
     var recipe = CastingShopRecipe.tooling("mill-base-panel-eps-review", thickness);

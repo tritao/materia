@@ -12,11 +12,44 @@ class BendingCellMotion {
     for (index in 0...6) {
       var id = prefix + "j" + (index + 1);
       var found = false;
-      for (joint in definition.joints) if (joint.id == id) {
-        if (joint.limits.acceleration != null && joint.limits.acceleration < ARM_ACCELERATION)
-          throw 'Bending cell acceleration exceeds the stated drive limit for "$id"';
-        joint.limits.acceleration = ARM_ACCELERATION;
-        found = true;
+      for (jIndex in 0...definition.joints.length) {
+        var joint = definition.joints[jIndex];
+        if (joint.id == id) {
+          var l = joint.limits;
+          if (l.acceleration != null && l.acceleration < ARM_ACCELERATION)
+            throw 'Bending cell acceleration exceeds the stated drive limit for "$id"';
+          definition.joints[jIndex] = {
+            id: joint.id,
+            type: joint.type,
+            role: joint.role,
+            parent: joint.parent,
+            parentConnector: joint.parentConnector,
+            child: joint.child,
+            childConnector: joint.childConnector,
+            axis: joint.axis,
+            limits: {
+              lower: l.lower,
+              upper: l.upper,
+              velocity: l.velocity,
+              effort: l.effort,
+              overtravel: l.overtravel,
+              acceleration: ARM_ACCELERATION,
+              jerk: l.jerk,
+              rackingTolerance: l.rackingTolerance,
+              assumptions: l.assumptions,
+              detents: l.detents,
+              rest: l.rest
+            },
+            defaultValue: joint.defaultValue,
+            closureTolerance: joint.closureTolerance,
+            driven: joint.driven,
+            includePath: joint.includePath,
+            passive: joint.passive,
+            stop: joint.stop,
+            biasForce: joint.biasForce
+          };
+          found = true;
+        }
       }
       if (!found) throw 'Bending cell lost arm joint "$id"';
     }

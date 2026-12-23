@@ -135,10 +135,26 @@ private class ScrewdrivingDatumStop extends ArmBlock {
   }
   override function get_bom():machinekit.component.BomItem {
     var item = super.get_bom();
-    item.partNumber = "WORK-FIXTURE-" + machinekit.component.Dimension.format(width) + "x"
-      + machinekit.component.Dimension.format(depth) + "x" + machinekit.component.Dimension.format(height)
-      + (innerX ? "-X" : "-Y");
-    return item;
+    return {
+      partNumber: "WORK-FIXTURE-" + machinekit.component.Dimension.format(width) + "x"
+        + machinekit.component.Dimension.format(depth) + "x" + machinekit.component.Dimension.format(height)
+        + (innerX ? "-X" : "-Y"),
+      description: item.description,
+      quantity: item.quantity,
+      material: item.material,
+      familyId: item.familyId,
+      manufacturingVariant: item.manufacturingVariant,
+      manufacturingProcess: item.manufacturingProcess,
+      typeId: item.typeId,
+      valuesKey: item.valuesKey,
+      fingerprint: item.fingerprint,
+      procurement: item.procurement,
+      maturity: item.maturity,
+      requirements: item.requirements,
+      properties: item.properties,
+      measure: item.measure,
+      cuts: item.cuts
+    };
   }
   override public function revisionFingerprint():Null<String> {
     var parent = super.revisionFingerprint();

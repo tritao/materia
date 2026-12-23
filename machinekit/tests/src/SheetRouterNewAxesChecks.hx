@@ -138,14 +138,30 @@ class SheetRouterNewAxesChecks {
     check(model.validate().length == 0, 'servo gantry robot model validates');
     near(model.coupledLimits('y').requireVelocity(), 5.0 / 3, '750 W servo speed through 5:1 reducer');
     check(model.coupledLimits('y').requireAcceleration() > 0, 'motor-derived acceleration includes physical mass');
-    var smaller = options();
-    smaller.motor = Servo('GENERIC-HV-SERVO-400W');
-    smaller.reducer = new PlanetaryReducer(new ComponentValues().setNumber('bore', 14));
+    var baseOpts = options();
+    var smaller:GantryOptions = {
+      motor: Servo('GENERIC-HV-SERVO-400W'),
+      motorX: baseOpts.motorX,
+      motorZ: baseOpts.motorZ,
+      reducer: new PlanetaryReducer(new ComponentValues().setNumber('bore', 14)),
+      reducerX: baseOpts.reducerX,
+      preload: baseOpts.preload,
+      structure: baseOpts.structure,
+      cableChain: baseOpts.cableChain
+    };
     var revised = fixture(smaller);
     revised.check().throwIfErrors();
     near(AxisMotor.of(revised.component('motorX')).shaftDiameter, 14, '400 W shaft fits matching reducer');
-    var reducedScrew = options();
-    reducedScrew.preload = null;
+    var reducedScrew:GantryOptions = {
+      motor: baseOpts.motor,
+      motorX: baseOpts.motorX,
+      motorZ: baseOpts.motorZ,
+      reducer: baseOpts.reducer,
+      reducerX: baseOpts.reducerX,
+      preload: null,
+      structure: baseOpts.structure,
+      cableChain: baseOpts.cableChain
+    };
     var screw = new LeadScrewThread(machinekit.motion.LeadScrewThread.LeadScrewThreadFamily.MetricTrapezoidal, 12, 3);
     var screwMachine = fixture(reducedScrew, Screw(screw), Screw(screw));
     screwMachine.check().throwIfErrors();
@@ -160,11 +176,28 @@ class SheetRouterNewAxesChecks {
     ballMachine.check().throwIfErrors();
     check(ballMachine.component('screwXFixedBracketRiser') != null,
       'reduced ball screw bearing clears reducer housing');
-    var bad = options();
-    bad.reducer = new PlanetaryReducer(new ComponentValues().setNumber('bore', 14));
+    var bad:GantryOptions = {
+      motor: baseOpts.motor,
+      motorX: baseOpts.motorX,
+      motorZ: baseOpts.motorZ,
+      reducer: new PlanetaryReducer(new ComponentValues().setNumber('bore', 14)),
+      reducerX: baseOpts.reducerX,
+      preload: baseOpts.preload,
+      structure: baseOpts.structure,
+      cableChain: baseOpts.cableChain
+    };
     reject(() -> fixture(bad), 'reducer shaft mismatch rejected');
-    var starved = options();
-    starved.supplyCurrent = new machinekit.power.DcCurrent(1);
+    var starved:GantryOptions = {
+      motor: baseOpts.motor,
+      motorX: baseOpts.motorX,
+      motorZ: baseOpts.motorZ,
+      reducer: baseOpts.reducer,
+      reducerX: baseOpts.reducerX,
+      preload: baseOpts.preload,
+      structure: baseOpts.structure,
+      cableChain: baseOpts.cableChain,
+      supplyCurrent: new machinekit.power.DcCurrent(1)
+    };
     reject(() -> {
       var model = new cadkit.modeling.AssemblyModel('mm');
       fixture(starved).addTo(model, '');

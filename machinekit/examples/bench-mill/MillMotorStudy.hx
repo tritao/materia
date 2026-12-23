@@ -155,9 +155,29 @@ class MillMotorStudy {
         diagnostics.push("Motor shaft does not span the pulley: adjust motor face height before using this layout.");
       if (study.carrierFeetAtHeadTop != true) diagnostics.push("Carrier foot datum differs from the head top.");
       diagnostics.push('Moving Z mass ${study.movingZMassKg} kg; added ${study.addedMovingMassKg} kg. Drive remains unqualified.');
-      var scene = AssemblyPreview.scene(assembly, "mill-selectable-spindle-drive");
-      scene.recipeDocument = DocumentCodec.encode(document);
-      scene.recipeDiagnostics = diagnostics;
+      var baseScene = AssemblyPreview.scene(assembly, "mill-selectable-spindle-drive");
+      var scene:SceneArtifact.SceneArtifactData = {
+        sheets: baseScene.sheets,
+        lengthUnit: baseScene.lengthUnit,
+        metresPerUnit: baseScene.metresPerUnit,
+        parts: baseScene.parts,
+        assemblyDefinition: baseScene.assemblyDefinition,
+        assemblyState: baseScene.assemblyState,
+        presentation: baseScene.presentation,
+        recipeDocument: DocumentCodec.encode(document),
+        recipeDiagnostics: diagnostics,
+        machining: baseScene.machining,
+        mobileBase: baseScene.mobileBase,
+        missions: baseScene.missions,
+        robotTools: baseScene.robotTools,
+        robotSensors: baseScene.robotSensors,
+        machineMotion: baseScene.machineMotion,
+        controllers: baseScene.controllers,
+        signals: baseScene.signals,
+        project: baseScene.project,
+        printing: baseScene.printing,
+        wireCutting: baseScene.wireCutting
+      };
       var bytes = SceneArtifact.encode(scene);
       MachineKitRecipes.forget(document);
       document.close();

@@ -204,9 +204,11 @@ class DrillTapHousingCut {
       goalPart.close();
       var worst = {gouge: 0.0, leftoverVolume: 0.0, gougeVolume: 0.0};
       for (c in stock.compareAll(goal)) {
-        worst.gouge = Math.max(worst.gouge, c.deepestGouge() * 1000);
-        worst.leftoverVolume = Math.max(worst.leftoverVolume, c.leftoverVolume() * 1e9);
-        worst.gougeVolume = Math.max(worst.gougeVolume, c.gougeVolume() * 1e9);
+        worst = {
+          gouge: Math.max(worst.gouge, c.deepestGouge() * 1000),
+          leftoverVolume: Math.max(worst.leftoverVolume, c.leftoverVolume() * 1e9),
+          gougeVolume: Math.max(worst.gougeVolume, c.gougeVolume() * 1e9)
+        };
       }
       var dump = std.process.Environment.variable("DT_HEIGHTS");
       if (dump != null) {

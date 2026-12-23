@@ -139,17 +139,65 @@ class BendingCell extends BendingControllers {
   override public function scene(program:machinekit.pressbrake.planning.BendProgram):SceneArtifactData {
     var result = super.scene(program);
     var motion = result.machineMotion;
-    var pressBinding = motion == null ? null : motion.pressBrake;
+    if (motion == null) throw "Bending cell lost its rebuilt press controller binding";
+    var pressBinding = motion.pressBrake;
     if (pressBinding == null) throw "Bending cell lost its rebuilt press controller binding";
-    pressBinding.bending = bendingRecord();
-    result.project = {dynamicParts: ["blank"], motions: []};
-    result.sheets = [{
-      occurrence: "blank",
-      graph: SheetDefinitionCodec.describe(part.sheet),
-      initialAngles: [],
-      maximumErrorMm: SHEET_ERROR_MM
-    }];
-    return result;
+    var updatedPress:materia.project.SceneArtifact.SceneArtifactPressBrake = {
+      controllerId: pressBinding.controllerId,
+      ramJoint: pressBinding.ramJoint,
+      depthAxis: pressBinding.depthAxis,
+      gaugeX: pressBinding.gaugeX,
+      gaugeR: pressBinding.gaugeR,
+      topSwitch: pressBinding.topSwitch,
+      fingerSwitches: pressBinding.fingerSwitches,
+      steps: pressBinding.steps,
+      positionToleranceMm: pressBinding.positionToleranceMm,
+      requestTimeoutSeconds: pressBinding.requestTimeoutSeconds,
+      releaseTravelMm: pressBinding.releaseTravelMm,
+      releaseClosingForceN: pressBinding.releaseClosingForceN,
+      bending: bendingRecord(),
+      gaugeClearanceRmm: pressBinding.gaugeClearanceRmm,
+      extraction: pressBinding.extraction
+    };
+    var updatedMotion:materia.project.SceneArtifact.SceneArtifactMachineMotion = {
+      belts: motion.belts,
+      program: motion.program,
+      virtualDevice: motion.virtualDevice,
+      contacts: motion.contacts,
+      digitalProgram: motion.digitalProgram,
+      pressBrake: updatedPress,
+      hobbing: motion.hobbing,
+      enclosureGuard: motion.enclosureGuard,
+      cableChains: motion.cableChains,
+      printedPatterns: motion.printedPatterns
+    };
+    return {
+      sheets: [{
+        occurrence: "blank",
+        graph: SheetDefinitionCodec.describe(part.sheet),
+        initialAngles: [],
+        maximumErrorMm: SHEET_ERROR_MM
+      }],
+      lengthUnit: result.lengthUnit,
+      metresPerUnit: result.metresPerUnit,
+      parts: result.parts,
+      assemblyDefinition: result.assemblyDefinition,
+      assemblyState: result.assemblyState,
+      presentation: result.presentation,
+      recipeDocument: result.recipeDocument,
+      recipeDiagnostics: result.recipeDiagnostics,
+      machining: result.machining,
+      mobileBase: result.mobileBase,
+      missions: result.missions,
+      robotTools: result.robotTools,
+      robotSensors: result.robotSensors,
+      machineMotion: updatedMotion,
+      controllers: result.controllers,
+      signals: result.signals,
+      project: {dynamicParts: ["blank"], motions: []},
+      printing: result.printing,
+      wireCutting: result.wireCutting
+    };
   }
 
   /** Installed contact data is rebuilt once for the press, rather than copied into robot bend steps. */

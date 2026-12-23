@@ -71,22 +71,22 @@ class FoundationIntegrity {
     if (materia.tooling.ToolingCodec.inputFingerprint(input) != materia.tooling
       .ToolingCodec.inputFingerprint(document.input)) throw "Foundation casting review source differs from document";
     var review = materia.tooling.process.CastabilityAnalysis.sourceReview(document);
-    review.validation = review.validation.concat(machinekit.tooling.InsertAnchorGeometry.review(input));
+    var validation = review.validation.concat(machinekit.tooling.InsertAnchorGeometry.review(input));
     if (foundation.body.collisionHullQualification.status
-      == Unsupported) review.validation
-      .push(materia.tooling.process.FillAnalysis.check("casting.collision-hull.unsupported." + input.id,
-      [input.id],
-      materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported,
-      foundation.body.collisionHullQualification.describe(),
-      []));
+      == Unsupported)
+      validation.push(materia.tooling.process.FillAnalysis.check("casting.collision-hull.unsupported." + input.id,
+        [input.id],
+        materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported,
+        foundation.body.collisionHullQualification.describe(),
+        []));
     return {
       metrics: review.metrics,
-      diagnostics: machinekit.tooling.ToolingDiagnostics.fromValidation(review.validation),
-      validation: review.validation,
+      diagnostics: machinekit.tooling.ToolingDiagnostics.fromValidation(validation),
+      validation: validation,
       proposals: review.proposals,
-      failures: review.validation.filter(v -> v.status == "fail").length,
-      pending: review.validation.filter(v -> v.status == "pending").length,
-      unsupported: review.validation.filter(v -> v.status == "unsupported").length
+      failures: validation.filter(v -> v.status == "fail").length,
+      pending: validation.filter(v -> v.status == "pending").length,
+      unsupported: validation.filter(v -> v.status == "unsupported").length
     };
   }
 

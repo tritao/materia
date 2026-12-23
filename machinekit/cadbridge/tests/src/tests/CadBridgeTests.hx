@@ -225,13 +225,20 @@ class CadBridgeTests {
     var physInertia = part.physicalInertiaKgM2;
     check(physInertia != null && physInertia[0] == 0.002,
       "Resolved free-body tensors must not alias source CAD metadata");
-    part.physicalInertiaKgM2 = null;
-    part.physicalMassKg = null;
-    var legacy = cadbridge.AssemblyPartInertia.resolve(part, 0.001, 4, [10.0, 20.0, 0.0]);
+    var unitDensityPart:materia.assembly.AssemblyPhysical.AssemblyPhysicalPart = {
+      id: part.id,
+      materialId: part.materialId,
+      volume: part.volume,
+      centerOfMass: part.centerOfMass,
+      inertia: part.inertia,
+      density: part.density
+    };
+    var legacy = cadbridge.AssemblyPartInertia.resolve(unitDensityPart, 0.001, 4, [10.0, 20.0, 0.0]);
     check(approx(legacy.tensor[0], 4e-6, 1e-15) && approx(legacy.tensor[8], 1e-5, 1e-15),
       "Unit-density CAD inertia converts with mass per volume and squared length units");
     var rejected = false;
-    try cadbridge.AssemblyPartInertia.resolve(part, 0.001, 0, [0.0, 0.0, 0.0]) catch (_:Exception) rejected = true;
+    try cadbridge.AssemblyPartInertia.resolve(unitDensityPart, 0.001, 0,
+      [0.0, 0.0, 0.0]) catch (_:Exception) rejected = true;
     check(rejected, "Invalid free-body mass must fail before native creation");
   }
 
@@ -1052,7 +1059,12 @@ class CadBridgeTests {
     var flat = materia.assembly.AssemblyDefinitionFlattener.flatten(definition);
     var bad:materia.assembly.AssemblyDefinition =
       std.wire.JsonWire.decode<materia.assembly.AssemblyDefinition>(std.wire.JsonWire.encode(flat)).unwrap();
-    bad.definitions[0].robotFlangeConnector = "absent";
+    bad.definitions[0] = {
+      id: bad.definitions[0].id,
+      connectors: bad.definitions[0].connectors,
+      robotFlangeConnector: "absent",
+      collisionHulls: bad.definitions[0].collisionHulls
+    };
     var rejected = false;
     try materia.assembly.AssemblyDefinitionCodec.validate(bad) catch (_:Exception) rejected = true;
     check(rejected, "a physical flange cannot name a missing face connector");
@@ -1369,8 +1381,24 @@ class CadBridgeTests {
       }]
     });
     var lead = AssemblySimulationBridge.toRobotModel(screwed.definition("lead-test"), screwParts).model.couplings[0];
-    var sharedSupport = screwed.definition("shared-support");
-    sharedSupport.couplings = [];
+    var rawSharedSupport = screwed.definition("shared-support");
+    var sharedSupport:materia.assembly.AssemblyDefinition = {
+      schemaVersion: rawSharedSupport.schemaVersion,
+      id: rawSharedSupport.id,
+      lengthUnit: rawSharedSupport.lengthUnit,
+      definitions: rawSharedSupport.definitions,
+      occurrences: rawSharedSupport.occurrences,
+      joints: rawSharedSupport.joints,
+      couplings: [],
+      assemblies: rawSharedSupport.assemblies,
+      exposedConnectors: rawSharedSupport.exposedConnectors,
+      mates: rawSharedSupport.mates,
+      actuators: rawSharedSupport.actuators,
+      encoders: rawSharedSupport.encoders,
+      elasticNetworks: rawSharedSupport.elasticNetworks,
+      sensors: rawSharedSupport.sensors,
+      switches: rawSharedSupport.switches
+    };
     for (joint in ["slide", "turn"]) {
       var domain = AssemblySimulationBridge.toRobotModel(sharedSupport, screwParts, null, null, null, null, [joint]);
       check(domain.model.joints.length == 1 && domain.model.joints[0].id == joint,
@@ -1389,11 +1417,18 @@ class CadBridgeTests {
       && cadbridge.AssemblySimulationBridge.shapes(translated.model)[1].shape.convexVertices().length <= 64 * 3,
       "physical-part view supplies each part's bounded hull on its link");
     var authored = assembly.definition("authored-collision");
-    var authoredSlider = [for (entry in authored.definitions) if (entry.id == "slider") entry][0];
-    authoredSlider.collisionHulls = machinekit.component.CollisionHullFacet.fromBoxes([
-      [-20, -20, 0, -10, 20, 5],
-      [10, -20, 0, 20, 20, 5]
-    ]).hulls;
+    var authoredIndex = -1;
+    for (i in 0...authored.definitions.length) if (authored.definitions[i].id == "slider") authoredIndex = i;
+    var authoredSlider = authored.definitions[authoredIndex];
+    authored.definitions[authoredIndex] = {
+      id: authoredSlider.id,
+      connectors: authoredSlider.connectors,
+      robotFlangeConnector: authoredSlider.robotFlangeConnector,
+      collisionHulls: machinekit.component.CollisionHullFacet.fromBoxes([
+        [-20, -20, 0, -10, 20, 5],
+        [10, -20, 0, 20, 20, 5]
+      ]).hulls
+    };
     var pieces = AssemblySimulationBridge.shapes(AssemblySimulationBridge.toRobotModel(authored, parts).model);
     check(pieces.length == 3 && pieces[1].link == 1 && pieces[2].link == 1
       && pieces[1].shape.convexVertices().length == 24 && pieces[2].shape.convexVertices().length == 24,
@@ -1471,17 +1506,59 @@ class CadBridgeTests {
     }
     check(tipHull.link == 1 && Math.abs(lowX - 0.1) < 1e-12 && Math.abs(highX - 0.11) < 1e-12,
       'the tip\'s hull sits 100 mm out in the slider link\'s frame ($lowX..$highX)');
-    var nestedDefinition = assembly.definition("bridge-nested");
-    nestedDefinition.occurrences[1].definition = "slider-sub";
-    nestedDefinition.occurrences[1].assembly = "slider-sub";
-    nestedDefinition.assemblies = [{
-      id: "slider-sub",
-      definitions: [{id: "slider-part", connectors: nestedDefinition.definitions[1].connectors}],
-      occurrences: [{id: "body", definition: "slider-part", initialPose: AssemblyFrames.identity()}],
-      joints: [],
-      exposedConnectors: [{name: "mount", occurrence: "body", connector: "mount"}]
-    }];
-    parts.parts[1].id = "slider/slider-part";
+    var rawNested = assembly.definition("bridge-nested");
+    var nestedOccurrences = rawNested.occurrences.copy();
+    var occ = nestedOccurrences[1];
+    nestedOccurrences[1] = {
+      id: occ.id,
+      definition: "slider-sub",
+      initialPose: occ.initialPose,
+      assembly: "slider-sub",
+      grounded: occ.grounded,
+      includePath: occ.includePath,
+      visible: occ.visible,
+      groupPath: occ.groupPath,
+      selectionKinds: occ.selectionKinds,
+      includeFolder: occ.includeFolder
+    };
+    var nestedDefinition:materia.assembly.AssemblyDefinition = {
+      schemaVersion: rawNested.schemaVersion,
+      id: rawNested.id,
+      lengthUnit: rawNested.lengthUnit,
+      definitions: rawNested.definitions,
+      occurrences: nestedOccurrences,
+      joints: rawNested.joints,
+      couplings: rawNested.couplings,
+      assemblies: [{
+        id: "slider-sub",
+        definitions: [{id: "slider-part", connectors: rawNested.definitions[1].connectors}],
+        occurrences: [{id: "body", definition: "slider-part", initialPose: AssemblyFrames.identity()}],
+        joints: [],
+        exposedConnectors: [{name: "mount", occurrence: "body", connector: "mount"}]
+      }],
+      exposedConnectors: rawNested.exposedConnectors,
+      mates: rawNested.mates,
+      actuators: rawNested.actuators,
+      encoders: rawNested.encoders,
+      elasticNetworks: rawNested.elasticNetworks,
+      sensors: rawNested.sensors,
+      switches: rawNested.switches
+    };
+    var part1 = parts.parts[1];
+    parts.parts[1] = {
+      id: "slider/slider-part",
+      materialId: part1.materialId,
+      volume: part1.volume,
+      centerOfMass: part1.centerOfMass,
+      inertia: part1.inertia,
+      density: part1.density,
+      physicalMassKg: part1.physicalMassKg,
+      physicalInertiaKgM2: part1.physicalInertiaKgM2,
+      physicalMassDeclared: part1.physicalMassDeclared,
+      collisionHull: part1.collisionHull,
+      collisionWarning: part1.collisionWarning,
+      collisionErrorRatio: part1.collisionErrorRatio
+    };
     var nestedModel = AssemblySimulationBridge.toRobotModel(nestedDefinition, parts);
     check(nestedModel.model.links.length == translated.model.links.length && nestedModel.model.joints.length
       == translated.model.joints.length && nestedModel.model.links[1].name == "slider/body",

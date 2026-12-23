@@ -42,35 +42,39 @@ class AssemblyToolPartition {
       || !rootSet.exists(joint.child))
       throw 'Joint "${joint.id}" crosses a removable tool boundary without a fixed mount';
 
-    arm.occurrences = [for (part in arm.occurrences) if (!removed.exists(part.id)) part];
-    if (arm.occurrences.length == 0) throw "Tool partition must retain the arm";
-    arm.joints = [for (joint in arm.joints) if (!removed.exists(joint.parent) && !removed.exists(joint.child)) joint];
+    var armOccurrences = [for (part in arm.occurrences) if (!removed.exists(part.id)) part];
+    if (armOccurrences.length == 0) throw "Tool partition must retain the arm";
+    var armJoints =
+      [for (joint in arm.joints) if (!removed.exists(joint.parent) && !removed.exists(joint.child)) joint];
     var joints = new Map<String, Bool>();
-    for (joint in arm.joints) joints.set(joint.id, true);
+    for (joint in armJoints) joints.set(joint.id, true);
     var definitions = new Map<String, Bool>();
-    for (part in arm.occurrences) definitions.set(part.definition, true);
-    arm.definitions = [for (part in arm.definitions) if (definitions.exists(part.id)) part];
+    for (part in armOccurrences) definitions.set(part.definition, true);
+    var armDefinitions = [for (part in arm.definitions) if (definitions.exists(part.id)) part];
+    var armCouplings:Null<Array<materia.assembly.AssemblyDefinition.AssemblyJointCoupling>> = null;
     if (arm.couplings != null) {
       for (coupling in arm.couplings) if (joints.exists(coupling.source) != joints.exists(coupling.target))
         throw 'Coupling "${coupling.id}" crosses a removable tool boundary';
-      arm.couplings = [for (coupling in arm.couplings) if (joints.exists(coupling.source)) coupling];
+      armCouplings = [for (coupling in arm.couplings) if (joints.exists(coupling.source)) coupling];
     }
-    if (arm.actuators != null) arm.actuators =
-      [for (entry in arm.actuators) if (joints.exists(entry.joint)) entry];
-    if (arm.encoders != null) arm.encoders =
-      [for (entry in arm.encoders) if (joints.exists(entry.joint)) entry];
-    if (arm.sensors != null) arm.sensors = [for (entry in arm.sensors) if ((entry.joint != null
+    var armActuators = arm.actuators == null ? null
+      : [for (entry in arm.actuators) if (joints.exists(entry.joint)) entry];
+    var armEncoders = arm.encoders == null ? null
+      : [for (entry in arm.encoders) if (joints.exists(entry.joint)) entry];
+    var armSensors = arm.sensors == null ? null : [for (entry in arm.sensors) if ((entry.joint != null
       && joints.exists(entry.joint)) || (entry.occurrence != null && !removed.exists(entry.occurrence))) entry];
+    var armSwitches:Null<Array<materia.assembly.AssemblyDefinition.AssemblySwitch>> = null;
     if (arm.switches != null) {
       for (entry in arm.switches) if (joints.exists(entry.joint)
         && (removed.exists(entry.part) || removed.exists(entry.trigger)))
         throw 'Switch "${entry.id}" crosses a removable tool boundary';
-      arm.switches = [for (entry in arm.switches) if (joints.exists(entry.joint)) entry];
+      armSwitches = [for (entry in arm.switches) if (joints.exists(entry.joint)) entry];
     }
-    if (arm.exposedConnectors != null) arm.exposedConnectors =
-      [for (entry in arm.exposedConnectors) if (!removed.exists(entry.occurrence)) entry];
-    if (arm.mates != null) arm.mates =
-      [for (entry in arm.mates) if (!removed.exists(entry.first) && !removed.exists(entry.second)) entry];
+    var armExposedConnectors = arm.exposedConnectors == null ? null
+      : [for (entry in arm.exposedConnectors) if (!removed.exists(entry.occurrence)) entry];
+    var armMates = arm.mates == null ? null
+      : [for (entry in arm.mates) if (!removed.exists(entry.first) && !removed.exists(entry.second)) entry];
+    var armElasticNetworks:Null<Array<AssemblyElasticNetwork>> = null;
     if (arm.elasticNetworks != null) {
       var networks:Array<AssemblyElasticNetwork> = [];
       for (network in arm.elasticNetworks) {
@@ -83,16 +87,33 @@ class AssemblyToolPartition {
         if (inside && outside) throw 'Elastic network "${network.id}" crosses a removable tool boundary';
         if (inside) networks.push(network);
       }
-      arm.elasticNetworks = networks;
+      armElasticNetworks = networks;
     }
-    AssemblyDefinitionCodec.validate(arm);
-    var armState:Null<AssemblyStateRecord> = saved == null ? null : {
+    var resultArm:AssemblyDefinition = {
       schemaVersion: arm.schemaVersion,
-      definition: arm.id,
+      id: arm.id,
+      lengthUnit: arm.lengthUnit,
+      definitions: armDefinitions,
+      occurrences: armOccurrences,
+      joints: armJoints,
+      couplings: armCouplings,
+      assemblies: arm.assemblies,
+      exposedConnectors: armExposedConnectors,
+      mates: armMates,
+      actuators: armActuators,
+      encoders: armEncoders,
+      elasticNetworks: armElasticNetworks,
+      sensors: armSensors,
+      switches: armSwitches
+    };
+    AssemblyDefinitionCodec.validate(resultArm);
+    var armState:Null<AssemblyStateRecord> = saved == null ? null : {
+      schemaVersion: resultArm.schemaVersion,
+      definition: resultArm.id,
       jointCoordinates: [for (entry in saved.jointCoordinates) if (joints.exists(entry.joint)) entry],
       rootPoses: [for (entry in saved.rootPoses) if (!removed.exists(entry.occurrence)) entry]
     };
-    if (armState != null) AssemblyDefinitionCodec.validateState(arm, armState);
-    return {armDefinition: arm, armState: armState, tools: tools};
+    if (armState != null) AssemblyDefinitionCodec.validateState(resultArm, armState);
+    return {armDefinition: resultArm, armState: armState, tools: tools};
   }
 }

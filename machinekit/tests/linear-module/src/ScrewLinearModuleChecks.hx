@@ -274,9 +274,41 @@ class ScrewLinearModuleChecks {
       var line = state.worldConnector("scaleHousing", "axis"), mount = state.worldConnector("carriage", "interface");
       println('Scale Abbe from carriage interface: ${Math.abs(line.y-mount.y)} across / ${Math.abs(line.z-mount.z)} normal mm; cable R${SealedScaleData.CABLE_BEND_RADIUS}.');
       var overDefinition = model.definition("physical-overtravel");
-      for (joint in overDefinition.joints) if (joint.id == "travel") {
-        joint.limits.lower = -size.stroke / 2 - spec.overtravel;
-        joint.limits.upper = size.stroke / 2 + spec.overtravel;
+      for (i in 0...overDefinition.joints.length) {
+        var joint = overDefinition.joints[i];
+        if (joint.id == "travel") {
+          var l = joint.limits;
+          overDefinition.joints[i] = {
+            id: joint.id,
+            type: joint.type,
+            role: joint.role,
+            parent: joint.parent,
+            parentConnector: joint.parentConnector,
+            child: joint.child,
+            childConnector: joint.childConnector,
+            axis: joint.axis,
+            limits: {
+              lower: -size.stroke / 2 - spec.overtravel,
+              upper: size.stroke / 2 + spec.overtravel,
+              velocity: l.velocity,
+              effort: l.effort,
+              overtravel: l.overtravel,
+              acceleration: l.acceleration,
+              jerk: l.jerk,
+              rackingTolerance: l.rackingTolerance,
+              assumptions: l.assumptions,
+              detents: l.detents,
+              rest: l.rest
+            },
+            defaultValue: joint.defaultValue,
+            closureTolerance: joint.closureTolerance,
+            driven: joint.driven,
+            includePath: joint.includePath,
+            passive: joint.passive,
+            stop: joint.stop,
+            biasForce: joint.biasForce
+          };
+        }
       }
       var overState = new cadkit.modeling.AssemblyState(overDefinition);
       for (endpoint in [-size.stroke / 2 - spec.overtravel, size.stroke / 2 + spec.overtravel]) {

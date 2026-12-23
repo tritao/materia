@@ -98,12 +98,45 @@ class ServoJerkAssumptions {
   static function state(definition:AssemblyDefinition,
       id:String, value:Float, source:String, metresPerUnit:Float):Void {
     if (!(value > 0) || !Math.isFinite(value)) throw 'Servo joint "$id" needs a positive finite jerk assumption';
-    for (joint in definition.joints) if (joint.id == id) {
-      // Convert SI prismatic jerk to the declared assembly length unit.
-      var scale = joint.type
-        == materia.assembly.AssemblyDefinition.AssemblyJointType.Prismatic ? 1.0 / metresPerUnit : 1.0;
-      joint.limits.jerk = {maximum: value * scale, source: source};
-      return;
+    for (i in 0...definition.joints.length) {
+      var joint = definition.joints[i];
+      if (joint.id == id) {
+        // Convert SI prismatic jerk to the declared assembly length unit.
+        var scale = joint.type
+          == materia.assembly.AssemblyDefinition.AssemblyJointType.Prismatic ? 1.0 / metresPerUnit : 1.0;
+        var limits = joint.limits;
+        definition.joints[i] = {
+          id: joint.id,
+          type: joint.type,
+          role: joint.role,
+          parent: joint.parent,
+          parentConnector: joint.parentConnector,
+          child: joint.child,
+          childConnector: joint.childConnector,
+          axis: joint.axis,
+          limits: {
+            lower: limits.lower,
+            upper: limits.upper,
+            velocity: limits.velocity,
+            effort: limits.effort,
+            overtravel: limits.overtravel,
+            acceleration: limits.acceleration,
+            jerk: {maximum: value * scale, source: source},
+            rackingTolerance: limits.rackingTolerance,
+            assumptions: limits.assumptions,
+            detents: limits.detents,
+            rest: limits.rest
+          },
+          defaultValue: joint.defaultValue,
+          closureTolerance: joint.closureTolerance,
+          driven: joint.driven,
+          includePath: joint.includePath,
+          passive: joint.passive,
+          stop: joint.stop,
+          biasForce: joint.biasForce
+        };
+        return;
+      }
     }
     throw 'Servo jerk joint "$id" is missing';
   }

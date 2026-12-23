@@ -163,14 +163,42 @@ class DesignInterfaceTests {
     check(AssemblyDesignChecks.check(invalidPose).hasErrors(), "unknown service joint rejected");
     var old = new MachineAssembly();
     old.addComponent("housing", new DesignFixturePart());
-    var legacy = old.describe();
-    legacy.schemaVersion = 19;
+    var baseLegacy = old.describe();
+    var legacy = {
+      schemaVersion: 19,
+      mechanical: baseLegacy.mechanical,
+      machine: baseLegacy.machine,
+      subassemblies: baseLegacy.subassemblies
+    };
     var rejected = false;
     try MachineAssembly.fromDescription(legacy,
       registry) catch (error:Exception) rejected = '$error'.indexOf("unsupported") >= 0;
     check(rejected, "previous assembly schema is rejected");
-    var malformed = old.describe();
-    malformed.machine.designRequirements = cast null;
+    var baseMalformed = old.describe();
+    var malformedMachine = baseMalformed.machine;
+    var malformed = {
+      schemaVersion: baseMalformed.schemaVersion,
+      mechanical: baseMalformed.mechanical,
+      subassemblies: baseMalformed.subassemblies,
+      machine: {
+        members: malformedMachine.members,
+        memberConnectors: malformedMachine.memberConnectors,
+        connectorExposures: malformedMachine.connectorExposures,
+        portConnections: malformedMachine.portConnections,
+        portExposures: malformedMachine.portExposures,
+        transmissions: malformedMachine.transmissions,
+        beltPaths: malformedMachine.beltPaths,
+        motors: malformedMachine.motors,
+        encoders: malformedMachine.encoders,
+        bomExtras: malformedMachine.bomExtras,
+        cylinders: malformedMachine.cylinders,
+        sensors: malformedMachine.sensors,
+        switches: malformedMachine.switches,
+        designRequirements: cast null,
+        counterbalances: malformedMachine.counterbalances,
+        switchSources: malformedMachine.switchSources
+      }
+    };
     rejected = false;
     try MachineAssembly.fromDescription(malformed,
       registry) catch (error:Exception) rejected = '$error'.indexOf("Missing machine design requirements") >= 0;

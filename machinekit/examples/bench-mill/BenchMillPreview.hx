@@ -22,24 +22,45 @@ class BenchMillPreview {
     var part = block.geometry(ComponentDetail.Preview);
     var program = BearingBlockJob.program(mill, block, part);
     scene.parts.push(AssemblyPreview.part(TARGET_PART, "Finished bearing block", part, block.materialId, 0.002));
-    scene.machining = {
-      mission: MillMachiningSetup.MISSION,
-      program: program,
-      axes: ["x", "y", "z"],
-      spindle: "spindle",
-      channelScope: "",
-      workOffset: [for (v in mill.workOffset()) v / 1000],
-      tools: [for (tool in mill.tools()) {
-        number: tool.number, length: tool.length, profile: tool.profile().encode()
-      }],
-      stocks: ["stock"],
-      toolPart: "tool",
-      loadedTool: 1,
-      target: TARGET_PART,
-      loop: false,
-      controller: {stepTickHz: BenchMill.STEP_TICK_HZ}
+    var withMachining:materia.project.SceneArtifact.SceneArtifactData = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: {
+        mission: MillMachiningSetup.MISSION,
+        program: program,
+        axes: ["x", "y", "z"],
+        spindle: "spindle",
+        channelScope: "",
+        workOffset: [for (v in mill.workOffset()) v / 1000],
+        tools: [for (tool in mill.tools()) {
+          number: tool.number, length: tool.length, profile: tool.profile().encode()
+        }],
+        stocks: ["stock"],
+        toolPart: "tool",
+        loadedTool: 1,
+        target: TARGET_PART,
+        loop: false,
+        controller: {stepTickHz: BenchMill.STEP_TICK_HZ}
+      },
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
     };
-    return SceneArtifact.encode(scene);
+    return SceneArtifact.encode(withMachining);
   }
   /** Enclosed mill with its pressure-clamped vise and bearing-block job. */
   public static function enclosure():Bytes return enclosed();
@@ -52,26 +73,47 @@ class BenchMillPreview {
     var part = block.geometry(ComponentDetail.Preview);
     var program = BearingBlockJob.program(mill, block, part, cell.loadPosition);
     scene.parts.push(AssemblyPreview.part(TARGET_PART, "Finished bearing block", part, block.materialId, 0.002));
-    scene.machining = {
-      mission: MillMachiningSetup.MISSION,
-      program: program,
-      axes: ["mill/x", "mill/y", "mill/z"],
-      spindle: "mill/spindle",
-      channelScope: "mill",
-      workOffset: [for (v in mill.workOffset()) v / 1000],
-      tools: [for (tool in mill.tools()) {
-        number: tool.number, length: tool.length, profile: tool.profile().encode()
-      }],
-      stocks: ["mill/stock"],
-      toolPart: "mill/tool",
-      loadedTool: 1,
-      target: TARGET_PART,
-      loop: false,
-      controller: {stepTickHz: BenchMill.STEP_TICK_HZ},
-      controllerId: "cncController",
-      loadPosition: [for (v in cell.loadPosition) v / 1000]
+    var withMachining:materia.project.SceneArtifact.SceneArtifactData = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: {
+        mission: MillMachiningSetup.MISSION,
+        program: program,
+        axes: ["mill/x", "mill/y", "mill/z"],
+        spindle: "mill/spindle",
+        channelScope: "mill",
+        workOffset: [for (v in mill.workOffset()) v / 1000],
+        tools: [for (tool in mill.tools()) {
+          number: tool.number, length: tool.length, profile: tool.profile().encode()
+        }],
+        stocks: ["mill/stock"],
+        toolPart: "mill/tool",
+        loadedTool: 1,
+        target: TARGET_PART,
+        loop: false,
+        controller: {stepTickHz: BenchMill.STEP_TICK_HZ},
+        controllerId: "cncController",
+        loadPosition: [for (v in cell.loadPosition) v / 1000]
+      },
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
     };
-    return SceneArtifact.encode(scene);
+    return SceneArtifact.encode(withMachining);
   }
 
   /** Axis servo jerk limits follow the assembled motor/ballscrew loads and generic 400 V amplifier assumption. */

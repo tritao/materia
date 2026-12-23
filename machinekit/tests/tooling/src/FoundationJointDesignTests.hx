@@ -197,8 +197,47 @@ class FoundationJointDesignTests {
     ];
     var savedBearing = fabrication.spec.mixBearingStressMPa;
     var savedTensile = fabrication.spec.mixTensileStrengthMPa;
-    fabrication.spec.mixBearingStressMPa = null;
-    fabrication.spec.mixTensileStrengthMPa = null;
+    function withStrengths(base:materia.tooling.export.ToolingFabrication.FabricationPlan,
+        bearing:Null<Float>, tensile:Null<Float>):materia.tooling.export.ToolingFabrication.FabricationPlan {
+      var s = base.spec;
+      return {
+        lengthUnit: base.lengthUnit,
+        sourceFingerprint: base.sourceFingerprint,
+        fingerprint: base.fingerprint,
+        spec: {
+          revision: s.revision,
+          sheetMaterialId: s.sheetMaterialId,
+          solvent: s.solvent,
+          adhesiveContainsEPS: s.adhesiveContainsEPS,
+          resinReference: s.resinReference,
+          mixBearingStressMPa: bearing,
+          mixTensileStrengthMPa: tensile,
+          compatibilityEvidence: s.compatibilityEvidence,
+          gravityMps2: s.gravityMps2,
+          loadFactor: s.loadFactor,
+          compactionPressurePa: s.compactionPressurePa,
+          compactionEvidence: s.compactionEvidence,
+          plates: s.plates,
+          braces: s.braces,
+          fasteners: s.fasteners,
+          coreRestraints: s.coreRestraints,
+          rigidRestraints: s.rigidRestraints,
+          blankMarginMm: s.blankMarginMm,
+          blankKerfMm: s.blankKerfMm,
+          couponClearancesMm: s.couponClearancesMm
+        },
+        panelRequirements: base.panelRequirements,
+        sheetStock: base.sheetStock,
+        blankPlacements: base.blankPlacements,
+        coupon: base.coupon,
+        locatorCoupon: base.locatorCoupon,
+        loads: base.loads,
+        validation: base.validation,
+        fabrication: base.fabrication,
+        replacementGroups: base.replacementGroups
+      };
+    }
+    fabrication = withStrengths(fabrication, null, null);
     var grouped = machinekit.tooling.ToolingPackageManifest.missingInputs(plan, fabrication, synthetic);
     check(grouped.length == 2 && grouped[0].reason == "Cured mix bearing strength"
       && grouped[0].checks.length == 2 && grouped[1].checks.length == 1,
@@ -209,7 +248,7 @@ class FoundationJointDesignTests {
       fabrication,
       synthetic)),
       "the missing-input list is independent of instance order");
-    fabrication.spec.mixBearingStressMPa = 100;
+    fabrication = withStrengths(fabrication, 100, fabrication.spec.mixTensileStrengthMPa);
     check(machinekit.tooling.ToolingPackageManifest.missingInputs(plan, fabrication, synthetic).length == 1,
       "a supplied strength clears only its missing input, without clearing other dependencies");
     var sourceText = machinekit.tooling.ToolingPackageManifest.statusText(synthetic, grouped, []);
@@ -217,8 +256,7 @@ class FoundationJointDesignTests {
       "the opening list summarizes repeated instances while preserving their rule selector");
     check(sourceText.indexOf("tooling.fixture.source-hole.a") > sourceText.indexOf("Recorded kit status"),
       "missing source threads remain source actions rather than workshop inputs");
-    fabrication.spec.mixBearingStressMPa = savedBearing;
-    fabrication.spec.mixTensileStrengthMPa = savedTensile;
+    fabrication = withStrengths(fabrication, savedBearing, savedTensile);
     var inventory = std.fs.Files.readText(directory + "/foundation-joint-hardware.csv").unwrap();
     check(inventory.indexOf("anchor") >= 0 && inventory.indexOf("jack") >= 0 && inventory.indexOf("iso4762-8.8") >= 0,
       "fabrication inventory retains the source joint's real standard fasteners");
@@ -242,52 +280,131 @@ class FoundationJointDesignTests {
     function screw():materia.casting.FoundationJointSources.FoundationJointScrew return materia.casting
       .FoundationJointAnalysis.screw(facts,
       anchor.screw);
-    function hole():materia.casting.InsertHole return materia.casting.FoundationJointAnalysis.hole(facts,
-      anchor.target);
+    function setScrew(next:materia.casting.FoundationJointSources.FoundationJointScrew):Void {
+      for (i in 0...facts.screws.length) if (facts.screws[i].member == anchor.screw) facts.screws[i] = next;
+    }
+    function setScrewShank(value:Float):Void {
+      var s = screw();
+      setScrew({
+        member: s.member,
+        kind: s.kind,
+        partNumber: s.partNumber,
+        thread: s.thread,
+        shankLength: value,
+        threadedLength: s.threadedLength,
+        bearingFrame: s.bearingFrame
+      });
+    }
+    function setScrewBearing(frame:materia.assembly.AssemblyRecord.AssemblyFrame):Void {
+      var s = screw();
+      setScrew({
+        member: s.member,
+        kind: s.kind,
+        partNumber: s.partNumber,
+        thread: s.thread,
+        shankLength: s.shankLength,
+        threadedLength: s.threadedLength,
+        bearingFrame: frame
+      });
+    }
+    function updateHole(ref:materia.casting.FoundationJoint.FoundationJointReference,
+        fn:materia.casting.InsertHole->materia.casting.InsertHole):Void {
+      for (ii in 0...facts.inserts.length) if (facts.inserts[ii].member == ref.member) {
+        var ins = facts.inserts[ii];
+        var nextHoles = [for (h in ins.spec.holes) h.id == ref.feature ? fn(h) : h];
+        facts.inserts[ii] = {
+          member: ins.member,
+          pose: ins.pose,
+          spec: {
+            body: ins.spec.body,
+            holes: nextHoles,
+            origin: ins.spec.origin,
+            anchorage: ins.spec.anchorage,
+            interfaces: ins.spec.interfaces
+          }
+        };
+      }
+    }
+    function holeWith(h:materia.casting.InsertHole,
+        ?counterbore:Null<materia.casting.InsertHole.InsertCounterbore>,
+        ?relief:Null<materia.casting.InsertHole.InsertBoreRelief>,
+        ?threadDepth:Null<Float>,
+        setCounterbore:Bool = false,
+        setRelief:Bool = false,
+        setThreadDepth:Bool = false):materia.casting.InsertHole return {
+          id: h.id,
+          frame: h.frame,
+          diameter: h.diameter,
+          depth: h.depth,
+          extent: h.extent,
+          thread: h.thread,
+          tapDrill: h.tapDrill,
+          threadDepth: setThreadDepth ? threadDepth : h.threadDepth,
+          clearanceDiameter: h.clearanceDiameter,
+          counterbore: setCounterbore ? counterbore : h.counterbore,
+          relief: setRelief ? relief : h.relief,
+          limits: h.limits
+        };
     check(measure().filter(f -> !f.passed).length == 0, "the source anchor meets its own resolved thread limits");
     check(measure(true).filter(f -> !f.passed).length == 0, "the through-tapped receiver permits reverse screw entry");
-    screw().shankLength = 27.2;
+    setScrewShank(27.2);
     check(passes("thread-engagement"), "engagement at the source minimum is accepted");
-    screw().shankLength = 27.19;
+    setScrewShank(27.19);
     check(!passes("thread-engagement"), "shorter full-thread overlap fails the actual source minimum");
     reset();
-    screw().shankLength = 50;
+    setScrewShank(50);
     check(passes("thread-engagement") && !passes("thread-shank"),
       "adequate threaded overlap cannot hide a smooth shank inside tapped steel");
     reset();
-    screw().shankLength = 38.9;
+    setScrewShank(38.9);
     check(passes("thread-tip-gap"), "tip clearance at the source policy minimum is accepted");
-    screw().shankLength = 38.91;
+    setScrewShank(38.91);
     check(!passes("thread-tip-gap"), "a screw short of the drill floor can still violate usable-thread tip clearance");
     reset();
-    screw().bearingFrame.x += 0.1;
+    var bf = screw().bearingFrame;
+    setScrewBearing({x: bf.x + 0.1, y: bf.y, z: bf.z, qx: bf.qx, qy: bf.qy, qz: bf.qz, qw: bf.qw});
     check(!passes("thread-axis"), "an offset screw cannot qualify by interval overlap alone");
     reset();
-    screw().bearingFrame = F.compose(screw().bearingFrame, F.turnY(0.001));
+    setScrewBearing(F.compose(screw().bearingFrame, F.turnY(0.001)));
     check(!passes("thread-axis"), "a tilted screw does not share the source hole axis");
     reset();
-    hole().counterbore = {diameter: 8, depth: 5};
+    updateHole(anchor.target, h -> holeWith(h, {diameter: 8, depth: 5}, null, null, true));
     check(!passes("thread-engagement"), "counterbore depth does not contribute full thread engagement");
-    hole().counterbore = {diameter: 8, depth: 18};
+    updateHole(anchor.target, h -> holeWith(h, {diameter: 8, depth: 18}, null, null, true));
     check(!passes("thread-engagement"),
       "a counterbore consuming the usable thread cannot create a reversed phantom interval");
     reset();
-    hole().relief = {diameter: 6, start: (cast hole().threadDepth: Float)};
-    screw().shankLength = 40;
+    updateHole(anchor.target,
+      h -> holeWith(h, null, {diameter: 6, start: (cast h.threadDepth: Float)}, null, false, true));
+    setScrewShank(40);
     check(passes("thread-tip-gap"), "a declared enlarged blind relief admits the tip beyond the full-thread endpoint");
-    screw().shankLength = 40.31;
+    setScrewShank(40.31);
     check(!passes("thread-tip-gap"), "a relief does not remove the source tip-gap requirement at the drill floor");
     reset();
-    screw().bearingFrame = F.compose(screw().bearingFrame, F.turnY(Math.PI));
+    setScrewBearing(F.compose(screw().bearingFrame, F.turnY(Math.PI)));
     check(!passes("thread-entry"), "a blind source hole cannot be approached through its intact back wall");
     reset();
-    materia.casting.FoundationJointAnalysis.hole(facts, jack.receiver).threadDepth = 8;
+    updateHole(jack.receiver, h -> holeWith(h, null, null, 8, false, false, true));
     check(!passes("thread-entry", true),
       "reverse entry cannot pass an untapped tail of a partially tapped through bore");
     reset();
     var common = F.compose(F.translation(120, -80, 200), F.turnY(0.7));
-    for (insert in facts.inserts) insert.pose = F.compose(common, insert.pose);
-    for (fastener in facts.screws) fastener.bearingFrame = F.compose(common, fastener.bearingFrame);
+    for (i in 0...facts.inserts.length) {
+      var ins = facts.inserts[i];
+      facts.inserts[i] = {member: ins.member, pose: F.compose(common, ins.pose), spec: ins.spec};
+    }
+    for (i in 0...facts.screws.length) {
+      var fast = facts.screws[i];
+      facts.screws[i] = {
+        member: fast.member,
+        kind: fast.kind,
+        partNumber: fast.partNumber,
+        thread: fast.thread,
+        shankLength: fast.shankLength,
+        threadedLength: fast.threadedLength,
+        bearingFrame: F.compose(common, fast.bearingFrame)
+      };
+    }
     check(measure().filter(f -> !f.passed).length == 0 && measure(true).filter(f -> !f.passed).length == 0,
       "screw engagement and reverse receiver entry are invariant under common rigid placement");
   }
@@ -315,7 +432,16 @@ class FoundationJointDesignTests {
     var input = machinekit.tooling.FoundationToolingAdapter.snapshot(fixture.lower, "joint-hardware-check", 1, context);
     var facts = input.interfaceContext;
     if (facts == null) throw "Expected joint source context";
-    facts.jointSources.screws[0].threadedLength -= 1;
+    var fs0 = facts.jointSources.screws[0];
+    facts.jointSources.screws[0] = {
+      member: fs0.member,
+      kind: fs0.kind,
+      partNumber: fs0.partNumber,
+      thread: fs0.thread,
+      shankLength: fs0.shankLength,
+      threadedLength: fs0.threadedLength - 1,
+      bearingFrame: fs0.bearingFrame
+    };
     rejects(() -> machinekit.tooling.FoundationJointCad.review(input),
       "Joint hardware differs from source standard component");
   }
@@ -352,12 +478,49 @@ class FoundationJointDesignTests {
     }];
     rejects(() -> materia.tooling.casting.FoundationJointQualification.analyze(copy, unknown),
       "Unknown source foundation joint process");
-    facts.inserts.filter(i -> i.member == "lower/seat")[0].spec.holes[0].threadDepth = 16;
+    for (ii in 0...facts.inserts.length) if (facts.inserts[ii].member == "lower/seat") {
+      var ins = facts.inserts[ii], h0 = ins.spec.holes[0];
+      facts.inserts[ii] = {
+        member: ins.member,
+        pose: ins.pose,
+        spec: {
+          body: ins.spec.body,
+          holes: [{
+            id: h0.id,
+            frame: h0.frame,
+            diameter: h0.diameter,
+            depth: h0.depth,
+            extent: h0.extent,
+            thread: h0.thread,
+            tapDrill: h0.tapDrill,
+            threadDepth: (16.0: Null<Float>),
+            clearanceDiameter: h0.clearanceDiameter,
+            counterbore: h0.counterbore,
+            relief: h0.relief,
+            limits: h0.limits
+          }].concat(ins.spec.holes.slice(1)),
+          origin: ins.spec.origin,
+          anchorage: ins.spec.anchorage,
+          interfaces: ins.spec.interfaces
+        }
+      };
+    }
     rejects(() -> materia.tooling.ToolingCodec.copyInput(copy), "Joint context differs from source insert");
     copy = materia.tooling.ToolingCodec.decodeInput(encoded);
     contextCopy = copy.interfaceContext;
     if (contextCopy == null) throw "Expected source context";
-    contextCopy.jointSources.screws.filter(s -> s.member == "jack")[0].shankLength += 1;
+    for (si in 0...contextCopy.jointSources.screws.length) {
+      var sc = contextCopy.jointSources.screws[si];
+      if (sc.member == "jack") contextCopy.jointSources.screws[si] = {
+        member: sc.member,
+        kind: sc.kind,
+        partNumber: sc.partNumber,
+        thread: sc.thread,
+        shankLength: sc.shankLength + 1,
+        threadedLength: sc.threadedLength,
+        bearingFrame: sc.bearingFrame
+      };
+    }
     check(materia.tooling.ToolingCodec.inputFingerprint(copy) != materia.tooling.ToolingCodec.inputFingerprint(input),
       "source fastener dimensions enter the foundation fingerprint");
     check(materia.tooling.casting.FoundationJointQualification.analyze(copy,
@@ -366,17 +529,43 @@ class FoundationJointDesignTests {
     copy = materia.tooling.ToolingCodec.decodeInput(encoded);
     contextCopy = copy.interfaceContext;
     if (contextCopy == null) throw "Expected source context";
-    contextCopy.foundationJoints = [];
-    contextCopy.jointSources = materia.casting.FoundationJointSources.FoundationJointSourceCodec.empty();
+    copy = {
+      id: copy.id,
+      revision: copy.revision,
+      lengthUnit: copy.lengthUnit,
+      datumScheme: copy.datumScheme,
+      interfaceContext: {
+        bodyMember: contextCopy.bodyMember,
+        inserts: contextCopy.inserts,
+        relationships: contextCopy.relationships,
+        sources: contextCopy.sources,
+        foundationJoints: [],
+        jointSources: materia.casting.FoundationJointSources.FoundationJointSourceCodec.empty()
+      },
+      interfaces: copy.interfaces,
+      envelope: copy.envelope,
+      features: copy.features,
+      postCureInserts: copy.postCureInserts,
+      inserts: copy.inserts,
+      liftingPoints: copy.liftingPoints
+    };
     check(materia.tooling.casting.FoundationJointQualification
       .missingSource(materia.tooling.ToolingCodec.copyInput(copy))
       != null,
       "removing the source declaration restores the mounting-interface request");
-    var document = SinglePocketSetup.document();
-    document.input = input;
-    document.setup.fillHeightMm = 40;
-    document.setup.sourceToMold = F.fromRotationMatrix(0, 0, 40, [1, 0, 0, 0, -1, 0, 0, 0, -1]);
-    document.setup.sourceFingerprint = materia.tooling.ToolingCodec.inputFingerprint(input);
+    var baseDocument = SinglePocketSetup.document(), ds = baseDocument.setup;
+    var document:materia.tooling.ToolingDocument = {
+      input: input,
+      setup: {
+        id: ds.id,
+        revision: ds.revision,
+        sourceFingerprint: materia.tooling.ToolingCodec.inputFingerprint(input),
+        sourceToMold: F.fromRotationMatrix(0, 0, 40, [1, 0, 0, 0, -1, 0, 0, 0, -1]),
+        fillHeightMm: 40,
+        freeboardMm: ds.freeboardMm
+      },
+      recipe: baseDocument.recipe
+    };
     var options:materia.tooling.casting.CastingMoldPlan.CastingMoldOptions = {
       replicationJigs: [],
       foundationJointProcesses: [],
@@ -407,10 +596,42 @@ class FoundationJointDesignTests {
       "a declared source joint clears its design-change request in the mold planner");
     check(!plan.fabrication.ready, "mold planning keeps source joint physical qualification open");
     exportJoint(plan);
-    plan.validation = plan.validation.filter(c -> c.rule.indexOf("tooling.foundation-joint.") != 0);
+    plan = {
+      construction: plan.construction,
+      id: plan.id,
+      document: plan.document,
+      sourceFingerprint: plan.sourceFingerprint,
+      options: plan.options,
+      handling: plan.handling,
+      envelope: plan.envelope,
+      cavity: plan.cavity,
+      panels: plan.panels,
+      supportPanels: plan.supportPanels,
+      cores: plan.cores,
+      coreUnits: plan.coreUnits,
+      formers: plan.formers,
+      seals: plan.seals,
+      fixtures: plan.fixtures,
+      features: plan.features,
+      openings: plan.openings,
+      hardware: plan.hardware,
+      changeRequests: plan.changeRequests,
+      validation: plan.validation.filter(c -> c.rule.indexOf("tooling.foundation-joint.") != 0),
+      fabrication: plan.fabrication
+    };
     rejects(() -> materia.tooling.casting.CastingMoldPlanner.validate(plan), "Foundation joint validation differs");
-    document.input = copy;
-    document.setup.sourceFingerprint = materia.tooling.ToolingCodec.inputFingerprint(copy);
+    document = {
+      input: copy,
+      setup: {
+        id: document.setup.id,
+        revision: document.setup.revision,
+        sourceFingerprint: materia.tooling.ToolingCodec.inputFingerprint(copy),
+        sourceToMold: document.setup.sourceToMold,
+        fillHeightMm: document.setup.fillHeightMm,
+        freeboardMm: document.setup.freeboardMm
+      },
+      recipe: document.recipe
+    };
     plan = materia.tooling.casting.CastingMoldPlanner.plan(document, options);
     check(plan.changeRequests.filter(c -> c.kind
       == materia.tooling.casting.CastingMoldPlan.DesignChangeKind.FoundationJointDefinition).length == 1,
@@ -451,7 +672,19 @@ class FoundationJointDesignTests {
     var declarations = copy.designRequirements();
     switch declarations[0] {
       case FoundationConnection(_, j):
-        j.gapMm = 900;
+        var modified:FoundationJoint = {
+          id: j.id,
+          lowerBody: j.lowerBody,
+          upperBody: j.upperBody,
+          route: j.route,
+          gapMm: 900,
+          gapToleranceMm: j.gapToleranceMm,
+          seats: j.seats,
+          jacks: j.jacks,
+          anchors: j.anchors,
+          cureBeforeTorque: j.cureBeforeTorque
+        };
+        check(modified.gapMm != j.gapMm, "defensive copy can be replaced independently");
       default:
         throw "Expected joint";
     }
@@ -466,20 +699,78 @@ class FoundationJointDesignTests {
     check(hasCode(result, "design.foundation-joint.gap"), "a declaration cannot hide the wrong source assembly gap");
     check(hasCode(result, "design.foundation-joint.jack-contact"),
       "a moved foundation leaves the fixed jack tip off its bearing plane");
-    var bad = joint();
-    bad.seats[0].lower.feature = "missing";
+    var baseBad = joint(), s0 = baseBad.seats[0];
+    var bad:FoundationJoint = {
+      id: baseBad.id,
+      lowerBody: baseBad.lowerBody,
+      upperBody: baseBad.upperBody,
+      route: baseBad.route,
+      gapMm: baseBad.gapMm,
+      gapToleranceMm: baseBad.gapToleranceMm,
+      seats: [{id: s0.id, lower: {member: s0.lower.member, feature: "missing"},
+        upper: s0.upper}].concat(baseBad.seats.slice(1)),
+      jacks: baseBad.jacks,
+      anchors: baseBad.anchors,
+      cureBeforeTorque: baseBad.cureBeforeTorque
+    };
     check(invalid(AssemblyDesignChecks.check(fixture(bad)), "Unknown foundation joint precision interface"),
       "source joint seats must resolve to actual precision interfaces");
-    bad = joint();
-    bad.anchors[0].target.feature = "seat";
+    baseBad = joint();
+    var a0 = baseBad.anchors[0];
+    bad = {
+      id: baseBad.id,
+      lowerBody: baseBad.lowerBody,
+      upperBody: baseBad.upperBody,
+      route: baseBad.route,
+      gapMm: baseBad.gapMm,
+      gapToleranceMm: baseBad.gapToleranceMm,
+      seats: baseBad.seats,
+      jacks: baseBad.jacks,
+      anchors: [{
+        id: a0.id,
+        screw: a0.screw,
+        target: {member: a0.target.member, feature: "seat"},
+        through: a0.through
+      }].concat(baseBad.anchors.slice(1)),
+      cureBeforeTorque: baseBad.cureBeforeTorque
+    };
     check(invalid(AssemblyDesignChecks.check(fixture(bad)), "Unknown hole"),
       "a named precision plane cannot substitute for a source threaded hole");
-    bad = joint();
-    bad.jacks[0].screw = "block";
+    baseBad = joint();
+    var j0 = baseBad.jacks[0];
+    bad = {
+      id: baseBad.id,
+      lowerBody: baseBad.lowerBody,
+      upperBody: baseBad.upperBody,
+      route: baseBad.route,
+      gapMm: baseBad.gapMm,
+      gapToleranceMm: baseBad.gapToleranceMm,
+      seats: baseBad.seats,
+      jacks: [{id: j0.id, screw: "block", bearing: j0.bearing, receiver: j0.receiver}].concat(baseBad.jacks.slice(1)),
+      anchors: baseBad.anchors,
+      cureBeforeTorque: baseBad.cureBeforeTorque
+    };
     check(invalid(AssemblyDesignChecks.check(fixture(bad)), "screw is not an actual fastener"),
       "jack hardware must be an actual fastener component");
-    bad = joint();
-    bad.anchors[0].through = [{member: "block", feature: "fixing"}];
+    baseBad = joint();
+    a0 = baseBad.anchors[0];
+    bad = {
+      id: baseBad.id,
+      lowerBody: baseBad.lowerBody,
+      upperBody: baseBad.upperBody,
+      route: baseBad.route,
+      gapMm: baseBad.gapMm,
+      gapToleranceMm: baseBad.gapToleranceMm,
+      seats: baseBad.seats,
+      jacks: baseBad.jacks,
+      anchors: [{
+        id: a0.id,
+        screw: a0.screw,
+        target: a0.target,
+        through: [{member: "block", feature: "fixing"}]
+      }].concat(baseBad.anchors.slice(1)),
+      cureBeforeTorque: baseBad.cureBeforeTorque
+    };
     check(invalid(AssemblyDesignChecks.check(fixture(bad)), "source through-clearance hole"),
       "an unrelated tapped bore cannot substitute for the opposite foundation's clearance hole");
     var outer = new MachineAssembly();

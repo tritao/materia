@@ -50,7 +50,7 @@ class MotorMountChecks {
       check(plate.profileHolePositions().length == 4 && plate.connector("profileBolt4").frame.z == 8,
         "Four explicit profile-side connector frames");
       var holePositions = plate.profileHolePositions();
-      holePositions[0].x = 999;
+      holePositions[0] = {x: 999, y: holePositions[0].y};
       check(plate.profileHolePositions()[0].x != 999, "Profile hole positions are defensive copies");
       var probe = Part.cylinderSpan(3.2, -0.1, 8.1, -spacing / 2, -20), intersection = part.intersect(probe);
       check(intersection.volume() < 0.000001, "Profile bolt axis actually passes through a hole");

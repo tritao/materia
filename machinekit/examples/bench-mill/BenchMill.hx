@@ -648,9 +648,24 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
       var chain = new CableChain(new ComponentValues().setNumber("travel", axis.upper - axis.lower));
       var metres = Math.ceil(chain.developedLength()) / 1000;
       var item = chain.bom;
-      item.measure = {value: metres, unit: "m"};
-      item.cuts = [{length: metres, count: 1}];
-      addBomItem(item);
+      addBomItem({
+        partNumber: item.partNumber,
+        description: item.description,
+        quantity: item.quantity,
+        material: item.material,
+        familyId: item.familyId,
+        manufacturingVariant: item.manufacturingVariant,
+        manufacturingProcess: item.manufacturingProcess,
+        typeId: item.typeId,
+        valuesKey: item.valuesKey,
+        fingerprint: item.fingerprint,
+        procurement: item.procurement,
+        maturity: item.maturity,
+        requirements: item.requirements,
+        properties: item.properties,
+        measure: {value: metres, unit: "m"},
+        cuts: [{length: metres, count: 1}]
+      });
     }
     var powerLength = 0.0, encoderLength = 0.0;
     for (cut in powerCableCuts) powerLength += cut.length * cut.count;

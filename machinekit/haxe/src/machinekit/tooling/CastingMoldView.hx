@@ -19,12 +19,36 @@ class CastingMoldView {
     var definition = scene.assemblyDefinition;
     if (definition == null || scene.parts.filter(part -> part.id
       == REFERENCE_ID).length > 0) throw "Finished casting requires a unique assembly reference";
-    body.id = REFERENCE_ID;
-    body.name = "Finished casting";
-    body.physicalMassKg = 0;
-    body.physicalMassDeclared = true;
-    body.physicalInertiaKgM2 = [for (_ in 0...9) 0.0];
-    scene.parts.push(body);
+    var referencePart:SceneArtifactPart = {
+      id: REFERENCE_ID,
+      name: "Finished casting",
+      closed: body.closed,
+      red: body.red,
+      green: body.green,
+      blue: body.blue,
+      appearance: body.appearance,
+      materialId: body.materialId,
+      materialDensity: body.materialDensity,
+      materialSpec: body.materialSpec,
+      volume: body.volume,
+      centerOfMass: body.centerOfMass,
+      inertia: body.inertia,
+      physicalMassKg: 0,
+      physicalMassDeclared: true,
+      physicalInertiaKgM2: [for (_ in 0...9) 0.0],
+      vertexCount: body.vertexCount,
+      indexCount: body.indexCount,
+      vertices: body.vertices,
+      normals: body.normals,
+      indices: body.indices,
+      edgeSegments: body.edgeSegments,
+      edgeIds: body.edgeIds,
+      faceRanges: body.faceRanges,
+      faceDescriptors: body.faceDescriptors,
+      threads: body.threads,
+      details: body.details
+    };
+    scene.parts.push(referencePart);
     definition.definitions.push({id: REFERENCE_ID, connectors: [], collisionHulls: []});
     definition.occurrences.push({id: REFERENCE_ID,
       definition: REFERENCE_ID, initialPose: F.identity(), grounded: true});
@@ -71,7 +95,38 @@ class CastingMoldView {
     if (liftingIds.length > 0) {
       for (id in liftingIds) {
         if (embedded.indexOf(id) < 0) throw "Lifting point is not a source insert: " + id;
-        for (part in scene.parts) if (part.id == id) part.name = "Lifting point · " + id + " (capacity pending)";
+        for (pi in 0...scene.parts.length) if (scene.parts[pi].id == id) {
+          var part = scene.parts[pi];
+          scene.parts[pi] = {
+            id: part.id,
+            name: "Lifting point · " + id + " (capacity pending)",
+            closed: part.closed,
+            red: part.red,
+            green: part.green,
+            blue: part.blue,
+            appearance: part.appearance,
+            materialId: part.materialId,
+            materialDensity: part.materialDensity,
+            materialSpec: part.materialSpec,
+            volume: part.volume,
+            centerOfMass: part.centerOfMass,
+            inertia: part.inertia,
+            physicalMassKg: part.physicalMassKg,
+            physicalMassDeclared: part.physicalMassDeclared,
+            physicalInertiaKgM2: part.physicalInertiaKgM2,
+            vertexCount: part.vertexCount,
+            indexCount: part.indexCount,
+            vertices: part.vertices,
+            normals: part.normals,
+            indices: part.indices,
+            edgeSegments: part.edgeSegments,
+            edgeIds: part.edgeIds,
+            faceRanges: part.faceRanges,
+            faceDescriptors: part.faceDescriptors,
+            threads: part.threads,
+            details: part.details
+          };
+        }
       }
       presentation.views.push(new PresentationView(LIFTING_ID,
         "Lifting points — capacity pending",

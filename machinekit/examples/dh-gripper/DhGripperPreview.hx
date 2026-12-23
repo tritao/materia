@@ -388,24 +388,54 @@ class DhGripperPreview {
         model.add("blank-60");
       }
       DhGripperJaws.check(model, left, right, padLeft, padRight, custom ? 26 : 0);
-      var definition = model.definition("dh-pgc-articulated-reference");
-      for (component in definition.definitions) component.collisionHulls = [];
-      var artifact:materia.project.SceneArtifact.SceneArtifactData = {
-        lengthUnit: "mm",
-        metresPerUnit: 0.001,
-        parts: parts,
-        assemblyDefinition: definition,
-        assemblyState: model.initialState("dh-pgc-articulated-reference").record()
+      var baseDefinition = model.definition("dh-pgc-articulated-reference");
+      var definition:materia.assembly.AssemblyDefinition = {
+        schemaVersion: baseDefinition.schemaVersion,
+        id: baseDefinition.id,
+        lengthUnit: baseDefinition.lengthUnit,
+        definitions: [for (component in baseDefinition.definitions) {
+          id: component.id,
+          connectors: component.connectors,
+          robotFlangeConnector: component.robotFlangeConnector,
+          collisionHulls: []
+        }],
+        occurrences: baseDefinition.occurrences,
+        joints: baseDefinition.joints,
+        couplings: baseDefinition.couplings,
+        assemblies: baseDefinition.assemblies,
+        exposedConnectors: baseDefinition.exposedConnectors,
+        mates: baseDefinition.mates,
+        actuators: baseDefinition.actuators,
+        encoders: baseDefinition.encoders,
+        elasticNetworks: baseDefinition.elasticNetworks,
+        sensors: baseDefinition.sensors,
+        switches: baseDefinition.switches
       };
-      if (custom) {
+      var presentation = if (custom) {
         var bounds = body.bounds(), low = bounds.get_min(), high = bounds.get_max();
-        artifact.presentation = DhGripperPresentation.build(definition,
+        DhGripperPresentation.build(definition,
           {
             x: (low.get_x() + high.get_x()) / 2 + offset.x,
             y: (low.get_y() + high.get_y()) / 2 + offset.y,
             z: (low.get_z() + high.get_z()) / 2 + offset.z
           });
-      }
+      } else null;
+      var artifact:materia.project.SceneArtifact.SceneArtifactData = presentation == null
+        ? {
+          lengthUnit: "mm",
+          metresPerUnit: 0.001,
+          parts: parts,
+          assemblyDefinition: definition,
+          assemblyState: model.initialState("dh-pgc-articulated-reference").record()
+        }
+        : {
+          lengthUnit: "mm",
+          metresPerUnit: 0.001,
+          parts: parts,
+          assemblyDefinition: definition,
+          assemblyState: model.initialState("dh-pgc-articulated-reference").record(),
+          presentation: presentation
+        };
       var result = SceneArtifact.encode(artifact);
       for (shape in owned) shape.close();
       println(custom ? 'Retained six supplier carriage/screw solids and both connectors; fitted two custom fingers'
@@ -456,14 +486,36 @@ class DhGripperPreview {
       }
       var state = new cadkit.modeling.AssemblyState(definition);
       state.setJoint(DhGripperJaws.MASTER, (opening - (custom ? 26 : 0)) / 2);
-      scene.assemblyState = state.record();
-      if (custom && scene.presentation != null) {
+      var updatedPresentation = if (custom && scene.presentation != null) {
         var details = scene.presentation.views.filter(view -> view.id == "jaw-detail");
         if (details.length != 1
           || details[0].sections.length != 1) throw "Jaw detail requires exactly one guide section";
-        scene.presentation = DhGripperPresentation.build(definition, details[0].sections[0].point);
-      }
-      std.fs.Files.write(directory() + '/build/$prefix-opening-$opening.mtrg', SceneArtifact.encode(scene)).unwrap();
+        DhGripperPresentation.build(definition, details[0].sections[0].point);
+      } else scene.presentation;
+      var updatedScene:materia.project.SceneArtifact.SceneArtifactData = {
+        sheets: scene.sheets,
+        lengthUnit: scene.lengthUnit,
+        metresPerUnit: scene.metresPerUnit,
+        parts: scene.parts,
+        assemblyDefinition: scene.assemblyDefinition,
+        assemblyState: state.record(),
+        presentation: updatedPresentation,
+        recipeDocument: scene.recipeDocument,
+        recipeDiagnostics: scene.recipeDiagnostics,
+        machining: scene.machining,
+        mobileBase: scene.mobileBase,
+        missions: scene.missions,
+        robotTools: scene.robotTools,
+        robotSensors: scene.robotSensors,
+        machineMotion: scene.machineMotion,
+        controllers: scene.controllers,
+        signals: scene.signals,
+        project: scene.project,
+        printing: scene.printing,
+        wireCutting: scene.wireCutting
+      };
+      std.fs.Files.write(directory() + '/build/$prefix-opening-$opening.mtrg',
+        SceneArtifact.encode(updatedScene)).unwrap();
     }
   }
 }

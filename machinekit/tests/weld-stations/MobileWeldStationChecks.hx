@@ -18,8 +18,29 @@ class MobileWeldStationChecks {
     var expected = cell.weldment().findIn(cell, cell.solvedPoses()).require();
     for (seam in expected) if (!names.exists(seam.name())) throw 'Mobile mission omits ${seam.name()}';
     if (stations == 0 || steps[0].kind != "goTo") throw "Mobile weld mission never parks";
-    scene.missions = [{steps: steps}];
-    var decoded = SceneArtifact.decode(SceneArtifact.encode(scene));
+    var sceneWithMissions:materia.project.SceneArtifact.SceneArtifactData = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: [{steps: steps}],
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
+    var decoded = SceneArtifact.decode(SceneArtifact.encode(sceneWithMissions));
     var missions = decoded.missions;
     if (missions == null) throw "Mobile mission missing after round trip";
     var mission:materia.project.SceneArtifact.SceneArtifactMission = cast missions[0];

@@ -59,7 +59,7 @@ class PickingScenario {
     for (position in this.station.storagePositions()) {
       var sku = skuNames[skuIndex % skuNames.length];
       var available = 8 + (skuIndex % 3) * 2;
-      inventory.set(position.id, {containerId: "container-" + (skuIndex + 1), sku: sku, availableQuantity: available});
+      inventory.set(position.id, new BinContents("container-" + (skuIndex + 1), sku, available));
       initialQuantities.set(position.id, available);
       skuIndex++;
     }
@@ -267,8 +267,14 @@ class PickingOrderLine {
   }
 }
 
-private typedef BinContents = {
-  var containerId:String;
-  var sku:String;
-  var availableQuantity:Int;
+private class BinContents {
+  public var containerId:String;
+  public var sku:String;
+  public var availableQuantity:Int;
+
+  public function new(containerId:String, sku:String, availableQuantity:Int) {
+    this.containerId = containerId;
+    this.sku = sku;
+    this.availableQuantity = availableQuantity;
+  }
 }

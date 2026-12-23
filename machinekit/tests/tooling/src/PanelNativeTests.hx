@@ -146,8 +146,20 @@ class PanelNativeTests {
       MachiningSide.PositiveZ,
       false,
       6);
-    var fixing = PanelJoints.operation("fixing", Drill, PanelContours.circle(50, 50, 3.5), stock.measuredThickness, 7);
-    fixing.accessVia = seat.id;
+    var baseFixing = PanelJoints.operation("fixing", Drill, PanelContours.circle(50, 50, 3.5), stock.measuredThickness,
+      7);
+    var fixing:materia.tooling.panel.PanelPlan.PanelOperation = {
+      id: baseFixing.id,
+      kind: baseFixing.kind,
+      contour: baseFixing.contour,
+      side: baseFixing.side,
+      setupId: baseFixing.setupId,
+      depth: baseFixing.depth,
+      through: baseFixing.through,
+      toolDiameter: baseFixing.toolDiameter,
+      reliefToolDiameter: baseFixing.reliefToolDiameter,
+      accessVia: seat.id
+    };
     floor.operations.push(seat);
     floor.operations.push(fixing);
     var floorSolid = ToolingPanel.fromPlan(floor).geometry();
@@ -156,7 +168,18 @@ class PanelNativeTests {
       - CastingProfileGeometry.area(seat.contour) * 8 - Math.PI * 3.5 * 3.5 * (stock.measuredThickness - 8),
       "drill through pocket floor removes shared air once");
     floorSolid.close();
-    fixing.accessVia = "missing";
+    floor.operations[floor.operations.length - 1] = {
+      id: fixing.id,
+      kind: fixing.kind,
+      contour: fixing.contour,
+      side: fixing.side,
+      setupId: fixing.setupId,
+      depth: fixing.depth,
+      through: fixing.through,
+      toolDiameter: fixing.toolDiameter,
+      reliefToolDiameter: fixing.reliefToolDiameter,
+      accessVia: "missing"
+    };
     rejects(() -> PanelCodec.encode(floor), "Unknown operation access pocket");
     // Include the physical pins; panel-only pairs cannot test pin blocking.
     for (zeroClearance in [false, true]) {
@@ -227,11 +250,28 @@ class PanelNativeTests {
     pinSweep.close();
     pin.close();
     tube.close();
-    var reversed = PanelAssemblyPlan.pair(keyed), flip = F.turnY(Math.PI);
-    flip.x = 280;
-    flip.z = stock.measuredThickness;
-    reversed.members[1].pose = F.compose(reversed.members[1].pose, flip);
-    reversed.joints = [];
+    var baseReversed = PanelAssemblyPlan.pair(keyed), baseFlip = F.turnY(Math.PI);
+    var flip:materia.assembly.AssemblyRecord.AssemblyFrame = {
+      x: 280,
+      y: baseFlip.y,
+      z: stock.measuredThickness,
+      qx: baseFlip.qx,
+      qy: baseFlip.qy,
+      qz: baseFlip.qz,
+      qw: baseFlip.qw
+    };
+    var revM1 = baseReversed.members[1];
+    var revMembers = baseReversed.members.copy();
+    revMembers[1] = {
+      panel: revM1.panel,
+      pose: F.compose(revM1.pose, flip),
+      withdrawal: revM1.withdrawal
+    };
+    var reversed:materia.tooling.panel.PanelAssemblyPlan.PanelAssemblyRecord = {
+      id: baseReversed.id,
+      members: revMembers,
+      joints: []
+    };
     rejects(() -> PanelKit.check(reversed), "Initial overlap");
     var pinPlan = PanelAssemblyPlan.pair(pairs[2]);
     var driver = Part.cylinderSpan(5, 2 * stock.measuredThickness + 10, 2 * stock.measuredThickness + 70, 90, 65);
@@ -253,8 +293,19 @@ class PanelNativeTests {
     var shape = ToolingPanel.fromPlan(pocket).geometry();
     near(shape.volume(), 100 * 100 * 17.8 - Math.PI * 100 * 4, "explicit blind pocket depth");
     shape.close();
-    pocket.operations[1].side = MachiningSide.NegativeZ;
-    pocket.operations[1].setupId = "back";
+    var po1 = pocket.operations[1];
+    pocket.operations[1] = {
+      id: po1.id,
+      kind: po1.kind,
+      contour: po1.contour,
+      side: MachiningSide.NegativeZ,
+      setupId: "back",
+      depth: po1.depth,
+      through: po1.through,
+      toolDiameter: po1.toolDiameter,
+      reliefToolDiameter: po1.reliefToolDiameter,
+      accessVia: po1.accessVia
+    };
     var back = ToolingPanel.fromPlan(pocket).geometry(),
       probe = Part.cylinderSpan(3, 0.1, 3.9, 30, 30),
       bottom = back.intersect(probe);

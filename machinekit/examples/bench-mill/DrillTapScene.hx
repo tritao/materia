@@ -53,25 +53,45 @@ class DrillTapScene {
     var tools = DrillTapHousingProgram.tools(l);
     var numbered = [for (tool in tools) tool];
     numbered.sort((a, b) -> a.number - b.number);
-    data.machining = {
-      mission: MISSION,
-      program: op1.source,
-      axes: ["xyStage/x", "xyStage/y", "zAxis/z"],
-      rotaryAxis: A_JOINT,
-      spindle: "spindle/spindle",
-      channelScope: "spindle",
-      workOffset: [for (v in op1.workOffset) v / 1000],
-      workOffsets: [{number: 55, offset: [for (v in op2Offset) v / 1000]}],
-      tools: [for (tool in numbered) {number: tool.number, length: tool.length, profile: tool.profile().encode()}],
-      stocks: ["workpiece"],
-      toolPart: "spindle/tool",
-      target: "machining-target",
-      loop: false
-    };
     var notes = data.recipeDiagnostics == null ? [] : data.recipeDiagnostics;
     notes.push('400 x 300 x 380 mm working travel with +${l.toolChangeHeight} mm for the tool change; gauge to table ${l.capacity.noseMin}-${l.capacity.noseMax} mm.');
     notes.push("Op 1 of the reference housing: the program from DrillTapHousingProgram, cut on the bar between chuck and tailstock.");
-    data.recipeDiagnostics = notes;
-    return SceneArtifact.encode(data);
+    var result:SceneArtifact.SceneArtifactData = {
+      sheets: data.sheets,
+      lengthUnit: data.lengthUnit,
+      metresPerUnit: data.metresPerUnit,
+      parts: data.parts,
+      assemblyDefinition: data.assemblyDefinition,
+      assemblyState: data.assemblyState,
+      presentation: data.presentation,
+      recipeDocument: data.recipeDocument,
+      recipeDiagnostics: notes,
+      machining: {
+        mission: MISSION,
+        program: op1.source,
+        axes: ["xyStage/x", "xyStage/y", "zAxis/z"],
+        rotaryAxis: A_JOINT,
+        spindle: "spindle/spindle",
+        channelScope: "spindle",
+        workOffset: [for (v in op1.workOffset) v / 1000],
+        workOffsets: [{number: 55, offset: [for (v in op2Offset) v / 1000]}],
+        tools: [for (tool in numbered) {number: tool.number, length: tool.length, profile: tool.profile().encode()}],
+        stocks: ["workpiece"],
+        toolPart: "spindle/tool",
+        target: "machining-target",
+        loop: false
+      },
+      mobileBase: data.mobileBase,
+      missions: data.missions,
+      robotTools: data.robotTools,
+      robotSensors: data.robotSensors,
+      machineMotion: data.machineMotion,
+      controllers: data.controllers,
+      signals: data.signals,
+      project: data.project,
+      printing: data.printing,
+      wireCutting: data.wireCutting
+    };
+    return SceneArtifact.encode(result);
   }
 }

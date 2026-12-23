@@ -147,9 +147,16 @@ class SheetRouterSizing {
       // HTD proposal: 20 T input, ratio-matched output, 5 mm pitch, 300 mm spans.
       // Assumed EA=100 kN; no supplier belt power/tooth or packaging qualification.
       var beltSpring = RackDriveSizing.beltCompliance(radius, 20 * ratio * 0.005 / (2 * Math.PI), 0.3, 100000);
-      var beltCompliance = RackDriveSizing.compliance(pinion, rack, null, preload, beltSpring);
+      var baseBeltCompliance = RackDriveSizing.compliance(pinion, rack, null, preload, beltSpring);
       var drivenRadius = 20 * ratio * 0.005 / (2 * Math.PI);
-      beltCompliance.backlashM += radius * TimingBelt.toothClearance(HTD5M) / 1000 / drivenRadius;
+      var beltCompliance:RackDriveSizing.RackCompliance = {
+        meshMPerN: baseBeltCompliance.meshMPerN,
+        reducerMPerN: baseBeltCompliance.reducerMPerN,
+        hingeMPerN: baseBeltCompliance.hingeMPerN,
+        beltMPerN: baseBeltCompliance.beltMPerN,
+        stiffnessNPerM: baseBeltCompliance.stiffnessNPerM,
+        backlashM: baseBeltCompliance.backlashM + radius * TimingBelt.toothClearance(HTD5M) / 1000 / drivenRadius
+      };
       belt = {
         series: beltCompliance,
         axialRigidityN: 100000,

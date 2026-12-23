@@ -763,13 +763,60 @@ class PartNumberKeyTests {
     if (!std.regex.Regex.compile("^LM-REPLICATION-[A-F0-9]{8}$").unwrap().isMatch(mountParts[3]))
       throw "Bounded replication geometry identity";
     var replication = machinekit.structural.LinearMountReplication.recipeType();
-    var hole = machinekit.structural.InsertHoles.records(machinekit.structural.InsertHoles.through(6.6, 4))[0];
-    hole.id = "source-a";
-    var firstHole = machinekit.structural.InsertHoles.fromNeutral([hole]);
-    hole.id = "source-b";
-    var secondHole = machinekit.structural.InsertHoles.fromNeutral([hole]);
-    hole.frame.x = 0.1;
-    var changedHole = machinekit.structural.InsertHoles.fromNeutral([hole]);
+    var baseHole = machinekit.structural.InsertHoles.records(machinekit.structural.InsertHoles.through(6.6, 4))[0];
+    var holeA:materia.casting.InsertHole = {
+      id: "source-a",
+      frame: baseHole.frame,
+      diameter: baseHole.diameter,
+      depth: baseHole.depth,
+      extent: baseHole.extent,
+      thread: baseHole.thread,
+      tapDrill: baseHole.tapDrill,
+      threadDepth: baseHole.threadDepth,
+      clearanceDiameter: baseHole.clearanceDiameter,
+      counterbore: baseHole.counterbore,
+      relief: baseHole.relief,
+      limits: baseHole.limits
+    };
+    var firstHole = machinekit.structural.InsertHoles.fromNeutral([holeA]);
+    var holeB:materia.casting.InsertHole = {
+      id: "source-b",
+      frame: baseHole.frame,
+      diameter: baseHole.diameter,
+      depth: baseHole.depth,
+      extent: baseHole.extent,
+      thread: baseHole.thread,
+      tapDrill: baseHole.tapDrill,
+      threadDepth: baseHole.threadDepth,
+      clearanceDiameter: baseHole.clearanceDiameter,
+      counterbore: baseHole.counterbore,
+      relief: baseHole.relief,
+      limits: baseHole.limits
+    };
+    var secondHole = machinekit.structural.InsertHoles.fromNeutral([holeB]);
+    var holeChanged:materia.casting.InsertHole = {
+      id: "source-b",
+      frame: {
+        x: 0.1,
+        y: baseHole.frame.y,
+        z: baseHole.frame.z,
+        qx: baseHole.frame.qx,
+        qy: baseHole.frame.qy,
+        qz: baseHole.frame.qz,
+        qw: baseHole.frame.qw
+      },
+      diameter: baseHole.diameter,
+      depth: baseHole.depth,
+      extent: baseHole.extent,
+      thread: baseHole.thread,
+      tapDrill: baseHole.tapDrill,
+      threadDepth: baseHole.threadDepth,
+      clearanceDiameter: baseHole.clearanceDiameter,
+      counterbore: baseHole.counterbore,
+      relief: baseHole.relief,
+      limits: baseHole.limits
+    };
+    var changedHole = machinekit.structural.InsertHoles.fromNeutral([holeChanged]);
     var replicationA = new ComponentValues().setToken("holes", firstHole);
     var replicationB = new ComponentValues().setToken("holes", secondHole);
     var replicationChanged = new ComponentValues().setToken("holes", changedHole);

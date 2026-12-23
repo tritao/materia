@@ -160,8 +160,18 @@ class DrillTapProcessPlan {
         });
       }
       // Roughing shares the setup's removal between the indices that rough.
-      var roughing = pairs.filter(p -> p.tool == "T02");
-      for (p in roughing) p.seconds += removal / 1000 / mrr * 60 / roughing.length;
+      var roughCount = pairs.filter(p -> p.tool == "T02").length;
+      for (i in 0...pairs.length) if (pairs[i].tool == "T02") {
+        var p = pairs[i];
+        pairs[i] = {
+          setup: p.setup,
+          index: p.index,
+          tool: p.tool,
+          features: p.features,
+          seconds: p.seconds + removal / 1000 / mrr * 60 / roughCount,
+          what: p.what
+        };
+      }
       // Index-major (all tools at each face) or tool-major (index between holes with one tool): take the faster.
       function run(order:Array<PlannedOperation>):{seconds:Float, changes:Int} {
         var seconds = PROBE_SECONDS, changes = 0, tool = "", index = 0.0;

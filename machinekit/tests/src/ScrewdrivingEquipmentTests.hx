@@ -51,8 +51,86 @@ class ScrewdrivingEquipmentTests {
     var turned = state.worldConnector("arm/tool/driver/carrier", "tcp");
     check(Math.abs(turned.x - retracted.x) + Math.abs(turned.y - retracted.y) + Math.abs(turned.z - retracted.z) < 1e-6,
       "Spindle rotation retains the axial TCP");
-    var scene = AssemblyPreview.scene(cell, "screwdriver-test");
-    scene.robotTools = RobotScene.robotTools(cell.arm.tool, "arm/tool");
+    function withRobotTools(s:materia.project.SceneArtifact.SceneArtifactData,
+        tools:Array<materia.project.SceneArtifact.SceneArtifactRobotTool>):materia.project.SceneArtifact
+      .SceneArtifactData return {
+        sheets: s.sheets,
+        lengthUnit: s.lengthUnit,
+        metresPerUnit: s.metresPerUnit,
+        parts: s.parts,
+        assemblyDefinition: s.assemblyDefinition,
+        assemblyState: s.assemblyState,
+        presentation: s.presentation,
+        recipeDocument: s.recipeDocument,
+        recipeDiagnostics: s.recipeDiagnostics,
+        machining: s.machining,
+        mobileBase: s.mobileBase,
+        missions: s.missions,
+        robotTools: tools,
+        robotSensors: s.robotSensors,
+        machineMotion: s.machineMotion,
+        controllers: s.controllers,
+        signals: s.signals,
+        project: s.project,
+        printing: s.printing,
+        wireCutting: s.wireCutting
+      };
+    function withDef(s:materia.project.SceneArtifact.SceneArtifactData,
+        def:materia.assembly.AssemblyDefinition):materia.project.SceneArtifact.SceneArtifactData return {
+          sheets: s.sheets,
+          lengthUnit: s.lengthUnit,
+          metresPerUnit: s.metresPerUnit,
+          parts: s.parts,
+          assemblyDefinition: def,
+          assemblyState: s.assemblyState,
+          presentation: s.presentation,
+          recipeDocument: s.recipeDocument,
+          recipeDiagnostics: s.recipeDiagnostics,
+          machining: s.machining,
+          mobileBase: s.mobileBase,
+          missions: s.missions,
+          robotTools: s.robotTools,
+          robotSensors: s.robotSensors,
+          machineMotion: s.machineMotion,
+          controllers: s.controllers,
+          signals: s.signals,
+          project: s.project,
+          printing: s.printing,
+          wireCutting: s.wireCutting
+        };
+    function withDriver(t:materia.project.SceneArtifact.SceneArtifactRobotTool,
+        d:materia.project.SceneArtifact.SceneArtifactScrewdriver,
+        keepSensor:Bool = true):materia.project.SceneArtifact.SceneArtifactRobotTool return {
+          kind: t.kind,
+          controller: t.controller,
+          members: t.members,
+          contact: t.contact,
+          channel: t.channel,
+          sensor: keepSensor ? t.sensor : null,
+          gripper: t.gripper,
+          torch: t.torch,
+          screwdriver: d,
+          suction: t.suction,
+          suctionContacts: t.suctionContacts
+        };
+    function patchDriver(d:materia.project.SceneArtifact.SceneArtifactScrewdriver, ?bitSize:String, ?bitMember:String,
+        ?directionChannel:String, ?feedJoint:String, ?strokeEncoder:String, ?maxTorque:Float, ?strokeMm:Float,
+        ?springRate:Float):materia.project.SceneArtifact.SceneArtifactScrewdriver return {
+          bit: bitSize != null ? {kind: d.bit.kind, size: bitSize} : d.bit,
+          bitMember: bitMember != null ? bitMember : d.bitMember,
+          directionChannel: directionChannel != null ? directionChannel : d.directionChannel,
+          programChannel: d.programChannel,
+          vacuumChannel: d.vacuumChannel,
+          feedJoint: feedJoint != null ? feedJoint : d.feedJoint,
+          spindleJoint: d.spindleJoint,
+          strokeEncoder: strokeEncoder != null ? strokeEncoder : d.strokeEncoder,
+          maxTorque: maxTorque != null ? maxTorque : d.maxTorque,
+          maxSpeed: d.maxSpeed,
+          strokeMm: strokeMm != null ? strokeMm : d.strokeMm,
+          springRate: springRate != null ? springRate : d.springRate
+        };
+    var scene = withRobotTools(AssemblyPreview.scene(cell, "screwdriver-test"),
+      RobotScene.robotTools(cell.arm.tool, "arm/tool"));
     var encoded = SceneArtifact.encode(scene);
     var restored = SceneArtifact.decode(encoded), tools = restored.robotTools;
     if (tools == null || tools.length != 1) throw "Missing driver after artifact round trip";
@@ -64,13 +142,57 @@ class ScrewdrivingEquipmentTests {
       "Driver, exact CAD bit member, spring and sensed stroke survive the current artifact format");
     // A portable stroke is in mm even when its mechanical joint uses metres.
     var metric = SceneArtifact.decode(encoded);
-    var metricDefinition = AssemblyDefinitionFlattener.flatten(cast metric.assemblyDefinition);
-    metricDefinition.lengthUnit = "m";
-    for (joint in metricDefinition.joints) if (joint.id == driver.feedJoint) {
-      joint.limits.lower = -driver.strokeMm / 1000;
-      joint.limits.upper = 0;
-    }
-    metric.assemblyDefinition = metricDefinition;
+    var flatDef = AssemblyDefinitionFlattener.flatten(cast metric.assemblyDefinition);
+    var metricJoints = [for (joint in flatDef.joints) joint.id != driver.feedJoint ? joint : {var l = joint.limits;
+    {
+      id:joint.id,
+        type:joint.type,
+        role:joint.role,
+        parent:joint.parent,
+        parentConnector:joint.parentConnector,
+        child:joint.child,
+        childConnector:joint.childConnector,
+        axis:joint.axis,
+        limits:{
+          lower:-driver.strokeMm / 1000,
+          upper:0.0,
+          velocity:l.velocity,
+          effort:l.effort,
+          overtravel:l.overtravel,
+          acceleration:l.acceleration,
+          jerk:l.jerk,
+          rackingTolerance:l.rackingTolerance,
+          assumptions:l.assumptions,
+          detents:l.detents,
+          rest:l.rest
+        },
+        defaultValue:joint.defaultValue,
+        closureTolerance:joint.closureTolerance,
+        driven:joint.driven,
+        includePath:joint.includePath,
+        passive:joint.passive,
+        stop:joint.stop,
+        biasForce:joint.biasForce
+    };
+    }];
+    var metricDefinition:materia.assembly.AssemblyDefinition = {
+      schemaVersion: flatDef.schemaVersion,
+      id: flatDef.id,
+      lengthUnit: "m",
+      definitions: flatDef.definitions,
+      occurrences: flatDef.occurrences,
+      joints: metricJoints,
+      couplings: flatDef.couplings,
+      assemblies: flatDef.assemblies,
+      exposedConnectors: flatDef.exposedConnectors,
+      mates: flatDef.mates,
+      actuators: flatDef.actuators,
+      encoders: flatDef.encoders,
+      elasticNetworks: flatDef.elasticNetworks,
+      sensors: flatDef.sensors,
+      switches: flatDef.switches
+    };
+    metric = withDef(metric, metricDefinition);
     var metricCopy = SceneArtifact.decode(SceneArtifact.encode(metric));
     var metricTools = metricCopy.robotTools;
     if (metricTools == null || metricTools.length != 1) throw "Missing metre fixture tool";
@@ -85,58 +207,43 @@ class ScrewdrivingEquipmentTests {
     }, "schema v28 is unsupported");
     var robotTools = scene.robotTools;
     if (robotTools == null) throw "Missing fixture robot tools";
-    var bad = robotTools[0].screwdriver;
-    if (bad == null) throw "Missing fixture driver";
-    bad.bitMember = "arm/tool/driver/carrier";
+    var badTool = robotTools[0], rawBad = badTool.screwdriver;
+    if (rawBad == null) throw "Missing fixture driver";
+    var bad:materia.project.SceneArtifact.SceneArtifactScrewdriver = rawBad;
+    var refData:materia.project.SceneArtifact.SceneArtifactScrewdriver = data;
+    function sceneWith(d:materia.project.SceneArtifact.SceneArtifactScrewdriver, keepSensor:Bool = true)
+      return withRobotTools(scene, [withDriver(badTool, d, keepSensor)]);
     rejects(() -> {
-      SceneArtifact.encode(scene);
+      SceneArtifact.encode(sceneWith(patchDriver(bad, null, "arm/tool/driver/carrier")));
     }, "fixed directly to the spindle");
-    bad.bitMember = data.bitMember;
-    bad.springRate = 0;
     rejects(() -> {
-      SceneArtifact.encode(scene);
+      SceneArtifact.encode(sceneWith(patchDriver(bad, null, null, null, null, null, null, null, 0)));
     }, "finite positive");
-    bad.springRate = data.springRate;
-    bad.maxTorque += 1;
     rejects(() -> {
-      SceneArtifact.encode(scene);
+      SceneArtifact.encode(sceneWith(patchDriver(bad, null, null, null, null, null, refData.maxTorque + 1)));
     }, "spindle limits");
-    bad.maxTorque = data.maxTorque;
-    bad.springRate += 1;
     rejects(() -> {
-      SceneArtifact.encode(scene);
+      SceneArtifact.encode(sceneWith(patchDriver(bad, null, null, null, null, null, null, null,
+        refData.springRate + 1)));
     }, "feed effort");
-    bad.springRate = data.springRate;
-    bad.strokeMm += 1;
     rejects(() -> {
-      SceneArtifact.encode(scene);
+      SceneArtifact.encode(sceneWith(patchDriver(bad, null, null, null, null, null, null, refData.strokeMm + 1)));
     }, "feed limits");
-    bad.strokeMm = data.strokeMm;
-    bad.feedJoint = "arm/j1";
     rejects(() -> {
-      SceneArtifact.encode(scene);
+      SceneArtifact.encode(sceneWith(patchDriver(bad, null, null, null, "arm/j1")));
     }, "real feed");
-    bad.feedJoint = data.feedJoint;
-    bad.strokeEncoder = "missing";
     rejects(() -> {
-      SceneArtifact.encode(scene);
+      SceneArtifact.encode(sceneWith(patchDriver(bad, null, null, null, null, "missing")));
     }, "stroke encoder");
-    bad.strokeEncoder = data.strokeEncoder;
-    bad.directionChannel = robotTools[0].channel;
     rejects(() -> {
-      SceneArtifact.encode(scene);
+      SceneArtifact.encode(sceneWith(patchDriver(bad, null, null, badTool.channel)));
     }, "distinct driver channels");
-    bad.directionChannel = data.directionChannel;
-    bad.bit.size = "-1";
     rejects(() -> {
-      SceneArtifact.encode(scene);
+      SceneArtifact.encode(sceneWith(patchDriver(bad, "-1")));
     }, "numeric bit size");
-    bad.bit.size = data.bit.size;
-    robotTools[0].sensor = null;
     rejects(() -> {
-      SceneArtifact.encode(scene);
+      SceneArtifact.encode(sceneWith(bad, false));
     }, "needs one screwdriver");
-    robotTools[0].sensor = tool.sensor;
     var supply = TighteningSupplyFacet.of(cell.controller);
     check(supply != null && supply.programs.length == 4, "Controller supplies four named program slots");
     rejects(() -> {

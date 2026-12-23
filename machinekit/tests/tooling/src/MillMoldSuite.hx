@@ -16,13 +16,35 @@ class MillMoldSuite {
     var review = CastingMoldCad.review(p);
     if (!small && std.process.Environment.arguments().indexOf("--assembly-only") < 0) MillMoldChecks.run(frame, p,
       review);
-    var scene = machinekit.assembly.AssemblyPreview.scene(CastingMoldCad.assembly(p), "casting-presentation");
-    scene.presentation = machinekit.tooling.ToolingPresentation.casting(p, scene, review);
-    var steps = scene.presentation.procedures[0].steps;
+    var baseScene = machinekit.assembly.AssemblyPreview.scene(CastingMoldCad.assembly(p), "casting-presentation");
+    var presentation = machinekit.tooling.ToolingPresentation.casting(p, baseScene, review);
+    var scene:materia.project.SceneArtifact.SceneArtifactData = {
+      sheets: baseScene.sheets,
+      lengthUnit: baseScene.lengthUnit,
+      metresPerUnit: baseScene.metresPerUnit,
+      parts: baseScene.parts,
+      assemblyDefinition: baseScene.assemblyDefinition,
+      assemblyState: baseScene.assemblyState,
+      presentation: presentation,
+      recipeDocument: baseScene.recipeDocument,
+      recipeDiagnostics: baseScene.recipeDiagnostics,
+      machining: baseScene.machining,
+      mobileBase: baseScene.mobileBase,
+      missions: baseScene.missions,
+      robotTools: baseScene.robotTools,
+      robotSensors: baseScene.robotSensors,
+      machineMotion: baseScene.machineMotion,
+      controllers: baseScene.controllers,
+      signals: baseScene.signals,
+      project: baseScene.project,
+      printing: baseScene.printing,
+      wireCutting: baseScene.wireCutting
+    };
+    var steps = presentation.procedures[0].steps;
     if (steps.length != review.demoldingSteps.length) throw "Casting presentation omitted planned steps";
     for (index in 0...steps.length) if (steps[index].id
       != review.demoldingSteps[index].id) throw "Casting presentation reordered planned steps";
-    var assembly = scene.presentation.procedures[1];
+    var assembly = presentation.procedures[1];
     var planned = review.assemblyPlan.steps, byStep = new Map<String, Int>();
     if (assembly.steps.length != planned.length) throw "Presentation changed the assembly operation count";
     for (index in 0...planned.length) {

@@ -7,7 +7,6 @@ import machinekit.tooling.ToolingBlock;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.InsertSpec.InsertBodyCodec as InsertBodies;
 import materia.tooling.ToolingCodec;
-import materia.tooling.casting.CastingMoldPlan.MoldOpenings;
 import materia.tooling.casting.CastingMoldPlanner;
 import materia.tooling.casting.CoreSupport.CoreSupportKind;
 import materia.tooling.casting.CoreSupports;
@@ -34,12 +33,19 @@ class BoxMoldTests {
   public static function main():Void run();
 
   static function finishedCore():Void {
-    var cutting = CoreSupports.cutting({x: -17, y: 12, z: 4, width: 40, depth: 30, height: 20},
+    var baseCutting = CoreSupports.cutting({x: -17, y: 12, z: 4, width: 40, depth: 30, height: 20},
       materia.tooling.ToolingRecipe.CoreWireAxis.Z);
-    cutting.solid = materia.casting.CastingRegion.Placed({
-      solid: materia.casting.CastingFeature.CastingGeometrySolid.Cut(materia.casting.CastingSolid.Cylinder(16, 20)),
-      pose: F.translation(20, 15, 0)
-    });
+    var cutting:materia.tooling.casting.CoreSupport.CoreCutting = {
+      solid: materia.casting.CastingRegion.Placed({
+        solid: materia.casting.CastingFeature.CastingGeometrySolid.Cut(materia.casting.CastingSolid.Cylinder(16, 20)),
+        pose: F.translation(20, 15, 0)
+      }),
+      block: baseCutting.block,
+      stockToMold: baseCutting.stockToMold,
+      wireDirection: baseCutting.wireDirection,
+      entryFace: baseCutting.entryFace,
+      exitFace: baseCutting.exitFace
+    };
     var scope = new cadkit.modeling.Scope();
     defer scope.close();
     var actual = scope.own(machinekit.tooling.ToolingVolume.fromCoreCutting("circular-core", cutting).geometry());
@@ -148,27 +154,133 @@ class BoxMoldTests {
       check(restored.encode() == saved, "saved recipes restore complete assembly");
       check(report.validation.length > 0 && !report.fabrication.ready, "physical qualification pending");
     }
-    var metric = SinglePocketSetup.document();
+    var baseMetric = SinglePocketSetup.document();
     // The M8 blind policy needs thicker stock than the M6 example.
-    var metricInsert = metric.input.inserts[0];
-    var insertSize = InsertBodies.box(metricInsert.body, metricInsert.id);
-    metricInsert.body =
-      materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(insertSize.width,
+    var mi0 = baseMetric.input.inserts[0];
+    var insertSize = InsertBodies.box(mi0.body, mi0.id);
+    var newBody = materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(insertSize.width,
       insertSize.depth,
       20));
-    metricInsert.pose.z -= 20 - insertSize.height;
-    for (feature in metric.input.features) if (feature.owner == metricInsert.id) {
-      feature.geometry.solid = materia.casting.CastingFeature.CastingGeometrySolid.Insert(metricInsert.body);
-      feature.geometry.pose.z = metricInsert.pose.z;
-    }
+    var newPoseZ = mi0.pose.z - (20 - insertSize.height);
     var threadChoice =
       machinekit.structural.InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(8).mating());
     var blindPattern = machinekit.structural.InsertHoles.tappedBlind(threadChoice,
-      InsertBodies.height(metric.input.inserts[0].body));
-    metric.input.inserts[0].holes = machinekit.structural.InsertHoles.records(blindPattern);
-    metric.setup.sourceFingerprint = materia.tooling.ToolingCodec.inputFingerprint(metric.input);
-    metric.recipe.hardware.supportScrewDiameter = 8;
-    metric.recipe.hardware.supportClearanceDiameter = 9;
+      InsertBodies.height(newBody));
+    var newInsert:materia.tooling.casting.CastingToolingInput.CastingToolingInsert = {
+      id: mi0.id,
+      body: newBody,
+      holes: machinekit.structural.InsertHoles.records(blindPattern),
+      origin: mi0.origin,
+      anchorage: mi0.anchorage,
+      interfaces: mi0.interfaces,
+      material: mi0.material,
+      pose: {
+        x: mi0.pose.x,
+        y: mi0.pose.y,
+        z: newPoseZ,
+        qx: mi0.pose.qx,
+        qy: mi0.pose.qy,
+        qz: mi0.pose.qz,
+        qw: mi0.pose.qw
+      },
+      role: mi0.role,
+      label: mi0.label,
+      positionTolerance: mi0.positionTolerance,
+      finish: mi0.finish
+    };
+    var newFeatures = [for (feature in baseMetric.input.features)
+      if (feature.owner == mi0.id) {
+        id: feature.id,
+        kind: feature.kind,
+        geometry: {
+          solid: materia.casting.CastingFeature.CastingGeometrySolid.Insert(newBody),
+          pose: {
+            x: feature.geometry.pose.x,
+            y: feature.geometry.pose.y,
+            z: newPoseZ,
+            qx: feature.geometry.pose.qx,
+            qy: feature.geometry.pose.qy,
+            qz: feature.geometry.pose.qz,
+            qw: feature.geometry.pose.qw
+          }
+        },
+        openings: feature.openings,
+        draft: feature.draft,
+        cornerRadius: feature.cornerRadius,
+        owner: feature.owner,
+        adjustable: feature.adjustable
+      } else feature];
+    var mIn = baseMetric.input, mS = baseMetric.setup, mR = baseMetric.recipe, mH = mR.hardware;
+    var metricInput:materia.tooling.casting.CastingToolingInput = {
+      id: mIn.id,
+      revision: mIn.revision,
+      lengthUnit: mIn.lengthUnit,
+      datumScheme: mIn.datumScheme,
+      interfaceContext: mIn.interfaceContext,
+      interfaces: mIn.interfaces,
+      envelope: mIn.envelope,
+      features: newFeatures,
+      postCureInserts: mIn.postCureInserts,
+      inserts: [newInsert].concat(mIn.inserts.slice(1)),
+      liftingPoints: mIn.liftingPoints
+    };
+    var metric:materia.tooling.ToolingDocument = {
+      input: metricInput,
+      setup: {
+        id: mS.id,
+        revision: mS.revision,
+        sourceFingerprint: materia.tooling.ToolingCodec.inputFingerprint(metricInput),
+        sourceToMold: mS.sourceToMold,
+        fillHeightMm: mS.fillHeightMm,
+        freeboardMm: mS.freeboardMm
+      },
+      recipe: {
+        former: mR.former,
+        featureRules: mR.featureRules,
+        designReview: mR.designReview,
+        id: mR.id,
+        revision: mR.revision,
+        panel: mR.panel,
+        core: mR.core,
+        jointClearance: mR.jointClearance,
+        jointLiningAllowance: mR.jointLiningAllowance,
+        jointMachiningAllowance: mR.jointMachiningAllowance,
+        hardware: {
+          fixtureReceiver: mH.fixtureReceiver,
+          plugDepth: mH.plugDepth,
+          plugMaterial: mH.plugMaterial,
+          sealMargin: mH.sealMargin,
+          sealMaterial: mH.sealMaterial,
+          minimumBridgeWidth: mH.minimumBridgeWidth,
+          locatingPinDiameter: mH.locatingPinDiameter,
+          supportScrewDiameter: 8,
+          supportClearanceDiameter: 9,
+          secondaryPinTravel: mH.secondaryPinTravel,
+          padDepth: mH.padDepth,
+          labelOffset: mH.labelOffset,
+          datumThickness: mH.datumThickness,
+          datumPostWidth: mH.datumPostWidth,
+          formerFlangeThickness: mH.formerFlangeThickness,
+          formerFlangeMargin: mH.formerFlangeMargin,
+          fixturePinDiameter: mH.fixturePinDiameter,
+          fixturePinEmbed: mH.fixturePinEmbed,
+          fixturePinSpacing: mH.fixturePinSpacing,
+          fixtureSlotToolDiameter: mH.fixtureSlotToolDiameter
+        },
+        coreWireAxis: mR.coreWireAxis,
+        adhesiveLineThickness: mR.adhesiveLineThickness,
+        mixDensityKgM3: mR.mixDensityKgM3,
+        steelDensityKgM3: mR.steelDensityKgM3,
+        handlingLoadFactor: mR.handlingLoadFactor,
+        linerThickness: mR.linerThickness,
+        routerDiameter: mR.routerDiameter,
+        minimumLigament: mR.minimumLigament,
+        resinSpec: mR.resinSpec,
+        releaseSystem: mR.releaseSystem,
+        adhesiveSpec: mR.adhesiveSpec,
+        processEvidence: mR.processEvidence
+      }
+    };
     var selected = CastingMoldPlanner.planSinglePocket(metric);
     var hardware = BoxMoldCad.assembly(selected);
     var screws = 0;
@@ -178,48 +290,208 @@ class BoxMoldTests {
       screws++;
     }
     check(screws == 3, "insert screw and both bridge screws use selected diameter");
+    function withPlan(base:materia.tooling.casting.CastingMoldPlan,
+        ?openings:Array<materia.tooling.casting.CastingMoldPlan.MoldOpening>,
+        ?cores:Array<materia.tooling.casting.CastingMoldPlan.CastingMoldCore>,
+        ?panels:materia.tooling.panel.PanelAssemblyPlan.PanelAssemblyRecord):materia.tooling.casting
+      .CastingMoldPlan return {
+        construction: base.construction,
+        id: base.id,
+        document: base.document,
+        sourceFingerprint: base.sourceFingerprint,
+        options: base.options,
+        handling: base.handling,
+        envelope: base.envelope,
+        cavity: base.cavity,
+        panels: panels == null ? base.panels : panels,
+        supportPanels: base.supportPanels,
+        cores: cores == null ? base.cores : cores,
+        coreUnits: base.coreUnits,
+        formers: base.formers,
+        seals: base.seals,
+        fixtures: base.fixtures,
+        features: base.features,
+        openings: openings == null ? base.openings : openings,
+        hardware: base.hardware,
+        changeRequests: base.changeRequests,
+        validation: base.validation,
+        fabrication: base.fabrication
+      };
+    function withCoreSupport(core:materia.tooling.casting.CastingMoldPlan.CastingMoldCore,
+        support:materia.tooling.casting.CoreSupport):materia.tooling.casting.CastingMoldPlan.CastingMoldCore return {
+          id: core.id,
+          featureId: core.featureId,
+          cavity: core.cavity,
+          foamEnvelope: core.foamEnvelope,
+          layers: core.layers,
+          coveringThickness: core.coveringThickness,
+          support: support
+        };
     var p = CastingMoldPlanner.planSinglePocket(SinglePocketSetup.document());
-    p.openings = p.openings.filter(x -> x.operationId != "insert-fixing-fixing");
+    p = withPlan(p, p.openings.filter(x -> x.operationId != "insert-fixing-fixing"));
     rejects(() -> BoxMoldCad.penetrations(p), "unclassified hole fails");
     p = CastingMoldPlanner.planSinglePocket(SinglePocketSetup.document());
-    MoldOpenings.sourceProtection(p, "insert-fixing-fixing").sealMargin = 19;
+    var sealedOpenings = [for (open in p.openings)
+      if (open.operationId == "insert-fixing-fixing" && open.protection != null) {
+        var pr = open.protection;
+        {
+          panelId:open.panelId,
+            operationId:open.operationId,
+            kind:open.kind,
+            sealingIds:open.sealingIds,
+            sealSpec:open.sealSpec,
+            protection:{
+              kind:pr.kind,
+              insertId:pr.insertId,
+              sourceHoleId:pr.sourceHoleId,
+              coreId:pr.coreId,
+              sealMargin:19,
+              sealingFace:pr.sealingFace,
+              plug:pr.plug
+            }
+        };
+      } else open];
+    p = withPlan(p, sealedOpenings);
     rejects(() -> BoxMoldCad.penetrations(p), "seal margin fails");
     p = CastingMoldPlanner.planSinglePocket(SinglePocketSetup.document());
-    p.panels.members.filter(m -> m.panel.id == "south")[0].withdrawal = {x: 0, y: 1, z: 0};
-    p.panels.members.filter(m -> m.panel.id == "north")[0].withdrawal = {x: 0, y: -1, z: 0};
+    p = withPlan(p, null, null, {
+      id: p.panels.id,
+      members: [for (m in p.panels.members)
+        if (m.panel.id == "south") {panel: m.panel, pose: m.pose, withdrawal: {x: 0, y: 1, z: 0}}
+        else if (m.panel.id == "north") {panel: m.panel, pose: m.pose, withdrawal: {x: 0, y: -1, z: 0}}
+        else m],
+      joints: p.panels.joints
+    });
     rejects(() -> BoxMoldCad.review(p), "trapped opposite walls rejected");
     var d = SinglePocketSetup.document();
     var badBed = CastingMoldPlanner.planSinglePocket(d);
-    badBed.cores[0].support.kind = CoreSupportKind.RoutedSocket;
+    var bb0 = badBed.cores[0], bbs = bb0.support;
+    badBed = withPlan(badBed, null, [withCoreSupport(bb0, {
+      kind: CoreSupportKind.RoutedSocket,
+      assemblyByLayer: bbs.assemblyByLayer,
+      breakoutAfterLift: bbs.breakoutAfterLift,
+      adhesiveSpec: bbs.adhesiveSpec,
+      adhesiveThickness: bbs.adhesiveThickness,
+      fitClearance: bbs.fitClearance,
+      embedDepth: bbs.embedDepth,
+      bondAreaMm2: bbs.bondAreaMm2,
+      bridgeBondAreaMm2: bbs.bridgeBondAreaMm2,
+      clampBearingAreaMm2: bbs.clampBearingAreaMm2,
+      socketOperationId: bbs.socketOperationId,
+      registrationProfiles: bbs.registrationProfiles,
+      foot: bbs.foot,
+      panelIds: bbs.panelIds,
+      bondedPanelIds: bbs.bondedPanelIds,
+      hardware: bbs.hardware,
+      padClosure: bbs.padClosure
+    })].concat(badBed.cores.slice(1)));
     rejects(() -> CastingMoldPlanner.validate(badBed),
       "bed support cannot bridge a solid casting floor",
       "Core support disagrees with opening");
     d = SinglePocketSetup.document(18, false, true);
     var badBridge = CastingMoldPlanner.planSinglePocket(d);
-    badBridge.cores[0].support.kind = CoreSupportKind.Bridge;
+    var br0 = badBridge.cores[0], brs = br0.support;
+    badBridge = withPlan(badBridge, null, [withCoreSupport(br0, {
+      kind: CoreSupportKind.Bridge,
+      assemblyByLayer: brs.assemblyByLayer,
+      breakoutAfterLift: brs.breakoutAfterLift,
+      adhesiveSpec: brs.adhesiveSpec,
+      adhesiveThickness: brs.adhesiveThickness,
+      fitClearance: brs.fitClearance,
+      embedDepth: brs.embedDepth,
+      bondAreaMm2: brs.bondAreaMm2,
+      bridgeBondAreaMm2: brs.bridgeBondAreaMm2,
+      clampBearingAreaMm2: brs.clampBearingAreaMm2,
+      socketOperationId: brs.socketOperationId,
+      registrationProfiles: brs.registrationProfiles,
+      foot: brs.foot,
+      panelIds: brs.panelIds,
+      bondedPanelIds: brs.bondedPanelIds,
+      hardware: brs.hardware,
+      padClosure: brs.padClosure
+    })].concat(badBridge.cores.slice(1)));
     rejects(() -> CastingMoldPlanner.validate(badBridge),
       "bridge cannot pass through a closed casting top",
       "Core support disagrees with opening");
     var deepSocket = CastingMoldPlanner.planSinglePocket(d);
-    deepSocket.cores[0].support.embedDepth = 18;
+    var ds0 = deepSocket.cores[0], dss = ds0.support;
+    deepSocket = withPlan(deepSocket, null, [withCoreSupport(ds0, {
+      kind: dss.kind,
+      assemblyByLayer: dss.assemblyByLayer,
+      breakoutAfterLift: dss.breakoutAfterLift,
+      adhesiveSpec: dss.adhesiveSpec,
+      adhesiveThickness: dss.adhesiveThickness,
+      fitClearance: dss.fitClearance,
+      embedDepth: 18,
+      bondAreaMm2: dss.bondAreaMm2,
+      bridgeBondAreaMm2: dss.bridgeBondAreaMm2,
+      clampBearingAreaMm2: dss.clampBearingAreaMm2,
+      socketOperationId: dss.socketOperationId,
+      registrationProfiles: dss.registrationProfiles,
+      foot: dss.foot,
+      panelIds: dss.panelIds,
+      bondedPanelIds: dss.bondedPanelIds,
+      hardware: dss.hardware,
+      padClosure: dss.padClosure
+    })].concat(deepSocket.cores.slice(1)));
     rejects(() -> CastingMoldPlanner.validate(deepSocket),
       "socket cannot consume bed stock",
       "Locating foot does not match support");
     p = CastingMoldPlanner.planSinglePocket(SinglePocketSetup.document());
     var missingCore = p.cores[0];
-    var narrowedCavity = MoldCores.singleBox(missingCore.cavity, missingCore.id);
-    var narrowedFoam = MoldCores.singleBox(missingCore.foamEnvelope, missingCore.id);
-    narrowedCavity.width -= 2;
-    narrowedFoam.width -= 2;
-    missingCore.cavity = materia.tooling.casting.MoldRegions.box(narrowedCavity);
-    missingCore.foamEnvelope = materia.tooling.casting.MoldRegions.box(narrowedFoam);
-    missingCore.layers[0] = CoreSupports.cutting(narrowedFoam, p.document.recipe.coreWireAxis);
+    var nc = MoldCores.singleBox(missingCore.cavity, missingCore.id);
+    var nf = MoldCores.singleBox(missingCore.foamEnvelope, missingCore.id);
+    var narrowedCavity:materia.tooling.casting.CastingMoldPlan.MoldBox = {
+      x: nc.x, y: nc.y, z: nc.z, width: nc.width - 2, depth: nc.depth, height: nc.height
+    };
+    var narrowedFoam:materia.tooling.casting.CastingMoldPlan.MoldBox = {
+      x: nf.x, y: nf.y, z: nf.z, width: nf.width - 2, depth: nf.depth, height: nf.height
+    };
+    var missingLayers = missingCore.layers.copy();
+    missingLayers[0] = CoreSupports.cutting(narrowedFoam, p.document.recipe.coreWireAxis);
+    p = withPlan(p, null, [{
+      id: missingCore.id,
+      featureId: missingCore.featureId,
+      cavity: materia.tooling.casting.MoldRegions.box(narrowedCavity),
+      foamEnvelope: materia.tooling.casting.MoldRegions.box(narrowedFoam),
+      layers: missingLayers,
+      coveringThickness: missingCore.coveringThickness,
+      support: missingCore.support
+    }].concat(p.cores.slice(1)));
     rejects(() -> BoxMoldCad.review(p), "missing core geometry rejected");
     p = CastingMoldPlanner.planSinglePocket(SinglePocketSetup.document());
-    var wall = p.panels.members.filter(m -> m.panel.id == "south")[0];
-    wall.pose.y -= 0.5;
-    var joint = p.panels.joints.filter(j -> j.movingId == "south")[0];
-    joint.fixedFrame = F.compose(F.inverse(p.panels.members[0].pose), wall.pose);
+    var south = p.panels.members.filter(m -> m.panel.id == "south")[0];
+    var southPose:materia.assembly.AssemblyRecord.AssemblyFrame = {
+      x: south.pose.x,
+      y: south.pose.y - 0.5,
+      z: south.pose.z,
+      qx: south.pose.qx,
+      qy: south.pose.qy,
+      qz: south.pose.qz,
+      qw: south.pose.qw
+    };
+    var fixedFrame = F.compose(F.inverse(p.panels.members[0].pose), southPose);
+    p = withPlan(p, null, null, {
+      id: p.panels.id,
+      members: [for (m in p.panels.members)
+        m.panel.id == "south" ? {panel: m.panel, pose: southPose, withdrawal: m.withdrawal} : m],
+      joints: [for (j in p.panels.joints)
+        j.movingId == "south" ? {
+          id: j.id,
+          kind: j.kind,
+          fixedId: j.fixedId,
+          movingId: j.movingId,
+          fixedFrame: fixedFrame,
+          movingFrame: j.movingFrame,
+          clearance: j.clearance,
+          closure: j.closure,
+          liningAllowance: j.liningAllowance,
+          machiningAllowance: j.machiningAllowance,
+          fits: j.fits,
+          seat: j.seat,
+          pins: j.pins
+        } : j]
+    });
     rejects(() -> BoxMoldCad.review(p), "open wall seam rejected by solid coverage");
     var block = new ToolingBlock(new ComponentValues().setNumber("width", 20).setNumber("depth", 30).setNumber("height",
       40).setToken("material",

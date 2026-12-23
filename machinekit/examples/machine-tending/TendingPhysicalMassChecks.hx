@@ -25,14 +25,30 @@ class TendingPhysicalMassChecks {
     near(tensor.xx, 0.0000648);
     near(tensor.yy, 0.0000648);
     near(tensor.zz, 0.00011664);
-    part.physicalMassKg = 0.3888;
+    part = {
+      id: part.id,
+      materialId: part.materialId,
+      density: part.density,
+      volume: part.volume,
+      centerOfMass: part.centerOfMass,
+      inertia: part.inertia,
+      physicalMassKg: 0.3888
+    };
     var declared = AssemblyPhysicalPartView.massProperties(part,
       0.001),
       scaled:robotkit.spatial.Inertia3 = cast declared.inertia;
     near(declared.massKg, 0.3888);
     near(scaled.xx, 0.0001296);
-    part.physicalInertiaKgM2 = [0.0002, 0, 0, 0, 0.0003, 0, 0, 0, 0.0004];
-    part.centerOfMass = [2, 3, 10];
+    part = {
+      id: part.id,
+      materialId: part.materialId,
+      density: part.density,
+      volume: part.volume,
+      centerOfMass: [2, 3, 10],
+      inertia: part.inertia,
+      physicalMassKg: part.physicalMassKg,
+      physicalInertiaKgM2: [0.0002, 0, 0, 0, 0.0003, 0, 0, 0, 0.0004]
+    };
     var explicit = AssemblyPhysicalPartView.massProperties(part,
       0.001),
       chosen:robotkit.spatial.Inertia3 = cast explicit.inertia;
@@ -43,7 +59,16 @@ class TendingPhysicalMassChecks {
     var rejected = false;
     try AssemblyPhysicalPartView.massProperties(part, 0) catch (_:Exception) rejected = true;
     if (!rejected) throw "Invalid length scale accepted";
-    part.physicalMassKg = -1;
+    part = {
+      id: part.id,
+      materialId: part.materialId,
+      density: part.density,
+      volume: part.volume,
+      centerOfMass: part.centerOfMass,
+      inertia: part.inertia,
+      physicalMassKg: -1,
+      physicalInertiaKgM2: part.physicalInertiaKgM2
+    };
     rejected = false;
     try AssemblyPhysicalPartView.massProperties(part, 0.001) catch (_:Exception) rejected = true;
     if (!rejected) throw "Invalid physical mass accepted";

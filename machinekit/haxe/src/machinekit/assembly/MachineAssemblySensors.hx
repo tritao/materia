@@ -46,7 +46,7 @@ class MachineAssemblySensors {
     if (assembly.drives.switches
       != null) for (previous in assembly.drives.switches) if (previous.id == id)
       throw 'Duplicate assembly switch "$id"';
-    DriveSystem.resolveSwitch(assembly.flat(), contact, new AssemblyState(assembly.flat().definition));
+    contact = DriveSystem.resolveSwitch(assembly.flat(), contact, new AssemblyState(assembly.flat().definition));
     assembly.drives.switches.push(contact);
     assembly.changed();
   }
@@ -61,9 +61,28 @@ class MachineAssemblySensors {
         == id) contact].length == 0) throw "Home prerequisites must name distinct other switched coordinates";
       seen.set(id, true);
     }
-    for (contact in homes) if (contact.joint == joint) {
-      contact.homeAfter = prerequisites.copy();
-      found = true;
+    for (i in 0...assembly.drives.switches.length) {
+      var contact = assembly.drives.switches[i];
+      if (contact.role == "home" && contact.joint == joint) {
+        assembly.drives.switches[i] = {
+          id: contact.id,
+          joint: contact.joint,
+          part: contact.part,
+          connector: contact.connector,
+          trigger: contact.trigger,
+          triggerConnector: contact.triggerConnector,
+          role: contact.role,
+          side: contact.side,
+          trip: contact.trip,
+          hysteresis: contact.hysteresis,
+          repeatability: contact.repeatability,
+          seed: contact.seed,
+          driveJoint: contact.driveJoint,
+          homeAfter: prerequisites.copy(),
+          limitOnceReferenced: contact.limitOnceReferenced
+        };
+        found = true;
+      }
     }
     if (!found) throw 'Home coordinate "$joint" has no physical switches';
     assembly.changed();
@@ -176,10 +195,25 @@ class MachineAssemblySensors {
   /** Names the part sensor `id` plays in a controller's interlock, such as a robot interface's door switch. */
   public static function setSensorRole(assembly:MachineAssembly, id:String, role:String):Void {
     if (role == null || role.trim().length == 0) throw 'Sensor "$id" needs a non-empty role';
-    for (sensor in assembly.drives.sensors) if (sensor.id == id) {
-      sensor.role = role;
-      assembly.changed();
-      return;
+    for (i in 0...assembly.drives.sensors.length) {
+      var sensor = assembly.drives.sensors[i];
+      if (sensor.id == id) {
+        assembly.drives.sensors[i] = {
+          id: sensor.id,
+          kind: sensor.kind,
+          joint: sensor.joint,
+          occurrence: sensor.occurrence,
+          connector: sensor.connector,
+          windowLower: sensor.windowLower,
+          windowUpper: sensor.windowUpper,
+          hysteresis: sensor.hysteresis,
+          range: sensor.range,
+          zoneBoxes: sensor.zoneBoxes,
+          role: role
+        };
+        assembly.changed();
+        return;
+      }
     }
     throw 'No sensor "$id" to give a role';
   }

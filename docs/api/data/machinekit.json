@@ -2268,7 +2268,7 @@
       {
        "name": "freeAtCurrentPose",
        "kind": "method",
-       "signature": "(scene:SceneArtifactData, ids:Array<String>, preserveChildren:Bool = false):Void",
+       "signature": "(scene:SceneArtifactData, ids:Array<String>, preserveChildren:Bool = false):SceneArtifactData",
        "static": true
       }
      ]
@@ -3536,7 +3536,7 @@
       {
        "name": "resolveSwitch",
        "kind": "method",
-       "signature": "(flat:FlatAssembly, contact:AssemblySwitch, state:AssemblyState):Void",
+       "signature": "(flat:FlatAssembly, contact:AssemblySwitch, state:AssemblyState):AssemblySwitch",
        "static": true
       },
       {
@@ -3785,7 +3785,7 @@
       {
        "name": "resolveSwitch",
        "kind": "method",
-       "signature": "(flat:FlatAssembly, contact:AssemblySwitch, state:AssemblyState):Void",
+       "signature": "(flat:FlatAssembly, contact:AssemblySwitch, state:AssemblyState):AssemblySwitch",
        "static": true
       },
       {
@@ -4473,7 +4473,6 @@
        "name": "definition",
        "kind": "var",
        "signature": ":AssemblyDefinition",
-       "final": true,
        "doc": "Occurrences, connectors, joints and couplings with path ids; derived couplings once `derived`."
       },
       {
@@ -7211,6 +7210,11 @@
        "name": "member",
        "kind": "method",
        "signature": "(id:String):Null<LevelMember>"
+      },
+      {
+       "name": "replaceMember",
+       "kind": "method",
+       "signature": "(id:String, component:MachineComponent):Void"
       },
       {
        "name": "subassembly",
@@ -56340,7 +56344,7 @@
       {
        "name": "stage",
        "kind": "method",
-       "signature": "(scene:SceneArtifactData, supplies:Array<ScrewStaging>):Void",
+       "signature": "(scene:SceneArtifactData, supplies:Array<ScrewStaging>):SceneArtifactData",
        "static": true
       }
      ]
@@ -71235,7 +71239,7 @@
       {
        "name": "applyValidation",
        "kind": "method",
-       "signature": "(report:FormerShopReport, f:FabricationPlan, plan:CastingMoldPlan):Void",
+       "signature": "(report:FormerShopReport, f:FabricationPlan, plan:CastingMoldPlan):FabricationPlan",
        "static": true
       },
       {
@@ -71958,7 +71962,7 @@
       {
        "name": "attach",
        "kind": "method",
-       "signature": "(data:SceneArtifactData, plan:CastingMoldPlan, features:Array<SceneSourceFeature>):Void",
+       "signature": "(data:SceneArtifactData, plan:CastingMoldPlan, features:Array<SceneSourceFeature>):SceneArtifactData",
        "static": true
       }
      ]

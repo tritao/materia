@@ -148,25 +148,68 @@ class TendingControllers extends MachineAssembly {
     var cell = this;
     var scene = AssemblyPreview.scene(cell, "tending-controllers");
     if (cell.arm.tool == null) throw "Tending cell has no physical gripper tool";
-    scene.robotTools = RobotScene.robotTools(cell.arm.tool, "arm/tool");
-    scene.robotSensors = RobotScene.robotSensors(cell.arm, "arm/");
+    var robotTools = RobotScene.robotTools(cell.arm.tool, "arm/tool");
+    var robotSensors = RobotScene.robotSensors(cell.arm, "arm/");
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: robotTools,
+      robotSensors: robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     materia.project.SceneArtifact.assignToolControllers(scene);
     var millProject = SceneArtifact.decode(BenchMillPreview.enclosed());
     var job = millProject.machining;
     if (job == null || job.target == null) throw "Tending cell needs the bench mill's CNC job and target";
-    job.axes = [for (axis in job.axes) "mill/" + axis];
-    job.spindle = "mill/" + job.spindle;
-    job.channelScope = "mill/" + job.channelScope;
-    if (job.toolPart != null) job.toolPart = "mill/" + job.toolPart;
-    job.controllerId = "mill/cncController";
-    job.stocks = [
-      for (slot in reach.trays) if (slot.id == "infeedTray")
-        for (blank in slot.slots) 'infeed/blank-${blank.row}-${blank.column}'
-    ];
-    var target = [for (part in millProject.parts) if (part.id == job.target) part];
-    if (target.length != 1) throw 'Tending mill target "${job.target}" is missing';
+    var updatedJob:SceneArtifact.SceneArtifactMachining = {
+      setupJoints: job.setupJoints,
+      kinematicPreview: job.kinematicPreview,
+      mission: job.mission,
+      powerUpOffsets: job.powerUpOffsets,
+      powerUpSideOffsets: job.powerUpSideOffsets,
+      program: job.program,
+      programFile: job.programFile,
+      programSha256: job.programSha256,
+      workOffsets: job.workOffsets,
+      stockSpacing: job.stockSpacing,
+      targets: job.targets,
+      axes: [for (axis in job.axes) "mill/" + axis],
+      rotaryAxis: job.rotaryAxis,
+      spindle: "mill/" + job.spindle,
+      channelScope: "mill/" + job.channelScope,
+      workOffset: job.workOffset,
+      tools: job.tools,
+      stocks: [
+        for (slot in reach.trays) if (slot.id == "infeedTray")
+          for (blank in slot.slots) 'infeed/blank-${blank.row}-${blank.column}'
+      ],
+      sacrificial: job.sacrificial,
+      toolPart: job.toolPart != null ? "mill/" + job.toolPart : null,
+      loadedTool: job.loadedTool,
+      target: job.target,
+      loop: job.loop,
+      controller: job.controller,
+      controllerId: "mill/cncController",
+      loadPosition: job.loadPosition
+    };
+    var target = [for (part in millProject.parts) if (part.id == updatedJob.target) part];
+    if (target.length != 1) throw 'Tending mill target "${updatedJob.target}" is missing';
     scene.parts.push(target[0]);
-    scene.machining = job;
     if (scene.assemblyDefinition == null || scene.assemblyState == null)
       throw "Tending cell preview needs its assembled machine state";
     var state = new AssemblyState(scene.assemblyDefinition, scene.assemblyState);
@@ -174,7 +217,28 @@ class TendingControllers extends MachineAssembly {
     var park = cell.reach.parkPose;
     if (park.length != 6) throw "Tending cell needs a six-axis arm parking pose";
     for (index in 0...6) state.setJoint('arm/j${index + 1}', park[index]);
-    scene.assemblyState = state.record();
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: state.record(),
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: updatedJob,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     return SceneArtifact.encode(scene);
   }
 }

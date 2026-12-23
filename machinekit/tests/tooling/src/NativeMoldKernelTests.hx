@@ -23,7 +23,8 @@ class NativeMoldKernelTests {
     near(properties.firstMomentMm4.x, 240000, "first X moment uses placed geometry");
     near(properties.firstMomentMm4.y, 480000, "first Y moment uses placed geometry");
     near(properties.firstMomentMm4.z, 1200000, "first Z moment uses placed geometry");
-    properties.firstMomentMm4.x = -1;
+    var p0 = properties.firstMomentMm4;
+    properties = {volumeMm3: properties.volumeMm3, firstMomentMm4: {x: -1, y: p0.y, z: p0.z}};
     near(kernel.moments(block).firstMomentMm4.x, 240000, "cached facts are detached from callers");
     var empty = kernel.moments(CastingRegion.Difference(block, [block]));
     check(empty.volumeMm3 == 0 && empty.firstMomentMm4.x == 0 && empty.firstMomentMm4.y == 0
@@ -70,20 +71,50 @@ class NativeMoldKernelTests {
     check(transverse != null && transverse.contours.length == 1, "prism proof follows a placed extrusion axis");
     if (transverse == null) throw "Missing proven placed prism";
     near(transverse.depth, 40, "placed prism keeps its extrusion length");
-    var document = SinglePocketSetup.document();
-    document.input.inserts = [];
-    document.input.envelope = [{
-      id: "body",
-      profile: [{x: -60.0, y: -50.0}, {x: 60.0, y: -50.0}, {x: 60.0, y: 50.0}, {x: -60.0, y: 50.0}],
-      height: 80,
-      pose: F.identity()
-    }];
-    var feature = P.box("drafted-pocket", Lightening, [P.face("body.z-max")], 40, 30, 61, 0, 0, 20);
-    feature.draft.degrees = 2;
-    document.input.features = [feature];
-
-    document.setup.sourceFingerprint = materia.tooling.ToolingCodec.inputFingerprint(document.input);
-    document.setup.sourceToMold = F.fromRotationMatrix(5, -7, 100, [1, 0, 0, 0, -1, 0, 0, 0, -1]);
+    var baseDoc = SinglePocketSetup.document(),
+      baseFeature = P.box("drafted-pocket", Lightening, [P.face("body.z-max")], 40, 30, 61, 0, 0, 20);
+    var feature:CastingFeature = {
+      id: baseFeature.id,
+      kind: baseFeature.kind,
+      geometry: baseFeature.geometry,
+      openings: baseFeature.openings,
+      draft: {degrees: 2, axis: baseFeature.draft.axis},
+      cornerRadius: baseFeature.cornerRadius,
+      owner: baseFeature.owner,
+      adjustable: baseFeature.adjustable
+    };
+    var baseInput = baseDoc.input;
+    var input:materia.tooling.casting.CastingToolingInput = {
+      id: baseInput.id,
+      revision: baseInput.revision,
+      lengthUnit: baseInput.lengthUnit,
+      datumScheme: baseInput.datumScheme,
+      interfaceContext: baseInput.interfaceContext,
+      interfaces: baseInput.interfaces,
+      envelope: [{
+        id: "body",
+        profile: [{x: -60.0, y: -50.0}, {x: 60.0, y: -50.0}, {x: 60.0, y: 50.0}, {x: -60.0, y: 50.0}],
+        height: 80,
+        pose: F.identity()
+      }],
+      features: [feature],
+      postCureInserts: baseInput.postCureInserts,
+      inserts: [],
+      liftingPoints: baseInput.liftingPoints
+    };
+    var baseSetup = baseDoc.setup;
+    var document:materia.tooling.ToolingDocument = {
+      input: input,
+      setup: {
+        id: baseSetup.id,
+        revision: baseSetup.revision,
+        sourceFingerprint: materia.tooling.ToolingCodec.inputFingerprint(input),
+        sourceToMold: F.fromRotationMatrix(5, -7, 100, [1, 0, 0, 0, -1, 0, 0, 0, -1]),
+        fillHeightMm: baseSetup.fillHeightMm,
+        freeboardMm: baseSetup.freeboardMm
+      },
+      recipe: baseDoc.recipe
+    };
     var offset = 60 * Math.tan(2 * Math.PI / 180);
     var removedVolume = 60 * (1200 - 70 * offset + 4 * offset * offset / 3);
     var removedZ = 80 * removedVolume - 3600 * (600 - 140 * offset / 3 + offset * offset);
@@ -96,7 +127,8 @@ class NativeMoldKernelTests {
       100 - sourceCenter,
       "casting center follows actual drafted cavity and inverted orientation");
     var returned = kernel.castingMass(document);
-    returned.centerOfMassMoldMm.z = -100;
+    var c0 = returned.centerOfMassMoldMm;
+    returned = {massKg: returned.massKg, centerOfMassMoldMm: {x: c0.x, y: c0.y, z: -100}};
     near(kernel.castingMass(document).centerOfMassMoldMm.z,
       mass.centerOfMassMoldMm.z,
       "cached casting facts are detached from callers");
@@ -118,8 +150,19 @@ class NativeMoldKernelTests {
       near(batch[1], 0, "batch keeps the empty fixture result in order");
       near(batch[2], 500, "batch keeps repeated fixture queries");
       check(kernel.resinIntersections(document, []).length == 0, "empty fixture batch has no native work");
-      var partial = materia.tooling.ToolingCodec.copy(document);
-      partial.setup.fillHeightMm = 50;
+      var basePartial = materia.tooling.ToolingCodec.copy(document), ps = basePartial.setup;
+      var partial:materia.tooling.ToolingDocument = {
+        input: basePartial.input,
+        setup: {
+          id: ps.id,
+          revision: ps.revision,
+          sourceFingerprint: ps.sourceFingerprint,
+          sourceToMold: ps.sourceToMold,
+          fillHeightMm: 50,
+          freeboardMm: ps.freeboardMm
+        },
+        recipe: basePartial.recipe
+      };
       near(kernel.resinIntersections(partial, [candidate])[0],
         250,
         "datum/resin intersection stops at the declared fill height");
@@ -141,7 +184,36 @@ class NativeMoldKernelTests {
       throw error;
     }
     materia.tooling.casting.CastingMoldPlanner.setGeometry(previous);
-    document.recipe.mixDensityKgM3 /= 2;
+    var dr = document.recipe;
+    document = {
+      input: document.input,
+      setup: document.setup,
+      recipe: {
+        former: dr.former,
+        featureRules: dr.featureRules,
+        designReview: dr.designReview,
+        id: dr.id,
+        revision: dr.revision,
+        panel: dr.panel,
+        core: dr.core,
+        jointClearance: dr.jointClearance,
+        jointLiningAllowance: dr.jointLiningAllowance,
+        jointMachiningAllowance: dr.jointMachiningAllowance,
+        hardware: dr.hardware,
+        coreWireAxis: dr.coreWireAxis,
+        adhesiveLineThickness: dr.adhesiveLineThickness,
+        mixDensityKgM3: dr.mixDensityKgM3 / 2,
+        steelDensityKgM3: dr.steelDensityKgM3,
+        handlingLoadFactor: dr.handlingLoadFactor,
+        linerThickness: dr.linerThickness,
+        routerDiameter: dr.routerDiameter,
+        minimumLigament: dr.minimumLigament,
+        resinSpec: dr.resinSpec,
+        releaseSystem: dr.releaseSystem,
+        adhesiveSpec: dr.adhesiveSpec,
+        processEvidence: dr.processEvidence
+      }
+    };
     near(kernel.castingMass(document).massKg, mass.massKg / 2, "density changes cannot reuse stale mass facts");
     println("NativeMoldKernelTests: " + assertions + " assertions passed");
   }

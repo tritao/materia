@@ -266,15 +266,12 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
         if (n == null) throw "Expected numeric occurrence matrix entry";
         matrix.push(n);
       }
-      var row:ZeroErrOccurrence = {
-        id: requireString(o, "id", "Expected occurrence id"),
-        asset: requireString(o, "asset", "Expected occurrence asset"),
-        matrix: matrix
-      };
+      var id = requireString(o, "id", "Expected occurrence id");
+      var asset = requireString(o, "asset", "Expected occurrence asset");
       var statorSolid = o.int("statorSolid");
+      var row:ZeroErrOccurrence;
       if (statorSolid != null) {
-        row.statorSolid = statorSolid;
-        row.rotorSolid = requireInt(o, "rotorSolid", "Expected occurrence rotorSolid");
+        var rotorSolid = requireInt(o, "rotorSolid", "Expected occurrence rotorSolid");
         var details:Array<Int> = [];
         var rawDetails = o.array("rotorDetails");
         if (rawDetails == null) throw "Expected rotor details array";
@@ -287,8 +284,22 @@ class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
           if (n == null) throw "Expected integer rotor detail entry";
           details.push(n);
         }
-        row.rotorDetails = details;
-      } else row.parent = requireString(o, "parent", "Expected occurrence parent");
+        row = {
+          id: id,
+          asset: asset,
+          matrix: matrix,
+          statorSolid: statorSolid,
+          rotorSolid: rotorSolid,
+          rotorDetails: details
+        };
+      } else {
+        row = {
+          id: id,
+          asset: asset,
+          matrix: matrix,
+          parent: requireString(o, "parent", "Expected occurrence parent")
+        };
+      }
       occurrences.push(row);
     }
     var joints:Array<ZeroErrJoint> = [];

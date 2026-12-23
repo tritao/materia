@@ -49,8 +49,9 @@ class DriveSystem {
   }
 
   public static function resolveSwitch(flat:FlatAssembly,
-      contact:materia.assembly.AssemblyDefinition.AssemblySwitch, state:AssemblyState):Void
-    DriveFeedback.resolveSwitch(flat, contact, state);
+      contact:materia.assembly.AssemblyDefinition.AssemblySwitch,
+      state:AssemblyState):materia.assembly.AssemblyDefinition.AssemblySwitch
+    return DriveFeedback.resolveSwitch(flat, contact, state);
 
   public static function copySwitch(contact:materia.assembly.AssemblyDefinition.AssemblySwitch,
       map:String->String):materia.assembly.AssemblyDefinition.AssemblySwitch

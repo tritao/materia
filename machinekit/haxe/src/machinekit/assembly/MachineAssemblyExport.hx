@@ -186,7 +186,39 @@ class MachineAssemblyExport {
         MachineAssembly.join(prefix, actuator.id),
         MachineAssembly.join(prefix, actuator.joint),
         prefix.length == 0 ? "" : prefix + "/");
-      if (actuator.encoder != null) copy.encoder = MachineAssembly.join(prefix, actuator.encoder);
+      if (actuator.encoder != null) copy = {
+        id: copy.id,
+        joint: copy.joint,
+        maxEffort: copy.maxEffort,
+        maxRate: copy.maxRate,
+        rotorInertia: copy.rotorInertia,
+        fullStepsPerRevolution: copy.fullStepsPerRevolution,
+        drive: copy.drive,
+        torqueSpeed: copy.torqueSpeed,
+        holdingTorque: copy.holdingTorque,
+        ratedTorque: copy.ratedTorque,
+        peakTorque: copy.peakTorque,
+        ratedSpeed: copy.ratedSpeed,
+        maxSpeed: copy.maxSpeed,
+        encoderCounts: copy.encoderCounts,
+        servoStiffness: copy.servoStiffness,
+        servoDamping: copy.servoDamping,
+        encoder: MachineAssembly.join(prefix, actuator.encoder),
+        gearRatio: copy.gearRatio,
+        gearEfficiency: copy.gearEfficiency,
+        assumed: copy.assumed,
+        microsteps: copy.microsteps,
+        maxStepRate: copy.maxStepRate,
+        assumptions: copy.assumptions,
+        positionLoopRate: copy.positionLoopRate,
+        processVelocity: copy.processVelocity,
+        brake: copy.brake,
+        cylinder: copy.cylinder,
+        gearStiffness: copy.gearStiffness,
+        servoEncoderPlacement: copy.servoEncoderPlacement,
+        servoBandwidthHz: copy.servoBandwidthHz,
+        servoDampingRatio: copy.servoDampingRatio
+      };
       model.actuateDrive(copy);
     }
     for (encoder in compiled.encoders)
@@ -228,15 +260,28 @@ class MachineAssemblyExport {
       entry.frame);
     for (joint in assembly.mechanical.joints) {
       var copy = MechanicalAssembly.copyJoint(joint, map);
-      copy.includePath = prefix;
-      flat.definition.joints.push(copy);
+      flat.definition.joints.push({
+        id: copy.id,
+        type: copy.type,
+        role: copy.role,
+        parent: copy.parent,
+        parentConnector: copy.parentConnector,
+        child: copy.child,
+        childConnector: copy.childConnector,
+        axis: copy.axis,
+        limits: copy.limits,
+        defaultValue: copy.defaultValue,
+        closureTolerance: copy.closureTolerance,
+        driven: copy.driven,
+        includePath: prefix,
+        passive: copy.passive,
+        stop: copy.stop,
+        biasForce: copy.biasForce
+      });
     }
     if (assembly.mechanical.couplings.length > 0) {
       var couplings = flat.definition.couplings;
-      if (couplings == null) {
-        couplings = [];
-        flat.definition.couplings = couplings;
-      }
+      if (couplings == null) throw "Missing couplings list on FlatAssembly";
       for (coupling in assembly.mechanical.couplings) couplings.push(MechanicalAssembly.copyCoupling(coupling, map));
     }
     for (entry in assembly.services.connections) flat.connections.push({

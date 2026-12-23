@@ -65,7 +65,9 @@ class CellCollisionTests {
     assembly.add("slider");
     assembly.add("fixture", AssemblyFrames.translation(200, 0, 0));
     var definition = assembly.definition("snapshot-authored-pieces");
-    var component = [for (entry in definition.definitions) if (entry.id == "fixture") entry][0];
+    var componentIndex = -1;
+    for (i in 0...definition.definitions.length) if (definition.definitions[i].id == "fixture") componentIndex = i;
+    var component = definition.definitions[componentIndex];
     // 100x100x10 mm plate with a 20x20 mm centered through-hole partitioned into 4 convex solids.
     var pieces = [
       prismHull(-50, -10, -50, 50, 0, 10),
@@ -73,7 +75,12 @@ class CellCollisionTests {
       prismHull(-10, 10, -50, -10, 0, 10),
       prismHull(-10, 10, 10, 50, 0, 10)
     ];
-    component.collisionHulls = pieces;
+    definition.definitions[componentIndex] = {
+      id: component.id,
+      connectors: component.connectors,
+      robotFlangeConnector: component.robotFlangeConnector,
+      collisionHulls: pieces
+    };
     var physical:materia.assembly.AssemblyPhysical.AssemblyPhysicalData = {
       metresPerUnit: 0.001,
       parts: [
@@ -125,13 +132,20 @@ class CellCollisionTests {
     var cellAssembly = new AssemblyModel();
     cellAssembly.add("fixture", AssemblyFrames.translation(200, 0, 0));
     var cellDef = cellAssembly.definition("cad-kinematic-cell");
-    var cellComp = [for (entry in cellDef.definitions) if (entry.id == "fixture") entry][0];
-    cellComp.collisionHulls = [
-      prismHull(-50, -10, -50, 50, 0, 10),
-      prismHull(10, 50, -50, 50, 0, 10),
-      prismHull(-10, 10, -50, -10, 0, 10),
-      prismHull(-10, 10, 10, 50, 0, 10)
-    ];
+    var cellCompIndex = -1;
+    for (i in 0...cellDef.definitions.length) if (cellDef.definitions[i].id == "fixture") cellCompIndex = i;
+    var cellComp = cellDef.definitions[cellCompIndex];
+    cellDef.definitions[cellCompIndex] = {
+      id: cellComp.id,
+      connectors: cellComp.connectors,
+      robotFlangeConnector: cellComp.robotFlangeConnector,
+      collisionHulls: [
+        prismHull(-50, -10, -50, 50, 0, 10),
+        prismHull(10, 50, -50, 50, 0, 10),
+        prismHull(-10, 10, -50, -10, 0, 10),
+        prismHull(-10, 10, 10, 50, 0, 10)
+      ]
+    };
     var cell = cadbridge.CadKinematicCell.build(cellDef, 0.001, new NativeCollisionWorld(), [], 0.0);
     defer cell.dispose();
     cell.add("gauge", Transform3.fromTranslation(0.2, 0, 0.005), null, false,

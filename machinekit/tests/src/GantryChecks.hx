@@ -125,12 +125,44 @@ class GantryChecks {
           // CAD state enforces soft bounds; consume only the declared guide allowance
           // in this private geometry fixture. The exported machine is unchanged.
           var extended = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(definition));
-          for (joint in extended.joints) if (joint.limits.overtravel != null) {
-            if (joint.limits.lower != null) joint.limits.lower -= joint.limits.overtravel;
-            if (joint.limits.upper != null) joint.limits.upper += joint.limits.overtravel;
-            // The allowance is now inside the bounds; do not certify a second allowance
-            // when AssemblyState validates the physical compliance laws.
-            joint.limits.overtravel = 0.0;
+          for (i in 0...extended.joints.length) {
+            var joint = extended.joints[i];
+            var ot = joint.limits.overtravel;
+            if (ot != null) {
+              var l = joint.limits;
+              extended.joints[i] = {
+                id: joint.id,
+                type: joint.type,
+                role: joint.role,
+                parent: joint.parent,
+                parentConnector: joint.parentConnector,
+                child: joint.child,
+                childConnector: joint.childConnector,
+                axis: joint.axis,
+                limits: {
+                  lower: l.lower != null ? l.lower - ot : null,
+                  upper: l.upper != null ? l.upper + ot : null,
+                  velocity: l.velocity,
+                  effort: l.effort,
+                  // The allowance is now inside the bounds; do not certify a second allowance
+                  // when AssemblyState validates the physical compliance laws.
+                  overtravel: 0.0,
+                  acceleration: l.acceleration,
+                  jerk: l.jerk,
+                  rackingTolerance: l.rackingTolerance,
+                  assumptions: l.assumptions,
+                  detents: l.detents,
+                  rest: l.rest
+                },
+                defaultValue: joint.defaultValue,
+                closureTolerance: joint.closureTolerance,
+                driven: joint.driven,
+                includePath: joint.includePath,
+                passive: joint.passive,
+                stop: joint.stop,
+                biasForce: joint.biasForce
+              };
+            }
           }
           state = new AssemblyState(extended);
         }

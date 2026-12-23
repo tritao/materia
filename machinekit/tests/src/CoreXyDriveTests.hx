@@ -25,9 +25,41 @@ class CoreXyDriveTests {
     var plotter = new CoreXyPlotter();
     var beltDescription = plotter.describe();
     var atUpper = plotter.definition();
-    for (joint in atUpper.joints) if (joint.id == "y") {
-      joint.limits.lower = null;
-      joint.limits.upper = joint.defaultValue;
+    for (i in 0...atUpper.joints.length) {
+      var joint = atUpper.joints[i];
+      if (joint.id == "y") {
+        var l = joint.limits;
+        atUpper.joints[i] = {
+          id: joint.id,
+          type: joint.type,
+          role: joint.role,
+          parent: joint.parent,
+          parentConnector: joint.parentConnector,
+          child: joint.child,
+          childConnector: joint.childConnector,
+          axis: joint.axis,
+          limits: {
+            lower: null,
+            upper: joint.defaultValue,
+            velocity: l.velocity,
+            effort: l.effort,
+            overtravel: l.overtravel,
+            acceleration: l.acceleration,
+            jerk: l.jerk,
+            rackingTolerance: l.rackingTolerance,
+            assumptions: l.assumptions,
+            detents: l.detents,
+            rest: l.rest
+          },
+          defaultValue: joint.defaultValue,
+          closureTolerance: joint.closureTolerance,
+          driven: joint.driven,
+          includePath: joint.includePath,
+          passive: joint.passive,
+          stop: joint.stop,
+          biasForce: joint.biasForce
+        };
+      }
     }
     var carriageBelt:Null<machinekit.transmission.TimingBelt> = null;
     for (member in plotter.components()) if (member.id == "beltA") carriageBelt = cast member.component;

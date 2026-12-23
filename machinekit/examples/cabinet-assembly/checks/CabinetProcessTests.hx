@@ -16,19 +16,55 @@ class CabinetProcessTests {
         "Every process stage needs a nominal clocked result");
       for (limit in program.limits(op)) {
         for (boundary in [limit.minimum, limit.maximum]) {
-          var input = program.reference(op, 40, 2);
-          for (value in input.values) if (value.id == limit.id) value.value = boundary;
+          var base = program.reference(op, 40, 2);
+          var input:CabinetProcessProgram.CabinetProcessSample = {
+            unit: base.unit,
+            source: base.source,
+            clock: base.clock,
+            operation: base.operation,
+            generation: base.generation,
+            startedAt: base.startedAt,
+            seconds: base.seconds,
+            values: [for (value in base.values) value.id == limit.id ? {id: value.id, value: boundary} : value]
+          };
           check(program.evaluate(op, input, 40, 2).failed.length == 0,
             "Inclusive reference limit must pass: " + limit.id);
         }
-        var input = program.reference(op, 40, 2);
-        for (value in input.values) if (value.id == limit.id) value.value = limit.maximum + 1;
+        var base = program.reference(op, 40, 2);
+        var input:CabinetProcessProgram.CabinetProcessSample = {
+          unit: base.unit,
+          source: base.source,
+          clock: base.clock,
+          operation: base.operation,
+          generation: base.generation,
+          startedAt: base.startedAt,
+          seconds: base.seconds,
+          values: [for (value in base.values) value.id == limit.id ? {id: value.id, value: limit.maximum + 1} : value]
+        };
         result = program.evaluate(op, input, 40, 2);
         check(result.failed.length == 1 && result.failed[0] == limit.id && result.seconds == input.seconds,
           "Out-of-window measurement must report its named failure and test duration");
-        for (value in input.values) if (value.id == limit.id) value.value = limit.minimum - 1;
+        input = {
+          unit: base.unit,
+          source: base.source,
+          clock: base.clock,
+          operation: base.operation,
+          generation: base.generation,
+          startedAt: base.startedAt,
+          seconds: base.seconds,
+          values: [for (value in base.values) value.id == limit.id ? {id: value.id, value: limit.minimum - 1} : value]
+        };
         check(program.evaluate(op, input, 40, 2).failed.length == 1, "Below-window measurements must fail acceptance");
-        for (value in input.values) if (value.id == limit.id) value.value = Math.NaN;
+        input = {
+          unit: base.unit,
+          source: base.source,
+          clock: base.clock,
+          operation: base.operation,
+          generation: base.generation,
+          startedAt: base.startedAt,
+          seconds: base.seconds,
+          values: [for (value in base.values) value.id == limit.id ? {id: value.id, value: Math.NaN} : value]
+        };
         check(program.evaluate(op, input, 40, 2).failed.length == 1, "Nonfinite measurements must fail acceptance");
       }
       for (fault in [
@@ -45,23 +81,41 @@ class CabinetProcessTests {
         "duplicate",
         "unknown"
       ]) {
-        var input = program.reference(op, 40, 2);
+        var base = program.reference(op, 40, 2);
+        var values = base.values.copy();
+        var unit = base.unit,
+          source = base.source,
+          clock = base.clock,
+          operation = base.operation,
+          generation = base.generation,
+          startedAt = base.startedAt,
+          seconds = base.seconds;
         switch fault {
-          case "unit": input.unit = "other-unit";
-          case "source": input.source = "unbound-source";
-          case "clock": input.clock = "native-clock";
-          case "operation": input.operation = "other-operation";
-          case "generation": input.generation = 1;
-          case "stale": input.startedAt = 39;
-          case "future": input.startedAt = 41;
-          case "duration": input.seconds = Math.NaN;
-          case "short": input.seconds = 0;
-          case "missing": input.values.pop();
-          case "duplicate": if (input.values.length > 1) input.values[1].id = input.values[0].id;
-            else input.values.push(input.values[0]);
-          case "unknown": input.values[0].id = "unbound-channel";
+          case "unit": unit = "other-unit";
+          case "source": source = "unbound-source";
+          case "clock": clock = "native-clock";
+          case "operation": operation = "other-operation";
+          case "generation": generation = 1;
+          case "stale": startedAt = 39;
+          case "future": startedAt = 41;
+          case "duration": seconds = Math.NaN;
+          case "short": seconds = 0;
+          case "missing": values.pop();
+          case "duplicate": if (values.length > 1) values[1] = {id: values[0].id, value: values[1].value};
+            else values.push(values[0]);
+          case "unknown": values[0] = {id: "unbound-channel", value: values[0].value};
           case _: throw "Unknown test fault";
         }
+        var input:CabinetProcessProgram.CabinetProcessSample = {
+          unit: unit,
+          source: source,
+          clock: clock,
+          operation: operation,
+          generation: generation,
+          startedAt: startedAt,
+          seconds: seconds,
+          values: values
+        };
         refuses(() -> program.evaluate(op, input, 40, 2));
       }
     }

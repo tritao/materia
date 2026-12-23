@@ -22,14 +22,15 @@ class MillDesignStudy {
     return false;
   }
 
-  static function add(w:GuideSupportWrench, fx:Float, fy:Float, fz:Float, x:Float, y:Float, z:Float):Void {
-    w.fx += fx;
-    w.fy += fy;
-    w.fz += fz;
-    w.mx += y * fz - z * fy;
-    w.my += z * fx - x * fz;
-    w.mz += x * fy - y * fx;
-  }
+  static function add(w:GuideSupportWrench, fx:Float, fy:Float, fz:Float, x:Float, y:Float, z:Float):GuideSupportWrench
+    return {
+      fx: w.fx + fx,
+      fy: w.fy + fy,
+      fz: w.fz + fz,
+      mx: w.mx + (y * fz - z * fy),
+      my: w.my + (z * fx - x * fz),
+      mz: w.mz + (x * fy - y * fx)
+    };
 
   public static function guideLoads(assembly:MachineAssembly, frame:BenchMillFrame):Array<Dynamic> {
     if (frame.xyAxis == null || frame.zAxis == null) throw "Design load study needs all three mechanical axes";
@@ -109,12 +110,12 @@ class MillDesignStudy {
             var world = F.transformPoint(state.worldPose(moving[i].id), c.x, c.y, c.z);
             var p = F.transformPoint(inverse, world.x, world.y, world.z);
             var force = F.transformVector(inverse, -mass.mass * ax, -mass.mass * ay, mass.mass * (-9.80665 - az));
-            add(w, force.x, force.y, force.z, (p.x - cx) * 0.001, (p.y - cy) * 0.001, (p.z - cz) * 0.001);
+            w = add(w, force.x, force.y, force.z, (p.x - cx) * 0.001, (p.y - cy) * 0.001, (p.z - cz) * 0.001);
           }
           if (study.id != "z") {
             var p = F.transformPoint(inverse, 0, l.centreY, l.tableTop + 50);
             var force = F.transformVector(inverse, -20 * ax, -20 * ay, 20 * (-9.80665 - az));
-            add(w, force.x, force.y, force.z, (p.x - cx) * 0.001, (p.y - cy) * 0.001, (p.z - cz) * 0.001);
+            w = add(w, force.x, force.y, force.z, (p.x - cx) * 0.001, (p.y - cy) * 0.001, (p.z - cz) * 0.001);
           }
           for (cuttingCase in 0...8) {
             var cut:GuideSupportWrench = {fx: w.fx, fy: w.fy, fz: w.fz, mx: w.mx, my: w.my, mz: w.mz};
@@ -122,7 +123,7 @@ class MillDesignStudy {
               (cuttingCase & 1) == 0 ? -500 : 500,
               (cuttingCase & 2) == 0 ? -500 : 500,
               (cuttingCase & 4) == 0 ? -500 : 500);
-            add(cut, force.x, force.y, force.z, (tip.x - cx) * 0.001, (tip.y - cy) * 0.001, (tip.z - cz) * 0.001);
+            cut = add(cut, force.x, force.y, force.z, (tip.x - cx) * 0.001, (tip.y - cy) * 0.001, (tip.z - cz) * 0.001);
             worst = Math.max(worst,
               support.requireCapacity(cut,
               machinekit.motion.LinearRailSystem.rating(study.id == "z" ? z.block.spec : l.block.spec).staticLoad,

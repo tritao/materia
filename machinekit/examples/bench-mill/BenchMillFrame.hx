@@ -240,9 +240,22 @@ private class MillCastingSizing {
       ?zAxis:MillZAxisLayout,
       ?xyAxis:MillXYStageLayout,
       sharedDiameter:Float) {
-    var anchorRule = machinekit.structural.FoundationSizing.singleThreadRule(details.anchorRule, sharedDiameter);
-    anchorRule.coverDiameters = Math.max(anchorRule.coverDiameters,
-      CastingShopRecipe.minimumSteelCoverMm() / sharedDiameter);
+    var baseRule = machinekit.structural.FoundationSizing.singleThreadRule(details.anchorRule, sharedDiameter);
+    var anchorRule:materia.casting.InsertAnchorage.InsertAnchorPatternRule = {
+      id: baseRule.id,
+      demandFactor: baseRule.demandFactor,
+      maximumCount: baseRule.maximumCount,
+      liftingLoadPaths: baseRule.liftingLoadPaths,
+      gravityMps2: baseRule.gravityMps2,
+      minimumCount: baseRule.minimumCount,
+      maximumPitchInShortWidths: baseRule.maximumPitchInShortWidths,
+      embedmentDiameters: baseRule.embedmentDiameters,
+      coverDiameters: Math.max(baseRule.coverDiameters,
+        CastingShopRecipe.minimumSteelCoverMm() / sharedDiameter),
+      spacingDiameters: baseRule.spacingDiameters,
+      screwLengthsMm: baseRule.screwLengthsMm,
+      allowedNominalDiametersMm: baseRule.allowedNominalDiametersMm
+    };
     if (layout == null) throw "Mill frame needs a layout";
     if (zAxis != null && zAxis.frame != layout) throw "Frame and Z datums must share one layout";
     if (xyAxis != null && xyAxis.frame != layout) throw "Frame and XY datums must share one layout";
@@ -611,7 +624,7 @@ private class MillCastingSizing {
       var radius = details.columnFootCornerRadiusMm;
       var width = (l.columnFootWidth - l.columnWidth) / 2 + radius;
       var height = l.columnHeight - MillFrameLayout.COLUMN_FOOT_HEIGHT + radius;
-      var feature = CastingFeaturePatterns.box("column-step-clearance-" + (side < 0 ? "left" : "right"),
+      var featureBase = CastingFeaturePatterns.box("column-step-clearance-" + (side < 0 ? "left" : "right"),
         Clearance,
         [
           CastingPatterns.face(side < 0 ? "body.x-min" : "body.x-max"),
@@ -622,11 +635,22 @@ private class MillCastingSizing {
         width,
         height,
         l.columnDepth);
-      feature.geometry.pose = F.fromRotationMatrix(side * (l.columnWidth + l.columnFootWidth + 2 * radius) / 4,
-        l.columnDepth / 2,
-        (MillFrameLayout.COLUMN_FOOT_HEIGHT + l.columnHeight + radius) / 2,
-        [1, 0, 0, 0, 0, -1, 0, 1, 0]);
-      feature.cornerRadius = radius;
+      var feature:CastingFeature = {
+        id: featureBase.id,
+        kind: featureBase.kind,
+        geometry: {
+          solid: featureBase.geometry.solid,
+          pose: F.fromRotationMatrix(side * (l.columnWidth + l.columnFootWidth + 2 * radius) / 4,
+            l.columnDepth / 2,
+            (MillFrameLayout.COLUMN_FOOT_HEIGHT + l.columnHeight + radius) / 2,
+            [1, 0, 0, 0, 0, -1, 0, 1, 0])
+        },
+        openings: featureBase.openings,
+        draft: featureBase.draft,
+        cornerRadius: radius,
+        owner: featureBase.owner,
+        adjustable: featureBase.adjustable
+      };
       columnVoids.push(feature);
     }
     var columnValues = body(l.columnFootWidth, l.columnDepth, l.columnHeight, columnVoids, "bench-mill-column");
@@ -648,22 +672,32 @@ private class MillCastingSizing {
         z,
         [1, 0, 0, 0, 0, 1, 0, -1, 0]);
       postCure.push({id: id, purpose: InsertRole.HatchMount, part: part, pose: pose});
-      var receiver = InsertHoles.records(InsertHoles.through(details.hatchReceiverDiameter,
+      var receiverBase = InsertHoles.records(InsertHoles.through(details.hatchReceiverDiameter,
         details.hatchReceiverDepth))[0];
-      receiver.id = id + "-receiver";
-      receiver.extent = materia.casting.InsertHole.HoleExtent.Blind;
-      receiver.limits = {
-        policyId: "mill-hatch-bonded-receiver-v1",
-        threaded: null,
-        minWall: details.hatchReceiverDiameter * details.hatchReceiverWallDiameters,
-        minBack: details.hatchReceiverDiameter * details.hatchReceiverBackDiameters,
-        minClearance: details.hatchReceiverDiameter * details.hatchReceiverWallDiameters,
-        overrides: []
+      var receiver:materia.casting.InsertHole = {
+        id: id + "-receiver",
+        frame: F.fromRotationMatrix(side * details.hatchAnchorSideOffset,
+          l.columnDepth / 2,
+          z,
+          [1, 0, 0, 0, 0, -1, 0, 1, 0]),
+        diameter: receiverBase.diameter,
+        depth: receiverBase.depth,
+        extent: materia.casting.InsertHole.HoleExtent.Blind,
+        thread: receiverBase.thread,
+        tapDrill: receiverBase.tapDrill,
+        threadDepth: receiverBase.threadDepth,
+        clearanceDiameter: receiverBase.clearanceDiameter,
+        counterbore: receiverBase.counterbore,
+        relief: receiverBase.relief,
+        limits: {
+          policyId: "mill-hatch-bonded-receiver-v1",
+          threaded: null,
+          minWall: details.hatchReceiverDiameter * details.hatchReceiverWallDiameters,
+          minBack: details.hatchReceiverDiameter * details.hatchReceiverBackDiameters,
+          minClearance: details.hatchReceiverDiameter * details.hatchReceiverWallDiameters,
+          overrides: []
+        }
       };
-      receiver.frame = F.fromRotationMatrix(side * details.hatchAnchorSideOffset,
-        l.columnDepth / 2,
-        z,
-        [1, 0, 0, 0, 0, -1, 0, 1, 0]);
       bonds.push({
         insertId: id,
         receiver: receiver,
@@ -740,15 +774,52 @@ private class MillCastingSizing {
       offsetX:Float = 0,
       offsetY:Float = 0):CastInsert {
     var holes = InsertHoles.records(InsertHoles.through(details.columnAnchorThread.clearanceDiameter, thickness));
-    var fixture = InsertHoles.records(InsertHoles.tappedBlind(details.jointFixtureThread, thickness))[0];
-    fixture.id = "fixture";
-    fixture.frame = F.withTranslation(fixture.frame, fixture.frame.x, -details.jointHolePitchMm, fixture.frame.z);
+    var fixtureBase = InsertHoles.records(InsertHoles.tappedBlind(details.jointFixtureThread, thickness))[0];
+    var fixture:materia.casting.InsertHole = {
+      id: "fixture",
+      frame: F.withTranslation(fixtureBase.frame, fixtureBase.frame.x, -details.jointHolePitchMm, fixtureBase.frame.z),
+      diameter: fixtureBase.diameter,
+      depth: fixtureBase.depth,
+      extent: fixtureBase.extent,
+      thread: fixtureBase.thread,
+      tapDrill: fixtureBase.tapDrill,
+      threadDepth: fixtureBase.threadDepth,
+      clearanceDiameter: fixtureBase.clearanceDiameter,
+      counterbore: fixtureBase.counterbore,
+      relief: fixtureBase.relief,
+      limits: fixtureBase.limits
+    };
     holes.push(fixture);
-    var jack = InsertHoles.records(InsertHoles.tappedThrough(details.jointJackThread, thickness))[0];
-    jack.id = "jack";
-    jack.frame = F.translation(0, details.jointHolePitchMm, 0);
+    var jackBase = InsertHoles.records(InsertHoles.tappedThrough(details.jointJackThread, thickness))[0];
+    var jack:materia.casting.InsertHole = {
+      id: "jack",
+      frame: F.translation(0, details.jointHolePitchMm, 0),
+      diameter: jackBase.diameter,
+      depth: jackBase.depth,
+      extent: jackBase.extent,
+      thread: jackBase.thread,
+      tapDrill: jackBase.tapDrill,
+      threadDepth: jackBase.threadDepth,
+      clearanceDiameter: jackBase.clearanceDiameter,
+      counterbore: jackBase.counterbore,
+      relief: jackBase.relief,
+      limits: jackBase.limits
+    };
     holes.push(jack);
-    for (hole in holes) hole.frame = F.compose(F.translation(offsetX, offsetY, 0), hole.frame);
+    holes = [for (hole in holes) {
+      id: hole.id,
+      frame: F.compose(F.translation(offsetX, offsetY, 0), hole.frame),
+      diameter: hole.diameter,
+      depth: hole.depth,
+      extent: hole.extent,
+      thread: hole.thread,
+      tapDrill: hole.tapDrill,
+      threadDepth: hole.threadDepth,
+      clearanceDiameter: hole.clearanceDiameter,
+      counterbore: hole.counterbore,
+      relief: hole.relief,
+      limits: hole.limits
+    }];
     return jointSeat(new CastInsert(CastInsert.precastHoles(CastInsert.boxValues(width, depth, thickness),
       InsertHoles.fromNeutral(holes)).setToken("role",
       InsertRole.ColumnMount).setToken("label",

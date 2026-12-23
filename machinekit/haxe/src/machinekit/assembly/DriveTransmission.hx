@@ -27,7 +27,7 @@ class DriveTransmission {
     var mechanical = flat.definition;
     var context:Null<BeltPoseContext> = flat.beltPaths.length == 0 ? null : new BeltPoseContext(mechanical);
     for (transmission in flat.transmissions) apply(flat, transmission, context);
-    mechanical.elasticNetworks = null;
+    var elasticNetworks:Null<Array<materia.assembly.AssemblyDefinition.AssemblyElasticNetwork>> = null;
     for (path in flat.beltPaths) {
       var reduction = false;
       for (record in flat.transmissions) switch record.source {
@@ -60,26 +60,43 @@ class DriveTransmission {
           flat.member,
           beltActuators,
           context);
-        if (mechanical.elasticNetworks == null) mechanical.elasticNetworks = [];
-        mechanical.elasticNetworks.push(network);
+        if (elasticNetworks == null) elasticNetworks = [];
+        elasticNetworks.push(network);
       } catch (error:TransmissionDesignError) {
         flat.diagnostics.error("transmission.parts", path.belt, error.message);
       } catch (error:Exception) {
         flat.diagnostics.error("transmission.parts", path.belt, '$error');
       }
     }
+    var switches = mechanical.switches;
     if (flat.switches.length > 0) {
-      var switches = [];
-      mechanical.switches = switches;
+      var resolvedSwitches = [];
+      switches = resolvedSwitches;
       var state = new AssemblyState(mechanical);
       for (record in flat.switches) {
         var contact = DriveFeedback.copySwitch(record, id -> id);
         try {
-          DriveFeedback.resolveSwitch(flat, contact, state);
-          switches.push(contact);
+          resolvedSwitches.push(DriveFeedback.resolveSwitch(flat, contact, state));
         } catch (error:Exception) flat.diagnostics.error("assembly.switch-geometry", contact.id, '$error');
       }
     }
+    flat.definition = {
+      schemaVersion: mechanical.schemaVersion,
+      id: mechanical.id,
+      lengthUnit: mechanical.lengthUnit,
+      definitions: mechanical.definitions,
+      occurrences: mechanical.occurrences,
+      joints: mechanical.joints,
+      couplings: mechanical.couplings,
+      assemblies: mechanical.assemblies,
+      exposedConnectors: mechanical.exposedConnectors,
+      mates: mechanical.mates,
+      actuators: mechanical.actuators,
+      encoders: mechanical.encoders,
+      elasticNetworks: elasticNetworks,
+      sensors: mechanical.sensors,
+      switches: switches
+    };
   }
 
   /** Resolve `transmission` and write its coupling; false when the coupling does not exist. */
@@ -267,35 +284,87 @@ class DriveTransmission {
       joints:Array<KinematicJoint>,
       transmission:TransmissionRecord,
       relation:TransmissionRelation):Bool {
-    var coupling:Null<AssemblyJointCoupling> = null;
-    if (couplings != null) for (entry in couplings) if (entry.id == transmission.coupling) coupling = entry;
-    if (coupling == null) return false;
-    coupling.ratio = relation.ratio;
-    coupling.offset = -relation.ratio * transmission.leaderZero;
-    coupling.efficiency = relation.efficiency;
-    coupling.stiffness = relation.stiffness;
-    coupling.stiffnessLaw = relation.stiffnessLaw;
-    coupling.calibration = relation.calibration;
-    coupling.dampingRatio = relation.dampingRatio;
-    coupling.backlash = relation.backlash;
-    coupling.drag = relation.drag;
+    var couplingIndex = -1;
+    if (couplings != null) for (i in 0...couplings.length) if (couplings[i].id == transmission.coupling) {
+      couplingIndex = i;
+      break;
+    }
+    if (couplings == null || couplingIndex < 0) return false;
+    var existing = couplings[couplingIndex];
     var fields = relation.assumptions();
-    coupling.assumptions = [for (value in fields) if (value.quantity != "speed limit") value];
     var assumed = [for (value in fields) if (value.quantity != "speed limit") value.label];
-    coupling.assumed = assumed.length == 0 ? null : assumed;
-    for (joint in joints) if (joint.id == coupling.target) {
-      var hadScrewCap = false;
-      if (joint.limits.assumptions != null) for (value in joint.limits.assumptions) if (value.quantity == "speed limit"
-        && value.label == "screw critical-speed margin") hadScrewCap = true;
-      if (relation.followerSpeedCap != null) {
-        joint.limits.velocity = relation.followerSpeedCap;
-        joint.limits.assumptions = [for (value in fields) if (value.quantity == "speed limit") value];
-      } else if (hadScrewCap) {
-        joint.limits.velocity = null;
-        var remaining:Array<QuantityAssumption> = [];
-        if (joint.limits.assumptions != null) for (value in joint.limits.assumptions) if (!(value.quantity
-          == "speed limit" && value.label == "screw critical-speed margin")) remaining.push(value);
-        joint.limits.assumptions = remaining;
+    var coupling:AssemblyJointCoupling = {
+      id: existing.id,
+      source: existing.source,
+      target: existing.target,
+      ratio: relation.ratio,
+      offset: -relation.ratio * transmission.leaderZero,
+      efficiency: relation.efficiency,
+      stiffness: relation.stiffness,
+      stiffnessLaw: relation.stiffnessLaw,
+      calibration: relation.calibration,
+      dampingRatio: relation.dampingRatio,
+      backlash: relation.backlash,
+      drag: relation.drag,
+      assumptions: [for (value in fields) if (value.quantity != "speed limit") value],
+      assumed: assumed.length == 0 ? null : assumed
+    };
+    couplings[couplingIndex] = coupling;
+    for (i in 0...joints.length) {
+      var joint = joints[i];
+      if (joint.id == coupling.target) {
+        var hadScrewCap = false;
+        if (joint.limits.assumptions != null) for (value in joint.limits.assumptions) if (value.quantity
+          == "speed limit"
+          && value.label == "screw critical-speed margin") hadScrewCap = true;
+        var nextVelocity = joint.limits.velocity;
+        var nextAssumptions = joint.limits.assumptions;
+        var changed = false;
+        if (relation.followerSpeedCap != null) {
+          nextVelocity = relation.followerSpeedCap;
+          nextAssumptions = [for (value in fields) if (value.quantity == "speed limit") value];
+          changed = true;
+        } else if (hadScrewCap) {
+          nextVelocity = null;
+          var remaining:Array<QuantityAssumption> = [];
+          if (joint.limits.assumptions != null) for (value in joint.limits.assumptions) if (!(value.quantity
+            == "speed limit" && value.label == "screw critical-speed margin")) remaining.push(value);
+          nextAssumptions = remaining;
+          changed = true;
+        }
+        if (changed) {
+          var limits = joint.limits;
+          joints[i] = {
+            id: joint.id,
+            type: joint.type,
+            role: joint.role,
+            parent: joint.parent,
+            parentConnector: joint.parentConnector,
+            child: joint.child,
+            childConnector: joint.childConnector,
+            axis: joint.axis,
+            limits: {
+              lower: limits.lower,
+              upper: limits.upper,
+              velocity: nextVelocity,
+              effort: limits.effort,
+              overtravel: limits.overtravel,
+              acceleration: limits.acceleration,
+              jerk: limits.jerk,
+              rackingTolerance: limits.rackingTolerance,
+              assumptions: nextAssumptions,
+              detents: limits.detents,
+              rest: limits.rest
+            },
+            defaultValue: joint.defaultValue,
+            closureTolerance: joint.closureTolerance,
+            driven: joint.driven,
+            includePath: joint.includePath,
+            passive: joint.passive,
+            stop: joint.stop,
+            biasForce: joint.biasForce
+          };
+        }
       }
     }
     return true;

@@ -189,7 +189,7 @@ class CastingWallReview {
       for (id in b.ids) if (sourceIds.indexOf(id) < 0) sourceIds.push(id);
       std.Comparison.sort(sourceIds);
       for (kind in AggregateGate.classes(a, b)) for (featurePair in AggregateGate.pairs(a, b)) {
-        var row:AggregateGap = {
+        var seed:AggregateGap = {
           id: "gap",
           kind: kind,
           first: a,
@@ -202,9 +202,22 @@ class CastingWallReview {
           method: method,
           witness: witness
         };
-        row.id = materia.tooling.ToolingIds.derive("aggregate-gap-",
-          ToolingCodec.digest(row).substr(0, 24));
-        rows.set(row.id, row);
+        var derivedId = materia.tooling.ToolingIds.derive("aggregate-gap-",
+          ToolingCodec.digest(seed).substr(0, 24));
+        var row:AggregateGap = {
+          id: derivedId,
+          kind: seed.kind,
+          first: seed.first,
+          second: seed.second,
+          featurePair: seed.featurePair,
+          sourceIds: seed.sourceIds,
+          measuredMm: seed.measuredMm,
+          axis: seed.axis,
+          region: seed.region,
+          method: seed.method,
+          witness: seed.witness
+        };
+        rows.set(derivedId, row);
       }
     }
     function length(shape:cadkit.Shape):Float {

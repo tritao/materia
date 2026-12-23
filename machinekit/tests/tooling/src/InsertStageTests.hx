@@ -36,17 +36,27 @@ class InsertStageTests {
     steelAssembly.addComponent("hatch", insert);
     check(!machinekit.design.AssemblyDesignChecks.check(steelAssembly).hasErrors(),
       "bonded steel retains the full threaded-hole policy wall");
-    var receiver = InsertHoles.records(InsertHoles.through(12.2, 12))[0];
-    receiver.id = "hatch-receiver";
-    receiver.extent = materia.casting.InsertHole.HoleExtent.Blind;
-    receiver.frame = F.fromRotationMatrix(0, 0, 50, [1, 0, 0, 0, -1, 0, 0, 0, -1]);
-    receiver.limits = {
-      policyId: "receiver-test",
-      threaded: null,
-      minWall: 2.5,
-      minBack: 5,
-      minClearance: 2.5,
-      overrides: []
+    var baseReceiver = InsertHoles.records(InsertHoles.through(12.2, 12))[0];
+    var receiver:materia.casting.InsertHole = {
+      id: "hatch-receiver",
+      frame: F.fromRotationMatrix(0, 0, 50, [1, 0, 0, 0, -1, 0, 0, 0, -1]),
+      diameter: baseReceiver.diameter,
+      depth: baseReceiver.depth,
+      extent: materia.casting.InsertHole.HoleExtent.Blind,
+      thread: baseReceiver.thread,
+      tapDrill: baseReceiver.tapDrill,
+      threadDepth: baseReceiver.threadDepth,
+      clearanceDiameter: baseReceiver.clearanceDiameter,
+      counterbore: baseReceiver.counterbore,
+      relief: baseReceiver.relief,
+      limits: {
+        policyId: "receiver-test",
+        threaded: null,
+        minWall: 2.5,
+        minBack: 5,
+        minClearance: 2.5,
+        overrides: []
+      }
     };
     var bonds:Array<materia.casting.PostCureBond> = [{
       insertId: "hatch",
@@ -84,7 +94,28 @@ class InsertStageTests {
     rejects(() -> materia.tooling.ToolingCodec.decodeInput(materia.project.CanonicalJson.write(oldFormat)),
       "Unsupported tooling source format or version");
     var fingerprint = materia.tooling.ToolingCodec.inputFingerprint(input);
-    decoded.postCureInserts[0].bond.receiver.depth += 1;
+    var pc0 = decoded.postCureInserts[0], pb = pc0.bond, pr = pb.receiver;
+    decoded.postCureInserts[0] = {
+      insert: pc0.insert,
+      bond: {
+        insertId: pb.insertId,
+        receiver: {
+          id: pr.id,
+          frame: pr.frame,
+          diameter: pr.diameter,
+          depth: pr.depth + 1,
+          extent: pr.extent,
+          thread: pr.thread,
+          tapDrill: pr.tapDrill,
+          threadDepth: pr.threadDepth,
+          clearanceDiameter: pr.clearanceDiameter,
+          counterbore: pr.counterbore,
+          relief: pr.relief,
+          limits: pr.limits
+        },
+        adhesive: pb.adhesive
+      }
+    };
     check(materia.tooling.ToolingCodec.inputFingerprint(decoded) != fingerprint,
       "receiver machining dimensions enter the fingerprint");
     var checks = materia.tooling.casting.InsertQualifications.postCure(input);
@@ -97,7 +128,28 @@ class InsertStageTests {
     check(casting.postCureBonds()[0].receiver.depth == 12, "portable assembly retains the post-cure source holes");
     rejects(() -> new machinekit.structural.MineralFoundation(values(), []),
       "receivers and insert placements must agree");
-    receiver.frame.x = 15;
+    function receiverAt(x:Float):materia.casting.InsertHole {
+      var rf = receiver.frame;
+      return {
+        id: receiver.id,
+        frame: {x: x, y: rf.y, z: rf.z, qx: rf.qx, qy: rf.qy, qz: rf.qz, qw: rf.qw},
+        diameter: receiver.diameter,
+        depth: receiver.depth,
+        extent: receiver.extent,
+        thread: receiver.thread,
+        tapDrill: receiver.tapDrill,
+        threadDepth: receiver.threadDepth,
+        clearanceDiameter: receiver.clearanceDiameter,
+        counterbore: receiver.counterbore,
+        relief: receiver.relief,
+        limits: receiver.limits
+      };
+    }
+    bonds = [{
+      insertId: bonds[0].insertId,
+      receiver: receiverAt(15),
+      adhesive: bonds[0].adhesive
+    }];
     rejects(() -> new machinekit.structural.MineralFoundation(values(),
       [],
       null,
@@ -108,7 +160,11 @@ class InsertStageTests {
         pose: F.translation(15, 0, 40)
       }]),
       "breaks into a cavity or outside the casting");
-    receiver.frame.x = 13;
+    bonds = [{
+      insertId: bonds[0].insertId,
+      receiver: receiverAt(13),
+      adhesive: bonds[0].adhesive
+    }];
     rejects(() -> new machinekit.structural.MineralFoundation(values(),
       [],
       null,
@@ -126,20 +182,52 @@ class InsertStageTests {
     var pattern =
       InsertHoles.tappedBlind(InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(6).mating()),
       20);
-    var holes = InsertHoles.records(pattern), first = holes[0];
-    first.id = "pre";
-    first.frame.x = -12;
-    var second = materia.casting.InsertHole.InsertHoleCodec.snapshot([first])[0];
-    second.id = "post";
-    second.frame.x = 12;
+    var holes = InsertHoles.records(pattern), h0 = holes[0], h0f = h0.frame;
+    var first:materia.casting.InsertHole = {
+      id: "pre",
+      frame: {x: -12, y: h0f.y, z: h0f.z, qx: h0f.qx, qy: h0f.qy, qz: h0f.qz, qw: h0f.qw},
+      diameter: h0.diameter,
+      depth: h0.depth,
+      extent: h0.extent,
+      thread: h0.thread,
+      tapDrill: h0.tapDrill,
+      threadDepth: h0.threadDepth,
+      clearanceDiameter: h0.clearanceDiameter,
+      counterbore: h0.counterbore,
+      relief: h0.relief,
+      limits: h0.limits
+    };
+    holes[0] = first;
+    var s0 = materia.casting.InsertHole.InsertHoleCodec.snapshot([first])[0], s0f = s0.frame;
+    var second:materia.casting.InsertHole = {
+      id: "post",
+      frame: {x: 12, y: s0f.y, z: s0f.z, qx: s0f.qx, qy: s0f.qy, qz: s0f.qz, qw: s0f.qw},
+      diameter: s0.diameter,
+      depth: s0.depth,
+      extent: s0.extent,
+      thread: s0.thread,
+      tapDrill: s0.tapDrill,
+      threadDepth: s0.threadDepth,
+      clearanceDiameter: s0.clearanceDiameter,
+      counterbore: s0.counterbore,
+      relief: s0.relief,
+      limits: s0.limits
+    };
     holes.push(second);
     var material =
       materia.casting.InsertMaterial.InsertMaterials.specification(materia.casting.InsertMaterial.C45Bright);
-    var manufacturing = InsertManufacturingCodec.draft(material);
-    manufacturing.holeRoutes = [
-      {holeId: "pre", route: InsertHoleRoute.BeforeCasting},
-      {holeId: "post", route: InsertHoleRoute.TransferAfterCasting}
-    ];
+    var baseMfg = InsertManufacturingCodec.draft(material);
+    var manufacturing:InsertManufacturing = {
+      material: baseMfg.material,
+      blank: baseMfg.blank,
+      holeRoutes: [
+        {holeId: "pre", route: InsertHoleRoute.BeforeCasting},
+        {holeId: "post", route: InsertHoleRoute.TransferAfterCasting}
+      ],
+      mountingRequirements: baseMfg.mountingRequirements,
+      inspections: baseMfg.inspections,
+      processReference: baseMfg.processReference
+    };
     var values = CastInsert.boxValues(50,
       40, 20).setToken("role", materia.casting.InsertSpec.InsertRole.GenericMount).setToken("holes",
       InsertHoles.fromNeutral(holes)).setToken("origin",

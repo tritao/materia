@@ -71,53 +71,54 @@ class TendingElectricAccessScreen {
           expectedHigh = [station.pose.x + 30, station.pose.y + 30, station.pose.z + 20];
         for (i in 0...3) if (Math.abs(lo[i] - expectedLow[i]) > 0.001
           || Math.abs(hi[i] - expectedHigh[i]) > 0.001) throw "Stock mesh/target frames or units disagree";
-        var result:AccessResult = {
-          profile: profile,
-          station: station.id,
-          side: side,
-          yawDegrees: heading * 90,
-          geometricClear: true,
-          ikStatus: "not attempted",
-          samples: 0,
-          hits: [],
-          q: [],
-          routeQ: [],
-          wrist: wrist,
-          path: [],
-          blockedAt: null,
-          openingAtSnapshot: 17,
-          geometryHits: []
-        };
+        var resultHits:Array<AccessHit> = [];
+        var resultSamples = 0;
+        var resultPath:Array<AssemblyFrame> = [];
         toolPose(wrist, 17);
-        result.hits = hits(station, side, true);
-        result.samples++;
-        if (result.hits.length == 0) {
+        resultHits = hits(station, side, true);
+        resultSamples++;
+        if (resultHits.length == 0) {
           toolPose(wrist, 25);
-          result.hits = hits(station, side, true);
-          result.samples++;
+          resultHits = hits(station, side, true);
+          resultSamples++;
         }
-        if (result.hits.length == 0) {
-          result.path = TendingElectricAccessSupport.route(wrist, station, tool, ts, cell, side);
-          if (result.path.length == 0) result.hits = [{
+        if (resultHits.length == 0) {
+          resultPath = TendingElectricAccessSupport.route(wrist, station, tool, ts, cell, side);
+          if (resultPath.length == 0) resultHits = [{
             first: "screen/complete-tool-envelope",
             second: "cell/door-aperture",
             distanceMm: 0
           }];
           for (opening in [17.0, 25.0]) {
-            for (i in 0...result.path.length) {
-              toolPose(result.path[i], opening);
-              var found = hits(station, side, TendingElectricAccessSupport.nearSeat(result.path[i], wrist));
-              result.samples++;
+            for (i in 0...resultPath.length) {
+              toolPose(resultPath[i], opening);
+              var found = hits(station, side, TendingElectricAccessSupport.nearSeat(resultPath[i], wrist));
+              resultSamples++;
               if (found.length > 0) {
-                result.hits = found;
+                resultHits = found;
                 break;
               }
             }
-            if (result.hits.length > 0) break;
+            if (resultHits.length > 0) break;
           }
         }
-        result.geometryHits = result.hits.copy();
-        result.geometricClear = result.hits.length == 0;
+        var result:AccessResult = {
+          profile: profile,
+          station: station.id,
+          side: side,
+          yawDegrees: heading * 90,
+          geometricClear: resultHits.length == 0,
+          ikStatus: "not attempted",
+          samples: resultSamples,
+          hits: resultHits,
+          q: [],
+          routeQ: [],
+          wrist: wrist,
+          path: resultPath,
+          blockedAt: null,
+          openingAtSnapshot: 17,
+          geometryHits: resultHits.copy()
+        };
         results.push(result);
       }
       var clear = [for (r in results) if (r.profile == profile
@@ -255,8 +256,23 @@ class TendingElectricAccessScreen {
       }
       var selectedIndex = results.indexOf(selected);
       if (solved) {
-        selected.q = seed;
-        selected.ikStatus = "endpoint solved";
+        selected = {
+          profile: selected.profile,
+          station: selected.station,
+          side: selected.side,
+          yawDegrees: selected.yawDegrees,
+          geometricClear: selected.geometricClear,
+          ikStatus: "endpoint solved",
+          samples: selected.samples,
+          hits: selected.hits,
+          q: seed,
+          routeQ: selected.routeQ,
+          wrist: selected.wrist,
+          path: selected.path,
+          blockedAt: selected.blockedAt,
+          openingAtSnapshot: selected.openingAtSnapshot,
+          geometryHits: selected.geometryHits
+        };
         for (i in 0...6) armState.setJoint("j" + (i + 1), seed[i]);
         var actual = AssemblyFrames.compose(layout.armPlacement, armState.worldPose("toolFlange"));
         var dx = actual.x - selected.wrist.x, dy = actual.y - selected.wrist.y, dz = actual.z - selected.wrist.z;
@@ -269,9 +285,23 @@ class TendingElectricAccessScreen {
         toolPose(actual, 17);
         var checked = hits(station, side, true);
         if (checked.length > 0) {
-          selected.hits = checked;
-          selected.geometricClear = false;
-          selected.ikStatus = "endpoint solved; conservative clearance flag";
+          selected = {
+            profile: selected.profile,
+            station: selected.station,
+            side: selected.side,
+            yawDegrees: selected.yawDegrees,
+            geometricClear: false,
+            ikStatus: "endpoint solved; conservative clearance flag",
+            samples: selected.samples,
+            hits: checked,
+            q: selected.q,
+            routeQ: selected.routeQ,
+            wrist: selected.wrist,
+            path: selected.path,
+            blockedAt: selected.blockedAt,
+            openingAtSnapshot: selected.openingAtSnapshot,
+            geometryHits: selected.geometryHits
+          };
         }
         if (selected.geometricClear && selected.path.length > 0) {
           var template:AccessResult = TendingElectricAccessSupport.copyResult(selected),
@@ -307,13 +337,18 @@ class TendingElectricAccessScreen {
               endSeeds.push(solution.q.copy());
             }
             var endSeed = endSeeds[seedIndex++];
-            var trial:AccessResult = TendingElectricAccessSupport.copyResult(template);
-            trial.hits = [];
-            trial.q = endSeed.copy();
-            trial.routeQ = [];
+            var trialHits:Array<AccessHit> = [];
+            var trialQ = endSeed.copy();
+            var trialRouteQ:Array<Array<Float>> = [];
+            var trialIkStatus = template.ikStatus;
+            var trialSamples = template.samples;
+            var trialGeometricClear = template.geometricClear;
+            var trialBlockedAt = template.blockedAt;
+            var trialOpeningAtSnapshot = template.openingAtSnapshot;
             seed = endSeed.copy();
             if (seedIndex == 1) for (previous in priorRows) if (previous.profile == profile
-              && previous.station == station.id && previous.side == side && previous.yawDegrees == trial.yawDegrees) {
+              && previous.station == station.id && previous.side == side
+              && previous.yawDegrees == template.yawDegrees) {
               var savedRoute:Dynamic = previous.routeQ;
               if (savedRoute != null) {
                 var values:Array<Dynamic> = cast savedRoute;
@@ -324,26 +359,26 @@ class TendingElectricAccessScreen {
               }
             }
             var routeClear = true, progressIndex = -1;
-            for (i in 0...trial.path.length) {
+            for (i in 0...template.path.length) {
               progressIndex = i;
               var target = TendingElectricAccessSupport.metric(layout.armPlacement)
                 .inverse()
-                .compose(TendingElectricAccessSupport.metric(trial.path[i]));
+                .compose(TendingElectricAccessSupport.metric(template.path[i]));
               var solution = manipulator.solve(target, seed, new IkOptions(0.0000001, 0.000001, 200).reaching());
               if (!solution.converged) {
-                trial.ikStatus = 'no route IK at sample $i';
+                trialIkStatus = 'no route IK at sample $i';
                 routeClear = false;
                 break;
               }
               var jump = 0.0;
               for (j in 0...6) jump = Math.max(jump, Math.abs(solution.q[j] - seed[j]));
               if (i > 0 && jump > 0.35) {
-                trial.ikStatus = 'joint branch jump at sample $i';
+                trialIkStatus = 'joint branch jump at sample $i';
                 routeClear = false;
                 break;
               }
               seed = solution.q;
-              trial.routeQ.push(seed.copy());
+              trialRouteQ.push(seed.copy());
               for (j in 0...6) armState.setJoint("j" + (j + 1), seed[j]);
               var mounted = AssemblyFrames.compose(layout.armPlacement, armState.worldPose("toolFlange"));
               for (body in armBodies) world.setBodyPose(body.body,
@@ -351,15 +386,15 @@ class TendingElectricAccessScreen {
                 armState.worldPose(body.id))));
               for (opening in [17.0, 25.0]) {
                 toolPose(mounted, opening);
-                var found = hits(station, side, TendingElectricAccessSupport.nearSeat(mounted, trial.wrist));
-                trial.samples++;
+                var found = hits(station, side, TendingElectricAccessSupport.nearSeat(mounted, template.wrist));
+                trialSamples++;
                 if (found.length > 0) {
-                  trial.hits = found;
-                  trial.geometricClear = false;
-                  trial.ikStatus = 'conservative clearance flag at route sample $i';
-                  trial.blockedAt = mounted;
-                  trial.openingAtSnapshot = opening;
-                  trial.q = seed;
+                  trialHits = found;
+                  trialGeometricClear = false;
+                  trialIkStatus = 'conservative clearance flag at route sample $i';
+                  trialBlockedAt = mounted;
+                  trialOpeningAtSnapshot = opening;
+                  trialQ = seed;
                   routeClear = false;
                   break;
                 }
@@ -367,11 +402,27 @@ class TendingElectricAccessScreen {
               if (!routeClear) break;
             }
             if (routeClear) {
-              trial.ikStatus = "sampled route solved and clear";
-              trial.q = seed.copy();
+              trialIkStatus = "sampled route solved and clear";
+              trialQ = seed.copy();
             }
             if (routeClear || progressIndex > bestProgress) {
-              selected = trial;
+              selected = {
+                profile: template.profile,
+                station: template.station,
+                side: template.side,
+                yawDegrees: template.yawDegrees,
+                geometricClear: trialGeometricClear,
+                ikStatus: trialIkStatus,
+                samples: trialSamples,
+                hits: trialHits,
+                q: trialQ,
+                routeQ: trialRouteQ,
+                wrist: template.wrist,
+                path: template.path,
+                blockedAt: trialBlockedAt,
+                openingAtSnapshot: trialOpeningAtSnapshot,
+                geometryHits: template.geometryHits
+              };
               bestProgress = progressIndex;
             }
             if (routeClear) break;
@@ -379,7 +430,23 @@ class TendingElectricAccessScreen {
               TendingElectricAccessSupport.progress('Vise route posture rejected at sample $progressIndex');
           }
         }
-      } else selected.ikStatus = "no endpoint IK found within bounded seeds";
+      } else selected = {
+        profile: selected.profile,
+        station: selected.station,
+        side: selected.side,
+        yawDegrees: selected.yawDegrees,
+        geometricClear: selected.geometricClear,
+        ikStatus: "no endpoint IK found within bounded seeds",
+        samples: selected.samples,
+        hits: selected.hits,
+        q: selected.q,
+        routeQ: selected.routeQ,
+        wrist: selected.wrist,
+        path: selected.path,
+        blockedAt: selected.blockedAt,
+        openingAtSnapshot: selected.openingAtSnapshot,
+        geometryHits: selected.geometryHits
+      };
       results[selectedIndex] = selected;
       if (station.vise || station.id == "infeedTray-0-0") {
         var wrist = selected.wrist;

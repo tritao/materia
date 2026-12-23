@@ -22,20 +22,27 @@ class MountHostThreads {
     var depth = material == "steel" ? 24.0 : 31.0;
     var h = InsertHoles.records(InsertHoles.tappedThrough(InsertHoles.metricThread(FastenerThreads.coarse(8).mating()),
       depth))[0];
-    h.id = id;
-    h.frame = frame;
-    h.extent = Blind;
-    h.depth = depth;
-    h.threadDepth = depth - 2 * 1.25;
-    h.limits = {
-      policyId: material == "steel" ? "host-s235-m8-root-v1" : "host-6061-m8-root-v1",
-      threaded: {minEngagement: engagement, minTipGap: 1.25},
-      minBack: 6,
-      minWall: 8,
-      minClearance: 4,
-      overrides: []
+    return {
+      id: id,
+      frame: frame,
+      diameter: h.diameter,
+      depth: depth,
+      extent: Blind,
+      thread: h.thread,
+      tapDrill: h.tapDrill,
+      threadDepth: depth - 2 * 1.25,
+      clearanceDiameter: h.clearanceDiameter,
+      counterbore: h.counterbore,
+      relief: h.relief,
+      limits: {
+        policyId: material == "steel" ? "host-s235-m8-root-v1" : "host-6061-m8-root-v1",
+        threaded: {minEngagement: engagement, minTipGap: 1.25},
+        minBack: 6,
+        minWall: 8,
+        minClearance: 4,
+        overrides: []
+      }
     };
-    return h;
   }
   public static function validate(h:InsertHole, material:String, thickness:Float):Void {
     var expected = blindM8(material, thickness, h.frame, h.id);

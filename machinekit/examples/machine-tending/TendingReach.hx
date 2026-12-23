@@ -148,7 +148,16 @@ class TendingReach {
     var inputs = new TendingReachInputs(null, true);
     TendingReachGeometry.memory("reference inputs ready");
     var previous = TendingReachLayout.decode(TendingReachCertificate.JSON).result;
-    previous.trays[0].width += 1;
+    var firstTray = previous.trays[0];
+    previous.trays[0] = {
+      id: firstTray.id,
+      frame: firstTray.frame,
+      slots: firstTray.slots,
+      pitchX: firstTray.pitchX,
+      pitchY: firstTray.pitchY,
+      width: firstTray.width + 1,
+      depth: firstTray.depth
+    };
     try study(inputs.cell,
       TendingCyclePlan.bearingBlocks(), previous.armPlacement, previous, inputs, true) catch (error:Exception) {
       if (!(error is ReachProfileComplete)) throw error;

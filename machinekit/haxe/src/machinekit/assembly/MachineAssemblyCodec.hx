@@ -49,7 +49,17 @@ class MachineAssemblyCodec {
     var table:Array<AssemblySubdefinition> = [];
     var records:Array<SubassemblyRecord> = [];
     var level = describeLevel(assembly, "", [], table, records);
-    var mechanical:AssemblyDefinition = {
+    var mechanical:AssemblyDefinition = table.length > 0 ? {
+      schemaVersion: AssemblyDefinitionCodec.VERSION,
+      id: "assembly",
+      lengthUnit: "mm",
+      definitions: level.mechanical.definitions,
+      occurrences: level.mechanical.occurrences,
+      joints: level.mechanical.joints,
+      couplings: level.mechanical.couplings,
+      assemblies: table,
+      exposedConnectors: level.mechanical.exposedConnectors
+    } : {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       id: "assembly",
       lengthUnit: "mm",
@@ -59,7 +69,6 @@ class MachineAssemblyCodec {
       couplings: level.mechanical.couplings,
       exposedConnectors: level.mechanical.exposedConnectors
     };
-    if (table.length > 0) mechanical.assemblies = table;
     canonicalize(mechanical);
     AssemblyDefinitionCodec.validate(mechanical);
     records.sort((a, b) -> std.Comparison.compare(a.path, b.path));
@@ -177,14 +186,20 @@ class MachineAssemblyCodec {
         table.push(entry);
         entries.set(id, entry);
         records.push({path: childPath, definition: tableId, machine: child.machine});
-        var occurrence:AssemblyComponentOccurrence = {
+        var occurrence:AssemblyComponentOccurrence = assembly.isGroupInclude(id) ? {
+          id: id,
+          definition: tableId,
+          assembly: tableId,
+          groupPath: assembly.memberGroups.get(id),
+          initialPose: sub.pose == null ? AssemblyFrames.identity() : MachineAssembly.copyFrame(sub.pose),
+          includeFolder: false
+        } : {
           id: id,
           definition: tableId,
           assembly: tableId,
           groupPath: assembly.memberGroups.get(id),
           initialPose: sub.pose == null ? AssemblyFrames.identity() : MachineAssembly.copyFrame(sub.pose)
         };
-        if (assembly.isGroupInclude(id)) occurrence.includeFolder = false;
         level.occurrences.push(occurrence);
         continue;
       }
@@ -206,10 +221,13 @@ class MachineAssemblyCodec {
       if (candidates != null) for (candidate in candidates) if (sameConnectors(candidate.connectors,
         connectors) && sameHulls(candidate.collisionHulls, collisionHulls)) definition = candidate;
       if (definition == null) {
-        definition = {id: id, connectors: connectors};
         var flange = machinekit.robotics.RobotFlangeFacet.of(member.component);
-        if (flange != null) definition.robotFlangeConnector = flange.connector;
-        if (collision != null) definition.collisionHulls = [for (hull in collision.hulls) hull.copy()];
+        definition = {
+          id: id,
+          connectors: connectors,
+          robotFlangeConnector: flange == null ? null : flange.connector,
+          collisionHulls: collision == null ? null : [for (hull in collision.hulls) hull.copy()]
+        };
         level.definitions.push(definition);
         if (candidates == null) {
           candidates = [];
@@ -236,11 +254,24 @@ class MachineAssemblyCodec {
       var saved = MechanicalAssembly.copyJoint(derivedJoint(flat, joint), id -> id);
       var parent = endpoint(joint.parent, joint.parentConnector);
       var child = endpoint(joint.child, joint.childConnector);
-      saved.parent = parent.occurrence;
-      saved.parentConnector = parent.connector;
-      saved.child = child.occurrence;
-      saved.childConnector = child.connector;
-      level.joints.push(saved);
+      level.joints.push({
+        id: saved.id,
+        type: saved.type,
+        role: saved.role,
+        parent: parent.occurrence,
+        parentConnector: parent.connector,
+        child: child.occurrence,
+        childConnector: child.connector,
+        axis: saved.axis,
+        limits: saved.limits,
+        defaultValue: saved.defaultValue,
+        closureTolerance: saved.closureTolerance,
+        driven: saved.driven,
+        includePath: saved.includePath,
+        passive: saved.passive,
+        stop: saved.stop,
+        biasForce: saved.biasForce
+      });
     }
     MechanicalAssembly.groundPlaced(level.occurrences, level.joints);
     for (coupling in mechanical.couplings)
@@ -270,10 +301,7 @@ class MachineAssemblyCodec {
       inner = expose(nested, table, path.substr(slash + 1), connector);
     }
     var exposedConnectors = entry.exposedConnectors;
-    if (exposedConnectors == null) {
-      exposedConnectors = [];
-      entry.exposedConnectors = exposedConnectors;
-    }
+    if (exposedConnectors == null) throw 'Missing exposedConnectors on subassembly "${entry.id}"';
     for (exposed in exposedConnectors) if (exposed.occurrence == occurrence
       && exposed.connector == inner) return exposed.name;
     var name = '~$path/$connector';
@@ -296,10 +324,10 @@ class MachineAssemblyCodec {
   static function levelRecord(assembly:MachineAssembly):MachineLevelRecord {
     var members:Array<MemberRecord> = [for (member in assembly.mechanical.members) {
       ComponentRegistry.recordBuiltin(member.component.type);
-      var record:MemberRecord = {occurrence: member.id, source: memberSource(member.component)};
       var machining = member.component.machinedCuts();
-      if (machining.length > 0) record.machining = machining;
-      record;
+      machining.length > 0
+        ? {occurrence: member.id, source: memberSource(member.component), machining: machining}
+        : {occurrence: member.id, source: memberSource(member.component)};
     }];
     members.sort((a, b) -> std.Comparison.compare(a.occurrence, b.occurrence));
     var connections = [for (entry in assembly.services.connections) {

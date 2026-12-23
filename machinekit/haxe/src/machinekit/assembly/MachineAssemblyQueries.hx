@@ -57,7 +57,21 @@ class MachineAssemblyQueries {
     var source = assembly.derived();
     var result = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(source.definition));
     // Category metadata belongs to the exported editor view, not to iterative mechanical solving.
-    for (occurrence in result.occurrences) occurrence.selectionKinds = AssemblySets.kinds(source.member(occurrence.id));
+    for (i in 0...result.occurrences.length) {
+      var occurrence = result.occurrences[i];
+      result.occurrences[i] = {
+        id: occurrence.id,
+        definition: occurrence.definition,
+        initialPose: occurrence.initialPose,
+        assembly: occurrence.assembly,
+        grounded: occurrence.grounded,
+        includePath: occurrence.includePath,
+        visible: occurrence.visible,
+        groupPath: occurrence.groupPath,
+        selectionKinds: AssemblySets.kinds(source.member(occurrence.id)),
+        includeFolder: occurrence.includeFolder
+      };
+    }
     return result;
   }
 

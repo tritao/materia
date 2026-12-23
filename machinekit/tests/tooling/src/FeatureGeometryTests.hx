@@ -19,8 +19,17 @@ class FeatureGeometryTests {
     check(message.indexOf(expected) >= 0, "Expected " + expected + ", got " + message);
   }
   static function port(profile:Array<materia.casting.CastingProfile.CastingSegment>):CastingFeature {
-    var f = P.box("profile-port", ServiceOpening, [P.face("body.z-min"), P.face("body.z-max")], 40, 30, 30);
-    f.geometry.solid = Prism(profile, 30);
+    var base = P.box("profile-port", ServiceOpening, [P.face("body.z-min"), P.face("body.z-max")], 40, 30, 30);
+    var f:CastingFeature = {
+      id: base.id,
+      kind: base.kind,
+      geometry: {solid: Prism(profile, 30), pose: base.geometry.pose},
+      openings: base.openings,
+      draft: base.draft,
+      cornerRadius: base.cornerRadius,
+      owner: base.owner,
+      adjustable: base.adjustable
+    };
     return CastingFeatureCodec.decode(CastingFeatureCodec.encode([f]))[0];
   }
   static function fillGeometry():Void {
@@ -114,13 +123,22 @@ class FeatureGeometryTests {
     check(Math.abs(cavity.volume() - (1200 - (4 - Math.PI) * 16) * 30) < 1e-5,
       "arc prism agrees with analytic circular corner area");
     cavity.close();
-    var parametric = P.box("parametric-radius",
+    var baseParametric = P.box("parametric-radius",
       ServiceOpening,
       [P.face("body.z-min"), P.face("body.z-max")],
       40,
       30,
       30);
-    parametric.cornerRadius = 4;
+    var parametric:CastingFeature = {
+      id: baseParametric.id,
+      kind: baseParametric.kind,
+      geometry: baseParametric.geometry,
+      openings: baseParametric.openings,
+      draft: baseParametric.draft,
+      cornerRadius: 4,
+      owner: baseParametric.owner,
+      adjustable: baseParametric.adjustable
+    };
     var roundA = CastingCavityCad.part(CastingCavities.derive(body, [parametric])[0]);
     var roundB = CastingCavityCad.part(finished);
     var removed = roundA.subtractAll([roundB]), added = roundB.subtractAll([roundA]);

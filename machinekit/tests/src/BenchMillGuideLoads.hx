@@ -138,12 +138,12 @@ class BenchMillGuideLoads {
           }
           centres.push(AssemblyFrames.transformPoint(inverse, cx, cy, cz));
         }
-        var centre = {x: 0.0, y: 0.0, z: 0.0};
+        var centreX = 0.0, centreY = 0.0, centreZ = 0.0;
         var minX = centres[0].x, maxX = minX, minZ = centres[0].z, maxZ = minZ;
         for (point in centres) {
-          centre.x += point.x / 4;
-          centre.y += point.y / 4;
-          centre.z += point.z / 4;
+          centreX += point.x / 4;
+          centreY += point.y / 4;
+          centreZ += point.z / 4;
           minX = Math.min(minX, point.x);
           maxX = Math.max(maxX, point.x);
           minZ = Math.min(minZ, point.z);
@@ -153,8 +153,8 @@ class BenchMillGuideLoads {
         var drive = AssemblyFrames.transformPoint(inverse, screw.x, screw.y, screw.z);
         var support = new GuideSupport((maxX - minX) * lengthScale,
           (maxZ - minZ) * lengthScale,
-          (drive.x - centre.x) * lengthScale,
-          (drive.y - centre.y) * lengthScale);
+          (drive.x - centreX) * lengthScale,
+          (drive.y - centreY) * lengthScale);
         var masses:Array<{mass:Float, x:Float, y:Float, z:Float, mask:Int}> = [];
         for (entry in mill.components()) if (descends(entry.id, study.root, parents)) {
           var definition = definitions.get(prefix + entry.id);
@@ -168,9 +168,9 @@ class BenchMillGuideLoads {
           for (i in 0...studies.length) if (descends(entry.id, studies[i].root, parents)) mask |= 1 << i;
           masses.push({
             mass: physical.volume * physical.density * volumeScale,
-            x: (point.x - centre.x) * lengthScale,
-            y: (point.y - centre.y) * lengthScale,
-            z: (point.z - centre.z) * lengthScale,
+            x: (point.x - centreX) * lengthScale,
+            y: (point.y - centreY) * lengthScale,
+            z: (point.z - centreZ) * lengthScale,
             mask: mask
           });
         }
@@ -194,19 +194,19 @@ class BenchMillGuideLoads {
               -mass.mass * ax,
               -mass.mass * ay,
               mass.mass * (-robotkit.model.DriveLoads.GRAVITY - az));
-            add(wrench, force.x, force.y, force.z, mass.x, mass.y, mass.z);
+            wrench = add(wrench, force.x, force.y, force.z, mass.x, mass.y, mass.z);
           }
           var force = AssemblyFrames.transformVector(inverse,
             (cuttingCase & 1) == 0 ? -CUTTING_FORCE : CUTTING_FORCE,
             (cuttingCase & 2) == 0 ? -CUTTING_FORCE : CUTTING_FORCE,
             (cuttingCase & 4) == 0 ? -CUTTING_FORCE : CUTTING_FORCE);
-          add(wrench,
+          wrench = add(wrench,
             force.x,
             force.y,
             force.z,
-            (tip.x - centre.x) * lengthScale,
-            (tip.y - centre.y) * lengthScale,
-            (tip.z - centre.z) * lengthScale);
+            (tip.x - centreX) * lengthScale,
+            (tip.y - centreY) * lengthScale,
+            (tip.z - centreZ) * lengthScale);
           var used = support.requireCapacity(wrench,
             machinekit.motion.LinearRailSystem.rating(mill.guideBlock.spec).staticLoad,
             SAFETY_FACTOR);
@@ -237,12 +237,15 @@ class BenchMillGuideLoads {
     }
   }
 
-  static function add(wrench:GuideSupportWrench, fx:Float, fy:Float, fz:Float, x:Float, y:Float, z:Float):Void {
-    wrench.fx += fx;
-    wrench.fy += fy;
-    wrench.fz += fz;
-    wrench.mx += y * fz - z * fy;
-    wrench.my += z * fx - x * fz;
-    wrench.mz += x * fy - y * fx;
+  static function add(wrench:GuideSupportWrench,
+      fx:Float, fy:Float, fz:Float, x:Float, y:Float, z:Float):GuideSupportWrench {
+    return {
+      fx: wrench.fx + fx,
+      fy: wrench.fy + fy,
+      fz: wrench.fz + fz,
+      mx: wrench.mx + y * fz - z * fy,
+      my: wrench.my + z * fx - x * fz,
+      mz: wrench.mz + x * fy - y * fx
+    };
   }
 }

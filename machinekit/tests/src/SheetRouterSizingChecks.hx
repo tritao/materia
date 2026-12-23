@@ -79,7 +79,21 @@ class SheetRouterSizingChecks {
     reject(() -> {
       RackDriveSizing.beltCompliance(0.02, 0.1, 0, 100000);
     }, "zero belt span rejected");
-    input.efficiency = 0;
+    input = {
+      massKg: input.massKg,
+      motors: input.motors,
+      metresPerRadian: input.metresPerRadian,
+      efficiency: 0,
+      rotaryInertiaKgM2: input.rotaryInertiaKgM2,
+      acceleration: input.acceleration,
+      velocity: input.velocity,
+      strokeM: input.strokeM,
+      cuttingForceN: input.cuttingForceN,
+      dragForceN: input.dragForceN,
+      gravityForceN: input.gravityForceN,
+      rotaryDragNm: input.rotaryDragNm,
+      reserve: input.reserve
+    };
     reject(() -> {
       LinearDriveSizing.demand(input, motor);
     }, "invalid efficiency rejected");

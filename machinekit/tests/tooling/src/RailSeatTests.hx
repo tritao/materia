@@ -117,9 +117,16 @@ class RailSeatTests {
     for (tilt in [false, true]) {
       var bad = new MachineAssembly();
       bad.addComponent("steel", location.part);
-      var rotation = F.identity();
-      rotation.qx = Math.sin(0.00005);
-      rotation.qw = Math.cos(0.00005);
+      var baseRot = F.identity();
+      var rotation:materia.assembly.AssemblyRecord.AssemblyFrame = {
+        x: baseRot.x,
+        y: baseRot.y,
+        z: baseRot.z,
+        qx: Math.sin(0.00005),
+        qy: baseRot.qy,
+        qz: baseRot.qz,
+        qw: Math.cos(0.00005)
+      };
       var changed = tilt ? F.compose(relative, rotation) : F.compose(F.translation(1, 0, 0), relative);
       bad.addComponent("screw", bolt, changed);
       bad.addDesignRequirement(Coaxial("deliberate-misalignment",

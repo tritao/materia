@@ -30,9 +30,29 @@ class ExtrusionFramePreview {
         overrides.set(instance.name, MachineKitRecipes.component(instance));
       }
       frame = new ExtrusionFrame(overrides);
-      var scene = AssemblyPreview.scene(frame, "extrusion-frame");
-      scene.recipeDocument = DocumentCodec.encode(doc);
-      scene.recipeDiagnostics = diagnostics;
+      var baseScene = AssemblyPreview.scene(frame, "extrusion-frame");
+      var scene:materia.project.SceneArtifact.SceneArtifactData = {
+        sheets: baseScene.sheets,
+        lengthUnit: baseScene.lengthUnit,
+        metresPerUnit: baseScene.metresPerUnit,
+        parts: baseScene.parts,
+        assemblyDefinition: baseScene.assemblyDefinition,
+        assemblyState: baseScene.assemblyState,
+        presentation: baseScene.presentation,
+        recipeDocument: DocumentCodec.encode(doc),
+        recipeDiagnostics: diagnostics,
+        machining: baseScene.machining,
+        mobileBase: baseScene.mobileBase,
+        missions: baseScene.missions,
+        robotTools: baseScene.robotTools,
+        robotSensors: baseScene.robotSensors,
+        machineMotion: baseScene.machineMotion,
+        controllers: baseScene.controllers,
+        signals: baseScene.signals,
+        project: baseScene.project,
+        printing: baseScene.printing,
+        wireCutting: baseScene.wireCutting
+      };
       var result = SceneArtifact.encode(scene);
       MachineKitRecipes.forget(doc);
       doc.close();

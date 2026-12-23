@@ -132,9 +132,26 @@ class RouterPlate extends MachineComponent {
 
   override function get_bom():machinekit.component.BomItem {
     var item = super.get_bom();
-    if (drawingNumber == null) item.partNumber = "STOCK-" + description.toUpperCase().replace(" ", "-")
-      + "-" + Dimension.format(width) + "x" + Dimension.format(depth) + "x" + Dimension.format(height);
-    return item;
+    if (drawingNumber != null) return item;
+    return {
+      partNumber: "STOCK-" + description.toUpperCase().replace(" ", "-")
+        + "-" + Dimension.format(width) + "x" + Dimension.format(depth) + "x" + Dimension.format(height),
+      description: item.description,
+      quantity: item.quantity,
+      material: item.material,
+      familyId: item.familyId,
+      manufacturingVariant: item.manufacturingVariant,
+      manufacturingProcess: item.manufacturingProcess,
+      typeId: item.typeId,
+      valuesKey: item.valuesKey,
+      fingerprint: item.fingerprint,
+      procurement: item.procurement,
+      maturity: item.maturity,
+      requirements: item.requirements,
+      properties: item.properties,
+      measure: item.measure,
+      cuts: item.cuts
+    };
   }
 
   override public function revisionFingerprint():Null<String> {
@@ -1242,12 +1259,12 @@ class CncRouter extends AxisBuilder {
       (run.startX + run.endX) / 2,
       (run.startY + run.endY) / 2,
       0);
-    if (beltId == "beltX") world.x -= specs[0].initial;
-    else world.y -= specs[1].initial;
+    var wx = beltId == "beltX" ? world.x - specs[0].initial : world.x;
+    var wy = beltId == "beltX" ? world.y : world.y - specs[1].initial;
     addMemberConnector(clampId,
       "beltClamp",
       AssemblyFrames.compose(AssemblyFrames.inverse(clampPose),
-      AssemblyFrames.translation(world.x, world.y, world.z)));
+      AssemblyFrames.translation(wx, wy, world.z)));
     addBeltPath({
       belt: beltId,
       clamp: {instanceId: clampId, connectorName: "beltClamp"},

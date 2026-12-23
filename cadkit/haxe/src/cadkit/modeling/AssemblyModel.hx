@@ -17,6 +17,12 @@ import std.wire.JsonWire;
 /** Records an assembly definition and solves its poses lazily through AssemblyState. */
 class AssemblyModel {
   final data:AssemblyDefinition;
+  final couplings:Array<materia.assembly.AssemblyDefinition.AssemblyJointCoupling> = [];
+  final actuators:Array<materia.assembly.AssemblyDefinition.AssemblyActuator> = [];
+  final encoders:Array<materia.assembly.AssemblyDefinition.AssemblyEncoder> = [];
+  final sensors:Array<materia.assembly.AssemblyDefinition.AssemblySensor> = [];
+  final switches:Array<materia.assembly.AssemblyDefinition.AssemblySwitch> = [];
+  final elasticNetworks:Array<materia.assembly.AssemblyDefinition.AssemblyElasticNetwork> = [];
   final byId:Map<String, AssemblyComponentOccurrence> = [];
   final components:Map<String, AssemblyComponentDefinition> = [];
   final attached:Map<String, Bool> = [];
@@ -34,7 +40,7 @@ class AssemblyModel {
       definitions: [],
       occurrences: [],
       joints: [],
-      couplings: []
+      couplings: couplings
     };
   }
 
@@ -70,6 +76,21 @@ class AssemblyModel {
     return AssemblyFrames.transformPoint(pose(id), frame.x, frame.y, frame.z);
   }
 
+  function replaceOccurrence(id:String, next:AssemblyComponentOccurrence):Void {
+    for (i in 0...data.occurrences.length) if (data.occurrences[i].id == id) {
+      data.occurrences[i] = next;
+      byId.set(id, next);
+      return;
+    }
+  }
+
+  function replaceJoint(id:String, next:materia.assembly.AssemblyDefinition.KinematicJoint):Void {
+    for (i in 0...data.joints.length) if (data.joints[i].id == id) {
+      data.joints[i] = next;
+      return;
+    }
+  }
+
   /**
 		Fixes root instance `id` where it stands: mates (`AssemblyMateSolver`, the editor's mate drags) never move it.
 		An instance a joint carries cannot be grounded, nor can a grounded one hang from a joint.
@@ -77,13 +98,36 @@ class AssemblyModel {
   public function ground(id:String):Void {
     var occurrence = require(id);
     if (attached.exists(id)) throw 'Joint-owned instance "$id" cannot be grounded';
-    occurrence.grounded = true;
+    replaceOccurrence(id, {
+      id: occurrence.id,
+      definition: occurrence.definition,
+      initialPose: occurrence.initialPose,
+      assembly: occurrence.assembly,
+      grounded: true,
+      includePath: occurrence.includePath,
+      visible: occurrence.visible,
+      groupPath: occurrence.groupPath,
+      selectionKinds: occurrence.selectionKinds,
+      includeFolder: occurrence.includeFolder
+    });
   }
 
   public function place(id:String, pose:AssemblyFrame):Void {
     if (attached.exists(id)) throw 'Joint-owned instance "$id" cannot be placed independently';
     AssemblyCodec.validateFrame(pose);
-    require(id).initialPose = pose;
+    var occurrence = require(id);
+    replaceOccurrence(id, {
+      id: occurrence.id,
+      definition: occurrence.definition,
+      initialPose: pose,
+      assembly: occurrence.assembly,
+      grounded: occurrence.grounded,
+      includePath: occurrence.includePath,
+      visible: occurrence.visible,
+      groupPath: occurrence.groupPath,
+      selectionKinds: occurrence.selectionKinds,
+      includeFolder: occurrence.includeFolder
+    });
     solved = null;
   }
 
@@ -155,8 +199,24 @@ class AssemblyModel {
       if (joint.role != AssemblyJointRole.Tree || !AssemblyDefinitionCodec.hasCoordinate(joint.type))
         throw 'Assembly joint "$jointId" is not a movable tree joint';
       if (driven && joint.passive == true) throw 'Passive assembly joint "$jointId" cannot be driven';
-      if (driven) joint.driven = true;
-      else joint.driven = null;
+      replaceJoint(jointId, {
+        id: joint.id,
+        type: joint.type,
+        role: joint.role,
+        parent: joint.parent,
+        parentConnector: joint.parentConnector,
+        child: joint.child,
+        childConnector: joint.childConnector,
+        axis: joint.axis,
+        limits: joint.limits,
+        defaultValue: joint.defaultValue,
+        closureTolerance: joint.closureTolerance,
+        driven: driven ? true : null,
+        includePath: joint.includePath,
+        passive: joint.passive,
+        stop: joint.stop,
+        biasForce: joint.biasForce
+      });
       solved = null;
       return;
     }
@@ -168,8 +228,24 @@ class AssemblyModel {
     for (joint in data.joints) if (joint.id == jointId) {
       if (joint.role != AssemblyJointRole.Tree || !AssemblyDefinitionCodec.hasCoordinate(joint.type)
         || (passive && joint.driven == true)) throw 'Assembly joint "$jointId" cannot be passive';
-      if (passive) joint.passive = true;
-      else joint.passive = null;
+      replaceJoint(jointId, {
+        id: joint.id,
+        type: joint.type,
+        role: joint.role,
+        parent: joint.parent,
+        parentConnector: joint.parentConnector,
+        child: joint.child,
+        childConnector: joint.childConnector,
+        axis: joint.axis,
+        limits: joint.limits,
+        defaultValue: joint.defaultValue,
+        closureTolerance: joint.closureTolerance,
+        driven: joint.driven,
+        includePath: joint.includePath,
+        passive: passive ? true : null,
+        stop: joint.stop,
+        biasForce: joint.biasForce
+      });
       solved = null;
       return;
     }
@@ -183,7 +259,24 @@ class AssemblyModel {
       if (joint.role != AssemblyJointRole.Tree || !AssemblyDefinitionCodec.hasCoordinate(joint.type)
         || joint.limits.lower == null || joint.limits.upper == null || joint.limits.lower
         >= joint.limits.upper) throw 'Assembly joint "$jointId" needs bounded tree travel for its end stops';
-      joint.stop = {timeConstantSec: stop.timeConstantSec, dampingRatio: stop.dampingRatio};
+      replaceJoint(jointId, {
+        id: joint.id,
+        type: joint.type,
+        role: joint.role,
+        parent: joint.parent,
+        parentConnector: joint.parentConnector,
+        child: joint.child,
+        childConnector: joint.childConnector,
+        axis: joint.axis,
+        limits: joint.limits,
+        defaultValue: joint.defaultValue,
+        closureTolerance: joint.closureTolerance,
+        driven: joint.driven,
+        includePath: joint.includePath,
+        passive: joint.passive,
+        stop: {timeConstantSec: stop.timeConstantSec, dampingRatio: stop.dampingRatio},
+        biasForce: joint.biasForce
+      });
       solved = null;
       return;
     }
@@ -199,8 +292,24 @@ class AssemblyModel {
     for (joint in data.joints) if (joint.id == jointId) {
       if (joint.role != AssemblyJointRole.Tree || !AssemblyDefinitionCodec.hasCoordinate(joint.type))
         throw 'Assembly joint "$jointId" cannot carry a bias force';
-      if (force == 0) joint.biasForce = null;
-      else joint.biasForce = force;
+      replaceJoint(jointId, {
+        id: joint.id,
+        type: joint.type,
+        role: joint.role,
+        parent: joint.parent,
+        parentConnector: joint.parentConnector,
+        child: joint.child,
+        childConnector: joint.childConnector,
+        axis: joint.axis,
+        limits: joint.limits,
+        defaultValue: joint.defaultValue,
+        closureTolerance: joint.closureTolerance,
+        driven: joint.driven,
+        includePath: joint.includePath,
+        passive: joint.passive,
+        stop: joint.stop,
+        biasForce: force == 0 ? null : force
+      });
       solved = null;
       return;
     }
@@ -245,9 +354,9 @@ class AssemblyModel {
       childConnector: childConnector,
       defaultValue: 0,
       axis: axis,
-      limits: limits == null ? noLimits() : limits
+      limits: limits == null ? noLimits() : limits,
+      closureTolerance: tolerance
     };
-    if (tolerance != null) joint.closureTolerance = tolerance;
     data.joints.push(joint);
     solved = null;
   }
@@ -279,27 +388,22 @@ class AssemblyModel {
       source: source,
       target: target,
       ratio: ratio,
-      offset: offset
+      offset: offset,
+      efficiency: efficiency,
+      stiffness: stiffness,
+      calibration: calibration == null ? null : materia.assembly.BeltCalibration.BeltCalibrations.copy(calibration,
+        id -> id),
+      stiffnessLaw: stiffnessLaw == null
+        ? null : materia.assembly.AssemblyDefinitionFlattener.copyComplianceLaw(stiffnessLaw,
+        id -> id),
+      dampingRatio: dampingRatio,
+      backlash: backlash,
+      drag: drag,
+      assumed: assumed != null && assumed.length > 0 ? [for (label in assumed) label] : null,
+      assumptions: assumptions != null && assumptions.length > 0 ? [for (entry in assumptions) {
+        quantity: entry.quantity, label: entry.label
+      }] : null
     };
-    if (efficiency != null) coupling.efficiency = efficiency;
-    if (stiffness != null) coupling.stiffness = stiffness;
-    if (calibration != null) coupling.calibration = materia.assembly.BeltCalibration.BeltCalibrations.copy(calibration,
-      id -> id);
-    if (stiffnessLaw != null) coupling.stiffnessLaw =
-      materia.assembly.AssemblyDefinitionFlattener.copyComplianceLaw(stiffnessLaw,
-      id -> id);
-    if (dampingRatio != null) coupling.dampingRatio = dampingRatio;
-    if (backlash != null) coupling.backlash = backlash;
-    if (drag != null) coupling.drag = drag;
-    if (assumed != null && assumed.length > 0) coupling.assumed = [for (label in assumed) label];
-    if (assumptions != null && assumptions.length > 0) coupling.assumptions = [for (entry in assumptions) {
-      quantity: entry.quantity, label: entry.label
-    }];
-    var couplings = data.couplings;
-    if (couplings == null) {
-      couplings = [];
-      data.couplings = couplings;
-    }
     couplings.push(coupling);
     solved = null;
   }
@@ -311,16 +415,15 @@ class AssemblyModel {
       maxRate:Float,
       ?rotorInertia:Float,
       ?fullStepsPerRevolution:Float):Void {
-    if (data.actuators == null) data.actuators = [];
     var actuator:materia.assembly.AssemblyDefinition.AssemblyActuator = {
       id: id,
       joint: joint,
       maxEffort: maxEffort,
-      maxRate: maxRate
+      maxRate: maxRate,
+      rotorInertia: rotorInertia,
+      fullStepsPerRevolution: fullStepsPerRevolution
     };
-    if (rotorInertia != null) actuator.rotorInertia = rotorInertia;
-    if (fullStepsPerRevolution != null) actuator.fullStepsPerRevolution = fullStepsPerRevolution;
-    data.actuators.push(actuator);
+    actuators.push(actuator);
   }
 
   /**
@@ -328,8 +431,7 @@ class AssemblyModel {
 	 * curve, torques, speeds and encoder counts, as `AssemblyActuator` names them.
 	 */
   public function actuateDrive(actuator:materia.assembly.AssemblyDefinition.AssemblyActuator):Void {
-    if (data.actuators == null) data.actuators = [];
-    data.actuators.push(materia.assembly.AssemblyDefinitionFlattener.copyActuator(actuator,
+    actuators.push(materia.assembly.AssemblyDefinitionFlattener.copyActuator(actuator,
       actuator.id,
       actuator.joint,
       ""));
@@ -341,33 +443,45 @@ class AssemblyModel {
 	 * moves through a drive it is load-side.
 	 */
   public function addEncoder(encoder:materia.assembly.AssemblyDefinition.AssemblyEncoder):Void {
-    if (data.encoders == null) data.encoders = [];
-    data.encoders.push(materia.assembly.AssemblyDefinitionFlattener.copyEncoder(encoder, encoder.id, encoder.joint));
+    encoders.push(materia.assembly.AssemblyDefinitionFlattener.copyEncoder(encoder, encoder.id, encoder.joint));
   }
 
   /** Adds a native discrete sensor in the current assembly format. */
   public function addSensor(sensor:materia.assembly.AssemblyDefinition.AssemblySensor):Void {
-    if (data.sensors == null) data.sensors = [];
-    data.sensors.push(materia.assembly.AssemblyDefinitionFlattener.copySensor(sensor, sensor.id, ""));
+    sensors.push(materia.assembly.AssemblyDefinitionFlattener.copySensor(sensor, sensor.id, ""));
   }
 
   /** Add a geometry-derived switch record; the definition codec validates its references. */
   public function addSwitch(contact:materia.assembly.AssemblyDefinition.AssemblySwitch):Void {
-    if (data.switches == null) data.switches = [];
-    data.switches.push(std.wire.JsonWire
+    switches.push(std.wire.JsonWire
       .decode<materia.assembly.AssemblyDefinition.AssemblySwitch>(std.wire.JsonWire.encode(contact)).unwrap());
   }
 
   /** Add derived span energies separately from nominal motion couplings. */
   public function addElasticNetwork(network:materia.assembly.AssemblyDefinition.AssemblyElasticNetwork):Void {
-    if (data.elasticNetworks == null) data.elasticNetworks = [];
-    data.elasticNetworks.push(materia.assembly.AssemblyDefinitionFlattener.copyElasticNetwork(network, id -> id));
+    elasticNetworks.push(materia.assembly.AssemblyDefinitionFlattener.copyElasticNetwork(network, id -> id));
   }
 
   /** Exports reusable definitions and explicit tree/closure semantics. */
   public function definition(id:String = "assembly"):AssemblyDefinition {
-    var copy:AssemblyDefinition = JsonWire.decode<AssemblyDefinition>(JsonWire.encode(data)).unwrap();
-    copy.id = id;
+    var raw:AssemblyDefinition = {
+      schemaVersion: data.schemaVersion,
+      id: id,
+      lengthUnit: data.lengthUnit,
+      definitions: data.definitions,
+      occurrences: data.occurrences,
+      joints: data.joints,
+      couplings: couplings,
+      assemblies: data.assemblies,
+      exposedConnectors: data.exposedConnectors,
+      mates: data.mates,
+      actuators: actuators.length > 0 ? actuators : null,
+      encoders: encoders.length > 0 ? encoders : null,
+      elasticNetworks: elasticNetworks.length > 0 ? elasticNetworks : null,
+      sensors: sensors.length > 0 ? sensors : null,
+      switches: switches.length > 0 ? switches : null
+    };
+    var copy:AssemblyDefinition = JsonWire.decode<AssemblyDefinition>(JsonWire.encode(raw)).unwrap();
     AssemblyDefinitionCodec.validate(copy);
     return copy;
   }

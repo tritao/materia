@@ -412,7 +412,22 @@ typedef MachineAssemblyMassProperties = {
     var result = new FlatAssembly();
     MachineAssemblyExport.flattenInto(this, result, "", null, true);
     var ownership = functionalGroups();
-    for (occurrence in result.definition.occurrences) occurrence.groupPath = ownership.get(occurrence.id);
+    var occurrences = result.definition.occurrences;
+    for (i in 0...occurrences.length) {
+      var occurrence = occurrences[i];
+      occurrences[i] = {
+        id: occurrence.id,
+        definition: occurrence.definition,
+        initialPose: occurrence.initialPose,
+        assembly: occurrence.assembly,
+        grounded: occurrence.grounded,
+        includePath: occurrence.includePath,
+        visible: occurrence.visible,
+        groupPath: ownership.get(occurrence.id),
+        selectionKinds: occurrence.selectionKinds,
+        includeFolder: occurrence.includeFolder
+      };
+    }
     MechanicalAssembly.groundPlaced(result.definition.occurrences, result.definition.joints);
     flatCache = result;
     return result;

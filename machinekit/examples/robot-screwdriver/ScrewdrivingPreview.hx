@@ -17,8 +17,28 @@ class ScrewdrivingPreview {
     var cell = new ScrewdrivingCell();
     ScrewdrivingChecks.check(cell);
     var scene = AssemblyPreview.scene(cell, "screwdriving-cell");
-    scene.assemblyState = state(cell).record();
-    scene.robotTools = RobotScene.robotTools(cell.arm.tool, "arm/tool");
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: state(cell).record(),
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: RobotScene.robotTools(cell.arm.tool, "arm/tool"),
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     return SceneArtifact.encode(scene);
   }
 

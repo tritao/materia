@@ -381,23 +381,21 @@ class FasteningTests {
       nut.height / six.diameter,
       {minimum: 0.1, maximum: 0.3},
       torqueTarget);
-    torqueTarget.torqueNm = 99;
-    torqueTarget.source = "changed-input";
+    torqueTarget = {torqueNm: 99, source: "changed-input"};
     var nutFastening = nutAssembly.fastenings().require()[0];
     near(nutFastening.engagementLength, nut.height);
-    check(nutFastening.angleWindow != null, "authored angle limits are retained");
+    check(torqueTarget.torqueNm == 99 && nutFastening.angleWindow != null, "authored angle limits are retained");
     var angle:TighteningAngleWindow = cast nutFastening.angleWindow;
-    angle.maximum = 1;
+    angle = {minimum: angle.minimum, maximum: 1};
     var rebuiltAngle:TighteningAngleWindow = cast nutAssembly.fastenings().require()[0].angleWindow;
     near(rebuiltAngle.maximum, 0.3);
     var target:machinekit.screwdriving.Fastening.TighteningTorqueTarget = cast nutFastening.torqueTarget;
-    check(target.torqueNm == 2.5 && target.source == "test:nut-specification",
+    check(angle.maximum == 1 && target.torqueNm == 2.5 && target.source == "test:nut-specification",
       "Joint target is detached from the authored input");
-    target.torqueNm = 77;
-    target.source = "changed-result";
+    target = {torqueNm: 77, source: "changed-result"};
     var rebuiltTarget:machinekit.screwdriving.Fastening.TighteningTorqueTarget =
       cast nutAssembly.fastenings().require()[0].torqueTarget;
-    check(rebuiltTarget.torqueNm == 2.5 && rebuiltTarget.source == "test:nut-specification",
+    check(target.torqueNm == 77 && rebuiltTarget.torqueNm == 2.5 && rebuiltTarget.source == "test:nut-specification",
       "Rebuilt CAD retains the original authored joint target");
     var nema = new NemaMotorMount();
     var motorFastenings = nema.fastenings().require();

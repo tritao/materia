@@ -130,8 +130,12 @@ class FastenerDerivation {
     for (joint in joints) {
       for (line in [{item: joint.item, count: joint.count}].concat(joint.extras)) {
         var key = line.item.partNumber;
-        if (at.exists(key)) out[at.get(key)].quantity += line.count;
-        else {
+        if (at.exists(key)) {
+          var index = at.get(key);
+          var prev = out[index];
+          out[index] = {item: prev.item, quantity: prev.quantity + line.count};
+        }
+          else {
           at.set(key, out.length);
           out.push({item: line.item, quantity: line.count});
         }
@@ -139,8 +143,12 @@ class FastenerDerivation {
     }
     for (joint in dowels) {
       var key = joint.item.partNumber;
-      if (at.exists(key)) out[at.get(key)].quantity += joint.count;
-      else {
+      if (at.exists(key)) {
+        var index = at.get(key);
+        var prev = out[index];
+        out[index] = {item: prev.item, quantity: prev.quantity + joint.count};
+      }
+        else {
         at.set(key, out.length);
         out.push({item: joint.item, quantity: joint.count});
       }

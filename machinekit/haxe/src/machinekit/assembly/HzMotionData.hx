@@ -513,19 +513,49 @@ class HzMotionData {
   ];
   public static function legacyParts():Array<HzMotionSpec> {
     var rows = parts();
-    for (p in rows) {
-      p.drawingRevision = "hzmotion-pdf-2025-04-09-v1";
-      if (p.model == "M60D-BK12-C") {
-        p.baseHoles = [
+    for (i in 0...rows.length) {
+      var p = rows[i];
+      var m60d = p.model == "M60D-BK12-C";
+      rows[i] = {
+        model: p.model,
+        kind: p.kind,
+        family: p.family,
+        page: p.page,
+        source: p.source,
+        integrated: p.integrated,
+        face: p.face,
+        pilot: p.pilot,
+        pcd: p.pcd,
+        thread: p.thread,
+        threadDepth: p.threadDepth,
+        pilotDepth: m60d ? 6.0 : p.pilotDepth,
+        length: p.length,
+        shaftHeight: p.shaftHeight,
+        width: p.width,
+        flange: p.flange,
+        rearStart: p.rearStart,
+        rearEnd: p.rearEnd,
+        rearWidth: p.rearWidth,
+        rearHeight: p.rearHeight,
+        shaftBore: p.shaftBore,
+        shoulderZ: p.shoulderZ,
+        massKg: p.massKg,
+        baseHoles: m60d ? [
           {x: -25, z: 24, diameter: 7},
           {x: -25, z: 64, diameter: 6.6},
           {x: -25, z: 77, diameter: 6.6},
           {x: 25, z: 24, diameter: 7},
           {x: 25, z: 64, diameter: 6.6},
           {x: 25, z: 77, diameter: 6.6}
-        ];
-        p.pilotDepth = 6;
-      }
+        ] : p.baseHoles,
+        bearing: p.bearing,
+        bearingArrangement: p.bearingArrangement,
+        maxAxialLoadKgf: p.maxAxialLoadKgf,
+        oppositeSupport: p.oppositeSupport,
+        endProfile: p.endProfile,
+        geometryBasis: p.geometryBasis,
+        drawingRevision: "hzmotion-pdf-2025-04-09-v1"
+      };
     }
     return rows;
   }

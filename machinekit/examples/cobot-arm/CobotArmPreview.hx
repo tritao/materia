@@ -21,25 +21,45 @@ class CobotArmPreview {
   public static function scene(cls:CobotClass):materia.project.SceneArtifact.SceneArtifactData {
     var arm = new CobotArm(cls);
     var ready = arm.ready();
-    var scene = AssemblyPreview.scene(arm, "cobot-" + arm.reference.designation.toLowerCase());
-    var definition = scene.assemblyDefinition;
+    var baseScene = AssemblyPreview.scene(arm, "cobot-" + arm.reference.designation.toLowerCase());
+    var definition = baseScene.assemblyDefinition;
     if (definition == null) throw "Cobot arm preview has no assembly definition";
     var placed = new AssemblyState(definition);
     for (i in 0...6) placed.setJoint('j${i + 1}', ready[i]);
-    scene.assemblyState = placed.record();
     var excursions = [
       [0.12, 0.08, -0.1, 0.08, 0.1, -0.12],
       [-0.12, -0.08, 0.1, -0.08, -0.1, 0.12],
       [0.0, 0, 0, 0, 0, 0]
     ];
-    scene.missions = [{
-      loop: true,
-      steps: [for (offset in excursions) {
-        kind: "moveJoints", at: {occurrence: "toolFlange", connector: "face"}, joints: [for (i in 0...6) {
-          joint: 'j${i + 1}', position: ready[i] + offset[i]
+    var scene:materia.project.SceneArtifact.SceneArtifactData = {
+      sheets: baseScene.sheets,
+      lengthUnit: baseScene.lengthUnit,
+      metresPerUnit: baseScene.metresPerUnit,
+      parts: baseScene.parts,
+      assemblyDefinition: baseScene.assemblyDefinition,
+      assemblyState: placed.record(),
+      presentation: baseScene.presentation,
+      recipeDocument: baseScene.recipeDocument,
+      recipeDiagnostics: baseScene.recipeDiagnostics,
+      machining: baseScene.machining,
+      mobileBase: baseScene.mobileBase,
+      missions: [{
+        loop: true,
+        steps: [for (offset in excursions) {
+          kind: "moveJoints", at: {occurrence: "toolFlange", connector: "face"}, joints: [for (i in 0...6) {
+            joint: 'j${i + 1}', position: ready[i] + offset[i]
+          }]
         }]
-      }]
-    }];
+      }],
+      robotTools: baseScene.robotTools,
+      robotSensors: baseScene.robotSensors,
+      machineMotion: baseScene.machineMotion,
+      controllers: baseScene.controllers,
+      signals: baseScene.signals,
+      project: baseScene.project,
+      printing: baseScene.printing,
+      wireCutting: baseScene.wireCutting
+    };
     return scene;
   }
   public static function arm(cls:CobotClass):Bytes return SceneArtifact.encode(scene(cls));

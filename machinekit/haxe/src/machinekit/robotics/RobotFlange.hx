@@ -174,8 +174,19 @@ class RobotFlange extends MachineComponent {
     }];
     for (hole in machinekit.component.MountingHoles.clearance(boltPattern(),
       mountScrewPart(10).clearanceDiameter(Medium), thickness)) {
-      hole.frame = back;
-      holes.push(hole);
+      holes.push({
+        frame: back,
+        x: hole.x,
+        y: hole.y,
+        diameter: hole.diameter,
+        depth: hole.depth,
+        through: hole.through,
+        kind: hole.kind,
+        fit: hole.fit,
+        name: hole.name,
+        nominal: hole.nominal,
+        recess: hole.recess
+      });
     }
     return b.label(b.holes(body, holes), "Pin and bolts");
   }

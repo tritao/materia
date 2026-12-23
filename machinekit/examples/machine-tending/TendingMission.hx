@@ -38,8 +38,9 @@ class TendingMission {
       return index;
     }
     function wait(name:String, value:Bool, timeout:Float, alarm:RobotCellAlarm, retryStep:Int = -1):Void {
-      var condition:SceneArtifactMissionWait = {name: name, value: value, timeout: timeout, alarm: alarm};
-      if (retryStep >= 0) condition.retryStep = retryStep;
+      var condition:SceneArtifactMissionWait = retryStep >= 0
+        ? {name: name, value: value, timeout: timeout, alarm: alarm, retryStep: retryStep}
+        : {name: name, value: value, timeout: timeout, alarm: alarm};
       result.push({kind: "waitFor", waitFor: condition});
     }
     // Robot interface requests: assert, wait for every confirm (each naming its alarm), release.
@@ -84,13 +85,18 @@ class TendingMission {
     // The wrist camera registers a tray by its corner markers, measured from its base plate's frame.
     function look(tray:TendingTray, purpose:String, ?sites:Array<SceneArtifactLookSite>):Void {
       var name = tray == InfeedTray ? "infeedTray" : "outfeedTray";
-      var view:SceneArtifactLook = {
+      var view:SceneArtifactLook = sites != null ? {
+        camera: CAMERA,
+        target: '$name/${PartTray.BASE}',
+        purpose: purpose,
+        markers: [for (index in 0...4) '$name/${PartTray.markerOccurrence(index)}'],
+        sites: sites
+      } : {
         camera: CAMERA,
         target: '$name/${PartTray.BASE}',
         purpose: purpose,
         markers: [for (index in 0...4) '$name/${PartTray.markerOccurrence(index)}']
       };
-      if (sites != null) view.sites = sites;
       result.push({kind: "look", look: view, timeoutSeconds: LOOK_TIMEOUT});
     }
     // A slot's search volume is its own pocket, short of its neighbours, up to twice a blank's height.

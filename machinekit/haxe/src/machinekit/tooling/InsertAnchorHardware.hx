@@ -53,9 +53,22 @@ class InsertAnchorHardware {
       materia.casting.CastingFeatureCodec.identifier(point.id);
       if (!Math.isFinite(point.xMm + point.yMm)) throw "Anchor coordinates must be finite: " + point.id;
       if (spec.holes.filter(hole -> hole.id == point.id).length > 0) throw "Duplicate source anchor hole: " + point.id;
-      var hole = InsertHoles.records(InsertHoles.tappedBlind(choice, stock.height, source.insertMaterial().grade))[0];
-      hole.id = point.id;
-      hole.frame = F.translation(point.xMm, point.yMm, stock.z);
+      var baseHole = InsertHoles.records(InsertHoles.tappedBlind(choice, stock.height,
+        source.insertMaterial().grade))[0];
+      var hole:materia.casting.InsertHole = {
+        id: point.id,
+        frame: F.translation(point.xMm, point.yMm, stock.z),
+        diameter: baseHole.diameter,
+        depth: baseHole.depth,
+        extent: baseHole.extent,
+        thread: baseHole.thread,
+        tapDrill: baseHole.tapDrill,
+        threadDepth: baseHole.threadDepth,
+        clearanceDiameter: baseHole.clearanceDiameter,
+        counterbore: baseHole.counterbore,
+        relief: baseHole.relief,
+        limits: baseHole.limits
+      };
       materia.casting.InsertStages.validateServiceHole(hole, stock);
       spec.holes.push(hole);
       manufacturing.holeRoutes.push({
@@ -284,21 +297,21 @@ class InsertAnchorHardware {
     };
     var stock = materia.casting.InsertFinishing.box(raw);
     if (stock == null) throw "Anchor outer land requires rectangular source steel: " + id;
-    var land = {x: 0.0, y: 0.0};
+    var landX = 0.0, landY = 0.0;
     switch sized.anchorage {
       case Bolted(rules, anchors):
         for (anchor in anchors) {
           var hole = sized.holes.filter(h -> h.id == anchor.holeId)[0];
           var margin = anchor.screw.flangeDiameterMm / 2 + rules.minimumCoverMm;
-          land.x = Math.max(land.x,
+          landX = Math.max(landX,
             Math.max(stock.x - hole.frame.x + margin, hole.frame.x + margin - stock.x - stock.width));
-          land.y = Math.max(land.y,
+          landY = Math.max(landY,
             Math.max(stock.y - hole.frame.y + margin, hole.frame.y + margin - stock.y - stock.depth));
         }
       default:
         throw "Missing demand-sized anchor pattern: " + id;
     }
-    return land;
+    return {x: landX, y: landY};
   }
 
   static function availableSizes():Array<String> {

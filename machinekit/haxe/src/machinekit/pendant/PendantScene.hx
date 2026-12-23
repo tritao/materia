@@ -64,12 +64,31 @@ class PendantScene {
       var scene = AssemblyPreview.scene(assembly, root == null ? "pendant" : "machine-with-pendant");
       var definition = scene.assemblyDefinition;
       if (definition == null) throw "Pendant scene did not build an assembly definition";
-      scene.presentation = PendantPresentation.build(definition, prefix);
-      scene.recipeDocument = DocumentCodec.encode(recipe);
-      scene.recipeDiagnostics = diagnostics;
+      var updated:SceneArtifactData = {
+        sheets: scene.sheets,
+        lengthUnit: scene.lengthUnit,
+        metresPerUnit: scene.metresPerUnit,
+        parts: scene.parts,
+        assemblyDefinition: scene.assemblyDefinition,
+        assemblyState: scene.assemblyState,
+        presentation: PendantPresentation.build(definition, prefix),
+        recipeDocument: DocumentCodec.encode(recipe),
+        recipeDiagnostics: diagnostics,
+        machining: scene.machining,
+        mobileBase: scene.mobileBase,
+        missions: scene.missions,
+        robotTools: scene.robotTools,
+        robotSensors: scene.robotSensors,
+        machineMotion: scene.machineMotion,
+        controllers: scene.controllers,
+        signals: scene.signals,
+        project: scene.project,
+        printing: scene.printing,
+        wireCutting: scene.wireCutting
+      };
       MachineKitRecipes.forget(recipe);
       recipe.close();
-      return scene;
+      return updated;
     } catch (error:Exception) {
       MachineKitRecipes.forget(recipe);
       recipe.close();

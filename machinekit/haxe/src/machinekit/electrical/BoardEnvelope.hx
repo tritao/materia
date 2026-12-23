@@ -386,16 +386,17 @@ class BoardEnvelope {
       if (found == null) throw 'BoardEnvelope: ${other.instance} has no port ${other.port}';
       var port:machinekit.component.ComponentPort = found;
       var key = other.instance + "|" + (port.connector == null ? "" : port.connector);
-      if (!groups.exists(key)) groups.set(key,
-        {instance: other.instance, connector: port.connector, ports: [], wires: 0});
       var g = groups.get(key);
-      g.ports.push(other.instance + ":" + other.port);
-      g.wires += switch port.iface {
+      var ports = g == null ? [] : g.ports;
+      var wires = g == null ? 0 : g.wires;
+      ports.push(other.instance + ":" + other.port);
+      wires += switch port.iface {
         case Plug(_, pins):
           pins;
         default:
           1;
       };
+      groups.set(key, {instance: other.instance, connector: port.connector, ports: ports, wires: wires});
     }
     var perInstance = new Map<String, Int>();
     for (g in groups) {

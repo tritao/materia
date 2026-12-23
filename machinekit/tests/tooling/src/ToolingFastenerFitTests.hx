@@ -20,8 +20,21 @@ class ToolingFastenerFitTests {
 
   static function fixtureCounterbore():Void {
     var source = SinglePocketSetup.foundation().insertLocations()[0].part.insertSpec();
-    var hole = materia.casting.InsertHole.InsertHoleCodec.snapshot(source.holes)[0];
-    hole.counterbore = {diameter: 9, depth: 2};
+    var baseHole = materia.casting.InsertHole.InsertHoleCodec.snapshot(source.holes)[0];
+    var hole:materia.casting.InsertHole = {
+      id: baseHole.id,
+      frame: baseHole.frame,
+      diameter: baseHole.diameter,
+      depth: baseHole.depth,
+      extent: baseHole.extent,
+      thread: baseHole.thread,
+      tapDrill: baseHole.tapDrill,
+      threadDepth: baseHole.threadDepth,
+      clearanceDiameter: baseHole.clearanceDiameter,
+      counterbore: {diameter: 9, depth: 2},
+      relief: baseHole.relief,
+      limits: baseHole.limits
+    };
     var pose = F.compose(F.translation(0, 0, -18), F.turnY(Math.PI));
     var a = new machinekit.assembly.MachineAssembly();
     var minimum = materia.casting.InsertHole.InsertHoleCodec.threadLimits(hole).minEngagement;
@@ -41,8 +54,21 @@ class ToolingFastenerFitTests {
       F.identity());
     check(a.components().length == 2,
       "actual standard screw and washer include the source counterbore insertion depth");
-    var unresolved = materia.casting.InsertHole.InsertHoleCodec.snapshot([hole])[0];
-    unresolved.threadDepth = null;
+    var baseUnresolved = materia.casting.InsertHole.InsertHoleCodec.snapshot([hole])[0];
+    var unresolved:materia.casting.InsertHole = {
+      id: baseUnresolved.id,
+      frame: baseUnresolved.frame,
+      diameter: baseUnresolved.diameter,
+      depth: baseUnresolved.depth,
+      extent: baseUnresolved.extent,
+      thread: baseUnresolved.thread,
+      tapDrill: baseUnresolved.tapDrill,
+      threadDepth: null,
+      clearanceDiameter: baseUnresolved.clearanceDiameter,
+      counterbore: baseUnresolved.counterbore,
+      relief: baseUnresolved.relief,
+      limits: baseUnresolved.limits
+    };
     rejects(() -> machinekit.tooling.ToolingHardwareCad.fixtureScrew(new machinekit.assembly.MachineAssembly(),
       "unresolved",
       unresolved,
@@ -50,8 +76,16 @@ class ToolingFastenerFitTests {
       pose,
       F.identity()),
       "resolved source thread");
-    var invalid = F.identity();
-    invalid.qw = 0;
+    var baseInvalid = F.identity();
+    var invalid:materia.assembly.AssemblyRecord.AssemblyFrame = {
+      x: baseInvalid.x,
+      y: baseInvalid.y,
+      z: baseInvalid.z,
+      qx: baseInvalid.qx,
+      qy: baseInvalid.qy,
+      qz: baseInvalid.qz,
+      qw: 0
+    };
     rejects(() -> machinekit.tooling.ToolingHardwareCad.fixtureScrew(new machinekit.assembly.MachineAssembly(),
       "invalid-frame",
       hole,
@@ -66,15 +100,15 @@ class ToolingFastenerFitTests {
     near(screw.threadLength, 24, "actual catalogue threaded length is shorter than the long screw");
     near(Fit.nutOverlap(screw, origin, nut, pose), nut.height, "whole nut inside threaded interval");
     Fit.requireNut(screw, origin, nut, pose, "synthetic-nut");
-    pose.z = -28;
+    pose = {x: pose.x, y: pose.y, z: -28, qx: pose.qx, qy: pose.qy, qz: pose.qz, qw: pose.qw};
     near(Fit.nutOverlap(screw, origin, nut, pose), 2, "partial engagement at the smooth-shank transition");
     rejects(() -> Fit.requireNut(screw, origin, nut, pose, "partial-shank"), "partial-shank");
-    pose.z = -20;
+    pose = {x: pose.x, y: pose.y, z: -20, qx: pose.qx, qy: pose.qy, qz: pose.qz, qw: pose.qw};
     near(Fit.nutOverlap(screw, origin, nut, pose), 0, "smooth shank contributes no thread engagement");
-    pose.z = -52;
+    pose = {x: pose.x, y: pose.y, z: -52, qx: pose.qx, qy: pose.qy, qz: pose.qz, qw: pose.qw};
     near(Fit.nutOverlap(screw, origin, nut, pose), nut.height - 2, "nut protruding beyond the tip loses engagement");
     rejects(() -> Fit.requireNut(screw, origin, nut, pose, "past-tip"), "not fully on screw thread");
-    pose.z = -60;
+    pose = {x: pose.x, y: pose.y, z: -60, qx: pose.qx, qy: pose.qy, qz: pose.qz, qw: pose.qw};
     near(Fit.nutOverlap(screw, origin, nut, pose), 0, "disjoint threaded intervals have zero overlap");
     pose = F.compose(F.translation(0, 0, -40 + nut.height), F.turnY(Math.PI));
     near(Fit.nutOverlap(screw, origin, nut, pose), nut.height, "reversed nut has the same finite overlap");
@@ -102,8 +136,16 @@ class ToolingFastenerFitTests {
     near(Fit.nutOverlap(shortScrew, origin, nut, F.translation(0, 0, -8)),
       nut.height,
       "short screws clip threaded length at actual screw length");
-    pose = F.identity();
-    pose.qw = 0;
+    var basePose = F.identity();
+    pose = {
+      x: basePose.x,
+      y: basePose.y,
+      z: basePose.z,
+      qx: basePose.qx,
+      qy: basePose.qy,
+      qz: basePose.qz,
+      qw: 0
+    };
     rejects(() -> Fit.nutOverlap(screw, origin, nut, pose), "finite position and unit rotation");
     fixtureCounterbore();
     println('ToolingFastenerFitTests: $assertions assertions passed');

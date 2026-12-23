@@ -7,13 +7,21 @@ import cadkit.parametric.features.ProfileFeature;
 import cadkit.parametric.features.ProfileFeature.ProfileDimension;
 import cadkit.parametric.features.ProfileFeature.ProfileEdge;
 
-private typedef OutlinePoint = {
-  var at:Vector;
-  var edge:String;
+private class OutlinePoint {
+  public final at:Vector;
+  public var edge:String;
   /** Whether the author named the edge into this point (`to`, `close(name)`), rather than it being numbered. */
-  var named:Bool;
-  var round:Float;
-  var roundName:String;
+  public var named:Bool;
+  public var round:Float;
+  public var roundName:String;
+
+  public function new(at:Vector, edge:String, named:Bool, round:Float, roundName:String) {
+    this.at = at;
+    this.edge = edge;
+    this.named = named;
+    this.round = round;
+    this.roundName = roundName;
+  }
 }
 
 /** One corner as drawn: where the edge before it ends and the edge after it starts, and the arc between when it is rounded. */
@@ -41,13 +49,7 @@ class Outline {
   final points:Array<OutlinePoint> = [];
   var closed = false;
 
-  public function new(x:Float, y:Float) points.push({
-    at: new Vector(x, y, 0),
-    edge: "",
-    named: false,
-    round: 0,
-    roundName: ""
-  });
+  public function new(x:Float, y:Float) points.push(new OutlinePoint(new Vector(x, y, 0), "", false, 0, ""));
 
   /** A straight edge called `name` from the last point to (x, y); an edge of no length is left out. */
   public function to(name:String, x:Float, y:Float):Outline return add(checkedName(name), true, x, y);
@@ -62,7 +64,7 @@ class Outline {
     if (closed) throw new ParametricError("the outline is already closed");
     var last = points[points.length - 1].at;
     if (Math.abs(last.x - x) < 1e-9 && Math.abs(last.y - y) < 1e-9) return this;
-    points.push({at: new Vector(x, y, 0), edge: name, named: named, round: 0, roundName: ""});
+    points.push(new OutlinePoint(new Vector(x, y, 0), name, named, 0, ""));
     return this;
   }
 

@@ -33,7 +33,7 @@ class DriveFeedback {
 
   public static function resolveSwitch(flat:FlatAssembly,
       contact:materia.assembly.AssemblyDefinition.AssemblySwitch,
-      state:AssemblyState):Void {
+      state:AssemblyState):materia.assembly.AssemblyDefinition.AssemblySwitch {
     var edge:Null<materia.assembly.AssemblyDefinition.KinematicJoint> = null;
     for (candidate in flat.definition.joints) if (candidate.id == contact.joint) edge = candidate;
     if (edge == null
@@ -53,20 +53,20 @@ class DriveFeedback {
     var member = flat.member(contact.part);
     if (!(member is machinekit.motion.SwitchPart)) throw 'Part "${contact.part}" is not a switch';
     var source:machinekit.motion.SwitchPart = cast member;
-    contact.connector = source.tripConnector();
-    contact.hysteresis = source.switchHysteresis();
-    contact.repeatability = source.switchRepeatability();
-    if (!Math.isFinite(contact.hysteresis) || contact.hysteresis < 0 || !Math.isFinite(contact.repeatability)
-      || contact.repeatability < 0) throw "Switch hysteresis and repeatability must be finite and non-negative";
+    var connector = source.tripConnector();
+    var hysteresis = source.switchHysteresis();
+    var repeatability = source.switchRepeatability();
+    if (!Math.isFinite(hysteresis) || hysteresis < 0 || !Math.isFinite(repeatability)
+      || repeatability < 0) throw "Switch hysteresis and repeatability must be finite and non-negative";
     var base = state.worldConnector(edge.parent, edge.parentConnector);
     var axis = AssemblyFrames.transformVector(base, edge.axis.x, edge.axis.y, edge.axis.z);
     var norm = axis.x * axis.x + axis.y * axis.y + axis.z * axis.z;
     if (!(norm > 0) || !Math.isFinite(norm)) throw "Switch joint has no finite direction";
-    var switchPoint = state.worldConnector(contact.part, contact.connector);
+    var switchPoint = state.worldConnector(contact.part, connector);
     var triggerPoint = state.worldConnector(contact.trigger, contact.triggerConnector);
-    contact.trip = state.joint(contact.joint) + ((switchPoint.x - triggerPoint.x) * axis.x
+    var trip = state.joint(contact.joint) + ((switchPoint.x - triggerPoint.x) * axis.x
       + (switchPoint.y - triggerPoint.y) * axis.y + (switchPoint.z - triggerPoint.z) * axis.z) / Math.sqrt(norm);
-    var movement = contact.trip - state.joint(contact.joint), length = Math.sqrt(norm);
+    var movement = trip - state.joint(contact.joint), length = Math.sqrt(norm);
     var dx = switchPoint.x - triggerPoint.x - axis.x * movement / length;
     var dy = switchPoint.y - triggerPoint.y - axis.y * movement / length;
     var dz = switchPoint.z - triggerPoint.z - axis.z * movement / length;
@@ -74,9 +74,26 @@ class DriveFeedback {
     // The stated uncertainty band must leave room on both sides before an end stop.
     var limits = edge.limits, room = limits.overtravel == null ? 0.0 : limits.overtravel;
     var bound = contact.side < 0 ? limits.lower : limits.upper;
-    if (bound == null || !(room > 0) || !Math.isFinite(contact.trip) || contact.side * (contact.trip - bound)
-      <= contact.repeatability || contact.side * (contact.trip - bound) + contact.repeatability
+    if (bound == null || !(room > 0) || !Math.isFinite(trip) || contact.side * (trip - bound)
+      <= repeatability || contact.side * (trip - bound) + repeatability
       >= room) throw 'Switch "${contact.id}" trip must lie strictly between the soft limit and its end stop';
+    return {
+      id: contact.id,
+      joint: contact.joint,
+      part: contact.part,
+      connector: connector,
+      trigger: contact.trigger,
+      triggerConnector: contact.triggerConnector,
+      role: contact.role,
+      side: contact.side,
+      trip: trip,
+      hysteresis: hysteresis,
+      repeatability: repeatability,
+      seed: contact.seed,
+      driveJoint: contact.driveJoint,
+      homeAfter: contact.homeAfter,
+      limitOnceReferenced: contact.limitOnceReferenced
+    };
   }
 
   public static function copySwitch(contact:materia.assembly.AssemblyDefinition.AssemblySwitch,
@@ -206,86 +223,77 @@ class DriveFeedback {
     return {id: map(record.id), joint: map(record.joint), cylinder: map(record.cylinder)};
 
 
-  public static function copyCylinder(record:CylinderRecord, map:String->String):CylinderRecord {
-    var copy:CylinderRecord = {
-      actuator: map(record.actuator),
-      joint: map(record.joint),
-      cylinder: map(record.cylinder),
-      valve: map(record.valve)
-    };
-    if (record.phases != null) copy.phases = {
+  public static function copyCylinder(record:CylinderRecord, map:String->String):CylinderRecord return {
+    actuator: map(record.actuator),
+    joint: map(record.joint),
+    cylinder: map(record.cylinder),
+    valve: map(record.valve),
+    phases: record.phases == null ? null : {
       approach: record.phases.approach,
       working: record.phases.working,
       returning: record.phases.returning,
       changePoint: record.phases.changePoint
-    };
-    return copy;
-  }
+    }
+  };
 
-  public static function copySensor(sensor:AssemblySensor, map:String->String):AssemblySensor {
-    var copy:AssemblySensor = {id: map(sensor.id), kind: sensor.kind};
-    if (sensor.joint != null) copy.joint = map(sensor.joint);
-    if (sensor.occurrence != null) copy.occurrence = map(sensor.occurrence);
-    if (sensor.connector != null) copy.connector = sensor.connector;
-    if (sensor.windowLower != null) copy.windowLower = sensor.windowLower;
-    if (sensor.windowUpper != null) copy.windowUpper = sensor.windowUpper;
-    if (sensor.hysteresis != null) copy.hysteresis = sensor.hysteresis;
-    if (sensor.range != null) copy.range = sensor.range;
-    if (sensor.zoneBoxes != null) copy.zoneBoxes = sensor.zoneBoxes.copy();
-    if (sensor.role != null) copy.role = sensor.role;
-    return copy;
-  }
+  public static function copySensor(sensor:AssemblySensor, map:String->String):AssemblySensor return {
+    id: map(sensor.id),
+    kind: sensor.kind,
+    joint: sensor.joint == null ? null : map(sensor.joint),
+    occurrence: sensor.occurrence == null ? null : map(sensor.occurrence),
+    connector: sensor.connector,
+    windowLower: sensor.windowLower,
+    windowUpper: sensor.windowUpper,
+    hysteresis: sensor.hysteresis,
+    range: sensor.range,
+    zoneBoxes: sensor.zoneBoxes == null ? null : sensor.zoneBoxes.copy(),
+    role: sensor.role
+  };
 
-  public static function copyTransmission(transmission:TransmissionRecord, map:String->String):TransmissionRecord {
-    var copy:TransmissionRecord = {
-      coupling: map(transmission.coupling),
-      source: TransmissionResolver.mapSource(transmission.source, map),
-      sense: transmission.sense,
-      leaderZero: transmission.leaderZero
-    };
-    copy.stiffness = transmission.stiffness;
-    if (transmission.rackReducer != null) copy.rackReducer = map(transmission.rackReducer);
-    if (transmission.rackPreload != null) copy.rackPreload = map(transmission.rackPreload);
-    copy.dampingRatio = transmission.dampingRatio;
-    if (transmission.calibration != null) copy.calibration =
-      materia.assembly.BeltCalibration.BeltCalibrations.copy(transmission.calibration,
-      map);
-    copy.backlash = transmission.backlash;
-    copy.drag = transmission.drag;
-    copy.near = transmission.near;
-    copy.far = transmission.far;
-    copy.unsupported = transmission.unsupported;
-    return copy;
-  }
+  public static function copyTransmission(transmission:TransmissionRecord,
+      map:String->String):TransmissionRecord return {
+        coupling: map(transmission.coupling),
+        source: TransmissionResolver.mapSource(transmission.source, map),
+        sense: transmission.sense,
+        leaderZero: transmission.leaderZero,
+        stiffness: transmission.stiffness,
+        rackReducer: transmission.rackReducer == null ? null : map(transmission.rackReducer),
+        rackPreload: transmission.rackPreload == null ? null : map(transmission.rackPreload),
+        dampingRatio: transmission.dampingRatio,
+        calibration: transmission.calibration == null ? null
+          : materia.assembly.BeltCalibration.BeltCalibrations.copy(transmission.calibration, map),
+        backlash: transmission.backlash,
+        drag: transmission.drag,
+        near: transmission.near,
+        far: transmission.far,
+        unsupported: transmission.unsupported
+      };
 
   public static function copyMotor(motor:MotorRecord, map:String->String):MotorRecord {
-    var copy:MotorRecord = {
+    var process = motor.processVelocity;
+    var brake = motor.brake;
+    return {
       actuator: map(motor.actuator),
       joint: map(motor.joint),
       motor: map(motor.motor),
       driver: map(motor.driver),
       margin: motor.margin,
-      gearbox: motor.gearbox == null ? null : map(motor.gearbox)
-    };
-    if (motor.servoBandwidthHz != null) copy.servoBandwidthHz = motor.servoBandwidthHz;
-    if (motor.servoDampingRatio != null) copy.servoDampingRatio = motor.servoDampingRatio;
-    var process = motor.processVelocity;
-    if (process != null) copy.processVelocity = {
-      speedChannel: map(process.speedChannel),
-      directionChannel: map(process.directionChannel),
-      radiansPerSpeedUnit: process.radiansPerSpeedUnit
-    };
-    if (motor.brake != null) {
-      var brake = motor.brake;
-      copy.brake = {
+      gearbox: motor.gearbox == null ? null : map(motor.gearbox),
+      servoBandwidthHz: motor.servoBandwidthHz,
+      servoDampingRatio: motor.servoDampingRatio,
+      processVelocity: process == null ? null : {
+        speedChannel: map(process.speedChannel),
+        directionChannel: map(process.directionChannel),
+        radiansPerSpeedUnit: process.radiansPerSpeedUnit
+      },
+      brake: brake == null ? null : {
         part: map(brake.part),
         releaseChannel: map(brake.releaseChannel),
         releasedSensor: map(brake.releasedSensor),
         releaseTimeoutMs: brake.releaseTimeoutMs,
         feedbackMaxAgeMs: brake.feedbackMaxAgeMs
-      };
-    }
-    return copy;
+      }
+    };
   }
 
   public static function copyEncoder(encoder:EncoderRecord, map:String->String):EncoderRecord return {

@@ -14,15 +14,47 @@ class CoreXyPlotterPreview {
 
   /** Geometry, joints and initial pose of the plotter (parts with equal designations share geometry). */
   public static function plotter():Bytes {
-    var scene = AssemblyPreview.scene(new CoreXyPlotter(), ASSEMBLY_ID);
-    var machine = scene.machineMotion;
+    var baseScene = AssemblyPreview.scene(new CoreXyPlotter(), ASSEMBLY_ID);
+    var machine = baseScene.machineMotion;
     if (machine == null) throw "CoreXY plotter preview has no machine motion";
-    machine.virtualDevice = true;
-    machine.program = {
-      positionTolerance: 2.5e-5,
-      axes: ["x", "y"],
-      loop: true,
-      waypoints: [[0.03, 0.0], [0.03, 0.03], [0.0, 0.03], [0.0, 0.0], [0.03, 0.03], [0.0, 0.0]]
+    var updatedMachine:materia.project.SceneArtifact.SceneArtifactMachineMotion = {
+      belts: machine.belts,
+      program: {
+        positionTolerance: 2.5e-5,
+        axes: ["x", "y"],
+        loop: true,
+        waypoints: [[0.03, 0.0], [0.03, 0.03], [0.0, 0.03], [0.0, 0.0], [0.03, 0.03], [0.0, 0.0]]
+      },
+      virtualDevice: true,
+      contacts: machine.contacts,
+      digitalProgram: machine.digitalProgram,
+      pressBrake: machine.pressBrake,
+      hobbing: machine.hobbing,
+      enclosureGuard: machine.enclosureGuard,
+      cableChains: machine.cableChains,
+      printedPatterns: machine.printedPatterns
+    };
+    var scene:materia.project.SceneArtifact.SceneArtifactData = {
+      sheets: baseScene.sheets,
+      lengthUnit: baseScene.lengthUnit,
+      metresPerUnit: baseScene.metresPerUnit,
+      parts: baseScene.parts,
+      assemblyDefinition: baseScene.assemblyDefinition,
+      assemblyState: baseScene.assemblyState,
+      presentation: baseScene.presentation,
+      recipeDocument: baseScene.recipeDocument,
+      recipeDiagnostics: baseScene.recipeDiagnostics,
+      machining: baseScene.machining,
+      mobileBase: baseScene.mobileBase,
+      missions: baseScene.missions,
+      robotTools: baseScene.robotTools,
+      robotSensors: baseScene.robotSensors,
+      machineMotion: updatedMachine,
+      controllers: baseScene.controllers,
+      signals: baseScene.signals,
+      project: baseScene.project,
+      printing: baseScene.printing,
+      wireCutting: baseScene.wireCutting
     };
     return SceneArtifact.encode(scene);
   }

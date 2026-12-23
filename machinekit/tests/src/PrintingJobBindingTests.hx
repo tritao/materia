@@ -21,19 +21,30 @@ class PrintingJobBindingTests {
   public static function run():Void {
     assertions = 0;
     var scene = SceneArtifact.decode(CoreXyPrinterPreview.printer());
-    var job = scene.printing, definition = scene.assemblyDefinition;
-    if (job == null || definition == null) throw "Printer fixture has no scene job";
+    var baseJob = scene.printing, definition = scene.assemblyDefinition;
+    if (baseJob == null || definition == null) throw "Printer fixture has no scene job";
+    var job:SceneArtifactPrinting = {
+      source: baseJob.source,
+      axes: baseJob.axes,
+      extruder: baseJob.extruder,
+      filamentDiameter: 0.00285,
+      gearRadius: baseJob.gearRadius,
+      maxFlow: 2.1e-8,
+      pressureAdvance: 0.031,
+      pressureAdvanceWindow: 0.06,
+      meltLag: baseJob.meltLag,
+      rampLength: 0.0013,
+      heaters: baseJob.heaters,
+      controller: {stepTickHz: 1000},
+      minExtrusionTemperature: baseJob.minExtrusionTemperature,
+      deposit: baseJob.deposit,
+      shaping: baseJob.shaping
+    };
     var physical = AssemblyPhysicalPartView.fromSceneArtifact(scene);
     var placement = new AssemblyState(definition, scene.assemblyState);
     placement.setJoint(job.axes[0], 70);
     placement.setJoint(job.axes[1], 90);
     placement.setJoint(job.axes[2], 20);
-    job.controller.stepTickHz = 1000;
-    job.rampLength = 0.0013;
-    job.pressureAdvance = 0.031;
-    job.pressureAdvanceWindow = 0.06;
-    job.filamentDiameter = 0.00285;
-    job.maxFlow = 2.1e-8;
     var raw = AssemblySimulationBridge.toRobotModel(definition, physical, placement.record()).model;
     jerkAllocationChecks(raw);
     var model = DeviceBinding.planningModel(raw, job.controller.stepTickHz);

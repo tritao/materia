@@ -168,9 +168,30 @@ class PanelToolingPreview {
     var scene = AssemblyPreview.scene(assembled, "panel-joinery");
     var sceneDefinition = scene.assemblyDefinition;
     if (sceneDefinition == null) throw "Panel joinery preview lost its assembly definition";
-    scene.presentation = machinekit.tooling.ToolingExplode.presentation(sceneDefinition,
-      "panel-tooling",
-      offsets);
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: machinekit.tooling.ToolingExplode.presentation(sceneDefinition,
+        "panel-tooling",
+        offsets),
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     std.fs.Files.write(dir + "/panel-joinery.mtrg", SceneArtifact.encode(scene)).unwrap();
     var saved = assembled.encode();
     MachineAssembly.decode(saved).validate();

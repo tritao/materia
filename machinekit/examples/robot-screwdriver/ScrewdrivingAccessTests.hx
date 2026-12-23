@@ -16,6 +16,8 @@ class ScrewdrivingAccessTests {
       selected = [for (job in design.jobs) if (job.fastening == fastening.name()) job][0];
     var recovery = selected.recovery;
     if (recovery == null) throw "Access test lost its reserve";
+    var recoveryRejectMember = recovery.rejectMember;
+    var recoveryReject = recovery.reject;
     var replacement = recovery.replacement;
     var before = [for (i in 1...7) state.joint('arm/j$i')], beforeFeed = state.joint(feedJoint);
     PosedParts.scope(parts -> {
@@ -27,9 +29,56 @@ class ScrewdrivingAccessTests {
         design.scene.metresPerUnit,
         tool);
       var x = replacement.pickup.x;
-      replacement.pickup.x = x + 10;
-      var unreachable = access.problem(fastening);
-      replacement.pickup.x = x;
+      var origPickup = replacement.pickup;
+      var badPickup:materia.assembly.AssemblyRecord.AssemblyFrame = {
+        x: x + 10,
+        y: origPickup.y,
+        z: origPickup.z,
+        qx: origPickup.qx,
+        qy: origPickup.qy,
+        qz: origPickup.qz,
+        qw: origPickup.qw
+      };
+      var badJob:materia.project.SceneScrewDefinition.SceneScrew = {
+        fastening: selected.fastening,
+        screw: selected.screw,
+        frame: selected.frame,
+        threadFace: selected.threadFace,
+        presenter: selected.presenter,
+        presentSensor: selected.presentSensor,
+        socket: selected.socket,
+        pickup: selected.pickup,
+        entry: selected.entry,
+        seat: selected.seat,
+        hole: selected.hole,
+        leadMm: selected.leadMm,
+        hand: selected.hand,
+        slot: selected.slot,
+        program: selected.program,
+        simulation: selected.simulation,
+        approach: selected.approach,
+        recovery: {
+          replacement: {
+            screw: replacement.screw,
+            presenter: replacement.presenter,
+            presentSensor: replacement.presentSensor,
+            pickup: badPickup
+          },
+          rejectMember: recoveryRejectMember,
+          reject: recoveryReject
+        },
+        delivery: selected.delivery,
+        clamped: selected.clamped
+      };
+      var badJobs = [for (job in design.jobs) job == selected ? badJob : job];
+      var badAccess = new ScrewdrivingAccess(design.cell,
+        state,
+        badJobs,
+        design.staging,
+        parts,
+        design.scene.metresPerUnit,
+        tool);
+      var unreachable = badAccess.problem(fastening);
       if (unreachable == null || unreachable.indexOf("replacement pickup") < 0 || unreachable.indexOf("unreachable")
         < 0) throw 'Unreachable reserve has no named access diagnostic: $unreachable';
       var controller = state.worldPose("controller");

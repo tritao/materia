@@ -206,11 +206,21 @@ class Pedestal extends MachineComponent {
     var body = b.label(b.unionAll(parts), "Pedestal");
     if (detail == Envelope) return body;
     var floor = AssemblyFrames.translation(0, 0, -levelingFootHeight);
-    var holes = [for (hole in machinekit.component.MountingHoles.clearance(floorBoltPattern(),
+    var holes:Array<cadkit.parametric.HoleSpec> =
+      [for (hole in machinekit.component.MountingHoles.clearance(floorBoltPattern(),
       floorMountScrewPart(10).clearanceDiameter(Medium), levelingFootHeight + baseThickness,
       "anchor")) {
-        hole.frame = floor;
-        hole;
+        frame: floor,
+        x: hole.x,
+        y: hole.y,
+        diameter: hole.diameter,
+        depth: hole.depth,
+        through: hole.through,
+        kind: hole.kind,
+        fit: hole.fit,
+        name: hole.name,
+        nominal: hole.nominal,
+        recess: hole.recess
       }];
     if (cablePathDiameter > 0) holes.push(machinekit.component.MountingHoles.bore("cable", cablePathDiameter, height));
     // The flange's holes are drawn in the mated part's frame (face at z = 0, material toward +Z); the `top` connector turns

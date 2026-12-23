@@ -100,13 +100,25 @@ class MobileWelderChecks {
       null,
       scene.mobileBase) catch (_:Exception) rejected = true;
     if (!rejected) throw "A genuinely dynamic part must still reject a fixed joint";
-    var wrong:materia.project.SceneArtifact.SceneArtifactMobileBase = cast scene.mobileBase;
-    var wanted = wrong.robot;
-    wrong.robot = "robot/arm";
+    var baseMobile:materia.project.SceneArtifact.SceneArtifactMobileBase = cast scene.mobileBase;
+    var wrong:materia.project.SceneArtifact.SceneArtifactMobileBase = {
+      leftWheel: baseMobile.leftWheel,
+      rightWheel: baseMobile.rightWheel,
+      wheelRadius: baseMobile.wheelRadius,
+      trackWidth: baseMobile.trackWidth,
+      maxLinearSpeed: baseMobile.maxLinearSpeed,
+      maxAngularSpeed: baseMobile.maxAngularSpeed,
+      maxLinearAcceleration: baseMobile.maxLinearAcceleration,
+      maxAngularAcceleration: baseMobile.maxAngularAcceleration,
+      footprintLength: baseMobile.footprintLength,
+      footprintWidth: baseMobile.footprintWidth,
+      robot: "robot/arm",
+      origin: baseMobile.origin,
+      energy: baseMobile.energy
+    };
     rejected = false;
     try AssemblySimulationBridge.toRobotModel(definition,
       physical, scene.assemblyState, null, null, wrong) catch (_:Exception) rejected = true;
-    wrong.robot = wanted;
     if (!rejected) throw "A robot selection must reject joints crossing its boundary";
     var robotTools = scene.robotTools;
     if (robotTools == null) throw "Missing robot tools";

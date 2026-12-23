@@ -89,7 +89,13 @@ class TendingElectricAccessPlanner {
           if (!answer.converged) throw "Clearance insertion IK failed";
           row.routeQ[i] = answer.q;
         }
-        row.wrist = TendingElectricAccessSupport.shift(row.wrist, axis.x * 0.5, axis.y * 0.5, axis.z * 0.5);
+        row = {
+          station: row.station,
+          side: row.side,
+          routeQ: row.routeQ,
+          path: row.path,
+          wrist: TendingElectricAccessSupport.shift(row.wrist, axis.x * 0.5, axis.y * 0.5, axis.z * 0.5)
+        };
         var seed = row.routeQ[row.routeQ.length - 1];
         locatingQ.push(seed.copy());
         for (i in 1...14) {

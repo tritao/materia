@@ -616,14 +616,19 @@ class CastingMoldCad {
       for (panel in p.panels.members) {
         var seals = p.seals.filter(seal -> seal.panelId == panel.panel.id);
         if (seals.length == 0) continue;
-        var member = members.filter(member -> member.id == panel.panel.id)[0];
+        var memberIndex = -1;
+        for (mi in 0...members.length) if (members[mi].id == panel.panel.id) {
+          memberIndex = mi;
+          break;
+        }
+        var member = members[memberIndex];
         var shapes = [new Part(member.part.shape.cloneShape())];
         for (seal in seals) shapes.push(ToolingVolume.geometryOf(seal.volume));
         var shape = Solids.building(shapes, owned -> Solids.union(owned));
         parts.push(shape);
-        member.part = shape;
-        member.id = materia.tooling.ToolingIds.derive("", panel.panel.id, "-sealed");
-        permanent.push({id: member.id, members: [panel.panel.id].concat([for (seal in seals) seal.volume.id])});
+        var sealedId = materia.tooling.ToolingIds.derive("", panel.panel.id, "-sealed");
+        members[memberIndex] = {id: sealedId, part: shape, direction: member.direction};
+        permanent.push({id: sealedId, members: [panel.panel.id].concat([for (seal in seals) seal.volume.id])});
       }
       var rowIds:Array<String> = [];
       var bridgeCores = p.cores.filter(core -> core.support.kind
@@ -784,7 +789,8 @@ class CastingMoldCad {
       for (panel in p.panels.members) if (Math.abs(panel.withdrawal.z) < 1e-8
         && p.seals.filter(seal -> seal.panelId == panel.panel.id).length > 0) {
         var id = materia.tooling.ToolingIds.derive("", panel.panel.id, "-sealed");
-        for (member in members) if (member.id == id) member.direction = new Vector(0, 0, 1);
+        for (mi in 0...members.length) if (members[mi].id == id)
+          members[mi] = {id: members[mi].id, part: members[mi].part, direction: new Vector(0, 0, 1)};
       }
       for (i in p.document.input.inserts) {
         var shape = steel(p, i.id);
@@ -854,33 +860,39 @@ class CastingMoldCad {
         members = members.filter(member -> ids.indexOf(member.id) < 0);
         members.push({id: id, part: shape, direction: panel.direction});
       }
-      var beds = members.filter(member -> includes(member.id, "bed"));
-      if (beds.length != 1) throw "Assembly needs one physical bed unit";
-      beds[0].direction = new Vector(0, 0, 1);
-      for (member in members) {
+      var bedIndex = -1;
+      var bedCount = 0;
+      for (mi in 0...members.length) if (includes(members[mi].id, "bed")) {
+        bedIndex = mi;
+        bedCount++;
+      }
+      if (bedCount != 1) throw "Assembly needs one physical bed unit";
+      members[bedIndex] = {id: members[bedIndex].id, part: members[bedIndex].part, direction: new Vector(0, 0, 1)};
+      for (mi in 0...members.length) {
+        var member = members[mi];
+        var dir = member.direction;
         var fixtures = p.fixtures.filter(f -> MoldFixtures.volumes(f).filter(volume -> volume.id
           == member.id).length == 1);
         if (fixtures.length == 1) {
           var v = fixtures[0].assemblyClearance;
-          member.direction = new Vector(v.x, v.y, v.z);
+          dir = new Vector(v.x, v.y, v.z);
         }
         if (p.hardware.filter(h -> h.id == member.id
-          && h.kind == SupportHardwareKind.FixturePin).length == 1) member.direction = new Vector(0,
+          && h.kind == SupportHardwareKind.FixturePin).length == 1) dir = new Vector(0,
           0,
           -1);
         if (p.hardware.filter(h -> h.id == member.id && h.kind == SupportHardwareKind.BoreMask && !threadedMask(p,
           h)).length == 1) {
           var record = boreMaskRecord(p, member.id);
-          member.direction = maskAssemblyDirection(record.hole, record.protection, record.fixture.support);
+          dir = maskAssemblyDirection(record.hole, record.protection, record.fixture.support);
         }
+        // Before casting, bed-facing tooling can approach downward from the open
+        // fill side. After cure those same pieces leave below the released bed.
+        if (dir.z < -0.9
+          && p.hardware.filter(h -> h.id == member.id && (h.kind == SupportHardwareKind.FixturePin
+          || h.kind == SupportHardwareKind.BoreMask)).length == 0) dir = new Vector(0, 0, 1);
+        if (dir != member.direction) members[mi] = {id: member.id, part: member.part, direction: dir};
       }
-      // Before casting, bed-facing tooling can approach downward from the open
-      // fill side. After cure those same pieces leave below the released bed.
-      for (m in members) if (m.direction.z < -0.9
-        && p.hardware.filter(h -> h.id == m.id && (h.kind == SupportHardwareKind.FixturePin
-        || h.kind == SupportHardwareKind.BoreMask)).length == 0) m.direction = new Vector(0,
-        0,
-        1);
       var assemblyMotions = [for (m in members) {
         id: m.id, x: m.direction.x, y: m.direction.y, z: m.direction.z
       }];

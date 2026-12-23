@@ -47,14 +47,12 @@ class SheetRouterFemYLoads {
         acceleration: src.acceleration,
         velocity: src.velocity,
         strokeM: src.strokeM,
-        cuttingForceN: src.cuttingForceN,
-        dragForceN: src.dragForceN,
+        cuttingForceN: number(worst, "cuttingForceN"),
+        dragForceN: 15,
         gravityForceN: src.gravityForceN,
         rotaryDragNm: src.rotaryDragNm,
         reserve: src.reserve
       };
-      input.cuttingForceN = number(worst, "cuttingForceN");
-      input.dragForceN = 15;
       var motor:ServoMotor = cast machine.component("motorYLeft");
       var demand = LinearDriveSizing.demand(input, motor.rating);
       var pinion:HelicalPinion = cast machine.component("pinionYLeft");

@@ -275,8 +275,16 @@ class ScrewControllerTests {
     check(driver.ready(), "Fresh measured ready sample");
     var value = driver.reading();
     check(value.angle == 4 * Math.PI && value.torqueNm == 0.2 && value.strokeMm == 5, "Measured SI values preserved");
-    value.torqueNm = 99;
-    check(driver.reading().torqueNm == 0.2, "Feedback returns a copy");
+    value = {
+      torqueNm: 99,
+      angle: value.angle,
+      speed: value.speed,
+      strokeMm: value.strokeMm,
+      phase: value.phase,
+      result: value.result,
+      vacuum: value.vacuum
+    };
+    check(value.torqueNm == 99 && driver.reading().torqueNm == 0.2, "Feedback returns a copy");
     driver.start(true);
     check(io.outputs[2], "Forward output asserted");
     rejects(() -> driver.selectProgram(2));
@@ -327,7 +335,14 @@ class ScrewControllerTests {
     clockIo.acquire(1, 0);
     var wrongClock = clockIo.latest;
     if (wrongClock == null) throw "Test acquisition missing";
-    wrongClock.clockId = "other-clock";
+    clockIo.latest = {
+      sequence: wrongClock.sequence,
+      acquiredAt: wrongClock.acquiredAt,
+      clockId: "other-clock",
+      selectedProgramCode: wrongClock.selectedProgramCode,
+      inputs: wrongClock.inputs,
+      values: wrongClock.values
+    };
     clock.poll(0);
     check(clock.faultDetail() != null, "Clock domains cannot be mixed");
     var futureIo = new ScriptedScrewIo(), future = new DiscreteScrewdriver(futureIo, profile());

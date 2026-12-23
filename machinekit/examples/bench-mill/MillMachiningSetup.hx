@@ -64,18 +64,60 @@ class MillMachiningSetup {
     var data:materia.project.SceneArtifact.SceneArtifactData = SceneArtifact.decode(MillProject.scene(assembly,
       id,
       notes));
-    var definition = data.assemblyDefinition;
-    if (definition == null) throw "Machining setup needs an assembly definition";
-    var state = new AssemblyState(definition);
+    var baseDefinition = data.assemblyDefinition;
+    if (baseDefinition == null) throw "Machining setup needs an assembly definition";
     // No drive ratings are synthesized for this packaging model. Bound preview motion explicitly.
-    for (joint in definition.joints) if (axes.indexOf(joint.id) >= 0) {
-      joint.limits.velocity = 20;
-      joint.limits.acceleration = 100;
-      joint.limits.jerk = {
-        maximum: 1000,
-        source: "Mill machining packaging preview: explicit 1000 mm/s^3 commissioning assumption (0.1 s acceleration rise to the authored 100 mm/s^2); no fitted-drive rating or measured structural guarantee"
-      };
-    }
+    var boundedJoints = [for (joint in baseDefinition.joints) if (axes.indexOf(joint.id) >= 0)({
+      id: joint.id,
+      type: joint.type,
+      role: joint.role,
+      parent: joint.parent,
+      parentConnector: joint.parentConnector,
+      child: joint.child,
+      childConnector: joint.childConnector,
+      axis: joint.axis,
+      limits: {
+        lower: joint.limits.lower,
+        upper: joint.limits.upper,
+        velocity: 20,
+        effort: joint.limits.effort,
+        overtravel: joint.limits.overtravel,
+        acceleration: 100,
+        jerk: {
+          maximum: 1000,
+          source: "Mill machining packaging preview: explicit 1000 mm/s^3 commissioning assumption (0.1 s acceleration rise to the authored 100 mm/s^2); no fitted-drive rating or measured structural guarantee"
+        },
+        rackingTolerance: joint.limits.rackingTolerance,
+        assumptions: joint.limits.assumptions,
+        detents: joint.limits.detents,
+        rest: joint.limits.rest
+      },
+      defaultValue: joint.defaultValue,
+      closureTolerance: joint.closureTolerance,
+      driven: joint.driven,
+      includePath: joint.includePath,
+      passive: joint.passive,
+      stop: joint.stop,
+      biasForce: joint.biasForce
+    }:materia.assembly.AssemblyDefinition.KinematicJoint) else joint];
+    var definition:materia.assembly.AssemblyDefinition = {
+      schemaVersion: baseDefinition.schemaVersion,
+      id: baseDefinition.id,
+      lengthUnit: baseDefinition.lengthUnit,
+      definitions: baseDefinition.definitions,
+      occurrences: baseDefinition.occurrences,
+      joints: boundedJoints,
+      couplings: baseDefinition.couplings,
+      assemblies: baseDefinition.assemblies,
+      exposedConnectors: baseDefinition.exposedConnectors,
+      mates: baseDefinition.mates,
+      actuators: baseDefinition.actuators,
+      encoders: baseDefinition.encoders,
+      elasticNetworks: baseDefinition.elasticNetworks,
+      sensors: baseDefinition.sensors,
+      switches: baseDefinition.switches
+    };
+    var state = new AssemblyState(definition);
     var gauge = state.worldPose("spindle/spindle"), stock = state.worldPose("machining-stock");
     var offset = [
       stock.x - block.width / 2 - gauge.x,
@@ -129,29 +171,46 @@ class MillMachiningSetup {
     data.parts.push(AssemblyPreview.part("machining-target",
       "Finished bearing block", target, block.materialId, 0.002));
     target.close();
-    data.machining = {
-      setupJoints: [{joint: "workholding/half-opening", position: block.width / 2000, tolerance: 0.00005}],
-      kinematicPreview: true,
-      mission: MISSION,
-      program: program,
-      axes: axes,
-      spindle: "spindle/spindle",
-      channelScope: "spindle",
-      workOffset: [for (v in offset) v / 1000],
-      tools: [{number: 1, length: tool.length, profile: tool.profile().encode()}],
-      stocks: ["machining-stock"],
-      toolPart: "spindle/tool",
-      loadedTool: 1,
-      target: "machining-target",
-      loop: false
-    };
-    var diagnostics = data.recipeDiagnostics;
-    if (diagnostics == null) {
-      diagnostics = [];
-      data.recipeDiagnostics = diagnostics;
-    }
+    var diagnostics = data.recipeDiagnostics == null ? [] : data.recipeDiagnostics.copy();
     diagnostics.push("Workholding uses ZPP AR155-I pneumatic-vise, manual TS96-155 plate and TS96 pull-stud STEP geometry. The hard-jaw setup is preset for a 60 mm blank. Air ports are exposed; jaw-release travel is a 2 mm-per-jaw packaging assumption. Valve, pressure, force and pressure-loss behavior are not simulated.");
     diagnostics.push("Bearing-block mission uses kinematic preview limits: 20 mm/s and 100 mm/s². Drive performance and cutting loads are not qualified.");
-    return SceneArtifact.encode(data);
+    var result:materia.project.SceneArtifact.SceneArtifactData = {
+      sheets: data.sheets,
+      lengthUnit: data.lengthUnit,
+      metresPerUnit: data.metresPerUnit,
+      parts: data.parts,
+      assemblyDefinition: definition,
+      assemblyState: data.assemblyState,
+      presentation: data.presentation,
+      recipeDocument: data.recipeDocument,
+      recipeDiagnostics: diagnostics,
+      machining: {
+        setupJoints: [{joint: "workholding/half-opening", position: block.width / 2000, tolerance: 0.00005}],
+        kinematicPreview: true,
+        mission: MISSION,
+        program: program,
+        axes: axes,
+        spindle: "spindle/spindle",
+        channelScope: "spindle",
+        workOffset: [for (v in offset) v / 1000],
+        tools: [{number: 1, length: tool.length, profile: tool.profile().encode()}],
+        stocks: ["machining-stock"],
+        toolPart: "spindle/tool",
+        loadedTool: 1,
+        target: "machining-target",
+        loop: false
+      },
+      mobileBase: data.mobileBase,
+      missions: data.missions,
+      robotTools: data.robotTools,
+      robotSensors: data.robotSensors,
+      machineMotion: data.machineMotion,
+      controllers: data.controllers,
+      signals: data.signals,
+      project: data.project,
+      printing: data.printing,
+      wireCutting: data.wireCutting
+    };
+    return SceneArtifact.encode(result);
   }
 }

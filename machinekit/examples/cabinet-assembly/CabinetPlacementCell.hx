@@ -70,27 +70,50 @@ class CabinetPlacementCell extends MachineAssembly {
     var state = new AssemblyState(definition);
     var ready = cell.arm.ready();
     for (i in 0...6) state.setJoint('arm/j${i + 1}', ready[i]);
-    scene.assemblyState = state.record();
     var tool = cell.arm.tool;
     if (tool == null) throw "Placement cell needs its physical gripper";
-    scene.robotTools = RobotScene.robotTools(tool, "arm/tool");
-    SceneArtifact.assignToolControllers(scene);
-    scene.missions = [{
-      controllerId: "robotController",
-      loop: false,
-      steps: [
-        {kind: "pick", at: {occurrence: "controller", connector: "grasp"}, timeoutSeconds: 90.0,
-          approachDistance: 0.08},
-        {
-          kind: "place",
-          at: {occurrence: "backplate", connector: "controller"},
-          yaw: 0.0,
-          timeoutSeconds: 90.0,
-          approachDistance: 0.08
-        }
-      ]
-    }];
-    return scene;
+    var updatedScene:SceneArtifact.SceneArtifactData = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: state.record(),
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: [{
+        controllerId: "robotController",
+        loop: false,
+        steps: [
+          {
+            kind: "pick",
+            at: {occurrence: "controller", connector: "grasp"},
+            timeoutSeconds: 90.0,
+            approachDistance: 0.08
+          },
+          {
+            kind: "place",
+            at: {occurrence: "backplate", connector: "controller"},
+            yaw: 0.0,
+            timeoutSeconds: 90.0,
+            approachDistance: 0.08
+          }
+        ]
+      }],
+      robotTools: RobotScene.robotTools(tool, "arm/tool"),
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
+    SceneArtifact.assignToolControllers(updatedScene);
+    return updatedScene;
   }
   public static function preview():Bytes return SceneArtifact.encode(scene());
 }

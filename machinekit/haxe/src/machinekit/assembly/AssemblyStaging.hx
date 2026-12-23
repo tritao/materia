@@ -12,7 +12,7 @@ import materia.project.SceneArtifact.SceneArtifactData;
 class AssemblyStaging {
   public static function freeAtCurrentPose(scene:SceneArtifactData,
       ids:Array<String>,
-      preserveChildren:Bool = false):Void {
+      preserveChildren:Bool = false):SceneArtifactData {
     var definition = scene.assemblyDefinition, previous = scene.assemblyState;
     if (definition == null || previous == null) throw "Assembly staging needs its authored assembly and solved state";
     var flat = AssemblyDefinitionFlattener.flatten(definition), state = new AssemblyState(flat, previous);
@@ -30,14 +30,31 @@ class AssemblyStaging {
     // A populated subassembly may be freed from its parent while retaining
     // its fixed children. The original independent-part mode still severs
     // both sides, as needed when staging loose screws/modules.
-    flat.joints = [for (joint in flat.joints)
+    var nextJoints = [for (joint in flat.joints)
       if (!freed.exists(joint.child) && (preserveChildren || !freed.exists(joint.parent))) joint];
     var existingMates = flat.mates;
-    if (existingMates != null) flat.mates = [for (mate in existingMates)
+    var nextMates = existingMates == null ? null : [for (mate in existingMates)
       if ((!freed.exists(mate.first) && !freed.exists(mate.second))
-      || (preserveChildren && [for (joint in flat.joints)
+      || (preserveChildren && [for (joint in nextJoints)
       if ((joint.parent == mate.first && joint.child == mate.second)
       || (joint.parent == mate.second && joint.child == mate.first)) joint].length > 0)) mate];
+    flat = {
+      schemaVersion: flat.schemaVersion,
+      id: flat.id,
+      lengthUnit: flat.lengthUnit,
+      definitions: flat.definitions,
+      occurrences: flat.occurrences,
+      joints: nextJoints,
+      couplings: flat.couplings,
+      assemblies: flat.assemblies,
+      exposedConnectors: flat.exposedConnectors,
+      mates: nextMates,
+      actuators: flat.actuators,
+      encoders: flat.encoders,
+      elasticNetworks: flat.elasticNetworks,
+      sensors: flat.sensors,
+      switches: flat.switches
+    };
     var execution = new AssemblyState(flat), joints:Map<String, Bool> = [];
     for (joint in flat.joints) joints.set(joint.id, true);
     for (coordinate in state.record().jointCoordinates) if (joints.exists(coordinate.joint))
@@ -47,7 +64,27 @@ class AssemblyStaging {
       var pose = poses.get(part.id);
       if (pose != null) execution.setRootPose(part.id, pose);
     }
-    scene.assemblyDefinition = flat;
-    scene.assemblyState = execution.record();
+    return {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: flat,
+      assemblyState: execution.record(),
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
   }
 }

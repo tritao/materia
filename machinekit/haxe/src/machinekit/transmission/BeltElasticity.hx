@@ -109,7 +109,7 @@ class BeltElasticity {
       if (at < 0) throw new TransmissionDesignError("Stated belt stiffness needs its rotary leader");
       var paths = posed.freePaths(indexes[0], indexes[1]);
       var derived = BeltStretch.energy(ea, paths, radii[at], radii[at]) / 1000;
-      for (span in spans) span.stiffness *= stated / derived;
+      spans = [for (span in spans) {stiffness: span.stiffness * stated / derived, terms: span.terms}];
     }
     var clearances:Array<materia.assembly.AssemblyDefinition.AssemblyElasticClearance> = [];
     for (record in records) switch record.source {

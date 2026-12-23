@@ -49,16 +49,21 @@ class CastingMoldViewTests {
       }],
       joints: []
     };
-    var scene:materia.project.SceneArtifact.SceneArtifactData = {
+    var baseScene:materia.project.SceneArtifact.SceneArtifactData = {
       metresPerUnit: 0.001,
       parts: [for (id in ids) mesh(id)],
       assemblyDefinition: definition
     };
-    var original = scene.parts[0].vertices.sub(0, scene.parts[0].vertices.length);
-    CastingMoldView.geometry(scene, mesh("casting"));
-    var fingerprint = PresentationGeometry.fingerprint(scene);
+    var original = baseScene.parts[0].vertices.sub(0, baseScene.parts[0].vertices.length);
+    CastingMoldView.geometry(baseScene, mesh("casting"));
+    var fingerprint = PresentationGeometry.fingerprint(baseScene);
     var presentation = Presentations.assembled(definition);
-    scene.presentation = presentation;
+    var scene:materia.project.SceneArtifact.SceneArtifactData = {
+      metresPerUnit: baseScene.metresPerUnit,
+      parts: baseScene.parts,
+      assemblyDefinition: definition,
+      presentation: presentation
+    };
     var service = F.fromRotationMatrix(10, 20, 30, [1, 0, 0, 0, -1, 0, 0, 0, -1]);
     CastingMoldView.presentation(scene, ["insert-seat", "anchor-bolt", "lifting-insert"], service, ["lifting-insert"]);
     check(presentation.views.length == 4, "Finished casting is an additional dropdown view");

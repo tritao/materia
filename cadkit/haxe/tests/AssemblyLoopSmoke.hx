@@ -159,15 +159,36 @@ class AssemblyLoopSmoke {
       ]);
   }
 
+  static function withDriven(definition:AssemblyDefinition, index:Int):AssemblyDefinition {
+    var joint = definition.joints[index];
+    definition.joints[index] = {
+      id: joint.id,
+      type: joint.type,
+      role: joint.role,
+      parent: joint.parent,
+      parentConnector: joint.parentConnector,
+      child: joint.child,
+      childConnector: joint.childConnector,
+      axis: joint.axis,
+      limits: joint.limits,
+      defaultValue: joint.defaultValue,
+      closureTolerance: joint.closureTolerance,
+      driven: true,
+      includePath: joint.includePath,
+      passive: joint.passive,
+      stop: joint.stop,
+      biasForce: joint.biasForce
+    };
+    return definition;
+  }
+
   /** Closure solves carry a diagnosis: planar loops built from 3D closures show consistent redundant rows. */
   static function checkReports():Void {
-    var driven = fourBarDefinition(2200, null, null, 1.4);
-    driven.joints[0].driven = true;
+    var driven = withDriven(fourBarDefinition(2200, null, null, 1.4), 0);
     var closed = new AssemblyState(driven).solveClosures();
     check(closed.report != null && groups(closed.report) == "redundant(pin)-3",
       'a planar four-bar has three out-of-plane closure rows, satisfied: ${groups(closed.report)}');
-    var impossible = fourBarDefinition(5000, null, null, 1.4);
-    impossible.joints[0].driven = true;
+    var impossible = withDriven(fourBarDefinition(5000, null, null, 1.4), 0);
     var failed = new AssemblyState(impossible).solveClosures();
     check(failed.status == "conflicting" && failed.report != null
       && failed.report.conflictingOwners().join(",") == "pin",
@@ -177,9 +198,26 @@ class AssemblyLoopSmoke {
     // Authored exactly at its toggle (coupler folded over the rocker): generically rigid, singular here.
     var tipX = 1000 * Math.cos(0.6), tipY = 1000 * Math.sin(0.6);
     var reach = Math.sqrt((2000 - tipX) * (2000 - tipX) + tipY * tipY), heading = Math.atan2(-tipY, 2000 - tipX);
-    var toggle = fourBarDefinition(reach + 1500, null, null, heading);
-    toggle.joints[0].driven = true;
-    toggle.joints[1].defaultValue = heading - 0.6;
+    var toggle = withDriven(fourBarDefinition(reach + 1500, null, null, heading), 0);
+    var j1 = toggle.joints[1];
+    toggle.joints[1] = {
+      id: j1.id,
+      type: j1.type,
+      role: j1.role,
+      parent: j1.parent,
+      parentConnector: j1.parentConnector,
+      child: j1.child,
+      childConnector: j1.childConnector,
+      axis: j1.axis,
+      limits: j1.limits,
+      defaultValue: heading - 0.6,
+      closureTolerance: j1.closureTolerance,
+      driven: j1.driven,
+      includePath: j1.includePath,
+      passive: j1.passive,
+      stop: j1.stop,
+      biasForce: j1.biasForce
+    };
     var atToggle = new AssemblyState(toggle).solveClosures();
     check(atToggle.converged && atToggle.degenerate && groups(atToggle.report) == "redundant(pin)-3",
       'a four-bar at its toggle is degenerate, with the general diagnosis: ${atToggle.degenerate} ${groups(atToggle.report)}');
@@ -199,8 +237,7 @@ class AssemblyLoopSmoke {
     check(free.dependentJoints().join(",") == "crank,coupler,rocker",
       'with nothing driven, every loop joint is dependent: ${free.dependentJoints()}');
 
-    var driven = fourBarDefinition(2200, null, null, 1.4);
-    driven.joints[0].driven = true;
+    var driven = withDriven(fourBarDefinition(2200, null, null, 1.4), 0);
     var fourBar = new AssemblyState(driven);
     check(fourBar.dependentJoints().join(",") == "coupler,rocker",
       'a driven crank leaves coupler and rocker: ${fourBar.dependentJoints()}');
@@ -208,8 +245,7 @@ class AssemblyLoopSmoke {
     check(result.converged && result.degreesOfFreedom == 0 && fourBar.joint("crank") == 0.6,
       "the derived dependents close the four-bar without moving the driver");
 
-    var slider = sliderCrankDefinition();
-    slider.joints[0].driven = true;
+    var slider = withDriven(sliderCrankDefinition(), 0);
     check(new AssemblyState(slider).dependentJoints().join(",") == "rod,slide",
       "a driven crank leaves the rod and the slide");
 
@@ -233,12 +269,26 @@ class AssemblyLoopSmoke {
     check(drivenIds.join(",") == "crank", 'assembly documents keep which joints are driven: $drivenIds');
     document.close();
 
-    var closureDriven = fourBarDefinition(2200, null, null, 1.4);
-    closureDriven.joints[3].driven = true;
+    var closureDriven = withDriven(fourBarDefinition(2200, null, null, 1.4), 3);
     throws(() -> AssemblyDefinitionCodec.validate(closureDriven), "a closure cannot be driven");
-    var coupledDriven = fourBarDefinition(2200, null, null, 1.4);
-    coupledDriven.couplings = [{id: "gear", source: "crank", target: "rocker", ratio: 1, offset: 0.8}];
-    coupledDriven.joints[2].driven = true;
+    var baseCoupled = withDriven(fourBarDefinition(2200, null, null, 1.4), 2);
+    var coupledDriven:AssemblyDefinition = {
+      schemaVersion: baseCoupled.schemaVersion,
+      id: baseCoupled.id,
+      lengthUnit: baseCoupled.lengthUnit,
+      definitions: baseCoupled.definitions,
+      occurrences: baseCoupled.occurrences,
+      joints: baseCoupled.joints,
+      couplings: [{id: "gear", source: "crank", target: "rocker", ratio: 1, offset: 0.8}],
+      assemblies: baseCoupled.assemblies,
+      exposedConnectors: baseCoupled.exposedConnectors,
+      mates: baseCoupled.mates,
+      actuators: baseCoupled.actuators,
+      encoders: baseCoupled.encoders,
+      elasticNetworks: baseCoupled.elasticNetworks,
+      sensors: baseCoupled.sensors,
+      switches: baseCoupled.switches
+    };
     throws(() -> AssemblyDefinitionCodec.validate(coupledDriven), "a coupling target cannot be driven");
   }
 

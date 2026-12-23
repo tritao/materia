@@ -11,10 +11,42 @@ class PressBrakePreview {
   public static function pressBrake():Bytes {
     var press = new PressBrake();
     var scene = sceneWithDriveJerk(press);
-    scene.presentation = presentation(press, scene.assemblyDefinition);
     var motion = scene.machineMotion;
     if (motion == null) throw "Press preview lost its machine metadata";
-    motion.digitalProgram = emptyStroke(press);
+    var updatedMotion:SceneArtifact.SceneArtifactMachineMotion = {
+      belts: motion.belts,
+      program: motion.program,
+      virtualDevice: motion.virtualDevice,
+      contacts: motion.contacts,
+      digitalProgram: emptyStroke(press),
+      pressBrake: motion.pressBrake,
+      hobbing: motion.hobbing,
+      enclosureGuard: motion.enclosureGuard,
+      cableChains: motion.cableChains,
+      printedPatterns: motion.printedPatterns
+    };
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: presentation(press, scene.assemblyDefinition),
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: updatedMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     return SceneArtifact.encode(scene);
   }
 
@@ -57,39 +89,46 @@ class PressBrakePreview {
     result.views.push(new PresentationView("backgauge", "Backgauge registration", Frame([for (id in datums.fingers) {
       occurrence: id, subtree: false
     }], 1.1, 0.35, 1.5), [], [], 0, Generated("press-brake")));
-    result.procedures = [{
-      id: "setup-review",
-      label: "Review the installed setup",
-      kind: Service,
-      start: Assembled,
-      source: Generated("press-brake"),
-      steps: [
-        {
-          id: "tooling",
-          title: "Inspect installed tooling",
-          instruction: "Check the installed punch and die station against the setup plan.",
-          view: "tooling",
-          highlight: tools,
-          action: Note
-        },
-        {
-          id: "registration",
-          title: "Inspect backgauge registration",
-          instruction: "Check the finger spacing and stock registration against the bend setup.",
-          view: "backgauge",
-          highlight: [],
-          action: Note
-        },
-        {
-          id: "cycle",
-          title: "Confirm the process setup",
-          instruction: "Confirm the bend sequence and process checks before running the controller programme.",
-          view: "assembled",
-          highlight: [],
-          action: Note
-        }
-      ]
-    }];
+    result = {
+      schemaVersion: result.schemaVersion,
+      definition: result.definition,
+      defaultView: result.defaultView,
+      views: result.views,
+      explode: result.explode,
+      procedures: [{
+        id: "setup-review",
+        label: "Review the installed setup",
+        kind: Service,
+        start: Assembled,
+        source: Generated("press-brake"),
+        steps: [
+          {
+            id: "tooling",
+            title: "Inspect installed tooling",
+            instruction: "Check the installed punch and die station against the setup plan.",
+            view: "tooling",
+            highlight: tools,
+            action: Note
+          },
+          {
+            id: "registration",
+            title: "Inspect backgauge registration",
+            instruction: "Check the finger spacing and stock registration against the bend setup.",
+            view: "backgauge",
+            highlight: [],
+            action: Note
+          },
+          {
+            id: "cycle",
+            title: "Confirm the process setup",
+            instruction: "Confirm the bend sequence and process checks before running the controller programme.",
+            view: "assembled",
+            highlight: [],
+            action: Note
+          }
+        ]
+      }]
+    };
     materia.presentation.PresentationCodec.validate(definition, result);
     return result;
   }

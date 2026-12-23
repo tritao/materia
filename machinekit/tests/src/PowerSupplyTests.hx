@@ -68,9 +68,13 @@ class PowerSupplyTests {
     check(!source.external && source.port.instanceId == "supply", "Power traces to the modelled supply member");
     var rebuilt = MachineAssembly.decode(powered.encode());
     near(rate(rebuilt), nominal, "A saved powered machine resolves its service graph again");
-    var edited:MachineAssemblyDescription =
+    var baseEdited:MachineAssemblyDescription =
       std.wire.JsonWire.decode<MachineAssemblyDescription>(std.wire.JsonWire.encode(powered.describe())).unwrap();
-    edited.machine.members = [for (member in edited.machine.members) member.occurrence
+    var editedMachine = baseEdited.machine;
+    var edited:MachineAssemblyDescription = {schemaVersion: baseEdited.schemaVersion,
+      mechanical: baseEdited.mechanical,
+      subassemblies: baseEdited.subassemblies,
+      machine: {members: [for (member in editedMachine.members) member.occurrence
       != "supply" ? member : {occurrence: member.occurrence, source: switch member.source {
         case Typed(id, values):
           Typed(id,
@@ -78,7 +82,22 @@ class PowerSupplyTests {
         case other:
           other;
       }
-    }];
+    }],
+      memberConnectors: editedMachine.memberConnectors,
+      connectorExposures: editedMachine.connectorExposures,
+      portConnections: editedMachine.portConnections,
+      portExposures: editedMachine.portExposures,
+      transmissions: editedMachine.transmissions,
+      beltPaths: editedMachine.beltPaths,
+      motors: editedMachine.motors,
+      encoders: editedMachine.encoders,
+      bomExtras: editedMachine.bomExtras,
+      cylinders: editedMachine.cylinders,
+      sensors: editedMachine.sensors,
+      switches: editedMachine.switches,
+      designRequirements: editedMachine.designRequirements,
+      counterbalances: editedMachine.counterbalances,
+      switchSources: editedMachine.switchSources}};
     near(rate(MachineAssembly.fromDescription(edited)),
       2 * nominal,
       "Editing the supply rebuilds the torque-speed curve");

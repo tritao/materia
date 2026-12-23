@@ -270,9 +270,12 @@ class FrameAssembly {
           {designation: designation, description: m.profile.profileDescription(), quantity: 1, totalLength: len});
         order.push(designation);
       } else {
-        line.quantity++;
-        line.totalLength += len;
-        byDesignation.set(designation, line);
+        byDesignation.set(designation, {
+          designation: line.designation,
+          description: line.description,
+          quantity: line.quantity + 1,
+          totalLength: line.totalLength + len
+        });
       }
     }
     var lines:Array<CutListLine> = [];

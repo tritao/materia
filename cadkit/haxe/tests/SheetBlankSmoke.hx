@@ -64,14 +64,21 @@ class SheetBlankSmoke {
     check(requirement.allowedRotations.length == 1
       && requirement.allowedRotations[0] == 0 && requirement.directionConstraint == "width-aligned",
       "exported grain axis is preserved on stock X");
-    var project = SheetProjectCodec.empty();
-    project.requirements.push(requirement);
-    project.customMaterials = [{
-      id: "blank-fixture",
-      name: "Assumed blank integration fixture",
-      visual: {baseColor: [0.7, 0.7, 0.7], metallic: 0.5, roughness: 0.5},
-      physical: {density: 7850, spec: "assumed reference steel", friction: 0.6}
-    }];
+    var base = SheetProjectCodec.empty();
+    var project:materia.sheet.SheetProjectRecord = {
+      schemaVersion: base.schemaVersion,
+      stockSpecs: base.stockSpecs,
+      requirements: [requirement],
+      plans: base.plans,
+      stockPieces: base.stockPieces,
+      executions: base.executions,
+      customMaterials: [{
+        id: "blank-fixture",
+        name: "Assumed blank integration fixture",
+        visual: {baseColor: [0.7, 0.7, 0.7], metallic: 0.5, roughness: 0.5},
+        physical: {density: 7850, spec: "assumed reference steel", friction: 0.6}
+      }]
+    };
     var restored = SheetProjectCodec.decode(SheetProjectCodec.encode(project)).requirements[0];
     check(restored.id == requirement.id && restored.partRevision == 3 && restored.materialId == "blank-fixture",
       "ManufacturingKit codec accepts derived requirements");

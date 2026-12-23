@@ -87,7 +87,23 @@ class GeometricConnectorSmoke {
     // Two plates of different widths cannot share one bore connector.
     var twoPlates = AssemblyDocuments.reframe(root);
     twoPlates.occurrences.push({id: "spare", definition: "plate", initialPose: AssemblyFrames.translation(0, 200, 0)});
-    twoPlates.id = "two-plates";
+    twoPlates = {
+      schemaVersion: twoPlates.schemaVersion,
+      id: "two-plates",
+      lengthUnit: twoPlates.lengthUnit,
+      definitions: twoPlates.definitions,
+      occurrences: twoPlates.occurrences,
+      joints: twoPlates.joints,
+      couplings: twoPlates.couplings,
+      assemblies: twoPlates.assemblies,
+      exposedConnectors: twoPlates.exposedConnectors,
+      mates: twoPlates.mates,
+      actuators: twoPlates.actuators,
+      encoders: twoPlates.encoders,
+      elasticNetworks: twoPlates.elasticNetworks,
+      sensors: twoPlates.sensors,
+      switches: twoPlates.switches
+    };
     var spareRoot = AssemblyDocuments.fromDefinition(document,
       twoPlates,
       (path, occurrence, component) -> occurrence.definition == "plate" ? plateDefinition : pinDefinition);
@@ -126,16 +142,32 @@ class GeometricConnectorSmoke {
     widePlate.close();
 
     // A mate that asks a face for what it does not define is refused when authored.
-    var pointOnPlane = pinOnPlate(plateShape, pinShape);
-    pointOnPlane.mates = [{
-      id: "touch",
-      kind: AssemblyMateKind.Coincident,
-      first: "plate",
-      firstConnector: "top",
-      second: "pin",
-      secondConnector: "base",
-      axis: {x: 0, y: 0, z: 1}
-    }];
+    var pointOnPlaneBase = pinOnPlate(plateShape, pinShape);
+    var pointOnPlane:AssemblyDefinition = {
+      schemaVersion: pointOnPlaneBase.schemaVersion,
+      id: pointOnPlaneBase.id,
+      lengthUnit: pointOnPlaneBase.lengthUnit,
+      definitions: pointOnPlaneBase.definitions,
+      occurrences: pointOnPlaneBase.occurrences,
+      joints: pointOnPlaneBase.joints,
+      couplings: pointOnPlaneBase.couplings,
+      assemblies: pointOnPlaneBase.assemblies,
+      exposedConnectors: pointOnPlaneBase.exposedConnectors,
+      mates: [{
+        id: "touch",
+        kind: AssemblyMateKind.Coincident,
+        first: "plate",
+        firstConnector: "top",
+        second: "pin",
+        secondConnector: "base",
+        axis: {x: 0, y: 0, z: 1}
+      }],
+      actuators: pointOnPlaneBase.actuators,
+      encoders: pointOnPlaneBase.encoders,
+      elasticNetworks: pointOnPlaneBase.elasticNetworks,
+      sensors: pointOnPlaneBase.sensors,
+      switches: pointOnPlaneBase.switches
+    };
     check(diagnosticCode(() -> AssemblyDocuments.fromDefinition(new Document(),
       pointOnPlane)) == "assembly.incompatible-mate",
       "a coincident mate on a planar face is refused");

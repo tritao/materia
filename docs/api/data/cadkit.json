@@ -22892,33 +22892,27 @@
     },
     {
      "name": "SketchPart",
-     "kind": "typedef",
+     "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sketch/SketchPart.hx",
+     "doc": "Constraints that share variables, directly or through each other, and the\nvariables they reach, both ascending. `position`/`first` describe the\nenvelope of its normal matrix under a reverse Cuthill-McKee ordering (local\nindex → row, and each row's first structurally nonzero column); they are\nfilled on first use, since a part reused from a previous solve never needs\nthem. `envelope` is the solve's storage for that matrix.",
      "fields": [
-      {
-       "name": "constraints",
-       "kind": "var",
-       "signature": ":Array<Int>"
-      },
-      {
-       "name": "envelope",
-       "kind": "var",
-       "signature": ":Array<Array<Float>>"
-      },
-      {
-       "name": "first",
-       "kind": "var",
-       "signature": ":Array<Int>"
-      },
       {
        "name": "id",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "final": true
       },
       {
-       "name": "ordered",
+       "name": "constraints",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
+       "name": "variables",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true
       },
       {
        "name": "position",
@@ -22926,12 +22920,26 @@
        "signature": ":Array<Int>"
       },
       {
-       "name": "variables",
+       "name": "first",
        "kind": "var",
        "signature": ":Array<Int>"
+      },
+      {
+       "name": "ordered",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "envelope",
+       "kind": "var",
+       "signature": ":Array<Array<Float>>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:Int)"
       }
-     ],
-     "doc": "Constraints that share variables, directly or through each other, and the\nvariables they reach, both ascending. `position`/`first` describe the\nenvelope of its normal matrix under a reverse Cuthill-McKee ordering (local\nindex → row, and each row's first structurally nonzero column); they are\nfilled on first use, since a part reused from a previous solve never needs\nthem. `envelope` is the solve's storage for that matrix."
+     ]
     },
     {
      "name": "SketchPartDiagnosis",

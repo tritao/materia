@@ -51,7 +51,28 @@ class BendingCellPreview {
     var mission = BendingMission.generate(cell, part, program, robot, factory, transfers, tools[0].channel,
       clampRegrip ? pickup : null);
     var scene = cell.scene(program);
-    scene.missions = [mission];
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: [mission],
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     SceneArtifact.assignToolControllers(scene);
     return SceneArtifact.encode(scene);
   }

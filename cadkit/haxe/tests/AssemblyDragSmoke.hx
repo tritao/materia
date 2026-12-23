@@ -25,11 +25,27 @@ class AssemblyDragSmoke {
   static function followsASlideInEitherUnit():Void {
     for (unit in ["mm", "m"]) {
       var scale = unit == "mm" ? 1000.0 : 1.0;
-      var definition = AssemblyLoopSmoke.definition("slide",
+      var base = AssemblyLoopSmoke.definition("slide",
         [AssemblyLoopSmoke.bar("base", 0), AssemblyLoopSmoke.bar("carriage", 0)],
         [AssemblyLoopSmoke.joint("slide", AssemblyJointType.Prismatic, AssemblyJointRole.Tree,
         "base", "a", "carriage", "a", 0, -scale, scale, true)]);
-      definition.lengthUnit = unit;
+      var definition:AssemblyDefinition = {
+        schemaVersion: base.schemaVersion,
+        id: base.id,
+        lengthUnit: unit,
+        definitions: base.definitions,
+        occurrences: base.occurrences,
+        joints: base.joints,
+        couplings: base.couplings,
+        assemblies: base.assemblies,
+        exposedConnectors: base.exposedConnectors,
+        mates: base.mates,
+        actuators: base.actuators,
+        encoders: base.encoders,
+        elasticNetworks: base.elasticNetworks,
+        sensors: base.sensors,
+        switches: base.switches
+      };
       var state = new AssemblyState(definition);
       var drag = new AssemblyDrag(state, "carriage", null, null, false);
       var result = drag.drag(at(0.001 * scale, 0, 0));

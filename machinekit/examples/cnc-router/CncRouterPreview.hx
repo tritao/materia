@@ -53,24 +53,45 @@ class CncRouterPreview {
       part,
       plate.materialId,
       TARGET_DEFLECTION));
-    scene.machining = {
-      program: program,
-      axes: ["x", "y", "z"],
-      spindle: "spindle",
-      channelScope: "",
-      workOffset: [for (value in CncRouter.workOffset()) value / 1000],
-      tools: [for (tool in router.tools()) {
-        number: tool.number, length: tool.length, profile: tool.profile().encode()
-      }],
-      stocks: ["stock"],
-      sacrificial: ["spoilboard"],
-      toolPart: "tool",
-      loadedTool: 1,
-      target: TARGET_PART,
-      loop: true,
-      controller: {stepTickHz: CncRouter.STEP_TICK_HZ}
+    var withMachining:materia.project.SceneArtifact.SceneArtifactData = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: {
+        program: program,
+        axes: ["x", "y", "z"],
+        spindle: "spindle",
+        channelScope: "",
+        workOffset: [for (value in CncRouter.workOffset()) value / 1000],
+        tools: [for (tool in router.tools()) {
+          number: tool.number, length: tool.length, profile: tool.profile().encode()
+        }],
+        stocks: ["stock"],
+        sacrificial: ["spoilboard"],
+        toolPart: "tool",
+        loadedTool: 1,
+        target: TARGET_PART,
+        loop: true,
+        controller: {stepTickHz: CncRouter.STEP_TICK_HZ}
+      },
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
     };
-    return SceneArtifact.encode(scene);
+    return SceneArtifact.encode(withMachining);
   }
 
   /** The same router with belts on X and Y instead of lead screws. */
@@ -498,14 +519,64 @@ class CncRouterChecks {
 
   /** No member of `moving` intersects a member of `others` at machine position `at`. */
   static function checkXHomeClearance(router:CncRouter):Void {
-    var definition = router.definition();
-    for (joint in definition.joints) if (joint.limits.overtravel != null) {
-      if (joint.limits.lower != null) joint.limits.lower -= joint.limits.overtravel;
-      if (joint.limits.upper != null) joint.limits.upper += joint.limits.overtravel;
-      // This private geometry probe already includes physical overtravel in its bounds.
-      // Keeping the allowance would make stiffness validation expand the travel twice.
-      joint.limits.overtravel = 0;
-    }
+    var baseDefinition = router.definition();
+    var updatedJoints = [for (joint in baseDefinition.joints) {
+      var limits = joint.limits;
+      var overtravel = limits.overtravel;
+      if (overtravel == null) joint;
+      else {
+        var newLimits:materia.assembly.AssemblyDefinition.AssemblyJointLimits = {
+          lower: limits.lower == null ? null : limits.lower - overtravel,
+          upper: limits.upper == null ? null : limits.upper + overtravel,
+          velocity: limits.velocity,
+          effort: limits.effort,
+          // This private geometry probe already includes physical overtravel in its bounds.
+          // Keeping the allowance would make stiffness validation expand the travel twice.
+          overtravel: 0,
+          acceleration: limits.acceleration,
+          jerk: limits.jerk,
+          rackingTolerance: limits.rackingTolerance,
+          assumptions: limits.assumptions,
+          detents: limits.detents,
+          rest: limits.rest
+        };
+        ({
+          id: joint.id,
+          type: joint.type,
+          role: joint.role,
+          parent: joint.parent,
+          parentConnector: joint.parentConnector,
+          child: joint.child,
+          childConnector: joint.childConnector,
+          axis: joint.axis,
+          limits: newLimits,
+          defaultValue: joint.defaultValue,
+          closureTolerance: joint.closureTolerance,
+          driven: joint.driven,
+          includePath: joint.includePath,
+          passive: joint.passive,
+          stop: joint.stop,
+          biasForce: joint.biasForce
+        }:materia.assembly.AssemblyDefinition.KinematicJoint);
+      }
+    }];
+    var definition:materia.assembly.AssemblyDefinition = {
+      schemaVersion: baseDefinition.schemaVersion,
+      id: baseDefinition.id,
+      lengthUnit: baseDefinition.lengthUnit,
+      definitions: baseDefinition.definitions,
+      occurrences: baseDefinition.occurrences,
+      joints: updatedJoints,
+      couplings: baseDefinition.couplings,
+      assemblies: baseDefinition.assemblies,
+      exposedConnectors: baseDefinition.exposedConnectors,
+      mates: baseDefinition.mates,
+      actuators: baseDefinition.actuators,
+      encoders: baseDefinition.encoders,
+      elasticNetworks: baseDefinition.elasticNetworks,
+      sensors: baseDefinition.sensors,
+      switches: baseDefinition.switches
+    };
     var state = new AssemblyState(definition);
     // Include the interior pose that blocked physical homing, and both guide ends.
     for (x in [-router.axisOvertravel("x"), 0.0, 36.4, 150.0, 300.0, 300.0 + router.axisOvertravel("x")]) for (z in [

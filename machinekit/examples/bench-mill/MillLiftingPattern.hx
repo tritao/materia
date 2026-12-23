@@ -183,8 +183,21 @@ class MillLiftingPattern {
     var height = details.liftingPlateThicknessMm;
     if (!Math.isFinite(height) || height <= 0) throw "Invalid source lifting plate thickness";
     var land = seed;
-    var holes = InsertHoles.records(InsertHoles.tappedBlind(details.liftingThread, height, C45Bright));
-    holes[0].frame = materia.assembly.AssemblyFrames.withTranslation(holes[0].frame, 0, 0, holes[0].frame.z);
+    var holeBase = InsertHoles.records(InsertHoles.tappedBlind(details.liftingThread, height, C45Bright))[0];
+    var holes:Array<materia.casting.InsertHole> = [{
+      id: holeBase.id,
+      frame: materia.assembly.AssemblyFrames.withTranslation(holeBase.frame, 0, 0, holeBase.frame.z),
+      diameter: holeBase.diameter,
+      depth: holeBase.depth,
+      extent: holeBase.extent,
+      thread: holeBase.thread,
+      tapDrill: holeBase.tapDrill,
+      threadDepth: holeBase.threadDepth,
+      clearanceDiameter: holeBase.clearanceDiameter,
+      counterbore: holeBase.counterbore,
+      relief: holeBase.relief,
+      limits: holeBase.limits
+    }];
     var wall = details.liftingThread.thread.majorDiameter / 2 + holes[0].limits.minWall;
     if (Math.abs(holes[0].frame.x) + wall > width / 2 + 1e-7 || Math.abs(holes[0].frame.y) + wall
       > depth / 2 + 1e-7) throw "Lifting source blank cannot retain the service thread's policy wall";

@@ -97,7 +97,7 @@ class ToolingPackageManifest {
       records.push({path: name, bytes: bytes.length, sha256: digest(bytes)});
     }
     records.sort((a, b) -> std.Comparison.compare(a.path, b.path));
-    var manifest:ToolingManifest = {
+    var draft:ToolingManifest = {
       format: "materia.tooling-manifest",
       version: 16,
       phase: 5,
@@ -110,7 +110,19 @@ class ToolingPackageManifest {
       validation: "fabrication-validation.json",
       replacementGroups: f.replacementGroups
     };
-    manifest.packageFingerprint = fingerprint(manifest);
+    var manifest:ToolingManifest = {
+      format: draft.format,
+      version: draft.version,
+      phase: draft.phase,
+      lengthUnit: draft.lengthUnit,
+      sourceFingerprint: draft.sourceFingerprint,
+      fabricationFingerprint: draft.fabricationFingerprint,
+      packageFingerprint: fingerprint(draft),
+      files: draft.files,
+      fabrication: draft.fabrication,
+      validation: draft.validation,
+      replacementGroups: draft.replacementGroups
+    };
     std.fs.Files.writeText(dir + "/manifest.json", ToolingCodec.canonical(manifest) + "\n").unwrap();
   }
 

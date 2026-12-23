@@ -60,9 +60,13 @@ class GearboxTests {
       "Assumed gearbox ratings reach the actuator");
     var stiffness = beforeActuators[0].gearStiffness;
     check(stiffness == 45000, "Authored reducer compliance reaches the compiled actuator");
-    var edited:MachineAssemblyDescription =
+    var baseEdited:MachineAssemblyDescription =
       std.wire.JsonWire.decode<MachineAssemblyDescription>(std.wire.JsonWire.encode(machine.describe())).unwrap();
-    edited.machine.members = [for (member in edited.machine.members) member.occurrence
+    var editedMachine = baseEdited.machine;
+    var edited:MachineAssemblyDescription = {schemaVersion: baseEdited.schemaVersion,
+      mechanical: baseEdited.mechanical,
+      subassemblies: baseEdited.subassemblies,
+      machine: {members: [for (member in editedMachine.members) member.occurrence
       != "gearbox" ? member : {occurrence: member.occurrence, source: switch member.source {
         case Typed(id, values):
           Typed(id, [for (entry in values) switch entry.name {
@@ -78,7 +82,22 @@ class GearboxTests {
         case other:
           other;
       }
-    }];
+    }],
+      memberConnectors: editedMachine.memberConnectors,
+      connectorExposures: editedMachine.connectorExposures,
+      portConnections: editedMachine.portConnections,
+      portExposures: editedMachine.portExposures,
+      transmissions: editedMachine.transmissions,
+      beltPaths: editedMachine.beltPaths,
+      motors: editedMachine.motors,
+      encoders: editedMachine.encoders,
+      bomExtras: editedMachine.bomExtras,
+      cylinders: editedMachine.cylinders,
+      sensors: editedMachine.sensors,
+      switches: editedMachine.switches,
+      designRequirements: editedMachine.designRequirements,
+      counterbalances: editedMachine.counterbalances,
+      switchSources: editedMachine.switchSources}};
     var changed = MachineAssembly.fromDescription(edited), after = definition(changed);
     var afterActuators = after.actuators, afterEncoders = after.encoders;
     if (afterActuators == null || afterEncoders == null) throw "A rebuilt geared servo retains its sensor";

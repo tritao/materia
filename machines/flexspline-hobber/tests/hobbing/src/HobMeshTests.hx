@@ -48,8 +48,10 @@ class HobMeshTests {
         var lo = Math.min(pair[0], pair[1]).toInt(), hi = Math.max(pair[0], pair[1]).toInt(), key = lo + ":" + hi;
         if (!edges.exists(key)) edges.set(key, {count: 0, balance: 0});
         var edge = edges.get(key);
-        edge.count++;
-        edge.balance += pair[0] == lo ? 1 : -1;
+        edges.set(key, {
+          count: edge.count + 1,
+          balance: edge.balance + (pair[0] == lo ? 1 : -1)
+        });
         if (!neighbours.exists(pair[0])) neighbours.set(pair[0], []);
         neighbours.get(pair[0]).push(pair[1]);
       }

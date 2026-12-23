@@ -9,23 +9,43 @@ class TrackArmPreview {
   public static function cell():Bytes {
     var cell = new TrackArm();
     var scene = AssemblyPreview.scene(cell, "track-arm");
-    scene.robotTools = RobotScene.robotTools(cell.arm.tool, "arm/tool");
     function ready(coordinate:Float):SceneArtifactMissionStep {
       var targets:Array<SceneArtifactJointTarget> = [{joint: "track", position: coordinate / 1000}];
       for (joint in cell.arm.specs) targets.push({joint: "arm/" + joint.id, position: joint.initial});
       return {kind: "moveJoints", at: {occurrence: "arm/tool/cup", connector: "contact"}, joints: targets};
     }
-    scene.missions = [{
-      loop: false,
-      steps: [
-        ready(0),
-        {kind: "pick", at: {occurrence: "workpiece", connector: "top"}},
-        ready(0),
-        ready(3000),
-        {kind: "place", at: {occurrence: "padPlace", connector: "top"}},
-        ready(3000)
-      ]
-    }];
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: [{
+        loop: false,
+        steps: [
+          ready(0),
+          {kind: "pick", at: {occurrence: "workpiece", connector: "top"}},
+          ready(0),
+          ready(3000),
+          {kind: "place", at: {occurrence: "padPlace", connector: "top"}},
+          ready(3000)
+        ]
+      }],
+      robotTools: RobotScene.robotTools(cell.arm.tool, "arm/tool"),
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     return SceneArtifact.encode(scene);
   }
 }

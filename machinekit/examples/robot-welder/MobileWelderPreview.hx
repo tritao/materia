@@ -20,12 +20,67 @@ class MobileWelderPreview {
       var lasers = scene.robotSensors == null
         ? [] : [for (sensor in scene.robotSensors) if (sensor.kind == "laser") sensor];
       if (lasers.length != 1) throw "The tracked mobile welding mission requires one CAD-mounted laser profiler";
-      for (step in steps) if (step.kind == "weld") {
-        var weld:SceneArtifact.SceneArtifactWeld = cast step.weld;
-        weld.trackingSensor = lasers[0].id;
+      for (i in 0...steps.length) {
+        var step = steps[i];
+        if (step.kind == "weld") {
+          var weld:SceneArtifact.SceneArtifactWeld = cast step.weld;
+          steps[i] = {
+            kind: step.kind,
+            configuration: step.configuration,
+            pose: step.pose,
+            at: step.at,
+            yaw: step.yaw,
+            toolYaw: step.toolYaw,
+            grasp: step.grasp,
+            weld: {
+              frame: weld.frame,
+              trackingSensor: lasers[0].id,
+              metal: weld.metal,
+              path: weld.path,
+              legSize: weld.legSize,
+              passes: weld.passes
+            },
+            screw: step.screw,
+            joints: step.joints,
+            contactWork: step.contactWork,
+            signal: step.signal,
+            waitFor: step.waitFor,
+            poses: step.poses,
+            timeoutSeconds: step.timeoutSeconds,
+            approachDistance: step.approachDistance,
+            tool: step.tool,
+            targetToolId: step.targetToolId,
+            look: step.look,
+            toolRotation: step.toolRotation,
+            approachAxis: step.approachAxis,
+            bend: step.bend,
+            regrip: step.regrip
+          };
+        }
       }
     }
-    scene.missions = [{steps: steps}];
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: [{steps: steps}],
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     return SceneArtifact.encode(scene);
   }
 
@@ -39,10 +94,29 @@ class MobileWelderPreview {
     var shoulder = 0.25, elbow = Math.PI / 2 - 1.4;
     var ready = [0.0, shoulder, elbow, 0.0, Math.PI / 2 - shoulder + elbow, 0.0];
     for (index in 0...6) state.setJoint('robot/arm/j${index + 1}', ready[index]);
-    scene.assemblyState = state.record();
     var arm:RobotArm = cast cell.robot.arm;
-    scene.robotTools = RobotScene.robotTools(arm.tool, "robot/arm/tool", cell.equipment());
-    scene.robotSensors = RobotScene.robotSensors(cell.robot, "robot/");
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: state.record(),
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: RobotScene.robotTools(arm.tool, "robot/arm/tool", cell.equipment()),
+      robotSensors: RobotScene.robotSensors(cell.robot, "robot/"),
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     var robot = cell.robot;
     // Reserve 20% of the drive effort; this heavy payload cannot use the light base's acceleration.
     var mass = robot.massProperties().mass;
@@ -75,34 +149,69 @@ class MobileWelderPreview {
       1 - 2 * (dock.qy * dock.qy + dock.qz * dock.qz));
     var driveSupply = robot.driveSupply;
     if (driveSupply == null) throw "The mobile welder needs a modeled drive supply";
-    mobile.energy = {
-      initialChargeFraction: 1.0,
-      batteryOccurrence: "robot/battery",
-      nominalVolts: storage.nominalVolts,
-      capacityWh: storage.capacityWh,
-      fullVoltage: storage.fullVoltage,
-      emptyVoltage: storage.emptyVoltage,
-      cutoffVoltage: storage.cutoffVoltage,
-      internalResistanceOhms: storage.internalResistanceOhms,
-      maxDischargeCurrentA: storage.maxDischargeCurrentA,
-      maxChargePowerW: storage.maxChargePowerW,
-      chargeEfficiency: storage.chargeEfficiency,
-      inverterContinuousWatts: robot.inverter.continuousWatts,
-      inverterEfficiency: robot.inverter.efficiency,
-      armSupplyEfficiency: robot.armSupply.efficiency,
-      driveSupplyEfficiency: driveSupply.efficiency,
-      computerSupplyEfficiency: robot.computerSupply.efficiency,
-      armDriveEfficiency: MobileWeldingRobot.ARM_DRIVE_EFFICIENCY,
-      driveMotorEfficiency: MobileWeldingRobot.DRIVE_MOTOR_EFFICIENCY,
-      driveGearEfficiency: MobileBase.WHEEL_GEARBOX.efficiency,
-      computerLoadWatts: MobileWeldingRobot.COMPUTER_LOAD_WATTS,
-      chargerOccurrence: "charger",
-      chargerPowerWatts: cell.charger.outputWatts,
-      dockPose: {x: dock.x / 1000, y: dock.y / 1000, yaw: dockYaw},
-      dockPositionToleranceMeters: cell.charger.dockPositionToleranceMm / 1000,
-      dockHeadingToleranceRadians: cell.charger.dockHeadingToleranceRad
+    var mobileWithEnergy:SceneArtifact.SceneArtifactMobileBase = {
+      leftWheel: mobile.leftWheel,
+      rightWheel: mobile.rightWheel,
+      wheelRadius: mobile.wheelRadius,
+      trackWidth: mobile.trackWidth,
+      maxLinearSpeed: mobile.maxLinearSpeed,
+      maxAngularSpeed: mobile.maxAngularSpeed,
+      maxLinearAcceleration: mobile.maxLinearAcceleration,
+      maxAngularAcceleration: mobile.maxAngularAcceleration,
+      footprintLength: mobile.footprintLength,
+      footprintWidth: mobile.footprintWidth,
+      robot: mobile.robot,
+      origin: mobile.origin,
+      energy: {
+        initialChargeFraction: 1.0,
+        batteryOccurrence: "robot/battery",
+        nominalVolts: storage.nominalVolts,
+        capacityWh: storage.capacityWh,
+        fullVoltage: storage.fullVoltage,
+        emptyVoltage: storage.emptyVoltage,
+        cutoffVoltage: storage.cutoffVoltage,
+        internalResistanceOhms: storage.internalResistanceOhms,
+        maxDischargeCurrentA: storage.maxDischargeCurrentA,
+        maxChargePowerW: storage.maxChargePowerW,
+        chargeEfficiency: storage.chargeEfficiency,
+        inverterContinuousWatts: robot.inverter.continuousWatts,
+        inverterEfficiency: robot.inverter.efficiency,
+        armSupplyEfficiency: robot.armSupply.efficiency,
+        driveSupplyEfficiency: driveSupply.efficiency,
+        computerSupplyEfficiency: robot.computerSupply.efficiency,
+        armDriveEfficiency: MobileWeldingRobot.ARM_DRIVE_EFFICIENCY,
+        driveMotorEfficiency: MobileWeldingRobot.DRIVE_MOTOR_EFFICIENCY,
+        driveGearEfficiency: MobileBase.WHEEL_GEARBOX.efficiency,
+        computerLoadWatts: MobileWeldingRobot.COMPUTER_LOAD_WATTS,
+        chargerOccurrence: "charger",
+        chargerPowerWatts: cell.charger.outputWatts,
+        dockPose: {x: dock.x / 1000, y: dock.y / 1000, yaw: dockYaw},
+        dockPositionToleranceMeters: cell.charger.dockPositionToleranceMm / 1000,
+        dockHeadingToleranceRadians: cell.charger.dockHeadingToleranceRad
+      }
     };
-    scene.mobileBase = mobile;
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: mobileWithEnergy,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     return scene;
   }
 }

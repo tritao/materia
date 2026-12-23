@@ -37,7 +37,20 @@ class CabinetChecks {
     var editable = AssemblyRecipe.decode(recipe.encode()), bound = new AssemblyRun(editable, "simulation");
     var identity = bound.recipeSha256;
     editable.operation("place-controller").requires.truncate(0);
-    editable.operation("place-controller").checks[0].positionToleranceMm = 100;
+    var editableCheck = editable.operation("place-controller").checks[0];
+    editable.operation("place-controller").checks[0] = {
+      id: editableCheck.id,
+      kind: editableCheck.kind,
+      subject: editableCheck.subject,
+      positionToleranceMm: 100,
+      angleToleranceRad: editableCheck.angleToleranceRad,
+      fasteningPolicy: editableCheck.fasteningPolicy,
+      fasteningTorqueSource: editableCheck.fasteningTorqueSource,
+      fasteningScope: editableCheck.fasteningScope,
+      fasteningRetention: editableCheck.fasteningRetention,
+      fasteningLeadInM: editableCheck.fasteningLeadInM,
+      planningFastening: editableCheck.planningFastening
+    };
     bound.recipe.operation("place-controller").requires.truncate(0);
     var initialReady = bound.ready();
     initialReady[0].requires.push("accept-product");
@@ -48,16 +61,61 @@ class CabinetChecks {
       "Edits to authoring or recipe views must not bypass execution prerequisites");
     for (id in ["fixture-backplate", "supports-controller"])
       bound.complete(id, "simulation", CabinetAssembly.demonstrationEvidence(recipe.operation(id)));
-    for (operation in bound.ready()) if (operation.id == boundPlace.id)
-      operation.checks[0].positionToleranceMm = 100;
-    bound.recipe.operation(boundPlace.id).checks[0].positionToleranceMm = 100;
+    for (operation in bound.ready()) if (operation.id == boundPlace.id) {
+      var readyCheck = operation.checks[0];
+      operation.checks[0] = {
+        id: readyCheck.id,
+        kind: readyCheck.kind,
+        subject: readyCheck.subject,
+        positionToleranceMm: 100,
+        angleToleranceRad: readyCheck.angleToleranceRad,
+        fasteningPolicy: readyCheck.fasteningPolicy,
+        fasteningTorqueSource: readyCheck.fasteningTorqueSource,
+        fasteningScope: readyCheck.fasteningScope,
+        fasteningRetention: readyCheck.fasteningRetention,
+        fasteningLeadInM: readyCheck.fasteningLeadInM,
+        planningFastening: readyCheck.planningFastening
+      };
+    }
+    var boundCheck = bound.recipe.operation(boundPlace.id).checks[0];
+    bound.recipe.operation(boundPlace.id).checks[0] = {
+      id: boundCheck.id,
+      kind: boundCheck.kind,
+      subject: boundCheck.subject,
+      positionToleranceMm: 100,
+      angleToleranceRad: boundCheck.angleToleranceRad,
+      fasteningPolicy: boundCheck.fasteningPolicy,
+      fasteningTorqueSource: boundCheck.fasteningTorqueSource,
+      fasteningScope: boundCheck.fasteningScope,
+      fasteningRetention: boundCheck.fasteningRetention,
+      fasteningLeadInM: boundCheck.fasteningLeadInM,
+      planningFastening: boundCheck.planningFastening
+    };
     var unacceptable = CabinetAssembly.demonstrationEvidence(boundPlace);
-    unacceptable[0].positionErrorMm = 0.51;
+    var unacceptableFirst = unacceptable[0];
+    unacceptable[0] = {
+      checkId: unacceptableFirst.checkId,
+      passed: unacceptableFirst.passed,
+      positionErrorMm: 0.51,
+      angleErrorRad: unacceptableFirst.angleErrorRad,
+      fasteningAcquisitions: unacceptableFirst.fasteningAcquisitions,
+      fasteningRetentionAcquisitions: unacceptableFirst.fasteningRetentionAcquisitions,
+      fasteningStart: unacceptableFirst.fasteningStart,
+      planningFastening: unacceptableFirst.planningFastening
+    };
     rejects(() -> bound.complete(boundPlace.id, "simulation", unacceptable),
       "Edits to authoring and returned checks must not relax a live tolerance");
     bound.complete(boundPlace.id, "simulation", CabinetAssembly.demonstrationEvidence(boundPlace));
     editable.data.operations.truncate(0);
-    editable.data.product = "changed-product";
+    editable = new AssemblyRecipe({
+      version: editable.data.version,
+      product: "changed-product",
+      lengthUnit: editable.data.lengthUnit,
+      parts: editable.data.parts,
+      tools: editable.data.tools,
+      connections: editable.data.connections,
+      operations: []
+    });
     var boundReport = switch std.json.Json.parse(bound.report()).unwrap() {
       case Object(obj): obj;
       case _: throw "Bound report needs a JSON object";
@@ -83,9 +141,28 @@ class CabinetChecks {
     for (id in ["fixture-backplate", "supports-controller"]) run.complete(id, "simulation",
       CabinetAssembly.demonstrationEvidence(recipe.operation(id)));
     var badPose = CabinetAssembly.demonstrationEvidence(place);
-    badPose[0].positionErrorMm = 0.51;
+    var badPoseFirst = badPose[0];
+    badPose[0] = {
+      checkId: badPoseFirst.checkId,
+      passed: badPoseFirst.passed,
+      positionErrorMm: 0.51,
+      angleErrorRad: badPoseFirst.angleErrorRad,
+      fasteningAcquisitions: badPoseFirst.fasteningAcquisitions,
+      fasteningRetentionAcquisitions: badPoseFirst.fasteningRetentionAcquisitions,
+      fasteningStart: badPoseFirst.fasteningStart,
+      planningFastening: badPoseFirst.planningFastening
+    };
     rejects(() -> run.complete(place.id, "simulation", badPose), "Misaligned placement must fail acceptance");
-    badPose[0].positionErrorMm = Math.NaN;
+    badPose[0] = {
+      checkId: badPoseFirst.checkId,
+      passed: badPoseFirst.passed,
+      positionErrorMm: Math.NaN,
+      angleErrorRad: badPoseFirst.angleErrorRad,
+      fasteningAcquisitions: badPoseFirst.fasteningAcquisitions,
+      fasteningRetentionAcquisitions: badPoseFirst.fasteningRetentionAcquisitions,
+      fasteningStart: badPoseFirst.fasteningStart,
+      planningFastening: badPoseFirst.planningFastening
+    };
     rejects(() -> run.complete(place.id, "simulation", badPose), "Non-finite measurements must fail acceptance");
     rejects(() -> run.complete(place.id, "walkthrough", CabinetAssembly.demonstrationEvidence(place)),
       "Synthetic evidence must not enter a simulation run");
@@ -93,7 +170,17 @@ class CabinetChecks {
     var fasten = recipe.operation("fasten-controller"), evidence = CabinetAssembly.demonstrationEvidence(fasten);
     rejects(() -> run.complete(fasten.id, "simulation", evidence),
       "Boolean fastener evidence must not bypass unknown joint limits or measured screwdriving");
-    evidence[1].passed = false;
+    var evidenceSecond = evidence[1];
+    evidence[1] = {
+      checkId: evidenceSecond.checkId,
+      passed: false,
+      positionErrorMm: evidenceSecond.positionErrorMm,
+      angleErrorRad: evidenceSecond.angleErrorRad,
+      fasteningAcquisitions: evidenceSecond.fasteningAcquisitions,
+      fasteningRetentionAcquisitions: evidenceSecond.fasteningRetentionAcquisitions,
+      fasteningStart: evidenceSecond.fasteningStart,
+      planningFastening: evidenceSecond.planningFastening
+    };
     rejects(() -> run.complete(fasten.id, "simulation", evidence),
       "A failed screw must keep the whole operation pending");
     require(run.completed().indexOf(fasten.id) < 0, "Failed evidence must not partially complete an operation");

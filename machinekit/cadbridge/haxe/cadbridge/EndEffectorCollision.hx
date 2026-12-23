@@ -112,11 +112,15 @@ class EndEffectorCollision {
       var combined = retained.vertices.concat(absorbed.vertices);
       var mesh = Bytes.alloc((combined.length / 3).toInt() * 24);
       for (index in 0...combined.length) mesh.setDouble((index / 3).toInt() * 24 + (index % 3) * 8, combined[index]);
-      retained.vertices = ConvexHullVertices.enclosingFromMesh(mesh, (combined.length / 3).toInt(), 0.1).vertices;
+      var memberIds = retained.memberIds.copy();
       for (id in absorbed.memberIds) {
-        retained.memberIds.push(id);
+        memberIds.push(id);
         merged.push(id);
       }
+      result[neighbour] = {
+        memberIds: memberIds,
+        vertices: ConvexHullVertices.enclosingFromMesh(mesh, (combined.length / 3).toInt(), 0.1).vertices
+      };
       result.remove(absorbed);
     }
     for (piece in result) for (index in 0...piece.vertices.length) piece.vertices[index] =

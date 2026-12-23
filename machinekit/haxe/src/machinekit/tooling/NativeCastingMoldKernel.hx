@@ -199,7 +199,7 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
     {
       defer scope.close();
       var resin = scope.own(ToolingSourceCasting.fromInput(d.input).geometry());
-      contribution(total, measure(resin), d.setup.sourceToMold, d.recipe.mixDensityKgM3);
+      total = contribution(total, measure(resin), d.setup.sourceToMold, d.recipe.mixDensityKgM3);
       for (insert in d.input.inserts) {
         var local = scope.own(ToolingInsertCad.component(insert).geometry());
         local.shape.setThreadedFaces([]);
@@ -217,7 +217,8 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
           parts.push(scope.own(machinekit.assembly.PosedParts.moved(raw, hardware.pose)));
         }
         var steel = scope.own(Part.fuseAll(parts));
-        contribution(total, measure(steel), F.compose(d.setup.sourceToMold, insert.pose), d.recipe.steelDensityKgM3);
+        total = contribution(total, measure(steel), F.compose(d.setup.sourceToMold, insert.pose),
+          d.recipe.steelDensityKgM3);
       }
     }
     if (!Math.isFinite(total.mass + total.x + total.y + total.z)
@@ -270,17 +271,24 @@ class NativeCastingMoldKernel implements CastingMoldKernel {
   static function contribution(total:{mass:Float, x:Float, y:Float, z:Float},
       moments:CastingRegionMoments,
       pose:materia.assembly.AssemblyRecord.AssemblyFrame,
-      densityKgM3:Float):Void {
-    if (moments.volumeMm3 == 0) return;
+      densityKgM3:Float):{
+        mass:Float,
+        x:Float,
+        y:Float,
+        z:Float
+      } {
+    if (moments.volumeMm3 == 0) return total;
     var factor = densityKgM3 * 1e-9, first = moments.firstMomentMm4;
     var center = F.transformPoint(pose,
       first.x / moments.volumeMm3,
       first.y / moments.volumeMm3,
       first.z / moments.volumeMm3);
     var mass = moments.volumeMm3 * factor;
-    total.mass += mass;
-    total.x += mass * center.x;
-    total.y += mass * center.y;
-    total.z += mass * center.z;
+    return {
+      mass: total.mass + mass,
+      x: total.x + mass * center.x,
+      y: total.y + mass * center.y,
+      z: total.z + mass * center.z
+    };
   }
 }

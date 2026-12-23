@@ -94,60 +94,104 @@ class AssemblyPoseTests {
       "angle",
       "nan"
     ]) {
-      var bad = observation(), f = bad.frame;
+      var f = observation().frame;
       var sourceTime = f.sourceTimestampNs, received = f.receivedTimestampNs, seq = f.sequence;
       if (fault == "zero-sequence") seq = Int64.ofInt(0);
       if (fault == "stale") sourceTime = sourceTime - Int64.ofInt(50000001);
       if (fault == "future") sourceTime = sourceTime + Int64.ofInt(1);
       if (fault == "receipt") received = sourceTime - Int64.ofInt(1);
-      bad.frame = new SensorFrame(fault == "source" ? "other" : f.sensorId,
-        fault == "kind" ? "lidar" : f.kind,
-        fault == "frame" ? "other" : f.frameId,
-        seq,
-        sourceTime,
-        [],
-        received,
-        "",
-        null,
-        null,
-        fault == "clock" ? "other" : f.sourceClockId,
-        fault == "receipt-clock" ? "other" : f.receivedClockId);
-      if (fault == "confidence") bad.confidence = 0.1;
-      if (fault == "position") bad.positionErrorM = 0.001;
-      if (fault == "angle") bad.angleErrorRad = 0.001;
-      if (fault == "nan") bad.positionErrorM = Math.NaN;
+      var baseBad = observation();
+      var bad:AssemblyPoseObservation = {
+        member: baseBad.member,
+        frame: new SensorFrame(fault == "source" ? "other" : f.sensorId,
+          fault == "kind" ? "lidar" : f.kind,
+          fault == "frame" ? "other" : f.frameId,
+          seq,
+          sourceTime,
+          [],
+          received,
+          "",
+          null,
+          null,
+          fault == "clock" ? "other" : f.sourceClockId,
+          fault == "receipt-clock" ? "other" : f.receivedClockId),
+        frameTmember: baseBad.frameTmember,
+        confidence: fault == "confidence" ? 0.1 : baseBad.confidence,
+        positionErrorM: fault == "position" ? 0.001 : (fault == "nan" ? Math.NaN : baseBad.positionErrorM),
+        angleErrorRad: fault == "angle" ? 0.001 : baseBad.angleErrorRad
+      };
       var gate = new AssemblyPoseInput(frames(calibration), policy());
       refuses(() -> gate.qualify(bad, now));
       gate.qualify(observation(), now);
     }
     var atomic = new AssemblyPoseInput(frames(calibration), policy()),
       a = observation("part"),
-      b = observation("plate");
-    b.positionErrorM = 1;
-    refuses(() -> atomic.qualifyBatch([a, b], now));
-    b.positionErrorM = 0.000003;
+      baseB = observation("plate");
+    var bBad:AssemblyPoseObservation = {
+      member: baseB.member,
+      frame: baseB.frame,
+      frameTmember: baseB.frameTmember,
+      confidence: baseB.confidence,
+      positionErrorM: 1,
+      angleErrorRad: baseB.angleErrorRad
+    };
+    refuses(() -> atomic.qualifyBatch([a, bBad], now));
+    var b:AssemblyPoseObservation = {
+      member: baseB.member,
+      frame: baseB.frame,
+      frameTmember: baseB.frameTmember,
+      confidence: baseB.confidence,
+      positionErrorM: 0.000003,
+      angleErrorRad: baseB.angleErrorRad
+    };
     check(atomic.qualifyBatch([a, b], now).length == 2,
       "A refused batch must not consume its valid member's sequence");
     var duplicate = new AssemblyPoseInput(frames(calibration), policy());
     refuses(() -> duplicate.qualifyBatch([a, a], now));
     duplicate.qualify(a, now);
-    authored.maximumPositionErrorM = 100;
-    var tooWide = observation("new");
-    tooWide.positionErrorM = 0.01;
+    authored = {
+      sensorId: authored.sensorId,
+      sourceFrame: authored.sourceFrame,
+      targetFrame: authored.targetFrame,
+      clockId: authored.clockId,
+      calibrationId: authored.calibrationId,
+      maximumAgeNs: authored.maximumAgeNs,
+      minimumConfidence: authored.minimumConfidence,
+      maximumPositionErrorM: 100,
+      maximumAngleErrorRad: authored.maximumAngleErrorRad,
+      calibrationPositionErrorM: authored.calibrationPositionErrorM,
+      calibrationAngleErrorRad: authored.calibrationAngleErrorRad
+    };
+    var baseTooWide = observation("new");
+    var tooWide:AssemblyPoseObservation = {
+      member: baseTooWide.member,
+      frame: baseTooWide.frame,
+      frameTmember: baseTooWide.frameTmember,
+      confidence: baseTooWide.confidence,
+      positionErrorM: 0.01,
+      angleErrorRad: baseTooWide.angleErrorRad
+    };
     refuses(() -> input.qualify(tooWide, now));
-    var later = observation();
-    later.frame = new SensorFrame("camera-1",
-      "pose_estimate",
-      "camera",
-      raw.frame.sequence + Int64.ofInt(1),
-      now - Int64.ofInt(1),
-      [],
-      now,
-      "",
-      null,
-      null,
-      "scene",
-      "scene");
+    var baseLater = observation();
+    var later:AssemblyPoseObservation = {
+      member: baseLater.member,
+      frame: new SensorFrame("camera-1",
+        "pose_estimate",
+        "camera",
+        raw.frame.sequence + Int64.ofInt(1),
+        now - Int64.ofInt(1),
+        [],
+        now,
+        "",
+        null,
+        null,
+        "scene",
+        "scene"),
+      frameTmember: baseLater.frameTmember,
+      confidence: baseLater.confidence,
+      positionErrorM: baseLater.positionErrorM,
+      angleErrorRad: baseLater.angleErrorRad
+    };
     refuses(() -> input.qualify(later, now));
     refuses(() -> new AssemblyPoseInput(new FrameTree3(), policy()));
     // Estimator sees the authored calibration, while truth uses a separately

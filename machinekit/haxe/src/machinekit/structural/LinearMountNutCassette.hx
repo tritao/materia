@@ -139,11 +139,22 @@ class LinearMountNutCassette extends MachineComponent {
     var choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(3).mating());
     return [for (end in [-1, 1]) {
       var hole = InsertHoles.records(InsertHoles.tappedBlind(choice, height, C45Bright))[0];
-      hole.id = end < 0 ? "cover-front" : "cover-back";
-      hole.frame = compact ? F.translation(0, end * 4, 0) : F.translation(end < 0 ? 6.5 : -6.5,
-        end * (length / 2 - 8),
-        0);
-      hole;
+      ({
+        id: end < 0 ? "cover-front" : "cover-back",
+        frame: compact ? F.translation(0, end * 4, 0) : F.translation(end < 0 ? 6.5 : -6.5,
+          end * (length / 2 - 8),
+          0),
+        diameter: hole.diameter,
+        depth: hole.depth,
+        extent: hole.extent,
+        thread: hole.thread,
+        tapDrill: hole.tapDrill,
+        threadDepth: hole.threadDepth,
+        clearanceDiameter: hole.clearanceDiameter,
+        counterbore: hole.counterbore,
+        relief: hole.relief,
+        limits: hole.limits
+      }:materia.casting.InsertHole);
     }];
   }
   public function serviceThreads():Array<materia.casting.InsertHole> {
@@ -152,12 +163,23 @@ class LinearMountNutCassette extends MachineComponent {
     var choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(3).mating());
     for (end in [-1, 1]) {
       var hole = InsertHoles.records(InsertHoles.tappedBlind(choice, 7.75, C45Bright))[0];
-      hole.id = end < 0 ? "pull-front" : "pull-back";
-      hole.frame = F.fromRotationMatrix(0,
-        end * length / 2,
-        height / 2,
-        end < 0 ? [1, 0, 0, 0, 0, 1, 0, -1, 0] : [1, 0, 0, 0, 0, -1, 0, 1, 0]);
-      holes.push(hole);
+      holes.push({
+        id: end < 0 ? "pull-front" : "pull-back",
+        frame: F.fromRotationMatrix(0,
+          end * length / 2,
+          height / 2,
+          end < 0 ? [1, 0, 0, 0, 0, 1, 0, -1, 0] : [1, 0, 0, 0, 0, -1, 0, 1, 0]),
+        diameter: hole.diameter,
+        depth: hole.depth,
+        extent: hole.extent,
+        thread: hole.thread,
+        tapDrill: hole.tapDrill,
+        threadDepth: hole.threadDepth,
+        clearanceDiameter: hole.clearanceDiameter,
+        counterbore: hole.counterbore,
+        relief: hole.relief,
+        limits: hole.limits
+      });
     }
     return holes;
   }
@@ -165,22 +187,52 @@ class LinearMountNutCassette extends MachineComponent {
     var holes:Array<materia.casting.InsertHole> = [];
     for (s in stations) {
       var hole = InsertHoles.records(InsertHoles.through(nut.spec.diameter + 1, 2))[0];
+      var limits = hole.limits;
       if (compact) {
         // Loss-prevention sheet only; nuts and washers bear directly on the RHS.
         // A 100 N handling load is below 2 * 2 mm ligaments * 2 mm sheet *
         // 235/1.5 MPa. This is not a relaxation of any structural bolt/thread rule.
-        hole.limits.minWall = 2;
-        hole.limits.overrides.push({name: "minWall", value: 2});
+        var overrides = limits.overrides.concat([{name: "minWall", value: 2.0}]);
+        limits = {
+          policyId: limits.policyId,
+          threaded: limits.threaded,
+          minBack: limits.minBack,
+          minWall: 2,
+          minClearance: limits.minClearance,
+          overrides: overrides
+        };
       }
-      hole.id = s.connector;
-      hole.frame = F.withTranslation(hole.frame, s.x, s.y, hole.frame.z);
-      holes.push(hole);
+      holes.push({
+        id: s.connector,
+        frame: F.withTranslation(hole.frame, s.x, s.y, hole.frame.z),
+        diameter: hole.diameter,
+        depth: hole.depth,
+        extent: hole.extent,
+        thread: hole.thread,
+        tapDrill: hole.tapDrill,
+        threadDepth: hole.threadDepth,
+        clearanceDiameter: hole.clearanceDiameter,
+        counterbore: hole.counterbore,
+        relief: hole.relief,
+        limits: limits
+      });
     }
     for (h in coverThreads()) {
       var hole = InsertHoles.records(InsertHoles.through(3.4, 2))[0];
-      hole.id = h.id;
-      hole.frame = F.withTranslation(hole.frame, h.frame.x, h.frame.y, hole.frame.z);
-      holes.push(hole);
+      holes.push({
+        id: h.id,
+        frame: F.withTranslation(hole.frame, h.frame.x, h.frame.y, hole.frame.z),
+        diameter: hole.diameter,
+        depth: hole.depth,
+        extent: hole.extent,
+        thread: hole.thread,
+        tapDrill: hole.tapDrill,
+        threadDepth: hole.threadDepth,
+        clearanceDiameter: hole.clearanceDiameter,
+        counterbore: hole.counterbore,
+        relief: hole.relief,
+        limits: hole.limits
+      });
     }
     return new LinearMountSteel(new ComponentValues().setNumber("width", width).setNumber("length",
       length).setNumber("thickness",

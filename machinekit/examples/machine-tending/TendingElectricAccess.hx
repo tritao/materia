@@ -105,11 +105,39 @@ class TendingElectricAccess {
     if (reference == null) throw "DH frame was not generated";
     var layout = TendingReachLayout.decode(TendingReachCertificate.JSON).result;
     if (setback != 0) {
-      for (tray in layout.trays) {
-        tray.frame = TendingElectricAccessSupport.shift(tray.frame, 0, -setback, 0);
-        for (slot in tray.slots) slot.frame = TendingElectricAccessSupport.shift(slot.frame, 0, -setback, 0);
-      }
-      layout.tableFrame = TendingElectricAccessSupport.shift(layout.tableFrame, 0, -setback, 0);
+      layout = {
+        cls: layout.cls,
+        riser: layout.riser,
+        armPlacement: layout.armPlacement,
+        armBaseFlange: layout.armBaseFlange,
+        jointMargin: layout.jointMargin,
+        wristSine: layout.wristSine,
+        handlingApproachMm: layout.handlingApproachMm,
+        parkPose: layout.parkPose,
+        trayClearanceMm: layout.trayClearanceMm,
+        grasp: layout.grasp,
+        poses: layout.poses,
+        transfers: layout.transfers,
+        trays: [for (tray in layout.trays) {
+          id: tray.id,
+          frame: TendingElectricAccessSupport.shift(tray.frame, 0, -setback, 0),
+          slots: [for (slot in tray.slots) {
+            name: slot.name,
+            row: slot.row,
+            column: slot.column,
+            frame: TendingElectricAccessSupport.shift(slot.frame, 0, -setback, 0)
+          }],
+          pitchX: tray.pitchX,
+          pitchY: tray.pitchY,
+          width: tray.width,
+          depth: tray.depth
+        }],
+        tableFrame: TendingElectricAccessSupport.shift(layout.tableFrame, 0, -setback, 0),
+        tableOffset: layout.tableOffset,
+        tableWidth: layout.tableWidth,
+        tableDepth: layout.tableDepth,
+        tableTop: layout.tableTop
+      };
     }
     var cell = new EnclosedBenchMill(false), fixtures = new MachineAssembly();
     fixtures.group("Cell fixtures");

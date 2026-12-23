@@ -174,9 +174,41 @@ class RotaryHeadCheck {
     if (a.hardStop == null || a.hardStop <= a.upper) throw "Cable-limited A travel needs clearance before its stop";
     var hardStop:Float = cast a.hardStop;
     var definition = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(head.definition()));
-    for (joint in definition.joints) if (joint.id == "a") {
-      joint.limits.lower = -hardStop - 0.05;
-      joint.limits.upper = hardStop + 0.05;
+    for (i in 0...definition.joints.length) {
+      var joint = definition.joints[i];
+      if (joint.id == "a") {
+        var l = joint.limits;
+        definition.joints[i] = {
+          id: joint.id,
+          type: joint.type,
+          role: joint.role,
+          parent: joint.parent,
+          parentConnector: joint.parentConnector,
+          child: joint.child,
+          childConnector: joint.childConnector,
+          axis: joint.axis,
+          limits: {
+            lower: -hardStop - 0.05,
+            upper: hardStop + 0.05,
+            velocity: l.velocity,
+            effort: l.effort,
+            overtravel: l.overtravel,
+            acceleration: l.acceleration,
+            jerk: l.jerk,
+            rackingTolerance: l.rackingTolerance,
+            assumptions: l.assumptions,
+            detents: l.detents,
+            rest: l.rest
+          },
+          defaultValue: joint.defaultValue,
+          closureTolerance: joint.closureTolerance,
+          driven: joint.driven,
+          includePath: joint.includePath,
+          passive: joint.passive,
+          stop: joint.stop,
+          biasForce: joint.biasForce
+        };
+      }
     }
     var state = new AssemblyState(definition), parts = new PosedParts();
     defer parts.close();

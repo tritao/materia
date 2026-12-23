@@ -59,7 +59,28 @@ class BendingVacuumToolChecks {
     assembly.connectPorts("arm-air", "air", "air", "arm", "compressedAir");
     assembly.exposePort("vacuumControl", "arm/tool/valve", "control");
     var scene = machinekit.assembly.AssemblyPreview.scene(assembly, "bending-tool-check");
-    scene.robotTools = records;
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: records,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     var restored = materia.project.SceneArtifact.decode(materia.project.SceneArtifact.encode(scene));
     if (restored.robotTools == null || restored.robotTools.length != 1)
       throw "The saved scene must retain the single multi-cup working contact";

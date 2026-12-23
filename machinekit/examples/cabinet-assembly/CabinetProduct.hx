@@ -284,14 +284,28 @@ class CabinetProduct {
     op("accept-product", "Record final product acceptance", "inspect", "operator", ["fasten-cover"], ["enclosure"],
       ["test-station"],
       [inspect("product-accepted", "enclosure")], "Reopen and resolve the reported assembly defect.");
-    for (operation in operations) if (operation.skill == "pick-align-place") {
-      var part = operation.parts[0], entry = member(part);
-      var pick = {part: part, connector: "grasp"}, place = {part: entry.parent, connector: entry.connector};
-      operation.pick = pick;
-      operation.place = place;
-      operation.approachMm = 40;
-      member(pick.part).component.connector(pick.connector);
-      member(place.part).component.connector(place.connector);
+    for (i in 0...operations.length) {
+      var operation = operations[i];
+      if (operation.skill == "pick-align-place") {
+        var part = operation.parts[0], entry = member(part);
+        var pick = {part: part, connector: "grasp"}, place = {part: entry.parent, connector: entry.connector};
+        operations[i] = {
+          id: operation.id,
+          label: operation.label,
+          skill: operation.skill,
+          executor: operation.executor,
+          requires: operation.requires,
+          parts: operation.parts,
+          tools: operation.tools,
+          checks: operation.checks,
+          recovery: operation.recovery,
+          pick: pick,
+          place: place,
+          approachMm: 40
+        };
+        member(pick.part).component.connector(pick.connector);
+        member(place.part).component.connector(place.connector);
+      }
     }
     return new AssemblyRecipe({
       version: AssemblyRecipe.VERSION,

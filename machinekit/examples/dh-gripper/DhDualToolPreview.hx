@@ -349,13 +349,33 @@ class DhDualToolPreview {
       }
       var wrist = new machinekit.robotics.RobotFlange(50);
       model.connector("adapter", "wrist-mount", wrist.pinAlignedFrame(0));
-      var dual = model.definition("dh-dual-electric-reference");
-      dual.exposedConnectors = [
-        {name: "mount", occurrence: "adapter", connector: "wrist-mount"},
-        {name: "grasp-a", occurrence: "a-pgc-140-50", connector: "grasp"},
-        {name: "grasp-b", occurrence: "b-pgc-140-50", connector: "grasp"}
-      ];
-      for (d in dual.definitions) d.collisionHulls = [];
+      var baseDual = model.definition("dh-dual-electric-reference");
+      var dual:materia.assembly.AssemblyDefinition = {
+        schemaVersion: baseDual.schemaVersion,
+        id: baseDual.id,
+        lengthUnit: baseDual.lengthUnit,
+        definitions: [for (d in baseDual.definitions) {
+          id: d.id,
+          connectors: d.connectors,
+          robotFlangeConnector: d.robotFlangeConnector,
+          collisionHulls: []
+        }],
+        occurrences: baseDual.occurrences,
+        joints: baseDual.joints,
+        couplings: baseDual.couplings,
+        assemblies: baseDual.assemblies,
+        exposedConnectors: [
+          {name: "mount", occurrence: "adapter", connector: "wrist-mount"},
+          {name: "grasp-a", occurrence: "a-pgc-140-50", connector: "grasp"},
+          {name: "grasp-b", occurrence: "b-pgc-140-50", connector: "grasp"}
+        ],
+        mates: baseDual.mates,
+        actuators: baseDual.actuators,
+        encoders: baseDual.encoders,
+        elasticNetworks: baseDual.elasticNetworks,
+        sensors: baseDual.sensors,
+        switches: baseDual.switches
+      };
       var state = new AssemblyState(dual);
       state.setJoint("a-" + DhGripperJaws.MASTER, 17);
       state.setJoint("b-" + DhGripperJaws.MASTER, 17);

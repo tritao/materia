@@ -12,7 +12,7 @@ class CabinetClosureCell {
     var scene = CabinetScrewdrivingCell.scene(false, true, null, true, true), layout = new CabinetBackplateLayout();
     var product = layout.product, free = ["work/backplate", "work/cover"];
     for (id in product.modules) if (id != "controller") free.push("work/" + id);
-    AssemblyStaging.freeAtCurrentPose(scene, free, true);
+    scene = AssemblyStaging.freeAtCurrentPose(scene, free, true);
     var def = scene.assemblyDefinition;
     if (def == null) throw "Closure cell lost its CAD assembly";
     var state = new AssemblyState(def, scene.assemblyState);
@@ -31,7 +31,27 @@ class CabinetClosureCell {
       var c = product.connections[i];
       state.setRootPose("work/" + c.harness, harnesses.kitFrame(i));
     }
-    scene.assemblyState = state.record();
-    return scene;
+    return {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: state.record(),
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
   }
 }

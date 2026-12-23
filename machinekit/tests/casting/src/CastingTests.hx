@@ -144,7 +144,15 @@ class CastingTests {
     check(!FoundationIntegrity.check(foundation).hasErrors(), "nominal insert planes");
     var movedSeat = poses.get("seat");
     if (movedSeat == null) throw "Missing seat pose";
-    movedSeat.z += 0.02;
+    poses.set("seat", {
+      x: movedSeat.x,
+      y: movedSeat.y,
+      z: movedSeat.z + 0.02,
+      qx: movedSeat.qx,
+      qy: movedSeat.qy,
+      qz: movedSeat.qz,
+      qw: movedSeat.qw
+    });
     check(FoundationIntegrity.check(foundation, poses).hasErrors(), "insert plane displacement is detected");
     check(FoundationIntegrity.checkMounts(foundation, [{name: "bad", parent: "casting"}]).hasErrors(),
       "precision mount requires steel");

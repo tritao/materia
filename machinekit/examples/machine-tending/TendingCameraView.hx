@@ -31,8 +31,21 @@ class TendingCameraViewChecks {
     function require(ok:Bool, why:String):Void if (!ok) throw why;
     function camera(rotation:Quat, distance:Float):Transform3
       return Transform3.from(rotation.rotate(new Vec3(-distance, 0, 0)), rotation);
-    var old = machinekit.vision.DepthCamera.model();
-    old.fx = old.fy = 500;
+    var oldModel = machinekit.vision.DepthCamera.model();
+    var old:SceneArtifactCameraModel = {
+      width: oldModel.width,
+      height: oldModel.height,
+      fx: 500,
+      fy: 500,
+      cx: oldModel.cx,
+      cy: oldModel.cy,
+      nearPlane: oldModel.nearPlane,
+      farPlane: oldModel.farPlane,
+      imageNoise: oldModel.imageNoise,
+      depthNoiseConstant: oldModel.depthNoiseConstant,
+      depthNoiseQuadratic: oldModel.depthNoiseQuadratic,
+      depthQuantization: oldModel.depthQuantization
+    };
     require(!TendingCameraView.contains(old, camera(Quat.identity(), 0.3), corners),
       "old camera clips the corner markers");
     require(TendingCameraView.contains(model, camera(Quat.identity(), 0.35), corners),

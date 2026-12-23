@@ -96,9 +96,25 @@ class ArmBlock extends MachineComponent {
 
   override function get_bom():machinekit.component.BomItem {
     var item = super.get_bom();
-    item.partNumber = "WORK-" + description.toUpperCase().replace(" ", "-") + "-"
-      + Dimension.format(width) + "x" + Dimension.format(depth) + "x" + Dimension.format(height);
-    return item;
+    return {
+      partNumber: "WORK-" + description.toUpperCase().replace(" ", "-") + "-"
+        + Dimension.format(width) + "x" + Dimension.format(depth) + "x" + Dimension.format(height),
+      description: item.description,
+      quantity: item.quantity,
+      material: item.material,
+      familyId: item.familyId,
+      manufacturingVariant: item.manufacturingVariant,
+      manufacturingProcess: item.manufacturingProcess,
+      typeId: item.typeId,
+      valuesKey: item.valuesKey,
+      fingerprint: item.fingerprint,
+      procurement: item.procurement,
+      maturity: item.maturity,
+      requirements: item.requirements,
+      properties: item.properties,
+      measure: item.measure,
+      cuts: item.cuts
+    };
   }
   override public function revisionFingerprint():Null<String> {
     return machinekit.component.BomRevision.fingerprint([
@@ -204,13 +220,21 @@ class RobotArm extends MachineAssembly {
     function housing(index:Int, diameter:Float, length:Float, ?flange:RobotFlange):ArmJoint {
       var source = specs[index].gearbox;
       var gear = new Gearbox(source.ratio, source.efficiency, diameter * 0.6, length * 0.5, 8, true);
-      specs[index].gearbox = gear;
+      var s = specs[index];
+      specs[index] = {
+        id: s.id,
+        lower: s.lower,
+        upper: s.upper,
+        initial: s.initial,
+        servo: s.servo,
+        gearbox: gear
+      };
       return new GearedArmJoint(diameter,
         length,
         gear.diameter + 1,
         gear.length + 1,
         flange,
-        ServoMotor.model(specs[index].servo));
+        ServoMotor.model(s.servo));
     }
     var j1 = housing(0, 100, 70), j2 = housing(1, 100, 90), j3 = housing(2, 80, 90);
     var j4 = housing(3, 70, 60), j5 = housing(4, 60, 70), j6 = housing(5, 55, 40, toolFlange);

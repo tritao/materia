@@ -58,7 +58,9 @@ class MoldSceneSources {
     return result;
   }
 
-  public static function attach(data:SceneArtifactData, plan:CastingMoldPlan, features:Array<SceneSourceFeature>):Void {
+  public static function attach(data:SceneArtifactData,
+      plan:CastingMoldPlan,
+      features:Array<SceneSourceFeature>):SceneArtifactData {
     var definition = data.assemblyDefinition;
     if (definition == null) throw "Mold provenance requires its assembly";
     var groups = new Map<String, String>(), links = new Map<String, Array<String>>();
@@ -124,13 +126,46 @@ class MoldSceneSources {
       insertSources(anchor.insertId));
     for (seal in plan.seals) assign(seal.volume.id, "Inserts/" + seal.insertId, insertSources(seal.insertId));
     var members:Array<SceneSourceMember> = [];
-    for (occurrence in definition.occurrences) {
+    for (oi in 0...definition.occurrences.length) {
+      var occurrence = definition.occurrences[oi];
       var source = links.get(occurrence.id);
-      occurrence.includePath = groups.exists(occurrence.id) ? groups.get(occurrence.id) : "Hardware";
+      definition.occurrences[oi] = {
+        id: occurrence.id,
+        definition: occurrence.definition,
+        initialPose: occurrence.initialPose,
+        assembly: occurrence.assembly,
+        grounded: occurrence.grounded,
+        includePath: groups.exists(occurrence.id) ? groups.get(occurrence.id) : "Hardware",
+        visible: occurrence.visible,
+        groupPath: occurrence.groupPath,
+        selectionKinds: occurrence.selectionKinds,
+        includeFolder: occurrence.includeFolder
+      };
       if (source == null) source = [];
       std.Comparison.sort(source);
       members.push({occurrence: occurrence.id, sources: source, shared: source.length == 0});
     }
-    data.project = {dynamicParts: [], motions: [], sources: {features: features, members: members}};
+    return {
+      sheets: data.sheets,
+      lengthUnit: data.lengthUnit,
+      metresPerUnit: data.metresPerUnit,
+      parts: data.parts,
+      assemblyDefinition: data.assemblyDefinition,
+      assemblyState: data.assemblyState,
+      presentation: data.presentation,
+      recipeDocument: data.recipeDocument,
+      recipeDiagnostics: data.recipeDiagnostics,
+      machining: data.machining,
+      mobileBase: data.mobileBase,
+      missions: data.missions,
+      robotTools: data.robotTools,
+      robotSensors: data.robotSensors,
+      machineMotion: data.machineMotion,
+      controllers: data.controllers,
+      signals: data.signals,
+      project: {dynamicParts: [], motions: [], sources: {features: features, members: members}},
+      printing: data.printing,
+      wireCutting: data.wireCutting
+    };
   }
 }

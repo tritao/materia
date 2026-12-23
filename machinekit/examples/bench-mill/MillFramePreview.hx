@@ -235,8 +235,29 @@ class MillFramePreview {
     // This static inspection scene carries no physics. CAD clearance is checked above and by the axis audits.
     var model = new cadkit.modeling.AssemblyModel("mm");
     for (part in parts) model.add(part.id);
-    var definition = model.definition("spindle-service-review");
-    for (component in definition.definitions) component.collisionHulls = [];
+    var baseDefinition = model.definition("spindle-service-review");
+    var definition:materia.assembly.AssemblyDefinition = {
+      schemaVersion: baseDefinition.schemaVersion,
+      id: baseDefinition.id,
+      lengthUnit: baseDefinition.lengthUnit,
+      definitions: [for (component in baseDefinition.definitions) {
+        id: component.id,
+        connectors: component.connectors,
+        robotFlangeConnector: component.robotFlangeConnector,
+        collisionHulls: []
+      }],
+      occurrences: baseDefinition.occurrences,
+      joints: baseDefinition.joints,
+      couplings: baseDefinition.couplings,
+      assemblies: baseDefinition.assemblies,
+      exposedConnectors: baseDefinition.exposedConnectors,
+      mates: baseDefinition.mates,
+      actuators: baseDefinition.actuators,
+      encoders: baseDefinition.encoders,
+      elasticNetworks: baseDefinition.elasticNetworks,
+      sensors: baseDefinition.sensors,
+      switches: baseDefinition.switches
+    };
     std.fs.Files.write(directory + "/mill-spindle-service-study.mtrg",
       materia.project.SceneArtifact.encode({
         lengthUnit: "mm",

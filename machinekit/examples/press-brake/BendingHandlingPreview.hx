@@ -76,50 +76,71 @@ class BendingHandlingPreview {
       rootFromPress, fixtures, part.sheet, local);
 
     var scene = cell.scene(program);
-    if (scene.robotTools == null || scene.robotTools.length != 1) throw "Bending handling lost its grouped tool";
-    scene.project = {dynamicParts: ["blank"], motions: []};
-    scene.sheets = [{
-      occurrence: "blank",
-      graph: SheetDefinitionCodec.describe(part.sheet),
-      initialAngles: [],
-      maximumErrorMm: 0.05
-    }];
-    scene.missions = [{
-      controllerId: "robotController",
-      steps: [
-        {
-          kind: "pick",
-          tool: scene.robotTools[0].channel,
-          at: {occurrence: "blank", connector: "grasp"},
-          toolRotation: [orientation.x, orientation.y, orientation.z, orientation.w],
-          approachAxis: [0.0, 0.0, 1.0],
-          approachDistance: 0.100,
-          timeoutSeconds: 90.0
-        },
-        {
-          kind: "moveJoints",
-          at: scene.robotTools[0].contact,
-          joints: [for (index in 0...ready.length) {joint: 'arm/j${index + 1}', position: ready[index]}],
-          timeoutSeconds: 90.0
-        },
-        {
-          kind: "moveVia",
-          at: scene.robotTools[0].contact,
-          poses: [{joints: [for (index in 0...approach.length) {joint: 'arm/j${index + 1}',
-            position: approach[index]}]}],
-          timeoutSeconds: 90.0
-        },
-        {
-          kind: "place",
-          tool: scene.robotTools[0].channel,
-          at: {occurrence: "outfeedTable", connector: "seat"},
-          toolRotation: [orientation.x, orientation.y, orientation.z, orientation.w],
-          approachAxis: [0.0, 0.0, 1.0],
-          approachDistance: 0.100,
-          timeoutSeconds: 90.0
-        }
-      ]
-    }];
+    var robotTools = scene.robotTools;
+    if (robotTools == null || robotTools.length != 1) throw "Bending handling lost its grouped tool";
+    var activeTool = robotTools[0];
+    scene = {
+      sheets: [{
+        occurrence: "blank",
+        graph: SheetDefinitionCodec.describe(part.sheet),
+        initialAngles: [],
+        maximumErrorMm: 0.05
+      }],
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: [{
+        controllerId: "robotController",
+        steps: [
+          {
+            kind: "pick",
+            tool: activeTool.channel,
+            at: {occurrence: "blank", connector: "grasp"},
+            toolRotation: [orientation.x, orientation.y, orientation.z, orientation.w],
+            approachAxis: [0.0, 0.0, 1.0],
+            approachDistance: 0.100,
+            timeoutSeconds: 90.0
+          },
+          {
+            kind: "moveJoints",
+            at: activeTool.contact,
+            joints: [for (index in 0...ready.length) {joint: 'arm/j${index + 1}', position: ready[index]}],
+            timeoutSeconds: 90.0
+          },
+          {
+            kind: "moveVia",
+            at: activeTool.contact,
+            poses: [{joints: [for (index in 0...approach.length) {joint: 'arm/j${index + 1}',
+              position: approach[index]}]}],
+            timeoutSeconds: 90.0
+          },
+          {
+            kind: "place",
+            tool: activeTool.channel,
+            at: {occurrence: "outfeedTable", connector: "seat"},
+            toolRotation: [orientation.x, orientation.y, orientation.z, orientation.w],
+            approachAxis: [0.0, 0.0, 1.0],
+            approachDistance: 0.100,
+            timeoutSeconds: 90.0
+          }
+        ]
+      }],
+      robotTools: robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: {dynamicParts: ["blank"], motions: []},
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     SceneArtifact.assignToolControllers(scene);
     return SceneArtifact.encode(scene);
   }

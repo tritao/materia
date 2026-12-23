@@ -109,11 +109,34 @@ class ScrewdrivingMissionTests {
     var wrong = ScrewdrivingMission.generate(found, (_) -> job(found.fastenings[0]));
     check(wrong.steps.length == 0 && wrong.diagnostics.hasErrors(),
       "A job author cannot substitute another source fastening");
+    function withRecovery(selected:SceneScrew,
+        recovery:materia.project.SceneScrewDefinition.ScrewRecovery):SceneScrew return {
+          fastening: selected.fastening,
+          screw: selected.screw,
+          frame: selected.frame,
+          threadFace: selected.threadFace,
+          presenter: selected.presenter,
+          presentSensor: selected.presentSensor,
+          socket: selected.socket,
+          pickup: selected.pickup,
+          entry: selected.entry,
+          seat: selected.seat,
+          hole: selected.hole,
+          leadMm: selected.leadMm,
+          hand: selected.hand,
+          slot: selected.slot,
+          program: selected.program,
+          simulation: selected.simulation,
+          approach: selected.approach,
+          recovery: recovery,
+          delivery: selected.delivery,
+          clamped: selected.clamped
+        };
     var reusedSpare = ScrewdrivingMission.generate(found, (fastening) -> {
       var selected = job(fastening);
       var pickup = selected.pickup;
       if (pickup == null) throw "Missing pickup";
-      selected.recovery = {
+      return withRecovery(selected, {
         replacement: {
           screw: "shared/spare",
           presenter: "reserve/nest",
@@ -122,8 +145,7 @@ class ScrewdrivingMissionTests {
         },
         rejectMember: "reject",
         reject: pickup
-      };
-      return selected;
+      });
     });
     check(reusedSpare.steps.length == 0 && reusedSpare.diagnostics.hasErrors(),
       "A reserved replacement cannot supply two fastenings");
@@ -131,7 +153,7 @@ class ScrewdrivingMissionTests {
       var selected = job(fastening);
       var pickup = selected.pickup;
       if (pickup == null) throw "Missing pickup";
-      selected.recovery = {
+      return withRecovery(selected, {
         replacement: {
           screw: "work/flange/screw4",
           presenter: "reserve/nest",
@@ -140,8 +162,7 @@ class ScrewdrivingMissionTests {
         },
         rejectMember: "reject",
         reject: pickup
-      };
-      return selected;
+      });
     });
     check(reusedPrimary.steps.length == 0 && reusedPrimary.diagnostics.hasErrors(),
       "A replacement cannot consume another fastening's primary supply");
@@ -151,7 +172,7 @@ class ScrewdrivingMissionTests {
       var request = job(fastening);
       var pickup = request.pickup;
       if (pickup == null) throw "Missing pickup";
-      request.recovery = {
+      return withRecovery(request, {
         replacement: {
           screw: "reserve/" + fastening.screw.member,
           presenter: "reserve/nest",
@@ -160,8 +181,7 @@ class ScrewdrivingMissionTests {
         },
         rejectMember: "reject",
         reject: pickup
-      };
-      return request;
+      });
     }, null, (_) -> 2);
     check(staged.require().length == 8, "A staged mission runs four snug passes then four final passes");
     materia.project.SceneScrewInvocation.validate(staged.steps);
