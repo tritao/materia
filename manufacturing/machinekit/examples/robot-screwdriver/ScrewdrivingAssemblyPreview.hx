@@ -85,7 +85,7 @@ class ScrewdrivingAssemblyPreview {
       cell.exposePort("feederControl", "feeder/drive", "control");
     }
     if (blowFed) {
-      var tool:machinekit.screwdriving.BlowFeedTool = cast cell.tool;
+      var tool = cast(cell.tool, machinekit.screwdriving.BlowFeedTool);
       cell.addComponent("blowMeter", new machinekit.screwdriving.BlowFeedMeter(tool.outerDiameter));
       cell.addMate("blow-meter-track", "fixed", "feeder/trackLeft", "outlet", "blowMeter", "inlet");
       cell.connectPorts("screw-delivery-tube", "blowMeter", "screw", "arm/tool/feedTube", "input");
@@ -304,7 +304,7 @@ class ScrewdrivingAssemblyPreview {
         deliveryTimeout: 3
       }];
       if (blowFed) {
-        var tool:machinekit.screwdriving.BlowFeedTool = cast cell.tool;
+        var tool = cast(cell.tool, machinekit.screwdriving.BlowFeedTool);
         blowFeeds = [{
           id: "blow",
           receiver: "arm/tool/receiver",

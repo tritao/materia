@@ -328,7 +328,7 @@ class MillMoldChecks {
       var f0 = invalid.features[0];
       invalid.features[0] = {
         id: f0.id,
-        kind: cast "future-feature",
+        kind: cast("future-feature", materia.casting.CastingFeature.CastingFeatureKind),
         geometry: f0.geometry,
         openings: f0.openings,
         draft: f0.draft,

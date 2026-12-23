@@ -45,7 +45,7 @@ class CabinetBackplateLayout {
    */
   public function grip(id:String, ?requested:String):CabinetModuleGrip {
     index(id);
-    var component:CabinetParts = cast product.member(id).component;
+    var component = cast(product.member(id).component, CabinetParts);
     var facet = CollisionHullFacet.of(component);
     if (facet == null) throw "Module lost its authored collision solids";
     var flange = component.connector("screw1").frame.z;

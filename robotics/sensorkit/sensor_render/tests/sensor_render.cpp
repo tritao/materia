@@ -43,9 +43,10 @@ std::shared_ptr<Scene> make_colored_scene() {
     geometry_resource.bounds.valid = true;
     geometry_resource.bounds.minimum = {2.0f, -3.0f, -3.0f};
     geometry_resource.bounds.maximum = {2.0f, 3.0f, 3.0f};
+    // Wound to face the camera, which looks along +X from the origin: a single-sided material shows no back faces.
     geometry_resource.edit_payload().vertices = {
-        GeometryVertex{{2.0f, -3.0f, -3.0f}},
         GeometryVertex{{2.0f, 3.0f, -3.0f}},
+        GeometryVertex{{2.0f, -3.0f, -3.0f}},
         GeometryVertex{{2.0f, 0.0f, 3.0f}}};
 
     const auto material = scene->reserve_material_id();

@@ -90,8 +90,8 @@ class InsertStageTests {
       decoded = materia.tooling.ToolingCodec.decodeInput(encoded);
     check(decoded.postCureInserts[0].bond.receiver.id == "hatch-receiver",
       "delivered source retains receiver provenance");
-    var oldFormat:Dynamic = cadkit.parametric.DocumentCodec.parseJson(encoded);
-    oldFormat.version = 24;
+    var oldFormat = materia.casting.CastingRecordCodec
+      .withField(materia.casting.CastingRecordCodec.parseJsonValue(encoded), "version", 24);
     rejects(() -> materia.tooling.ToolingCodec.decodeInput(materia.project.CanonicalJson.write(oldFormat)),
       "Unsupported tooling source format or version");
     var fingerprint = materia.tooling.ToolingCodec.inputFingerprint(input);
@@ -124,8 +124,8 @@ class InsertStageTests {
       && check.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending).length == 1,
       "adhesive input blocks all bonded installations once");
     var saved = machinekit.assembly.MachineAssembly.decode(foundation.encode());
-    var casting:machinekit.structural.MineralCasting = cast saved.components().filter(row -> row.id
-      == "casting")[0].component;
+    var casting = cast(saved.components().filter(row -> row.id
+      == "casting")[0].component, machinekit.structural.MineralCasting);
     check(casting.postCureBonds()[0].receiver.depth == 12, "portable assembly retains the post-cure source holes");
     rejects(() -> new machinekit.structural.MineralFoundation(values(), []),
       "receivers and insert placements must agree");
@@ -275,7 +275,7 @@ class InsertStageTests {
     var assembly = new machinekit.assembly.MachineAssembly();
     assembly.addComponent("blank", raw);
     var restored = machinekit.assembly.MachineAssembly.decode(assembly.encode());
-    var restoredPart:CastInsert = cast restored.components()[0].component;
+    var restoredPart = cast(restored.components()[0].component, CastInsert);
     var restoredFacet = DesignInterfaces.of(restoredPart);
     if (restoredFacet == null) throw "Missing restored pre-cast interfaces";
     check(restoredPart.buildStage() == InsertStage.BeforeCasting && restoredFacet.holes.length == 1,

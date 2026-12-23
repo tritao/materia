@@ -244,7 +244,7 @@ class MillFemExport {
         ids: ["zAxis/blockLeftLower", "zAxis/blockLeftUpper", "zAxis/blockRightLower", "zAxis/blockRightUpper"]
       }
     ]) for (id in group.ids) {
-      var block:machinekit.motion.LinearRailBlock = cast members.filter(m -> m.id == id)[0].component;
+      var block = cast(members.filter(m -> m.id == id)[0].component, machinekit.motion.LinearRailBlock);
       guides.push({
         axis: group.axis,
         member: id,

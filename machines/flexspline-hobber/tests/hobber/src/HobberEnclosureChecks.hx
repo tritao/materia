@@ -137,7 +137,7 @@ class HobberEnclosureChecks {
       ].indexOf(p.id) >= 0) p];
       if (tray.length != 6) throw "Tray must have six separately removable blanks";
       for (p in tray) {
-        var panel:machinekit.enclosure.EnclosurePanel = cast p.component,
+        var panel = cast(p.component, machinekit.enclosure.EnclosurePanel),
           box = cache.box(p.component,
             state.worldPose(p.id));
         if (panel.construction.id != "compact-laminate-13"
@@ -364,7 +364,7 @@ class HobberEnclosureChecks {
       std.fs.Files.write(out + "/hobber.mtrg", materia.project.SceneArtifact.encode(scene)).unwrap();
       var cuts = ["part,width_mm,depth_mm,thickness_mm,construction"];
       for (p in tray) {
-        var panel:machinekit.enclosure.EnclosurePanel = cast p.component;
+        var panel = cast(p.component, machinekit.enclosure.EnclosurePanel);
         cuts.push([
           p.id,
           '${panel.width}',

@@ -462,7 +462,7 @@ class CellRegistration {
           var builder = new CollisionSceneBuilder(arm,
             reference,
             id,
-            cast config.collisionMarginMetres);
+            config.collisionMarginMetres);
           var geometry = (door == "Open" ? environmentOpen : environmentClosed).concat(trayGeometry);
           for (piece in geometry) if (piece.name != "mill/stock") builder.add("fixture/" + piece.name,
             Fixture,
@@ -826,7 +826,8 @@ class CellRegistration {
           b) -> (continuousCount(b) - continuousCount(a)) * 1000 + (cast b.clearPoses:Float).toInt()
           - (cast a.clearPoses:Float).toInt());
         modelReports = [modelReports[0]];
-        var best = modelReports[0], poses:Array<RegisteredPose> = cast best.poses;
+        var best = modelReports[0], reported:Null<Array<RegisteredPose>> = best.poses;
+        var poses = reported ?? throw new Exception("Missing candidate poses");
         var stage = [for (p in poses) if (p.name == "outside staging" && p.channel == "A" && p.q != null) p];
         var staged = stage.length > 0 ? stage[0].q : null;
         var visible = staged != null ? staged : id.startsWith("zeroerr") ? [

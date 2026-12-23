@@ -390,10 +390,11 @@ import materia.tooling.casting.MoldRegions;
 
   static function rebatedSteel():Void {
     var document = SinglePocketSetup.document(), i0 = document.input.inserts[0];
-    var newBody = materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(40, 35, 19));
+    // Grinding stock above the insert's own 18 mm face, which its fixing thread is drilled from.
+    var newBody = materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(40, 35, 22));
     var insert = withInsert(i0, newBody, null, [{
       id: "finished-seat",
-      geometry: materia.casting.InterfaceRequirement.PrecisionGeometry.Plane(F.translation(0, 0, 15)),
+      geometry: materia.casting.InterfaceRequirement.PrecisionGeometry.Plane(F.translation(0, 0, 18)),
       route: materia.casting.InterfaceRequirement.InterfaceRoute.Ground,
       allowanceMm: 4,
       finishingProcessErrorMm: materia.casting.CastingInput.Unresolved("Finishing error allocation"),

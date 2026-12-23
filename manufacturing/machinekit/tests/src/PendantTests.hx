@@ -198,7 +198,7 @@ class PendantTests {
     var presses = [for (j in joints) if (j.id.endsWith("/press") && j.id != "estop/press") j];
     check(presses.length == 7, "A press joint on each of the seven keys: " + presses.length);
     for (j in presses) {
-      var list:Array<Float> = j.limits.detents == null ? [] : cast j.limits.detents;
+      var list:Array<Float> = j.limits.detents == null ? [] : j.limits.detents;
       check(j.type == "prismatic" && list.length == 2 && j.limits.upper == 0.0 && j.limits.lower != null
         && Math.abs(list[0] - j.limits.lower) < 1e-9 && list[1] == 0.0 && j.limits.lower < 0.0,
         "Key press travel and detents: " + j.id);
@@ -220,7 +220,7 @@ class PendantTests {
       -45.0));
     var narrowLimits = narrow.joints()[0].limits;
     var narrowDetents:Array<Float> = narrowLimits == null
-      || narrowLimits.detents == null ? [] : cast narrowLimits.detents;
+      || narrowLimits.detents == null ? [] : narrowLimits.detents;
     check(narrowLimits != null && narrowDetents.length == 10 && Math.abs(narrowDetents[0] + Math.PI / 4) < 1e-9
       && Math.abs(narrowDetents[1] - narrowDetents[0] - Math.PI / 18) < 1e-9
       && Math.abs(narrowDetents[9] - narrowDetents[0] - 9 * Math.PI / 18) < 1e-9,

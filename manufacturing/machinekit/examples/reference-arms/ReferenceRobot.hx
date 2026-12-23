@@ -226,7 +226,7 @@ class ReferenceRobot {
             defaultValue: 0
           });
         }
-        var color = mesh.color, volume:Float = cast mesh.volume;
+        var color = mesh.color, volume:Float = mesh.volume ?? throw new Exception("Missing volume");
         if (color == null) throw 'Mesh ${mesh.stem} lacks color';
         var vertices = readStream(directory, mesh, "vertices", mesh.vertexCount * 24),
           normals = readStream(directory,
@@ -270,7 +270,7 @@ class ReferenceRobot {
     }
     for (joint in manifest.joints) if (joint.type != "fixed") definition.joints.push({
       id: joint.id,
-      type: cast joint.type,
+      type: joint.type,
       role: "tree",
       parent: requireAnchor(linkAnchors, joint.parent).id,
       parentConnector: joint.id,

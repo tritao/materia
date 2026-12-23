@@ -1466,7 +1466,7 @@
       {
        "name": "entries",
        "kind": "method",
-       "signature": "(objectId:String):Array<ConstraintEntry>"
+       "signature": "(objectId:String):ReadonlyArray<ConstraintEntry>"
       },
       {
        "name": "positionConflict",

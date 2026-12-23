@@ -91,7 +91,8 @@ class TendingReachReuseChecks {
     refused(changed, "missing or duplicate pose");
     changed = saved();
     var count = changed.transfers.length;
-    var removed:TendingReach.TendingReachTransfer = cast changed.transfers.shift();
+    var removed:TendingReach.TendingReachTransfer = changed.transfers.shift()
+      ?? throw new Exception("Missing transfer to remove");
     var repairedCell = TendingReach.revalidate(new EnclosedBenchMill(), TendingCyclePlan.bearingBlocks(), changed);
     require(repairedCell.transfers.length == count
       && TendingReachReuse.findRoute(repairedCell, removed.request) != null,

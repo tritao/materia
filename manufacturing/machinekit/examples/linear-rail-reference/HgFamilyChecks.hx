@@ -13,7 +13,7 @@ class HgFamilyChecks {
     if (!ok) throw message;
   }
   public static function main():Void {
-    var rows:Array<Dynamic> = [], assembly = new MachineAssembly();
+    var rows:Array<std.json.JsonValue> = [], assembly = new MachineAssembly();
     for (size in [15, 20, 25, 30, 35, 45]) {
       var model = "HGR" + size + "R",
         rail = LinearRail.metric("HGH" + size + "CA", 237, LinearRail.MEASURED),
@@ -84,10 +84,15 @@ class HgFamilyChecks {
         }
         check(prefix != "HGW" || block.mountThreadDepth() == null, "Unknown HGW thread depth");
         assembly.addComponent(name, block, F.translation((size - 15) * 15, 0, position));
-        rows.push({model: name, rail: model, overlapMm3: overlap, threadDepth: block.mountThreadDepth()});
+        rows.push(materia.project.CanonicalJson.toJsonValue({
+          model: name,
+          rail: model,
+          overlapMm3: overlap,
+          threadDepth: block.mountThreadDepth()
+        }));
         body.close();
       }
-      rows.push({model: model, referenceDifferenceMm3: difference});
+      rows.push(materia.project.CanonicalJson.toJsonValue({model: model, referenceDifferenceMm3: difference}));
       part.close();
     }
     var output = std.process.Environment.variable("MATERIA_ROOT") + "/build/suppliers/vallder/hg-reference/";

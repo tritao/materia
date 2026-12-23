@@ -34,7 +34,7 @@ class HobberZDriveChecks {
     var direction = F.transformVector(screw, 0, 0, 1);
     near(direction.z, -1, "screw axis points down");
     check(fixed.z > floating.z, "fixed bearing above floating bearing");
-    var part:machinekit.motion.HzMotionDrawingScrew = cast members.filter(p -> p.id == "Zscrew")[0].component;
+    var part = cast(members.filter(p -> p.id == "Zscrew")[0].component, machinekit.motion.HzMotionDrawingScrew);
     near(part.totalLength, 420, "screw length");
     var flange = m.column.insertLocations().filter(p -> p.id == "driveSeat")[0], body = m.column.body.geometry();
     var raw = Part.box(flange.part.boxDimensions(flange.id).width,

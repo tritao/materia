@@ -25,7 +25,8 @@ class EaikModelExport {
     var scene =
       materia.project.SceneArtifact.decode(materia.project.SceneArtifact.encode(AssemblyPreview.scene(authored,
       name)));
-    var converted = AssemblySimulationBridge.toRobotModel(cast scene.assemblyDefinition,
+    var converted = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition
+      ?? throw new Exception("Missing assembly definition"),
       AssemblyPhysicalPartView.fromSceneArtifact(scene));
     var model = converted.model;
     var flanges = [for (frame in model.frames) if (frame.name == "toolFlange robot flange") frame];

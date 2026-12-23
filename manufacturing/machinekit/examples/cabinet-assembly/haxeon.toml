@@ -22,6 +22,3 @@ projectkit = { workspace = true }
 robotkit-autonomy = { workspace = true }
 robotkit-core = { workspace = true }
 spatialkit = { workspace = true }
-
-[lint]
-disable = ["no-unsafe-cast"]

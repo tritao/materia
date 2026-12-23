@@ -52,7 +52,7 @@ class CabinetHarnessPlan {
     return [for (hull in facet.hulls)[for (value in hull) value * 0.001]];
   }
   public function capsules(id:String):Array<CabinetCollisionProxies.CabinetProxyPrimitive> {
-    var cable:CabinetParts.CabinetHarness = cast product.member(connection(id).harness).component;
+    var cable = cast(product.member(connection(id).harness).component, CabinetParts.CabinetHarness);
     return CabinetCollisionProxies.capsules([for (p in cable.points) new Vec3(p.x * 0.001, p.y * 0.001, p.z * 0.001)],
       cable.radiusMm * 0.001);
   }
@@ -144,7 +144,7 @@ class CabinetHarnessPlan {
       world.dispose();
       throw error;
     }
-    var cable:CabinetParts.CabinetHarness = cast component, length = 0.0;
+    var cable = cast(component, CabinetParts.CabinetHarness), length = 0.0;
     for (i in 1...cable.points.length) {
       var a = cable.points[i - 1], b = cable.points[i];
       length += Math.sqrt(Math.pow(b.x - a.x, 2) + Math.pow(b.y - a.y, 2) + Math.pow(b.z - a.z, 2)) * 0.001;

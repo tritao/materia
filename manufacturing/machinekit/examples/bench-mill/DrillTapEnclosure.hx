@@ -153,7 +153,7 @@ class DrillTapEnclosure {
     var shell = new GeneratedEnclosure(layout, {halfWidth: 60.0, rearY: layout.input.plinth.maxY}),
       uses:Array<PanelUse> = [];
     for (m in shell.components()) if ((m.component is machinekit.enclosure.EnclosurePanel)) {
-      var panel:machinekit.enclosure.EnclosurePanel = cast m.component;
+      var panel = cast(m.component, machinekit.enclosure.EnclosurePanel);
       var zones:Array<EnclosureZone> = (m.id == "door/leaf" || m.id == "door/leftLeaf") ? [Window, Impact, Splash]
         : m.id.startsWith("tray") ? [Chute] : [Splash];
       uses.push({panelId: m.id, construction: panel.construction, zones: zones, edgesSealed: false,

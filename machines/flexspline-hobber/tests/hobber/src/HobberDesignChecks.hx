@@ -121,8 +121,8 @@ class HobberDesignChecks {
       for (m in members) if ((m.component is machinekit.motion.LinearRailBlock)) {
         var axis = m.id.startsWith("Ymodule/") ? "Y" : m.id.substr(5, 1),
           railId = HobberDrives.railMember(axis, m.id.indexOf("Left") >= 0 ? "Left" : "Right");
-        var rail:machinekit.motion.LinearRail = cast members.filter(p -> p.id == railId)[0].component;
-        var block:machinekit.motion.LinearRailBlock = cast m.component;
+        var rail = cast(members.filter(p -> p.id == railId)[0].component, machinekit.motion.LinearRail);
+        var block = cast(m.component, machinekit.motion.LinearRailBlock);
         count++;
         if (block.drawing
           != machinekit.motion.LinearRailBlock.SUPPLIER) throw "hobber must use full supplier carriage geometry";
@@ -143,8 +143,8 @@ class HobberDesignChecks {
       // Verify physical nut/carrier travel, including reserve beyond both soft stops.
       // Use the full mechanism lower bound even when this fixture imposes a higher cutting stop.
       var xTravel = machine.travel.filter(t -> t.id == "X")[0];
-      var screwPart:machinekit.motion.HzMotionDrawingScrew = cast members.filter(m -> m.id == "Xscrew")[0].component;
-      var nutPart:machinekit.motion.BallNut = cast members.filter(m -> m.id == "Xnut")[0].component;
+      var screwPart = cast(members.filter(m -> m.id == "Xscrew")[0].component, machinekit.motion.HzMotionDrawingScrew);
+      var nutPart = cast(members.filter(m -> m.id == "Xnut")[0].component, machinekit.motion.BallNut);
       for (x in [hobber.HobberSkeleton.reference().xMin - 5, xTravel.upper + 5]) {
         // Translation vector only; keep the mounted part's existing orientation.
         var delta = F.transformVector(hobber.HobberSkeleton.reference().workFrame(), x - xTravel.initial, 0, 0);

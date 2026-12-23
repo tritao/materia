@@ -83,7 +83,7 @@ class TendingTableChecks {
       if (entry.id.endsWith("-nut")) nuts++;
       if ((entry.component is LevelingFoot)) {
         feet++;
-        var foot:LevelingFoot = cast entry.component;
+        var foot = cast(entry.component, LevelingFoot);
         switch foot.specification() {
           case Foot(_, _, thread, _, _, mount, ThreadRoot, NoCollar):
             near(thread.majorDiameter, h.footSpec().diameter, "Source foot thread diameter");
@@ -136,7 +136,7 @@ class TendingTableChecks {
       var part = entry.component.geometry(Preview), volume = part.volume();
       check(volume > 0, 'Positive CAD volume: ${entry.id}');
       if ((entry.component is TableAngle)) {
-        var angle:TableAngle = cast entry.component;
+        var angle = cast(entry.component, TableAngle);
         near(volume,
           (2 * s
           * angle.width * angle.thickness - angle.width * angle.thickness * angle.thickness) - 2 * Math.PI

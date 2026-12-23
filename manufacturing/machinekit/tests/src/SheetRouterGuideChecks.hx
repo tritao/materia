@@ -16,7 +16,7 @@ class SheetRouterGuideChecks {
     for (length in [2600.0, 3150.0]) {
       var machine = new SheetRouter(new SheetRouterSpec(length)), state = new AssemblyState(machine.definition());
       check(machine.routerSpec.gantry().beamFootWelded, "welded beam feet selected");
-      var zPlate:machinekit.gantry.GantryParts.GantryStiffenedPlate = cast machine.component("zCarriage");
+      var zPlate = cast(machine.component("zCarriage"), machinekit.gantry.GantryParts.GantryStiffenedPlate);
       var solid = zPlate.geometry();
       var expected = zPlate.width * zPlate.depth * zPlate.height + 2 * zPlate.depth * (zPlate.ribWidth
         * zPlate.ribDepth - (zPlate.ribWidth - 2 * zPlate.ribWall) * (zPlate.ribDepth - 2 * zPlate.ribWall));
@@ -67,7 +67,7 @@ class SheetRouterGuideChecks {
         state.forwardKinematics();
         for (id in ["blockZ", "blockZ01", "blockZ10", "blockZ11"]) {
           var railId = id == "blockZ" || id == "blockZ01" ? "railZ" : "railZRight";
-          var railPart:LinearRail = cast machine.component(railId);
+          var railPart = cast(machine.component(railId), LinearRail);
           var at = F.compose(F.inverse(state.worldPose(railId)), state.worldConnector(id, "rail"));
           check(Math.abs(at.x) + Math.abs(at.y) < 1e-6, "fixed Z block remains aligned with moving rail");
           var reach = railPart.spec.railEndMargin + railPart.spec.blockLength / 2;

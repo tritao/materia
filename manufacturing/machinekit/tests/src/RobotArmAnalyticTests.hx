@@ -22,7 +22,7 @@ class RobotArmAnalyticTests {
       materia.project.SceneArtifact.decode(materia.project.SceneArtifact.encode(AssemblyPreview.scene(authored,
       "industrial-analytic")));
     if (scene.assemblyDefinition == null) throw "Authored arm has no definition";
-    var converted = AssemblySimulationBridge.toRobotModel(cast scene.assemblyDefinition,
+    var converted = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
       AssemblyPhysicalPartView.fromSceneArtifact(scene));
     var model = converted.model;
     var flanges = [for (frame in model.frames) if (frame.name == "toolFlange robot flange") frame];
@@ -73,7 +73,7 @@ class RobotArmAnalyticTests {
       check(eaikOriginal, "Production EAIK contains original branch");
       for (branch in branches) {
         check(branch.configuration != null, "Every industrial solution needs a label");
-        var configuration:SixAxisConfiguration = cast branch.configuration;
+        var configuration:SixAxisConfiguration = branch.configuration ?? throw new Exception("Missing configuration");
         check(configuration.shoulder + "/" + configuration.elbow + "/" + configuration.wrist == labels[branch.branch],
           "Industrial branch label convention");
         check(configuration.accepts(SixAxisConfiguration.of("EAIK", branch.branch, branch.q)),
@@ -101,7 +101,7 @@ class RobotArmAnalyticTests {
         if (!pinsChecked) {
           for (slot in 0...8) {
             var source = [for (branch in branches) if (branch.branch == slot) branch][0];
-            var pin:SixAxisConfiguration = cast source.configuration;
+            var pin:SixAxisConfiguration = source.configuration ?? throw new Exception("Missing configuration");
             var request = new motionkit.kinematics.PathRequest([0.0, 1.0],
               [target, target],
               source.q,

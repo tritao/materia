@@ -39,27 +39,33 @@ class StationViewTests {
     var station = candidates[0], seam = seams[0];
     var planning = stations.context(station);
     var scene = stations.scene;
-    var placement = new cadkit.modeling.AssemblyState(cast scene.assemblyDefinition, scene.assemblyState);
+    var placement = new cadkit.modeling.AssemblyState(scene.assemblyDefinition
+      ?? throw new Exception("Missing assembly definition"), scene.assemblyState);
     var robotSensors = scene.robotSensors;
     if (robotSensors == null) throw "Station view needs mounted sensors";
     var lasers = [for (sensor in robotSensors) if (sensor.kind == "laser") sensor];
     if (lasers.length != 1) throw "Station view needs one mounted CAD laser";
     var laser = lasers[0];
-    var tools:Array<materia.project.SceneArtifact.SceneArtifactRobotTool> = cast scene.robotTools;
+    var tools:Array<materia.project.SceneArtifact.SceneArtifactRobotTool> = scene.robotTools
+      ?? throw new Exception("Missing robot tools");
     var contact = tools[0].contact;
     var camera = materia.assembly.AssemblyFrames
       .compose(materia.assembly.AssemblyFrames.inverse(placement.worldConnector(contact.occurrence,
       contact.connector)), placement.worldConnector(laser.mount.occurrence, laser.mount.connector));
-    var calibration:materia.project.SceneArtifact.SceneArtifactLaser = cast laser.laser;
+    var calibration:materia.project.SceneArtifact.SceneArtifactLaser = laser.laser
+      ?? throw new Exception("Missing laser");
     var calibratedNormal = new Quat(camera.qx, camera.qy, camera.qz, camera.qw)
       .rotate(Vec3.fromArray(calibration.sheetNormal));
     if (argv.length == 3 && argv[2] == "headings") {
-      var definition:materia.assembly.AssemblyDefinition = cast scene.assemblyDefinition;
+      var definition:materia.assembly.AssemblyDefinition = scene.assemblyDefinition
+        ?? throw new Exception("Missing assembly definition");
       var flat = materia.assembly.AssemblyDefinitionFlattener.flatten(definition);
       var firstJoint = [for (joint in flat.joints) if (joint.id == stations.arm.group.jointIds[0]) joint][0];
       var mounted = placement.worldConnector(firstJoint.parent, firstJoint.parentConnector);
-      var base:materia.project.SceneArtifact.SceneArtifactMobileBase = cast scene.mobileBase;
-      var origin:materia.project.SceneArtifact.SceneArtifactFloorPose = cast base.origin;
+      var base:materia.project.SceneArtifact.SceneArtifactMobileBase = scene.mobileBase
+        ?? throw new Exception("Missing mobile base");
+      var origin:materia.project.SceneArtifact.SceneArtifactFloorPose = base.origin
+        ?? throw new Exception("Missing origin");
       var offset = SpatialOps.fromPose2(new Pose2(origin.x, origin.y, origin.yaw))
         .inverse()
         .transformPointVec(new Vec3(mounted.x * scene.metresPerUnit, mounted.y * scene.metresPerUnit,
@@ -93,7 +99,7 @@ class StationViewTests {
       depositionEfficiency: cell.robot.feeder.depositionEfficiency,
       maxSpeedMPerMin: cell.robot.feeder.maxSpeedMPerMin
     }, [seam], cell.weldment().reference, stations.metal, stations.scene.metresPerUnit);
-    var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast step.weld;
+    var weld:materia.project.SceneArtifact.SceneArtifactWeld = step.weld ?? throw new Exception("Missing weld");
     var plan = WeldScenePlan.pass(weld, weld.passes[0], where);
     var found = 0;
     var rolls = argv.length == 3 && argv[2] == "oblique" ? [
@@ -107,7 +113,8 @@ class StationViewTests {
     for (roll in rolls) {
       try {
         var selected = planning.checked(plan, stations.ready, TrackedWeldingRunner.ORIENTATION_POLICY, [roll]);
-        var joint:processkit.WeldJointGeometry = cast selected.problem.plan.segments[0].joint;
+        var joint:processkit.WeldJointGeometry = selected.problem.plan.segments[0].joint
+          ?? throw new Exception("Missing joint");
         var tangent = joint.stop.sub(joint.start).normalized();
         var normal = selected.problem.plan.start().rotation().rotate(calibratedNormal);
         var transverse = Math.abs(normal.dot(tangent));

@@ -62,7 +62,8 @@ class CoreXyDriveTests {
       }
     }
     var carriageBelt:Null<machinekit.transmission.TimingBelt> = null;
-    for (member in plotter.components()) if (member.id == "beltA") carriageBelt = cast member.component;
+    for (member in plotter.components()) if (member.id == "beltA") carriageBelt = cast(member.component,
+      machinekit.transmission.TimingBelt);
     var missingEnvelope = false;
     for (path in beltDescription.machine.beltPaths) if (path.belt == "beltA") {
       if (carriageBelt == null) throw "Missing beltA";

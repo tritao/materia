@@ -75,9 +75,10 @@ class BomExampleTests {
       .requireReadable([for (occurrence in machine.definition().occurrences) occurrence.id]);
     var document = machine.bomDocument(name, "test-commit", "2026-01-01T00:00:00Z");
     checkNumbers(name, document.assembly);
-    var json:Dynamic = cadkit.parametric.DocumentCodec.parseJson(materia.project.CanonicalJson.write(document));
-    if (json.schema != "machinekit.bom" || json.version != 1 || json.machineId != name
-      || json.sourceCommit != "test-commit" || json.assembly.path != "") throw 'Invalid $name BOM document';
+    var json = cadkit.parametric.DocumentCodec.parseJsonObject(materia.project.CanonicalJson.write(document));
+    if (json.string("schema") != "machinekit.bom" || json.int("version") != 1 || json.string("machineId") != name
+      || json.string("sourceCommit") != "test-commit"
+      || json.object("assembly")?.string("path") != "") throw 'Invalid $name BOM document';
     if (document.procurement.length == 0) throw 'Empty $name BOM';
     if (name == "bench-mill") {
       var brakes = [for (line in document.procurement) if (line.item.partNumber.startsWith("BRAKE-ASSUMED-4NM-")) line];
@@ -88,7 +89,7 @@ class BomExampleTests {
       if (included != 27) throw 'The brake engineering tree must retain its disc and sectors, got $included';
       var railHoles = 0;
       for (entry in machine.components()) if ((entry.component is machinekit.motion.LinearRail)) {
-        var rail:machinekit.motion.LinearRail = cast entry.component;
+        var rail = cast(entry.component, machinekit.motion.LinearRail);
         railHoles += rail.holePositions.length;
       }
       var blocks = 0;
@@ -102,12 +103,12 @@ class BomExampleTests {
         || quantity(document, "ISO4762-M5x25") != 12 || quantity(document, "ISO4762-M5x20") != 4
         || quantity(document, "ISO8734-4x8") != 16)
         throw "Bench mill fasteners must match the rail, motor and cover flange patterns";
-      var mill:BenchMill = cast machine;
+      var mill = cast(machine, BenchMill);
       for (drive in mill.axisDrives) {
         var id = 'motor${drive.spec.id.toUpperCase()}Plate';
         var matches = [for (entry in machine.components()) if (entry.id == id) entry.component];
         if (matches.length != 1 || !(matches[0] is BenchMill.MillMotorPlate)) throw 'Missing $id';
-        var plate:BenchMill.MillMotorPlate = cast matches[0];
+        var plate = cast(matches[0], BenchMill.MillMotorPlate);
         var motorFlange = drive.motor.mounting();
         if (plate.flange == null || motorFlange == null || plate.flange.holeDiameter != motorFlange.holeDiameter
           || materia.project.CanonicalJson.write(plate.flange.holes)

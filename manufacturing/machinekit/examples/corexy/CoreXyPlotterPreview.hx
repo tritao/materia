@@ -317,7 +317,8 @@ class CoreXyPlotterChecks {
   }
 
   static function beltOf(plotter:CoreXyPlotter, id:String):TimingBelt {
-    for (entry in plotter.components()) if (entry.id == id) return cast entry.component;
+    for (entry in plotter.components()) if (entry.id == id) return cast(entry.component,
+      machinekit.transmission.TimingBelt);
     throw 'CoreXY plotter has no member "$id"';
   }
 

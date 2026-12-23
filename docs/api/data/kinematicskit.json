@@ -1403,7 +1403,7 @@
       {
        "name": "activeDofs",
        "kind": "method",
-       "signature": "():Array<Int>"
+       "signature": "():ReadonlyArray<Int>"
       },
       {
        "name": "setLimits",

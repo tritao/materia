@@ -58,7 +58,7 @@ class BackplateLayoutTests {
         robotTools: tools
       };
       if (selected == "terminals") {
-        var design:machinekit.robotics.EndEffectorSet = cast provider.set;
+        var design:machinekit.robotics.EndEffectorSet = provider.set ?? throw new Exception("Missing set");
         var now = std.Int64.ofInt(0), lock = new robotkit.tool.SimulatedChangerLock("gripper", "backplate-tools");
         var bundle = cadbridge.EndEffectorRuntimeBridge.toChangerRuntimeFromDesign(design, "contact", "gripper", now,
           std.Int64.ofInt(100000000), null, lock);
@@ -69,7 +69,8 @@ class BackplateLayoutTests {
         lock.attachTool("terminals", now);
         bundle.transaction.confirmAttached(now);
         bundle.transaction.confirmLocked(now);
-        var expected:cadbridge.EndEffectorRuntimeBridge.EndEffectorRuntimeBundle = cast bundle.tools.get("terminals");
+        var expected:cadbridge.EndEffectorRuntimeBridge.EndEffectorRuntimeBundle = bundle.tools.get("terminals")
+          ?? throw new Exception("Missing tool terminals");
         check(bundle.selection.active() == expected.runtime,
           "The shared changer must select the actual smaller gripper runtime");
         var air = mountedTool.upstream("tool/payload/valve", "P");

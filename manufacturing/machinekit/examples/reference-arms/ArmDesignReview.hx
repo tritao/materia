@@ -90,7 +90,7 @@ class ArmDesignReview {
         return true;
       }
       var probes:Array<Array<Float>> = StudyInput.table(row.probes, "probes");
-      var builder = new CollisionSceneBuilder(arm, probes[0], id, cast input.collisionMarginMetres);
+      var builder = new CollisionSceneBuilder(arm, probes[0], id, input.collisionMarginMetres);
       var clearance = builder.clearance(() -> new collisionkit.native.NativeCollisionWorld());
       var observations:Array<Dynamic> = [],
         queries:Array<Dynamic> = [],

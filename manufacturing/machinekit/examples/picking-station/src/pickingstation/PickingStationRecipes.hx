@@ -99,30 +99,30 @@ class PickingStationRecipes {
   public static function values(component:machinekit.component.MachineComponent):ComponentValues {
     var result = new ComponentValues();
     if ((component is RackFrame)) {
-      var part:RackFrame = cast component;
+      var part = cast(component, RackFrame);
       result.setNumber("width", part.width).setNumber("depth", part.depth).setNumber("height",
         part.height).setNumber("footHeight",
         part.footHeight).setInteger("shelfCount",
         part.shelfCount).setNumber("shelfSpacing",
         part.shelfSpacing);
     } else if ((component is ShelfAssembly)) {
-      var part:ShelfAssembly = cast component;
+      var part = cast(component, ShelfAssembly);
       result.setNumber("width",
         part.width).setNumber("depth", part.depth).setNumber("thickness",
         part.thickness).setNumber("inclinationDegrees",
         part.inclinationDegrees);
     } else if ((component is StorageBin)) {
-      var part:StorageBin = cast component;
+      var part = cast(component, StorageBin);
       result.setNumber("width", part.width).setNumber("depth", part.depth).setNumber("height",
         part.height).setNumber("wallThickness",
         part.wallThickness);
     } else if ((component is PickIndicator)) {
-      var part:PickIndicator = cast component;
+      var part = cast(component, PickIndicator);
       result.setNumber("width", part.width).setNumber("depth", part.depth).setNumber("height",
         part.height).setNumber("confirmationDiameter",
         part.confirmationDiameter);
     } else if ((component is AdjustableFoot)) {
-      var part:AdjustableFoot = cast component;
+      var part = cast(component, AdjustableFoot);
       result.setNumber("diameter", part.diameter).setNumber("height", part.height);
     } else throw 'Unknown picking-station component "${component.designation}"';
     return result.setToken("material", component.materialSpec());

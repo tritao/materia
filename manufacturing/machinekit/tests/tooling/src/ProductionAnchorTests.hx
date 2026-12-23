@@ -301,7 +301,8 @@ class ProductionAnchorTests {
         }, "every production insert has its derived anchors: " + row.id);
       }
       println("Production anchor count: " + count);
-      var datums:materia.casting.FoundationDatumScheme = cast foundation.body.foundationDatumScheme();
+      var datums:materia.casting.FoundationDatumScheme = foundation.body.foundationDatumScheme()
+        ?? throw new Exception("Missing foundation datum scheme");
       check(datums != null, "production foundations declare their source datum scheme");
       var input = machinekit.tooling.FoundationToolingAdapter.snapshot(foundation, datums.foundationId, 1);
       for (finding in machinekit.tooling.InsertAnchorGeometry.review(input)) {

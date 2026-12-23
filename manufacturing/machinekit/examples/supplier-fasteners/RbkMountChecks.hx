@@ -181,7 +181,7 @@ class RbkMountChecks {
     var instance = document.createInstance("RBK",
       MachineKitDocuments.define(document, MotorMount.recipeType(), original.values()));
     var volume = instance.shape().volume(), reloaded = DocumentCodec.decode(DocumentCodec.encode(document));
-    var editable:cadkit.parametric.InstanceElement = cast reloaded.element(instance.id);
+    var editable = cast(reloaded.element(instance.id), cadkit.parametric.InstanceElement);
     check(Math.abs(editable.shape().volume() - volume) < 0.001, "RBK document reload preserves geometry");
     editable.setTypedOverride("model", "RBK15-57");
     check(Math.abs(editable.connector("motor").location.plane.origin.y - 28) < 0.000001

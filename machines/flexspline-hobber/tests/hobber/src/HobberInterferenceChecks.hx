@@ -33,7 +33,11 @@ class HobberInterferenceChecks {
       if (to == null) throw "Missing group for " + j.parent;
       for (m in members) if (groups.get(m.id) == from) groups.set(m.id, to);
     }
-    var overlaps:Array<Dynamic> = [], checked = 0, began = std.time.Clock.unixTime(), completed = 0, unexpected = 0;
+    var overlaps:Array<std.json.JsonValue> = [],
+      checked = 0,
+      began = std.time.Clock.unixTime(),
+      completed = 0,
+      unexpected = 0;
     var samples = [{x: machine.travel[0].initial, y: 0.0, z: 0.0, a: 0.0}];
     var setup = FlexsplineHobberPreview.inspectionState(machine);
     samples.push({
@@ -127,7 +131,7 @@ class HobberInterferenceChecks {
               directJoints: [for (j in definition.joints) if ((j.parent == first.id
                 && j.child == second.id) || (j.child == first.id && j.parent == second.id)) j.id]
             };
-            overlaps.push(row);
+            overlaps.push(materia.project.CanonicalJson.toJsonValue(row));
             if (!cutting) {
               var sa = cache.posed(first.component,
                 poses[a]),

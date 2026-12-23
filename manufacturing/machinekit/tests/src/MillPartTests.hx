@@ -38,18 +38,18 @@ class MillPartTests {
       >= 0).length != 1) throw "A ball screw's stiffness is stated as assumed (shaft, nut and bearings), not as rigid";
     var screwType = screw.componentType();
     if (screwType == null) throw "Missing screw component type";
-    var rebuilt:BallScrew = cast screwType.create(screw.values());
+    var rebuilt = cast(screwType.create(screw.values()), BallScrew);
     near(rebuilt.criticalSpeed(Fixed, Simple), screw.criticalSpeed(Fixed, Simple), "Rebuilt support speed");
     var nutType = nut.componentType();
     if (nutType == null) throw "Missing nut component type";
-    var rebuiltNut:BallNut = cast nutType.create(nut.values());
+    var rebuiltNut = cast(nutType.create(nut.values()), BallNut);
     near(rebuiltNut.connector("mountFace").frame.z, 45, "Catalogue flange face");
     near(rebuiltNut.flangeDiameter, 48, "Rebuilt flange diameter");
     var fixed = machinekit.motion.ScrewSupportUnit.bk12(), floating = machinekit.motion.ScrewSupportUnit.bf12();
     if (fixed.support != Fixed || floating.support != Simple) throw "BK/BF support conditions";
     var floatingType = floating.componentType();
     if (floatingType == null) throw "Missing support component type";
-    var rebuiltSupport:machinekit.motion.ScrewSupportUnit = cast floatingType.create(floating.values());
+    var rebuiltSupport = cast(floatingType.create(floating.values()), machinekit.motion.ScrewSupportUnit);
     if (rebuiltSupport.support != Simple) throw "Support recipe must retain floating bearing";
     near(fixed.connector("mount").frame.y, -25, "Support foot frame");
     var rail = machinekit.motion.LinearRailSystem.forProfile("HGH15CA", 400, 2);
@@ -102,7 +102,7 @@ class MillPartTests {
       near(motor.rating.ratedTorque * motor.rating.ratedSpeed, watts, "Servo rated power");
       var motorType = motor.componentType();
       if (motorType == null) throw 'Missing component type for servo $watts';
-      var restoredMotor:ServoMotor = cast motorType.create(motor.values());
+      var restoredMotor = cast(motorType.create(motor.values()), ServoMotor);
       near(restoredMotor.rating.ratedTorque, motor.rating.ratedTorque, "Rebuilt servo rated torque");
       if (motor.actuator("motor", "axis", 48, 0.5).assumed == null) throw "Generic servo must declare assumed ratings";
     }

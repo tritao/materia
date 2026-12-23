@@ -1251,7 +1251,7 @@ class CncRouter extends AxisBuilder {
 	 * counter-clockwise about `about` as the carriage moves positively.
 	 */
   function attachBeltPath(beltId:String, clampId:String, driver:String, idler:String):Void {
-    var belt:TimingBelt = cast component(beltId);
+    var belt = cast(component(beltId), TimingBelt);
     var run = belt.strands()[0];
     var beltPose = zeroPoses.get(beltId);
     var clampPose = zeroPoses.get(clampId);

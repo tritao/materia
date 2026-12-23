@@ -10,6 +10,3 @@ name = "machinekit-tool-service"
 cadkit = { workspace = true }
 machinekit = { workspace = true }
 projectkit = { workspace = true }
-
-[lint]
-disable = ["no-unsafe-cast"]

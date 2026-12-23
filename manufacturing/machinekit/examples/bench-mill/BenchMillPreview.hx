@@ -130,7 +130,8 @@ class BenchMillPreview {
     for (entry in assembly.components()) if ((entry.component is machinekit.motion.MotorDriver)) {
       for (axis in ["X", "Y", "Z"]) {
         var actuatorId = prefix + "motor" + axis;
-        if (entry.id == actuatorId + "Driver") drivers.set(actuatorId, cast entry.component);
+        if (entry.id == actuatorId + "Driver") drivers.set(actuatorId,
+          cast(entry.component, machinekit.motion.MotorDriver));
       }
     }
     cadbridge.ServoJerkAssumptions.apply(definition,

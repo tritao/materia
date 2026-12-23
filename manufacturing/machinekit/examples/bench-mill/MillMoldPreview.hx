@@ -43,7 +43,7 @@ class MillMoldPreview {
       println("Unsupported source geometry: " + reportDir + "; no current mold geometry was generated.");
       return;
     }
-    var plan:materia.tooling.casting.CastingMoldPlan = cast sourceReview.plan;
+    var plan:materia.tooling.casting.CastingMoldPlan = sourceReview.plan;
     var assessment = machinekit.tooling.CastingMoldCad.assess(plan), review = assessment.geometry;
     if (review == null) {
       var reportDir = root + "/build/tooling/" + stem + "-source-assessment/" + sourceReview.sourceFingerprint;

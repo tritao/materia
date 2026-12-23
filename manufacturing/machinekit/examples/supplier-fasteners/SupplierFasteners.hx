@@ -42,7 +42,7 @@ class SupplierFasteners {
       var supplierId = SupplierJson.text(mapping, "supplier_id"), sku = SupplierJson.text(mapping, "sku");
       if (typeId != "machinekit.standard.socket-head-cap-screw"
         || (propertyClass != "A2-70" && propertyClass != "8.8")) throw "Unsupported fastener mapping";
-      var screw:SocketHeadCapScrew = cast library.create(supplierId, sku);
+      var screw = cast(library.create(supplierId, sku), SocketHeadCapScrew);
       var part = screw.geometry();
       var filename = screw.designation + ".step";
       var digest:Null<String> = null;

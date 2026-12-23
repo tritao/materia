@@ -50,15 +50,8 @@ jobs:
       # Guards against nullSafety = "off", NaN self-comparisons, duplicate/self-assignment branches, and redundant booleans across all repo kits.
       - run: haxeon/scripts/haxeon lint --only no-null-safety-off,nan-comparison,duplicate-branch,redundant-boolean --workspace materia.workspace.toml
       # Guards against `.unwrap()` inside `try`/`catch`, uncommented empty `catch` blocks, boilerplate Result propagation switches,
-      # and `public function dispose():Void` without `implements std.Disposable` across non-app kits.
-      - run: |
-          git ls-files -z '*.hx' ':!exosuit/*' ':!app/*' ':!foam-cutter/*' ':!haxeon/*' \
-            | xargs -0 haxeon/scripts/haxeon lint --only unwrap-in-try,silent-catch,result-try,disposable-interface --no-server
-      # Guards against shadowed local bindings across non-app kits; CellRegistration.hx is provenance-hashed.
-      - run: |
-          git ls-files -z '*.hx' ':!exosuit/*' ':!app/*' ':!foam-cutter/*' ':!haxeon/*' \
-            ':!manufacturing/machinekit/examples/reference-arms/CellRegistration.hx' \
-            | xargs -0 haxeon/scripts/haxeon lint --only shadowed-local --no-server
+      # `public function dispose():Void` without `implements std.Disposable`, and shadowed local bindings (exclusions in materia.workspace.toml).
+      - run: haxeon/scripts/haxeon lint --only unwrap-in-try,silent-catch,result-try,disposable-interface,shadowed-local --workspace materia.workspace.toml
       # Guards against a Mutex acquired and never released in the same function. Only a file that calls `.acquire()` can break
       # the rule, so only those are typed, each in the workspace project that owns it.
       - run: |

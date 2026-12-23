@@ -15,7 +15,7 @@ class HobberPurchasedTableChecks {
     if (!ok) throw label;
   }
   static function near(a:Float, b:Float, tol:Float, label:String):Void check(Math.abs(a - b) <= tol, '$label: $a / $b');
-  public static function screen(axis:PrecisionRotaryAxis, s:gearkit.GearSpec):Dynamic {
+  public static function screen(axis:PrecisionRotaryAxis, s:gearkit.GearSpec):std.json.JsonValue {
     var data = axis.specification(),
       r = s.pitchRadius(),
       angular:Array<{id:String, amplitude:Float, order:Float}> = [
@@ -39,7 +39,7 @@ class HobberPurchasedTableChecks {
       pitch += 2 * r * row.amplitude * Math.abs(Math.sin(row.order * Math.PI / s.teeth)) * 1000;
     }
     var radial = data.number("radialRunout") + 2 * 16.989670571379065 / data.number("radialStiffness");
-    var rows:Array<Dynamic> = [], worst = 1;
+    var rows:Array<std.json.JsonValue> = [], worst = 1;
     for (pair in [
       {key: "Fp", value: 2 * r * sum * 1000 + radial * 1000},
       {key: "fp", value: pitch + radial * 1000 * Math.sin(Math.PI / s.teeth)},
@@ -48,16 +48,16 @@ class HobberPurchasedTableChecks {
       var grade = gearkit.Iso1328.grade(s, pair.key, pair.value);
       if (grade == null) worst = 12;
       else worst = Math.max(worst, grade).toInt();
-      rows.push({
+      rows.push(materia.project.CanonicalJson.toJsonValue({
         parameter: pair.key,
         boundUm: pair.value,
         extrapolatedGrade: grade,
         class6LimitUm: gearkit.Iso1328.tolerance(s, pair.key, 6)
-      });
+      }));
     }
     var available = gearkit.Iso1328.tolerance(s,
       "Fp", 6) / (2 * r * 1000) - sum + data.number("speedRipple") - radial / (2 * r);
-    return {
+    return materia.project.CanonicalJson.toJsonValue({
       scope: "Conditional analytic table-only pitch/runout bound, not a cut-derived or overall gear grade. Harmonics/phases/compliance assumed. Full source/combined HB11 cut remains open.",
       conditionalWorstPitchGrade: worst > 11 ? null : worst,
       isoClass: null,
@@ -68,7 +68,7 @@ class HobberPurchasedTableChecks {
       maximumOncePerTurnSpeedRippleFractionForClass6Fp: Math.max(0, available),
       forceBasis: "HB10 measured radial gash-window peak 16.989670571 N; not tangential force or instantaneous peaks",
       fields: data.report()
-    };
+    });
   }
   public static function run():Void {
     var bought = new PurchasedRotaryTable(),
@@ -78,7 +78,7 @@ class HobberPurchasedTableChecks {
         new CrossedRollerBearing(new ComponentValues().setNumber("outside", 220).setNumber("bore",
         180).setNumber("height",
         20)));
-    var choices:Array<PrecisionRotaryAxis> = [bought, built], reports:Array<Dynamic> = [];
+    var choices:Array<PrecisionRotaryAxis> = [bought, built], reports:Array<std.json.JsonValue> = [];
     for (axis in choices) {
       var assembly = axis.assembly(),
         spec = axis.specification(),
@@ -103,7 +103,10 @@ class HobberPurchasedTableChecks {
         == "platen")[0].component.parameterNumber(axis == bought ? "faceThickness" : "height")));
       near(face.z, 865, 1e-7, "both table faces at floor865");
       near(machine.workOrigin.z, 1000, 1e-7, "both work bands at floor1000");
-      reports.push({form: axis == bought ? "purchased" : "built", prediction: screen(axis, machine.spec)});
+      reports.push(materia.project.CanonicalJson.toJsonValue({
+        form: axis == bought ? "purchased" : "built",
+        prediction: screen(axis, machine.spec)
+      }));
     }
     near(bought.massProperties().mass, 52, 1e-9, "catalogue unit mass shared across physical envelopes");
     var lines = bought.billOfMaterials().lines();
@@ -113,7 +116,7 @@ class HobberPurchasedTableChecks {
       "Measured").setToken("radialRunoutReason",
       "Explicit bench test fixture"));
     var saved = MachineAssembly.decode(measured.encode(), HobberComponents.registry()),
-      part:PurchasedRotaryPart = cast saved.components().filter(m -> m.id == "housing")[0].component;
+      part = cast(saved.components().filter(m -> m.id == "housing")[0].component, PurchasedRotaryPart);
     near(part.axis.number("radialRunout"), 0.001, 0, "measured value persists");
     check(part.axis.basis("radialRunout") == machinekit.transmission.ValueBasis.Measured, "Measured basis persists");
     var m = new FlexsplineHobber(), cache = new machinekit.assembly.PosedParts(), poses = m.solvedPoses();

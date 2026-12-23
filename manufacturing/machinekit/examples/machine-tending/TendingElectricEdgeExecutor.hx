@@ -113,7 +113,7 @@ class TendingElectricEdgeExecutor {
         return;
       }
       if (guard != null) {
-        var active:TendingGuardedAction = cast guard;
+        var active:TendingGuardedAction = guard;
         var lastGuard = index + 1 == edges.length || edges[index + 1].kind != "guardedJointEdge";
         active.observe(dt,
           guardedTravel + observed.travelMm,
@@ -139,7 +139,7 @@ class TendingElectricEdgeExecutor {
           return;
         }
         if (guard != null) {
-          var active:TendingGuardedAction = cast guard;
+          var active:TendingGuardedAction = guard;
           var lastGuard = index + 1 == edges.length || edges[index + 1].kind != "guardedJointEdge";
           if (lastGuard && !active.complete) {
             stop("Guard did not complete");

@@ -71,12 +71,12 @@ class RackMountTravelChecks {
       directions.push([v.x / scale, v.y / scale, v.z / scale]);
     }
     var parts:Array<TravelPart> = [],
-      failures:Array<Dynamic> = [],
+      failures:Array<std.json.JsonValue> = [],
       proofs = 0,
       nativeCalls = 0,
       skippedFits = 0,
-      qualifiedFits:Array<Dynamic> = [],
-      pinionSweeps:Array<Dynamic> = [];
+      qualifiedFits:Array<std.json.JsonValue> = [],
+      pinionSweeps:Array<std.json.JsonValue> = [];
     function ancestors(id:String):Array<KinematicJoint> {
       var rows:Array<KinematicJoint> = [], seen:Map<String, Bool> = [];
       while (parents.exists(id)) {
@@ -125,7 +125,7 @@ class RackMountTravelChecks {
             for (x in [own.minX, own.maxX]) for (y in [own.minY, own.maxY]) radius = Math.max(radius,
               Math.sqrt(x * x + y * y));
             if ((m.component is machinekit.transmission.HelicalPinion)) {
-              var pinion:machinekit.transmission.HelicalPinion = cast m.component;
+              var pinion = cast(m.component, machinekit.transmission.HelicalPinion);
               // The diagonal of a gear's square bounding box is not its tip
               // radius. Prove containment of the actual lofted teeth instead.
               local = Part.cylinder(pinion.pitchDiameter() / 2 + pinion.n("normalModule") + 0.05,
@@ -156,7 +156,8 @@ class RackMountTravelChecks {
                     worldAxis.z);
                 if (Math.abs(axis.x) + Math.abs(axis.y) + Math.abs(Math.abs(axis.z) - 1)
                   > 1e-6) throw "Pinion passive pivot must be parallel to its shaft";
-                var low:Float = cast joint.limits.lower, high:Float = cast joint.limits.upper;
+                var low:Float = joint.limits.lower ?? throw new Exception("Missing lower"),
+                  high:Float = joint.limits.upper ?? throw new Exception("Missing upper");
                 if (low > 0 || high < 0 || high - low > Math.PI) throw "Unsupported pinion pivot sweep";
                 var mid = (low + high) / 2 * (axis.z < 0 ? -1 : 1),
                   reach = Math.sqrt(h.x * h.x + h.y * h.y),
@@ -185,7 +186,7 @@ class RackMountTravelChecks {
                 state.setJoint(joint.id, 0);
                 state.forwardKinematics();
                 envelope.close();
-                pinionSweeps.push({
+                pinionSweeps.push(materia.project.CanonicalJson.toJsonValue({
                   id: m.id,
                   lowRad: low,
                   highRad: high,
@@ -195,13 +196,13 @@ class RackMountTravelChecks {
                   rotorRadiusMm: gearRadius,
                   numericalPaddingMm: 0.001,
                   qualification: "whole-arc chord bound; native tooth containment and FK endpoint regressions"
-                });
+                }));
                 pivotEnclosed = true;
               }
             } else if ((m.component is machinekit.motion.SteppedShaft)) {
               // Preserve actual shoulders; a single max-radius cylinder would fill
               // the gearbox's smaller bore with an imaginary shaft collar.
-              var shaft:machinekit.motion.SteppedShaft = cast m.component, segments:Array<Part> = [], z0 = 0.0;
+              var shaft = cast(m.component, machinekit.motion.SteppedShaft), segments:Array<Part> = [], z0 = 0.0;
               for (section in shaft.sections) {
                 segments.push(Part.cylinderSpan(section.diameter / 2, z0, z0 + section.length));
                 z0 += section.length;
@@ -271,7 +272,7 @@ class RackMountTravelChecks {
         }
         var fit = RackMountInterfaces.boundedMotionFit(machine, a.id, b.id);
         if (fit != null) {
-          qualifiedFits.push({a: a.id, b: b.id, qualification: fit});
+          qualifiedFits.push(materia.project.CanonicalJson.toJsonValue({a: a.id, b: b.id, qualification: fit}));
           continue;
         }
         var tolerance = RackMountInterfaces.sameFitAssembly(machine, a.id, b.id) ? 0.15 : 1.5;
@@ -289,7 +290,11 @@ class RackMountTravelChecks {
           minDistance = Math.POSITIVE_INFINITY;
         while (cells.length > 0 && !failed) {
           if (++tested > 20000) {
-            failures.push({a: a.id, b: b.id, reason: "interval limit; clearance not certified"});
+            failures.push(materia.project.CanonicalJson.toJsonValue({
+              a: a.id,
+              b: b.id,
+              reason: "interval limit; clearance not certified"
+            }));
             failed = true;
             break;
           }
@@ -323,7 +328,7 @@ class RackMountTravelChecks {
           if (!Math.isFinite(distance) || distance < 0) throw "Native distance failed";
           if (distance - radius >= required) continue;
           if (distance < required || largest < 0.01) {
-            failures.push({
+            failures.push(materia.project.CanonicalJson.toJsonValue({
               a: a.id,
               b: b.id,
               poseMm: mid,
@@ -331,7 +336,7 @@ class RackMountTravelChecks {
               requiredMm: required,
               passiveAllowanceMm: inflation,
               reason: distance < required ? "clearance below tolerance envelope" : "unresolved interval"
-            });
+            }));
             failed = true;
             break;
           }

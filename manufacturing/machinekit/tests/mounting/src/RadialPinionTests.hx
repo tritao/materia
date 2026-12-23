@@ -18,7 +18,7 @@ class RadialPinionTests {
       var definition = machine.definition(), state = new AssemblyState(definition);
       for (suffix in ["YLeft", "YRight", "X"]) {
         var id = "pinion" + suffix, carrierId = id + "Preload", anchorId = id + "Anchor", motorId = "motor" + suffix;
-        var carrier:RadialPinionCarrier = cast machine.component(carrierId);
+        var carrier = cast(machine.component(carrierId), RadialPinionCarrier);
         check((carrier is RadialPinionCarrier), "physical lever owns the preload allowance");
         check(carrier.motor == machine.component(motorId), "lever carries the actual selected motor");
         var motorJoint = [for (j in definition.joints) if (j.child == motorId) j];

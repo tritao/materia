@@ -10,7 +10,7 @@ class ScrewdrivingChecks {
     for (fastening in fastenings) {
       var components = [for (member in cell.work.components()) if (member.id
         == fastening.screw.member) member.component];
-      var screw:ScrewFastener = cast components[0];
+      var screw = cast(components[0], ScrewFastener);
       if (!cell.tool.spindle
         .bit.matches(screw.screwDrive())) throw 'Bit does not match ${fastening.name()} (${screw.screwDrive()})';
       if (fastening.tightening.torqueNm > cell.tool.spindle.capability.maxTorque)
@@ -40,7 +40,7 @@ class ScrewdrivingChecks {
         // A screw's head connector has +Y along its shank; tool +Z points into the socket.
         var direction = AssemblyFrames.transformVector(head, 0, -1, 0);
         var component = [for (member in cell.components()) if (member.id == target.member) member.component][0];
-        var screw:machinekit.standard.SocketHeadCapScrew = cast component;
+        var screw = cast(component, machinekit.standard.SocketHeadCapScrew);
         for (out in [0.0, 10.0, 20.0, 30.0, 40.0]) {
           var distance = screw.spec.headHeight + out;
           var position = {

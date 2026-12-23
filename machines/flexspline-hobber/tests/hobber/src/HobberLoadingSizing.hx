@@ -9,6 +9,31 @@ import cadkit.modeling.Vector;
 import gearkit.GearSpec;
 import gearkit.Involute;
 
+/** The retract one loading direction needs, and the head part that sets it. */
+typedef LoadingDirection = {
+  direction:String,
+  minimumClearRetractMm:Float,
+  roundedRetractMm:Float,
+  limitingPart:String,
+  exactCommonChecks:Int
+};
+
+/** The loading retracts of one gear size and the assumptions they were measured under. */
+typedef LoadingMeasurement = {
+  outsideMm:Float,
+  faceMm:Float,
+  headZMm:Float,
+  hobShiftMm:Float,
+  aDegrees:Array<Int>,
+  aSampleStepDegrees:Float,
+  angularRadiusBoundMm:Float,
+  angularPaddingMm:Float,
+  headClearanceMm:Float,
+  frontLiftMm:Float,
+  frontApproachMm:Float,
+  results:Array<LoadingDirection>
+};
+
 /** Geometry-derived, conservative loading corridors. mm, work radial X towards column.
     The robot is on -X. Y parks at zero; B stopped. A remains anywhere +/-15 deg.
     Angular sampling is enclosed by a displacement bound, not assumed continuous proof. */
@@ -66,7 +91,7 @@ class HobberLoadingSizing {
     }
     return ids;
   }
-  public static function measure(machine:FlexsplineHobber):Dynamic {
+  public static function measure(machine:FlexsplineHobber):LoadingMeasurement {
     var model = new cadkit.modeling.AssemblyModel("mm");
     machine.addTo(model, "");
     var state = model.initialState(),
@@ -99,7 +124,7 @@ class HobberLoadingSizing {
         poses.push({part: m.component, id: m.id, pose: p});
       }
     }
-    var radius = machine.spec.tipRadius(), answers:Array<Dynamic> = [];
+    var radius = machine.spec.tipRadius(), answers:Array<LoadingDirection> = [];
     {
       defer cache.close();
       for (top in [false, true]) {
@@ -157,13 +182,13 @@ class HobberLoadingSizing {
     };
   }
   public static function run():Void {
-    var rows:Array<Dynamic> = [];
+    var rows:Array<LoadingMeasurement> = [];
     for (spec in [
       new GearSpec(0.5, 48, 20, new Involute(20 * Math.PI / 180)),
       new GearSpec(0.5, 278, 20, new Involute(20 * Math.PI / 180))
     ]) rows.push(measure(new FlexsplineHobber(spec)));
     var frontMax = 0.0, topMax = 0.0;
-    for (row in rows) for (result in (cast row.results:Array<Dynamic>)) {
+    for (row in rows) for (result in row.results) {
       var limit = result.direction
         == "front" ? hobber.HobberSkeleton.reference().xRetract : hobber.HobberSkeleton.reference().topRetract;
       if (result.roundedRetractMm > limit) throw "loading retract obstructs a supported size";

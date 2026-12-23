@@ -87,7 +87,7 @@ class SlotHardwareChecks {
         && SupplierJson.object(entry, "values").string("size") == "M6") r = entry;
       if (r == null) throw "M6 dimension binding exists";
       var nutSku = SupplierJson.text(r, "sku");
-      var nut:SlideInSlotNut = cast library.create("vallder", nutSku);
+      var nut = cast(library.create("vallder", nutSku), SlideInSlotNut);
       var envelope = nut.fitEnvelope();
       for (face in 0...4) for (offset in layout.slotPositions(face)) {
         var best = 1e30, bestDepth = 0.0;

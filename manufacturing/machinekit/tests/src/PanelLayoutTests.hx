@@ -77,7 +77,7 @@ class PanelLayoutTests {
       "The YUMO studs allow 6 mm");
     check(PanelLayout.gapBetween(wheel, layout.control("estop")) > 5.0, "Wheel and E-stop gap");
     rejects("duplicate ids", () -> new PanelLayout(160.0, 100.0, 3.0, 3.0, 48.0, [wheel, wheel]));
-    rejects("no part", () -> new PlacedPart("x", cast null, 0.0, 0.0));
+    rejects("no part", () -> new PlacedPart("x", (cast null:machinekit.component.MachineComponent), 0.0, 0.0));
     rejects("a part that states no panel mount",
       () -> new PlacedPart("x", new machinekit.control.SafetyRelay(), 0.0, 0.0));
 

@@ -91,7 +91,8 @@ class RealRackMountTests {
     check(one.section.spec.pinPilotMm == 5.7 && one.finishPinDiameter == 6,
       "shop finish retains the supplier pilot dimension");
     reject(() -> {
-      b.rackPlacement({id: "y", lower: 0.0, upper: 100.0, initial: 0.0}, wheel, pose, cast null, one);
+      b.rackPlacement({id: "y", lower: 0.0, upper: 100.0, initial: 0.0}, wheel, pose,
+        (cast null:machinekit.assembly.RackMount), one);
     }, "rack placement has no unmounted path");
     var built = LinearRackMount.build(b,
       "rackMount",
@@ -117,7 +118,7 @@ class RealRackMountTests {
     check(changedDatum.z == originalZ + 100 && built.mount.datum.z == originalZ,
       "mount datum is immutable through its public view");
     for (id in built.members) if (id.endsWith("Receiver")) {
-      var receiver:LinearMountSteel = cast b.component(id);
+      var receiver = cast(b.component(id), LinearMountSteel);
       check(receiver.length == 498, "receiver joints retain a 2 mm clearance on the 500 mm rack pitch");
       for (requirement in receiver.mountingRequirements()) {
         check(requirement.componentPath == "rack", "lineage names the installed rack occurrence");
@@ -128,7 +129,7 @@ class RealRackMountTests {
     var cassettes = [for (id in built.members) if (id.endsWith("NutCassette")) id];
     check(cassettes.length == 5, "each cleat has a real captive-nut cassette");
     for (id in cassettes) {
-      var cassette:LinearMountNutCassette = cast b.component(id);
+      var cassette = cast(b.component(id), LinearMountNutCassette);
       check(cassette.compact && cassette.pocketStations().length == 2,
         "compact cassette derives both cleat bolt stations");
       var shape = cassette.geometry();
@@ -151,8 +152,8 @@ class RealRackMountTests {
       one);
     built.mount.validate(b, one, location.pose);
     var webId = "rackMountSection1Cleat1WebBolt1", receiverId = "rackMountSection1Receiver";
-    var fit = RackMountInterfaces.threadFit(b, receiverId, webId);
-    check(fit != null && fit.fullThreadTipGapMm >= 1, "assembled web screw retains free usable thread");
+    var fit = RackMountInterfaces.threadFit(b, receiverId, webId) ?? throw "Web bolt has no thread fit";
+    check(fit.fullThreadTipGapMm >= 1, "assembled web screw retains free usable thread");
     machinekit.assembly.PosedParts.scope(cache -> RackMountInterfaces.validateThreadSolid(b, cache, fit));
     var originalWeb = b.component(webId);
     b.replaceComponent(webId,
@@ -181,10 +182,14 @@ class RealRackMountTests {
       broken.validate(b, one, location.pose);
     }, "geometric air gap rejected despite declared graph");
     println("Physical rack contact graph passes");
-    var masses:Array<Dynamic> = [], total = 0.0;
+    var masses:Array<std.json.JsonValue> = [], total = 0.0;
     for (id in built.members) {
       var part = b.component(id), mass = part.massProperties(), f = b.zeroPose(id);
-      masses.push({id: id, massKg: mass.mass, pose: materia.assembly.AssemblyFrames.record(f)});
+      masses.push(materia.project.CanonicalJson.toJsonValue({
+        id: id,
+        massKg: mass.mass,
+        pose: materia.assembly.AssemblyFrames.record(f)
+      }));
       total += mass.mass;
     }
     println("Local mount added mass kg=" + total);

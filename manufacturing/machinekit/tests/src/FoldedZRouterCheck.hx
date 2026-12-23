@@ -49,7 +49,8 @@ class FoldedZRouterCheck {
     if (converted.elasticNetworks.length != 1
       || converted.elasticNetworks[0].spans.length != 2) throw "Folded Z needs one two-span belt network";
     var belt:Null<TimingBelt> = null;
-    for (entry in folded.components()) if (entry.id == "beltZ") belt = cast entry.component;
+    for (entry in folded.components()) if (entry.id == "beltZ") belt = cast(entry.component,
+      machinekit.transmission.TimingBelt);
     if (belt == null
       || Math.abs(belt.slack()) > 1e-8) throw "Folded Z belt must have whole teeth at its attached centres";
     var stage = folded.transmissionFor("screwZ-belt");

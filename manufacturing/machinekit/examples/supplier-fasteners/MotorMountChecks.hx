@@ -104,7 +104,7 @@ class MotorMountChecks {
     var instance = document.createInstance("Mount", MachineKitDocuments.define(document, type, plate.values()));
     var volume = instance.shape().volume();
     var restored = DocumentCodec.decode(DocumentCodec.encode(document));
-    var editable:cadkit.parametric.InstanceElement = cast restored.element(instance.id);
+    var editable = cast(restored.element(instance.id), cadkit.parametric.InstanceElement);
     editable.setTypedOverride("thickness", 9);
     check(Math.abs(editable.shape().volume() / volume - 1.5) < 0.000001
       && editable.connector("bolt1").location.plane.origin.z == 9,

@@ -143,7 +143,7 @@ applicationOnly = ["robotkit"]
 [lint]
 forbidCompat = ["haxe"]
 # "./haxeon" is the submodule alone; "haxeon" would also leave out the kits' tests/haxeon directories.
-exclude = ["exosuit", "./haxeon", "third_party", "vendor"]
+exclude = ["build", "exosuit", "./haxeon", "third_party", "vendor"]
 allowSplitPackages = []
 forbidNullSafetyDowngrade = true
 allowNullSafetyDowngrade = []
@@ -193,6 +193,17 @@ allowMissingRootPackage = [
   "tools/mcp/tests/haxeon.toml",
 ]
 
+[lint.excludeFilesByRule]
+unwrap-in-try = ["app/**", "foam-cutter/**"]
+silent-catch = ["app/**", "foam-cutter/**"]
+result-try = ["app/**", "foam-cutter/**"]
+disposable-interface = ["app/**", "foam-cutter/**"]
+shadowed-local = [
+  "app/**",
+  "foam-cutter/**",
+  "manufacturing/machinekit/examples/reference-arms/CellRegistration.hx",
+]
+
 [[projects]]
 path = "aec/archkit/tests/haxeon.toml"
 name = "archkit"
@@ -205,6 +216,11 @@ tags = ["cadkit"]
 [[projects]]
 path = "aec/bimkit/core/tests/haxeon.toml"
 name = "bimkit-core"
+
+[[projects]]
+path = "aec/bimkit/tests/haxeon.toml"
+name = "bimkit"
+tags = ["cadkit"]
 
 [[projects]]
 path = "aec/bimkit/geometry/tests/haxeon.toml"
@@ -364,6 +380,16 @@ tags = ["native"]
 [[projects]]
 path = "robotics/robotkit/tests/haxeon.toml"
 name = "robotkit"
+tags = ["native"]
+
+[[projects]]
+path = "robotics/robotkit/recording/tests/haxeon.toml"
+name = "robotkit-recording"
+tags = ["native"]
+
+[[projects]]
+path = "robotics/robotkit/serial/tests/haxeon.toml"
+name = "robotkit-serial"
 tags = ["native"]
 
 [[projects]]

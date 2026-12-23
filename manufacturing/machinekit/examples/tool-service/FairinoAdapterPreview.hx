@@ -35,7 +35,7 @@ class FairinoAdapterPreview {
     }> = [];
     for (variant in ["Standard", "Expert"]) {
       var adapter = new FairinoDualToolAdapter(variant);
-      var restored:FairinoDualToolAdapter = cast FairinoDualToolAdapter.recipeType().create(adapter.values());
+      var restored = cast(FairinoDualToolAdapter.recipeType().create(adapter.values()), FairinoDualToolAdapter);
       check(restored.designation == adapter.designation && restored.externalPower == adapter.externalPower,
         "Recipe round trip");
       check(!adapter.codeOnly && adapter.bom.typeId != null, "Purchased registered BOM component");

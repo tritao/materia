@@ -54,7 +54,7 @@ class RailSeatTests {
         check(raw.filter(hole -> hole.id == requirement.holeId).length == 0,
           "unresolved pre-cast budget schedules transfer drilling without a raw bore");
         var members = assembly.components().filter(member -> member.id == requirement.componentPath);
-        var rail:machinekit.motion.LinearRail = cast members[0].component;
+        var rail = cast(members[0].component, machinekit.motion.LinearRail);
         var id = MillRailFasteners.idFor(location.id, requirement.holeId);
         var componentPose = poses.get(requirement.componentPath), idPose = poses.get(id);
         if (componentPose == null || idPose == null) throw "Missing rail fastener poses";
@@ -71,9 +71,9 @@ class RailSeatTests {
           anchorage: spec.anchorage,
           interfaces: spec.interfaces,
           pose: location.pose,
-          role: cast location.part.parameterToken("role"),
+          role: cast(location.part.parameterToken("role"), materia.casting.InsertSpec.InsertRole),
           label: location.part.parameterToken("label"),
-          finish: cast location.part.parameterToken("finish"),
+          finish: cast(location.part.parameterToken("finish"), materia.casting.InsertSpec.InsertFinish),
           positionTolerance: location.part.parameterNumber("positionTolerance"),
           material: location.part.insertMaterial()
         });

@@ -190,7 +190,7 @@ class TendingArmCollisionAudit {
         0.05).vertices] : facet.hulls;
       hulls.set(entry.id, pieces);
       if (entry.id != "link5") {
-        var link:machinekit.robotics.CobotArmLink = cast entry.component;
+        var link = cast(entry.component, machinekit.robotics.CobotArmLink);
         var axes = directions.slice(0, 26);
         for (d in axes) {
           var v = AssemblyFrames.transformVector(link.serviceFrame, d[0], d[1], d[2]);

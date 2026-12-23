@@ -9,7 +9,7 @@ class MobileWeldStationChecks {
     var stations = 0;
     for (step in steps) {
       if (step.kind == "goTo") stations++;
-      var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast step.weld;
+      var weld:materia.project.SceneArtifact.SceneArtifactWeld = step.weld ?? throw new Exception("Missing weld");
       if (step.kind == "weld") for (segment in weld.path) {
         if (names.exists(segment.seam)) throw 'Mobile mission duplicates seam ${segment.seam}';
         names.set(segment.seam, true);
@@ -43,7 +43,7 @@ class MobileWeldStationChecks {
     var decoded = SceneArtifact.decode(SceneArtifact.encode(sceneWithMissions));
     var missions = decoded.missions;
     if (missions == null) throw "Mobile mission missing after round trip";
-    var mission:materia.project.SceneArtifact.SceneArtifactMission = cast missions[0];
+    var mission:materia.project.SceneArtifact.SceneArtifactMission = missions[0];
     if (mission.steps.length != steps.length) throw "Mobile mission failed current-schema round trip";
     println('Mobile station CAD checks pass: $stations stations, ${expected.length} seams, ${steps.length} steps');
   }

@@ -36,7 +36,7 @@ class CncRouterPreview {
       physical, scene.assemblyState).model;
     var motors = new Map<String, machinekit.motion.NemaStepper>();
     for (row in router.components()) if ((row.component is machinekit.motion.NemaStepper)) motors.set(row.id,
-      cast row.component);
+      row.component);
     cadbridge.StepperJerkAssumptions.apply(definition,
       model,
       motors,
@@ -493,7 +493,8 @@ class CncRouterChecks {
   }
 
   static function belt(router:CncRouter, id:String):TimingBelt {
-    for (entry in router.components()) if (entry.id == id) return cast entry.component;
+    for (entry in router.components()) if (entry.id == id) return cast(entry.component,
+      machinekit.transmission.TimingBelt);
     throw 'belt router has no member "$id"';
   }
 

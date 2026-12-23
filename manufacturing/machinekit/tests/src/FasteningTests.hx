@@ -385,16 +385,18 @@ class FasteningTests {
     var nutFastening = nutAssembly.fastenings().require()[0];
     near(nutFastening.engagementLength, nut.height);
     check(torqueTarget.torqueNm == 99 && nutFastening.angleWindow != null, "authored angle limits are retained");
-    var angle:TighteningAngleWindow = cast nutFastening.angleWindow;
+    var angle:TighteningAngleWindow = nutFastening.angleWindow ?? throw new Exception("Missing angle window");
     angle = {minimum: angle.minimum, maximum: 1};
-    var rebuiltAngle:TighteningAngleWindow = cast nutAssembly.fastenings().require()[0].angleWindow;
+    var rebuiltAngle:TighteningAngleWindow = nutAssembly.fastenings().require()[0].angleWindow
+      ?? throw new Exception("Missing angle window");
     near(rebuiltAngle.maximum, 0.3);
-    var target:machinekit.screwdriving.Fastening.TighteningTorqueTarget = cast nutFastening.torqueTarget;
+    var target:machinekit.screwdriving.Fastening.TighteningTorqueTarget = nutFastening.torqueTarget
+      ?? throw new Exception("Missing torque target");
     check(angle.maximum == 1 && target.torqueNm == 2.5 && target.source == "test:nut-specification",
       "Joint target is detached from the authored input");
     target = {torqueNm: 77, source: "changed-result"};
     var rebuiltTarget:machinekit.screwdriving.Fastening.TighteningTorqueTarget =
-      cast nutAssembly.fastenings().require()[0].torqueTarget;
+      nutAssembly.fastenings().require()[0].torqueTarget ?? throw new Exception("Missing torque target");
     check(target.torqueNm == 77 && rebuiltTarget.torqueNm == 2.5 && rebuiltTarget.source == "test:nut-specification",
       "Rebuilt CAD retains the original authored joint target");
     var nema = new NemaMotorMount();

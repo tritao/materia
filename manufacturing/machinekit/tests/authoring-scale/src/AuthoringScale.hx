@@ -45,9 +45,9 @@ class AuthoringScale {
     final ids = new Map<String, Bool>();
     var instances = 0;
     for (element in cad.allElements()) if (element.kind == "instance") {
-      final instance:InstanceElement = cast element;
+      final instance = cast(element, InstanceElement);
       final tag = instance.property(RecipeDocument.occurrenceProperty) ?? throw new Exception("Missing occurrence");
-      final id:String = cast tag.value;
+      final id = cast(tag.value, String);
       if (ids.exists(id)) throw new Exception("Duplicate occurrence " + id);
       ids.set(id, true);
       instances++;

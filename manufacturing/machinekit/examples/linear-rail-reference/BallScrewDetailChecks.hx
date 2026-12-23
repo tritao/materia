@@ -30,7 +30,7 @@ class BallScrewDetailChecks {
         }
           else if ((member.component is BallNut)) {
           genericNuts++;
-          var nut:BallNut = cast member.component;
+          var nut = cast(member.component, BallNut);
           var baseline = new LeadScrewNut(nut.thread,
             6,
             true,

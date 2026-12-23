@@ -242,7 +242,7 @@ class SealedScaleTests {
     check(h.designation == "JFT-40-ML270-A3-R5-BISSC", "designation " + h.designation);
     var scaleType = h.componentType();
     if (scaleType == null) throw "missing component type";
-    var rebuilt:SealedScalePart = cast scaleType.create(h.values());
+    var rebuilt = cast(scaleType.create(h.values()), SealedScalePart);
     check(rebuilt.designation == h.designation && rebuilt.measuringLength == 270, "recipe rebuilds");
     check(h.bom.procurement != null, "bought");
     var tag = part("JFT-40", 270, "head").designation;

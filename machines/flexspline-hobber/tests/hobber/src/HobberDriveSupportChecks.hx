@@ -82,7 +82,7 @@ class HobberDriveSupportChecks {
     backing.close();
     var n = 0,
       measureOnly = std.process.Environment.arguments().indexOf("measure-only") >= 0,
-      probes:Array<Dynamic> = [];
+      probes:Array<{label:String, missingMm3:Float}> = [];
     defer {
       intermediate.close();
       composite.close();

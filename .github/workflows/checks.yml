@@ -488,9 +488,21 @@ jobs:
       - uses: ./.github/actions/setup-haxeon
       - name: Check FFI ABI stamps
         run: haxeon/scripts/haxeon ffi sync --check --workspace materia.workspace.toml
+      # The stamps above only say the headers have not changed since each .hxi was written. This audits every [[ffi.audit]]
+      # header with clang on all its targets and writes its .hxi anew, so it also finds a layout that differs between targets
+      # and an .hxi edited by hand.
+      - name: Audit FFI bindings against their C headers
+        run: |
+          set -euo pipefail
+          command -v clang >/dev/null || sudo apt-get install -y clang
+          haxeon/scripts/haxeon ffi sync --force --workspace materia.workspace.toml
+          git diff --exit-code -- '*.hxi'
       # Every [[projects]] entry, whatever its tags: a tag names what running a project needs, and checking one needs none of it.
       - name: Type-check workspace projects
         run: haxeon/scripts/haxeon workspace check --workspace materia.workspace.toml --jobs 4 --compilers 2
+      # Every library package in the workspace checked in standalone isolation against only its own declared dependencies.
+      - name: Type-check workspace libraries
+        run: haxeon/scripts/haxeon check --workspace materia.workspace.toml --libraries -j 4
       # Manifests that are not test projects, so materia.workspace.toml does not list them.
       - name: Type-check secondary manifests
         run: |

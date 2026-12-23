@@ -47,12 +47,12 @@ class LeadshineServoTests {
       var assembly = new MachineAssembly();
       assembly.addComponent("motor", motor);
       var restored = MachineAssembly.decode(assembly.encode());
-      var saved:LeadshineServo = cast restored.components()[0].component;
+      var saved = cast(restored.components()[0].component, LeadshineServo);
       if (saved.spec.designation != name || saved.spec.brake != spec.brake) throw "Assembly lost vendor variant";
       // Recipe reconstruction also checks generated solid and stable designation.
       var motorType = motor.componentType();
       if (motorType == null) throw 'Missing component type for $name';
-      var rebuilt:LeadshineServo = cast motorType.create(motor.values());
+      var rebuilt = cast(motorType.create(motor.values()), LeadshineServo);
       var rebuiltPart = rebuilt.geometry();
       near(rebuiltPart.volume(), preview.volume(), "Reconstructed geometry");
       if (rebuilt.designation != name || ServoMotor.model(name).designation != name) throw "Lost catalog designation";

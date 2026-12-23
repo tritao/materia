@@ -3,7 +3,6 @@ package tests;
 import app.ApplicationSimulation;
 import app.AssemblyRobotBuilder;
 import app.GeneratedAssemblyScene;
-import app.Present;
 import app.ProjectDocumentSession;
 import cadbridge.AssemblyToolPartition;
 import cadkit.modeling.AssemblyModel;
@@ -189,7 +188,7 @@ class ToolRuntimeTests {
     var document = new ProjectDocumentSession(null, false);
     var harness = new SimulationHarness(0.001, 4, backend);
     try {
-      document.openGeneratedProject(generated, Present.of(null));
+      document.openGeneratedProject(generated, "");
       automaticStartup(document, backend);
       var legacyHarness = new SimulationHarness(0.001, 4, backend);
       try {

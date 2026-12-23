@@ -28,7 +28,7 @@ class MotorDriverTests {
       var driver = new MotorDriver(name, new machinekit.power.PhaseRmsCurrent(1.68), 1);
       var driverType = driver.componentType();
       if (driverType == null) throw 'Missing component type for $name';
-      var rebuilt:MotorDriver = cast driverType.create(driver.values());
+      var rebuilt = cast(driverType.create(driver.values()), MotorDriver);
       var loop = rebuilt.rating.currentLoop;
       if (name == "GENERIC-LV-SERVO-AMP" || name == "GENERIC-400V-SERVO-AMP") check(loop != null
         && loop.bandwidthHz == 1000.0 && loop.source.indexOf("engineering assumption, generic drive") >= 0,
@@ -51,7 +51,7 @@ class MotorDriverTests {
       "A driver without a stated voltage requires a wired supply");
     var wiredType = wired.componentType();
     if (wiredType == null) throw "Missing component type for wired driver";
-    var rebuilt:MotorDriver = cast wiredType.create(wired.values());
+    var rebuilt = cast(wiredType.create(wired.values()), MotorDriver);
     check(rebuilt.statedVoltage == null && rebuilt.port("power").required && rebuilt.microsteps == 32,
       "A wired driver remains wired after recipe rebuild");
     check(new MotorDriver("GENERIC-SERVO-AMP",

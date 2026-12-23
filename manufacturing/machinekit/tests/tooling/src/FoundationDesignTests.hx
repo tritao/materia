@@ -422,9 +422,8 @@ class FoundationDesignTests {
       '$e'.indexOf("Unsupported insert hole recipe") >= 0;
     assertions++;
     if (!rejected) throw "Legacy insert hole encoding must be rejected";
-    var cwd = std.fs.Files.workingDirectory().toString(),
-      root = (std.fs.Files.metadata(cwd + "/manufacturing/machinekit").isOk()
-        ? cwd + "/manufacturing/machinekit/tests/tooling" : cwd) + "/fixtures/foundation-design";
+    var root =
+      machinekit.catalog.RepositoryRoot.path("manufacturing/machinekit/tests/tooling/fixtures/foundation-design");
     var frame = MillProject.smallFrame();
     columnCornerCorrection(frame);
     if (std.process.Environment.arguments().indexOf("--export-approved-mill") >= 0) {
@@ -451,7 +450,7 @@ class FoundationDesignTests {
     assertions++;
     if (columnBolts.length != 4) throw "Mill needs its four column service screws";
     for (row in columnBolts) {
-      var bolt:machinekit.standard.SocketHeadCapScrew = cast row.component;
+      var bolt = cast(row.component, machinekit.standard.SocketHeadCapScrew);
       assertions++;
       if (bolt.length != 40 || bolt.propertyClass != machinekit.standard
         .PropertyClass.Steel88) throw "Mill column service screws must derive the 40 mm stack length and class 8.8";
@@ -461,8 +460,8 @@ class FoundationDesignTests {
     if (mold.coreUnits.length != 10 || mold.coreUnits.filter(unit -> unit.coreIds.length == 1).length
       != 10)
       throw "Six directly authored underside pockets and four foot-access pockets need ten individual core units";
-    var reference:Dynamic =
-      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(root + "/reference.json").unwrap());
+    var reference =
+      cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(root + "/reference.json").unwrap());
     if (std.process.Environment.arguments().indexOf("--audit-openings") >= 0) for (source in [
       frame.base.body,
       frame.column.body
@@ -480,12 +479,12 @@ class FoundationDesignTests {
       foundations.push({id: "hobber-bed", part: new hobber.MineralCastBed(hobber.HobberSkeleton.reference())});
       foundations.push({id: "hobber-column", part: new hobber.MineralCastColumn(hobber.HobberSkeleton.reference())});
     }
-    var baseline:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(root
+    var baseline = cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(root
       + "/../../../../../../machines/flexspline-hobber/checks/evidence/BASELINE_FOUNDATIONS.json").unwrap());
-    if (baseline.format != "machinekit.foundation-baseline"
-      || baseline.version != 3) throw "Unsupported foundation migration baseline";
-    var frozenRows:Array<Dynamic> = cast baseline.currentBeforeMigration;
-    var currentRows:Array<Dynamic> = [];
+    if (baseline.string("format") != "machinekit.foundation-baseline"
+      || baseline.int("version") != 3) throw "Unsupported foundation migration baseline";
+    var frozenRows = materia.casting.CastingRecordCodec.array(baseline, "currentBeforeMigration");
+    var currentRows:Array<std.json.JsonValue> = [];
     for (row in foundations) {
       disjointPockets(row.part.body, row.id);
       assertions++;
@@ -495,14 +494,16 @@ class FoundationDesignTests {
         .output().unwrap();
       if (!result.succeeded()) throw "Cannot decode frozen migration CAD fixture";
       var text = result.stdoutText();
-      var records:Array<Dynamic> = cast(row.id.startsWith("mill-")
-        ? reference.approvedSimplification.files : reference.approvedHobberSimplification.files);
-      var matches = records.filter(record -> record.id == row.id);
+      var records = materia.casting.CastingRecordCodec.array(reference.object(row.id.startsWith("mill-")
+        ? "approvedSimplification" : "approvedHobberSimplification"), "files");
+      var matches = records.filter(record -> materia.casting.CastingRecordCodec.string(record, "id") == row.id);
       assertions++;
       if (matches.length != 1
-        || std.crypto.Sha256.digest(std.bytes.Bytes.ofString(text)).toHex() != matches[0].stepSha256
+        || std.crypto.Sha256.digest(std.bytes.Bytes.ofString(text)).toHex()
+        != materia.casting.CastingRecordCodec.string(matches[0], "stepSha256")
         || std.bytes.Bytes.ofString(text).length
-        != matches[0].stepBytes) throw "Frozen migration CAD fixture fingerprint mismatch: " + row.id;
+        != materia.casting.CastingRecordCodec.number(matches[0], "stepBytes"))
+        throw "Frozen migration CAD fixture fingerprint mismatch: " + row.id;
       var previous = new Part(cadkit.Shape.importStepText(text)), actual = row.part.body.geometry();
       same(previous, actual, row.id + " approved source simplification");
       var sourceDatums = row.part.body.foundationDatumScheme();
@@ -515,7 +516,7 @@ class FoundationDesignTests {
       var boxes = boxSupported ? row.part.body.materialBoxes() : null;
       var half = row.id == "hobber-bed"
         ? hobber.HobberSkeleton.reference().xNominal().footSpan / 2 : row.part.body.parameterNumber("width") / 2;
-      currentRows.push({
+      currentRows.push(materia.project.CanonicalJson.toJsonValue({
         id: row.id,
         sourceFingerprint: materia.tooling.ToolingCodec.inputFingerprint(sourceInput),
         sourceCodecVersion: materia.tooling.ToolingCodec.VERSION,
@@ -525,12 +526,13 @@ class FoundationDesignTests {
         boxReason: row.part.body.collisionHullQualification.reason,
         unsupportedFeatures: [for (cavity in unsupported) cavity.featureId],
         minimumIyMm4: boxes == null ? null : materia.casting.BoxAlgebra.minimumIy(boxes, -half, half)
-      });
+      }));
       previous.close();
       actual.close();
       if (row.id.startsWith("hobber-")) {
-        var kind = row.id.substr(7), frozen = frozenRows.filter(before -> before.id == kind)[0];
-        var frozenCells:Array<Dynamic> = cast frozen.cells;
+        var kind = row.id.substr(7),
+          frozen = frozenRows.filter(before -> materia.casting.CastingRecordCodec.string(before, "id") == kind)[0];
+        var frozenCells = materia.casting.CastingRecordCodec.array(frozen, "cells");
         var previousCells:Array<materia.casting.Box3> = [for (box in frozenCells) {
           x: materia.casting.CastingRecordCodec.number(box,
             "x"), y: materia.casting.CastingRecordCodec.number(box, "y"),
@@ -540,10 +542,10 @@ class FoundationDesignTests {
             "depth"), height: materia.casting.CastingRecordCodec.number(box,
             "height")
         }];
-        var frozenHalf:Float = frozen.halfSpan;
+        var frozenHalf = materia.casting.CastingRecordCodec.number(frozen, "halfSpan");
         var historicalIy = materia.casting.BoxAlgebra.minimumIy(previousCells,
           -frozenHalf, frozenHalf),
-          frozenIy:Float = frozen.minimumIy;
+          frozenIy = materia.casting.CastingRecordCodec.number(frozen, "minimumIy");
         assertions++;
         if (Math.abs(historicalIy - frozenIy)
           > frozenIy * 1e-10) throw "Shared algebra changes historical frozen section Iy: " + row.id;

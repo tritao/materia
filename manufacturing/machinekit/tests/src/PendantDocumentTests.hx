@@ -88,14 +88,21 @@ class PendantDocumentTests {
     if (sources == null) throw "The source map survives the scene round trip";
     SceneSourceMaps.validate(sources, decoded);
     var histories = project.histories;
-    if (histories == null || histories.length != 3) throw "The artifact carries the three recorded histories";
+    if (histories == null) throw "The artifact carries the recorded histories";
+    // Every recorded part of the pendant carries its history; the case's three are compared with their own recordings.
+    var cases = 0;
     for (history in histories) {
       var part = expected.get(history.occurrence);
       var reloaded = DocumentCodec.decode(history.document);
-      check(part != null && reloaded.featureCount() == part.document.featureCount(),
-        history.occurrence + ": the history keeps every step");
+      if (part == null) check(reloaded.featureCount() > 0, history.occurrence + ": the history has steps");
+      else {
+        cases++;
+        check(reloaded.featureCount() == part.document.featureCount(),
+          history.occurrence + ": the history keeps every step");
+      }
       reloaded.close();
     }
+    check(cases == 3, "The plate, shell and board each carry one history, not " + cases);
     for (part in decoded.parts) if (expected.exists(part.id)) {
       var faces = expected.get(part.id).document.result().subshapeCount(CadKit.ShapeKind.Face);
       check(part.faceRanges.length == faces,
