@@ -1,5 +1,6 @@
 package humanoid;
 
+import materia.project.FileAccess;
 import std.Int64;
 import robotkit.model.RobotModel;
 import robotkit.model.RobotModelCodec;
@@ -85,7 +86,7 @@ class WalkRun {
   static inline final PHYSICS_STEP = 0.002;
 
   static function build(scenario:WalkScenario):WalkRig {
-    var model = RobotModelCodec.decode(std.fs.Files.read(scenario.model).unwrap());
+    var model = RobotModelCodec.decode(FileAccess.read(scenario.model));
     var spec = PolicySpec.load(scenario.spec);
     var specDirectory = ({var _p = std.fs.Path.of(scenario.spec).parent();
     _p == null ? "" : _p.toString();
