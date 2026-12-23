@@ -284,7 +284,9 @@ class SketchSplineSmoke {
     try {
       apart.solve();
       joined = true;
-    } catch (_:SketchSolveError) {}
+    } catch (_:SketchSolveError) {
+      // Failure leaves joined false so the check below reports it.
+    }
     check(joined, "curves made coincident can be joined");
   }
 

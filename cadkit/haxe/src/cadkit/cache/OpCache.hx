@@ -155,9 +155,12 @@ class OpCache {
   }
 
   static final queryIdentities:Map<String, Null<String>> = [];
+  static final queryIdentitiesLock = new std.thread.Mutex();
 
   /** The text a stored query is keyed under besides its shape key: the code of the module that computes it and the native build. */
   static function queryIdentity(module:String):Null<String> {
+    queryIdentitiesLock.acquire();
+    defer queryIdentitiesLock.release();
     if (queryIdentities.exists(module)) return queryIdentities.get(module);
     var native = NativeIdentity.get(), code = std.build.CodeIdentity.ofModule(module);
     var result = native == null || code == null ? null : "code:" + code + "|" + native;

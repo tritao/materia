@@ -240,7 +240,9 @@ class BendSequencer {
           var contact = press.station(station.id),
             travel = contact.ramTravel(prediction.depth);
           minimum = Math.min(minimum, timing.minimumActionTime(travel, retract));
-        } catch (_:SheetDiagnosis) {}
+        } catch (_:SheetDiagnosis) {
+          // Stations unable to form this bend are excluded from the lower bound.
+        }
       }
       result.set(bend.id, Math.isFinite(minimum) ? minimum : 0);
     }

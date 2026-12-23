@@ -55,7 +55,9 @@ class RecoverScrew implements Skill {
   function fail(message:String):Void {
     try {
       if (runner.running()) runner.abort();
-    } catch (_:Exception) {}
+    } catch (_:Exception) {
+      // Best-effort abort so lifecycle.fail records the original failure message.
+    }
     lifecycle.fail(message);
   }
 }

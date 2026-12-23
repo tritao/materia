@@ -417,7 +417,9 @@ class SheetPlanValidator {
     if (!validText(id)) return false;
     try {
       if (MaterialLibrary.get(id) != null) return true;
-    } catch (_:Exception) {}
+    } catch (_:Exception) {
+      // Not in built-in library; fall through to check customMaterials.
+    }
     if (customMaterials != null) for (item in customMaterials) if (item.id == id) return true;
     return false;
   }

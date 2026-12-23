@@ -22,10 +22,10 @@ import machinekit.component.ToolSpec;
 /** CadKit evaluator registration for editable MachineKit single-part recipes. */
 class MachineKitRecipes {
 
-  static var evaluators:Map<String, MachineKitRecipeEvaluator> = [];
-  static var components:Map<String, {key:String, component:MachineComponent}> = [];
-  static var watchedDocuments:Map<String, Bool> = [];
-  static var projectRecipes:Map<String, ProjectHostedRecipe> = [];
+  static final evaluators:Map<String, MachineKitRecipeEvaluator> = [];
+  static final components:Map<String, {key:String, component:MachineComponent}> = [];
+  static final watchedDocuments:Map<String, Bool> = [];
+  static final projectRecipes:Map<String, ProjectHostedRecipe> = [];
 
   public static function register():Void {
     // Recorded parts' histories use MachineKit's own feature types.

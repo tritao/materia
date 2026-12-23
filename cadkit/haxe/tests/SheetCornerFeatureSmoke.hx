@@ -50,7 +50,9 @@ class SheetCornerFeatureSmoke {
       try {
         var selected = SheetEdgeReference.fromFace(graph, face);
         if (selected.wall == wall && selected.identity == identity) return face;
-      } catch (_:SheetDiagnosis) {}
+      } catch (_:SheetDiagnosis) {
+        // Skip faces that do not correspond to a sheet edge reference.
+      }
       face.close();
     }
     throw "Missing corner test side " + identity;

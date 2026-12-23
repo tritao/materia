@@ -124,7 +124,9 @@ class RecordingBuilderSmoke {
         failedBuilder = value;
         value.unsupported("test operation");
       });
-    } catch (_:Exception) {}
+    } catch (_:Exception) {
+      // Expected failure; the next assertion checks that failedBuilder was closed.
+    }
     var closedRejected = false;
     try {
       var closedBuilder:DocumentBuilder = cast failedBuilder;

@@ -168,7 +168,9 @@ class DiscreteScrewdriver implements ScrewdriverOutputs implements ScrewdriverFe
     } catch (error:Exception) {
       fault = '$error';
       controllerReady = false;
-      try safe() catch (_:Exception) {}
+      try safe() catch (_:Exception) {
+        // Best-effort safe command during fault handling; original fault is already recorded.
+      }
     }
   }
 }

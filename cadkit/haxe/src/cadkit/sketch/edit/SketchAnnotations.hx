@@ -284,7 +284,9 @@ class SketchAnnotations {
     if (constraint.reference) {
       try {
         value = solved.measured(constraint.id);
-      } catch (_:Exception) {}
+      } catch (_:Exception) {
+        // Fall back to the stored constraint value when the solved measurement is unavailable.
+      }
     }
     var shown = constraint.kind == "angle" ? value * 180.0 / Math.PI : value;
     var scaled = Math.round(shown * 1000.0) / 1000.0;

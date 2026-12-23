@@ -37,7 +37,9 @@ class SheetNamedEdgeSmoke {
           face.close();
           return selected;
         }
-      } catch (_:Exception) {}
+      } catch (_:Exception) {
+        // Skip faces that do not correspond to a sheet edge reference.
+      }
       face.close();
     }
     throw 'no side face $wall:$identity';

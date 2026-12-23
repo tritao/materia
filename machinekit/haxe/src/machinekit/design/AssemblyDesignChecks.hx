@@ -99,7 +99,9 @@ class AssemblyDesignChecks {
             var component = members.get(partId);
             if (component == null) throw 'Unknown installed member "$partId"';
             try obstacles.push({id: partId,
-              part: cache.posed(component, state.worldPose(partId))}) catch (_:machinekit.component.NoGeometry) {} // Logical endpoints have no physical obstacle.
+              part: cache.posed(component, state.worldPose(partId))}) catch (_:machinekit.component.NoGeometry) {
+              // Logical endpoints have no physical obstacle.
+            }
           }
           if (obstacles.length == 0) throw "Access requirement has no physical obstacles to assess";
           for (e in envelopes) {

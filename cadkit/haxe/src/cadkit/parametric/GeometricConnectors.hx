@@ -546,7 +546,9 @@ class GeometricConnectors {
       try {
         var feature = tryDescribe(subshape);
         if (feature != null) result.push(new GeometricCandidate(index, feature, TopologyFingerprint.capture(subshape)));
-      } catch (_:cadkit.CadKitError) {}
+      } catch (_:cadkit.CadKitError) {
+        // Skip subshapes that cannot be described as geometric connector features.
+      }
       subshape.close();
     }
     return result;

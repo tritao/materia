@@ -139,7 +139,9 @@ class DocsComponents {
     try {
       var mass = component.massProperties();
       entry.mass = {kg: round(mass.mass), source: '${mass.source}'};
-    } catch (_:Exception) {}
+    } catch (_:Exception) {
+      // Omit mass properties for components without computable mass or geometry.
+    }
     var model:Null<Bytes> = null;
     if (component.hasGeometry()) {
       var exported = glb(component, threadTextures);
