@@ -70,7 +70,7 @@ import std.Int64;
  * The "BIM wall" is built directly as a WorkSurface here rather than through
  * `machinekit/cadbridge` (see ARCHITECTURE.md "Simulated wall-finishing robot
  * (M9)"): robotkit/tests stays part of the CAD-agnostic core, matching
- * `robotkit/haxeon.json`'s own nativekit-only dependency. A separate
+ * `robotkit/haxeon.toml`'s own nativekit-only dependency. A separate
  * BIM-wall-to-patch-plan end-to-end check lives in
  * `machinekit/cadbridge/tests`.
  *

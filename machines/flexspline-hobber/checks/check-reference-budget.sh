@@ -58,7 +58,7 @@ PYSETTINGS
     --legacy-directory "$legacy" --face-directory "$face" --native "$stock" \
     --workers "$workers" --threads "$threads" "${legacy_pid[@]}"
 fi
-c++ -std=c++20 -O3 -Irobotkit/runtime/include -Irobotkit/runtime/generated \
+c++ -std=c++20 -O3 -Irobotics/robotkit/runtime/include -Irobotics/robotkit/runtime/generated \
   machines/flexspline-hobber/tests/hobber/native/reference-sync.cpp -o "$evidence/sync-exporter"
 python3 machines/flexspline-hobber/checks/prepare-reference-budget.py \
   --force-directory "$force" --output-directory "$evidence" --sync-exporter "$evidence/sync-exporter" > "$evidence/prepare.log"

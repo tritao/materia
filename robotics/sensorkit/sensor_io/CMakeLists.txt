@@ -37,7 +37,7 @@ endif()
 
 set(NKSENSOR_HAXEON_DIR "${MATERIA_ROOT}/haxeon" CACHE PATH
     "Haxeon source tree used by the SensorKit wire interop check")
-if(EXISTS "${NKSENSOR_HAXEON_DIR}/.tools/haxe/haxe" AND
+if(EXISTS "${NKSENSOR_HAXEON_DIR}/scripts/haxeon" AND
    EXISTS "${NKSENSOR_HAXEON_DIR}/out/sdk/bin/hl")
     add_custom_target(sensor_wire_haxe_vectors
         COMMAND ${CMAKE_COMMAND} -E env "HAXEON_ROOT=${NKSENSOR_HAXEON_DIR}"

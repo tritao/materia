@@ -65,7 +65,7 @@ class MujocoBindingRuntime {
     var joint = jointWorld.createJoint(JointType.Revolute, base, arm, new Transform3(1, 0, 0), new Transform3(0, 0, 0));
     if (arm.state().x != 1.0 || joint.state().position != 0.0) return 6;
     joint.setTargetPosition(0.2, 20.0);
-    for (index in 0...20) {
+    for (_ in 0...20) {
       var step = jointWorld.step();
       step.sceneChanges.dispose();
     }

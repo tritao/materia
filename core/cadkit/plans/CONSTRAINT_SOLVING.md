@@ -122,8 +122,8 @@ projectkit/src/materia/assembly/
   AssemblyDefinition.hx      driven flag (C3), mates (C4)
 ```
 
-`cadkit/scripts/test-haxeon` lists source roots by hand; new packages need
-adding there.
+`haxe/tests/haxeon.toml` lists the packages `scripts/test-haxeon` builds with; new
+ones need adding there.
 
 ## C0 — Tests first: Jacobian oracle and invariance suite
 

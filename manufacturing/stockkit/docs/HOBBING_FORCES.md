@@ -57,8 +57,8 @@ stock produces an estimated 4.45 kN / 22.2 kW overload. This intentionally rejec
 an unsafe starting trajectory; it is **not** the reference CAM entry or evidence
 against its normal feed load. No coefficients were adjusted to meet a target.
 
-The complete ideal HB8 reference stroke is the separate `reference` test mode
-of `stockkit/tests/hobbing-forces/haxeon.json`. It uses m0.3/z200/8 mm, 0.5 mm/work
+The complete ideal HB8 reference stroke is the separate `reference` mode of the
+`HobbingForceTests` group of `manufacturing/stockkit/tests/haxeon.toml`. It uses m0.3/z200/8 mm, 0.5 mm/work
 rev and 300 m/min, entering below the blank using HB8's computed overrun. It checks
 the planned tens-of-newtons target and 20% spindle reserve. Its coarse radial
 0.05 mm / axial 1 mm integration is a load smoke check, not a converged force

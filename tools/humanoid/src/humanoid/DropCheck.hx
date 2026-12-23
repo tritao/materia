@@ -13,7 +13,7 @@ import std.Int64;
  * rest above the floor, while every joint holds its zero pose. For a humanoid
  * such as G1 the first contacts should be its feet.
  *
- * Usage: haxeon run --project tools/humanoid/haxeon.json -- drop <robot.json> [drop-height]
+ * Usage: haxeon run --project tools/humanoid/haxeon.toml -- drop <robot.json> [drop-height]
  * Exits nonzero when the robot passes through the floor or a foot is not
  * among the first links to touch it. A joint-limit fault after touchdown (the
  * robot's own fault state; the shared step still succeeds) ends
