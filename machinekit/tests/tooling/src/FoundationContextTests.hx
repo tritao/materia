@@ -155,11 +155,34 @@ class FoundationContextTests {
     var altered = ToolingCodec.copyInput(input);
     var alteredContext = altered.interfaceContext;
     if (alteredContext == null) throw "Expected a source context";
-    for (source in alteredContext.sources) switch source {
-      case Precision(member, _, pose):
-        if (member == "base/left") pose.x += 1;
+    var alteredSources = [for (source in alteredContext.sources) switch source {
+      case Precision(member, requirement, pose):
+        member == "base/left" ? Precision(member, requirement, {
+          x: pose.x + 1, y: pose.y, z: pose.z, qx: pose.qx, qy: pose.qy, qz: pose.qz, qw: pose.qw
+        }) : source;
       case Axis(_, _, _):
-    }
+        source;
+    }];
+    altered = {
+      id: altered.id,
+      revision: altered.revision,
+      lengthUnit: altered.lengthUnit,
+      datumScheme: altered.datumScheme,
+      interfaceContext: {
+        bodyMember: alteredContext.bodyMember,
+        inserts: alteredContext.inserts,
+        relationships: alteredContext.relationships,
+        sources: alteredSources,
+        foundationJoints: alteredContext.foundationJoints,
+        jointSources: alteredContext.jointSources
+      },
+      interfaces: altered.interfaces,
+      envelope: altered.envelope,
+      features: altered.features,
+      postCureInserts: altered.postCureInserts,
+      inserts: altered.inserts,
+      liftingPoints: altered.liftingPoints
+    };
     rejects(() -> ToolingCodec.copyInput(altered), "Interface context differs from source requirement or pose");
     var parsed = materia.casting.CastingRecordCodec.parseJsonValue(encoded);
     var missing = materia.casting.CastingRecordCodec.withField(parsed, "input",
@@ -167,13 +190,63 @@ class FoundationContextTests {
       "datumScheme"));
     rejects(() -> ToolingCodec.decodeInput(materia.project.CanonicalJson.write(missing)),
       "Missing input field: datumScheme");
-    var budgeted = ToolingCodec.copyInput(input);
-    budgeted.interfaceContext = null;
+    var baseBudgeted = ToolingCodec.copyInput(input);
+    var budgeted:materia.tooling.casting.CastingToolingInput = {
+      id: baseBudgeted.id,
+      revision: baseBudgeted.revision,
+      lengthUnit: baseBudgeted.lengthUnit,
+      datumScheme: baseBudgeted.datumScheme,
+      interfaceContext: null,
+      interfaces: baseBudgeted.interfaces,
+      envelope: baseBudgeted.envelope,
+      features: baseBudgeted.features,
+      postCureInserts: baseBudgeted.postCureInserts,
+      inserts: baseBudgeted.inserts,
+      liftingPoints: baseBudgeted.liftingPoints
+    };
     var budgetFingerprint = ToolingCodec.inputFingerprint(budgeted);
-    budgeted.inserts[0].interfaces[0].finishingProcessErrorMm = materia.casting.CastingInput.Known(0.002);
+    var bi = budgeted.inserts[0], bif = bi.interfaces[0];
+    budgeted.inserts[0] = {
+      id: bi.id,
+      body: bi.body,
+      holes: bi.holes,
+      origin: bi.origin,
+      anchorage: bi.anchorage,
+      interfaces: [{
+        id: bif.id,
+        geometry: bif.geometry,
+        route: bif.route,
+        allowanceMm: bif.allowanceMm,
+        finishingProcessErrorMm: materia.casting.CastingInput.Known(0.002),
+        permittedFinishes: bif.permittedFinishes,
+        positionToleranceMm: bif.positionToleranceMm,
+        datumReference: bif.datumReference,
+        relationshipIds: bif.relationshipIds
+      }].concat(bi.interfaces.slice(1)),
+      material: bi.material,
+      pose: bi.pose,
+      role: bi.role,
+      label: bi.label,
+      positionTolerance: bi.positionTolerance,
+      finish: bi.finish
+    };
     check(ToolingCodec.inputFingerprint(budgeted) != budgetFingerprint,
       "source error allocations enter the fingerprint");
-    context.relationships[0].relationship.metrology.uncertaintyMm = materia.casting.CastingInput.Known(0.001);
+    var r0 = context.relationships[0], rel0 = r0.relationship, met0 = rel0.metrology;
+    context.relationships[0] = {
+      id: r0.id,
+      relationship: {
+        id: rel0.id,
+        kind: rel0.kind,
+        members: rel0.members,
+        tolerance: rel0.tolerance,
+        metrology: {
+          method: met0.method,
+          instrumentReference: met0.instrumentReference,
+          uncertaintyMm: materia.casting.CastingInput.Known(0.001)
+        }
+      }
+    };
     check(ToolingCodec.encodeInput(input) == encoded,
       "context snapshots cannot be mutated through the caller's records");
     var nested = new MachineAssembly();

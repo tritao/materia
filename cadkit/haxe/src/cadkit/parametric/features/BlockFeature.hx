@@ -17,6 +17,8 @@ import cadkit.parametric.ParametricError;
  * `block(length, width, thickness)` with the default alignment; the sizes are length parameters.
  */
 class BlockFeature extends Feature {
+  static function __init__():Void cadkit.parametric.CadKitFeatureTypes.register();
+
   public static inline final MIN = "min";
   public static inline final CENTRE = "centre";
   public static inline final MAX = "max";

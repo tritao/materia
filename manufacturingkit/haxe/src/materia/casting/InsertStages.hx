@@ -61,6 +61,7 @@ class InsertStages {
     if (service == null) throw "Unsupported non-box finished insert drilling";
     var raw = InsertSpec.InsertBodyCodec.box(spec.body, "pre-cast insert");
     var rawLow = [-raw.width / 2, -raw.depth / 2, 0.0], rawHigh = [raw.width / 2, raw.depth / 2, raw.height];
+    var updated:Array<InsertHole> = [];
     for (hole in selected) {
       validateServiceHole(hole, service);
       var frame = F.fromRotationMatrix(hole.frame.x, hole.frame.y, hole.frame.z, F.toRotationMatrix(hole.frame));
@@ -82,13 +83,30 @@ class InsertStages {
       if (exit < 0 && exit > -InsertFinishing.EPS_MM) exit = 0;
       if (entry < 0 || exit < 0) throw "Finishing extension lies outside raw stock: " + hole.id;
       var throughThread = hole.threadDepth != null && Math.abs(hole.threadDepth - hole.depth) <= InsertFinishing.EPS_MM;
-      hole.frame = F.compose(frame, F.translation(0, 0, -entry));
-      hole.depth += entry + exit;
-      if (hole.threadDepth != null) hole.threadDepth = hole.threadDepth + entry + (throughThread ? exit : 0);
-      if (hole.counterbore != null) hole.counterbore.depth += entry;
-      if (hole.relief != null) hole.relief.start += entry;
+      var newCounterbore:Null<InsertHole.InsertCounterbore> = hole.counterbore == null ? null : {
+        diameter: hole.counterbore.diameter,
+        depth: hole.counterbore.depth + entry
+      };
+      var newRelief:Null<InsertHole.InsertBoreRelief> = hole.relief == null ? null : {
+        diameter: hole.relief.diameter,
+        start: hole.relief.start + entry
+      };
+      updated.push({
+        id: hole.id,
+        frame: F.compose(frame, F.translation(0, 0, -entry)),
+        diameter: hole.diameter,
+        depth: hole.depth + entry + exit,
+        extent: hole.extent,
+        thread: hole.thread,
+        tapDrill: hole.tapDrill,
+        clearanceDiameter: hole.clearanceDiameter,
+        threadDepth: hole.threadDepth == null ? null : hole.threadDepth + entry + (throughThread ? exit : 0),
+        counterbore: newCounterbore,
+        relief: newRelief,
+        limits: hole.limits
+      });
     }
-    return InsertHole.InsertHoleCodec.snapshot(selected);
+    return InsertHole.InsertHoleCodec.snapshot(updated);
   }
 
   /** Check the service material, not the disposable stock, against the source

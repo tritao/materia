@@ -33,8 +33,21 @@ class MechanicalAssembly {
       joints:Array<KinematicJoint>):Void {
     var carried = new Map<String, Bool>();
     for (joint in joints) if (joint.role == AssemblyJointRole.Tree) carried.set(joint.child, true);
-    for (occurrence in occurrences) if (occurrence.assembly == null
-      && !carried.exists(occurrence.id)) occurrence.grounded = true;
+    for (i in 0...occurrences.length) {
+      var occurrence = occurrences[i];
+      if (occurrence.assembly == null && !carried.exists(occurrence.id)) occurrences[i] = {
+        id: occurrence.id,
+        definition: occurrence.definition,
+        initialPose: occurrence.initialPose,
+        assembly: occurrence.assembly,
+        grounded: true,
+        includePath: occurrence.includePath,
+        visible: occurrence.visible,
+        groupPath: occurrence.groupPath,
+        selectionKinds: occurrence.selectionKinds,
+        includeFolder: occurrence.includeFolder
+      };
+    }
   }
 
   public final members:Array<LevelMember> = [];
@@ -71,6 +84,17 @@ class MechanicalAssembly {
   }
 
   public function member(id:String):Null<LevelMember> return memberById.get(id);
+
+  public function replaceMember(id:String, component:MachineComponent):Void {
+    var existing = memberById.get(id);
+    if (existing == null) throw 'Cannot replace unknown local member "$id"';
+    var updated:LevelMember = {id: existing.id, component: component, pose: existing.pose};
+    memberById.set(id, updated);
+    for (i in 0...members.length) if (members[i].id == id) {
+      members[i] = updated;
+      return;
+    }
+  }
 
   public function subassembly(id:String):Null<MachineSubassembly> return subassemblyById.get(id);
 
@@ -181,7 +205,22 @@ class MechanicalAssembly {
 
   public static function copyJoint(joint:KinematicJoint, map:String->String):KinematicJoint {
     var jerk = joint.limits.jerk;
-    var copy:KinematicJoint = {
+    var limits:materia.assembly.AssemblyDefinition.AssemblyJointLimits = {
+      lower: joint.limits.lower,
+      upper: joint.limits.upper,
+      velocity: joint.limits.velocity,
+      effort: joint.limits.effort,
+      overtravel: joint.limits.overtravel,
+      acceleration: joint.limits.acceleration,
+      rackingTolerance: joint.limits.rackingTolerance,
+      jerk: jerk == null ? null : {maximum: jerk.maximum, source: jerk.source},
+      detents: joint.limits.detents == null ? null : [for (value in joint.limits.detents) value],
+      rest: joint.limits.rest,
+      assumptions: joint.limits.assumptions != null && joint.limits.assumptions.length > 0
+        ? [for (value in joint.limits.assumptions) {quantity: value.quantity, label: value.label}]
+        : null
+    };
+    return {
       id: map(joint.id),
       type: joint.type,
       role: joint.role,
@@ -190,59 +229,41 @@ class MechanicalAssembly {
       child: map(joint.child),
       childConnector: joint.childConnector,
       axis: {x: joint.axis.x, y: joint.axis.y, z: joint.axis.z},
-      limits: {
-        lower: joint.limits.lower,
-        upper: joint.limits.upper,
-        velocity: joint.limits.velocity,
-        effort: joint.limits.effort,
-        overtravel: joint.limits.overtravel,
-        acceleration: joint.limits.acceleration,
-        rackingTolerance: joint.limits.rackingTolerance,
-        jerk: jerk == null ? null : {maximum: jerk.maximum, source: jerk.source}
+      limits: limits,
+      defaultValue: joint.defaultValue,
+      closureTolerance: joint.closureTolerance,
+      includePath: joint.includePath,
+      passive: joint.passive == true ? true : null,
+      stop: joint.stop == null ? null : {
+        timeConstantSec: joint.stop.timeConstantSec,
+        dampingRatio: joint.stop.dampingRatio
       },
-      defaultValue: joint.defaultValue
+      biasForce: joint.biasForce
     };
-    if (joint.limits.detents != null) copy.limits.detents = [for (value in joint.limits.detents) value];
-    if (joint.limits.rest != null) copy.limits.rest = joint.limits.rest;
-    if (joint.limits.assumptions != null
-      && joint.limits.assumptions.length > 0) copy.limits.assumptions = [for (value in joint.limits.assumptions) {
-        quantity: value.quantity, label: value.label
-      }];
-    if (joint.closureTolerance != null) copy.closureTolerance = joint.closureTolerance;
-    if (joint.includePath != null) copy.includePath = joint.includePath;
-    if (joint.passive == true) copy.passive = true;
-    if (joint.stop != null) copy.stop = {
-      timeConstantSec: joint.stop.timeConstantSec,
-      dampingRatio: joint.stop.dampingRatio
-    };
-    if (joint.biasForce != null) copy.biasForce = joint.biasForce;
-    return copy;
   }
 
   public static function copyCoupling(coupling:AssemblyJointCoupling, map:String->String):AssemblyJointCoupling {
-    var copy:AssemblyJointCoupling = {
+    return {
       id: map(coupling.id),
       source: map(coupling.source),
       target: map(coupling.target),
       ratio: coupling.ratio,
-      offset: coupling.offset
+      offset: coupling.offset,
+      efficiency: coupling.efficiency,
+      stiffness: coupling.stiffness,
+      calibration: coupling.calibration == null ? null
+        : materia.assembly.BeltCalibration.BeltCalibrations.copy(coupling.calibration, map),
+      stiffnessLaw: coupling.stiffnessLaw == null ? null
+        : materia.assembly.AssemblyDefinitionFlattener.copyComplianceLaw(coupling.stiffnessLaw, map),
+      dampingRatio: coupling.dampingRatio,
+      backlash: coupling.backlash,
+      drag: coupling.drag,
+      assumptions: coupling.assumptions != null && coupling.assumptions.length > 0
+        ? [for (value in coupling.assumptions) {quantity: value.quantity, label: value.label}]
+        : null,
+      assumed: coupling.assumed != null && coupling.assumed.length > 0
+        ? [for (label in coupling.assumed) label]
+        : null
     };
-    if (coupling.efficiency != null) copy.efficiency = coupling.efficiency;
-    if (coupling.stiffness != null) copy.stiffness = coupling.stiffness;
-    if (coupling.calibration != null) copy.calibration =
-      materia.assembly.BeltCalibration.BeltCalibrations.copy(coupling.calibration,
-      map);
-    if (coupling.stiffnessLaw
-      != null) copy.stiffnessLaw = materia.assembly.AssemblyDefinitionFlattener.copyComplianceLaw(coupling.stiffnessLaw,
-      map);
-    if (coupling.dampingRatio != null) copy.dampingRatio = coupling.dampingRatio;
-    if (coupling.backlash != null) copy.backlash = coupling.backlash;
-    if (coupling.drag != null) copy.drag = coupling.drag;
-    if (coupling.assumptions != null
-      && coupling.assumptions.length > 0) copy.assumptions = [for (value in coupling.assumptions) {
-        quantity: value.quantity, label: value.label
-      }];
-    if (coupling.assumed != null && coupling.assumed.length > 0) copy.assumed = [for (label in coupling.assumed) label];
-    return copy;
   }
 }

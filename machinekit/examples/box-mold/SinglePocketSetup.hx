@@ -26,12 +26,12 @@ class SinglePocketSetup {
       id: "seat",
       purpose: materia.casting.InsertSpec.InsertRole.GuideSeat,
       openings: [CastingPatterns.face("body.z-max")],
-      part: new CastInsert(CastInsert.precastHoles(CastInsert.boxValues(40, 35, 15),
+      part: new CastInsert(CastInsert.precastHoles(CastInsert.boxValues(40, 35, 18),
         machinekit.structural.InsertHoles.tappedBlind(machinekit.structural.InsertHoles
         .metricThread(machinekit.standard.FastenerThreads.coarse(6).mating()),
-        15)).setToken("role",
+        18)).setToken("role",
         "guide-seat")),
-      pose: F.translation(80, 0, 85)
+      pose: F.translation(80, 0, 82)
     }]);
 
   public static function document(thickness:Float = 18,
@@ -39,13 +39,32 @@ class SinglePocketSetup {
     var input = FoundationToolingAdapter.snapshot(foundation(bedCore),
       bedCore ? "single-pocket-bed-study" : "single-pocket-study",
       1),
-      stock = PanelJoints.stock(thickness);
-    stock.materialSpec = "coated particleboard";
+      baseStock = PanelJoints.stock(thickness);
+    var stock:materia.tooling.panel.PanelStockSpec.PanelStockSpec = {
+      materialSpec: "coated particleboard",
+      nominalThickness: baseStock.nominalThickness,
+      measuredThickness: baseStock.measuredThickness,
+      thicknessVariation: baseStock.thicknessVariation,
+      width: baseStock.width,
+      height: baseStock.height,
+      coatedFace: baseStock.coatedFace,
+      allowedRotations: baseStock.allowedRotations,
+      directionConstraint: baseStock.directionConstraint
+    };
     var formerStocks = [stock];
     if (stock.measuredThickness < 25) {
-      var thicker = materia.tooling.ToolingCodec.stockSnapshot(stock);
-      thicker.nominalThickness = 25;
-      thicker.measuredThickness = 25;
+      var baseThicker = materia.tooling.ToolingCodec.stockSnapshot(stock);
+      var thicker:materia.tooling.panel.PanelStockSpec.PanelStockSpec = {
+        materialSpec: baseThicker.materialSpec,
+        nominalThickness: 25,
+        measuredThickness: 25,
+        thicknessVariation: baseThicker.thicknessVariation,
+        width: baseThicker.width,
+        height: baseThicker.height,
+        coatedFace: baseThicker.coatedFace,
+        allowedRotations: baseThicker.allowedRotations,
+        directionConstraint: baseThicker.directionConstraint
+      };
       formerStocks.push(thicker);
     }
     return {

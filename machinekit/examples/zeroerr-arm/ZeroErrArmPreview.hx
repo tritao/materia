@@ -5,7 +5,6 @@ import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.PosedParts;
 import machinekit.robotics.ZeroErrReferenceArm;
 import materia.assembly.AssemblyFrames;
-import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import std.text.StringBuilder;
 
@@ -25,7 +24,8 @@ class ZeroErrArmPreview {
       id:String,
       q:Array<Float>,
       definition:materia.assembly.AssemblyDefinition):Array<Float> {
-    var frame:AssemblyFrame = arm.referencePoses.get(id);
+    var frame = arm.referencePoses.get(id);
+    if (frame == null) throw "Missing reference pose: " + id;
     // An off-axis local point also detects an incorrect wrist roll or orientation.
     var point = AssemblyFrames.transformPoint(frame, 17, -11, 7);
     var out = [point.x, point.y, point.z];
@@ -45,7 +45,8 @@ class ZeroErrArmPreview {
     for (reverse in 0...6) {
       var i = 5 - reverse, name = 'j${i + 1}';
       if (!active.exists(name)) continue;
-      var f:AssemblyFrame = arm.jointFrames.get(name);
+      var f = arm.jointFrames.get(name);
+      if (f == null) throw "Missing joint frame: " + name;
       var a = AssemblyFrames.transformVector(f, 0, 1, 0);
       var x = out[0] - f.x, y = out[1] - f.y, z = out[2] - f.z;
       var c = Math.cos(q[i]), s = Math.sin(q[i]), d = a.x * x + a.y * y + a.z * z;
@@ -75,7 +76,8 @@ class ZeroErrArmPreview {
     var state = new AssemblyState(definition);
     for (entry in arm.components()) {
       var actual = state.worldPose(entry.id);
-      var ref:AssemblyFrame = arm.referencePoses.get(entry.id);
+      var ref = arm.referencePoses.get(entry.id);
+      if (ref == null) throw "Missing reference pose: " + entry.id;
       near(actual.x, ref.x, entry.id + " zero x");
       near(actual.y, ref.y, entry.id + " zero y");
       near(actual.z, ref.z, entry.id + " zero z");
@@ -282,11 +284,14 @@ class ZeroErrArmPreview {
     }
     var provenance:Dynamic = null;
     if (coversOnly) {
+      var customPoseFile = poseFile;
+      if (customPoseFile == null) throw "Cover regression requires --pose-file";
       provenance = {
         status: "incomplete",
         layoutSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(layoutPath()).unwrap()))
           .toHex(),
-        poseFileSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(poseFile).unwrap()))
+        poseFileSha256: std.crypto.Sha256
+          .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(customPoseFile).unwrap()))
           .toHex(),
         producerSha256: std.crypto.Sha256.digest(std.bytes.Bytes
           .ofString(std.fs.Files.readText(DIRECTORY + "/ZeroErrArmPreview.hx").unwrap())).toHex(),
@@ -383,7 +388,9 @@ class ZeroErrArmPreview {
     var records:Array<Dynamic> = [];
     PosedParts.scope(parts -> {
       for (entry in arm.components()) {
-        var p = parts.posed(entry.component, arm.referencePoses.get(entry.id));
+        var refPose = arm.referencePoses.get(entry.id);
+        if (refPose == null) throw "Missing reference pose: " + entry.id;
+        var p = parts.posed(entry.component, refPose);
         var props = p.massProperties(), c = props.centerOfMass, t = props.inertia;
         records.push({
           id: entry.id,
@@ -396,11 +403,13 @@ class ZeroErrArmPreview {
     });
     var axes:Array<Dynamic> = [];
     for (i in 0...6) {
-      var id = 'j${i+1}', f:AssemblyFrame = arm.jointFrames.get(id);
+      var id = 'j${i+1}', f = arm.jointFrames.get(id);
+      if (f == null) throw "Missing joint frame: " + id;
       var a = AssemblyFrames.transformVector(f, 0, 1, 0);
       axes.push({id: id, originMm: [f.x, f.y, f.z], axis: [a.x, a.y, a.z]});
     }
-    var tool:AssemblyFrame = arm.referencePoses.get("toolFlange");
+    var tool = arm.referencePoses.get("toolFlange");
+    if (tool == null) throw "Missing toolFlange reference pose";
     var normal = AssemblyFrames.transformVector(tool, 0, -1, 0);
     std.fs.Files.writeText(buildDirectory() + "/engineering-input.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
@@ -422,28 +431,75 @@ class ZeroErrArmPreview {
     var scene:materia.project.SceneArtifact.SceneArtifactData = AssemblyPreview.scene(arm,
       straight() ? "zeroerr-straight80-prototype"
       : revised() ? "zeroerr-wrist80-engineering-revision" : "zeroerr-erobot5-reference");
-    var definition:materia.assembly.AssemblyDefinition = scene.assemblyDefinition;
+    var definition = scene.assemblyDefinition;
+    if (definition == null) throw "ZeroErr review scene lost its assembly definition";
     var planningHash:Null<String> = null;
     var geometryReview = std.process.Environment.arguments().indexOf("--geometry-review-export") >= 0;
     if (geometryReview && !straight()) throw "Geometry review export requires --straight";
+    var diagnostics = scene.recipeDiagnostics;
     if (straight() && !geometryReview) {
       planningHash = StraightPlanningWindow.apply(definition, layoutPath());
-      if (scene.recipeDiagnostics == null) scene.recipeDiagnostics = [];
-      scene.recipeDiagnostics
-        .push("J3/J4 carry additional simulation planning restrictions from conditional hull slices. Collision checks remain required; these are not commissioned physical stops.");
+      if (diagnostics == null) diagnostics = [];
+      diagnostics.push("J3/J4 carry additional simulation planning restrictions from conditional hull slices. Collision checks remain required; these are not commissioned physical stops.");
     }
     var state = new AssemblyState(definition);
     for (i in 0...6) state.setJoint('j${i+1}', ready()[i]);
-    scene.assemblyState = state.record();
     // Source tool face normal is -Y; RobotKit's flange approach axis is +Z.
     var terminal = [for (o in definition.occurrences) if (o.id == "toolFlange") o][0];
-    for (component in definition.definitions) if (component.id == terminal.definition) {
-      component.connectors.push({
-        name: "flangeZ",
-        frame: AssemblyFrames.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, 0, -1, 0, 1, 0])
-      });
-      component.robotFlangeConnector = "flangeZ";
-    }
+    var updatedDefinitions = [for (component in definition.definitions) {
+      if (component.id == terminal.definition) {
+        var connectors = component.connectors.copy();
+        connectors.push({
+          name: "flangeZ",
+          frame: AssemblyFrames.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, 0, -1, 0, 1, 0])
+        });
+        {
+          id:component.id,
+            connectors:connectors,
+            robotFlangeConnector:"flangeZ",
+            collisionHulls:component.collisionHulls
+        };
+      } else component;
+    }];
+    definition = {
+      schemaVersion: definition.schemaVersion,
+      id: definition.id,
+      lengthUnit: definition.lengthUnit,
+      definitions: updatedDefinitions,
+      occurrences: definition.occurrences,
+      joints: definition.joints,
+      couplings: definition.couplings,
+      assemblies: definition.assemblies,
+      exposedConnectors: definition.exposedConnectors,
+      mates: definition.mates,
+      actuators: definition.actuators,
+      encoders: definition.encoders,
+      elasticNetworks: definition.elasticNetworks,
+      sensors: definition.sensors,
+      switches: definition.switches
+    };
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: definition,
+      assemblyState: state.record(),
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: diagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     var stem = buildDirectory() + (straight()
       ? "/zeroerr5-straight80" : revised() ? "/zeroerr5-wrist80" : "/zeroerr5") + (geometryReview ? "-geometry" : "");
     var artifact = SceneArtifact.encode(scene);
@@ -503,13 +559,36 @@ class ZeroErrArmPreview {
       != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(DIRECTORY
       + "/ZeroErrArmPreview.hx").unwrap())).toHex()) throw "Geometry review export is stale";
     var scene = SceneArtifact.decode(bytes);
-    var definition:materia.assembly.AssemblyDefinition = scene.assemblyDefinition;
+    var definition = scene.assemblyDefinition;
+    if (definition == null) throw "Geometry review export lost its assembly definition";
     var planningHash = StraightPlanningWindow.apply(definition, layout);
     // Validate that the saved review configuration also respects the window.
     var checked = new AssemblyState(definition, scene.assemblyState);
-    if (scene.recipeDiagnostics == null) scene.recipeDiagnostics = [];
-    scene.recipeDiagnostics
-      .push("J3/J4 simulation planning restrictions from conditional hull slices; pose and continuous collision checks remain required. Physical travel is uncommissioned.");
+    var diagnostics = scene.recipeDiagnostics;
+    if (diagnostics == null) diagnostics = [];
+    diagnostics.push("J3/J4 simulation planning restrictions from conditional hull slices; pose and continuous collision checks remain required. Physical travel is uncommissioned.");
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: diagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     bytes = SceneArtifact.encode(scene);
     hash = std.crypto.Sha256.digest(bytes);
     hex = new StringBuilder();

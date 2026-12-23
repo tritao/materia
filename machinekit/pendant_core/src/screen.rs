@@ -110,8 +110,8 @@ impl Screen {
                 Style::Double if row + 1 < ROWS => {
                     // Twice the size: every glyph column is drawn twice, every pixel row twice, across two pages.
                     let left = (WIDTH - DOUBLE_COLS * 2 * ADVANCE) / 2;
-                    for col in 0..DOUBLE_COLS {
-                        let glyph = font::glyph(self.rows[row][col]);
+                    for (col, &cell) in self.rows[row].iter().enumerate().take(DOUBLE_COLS) {
+                        let glyph = font::glyph(cell);
                         for (i, &column) in glyph.iter().enumerate() {
                             let mut wide: u16 = 0;
                             for bit in 0..7 {
@@ -128,14 +128,14 @@ impl Screen {
                     continue;
                 }
                 _ => {
-                    for col in 0..COLS {
-                        let glyph = font::glyph(self.rows[row][col]);
+                    for (col, &cell) in self.rows[row].iter().enumerate().take(COLS) {
+                        let glyph = font::glyph(cell);
                         for (i, &column) in glyph.iter().enumerate().take(GLYPH_WIDTH) {
                             frame.pages[row][LEFT + col * ADVANCE + i] = column;
                         }
                     }
                     if self.styles[row] == Style::Inverse {
-                        for x in 0..WIDTH { frame.pages[row][x] = !frame.pages[row][x]; }
+                        for byte in &mut frame.pages[row] { *byte = !*byte; }
                     }
                 }
             }

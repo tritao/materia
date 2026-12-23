@@ -94,7 +94,9 @@ class HobberPurchasedTableChecks {
         "rotary form encoder resolves");
       for (row in spec.all()) check(row.reason != "" && row.basis != null, "every rotary field retains provenance");
       var machine = new FlexsplineHobber(null, 12, false, axis), poses = machine.solvedPoses();
-      var face = F.compose(poses.get("table/platen"),
+      var platenPose = poses.get("table/platen");
+      if (platenPose == null) throw "Missing table/platen pose";
+      var face = F.compose(platenPose,
         F.translation(0,
         0,
         assembly.components().filter(m -> m.id
@@ -127,8 +129,10 @@ class HobberPurchasedTableChecks {
       }
       for (member in m.components()) if (member.id.startsWith("table/") || member.id == "bed/casting"
         || member.id == "bed/tablePlate" || member.id == "mandrel") {
+        var memberPose = poses.get(member.id);
+        if (memberPose == null) throw "Missing pose for " + member.id;
         var shape = cache.posed(member.component,
-          poses.get(member.id)),
+          memberPose),
           v = machinekit.assembly.PosedParts.sharedVolume(shape,
             cylinder);
         shape.close();

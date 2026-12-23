@@ -49,18 +49,39 @@ class LinearMountAssemblyTests {
     for (i in 0...stations.length - 1) anchors.push((stations[i] + stations[i + 1]) / 2);
     var holes = derived.holes.copy();
     for (i in 0...anchors.length) {
-      var h = InsertHoles.records(InsertHoles.through(7, foot))[0];
-      h.id = 'anchor${i+1}';
-      h.frame = F.fromRotationMatrix(-height / 2, anchors[i], 31.1, [0, 0, -1, 0, 1, 0, 1, 0, 0]);
-      h.counterbore = {diameter: 11, depth: 6};
-      holes.push(h);
+      var baseH = InsertHoles.records(InsertHoles.through(7, foot))[0];
+      holes.push({
+        id: 'anchor${i+1}',
+        frame: F.fromRotationMatrix(-height / 2, anchors[i], 31.1, [0, 0, -1, 0, 1, 0, 1, 0, 0]),
+        diameter: baseH.diameter,
+        depth: baseH.depth,
+        extent: baseH.extent,
+        thread: baseH.thread,
+        tapDrill: baseH.tapDrill,
+        threadDepth: baseH.threadDepth,
+        clearanceDiameter: baseH.clearanceDiameter,
+        counterbore: {diameter: 11, depth: 6},
+        relief: baseH.relief,
+        limits: baseH.limits
+      });
     }
     var thread4 = machinekit.standard.FastenerThreads.coarse(4).mating();
     for (i in 0...stations.length) {
-      var h = InsertHoles.records(InsertHoles.tappedThrough(InsertHoles.metricThread(thread4), foot))[0];
-      h.id = 'push${i+1}';
-      h.frame = F.fromRotationMatrix(-height / 2 - foot, stations[i], 31.1, [0, 0, 1, 0, 1, 0, -1, 0, 0]);
-      holes.push(h);
+      var baseH = InsertHoles.records(InsertHoles.tappedThrough(InsertHoles.metricThread(thread4), foot))[0];
+      holes.push({
+        id: 'push${i+1}',
+        frame: F.fromRotationMatrix(-height / 2 - foot, stations[i], 31.1, [0, 0, 1, 0, 1, 0, -1, 0, 0]),
+        diameter: baseH.diameter,
+        depth: baseH.depth,
+        extent: baseH.extent,
+        thread: baseH.thread,
+        tapDrill: baseH.tapDrill,
+        threadDepth: baseH.threadDepth,
+        clearanceDiameter: baseH.clearanceDiameter,
+        counterbore: baseH.counterbore,
+        relief: baseH.relief,
+        limits: baseH.limits
+      });
     }
     var member = new LinearMountSteel(LinearMountSteel.receiver(height, length, thickness,
       derived).values().setNumber("flangeWidth",
@@ -90,11 +111,29 @@ class LinearMountAssemblyTests {
     var padHoles:Array<materia.casting.InsertHole> = [], layerHoles:Array<materia.casting.InsertHole> = [];
     function clearance(id:String, x:Float, y:Float, d:Float):Void {
       for (pair in [{depth: 8.0, rows: padHoles}, {depth: 4.0, rows: layerHoles}]) {
-        var h = InsertHoles.records(InsertHoles.through(d, pair.depth))[0];
-        h.id = id;
-        h.frame.x = x;
-        h.frame.y = y;
-        pair.rows.push(h);
+        var baseH = InsertHoles.records(InsertHoles.through(d, pair.depth))[0];
+        pair.rows.push({
+          id: id,
+          frame: {
+            x: x,
+            y: y,
+            z: baseH.frame.z,
+            qx: baseH.frame.qx,
+            qy: baseH.frame.qy,
+            qz: baseH.frame.qz,
+            qw: baseH.frame.qw
+          },
+          diameter: baseH.diameter,
+          depth: baseH.depth,
+          extent: baseH.extent,
+          thread: baseH.thread,
+          tapDrill: baseH.tapDrill,
+          threadDepth: baseH.threadDepth,
+          clearanceDiameter: baseH.clearanceDiameter,
+          counterbore: baseH.counterbore,
+          relief: baseH.relief,
+          limits: baseH.limits
+        });
       }
     }
     for (i in 0...anchors.length) clearance('anchor${i+1}', anchorPadX, -anchors[i], 7);

@@ -95,14 +95,7 @@ class BendingRobotGripCheck implements GripCheck {
           for (candidate in alternatives) {
             var duplicate = false;
             for (branch in branches) if (sameBranch(branch.q, candidate)) duplicate = true;
-            if (!duplicate) branches.push({
-              q: candidate.copy(),
-              opening: null,
-              active: true,
-              joints: [],
-              margin: 1.0,
-              wristSine: 1.0
-            });
+            if (!duplicate) branches.push(new GripReachBranch(candidate.copy(), null, true, [], 1.0, 1.0));
           }
         }
         trials.push({index: i, grip: grip, failures: failures, branches: branches});
@@ -159,7 +152,7 @@ class BendingRobotGripCheck implements GripCheck {
       if (!clampOnly) {
         var releasedState = new cadkit.sheetmetal.SheetState();
         for (bend in sheet.bends()) {
-          var copied = releasedState.set(bend.id,
+          releasedState.set(bend.id,
             bend.id == setup.bend ? setup.process.targetAngle : stroke[0].evaluation.bend(bend.id).angle);
         }
         var releasedPose = stroke[stroke.length - 1].withStateAtRoot(sheet, releasedState);
@@ -327,13 +320,23 @@ class BendingRobotGripCheck implements GripCheck {
   }
 }
 
-private typedef GripReachBranch = {
-  var q:Array<Float>;
-  var opening:Null<Array<Float>>;
-  var active:Bool;
-  var joints:Array<Array<Float>>;
-  var margin:Float;
-  var wristSine:Float;
+private class GripReachBranch {
+  public var q:Array<Float>;
+  public var opening:Null<Array<Float>>;
+  public var active:Bool;
+  public var joints:Array<Array<Float>>;
+  public var margin:Float;
+  public var wristSine:Float;
+
+  public function new(q:Array<Float>, opening:Null<Array<Float>>, active:Bool, joints:Array<Array<Float>>,
+      margin:Float, wristSine:Float) {
+    this.q = q;
+    this.opening = opening;
+    this.active = active;
+    this.joints = joints;
+    this.margin = margin;
+    this.wristSine = wristSine;
+  }
 }
 
 private typedef GripReachTrial = {

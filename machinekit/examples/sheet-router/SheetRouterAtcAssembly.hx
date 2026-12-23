@@ -82,8 +82,10 @@ class SheetRouterAtcAssembly {
   }
   function forbidden(state:AssemblyState, a:String, b:String):Void {
     var first = special(a), second = special(b);
-    var x = PosedParts.carried(specialBounds.get(a), state.worldPose(a)),
-      y = PosedParts.carried(specialBounds.get(b),
+    var boxA = specialBounds.get(a), boxB = specialBounds.get(b);
+    if (boxA == null || boxB == null) throw 'Missing cached bounds for $a/$b';
+    var x = PosedParts.carried(boxA, state.worldPose(a)),
+      y = PosedParts.carried(boxB,
         state.worldPose(b));
     if (Math.min(x.maxX, y.maxX) - Math.max(x.minX, y.minX) <= 1e-7 || Math.min(x.maxY, y.maxY) - Math.max(x.minY,
       y.minY) <= 1e-7 || Math.min(x.maxZ,

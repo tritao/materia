@@ -3,6 +3,7 @@ entry = "DocsFigures"
 sourceRoots = ["src"]
 target = "host"
 nullSafety = "strict"
+warningsAsErrors = true
 
 [package]
 name = "materia-docs-figures"

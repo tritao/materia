@@ -71,7 +71,28 @@ class HzMotionPreview {
         i++;
       }
       var result = scene(assembly, "hzmotion-drawing-catalog");
-      result.recipeDocument = DocumentCodec.encode(document);
+      result = {
+        sheets: result.sheets,
+        lengthUnit: result.lengthUnit,
+        metresPerUnit: result.metresPerUnit,
+        parts: result.parts,
+        assemblyDefinition: result.assemblyDefinition,
+        assemblyState: result.assemblyState,
+        presentation: result.presentation,
+        recipeDocument: DocumentCodec.encode(document),
+        recipeDiagnostics: result.recipeDiagnostics,
+        machining: result.machining,
+        mobileBase: result.mobileBase,
+        missions: result.missions,
+        robotTools: result.robotTools,
+        robotSensors: result.robotSensors,
+        machineMotion: result.machineMotion,
+        controllers: result.controllers,
+        signals: result.signals,
+        project: result.project,
+        printing: result.printing,
+        wireCutting: result.wireCutting
+      };
       for (message in diagnostics) result.recipeDiagnostics.push(message);
       var bytes = SceneArtifact.encode(result);
       MachineKitRecipes.forget(document);

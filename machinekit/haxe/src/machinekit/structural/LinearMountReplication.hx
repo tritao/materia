@@ -30,8 +30,24 @@ class LinearMountReplication extends MachineComponent {
       .requiringInputs(["width", "length", "thickness"], [], []));
   }
   static function purchaseKey(v:ComponentValues):String {
-    var holes = InsertHoles.records(v.token("holes"));
-    for (i in 0...holes.length) holes[i].id = '$i';
+    var rawHoles = InsertHoles.records(v.token("holes"));
+    var holes:Array<materia.casting.InsertHole> = [for (i in 0...rawHoles.length) {
+      var h = rawHoles[i];
+      {
+        id:'$i',
+          frame:h.frame,
+          diameter:h.diameter,
+          depth:h.depth,
+          extent:h.extent,
+          thread:h.thread,
+          tapDrill:h.tapDrill,
+          threadDepth:h.threadDepth,
+          clearanceDiameter:h.clearanceDiameter,
+          counterbore:h.counterbore,
+          relief:h.relief,
+          limits:h.limits
+      };
+    }];
     return [
       ComponentNumberKey.encode(v.number("width")),
       ComponentNumberKey.encode(v.number("length")),

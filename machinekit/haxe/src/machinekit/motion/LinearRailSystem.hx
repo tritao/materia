@@ -182,9 +182,30 @@ class LinearRailSystem {
     var result = miniature();
     for (model in HgReferenceData.blocks()) {
       var spec = HgReferenceData.carriage(model);
-      spec.ratings = spec.ratings.concat(hiwinRatings(model));
-      if (model == "HGH25CA") spec.preloadTarget = "Z1 target, assumed; verify supplier preload and friction";
-      result.push(spec);
+      var updated:LinearRailProfileSpec = {
+        designation: spec.designation,
+        rail: spec.rail,
+        family: spec.family,
+        railWidth: spec.railWidth,
+        railHeight: spec.railHeight,
+        blockWidth: spec.blockWidth,
+        blockHeight: spec.blockHeight,
+        blockLength: spec.blockLength,
+        blockHoleSpacingAlong: spec.blockHoleSpacingAlong,
+        blockHoleSpacingAcross: spec.blockHoleSpacingAcross,
+        blockMountThread: spec.blockMountThread,
+        blockMountThreadDepth: spec.blockMountThreadDepth,
+        railHolePitch: spec.railHolePitch,
+        railEndMargin: spec.railEndMargin,
+        railMountScrew: spec.railMountScrew,
+        railBore: spec.railBore,
+        blockMassKg: spec.blockMassKg,
+        railMassKgPerMetre: spec.railMassKgPerMetre,
+        ratings: spec.ratings.concat(hiwinRatings(model)),
+        preloadTarget: model == "HGH25CA" ? "Z1 target, assumed; verify supplier preload and friction"
+          : spec.preloadTarget
+      };
+      result.push(updated);
     }
     return result;
   }
@@ -236,7 +257,7 @@ class LinearRailSystem {
     for (i in 0...blockCount) if (travelMin + i * spec.blockLength
       > travelMax + 1e-9) throw "Linear rail is too short for the requested blocks";
     rail = LinearRail.metric(spec.designation, railLength);
-    blocks = [for (i in 0...blockCount) LinearRailBlock.metric(spec.designation)];
+    blocks = [for (_ in 0...blockCount) LinearRailBlock.metric(spec.designation)];
   }
 
   function initialTravel(index:Int):Float return travelMin + index * spec.blockLength;

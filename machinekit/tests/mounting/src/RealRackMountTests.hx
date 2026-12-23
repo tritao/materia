@@ -72,7 +72,7 @@ class RealRackMountTests {
     var result = cleat.connection(1000, 400, 400);
     check(result.pass, "cleat connection envelope");
     println(materia.project.CanonicalJson.write(result));
-    var rack = run.section, mesh = RackGeometry.rack(run);
+    var mesh = RackGeometry.rack(run);
     check(mesh.length == 2000 && mesh.teeth == 400, "run mesh fields");
     var b = new machinekit.assembly.AxisBuilder();
     b.place("host",
@@ -90,7 +90,7 @@ class RealRackMountTests {
     check(one.section.spec.pinPilotMm == 5.7 && one.finishPinDiameter == 6,
       "shop finish retains the supplier pilot dimension");
     reject(() -> {
-      b.rackPlacement({id: "y", lower: 0.0, upper: 100.0, initial: 0.0}, wheel, pose, null, one);
+      b.rackPlacement({id: "y", lower: 0.0, upper: 100.0, initial: 0.0}, wheel, pose, cast null, one);
     }, "rack placement has no unmounted path");
     var built = LinearRackMount.build(b,
       "rackMount",
@@ -111,8 +111,17 @@ class RealRackMountTests {
     copy.truncate(0);
     check(built.mount.contacts.length == originalCount, "contact graph is immutable through its public view");
     var changedDatum = built.mount.datum, originalZ = changedDatum.z;
-    changedDatum.z += 100;
-    check(built.mount.datum.z == originalZ, "mount datum is immutable through its public view");
+    changedDatum = {
+      x: changedDatum.x,
+      y: changedDatum.y,
+      z: changedDatum.z + 100,
+      qx: changedDatum.qx,
+      qy: changedDatum.qy,
+      qz: changedDatum.qz,
+      qw: changedDatum.qw
+    };
+    check(changedDatum.z == originalZ + 100 && built.mount.datum.z == originalZ,
+      "mount datum is immutable through its public view");
     for (id in built.members) if (id.endsWith("Receiver")) {
       var receiver:LinearMountSteel = cast b.component(id);
       check(receiver.length == 498, "receiver joints retain a 2 mm clearance on the 500 mm rack pitch");
@@ -158,8 +167,16 @@ class RealRackMountTests {
       RackMountInterfaces.threadFit(b, receiverId, webId);
     }, "a free drill bottom does not excuse missing full-thread tip clearance");
     b.replaceComponent(webId, originalWeb);
-    var wrong = materia.assembly.AssemblyFrames.compose(b.zeroPose("host"), built.mount.datum);
-    wrong.z += 1;
+    var baseWrong = materia.assembly.AssemblyFrames.compose(b.zeroPose("host"), built.mount.datum);
+    var wrong = {
+      x: baseWrong.x,
+      y: baseWrong.y,
+      z: baseWrong.z + 1,
+      qx: baseWrong.qx,
+      qy: baseWrong.qy,
+      qz: baseWrong.qz,
+      qw: baseWrong.qw
+    };
     reject(() -> {
       machinekit.assembly.RackMesh.layout({id: "y", lower: 0.0, upper: 100.0, initial: 0.0},
         [0.0, 1, 0],

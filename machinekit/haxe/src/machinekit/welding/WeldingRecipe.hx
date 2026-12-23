@@ -114,16 +114,23 @@ class WeldingRecipe {
     for (index in 0...fractions.length) {
       var passLeg = leg * Math.sqrt(fractions[index]);
       var recipe = fillet(passLeg, wire);
-      var pass = singlePass(recipe);
+      var basePass = singlePass(recipe);
       var previousLeg = leg * Math.sqrt(deposited);
       // A fillet's exposed face joins the two leg endpoints. Shift toward alternate faces on fill and cap.
-      pass.name = fractions.length == 1 ? "single" : ["root", "fill", "cap"][index];
-      if (index > 0) {
-        pass.faceA = previousLeg * (index == 1 ? 0.65 : 0.35);
-        pass.faceB = previousLeg - pass.faceA;
-        pass.interpassDwell = interpassDwell;
-      }
-      result.push(pass);
+      var name = fractions.length == 1 ? "single" : ["root", "fill", "cap"][index];
+      var faceA = index > 0 ? previousLeg * (index == 1 ? 0.65 : 0.35) : basePass.faceA;
+      var faceB = index > 0 ? previousLeg - faceA : basePass.faceB;
+      var dwell = index > 0 ? interpassDwell : basePass.interpassDwell;
+      result.push({
+        name: name,
+        recipe: basePass.recipe,
+        faceA: faceA,
+        faceB: faceB,
+        weaveAmplitude: basePass.weaveAmplitude,
+        weaveFrequency: basePass.weaveFrequency,
+        edgeDwell: basePass.edgeDwell,
+        interpassDwell: dwell
+      });
       deposited += fractions[index];
     }
     return result;
@@ -146,27 +153,32 @@ class WeldingRecipe {
 
   static function savedPass(pass:WeldingPassRecipe):materia.project.SceneArtifact.SceneArtifactWeldPass {
     var recipe = pass.recipe;
-    var saved:materia.project.SceneArtifact.SceneArtifactWeldPass = {
+    var process:materia.project.SceneArtifact.SceneArtifactWeldProcess = {
+      wireSpeed: recipe.wireSpeed,
+      voltage: recipe.voltage,
+      travelSpeed: recipe.travelSpeed * 0.001,
+      approach: recipe.approach * 0.001,
+      startDwell: recipe.startDwell,
+      craterDwell: recipe.craterDwell,
+      burnback: recipe.burnback
+    };
+    return pass.weaveAmplitude > 0 ? {
       name: pass.name,
       offset: [pass.faceA * 0.001, pass.faceB * 0.001],
       interpassDwell: pass.interpassDwell,
-      process: {
-        wireSpeed: recipe.wireSpeed,
-        voltage: recipe.voltage,
-        travelSpeed: recipe.travelSpeed * 0.001,
-        approach: recipe.approach * 0.001,
-        startDwell: recipe.startDwell,
-        craterDwell: recipe.craterDwell,
-        burnback: recipe.burnback
+      process: process,
+      weave: {
+        pattern: "sine",
+        amplitude: pass.weaveAmplitude * 0.001,
+        cyclesPerMetre: pass.weaveFrequency * 1000,
+        edgeDwell: pass.edgeDwell
       }
+    } : {
+      name: pass.name,
+      offset: [pass.faceA * 0.001, pass.faceB * 0.001],
+      interpassDwell: pass.interpassDwell,
+      process: process
     };
-    if (pass.weaveAmplitude > 0) saved.weave = {
-      pattern: "sine",
-      amplitude: pass.weaveAmplitude * 0.001,
-      cyclesPerMetre: pass.weaveFrequency * 1000,
-      edgeDwell: pass.edgeDwell
-    };
-    return saved;
   }
 
   /** Generate the shared CAD path once, then attach the area-conserving pass schedule. */
@@ -181,9 +193,38 @@ class WeldingRecipe {
     var step = schedule[0].recipe.step(seams, frame, metal, metresPerUnit);
     var weld = step.weld;
     if (weld == null) throw "A recipe produced no weld";
-    weld.legSize = leg * 0.001;
-    weld.passes = [for (pass in schedule) savedPass(pass)];
-    return step;
+    return {
+      kind: step.kind,
+      configuration: step.configuration,
+      pose: step.pose,
+      at: step.at,
+      yaw: step.yaw,
+      toolYaw: step.toolYaw,
+      grasp: step.grasp,
+      weld: {
+        frame: weld.frame,
+        trackingSensor: weld.trackingSensor,
+        metal: weld.metal,
+        path: weld.path,
+        legSize: leg * 0.001,
+        passes: [for (pass in schedule) savedPass(pass)]
+      },
+      screw: step.screw,
+      joints: step.joints,
+      contactWork: step.contactWork,
+      signal: step.signal,
+      waitFor: step.waitFor,
+      poses: step.poses,
+      timeoutSeconds: step.timeoutSeconds,
+      approachDistance: step.approachDistance,
+      tool: step.tool,
+      targetToolId: step.targetToolId,
+      look: step.look,
+      toolRotation: step.toolRotation,
+      approachAxis: step.approachAxis,
+      bend: step.bend,
+      regrip: step.regrip
+    };
   }
 
   /**

@@ -23,14 +23,14 @@ class CastingRegionCodec {
   public static inline var MAX_NODES = 2048;
   public static inline var MAX_DEPTH = 32;
   public static function snapshot(raw:Dynamic):CastingRegion {
-    var budget = {nodes: 0};
+    var budget = new NodeBudget();
     return read(raw, 0, budget);
   }
   public static function copy(region:CastingRegion):CastingRegion return snapshot(write(region));
 
   public static function record(region:CastingRegion):Dynamic return write(copy(region));
 
-  static function read(raw:Dynamic, depth:Int, budget:{nodes:Int}):CastingRegion {
+  static function read(raw:Dynamic, depth:Int, budget:NodeBudget):CastingRegion {
     if (depth > MAX_DEPTH || ++budget.nodes > MAX_NODES) throw "Casting region expression exceeds limit";
     return switch CastingRecordCodec.string(raw, "kind") {
       case "placed":
@@ -66,15 +66,15 @@ class CastingRegionCodec {
     };
   }
   static function children(raw:Dynamic,
-      field:String, depth:Int, budget:{nodes:Int}, required:Bool):Array<CastingRegion> {
+      field:String, depth:Int, budget:NodeBudget, required:Bool):Array<CastingRegion> {
     var rows = CastingRecordCodec.array(raw, field);
     if (rows.length > MAX_NODES || (required && rows.length == 0)) throw "Invalid casting region operand count";
     var result = [for (row in rows) read(row, depth + 1, budget)];
     result.sort((a, b) -> std.Comparison.compare(key(write(a)), key(write(b))));
     return result;
   }
-  static function write(region:CastingRegion, depth:Int = 0, ?budget:{nodes:Int}):Dynamic {
-    if (budget == null) budget = {nodes: 0};
+  static function write(region:CastingRegion, depth:Int = 0, ?budget:NodeBudget):Dynamic {
+    if (budget == null) budget = new NodeBudget();
     if (depth > MAX_DEPTH || ++budget.nodes > MAX_NODES) throw "Casting region expression exceeds limit";
     return switch region {
       case Placed(geometry):
@@ -98,4 +98,10 @@ class CastingRegionCodec {
   }
   /** Records contain only plain objects, arrays and scalar values at this point. */
   static function key(raw:Dynamic):String return materia.project.CanonicalJson.write(raw);
+}
+
+private class NodeBudget {
+  public var nodes:Int = 0;
+
+  public function new() {}
 }

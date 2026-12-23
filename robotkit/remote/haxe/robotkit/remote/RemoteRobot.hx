@@ -27,7 +27,7 @@ import robotkit.protocol.SensorFrameMsg;
 import std.Int64;
 
 /** Live robot adapter reached through RobotClient/RobotProtocol. */
-class RemoteRobot implements Robot {
+class RemoteRobot implements Robot implements std.Disposable {
   public final logicalId:RobotId;
 
   final client:RobotClient;
@@ -216,6 +216,10 @@ class RemoteRobot implements Robot {
     bulkClient.close();
     client.close();
     sensorStreams.clear();
+  }
+
+  public function dispose():Void {
+    close();
   }
 
   function onState(value:RobotStateMsg):Void {

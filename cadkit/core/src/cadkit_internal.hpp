@@ -1,0 +1,218 @@
+#pragma once
+
+#include "cadkit.h"
+#include "handle.hpp"
+#include "naming.hpp"
+
+#include <BRepCheck_Analyzer.hxx>
+#include <NCollection_IndexedMap.hxx>
+#include <NCollection_List.hxx>
+#include <Standard_Failure.hxx>
+#include <TopAbs_ShapeEnum.hxx>
+#include <TopExp.hxx>
+#include <TopTools_ShapeMapHasher.hxx>
+#include <TopoDS.hxx>
+#include <TopoDS_Shape.hxx>
+#include <TopoDS_Wire.hxx>
+#include <gp_Dir.hxx>
+#include <gp_Pnt.hxx>
+
+#include <cmath>
+#include <cstdint>
+#include <exception>
+#include <initializer_list>
+#include <mutex>
+#include <new>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace cadkit_internal {
+
+namespace naming = cadkit_naming;
+
+using cadkit_handles::HandleKind;
+using cadkit_handles::decode_handle;
+using cadkit_handles::encode_handle;
+using cadkit_handles::advance_generation;
+using cadkit_handles::kGenerationMask;
+using cadkit_handles::kSlotMask;
+
+struct ShapeEntry {
+    std::uint16_t generation = 1;
+    std::optional<TopoDS_Shape> shape;
+    naming::ElementMapPtr names;
+    bool valid = false;
+    bool unnamed = false;
+};
+
+struct MeshData {
+    std::vector<cad_vec3> vertices;
+    std::vector<cad_vec3> normals;
+    std::vector<std::uint32_t> indices;
+    std::vector<cad_mesh_face_range> face_ranges;
+    std::vector<cad_vec3> edge_segment_endpoints;
+    std::vector<std::uint32_t> edge_segment_ids;
+};
+
+struct MeshEntry {
+    std::uint16_t generation = 1;
+    std::optional<MeshData> mesh;
+};
+
+struct HistoryRelation {
+    TopoDS_Shape source;
+    TopoDS_Shape target;
+};
+
+struct OperationData {
+    TopoDS_Shape result;
+    naming::ElementMapPtr result_names;
+    std::vector<HistoryRelation> generated;
+    std::vector<HistoryRelation> modified;
+    std::vector<HistoryRelation> deleted;
+};
+
+struct OperationEntry {
+    std::uint16_t generation = 1;
+    std::optional<OperationData> operation;
+};
+
+extern std::mutex g_shapes_mutex;
+extern std::vector<ShapeEntry> g_shapes;
+extern std::vector<std::uint16_t> g_free_slots;
+extern std::mutex g_meshes_mutex;
+extern std::vector<MeshEntry> g_meshes;
+extern std::vector<std::uint16_t> g_free_mesh_slots;
+extern std::mutex g_operations_mutex;
+extern std::vector<OperationEntry> g_operations;
+extern std::vector<std::uint16_t> g_free_operation_slots;
+extern thread_local std::string g_last_error;
+
+// Error & handle helpers (defined in cadkit_core.cpp)
+void clear_error();
+cad_result fail(cad_result result, const char* message);
+cad_result fail(cad_result result, const std::exception& error);
+cad_result fail_occt(cad_result result, const Standard_Failure& error);
+
+ShapeEntry* lookup_locked(cad_shape handle);
+MeshEntry* lookup_mesh_locked(cad_mesh handle);
+OperationEntry* lookup_operation_locked(cad_operation handle);
+
+cad_result insert_shape(TopoDS_Shape shape, cad_shape* out_shape,
+    naming::ElementMapPtr names = nullptr, bool valid = false);
+cad_result copy_shape(cad_shape handle, TopoDS_Shape& out_shape);
+cad_result copy_named_shape(cad_shape handle, naming::NamedShape& out_shape, bool need_names = true);
+bool all_unnamed(std::initializer_list<cad_shape> handles);
+void release_shape_locked(cad_shape handle);
+
+cad_result insert_operation(OperationData operation, cad_operation* out_operation);
+void release_operation_locked(cad_operation handle);
+cad_result copy_operation_result(cad_operation handle, TopoDS_Shape& out_shape,
+    naming::ElementMapPtr* out_names = nullptr);
+cad_result copy_operation_history_shape(cad_operation handle, cad_history_relation relation,
+    std::uint32_t index, bool target, TopoDS_Shape& out_shape);
+
+template <typename Operation>
+cad_result collect_operation_history(
+    Operation& operation,
+    const TopoDS_Shape& first,
+    const TopoDS_Shape* second,
+    OperationData& out_data) {
+    NCollection_IndexedMap<TopoDS_Shape, TopTools_ShapeMapHasher> source_map;
+    source_map.Add(first);
+    TopExp::MapShapes(first, source_map);
+    if (second != nullptr) {
+        source_map.Add(*second);
+        TopExp::MapShapes(*second, source_map);
+    }
+
+    for (int index = 1; index <= source_map.Extent(); ++index) {
+        const auto source = source_map(index);
+
+        const auto& generated = operation.Generated(source);
+        for (NCollection_List<TopoDS_Shape>::Iterator iterator(generated);
+             iterator.More();
+             iterator.Next()) {
+            if (!iterator.Value().IsNull()) {
+                out_data.generated.push_back({source, iterator.Value()});
+            }
+        }
+
+        const auto& modified = operation.Modified(source);
+        for (NCollection_List<TopoDS_Shape>::Iterator iterator(modified);
+             iterator.More();
+             iterator.Next()) {
+            if (!iterator.Value().IsNull()) {
+                out_data.modified.push_back({source, iterator.Value()});
+            }
+        }
+
+        if (operation.IsDeleted(source)) {
+            out_data.deleted.push_back({source, TopoDS_Shape()});
+        }
+    }
+    return CAD_OK;
+}
+
+// Queries helpers (defined in cadkit_queries.cpp)
+bool shape_kind_to_occt(cad_shape_kind kind, TopAbs_ShapeEnum& out_kind);
+cad_shape_kind shape_kind_from_occt(TopAbs_ShapeEnum kind);
+
+// Modeling helpers (defined in cadkit_core.cpp)
+struct ModelingFailure { cad_result code; std::string message; };
+inline void require_model(bool condition, const char* message) {
+    if (!condition) throw ModelingFailure{CAD_ERROR_INVALID_ARGUMENT, message};
+}
+TopoDS_Shape model_shape(cad_shape handle);
+bool shape_known_valid(cad_shape handle);
+void mark_shape_valid(cad_shape handle);
+naming::NamedShape model_named(cad_shape handle, bool need_names = true);
+gp_Pnt model_point(cad_vec3 p);
+gp_Dir model_direction(cad_vec3 p);
+TopoDS_Wire model_wire(cad_shape handle);
+
+template<class F>
+cad_result model_guard(F action) {
+    clear_error();
+    try { return action(); }
+    catch (const ModelingFailure& error) { return fail(error.code, error.message.c_str()); }
+    catch (const Standard_Failure& error) { return fail_occt(CAD_ERROR_OPERATION_FAILED, error); }
+    catch (const std::bad_alloc& error) { return fail(CAD_ERROR_OUT_OF_MEMORY, error); }
+    catch (const std::exception& error) { return fail(CAD_ERROR_OPERATION_FAILED, error); }
+    catch (...) { return fail(CAD_ERROR_OPERATION_FAILED, "unknown native exception"); }
+}
+
+template<class F>
+cad_result model_output(cad_shape* output, F action, naming::ElementMapPtr* names = nullptr) {
+    if (output) *output = 0;
+    return model_guard([&]() {
+        require_model(output != nullptr, "out_shape must not be null");
+        TopoDS_Shape shape = action();
+        if (shape.IsNull() || !BRepCheck_Analyzer(shape).IsValid())
+            return fail(CAD_ERROR_OPERATION_FAILED, "modeling operation produced invalid topology");
+        return insert_shape(shape, output, names ? *names : nullptr);
+    });
+}
+
+template<class F>
+cad_result model_record(cad_shape* output, cad_operation* history, F action,
+    naming::ElementMapPtr* names = nullptr, bool already_valid = false) {
+    if (output) *output = 0;
+    if (history) *history = 0;
+    return model_guard([&]() {
+        require_model(output != nullptr || history != nullptr, "result output must not be null");
+        OperationData data;
+        auto shape = action(history ? &data : nullptr);
+        if (shape.IsNull() || (!already_valid && !BRepCheck_Analyzer(shape).IsValid()))
+            return fail(CAD_ERROR_OPERATION_FAILED, "modeling operation produced invalid topology");
+        if (history) {
+            data.result = shape;
+            data.result_names = names ? *names : nullptr;
+            return insert_operation(std::move(data), history);
+        }
+        return insert_shape(shape, output, names ? *names : nullptr, true);
+    });
+}
+
+} // namespace cadkit_internal

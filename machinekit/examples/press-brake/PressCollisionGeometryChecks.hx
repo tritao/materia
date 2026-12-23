@@ -146,16 +146,16 @@ class PressCollisionGeometryChecks {
       "Finger R lifts physical envelope");
     check(minimum(member(moving, "fingerRight"), 0) == 20, "Manual lateral finger setup is retained");
     var copies = moving[0].pieces();
-    var removed = copies.pop();
+    copies.pop();
     check(moving[0].pieces().length == 1, "Body owns its piece array");
     refusal(() -> {
-      var result = PressCollisionGeometry.tools(geometry, 101);
+      PressCollisionGeometry.tools(geometry, 101);
     });
     refusal(() -> {
-      var result = PressCollisionGeometry.machineMembers(geometry, 0, -1, 0);
+      PressCollisionGeometry.machineMembers(geometry, 0, -1, 0);
     });
     refusal(() -> {
-      var result = PressCollisionGeometry.machineMembers(geometry, 0, 0, 121);
+      PressCollisionGeometry.machineMembers(geometry, 0, 0, 121);
     });
 
     var press = new PressBrake(true, null, null, 30),
@@ -227,7 +227,7 @@ class PressCollisionGeometryChecks {
       "Assembly rotation changes the X motion axis");
     check(Math.abs(minimum(turned1, 2) - minimum(turned0, 2) - 25) < 1e-8, "Assembly rotation retains the R axis");
     refusal(() -> {
-      var result = PressCollisionGeometry.machineMembers(complete, 0, 0, 0, 101);
+      PressCollisionGeometry.machineMembers(complete, 0, 0, 0, 101);
     });
     var withoutR = PressGeometry.of(new PressBrake(false, null, null, 30));
     var absentR = true;
@@ -237,7 +237,7 @@ class PressCollisionGeometryChecks {
     }
     check(absentR, "Optional R hardware is absent when not installed");
     refusal(() -> {
-      var result = PressCollisionGeometry.machineMembers(withoutR, 0, 0, 1);
+      PressCollisionGeometry.machineMembers(withoutR, 0, 0, 1);
     });
     var stock = new SheetMaterial("collision-steel", 1.5, SheetDemoParts.kFactorsA(),
       new ProcessBendRule(installed.processTooling()), {uts: 400, yield: 250, youngs: 205000});
@@ -245,7 +245,7 @@ class PressCollisionGeometryChecks {
     var hole = WallOutline.polygon([new Vec2(20, 50), new Vec2(30, 50), new Vec2(30, 70), new Vec2(20, 70)]);
     var cuts = OutlineBoolean.regions(root.outline, hole, "probe-hole");
     check(cuts.length == 1, "Sheet hole keeps one connected wall");
-    var changed = sheet.updateWallMaterial(root.id, cuts[0]);
+    sheet.updateWallMaterial(root.id, cuts[0]);
     var setup = new BendSetup(actual).plan(sheet, sheet.flat(), bend.id, installed,
       new BendOrientation(true, false, -10),
       new GaugeEdge(bend.wallB, new WallEdge(1)), new AirBending());
@@ -253,7 +253,7 @@ class PressCollisionGeometryChecks {
       new ToolRow([new ToolSegment(Punch(ToolingCatalogue.acute()), 100)], []), installed.dies, installed.offset);
     var refused = false;
     try {
-      var result = new BendSetup(actual).plan(sheet, sheet.flat(), bend.id, foreign,
+      new BendSetup(actual).plan(sheet, sheet.flat(), bend.id, foreign,
         new BendOrientation(true, false, -10), new GaugeEdge(bend.wallB, new WallEdge(1)), new AirBending());
     } catch (failure:SheetDiagnosis) {
       refused = failure.code == "press.station-not-installed";
@@ -267,7 +267,7 @@ class PressCollisionGeometryChecks {
         "Every evaluated material owner participates");
       for (body in bodies) switch body.owner {
         case SheetWall(id): if (id == root.id) walls.push(body);
-        case SheetBend(id): check(body.error <= 0.01 + 1e-8, "Placed bend retains bounded curvature error");
+        case SheetBend(_): check(body.error <= 0.01 + 1e-8, "Placed bend retains bounded curvature error");
         case _: throw "Wrong sheet owner";
       }
       check(!overlaps(walls, pose.wall(root.id).plane.toWorld(new Vector(25, 60, -0.75))),

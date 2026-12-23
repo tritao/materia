@@ -1164,7 +1164,7 @@ class PlannerTests extends MotionKitTestSupport {
     }
     check(rejects([0.0, 0.01], [0.5, -0.5]) && rejects([-0.01], [1.0]) && rejects([], [])
       && rejects([for (i in 0...9) i * 0.001],
-      [for (i in 0...9) 1.0]),
+      [for (_ in 0...9) 1.0]),
       "impulses with a non-positive amplitude, a negative delay, none or nine are refused");
     check(rejects([0.01, 0.0], [1.0, 1.0]) && rejects([0.0], [Math.POSITIVE_INFINITY]),
       "unordered delays and infinite amplitudes cannot invalidate the continuous residual bound");
@@ -1289,8 +1289,12 @@ class PlannerTests extends MotionKitTestSupport {
       [for (joint in blueprint.model.joints) joint.name]);
     var machine = MotionSystem.fromBlueprint(robot, blueprint);
     homeGantryFixture(blueprint, runtime, simulationHarness, robot, machine);
+    var homeY = blueprint.axes[1].homePosition;
+    var homeZ = blueprint.axes[2].homePosition;
     var options = new MotionOptions(0.2, 2.0);
-    var gentle = planned(machine.moveLinear(Pose.xyz(0.02, 0.0, 0.0),
+    // Keep Y/Z at their switch-referenced home inset rather than the hard 0.0 limit,
+    // which lies inside the gantry's repeatability + microstep uncertainty margin.
+    var gentle = planned(machine.moveLinear(Pose.xyz(0.02, homeY, homeZ),
       Feed.metresPerSecond(0.2),
       new MotionOptions(0.2, 0.4)));
     var gentleAcceleration = peakChordAcceleration(gentle, 0);
@@ -1298,7 +1302,7 @@ class PlannerTests extends MotionKitTestSupport {
     runMotion(machine, simulationHarness);
     machine.home();
     runMotion(machine, simulationHarness);
-    var xOnly = planned(machine.moveLinear(Pose.xyz(0.02, 0.0, 0.0), Feed.metresPerSecond(0.2), options));
+    var xOnly = planned(machine.moveLinear(Pose.xyz(0.02, homeY, homeZ), Feed.metresPerSecond(0.2), options));
     var peakAcceleration = peakChordAcceleration(xOnly, 0);
     // At the motor's 43.7 mm/s cap, the retiming grid need not reach 2 m/s².
     // Raising the authored cap must still raise acceleration, within that cap.
@@ -1311,7 +1315,7 @@ class PlannerTests extends MotionKitTestSupport {
     for (joint in 0...3) check(peakChordAcceleration(diagonal, joint) <= 2.0 + 1e-6,
       "diagonal moveLinear chords stay within per-axis acceleration caps");
     throws(() -> {
-      var outside = machine.moveLinear(Pose.xyz(0.080000001, 0.0, 0.0), Feed.metresPerSecond(0.2), options);
+      machine.moveLinear(Pose.xyz(0.080000001, homeY, homeZ), Feed.metresPerSecond(0.2), options);
     }, "path limits reject a 1 nm excursion while accepting homing roundoff");
     simulationHarness.dispose();
   }

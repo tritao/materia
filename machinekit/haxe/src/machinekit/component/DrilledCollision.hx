@@ -1,10 +1,16 @@
 package machinekit.component;
 
-typedef CollisionBore = {
-  x:Float,
-  y:Float,
-  radius:Float
-};
+struct CollisionBore implements Hashable {
+  public final x:Float;
+  public final y:Float;
+  public final radius:Float;
+
+  public function new(x:Float, y:Float, radius:Float) {
+    this.x = x;
+    this.y = y;
+    this.radius = radius;
+  }
+}
 
 private typedef Point2 = {
   x:Float,
@@ -30,7 +36,7 @@ class DrilledCollision {
     positive(error);
     if (bores == null) throw "Drilled collision needs an explicit bore list";
     for (bore in bores) {
-      if (bore == null || !Math.isFinite(bore.x) || !Math.isFinite(bore.y)) throw "Invalid collision bore centre";
+      if (!Math.isFinite(bore.x) || !Math.isFinite(bore.y)) throw "Invalid collision bore centre";
       positive(bore.radius);
     }
     var polygons = boreCells(width, depth, bores);

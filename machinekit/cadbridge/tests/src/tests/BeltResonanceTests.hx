@@ -44,13 +44,39 @@ class BeltResonanceTests {
     check(robot.couplings[0].calibration == null, "fitting leaves the live model unchanged");
     var exposed = proposal.values, exposedBelt = exposed.get("beltA");
     if (exposedBelt == null) throw "Missing belt proposal";
-    exposedBelt.rigidityPerWidth = 1;
+    exposed.set("beltA", {
+      rigidityPerWidth: 1,
+      dampingRatio: exposedBelt.dampingRatio,
+      axis: exposedBelt.axis,
+      pose: exposedBelt.pose,
+      frequencyHz: exposedBelt.frequencyHz,
+      massKg: exposedBelt.massKg,
+      spectrumSource: exposedBelt.spectrumSource,
+      decaySource: exposedBelt.decaySource,
+      fitError: exposedBelt.fitError,
+      method: exposedBelt.method,
+      decayStart: exposedBelt.decayStart,
+      decayEnd: exposedBelt.decayEnd
+    });
     var fresh = proposal.values.get("beltA");
     if (fresh == null) throw "Missing belt proposal";
     check(fresh.rigidityPerWidth > 100, "proposal access cannot mutate its frozen update");
     var invalid = proposal.values, invalidBelt = invalid.get("beltB");
     if (invalidBelt == null) throw "Missing belt proposal";
-    invalidBelt.dampingRatio = 0.6;
+    invalid.set("beltB", {
+      rigidityPerWidth: invalidBelt.rigidityPerWidth,
+      dampingRatio: 0.6,
+      axis: invalidBelt.axis,
+      pose: invalidBelt.pose,
+      frequencyHz: invalidBelt.frequencyHz,
+      massKg: invalidBelt.massKg,
+      spectrumSource: invalidBelt.spectrumSource,
+      decaySource: invalidBelt.decaySource,
+      fitError: invalidBelt.fitError,
+      method: invalidBelt.method,
+      decayStart: invalidBelt.decayStart,
+      decayEnd: invalidBelt.decayEnd
+    });
     var sourceBefore = std.wire.JsonWire.encode(assembly.describe()), invalidRefused = false;
     try assembly.calibrateBelts(invalid) catch (_:Exception) invalidRefused = true;
     check(invalidRefused && std.wire.JsonWire.encode(assembly.describe()) == sourceBefore,

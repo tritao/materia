@@ -77,7 +77,7 @@ class SheetBaseFeature extends SheetFeature implements SheetGraphEvaluator {
       ["feature:" + source.id.toInt()]);
     var plane = side == SheetSide.A ? geometry.plane : geometry.plane.offset(thickness.value);
     var graph = new Sheet(stock(), plane.location());
-    var wall = graph.addWall(rootWall, SheetProfile.region(regions[0], geometry.plane, geometry.plane));
+    graph.addWall(rootWall, SheetProfile.region(regions[0], geometry.plane, geometry.plane));
     return graph;
   }
 }

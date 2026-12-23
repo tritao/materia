@@ -61,7 +61,7 @@ class SketchSession {
       solution = candidate;
       diagnostic = candidate.diagnostic;
       return true;
-    } catch (error:SketchSolveError) {
+    } catch (_:SketchSolveError) {
       return false;
     }
   }

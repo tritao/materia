@@ -87,7 +87,7 @@ class LeadScrewNut extends MachineComponent {
     if (!(bodyDia > screwDiameter) || !(bodyLen > 0) || !(flangeThick > 0)
       || (flanged && (!(boltRadius > bodyDia / 2 + screw.clearanceMedium / 2) || !(flangeDia / 2 > boltRadius
       + screw.clearanceMedium / 2)))) throw "Nut dimensions must leave material around its bore and mounting holes";
-    var diameterText = Dimension.format(screwDiameter), leadText = Dimension.format(lead);
+    var leadText = Dimension.format(lead);
     super('LEADNUT-${thread.designation}${flanged ? "" : "-BARREL"}${kind == AntiBacklash ? "" : "-" + ("" + kind)}',
       'Lead screw nut, ${thread.designation}, $leadText mm lead',
       "bronze");

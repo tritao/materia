@@ -44,7 +44,7 @@ class CabinetScrewToolChecks {
       check(screwOverlap < 1e-3, 'The bit or rigid nose penetrates the actual screw head: $screwOverlap mm3');
       println('M3 tool CAD: narrow housing overlap $narrowOverlap mm3, wide $wideOverlap mm3, socket $screwOverlap mm3');
     });
-    var authored = {boreRadius: 2.5, headRadius: 2.75, socketDepth: 1.3};
+    var authored = new MutableNoseSpec(2.5, 2.75, 1.3);
     var copied = new ScrewdriverBit(screw.screwDrive(), 45, 4, 0.03, authored);
     authored.boreRadius = 100;
     authored.socketDepth = 100;
@@ -74,9 +74,31 @@ class CabinetScrewToolChecks {
       check(wiring.controllers[0].joints.indexOf(id) >= 0, 'The carrying controller must own process joint $id');
     check(wiring.controllers[0].sensors.indexOf("presenter/part-present") >= 0,
       "Presenter presence must be wired to its actual controller");
-    var feeds = [for (joint in definition.joints) if (joint.id == "arm/tool/driver/feed") joint];
-    check(feeds.length == 1, "Screwdriver ownership test needs its actual feed");
-    feeds[0].id = "unrelated-feed";
+    var feedIndex = -1;
+    for (i in 0...definition.joints.length) if (definition.joints[i].id == "arm/tool/driver/feed") {
+      feedIndex = i;
+      break;
+    }
+    check(feedIndex >= 0, "Screwdriver ownership test needs its actual feed");
+    var feed = definition.joints[feedIndex];
+    definition.joints[feedIndex] = {
+      id: "unrelated-feed",
+      type: feed.type,
+      role: feed.role,
+      parent: feed.parent,
+      parentConnector: feed.parentConnector,
+      child: feed.child,
+      childConnector: feed.childConnector,
+      axis: feed.axis,
+      limits: feed.limits,
+      defaultValue: feed.defaultValue,
+      closureTolerance: feed.closureTolerance,
+      driven: feed.driven,
+      includePath: feed.includePath,
+      passive: feed.passive,
+      stop: feed.stop,
+      biasForce: feed.biasForce
+    };
     var renamed = machinekit.assembly.ControllerWiring.of(cell, definition);
     if (renamed == null) throw "Renamed physical process joint lost its carrying controller";
     check(renamed.controllers[0].joints.indexOf("unrelated-feed") >= 0
@@ -85,13 +107,74 @@ class CabinetScrewToolChecks {
     var scene = CabinetScrewdrivingCell.scene();
     var robotTools = scene.robotTools;
     if (robotTools == null || robotTools.length == 0) throw "Tool binding test needs its actual robot tools";
-    var capacity = robotTools[0].screwdriver;
+    var firstTool = robotTools[0];
+    var capacity = firstTool.screwdriver;
     if (capacity == null) throw "Tool binding test needs its actual screwdriver packet";
-    capacity.feedJoint = "missing-feed";
+    var badScrewdriver:materia.project.SceneArtifact.SceneArtifactScrewdriver = {
+      bit: capacity.bit,
+      bitMember: capacity.bitMember,
+      directionChannel: capacity.directionChannel,
+      programChannel: capacity.programChannel,
+      vacuumChannel: capacity.vacuumChannel,
+      feedJoint: "missing-feed",
+      spindleJoint: capacity.spindleJoint,
+      strokeEncoder: capacity.strokeEncoder,
+      maxTorque: capacity.maxTorque,
+      maxSpeed: capacity.maxSpeed,
+      strokeMm: capacity.strokeMm,
+      springRate: capacity.springRate
+    };
+    var badTools = robotTools.copy();
+    badTools[0] = {
+      kind: firstTool.kind,
+      controller: firstTool.controller,
+      members: firstTool.members,
+      contact: firstTool.contact,
+      channel: firstTool.channel,
+      sensor: firstTool.sensor,
+      gripper: firstTool.gripper,
+      torch: firstTool.torch,
+      screwdriver: badScrewdriver,
+      suction: firstTool.suction,
+      suctionContacts: firstTool.suctionContacts
+    };
+    var badScene:materia.project.SceneArtifact.SceneArtifactData = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: badTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     rejects(() -> {
-      materia.project.SceneArtifact.encode(scene);
+      materia.project.SceneArtifact.encode(badScene);
     },
       "Exported screwdriver binding must reject an absent process joint");
     println("Screwdriver process ownership: actual mounting chain and wired presence passed.");
+  }
+}
+
+private class MutableNoseSpec {
+  public var boreRadius:Float;
+  public var headRadius:Float;
+  public var socketDepth:Float;
+  public function new(boreRadius:Float, headRadius:Float, socketDepth:Float) {
+    this.boreRadius = boreRadius;
+    this.headRadius = headRadius;
+    this.socketDepth = socketDepth;
   }
 }

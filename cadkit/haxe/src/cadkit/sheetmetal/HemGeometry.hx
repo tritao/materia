@@ -29,7 +29,7 @@ class HemGeometry {
   }
 }
 
-class HemDimensions {
+struct HemDimensions implements Hashable {
   public final angle:Float;
   public final radius:Float;
   public function new(angle:Float, radius:Float) {

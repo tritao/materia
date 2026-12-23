@@ -12,15 +12,17 @@ class CabinetClosureCell {
     var scene = CabinetScrewdrivingCell.scene(false, true, null, true, true), layout = new CabinetBackplateLayout();
     var product = layout.product, free = ["work/backplate", "work/cover"];
     for (id in product.modules) if (id != "controller") free.push("work/" + id);
-    AssemblyStaging.freeAtCurrentPose(scene, free, true);
+    scene = AssemblyStaging.freeAtCurrentPose(scene, free, true);
     var def = scene.assemblyDefinition;
     if (def == null) throw "Closure cell lost its CAD assembly";
     var state = new AssemblyState(def, scene.assemblyState);
     // The purchased shell keeps its supports/bosses. The populated plate is
     // assembled separately on the original fixture, then must be carried in.
     state.setRootPose("work/enclosure", AssemblyFrames.translation(-350, -150, CabinetPlacementCell.TABLE_Z - 12));
-    var plate = AssemblyFrames.compose(layout.origin(), product.member("backplate").target);
-    plate.z += CabinetBackplateLayout.CONTACT_GAP_MM;
+    var plate = AssemblyFrames.translated(AssemblyFrames.compose(layout.origin(), product.member("backplate").target),
+      0,
+      0,
+      CabinetBackplateLayout.CONTACT_GAP_MM);
     state.setRootPose("work/backplate", plate);
     for (id in product.modules) if (id != "controller") state.setRootPose("work/" + id, layout.presentation(id));
     state.setRootPose("work/cover", AssemblyFrames.translation(450, 350, CabinetPlacementCell.TABLE_Z));
@@ -29,7 +31,27 @@ class CabinetClosureCell {
       var c = product.connections[i];
       state.setRootPose("work/" + c.harness, harnesses.kitFrame(i));
     }
-    scene.assemblyState = state.record();
-    return scene;
+    return {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: state.record(),
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
   }
 }

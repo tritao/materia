@@ -29,7 +29,7 @@ class FlatAssembly {
   public final members:Array<MachineAssemblyComponent> = [];
   public final designRequirements:Array<machinekit.design.DesignRequirement> = [];
   /** Occurrences, connectors, joints and couplings with path ids; derived couplings once `derived`. */
-  public final definition:AssemblyDefinition;
+  public var definition:AssemblyDefinition;
   public final connections:Array<PortConnectionRecord> = [];
   /** The ports the assembly itself exposes; a subassembly's own exposures are internal here. */
   public final portExposures:Array<PortExposureRecord> = [];
@@ -65,17 +65,17 @@ class FlatAssembly {
   public function addMember(id:String, component:MachineComponent, pose:AssemblyFrame, includePath:String = ""):Void {
     members.push({id: id, component: component});
     memberById.set(id, component);
+    var flange = machinekit.robotics.RobotFlangeFacet.of(component);
+    var collision = machinekit.component.CollisionHullFacet.of(component);
     var entry:AssemblyComponentDefinition = {
       id: id,
       connectors: [for (connector in component.connectors()) {
         name: connector.name, frame: MachineAssembly.copyFrame(connector.frame)
-      }]
+      }],
+      robotFlangeConnector: flange == null ? null : flange.connector,
+      collisionHulls: collision == null ? null : [for (hull in collision.hulls) hull.copy()]
     };
     definition.definitions.push(entry);
-    var flange = machinekit.robotics.RobotFlangeFacet.of(component);
-    if (flange != null) entry.robotFlangeConnector = flange.connector;
-    var collision = machinekit.component.CollisionHullFacet.of(component);
-    if (collision != null) entry.collisionHulls = [for (hull in collision.hulls) hull.copy()];
     definitionById.set(id, entry);
     definition.occurrences.push({id: id, definition: id, initialPose: pose, includePath: includePath});
   }

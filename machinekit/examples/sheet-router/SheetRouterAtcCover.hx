@@ -11,11 +11,11 @@ class SheetRouterAtcCover extends MachineComponent {
   public final returnHeight:Float = 30;
   public function new(drawing:String, width:Float) {
     super('SHEET-ROUTER-COVER-$width', "Stiffened ATC rack cover", "steel", true);
+    this.width = width;
     declareDrawingNumber(drawing);
     addFacet(new ProcurementIntent(Make("sheet metal bending")));
     addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
       "").setToken("ratingsBasis", "Stated")));
-    this.width = width;
   }
   override public function revisionFingerprint():Null<String> return BomRevision.fingerprint([
     drawingNumber,

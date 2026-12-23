@@ -83,18 +83,45 @@ class ScrewStartBindingTests {
     copied.startHeadMember[2] = 999;
     check(start.startHeadMember[2] == 0.0098, "Start binding copy must detach geometry arrays");
 
-    var wrongId = ScrewStartBinding.copy(start);
-    wrongId.fastenerId = "reference-joint";
+    var wrongIdBase = ScrewStartBinding.copy(start);
+    var wrongId:ScrewStartObservation = {
+      fastenerId: "reference-joint",
+      sourceClock: wrongIdBase.sourceClock,
+      timeSeconds: wrongIdBase.timeSeconds,
+      sequence: wrongIdBase.sequence,
+      axisMember: wrongIdBase.axisMember,
+      entryHeadMember: wrongIdBase.entryHeadMember,
+      seatHeadMember: wrongIdBase.seatHeadMember,
+      startHeadMember: wrongIdBase.startHeadMember
+    };
     rejects(() -> ScrewStartBinding.policy(policy, 0.0005, wrongId, first),
       "Start binding rejects mismatched fastener identity");
 
-    var wrongClock = ScrewStartBinding.copy(start);
-    wrongClock.sourceClock = "other";
+    var wrongClockBase = ScrewStartBinding.copy(start);
+    var wrongClock:ScrewStartObservation = {
+      fastenerId: wrongClockBase.fastenerId,
+      sourceClock: "other",
+      timeSeconds: wrongClockBase.timeSeconds,
+      sequence: wrongClockBase.sequence,
+      axisMember: wrongClockBase.axisMember,
+      entryHeadMember: wrongClockBase.entryHeadMember,
+      seatHeadMember: wrongClockBase.seatHeadMember,
+      startHeadMember: wrongClockBase.startHeadMember
+    };
     rejects(() -> ScrewStartBinding.policy(policy, 0.0005, wrongClock, first),
       "Start binding rejects mismatched source clock");
 
-    var wrongSequence = ScrewStartBinding.copy(start);
-    wrongSequence.sequence = "2";
+    var wrongSeqBase = ScrewStartBinding.copy(start);
+    var wrongSequence:ScrewStartObservation = {
+      fastenerId: wrongSeqBase.fastenerId,
+      sourceClock: wrongSeqBase.sourceClock,
+      timeSeconds: wrongSeqBase.timeSeconds,
+      sequence: "2",
+      axisMember: wrongSeqBase.axisMember,
+      entryHeadMember: wrongSeqBase.entryHeadMember,
+      seatHeadMember: wrongSeqBase.seatHeadMember,
+      startHeadMember: wrongSeqBase.startHeadMember
+    };
     rejects(() -> ScrewStartBinding.policy(policy, 0.0005, wrongSequence, first),
       "Start binding rejects mismatched acquisition sequence");
 
@@ -113,13 +140,42 @@ class ScrewStartBindingTests {
     rejects(() -> ScrewStartBinding.policy(policy, 0.0005, farRadial, first),
       "Start binding rejects radial offset outside lead-in");
 
-    var badAxis = ScrewStartBinding.copy(start);
-    badAxis.axisMember = [0, 0, -2];
+    var badAxisBase = ScrewStartBinding.copy(start);
+    var badAxis:ScrewStartObservation = {
+      fastenerId: badAxisBase.fastenerId,
+      sourceClock: badAxisBase.sourceClock,
+      timeSeconds: badAxisBase.timeSeconds,
+      sequence: badAxisBase.sequence,
+      axisMember: [0, 0, -2],
+      entryHeadMember: badAxisBase.entryHeadMember,
+      seatHeadMember: badAxisBase.seatHeadMember,
+      startHeadMember: badAxisBase.startHeadMember
+    };
     rejects(() -> ScrewStartBinding.policy(policy, 0.0005, badAxis, first),
       "Start binding rejects non-unit thread axis");
 
-    var movedFirst = firstAcquisition();
-    movedFirst.observation.angleRad = 0.01;
+    var firstBase = firstAcquisition();
+    var obs = firstBase.observation;
+    var movedFirst:FasteningAcquisition = {
+      domain: firstBase.domain,
+      sequence: firstBase.sequence,
+      receivedClock: firstBase.receivedClock,
+      receivedAt: firstBase.receivedAt,
+      torqueSource: firstBase.torqueSource,
+      observation: {
+        sourceClock: obs.sourceClock,
+        fastenerId: obs.fastenerId,
+        timeSeconds: obs.timeSeconds,
+        present: obs.present,
+        driveStopped: obs.driveStopped,
+        angleRad: 0.01,
+        advanceM: obs.advanceM,
+        angularSpeedRadps: obs.angularSpeedRadps,
+        axialSpeedMps: obs.axialSpeedMps,
+        torqueNm: obs.torqueNm,
+        clampForceN: obs.clampForceN
+      }
+    };
     rejects(() -> ScrewStartBinding.policy(policy, 0.0005, start, movedFirst),
       "Start binding rejects a first acquisition that already advanced or rotated");
 

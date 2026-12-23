@@ -1,0 +1,497 @@
+import TendingElectricAccessSupport.AccessBody;
+import TendingElectricAccessSupport.AccessHit;
+import TendingElectricAccessSupport.AccessResult;
+import TendingElectricAccessSupport.AccessStation;
+import cadkit.modeling.AssemblyState;
+import collisionkit.native.NativeCollisionWorld;
+import machinekit.robotics.CobotArm;
+import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.project.SceneArtifact.SceneArtifactData;
+import robotkit.manipulation.IkOptions;
+import robotkit.manipulation.Manipulator;
+import std.bytes.Bytes;
+
+/** Geometric screening and bounded IK route sampling for `TendingElectricAccess`. */
+class TendingElectricAccessScreen {
+  public static function run(profile:String,
+      directory:String,
+      setback:Float,
+      sides:Array<String>,
+      stations:Array<AccessStation>,
+      priorRows:Array<Dynamic>,
+      results:Array<AccessResult>,
+      cell:EnclosedBenchMill,
+      arm:CobotArm,
+      layout:TendingReach.TendingReachResult,
+      reference:{offset:Array<Float>, flange:Array<Float>, grasp:Array<Float>},
+      toolBytes:Bytes,
+      fixtureScene:SceneArtifactData,
+      fs:AssemblyState,
+      armScene:SceneArtifactData,
+      armState:AssemblyState,
+      manipulator:Manipulator,
+      tool:SceneArtifactData,
+      ts:AssemblyState,
+      exact:Null<TendingExactCad>,
+      world:NativeCollisionWorld,
+      toolBody:Int,
+      armBodies:Array<AccessBody>,
+      fixturePoses:AccessStation->Void,
+      toolPose:(AssemblyFrame, Float) -> Void,
+      setActiveSide:String->Void,
+      hits:(AccessStation, String, Bool) -> Array<AccessHit>):Bool {
+    for (station in stations) {
+      fixturePoses(station);
+      for (side in sides) for (heading in 0...4) {
+        setActiveSide(side);
+        var blankLocal = TendingStockDatum.local(reference, profile);
+        var blankInTool = AssemblyFrames.compose(ts.worldPose(side + "-blank-60"), blankLocal);
+        var desiredBlank = AssemblyFrames.compose(station.pose,
+          TendingElectricAccessSupport.yaw(heading * Math.PI / 2));
+        var wrist = AssemblyFrames.compose(desiredBlank, AssemblyFrames.inverse(blankInTool));
+        // Independent mesh/unit check: both profiles must still place a flat
+        // 60 x 60 x 20 mm blank on the station's bottom datum.
+        var stockMesh = TendingElectricAccessSupport.find(tool, side + "-blank-60"),
+          stockPose = AssemblyFrames.compose(wrist, ts.worldPose(side + "-blank-60"));
+        var lo = [1e30, 1e30, 1e30], hi = [-1e30, -1e30, -1e30];
+        for (i in 0...stockMesh.vertexCount) {
+          var p = AssemblyFrames.transformPoint(stockPose,
+            stockMesh.vertices.getDouble(i * 24),
+            stockMesh.vertices.getDouble(i * 24 + 8),
+            stockMesh.vertices.getDouble(i * 24 + 16));
+          lo[0] = Math.min(lo[0], p.x);
+          lo[1] = Math.min(lo[1], p.y);
+          lo[2] = Math.min(lo[2], p.z);
+          hi[0] = Math.max(hi[0], p.x);
+          hi[1] = Math.max(hi[1], p.y);
+          hi[2] = Math.max(hi[2], p.z);
+        }
+        var expectedLow = [station.pose.x - 30, station.pose.y - 30, station.pose.z],
+          expectedHigh = [station.pose.x + 30, station.pose.y + 30, station.pose.z + 20];
+        for (i in 0...3) if (Math.abs(lo[i] - expectedLow[i]) > 0.001
+          || Math.abs(hi[i] - expectedHigh[i]) > 0.001) throw "Stock mesh/target frames or units disagree";
+        var resultHits:Array<AccessHit> = [];
+        var resultSamples = 0;
+        var resultPath:Array<AssemblyFrame> = [];
+        toolPose(wrist, 17);
+        resultHits = hits(station, side, true);
+        resultSamples++;
+        if (resultHits.length == 0) {
+          toolPose(wrist, 25);
+          resultHits = hits(station, side, true);
+          resultSamples++;
+        }
+        if (resultHits.length == 0) {
+          resultPath = TendingElectricAccessSupport.route(wrist, station, tool, ts, cell, side);
+          if (resultPath.length == 0) resultHits = [{
+            first: "screen/complete-tool-envelope",
+            second: "cell/door-aperture",
+            distanceMm: 0
+          }];
+          for (opening in [17.0, 25.0]) {
+            for (i in 0...resultPath.length) {
+              toolPose(resultPath[i], opening);
+              var found = hits(station, side, TendingElectricAccessSupport.nearSeat(resultPath[i], wrist));
+              resultSamples++;
+              if (found.length > 0) {
+                resultHits = found;
+                break;
+              }
+            }
+            if (resultHits.length > 0) break;
+          }
+        }
+        var result:AccessResult = {
+          profile: profile,
+          station: station.id,
+          side: side,
+          yawDegrees: heading * 90,
+          geometricClear: resultHits.length == 0,
+          ikStatus: "not attempted",
+          samples: resultSamples,
+          hits: resultHits,
+          q: [],
+          routeQ: [],
+          wrist: wrist,
+          path: resultPath,
+          blockedAt: null,
+          openingAtSnapshot: 17,
+          geometryHits: resultHits.copy()
+        };
+        results.push(result);
+      }
+      var clear = [for (r in results) if (r.profile == profile
+        && r.station == station.id && r.geometricClear) r].length;
+      TendingElectricAccessSupport.progress('Geometry $profile/${station.id}: $clear of ${sides.length*4} headings clear');
+    }
+    if (std.process.Environment.arguments().indexOf("--geometry-only") >= 0) {
+      for (j in 0...6) armState.setJoint("j" + (j + 1), layout.parkPose[j]);
+      var parked = AssemblyFrames.compose(layout.armPlacement, armState.worldPose("toolFlange"));
+      toolPose(parked, 17);
+      TendingElectricAccessSupport.snapshot(directory + "/layout.mtrg",
+        fixtureScene,
+        fs,
+        armScene,
+        armState,
+        layout.armPlacement,
+        tool,
+        ts,
+        parked,
+        [],
+        true,
+        null);
+      std.fs.Files.writeText(directory + "/geometry-report.json",
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+          status: "Tool/fixture screen only; no IK or arm motion approval",
+          traySetbackMm: setback,
+          results: results
+        }),
+        "  ")).unwrap();
+      if (exact != null) exact.close();
+      world.dispose();
+      return true;
+    }
+    // Bounded IK and arm/environment checks on the clearest heading at each station.
+    // Failures do not trigger placement search or rewrite the pneumatic certificate.
+    for (station in stations) for (side in sides) {
+      var candidates = [for (r in results) if (r.profile == profile && r.station == station.id && r.side == side) r];
+      candidates.sort((a, b) -> a.hits.length - b.hits.length);
+      var selected = candidates[0];
+      setActiveSide(side);
+      fixturePoses(station);
+      for (body in armBodies) {
+        world.setBodyStatic(body.body, false);
+        world.setBodyRule(toolBody, body.body, Check, Allowed);
+      }
+      var seeds:Array<Array<Float>> = [];
+      var wanted = station.id
+        == "vise-seat" ? "vise" : station.id == "vise-load" ? "vise-load" : station.id.split("Tray").join("");
+      for (pose in layout.poses) if (pose.name == wanted) seeds.push(pose.position);
+      var preferredRows = priorRows.copy();
+      preferredRows.reverse();
+      for (previous in preferredRows) if (previous.profile == profile
+        && previous.station == station.id && previous.side == side) {
+        var values:Array<Dynamic> = cast previous.q;
+        if (values.length == 6 && previous.ikStatus != "not attempted")
+          seeds.unshift(TendingElectricAccessSupport.readNumbers(previous.q));
+      }
+      seeds.push(arm.ready());
+      var alternative = arm.ready();
+      alternative[0] = Math.PI;
+      seeds.push(alternative);
+      var elbow = arm.ready();
+      for (j in 1...5) elbow[j] = -elbow[j];
+      seeds.push(elbow);
+      var elbowBack = elbow.copy();
+      elbowBack[0] = Math.PI;
+      seeds.push(elbowBack);
+      if (std.process.Environment.arguments().indexOf("--extended-ik-seeds") >= 0) {
+        var relative = TendingElectricAccessSupport.metric(layout.armPlacement)
+          .inverse()
+          .compose(TendingElectricAccessSupport.metric(candidates[0].wrist));
+        var bearing = Math.atan2(relative.translation().y, relative.translation().x);
+        for (base in [bearing, bearing + Math.PI]) for (shoulder in [-Math.PI / 2, 0.0, Math.PI / 2]) for (elbow in [
+          -Math.PI / 2,
+          Math.PI / 2
+        ]) for (roll in [
+          -Math.PI / 2,
+          Math.PI / 2
+        ]) for (pitch in [
+          -Math.PI / 2,
+          Math.PI / 2
+        ]) seeds.push([
+          Math.atan2(Math.sin(base), Math.cos(base)),
+          shoulder,
+          elbow,
+          roll,
+          pitch,
+          0.0
+        ]);
+      }
+      var seed = seeds[0], solved = false, bestHitCount = 1000000;
+      // A fixture-clear heading may still fold the forearm through the tool.
+      // Explore all headings before accepting a colliding endpoint from one seed.
+      for (candidate in candidates) {
+        if (bestHitCount == 0) break;
+        var endpointSeeds = seeds.copy(), branchSeedsAdded = false;
+        for (initial in endpointSeeds) {
+          var target = TendingElectricAccessSupport.metric(layout.armPlacement)
+            .inverse()
+            .compose(TendingElectricAccessSupport.metric(candidate.wrist));
+          var solution = manipulator.solve(target, initial, new IkOptions(0.0000001, 0.000001, 200).reaching());
+          if (!solution.converged) continue;
+          for (j in 0...6) armState.setJoint("j" + (j + 1), solution.q[j]);
+          var mounted = AssemblyFrames.compose(layout.armPlacement, armState.worldPose("toolFlange"));
+          for (body in armBodies) world.setBodyPose(body.body,
+            TendingElectricAccessSupport.cp(AssemblyFrames.compose(layout.armPlacement, armState.worldPose(body.id))));
+          toolPose(mounted, 17);
+          var count = hits(station, side, true).length;
+          if (count > 0 && !branchSeedsAdded) {
+            branchSeedsAdded = true;
+            var mirror = solution.q.copy();
+            mirror[1] += mirror[2];
+            mirror[3] += mirror[2];
+            mirror[2] = -mirror[2];
+            endpointSeeds.push(mirror);
+            var wristFlip = solution.q.copy();
+            wristFlip[3] += Math.PI;
+            wristFlip[4] = -wristFlip[4];
+            wristFlip[5] += Math.PI;
+            endpointSeeds.push(wristFlip);
+            var both = mirror.copy();
+            both[3] += Math.PI;
+            both[4] = -both[4];
+            both[5] += Math.PI;
+            endpointSeeds.push(both);
+          }
+          if (count < bestHitCount) {
+            selected = candidate;
+            seed = solution.q;
+            solved = true;
+            bestHitCount = count;
+          }
+          if (count == 0) break;
+        }
+      }
+      var selectedIndex = results.indexOf(selected);
+      if (solved) {
+        selected = {
+          profile: selected.profile,
+          station: selected.station,
+          side: selected.side,
+          yawDegrees: selected.yawDegrees,
+          geometricClear: selected.geometricClear,
+          ikStatus: "endpoint solved",
+          samples: selected.samples,
+          hits: selected.hits,
+          q: seed,
+          routeQ: selected.routeQ,
+          wrist: selected.wrist,
+          path: selected.path,
+          blockedAt: selected.blockedAt,
+          openingAtSnapshot: selected.openingAtSnapshot,
+          geometryHits: selected.geometryHits
+        };
+        for (i in 0...6) armState.setJoint("j" + (i + 1), seed[i]);
+        var actual = AssemblyFrames.compose(layout.armPlacement, armState.worldPose("toolFlange"));
+        var dx = actual.x - selected.wrist.x, dy = actual.y - selected.wrist.y, dz = actual.z - selected.wrist.z;
+        var dot = Math.abs(actual.qx * selected.wrist.qx
+          + actual.qy * selected.wrist.qy + actual.qz * selected.wrist.qz + actual.qw * selected.wrist.qw);
+        if (Math.sqrt(dx * dx + dy * dy + dz * dz) > 0.06 || 2 * Math.acos(Math.min(1,
+          dot)) > 0.0003) throw "IK/assembly flange position or orientation disagree";
+        for (body in armBodies) world.setBodyPose(body.body,
+          TendingElectricAccessSupport.cp(AssemblyFrames.compose(layout.armPlacement, armState.worldPose(body.id))));
+        toolPose(actual, 17);
+        var checked = hits(station, side, true);
+        if (checked.length > 0) {
+          selected = {
+            profile: selected.profile,
+            station: selected.station,
+            side: selected.side,
+            yawDegrees: selected.yawDegrees,
+            geometricClear: false,
+            ikStatus: "endpoint solved; conservative clearance flag",
+            samples: selected.samples,
+            hits: checked,
+            q: selected.q,
+            routeQ: selected.routeQ,
+            wrist: selected.wrist,
+            path: selected.path,
+            blockedAt: selected.blockedAt,
+            openingAtSnapshot: selected.openingAtSnapshot,
+            geometryHits: selected.geometryHits
+          };
+        }
+        if (selected.geometricClear && selected.path.length > 0) {
+          var template:AccessResult = TendingElectricAccessSupport.copyResult(selected),
+            endSeeds = [selected.q.copy()];
+          // A clear endpoint does not establish a clear approach. Test the other
+          // bounded elbow/base seeds too, deduplicating the resulting joint branches.
+          var routeInitials = seeds.copy();
+          if (station.vise) {
+            var mirror = selected.q.copy();
+            mirror[1] += mirror[2];
+            mirror[3] += mirror[2];
+            mirror[2] = -mirror[2];
+            routeInitials.unshift(mirror);
+          }
+          var bestProgress = -1, seedIndex = 0, initialIndex = 0;
+          while (seedIndex < endSeeds.length || (station.vise && initialIndex < routeInitials.length)) {
+            if (seedIndex >= endSeeds.length) {
+              var initial = routeInitials[initialIndex++];
+              var solution = manipulator.solve(TendingElectricAccessSupport.metric(layout.armPlacement)
+                .inverse()
+                .compose(TendingElectricAccessSupport.metric(selected.wrist)),
+                initial,
+                new IkOptions(0.0000001, 0.000001, 200).reaching());
+              if (!solution.converged) continue;
+              var duplicate = false;
+              for (existing in endSeeds) {
+                var difference = 0.0;
+                for (j in 0...6) difference = Math.max(difference,
+                  Math.abs(Math.atan2(Math.sin(existing[j] - solution.q[j]), Math.cos(existing[j] - solution.q[j]))));
+                if (difference < 0.01) duplicate = true;
+              }
+              if (duplicate) continue;
+              endSeeds.push(solution.q.copy());
+            }
+            var endSeed = endSeeds[seedIndex++];
+            var trialHits:Array<AccessHit> = [];
+            var trialQ = endSeed.copy();
+            var trialRouteQ:Array<Array<Float>> = [];
+            var trialIkStatus = template.ikStatus;
+            var trialSamples = template.samples;
+            var trialGeometricClear = template.geometricClear;
+            var trialBlockedAt = template.blockedAt;
+            var trialOpeningAtSnapshot = template.openingAtSnapshot;
+            seed = endSeed.copy();
+            if (seedIndex == 1) for (previous in priorRows) if (previous.profile == profile
+              && previous.station == station.id && previous.side == side
+              && previous.yawDegrees == template.yawDegrees) {
+              var savedRoute:Dynamic = previous.routeQ;
+              if (savedRoute != null) {
+                var values:Array<Dynamic> = cast savedRoute;
+                if (values.length > 0) {
+                  seed = TendingElectricAccessSupport.readNumbers(values[0]);
+                  break;
+                }
+              }
+            }
+            var routeClear = true, progressIndex = -1;
+            for (i in 0...template.path.length) {
+              progressIndex = i;
+              var target = TendingElectricAccessSupport.metric(layout.armPlacement)
+                .inverse()
+                .compose(TendingElectricAccessSupport.metric(template.path[i]));
+              var solution = manipulator.solve(target, seed, new IkOptions(0.0000001, 0.000001, 200).reaching());
+              if (!solution.converged) {
+                trialIkStatus = 'no route IK at sample $i';
+                routeClear = false;
+                break;
+              }
+              var jump = 0.0;
+              for (j in 0...6) jump = Math.max(jump, Math.abs(solution.q[j] - seed[j]));
+              if (i > 0 && jump > 0.35) {
+                trialIkStatus = 'joint branch jump at sample $i';
+                routeClear = false;
+                break;
+              }
+              seed = solution.q;
+              trialRouteQ.push(seed.copy());
+              for (j in 0...6) armState.setJoint("j" + (j + 1), seed[j]);
+              var mounted = AssemblyFrames.compose(layout.armPlacement, armState.worldPose("toolFlange"));
+              for (body in armBodies) world.setBodyPose(body.body,
+                TendingElectricAccessSupport.cp(AssemblyFrames.compose(layout.armPlacement,
+                armState.worldPose(body.id))));
+              for (opening in [17.0, 25.0]) {
+                toolPose(mounted, opening);
+                var found = hits(station, side, TendingElectricAccessSupport.nearSeat(mounted, template.wrist));
+                trialSamples++;
+                if (found.length > 0) {
+                  trialHits = found;
+                  trialGeometricClear = false;
+                  trialIkStatus = 'conservative clearance flag at route sample $i';
+                  trialBlockedAt = mounted;
+                  trialOpeningAtSnapshot = opening;
+                  trialQ = seed;
+                  routeClear = false;
+                  break;
+                }
+              }
+              if (!routeClear) break;
+            }
+            if (routeClear) {
+              trialIkStatus = "sampled route solved and clear";
+              trialQ = seed.copy();
+            }
+            if (routeClear || progressIndex > bestProgress) {
+              selected = {
+                profile: template.profile,
+                station: template.station,
+                side: template.side,
+                yawDegrees: template.yawDegrees,
+                geometricClear: trialGeometricClear,
+                ikStatus: trialIkStatus,
+                samples: trialSamples,
+                hits: trialHits,
+                q: trialQ,
+                routeQ: trialRouteQ,
+                wrist: template.wrist,
+                path: template.path,
+                blockedAt: trialBlockedAt,
+                openingAtSnapshot: trialOpeningAtSnapshot,
+                geometryHits: template.geometryHits
+              };
+              bestProgress = progressIndex;
+            }
+            if (routeClear) break;
+            if (station.vise)
+              TendingElectricAccessSupport.progress('Vise route posture rejected at sample $progressIndex');
+          }
+        }
+      } else selected = {
+        profile: selected.profile,
+        station: selected.station,
+        side: selected.side,
+        yawDegrees: selected.yawDegrees,
+        geometricClear: selected.geometricClear,
+        ikStatus: "no endpoint IK found within bounded seeds",
+        samples: selected.samples,
+        hits: selected.hits,
+        q: selected.q,
+        routeQ: selected.routeQ,
+        wrist: selected.wrist,
+        path: selected.path,
+        blockedAt: selected.blockedAt,
+        openingAtSnapshot: selected.openingAtSnapshot,
+        geometryHits: selected.geometryHits
+      };
+      results[selectedIndex] = selected;
+      if (station.vise || station.id == "infeedTray-0-0") {
+        var wrist = selected.wrist;
+        if (solved) {
+          for (j in 0...6) armState.setJoint("j" + (j + 1), selected.q[j]);
+          wrist = AssemblyFrames.compose(layout.armPlacement, armState.worldPose("toolFlange"));
+        }
+        toolPose(wrist, selected.openingAtSnapshot);
+        TendingElectricAccessSupport.snapshot(directory + "/" + profile + "-" + station.id + "-" + side + ".mtrg",
+          fixtureScene,
+          fs,
+          armScene,
+          armState,
+          layout.armPlacement,
+          tool,
+          ts,
+          wrist,
+          selected.hits,
+          solved,
+          station.blank);
+      }
+      for (body in armBodies) {
+        world.setBodyStatic(body.body, true);
+        world.setBodyRule(toolBody, body.body, Allow, Allowed);
+      }
+      std.fs.Files.writeText(directory + "/progress.json",
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+          status: "partial sampled study; proposals only",
+          traySetbackMm: setback,
+          results: results
+        }),
+        "  ")).unwrap();
+      TendingElectricAccessSupport.progress('$profile ${station.id}/$side: ${selected.geometricClear ? "geometry clear" : selected.hits.length+" conservative clearance flags"}; ${selected.ikStatus}');
+    }
+    if (exact != null) {
+      std.fs.Files.writeText(directory + "/exact-vise-checks.json",
+        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
+          toolSha256: TendingElectricAccessSupport.digest(toolBytes),
+          sources: exact.sources,
+          checks: exact.checks
+        }),
+        "  ")).unwrap();
+      exact.close();
+    }
+    world.dispose();
+    return false;
+  }
+}

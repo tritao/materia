@@ -22,7 +22,7 @@ class ToolingPresentation {
       displacements = new Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>();
     for (direction in review.directions) displacements.set(direction.id,
       {x: direction.x * travel, y: direction.y * travel, z: direction.z * travel});
-    var offsets = ToolingExplode.presentation(definition, "swept-removal", displacements).explode;
+    var rawOffsets = ToolingExplode.presentation(definition, "swept-removal", displacements).explode;
     var depths = new Map<String, Int>(), visiting = new Map<String, Bool>();
     function depth(id:String):Int {
       var known = depths.get(id);
@@ -36,8 +36,21 @@ class ToolingPresentation {
       depths.set(id, value);
       return value;
     }
-    for (offset in offsets) offset.stage = depth(offset.select.occurrence);
-    result.explode = offsets;
+    var offsets:Array<ExplodeOffset> = [for (offset in rawOffsets) {
+      select: offset.select,
+      direction: offset.direction,
+      distance: offset.distance,
+      stage: depth(offset.select.occurrence),
+      source: offset.source
+    }];
+    var resultWithExplode:AssemblyPresentation = {
+      schemaVersion: result.schemaVersion,
+      definition: result.definition,
+      defaultView: result.defaultView,
+      views: result.views,
+      explode: offsets,
+      procedures: result.procedures
+    };
     var release:Array<PartSelector> = [for (id in review.releaseBeforeTranslation) {
       occurrence: id, subtree: false
     }];
@@ -86,20 +99,35 @@ class ToolingPresentation {
       steps: steps,
       source: Generated("swept-removal")
     };
-    var assembly = Procedures.reverse(disassembly, "assemble", "Assemble the socket fixture", []);
-    for (step in assembly.steps) if (step.id == "release-threads") {
-      step.title = "Complete threaded fixings";
-      step.instruction = "Engage and tighten the threaded fixings to their approved specifications.";
-    } else if (step.id == "cure") {
-      step.title = "Confirm tooling readiness";
-      step.instruction = "Confirm the required closure, handling and process evidence before pouring.";
-    }
-    result.procedures = [disassembly, assembly];
+    var rawAssembly = Procedures.reverse(disassembly, "assemble", "Assemble the socket fixture", []);
+    var assembly:Procedure = {
+      id: rawAssembly.id,
+      label: rawAssembly.label,
+      kind: rawAssembly.kind,
+      start: rawAssembly.start,
+      steps: [for (step in rawAssembly.steps) if (step.id == "release-threads") {
+        id: step.id,
+        title: "Complete threaded fixings",
+        instruction: "Engage and tighten the threaded fixings to their approved specifications.",
+        view: step.view,
+        highlight: step.highlight,
+        action: step.action
+      } else if (step.id == "cure") {
+        id: step.id,
+        title: "Confirm tooling readiness",
+        instruction: "Confirm the required closure, handling and process evidence before pouring.",
+        view: step.view,
+        highlight: step.highlight,
+        action: step.action
+      } else step],
+      source: rawAssembly.source
+    };
+    var procedures:Array<Procedure> = [disassembly, assembly];
     if (retainedScrewVolume
       <= review.removal.contactVolumeToleranceMm3) throw "Negative control must have a measured obstruction";
     var plate = plan.assembly.members[1].panel.id,
       offset = offsets.filter(value -> value.select.occurrence == plate)[0];
-    result.procedures.push({
+    procedures.push({
       id: "screws-left-fitted",
       label: "Screws left fitted (negative control)",
       kind: Disassembly,
@@ -127,28 +155,60 @@ class ToolingPresentation {
           })
       }]
     });
-    materia.presentation.PresentationCodec.validate(definition, result);
-    return result;
+    var finalResult:AssemblyPresentation = {
+      schemaVersion: resultWithExplode.schemaVersion,
+      definition: resultWithExplode.definition,
+      defaultView: resultWithExplode.defaultView,
+      views: resultWithExplode.views,
+      explode: resultWithExplode.explode,
+      procedures: procedures
+    };
+    materia.presentation.PresentationCodec.validate(definition, finalResult);
+    return finalResult;
   }
   static function assemble(procedure:Procedure, id:String, label:String):Procedure {
     var result = Procedures.reverse(procedure, id, label, []);
-    for (step in result.steps) switch step.action {
+    var steps:Array<ProcedureStep> = [for (step in result.steps) switch step.action {
       case Note:
         if (step.id.startsWith("release-")) {
-          step.title = "Secure tooling and protection";
-          step.instruction =
-            "Secure the declared fixings, bonds and threaded protection to the approved process before pouring.";
+          {
+            id:step.id,
+              title:"Secure tooling and protection",
+              instruction:"Secure the declared fixings, bonds and threaded protection to the approved process before pouring.",
+              view:step.view,
+              highlight:step.highlight,
+              action:step.action
+          };
         } else if (step.id == "flip-to-service") {
-          step.title = "Set the assembly orientation";
-          step.instruction = "Set the tooling assembly orientation using the approved handling plan.";
+          {
+            id:step.id,
+              title:"Set the assembly orientation",
+              instruction:"Set the tooling assembly orientation using the approved handling plan.",
+              view:step.view,
+              highlight:step.highlight,
+              action:step.action
+          };
         } else if (step.id == "withdraw-cured-casting") {
-          step.title = "Confirm the casting setup";
-          step.instruction =
-            "Confirm the empty cavity and permanent insert setup before assembling the surrounding tooling.";
-        }
+          {
+            id:step.id,
+              title:"Confirm the casting setup",
+              instruction:"Confirm the empty cavity and permanent insert setup before assembling the surrounding tooling.",
+              view:step.view,
+              highlight:step.highlight,
+              action:step.action
+          };
+        } else step;
       case _:
-    }
-    return result;
+        step;
+    }];
+    return {
+      id: result.id,
+      label: result.label,
+      kind: result.kind,
+      start: result.start,
+      steps: steps,
+      source: result.source
+    };
   }
 
   /** Shared adapter for flat parts and rigid groups already verified together by SweptRemoval. */
@@ -176,7 +236,7 @@ class ToolingPresentation {
         deltas.set(part, {x: direction.x * travel, y: direction.y * travel, z: direction.z * travel});
       }
     }
-    result.explode = ToolingExplode.presentation(definition, "swept-removal", deltas).explode;
+    var explode = ToolingExplode.presentation(definition, "swept-removal", deltas).explode;
     var depths = new Map<String, Int>(), visiting = new Map<String, Bool>();
     function depth(member:String):Int {
       var known = depths.get(member);
@@ -190,17 +250,25 @@ class ToolingPresentation {
       depths.set(member, value);
       return value;
     }
-    var byPart = new Map<String, ExplodeOffset>();
-    for (offset in result.explode) byPart.set(offset.select.occurrence, offset);
+    var byPart = new Map<String, Int>();
+    for (oi in 0...explode.length) byPart.set(explode[oi].select.occurrence, oi);
     var steps = semantic.copy();
     for (member in report.removalOrder) {
       var parts = resolved.get(member);
       if (parts == null) throw "Missing checked tooling withdrawal direction: " + member;
       var motions:Array<PartMotion> = [];
       for (part in parts) {
-        var offset = byPart.get(part);
-        if (offset == null) throw "Missing tooling withdrawal offset: " + part;
-        offset.stage = depth(member);
+        var offsetIndex = byPart.get(part);
+        if (offsetIndex == null) throw "Missing tooling withdrawal offset: " + part;
+        var existingOffset = explode[offsetIndex];
+        var offset:ExplodeOffset = {
+          select: existingOffset.select,
+          direction: existingOffset.direction,
+          distance: existingOffset.distance,
+          stage: depth(member),
+          source: existingOffset.source
+        };
+        explode[offsetIndex] = offset;
         motions.push({
           select: offset.select,
           motion: {
@@ -245,9 +313,16 @@ class ToolingPresentation {
       steps: steps,
       source: Generated("swept-removal")
     };
-    result.procedures = [procedure, assemble(procedure, id + "-assembly", "Assemble tooling")];
-    materia.presentation.PresentationCodec.validate(definition, result);
-    return result;
+    var finalResult:AssemblyPresentation = {
+      schemaVersion: result.schemaVersion,
+      definition: result.definition,
+      defaultView: result.defaultView,
+      views: result.views,
+      explode: explode,
+      procedures: [procedure, assemble(procedure, id + "-assembly", "Assemble tooling")]
+    };
+    materia.presentation.PresentationCodec.validate(definition, finalResult);
+    return finalResult;
   }
 
   public static function box(plan:materia.tooling.casting.CastingMoldPlan,
@@ -269,9 +344,16 @@ class ToolingPresentation {
         highlight: [],
         action: Note
       }]);
-    result.procedures = [result.procedures[0], assemblyProcedure(artifact, review.assemblyPlan)];
-    materia.presentation.PresentationCodec.validate(definition, result);
-    return result;
+    var finalResult:AssemblyPresentation = {
+      schemaVersion: result.schemaVersion,
+      definition: result.definition,
+      defaultView: result.defaultView,
+      views: result.views,
+      explode: result.explode,
+      procedures: [result.procedures[0], assemblyProcedure(artifact, review.assemblyPlan)]
+    };
+    materia.presentation.PresentationCodec.validate(definition, finalResult);
+    return finalResult;
   }
 
   /** Adapt the ordered manufacturing plan without inventing operations, dependencies or paths. */
@@ -383,10 +465,24 @@ class ToolingPresentation {
         action: Note
       });
     }
-    procedure.steps = steps;
-    result.procedures = [procedure, assemblyProcedure(artifact, review.assemblyPlan)];
-    materia.presentation.PresentationCodec.validate(definition, result);
-    return result;
+    var updatedProcedure:Procedure = {
+      id: procedure.id,
+      label: procedure.label,
+      kind: procedure.kind,
+      start: procedure.start,
+      steps: steps,
+      source: procedure.source
+    };
+    var finalResult:AssemblyPresentation = {
+      schemaVersion: result.schemaVersion,
+      definition: result.definition,
+      defaultView: result.defaultView,
+      views: result.views,
+      explode: result.explode,
+      procedures: [updatedProcedure, assemblyProcedure(artifact, review.assemblyPlan)]
+    };
+    materia.presentation.PresentationCodec.validate(definition, finalResult);
+    return finalResult;
   }
 
 }

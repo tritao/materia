@@ -50,8 +50,7 @@ class Carriage extends MachineComponent {
       nut:LeadScrewNut,
       guideSeatFit:BearingHousingFit = Slip,
       ?railMountY:Float) {
-    var bore = Dimension.format(boreDiameter),
-      widthText = Dimension.format(width),
+    var widthText = Dimension.format(width),
       lengthText = Dimension.format(length);
     super(numberFor(boreDiameter, width, length, guideSpacing, guideSeatDiameter, nut, guideSeatFit, railMountY),
       'Lead-screw carriage ${widthText}x${widthText}x$lengthText',

@@ -270,6 +270,12 @@ class HobberAccuracyBudget {
     return v;
   }
 
+  static function tb(inputs:HobberAccuracyInputs, name:String):String {
+    var v = inputs.tableBasis.get(name);
+    if (v == null) throw "table basis missing: " + name;
+    return v;
+  }
+
   static function axis(inputs:HobberAccuracyInputs, id:String):Null<AccuracyAxis> {
     for (a in inputs.axes) if (a.id == id) return a;
     return null;
@@ -408,7 +414,7 @@ class HobberAccuracyBudget {
     if (rollTilt > 0) {
       var angle = inputs.radialForceN * LengthUnit.mmToMetres(inputs.tablePivotMm) / rollTilt;
       rowOf(list, "table.tilt", "Structure under load", angle * 1e6, "urad",
-        inputs.tableBasis.get("momentStiffness"),
+        tb(inputs, "momentStiffness"),
         "radial force x pivot depth " + r2(inputs.tablePivotMm) + " mm / moment stiffness "
         + rollTilt + " N m/rad", "helix: face width x tilt", 0, 0, 0, 0, b * angle * um, 0,
         "Moment stiffness of the table bearing (vendor)");
@@ -439,11 +445,11 @@ class HobberAccuracyBudget {
         2 * r * amplitude * Math.abs(Math.sin(order * Math.PI / z)) * um,
         2 * r * amplitude * um, 0, 0, 0, 0, improve);
     }
-    harmonic("C.accuracy", inputs.tableBasis.get("absoluteAccuracy"), tv(inputs, "absoluteAccuracy"), 4,
+    harmonic("C.accuracy", tb(inputs, "absoluteAccuracy"), tv(inputs, "absoluteAccuracy"), 4,
       "table positioning accuracy (catalogue), assumed order 4: encoder error is read by the loop, so it is not rejected",
       "Calibrate the table (error map in the controller)");
     var rep = tv(inputs, "repeatability");
-    rowOf(list, "C.repeatability", gc, rep / ARC, "arcsec", inputs.tableBasis.get("repeatability"),
+    rowOf(list, "C.repeatability", gc, rep / ARC, "arcsec", tb(inputs, "repeatability"),
       "table repeatability (catalogue); acts tooth to tooth",
       "pitch: fp = Fp = 2 r x angle", 2 * r * rep * um, 2 * r * rep * um, 0, 0, 0, 0,
       "Direct-drive table with a finer encoder; repeatability is the floor for fp");
@@ -472,7 +478,7 @@ class HobberAccuracyBudget {
       "pitch: 2 r x angle; order " + inputs.bRippleOrder * z + " per revolution", 2 * r * lag * um,
       2 * r * lag * um, 0, 0, 0, 0, "Velocity feedforward from the B master; faster cycle");
     var runout = tv(inputs, "radialRunout") * um;
-    rowOf(list, "C.radialRunout", gc, runout, "um TIR", inputs.tableBasis.get("radialRunout"),
+    rowOf(list, "C.radialRunout", gc, runout, "um TIR", tb(inputs, "radialRunout"),
       "table radial runout (total, periodic plus non-repeatable); the teeth are cut about the table axis, the bore datum is eccentric to it",
       "runout and pitch about the bore: Fr = Fp = TIR; fp = TIR x sin(pi/z)", runout * perToothIndex, runout,
       runout, 0, 0, 0, "Table bearing runout grade; tap the mandrel in on the table");
@@ -685,7 +691,7 @@ class HobberAccuracyBudget {
       out.push(new TrackingTerm(id, kind, basis, amplitudeNm, amplitudeNm / k, order, f, k, note, improve,
         tooth));
     }
-    torque("C.trk.cogging", "cogging", inputs.tableBasis.get("coggingTorque"), tv(inputs, "coggingTorque"), 48,
+    torque("C.trk.cogging", "cogging", tb(inputs, "coggingTorque"), tv(inputs, "coggingTorque"), 48,
       "cogging torque " + tv(inputs, "coggingTorque") + " N m peak, 48th harmonic",
       "Cogging compensation table; skewed or low-cogging motor; vendor value");
     var rip = inputs.cTorqueRipple * tv(inputs, "continuousTorque");
@@ -693,7 +699,7 @@ class HobberAccuracyBudget {
       "torque ripple " + inputs.cTorqueRipple * 100 / Math.pow(2, h - 1) + " % of continuous torque " + tv(inputs,
       "continuousTorque") + " N m (assumed), " + h + "x revolution",
       "Current-loop offset and gain calibration; vendor ripple figure");
-    torque("C.trk.seal", "seal", inputs.tableBasis.get("sealDragRipple"), tv(inputs, "sealDragRipple"), 2,
+    torque("C.trk.seal", "seal", tb(inputs, "sealDragRipple"), tv(inputs, "sealDragRipple"), 2,
       "seal drag ripple " + tv(inputs, "sealDragRipple") + " N m peak, twice per revolution",
       "Low-drag or non-contact seal");
     torque("C.trk.cut", "cut", "Assumed", inputs.cCutRippleShare * inputs.tableTorqueNm, inputs.hobGashes * z,
@@ -704,7 +710,7 @@ class HobberAccuracyBudget {
       f = fC * order,
       tr = loopTerms(inputs, velocityHz, f).transmission,
       amp = tv(inputs, "interpolationError");
-    var t = new TrackingTerm("C.trk.interpolation", "interpolation", inputs.tableBasis.get("interpolationError"),
+    var t = new TrackingTerm("C.trk.interpolation", "interpolation", tb(inputs, "interpolationError"),
       amp / ARC, amp * tr, order, f, 0, "encoder interpolation " + r2(amp / ARC) + "\" at the 4096th harmonic ("
       + r2(f) + " Hz) x loop transmission " + '${Math.round(tr * 1e4) / 1e4}' + " there",
       "Encoder with a stated, low interpolation error; two read heads", false);
@@ -850,7 +856,7 @@ class HobberAccuracyBudget {
         + " um on " + s.parameter + " = " + Math.round(s.fraction * 100) + " % of the class "
         + TARGET_CLASS + " limit (" + c.note + "). Improve: " + c.improve);
     }
-    var big:AccuracyContributor = null;
+    var big:Null<AccuracyContributor> = null;
     for (c in result.contributors) if (big == null || c.size > big.size) big = c;
     if (big != null && big.size > 0)
       lines.push("Not class-graded: tooth thickness (size) RSS " + f(result.sizeRss) + " um, largest " + big.id

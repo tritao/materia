@@ -17,7 +17,6 @@ class StorageRack extends MachineAssembly {
 
   public function new(config:PickingStationConfig) {
     super();
-    group("Storage rack");
     if (config == null) throw "Storage rack requires a configuration";
     this.config = config;
     frame = new RackFrame(config.rackWidth,
@@ -35,6 +34,7 @@ class StorageRack extends MachineAssembly {
       + 1) for (binIndex in 1...config.binsPerShelf + 1) positionsList.push(new StoragePosition(config,
       shelfIndex,
       binIndex));
+    group("Storage rack");
     buildAssemblyMembers();
   }
 
@@ -132,11 +132,15 @@ class StoragePosition {
     this.shelfIndex = shelfIndex;
     this.binIndex = binIndex;
     var radians = config.shelfInclinationDegrees * Math.PI / 180;
-    placement = materia.assembly.AssemblyFrames.translation(config.binX(binIndex),
-      config.binY() * Math.cos(radians) - 18 * Math.sin(radians),
-      config.shelfZ(shelfIndex) + config.binY() * Math.sin(radians) + 18 * Math.cos(radians));
-    placement.qx = Math.sin(radians / 2);
-    placement.qw = Math.cos(radians / 2);
+    placement = {
+      x: config.binX(binIndex),
+      y: config.binY() * Math.cos(radians) - 18 * Math.sin(radians),
+      z: config.shelfZ(shelfIndex) + config.binY() * Math.sin(radians) + 18 * Math.cos(radians),
+      qx: Math.sin(radians / 2),
+      qy: 0,
+      qz: 0,
+      qw: Math.cos(radians / 2)
+    };
     indicatorId = config.indicatorId(shelfIndex, binIndex, prefix);
     indicatorPlacement = materia.assembly.AssemblyFrames.translation(config.binX(binIndex),
       config.indicatorY(),

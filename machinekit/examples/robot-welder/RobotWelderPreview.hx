@@ -59,9 +59,28 @@ class RobotWelderPreview {
   static function encode(cell:WeldingCell,
       steps:(WeldingCell, SceneArtifactData) -> Array<materia.project.SceneArtifact.SceneArtifactMissionStep>):Bytes {
     var scene = AssemblyPreview.scene(cell, ASSEMBLY_ID);
-    scene.assemblyState = readyState(cell).record();
-    scene.robotTools = RobotScene.robotTools(cell.arm.tool, TOOL_PREFIX, cell.equipment());
-    scene.missions = [{steps: steps(cell, scene)}];
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: readyState(cell).record(),
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: [{steps: steps(cell, scene)}],
+      robotTools: RobotScene.robotTools(cell.arm.tool, TOOL_PREFIX, cell.equipment()),
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     return SceneArtifact.encode(scene);
   }
 
@@ -187,7 +206,7 @@ class RobotWelderChecks {
   }
 
   /** The members posed by this run, with their geometry built once each; closed when the run ends. */
-  static var clearance:PosedParts;
+  static var clearance:Null<PosedParts> = null;
 
   static function runChecks():Void {
     var scene = SceneArtifact.decode(RobotWelderPreview.cell());
@@ -324,7 +343,10 @@ class RobotWelderChecks {
 	 */
   static function checkSeamMission(cell:WeldingCell):Void {
     var scene = SceneArtifact.decode(RobotWelderPreview.seamCell());
-    var mission = scene.missions[0];
+    var missions = scene.missions;
+    if (missions == null
+      || missions.length == 0) throw "The single-seam cell should carry a mission that welds one seam";
+    var mission = missions[0];
     if (mission == null || mission.steps.length != 1 || mission.steps[0].kind != "weld"
       || mission.steps[0].weld == null) throw "The single-seam cell should carry a mission that welds one seam";
     var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast mission.steps[0].weld;
@@ -370,7 +392,8 @@ class RobotWelderChecks {
       scene:SceneArtifactData, state:AssemblyState, ready:ArmPose):Void {
     var weldment = cell.weldment();
     var found = RobotWelderPreview.seamsOf(cell).require();
-    var mission = scene.missions[0];
+    var missions = scene.missions;
+    var mission = missions == null || missions.length == 0 ? null : missions[0];
     var chains = WeldSeams.chains(found);
     if (mission == null || mission.steps.length != chains.length)
       throw 'The default mission should weld the weldment\'s ${chains.length} runs, one step each, got ${mission == null ? 0 : mission.steps.length}';
@@ -632,7 +655,8 @@ class RobotWelderChecks {
 
   public static function checkApart(cell:WeldingCell, state:AssemblyState, a:String, b:String):Void {
     var volume = 0.0;
-    if (clearance != null) volume = clearance.volume(cell, state, "Robot welder", a, b);
+    var active = clearance;
+    if (active != null) volume = active.volume(cell, state, "Robot welder", a, b);
     else PosedParts.scope(parts -> {
       volume = parts.volume(cell, state, "Robot welder", a, b);
     });

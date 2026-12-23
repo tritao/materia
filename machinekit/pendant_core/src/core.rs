@@ -214,7 +214,7 @@ impl PendantCore {
     }
 
     pub fn link_up(&self, now_ms: u32) -> bool {
-        self.last_output_ms.map_or(false, |at| now_ms.wrapping_sub(at) <= Self::LINK_TIMEOUT_MS)
+        self.last_output_ms.is_some_and(|at| now_ms.wrapping_sub(at) <= Self::LINK_TIMEOUT_MS)
     }
 
     /// The key LEDs, in the button order of `PENDANT_STATE`; all lit with no link, to say the pendant is awake but cut off.

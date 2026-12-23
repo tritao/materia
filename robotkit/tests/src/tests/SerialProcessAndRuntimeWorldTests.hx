@@ -1015,7 +1015,7 @@ import tests.RobotWorldTestSupport.throws;
     joint.limits.lower = -1.0;
     joint.limits.upper = 1.0;
     joint.limits.velocity = 2.0;
-    var first = model.addActuator(new Actuator("first",
+    model.addActuator(new Actuator("first",
       100.0, 1.0, Transmission.SimpleTransmission(joint.id, 2.0, 0.0)));
     var second = model.addActuator(new Actuator("second",
       40.0,

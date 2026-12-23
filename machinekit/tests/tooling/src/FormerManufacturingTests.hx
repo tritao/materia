@@ -127,20 +127,31 @@ class FormerManufacturingTests {
       target.part.close();
     }
     var longId = "";
-    for (index in 0...128) longId += "a";
-    var neck = box(longId, 90, 100, 90);
-    neck.volume.pieces = [
-      {x: 10, y: 10, z: 30, width: 90, depth: 100, height: 90},
-      {x: 0, y: 0, z: 0, width: 110, depth: 120, height: 12}
-    ];
-    neck.volume.profiles = [{
-      panelId: "test-wall",
-      operationId: "neck-opening",
-      contour: materia.tooling.panel.PanelContours.rectangle(10, 10, 90, 100),
-      pose: F.translation(0, 0, 12),
-      depth: 18,
-      subtract: []
-    }];
+    for (_ in 0...128) longId += "a";
+    var baseNeck = box(longId, 90, 100, 90), nv = baseNeck.volume;
+    var neck:MoldFormer = {
+      volume: {
+        id: nv.id,
+        material: nv.material,
+        pieces: [
+          {x: 10, y: 10, z: 30, width: 90, depth: 100, height: 90},
+          {x: 0, y: 0, z: 0, width: 110, depth: 120, height: 12}
+        ],
+        regions: nv.regions,
+        profiles: [{
+          panelId: "test-wall",
+          operationId: "neck-opening",
+          contour: materia.tooling.panel.PanelContours.rectangle(10, 10, 90, 100),
+          pose: F.translation(0, 0, 12),
+          depth: 18,
+          subtract: []
+        }],
+        cuts: nv.cuts
+      },
+      featureIds: baseNeck.featureIds,
+      withdrawal: baseNeck.withdrawal,
+      draftDegrees: baseNeck.draftDegrees
+    };
     var castingEnvelope = materia.tooling.casting.MoldRegions.box({
       x: -10,
       y: -10,
@@ -166,32 +177,104 @@ class FormerManufacturingTests {
     var neckEvidence = FormerManufacturing.boxEvidence(neck, neckConstruction, recipe.minimumLigament);
     check(neckEvidence.differenceMm3 < 1e-6, "necked panel former exactly reconstructs with its separate sheet parts");
     removal(box("solid-cam", 40, 30, 8), recipe);
-    var tapered = box("tapered-cam", 40, 30, 8);
-    tapered.draftDegrees = 3;
-    tapered.volume.pieces = [];
-    tapered.volume.regions = [materia.casting.CastingRegion.Drafted("tapered-cam",
-      materia.casting.CastingProfiles.rectangle(0, 0, 40, 30),
-      F.fromRotationMatrix(0, 30, 8, [1, 0, 0, 0, -1, 0, 0, 0, -1]),
-      8,
-      3)];
+    var baseTapered = box("tapered-cam", 40, 30, 8), tv = baseTapered.volume;
+    var tapered:MoldFormer = {
+      volume: {
+        id: tv.id,
+        material: tv.material,
+        pieces: [],
+        regions: [materia.casting.CastingRegion.Drafted("tapered-cam",
+          materia.casting.CastingProfiles.rectangle(0, 0, 40, 30),
+          F.fromRotationMatrix(0, 30, 8, [1, 0, 0, 0, -1, 0, 0, 0, -1]),
+          8,
+          3)],
+        profiles: tv.profiles,
+        cuts: tv.cuts
+      },
+      featureIds: baseTapered.featureIds,
+      withdrawal: baseTapered.withdrawal,
+      draftDegrees: 3
+    };
     removal(tapered, recipe);
     removal(tapered, recipe, 0.0001);
-    var rounded = box("rounded-taper-cam", 40, 30, 8);
-    rounded.draftDegrees = 3;
-    rounded.volume.pieces = [];
-    rounded.volume.regions = [materia.casting.CastingRegion.Drafted("rounded-taper-cam",
-      materia.casting.CastingProfiles.roundedRectangle(0, 0, 40, 30, 6),
-      F.fromRotationMatrix(0, 30, 8, [1, 0, 0, 0, -1, 0, 0, 0, -1]),
-      8,
-      3)];
+    var baseRounded = box("rounded-taper-cam", 40, 30, 8), rv = baseRounded.volume;
+    var rounded:MoldFormer = {
+      volume: {
+        id: rv.id,
+        material: rv.material,
+        pieces: [],
+        regions: [materia.casting.CastingRegion.Drafted("rounded-taper-cam",
+          materia.casting.CastingProfiles.roundedRectangle(0, 0, 40, 30, 6),
+          F.fromRotationMatrix(0, 30, 8, [1, 0, 0, 0, -1, 0, 0, 0, -1]),
+          8,
+          3)],
+        profiles: rv.profiles,
+        cuts: rv.cuts
+      },
+      featureIds: baseRounded.featureIds,
+      withdrawal: baseRounded.withdrawal,
+      draftDegrees: 3
+    };
     removal(rounded, recipe, 0.0001);
-    var document = SinglePocketSetup.document();
-    document.input.inserts = [];
-    document.input.features = document.input.features.filter(feature -> feature.kind
-      != materia.casting.CastingFeature.CastingFeatureKind.InsertRecess);
-    document.setup.sourceFingerprint = materia.tooling.ToolingCodec.inputFingerprint(document.input);
-    for (rule in document.recipe.featureRules) if (rule.kind
-      == materia.casting.CastingFeature.CastingFeatureKind.Lightening) rule.strategy = ReusableFormer;
+    var baseDoc = SinglePocketSetup.document(), bi = baseDoc.input, bs = baseDoc.setup, br = baseDoc.recipe;
+    var docInput:materia.tooling.casting.CastingToolingInput = {
+      id: bi.id,
+      revision: bi.revision,
+      lengthUnit: bi.lengthUnit,
+      datumScheme: bi.datumScheme,
+      interfaceContext: bi.interfaceContext,
+      interfaces: bi.interfaces,
+      envelope: bi.envelope,
+      features: bi.features.filter(feature -> feature.kind
+        != materia.casting.CastingFeature.CastingFeatureKind.InsertRecess),
+      postCureInserts: bi.postCureInserts,
+      inserts: [],
+      liftingPoints: bi.liftingPoints
+    };
+    var document:materia.tooling.ToolingDocument = {
+      input: docInput,
+      setup: {
+        id: bs.id,
+        revision: bs.revision,
+        sourceFingerprint: materia.tooling.ToolingCodec.inputFingerprint(docInput),
+        sourceToMold: bs.sourceToMold,
+        fillHeightMm: bs.fillHeightMm,
+        freeboardMm: bs.freeboardMm
+      },
+      recipe: {
+        former: br.former,
+        featureRules: [for (rule in br.featureRules)
+          rule.kind == materia.casting.CastingFeature.CastingFeatureKind.Lightening ? {
+            kind: rule.kind,
+            opening: rule.opening,
+            strategy: ReusableFormer,
+            priority: rule.priority,
+            preferredAxis: rule.preferredAxis,
+            useEPSAboveBoardThickness: rule.useEPSAboveBoardThickness
+          } : rule],
+        designReview: br.designReview,
+        id: br.id,
+        revision: br.revision,
+        panel: br.panel,
+        core: br.core,
+        jointClearance: br.jointClearance,
+        jointLiningAllowance: br.jointLiningAllowance,
+        jointMachiningAllowance: br.jointMachiningAllowance,
+        hardware: br.hardware,
+        coreWireAxis: br.coreWireAxis,
+        adhesiveLineThickness: br.adhesiveLineThickness,
+        mixDensityKgM3: br.mixDensityKgM3,
+        steelDensityKgM3: br.steelDensityKgM3,
+        handlingLoadFactor: br.handlingLoadFactor,
+        linerThickness: br.linerThickness,
+        routerDiameter: br.routerDiameter,
+        minimumLigament: br.minimumLigament,
+        resinSpec: br.resinSpec,
+        releaseSystem: br.releaseSystem,
+        adhesiveSpec: br.adhesiveSpec,
+        processEvidence: br.processEvidence
+      }
+    };
     var options:materia.tooling.casting.CastingMoldPlan.CastingMoldOptions = {
       foundationJointProcesses: [],
       replicationJigs: [],
@@ -213,7 +296,7 @@ class FormerManufacturingTests {
     check(report.formers.length == 1 && report.formers[0].boards.length == 5,
       "shop report includes the complete panel former stock");
     var fabrication = materia.tooling.export.ToolingFabrication.plan(mold, MillFabricationSetup.spec());
-    machinekit.tooling.FormerShopExport.applyValidation(report, fabrication, mold);
+    fabrication = machinekit.tooling.FormerShopExport.applyValidation(report, fabrication, mold);
     for (board in report.formers[0].boards) {
       check(fabrication.loads.estimates.filter(load -> load.id == board.id && load.pressurePa > 0).length == 1,
         "each hollow-former board carries the existing peak-pressure demand");
@@ -234,8 +317,13 @@ class FormerManufacturingTests {
       machinekit.component.MachineKitComponents.standard());
     check(restored.components().length == 5, "finished clipped boards restore as a repairable assembly");
 
-    var drafted = box("drafted-tall", 111, 110, 120);
-    drafted.draftDegrees = 3;
+    var baseDrafted = box("drafted-tall", 111, 110, 120);
+    var drafted:MoldFormer = {
+      volume: baseDrafted.volume,
+      featureIds: baseDrafted.featureIds,
+      withdrawal: baseDrafted.withdrawal,
+      draftDegrees: 3
+    };
     var unsupported = FormerManufacturing.plan(drafted, recipe);
     check(switch unsupported.build {
       case Unsupported(reason):
@@ -261,7 +349,7 @@ class FormerManufacturingTests {
         println(former.volume.id + " " + switch build.build {
           case Solid(stock, _, _):
             "solid / " + stock.measuredThickness + " mm";
-          case PanelBox(stock, panels, body):
+          case PanelBox(stock, panels, _):
             "panel box / " + panels.members.length + " panels / " + stock.measuredThickness + " mm";
           case Unsupported(reason):
             "unsupported / " + reason;

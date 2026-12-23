@@ -10,7 +10,7 @@ import cadkit.Shape;
 /** Owns its topology handles. Refinements mutate this selection and release rejects.
  * Terminal values are independent owners. Close selections even after unique()/all().
  */
-class Selection {
+class Selection implements std.Disposable {
   private var values:Array<Shape>;
   private var closed:Bool;
 
@@ -65,6 +65,10 @@ class Selection {
     closed = true;
     for (value in values) value.close();
     values.truncate(0);
+  }
+
+  public function dispose():Void {
+    close();
   }
 
   public function count():Int {

@@ -60,7 +60,11 @@ class DxfImportChecks {
   }
   static function gaps():Void {
     var edges = rectangle(0, 0, 100, 80, "CUT");
-    edges[3].segment = Segment.line(new Vec2(0, 80), new Vec2(0, 0.02));
+    edges[3] = {
+      layer: edges[3].layer,
+      entity: edges[3].entity,
+      segment: Segment.line(new Vec2(0, 80), new Vec2(0, 0.02))
+    };
     var shuffled = [edges[2], edges[0], edges[3], edges[1]];
     var result = DxfContours.assemble(shuffled, 0.05);
     check(result.parts.length == 1 && result.gaps.length == 0, "unordered contour closes its 0.02 mm gap");

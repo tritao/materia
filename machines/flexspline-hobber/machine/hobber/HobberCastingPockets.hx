@@ -26,13 +26,12 @@ class HobberCastingPockets {
       ribHalf = MineralCastBed.PLINTH_CORE_WEB / 2;
     var driveRibHalf = MineralCastBed.DRIVE_RIB_HALF_WIDTH;
     var railCentre = skeleton.bedRailCentre, railBeamHalf = MineralCastBed.BED_RAIL_BEAM_WIDTH / 2;
-    var capHalf = 150.0, webCentre = 112.5;
+    var webCentre = 112.5;
     var frontDeckRibX = 100.0, middleDeckRibX = 160.0, rearDeckRibX = 220.0, deckRibY = 80.0;
     var deckRibHalf = DECK_RIB_WIDTH / 2;
     var xFrontWall = -width / 2 + wall;
     var xTableFront = -tableHalf - layout.bedCentre;
     var xTableRear = tableHalf - layout.bedCentre;
-    var xCentreWebLeft = -ribHalf;
     var xCentreWebRight = ribHalf;
     var xDriveRibRear = layout.floatingCentre - layout.bedCentre + driveRibHalf;
     var xFrontDeckRibLeft = frontDeckRibX - deckRibHalf;
@@ -52,7 +51,6 @@ class HobberCastingPockets {
     var xWellFront = MineralCastBed.WORK_WELL_CENTRE_X - layout.bedCentre - MineralCastBed.WORK_WELL_WIDTH / 2;
     var xFrontSocketEnd = xWellFront;
     var yLeftRailInside = -railCentre + railBeamHalf;
-    var yLeftCap = -capHalf;
     var yLeftTable = -tableHalf;
     var yLeftWebOutside = -webCentre - ribHalf;
     var yLeftDeckRibOutside = -deckRibY - deckRibHalf;
@@ -63,7 +61,6 @@ class HobberCastingPockets {
     var yRightDeckRibOutside = deckRibY + deckRibHalf;
     var yRightWebOutside = webCentre + ribHalf;
     var yRightTable = tableHalf;
-    var yRightCap = capHalf;
     var yRightRailInside = railCentre - railBeamHalf;
     var zFloor = MineralCastBed.PLINTH_CORE_FLOOR;
     var zFootRoof = MineralCastBed.FOOT_SUPPORT_TOP;

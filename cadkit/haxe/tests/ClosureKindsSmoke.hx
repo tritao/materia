@@ -14,11 +14,37 @@ import materia.assembly.AssemblyDefinitionFlattener;
 
 /** Spherical, cylindrical and planar closures close real linkages, and their rows match central differences. */
 class ClosureKindsSmoke {
+  static function replaceJoint(definition:AssemblyDefinition,
+      index:Int,
+      ?type:AssemblyJointType,
+      ?driven:Bool,
+      ?axis:materia.assembly.AssemblyDefinition.AssemblyVector):Void {
+    var joint = definition.joints[index];
+    definition.joints[index] = {
+      id: joint.id,
+      type: type == null ? joint.type : type,
+      role: joint.role,
+      parent: joint.parent,
+      parentConnector: joint.parentConnector,
+      child: joint.child,
+      childConnector: joint.childConnector,
+      axis: axis == null ? joint.axis : axis,
+      limits: joint.limits,
+      defaultValue: joint.defaultValue,
+      closureTolerance: joint.closureTolerance,
+      driven: driven == null ? joint.driven : driven,
+      includePath: joint.includePath,
+      passive: joint.passive,
+      stop: joint.stop,
+      biasForce: joint.biasForce
+    };
+  }
+
   public static function run():Void {
     // A four-bar pinned by a ball joint: the ball's out-of-plane row is redundant by design.
     var ball = AssemblyLoopSmoke.fourBarDefinition(2200, null, null, 1.4);
-    ball.joints[0].driven = true;
-    ball.joints[3].type = AssemblyJointType.Spherical;
+    replaceJoint(ball, 0, null, true);
+    replaceJoint(ball, 3, AssemblyJointType.Spherical);
     solveAndCheck("spherical four-bar", ball, "redundant(pin)-1");
 
     // A slider on a rod, held on the ground's x line by a cylindrical closure.
@@ -66,10 +92,11 @@ class ClosureKindsSmoke {
           null,
           true)
       ]);
-    slider.joints[0].driven = true;
+    replaceJoint(slider, 0, null, true);
     solveAndCheck("cylindrical slider", slider, "redundant(guide)-2");
     // The same guide as a prismatic closure also holds the twist about the axis: one more row, zero in a plane.
-    for (joint in slider.joints) if (joint.id == "guide") joint.type = AssemblyJointType.Prismatic;
+    for (i in 0...slider.joints.length) if (slider.joints[i].id == "guide")
+      replaceJoint(slider, i, AssemblyJointType.Prismatic);
     solveAndCheck("prismatic slider", slider, "redundant(guide)-3");
 
     // A three-link leg whose foot stands flat on a raised floor: a planar closure.
@@ -121,12 +148,13 @@ class ClosureKindsSmoke {
           "a",
           0.0)
       ]);
-    for (joint in leg.joints) if (joint.id == "stand") joint.axis = {x: 0, y: 1, z: 0};
-    leg.joints[0].driven = true;
+    for (i in 0...leg.joints.length) if (leg.joints[i].id == "stand")
+      replaceJoint(leg, i, null, null, {x: 0, y: 1, z: 0});
+    replaceJoint(leg, 0, null, true);
     solveAndCheck("planar foot", leg, "redundant(stand)-1");
 
     var badTree = AssemblyLoopSmoke.fourBarDefinition(2200, null, null, 1.4);
-    badTree.joints[1].type = AssemblyJointType.Spherical;
+    replaceJoint(badTree, 1, AssemblyJointType.Spherical);
     var threw = false;
     try AssemblyDefinitionCodec.validate(badTree) catch (_:Exception) threw = true;
     check(threw, "a spherical joint cannot be a tree joint");

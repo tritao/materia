@@ -6,6 +6,8 @@ import cadkit.parametric.Feature;
 
 /** A document feature whose graph and folded solid publish together after successful recompute. */
 class SheetFeature extends Feature {
+  static function __init__():Void SheetFeatureTypes.register();
+
   var committedSheet:Null<Sheet>;
   var stagedSheet:Null<Sheet>;
   var stagedContext:Null<EvaluationContext>;
@@ -41,7 +43,7 @@ class SheetFeature extends Feature {
     if (document != context.owner()) throw new SheetDiagnosis("sheet.feature-owner",
       "Sheet feature belongs to a different document",
       ["feature:" + id.toInt()]);
-    var shape = context.shape(this);
+    context.shape(this);
     if (stagedContext == context && stagedSheet != null) return stagedSheet.copy();
     return sheet();
   }

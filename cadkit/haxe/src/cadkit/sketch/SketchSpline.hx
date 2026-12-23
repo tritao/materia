@@ -143,7 +143,7 @@ class SketchSpline {
 		`hint` (when not negative) is tried too, so a point that sits on the curve keeps its place on it between solves.
 	*/
   public static function nearest(xs:Array<Float>, ys:Array<Float>, p:Int, px:Float, py:Float, hint:Float = -1):Float {
-    var n = xs.length, knotList = knots(n, p);
+    var n = xs.length;
     var samples = Math.max(16, 8 * n).toInt();
     var best = 0.0, bestDistance = 1e300;
     var consider = function(u:Float):Void {
@@ -241,7 +241,6 @@ class SketchSpline {
     var previous = slope(0);
     for (i in 0...samples + 1) {
       var u = i / samples;
-      var miss = Math.abs(distance(u));
       var current = slope(u);
       if (i > 0 && ((previous < 0 && current >= 0) || (previous > 0 && current <= 0))) {
         // A stationary point of the distance between these samples: bisect to it.

@@ -60,6 +60,7 @@ class HzMotionAxis extends MachineAssembly {
   }
   function attach(id:String, part:MachineComponent, pose:AssemblyFrame, parent:String):Void {
     var parentPose = solvedPoses().get(parent);
+    if (parentPose == null) throw "Missing parent pose " + parent;
     addComponent(id, part, pose);
     addMemberConnector(parent, 'to-$id', F.compose(F.inverse(parentPose), pose));
     addMemberConnector(id, "attachment", F.identity());
@@ -87,7 +88,9 @@ class HzMotionAxis extends MachineAssembly {
     ];
     for (pair in pairs) {
       var a = axis.components().filter(m -> m.id == pair[0])[0], b = axis.components().filter(m -> m.id == pair[1])[0];
-      var v = cache.overlap(a.component, poses.get(a.id), b.component, poses.get(b.id));
+      var poseA = poses.get(a.id), poseB = poses.get(b.id);
+      if (poseA == null || poseB == null) throw 'Missing pose for ${a.id}/${b.id}';
+      var v = cache.overlap(a.component, poseA, b.component, poseB);
       report.push({a: a.id, b: b.id, intersectionMm3: v});
       assert(v < 1e-5, 'Drive stack clash ${a.id}/${b.id}: $v');
     }
@@ -119,7 +122,8 @@ class HzMotionAxis extends MachineAssembly {
     var tip = axis.mount.connector("screwShoulder").frame.z - HzMotionDrawingScrew.FIXED_END;
     assert(Math.abs(tip - 34) < 1e-6, "HZMotion prescribed end locates coupling tip");
     assert(tip - axis.motor.rating.shaftLength == 4, "Four mm shaft-end gap");
-    var couplingPose:AssemblyFrame = poses.get("coupling"), shaftPose:AssemblyFrame = poses.get("motorShaft");
+    var couplingPose = poses.get("coupling"), shaftPose = poses.get("motorShaft");
+    if (couplingPose == null || shaftPose == null) throw "Missing coupling or motorShaft pose";
     var couplingStart = couplingPose.z, motorEnd = shaftPose.z + axis.motor.rating.shaftLength;
     var motorEngagement = Math.min(motorEnd, couplingStart + axis.coupling.length / 2) - couplingStart;
     var screwEngagement = couplingStart + axis.coupling.length - Math.max(tip,

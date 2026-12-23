@@ -55,7 +55,6 @@ class TendingControllers extends MachineAssembly {
    */
   public function new(?production:TendingCyclePlan, ?installed:{infeed:AssemblyFrame, outfeed:AssemblyFrame}) {
     super();
-    group("Machine");
     this.production = production == null ? TendingCyclePlan.bearingBlocks() : production;
     // Tended stock enters as a free infeed blank; keep the vise empty in the machine body.
     mill = new EnclosedBenchMill(false);
@@ -77,6 +76,8 @@ class TendingControllers extends MachineAssembly {
       outfeed.pitchY,
       4);
     cellTable = new TendingCellTable(reach.tableWidth, reach.tableDepth, reach.tableTop, reach.tableOffset);
+    arm = new CobotArm(reach.cls, TendingReach.tendingTool());
+    group("Machine");
     // The wrist camera reads the trays; there are no per-slot presence heads.
     var infeedBlanks = new MachineAssembly();
     infeedBlanks.group("Material handling");
@@ -86,7 +87,6 @@ class TendingControllers extends MachineAssembly {
         new TendingBlank(BenchMill.STOCK_WIDTH, BenchMill.STOCK_DEPTH, BenchMill.STOCK_HEIGHT),
         local);
     }
-    arm = new CobotArm(reach.cls, TendingReach.tendingTool());
     include("mill", mill);
     exposePort("mains", "mill/mill/powerSupply", "mains");
     var baseX = reach.armPlacement.x, baseY = reach.armPlacement.y;
@@ -148,25 +148,68 @@ class TendingControllers extends MachineAssembly {
     var cell = this;
     var scene = AssemblyPreview.scene(cell, "tending-controllers");
     if (cell.arm.tool == null) throw "Tending cell has no physical gripper tool";
-    scene.robotTools = RobotScene.robotTools(cell.arm.tool, "arm/tool");
-    scene.robotSensors = RobotScene.robotSensors(cell.arm, "arm/");
+    var robotTools = RobotScene.robotTools(cell.arm.tool, "arm/tool");
+    var robotSensors = RobotScene.robotSensors(cell.arm, "arm/");
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: robotTools,
+      robotSensors: robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     materia.project.SceneArtifact.assignToolControllers(scene);
     var millProject = SceneArtifact.decode(BenchMillPreview.enclosed());
     var job = millProject.machining;
     if (job == null || job.target == null) throw "Tending cell needs the bench mill's CNC job and target";
-    job.axes = [for (axis in job.axes) "mill/" + axis];
-    job.spindle = "mill/" + job.spindle;
-    job.channelScope = "mill/" + job.channelScope;
-    if (job.toolPart != null) job.toolPart = "mill/" + job.toolPart;
-    job.controllerId = "mill/cncController";
-    job.stocks = [
-      for (slot in reach.trays) if (slot.id == "infeedTray")
-        for (blank in slot.slots) 'infeed/blank-${blank.row}-${blank.column}'
-    ];
-    var target = [for (part in millProject.parts) if (part.id == job.target) part];
-    if (target.length != 1) throw 'Tending mill target "${job.target}" is missing';
+    var updatedJob:SceneArtifact.SceneArtifactMachining = {
+      setupJoints: job.setupJoints,
+      kinematicPreview: job.kinematicPreview,
+      mission: job.mission,
+      powerUpOffsets: job.powerUpOffsets,
+      powerUpSideOffsets: job.powerUpSideOffsets,
+      program: job.program,
+      programFile: job.programFile,
+      programSha256: job.programSha256,
+      workOffsets: job.workOffsets,
+      stockSpacing: job.stockSpacing,
+      targets: job.targets,
+      axes: [for (axis in job.axes) "mill/" + axis],
+      rotaryAxis: job.rotaryAxis,
+      spindle: "mill/" + job.spindle,
+      channelScope: "mill/" + job.channelScope,
+      workOffset: job.workOffset,
+      tools: job.tools,
+      stocks: [
+        for (slot in reach.trays) if (slot.id == "infeedTray")
+          for (blank in slot.slots) 'infeed/blank-${blank.row}-${blank.column}'
+      ],
+      sacrificial: job.sacrificial,
+      toolPart: job.toolPart != null ? "mill/" + job.toolPart : null,
+      loadedTool: job.loadedTool,
+      target: job.target,
+      loop: job.loop,
+      controller: job.controller,
+      controllerId: "mill/cncController",
+      loadPosition: job.loadPosition
+    };
+    var target = [for (part in millProject.parts) if (part.id == updatedJob.target) part];
+    if (target.length != 1) throw 'Tending mill target "${updatedJob.target}" is missing';
     scene.parts.push(target[0]);
-    scene.machining = job;
     if (scene.assemblyDefinition == null || scene.assemblyState == null)
       throw "Tending cell preview needs its assembled machine state";
     var state = new AssemblyState(scene.assemblyDefinition, scene.assemblyState);
@@ -174,7 +217,28 @@ class TendingControllers extends MachineAssembly {
     var park = cell.reach.parkPose;
     if (park.length != 6) throw "Tending cell needs a six-axis arm parking pose";
     for (index in 0...6) state.setJoint('arm/j${index + 1}', park[index]);
-    scene.assemblyState = state.record();
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: state.record(),
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: updatedJob,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     return SceneArtifact.encode(scene);
   }
 }
@@ -185,26 +249,28 @@ class TendingControllerChecks {
     var scene = SceneArtifact.decode(cell.previewArtifact());
     var sceneDefinition = scene.assemblyDefinition;
     if (sceneDefinition == null) throw "Tending cell has no assembly definition";
-    if (scene.controllers == null || scene.controllers.length != 2 || scene.signals == null
-      || scene.signals.length != RobotInterfaceChannels.cncOutputs().length
+    var controllers = scene.controllers;
+    var signals = scene.signals;
+    if (controllers == null || controllers.length != 2 || signals == null
+      || signals.length != RobotInterfaceChannels.cncOutputs().length
       + RobotInterfaceChannels.robotRequests().length)
       throw "Tending cell needs two controllers and every robot-interface signal wire";
     if (scene.robotTools == null || scene.robotTools.length != 2) throw "Tending cell must save both mounted grippers";
     for (tool in scene.robotTools) if (tool.kind != "gripper" || tool.gripper == null || tool.sensor == null)
       throw "Each tending gripper needs physical jaw limits and feedback";
     var owners = new Map<String, String>();
-    for (control in scene.controllers) for (joint in control.joints) {
+    for (control in controllers) for (joint in control.joints) {
       if (owners.exists(joint)) throw 'Joint "$joint" belongs to two controllers';
       owners.set(joint, control.id);
     }
     if (owners.get("mill/mill/x") != "mill/cncController" || owners.get("arm/j1") != "robotController")
       throw "Cabinet wiring did not own the CNC and robot axes";
-    for (name in RobotInterfaceChannels.cncOutputs()) if (scene.signals.filter(wire -> wire.name == name).length != 1)
+    for (name in RobotInterfaceChannels.cncOutputs()) if (signals.filter(wire -> wire.name == name).length != 1)
       throw 'Cell wiring must publish CNC output "$name" exactly once';
-    for (name in RobotInterfaceChannels.robotRequests()) if (scene.signals.filter(wire -> wire.name == name).length
+    for (name in RobotInterfaceChannels.robotRequests()) if (signals.filter(wire -> wire.name == name).length
       != 1)
       throw 'Cell wiring must publish robot request "$name" exactly once';
-    for (control in scene.controllers) if (control.id == "mill/cncController") {
+    for (control in controllers) if (control.id == "mill/cncController") {
       for (sensor in ["mill/door-closed", "mill/door-open", "mill/vise-open", "mill/vise-clamped",
         "mill/stock-present"])
         if (control.sensors.indexOf(sensor) < 0) throw 'Cabinet input wiring did not own sensor "$sensor"';
@@ -224,8 +290,8 @@ class TendingControllerChecks {
       throw "The tending CNC job needs every dynamic infeed blank as a stock source";
     for (id in infeedStockIds) if (tendingJob.stocks.indexOf(id) < 0)
       throw 'The tending CNC job omits infeed stock "$id"';
-    var mill = [for (control in scene.controllers) if (control.id == "mill/cncController") control][0];
-    var robot = [for (control in scene.controllers) if (control.id == "robotController") control][0];
+    var mill = [for (control in controllers) if (control.id == "mill/cncController") control][0];
+    var robot = [for (control in controllers) if (control.id == "robotController") control][0];
     for (channel in [
       "arm/tool/valveA/coilA",
       "arm/tool/valveA/coilB",

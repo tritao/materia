@@ -37,7 +37,7 @@ class ScrewdrivingMissionTests {
     var cell = new ScrewdrivingCell(null, 0, machinekit.standard.DeepGrooveBearing.metric("6003"));
     var unqualified = cell.work.fastenings().require();
     for (fastening in unqualified) {
-      var declared = cell.work.declareFastening(fastening.screw.member,
+      cell.work.declareFastening(fastening.screw.member,
         null,
         {minimum: 0.2, maximum: 1.0},
         {torqueNm: 9.9, source: "test:mission-joint-specification"});
@@ -95,7 +95,7 @@ class ScrewdrivingMissionTests {
       "Clearance diagnostics identify the exact blocked fastening");
     var refused = false;
     try {
-      var steps = blocked.require();
+      blocked.require();
     } catch (_:Exception) refused = true;
     check(refused, "An inaccessible mission cannot be required");
     var empty = ScrewdrivingMission.generate(new FasteningsResult([], new Diagnostics()), job);
@@ -109,35 +109,60 @@ class ScrewdrivingMissionTests {
     var wrong = ScrewdrivingMission.generate(found, (_) -> job(found.fastenings[0]));
     check(wrong.steps.length == 0 && wrong.diagnostics.hasErrors(),
       "A job author cannot substitute another source fastening");
+    function withRecovery(selected:SceneScrew,
+        recovery:materia.project.SceneScrewDefinition.ScrewRecovery):SceneScrew return {
+          fastening: selected.fastening,
+          screw: selected.screw,
+          frame: selected.frame,
+          threadFace: selected.threadFace,
+          presenter: selected.presenter,
+          presentSensor: selected.presentSensor,
+          socket: selected.socket,
+          pickup: selected.pickup,
+          entry: selected.entry,
+          seat: selected.seat,
+          hole: selected.hole,
+          leadMm: selected.leadMm,
+          hand: selected.hand,
+          slot: selected.slot,
+          program: selected.program,
+          simulation: selected.simulation,
+          approach: selected.approach,
+          recovery: recovery,
+          delivery: selected.delivery,
+          clamped: selected.clamped
+        };
     var reusedSpare = ScrewdrivingMission.generate(found, (fastening) -> {
       var selected = job(fastening);
-      selected.recovery = {
+      var pickup = selected.pickup;
+      if (pickup == null) throw "Missing pickup";
+      return withRecovery(selected, {
         replacement: {
           screw: "shared/spare",
           presenter: "reserve/nest",
           presentSensor: "reserve/present",
-          pickup: selected.pickup
+          pickup: pickup
         },
         rejectMember: "reject",
-        reject: selected.pickup
-      };
-      return selected;
+        reject: pickup
+      });
     });
     check(reusedSpare.steps.length == 0 && reusedSpare.diagnostics.hasErrors(),
       "A reserved replacement cannot supply two fastenings");
     var reusedPrimary = ScrewdrivingMission.generate(found, (fastening) -> {
       var selected = job(fastening);
-      selected.recovery = {
+      var pickup = selected.pickup;
+      if (pickup == null) throw "Missing pickup";
+      return withRecovery(selected, {
         replacement: {
           screw: "work/flange/screw4",
           presenter: "reserve/nest",
           presentSensor: "reserve/present",
-          pickup: selected.pickup
+          pickup: pickup
         },
         rejectMember: "reject",
-        reject: selected.pickup
-      };
-      return selected;
+        reject: pickup
+      });
     });
     check(reusedPrimary.steps.length == 0 && reusedPrimary.diagnostics.hasErrors(),
       "A replacement cannot consume another fastening's primary supply");
@@ -145,17 +170,18 @@ class ScrewdrivingMissionTests {
     count = 0;
     var staged = ScrewdrivingMission.generate(found, (fastening) -> {
       var request = job(fastening);
-      request.recovery = {
+      var pickup = request.pickup;
+      if (pickup == null) throw "Missing pickup";
+      return withRecovery(request, {
         replacement: {
           screw: "reserve/" + fastening.screw.member,
           presenter: "reserve/nest",
           presentSensor: "reserve/present",
-          pickup: request.pickup
+          pickup: pickup
         },
         rejectMember: "reject",
-        reject: request.pickup
-      };
-      return request;
+        reject: pickup
+      });
     }, null, (_) -> 2);
     check(staged.require().length == 8, "A staged mission runs four snug passes then four final passes");
     materia.project.SceneScrewInvocation.validate(staged.steps);

@@ -264,7 +264,7 @@ class SketchExternalsSmoke {
     document.close();
     // A sketch without externals saves no externals field.
     var plain = new Document();
-    var added = plain.add(new ConstrainedSketchFeature(new ConstrainedSketch()));
+    plain.add(new ConstrainedSketchFeature(new ConstrainedSketch()));
     expect(DocumentCodec.encode(plain).indexOf('"externals"') < 0, "no externals, no field");
     plain.close();
   }

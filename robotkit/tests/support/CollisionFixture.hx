@@ -61,7 +61,7 @@ class CollisionFixture {
         Transform3.fromArrays([at.x, at.y, at.z], [at.qx, at.qy, at.qz, at.qw]));
     }
     scene.description.setGroupMargins(CollisionMarginClass.Tool, CollisionMarginClass.Work, margin, contactMargin);
-    var articulation = scene.bodies.declare();
+    scene.bodies.declare();
     return new CollisionClearanceLayout(scene.description, scene.bodies);
   }
 

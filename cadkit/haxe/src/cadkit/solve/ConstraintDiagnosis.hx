@@ -232,18 +232,319 @@ class ConstraintDiagnosis {
         sparseSubsystems(rows, owners, variables, factored.dropped), groups, unsatisfied, factored.nearDegenerate,
         suggestRemovals(owners, groups, protectedOwners == null ? [] : protectedOwners));
     }
-    var dense = [for (_ in 0...rows.length * variables) 0.0];
-    for (row in 0...rows.length)
-      for (e in 0...rows[row].index.length)
-        dense[row * variables + rows[row].index[e]] += rows[row].value[e];
-    return diagnose({
-      jacobian: dense,
-      variables: variables,
-      owners: owners,
-      residuals: residuals,
-      rankTolerance: rankTolerance,
-      protectedOwners: protectedOwners
-    });
+    if (!(tolerance > 0) || tolerance >= 1)
+      throw "Diagnosis rank tolerance must be in (0, 1)";
+    var unsatisfiedRow = [for (row in 0...rows.length) !(Math.abs(residuals[row]) <= 1)];
+    var subsystems:Array<DiagnosisSubsystem> = [];
+    var circuits:Array<Array<Int>> = [];
+    var rank = 0, nearDegenerate = false;
+    for (component in sparseComponents(rows, owners, variables)) {
+      var colMap = new Map<Int, Int>();
+      for (i in 0...component.columns.length) colMap.set(component.columns[i], i);
+      var localRows:Array<{index:Array<Int>, value:Array<Float>}> = [];
+      for (rowId in component.rows) {
+        var src = rows[rowId];
+        var idx:Array<Int> = [], val:Array<Float> = [];
+        for (e in 0...src.index.length)
+          if (src.value[e] != 0) {
+            var localCol = colMap.get(src.index[e]);
+            if (localCol != null) {
+              idx.push(localCol);
+              val.push(src.value[e]);
+            }
+          }
+        localRows.push({index: idx, value: val});
+      }
+      var result = sparseGivensFactor(localRows, component.rows, component.columns.length, tolerance);
+      rank += result.rank;
+      nearDegenerate = nearDegenerate || result.nearDegenerate;
+      for (circuit in result.circuits)
+        circuits.push(circuit);
+      subsystems.push(new DiagnosisSubsystem(uniqueOwners(owners, component.rows), component.columns.length,
+        result.rank));
+    }
+    subsystems.sort((a, b) -> std.Comparison.compare(a.owners.join(","), b.owners.join(",")));
+    var groups = mergeCircuits(owners, circuits, unsatisfiedRow);
+    var unsatisfied = uniqueOwners(owners, [for (row in 0...rows.length) if (unsatisfiedRow[row]) row]);
+    return new DiagnosisReport(variables, rank, subsystems, groups, unsatisfied, nearDegenerate,
+      suggestRemovals(owners, groups, protectedOwners == null ? [] : protectedOwners));
+  }
+
+  /** Rows joined through shared nonzero variables and shared owners; untouched columns are omitted. */
+  static function sparseComponents(rows:Array<{index:Array<Int>, value:Array<Float>}>, owners:Array<String>,
+      variables:Int):Array<{
+        rows:Array<Int>,
+        columns:Array<Int>
+      }> {
+    var m = rows.length, parent = [for (i in 0...m) i];
+    var firstRowOfColumn = [for (_ in 0...variables) -1];
+    var firstRowOfOwner = new Map<String, Int>();
+    for (row in 0...m) {
+      var owner = owners[row];
+      var seen = firstRowOfOwner.get(owner);
+      if (seen == null) firstRowOfOwner.set(owner, row);
+      else join(parent, row, seen);
+      var src = rows[row];
+      for (e in 0...src.index.length)
+        if (src.value[e] != 0) {
+          var column = src.index[e];
+          if (firstRowOfColumn[column] < 0) firstRowOfColumn[column] = row;
+          else join(parent, row, firstRowOfColumn[column]);
+        }
+    }
+    var slot = [for (_ in 0...m) -1];
+    var result:Array<{rows:Array<Int>, columns:Array<Int>}> = [];
+    for (row in 0...m) {
+      var root = find(parent, row);
+      if (slot[root] < 0) {
+        slot[root] = result.length;
+        result.push({rows: [], columns: []});
+      }
+      result[slot[root]].rows.push(row);
+    }
+    for (column in 0...variables)
+      if (firstRowOfColumn[column] >= 0)
+        result[slot[find(parent, firstRowOfColumn[column])]].columns.push(column);
+    return result;
+  }
+
+  /**
+		Exact sparse Givens QR of A = Jᵀ (no Gram squaring, accurate at every tolerance)
+		in RCM row order. Processes variables in ascending order of their first RCM
+		constraint so banded graphs keep a narrow active front.
+	*/
+  static function sparseGivensFactor(source:Array<{index:Array<Int>, value:Array<Float>}>, rowIds:Array<Int>,
+      variableCount:Int, tolerance:Float):{
+        rank:Int,
+        circuits:Array<Array<Int>>,
+        nearDegenerate:Bool
+      } {
+    var n = source.length;
+    if (variableCount == 0 || n == 0)
+      return {rank: 0, circuits: [], nearDegenerate: false};
+    var equilibrated = equilibrate(source), rows = equilibrated.rows;
+    var structure = rowGraph(rows);
+    var pos = structure.position;
+    var orig = [for (_ in 0...n) 0];
+    for (r in 0...n) orig[pos[r]] = r;
+
+    // Collect each variable's nonzero entries across the RCM-ordered constraints.
+    var colCols:Array<Array<Int>> = [for (_ in 0...variableCount)[]];
+    var colVals:Array<Array<Float>> = [for (_ in 0...variableCount)[]];
+    for (r in 0...n) {
+      var p = pos[r], row = rows[r];
+      for (e in 0...row.index.length) {
+        var v = row.value[e];
+        if (v != 0) {
+          var c = row.index[e];
+          colCols[c].push(p);
+          colVals[c].push(v);
+        }
+      }
+    }
+    var activeVars:Array<{first:Int, variable:Int}> = [];
+    for (v in 0...variableCount) {
+      var cols = colCols[v];
+      if (cols.length == 0) continue;
+      // Sort entries by RCM position p (usually 2-6 entries: insertion sort is fastest).
+      var vals = colVals[v];
+      for (i in 1...cols.length) {
+        var cp = cols[i], cv = vals[i], j = i - 1;
+        while (j >= 0 && cols[j] > cp) {
+          cols[j + 1] = cols[j];
+          vals[j + 1] = vals[j];
+          j--;
+        }
+        cols[j + 1] = cp;
+        vals[j + 1] = cv;
+      }
+      // Merge any duplicate constraint entries (should not occur for distinct variable indices).
+      var w = 0;
+      for (i in 0...cols.length) {
+        if (w > 0 && cols[i] == cols[w - 1]) vals[w - 1] += vals[i];
+        else {
+          cols[w] = cols[i];
+          vals[w] = vals[i];
+          w++;
+        }
+      }
+      if (w < cols.length) {
+        cols.truncate(w);
+        vals.truncate(w);
+      }
+      activeVars.push({first: cols[0], variable: v});
+    }
+    activeVars.sort((a, b) -> a.first - b.first);
+
+    var rCols:Array<Array<Int>> = [for (_ in 0...n)[]];
+    var rVals:Array<Array<Float>> = [for (_ in 0...n)[]];
+
+    var eliminate = (zCols:Array<Int>, zVals:Array<Float>) -> {
+      while (zCols.length > 0) {
+        var p = zCols[0];
+        if (rCols[p].length == 0) {
+          if (zVals[0] < 0)
+            for (k in 0...zVals.length) zVals[k] = -zVals[k];
+          rCols[p] = zCols;
+          rVals[p] = zVals;
+          break;
+        }
+        var rc = rCols[p], rv = rVals[p];
+        var a = rv[0], b = zVals[0];
+        if (b == 0) {
+          zCols.shift();
+          zVals.shift();
+          continue;
+        }
+        var absA = Math.abs(a), absB = Math.abs(b);
+        var c:Float, s:Float;
+        if (absA >= absB) {
+          var t = b / a;
+          var u = Math.sqrt(1 + t * t);
+          if (a < 0) u = -u;
+          c = 1 / u;
+          s = t * c;
+        } else {
+          var t = a / b;
+          var u = Math.sqrt(1 + t * t);
+          if (b < 0) u = -u;
+          s = 1 / u;
+          c = t * s;
+        }
+        var nrc:Array<Int> = [p], nrv:Array<Float> = [c * a + s * b];
+        var nzc:Array<Int> = [], nzv:Array<Float> = [];
+        var ir = 1, iz = 1;
+        while (ir < rc.length && iz < zCols.length) {
+          var cr = rc[ir], cz = zCols[iz];
+          if (cr < cz) {
+            var vr = rv[ir++];
+            var nr = c * vr, nz = -s * vr;
+            if (nr != 0) {
+              nrc.push(cr);
+              nrv.push(nr);
+            }
+            if (nz != 0) {
+              nzc.push(cr);
+              nzv.push(nz);
+            }
+          } else if (cz < cr) {
+            var vz = zVals[iz++];
+            var nr = s * vz, nz = c * vz;
+            if (nr != 0) {
+              nrc.push(cz);
+              nrv.push(nr);
+            }
+            if (nz != 0) {
+              nzc.push(cz);
+              nzv.push(nz);
+            }
+          } else {
+            var vr = rv[ir++], vz = zVals[iz++];
+            var nr = c * vr + s * vz, nz = -s * vr + c * vz;
+            if (nr != 0) {
+              nrc.push(cr);
+              nrv.push(nr);
+            }
+            if (nz != 0) {
+              nzc.push(cr);
+              nzv.push(nz);
+            }
+          }
+        }
+        while (ir < rc.length) {
+          var cr = rc[ir], vr = rv[ir++];
+          var nr = c * vr, nz = -s * vr;
+          if (nr != 0) {
+            nrc.push(cr);
+            nrv.push(nr);
+          }
+          if (nz != 0) {
+            nzc.push(cr);
+            nzv.push(nz);
+          }
+        }
+        while (iz < zCols.length) {
+          var cz = zCols[iz], vz = zVals[iz++];
+          var nr = s * vz, nz = c * vz;
+          if (nr != 0) {
+            nrc.push(cz);
+            nrv.push(nr);
+          }
+          if (nz != 0) {
+            nzc.push(cz);
+            nzv.push(nz);
+          }
+        }
+        rCols[p] = nrc;
+        rVals[p] = nrv;
+        zCols = nzc;
+        zVals = nzv;
+      }
+    };
+
+    for (entry in activeVars) {
+      var v = entry.variable;
+      eliminate(colCols[v], colVals[v]);
+    }
+
+    var largest = 0.0;
+    for (p in 0...n)
+      if (rVals[p].length > 0 && rVals[p][0] > largest) largest = rVals[p][0];
+    var dropped = [for (_ in 0...n) false];
+    var rank = 0, smallestKept = Math.POSITIVE_INFINITY;
+    for (p in 0...n) {
+      if (largest == 0 || rCols[p].length == 0 || rVals[p][0] <= tolerance * largest) {
+        dropped[p] = true;
+        if (rCols[p].length > 1) {
+          var tailCols = rCols[p].slice(1), tailVals = rVals[p].slice(1);
+          rCols[p] = [];
+          rVals[p] = [];
+          eliminate(tailCols, tailVals);
+        } else {
+          rCols[p] = [];
+          rVals[p] = [];
+        }
+      } else {
+        rank++;
+        if (rVals[p][0] < smallestKept) smallestKept = rVals[p][0];
+      }
+    }
+
+    var circuits:Array<Array<Int>> = [];
+    for (p in 0...n) {
+      if (!dropped[p]) continue;
+      var x = [for (_ in 0...p) 0.0];
+      var i = p - 1;
+      while (i >= 0) {
+        if (!dropped[i] && rCols[i].length > 0) {
+          var cols = rCols[i], vals = rVals[i];
+          var sum = 0.0;
+          for (e in 1...cols.length) {
+            var c = cols[e];
+            if (c > p) break;
+            if (c == p) {
+              sum += vals[e];
+              break;
+            }
+            if (!dropped[c]) sum -= vals[e] * x[c];
+          }
+          if (sum != 0) x[i] = sum / vals[0];
+        }
+        i--;
+      }
+      var biggest = 0.0;
+      for (value in x) {
+        var av = Math.abs(value);
+        if (av > biggest) biggest = av;
+      }
+      var circuit = [rowIds[orig[p]]];
+      for (i in 0...p)
+        if (!dropped[i] && biggest > 0 && Math.abs(x[i]) > MEMBER_TOLERANCE * biggest)
+          circuit.push(rowIds[orig[i]]);
+      circuits.push(circuit);
+    }
+    var nearDegenerate = rank > 0 && smallestKept < NEAR_DEGENERATE_RATIO * tolerance * largest;
+    return {rank: rank, circuits: circuits, nearDegenerate: nearDegenerate};
   }
 
   /** Below this rank tolerance a Gram pivot cannot be told from rounding, so only clear independence is decided here. */
@@ -465,7 +766,7 @@ class ConstraintDiagnosis {
     for (row in rows) {
       var v = [for (_ in 0...variables) 0.0];
       for (e in 0...row.index.length) v[row.index[e]] += row.value[e];
-      for (pass in 0...2)
+      for (_ in 0...2)
         for (b in basis) {
           var d = 0.0;
           for (i in 0...variables) d += v[i] * b[i];
@@ -650,7 +951,8 @@ class ConstraintDiagnosis {
 
   /**
 		Rank and fundamental circuits of one component. Works on A = Jᵀ
-		(variables × rows), so a column pivot is a constraint row.
+		(variables × rows) stored column-major (`a[j * m + i] = J[row j][var i]`),
+		so a column pivot is a constraint row and inner loops are contiguous.
 	*/
   static function factor(input:DiagnosisInput, rowIds:Array<Int>, columnIds:Array<Int>,
       tolerance:Float):{
@@ -661,34 +963,47 @@ class ConstraintDiagnosis {
     var m = columnIds.length, n = rowIds.length;
     if (m == 0 || n == 0)
       return {rank: 0, circuits: [], nearDegenerate: false};
-    // a[i * n + j] = J[row j][variable i], equilibrated.
-    var a = [for (i in 0...m) for (j in 0...n) input.jacobian[rowIds[j] * input.variables + columnIds[i]]];
+    // Column-major: a[j * m + i] = J[row j][variable i], equilibrated.
+    var a = [for (_ in 0...(m * n)) 0.0];
+    for (j in 0...n) {
+      var rowBase = rowIds[j] * input.variables;
+      var colBase = j * m;
+      for (i in 0...m)
+        a[colBase + i] = input.jacobian[rowBase + columnIds[i]];
+    }
     for (pass in 0...2) {
       for (j in 0...n) {
+        var colBase = j * m;
         var norm = 0.0;
-        for (i in 0...m)
-          norm += a[i * n + j] * a[i * n + j];
+        for (i in 0...m) {
+          var v = a[colBase + i];
+          norm += v * v;
+        }
         norm = Math.sqrt(norm);
         if (norm > 0)
           for (i in 0...m)
-            a[i * n + j] /= norm;
+            a[colBase + i] /= norm;
       }
       if (pass == 1)
         break;
       for (i in 0...m) {
         var norm = 0.0;
-        for (j in 0...n)
-          norm += a[i * n + j] * a[i * n + j];
+        for (j in 0...n) {
+          var v = a[j * m + i];
+          norm += v * v;
+        }
         norm = Math.sqrt(norm);
         if (norm > 0)
           for (j in 0...n)
-            a[i * n + j] /= norm;
+            a[j * m + i] /= norm;
       }
     }
 
     // Householder QR with column pivoting; `permutation[k]` is the local row pivoted to position k.
     var permutation = [for (j in 0...n) j];
-    var norms = [for (j in 0...n) columnNorm(a, m, n, j, 0)];
+    var norms = [for (j in 0...n) columnNorm(a, m, j, 0)];
+    var origNorms = norms.copy();
+    var v = [for (_ in 0...m) 0.0];
     var steps = m < n ? m : n;
     var rank = 0, largest = 0.0, smallestKept = Math.POSITIVE_INFINITY;
     for (k in 0...steps) {
@@ -697,10 +1012,11 @@ class ConstraintDiagnosis {
         if (norms[j] > norms[best])
           best = j;
       if (best != k) {
+        var kBase = k * m, bBase = best * m;
         for (i in 0...m) {
-          var t = a[i * n + k];
-          a[i * n + k] = a[i * n + best];
-          a[i * n + best] = t;
+          var t = a[kBase + i];
+          a[kBase + i] = a[bBase + i];
+          a[bBase + i] = t;
         }
         var tp = permutation[k];
         permutation[k] = permutation[best];
@@ -708,49 +1024,82 @@ class ConstraintDiagnosis {
         var tn = norms[k];
         norms[k] = norms[best];
         norms[best] = tn;
+        var to = origNorms[k];
+        origNorms[k] = origNorms[best];
+        origNorms[best] = to;
       }
-      var alpha = columnNorm(a, m, n, k, k);
+      var kBase = k * m;
+      var alpha = columnNorm(a, m, k, k);
       if (k == 0)
         largest = alpha;
       if (largest == 0 || alpha <= tolerance * largest)
         break;
       // Reflect rows k..m-1 so column k becomes (−sign·alpha, 0, …).
-      var sign = a[k * n + k] >= 0 ? 1.0 : -1.0;
-      var v = [for (i in k...m) a[i * n + k]];
-      v[0] += sign * alpha;
+      var sign = a[kBase + k] >= 0 ? 1.0 : -1.0;
+      var lastNz = k;
       var vv = 0.0;
-      for (x in v)
-        vv += x * x;
-      if (vv > 0)
-        for (j in k...n) {
-          var dot = 0.0;
-          for (i in k...m)
-            dot += v[i - k] * a[i * n + j];
-          var f = 2 * dot / vv;
-          for (i in k...m)
-            a[i * n + j] -= f * v[i - k];
+      for (i in k...m) {
+        var vi = a[kBase + i];
+        if (i == k) vi += sign * alpha;
+        v[i] = vi;
+        if (vi != 0) {
+          vv += vi * vi;
+          lastNz = i;
         }
+      }
+      if (vv > 0) {
+        var invVv = 2.0 / vv;
+        for (j in k...n) {
+          var jBase = j * m;
+          var dot = 0.0;
+          for (i in k...(lastNz + 1)) {
+            var vi = v[i];
+            if (vi != 0) dot += vi * a[jBase + i];
+          }
+          if (dot == 0) continue;
+          var f = dot * invVv;
+          for (i in k...(lastNz + 1)) {
+            var vi = v[i];
+            if (vi != 0) a[jBase + i] -= f * vi;
+          }
+        }
+      }
       rank++;
-      smallestKept = Math.min(smallestKept, alpha);
-      for (j in (k + 1)...n)
-        norms[j] = columnNorm(a, m, n, j, k + 1);
+      if (alpha < smallestKept) smallestKept = alpha;
+      for (j in (k + 1)...n) {
+        var nj = norms[j];
+        if (nj == 0) continue;
+        var akj = a[j * m + k];
+        var temp = nj * nj - akj * akj;
+        var orig = origNorms[j];
+        if (temp <= 1e-4 * orig * orig) {
+          var recomputed = columnNorm(a, m, j, k + 1);
+          norms[j] = recomputed;
+          origNorms[j] = recomputed;
+        } else {
+          norms[j] = Math.sqrt(temp);
+        }
+      }
     }
 
     // Each dependent row j >= rank: solve R11 x = R12[:, j]; its circuit is j plus the pivots with weight.
     var circuits:Array<Array<Int>> = [];
     for (j in rank...n) {
       var x = [for (_ in 0...rank) 0.0];
+      var jBase = j * m;
       var i = rank - 1;
       while (i >= 0) {
-        var sum = a[i * n + j];
+        var sum = a[jBase + i];
         for (c in (i + 1)...rank)
-          sum -= a[i * n + c] * x[c];
-        x[i] = sum / a[i * n + i];
+          sum -= a[c * m + i] * x[c];
+        x[i] = sum / a[i * m + i];
         i--;
       }
       var biggest = 0.0;
-      for (value in x)
-        biggest = Math.max(biggest, Math.abs(value));
+      for (value in x) {
+        var av = Math.abs(value);
+        if (av > biggest) biggest = av;
+      }
       var circuit = [rowIds[permutation[j]]];
       for (c in 0...rank)
         if (biggest > 0 && Math.abs(x[c]) > MEMBER_TOLERANCE * biggest)
@@ -761,10 +1110,13 @@ class ConstraintDiagnosis {
     return {rank: rank, circuits: circuits, nearDegenerate: nearDegenerate};
   }
 
-  static function columnNorm(a:Array<Float>, m:Int, n:Int, column:Int, from:Int):Float {
+  static function columnNorm(a:Array<Float>, m:Int, column:Int, from:Int):Float {
+    var colBase = column * m;
     var sum = 0.0;
-    for (i in from...m)
-      sum += a[i * n + column] * a[i * n + column];
+    for (i in from...m) {
+      var v = a[colBase + i];
+      sum += v * v;
+    }
     return Math.sqrt(sum);
   }
 

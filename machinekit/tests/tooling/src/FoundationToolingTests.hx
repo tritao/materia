@@ -37,7 +37,23 @@ class FoundationToolingTests {
   }
 
   static function curvedCastingCavities():Void {
-    var feature = CastingPatterns.box("round-port",
+    function withFeature(base:materia.casting.CastingFeature,
+        ?solid:materia.casting.CastingFeature.CastingGeometrySolid,
+        ?pose:materia.assembly.AssemblyRecord.AssemblyFrame,
+        ?openings:Array<materia.casting.CastingFeature.CastingOpening>):materia.casting.CastingFeature return {
+          id: base.id,
+          kind: base.kind,
+          geometry: {
+            solid: solid == null ? base.geometry.solid : solid,
+            pose: pose == null ? base.geometry.pose : pose
+          },
+          openings: openings == null ? base.openings : openings,
+          draft: base.draft,
+          cornerRadius: base.cornerRadius,
+          owner: base.owner,
+          adjustable: base.adjustable
+        };
+    var feature = withFeature(CastingPatterns.box("round-port",
       materia.casting.CastingFeature.CastingFeatureKind.ServiceOpening,
       [CastingPatterns.face("body.z-max")],
       1,
@@ -45,10 +61,8 @@ class FoundationToolingTests {
       1,
       0,
       0,
-      80);
-    feature.geometry.solid =
-      materia.casting.CastingFeature.CastingGeometrySolid.Cut(materia.casting.CastingSolid.Cylinder(8,
-      40));
+      80),
+      materia.casting.CastingFeature.CastingGeometrySolid.Cut(materia.casting.CastingSolid.Cylinder(8, 40)));
     var values = new ComponentValues().setNumber("width", 100).setNumber("depth", 80).setNumber("height", 100);
     var companions:Array<materia.casting.CastingFeature> = [];
     function source():machinekit.structural.MineralCasting return new machinekit.structural
@@ -64,24 +78,28 @@ class FoundationToolingTests {
     check(casting.collisionHullQualification.status
       == machinekit.structural.CastingCollisionQualification.CastingCollisionStatus.Unsupported,
       "round cavity never receives a box collision hull");
-    feature.openings = [CastingPatterns.face("body.z-max"), CastingPatterns.face("body.z-min")];
+    feature = withFeature(feature, null, null,
+      [CastingPatterns.face("body.z-max"), CastingPatterns.face("body.z-min")]);
     rejectsCavity(() -> {
       var p = source().geometry();
       p.close();
     }, "Unreached declared opening: round-port body.z-min");
-    feature.openings = [];
+    feature = withFeature(feature, null, null, []);
     rejectsCavity(() -> {
       var p = source().geometry();
       p.close();
     }, "Undeclared casting breakout: round-port body.z-max");
-    feature.openings = [CastingPatterns.face("body.z-max")];
-    feature.geometry.pose.z = 110;
+    var fp = feature.geometry.pose;
+    feature = withFeature(feature, null,
+      {x: fp.x, y: fp.y, z: 110, qx: fp.qx, qy: fp.qy, qz: fp.qz, qw: fp.qw},
+      [CastingPatterns.face("body.z-max")]);
     rejectsCavity(() -> {
       var p = source().geometry();
       p.close();
     }, "Casting feature does not reach body: round-port");
-    feature.geometry.pose.z = 80;
-    feature.openings = [CastingPatterns.feature("passage")];
+    feature = withFeature(feature, null,
+      {x: fp.x, y: fp.y, z: 80, qx: fp.qx, qy: fp.qy, qz: fp.qz, qw: fp.qw},
+      [CastingPatterns.feature("passage")]);
     companions = [CastingPatterns.box("passage",
       materia.casting.CastingFeature.CastingFeatureKind.ServiceOpening,
       [CastingPatterns.face("body.z-max")],
@@ -98,7 +116,9 @@ class FoundationToolingTests {
         100 * 80 * 100 - 20 * 20 * 60,
         "round port may open through a declared existing cavity");
     }
-    companions[0].geometry.pose.x = 30;
+    var cp = companions[0].geometry.pose;
+    companions[0] = withFeature(companions[0], null,
+      {x: 30, y: cp.y, z: cp.z, qx: cp.qx, qy: cp.qy, qz: cp.qz, qw: cp.qw});
     rejectsCavity(() -> {
       var p = source().geometry();
       p.close();
@@ -216,13 +236,65 @@ class FoundationToolingTests {
       SinglePocketSetup.document().recipe.hardware);
     check(selected != null && selected.engagement == 6 && selected.clearanceDiameter == 6.6 && selected.plug == null,
       "shared source-hole selection fixes the socket through a clearance hole without a resin-side plug");
-    var document = SinglePocketSetup.document();
-    document.input = input;
-    document.setup.sourceToMold = sourceToMold;
-
-    document.setup.sourceFingerprint = materia.tooling.ToolingCodec.inputFingerprint(input);
+    var baseDoc = SinglePocketSetup.document(), bs = baseDoc.setup, br = baseDoc.recipe, bh = br.hardware;
     // Explicit nominal mouth land study: this is not physical seal evidence.
-    document.recipe.hardware.sealMargin = 0.5;
+    var document:ToolingDocument = {
+      input: input,
+      setup: {
+        id: bs.id,
+        revision: bs.revision,
+        sourceFingerprint: materia.tooling.ToolingCodec.inputFingerprint(input),
+        sourceToMold: sourceToMold,
+        fillHeightMm: bs.fillHeightMm,
+        freeboardMm: bs.freeboardMm
+      },
+      recipe: {
+        former: br.former,
+        featureRules: br.featureRules,
+        designReview: br.designReview,
+        id: br.id,
+        revision: br.revision,
+        panel: br.panel,
+        core: br.core,
+        jointClearance: br.jointClearance,
+        jointLiningAllowance: br.jointLiningAllowance,
+        jointMachiningAllowance: br.jointMachiningAllowance,
+        hardware: {
+          fixtureReceiver: bh.fixtureReceiver,
+          plugDepth: bh.plugDepth,
+          plugMaterial: bh.plugMaterial,
+          sealMargin: 0.5,
+          sealMaterial: bh.sealMaterial,
+          minimumBridgeWidth: bh.minimumBridgeWidth,
+          locatingPinDiameter: bh.locatingPinDiameter,
+          supportScrewDiameter: bh.supportScrewDiameter,
+          supportClearanceDiameter: bh.supportClearanceDiameter,
+          secondaryPinTravel: bh.secondaryPinTravel,
+          padDepth: bh.padDepth,
+          labelOffset: bh.labelOffset,
+          datumThickness: bh.datumThickness,
+          datumPostWidth: bh.datumPostWidth,
+          formerFlangeThickness: bh.formerFlangeThickness,
+          formerFlangeMargin: bh.formerFlangeMargin,
+          fixturePinDiameter: bh.fixturePinDiameter,
+          fixturePinEmbed: bh.fixturePinEmbed,
+          fixturePinSpacing: bh.fixturePinSpacing,
+          fixtureSlotToolDiameter: bh.fixtureSlotToolDiameter
+        },
+        coreWireAxis: br.coreWireAxis,
+        adhesiveLineThickness: br.adhesiveLineThickness,
+        mixDensityKgM3: br.mixDensityKgM3,
+        steelDensityKgM3: br.steelDensityKgM3,
+        handlingLoadFactor: br.handlingLoadFactor,
+        linerThickness: br.linerThickness,
+        routerDiameter: br.routerDiameter,
+        minimumLigament: br.minimumLigament,
+        resinSpec: br.resinSpec,
+        releaseSystem: br.releaseSystem,
+        adhesiveSpec: br.adhesiveSpec,
+        processEvidence: br.processEvidence
+      }
+    };
     var plate = materia.tooling.casting.InsertFixturePlanner.plate(document,
       {
         id: "socket-carrier",
@@ -301,12 +373,31 @@ class FoundationToolingTests {
     var pattern = machinekit.structural.InsertHoles.tappedBlind(machinekit.structural.InsertHoles
       .metricThread(machinekit.standard.FastenerThreads.coarse(6).mating()),
       40);
-    var holes = machinekit.structural.InsertHoles.records(pattern), hole = holes[0];
-    hole.depth = 25;
-    hole.threadDepth = 6;
-    hole.limits.threaded.minEngagement = 6;
-    hole.limits.overrides.push({name: "minEngagement", value: 6});
-    hole.relief = {diameter: 6.2, start: 6};
+    var baseHoles = machinekit.structural.InsertHoles.records(pattern), h0 = baseHoles[0];
+    var threaded = h0.limits.threaded;
+    if (threaded == null) throw "Missing threaded limits";
+    var hole:materia.casting.InsertHole = {
+      id: h0.id,
+      frame: h0.frame,
+      diameter: h0.diameter,
+      depth: 25,
+      extent: h0.extent,
+      thread: h0.thread,
+      tapDrill: h0.tapDrill,
+      threadDepth: 6,
+      clearanceDiameter: h0.clearanceDiameter,
+      counterbore: h0.counterbore,
+      relief: {diameter: 6.2, start: 6},
+      limits: {
+        policyId: h0.limits.policyId,
+        threaded: {minEngagement: 6, minTipGap: threaded.minTipGap},
+        minBack: h0.limits.minBack,
+        minWall: h0.limits.minWall,
+        minClearance: h0.limits.minClearance,
+        overrides: h0.limits.overrides.concat([{name: "minEngagement", value: 6}])
+      }
+    };
+    var holes = [hole].concat(baseHoles.slice(1));
     var insert = new CastInsert(CastInsert.boxValues(30, 30, 40).setToken("role",
       InsertRole.GenericMount).setToken("holes",
       machinekit.structural.InsertHoles.fromNeutral(holes)));
@@ -360,9 +451,7 @@ class FoundationToolingTests {
     var neutral = materia.casting.InsertSpec.InsertBody.CrimpedSocket(materia.casting.CastingSolid.Cylinder(8, 25),
       {length: 15, width: 11, thickness: 2.2, wave: 1.4, blend: 0.5});
     var exterior = machinekit.structural.InsertBodies.part(neutral);
-    var cwd = std.fs.Files.workingDirectory().toString();
-    var folder = (std.fs.Files.metadata(cwd + "/machinekit").isOk()
-      ? cwd + "/machinekit/tests/tooling" : cwd) + "/fixtures/socket";
+    var folder = machinekit.catalog.RepositoryRoot.path("machinekit/tests/tooling/fixtures/socket");
     var reference:Dynamic =
       cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(folder + "/reference.json").unwrap());
     var result = new std.process.Command("gzip").args(["-dc", folder + "/nominal-crimped-exterior.step.gz"])
@@ -412,9 +501,18 @@ class FoundationToolingTests {
     };
     var formerStocks = [stock];
     if (stock.measuredThickness < 25) {
-      var thicker = materia.tooling.ToolingCodec.stockSnapshot(stock);
-      thicker.nominalThickness = 25;
-      thicker.measuredThickness = 25;
+      var bt = materia.tooling.ToolingCodec.stockSnapshot(stock);
+      var thicker:materia.tooling.panel.PanelStockSpec = {
+        materialSpec: bt.materialSpec,
+        nominalThickness: 25,
+        measuredThickness: 25,
+        thicknessVariation: bt.thicknessVariation,
+        width: bt.width,
+        height: bt.height,
+        coatedFace: bt.coatedFace,
+        allowedRotations: bt.allowedRotations,
+        directionConstraint: bt.directionConstraint
+      };
       formerStocks.push(thicker);
     }
     var document:ToolingDocument = {
@@ -529,11 +627,19 @@ class FoundationToolingTests {
 
   static function declareFixtureOpenings(values:ComponentValues,
       declarations:Map<String, Array<String>>):ComponentValues {
-    var features = CastingPatterns.decode(values.token("features"));
-    for (feature in features) {
+    var features = [for (feature in CastingPatterns.decode(values.token("features"))) {
       if (!declarations.exists(feature.id)) throw "Fixture needs explicit opening declarations: " + feature.id;
-      feature.openings = [for (id in declarations.get(feature.id)) CastingPatterns.face(id)];
-    }
+      {
+        id:feature.id,
+          kind:feature.kind,
+          geometry:feature.geometry,
+          openings:[for (id in declarations.get(feature.id)) CastingPatterns.face(id)],
+          draft:feature.draft,
+          cornerRadius:feature.cornerRadius,
+          owner:feature.owner,
+          adjustable:feature.adjustable
+      };
+    }];
     return values.copy().setToken("features", CastingPatterns.encode(features));
   }
   public static function main():Void {
@@ -614,12 +720,52 @@ class FoundationToolingTests {
     var normal = F.transformVector(side.pose, 0, 0, 1);
     near(normal.y, -1, "side insert mounting normal retained");
     var before = ToolingCodec.inputFingerprint(input);
-    input.envelope[0].profile[0].x = -999;
-    input.features[0].geometry.pose.x = -999;
-    input.inserts[0].pose.z = -999;
-    input.inserts[0].body = materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(999,
-      30,
-      20));
+    var e0 = input.envelope[0], ep0 = e0.profile[0];
+    var f0 = input.features[0], f0p = f0.geometry.pose;
+    var i0 = input.inserts[0], i0p = i0.pose;
+    input = {
+      id: input.id,
+      revision: input.revision,
+      lengthUnit: input.lengthUnit,
+      datumScheme: input.datumScheme,
+      interfaceContext: input.interfaceContext,
+      interfaces: input.interfaces,
+      envelope: [{
+        id: e0.id,
+        profile: [{x: -999.0, y: ep0.y}].concat(e0.profile.slice(1)),
+        height: e0.height,
+        pose: e0.pose
+      }].concat(input.envelope.slice(1)),
+      features: [{
+        id: f0.id,
+        kind: f0.kind,
+        geometry: {
+          solid: f0.geometry.solid,
+          pose: {x: -999.0, y: f0p.y, z: f0p.z, qx: f0p.qx, qy: f0p.qy, qz: f0p.qz, qw: f0p.qw}
+        },
+        openings: f0.openings,
+        draft: f0.draft,
+        cornerRadius: f0.cornerRadius,
+        owner: f0.owner,
+        adjustable: f0.adjustable
+      }].concat(input.features.slice(1)),
+      postCureInserts: input.postCureInserts,
+      inserts: [{
+        id: i0.id,
+        body: materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(999, 30, 20)),
+        holes: i0.holes,
+        origin: i0.origin,
+        anchorage: i0.anchorage,
+        interfaces: i0.interfaces,
+        material: i0.material,
+        pose: {x: i0p.x, y: i0p.y, z: -999.0, qx: i0p.qx, qy: i0p.qy, qz: i0p.qz, qw: i0p.qw},
+        role: i0.role,
+        label: i0.label,
+        positionTolerance: i0.positionTolerance,
+        finish: i0.finish
+      }].concat(input.inserts.slice(1)),
+      liftingPoints: input.liftingPoints
+    };
     check(ToolingCodec.inputFingerprint(FoundationToolingAdapter.snapshot(foundation, "box-foundation", 1)) == before,
       "mutating exported nested data cannot mutate source components");
     var second = FoundationToolingAdapter.snapshot(foundation, "box-foundation", 2);
@@ -636,25 +782,30 @@ class FoundationToolingTests {
       "chamfered-foundation");
     check(chamferedInput.envelope[0].profile.length == 8, "chamfer represented by actual profile");
 
-    // Existing independent machine family exercises the same adapter unchanged.
-    var hobber = FoundationToolingAdapter.snapshot(new hobber.MineralCastBed(hobber.HobberSkeleton.reference()),
-      "typed-hobber", 1);
-    check(hobber.inserts.filter(i -> i.id == "tablePlate")[0].role == materia.casting.InsertSpec.InsertRole.TableMount,
-      "hobber table plate role explicit");
-    check(hobber.inserts.filter(i -> i.id == "columnPlate").length == 0,
-      "moving-column hobber has no static bed column plate");
-    for (id in ["railLeft", "railRight"]) {
-      var seats = hobber.inserts.filter(i -> i.id == id);
-      check(seats.length == 1, "hobber bed declares column carriage guide " + id);
-      check(seats[0].role == materia.casting.InsertSpec.InsertRole.GuideSeat, "column carriage guide role explicit");
+    var hasHobberCad = SupplierCadAvailability.hasHzMotion(["M60D-BK12-C", "BF12"],
+      "FoundationToolingTests (hobber foundations)");
+    if (hasHobberCad) {
+      // Existing independent machine family exercises the same adapter unchanged.
+      var hobber = FoundationToolingAdapter.snapshot(new hobber.MineralCastBed(hobber.HobberSkeleton.reference()),
+        "typed-hobber", 1);
+      check(hobber.inserts.filter(i -> i.id == "tablePlate")[0].role
+        == materia.casting.InsertSpec.InsertRole.TableMount,
+        "hobber table plate role explicit");
+      check(hobber.inserts.filter(i -> i.id == "columnPlate").length == 0,
+        "moving-column hobber has no static bed column plate");
+      for (id in ["railLeft", "railRight"]) {
+        var seats = hobber.inserts.filter(i -> i.id == id);
+        check(seats.length == 1, "hobber bed declares column carriage guide " + id);
+        check(seats[0].role == materia.casting.InsertSpec.InsertRole.GuideSeat, "column carriage guide role explicit");
+      }
+      var skeleton = hobber.HobberSkeleton.reference();
+      var column = FoundationToolingAdapter.snapshot(new hobber.MineralCastColumn(skeleton), "typed-hobber-column", 1);
+      var pads = [for (pad in skeleton.columnSolePads()) pad.id];
+      var sole = column.inserts.filter(i -> pads.indexOf(i.id) >= 0);
+      check(pads.length > 0 && sole.length == pads.length, "hobber moving column declares each carriage sole pad");
+      check(sole.filter(i -> i.role != materia.casting.InsertSpec.InsertRole.ColumnMount).length == 0,
+        "hobber carriage sole pads are column mounts");
     }
-    var skeleton = hobber.HobberSkeleton.reference();
-    var column = FoundationToolingAdapter.snapshot(new hobber.MineralCastColumn(skeleton), "typed-hobber-column", 1);
-    var pads = [for (pad in skeleton.columnSolePads()) pad.id];
-    var sole = column.inserts.filter(i -> pads.indexOf(i.id) >= 0);
-    check(pads.length > 0 && sole.length == pads.length, "hobber moving column declares each carriage sole pad");
-    check(sole.filter(i -> i.role != materia.casting.InsertSpec.InsertRole.ColumnMount).length == 0,
-      "hobber carriage sole pads are column mounts");
     var missingRole = false;
     try new CastInsert() catch (error:Exception) missingRole = '$error'.indexOf("Missing component parameter")
       >= 0;
@@ -665,10 +816,12 @@ class FoundationToolingTests {
       default: false;
     }), "role choice has no default value");
     var rejectedRole = false;
-    try new CastInsert(new ComponentValues().setToken("role", "unknown role")) catch (e:Exception) rejectedRole = true;
+    try new CastInsert(new ComponentValues().setToken("role", "unknown role")) catch (_:Exception) rejectedRole = true;
     check(rejectedRole, "unknown source roles fail at the typed source parameter");
-    equivalent(new hobber.MineralCastBed(hobber.HobberSkeleton.reference()), "hobber-bed");
-    equivalent(new hobber.MineralCastColumn(hobber.HobberSkeleton.reference()), "hobber-column");
+    if (hasHobberCad) {
+      equivalent(new hobber.MineralCastBed(hobber.HobberSkeleton.reference()), "hobber-bed");
+      equivalent(new hobber.MineralCastColumn(hobber.HobberSkeleton.reference()), "hobber-column");
+    }
     var finished = new CastInsert(new ComponentValues().setToken("role", "generic-mount").setToken("finish",
       "replicated-after-casting"));
     var finishFoundation = new MineralFoundation(values,

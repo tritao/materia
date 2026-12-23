@@ -121,14 +121,22 @@ class FoundationDesignTests {
 
   static function sourceGeometrySupport():Void {
     for (rounded in [false, true]) {
-      var feature = CastingPatterns.box(rounded ? "rounded-source" : "drafted-source",
+      var baseFeature = CastingPatterns.box(rounded ? "rounded-source" : "drafted-source",
         materia.casting.CastingFeature.CastingFeatureKind.Lightening,
         [CastingPatterns.face("body.z-min")],
         20,
         20,
         20);
-      if (rounded) feature.cornerRadius = 3;
-      else feature.draft = {degrees: 3, axis: {x: 0, y: 0, z: -1}};
+      var feature:materia.casting.CastingFeature = {
+        id: baseFeature.id,
+        kind: baseFeature.kind,
+        geometry: baseFeature.geometry,
+        openings: baseFeature.openings,
+        draft: rounded ? baseFeature.draft : {degrees: 3, axis: {x: 0, y: 0, z: -1}},
+        cornerRadius: rounded ? 3 : baseFeature.cornerRadius,
+        owner: baseFeature.owner,
+        adjustable: baseFeature.adjustable
+      };
       var source = new MineralCasting(new ComponentValues().setNumber("width", 100).setNumber("depth",
         80).setNumber("height",
         120).setToken("features",
@@ -252,11 +260,37 @@ class FoundationDesignTests {
     assertions++;
     if (!rejected) throw "Hole policy accepted a placeholder wall limit";
     var pattern = machinekit.structural.InsertHoles.records(machinekit.structural.InsertHoles.through(6, 20));
-    pattern[0].id = "left";
-    pattern[0].frame.x = -10;
-    var right = machinekit.structural.InsertHoles.records(machinekit.structural.InsertHoles.through(6, 20))[0];
-    right.id = "right";
-    right.frame.x = 10;
+    var p0 = pattern[0], p0f = p0.frame;
+    pattern[0] = {
+      id: "left",
+      frame: {x: -10, y: p0f.y, z: p0f.z, qx: p0f.qx, qy: p0f.qy, qz: p0f.qz, qw: p0f.qw},
+      diameter: p0.diameter,
+      depth: p0.depth,
+      extent: p0.extent,
+      thread: p0.thread,
+      tapDrill: p0.tapDrill,
+      threadDepth: p0.threadDepth,
+      clearanceDiameter: p0.clearanceDiameter,
+      counterbore: p0.counterbore,
+      relief: p0.relief,
+      limits: p0.limits
+    };
+    var r0 = machinekit.structural.InsertHoles.records(machinekit.structural.InsertHoles.through(6, 20))[0],
+      r0f = r0.frame;
+    var right:materia.casting.InsertHole = {
+      id: "right",
+      frame: {x: 10, y: r0f.y, z: r0f.z, qx: r0f.qx, qy: r0f.qy, qz: r0f.qz, qw: r0f.qw},
+      diameter: r0.diameter,
+      depth: r0.depth,
+      extent: r0.extent,
+      thread: r0.thread,
+      tapDrill: r0.tapDrill,
+      threadDepth: r0.threadDepth,
+      clearanceDiameter: r0.clearanceDiameter,
+      counterbore: r0.counterbore,
+      relief: r0.relief,
+      limits: r0.limits
+    };
     pattern.push(right);
     var encoded = machinekit.structural.InsertHoles.fromNeutral(pattern);
     var restored = machinekit.structural.InsertHoles.records(encoded);
@@ -266,7 +300,21 @@ class FoundationDesignTests {
     if (copied.length != 2
       || copied[0].frame.x != -10 || copied[1].frame.x != 10 || machinekit.structural.InsertHoles.fromNeutral(copied)
       != encoded) throw "Insert hole pattern must retain frames and resolved policy through the facet";
-    copied[1].counterbore = {diameter: 12, depth: 3};
+    var c1 = copied[1];
+    copied[1] = {
+      id: c1.id,
+      frame: c1.frame,
+      diameter: c1.diameter,
+      depth: c1.depth,
+      extent: c1.extent,
+      thread: c1.thread,
+      tapDrill: c1.tapDrill,
+      threadDepth: c1.threadDepth,
+      clearanceDiameter: c1.clearanceDiameter,
+      counterbore: {diameter: 12, depth: 3},
+      relief: c1.relief,
+      limits: c1.limits
+    };
     var analytic = materia.casting.InsertHoleGeometry.massProperties(50, 40, 20, copied);
     var insert = new machinekit.structural.CastInsert(machinekit.structural.CastInsert.boxValues(50, 40,
       20).setToken("role",
@@ -278,10 +326,21 @@ class FoundationDesignTests {
     if (Math.abs(analytic.volume - physical.volume) > 1e-6 || Math.abs(analytic.center.x - physical.centerOfMass.x)
       > 1e-7 || Math.abs(analytic.center.z - physical.centerOfMass.z)
       > 1e-7) throw "Multi-hole insert mass and centroid must agree with actual drilled steel CAD";
-    var blind = machinekit.structural.InsertHoles.records(machinekit.structural.InsertHoles.through(6, 20))[0];
-    blind.extent = materia.casting.InsertHole.HoleExtent.Blind;
-    blind.depth = 8;
-    blind.counterbore = {diameter: 12, depth: 3};
+    var b0 = machinekit.structural.InsertHoles.records(machinekit.structural.InsertHoles.through(6, 20))[0];
+    var blind:materia.casting.InsertHole = {
+      id: b0.id,
+      frame: b0.frame,
+      diameter: b0.diameter,
+      depth: 8,
+      extent: materia.casting.InsertHole.HoleExtent.Blind,
+      thread: b0.thread,
+      tapDrill: b0.tapDrill,
+      threadDepth: b0.threadDepth,
+      clearanceDiameter: b0.clearanceDiameter,
+      counterbore: {diameter: 12, depth: 3},
+      relief: b0.relief,
+      limits: b0.limits
+    };
     var blindInsert = new machinekit.structural.CastInsert(machinekit.structural.CastInsert.boxValues(50,
       40, 20).setToken("role",
       "generic-mount").setToken("holes",
@@ -301,7 +360,21 @@ class FoundationDesignTests {
       machinekit.structural.InsertHoles.records(machinekit.structural.InsertHoles.tappedThrough(machinekit.structural
       .InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(12).mating()),
       20));
-    tapped[0].limits = machinekit.design.ThreadedHolePolicy.neutral(custom);
+    var t0 = tapped[0];
+    tapped[0] = {
+      id: t0.id,
+      frame: t0.frame,
+      diameter: t0.diameter,
+      depth: t0.depth,
+      extent: t0.extent,
+      thread: t0.thread,
+      tapDrill: t0.tapDrill,
+      threadDepth: t0.threadDepth,
+      clearanceDiameter: t0.clearanceDiameter,
+      counterbore: t0.counterbore,
+      relief: t0.relief,
+      limits: machinekit.design.ThreadedHolePolicy.neutral(custom)
+    };
     var overridden = machinekit.structural.InsertHoles.fromNeutral(tapped);
     var recovered = machinekit.structural.InsertHoles
       .copy(machinekit.structural.InsertHoles.facet(machinekit.structural.InsertHoles.records(overridden),
@@ -401,7 +474,8 @@ class FoundationDesignTests {
       {id: "mill-base", part: frame.base},
       {id: "mill-column", part: frame.column}
     ];
-    if (!millOnly) {
+    if (!millOnly
+      && SupplierCadAvailability.hasHzMotion(["M60D-BK12-C", "BF12"], "FoundationDesignTests (hobber foundations)")) {
       foundations.push({id: "hobber-bed", part: new hobber.MineralCastBed(hobber.HobberSkeleton.reference())});
       foundations.push({id: "hobber-column", part: new hobber.MineralCastColumn(hobber.HobberSkeleton.reference())});
     }

@@ -3,7 +3,7 @@ entry = "TrackArmPreview"
 sources = ["../../haxe/src/machinekit/welding/WeldingServiceStock.hx", "TrackArm.hx", "TrackArmPreview.hx", "../robot-arm/RobotArm.hx", "TrackWelder.hx", "TrackWelderPreview.hx", "../robot-welder/ArmWeldingTool.hx"]
 sourceRoots = [".", "../robot-arm", "../robot-welder"]
 target = "host"
-nullSafety = "warn"
+nullSafety = "strict"
 outputDir = "build"
 
 [package]

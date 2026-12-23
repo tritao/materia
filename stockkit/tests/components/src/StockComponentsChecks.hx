@@ -41,7 +41,7 @@ class StockComponentsChecks {
     var invalid = false;
     try {
       scan([[[interval(0, 2), interval(1, 3)]]]);
-    } catch (error:Exception) {
+    } catch (_:Exception) {
       invalid = true;
     }
     check(invalid, "overlapping intervals are rejected");

@@ -21,8 +21,28 @@ class ScrewdrivingOnePreview {
     var found = [for (item in cell.work.fastenings().require()) if (item.screw.member == "flange/screw1") item];
     if (found.length != 1) throw "Drive-one cell needs its named screw1 fastening";
     var scene = AssemblyPreview.scene(cell, "screwdriving-one");
-    scene.assemblyState = ScrewdrivingPreview.state(cell, "screwdriving-one").record();
-    scene.robotTools = RobotScene.robotTools(cell.arm.tool, "arm/tool");
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: ScrewdrivingPreview.state(cell, "screwdriving-one").record(),
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: RobotScene.robotTools(cell.arm.tool, "arm/tool"),
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     materia.project.SceneArtifact.assignToolControllers(scene);
     // These values qualify this simulation example, not the published torque table.
     var job = ScrewdrivingScene.fromFastening(cell.work,
@@ -48,32 +68,113 @@ class ScrewdrivingOnePreview {
     var flat = AssemblyDefinitionFlattener.flatten(definition);
     var state = new AssemblyState(flat, scene.assemblyState);
     ScrewdrivingExecution.align(cell, state, "presenter/screw");
-    scene.assemblyState = state.record();
+    var alignedState = state.record();
     var pickupBody = state.worldPose("presenter/screw");
     // Derive the job from the seated CAD first; the execution scene then frees
     // that same occurrence and removes the presenter's fixed display copy.
-    scene.assemblyDefinition = flat;
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: flat,
+      assemblyState: alignedState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     materia.project.SceneOccurrences.remove(scene, ["presenter/screw"]);
-    flat.joints = [for (edge in flat.joints) if (edge.parent != job.screw && edge.child != job.screw) edge];
-    for (item in flat.occurrences) if (item.id == job.screw) item.initialPose = pickupBody;
+    var updatedOccurrences = [for (item in flat.occurrences) {
+      if (item.id == job.screw)({
+        id: item.id,
+        definition: item.definition,
+        initialPose: pickupBody,
+        assembly: item.assembly,
+        grounded: item.grounded,
+        includePath: item.includePath,
+        visible: item.visible,
+        groupPath: item.groupPath,
+        selectionKinds: item.selectionKinds,
+        includeFolder: item.includeFolder
+      }) else item;
+    }];
     var mates = flat.mates;
-    if (mates != null) flat.mates = [for (mate in mates) if (mate.first != job.screw && mate.second != job.screw) mate];
+    flat = {
+      schemaVersion: flat.schemaVersion,
+      id: flat.id,
+      lengthUnit: flat.lengthUnit,
+      definitions: flat.definitions,
+      occurrences: updatedOccurrences,
+      joints: [for (edge in flat.joints) if (edge.parent != job.screw && edge.child != job.screw) edge],
+      couplings: flat.couplings,
+      assemblies: flat.assemblies,
+      exposedConnectors: flat.exposedConnectors,
+      mates: mates == null ? null : [for (mate in mates) if (mate.first != job.screw && mate.second != job.screw) mate],
+      actuators: flat.actuators,
+      encoders: flat.encoders,
+      elasticNetworks: flat.elasticNetworks,
+      sensors: flat.sensors,
+      switches: flat.switches
+    };
     var previous = scene.assemblyState;
     if (previous == null) throw "Drive-one scene lost its starting state";
     var execution = new AssemblyState(flat);
     for (coordinate in previous.jointCoordinates) execution.setJoint(coordinate.joint, coordinate.value);
     for (root in previous.rootPoses) if (root.occurrence != job.screw) execution.setRootPose(root.occurrence,
       root.pose);
-    scene.assemblyState = execution.record();
-    scene.missions = [{steps: [{kind: "screw",
-      screw: materia.project.SceneScrewInvocation.ScrewInvocation.Single(job)}]}];
+    var controllerId:Null<String> = null;
     var controllers = scene.controllers;
     if (controllers != null && controllers.length > 0) {
       var owners = [for (controller in controllers) if (controller.kind == "robot"
         && controller.joints.indexOf("arm/j1") >= 0) controller];
       if (owners.length != 1) throw "Drive-one cell needs its declared arm controller";
-      scene.missions[0].controllerId = owners[0].id;
+      controllerId = owners[0].id;
     }
+    var primaryMission:materia.project.SceneArtifact.SceneArtifactMission = controllerId == null ? {
+      steps: [{
+        kind: "screw",
+        screw: materia.project.SceneScrewInvocation.ScrewInvocation.Single(job)
+      }]
+    } : {
+      steps: [{
+        kind: "screw",
+        screw: materia.project.SceneScrewInvocation.ScrewInvocation.Single(job)
+      }],
+      controllerId: controllerId
+    };
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: flat,
+      assemblyState: execution.record(),
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: [primaryMission],
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     return scene;
   }
   public static function one():Bytes return SceneArtifact.encode(scene());

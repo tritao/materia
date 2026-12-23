@@ -92,7 +92,7 @@ class PickingStationChecks {
       "Shortage should be clear and leave stock untouched");
     check(scenario.apply(ResetFixture).accepted && scenario.quantityAt(source) == initial,
       "Reset should recover from shortage");
-    var request:Dynamic = cadkit.parametric.DocumentCodec.parseJson(materia.project.CanonicalJson.write({
+    var request = cadkit.parametric.DocumentCodec.parseJsonObject(materia.project.CanonicalJson.write({
       protocol: "materia.project-ui.v1",
       actions: [
         {kind: "action", id: "start-order"},
@@ -100,38 +100,42 @@ class PickingStationChecks {
         {kind: "action", id: "confirm-pick"}
       ]
     }));
-    var projectUi:Dynamic = PickingStationUiExtension.render(request);
-    var uiRows:Array<Dynamic> = projectUi.panel.rows;
+    var projectUi = PickingStationUiExtension.render(request);
+    var uiRows = projectUi.panel.rows;
     check(uiRows[5].text == "Wrong bin. Quantities unchanged."
       && uiRows[4].text == "Progress: 0/3 lines · 0 units",
       "Project UI extension should report wrong-bin feedback without a pick");
-    var uiColours:Array<Dynamic> = projectUi.colours;
+    var uiColours = projectUi.colours;
     var green:Float = uiColours[1].g;
     check(uiColours.length == positions.length * 2 && green > 0.9,
       "Project UI extension should illuminate the active indicator");
-    var completedRequest:Dynamic = cadkit.parametric.DocumentCodec.parseJson(materia.project.CanonicalJson.write({
+    var completedActions:Array<{kind:String, id:String}> = [
+      {kind: "action", id: "start-order"},
+      {kind: "select", id: "project:" + scenario.orderLines[0].sourcePositionId},
+      {kind: "action", id: "confirm-pick"},
+      {kind: "select", id: "project:" + scenario.orderLines[1].sourcePositionId},
+      {kind: "action", id: "confirm-pick"},
+      {kind: "select", id: "project:" + scenario.orderLines[2].sourcePositionId},
+      {kind: "action", id: "confirm-pick"},
+      {kind: "action", id: "confirm-pick"}
+    ];
+    var completedRequest = cadkit.parametric.DocumentCodec.parseJsonObject(materia.project.CanonicalJson.write({
       protocol: "materia.project-ui.v1",
-      actions: [
-        {kind: "action", id: "start-order"},
-        {kind: "select", id: "project:" + scenario.orderLines[0].sourcePositionId},
-        {kind: "action", id: "confirm-pick"},
-        {kind: "select", id: "project:" + scenario.orderLines[1].sourcePositionId},
-        {kind: "action", id: "confirm-pick"},
-        {kind: "select", id: "project:" + scenario.orderLines[2].sourcePositionId},
-        {kind: "action", id: "confirm-pick"},
-        {kind: "action", id: "confirm-pick"}
-      ]
+      actions: completedActions
     }));
-    var completedUi:Dynamic = PickingStationUiExtension.render(completedRequest);
-    var completedRows:Array<Dynamic> = completedUi.panel.rows;
+    var completedUi = PickingStationUiExtension.render(completedRequest);
+    var completedRows = completedUi.panel.rows;
     check(completedRows[0].text == "Status: Complete" && completedRows[4].text == "Progress: 3/3 lines · 6 units"
       && materia.project.CanonicalJson.write(completedUi)
       == materia.project.CanonicalJson.write(PickingStationUiExtension.render(completedRequest)),
       "Project UI extension should complete and replay deterministically");
-    var completeActions:Array<Dynamic> = completedRequest.actions;
-    completeActions.push({kind: "action", id: "reset-fixture"});
-    var resetUi:Dynamic = PickingStationUiExtension.render(completedRequest);
-    var resetRows:Array<Dynamic> = resetUi.panel.rows;
+    completedActions.push({kind: "action", id: "reset-fixture"});
+    var resetRequest = cadkit.parametric.DocumentCodec.parseJsonObject(materia.project.CanonicalJson.write({
+      protocol: "materia.project-ui.v1",
+      actions: completedActions
+    }));
+    var resetUi = PickingStationUiExtension.render(resetRequest);
+    var resetRows = resetUi.panel.rows;
     check(resetRows[0].text == "Status: Idle" && resetRows[4].text == "Progress: 0/3 lines · 0 units",
       "Project UI extension reset should restore the fixture");
     println("Picking-station checks passed");

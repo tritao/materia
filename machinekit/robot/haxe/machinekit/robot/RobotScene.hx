@@ -78,7 +78,15 @@ class RobotScene {
       var primary = tool.primaryFrame;
       if (primary == null) throw "A multi-cup suction tool needs an explicit primary working frame";
       var contact = tool.workingFrameReference(primary);
-      var group:SceneArtifactRobotTool = {
+      var group:SceneArtifactRobotTool = controls.vacuumSensor != null ? {
+        kind: "suction",
+        members: members.copy(),
+        suctionContacts: cupContacts,
+        contact: {occurrence: prefix + "/" + contact.instanceId, connector: contact.connectorName},
+        channel: channel,
+        sensor: controls.vacuumSensor,
+        suction: model
+      } : {
         kind: "suction",
         members: members.copy(),
         suctionContacts: cupContacts,
@@ -86,11 +94,18 @@ class RobotScene {
         channel: channel,
         suction: model
       };
-      if (controls.vacuumSensor != null) group.sensor = controls.vacuumSensor;
       return [group];
     }
     return [for (suction in controls.suctions) {
-      var entry:SceneArtifactRobotTool = {
+      var entry:SceneArtifactRobotTool = controls.vacuumSensor != null ? {
+        kind: "suction",
+        members: members.copy(),
+        suctionContacts: cupContacts,
+        contact: {occurrence: prefix + "/" + suction.member, connector: suction.connector},
+        channel: channel,
+        sensor: controls.vacuumSensor,
+        suction: model
+      } : {
         kind: "suction",
         members: members.copy(),
         suctionContacts: cupContacts,
@@ -98,7 +113,6 @@ class RobotScene {
         channel: channel,
         suction: model
       };
-      if (controls.vacuumSensor != null) entry.sensor = controls.vacuumSensor;
       entry;
     }];
   }

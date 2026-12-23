@@ -50,8 +50,9 @@ class GantryPicker extends Gantry {
       100,
       50,
       headKind == GantryHead.None ? 60 : 60 + BOX_WIDTH * (Math.sqrt(2) - 1) / 2), "GPK");
-    var flange:RobotFlange = head == null ? cast component("flange") : head.flange;
+    var flange:RobotFlange = head == null ? new RobotFlange(50) : head.flange;
     tool = new SuctionTool(flange);
+    if (head == null && component("flange").designation != flange.designation) throw "Gantry flange mismatch";
     group("Vacuum grip");
     include("tool", tool);
     var output = connector("toolFlange");
@@ -86,6 +87,9 @@ class PickerTable extends MachineComponent {
       "Gantry picker table",
       "steel",
       true);
+    this.width = width;
+    this.depth = depth;
+    this.height = height;
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.requirement("width", "mm", null, null, width),
       machinekit.component.Procurement.ProcurementCodec.requirement("depth", "mm", null, null, depth),
@@ -93,9 +97,6 @@ class PickerTable extends MachineComponent {
       machinekit.component.Procurement.ProcurementCodec.choice("material", "steel")
     ]));
     addFacet(machinekit.component.EngineeringMetadata.assumed(""));
-    this.width = width;
-    this.depth = depth;
-    this.height = height;
   }
   override public function revisionFingerprint():Null<String> {
     var number = machinekit.component.ComponentNumberKey.encode;
@@ -136,20 +137,36 @@ class PickerBlock extends MachineComponent {
       name,
       material,
       true);
-    addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.width = width;
     this.depth = depth;
     this.height = height;
+    addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
+    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("base", machinekit.component.ConnectorRole.Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("top", machinekit.component.ConnectorRole.Mount, AssemblyFrames.axial(0, 0, height));
   }
   override function get_bom():machinekit.component.BomItem {
     var item = super.get_bom();
-    item.partNumber = "PICKER-" + description.toUpperCase().replace(" ", "-") + "-"
-      + Dimension.format(width) + "x" + Dimension.format(depth) + "x" + Dimension.format(height);
-    return item;
+    return {
+      partNumber: "PICKER-" + description.toUpperCase().replace(" ", "-") + "-"
+        + Dimension.format(width) + "x" + Dimension.format(depth) + "x" + Dimension.format(height),
+      description: item.description,
+      quantity: item.quantity,
+      material: item.material,
+      familyId: item.familyId,
+      manufacturingVariant: item.manufacturingVariant,
+      manufacturingProcess: item.manufacturingProcess,
+      typeId: item.typeId,
+      valuesKey: item.valuesKey,
+      fingerprint: item.fingerprint,
+      procurement: item.procurement,
+      maturity: item.maturity,
+      requirements: item.requirements,
+      properties: item.properties,
+      measure: item.measure,
+      cuts: item.cuts
+    };
   }
   override public function revisionFingerprint():Null<String> {
     return machinekit.component.BomRevision.fingerprint([

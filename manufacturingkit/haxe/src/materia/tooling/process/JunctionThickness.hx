@@ -270,19 +270,20 @@ class JunctionThickness {
       if (current.upper <= best.radius) continue;
       var axis = 0;
       for (a in 1...3) if (size(current.box, a) > size(current.box, axis)) axis = a;
-      var a = BoxAlgebra.copy(current.box), b = BoxAlgebra.copy(current.box);
+      var box = current.box;
+      var a:MoldBox, b:MoldBox;
       if (axis == 0) {
-        a.width /= 2;
-        b.x += a.width;
-        b.width = a.width;
+        var half = box.width / 2;
+        a = {x: box.x, y: box.y, z: box.z, width: half, depth: box.depth, height: box.height};
+        b = {x: box.x + half, y: box.y, z: box.z, width: half, depth: box.depth, height: box.height};
       } else if (axis == 1) {
-        a.depth /= 2;
-        b.y += a.depth;
-        b.depth = a.depth;
+        var half = box.depth / 2;
+        a = {x: box.x, y: box.y, z: box.z, width: box.width, depth: half, height: box.height};
+        b = {x: box.x, y: box.y + half, z: box.z, width: box.width, depth: half, height: box.height};
       } else {
-        a.height /= 2;
-        b.z += a.height;
-        b.height = a.height;
+        var half = box.height / 2;
+        a = {x: box.x, y: box.y, z: box.z, width: box.width, depth: box.depth, height: half};
+        b = {x: box.x, y: box.y, z: box.z + half, width: box.width, depth: box.depth, height: half};
       }
       for (part in [a, b]) {
         var c = cell(part, faces, cap);

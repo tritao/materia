@@ -49,10 +49,34 @@ class ScrewdriverProcessTests {
     axisAngle: 0,
     damagedLeadIn: false
   };
+  static function withInput(s:TighteningInput, ?screwPresent:Bool, ?vacuum:Bool, ?start:Bool, ?angle:Float,
+      ?strokeMm:Float, ?radialErrorMm:Float, ?axialErrorMm:Float, ?axisAngle:Float,
+      ?damagedLeadIn:Bool):TighteningInput return {
+        screwPresent: screwPresent != null ? screwPresent : s.screwPresent,
+        vacuum: vacuum != null ? vacuum : s.vacuum,
+        start: start != null ? start : s.start,
+        angle: angle != null ? angle : s.angle,
+        strokeMm: strokeMm != null ? strokeMm : s.strokeMm,
+        radialErrorMm: radialErrorMm != null ? radialErrorMm : s.radialErrorMm,
+        axialErrorMm: axialErrorMm != null ? axialErrorMm : s.axialErrorMm,
+        axisAngle: axisAngle != null ? axisAngle : s.axisAngle,
+        damagedLeadIn: damagedLeadIn != null ? damagedLeadIn : s.damagedLeadIn
+      };
+  static function withJoint(j:TighteningJoint, ?prevailingTorque:Float, ?stiffnessNmPerRad:Float,
+      ?stripTorque:Float, ?runDownMm:Float):TighteningJoint return {
+        leadMm: j.leadMm,
+        runDownMm: runDownMm != null ? runDownMm : j.runDownMm,
+        leadInMm: j.leadInMm,
+        maximumAxisAngle: j.maximumAxisAngle,
+        springRate: j.springRate,
+        prevailingTorque: prevailingTorque != null ? prevailingTorque : j.prevailingTorque,
+        stiffnessNmPerRad: stiffnessNmPerRad != null ? stiffnessNmPerRad : j.stiffnessNmPerRad,
+        stripTorque: stripTorque != null ? stripTorque : j.stripTorque
+      };
   static function runToEnd(model:TighteningModel, sample:TighteningInput):ScrewdriverReading {
     var result = ScrewdriverSensor.idle();
     for (i in 0...4000) if (result.result == 0) {
-      sample.angle = i * 0.01;
+      sample = withInput(sample, null, null, null, i * 0.01);
       result = model.step(sample);
     }
     return result;
@@ -68,67 +92,53 @@ class ScrewdriverProcessTests {
       "M6 steel reaches its published torque in the explicitly qualified half-radian window");
     check(Math.abs(ok.angle - 4 * Math.PI - 0.5) < 1e-9 && ok.speed == 0,
       "Final angle is measured from snug and the spindle stops at target");
-    var sample = input(0);
-    sample.screwPresent = false;
+    var sample = withInput(input(0), false);
     check(new TighteningModel(program(), joint()).step(sample).result == ScrewdriverContract.NO_SCREW, "No screw");
-    sample = input(0);
-    sample.radialErrorMm = 1;
+    sample = withInput(input(0), null, null, null, null, null, 1);
     var misaligned = new TighteningModel(program(), joint());
     check(runToEnd(misaligned, sample).result == ScrewdriverContract.NO_START && misaligned.advanceMm == 0,
       "Misaligned screw slips without advance");
-    sample = input(0);
-    sample.axialErrorMm = 10;
+    sample = withInput(input(0), null, null, null, null, null, null, 10);
     check(runToEnd(new TighteningModel(program(), joint()), sample).result == ScrewdriverContract.NO_START,
       "A tip outside the thread's axial lead-in cannot start");
-    sample = input(0);
-    sample.axisAngle = 0.2;
+    sample = withInput(input(0), null, null, null, null, null, null, null, 0.2);
     check(runToEnd(new TighteningModel(program(), joint()), sample).result == ScrewdriverContract.NO_START,
       "Tilted start");
-    sample = input(0);
-    sample.strokeMm = 0.5;
+    sample = withInput(input(0), null, null, null, null, 0.5);
     check(runToEnd(new TighteningModel(program(), joint()), sample).result == ScrewdriverContract.NO_START,
       "Insufficient spring force");
-    sample = input(0);
-    sample.strokeMm = 16;
+    sample = withInput(input(0), null, null, null, null, 16);
     check(runToEnd(new TighteningModel(program(), joint()), sample).result == ScrewdriverContract.NO_START,
       "Excess spring force");
-    sample = input(0);
-    sample.damagedLeadIn = true;
+    sample = withInput(input(0), null, null, null, null, null, null, null, null, true);
     var crossed = new TighteningModel(program(), joint());
     check(runToEnd(crossed, sample).result == ScrewdriverContract.CROSS_THREAD && crossed.advanceMm == 0,
       "Damaged lead-in raises torque before run-down");
-    var strippedJoint = joint();
-    strippedJoint.stripTorque = 5;
+    var strippedJoint = withJoint(joint(), null, null, 5);
     var stripped = runToEnd(new TighteningModel(program(), strippedJoint), input(0));
     check(stripped.result == ScrewdriverContract.STRIPPED && stripped.torqueNm == 0, "Stripping drops torque");
-    var obstructed = joint();
-    obstructed.prevailingTorque = 2;
+    var obstructed = withJoint(joint(), 2);
     check(runToEnd(new TighteningModel(program(), obstructed), input(0)).result
       == ScrewdriverContract.EARLY_HIGH_TORQUE,
       "Early high torque");
-    var soft = joint();
-    soft.stiffnessNmPerRad = 5;
+    var soft = withJoint(joint(), null, 5);
     check(runToEnd(new TighteningModel(program(), soft), input(0)).result == ScrewdriverContract.ANGLE_OUT_OF_WINDOW,
       "Soft joint exceeds angle window");
-    var hard = joint();
-    hard.stiffnessNmPerRad = 50;
+    var hard = withJoint(joint(), null, 50);
     check(runToEnd(new TighteningModel(program(), hard), input(0)).result == ScrewdriverContract.ANGLE_OUT_OF_WINDOW,
       "Hard joint reaches torque too early");
-    var long = joint();
-    long.runDownMm = 10;
+    var long = withJoint(joint(), null, null, null, 10);
     check(runToEnd(new TighteningModel(program(), long), input(0)).result == ScrewdriverContract.RUN_DOWN_TOO_LONG,
       "Run-down watchdog");
     var lost = new TighteningModel(program(), joint());
-    var first = lost.step(input(0));
-    sample = input(1);
-    sample.vacuum = false;
+    lost.step(input(0));
+    sample = withInput(input(1), null, false);
     var lostReading = lost.step(sample);
     check(lostReading.result == ScrewdriverContract.SCREW_LOST && lostReading.angle == 1 && lostReading.speed == 0,
       "Lost vacuum stops at the current measured spindle angle");
     for (offset in [-0.2, 0.2]) {
       var actualStart = new TighteningModel(program(), joint());
-      var measured = input(0);
-      measured.axialErrorMm = offset;
+      var measured = withInput(input(0), null, null, null, null, null, null, offset);
       var seated = runToEnd(actualStart, measured);
       check(seated.result == ScrewdriverContract.OK && Math.abs(actualStart.advanceMm + offset - 2) < 1e-9,
         "Measured lead-in contact offset changes travel while retaining the CAD seat");
@@ -140,30 +150,27 @@ class ScrewdriverProcessTests {
       != materia.project.CanonicalJson.write(b.step(input(i * 0.01)))) same = false;
     check(same, "Identical samples give identical traces");
     var boundary = new TighteningModel(program(), joint());
-    var initial = boundary.step(input(0));
+    boundary.step(input(0));
     var snug = boundary.step(input(4 * Math.PI));
     check(snug.phase == ScrewdriverContract.SNUG, "The head reaches its seat at the exact lead-derived angle");
     var coarse = new TighteningModel(program(), joint());
-    var coarseInitial = coarse.step(input(0));
+    coarse.step(input(0));
     check(coarse.step(input(20)).result == ScrewdriverContract.OK,
       "A coarse sample stops at target before a later strip threshold");
     var coarseLong = new TighteningModel(program(), long);
-    var longInitial = coarseLong.step(input(0));
+    coarseLong.step(input(0));
     var longResult = coarseLong.step(input(100));
     check(longResult.result == ScrewdriverContract.RUN_DOWN_TOO_LONG && longResult.angle == 30
       && coarseLong.advanceMm < 10,
       "A coarse sample cannot seat the screw beyond the run-down watchdog");
-    var slipping = input(100);
-    slipping.radialErrorMm = 1;
+    var slipping = withInput(input(100), null, null, null, null, null, 1);
     check(new TighteningModel(program(), joint()).step(slipping).angle == 30,
       "Slipping stops at the programmed angle watchdog");
-    var damaged = input(100);
-    damaged.damagedLeadIn = true;
+    var damaged = withInput(input(100), null, null, null, null, null, null, null, null, true);
     var crossResult = new TighteningModel(program(), joint()).step(damaged);
     check(crossResult.result == ScrewdriverContract.CROSS_THREAD && crossResult.torqueNm == 1 && crossResult.angle < 30,
       "A coarse damaged-lead sample stops at its first phase torque limit");
-    var weakLead = joint();
-    weakLead.stiffnessNmPerRad = 0.0001;
+    var weakLead = withJoint(joint(), null, 0.0001);
     check(runToEnd(new TighteningModel(program(), weakLead), damaged).result == ScrewdriverContract.NO_START,
       "A blocked lead-in with little torque rise still has a bounded start watchdog");
     check(ScrewdriverSensor.valid(ScrewdriverSensor.values(ok)), "Valid sensor frame");
@@ -174,13 +181,24 @@ class ScrewdriverProcessTests {
     invalid[0] = Math.NaN;
     check(!ScrewdriverSensor.valid(invalid), "Nonfinite sensor frame refused");
     rejects(() -> {
-      var p = program();
-      p.settings.maximumStroke = 0;
-      var invalidProgram = new TighteningProgram(p.settings);
+      var s = program().settings;
+      new TighteningProgram({
+        runDownSpeed: s.runDownSpeed,
+        finalSpeed: s.finalSpeed,
+        targetTorque: s.targetTorque,
+        minimumAngle: s.minimumAngle,
+        maximumAngle: s.maximumAngle,
+        runDownTorqueLimit: s.runDownTorqueLimit,
+        finalTorqueLimit: s.finalTorqueLimit,
+        maximumRunDownAngle: s.maximumRunDownAngle,
+        minimumStroke: s.minimumStroke,
+        maximumStroke: 0,
+        targetTorqueSource: s.targetTorqueSource
+      });
     });
     var cell = new ScrewdrivingCell();
     rejects(() -> {
-      var p = machinekit.process.screwdriving.TighteningPrograms.fromFastening(cell.work.fastenings().require()[0],
+      machinekit.process.screwdriving.TighteningPrograms.fromFastening(cell.work.fastenings().require()[0],
         {
           runDownSpeed: 20,
           finalSpeed: 2,
@@ -215,7 +233,7 @@ class ScrewdriverProcessTests {
       null,
       {torqueNm: 2.5, source: "test:joint-target"});
     rejects(() -> {
-      var ignored = machinekit.process.screwdriving.TighteningPrograms.fromFastening(noAngle,
+      machinekit.process.screwdriving.TighteningPrograms.fromFastening(noAngle,
         {
           runDownSpeed: 20,
           finalSpeed: 2,
@@ -237,7 +255,7 @@ class ScrewdriverProcessTests {
       fastening.tightening,
       {minimum: 0.4, maximum: 0.6});
     rejects(() -> {
-      var ignored = machinekit.process.screwdriving.TighteningPrograms.fromFastening(noTarget,
+      machinekit.process.screwdriving.TighteningPrograms.fromFastening(noTarget,
         {
           runDownSpeed: 20,
           finalSpeed: 2,
@@ -249,13 +267,13 @@ class ScrewdriverProcessTests {
         });
     });
     for (torque in [0.0, -1.0, Math.NaN, Math.POSITIVE_INFINITY]) rejects(() -> {
-      var ignored = machinekit.screwdriving.Fastening.copyTorqueTarget({
+      machinekit.screwdriving.Fastening.copyTorqueTarget({
         torqueNm: torque,
         source: "test:invalid-target"
       });
     });
     rejects(() -> {
-      var ignored = machinekit.screwdriving.Fastening.copyTorqueTarget({torqueNm: 2.5, source: "  "});
+      machinekit.screwdriving.Fastening.copyTorqueTarget({torqueNm: 2.5, source: "  "});
     });
     var derived = machinekit.process.screwdriving.TighteningPrograms.fromFastening(qualified,
       {

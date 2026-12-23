@@ -7,7 +7,7 @@ import processkit.tool.WeldSensor;
 import processkit.tool.WeldFault;
 
 /** Async supply adapter. The process owner polls it even while awaiting engagement or stopping. */
-class ModbusWelder implements WelderOutputs implements WelderFeedback implements processkit.PolledWelderDevice {
+class ModbusWelder implements WelderOutputs implements WelderFeedback implements processkit.PolledWelderDevice implements std.Disposable {
   public final client:ModbusTcpClient;
   public final map:ModbusWelderMap;
   public var faultMessage(default, null):Null<String> = null;
@@ -59,6 +59,10 @@ class ModbusWelder implements WelderOutputs implements WelderFeedback implements
   public function ready():Bool return initialized && faultMessage == null && client.fault == null;
   public function safeAcknowledged():Bool return offAcknowledged && !latest.arc;
   public function close():Void client.close();
+
+  public function dispose():Void {
+    close();
+  }
   /** Adapter diagnostics supplement the device-neutral, frozen tool sensor fault codes. */
   public function faultDetail():Null<String> {
     if (faultMessage != null) return faultMessage;

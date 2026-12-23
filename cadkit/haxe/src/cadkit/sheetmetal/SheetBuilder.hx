@@ -33,7 +33,7 @@ class SheetBuilder {
   public function flange(parent:Wall, edge:Int, leg:Float, angle:Float, radius:Float = SheetDemoParts.RADIUS):Wall {
     var width = parent.outline.segment(0, edge).length();
     var child = wall(WallOutline.rectangle(leg, width));
-    var joined = bend(parent.id, new WallEdge(edge), child.id, new WallEdge(3), angle, radius);
+    bend(parent.id, new WallEdge(edge), child.id, new WallEdge(3), angle, radius);
     return child;
   }
 }

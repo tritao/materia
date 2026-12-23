@@ -239,15 +239,42 @@ class MoldPlayback {
           var mass = new machinekit.component.MassProperties(p.handling.castingMassKg,
             new cadkit.modeling.Vector(worldCenter.x, worldCenter.y, worldCenter.z),
             machinekit.component.MassProperties.MassSource.Declared);
-          part = AssemblyPreview.part(id,
+          var basePart = AssemblyPreview.part(id,
             "Cured casting and embedded steel",
             cured(p, frame.castingPose),
             "mineral-cast",
             null,
             mass);
           // Composite inertia is not inferred from uniform-density display geometry.
-          part.inertia = null;
-          part.physicalInertiaKgM2 = null;
+          part = {
+            id: basePart.id,
+            name: basePart.name,
+            closed: basePart.closed,
+            red: basePart.red,
+            green: basePart.green,
+            blue: basePart.blue,
+            appearance: basePart.appearance,
+            materialId: basePart.materialId,
+            materialDensity: basePart.materialDensity,
+            materialSpec: basePart.materialSpec,
+            volume: basePart.volume,
+            centerOfMass: basePart.centerOfMass,
+            inertia: null,
+            physicalMassKg: basePart.physicalMassKg,
+            physicalMassDeclared: basePart.physicalMassDeclared,
+            physicalInertiaKgM2: null,
+            vertexCount: basePart.vertexCount,
+            indexCount: basePart.indexCount,
+            vertices: basePart.vertices,
+            normals: basePart.normals,
+            indices: basePart.indices,
+            edgeSegments: basePart.edgeSegments,
+            edgeIds: basePart.edgeIds,
+            faceRanges: basePart.faceRanges,
+            faceDescriptors: basePart.faceDescriptors,
+            threads: basePart.threads,
+            details: basePart.details
+          };
           castCache.set(key, part);
         }
         parts.push(part);

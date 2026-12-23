@@ -47,7 +47,9 @@ class HobberFemExport {
         });
       }
     }
-    var hob = F.compose(poses.get("hob"), machine.hob.connector("centre").frame), s = machine.yModule.spec;
+    var hobPose = poses.get("hob");
+    if (hobPose == null) throw "Missing hob pose";
+    var hob = F.compose(hobPose, machine.hob.connector("centre").frame), s = machine.yModule.spec;
     var data = {
       parts: parts,
       held: held,
@@ -84,7 +86,13 @@ class HobberFemExport {
       seatZ = HobberSkeleton.reference().nativeHobCentreZ;
     var partList:Array<Dynamic> = [];
     var out:Dynamic = {parts: partList};
-    function at(id:String, x:Float, y:Float, z:Float) return F.transformPoint(F.compose(back, poses.get(id)), x, y, z);
+    function requirePose(id:String) {
+      var pose = poses.get(id);
+      if (pose == null) throw "Missing pose for " + id;
+      return pose;
+    }
+    function at(id:String, x:Float, y:Float, z:Float) return F.transformPoint(F.compose(back, requirePose(id)), x, y,
+      z);
     function member(designation:String):MachineComponent {
       for (entry in machine.components()) if (entry.component.designation == designation) return entry.component;
       throw "no part " + designation;
@@ -215,7 +223,8 @@ class HobberFemExport {
       my += props.mass * p.y;
       mz += props.mass * p.z;
     }
-    var tool = F.transformPoint(F.compose(back, F.compose(poses.get("hob"), machine.hob.connector("centre").frame)), 0,
+    var tool = F.transformPoint(F.compose(back, F.compose(requirePose("hob"), machine.hob.connector("centre").frame)),
+      0,
       0, 0);
     out.head = {
       mass: mass,
@@ -249,12 +258,12 @@ class HobberFemExport {
     var footprints:Array<{x0:Float, x1:Float, y0:Float, y1:Float}>= [];
     var xmin = Math.POSITIVE_INFINITY;
     var xmax = Math.NEGATIVE_INFINITY;
-    var toDeck = F.inverse(poses.get("Xbridge"));
+    var toDeck = F.inverse(requirePose("Xbridge"));
     for (entry in machine.components()) if (entry.id.startsWith("column/")
       && (entry.component is machinekit.structural.CastInsert)
       && entry.component.parameterToken("role") == "column-mount") {
       var local = entry.component.geometry();
-      var placed = machinekit.assembly.PosedParts.moved(local, F.compose(toDeck, poses.get(entry.id)));
+      var placed = machinekit.assembly.PosedParts.moved(local, F.compose(toDeck, requirePose(entry.id)));
       local.close();
       var box = machinekit.assembly.PosedParts.boxOf(placed);
       placed.close();

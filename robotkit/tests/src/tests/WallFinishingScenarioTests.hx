@@ -506,10 +506,9 @@ class WallFinishingScenarioTests {
       robotkit.core.ExecutionCapabilities.unavailable(),
       new robotkit.core.TimingCapabilities(false, false, trajectorykit.validation.ValidationGuarantee.Unchecked));
     var replay = new ReplayRobot("wall-finishing-robot", recording, replayDescription, replayCapabilities);
-    var replayed = 0;
     for (command in recording.commands) {
       replay.submit(command);
-      if (replay.advance()) replayed++;
+      replay.advance();
     }
     check(replay.generatedCommands.commands.length == recording.commands.length,
       "replay reproduces every recorded plan and mobile base command");

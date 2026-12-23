@@ -60,7 +60,7 @@ class SheetDefinitionSmoke {
     for (fraction in [0.0, 0.5, 1.0]) {
       var state = new SheetState();
       for (bend in source.bends()) {
-        var applied = state.set(bend.id, bend.angle * fraction);
+        state.set(bend.id, bend.angle * fraction);
       }
       var before = source.evaluate(state), after = copy.evaluate(state);
       for (wall in source.walls()) {
@@ -96,15 +96,15 @@ class SheetDefinitionSmoke {
       2 * Math.PI)]);
     compare(SheetCutGeometry.apply(source, bend.wallA, seamHole, "seam-hole"));
     var rippedPart = new SheetBuilder(SheetDemoParts.materialA()), ripped = rippedPart.sheet;
-    var ring = [for (i in 0...4) rippedPart.wall(WallOutline.rectangle(10, 3))];
+    var ring = [for (_ in 0...4) rippedPart.wall(WallOutline.rectangle(10, 3))];
     var seams = [for (i in 0...4) rippedPart.bend(ring[i].id, new WallEdge(1), ring[(i + 1) % 4].id,
       new WallEdge(3), Math.PI / 2, 1)];
-    var rip = ripped.rip(seams[3].id);
+    ripped.rip(seams[3].id);
     compare(ripped);
     var outline = WallOutline.rectangle(40, 20);
     var relief = ReliefGeometry.cut(outline, outline.segment(0, 1), 0, 0, Rectangular, 1, 2, "flange");
     var relievedPart = new SheetBuilder(SheetDemoParts.materialA()), relieved = relievedPart.sheet;
-    var reliefWall = relievedPart.wall(relief);
+    relievedPart.wall(relief);
     compare(relieved);
     var tooling = new ProcessTooling("acute", "v12", 0.6, Math.PI / 6, 12, Math.PI / 6, 0.5);
     var table = new CalibrationTable([new CalibrationEntry("lot-a", 1.5, "acute", "v12", 1, 2, 0.125, 2)]);

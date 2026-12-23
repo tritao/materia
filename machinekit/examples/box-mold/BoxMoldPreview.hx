@@ -125,8 +125,29 @@ class BoxMoldPreview {
     MachineAssembly.decode(saved).validate();
     meshes(assembled, dir, "assembled");
     std.fs.Files.writeText(dir + "/mold.assembly.json", saved).unwrap();
-    var scene = AssemblyPreview.scene(assembled, "box-mold");
-    scene.presentation = machinekit.tooling.ToolingPresentation.box(p, scene, report);
+    var baseScene = AssemblyPreview.scene(assembled, "box-mold");
+    var scene:materia.project.SceneArtifact.SceneArtifactData = {
+      sheets: baseScene.sheets,
+      lengthUnit: baseScene.lengthUnit,
+      metresPerUnit: baseScene.metresPerUnit,
+      parts: baseScene.parts,
+      assemblyDefinition: baseScene.assemblyDefinition,
+      assemblyState: baseScene.assemblyState,
+      presentation: machinekit.tooling.ToolingPresentation.box(p, baseScene, report),
+      recipeDocument: baseScene.recipeDocument,
+      recipeDiagnostics: baseScene.recipeDiagnostics,
+      machining: baseScene.machining,
+      mobileBase: baseScene.mobileBase,
+      missions: baseScene.missions,
+      robotTools: baseScene.robotTools,
+      robotSensors: baseScene.robotSensors,
+      machineMotion: baseScene.machineMotion,
+      controllers: baseScene.controllers,
+      signals: baseScene.signals,
+      project: baseScene.project,
+      printing: baseScene.printing,
+      wireCutting: baseScene.wireCutting
+    };
     std.fs.Files.write(dir + "/mold.mtrg", SceneArtifact.encode(scene)).unwrap();
     std.fs.Files.writeText(dir + "/procedure.md",
       "# Box mold geometry review\n\nREVIEW ONLY. Physical qualification remains pending.\n\n"

@@ -1040,6 +1040,9 @@
      "name": "GearEvaluationRange",
      "kind": "class",
      "file": "gearkit/haxe/gearkit/GearEvaluationRange.hx",
+     "implements": [
+      "Hashable"
+     ],
      "doc": "Explicit geometric evaluation window. This does not imply ISO evaluation rules.",
      "fields": [
       {
@@ -2698,6 +2701,9 @@
      "name": "TipRelief",
      "kind": "class",
      "file": "gearkit/haxe/gearkit/TipRelief.hx",
+     "implements": [
+      "Hashable"
+     ],
      "doc": "Tip relief of an involute flank: material removed along the flank normal, zero at `length` (radial mm) below the\ntip circle and `amount` (mm) at the tip circle, growing as the `exponent` power of the distance from the start\n(1 linear, 2 near-circular, tangent at the start). Applies to external and internal teeth alike (the tooth is\nthinned either way). A general form parameter, not specific to any study.",
      "fields": [
       {
@@ -2870,6 +2876,9 @@
      "name": "ToothPose",
      "kind": "class",
      "file": "gearkit/haxe/gearkit/ToothPose.hx",
+     "implements": [
+      "Hashable"
+     ],
      "doc": "Rigid planar placement of a flexspline tooth: rotate by `angle` (counter-clockwise) about the\norigin, then translate by (tx, ty). Maps tooth coordinates (tooth centred on +Y) into the\ncircular-spline frame.",
      "fields": [
       {

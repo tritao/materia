@@ -103,12 +103,19 @@ class ThreadSurface {
       var minimum = Math.min(polygon[0].u, Math.min(polygon[1].u, polygon[2].u));
       var maximum = Math.max(polygon[0].u, Math.max(polygon[1].u, polygon[2].u));
       // Unwrap before multiplying by starts: a seam shift spans 'starts' texture periods.
-      for (vertex in polygon) {
-        if (maximum - minimum > 0.5 && vertex.u < 0.5) {
-          vertex.u += 1;
-          vertex.seam = true;
-        }
-        vertex.u = vertex.u * starts * hand + phaseOffset;
+      for (vi in 0...polygon.length) {
+        var vertex = polygon[vi];
+        var wrapped = maximum - minimum > 0.5 && vertex.u < 0.5;
+        var u = wrapped ? vertex.u + 1 : vertex.u;
+        polygon[vi] = {
+          point: vertex.point,
+          normal: vertex.normal,
+          u: u * starts * hand + phaseOffset,
+          v: vertex.v,
+          depth: vertex.depth,
+          sourceIndex: vertex.sourceIndex,
+          seam: wrapped ? true : vertex.seam
+        };
       }
       if (ringAtStart) ring(result, polygon, 0);
       if (ringAtEnd) ring(result, polygon, length);

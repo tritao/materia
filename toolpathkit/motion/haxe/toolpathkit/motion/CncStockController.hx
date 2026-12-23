@@ -1,0 +1,254 @@
+package toolpathkit.motion;
+
+import processkit.session.AssemblyRobot;
+import processkit.session.SessionBuildContext;
+import processkit.session.SimulationAssemblyParts;
+import processkit.session.SimulationAssemblyParts.SimulationAssemblyPart;
+import robotkit.simulation.Simulation;
+import spatialkit.Transform3;
+import toolpathkit.motion.CncJob.CncJobStock;
+import toolpathkit.path.MoveKind;
+import toolpathkit.path.Provenance;
+import toolpathkit.tool.Tool;
+
+typedef CncCompletedStock = {
+  occurrence:String,
+  removedVolume:Float,
+  rawVolume:Float,
+  finishedMass:Float,
+  targetMass:Float,
+  massError:Float,
+  leftover:Float,
+  gouge:Float,
+  rapidContacts:Int,
+  collisions:Int
+};
+
+/**
+ * Manages simulated CNC stock sources, active cutting volume tracking,
+ * background preview meshing, and finished-mass persistence.
+ */
+@:allow(toolpathkit.motion)
+class CncStockController {
+  /** Stock geometry goes to the scene at most this often, in simulated seconds. */
+  static inline final STOCK_REFRESH = 0.1;
+  /** Ray spacing of the simulated stock, in metres. */
+  static inline final STOCK_SPACING = 0.0005;
+
+  final sources:Map<String, {part:SimulationAssemblyPart, source:CncJobStock}> = new Map();
+  final allStocks:Array<MachiningStock> = [];
+  final completed:Array<CncCompletedStock> = [];
+  var showStock:Bool = true;
+  var stockObject:Null<String> = null;
+  var activeOccurrence:Null<String> = null;
+  var activeRawVolume:Float = 0.0;
+  var active:Null<MachiningStock> = null;
+  var shown:Null<MachiningStock> = null;
+  var shownAt = Math.NEGATIVE_INFINITY;
+  var cuttingSeconds:Float = 0.0;
+  var meshingSeconds:Float = 0.0;
+  var commandedKind:MoveKind = MoveKind.Rapid;
+  var commandedOp = -1;
+  var commandedProvenance = new Provenance(0, 0, 0);
+
+  function new() {}
+
+  function registerSources(job:CncJob,
+      assemblyParts:SimulationAssemblyParts,
+      interfaceManaged:Bool):Void {
+    if (job.stocks == null || job.stockSources == null || job.stockSources.length
+      != job.stocks.length) throw "CNC job stock occurrences and generated stock geometry do not match";
+    for (source in job.stockSources) {
+      if (job.stocks.indexOf(source.occurrence) < 0 || sources.exists(source.occurrence))
+        throw 'CNC stock geometry has an unexpected occurrence "${source.occurrence}"';
+      var part = assemblyParts.get("project:" + source.occurrence);
+      if (interfaceManaged
+        && !part.freeObject) throw 'Robot-tended CNC stock "${source.occurrence}" must be a free dynamic part';
+      sources.set(source.occurrence, {part: part, source: source});
+    }
+  }
+
+  /** Selects the unique free blank inside the same oriented volume sampled by the vise sensor. */
+  function stockAtPresenceInput(job:CncJob,
+      robot:AssemblyRobot,
+      simulation:Simulation,
+      machineRobotIndex:Int,
+      presenceSensorId:String):String {
+    var sensor:Null<robotkit.runtime.RobotRuntimeSensorBlueprint> = null;
+    for (candidate in robot.blueprint.sensors) if (candidate.id == presenceSensorId) sensor = candidate;
+    if (sensor == null || sensor.kind != "presence_input"
+      || sensor.link < 0) throw 'CNC part-presence input "$presenceSensorId" has no live sensor mount';
+    var range = sensor.maxRange;
+    if (!Math.isFinite(range)
+      || range <= 0.0) throw 'CNC part-presence input "$presenceSensorId" has no positive sensing range';
+    var mount = AssemblyRobot.compose(simulation.linkPose(machineRobotIndex, sensor.link),
+      {
+        x: sensor.position.get(0),
+        y: sensor.position.get(1),
+        z: sensor.position.get(2),
+        qx: sensor.rotation.get(0),
+        qy: sensor.rotation.get(1),
+        qz: sensor.rotation.get(2),
+        qw: sensor.rotation.get(3)
+      });
+    var direction = AssemblyRobot.rotate(mount.rotation, [0.0, 0.0, 1.0]);
+    var center = [for (axis in 0...3) mount.position[axis] + direction[axis] * range * 0.5];
+    var volume = new Transform3(center[0],
+      center[1],
+      center[2],
+      mount.rotation[0],
+      mount.rotation[1],
+      mount.rotation[2],
+      mount.rotation[3]);
+    var halfExtents = [range, range, range * 0.5];
+    var selected:Null<String> = null;
+    for (occurrence in job.stocks) {
+      var candidate = sources.get(occurrence);
+      if (candidate == null) throw 'CNC stock "$occurrence" has no simulated body';
+      if (candidate.part.overlapsVolume(volume, halfExtents)) {
+        if (selected
+          != null)
+          throw 'More than one CNC blank overlaps the vise part-presence volume: "$selected" and "$occurrence"';
+        selected = occurrence;
+      }
+    }
+    if (selected == null) throw 'No CNC blank overlaps the vise part-presence volume "$presenceSensorId"';
+    return selected;
+  }
+
+  /** Keep target identities in the job; compare the union for this blank without extra full-sheet grids. */
+  static function targetForStock(job:CncJob,
+      occurrence:String):Null<{positions:Array<Float>, indices:Array<Int>}> {
+    if (job.targets == null) return job.target;
+    var positions:Array<Float> = [], indices:Array<Int> = [];
+    for (target in job.targets) if (target.stock == occurrence) {
+      var base = (positions.length / 3).toInt();
+      for (value in target.positions) positions.push(value);
+      for (index in target.indices) indices.push(base + index);
+    }
+    return indices.length == 0 ? null : {positions: positions, indices: indices};
+  }
+
+  function activate(job:CncJob,
+      occurrence:String,
+      loadedTool:Int,
+      toolsByNumber:Map<Int, Tool>,
+      spindlePart:SimulationAssemblyPart):Void {
+    if (active != null) throw 'CNC stock "$activeOccurrence" is still active at the next cycle start';
+    var selected = sources.get(occurrence);
+    if (selected == null) throw 'CNC job selected undeclared stock "$occurrence"';
+    var source = selected.source;
+    var cut = new MachiningStock(source.minimum,
+      source.maximum,
+      source.center,
+      job.stockSpacing == null ? STOCK_SPACING : job.stockSpacing,
+      selected.part,
+      spindlePart,
+      targetForStock(job, occurrence),
+      source.mesh);
+    if (loadedTool >= 0) cut.load(toolsByNumber.get(loadedTool));
+    shown = cut;
+    active = cut;
+    activeOccurrence = occurrence;
+    stockObject = "project:" + occurrence;
+    shownAt = Math.NEGATIVE_INFINITY;
+    activeRawVolume = cut.stock.volume();
+    allStocks.push(cut);
+    commandedKind = MoveKind.Rapid;
+    commandedOp = -1;
+    commandedProvenance = new Provenance(0, 0, 0);
+  }
+
+  function follow(at:{op:Int, distance:Float},
+      provenance:Null<Provenance>,
+      hasContinuation:Bool,
+      kindBySource:Map<Provenance, MoveKind>):Void {
+    var cutting = active;
+    if (cutting == null) return;
+    var clock = std.time.Clock.unixTime();
+    // Restart approaches are authored MoveL feeds, with no original G-code
+    // provenance. Preserve that cutting mode while feeding back into the cut.
+    var kind = hasContinuation && at.op < 0 ? MoveKind.Cut : provenance == null ? null : kindBySource.get(provenance);
+    var now = kind == null ? MoveKind.Rapid : kind;
+    var nowProvenance = provenance == null ? new Provenance(0, 0, 0) : provenance;
+    if ((commandedKind == MoveKind.Rapid || commandedKind == MoveKind.Link || commandedKind == MoveKind.Retract)
+      && now != MoveKind.Rapid && now != MoveKind.Link && now != MoveKind.Retract) cutting.follow(now,
+      at.op,
+      nowProvenance);
+    else cutting.follow(commandedKind, commandedOp, commandedProvenance);
+    commandedKind = now;
+    commandedOp = at.op;
+    commandedProvenance = nowProvenance;
+    cuttingSeconds += std.time.Clock.unixTime() - clock;
+  }
+
+  /** Persists the finished contour and the matching inertial mass on the blank occurrence. */
+  function finish(project:SessionBuildContext):Void {
+    var cut = active, occurrence = activeOccurrence;
+    if (cut == null || occurrence == null) return;
+    var selected = sources.get(occurrence);
+    if (selected == null) throw 'Finished CNC stock "$occurrence" lost its physical definition';
+    var geometry = cut.geometry();
+    project.runtimeGeometry().setRuntimeGeometry("project:" + occurrence, geometry);
+    var finishedMass = cut.stock.volume() * selected.source.density;
+    selected.part.setMass(finishedMass);
+    var targetMass = cut.target == null ? 0.0 : cut.target.volume() * selected.source.density;
+    var massError = targetMass <= 0.0 ? 0.0 : Math.abs(finishedMass - targetMass) / targetMass;
+    var deviation = cut.target == null ? {
+      leftover: 0.0, gouge: 0.0
+    } : cut.deviation();
+    completed.push({
+      occurrence: occurrence,
+      removedVolume: cut.removed,
+      rawVolume: activeRawVolume,
+      finishedMass: finishedMass,
+      targetMass: targetMass,
+      massError: massError,
+      leftover: deviation.leftover,
+      gouge: deviation.gouge,
+      rapidContacts: cut.rapidContacts,
+      collisions: cut.collisions
+    });
+    active = null;
+    activeOccurrence = null;
+    activeRawVolume = 0.0;
+  }
+
+  function present(project:SessionBuildContext, simulationTime:Float):Void {
+    var cut = shown, id = stockObject;
+    if (cut == null || id == null || !showStock) return;
+    var clock = std.time.Clock.unixTime();
+    var chunks = cut.takePreview();
+    if (chunks != null) project.runtimeGeometry().setRuntimeGeometryParts(id, cut.previewChunks(), chunks);
+    if (cut.hasChanged() && (simulationTime - shownAt >= STOCK_REFRESH || simulationTime < shownAt)
+      && cut.refreshPreview()) shownAt = simulationTime;
+    meshingSeconds += std.time.Clock.unixTime() - clock;
+  }
+
+  function reset(project:SessionBuildContext, stockOccurrences:Array<String>):Void {
+    for (cut in allStocks) cut.dispose();
+    allStocks.splice(0, allStocks.length);
+    for (occurrence in stockOccurrences) project.runtimeGeometry().clearRuntimeGeometry("project:" + occurrence);
+    shown = null;
+    active = null;
+    activeOccurrence = null;
+    activeRawVolume = 0.0;
+    stockObject = null;
+    shownAt = Math.NEGATIVE_INFINITY;
+    completed.splice(0, completed.length);
+  }
+
+  function dispose(project:SessionBuildContext,
+      stockOccurrences:Array<String>,
+      releases:Null<Array<Void->Void>>):Void {
+    for (cut in allStocks) {
+      if (releases == null) cut.dispose();
+      else releases.push(() -> cut.dispose());
+    }
+    allStocks.splice(0, allStocks.length);
+    shown = null;
+    active = null;
+    activeOccurrence = null;
+    for (occurrence in stockOccurrences) project.runtimeGeometry().clearRuntimeGeometry("project:" + occurrence);
+  }
+}

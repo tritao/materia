@@ -11,7 +11,7 @@ import cadkit.parametric.TopologyReference;
 import cadkit.parametric.TopologyReferenceUpdate;
 
 /** Base class for a document DAG node. */
-class Feature {
+class Feature implements std.Disposable {
   public var id(default, null):FeatureId;
   public var dirty:Bool;
   public var active(default, null):Bool;
@@ -198,6 +198,10 @@ class Feature {
     if (provenance != null) provenance.close();
     shape = null;
     provenance = null;
+  }
+
+  public function dispose():Void {
+    close();
   }
 
   /** Hook for features that own construction-time resources. */

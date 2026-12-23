@@ -121,33 +121,30 @@ class DrillTapAtcChecks {
       doorClosed: false,
       pocketOccupied: [for (_ in 0...turret.pockets) false]
     };
-    function copy(s:TurretSignals):TurretSignals {
-      var out = blank();
-      out.spindleStopped = s.spindleStopped;
-      out.oriented = s.oriented;
-      out.airPa = s.airPa;
-      out.clamped = s.clamped;
-      out.released = s.released;
-      out.toolPresent = s.toolPresent;
-      out.swungIn = s.swungIn;
-      out.parked = s.parked;
-      out.indexed = s.indexed;
-      out.zAtTarget = s.zAtTarget;
-      out.doorClosed = s.doorClosed;
-      out.pocketOccupied = s.pocketOccupied.copy();
-      return out;
-    }
+    function copy(s:TurretSignals):TurretSignals return {
+      spindleStopped: s.spindleStopped,
+      oriented: s.oriented,
+      airPa: s.airPa,
+      clamped: s.clamped,
+      released: s.released,
+      toolPresent: s.toolPresent,
+      swungIn: s.swungIn,
+      parked: s.parked,
+      indexed: s.indexed,
+      zAtTarget: s.zAtTarget,
+      doorClosed: s.doorClosed,
+      pocketOccupied: s.pocketOccupied.copy()
+    };
     var timings:Array<Dynamic> = [], rejected = 0;
     for (next in ["T01", "T12"]) {
       var plan = atc.plan(next), total = 0.0, toolToTool = 0.0;
       check(plan.length == 9, 'A change to $next has nine steps');
       for (step in plan) {
         var nominal = blank();
-        for (r in step.requires) r.holds(nominal);
+        for (r in step.requires) nominal = r.holds(nominal);
         check(DrillTapAtc.interlock(step, nominal) == null, '${step.name}: proceeds when every interlock holds');
         for (r in step.requires) {
-          var unsafe = copy(nominal);
-          r.breaks(unsafe);
+          var unsafe = r.breaks(copy(nominal));
           check(DrillTapAtc.interlock(step, unsafe) == r.name, '${step.name}: rejects "${r.name}"');
           rejected++;
         }

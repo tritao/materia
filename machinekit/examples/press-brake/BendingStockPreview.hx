@@ -17,13 +17,33 @@ class BendingStockPreview {
       case _: throw "Stock preview needs its press setup";
     };
     var scene = cell.scene(program);
-    scene.project = {dynamicParts: ["blank"], motions: []};
-    scene.sheets = [{
-      occurrence: "blank",
-      graph: SheetDefinitionCodec.describe(part.sheet),
-      initialAngles: [],
-      maximumErrorMm: 0.05
-    }];
+    scene = {
+      sheets: [{
+        occurrence: "blank",
+        graph: SheetDefinitionCodec.describe(part.sheet),
+        initialAngles: [],
+        maximumErrorMm: 0.05
+      }],
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: {dynamicParts: ["blank"], motions: []},
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     return SceneArtifact.encode(scene);
   }
 

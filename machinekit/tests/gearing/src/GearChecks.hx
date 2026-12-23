@@ -81,7 +81,7 @@ class GearChecks {
     var badEffort = false;
     try {
       new PlanCheck(m, ["table/C"], options);
-    } catch (e:Exception) {
+    } catch (_:Exception) {
       badEffort = true;
     }
     check(badEffort, "unknown effort joint rejected");

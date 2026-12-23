@@ -99,7 +99,7 @@ The whole machine is defined in two files in
 `GantryPicker.hx` describes the hardware. The gantry itself comes from
 MachineKit's `Gantry`, configured by a `GantrySpec`:
 
-<!-- snippet: machinekit/examples/gantry-picker/GantryPicker.hx#L25-L60 -->
+<!-- snippet: machinekit/examples/gantry-picker/GantryPicker.hx#L25-L61 -->
 ```haxe
   public function new(?headKind:GantryHead = GantryHead.None) {
     var belt:GantryDrive = Belt(TimingBeltProfile.GT2, 20, 9);
@@ -129,8 +129,9 @@ MachineKit's `Gantry`, configured by a `GantrySpec`:
       100,
       50,
       headKind == GantryHead.None ? 60 : 60 + BOX_WIDTH * (Math.sqrt(2) - 1) / 2), "GPK");
-    var flange:RobotFlange = head == null ? cast component("flange") : head.flange;
+    var flange:RobotFlange = head == null ? new RobotFlange(50) : head.flange;
     tool = new SuctionTool(flange);
+    if (head == null && component("flange").designation != flange.designation) throw "Gantry flange mismatch";
     group("Vacuum grip");
     include("tool", tool);
     var output = connector("toolFlange");
@@ -153,32 +154,60 @@ MachineKit's `Gantry`, configured by a `GantrySpec`:
 
 `GantryPickerPreview.hx` turns the machine into a scene and gives it its job:
 
-<!-- snippet: machinekit/examples/gantry-picker/GantryPickerPreview.hx#L10-L35 -->
+<!-- snippet: machinekit/examples/gantry-picker/GantryPickerPreview.hx#L10-L63 -->
 ```haxe
   static function build(yaw:Bool):Bytes {
     var picker = new GantryPicker(yaw
       ? machinekit.gantry.GantrySpec.GantryHead.C : machinekit.gantry.GantrySpec.GantryHead.None);
-    var scene = AssemblyPreview.scene(picker, "gantry-picker");
-    scene.robotTools = machinekit.robot.RobotScene.robotTools(picker.tool, "tool");
+    var baseScene = AssemblyPreview.scene(picker, "gantry-picker");
     var steps:Array<materia.project.SceneArtifact.SceneArtifactMissionStep> = [];
     for (index in 0...GantryPicker.BOX_COUNT) {
-      var pick:materia.project.SceneArtifact.SceneArtifactMissionStep = {
-        kind: "pick",
-        at: {occurrence: "box" + index, connector: "top"}
-      };
-      var place:materia.project.SceneArtifact.SceneArtifactMissionStep = {
-        kind: "place",
-        at: {occurrence: "slot" + index, connector: "top"}
-      };
-      if (yaw) {
-        pick.yaw = 0.0;
-        place.yaw = (index % 2 == 0 ? 1 : -1) * Math.PI / 2;
-      }
+      var pick:materia.project.SceneArtifact.SceneArtifactMissionStep = yaw
+        ? {
+          kind: "pick",
+          at: {occurrence: "box" + index, connector: "top"},
+          yaw: 0.0
+        }
+        : {
+          kind: "pick",
+          at: {occurrence: "box" + index, connector: "top"}
+        };
+      var place:materia.project.SceneArtifact.SceneArtifactMissionStep = yaw
+        ? {
+          kind: "place",
+          at: {occurrence: "slot" + index, connector: "top"},
+          yaw: (index % 2 == 0 ? 1 : -1) * Math.PI / 2
+        }
+        : {
+          kind: "place",
+          at: {occurrence: "slot" + index, connector: "top"}
+        };
       steps.push(pick);
       steps.push(place);
     }
-    scene.missions = [{loop: false,
-      steps: steps, powerUpSideOffsets: [{homeSwitch: "switchYRighthome", offset: 0.001}]}];
+    var scene:materia.project.SceneArtifact.SceneArtifactData = {
+      sheets: baseScene.sheets,
+      lengthUnit: baseScene.lengthUnit,
+      metresPerUnit: baseScene.metresPerUnit,
+      parts: baseScene.parts,
+      assemblyDefinition: baseScene.assemblyDefinition,
+      assemblyState: baseScene.assemblyState,
+      presentation: baseScene.presentation,
+      recipeDocument: baseScene.recipeDocument,
+      recipeDiagnostics: baseScene.recipeDiagnostics,
+      machining: baseScene.machining,
+      mobileBase: baseScene.mobileBase,
+      missions: [{loop: false,
+        steps: steps, powerUpSideOffsets: [{homeSwitch: "switchYRighthome", offset: 0.001}]}],
+      robotTools: machinekit.robot.RobotScene.robotTools(picker.tool, "tool"),
+      robotSensors: baseScene.robotSensors,
+      machineMotion: baseScene.machineMotion,
+      controllers: baseScene.controllers,
+      signals: baseScene.signals,
+      project: baseScene.project,
+      printing: baseScene.printing,
+      wireCutting: baseScene.wireCutting
+    };
     return SceneArtifact.encode(scene);
   }
 ```

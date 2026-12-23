@@ -14,7 +14,7 @@ import cadkit.parametric.TopologyReferenceUpdate;
 import cadkit.parametric.TopologyResolution.ResolutionMethod;
 
 /** A document-owned topology selection that can be remapped after recompute. */
-class TopologyReference {
+class TopologyReference implements std.Disposable {
   public final feature:Feature;
   public final kind:CadKit.ShapeKind;
   public var state(default, null):ReferenceState;
@@ -320,6 +320,10 @@ class TopologyReference {
     if (current != null) current.close();
     current = null;
     state = ReferenceState.Closed;
+  }
+
+  public function dispose():Void {
+    close();
   }
 
   private function markUnresolved():Void {

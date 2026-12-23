@@ -80,7 +80,7 @@ class RackMountServiceChecks {
             defer occupied.close();
             for (m in members) {
               var at = state.worldPose(m.id);
-              var chain:Part = null, chainBox:PartBox = null;
+              var chain:Null<Part> = null, chainBox:Null<PartBox> = null;
               for (binding in machine.cableChainBindings) if (binding.member == m.id) {
                 var position = state.joint(binding.axis) + binding.positionOffset, key = m.id + ":" + position;
                 if (!chainShapes.exists(key)) {
@@ -92,7 +92,8 @@ class RackMountServiceChecks {
                 chain = chainShapes.get(key);
                 chainBox = chainBoxes.get(key);
               }
-              var bounds = chain == null ? cache.box(m.component, at) : PosedParts.carried(chainBox, at);
+              var bounds = if (chain != null && chainBox != null) PosedParts.carried(chainBox, at)
+                else cache.box(m.component, at);
               if (PosedParts.apart(box, bounds)) continue;
               var part = chain == null ? cache.posed(m.component,
                 at) : PosedParts.moved(chain, at),

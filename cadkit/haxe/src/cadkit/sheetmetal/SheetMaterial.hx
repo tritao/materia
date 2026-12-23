@@ -4,6 +4,7 @@ import cadkit.sheetmetal.process.ProcessBendRule;
 import materia.project.MaterialDef;
 import materia.project.MaterialDef.MaterialMechanical;
 import materia.project.MaterialLibrary;
+import materia.sheetmetal.SheetMechanical;
 
 /**
  * Sheet stock. The K table places the neutral axis for every bend (development); an optional

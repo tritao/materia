@@ -5,7 +5,14 @@ else()
 endif()
 
 add_library(cadkit-core ${CADKIT_CORE_LIBRARY_TYPE}
-    src/cadkit.cpp
+    src/cadkit_core.cpp
+    src/cadkit_io.cpp
+    src/cadkit_features.cpp
+    src/cadkit_modeling.cpp
+    src/cadkit_queries.cpp
+    src/cadkit_mesh.cpp
+    src/cadkit_planar.cpp
+    src/cadkit_naming_api.cpp
     src/naming.cpp
     src/sketch2d.cpp
     src/sketch_offset.cpp
@@ -21,6 +28,9 @@ set_target_properties(cadkit-core PROPERTIES
 )
 
 target_compile_features(cadkit-core PUBLIC c_std_11 PRIVATE cxx_std_17)
+if(NOT MSVC)
+    target_compile_options(cadkit-core PRIVATE -Wall -Wextra)
+endif()
 
 target_include_directories(cadkit-core
     PUBLIC

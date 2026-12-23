@@ -22,11 +22,31 @@ class TendingCell {
 
   static function project(cell:TendingControllers):Bytes {
     var scene = SceneArtifact.decode(cell.previewArtifact());
-    scene.missions = [{controllerId: TendingMission.ROBOT_CONTROLLER, loop: false,
-      steps: TendingMission.generate(cell)}];
     var definition = scene.assemblyDefinition;
     if (definition == null) throw "Tending cell lost its assembly";
-    scene.presentation = presentation(definition);
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: presentation(definition),
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: [{controllerId: TendingMission.ROBOT_CONTROLLER, loop: false,
+        steps: TendingMission.generate(cell)}],
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     return SceneArtifact.encode(scene);
   }
 
@@ -45,39 +65,46 @@ class TendingCell {
     view("robot", "Robot and tool", "arm", -1.1);
     view("machine", "Machine interface", "mill", -1.1);
     view("infeed", "Infeed workpieces", "infeed", -1.1);
-    presentation.procedures = [{
-      id: "cell-review",
-      label: "Review the tending cell",
-      kind: Service,
-      start: Assembled,
-      source: Generated("machine-tending"),
-      steps: [
-        {
-          id: "infeed",
-          title: "Review the infeed",
-          instruction: "Inspect the loaded workpieces and their tray registration.",
-          view: "infeed",
-          highlight: [],
-          action: Note
-        },
-        {
-          id: "robot",
-          title: "Review the robot tool",
-          instruction: "Inspect the wrist tool and approach clearance.",
-          view: "robot",
-          highlight: [],
-          action: Note
-        },
-        {
-          id: "machine",
-          title: "Review the machine interface",
-          instruction: "Inspect the door, workholding and machine access. Use the executable mission to run the tending cycle.",
-          view: "machine",
-          highlight: [],
-          action: Note
-        }
-      ]
-    }];
+    presentation = {
+      schemaVersion: presentation.schemaVersion,
+      definition: presentation.definition,
+      defaultView: presentation.defaultView,
+      views: presentation.views,
+      explode: presentation.explode,
+      procedures: [{
+        id: "cell-review",
+        label: "Review the tending cell",
+        kind: Service,
+        start: Assembled,
+        source: Generated("machine-tending"),
+        steps: [
+          {
+            id: "infeed",
+            title: "Review the infeed",
+            instruction: "Inspect the loaded workpieces and their tray registration.",
+            view: "infeed",
+            highlight: [],
+            action: Note
+          },
+          {
+            id: "robot",
+            title: "Review the robot tool",
+            instruction: "Inspect the wrist tool and approach clearance.",
+            view: "robot",
+            highlight: [],
+            action: Note
+          },
+          {
+            id: "machine",
+            title: "Review the machine interface",
+            instruction: "Inspect the door, workholding and machine access. Use the executable mission to run the tending cycle.",
+            view: "machine",
+            highlight: [],
+            action: Note
+          }
+        ]
+      }]
+    };
     materia.presentation.PresentationCodec.validate(definition, presentation);
     return presentation;
   }
@@ -87,8 +114,12 @@ class TendingMissionChecks {
   public static function run():Void {
     TendingCyclePlan.TendingCyclePlanChecks.run();
     var scene = SceneArtifact.decode(TendingCell.preview());
-    check(scene.missions[0]);
-    var unsafe:SceneArtifact.SceneArtifactMission = SceneArtifact.decode(SceneArtifact.encode(scene)).missions[0];
+    var missions = scene.missions;
+    if (missions == null || missions.length == 0) throw "Tending cell preview has no mission";
+    check(missions[0]);
+    var unsafeMissions = SceneArtifact.decode(SceneArtifact.encode(scene)).missions;
+    if (unsafeMissions == null || unsafeMissions.length == 0) throw "Tending cell preview lost its mission";
+    var unsafe:SceneArtifact.SceneArtifactMission = unsafeMissions[0];
     check(unsafe);
     var changed = false;
     for (index in 0...unsafe.steps.length) {
@@ -99,7 +130,38 @@ class TendingMissionChecks {
         var request = unsafe.steps[before].signal;
         if (unsafe.steps[before].kind == "signal" && request != null
           && request.name == RobotInterfaceChannels.REQUEST_DOOR_CLOSE && request.value) {
-          condition.retryStep = before;
+          var s = unsafe.steps[index];
+          unsafe.steps[index] = {
+            kind: s.kind,
+            configuration: s.configuration,
+            pose: s.pose,
+            at: s.at,
+            yaw: s.yaw,
+            toolYaw: s.toolYaw,
+            grasp: s.grasp,
+            weld: s.weld,
+            screw: s.screw,
+            joints: s.joints,
+            contactWork: s.contactWork,
+            signal: s.signal,
+            waitFor: {
+              name: condition.name,
+              value: condition.value,
+              timeout: condition.timeout,
+              retryStep: before,
+              alarm: condition.alarm
+            },
+            poses: s.poses,
+            timeoutSeconds: s.timeoutSeconds,
+            approachDistance: s.approachDistance,
+            tool: s.tool,
+            targetToolId: s.targetToolId,
+            look: s.look,
+            toolRotation: s.toolRotation,
+            approachAxis: s.approachAxis,
+            bend: s.bend,
+            regrip: s.regrip
+          };
           changed = true;
           break;
         }

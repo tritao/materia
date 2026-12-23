@@ -39,7 +39,7 @@ private typedef CompileOutput = {
 }
 
 /** Bound HXD BIM facility compiled to a live BimDocument with lossless editing and round-trip support. */
-class BimHxdDocument {
+class BimHxdDocument implements std.Disposable {
   public final hxd:HxdDocument<HxdFacility>;
   public final model:BimDocument;
   final elementsById:Map<String, Element>;
@@ -153,6 +153,10 @@ class BimHxdDocument {
 
   /** Release the underlying CadKit/BIM document resources. */
   public function close():Void model.close();
+
+  public function dispose():Void {
+    close();
+  }
 
   static function compile(facility:HxdFacility):Result<CompileOutput, String> {
     final model = new BimDocument();

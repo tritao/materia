@@ -27,17 +27,12 @@ class DrillTapEnclosure {
     if (!ok) throw label;
   }
 
-  static function union(a:Null<PartBox>, b:PartBox):PartBox return a == null ? b : {
-    minX: Math.min(a.minX, b.minX),
-    minY: Math.min(a.minY, b.minY),
-    minZ: Math.min(a.minZ, b.minZ),
-    maxX: Math.max(a.maxX, b.maxX),
-    maxY: Math.max(a.maxY, b.maxY),
-    maxZ: Math.max(a.maxZ, b.maxZ)
-  };
+  static function union(a:Null<PartBox>, b:PartBox):PartBox return a == null ? b : new PartBox(Math.min(a.minX,
+    b.minX), Math.min(a.minY, b.minY), Math.min(a.minZ, b.minZ), Math.max(a.maxX, b.maxX), Math.max(a.maxY,
+    b.maxY), Math.max(a.maxZ, b.maxZ));
 
   static function grow(b:PartBox, p:Float):PartBox
-    return {minX: b.minX - p, minY: b.minY - p, minZ: b.minZ - p, maxX: b.maxX + p, maxY: b.maxY + p, maxZ: b.maxZ + p};
+    return new PartBox(b.minX - p, b.minY - p, b.minZ - p, b.maxX + p, b.maxY + p, b.maxZ + p);
 
   static function inside(b:PartBox, outer:{lowX:Float, highX:Float, frontY:Float, rearY:Float, roofZ:Float}):Bool
     return b.minX >= outer.lowX && b.maxX <= outer.highX && b.minY >= outer.frontY && b.maxY <= outer.rearY
@@ -84,13 +79,11 @@ class DrillTapEnclosure {
           // Turning with A: the box swept about the A axis (X) is bounded by its farthest Y/Z corner from the axis.
           var r = Math.sqrt(Math.pow(Math.max(Math.abs(box.minY - axis.y), Math.abs(box.maxY - axis.y)), 2)
             + Math.pow(Math.max(Math.abs(box.minZ - axis.z), Math.abs(box.maxZ - axis.z)), 2));
-          box = {minX: box.minX, maxX: box.maxX, minY: axis.y - r, maxY: axis.y + r, minZ: axis.z - r,
-            maxZ: axis.z + r};
+          box = new PartBox(box.minX, axis.y - r, axis.z - r, box.maxX, axis.y + r, axis.z + r);
         } else if (row.id == "turret/disc" || row.id.startsWith("turretTool")) {
           var r = Math.sqrt(Math.pow(Math.max(Math.abs(box.minX - disc.x), Math.abs(box.maxX - disc.x)), 2)
             + Math.pow(Math.max(Math.abs(box.minY - disc.y), Math.abs(box.maxY - disc.y)), 2));
-          box = {minX: disc.x - r, maxX: disc.x + r, minY: disc.y - r, maxY: disc.y + r, minZ: box.minZ,
-            maxZ: box.maxZ};
+          box = new PartBox(disc.x - r, disc.y - r, box.minZ, disc.x + r, disc.y + r, box.maxZ);
         }
         swept = union(swept, box);
         if (row.id == "frame/base/casting") plinth = box;
@@ -110,23 +103,11 @@ class DrillTapEnclosure {
     cache.close();
     if (swept == null || plinth == null || load == null) throw "Missing machine, plinth or loading envelope";
     var sweptBox:PartBox = swept, part:PartBox = load, base:PartBox = plinth;
-    var loading:PartBox = {
-      minX: part.minX - GRIPPER,
-      maxX: part.maxX + GRIPPER,
-      minY: sweptBox.minY - 225,
-      maxY: part.maxY + 15,
-      minZ: part.minZ - GRIPPER / 2,
-      maxZ: part.maxZ + LIFT
-    };
+    var loading = new PartBox(part.minX - GRIPPER, sweptBox.minY - 225, part.minZ - GRIPPER / 2,
+      part.maxX + GRIPPER, part.maxY + 15, part.maxZ + LIFT);
     var rebate = machinekit.enclosure.TraySeat.WIDTH;
-    var opening:PartBox = {
-      minX: base.minX + rebate,
-      minY: base.minY + rebate,
-      minZ: base.minZ,
-      maxX: base.maxX - rebate,
-      maxY: base.maxY - rebate,
-      maxZ: base.maxZ
-    };
+    var opening = new PartBox(base.minX + rebate, base.minY + rebate, base.minZ,
+      base.maxX - rebate, base.maxY - rebate, base.maxZ);
     return {
       layout: new EnclosureLayout({
         swept: sweptBox,

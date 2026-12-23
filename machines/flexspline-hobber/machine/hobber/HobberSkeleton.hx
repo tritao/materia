@@ -1119,10 +1119,14 @@ class HobberSkeleton {
     var s = HobberScales.stroke(this, "Z");
     var drive = HobberDrives.zAt(this, 0.0);
     var nut = new BallNut(), poses = HobberDrives.poses(drive);
+    var mountPose = poses.get("mount"),
+      floatingPose = poses.get("floating"),
+      nutPose = poses.get("nut");
+    if (mountPose == null || floatingPose == null || nutPose == null) throw "Missing Z drive pose";
     var swept = envelope(s.lower, s.upper, 0), here = envelope(0, 0, 0), grown = relief();
-    var fixedMount = PosedParts.moved(drive.drive.fixed.geometry(), poses.get("mount"));
-    var floatingSupport = PosedParts.moved(drive.drive.floating.geometry(), poses.get("floating"));
-    var nutPart = PosedParts.moved(nut.geometry(), poses.get("nut"));
+    var fixedMount = PosedParts.moved(drive.drive.fixed.geometry(), mountPose);
+    var floatingSupport = PosedParts.moved(drive.drive.floating.geometry(), floatingPose);
+    var nutPart = PosedParts.moved(nut.geometry(), nutPose);
     var block = HobberDrives.nutBlock(drive, nut),
       blockPart = PosedParts.moved(block.geometry(), HobberDrives.nutBlockPose(drive, nut));
     var tools:Array<Part> = [];
@@ -1213,10 +1217,11 @@ class HobberSkeleton {
         exact[index] = gap;
         best = Math.min(best, gap - zRunningGap);
       }
-      var out = [for (index in 0...obstacles.length) if (exact[index] != null) {
-        name: obstacles[index].name,
-        gap: (exact[index]: Float)
-      }];
+      var out = [];
+      for (index in 0...obstacles.length) {
+        var gap = exact[index];
+        if (gap != null) out.push({name: obstacles[index].name, gap: gap});
+      }
       out.push({name: "floating pad seat holes to relief", gap: holes});
       return out;
     }
@@ -1462,8 +1467,7 @@ class HobberSkeleton {
     }
   }
   public function zBellowsSaddleReceivers():Array<BoltedFace> {
-    var p = zBellowsPlan(),
-      mount = zBellowsMovingMount(),
+    var mount = zBellowsMovingMount(),
       face = mount.fasteningFaces().filter(f -> f.id == "saddle")[0],
       out = [];
     for (side in [-1, 1]) for (upper in [false, true]) {

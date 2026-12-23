@@ -156,7 +156,7 @@ class SketchAnnotations {
   static function point(solved:SolvedSketch, id:String):Null<Array<Float>> {
     try {
       return solved.viewPoint(id);
-    } catch (error:Exception) {
+    } catch (_:Exception) {
       return null;
     }
   }
@@ -284,7 +284,7 @@ class SketchAnnotations {
     if (constraint.reference) {
       try {
         value = solved.measured(constraint.id);
-      } catch (error:Exception) {}
+      } catch (_:Exception) {}
     }
     var shown = constraint.kind == "angle" ? value * 180.0 / Math.PI : value;
     var scaled = Math.round(shown * 1000.0) / 1000.0;

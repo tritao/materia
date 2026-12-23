@@ -18,6 +18,10 @@ on:
       - ".github/workflows/format.yml"
       - ".github/actions/setup-haxeon/**"
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 # Each file is checked with its project's style: the `format` section of the nearest haxeon.toml above it that has one.
 env:
   HAXEON_UNIT_CACHE: "off"

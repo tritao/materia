@@ -45,7 +45,6 @@ class PrinterWriter {
     var area = 0.0;
     var printed:Array<String> = ["", "", ""];
     var printedFeed = "";
-    var line = 0;
     function axis(index:Int, value:Float, letter:String):String {
       var text = CncWriter.millimetres(value);
       if (printed[index] == text) return "";
@@ -175,7 +174,7 @@ class PrinterWriter {
               if (start) {
                 if (!objectIndex.exists(name)) {
                   var count = 0;
-                  for (key in objectIndex.keys()) count++;
+                  for (_ in objectIndex.keys()) count++;
                   objectIndex.set(name, count);
                 }
                 lines.push('M486 S${objectIndex.get(name)} A"${name}"');

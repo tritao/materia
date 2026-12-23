@@ -1,7 +1,7 @@
 package machinekit.control.erob;
 
 /** Deterministic command-loop stub. Never opens a NIC or enables a physical brake/drive. */
-class ERobDriveStub implements ERobDriveInterface {
+class ERobDriveStub implements ERobDriveInterface implements std.Disposable {
   var count = 0;
   var closed = false;
   var live = false;
@@ -62,5 +62,9 @@ class ERobDriveStub implements ERobDriveInterface {
   public function close():Void {
     stop();
     closed = true;
+  }
+
+  public function dispose():Void {
+    close();
   }
 }

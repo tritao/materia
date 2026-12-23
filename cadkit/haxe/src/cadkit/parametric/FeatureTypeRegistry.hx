@@ -8,14 +8,49 @@ package cadkit.parametric;
  * registered fails to decode, naming the type; it is never skipped.
  */
 class FeatureTypeRegistry {
-  static var codecs:Map<String, FeatureCodec> = new Map();
-  static var ownTypes = false;
+  // No `= null` initializers: Haxeon runs `__init__` before static field initializers, so explicit `= null`
+  // would wipe providers registered by feature classes' `__init__` hooks.
+  static var codecs:Null<Map<String, FeatureCodec>>;
+  static var providerIds:Null<Map<String, Bool>>;
+  static var pendingProviders:Null<Array<() -> Array<FeatureCodec>>>;
 
-  /** CadKit's own added types (`CadKitFeatureTypes`: placement, primitives, holes, sheet metal) are registered before any lookup. */
+  static function ensureMaps():Map<String, FeatureCodec> {
+    var map = codecs;
+    if (map == null) {
+      map = new Map();
+      codecs = map;
+    }
+    return map;
+  }
+
+  /**
+   * Registers a lazy codec provider (safe to call from `__init__`). Providers run before any lookup or explicit
+   * registration, keeping `cadkit.parametric` independent of concrete feature catalogs and `cadkit.sheetmetal`.
+   */
+  public static function registerProvider(id:String, provider:() -> Array<FeatureCodec>):Void {
+    if (id == null || id.trim() == "") throw new ParametricError("feature provider id must not be empty");
+    if (provider == null) throw new ParametricError("feature provider must not be null");
+    var ids = providerIds;
+    if (ids == null) {
+      ids = new Map();
+      providerIds = ids;
+    }
+    if (ids.exists(id)) return;
+    ids.set(id, true);
+    var pending = pendingProviders;
+    if (pending == null) {
+      pending = [];
+      pendingProviders = pending;
+    }
+    pending.push(provider);
+  }
+
+  /** Runs any registered lazy codec providers that have not been drained yet. */
   static function registerOwnTypes():Void {
-    if (ownTypes) return;
-    ownTypes = true;
-    for (codec in CadKitFeatureTypes.codecs()) add(codec);
+    var pending = pendingProviders;
+    if (pending == null || pending.length == 0) return;
+    pendingProviders = [];
+    for (provider in pending) for (codec in provider()) add(codec);
   }
 
   /** Register `codec` for its type. Registering the same codec again is a no-op; another codec for a taken type throws. */
@@ -29,26 +64,27 @@ class FeatureTypeRegistry {
     var type = codec.type();
     if (type == null || type.trim() == "" || type != type.trim())
       throw new ParametricError("feature type name must be non-empty without surrounding spaces");
-    var existing = codecs.get(type);
+    var map = ensureMaps();
+    var existing = map.get(type);
     if (existing == codec) return;
     if (existing != null) throw new ParametricError("feature type is already registered: " + type);
-    codecs.set(type, codec);
+    map.set(type, codec);
   }
 
   public static function isRegistered(type:String):Bool {
     registerOwnTypes();
-    return codecs.exists(type);
+    return ensureMaps().exists(type);
   }
 
   public static function codec(type:String):Null<FeatureCodec> {
     registerOwnTypes();
-    return codecs.get(type);
+    return ensureMaps().get(type);
   }
 
   /** Registered type names, sorted. */
   public static function types():Array<String> {
     registerOwnTypes();
-    var result = [for (type in codecs.keys()) type];
+    var result = [for (type in ensureMaps().keys()) type];
     std.Comparison.sort(result);
     return result;
   }

@@ -12,6 +12,9 @@ import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import machinekit.component.MassProperties;
 import materia.assembly.AssemblyFrames as F;
+import std.json.Json;
+import std.json.JsonObject;
+import std.json.JsonValue;
 
 /** A bolt hole in a mount's base, foot frame: x across, z along from the motor face; measured top and counterbore where reviewed. */
 typedef MotorMountHole = {
@@ -93,7 +96,7 @@ class MotorMount extends MachineComponent {
   public final pilotDiameter:Float;
   public final underhang:Float;
 
-  static final rbkCache = new machinekit.cache.Once<Array<Dynamic>>();
+  static final rbkCache = new machinekit.cache.Once<Array<JsonObject>>();
 
   public static function rbkModels():Array<String> return ["RBK12-57", "RBK15-57", "RBK15-86", "RBK17-86"];
 
@@ -133,7 +136,29 @@ class MotorMount extends MachineComponent {
       case _:
         "integrated";
     };
-    var spec:MotorMountSpec = {
+    // The BK12 STEP's datums belong to the corrected drawing revision; older revisions keep their drawing's interfaces.
+    var reviewed = HzMotionCatalog.cadModels().indexOf(model) >= 0
+      && (model != "M60D-BK12-C" || s.drawingRevision == HzMotionCatalog.revision());
+    var width = s.width;
+    var baseHoles:Array<MotorMountHole> = [for (h in s.baseHoles) {
+      x: h.x, z: h.z, diameter: h.diameter
+    }];
+    var bearingCentreZ:Null<Float> = null;
+    var boltSeatY:Null<Float> = null;
+    var cadSha256:Null<String> = null;
+    if (reviewed) {
+      var asset = HzMotionCatalog.cadAsset(model);
+      cadSha256 = asset.sha256;
+      if (asset.interfaces != null) {
+        width = asset.interfaces.width;
+        baseHoles = [for (h in asset.interfaces.baseHoles) {
+          x: h.x, z: h.z, diameter: h.diameter
+        }];
+        bearingCentreZ = asset.interfaces.bearingCentreZ;
+        boltSeatY = asset.interfaces.boltSeatY;
+      }
+    }
+    return {
       model: model,
       maker: "HZMotion",
       revision: s.drawingRevision,
@@ -160,7 +185,7 @@ class MotorMount extends MachineComponent {
       flange: s.flange,
       length: s.length,
       shaftHeight: s.shaftHeight,
-      width: s.width,
+      width: width,
       rearStart: s.rearStart,
       rearEnd: s.rearEnd,
       rearWidth: s.rearWidth,
@@ -168,9 +193,7 @@ class MotorMount extends MachineComponent {
       shaftBore: s.shaftBore,
       shoulderZ: s.shoulderZ,
       massKg: s.massKg,
-      baseHoles: [for (h in s.baseHoles) {
-        x: h.x, z: h.z, diameter: h.diameter
-      }],
+      baseHoles: baseHoles,
       auxiliaryHoles: [],
       underhang: 0,
       bearing: s.bearing,
@@ -179,35 +202,39 @@ class MotorMount extends MachineComponent {
       oppositeSupport: s.oppositeSupport,
       endProfile: s.endProfile,
       geometryBasis: s.geometryBasis,
-      bearingCentreZ: null,
-      boltSeatY: null,
-      cadSha256: null
+      bearingCentreZ: bearingCentreZ,
+      boltSeatY: boltSeatY,
+      cadSha256: cadSha256
     };
-    // The BK12 STEP's datums belong to the corrected drawing revision; older revisions keep their drawing's interfaces.
-    var reviewed = HzMotionCatalog.cadModels().indexOf(model) >= 0
-      && (model != "M60D-BK12-C" || s.drawingRevision == HzMotionCatalog.revision());
-    if (reviewed) {
-      var asset = HzMotionCatalog.cadAsset(model);
-      spec.cadSha256 = asset.sha256;
-      if (asset.interfaces != null) {
-        spec.width = asset.interfaces.width;
-        spec.baseHoles = [for (h in asset.interfaces.baseHoles) {
-          x: h.x, z: h.z, diameter: h.diameter
-        }];
-        spec.bearingCentreZ = asset.interfaces.bearingCentreZ;
-        spec.boltSeatY = asset.interfaces.boltSeatY;
-      }
-    }
-    return spec;
   }
 
-  static function rbkData(model:String, revision:String):Dynamic {
+  static function requireArray(obj:JsonObject, key:String, message:String):Array<JsonValue> {
+    var items = obj.array(key);
+    if (items == null) throw message;
+    return items;
+  }
+  static function requireString(obj:JsonObject, key:String, message:String):String {
+    var v = obj.string(key);
+    if (v == null) throw message;
+    return v;
+  }
+  static function requireNumber(obj:JsonObject, key:String, message:String):Float {
+    var v = obj.number(key);
+    if (v == null) throw message;
+    return v;
+  }
+  static function rbkData(model:String, revision:String):JsonObject {
     var interfaces = rbkCache.get(() -> {
-      var data:Dynamic = cadkit.parametric.DocumentCodec.parseJson(RbkMountData.text());
-      var rows:Array<Dynamic> = data.interfaces;
-      return rows;
+      var data = Json.parse(RbkMountData.text()).unwrap().asObject();
+      if (data == null) throw "Invalid RBK interface data";
+      var rows = requireArray(data, "interfaces", "Invalid RBK interface data");
+      return [for (row in rows) {
+        var entry = row.asObject();
+        if (entry == null) throw "Invalid RBK interface data";
+        entry;
+      }];
     });
-    for (entry in interfaces) if (entry.model == model && entry.revision == revision) return entry;
+    for (entry in interfaces) if (entry.string("model") == model && entry.string("revision") == revision) return entry;
     throw "Unknown pinned RBK interface revision";
   }
 
@@ -228,39 +255,52 @@ class MotorMount extends MachineComponent {
   /** RBK brackets publish their interfaces and CAD, not body dimensions: the nominal body follows the NEMA face. */
   static function rbkRow(model:String, revision:String):MotorMountSpec {
     var e = rbkData(model, revision), face = model.endsWith("-86") ? 86.0 : 57.0;
-    var holes:Array<Dynamic> = e.base_holes,
-      aux:Array<Dynamic> = e.auxiliary_holes,
-      bolts:Array<Array<Float>> = e.motor_bolts_xy;
-    var sh:Float = e.shaft_height_mm, deepest = 0.0;
-    function hole(h:Dynamic):MotorMountHole {
-      var result:MotorMountHole = {x: h.x, z: h.z, diameter: h.diameter};
-      if (h.top_y_mm != null) result.topY = h.top_y_mm;
-      if (h.counterbore_depth_mm != null) result.counterboreDepth = h.counterbore_depth_mm;
-      if (h.counterbore_diameter != null) result.counterboreDiameter = h.counterbore_diameter;
-      deepest = Math.max(deepest, h.z);
-      return result;
+    var holes = requireArray(e, "base_holes", "Invalid RBK base_holes"),
+      aux = requireArray(e, "auxiliary_holes", "Invalid RBK auxiliary_holes"),
+      rawBolts = requireArray(e, "motor_bolts_xy", "Invalid RBK motor_bolts_xy");
+    var bolts:Array<Array<Float>> = [for (row in rawBolts) {
+      var coords = row.asList();
+      if (coords == null || coords.length < 2) throw "Invalid RBK motor_bolts_xy";
+      var bx = coords[0].asNumber(), by = coords[1].asNumber();
+      if (bx == null || by == null) throw "Invalid RBK motor_bolts_xy";
+      [bx, by];
+    }];
+    var sh = requireNumber(e, "shaft_height_mm", "Invalid RBK shaft_height_mm"), deepest = 0.0;
+    function hole(raw:JsonValue):MotorMountHole {
+      var h = raw.asObject();
+      if (h == null) throw "Invalid RBK hole";
+      var hz = requireNumber(h, "z", "Invalid RBK hole z");
+      deepest = Math.max(deepest, hz);
+      return {
+        x: requireNumber(h, "x", "Invalid RBK hole x"),
+        z: hz,
+        diameter: requireNumber(h, "diameter", "Invalid RBK hole diameter"),
+        topY: h.number("top_y_mm"),
+        counterboreDepth: h.number("counterbore_depth_mm"),
+        counterboreDiameter: h.number("counterbore_diameter")
+      };
     }
     var base = [for (h in holes) hole(h)], auxiliary = [for (h in aux) hole(h)];
-    var length = deepest + 12, flange:Float = e.motor_flange_thickness_mm;
+    var length = deepest + 12, flange = requireNumber(e, "motor_flange_thickness_mm", "Invalid RBK flange thickness");
     var bolt0 = bolts[0], pcd = 2 * Math.sqrt(Math.pow(bolt0[0], 2) + Math.pow(bolt0[1] - sh, 2));
     return {
       model: model,
       maker: "Vallder",
       revision: revision,
-      reference: e.drawing_url,
+      reference: requireString(e, "drawing_url", "Invalid RBK drawing_url"),
       family: "RBK",
       construction: "integrated",
       acceptsSupport: null,
       face: face,
-      pilot: e.pilot_diameter_mm,
-      pilotDepth: e.pilot_recess_depth_mm,
+      pilot: requireNumber(e, "pilot_diameter_mm", "Invalid RBK pilot_diameter_mm"),
+      pilotDepth: e.number("pilot_recess_depth_mm"),
       pcd: pcd,
       motorBolts: [for (b in bolts) {
         x: b[0], y: b[1] - sh
       }],
-      thread: e.motor_thread,
-      threadDepth: e.motor_thread_depth_mm,
-      threadRootRadius: e.motor_thread_root_radius_mm,
+      thread: requireString(e, "motor_thread", "Invalid RBK motor_thread"),
+      threadDepth: e.number("motor_thread_depth_mm"),
+      threadRootRadius: e.number("motor_thread_root_radius_mm"),
       flange: flange,
       length: length,
       shaftHeight: sh,
@@ -269,13 +309,13 @@ class MotorMount extends MachineComponent {
       rearEnd: length,
       rearWidth: face * 0.6,
       rearHeight: sh + face * 0.3,
-      shaftBore: e.shaft_diameter_mm,
+      shaftBore: requireNumber(e, "shaft_diameter_mm", "Invalid RBK shaft_diameter_mm"),
       shoulderZ: null,
       massKg: rbkWeight(model),
       baseHoles: base,
       auxiliaryHoles: auxiliary,
-      underhang: e.underhang_mm,
-      bearing: e.bearing,
+      underhang: requireNumber(e, "underhang_mm", "Invalid RBK underhang_mm"),
+      bearing: e.string("bearing"),
       bearingArrangement: null,
       maxAxialLoadKgf: null,
       oppositeSupport: null,
@@ -283,7 +323,7 @@ class MotorMount extends MachineComponent {
       geometryBasis: "pinned CAD interfaces; nominal body from the NEMA face",
       bearingCentreZ: null,
       boltSeatY: null,
-      cadSha256: e.asset_sha256
+      cadSha256: e.string("asset_sha256")
     };
   }
 
@@ -481,8 +521,10 @@ class MotorMount extends MachineComponent {
         F.fromRotationMatrix(t[0], t[1], t[2],
         asset.rotation)), "In the mount frame");
     }
-    var e = rbkData(model, spec.revision), first = e.raw_orientation == "x_shaft_y_up";
-    var frame = new Plane(new Vector(0, first ? -e.raw_base_y : 0, -e.raw_motor_face_x), new Vector(0, 0, 1),
+    var e = rbkData(model, spec.revision), first = e.string("raw_orientation") == "x_shaft_y_up";
+    var rawBaseY = requireNumber(e, "raw_base_y", "Invalid RBK raw_base_y");
+    var rawMotorFaceX = requireNumber(e, "raw_motor_face_x", "Invalid RBK raw_motor_face_x");
+    var frame = new Plane(new Vector(0, first ? -rawBaseY : 0, -rawMotorFaceX), new Vector(0, 0, 1),
       first ? new Vector(-1, 0, 0) : new Vector(0, 1, 0));
     var sha256 = spec.cadSha256;
     if (sha256 == null) throw 'Missing supplier CAD hash for motor mount "$model"';

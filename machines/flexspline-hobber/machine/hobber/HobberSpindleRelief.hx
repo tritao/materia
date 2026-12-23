@@ -105,7 +105,9 @@ class HobberSpindleRelief {
   /** The servo's frame in the work frame at the construction pose, for a quarter-turn clocking. */
   public static function motorZeroPose(skeleton:HobberSkeleton, clocking:Int):AssemblyFrame {
     var spindle = new HobSpindle(null, null, clocking), solved = spindle.solvedPoses();
-    return F.compose(skeleton.spindleDatum(), solved.get("motor"));
+    var motorPose = solved.get("motor");
+    if (motorPose == null) throw "Missing spindle motor pose";
+    return F.compose(skeleton.spindleDatum(), motorPose);
   }
 
   /** The casting's outline in the work frame, as a box. */

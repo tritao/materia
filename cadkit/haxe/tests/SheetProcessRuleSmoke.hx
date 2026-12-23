@@ -37,9 +37,9 @@ class SheetProcessRuleSmoke {
     var sketch = new ConstrainedSketch();
     var points = [[0.0, 0.0], [60.0, 0.0], [60.0, 100.0], [0.0, 100.0]];
     for (i in 0...4) {
-      var point = sketch.addPoint(new SketchPoint("p" + i, points[i][0], points[i][1]));
-      var fixed = sketch.addConstraint(SketchConstraint.fixed("fixed" + i, "p" + i));
-      var edge = sketch.addEntity(SketchEntity.line("e" + i, "p" + i, "p" + ((i + 1) % 4)));
+      sketch.addPoint(new SketchPoint("p" + i, points[i][0], points[i][1]));
+      sketch.addConstraint(SketchConstraint.fixed("fixed" + i, "p" + i));
+      sketch.addEntity(SketchEntity.line("e" + i, "p" + i, "p" + ((i + 1) % 4)));
     }
     return sketch;
   }
@@ -75,7 +75,7 @@ class SheetProcessRuleSmoke {
     // An authored radius the tooling cannot produce still develops; the checks report it.
     var part = new SheetBuilder(stock), authored = part.sheet;
     var root = part.wall(WallOutline.rectangle(60, 100));
-    var child = part.flange(root, 1, 40, Math.PI / 2, 1);
+    part.flange(root, 1, 40, Math.PI / 2, 1);
     near(FlatPattern.of(authored).bends()[0].allowance, Math.PI / 2 * (1 + 0.38 * 1.5), "authored radius develops");
     var radiusFindings =
       [for (finding in SheetChecks.of(authored).findings()) if (finding.kind == ProcessRadius) finding];

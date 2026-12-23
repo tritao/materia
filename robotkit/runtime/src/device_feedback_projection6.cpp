@@ -24,7 +24,9 @@ bool DeviceFeedbackProjection6::configure(const rk_robot_runtime_blueprint &blue
     for (auto joint : feedback_followers_) follower[joint] = true;
     for (std::size_t i = 0; i < (layout.empty() ? joint_count_ : layout.size()); ++i) {
         const auto joint = layout.empty() ? i : layout[i].measured_joint();
-        const auto mapping = layout.empty() ? DeviceActuator6{static_cast<std::uint8_t>(i)} : layout[i];
+        DeviceActuator6 default_mapping{};
+        default_mapping.joint = static_cast<std::uint8_t>(i);
+        const auto mapping = layout.empty() ? default_mapping : layout[i];
         if (joint >= joint_count_ || !std::isfinite(mapping.measured_ratio()) || mapping.measured_ratio()==0) return false;
         mappings_.push_back({static_cast<std::uint32_t>(joint),mapping.measured_ratio()});
         // Explicit shaft mappings must not silently overwrite another motor measurement.

@@ -4,14 +4,17 @@
 
 #include "changeset.hpp"
 #include "component_store.hpp"
+#include "handles.hpp"
 #include "hierarchy.hpp"
 #include "node_store.hpp"
 #include "resources.hpp"
 #include "transaction.hpp"
 
-#include <cstdint>
 #include <array>
+#include <atomic>
+#include <cstdint>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <span>
 #include <unordered_map>
@@ -48,12 +51,20 @@ struct PublishedNodePage {
 };
 
 struct PublishedNodeState {
+    PublishedNodeState() = default;
+    PublishedNodeState(const PublishedNodeState &other)
+        : slot_count(other.slot_count),
+          pages(other.pages),
+          changed_handles(other.changed_handles),
+          lookup(other.lookup.load(std::memory_order_acquire)),
+          materialized(other.materialized.load(std::memory_order_acquire)) {}
+
     std::size_t slot_count = 0;
     std::vector<std::shared_ptr<const PublishedNodePage>> pages;
     std::shared_ptr<const std::unordered_map<NodeId, NodeHandle>> changed_handles;
-    mutable std::shared_ptr<const std::unordered_map<NodeId, const SceneNode *>>
+    mutable std::atomic<std::shared_ptr<const std::unordered_map<NodeId, const SceneNode *>>>
         lookup;
-    mutable std::shared_ptr<const SnapshotMaterialization> materialized;
+    mutable std::atomic<std::shared_ptr<const SnapshotMaterialization>> materialized;
 };
 
 struct SnapshotMaterialization {
@@ -222,12 +233,23 @@ private:
     std::uint64_t next_camera_id = 1;
     std::uint64_t next_light_id = 1;
     RevisionCounters revisions;
-    mutable std::shared_ptr<const PublishedSceneState> published_;
+    mutable std::atomic<std::shared_ptr<const PublishedSceneState>> published_;
 };
 
 NKS_API std::shared_ptr<const SceneSnapshot> resolve_snapshot_handle(
     nkscene_snapshot snapshot) noexcept;
 NKS_API std::shared_ptr<const ChangeSet> resolve_change_set_handle(
     nkscene_change_set changes) noexcept;
+
+struct RuntimeRegistry {
+    std::mutex mutex;
+    HandleTable<Scene> scenes;
+    HandleTable<Transaction> transactions;
+    HandleTable<SceneSnapshot> snapshots;
+    HandleTable<ChangeSet> change_sets;
+};
+
+RuntimeRegistry &registry();
+void copy_snapshot_node(const SceneNode &source, nkscene_snapshot_node &target) noexcept;
 
 } // namespace nkscene

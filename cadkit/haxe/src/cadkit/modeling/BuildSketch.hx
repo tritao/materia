@@ -4,7 +4,7 @@ import CadKit;
 import cadkit.Shape;
 import cadkit.modeling.Plane;
 
-class BuildSketch {
+class BuildSketch implements std.Disposable {
   public final plane:Plane;
 
   private var current:Null<Sketch>;
@@ -71,6 +71,10 @@ class BuildSketch {
     closed = true;
     if (current != null) current.close();
     current = null;
+  }
+
+  public function dispose():Void {
+    close();
   }
 
   public static function build(callback:BuildSketch->Void, ?plane:Plane):Sketch {

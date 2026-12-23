@@ -22,7 +22,7 @@ class ToolAxisReach {
     var q = [for (j in 0...joints.length) Math.min(limits[j].upper, Math.max(limits[j].lower, seed[j]))];
     var residual = evaluate(state, joints, q, target, direction, occurrence, connector, xDirection);
     var damping = 1.0;
-    for (iteration in 0...120) {
+    for (_ in 0...120) {
       if (norm(residual)
         < (residualTolerance == null ? (xDirection == null ? 0.05 : 0.005) : residualTolerance)) return q;
       var jacobian:Array<Array<Float>> = [];
@@ -128,7 +128,7 @@ class ToolAxisReach {
         for (k in column...n + 1) matrix[row][k] -= factor * matrix[column][k];
       }
     }
-    var result = [for (i in 0...n) 0.0];
+    var result = [for (_ in 0...n) 0.0];
     var i = n - 1;
     while (i >= 0) {
       var sum = matrix[i][n];

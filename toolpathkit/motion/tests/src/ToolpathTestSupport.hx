@@ -190,7 +190,7 @@ class ToolpathTestSupport extends MotionKitTestSupport {
       check(robot.fault() != null, "CNC device latches link-loss fault");
       var previous = robot.snapshot().positions.toArray();
       var quiet = 0;
-      for (extra in 0...300) {
+      for (_ in 0...300) {
         simulationHarness.step();
         var current = robot.snapshot().positions.toArray();
         if (Math.abs(current[0] - previous[0]) < 1e-6 && Math.abs(current[1] - previous[1]) < 1e-6) quiet++;
@@ -229,7 +229,7 @@ class ToolpathTestSupport extends MotionKitTestSupport {
     check(holdIssued, "CNC feed hold was issued during the arc");
     near(robot.snapshot().positions.get(0), 0.02, "CNC finishes X", 2e-4);
     near(robot.snapshot().positions.get(1), 0.02, "CNC finishes Y", 2e-4);
-    if (virtualDevice) for (extra in 0...20) simulationHarness.step();
+    if (virtualDevice) for (_ in 0...20) simulationHarness.step();
     var events = motion.firedEvents();
     check(events.any(event -> event.channel == "spindle.speed" && switch event.value {
       case ProcessEventValue.Analog(value):

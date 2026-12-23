@@ -63,8 +63,39 @@ class MillSpindleServo extends ServoMotor {
   override public function actuator(id:String, joint:String, volts:Float, margin:Float,
       ?current:Float):AssemblyActuator {
     var row = super.actuator(id, joint, volts, margin, current), top = rating.maxSpeed, base = rating.ratedSpeed;
-    row.torqueSpeed = [0, rating.peakTorque, base, rating.peakTorque, top, rating.peakTorque * base / top];
-    return row;
+    return {
+      id: row.id,
+      joint: row.joint,
+      maxEffort: row.maxEffort,
+      maxRate: row.maxRate,
+      rotorInertia: row.rotorInertia,
+      fullStepsPerRevolution: row.fullStepsPerRevolution,
+      drive: row.drive,
+      torqueSpeed: [0, rating.peakTorque, base, rating.peakTorque, top, rating.peakTorque * base / top],
+      holdingTorque: row.holdingTorque,
+      ratedTorque: row.ratedTorque,
+      peakTorque: row.peakTorque,
+      ratedSpeed: row.ratedSpeed,
+      maxSpeed: row.maxSpeed,
+      encoderCounts: row.encoderCounts,
+      servoStiffness: row.servoStiffness,
+      servoDamping: row.servoDamping,
+      encoder: row.encoder,
+      gearRatio: row.gearRatio,
+      gearEfficiency: row.gearEfficiency,
+      assumed: row.assumed,
+      microsteps: row.microsteps,
+      maxStepRate: row.maxStepRate,
+      assumptions: row.assumptions,
+      positionLoopRate: row.positionLoopRate,
+      processVelocity: row.processVelocity,
+      brake: row.brake,
+      cylinder: row.cylinder,
+      gearStiffness: row.gearStiffness,
+      servoEncoderPlacement: row.servoEncoderPlacement,
+      servoBandwidthHz: row.servoBandwidthHz,
+      servoDampingRatio: row.servoDampingRatio
+    };
   }
 
   /** Body, flange, pilot and (optionally) shaft swept along the motor axis: what withdrawal and the Z stroke clear. */

@@ -1,0 +1,205 @@
+package machinekit.assembly;
+
+import cadkit.modeling.CompiledAssembly;
+import cadkit.modeling.AssemblyState;
+import machinekit.assembly.MachineAssembly.PortRef;
+import machinekit.component.MachineComponent;
+import materia.assembly.AssemblyDefinition;
+import materia.assembly.AssemblyDefinition.AssemblyJointRole;
+import materia.assembly.AssemblyDefinitionCodec;
+import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
+
+/** Validation, path lookups, pose solving, and group inspection helpers for `MachineAssembly`. */
+class MachineAssemblyQueries {
+  public static function collectGroups(assembly:MachineAssembly,
+      result:Map<String, String>,
+      prefix:String,
+      folder:String):Void {
+    for (id in assembly.mechanical.order) {
+      var local = assembly.memberGroups.get(id);
+      if (local == null) local = "Ungrouped";
+      var path = folder == "" ? local : local == "Ungrouped" ? folder : folder + "/" + local;
+      var memberId = prefix == "" ? id : prefix + "/" + id;
+      if (assembly.mechanical.member(id) != null) result.set(memberId, path);
+      else collectGroups(assembly.mechanical.requireSubassembly(id).assembly,
+        result,
+        memberId,
+        assembly.groupIncludes.exists(id) ? path : path + "/" + id);
+    }
+  }
+
+  public static function checkGroups(assembly:MachineAssembly):Diagnostics {
+    var result = new Diagnostics(), groups = assembly.functionalGroups();
+    // In member order, so the same assembly reports the same findings in the same order.
+    var ids = [for (id in groups.keys()) id];
+    std.Comparison.sort(ids);
+    for (id in ids) {
+      var path = groups.get(id);
+      if (path != null && path.split("/").indexOf("Ungrouped") >= 0)
+        result.warning("assembly.ungrouped", id, 'Member "$id" has no authored functional group');
+    }
+    return result;
+  }
+
+  /** Collect structural, drive and service faults without stopping at the first one. */
+  public static function check(assembly:MachineAssembly):Diagnostics {
+    var flat = assembly.derived();
+    var result = new Diagnostics();
+    MechanicalAssembly.checkStructure(flat, result);
+    for (item in checkGroups(assembly).items) result.add(item.severity, item.code, item.subject, item.message);
+    for (item in assembly.diagnostics.items) result.add(item.severity, item.code, item.subject, item.message);
+    for (item in flat.diagnostics.items) result.add(item.severity, item.code, item.subject, item.message);
+    ServiceNetwork.check(flat, result);
+    return result;
+  }
+
+  public static function definition(assembly:MachineAssembly):AssemblyDefinition {
+    var source = assembly.derived();
+    var result = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(source.definition));
+    // Category metadata belongs to the exported editor view, not to iterative mechanical solving.
+    for (i in 0...result.occurrences.length) {
+      var occurrence = result.occurrences[i];
+      result.occurrences[i] = {
+        id: occurrence.id,
+        definition: occurrence.definition,
+        initialPose: occurrence.initialPose,
+        assembly: occurrence.assembly,
+        grounded: occurrence.grounded,
+        includePath: occurrence.includePath,
+        visible: occurrence.visible,
+        groupPath: occurrence.groupPath,
+        selectionKinds: AssemblySets.kinds(source.member(occurrence.id)),
+        includeFolder: occurrence.includeFolder
+      };
+    }
+    return result;
+  }
+
+  /** A member's declared construction placement, before this level's joints
+   * move it. Included assemblies contribute their own initial solved pose. */
+  public static function constructionPose(assembly:MachineAssembly, id:String):AssemblyFrame {
+    var own = assembly.mechanical.member(id);
+    if (own != null) return MachineAssembly.copyFrame(own.pose);
+    var slash = id.indexOf("/");
+    if (slash < 0) throw 'Missing construction member "$id"';
+    var included = assembly.mechanical.subassembly(id.substr(0, slash));
+    if (included == null) throw 'Missing construction assembly "$id"';
+    var local = solvedPoses(included.assembly).get(id.substr(slash + 1));
+    if (local == null) throw 'Missing included construction pose "$id"';
+    return AssemblyFrames.compose(included.pose == null ? AssemblyFrames.identity() : included.pose, local);
+  }
+
+  /** Parent links in the mate tree; constraints do not attach members. */
+  public static function mateParents(assembly:MachineAssembly):Map<String, String> {
+    var result:Map<String, String> = [];
+    for (joint in assembly.flat().definition.joints) if (joint.role == AssemblyJointRole.Tree) result.set(joint.child,
+      joint.parent);
+    return result;
+  }
+
+  /** The members mated to `instanceId` by a mate, on either side of it. */
+  public static function matedMembers(assembly:MachineAssembly, instanceId:String):Array<String> {
+    requireMember(assembly, instanceId);
+    var result:Array<String> = [];
+    for (joint in assembly.flat().definition.joints) {
+      var other = joint.parent == instanceId ? joint.child : joint.child == instanceId ? joint.parent : null;
+      if (other != null && result.indexOf(other) < 0) result.push(other);
+    }
+    return result;
+  }
+
+  /** Solve every member pose from one AssemblyState, or read them from a supplied state. */
+  public static function solvedPoses(assembly:MachineAssembly, ?state:AssemblyState):Map<String, AssemblyFrame> {
+    var flat = assembly.derived();
+    if (state == null) return CompiledAssembly.solveDefaultPoses(flat.definition);
+    var result:Map<String, AssemblyFrame> = [];
+    for (member in flat.members) result.set(member.id, state.worldPose(member.id));
+    return result;
+  }
+
+  public static function suppliedTrace(assembly:MachineAssembly,
+      instanceId:String,
+      portName:String):ServiceNetwork.ServiceTrace {
+    var flat = assembly.flat();
+    var connections = new Diagnostics();
+    ServiceNetwork.check(flat, connections, false);
+    connections.throwIfErrors();
+    var trace = ServiceNetwork.trace(flat, ServiceNetwork.portRef(instanceId, portName));
+    if (!trace.supplied) throw ServiceNetwork.unsuppliedMessage(trace.chain);
+    return trace;
+  }
+
+  /** The member at `path` below this level, or null. */
+  public static function memberAt(assembly:MachineAssembly, path:String):Null<MachineComponent> {
+    if (path == null) return null;
+    var own = assembly.mechanical.member(path);
+    if (own != null) return own.component;
+    var slash = path.indexOf("/");
+    if (slash < 0) return null;
+    var entry = assembly.mechanical.subassembly(path.substr(0, slash));
+    return entry == null ? null : memberAt(entry.assembly, path.substr(slash + 1));
+  }
+
+  /** Connector `name` of the member at `path` as this level sees it, or null. */
+  public static function connectorFrame(assembly:MachineAssembly, path:String, name:String):Null<AssemblyFrame> {
+    for (entry in assembly.mechanical.memberConnectors) if (entry.instanceId == path
+      && entry.name == name) return entry.frame;
+    var own = assembly.mechanical.member(path);
+    if (own != null) {
+      for (connector in own.component.connectors()) if (connector.name == name) return connector.frame;
+      return null;
+    }
+    var slash = path.indexOf("/");
+    if (slash < 0) return null;
+    var entry = assembly.mechanical.subassembly(path.substr(0, slash));
+    return entry == null ? null : connectorFrame(entry.assembly, path.substr(slash + 1), name);
+  }
+
+  public static function requireMember(assembly:MachineAssembly, path:String):MachineComponent {
+    var member = memberAt(assembly, path);
+    if (member == null) throw 'Unknown assembly member "$path"';
+    return member;
+  }
+
+  public static function requireConnector(assembly:MachineAssembly, path:String, name:String):Void {
+    requireMember(assembly, path);
+    if (name == null || name.length == 0
+      || connectorFrame(assembly, path, name) == null) throw 'Unknown connector "$path/$name"';
+  }
+
+  /** A port of a member, or a port a subassembly exposes, named by the subassembly's path. */
+  public static function resolvePort(assembly:MachineAssembly, instanceId:String, portName:String):PortRef {
+    if (memberAt(assembly, instanceId) != null) return ServiceNetwork.portRef(instanceId, portName);
+    var level:MachineAssembly = assembly, prefix = "";
+    for (segment in instanceId.split("/")) {
+      var entry = level.mechanical.subassembly(segment);
+      if (entry == null) return ServiceNetwork.portRef(instanceId, portName);
+      prefix = prefix.length == 0 ? segment : prefix + "/" + segment;
+      level = entry.assembly;
+    }
+    return level.port(portName, prefix);
+  }
+
+  public static function requirePort(assembly:MachineAssembly, reference:PortRef):machinekit.component.ComponentPort {
+    var member = requireMember(assembly, reference.instanceId);
+    if (reference.portName == null || reference.portName.length == 0
+      || !member.hasPort(reference.portName)) throw 'Unknown port "${reference.instanceId}/${reference.portName}"';
+    return member.port(reference.portName);
+  }
+
+  /** Joint, coupling and connection ids share one namespace with those of subassemblies. */
+  public static function requireOperationId(assembly:MachineAssembly, id:String):Void {
+    if (id == null || id.length == 0) throw "Assembly operation needs an id";
+    for (joint in assembly.mechanical.joints) if (joint.id == id) throw 'Duplicate assembly operation "$id"';
+    for (coupling in assembly.mechanical.couplings) if (coupling.id == id) throw 'Duplicate assembly operation "$id"';
+    for (existing in assembly.services.connections) if (existing.id == id) throw 'Duplicate assembly operation "$id"';
+    if (id.indexOf("/") < 0) return;
+    var flat = assembly.flat();
+    for (joint in flat.definition.joints) if (joint.id == id) throw 'Duplicate assembly operation "$id"';
+    var flatCouplings = flat.definition.couplings;
+    if (flatCouplings != null) for (coupling in flatCouplings)
+      if (coupling.id == id) throw 'Duplicate assembly operation "$id"';
+    for (existing in flat.connections) if (existing.id == id) throw 'Duplicate assembly operation "$id"';
+  }
+}

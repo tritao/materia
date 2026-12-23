@@ -39,8 +39,7 @@ class ExtrusionMount {
     var result = profile.slotFrame(face, slot, distance);
     if (units == 2) {
       var delta = AssemblyFrames.transformVector(result, profile.series.grid / 2, 0, 0);
-      result.x += delta.x;
-      result.y += delta.y;
+      return AssemblyFrames.translated(result, delta.x, delta.y, 0);
     }
     return result;
   }
@@ -129,18 +128,16 @@ class ExtrusionMount {
       throw "Invalid extrusion slot mate";
     var distance = value.number("distance");
     if (distance == null) throw "Invalid slot distance";
-    var result:ExtrusionSlotMate = {
-      parent: parent,
-      face: face,
-      slot: slot,
-      distance: distance
-    };
     var endField = value.field("end");
-    if (endField != null && endField != std.json.JsonValue.Null) {
-      var end = value.int("end");
+    var hasEnd = endField != null && endField != std.json.JsonValue.Null;
+    var end:Null<Int> = null;
+    if (hasEnd) {
+      end = value.int("end");
       if (end == null) throw "Invalid profile end";
-      result.end = end;
     }
+    var result:ExtrusionSlotMate = hasEnd
+      ? {parent: parent, end: end, face: face, slot: slot, distance: distance}
+      : {parent: parent, face: face, slot: slot, distance: distance};
     validate(result);
     return result;
   }

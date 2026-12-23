@@ -4,22 +4,18 @@ import stockkit.hobbing.*;
 import stockkit.hobbing.forces.*;
 import materia.assembly.AssemblyFrames as F;
 
-private class InstalledHobAxes extends HobbingAxes {
-  final values:Array<Float>;
-  public function new(axes:HobbingAxes, frame:materia.assembly.AssemblyRecord.AssemblyFrame) {
-    super(axes.x, axes.y, axes.z, axes.a, axes.b, axes.c);
-    values = [for (i in 0...12) 0.0];
-    for (i in 0...3) {
-      var v = F.transformVector(frame, i == 0 ? 1 : 0, i == 1 ? 1 : 0, i == 2 ? 1 : 0);
-      values[i] = v.x;
-      values[3 + i] = v.y;
-      values[6 + i] = v.z;
-    }
-    values[9] = frame.x;
-    values[10] = frame.y;
-    values[11] = frame.z;
+function frameValues(frame:materia.assembly.AssemblyRecord.AssemblyFrame):Array<Float> {
+  var values = [for (_ in 0...12) 0.0];
+  for (i in 0...3) {
+    var v = F.transformVector(frame, i == 0 ? 1 : 0, i == 1 ? 1 : 0, i == 2 ? 1 : 0);
+    values[i] = v.x;
+    values[3 + i] = v.y;
+    values[6 + i] = v.z;
   }
-  override public function poseValues():Array<Float> return values.copy();
+  values[9] = frame.x;
+  values[10] = frame.y;
+  values[11] = frame.z;
+  return values;
 }
 
 /** Short physical HB3/HB10 regression, using the actual assembly frame at every knot. */
@@ -31,12 +27,16 @@ class HobberGEFrameChecks {
       a = state.joint(FlexsplineHobber.A),
       omega = 3000 * 2 * Math.PI / 60;
     function ideal(t:Float):HobbingAxes return new HobbingAxes(x, 0, 4, a, omega * t, c + omega * t / 200);
-    function installed(t:Float):HobbingAxes {
+    function installedFrame(t:Float):materia.assembly.AssemblyRecord.AssemblyFrame {
       var axes = ideal(t);
       state.setJoint(FlexsplineHobber.B, axes.b);
       state.setJoint(FlexsplineHobber.C, axes.c);
       state.forwardKinematics();
-      return new InstalledHobAxes(axes, machine.hobToWork(state));
+      return machine.hobToWork(state);
+    }
+    function installed(t:Float):HobbingAxes {
+      installedFrame(t);
+      return ideal(t);
     }
     var grid = new RingGrid(machine.spec.rootRadius() + 0.01, machine.spec.tipRadius() - 0.01, 3.9, 4.1, 0.08, 0.1);
     var before = RingStock.annulus(grid),
@@ -61,7 +61,7 @@ class HobberGEFrameChecks {
       after.dispose();
     }
     for (t in [0.0, 0.00005, 0.0001]) {
-      var p = ideal(t).poseValues(), q = installed(t).poseValues();
+      var p = ideal(t).poseValues(), q = frameValues(installedFrame(t));
       for (i in 0...12) maxPose = Math.max(maxPose, Math.abs(p[i] - q[i]));
     }
     if (maxPose > 1e-8) throw "GE machine/work frame regression";

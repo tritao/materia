@@ -35,7 +35,7 @@ class RelationshipSmoke {
     check(document.redo() && property(relationship, "along").value == 1900, "relationship property edit redo");
 
     var failed = false;
-    try document.removeElement(wall.id) catch (error:Exception) failed = true;
+    try document.removeElement(wall.id) catch (_:Exception) failed = true;
     check(failed && document.relationshipCount() == 1, "endpoint deletion preserves the unresolved-reference guard");
 
     var text = DocumentCodec.encode(document);

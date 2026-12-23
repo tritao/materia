@@ -182,15 +182,39 @@ class MachineAssemblyDocuments {
       [];
   };
 
+  static function stripMachineLevel(machine:MachineLevelRecord):MachineLevelRecord return {
+    members: [],
+    memberConnectors: machine.memberConnectors,
+    connectorExposures: machine.connectorExposures,
+    portConnections: [],
+    portExposures: machine.portExposures,
+    transmissions: machine.transmissions,
+    beltPaths: machine.beltPaths,
+    motors: machine.motors,
+    encoders: machine.encoders,
+    bomExtras: machine.bomExtras,
+    cylinders: machine.cylinders,
+    sensors: machine.sensors,
+    switches: machine.switches,
+    designRequirements: machine.designRequirements,
+    counterbalances: machine.counterbalances,
+    switchSources: machine.switchSources
+  };
+
   /** A copy with no members or port connections; the document holds those. */
   static function stripped(description:MachineAssemblyDescription):MachineAssemblyDescription {
     var copy:MachineAssemblyDescription =
       JsonWire.decode<MachineAssemblyDescription>(JsonWire.encode(description)).unwrap();
-    for (level in levels(copy)) {
-      level.machine.members = [];
-      level.machine.portConnections = [];
-    }
-    return copy;
+    return {
+      schemaVersion: copy.schemaVersion,
+      mechanical: copy.mechanical,
+      machine: stripMachineLevel(copy.machine),
+      subassemblies: [for (record in copy.subassemblies) {
+        path: record.path,
+        definition: record.definition,
+        machine: stripMachineLevel(record.machine)
+      }]
+    };
   }
 
   static function levels(description:MachineAssemblyDescription):Array<DocumentLevel> {
@@ -295,12 +319,17 @@ class MachineAssemblyDocuments {
     var property = root.property(PREFIX + "side");
     if (property == null) throw "Assembly document has no MachineKit side record";
     var savedText:String = cast property.value;
-    var record:MachineDocumentRecord = switch JsonWire.decode<MachineDocumentRecord>(savedText) {
+    var saved:MachineDocumentRecord = switch JsonWire.decode<MachineDocumentRecord>(savedText) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
     };
-    var description = record.assembly;
-    description.mechanical = AssemblyDocuments.toDefinition(root);
+    var description:MachineAssemblyDescription = {
+      schemaVersion: saved.assembly.schemaVersion,
+      mechanical: AssemblyDocuments.toDefinition(root),
+      machine: saved.assembly.machine,
+      subassemblies: saved.assembly.subassemblies
+    };
+    var record:MachineDocumentRecord = {assembly: description, kind: saved.kind};
     var owners = memberLevels(description);
     var levelByPath = new Map<String, MachineLevelRecord>();
     for (level in levels(description)) levelByPath.set(level.path, level.machine);

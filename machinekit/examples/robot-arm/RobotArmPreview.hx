@@ -18,12 +18,32 @@ class RobotArmPreview {
   public static function arm():Bytes {
     var robot = new RobotArm();
     var scene = AssemblyPreview.scene(robot, ASSEMBLY_ID);
-    scene.robotTools = RobotScene.robotTools(robot.tool, "tool");
     function onto(pad:String):Array<materia.project.SceneArtifact.SceneArtifactMissionStep> return [
       {kind: "pick", at: {occurrence: "workpiece", connector: "top"}},
       {kind: "place", at: {occurrence: pad, connector: "top"}}
     ];
-    scene.missions = [{loop: true, steps: onto("padPlace").concat(onto("padPick"))}];
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: [{loop: true, steps: onto("padPlace").concat(onto("padPick"))}],
+      robotTools: RobotScene.robotTools(robot.tool, "tool"),
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     return SceneArtifact.encode(scene);
   }
 }

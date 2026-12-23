@@ -41,7 +41,6 @@ class ScrewdrivingCell extends MachineAssembly {
       fieldHeads:Bool = false,
       workSeatLiftMm:Float = 0) {
     super();
-    group("Robot");
     this.fieldHeads = fieldHeads;
     if (!Math.isFinite(workSeatLiftMm) || workSeatLiftMm < 0) throw "Fixture lift must be finite and nonnegative";
     workSeatZMm = RobotArm.TABLE_TOP + workSeatLiftMm;
@@ -57,6 +56,7 @@ class ScrewdrivingCell extends MachineAssembly {
       || blowSupply
       ? new machinekit.screwdriving.AutomaticScrewPresenter(work.flange.screw) : new ScrewPresenter(work.flange.screw,
       fieldHeads);
+    group("Robot");
     include("arm", arm);
     group("Workholding");
     addComponent("table", new ArmTable(700, 400, RobotArm.TABLE_TOP), AssemblyFrames.translation(0, -520, 0));
@@ -135,10 +135,26 @@ private class ScrewdrivingDatumStop extends ArmBlock {
   }
   override function get_bom():machinekit.component.BomItem {
     var item = super.get_bom();
-    item.partNumber = "WORK-FIXTURE-" + machinekit.component.Dimension.format(width) + "x"
-      + machinekit.component.Dimension.format(depth) + "x" + machinekit.component.Dimension.format(height)
-      + (innerX ? "-X" : "-Y");
-    return item;
+    return {
+      partNumber: "WORK-FIXTURE-" + machinekit.component.Dimension.format(width) + "x"
+        + machinekit.component.Dimension.format(depth) + "x" + machinekit.component.Dimension.format(height)
+        + (innerX ? "-X" : "-Y"),
+      description: item.description,
+      quantity: item.quantity,
+      material: item.material,
+      familyId: item.familyId,
+      manufacturingVariant: item.manufacturingVariant,
+      manufacturingProcess: item.manufacturingProcess,
+      typeId: item.typeId,
+      valuesKey: item.valuesKey,
+      fingerprint: item.fingerprint,
+      procurement: item.procurement,
+      maturity: item.maturity,
+      requirements: item.requirements,
+      properties: item.properties,
+      measure: item.measure,
+      cuts: item.cuts
+    };
   }
   override public function revisionFingerprint():Null<String> {
     var parent = super.revisionFingerprint();

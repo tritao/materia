@@ -109,7 +109,13 @@ class CamCastingContourTests {
     rejects(() -> CamCastingContours.fromProfile(circle, 0), "positive chord tolerance");
     rejects(() -> CamCastingContours.fromProfile(circle, tolerance, false, 0, 0, 0, 0, Math.NaN), "finite work plane");
     var damaged = CastingProfiles.circle(30, 40, 10);
-    damaged[0].end.x += 0.2;
+    damaged[0] = {
+      kind: damaged[0].kind,
+      start: damaged[0].start,
+      end: {x: damaged[0].end.x + 0.2, y: damaged[0].end.y},
+      center: damaged[0].center,
+      sweep: damaged[0].sweep
+    };
     rejects(() -> CamCastingContours.fromProfile(damaged, tolerance, false, 0, 0, 0, 0, 0, "former-pocket"),
       "former-pocket: Invalid profile arc");
     return assertions;

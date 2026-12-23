@@ -87,7 +87,9 @@ class RailReferenceChecks {
       near(block.massProperties().mass,
         nominalBlock.massProperties().mass,
         "Drawing leaves the datasheet mass " + size.profile);
-      var recreated = block.componentType().create(block.values()),
+      var blockType = block.componentType();
+      if (blockType == null) throw "Supplier carriage has no recipe type " + size.profile;
+      var recreated = blockType.create(block.values()),
         preview = block.geometry(),
         restored = recreated.geometry(),
         envelope = block.geometry(Envelope);

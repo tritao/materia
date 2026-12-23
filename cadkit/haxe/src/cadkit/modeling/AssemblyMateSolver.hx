@@ -267,8 +267,8 @@ class AssemblyMateSolver {
     }];
     for (solved in jointCoordinates) {
       var found = false;
-      for (coordinate in coordinates) if (coordinate.joint == solved.joint) {
-        coordinate.value = solved.value;
+      for (i in 0...coordinates.length) if (coordinates[i].joint == solved.joint) {
+        coordinates[i] = {joint: coordinates[i].joint, value: solved.value};
         found = true;
       }
       if (!found) coordinates.push({joint: solved.joint, value: solved.value});
@@ -278,8 +278,8 @@ class AssemblyMateSolver {
     }];
     for (solved in rootPoses) {
       var found = false;
-      for (root in poses) if (root.occurrence == solved.occurrence) {
-        root.pose = solved.pose;
+      for (i in 0...poses.length) if (poses[i].occurrence == solved.occurrence) {
+        poses[i] = {occurrence: poses[i].occurrence, pose: solved.pose};
         found = true;
       }
       if (!found) poses.push({occurrence: solved.occurrence, pose: solved.pose});
@@ -333,12 +333,63 @@ class AssemblyMateSolver {
       > 0)
       throw "Placing mates into a definition with nested assemblies is not supported; use the solve's state instead";
     var copy = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(definition));
-    for (root in result.rootPoses) for (occurrence in copy.occurrences) if (occurrence.id
-      == root.occurrence) occurrence.initialPose = root.pose;
-    for (coordinate in result.jointCoordinates) for (joint in copy.joints) if (joint.id
-      == coordinate.joint) joint.defaultValue = coordinate.value;
-    AssemblyDefinitionCodec.validate(copy);
-    return copy;
+    var occurrences = [for (occurrence in copy.occurrences) {
+      var nextPose = occurrence.initialPose;
+      for (root in result.rootPoses) if (occurrence.id == root.occurrence) nextPose = root.pose;
+      nextPose == occurrence.initialPose ? occurrence : {
+        id: occurrence.id,
+        definition: occurrence.definition,
+        assembly: occurrence.assembly,
+        initialPose: nextPose,
+        grounded: occurrence.grounded,
+        includePath: occurrence.includePath,
+        visible: occurrence.visible,
+        groupPath: occurrence.groupPath,
+        selectionKinds: occurrence.selectionKinds,
+        includeFolder: occurrence.includeFolder
+      };
+    }];
+    var joints = [for (joint in copy.joints) {
+      var nextValue = joint.defaultValue;
+      for (coordinate in result.jointCoordinates) if (joint.id == coordinate.joint) nextValue = coordinate.value;
+      nextValue == joint.defaultValue ? joint : {
+        id: joint.id,
+        type: joint.type,
+        role: joint.role,
+        parent: joint.parent,
+        parentConnector: joint.parentConnector,
+        child: joint.child,
+        childConnector: joint.childConnector,
+        defaultValue: nextValue,
+        axis: joint.axis,
+        limits: joint.limits,
+        closureTolerance: joint.closureTolerance,
+        driven: joint.driven,
+        passive: joint.passive,
+        stop: joint.stop,
+        biasForce: joint.biasForce,
+        includePath: joint.includePath
+      };
+    }];
+    var placed:AssemblyDefinition = {
+      schemaVersion: copy.schemaVersion,
+      id: copy.id,
+      lengthUnit: copy.lengthUnit,
+      definitions: copy.definitions,
+      occurrences: occurrences,
+      joints: joints,
+      couplings: copy.couplings,
+      mates: copy.mates,
+      assemblies: copy.assemblies,
+      exposedConnectors: copy.exposedConnectors,
+      actuators: copy.actuators,
+      encoders: copy.encoders,
+      sensors: copy.sensors,
+      switches: copy.switches,
+      elasticNetworks: copy.elasticNetworks
+    };
+    AssemblyDefinitionCodec.validate(placed);
+    return placed;
   }
 
   /** Movable tree joints between each mate's occurrences and their roots that are neither driven nor coupled. */

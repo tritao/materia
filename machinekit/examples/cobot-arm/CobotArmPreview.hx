@@ -21,23 +21,45 @@ class CobotArmPreview {
   public static function scene(cls:CobotClass):materia.project.SceneArtifact.SceneArtifactData {
     var arm = new CobotArm(cls);
     var ready = arm.ready();
-    var scene = AssemblyPreview.scene(arm, "cobot-" + arm.reference.designation.toLowerCase());
-    var placed = new AssemblyState(scene.assemblyDefinition);
+    var baseScene = AssemblyPreview.scene(arm, "cobot-" + arm.reference.designation.toLowerCase());
+    var definition = baseScene.assemblyDefinition;
+    if (definition == null) throw "Cobot arm preview has no assembly definition";
+    var placed = new AssemblyState(definition);
     for (i in 0...6) placed.setJoint('j${i + 1}', ready[i]);
-    scene.assemblyState = placed.record();
     var excursions = [
       [0.12, 0.08, -0.1, 0.08, 0.1, -0.12],
       [-0.12, -0.08, 0.1, -0.08, -0.1, 0.12],
       [0.0, 0, 0, 0, 0, 0]
     ];
-    scene.missions = [{
-      loop: true,
-      steps: [for (offset in excursions) {
-        kind: "moveJoints", at: {occurrence: "toolFlange", connector: "face"}, joints: [for (i in 0...6) {
-          joint: 'j${i + 1}', position: ready[i] + offset[i]
+    var scene:materia.project.SceneArtifact.SceneArtifactData = {
+      sheets: baseScene.sheets,
+      lengthUnit: baseScene.lengthUnit,
+      metresPerUnit: baseScene.metresPerUnit,
+      parts: baseScene.parts,
+      assemblyDefinition: baseScene.assemblyDefinition,
+      assemblyState: placed.record(),
+      presentation: baseScene.presentation,
+      recipeDocument: baseScene.recipeDocument,
+      recipeDiagnostics: baseScene.recipeDiagnostics,
+      machining: baseScene.machining,
+      mobileBase: baseScene.mobileBase,
+      missions: [{
+        loop: true,
+        steps: [for (offset in excursions) {
+          kind: "moveJoints", at: {occurrence: "toolFlange", connector: "face"}, joints: [for (i in 0...6) {
+            joint: 'j${i + 1}', position: ready[i] + offset[i]
+          }]
         }]
-      }]
-    }];
+      }],
+      robotTools: baseScene.robotTools,
+      robotSensors: baseScene.robotSensors,
+      machineMotion: baseScene.machineMotion,
+      controllers: baseScene.controllers,
+      signals: baseScene.signals,
+      project: baseScene.project,
+      printing: baseScene.printing,
+      wireCutting: baseScene.wireCutting
+    };
     return scene;
   }
   public static function arm(cls:CobotClass):Bytes return SceneArtifact.encode(scene(cls));
@@ -53,7 +75,8 @@ class CobotArmPreview {
       var selected = [for (arg in std.process.Environment.arguments()) if (arg.startsWith("--class=")) arg];
       if (selected.length > 0 && selected.indexOf("--class=" + '$cls') < 0) continue;
       var data:materia.project.SceneArtifact.SceneArtifactData = CobotArmPreview.scene(cls);
-      var definition:materia.assembly.AssemblyDefinition = data.assemblyDefinition;
+      var definition = data.assemblyDefinition;
+      if (definition == null) throw "Cobot arm export has no assembly definition";
       var state = new AssemblyState(definition, data.assemblyState);
       var stem = directory + "/" + '$cls'.toLowerCase();
       std.fs.Files.write(stem + ".scene", SceneArtifact.encode(data)).unwrap();
@@ -226,7 +249,9 @@ class CobotArmChecks {
       ]) {
         checkContact(arm, state, parts, pair[0], pair[1]);
       }
-      var rebuilt:CobotJoint = cast elbow.input.componentType().create(elbow.input.values());
+      var inputType = elbow.input.componentType();
+      if (inputType == null) throw "Wrist input has no component type";
+      var rebuilt:CobotJoint = cast inputType.create(elbow.input.values());
       if (rebuilt.wristRotor != elbow.input.wristRotor
         || rebuilt.wristStator != elbow.input.wristStator || rebuilt.geometryKey()
         != elbow.input.geometryKey()) throw "Wrist interface must survive a saved module recipe";

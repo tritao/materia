@@ -29,7 +29,17 @@ def _violation(field: dict[str, Any], enums: dict[str, list[int]], arrays: set[s
     if "zero" in field:
         return test(name, "@ != 0")
     if "enum" in field:
-        members = " | ".join(str(v) for v in enums[field["enum"]])
+        values = sorted(enums[field["enum"]])
+        ranges: list[str] = []
+        start = end = values[0]
+        for v in values[1:]:
+            if v == end + 1:
+                end = v
+            else:
+                ranges.append(f"{start}..={end}" if end - start >= 2 else " | ".join(str(x) for x in range(start, end + 1)))
+                start = end = v
+        ranges.append(f"{start}..={end}" if end - start >= 2 else " | ".join(str(x) for x in range(start, end + 1)))
+        members = " | ".join(ranges)
         return test(name, f"!matches!(@, {members})")
     end = f"self.{name}.iter().position(|&b| b == 0).unwrap_or(self.{name}.len())"
     return (f"{{ let end = {end}; self.{name}[..end].iter().any(|&b| !(32..=126).contains(&b)) "
@@ -84,7 +94,8 @@ def render(schema: Schema, norm: dict[str, Any]) -> str:
             size = int(typ[1:]) // 8
             name = field["name"]
             if field["name"] in array_fields:
-                lines.append(f"        let mut {name} = [0 as {typ}; {field['length']}];")
+                zero = f"0.0_{typ}" if typ.startswith("f") else f"0_{typ}"
+                lines.append(f"        let mut {name} = [{zero}; {field['length']}];")
                 lines.append(f"        for item in &mut {name} {{")
             indent = "            " if field["name"] in array_fields else "        "
             lines.extend([f"{indent}let mut bytes = [0u8; {size}];", f"{indent}bytes.copy_from_slice(&input[offset..offset + {size}]);"])
@@ -100,7 +111,12 @@ def render(schema: Schema, norm: dict[str, Any]) -> str:
                           "    /// Constraints declared in the schema; checked on encode and decode.",
                           "    pub fn check(&self) -> Result<(), Error> {"])
             for field in _constrained(item):
-                lines.append(f"        if {_violation(field, enums, array_fields)} {{ return Err(Error::Constraint(\"{packed.name}.{field['name']}\")); }}")
+                if set(field) & {"range", "mask", "zero", "enum"}:
+                    lines.append(f"        if {_violation(field, enums, array_fields)} {{ return Err(Error::Constraint(\"{packed.name}.{field['name']}\")); }}")
+                else:
+                    name = field["name"]
+                    lines.append(f"        let end = self.{name}.iter().position(|&b| b == 0).unwrap_or(self.{name}.len());")
+                    lines.append(f"        if self.{name}[..end].iter().any(|&b| !(32..=126).contains(&b)) || self.{name}[end..].iter().any(|&b| b != 0) {{ return Err(Error::Constraint(\"{packed.name}.{name}\")); }}")
             lines.extend(["        Ok(())", "    }", "}", ""])
         else:
             lines.extend([f"        Ok(Self {{ {members} }})", "    }", "}", ""])

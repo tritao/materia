@@ -311,12 +311,10 @@ private class Counters {
     missCount++;
     missTime += seconds;
     var entry = sizes.get(bucket(faces));
-    if (entry == null) {
-      entry = {count: 0, seconds: 0.0};
-      sizes.set(bucket(faces), entry);
-    }
-    entry.count++;
-    entry.seconds += seconds;
+    sizes.set(bucket(faces), entry == null ? {count: 1, seconds: seconds} : {
+      count: entry.count + 1,
+      seconds: entry.seconds + seconds
+    });
     lock.release();
   }
 
@@ -331,12 +329,10 @@ private class Counters {
     unkeyedCount++;
     unkeyedTime += seconds;
     var entry = gaps.get(gap);
-    if (entry == null) {
-      entry = {count: 0, seconds: 0.0};
-      gaps.set(gap, entry);
-    }
-    entry.count++;
-    entry.seconds += seconds;
+    gaps.set(gap, entry == null ? {count: 1, seconds: seconds} : {
+      count: entry.count + 1,
+      seconds: entry.seconds + seconds
+    });
     lock.release();
   }
 
@@ -345,12 +341,10 @@ private class Counters {
     if (gap != null) {
       historyUnkeyed++;
       var entry = historyGaps.get(gap);
-      if (entry == null) {
-        entry = {count: 0, seconds: 0.0};
-        historyGaps.set(gap, entry);
-      }
-      entry.count++;
-      entry.seconds += seconds;
+      historyGaps.set(gap, entry == null ? {count: 1, seconds: seconds} : {
+        count: entry.count + 1,
+        seconds: entry.seconds + seconds
+      });
     } else historyKeyed++;
     historyTime += seconds;
     lock.release();
@@ -358,30 +352,32 @@ private class Counters {
 
   function queryEntry(name:String):OpQuery {
     var entry = queries.get(name);
-    if (entry == null) {
-      entry = {hits: 0, misses: 0, verified: 0, seconds: 0.0};
-      queries.set(name, entry);
-    }
-    return entry;
+    return entry == null ? {hits: 0, misses: 0, verified: 0, seconds: 0.0} : entry;
   }
 
   public function queryHit(name:String):Void {
     lock.acquire();
-    queryEntry(name).hits++;
+    var entry = queryEntry(name);
+    queries.set(name, {hits: entry.hits + 1, misses: entry.misses, verified: entry.verified, seconds: entry.seconds});
     lock.release();
   }
 
   public function queryMiss(name:String, seconds:Float):Void {
     lock.acquire();
     var entry = queryEntry(name);
-    entry.misses++;
-    entry.seconds += seconds;
+    queries.set(name, {
+      hits: entry.hits,
+      misses: entry.misses + 1,
+      verified: entry.verified,
+      seconds: entry.seconds + seconds
+    });
     lock.release();
   }
 
   public function queryVerified(name:String):Void {
     lock.acquire();
-    queryEntry(name).verified++;
+    var entry = queryEntry(name);
+    queries.set(name, {hits: entry.hits, misses: entry.misses, verified: entry.verified + 1, seconds: entry.seconds});
     lock.release();
   }
 

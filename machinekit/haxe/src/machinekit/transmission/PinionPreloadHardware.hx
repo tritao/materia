@@ -56,8 +56,24 @@ class PinionDiscSpringPack extends MachineComponent {
   }
   override function get_bom():BomItem {
     var item = super.get_bom();
-    item.partNumber = "PINION-DISC-PACK-ASSUMED-" + Dimension.format(loadedHeight);
-    return item;
+    return {
+      partNumber: "PINION-DISC-PACK-ASSUMED-" + Dimension.format(loadedHeight),
+      description: item.description,
+      quantity: item.quantity,
+      material: item.material,
+      familyId: item.familyId,
+      manufacturingVariant: item.manufacturingVariant,
+      manufacturingProcess: item.manufacturingProcess,
+      typeId: item.typeId,
+      valuesKey: item.valuesKey,
+      fingerprint: item.fingerprint,
+      procurement: item.procurement,
+      maturity: item.maturity,
+      requirements: item.requirements,
+      properties: item.properties,
+      measure: item.measure,
+      cuts: item.cuts
+    };
   }
   override public function revisionFingerprint():Null<String> return BomRevision.fingerprint([
     "PINION-DISC-PACK",

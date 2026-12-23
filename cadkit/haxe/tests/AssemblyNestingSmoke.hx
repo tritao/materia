@@ -87,8 +87,19 @@ class AssemblyNestingSmoke {
     if (AssemblyDefinitionCodec.encodeState(restored, loadedState) != AssemblyDefinitionCodec.encodeState(restored,
       saved)) throw "Nested assembly state JSON round trip changed the state";
     var deeper = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(nested));
-    deeper.occurrences[1].definition = "wrapper";
-    deeper.occurrences[1].assembly = "wrapper";
+    var occ1 = deeper.occurrences[1];
+    deeper.occurrences[1] = {
+      id: occ1.id,
+      definition: "wrapper",
+      assembly: "wrapper",
+      initialPose: occ1.initialPose,
+      grounded: occ1.grounded,
+      includePath: occ1.includePath,
+      visible: occ1.visible,
+      groupPath: occ1.groupPath,
+      selectionKinds: occ1.selectionKinds,
+      includeFolder: occ1.includeFolder
+    };
     var deeperAssemblies = deeper.assemblies;
     if (deeperAssemblies == null) throw "Nested assembly lost its subassemblies";
     deeperAssemblies.push({
@@ -107,7 +118,23 @@ class AssemblyNestingSmoke {
     if (Math.abs(new AssemblyState(deeper).worldPose("module/inner/body").x - 110)
       > 1e-9) throw "Two-level assembly nesting solved to the wrong pose";
     var unjoined = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(nested));
-    unjoined.joints = [];
+    unjoined = {
+      schemaVersion: unjoined.schemaVersion,
+      id: unjoined.id,
+      lengthUnit: unjoined.lengthUnit,
+      definitions: unjoined.definitions,
+      occurrences: unjoined.occurrences,
+      joints: [],
+      couplings: unjoined.couplings,
+      assemblies: unjoined.assemblies,
+      exposedConnectors: unjoined.exposedConnectors,
+      mates: unjoined.mates,
+      actuators: unjoined.actuators,
+      encoders: unjoined.encoders,
+      elasticNetworks: unjoined.elasticNetworks,
+      sensors: unjoined.sensors,
+      switches: unjoined.switches
+    };
     var groupPose:materia.assembly.AssemblyDefinition.AssemblyStateRecord = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       definition: unjoined.id,
@@ -138,11 +165,23 @@ class AssemblyNestingSmoke {
     var moduleAssembly = nestedAssemblies[0];
     var moduleExposed = moduleAssembly.exposedConnectors;
     if (moduleExposed == null) throw "Expected exposed connectors";
-    moduleExposed[0].connector = "missing";
+    var e0 = moduleExposed[0];
+    moduleExposed[0] = {name: e0.name, occurrence: e0.occurrence, connector: "missing"};
     reject(() -> AssemblyDefinitionCodec.validate(nested), "missing connector");
-    moduleExposed[0].connector = "base";
-    moduleAssembly.occurrences[0].definition = "module-design";
-    moduleAssembly.occurrences[0].assembly = "module-design";
+    moduleExposed[0] = {name: e0.name, occurrence: e0.occurrence, connector: "base"};
+    var mo0 = moduleAssembly.occurrences[0];
+    moduleAssembly.occurrences[0] = {
+      id: mo0.id,
+      definition: "module-design",
+      assembly: "module-design",
+      initialPose: mo0.initialPose,
+      grounded: mo0.grounded,
+      includePath: mo0.includePath,
+      visible: mo0.visible,
+      groupPath: mo0.groupPath,
+      selectionKinds: mo0.selectionKinds,
+      includeFolder: mo0.includeFolder
+    };
     reject(() -> AssemblyDefinitionCodec.validate(nested), "cycle");
   }
 

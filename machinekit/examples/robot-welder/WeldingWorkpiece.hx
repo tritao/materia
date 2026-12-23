@@ -21,12 +21,12 @@ class FrameMemberComponent extends MachineComponent {
       'Tube frame member $memberName, ${profile.description}, cut ${Dimension.format(frame.cutLength(memberName))}',
       "steel",
       true);
-    addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.frame = frame;
     this.memberName = memberName;
     this.profile = profile;
+    addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
+    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("origin", Mount, AssemblyFrames.axial(0, 0, 0));
   }
 
@@ -78,9 +78,9 @@ class WeldingWorkpiece extends MachineAssembly {
 
   public function new(uprightLength:Float = PLATE_LENGTH, tubeSize:Float = 40) {
     super();
-    group("Weldment");
     this.uprightLength = uprightLength;
     this.tubeSize = tubeSize;
+    group("Weldment");
     addComponent("basePlate", new ArmBlock(PLATE_LENGTH, PLATE_WIDTH, PLATE_THICKNESS, "steel", "Base plate", true));
     addComponent("upright", new ArmBlock(uprightLength, UPRIGHT_THICKNESS, UPRIGHT_HEIGHT, "steel", "Upright", true));
     addMate("upright-mate", "fixed", "basePlate", "top", "upright", "base");

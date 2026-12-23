@@ -14,8 +14,12 @@ class SheetRouterFemExport {
     if (spec.toLowerCase().indexOf("aluminium") >= 0) return 69000.0;
     throw "Missing FEM modulus: " + spec;
   }
-  static function vector(v:Dynamic):Array<Float> return [v.x, v.y, v.z];
-  public static function packet(machine:SheetRouter, folder:String):Dynamic {
+  static function pointVector(v:cadkit.modeling.Vector):Array<Float> return [v.x, v.y, v.z];
+  static function vector(v:{x:Float, y:Float, z:Float}):Array<Float> return [v.x, v.y, v.z];
+  public static function packet(machine:SheetRouter, folder:String):{
+    parts:Array<Dynamic>,
+    beams:Array<Dynamic>
+  } {
     if (!std.fs.Files.metadata(folder).isOk()) std.fs.Files.createDirectory(folder).unwrap();
     var path = folder + "/manifest.json";
     if (std.fs.Files.metadata(path).isOk()) std.fs.Files.delete(path).unwrap();
@@ -69,9 +73,9 @@ class SheetRouterFemExport {
         side = member.reference.cross(direction).normalized();
       beams.push({
         id: "base/" + member.name,
-        startMm: vector(member.start),
-        endMm: vector(member.end),
-        sectionX: vector(side),
+        startMm: pointVector(member.start),
+        endMm: pointVector(member.end),
+        sectionX: pointVector(side),
         widthMm: profile.width,
         heightMm: profile.height,
         wallMm: profile.wall,
@@ -175,8 +179,8 @@ class SheetRouterFemExport {
     if (!std.fs.Files.metadata(root).isOk()) std.fs.Files.createDirectory(root).unwrap();
     for (length in [2600.0, 3150.0]) {
       var result = packet(new SheetRouter(new SheetRouterSpec(length)), root + "/y" + length.toInt());
-      var parts:Array<Dynamic> = result.parts, beams:Array<Dynamic> = result.beams;
-      println("SR5 packet: Y=" + length + "; " + parts.length + " components; " + beams.length + " stock members");
+      println("SR5 packet: Y=" + length + "; " + result.parts.length + " components; " + result.beams.length
+        + " stock members");
     }
   }
 }

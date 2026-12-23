@@ -142,7 +142,13 @@ class InsertFixtureCad {
             obstacle.part) > report.contactVolumeToleranceMm3) throw "Fixture tooling trapped by stationary source: "
             + member.id + " / " + obstacle.id;
       }
-      report.travelMm = Math.max(report.travelMm, travel);
+      report = {
+        blocking: report.blocking,
+        removalOrder: report.removalOrder,
+        assemblyOrder: report.assemblyOrder,
+        travelMm: Math.max(report.travelMm, travel),
+        contactVolumeToleranceMm3: report.contactVolumeToleranceMm3
+      };
     }
     std.Comparison.sort(release);
     var ids = [for (id in directions.keys()) id];

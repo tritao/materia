@@ -35,6 +35,43 @@ class ProcessTests {
     height: height
   };
 
+  static function withSpec(s:CastingProcessSpec, ?recipeFingerprint:String, ?pourRateMm3PerSecond:Float,
+      ?mixComposition:Null<materia.tooling.process.PourPlanning.MixComposition>, ?setMixComposition:Bool,
+      ?mixer:Null<materia.tooling.process.PourPlanning.PourMixerSpec>, ?setMixer:Bool,
+      ?castability:CastabilityLimits, ?compound:CompoundDatasheet):CastingProcessSpec return {
+        id: s.id,
+        revision: s.revision,
+        recipeFingerprint: recipeFingerprint != null ? recipeFingerprint : s.recipeFingerprint,
+        pourRateMm3PerSecond: pourRateMm3PerSecond != null ? pourRateMm3PerSecond : s.pourRateMm3PerSecond,
+        maximumAirEscapeWidthMm: s.maximumAirEscapeWidthMm,
+        mixComposition: setMixComposition == true ? mixComposition : s.mixComposition,
+        mixer: setMixer == true ? mixer : s.mixer,
+        castability: castability != null ? castability : s.castability,
+        compound: compound != null ? compound : s.compound
+      };
+  static function withCastability(c:CastabilityLimits,
+      evidence:Array<String>):CastabilityLimits return {
+        maximumAggregateSizeMm: c.maximumAggregateSizeMm,
+        minimumPassageAggregateRatio: c.minimumPassageAggregateRatio,
+        minimumWallAggregateRatio: c.minimumWallAggregateRatio,
+        steelAggregateMarginMm: c.steelAggregateMarginMm,
+        steelSpacingAggregateRatio: c.steelSpacingAggregateRatio,
+        evidence: evidence
+      };
+  static function withCompound(c:CompoundDatasheet, ?reference:materia.casting.CastingInput.CastingTextInput,
+      ?thickness:CompoundThicknessLimit,
+      ?maximumMassPerLiftKg:materia.casting.CastingInput):CompoundDatasheet return {
+        reference: reference != null ? reference : c.reference,
+        thickness: thickness != null ? thickness : c.thickness,
+        maximumMassPerLiftKg: maximumMassPerLiftKg != null ? maximumMassPerLiftKg : c.maximumMassPerLiftKg
+      };
+  static function withMixRef(m:materia.tooling.process.PourPlanning.MixComposition,
+      compoundReference:String):materia.tooling.process.PourPlanning.MixComposition return {
+        reference: m.reference,
+        compoundReference: compoundReference,
+        ingredients: m.ingredients
+      };
+
   public static function spec():CastingProcessSpec return {
     id: "process-test",
     revision: 1,
@@ -265,14 +302,14 @@ class ProcessTests {
       12,
       1e-10,
       "overlapping core displacement counted once");
-    var s = spec();
-    s.recipeFingerprint = ToolingCodec.recipeFingerprint(p.document.recipe);
+    var s = withSpec(spec(), ToolingCodec.recipeFingerprint(p.document.recipe));
     check(ToolingCodec.canonical(ProcessSpecs.fromRecord(materia.casting.CastingRecordCodec
       .parseJson(ToolingCodec.canonical(s))))
       == ToolingCodec.canonical(s),
       "delivered process shop records parse without an intermediate format");
     var tooMany = ProcessSpecs.copy(s);
-    tooMany.castability.evidence = [for (_ in 0...513) "fixture"];
+    tooMany = withSpec(tooMany, null, null, null, false, null, false,
+      withCastability(tooMany.castability, [for (_ in 0...513) "fixture"]));
     rejects(() -> ProcessSpecs.copy(tooMany), "Casting process array exceeds limit");
     var highRate:Dynamic = materia.casting.CastingRecordCodec.parseJson(ToolingCodec.canonical(s));
     highRate.pourRateMm3PerSecond = 1e14;
@@ -291,8 +328,8 @@ class ProcessTests {
       == 1,
       "missing mixer data remains pending");
     var fabrication = FabricationTests.spec();
-    s.compound.reference = materia.casting.CastingInput.CastingTextInput.Known(fabrication.resinReference);
-    s.mixComposition = {
+    var mass = integratedPour.totalMixMassKg;
+    var mixComposition:materia.tooling.process.PourPlanning.MixComposition = {
       reference: "synthetic mix",
       compoundReference: fabrication.resinReference,
       ingredients: [
@@ -310,8 +347,7 @@ class ProcessTests {
         }
       ]
     };
-    var mass = integratedPour.totalMixMassKg;
-    s.mixer = {
+    var mixer:materia.tooling.process.PourPlanning.PourMixerSpec = {
       reference: "synthetic mixer",
       capacityKg: mass / 2.5,
       mixingSeconds: 1,
@@ -319,7 +355,15 @@ class ProcessTests {
       workingTimeSeconds: 100000,
       workingTimeReference: "fixture"
     };
-    s.pourRateMm3PerSecond = 1e9;
+    s = withSpec(s,
+      null,
+      1e9,
+      mixComposition,
+      true,
+      mixer,
+      true,
+      null,
+      withCompound(s.compound, materia.casting.CastingInput.CastingTextInput.Known(fabrication.resinReference)));
     var batched = CastingProcessAnalysis.analyze(p, s, 9.80665, fabrication);
     if (batched.pour == null || batched.sections == null) throw "Missing box schedule/sections";
     var batchedPour:materia.tooling.process.PourPlanning.PourAssessment = cast batched.pour;
@@ -330,11 +374,13 @@ class ProcessTests {
     for (row in batchedPour.validation) check(batched.validation.filter(v -> v.rule == row.rule
       && ToolingCodec.canonical(v) == ToolingCodec.canonical(row)).length == 1,
       "aggregate retains pour rule " + row.rule);
-    s.compound.thickness = CompoundThicknessLimit.Section(batchedSections.junction.upperDiameterMm);
-    s.compound.maximumMassPerLiftKg = materia.casting.CastingInput.Known(mass);
+    s = withSpec(s, null, null, null, false, null, false, null,
+      withCompound(s.compound, null, CompoundThicknessLimit.Section(batchedSections.junction.upperDiameterMm),
+      materia.casting.CastingInput.Known(mass)));
     check(CastingProcessAnalysis.analyze(p, s, 9.80665, fabrication).compound.status == "pass",
       "declared datasheet section and lift mass pass");
-    s.compound.thickness = CompoundThicknessLimit.Section(0.1);
+    s = withSpec(s, null, null, null, false, null, false, null,
+      withCompound(s.compound, null, CompoundThicknessLimit.Section(0.1)));
     var thick = CastingProcessAnalysis.analyze(p, s, 9.80665, fabrication);
     check(thick.compound.status == "fail", "section over datasheet limit fails");
     check(thick.castability.proposals.filter(v -> v.rule == "process.compound.datasheet"
@@ -342,34 +388,35 @@ class ProcessTests {
       "section finding keeps the existing design proposal");
     var maximumLayer = batchPlan.batches[batchPlan.batches.length
       - 1].upperHeightMm - batchPlan.batches[0].lowerHeightMm;
-    s.compound.thickness = CompoundThicknessLimit.Layer(maximumLayer);
+    s = withSpec(s, null, null, null, false, null, false, null,
+      withCompound(s.compound, null, CompoundThicknessLimit.Layer(maximumLayer)));
     check(CastingProcessAnalysis.analyze(p, s, 9.80665, fabrication).compound.status == "pass",
       "continuous batch level range satisfies layer limit");
-    s.compound.thickness = CompoundThicknessLimit.Layer(maximumLayer / 2);
+    s = withSpec(s, null, null, null, false, null, false, null,
+      withCompound(s.compound, null, CompoundThicknessLimit.Layer(maximumLayer / 2)));
     check(CastingProcessAnalysis.analyze(p, s, 9.80665, fabrication).compound.status == "fail",
       "layer over supplier maximum fails");
-    s.compound.thickness = CompoundThicknessLimit.Layer(maximumLayer);
-    s.compound.maximumMassPerLiftKg = materia.casting.CastingInput.Known(mass / 2);
+    s = withSpec(s, null, null, null, false, null, false, null,
+      withCompound(s.compound, null, CompoundThicknessLimit.Layer(maximumLayer),
+      materia.casting.CastingInput.Known(mass / 2)));
     check(CastingProcessAnalysis.analyze(p, s, 9.80665, fabrication).compound.status == "fail",
       "splitting mixer batches does not relax the full lift mass limit");
-    s.compound.maximumMassPerLiftKg = materia.casting.CastingInput.Known(mass);
-    s.compound.reference = materia.casting.CastingInput.CastingTextInput.Known("different compound");
+    s = withSpec(s, null, null, null, false, null, false, null,
+      withCompound(s.compound, materia.casting.CastingInput.CastingTextInput.Known("different compound"), null,
+      materia.casting.CastingInput.Known(mass)));
     check(CastingProcessAnalysis.analyze(p, s, 9.80665, fabrication).compound.status == "fail",
       "datasheet, weighed mix and fabrication identities agree");
-    s.compound.reference = materia.casting.CastingInput.CastingTextInput.Known(fabrication.resinReference);
-    var mixComposition = s.mixComposition;
-    if (mixComposition == null) throw "Expected process spec mixComposition";
-    mixComposition.compoundReference = "different weighed system";
+    s = withSpec(s, null, null, withMixRef(mixComposition, "different weighed system"), true, null, false, null,
+      withCompound(s.compound, materia.casting.CastingInput.CastingTextInput.Known(fabrication.resinReference)));
     check(CastingProcessAnalysis.analyze(p, s, 9.80665, fabrication).compound.status == "fail",
       "weighed mix identity cannot differ from the declared compound");
-    mixComposition.compoundReference = fabrication.resinReference;
-    s.mixer = null;
+    s = withSpec(s, null, null, withMixRef(mixComposition, fabrication.resinReference), true, null, true);
     check(CastingProcessAnalysis.analyze(p, s, 9.80665, fabrication).compound.status == "pending",
       "missing mixer leaves lift checks pending");
     var raw = materia.casting.CastingRecordCodec
       .withField(materia.casting.CastingRecordCodec.parseJsonValue(ToolingCodec.canonical(s)), "solver", {});
     rejects(() -> ProcessSpecs.fromRecord(raw), "Unexpected casting record fields");
-    s.recipeFingerprint = std.crypto.Sha256.digest(std.bytes.Bytes.ofString("stale")).toHex();
+    s = withSpec(s, std.crypto.Sha256.digest(std.bytes.Bytes.ofString("stale")).toHex());
     rejects(() -> CastingProcessAnalysis.analyze(p, s, 9.80665), "Stale process recipe");
     JunctionTests.run();
     CastabilityTests.run(p, spec());

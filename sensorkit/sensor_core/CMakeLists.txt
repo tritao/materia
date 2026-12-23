@@ -2,6 +2,9 @@ add_library(nativekit_sensor_core ${NK_LIBRARY_TYPE} src/sensor_core.cpp)
 add_library(NativeKit::sensor_core ALIAS nativekit_sensor_core)
 
 target_compile_features(nativekit_sensor_core PRIVATE cxx_std_20)
+if(NOT MSVC)
+    target_compile_options(nativekit_sensor_core PRIVATE -Wall -Wextra)
+endif()
 target_compile_definitions(nativekit_sensor_core PRIVATE NKSENSOR_BUILDING_LIBRARY)
 target_include_directories(nativekit_sensor_core
     PUBLIC

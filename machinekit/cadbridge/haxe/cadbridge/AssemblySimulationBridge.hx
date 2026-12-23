@@ -142,17 +142,10 @@ class AssemblySimulationBridge {
       selectedEdges.push(joint);
     }
 
-    var sub:AssemblyDefinition = {
-      schemaVersion: flat.schemaVersion,
-      id: flat.id + "/tool/" + rootOccurrence,
-      lengthUnit: flat.lengthUnit,
-      definitions: [for (component in flat.definitions) component],
-      occurrences: [],
-      joints: selectedEdges
-    };
+    var subOccurrences:Array<materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence> = [];
     for (occurrence in flat.occurrences) if (occurrenceSet.exists(occurrence.id)) {
       var local = AssemblyFrames.compose(rootInverse, rest.worldPose(occurrence.id));
-      sub.occurrences.push({
+      subOccurrences.push({
         id: occurrence.id,
         definition: occurrence.definition,
         initialPose: local,
@@ -160,53 +153,72 @@ class AssemblySimulationBridge {
         includePath: occurrence.includePath
       });
     }
-    sub.definitions = [for (component in flat.definitions) if ([for (occurrence in sub.occurrences)
+    var subDefinitions = [for (component in flat.definitions) if ([for (occurrence in subOccurrences)
       if (occurrence.definition == component.id) occurrence].length > 0) component];
+    var subCouplings:Null<Array<materia.assembly.AssemblyDefinition.AssemblyJointCoupling>> = null;
     var flatCouplings = flat.couplings;
     if (flatCouplings != null) {
-      var subCouplings = [];
+      var selectedCouplings:Array<materia.assembly.AssemblyDefinition.AssemblyJointCoupling> = [];
       for (coupling in flatCouplings) {
         var sourceInside = jointSet.exists(coupling.source), targetInside = jointSet.exists(coupling.target);
         if (sourceInside
           != targetInside) throw 'Assembly coupling "${coupling.id}" crosses detached subtree "$rootOccurrence"';
-        if (sourceInside) subCouplings.push(coupling);
+        if (sourceInside) selectedCouplings.push(coupling);
       }
-      sub.couplings = subCouplings;
+      subCouplings = selectedCouplings;
     }
-    if (flat.exposedConnectors != null) sub.exposedConnectors =
-      [for (entry in flat.exposedConnectors) if (occurrenceSet.exists(entry.occurrence)) entry];
-    if (flat.mates != null) sub.mates = [for (mate in flat.mates) if (occurrenceSet.exists(mate.first)
+    var subExposedConnectors = flat.exposedConnectors == null ? null
+      : [for (entry in flat.exposedConnectors) if (occurrenceSet.exists(entry.occurrence)) entry];
+    var subMates = flat.mates == null ? null : [for (mate in flat.mates) if (occurrenceSet.exists(mate.first)
       && occurrenceSet.exists(mate.second)) mate];
-    if (flat.actuators
-      != null) sub.actuators = [for (actuator in flat.actuators) if (jointSet.exists(actuator.joint)) actuator];
-    if (flat.encoders
-      != null) sub.encoders = [for (encoder in flat.encoders) if (jointSet.exists(encoder.joint)) encoder];
-    if (flat.sensors != null) sub.sensors = [for (sensor in flat.sensors) if ((sensor.joint != null
+    var subActuators = flat.actuators == null ? null
+      : [for (actuator in flat.actuators) if (jointSet.exists(actuator.joint)) actuator];
+    var subEncoders = flat.encoders == null ? null
+      : [for (encoder in flat.encoders) if (jointSet.exists(encoder.joint)) encoder];
+    var subSensors = flat.sensors == null ? null : [for (sensor in flat.sensors) if ((sensor.joint != null
       && jointSet.exists(sensor.joint))
       || (sensor.occurrence != null && occurrenceSet.exists(sensor.occurrence))) sensor];
+    var subSwitches:Null<Array<materia.assembly.AssemblyDefinition.AssemblySwitch>> = null;
     var flatSwitches = flat.switches;
     if (flatSwitches != null) {
-      var subSwitches = [];
+      var selectedSwitches:Array<materia.assembly.AssemblyDefinition.AssemblySwitch> = [];
       for (contact in flatSwitches) if (jointSet.exists(contact.joint)) {
         if (!occurrenceSet.exists(contact.part) || !occurrenceSet.exists(contact.trigger))
           throw 'Assembly switch "${contact.id}" crosses detached subtree "$rootOccurrence"';
-        subSwitches.push(contact);
+        selectedSwitches.push(contact);
       }
-      sub.switches = subSwitches;
+      subSwitches = selectedSwitches;
     }
+    var subElasticNetworks:Null<Array<materia.assembly.AssemblyDefinition.AssemblyElasticNetwork>> = null;
     var flatElasticNetworks = flat.elasticNetworks;
     if (flatElasticNetworks != null) {
-      var subElasticNetworks = [];
+      var selectedElasticNetworks:Array<materia.assembly.AssemblyDefinition.AssemblyElasticNetwork> = [];
       for (network in flatElasticNetworks) {
         var inside = 0, outside = 0;
         for (span in network.spans) for (term in span.terms) if (jointSet.exists(term.joint)) inside++;
         else outside++;
         if (inside > 0
           && outside > 0) throw 'Assembly elastic network "${network.id}" crosses detached subtree "$rootOccurrence"';
-        if (inside > 0) subElasticNetworks.push(network);
+        if (inside > 0) selectedElasticNetworks.push(network);
       }
-      sub.elasticNetworks = subElasticNetworks;
+      subElasticNetworks = selectedElasticNetworks;
     }
+    var sub:AssemblyDefinition = {
+      schemaVersion: flat.schemaVersion,
+      id: flat.id + "/tool/" + rootOccurrence,
+      lengthUnit: flat.lengthUnit,
+      definitions: subDefinitions,
+      occurrences: subOccurrences,
+      joints: selectedEdges,
+      couplings: subCouplings,
+      exposedConnectors: subExposedConnectors,
+      mates: subMates,
+      actuators: subActuators,
+      encoders: subEncoders,
+      sensors: subSensors,
+      switches: subSwitches,
+      elasticNetworks: subElasticNetworks
+    };
     AssemblyDefinitionCodec.validate(sub);
 
     var subState:Null<AssemblyStateRecord> = null;
@@ -256,21 +268,24 @@ class AssemblySimulationBridge {
     if ([for (id in inside.keys()) id].length == 0) throw 'Mobile robot "$root" has no occurrences';
     for (edge in definition.joints) if (inside.exists(edge.parent)
       != inside.exists(edge.child)) throw 'Joint "${edge.id}" crosses the mobile robot boundary';
-    definition.occurrences = [for (occurrence in definition.occurrences) if (inside.exists(occurrence.id)) occurrence];
-    definition.joints = [for (edge in definition.joints) if (inside.exists(edge.parent)) edge];
+    var selectedOccurrences = [for (occurrence in definition.occurrences) if (inside.exists(occurrence.id)) occurrence];
+    var selectedJoints = [for (edge in definition.joints) if (inside.exists(edge.parent)) edge];
     var joints = new Map<String, Bool>();
-    for (edge in definition.joints) joints.set(edge.id, true);
+    for (edge in selectedJoints) joints.set(edge.id, true);
+    var selectedCouplings:Null<Array<materia.assembly.AssemblyDefinition.AssemblyJointCoupling>> = null;
     if (definition.couplings != null) {
       for (coupling in definition.couplings) if (joints.exists(coupling.source)
         != joints.exists(coupling.target)) throw 'Coupling "${coupling.id}" crosses the mobile robot boundary';
-      definition.couplings = [for (coupling in definition.couplings) if (joints.exists(coupling.source)) coupling];
+      selectedCouplings = [for (coupling in definition.couplings) if (joints.exists(coupling.source)) coupling];
     }
-    if (definition.actuators != null) definition.actuators =
-      [for (actuator in definition.actuators) if (joints.exists(actuator.joint)) actuator];
-    if (definition.encoders
-      != null) definition.encoders = [for (encoder in definition.encoders) if (joints.exists(encoder.joint)) encoder];
-    if (definition.sensors != null) definition.sensors = [for (sensor in definition.sensors) if ((sensor.joint != null
+    var selectedActuators = definition.actuators == null ? null
+      : [for (actuator in definition.actuators) if (joints.exists(actuator.joint)) actuator];
+    var selectedEncoders = definition.encoders == null ? null
+      : [for (encoder in definition.encoders) if (joints.exists(encoder.joint)) encoder];
+    var selectedSensors = definition.sensors == null ? null
+      : [for (sensor in definition.sensors) if ((sensor.joint != null
       && joints.exists(sensor.joint)) || (sensor.occurrence != null && inside.exists(sensor.occurrence))) sensor];
+    var selectedElasticNetworks:Null<Array<materia.assembly.AssemblyDefinition.AssemblyElasticNetwork>> = null;
     if (definition.elasticNetworks != null) {
       var selected:Array<materia.assembly.AssemblyDefinition.AssemblyElasticNetwork> = [];
       for (network in definition.elasticNetworks) {
@@ -283,9 +298,25 @@ class AssemblySimulationBridge {
         if (contained && external) throw 'Elastic network "${network.id}" crosses the mobile robot boundary';
         if (contained) selected.push(network);
       }
-      definition.elasticNetworks = selected;
+      selectedElasticNetworks = selected;
     }
-    return definition;
+    return {
+      schemaVersion: definition.schemaVersion,
+      id: definition.id,
+      lengthUnit: definition.lengthUnit,
+      definitions: definition.definitions,
+      occurrences: selectedOccurrences,
+      joints: selectedJoints,
+      couplings: selectedCouplings,
+      assemblies: definition.assemblies,
+      exposedConnectors: definition.exposedConnectors,
+      mates: definition.mates,
+      actuators: selectedActuators,
+      encoders: selectedEncoders,
+      elasticNetworks: selectedElasticNetworks,
+      sensors: selectedSensors,
+      switches: definition.switches
+    };
   }
 
   /**

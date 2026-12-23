@@ -47,8 +47,15 @@ class LinearMountNutCassette extends MachineComponent {
       .toHex()).setToken("stations",
       '[{"connector":"metadata-example","x":0,"y":0}]'))
       .numbered(v -> 'NUT-CASSETTE-${v.token("size")}-${v.token("layout").toUpperCase()}').purchaseKeyed(v -> {
-        var rows:Array<Dynamic> = cadkit.parametric.DocumentCodec.parseJson(v.token("stations"));
-        var coordinates = [for (row in rows) ComponentNumberKey.encode(row.x) + "," + ComponentNumberKey.encode(row.y)];
+        var rows = std.json.Json.parse(v.token("stations")).unwrap().asList();
+        if (rows == null) throw "Nut cassette needs actual element connectors";
+        var coordinates = [for (entry in rows) {
+          var row = entry.asObject();
+          var rx = row == null ? null : row.number("x");
+          var ry = row == null ? null : row.number("y");
+          if (rx == null || ry == null) throw "Missing nut cassette coordinates";
+          ComponentNumberKey.encode(rx) + "," + ComponentNumberKey.encode(ry);
+        }];
         return [
           ComponentNumberKey.encode(v.number("length")),
           ComponentNumberKey.encode(v.number("width")),
@@ -72,15 +79,18 @@ class LinearMountNutCassette extends MachineComponent {
     if (!Math.isFinite(length) || !Math.isFinite(width)
       || length <= 0 || width < washer.outerDiameter + 4) throw "Nut cassette stock does not enclose its hardware";
     stations = [];
-    var raw:Array<Dynamic> = cadkit.parametric.DocumentCodec.parseJson(v.token("stations")),
+    var raw = std.json.Json.parse(v.token("stations")).unwrap().asList(),
       seen:Map<String, Bool> = [];
     if (raw == null || raw.length == 0) throw "Nut cassette needs actual element connectors";
-    for (row in raw) {
-      var id:String = row.connector;
+    for (entry in raw) {
+      var row = entry.asObject();
+      var id = row == null ? null : row.string("connector");
       if (id == null || id.trim() == "" || seen.exists(id)) throw "Invalid nut cassette connector identity";
       seen.set(id, true);
-      if (row.x == null || row.y == null) throw "Missing nut cassette coordinates";
-      var x:Float = row.x, y:Float = row.y, r = washer.outerDiameter / 2 + 0.25;
+      var x = row == null ? null : row.number("x");
+      var y = row == null ? null : row.number("y");
+      if (x == null || y == null) throw "Missing nut cassette coordinates";
+      var r = washer.outerDiameter / 2 + 0.25;
       if (!Math.isFinite(x) || !Math.isFinite(y) || Math.abs(x) + r + 2 > width / 2 || Math.abs(y) + r + (compact
         ? 2 : 14) > length / 2) throw "Nut cassette pocket breaks its stock/end fastener allowance: " + id;
       for (previous in stations) if (Math.sqrt(Math.pow(x - previous.x,
@@ -129,11 +139,22 @@ class LinearMountNutCassette extends MachineComponent {
     var choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(3).mating());
     return [for (end in [-1, 1]) {
       var hole = InsertHoles.records(InsertHoles.tappedBlind(choice, height, C45Bright))[0];
-      hole.id = end < 0 ? "cover-front" : "cover-back";
-      hole.frame = compact ? F.translation(0, end * 4, 0) : F.translation(end < 0 ? 6.5 : -6.5,
-        end * (length / 2 - 8),
-        0);
-      hole;
+      ({
+        id: end < 0 ? "cover-front" : "cover-back",
+        frame: compact ? F.translation(0, end * 4, 0) : F.translation(end < 0 ? 6.5 : -6.5,
+          end * (length / 2 - 8),
+          0),
+        diameter: hole.diameter,
+        depth: hole.depth,
+        extent: hole.extent,
+        thread: hole.thread,
+        tapDrill: hole.tapDrill,
+        threadDepth: hole.threadDepth,
+        clearanceDiameter: hole.clearanceDiameter,
+        counterbore: hole.counterbore,
+        relief: hole.relief,
+        limits: hole.limits
+      }:materia.casting.InsertHole);
     }];
   }
   public function serviceThreads():Array<materia.casting.InsertHole> {
@@ -142,12 +163,23 @@ class LinearMountNutCassette extends MachineComponent {
     var choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(3).mating());
     for (end in [-1, 1]) {
       var hole = InsertHoles.records(InsertHoles.tappedBlind(choice, 7.75, C45Bright))[0];
-      hole.id = end < 0 ? "pull-front" : "pull-back";
-      hole.frame = F.fromRotationMatrix(0,
-        end * length / 2,
-        height / 2,
-        end < 0 ? [1, 0, 0, 0, 0, 1, 0, -1, 0] : [1, 0, 0, 0, 0, -1, 0, 1, 0]);
-      holes.push(hole);
+      holes.push({
+        id: end < 0 ? "pull-front" : "pull-back",
+        frame: F.fromRotationMatrix(0,
+          end * length / 2,
+          height / 2,
+          end < 0 ? [1, 0, 0, 0, 0, 1, 0, -1, 0] : [1, 0, 0, 0, 0, -1, 0, 1, 0]),
+        diameter: hole.diameter,
+        depth: hole.depth,
+        extent: hole.extent,
+        thread: hole.thread,
+        tapDrill: hole.tapDrill,
+        threadDepth: hole.threadDepth,
+        clearanceDiameter: hole.clearanceDiameter,
+        counterbore: hole.counterbore,
+        relief: hole.relief,
+        limits: hole.limits
+      });
     }
     return holes;
   }
@@ -155,24 +187,52 @@ class LinearMountNutCassette extends MachineComponent {
     var holes:Array<materia.casting.InsertHole> = [];
     for (s in stations) {
       var hole = InsertHoles.records(InsertHoles.through(nut.spec.diameter + 1, 2))[0];
+      var limits = hole.limits;
       if (compact) {
         // Loss-prevention sheet only; nuts and washers bear directly on the RHS.
         // A 100 N handling load is below 2 * 2 mm ligaments * 2 mm sheet *
         // 235/1.5 MPa. This is not a relaxation of any structural bolt/thread rule.
-        hole.limits.minWall = 2;
-        hole.limits.overrides.push({name: "minWall", value: 2});
+        var overrides = limits.overrides.concat([{name: "minWall", value: 2.0}]);
+        limits = {
+          policyId: limits.policyId,
+          threaded: limits.threaded,
+          minBack: limits.minBack,
+          minWall: 2,
+          minClearance: limits.minClearance,
+          overrides: overrides
+        };
       }
-      hole.id = s.connector;
-      hole.frame.x = s.x;
-      hole.frame.y = s.y;
-      holes.push(hole);
+      holes.push({
+        id: s.connector,
+        frame: F.withTranslation(hole.frame, s.x, s.y, hole.frame.z),
+        diameter: hole.diameter,
+        depth: hole.depth,
+        extent: hole.extent,
+        thread: hole.thread,
+        tapDrill: hole.tapDrill,
+        threadDepth: hole.threadDepth,
+        clearanceDiameter: hole.clearanceDiameter,
+        counterbore: hole.counterbore,
+        relief: hole.relief,
+        limits: limits
+      });
     }
     for (h in coverThreads()) {
       var hole = InsertHoles.records(InsertHoles.through(3.4, 2))[0];
-      hole.id = h.id;
-      hole.frame.x = h.frame.x;
-      hole.frame.y = h.frame.y;
-      holes.push(hole);
+      holes.push({
+        id: h.id,
+        frame: F.withTranslation(hole.frame, h.frame.x, h.frame.y, hole.frame.z),
+        diameter: hole.diameter,
+        depth: hole.depth,
+        extent: hole.extent,
+        thread: hole.thread,
+        tapDrill: hole.tapDrill,
+        threadDepth: hole.threadDepth,
+        clearanceDiameter: hole.clearanceDiameter,
+        counterbore: hole.counterbore,
+        relief: hole.relief,
+        limits: hole.limits
+      });
     }
     return new LinearMountSteel(new ComponentValues().setNumber("width", width).setNumber("length",
       length).setNumber("thickness",

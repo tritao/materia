@@ -13,17 +13,62 @@ import materia.tooling.panel.PanelContours;
     if (!value) throw message;
   }
   public static function main():Void {
-    var plan = materia.tooling.casting.CastingMoldPlanner.planSinglePocket(SinglePocketSetup.document());
-    plan.construction = SharedBridges;
-    plan.cavity = {x: 0, y: 0, z: 0, width: 100, depth: 100, height: 30};
-    plan.formers = [];
-    plan.fixtures = [];
-    plan.document.input.inserts = [];
+    var base = materia.tooling.casting.CastingMoldPlanner.planSinglePocket(SinglePocketSetup.document());
     var neck:CastingRegion = Placed({
       solid: Prism(PanelContours.relievedRectangle(50, 50, 40, 40, 3), 10),
       pose: F.translation(0, 0, 30)
     });
-    plan.cores[0].cavity = Union([MoldRegions.box({x: 30, y: 30, z: 10, width: 40, depth: 40, height: 20}), neck]);
+    var core0 = base.cores[0];
+    var cores = base.cores.copy();
+    cores[0] = {
+      id: core0.id,
+      featureId: core0.featureId,
+      cavity: Union([MoldRegions.box({x: 30, y: 30, z: 10, width: 40, depth: 40, height: 20}), neck]),
+      foamEnvelope: core0.foamEnvelope,
+      layers: core0.layers,
+      coveringThickness: core0.coveringThickness,
+      support: core0.support
+    };
+    var doc = base.document, inp = doc.input;
+    var plan:materia.tooling.casting.CastingMoldPlan = {
+      construction: SharedBridges,
+      id: base.id,
+      document: {
+        input: {
+          id: inp.id,
+          revision: inp.revision,
+          lengthUnit: inp.lengthUnit,
+          datumScheme: inp.datumScheme,
+          interfaceContext: inp.interfaceContext,
+          interfaces: inp.interfaces,
+          envelope: inp.envelope,
+          features: inp.features,
+          postCureInserts: inp.postCureInserts,
+          inserts: [],
+          liftingPoints: inp.liftingPoints
+        },
+        setup: doc.setup,
+        recipe: doc.recipe
+      },
+      sourceFingerprint: base.sourceFingerprint,
+      options: base.options,
+      handling: base.handling,
+      envelope: base.envelope,
+      cavity: {x: 0, y: 0, z: 0, width: 100, depth: 100, height: 30},
+      panels: base.panels,
+      supportPanels: base.supportPanels,
+      cores: cores,
+      coreUnits: base.coreUnits,
+      formers: [],
+      seals: base.seals,
+      fixtures: [],
+      features: base.features,
+      openings: base.openings,
+      hardware: base.hardware,
+      changeRequests: base.changeRequests,
+      validation: base.validation,
+      fabrication: base.fabrication
+    };
     var scope = new cadkit.modeling.Scope();
     {
       defer scope.close();

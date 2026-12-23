@@ -21,8 +21,17 @@ class DraftGeometryTests {
       height: 80,
       pose: F.identity()
     }];
-    var feature = P.box("drafted-former", ServiceOpening, [P.face("body.z-max")], 40, 30, 61, 0, 0, 20);
-    feature.draft.degrees = 2;
+    var baseFeature = P.box("drafted-former", ServiceOpening, [P.face("body.z-max")], 40, 30, 61, 0, 0, 20);
+    var feature:CastingFeature = {
+      id: baseFeature.id,
+      kind: baseFeature.kind,
+      geometry: baseFeature.geometry,
+      openings: baseFeature.openings,
+      draft: {degrees: 2, axis: baseFeature.draft.axis},
+      cornerRadius: baseFeature.cornerRadius,
+      owner: baseFeature.owner,
+      adjustable: baseFeature.adjustable
+    };
     var sections = CastingDraftSections.derive(body, feature), offset = 60 * Math.tan(2 * Math.PI / 180);
     Scope.run(scope -> {
       var former = scope.own(machinekit.structural.CastingProfileCad.drafted(sections));
@@ -65,7 +74,17 @@ class DraftGeometryTests {
       check(blocked.shape.volume() > 1, "reverse withdrawal is blocked by actual casting material");
       return former;
     }).close();
-    feature.cornerRadius = 4;
+    var roundedFeature:CastingFeature = {
+      id: feature.id,
+      kind: feature.kind,
+      geometry: feature.geometry,
+      openings: feature.openings,
+      draft: feature.draft,
+      cornerRadius: 4,
+      owner: feature.owner,
+      adjustable: feature.adjustable
+    };
+    feature = roundedFeature;
     Scope.run(scope -> {
       var rounded =
         scope.own(machinekit.structural.CastingProfileCad.drafted(CastingDraftSections.derive(body,

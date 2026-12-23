@@ -26,9 +26,20 @@ class LinearRackMount {
   }
   static function hole(id:String, diameter:Float, depth:Float, frame:AssemblyFrame):InsertHole {
     var h = InsertHoles.records(InsertHoles.through(diameter, depth))[0];
-    h.id = id;
-    h.frame = frame;
-    return h;
+    return {
+      id: id,
+      frame: frame,
+      diameter: h.diameter,
+      depth: h.depth,
+      extent: h.extent,
+      thread: h.thread,
+      tapDrill: h.tapDrill,
+      threadDepth: h.threadDepth,
+      clearanceDiameter: h.clearanceDiameter,
+      counterbore: h.counterbore,
+      relief: h.relief,
+      limits: h.limits
+    };
   }
   static function boltPose(point:AssemblyFrame,
       axis:Array<Float>, up:Array<Float>):AssemblyFrame return AxisBuilder.orient(point.x,
@@ -190,17 +201,40 @@ class LinearRackMount {
           || Math.abs(normal.z - 1) > 1e-8) throw "Rack pilot is not normal to its receiver";
         var entry = F.fromRotationMatrix(connector.x, connector.y, 18, [1, 0, 0, 0, -1, 0, 0, 0, -1]);
         var h = hole('locating-' + sourceConnector, rack.finishPinDiameter, 11, entry);
-        h.extent = Blind;
-        holes.push(h);
+        holes.push({
+          id: h.id,
+          frame: h.frame,
+          diameter: h.diameter,
+          depth: h.depth,
+          extent: Blind,
+          thread: h.thread,
+          tapDrill: h.tapDrill,
+          threadDepth: h.threadDepth,
+          clearanceDiameter: h.clearanceDiameter,
+          counterbore: h.counterbore,
+          relief: h.relief,
+          limits: h.limits
+        });
         locating.push({frame: connector, id: 'LocatingPin$pin'});
       }
       for (i in 0...anchors.length) for (y in [-14.0, 14.0]) {
         var h =
           InsertHoles.records(InsertHoles.tappedBlind(InsertHoles.metricThread(FastenerThreads.coarse(6).mating()),
           18))[0];
-        h.id = 'anchor${i+1}-' + y;
-        h.frame = F.translation(3, anchors[i] + y, 0);
-        holes.push(h);
+        holes.push({
+          id: 'anchor${i+1}-' + y,
+          frame: F.translation(3, anchors[i] + y, 0),
+          diameter: h.diameter,
+          depth: h.depth,
+          extent: h.extent,
+          thread: h.thread,
+          tapDrill: h.tapDrill,
+          threadDepth: h.threadDepth,
+          clearanceDiameter: h.clearanceDiameter,
+          counterbore: h.counterbore,
+          relief: h.relief,
+          limits: h.limits
+        });
       }
       // The adjustment bar is machined integrally with the receiver.
       // It stays 5 mm below the rack back; only the push screws touch the
@@ -209,9 +243,20 @@ class LinearRackMount {
         var h =
           InsertHoles.records(InsertHoles.tappedThrough(InsertHoles.metricThread(FastenerThreads.coarse(4).mating()),
           6))[0];
-        h.id = "push-" + y;
-        h.frame = F.fromRotationMatrix(-19, y, 29.1, [0, 0, 1, 0, 1, 0, -1, 0, 0]);
-        holes.push(h);
+        holes.push({
+          id: "push-" + y,
+          frame: F.fromRotationMatrix(-19, y, 29.1, [0, 0, 1, 0, 1, 0, -1, 0, 0]),
+          diameter: h.diameter,
+          depth: h.depth,
+          extent: h.extent,
+          thread: h.thread,
+          tapDrill: h.tapDrill,
+          threadDepth: h.threadDepth,
+          clearanceDiameter: h.clearanceDiameter,
+          counterbore: h.counterbore,
+          relief: h.relief,
+          limits: h.limits
+        });
       }
       // Source pilots cannot be silently crowded by the cleat screws.
       // This drove the web pair out to +/-14 mm. Keep at least 4 mm of
@@ -360,10 +405,9 @@ class LinearRackMount {
             topPoint.z,
             [direction[0], direction[1], direction[2]],
             [-up.x, -up.y, -up.z]);
-          var tubeTop = F.transformPoint(F.inverse(builder.zeroPose(tubeId)), topPoint.x, topPoint.y, topPoint.z);
           // Explicit RHS top/underside in its source coordinates.
           var localTop = F.compose(F.inverse(builder.zeroPose(tubeId)), top);
-          localTop.y = tube.profile.height / 2;
+          localTop = F.withTranslation(localTop, localTop.x, tube.profile.height / 2, localTop.z);
           tubeDrilling.push(hole(boltId + "-tube", 6.6, tube.profile.wall, localTop));
           if (pad != null) padDrilling.push(hole(boltId + "-pad",
             6.6,
@@ -375,9 +419,27 @@ class LinearRackMount {
             F.compose(F.inverse(builder.zeroPose(layerId)), F.compose(top, F.translation(0, 0, -4))));
           // The layer is compression bedding, not tapped steel. Its drilled
           // clearance ligament is a stated compound manufacturing input.
-          layerHole.limits.minWall = 1.5;
-          layerHole.limits.overrides.push({name: "minWall", value: 1.5});
-          layerHoles.push(layerHole);
+          layerHoles.push({
+            id: layerHole.id,
+            frame: layerHole.frame,
+            diameter: layerHole.diameter,
+            depth: layerHole.depth,
+            extent: layerHole.extent,
+            thread: layerHole.thread,
+            tapDrill: layerHole.tapDrill,
+            threadDepth: layerHole.threadDepth,
+            clearanceDiameter: layerHole.clearanceDiameter,
+            counterbore: layerHole.counterbore,
+            relief: layerHole.relief,
+            limits: {
+              policyId: layerHole.limits.policyId,
+              threaded: layerHole.limits.threaded,
+              minBack: layerHole.limits.minBack,
+              minWall: 1.5,
+              minClearance: layerHole.limits.minClearance,
+              overrides: layerHole.limits.overrides.concat([{name: "minWall", value: 1.5}])
+            }
+          });
           var back = F.compose(builder.zeroPose(tubeId), F.compose(localTop, F.translation(0, 0, tube.profile.wall)));
           var dx = back.x - seat.x, dy = back.y - seat.y, dz = back.z - seat.z;
           var grip = -(dx * up.x + dy * up.y + dz * up.z), nut = HexNut.metric("M6"), flat = FlatWasher.metric("M6");

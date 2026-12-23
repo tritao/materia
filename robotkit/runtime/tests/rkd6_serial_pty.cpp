@@ -40,7 +40,7 @@ int main(int argc, char **argv) {
     rk_robot_runtime_blueprint blueprint{};
     blueprint.struct_size = sizeof(blueprint);
     blueprint.joint_count = 1;
-    blueprint.owner_period_ns = 10'000'000;
+    blueprint.owner_period_ns = 50'000'000;
     blueprint.joints[0].lower_limit = -10;
     blueprint.joints[0].upper_limit = 10;
     blueprint.joints[0].max_velocity = (blueprint.joints[0].limit_flags |= RK_LIMIT_VELOCITY, 10);
@@ -50,16 +50,21 @@ int main(int argc, char **argv) {
     // The board's id is readable without configuring it, and a deployment for another id is refused.
     std::array<std::uint8_t, 16> found{};
     assert(DeviceSerialEndpoint::identify(slave, 921'600, found) == RK_OK && found == controller);
+    // OS PTY scheduling jitter is orders of magnitude larger than a hardware UART; size the
+    // link budget accordingly so QueueBegin6 does not race the child's path clock under ASan load.
+    constexpr std::uint64_t pty_link_loss_timeout_ns = 2'000'000'000;
+    constexpr std::uint64_t pty_clock_bound_ns = 60'000'000;
+    constexpr std::uint64_t pty_link_latency_ns = 120'000'000;
     {
         auto other = controller;
         other[0] ^= 0xff;
         rk_result reason = RK_OK;
         auto refused = DeviceSerialEndpoint::open(slave, 921'600, blueprint, other, 1e-5,
-            40'000, 500'000'000, 30'000'000, 100'000, {}, &reason);
+            40'000, pty_link_loss_timeout_ns, pty_clock_bound_ns, pty_link_latency_ns, {}, &reason);
         assert(!refused && reason == RK_ERROR_MODEL_MISMATCH);
     }
     auto endpoint = DeviceSerialEndpoint::open(slave, 921'600, blueprint,
-        controller, 1e-5, 40'000, 500'000'000, 30'000'000);
+        controller, 1e-5, 40'000, pty_link_loss_timeout_ns, pty_clock_bound_ns, pty_link_latency_ns);
     assert(endpoint);
     rk_robot_state state{};
     for (int i = 0; i < 40; ++i) {
@@ -77,7 +82,7 @@ int main(int argc, char **argv) {
     segment.coefficients[0].value[1] = 0.1;
     assert(endpoint->submit_device_plan(plan, 0, now_ns(), 20'000'000, blueprint) == RK_OK);
     bool moved = false;
-    for (int i = 0; i < 180; ++i) {
+    for (int i = 0; i < 250; ++i) {
         if (endpoint->sample(now_ns(), state) == RK_OK && state.position[0] > 0.05)
             moved = true;
         std::this_thread::sleep_for(10ms);

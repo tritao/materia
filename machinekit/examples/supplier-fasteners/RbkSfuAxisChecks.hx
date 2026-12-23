@@ -110,10 +110,15 @@ class RbkSfuAxisChecks {
         "Carriage follows commanded travel");
       check(Math.abs(state.joint("screwTurn") + travel * 2 * Math.PI / 5) < 0.000001,
         "5 mm lead drives screw rotation");
-      for (entry in entries) world.set(entry.id,
-        pose(prototypes.get(entry.component.geometryKey()), poses.get(entry.id)));
+      for (entry in entries) {
+        var proto = prototypes.get(entry.component.geometryKey()), entryPose = poses.get(entry.id);
+        if (proto == null || entryPose == null) throw "Missing prototype or pose for " + entry.id;
+        world.set(entry.id, pose(proto, entryPose));
+      }
       for (pair in comparisons) {
-        var v = overlap(world.get(pair[0]), world.get(pair[1]));
+        var a = world.get(pair[0]), b = world.get(pair[1]);
+        if (a == null || b == null) throw 'Missing posed solid for ${pair[0]}/${pair[1]}';
+        var v = overlap(a, b);
         results.push({travel_mm: travel, a: pair[0], b: pair[1], intersection_mm3: v});
         if (v > 0.001) failures++;
       }

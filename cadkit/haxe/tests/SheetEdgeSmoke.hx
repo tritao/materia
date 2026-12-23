@@ -24,16 +24,16 @@ class SheetEdgeSmoke {
     var result = new ConstrainedSketch();
     var points = [[0.0, 0.0], [10.0, 0.0], [10.0, 6.0], [0.0, 6.0]];
     for (i in 0...4) {
-      var point = result.addPoint(new SketchPoint("p" + i, points[i][0], points[i][1]));
-      var fixed = result.addConstraint(SketchConstraint.fixed("fix" + i, "p" + i));
+      result.addPoint(new SketchPoint("p" + i, points[i][0], points[i][1]));
+      result.addConstraint(SketchConstraint.fixed("fix" + i, "p" + i));
     }
     for (i in order) {
-      var edge = result.addEntity(SketchEntity.line(renamed && i == 1 ? "renamed" : "e" + i,
+      result.addEntity(SketchEntity.line(renamed && i == 1 ? "renamed" : "e" + i,
         "p" + i,
         "p" + ((i + 1) % 4)));
     }
     if (triangle) {
-      var diagonal = result.addEntity(SketchEntity.line("diagonal", "p1", "p3"));
+      result.addEntity(SketchEntity.line("diagonal", "p1", "p3"));
     }
     return result;
   }
@@ -67,14 +67,14 @@ class SheetEdgeSmoke {
     document.recompute();
     var renamed = false;
     try {
-      var gone = reference.resolve(base.sheet());
+      reference.resolve(base.sheet());
     } catch (failure:SheetDiagnosis) renamed = failure.code == "sheet.edge-selection";
     check(renamed, "a different sketch entity is a different edge, and the reference says so");
     source.replaceSketch(outline([0, 3], false, true));
     document.recompute();
     var removed = false;
     try {
-      var gone = reference.resolve(base.sheet());
+      reference.resolve(base.sheet());
     } catch (failure:SheetDiagnosis) removed = failure.code == "sheet.edge-selection";
     check(removed, "a removed edge never resolves to the segment that replaced its contour index");
     document.close();

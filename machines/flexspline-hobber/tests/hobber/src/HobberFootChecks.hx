@@ -32,7 +32,9 @@ class HobberFootChecks {
         26)),
       cache = new PosedParts();
     var plateShape = plate.geometry(), began = std.time.Clock.unixTime();
-    var poses = machine.solvedPoses(), toCasting = F.inverse(poses.get("bed/casting"));
+    var poses = machine.solvedPoses(), castingPose = poses.get("bed/casting");
+    if (castingPose == null) throw "Missing bed/casting pose";
+    var toCasting = F.inverse(castingPose);
     function volumeInBody(shape:Part):Float {
       var common = shape.intersect(body);
       var v = common.volume();
@@ -66,7 +68,9 @@ class HobberFootChecks {
         check(volumeInBody(passage) < 0.001, "lower stud has casting clearance " + i);
         passage.close();
         var foot = members.filter(member -> member.id == "foot" + i)[0];
-        var installedFoot = cache.posed(foot.component, F.compose(toCasting, poses.get(foot.id)));
+        var footPose = poses.get(foot.id);
+        if (footPose == null) throw "Missing foot pose " + foot.id;
+        var installedFoot = cache.posed(foot.component, F.compose(toCasting, footPose));
         var overlap = volumeInBody(installedFoot);
         installedFoot.close();
         check(overlap < 0.001, "actual installed foot ends below the solid compression roof " + i);
@@ -116,10 +120,12 @@ class HobberFootChecks {
       "gravity reactions are reported independently of beam support");
     var reaction:Float = base.feet.worstReactionN;
     check(Math.isFinite(reaction) && reaction > 0, "worst foot reaction is finite and positive");
-    var samples:Array<Dynamic> = base.beam.samples;
+    var samples:Null<Array<Dynamic>> = base.beam.samples;
+    if (samples == null) throw "Missing beam samples";
     check(samples.length == 21, "gravity study covers the full declared X positions");
     for (sample in samples) {
-      var forces:Array<Float> = sample.footReactionN, sum = 0.0;
+      var forces:Null<Array<Float>> = sample.footReactionN, sum = 0.0;
+      if (forces == null) throw "Missing foot reactions";
       for (force in forces) {
         check(Math.isFinite(force) && force > 0, "each primary foot carries a positive finite load");
         sum += force;

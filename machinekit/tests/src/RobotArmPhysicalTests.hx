@@ -65,11 +65,12 @@ class RobotArmPhysicalTests {
       };
       check(Math.abs(ratio - authored.specs[index].gearbox.ratio) < 1e-9, "Compiled gearbox ratio must match BOM");
       var bound = model.coupledLimits(id);
-      check(bound.velocity != null && bound.velocity > 0 && bound.effort != null && bound.effort > 0,
-        "Compiled industrial drive limits must be positive");
-      check(Math.abs(cast(bound.velocity, Float) - drive.maxSpeedValue / ratio) < 1e-8,
+      var velocity = bound.velocity, effort = bound.effort;
+      if (velocity == null || effort == null || !(velocity > 0) || !(effort > 0))
+        throw "Compiled industrial drive limits must be positive";
+      check(Math.abs(velocity - drive.maxSpeedValue / ratio) < 1e-8,
         "Joint speed must derive from the servo and gearbox");
-      check(Math.abs(cast(bound.effort, Float) - drive.peakTorqueValue * ratio * motor.efficiency) < 1e-8,
+      check(Math.abs(effort - drive.peakTorqueValue * ratio * motor.efficiency) < 1e-8,
         "Joint peak torque must derive from servo, gearbox and efficiency");
       var bounds = arm.group.limitsOf(index);
       check(Math.abs(bounds.lower + authored.specs[index].initial - authored.specs[index].lower) < 1e-10

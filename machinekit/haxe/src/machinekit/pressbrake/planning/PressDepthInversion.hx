@@ -27,7 +27,7 @@ class PressDepthInversion {
     if (depth == contactDepth) return pose(0);
     if (depth == limitDepth) return pose(limitAngle);
     var low = 0.0, high = 1.0, lowDepth = contactDepth, highDepth = limitDepth;
-    for (iteration in 0...48) {
+    for (_ in 0...48) {
       var fraction = (low + high) / 2, sample = pose(limitAngle * fraction);
       if (sample.depth < lowDepth || sample.depth > highDepth) throw new SheetDiagnosis("press.stroke-depth",
         "Contact depth is not monotonic across the stroke",

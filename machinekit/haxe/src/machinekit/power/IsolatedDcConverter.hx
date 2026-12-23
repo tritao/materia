@@ -42,9 +42,26 @@ class IsolatedDcConverter extends PowerSupply {
   override function get_bom():machinekit.component.BomItem {
     var item = super.get_bom();
     var f = machinekit.component.Dimension.format;
-    item.partNumber = 'DCDC-${f(inputVolts)}-${f(voltage.volts())}V${f(current.amps())}A-${outlets}O-'
+    var partNumber = 'DCDC-${f(inputVolts)}-${f(voltage.volts())}V${f(current.amps())}A-${outlets}O-'
       + '${f(width)}x${f(height)}x${f(depth)}-R${f(regenerativePower)}-E${f(efficiency * 100)}';
-    return item;
+    return {
+      partNumber: partNumber,
+      description: item.description,
+      quantity: item.quantity,
+      material: item.material,
+      familyId: item.familyId,
+      manufacturingVariant: item.manufacturingVariant,
+      manufacturingProcess: item.manufacturingProcess,
+      typeId: item.typeId,
+      valuesKey: item.valuesKey,
+      fingerprint: item.fingerprint,
+      procurement: item.procurement,
+      maturity: item.maturity,
+      requirements: item.requirements,
+      properties: item.properties,
+      measure: item.measure,
+      cuts: item.cuts
+    };
   }
   override public function revisionFingerprint():Null<String> {
     var key = machinekit.component.ComponentNumberKey.encode;

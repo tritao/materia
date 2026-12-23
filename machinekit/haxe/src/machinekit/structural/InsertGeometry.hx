@@ -13,7 +13,7 @@ class InsertGeometry {
     var size = switch InsertBodyCodec.mouth(spec.body) {
       case Box(w, d, h):
         {width: w, depth: d, height: h};
-      case Cylinder(d, h):
+      case Cylinder(d, _):
         {width: d, depth: d, height: InsertBodyCodec.height(spec.body)};
     };
     var drilling = InsertHoles.facet(materia.casting.InsertStages.holes(spec, stage),

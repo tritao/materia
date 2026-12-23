@@ -40,6 +40,8 @@ class OverheadArm extends Gantry {
       1400,
       650), "OHA");
     arm = new RobotArm(false, null, machinekit.robotics.IndustrialArmClass.Reach900, true);
+    ready = [for (joint in arm.specs) joint.initial];
+    workY = flangeZero.y - 550;
     var flange:machinekit.robotics.RobotFlange = cast component("flange");
     group("Robot");
     attach("armAdapter",
@@ -60,8 +62,6 @@ class OverheadArm extends Gantry {
       var port = arm.port(name, "arm");
       exposePort("arm/" + name, port.instanceId, port.portName);
     }
-    ready = [for (joint in arm.specs) joint.initial];
-    workY = flangeZero.y - 550;
     group("Workholding");
     addComponent("table",
       new ArmTable(TRAVEL_X + 200, TRAVEL_Y + 200, TABLE_TOP),

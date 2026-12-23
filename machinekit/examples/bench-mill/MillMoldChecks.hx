@@ -120,7 +120,7 @@ class MillMoldChecks {
       && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported).length == 0,
       "Column curved step cavities have exact supported tooling");
     var source = CastingMoldCad.source(plan), reconstructed = CastingMoldCad.reconstructed(plan);
-    var missing:cadkit.modeling.Part = null, extra:cadkit.modeling.Part = null;
+    var missing:Null<cadkit.modeling.Part> = null, extra:Null<cadkit.modeling.Part> = null;
     try {
       missing = source.subtract(reconstructed);
       extra = reconstructed.subtract(source);
@@ -190,10 +190,29 @@ class MillMoldChecks {
     check(p.changeRequests.filter(request -> request.kind
       == materia.tooling.casting.CastingMoldPlan.DesignChangeKind.FoundationJointDefinition).length == 0,
       "the declared source joint clears its definition request");
-    var withoutJoint = materia.tooling.ToolingCodec.copyInput(p.document.input);
-    if (withoutJoint.interfaceContext == null) throw "Mill source joint requires assembly context";
-    withoutJoint.interfaceContext.foundationJoints = [];
-    withoutJoint.interfaceContext.jointSources = {bodies: [], inserts: [], screws: []};
+    var rawWithoutJoint = materia.tooling.ToolingCodec.copyInput(p.document.input);
+    var origContext = rawWithoutJoint.interfaceContext;
+    if (origContext == null) throw "Mill source joint requires assembly context";
+    var withoutJoint:materia.tooling.casting.CastingToolingInput = {
+      id: rawWithoutJoint.id,
+      revision: rawWithoutJoint.revision,
+      lengthUnit: rawWithoutJoint.lengthUnit,
+      datumScheme: rawWithoutJoint.datumScheme,
+      interfaceContext: {
+        bodyMember: origContext.bodyMember,
+        inserts: origContext.inserts,
+        relationships: origContext.relationships,
+        sources: origContext.sources,
+        foundationJoints: [],
+        jointSources: {bodies: [], inserts: [], screws: []}
+      },
+      interfaces: rawWithoutJoint.interfaces,
+      envelope: rawWithoutJoint.envelope,
+      features: rawWithoutJoint.features,
+      postCureInserts: rawWithoutJoint.postCureInserts,
+      inserts: rawWithoutJoint.inserts,
+      liftingPoints: rawWithoutJoint.liftingPoints
+    };
     var missingJoint = materia.tooling.casting.FoundationJointQualification.missingSource(withoutJoint);
     check(missingJoint != null && missingJoint.affectedIds.length == 4,
       "removing the source joint restores the four mounting-interface requests");
@@ -210,7 +229,7 @@ class MillMoldChecks {
       for (layer in c.layers) check(layer.block.width <= p.document.recipe.core.width
         && layer.block.depth <= p.document.recipe.core.depth && layer.block.height <= p.document.recipe.core.height,
         "EPS layers fit the declared stock dimensions");
-      var first = MoldCores.singleBox(MoldCores.layerRegion(c.layers[0]), c.id);
+      MoldCores.singleBox(MoldCores.layerRegion(c.layers[0]), c.id);
       var last = MoldCores.singleBox(MoldCores.layerRegion(c.layers[c.layers.length - 1]), c.id);
       var cavity = MoldCores.singleBox(c.cavity, c.id);
       check(Math.abs(last.z + last.height + c.support.adhesiveThickness - cavity.z - cavity.height) < 1e-7,
@@ -232,7 +251,15 @@ class MillMoldChecks {
       "all access EPS cores retain exact router-relief sealing profiles");
     var mismatched = CastingMoldPlanner.plan(p.document, p.options);
     var profiled = mismatched.cores.filter(c -> c.support.registrationProfiles.length > 0)[0];
-    profiled.support.registrationProfiles[0].depth += 1;
+    var rp0 = profiled.support.registrationProfiles[0];
+    profiled.support.registrationProfiles[0] = {
+      panelId: rp0.panelId,
+      operationId: rp0.operationId,
+      contour: rp0.contour,
+      pose: rp0.pose,
+      depth: rp0.depth + 1,
+      subtract: rp0.subtract
+    };
     rejects(() -> CastingMoldPlanner.validate(mismatched), "former sealing profile must match panel operation");
     check(p.changeRequests.filter(c -> c.kind == "release-alternative").length
       == materia.tooling.casting.CastingStrategies.resolve(p.document).filter(f -> f.strategy
@@ -298,7 +325,17 @@ class MillMoldChecks {
     var unknown = "";
     try {
       var invalid = materia.tooling.ToolingCodec.copyInput(p.document.input);
-      invalid.features[0].kind = cast "future-feature";
+      var f0 = invalid.features[0];
+      invalid.features[0] = {
+        id: f0.id,
+        kind: cast "future-feature",
+        geometry: f0.geometry,
+        openings: f0.openings,
+        draft: f0.draft,
+        cornerRadius: f0.cornerRadius,
+        owner: f0.owner,
+        adjustable: f0.adjustable
+      };
       materia.tooling.ToolingCodec.copyInput(invalid);
     } catch (e:Exception) {
       unknown = '$e';
@@ -313,12 +350,22 @@ class MillMoldChecks {
       strategies)),
       "raw feature permutation preserves the actual ownership ordering before codec sorting");
     var unsupported = materia.tooling.ToolingCodec.copy(p.document);
-    var unsupportedChoice = materia.tooling.casting.CastingStrategies.resolve(unsupported)[0];
-    unsupportedChoice.strategy = materia.tooling.casting.CastingSetup.CoreStrategy.Unsupported;
+    var unsupportedStrategies = materia.tooling.casting.CastingStrategies.resolve(unsupported);
+    var unsupportedChoice = unsupportedStrategies[0];
+    var unsupportedStrategy = materia.tooling.casting.CastingSetup.CoreStrategy.Unsupported;
     var unsupportedKind = unsupported.input.features.filter(feature -> feature.id
       == unsupportedChoice.featureId)[0].kind;
-    for (rule in unsupported.recipe.featureRules) if (rule.kind
-      == unsupportedKind) rule.strategy = unsupportedChoice.strategy;
+    for (i in 0...unsupported.recipe.featureRules.length) {
+      var rule = unsupported.recipe.featureRules[i];
+      if (rule.kind == unsupportedKind) unsupported.recipe.featureRules[i] = {
+        kind: rule.kind,
+        opening: rule.opening,
+        strategy: unsupportedStrategy,
+        priority: rule.priority,
+        preferredAxis: rule.preferredAxis,
+        useEPSAboveBoardThickness: rule.useEPSAboveBoardThickness
+      };
+    }
     var partial = CastingMoldPlanner.plan(unsupported, p.options), assessment = CastingMoldCad.assess(partial);
     check(assessment.geometry == null && assessment.diagnostics.hasErrors() && !partial.fabrication.ready,
       "unsupported feature reports through shared Diagnostics without CAD fabrication claims");
@@ -352,12 +399,36 @@ class MillMoldChecks {
     restored.openings.pop();
     rejects(() -> CastingMoldPlanner.validate(restored), "unclassified contact opening");
     restored = CastingMoldPlanner.plan(p.document, p.options);
-    var smaller = MoldCores.singleBox(restored.cores[0].cavity, restored.cores[0].id);
-    smaller.height -= 2;
-    restored.cores[0].cavity = materia.tooling.casting.MoldRegions.box(smaller);
+    var c0 = restored.cores[0];
+    var smaller = MoldCores.singleBox(c0.cavity, c0.id);
+    restored.cores[0] = {
+      id: c0.id,
+      featureId: c0.featureId,
+      cavity: materia.tooling.casting.MoldRegions.box({
+        x: smaller.x,
+        y: smaller.y,
+        z: smaller.z,
+        width: smaller.width,
+        depth: smaller.depth,
+        height: smaller.height - 2
+      }),
+      foamEnvelope: c0.foamEnvelope,
+      layers: c0.layers,
+      coveringThickness: c0.coveringThickness,
+      support: c0.support
+    };
     rejects(() -> CastingMoldCad.review(restored), "missing pocket geometry");
     restored = CastingMoldPlanner.plan(p.document, p.options);
-    MoldFixtures.datum(restored.fixtures[0]).pieces[0].z += 30;
+    var datum0 = MoldFixtures.datum(restored.fixtures[0]);
+    var piece0 = datum0.pieces[0];
+    datum0.pieces[0] = {
+      x: piece0.x,
+      y: piece0.y,
+      z: piece0.z + 30,
+      width: piece0.width,
+      depth: piece0.depth,
+      height: piece0.height
+    };
     rejects(() -> CastingMoldCad.review(restored), "displaced insert datum fixture");
     var core = p.cores.filter(c -> c.featureId.startsWith("foot-access-"))[0];
     var direction = MoldCores.withdrawal(core, p.panels.members.concat(p.supportPanels));
@@ -391,11 +462,26 @@ class MillMoldChecks {
       review,
       memberIds)),
       "playback deterministic under member permutation");
-    var savedFingerprint = review.fingerprint, staleError = "";
-    review.fingerprint = "stale";
+    var staleReview:machinekit.tooling.CastingMoldCad.CastingMoldReview = {
+      fingerprint: "stale",
+      handling: review.handling,
+      demoldingSteps: review.demoldingSteps,
+      assemblyPlan: review.assemblyPlan,
+      symmetricDifferenceMm3: review.symmetricDifferenceMm3,
+      sourceVolumeMm3: review.sourceVolumeMm3,
+      reconstructedVolumeMm3: review.reconstructedVolumeMm3,
+      assembly: review.assembly,
+      demolding: review.demolding,
+      permanentGroups: review.permanentGroups,
+      assemblyGroups: review.assemblyGroups,
+      validation: review.validation,
+      fabrication: review.fabrication,
+      assemblyMotions: review.assemblyMotions,
+      demoldingMotions: review.demoldingMotions
+    };
+    var staleError = "";
     try machinekit.tooling.MoldPlayback.frames(p,
-      review, memberIds) catch (error:Exception) staleError = '$error';
-    review.fingerprint = savedFingerprint;
+      staleReview, memberIds) catch (error:Exception) staleError = '$error';
     check(staleError.indexOf("Stale playback review") >= 0, "playback rejects stale CAD evidence");
     var missingError = "";
     try machinekit.tooling.MoldPlayback.frames(p,

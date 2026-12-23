@@ -118,7 +118,7 @@ class ToolProfileTests {
     punchSolid.close();
     var badTangents = false;
     try {
-      var invalid = new PunchProfile("bad-tangent",
+      new PunchProfile("bad-tangent",
         Straight,
         1,
         Math.PI / 2,
@@ -184,7 +184,7 @@ class ToolProfileTests {
       || Math.abs(roundedDie.depth() - (7 - Math.sqrt(2))) > 1e-9) throw "Rounded die tangents and depth";
     var consumed = false;
     try {
-      var invalid = new DieGroove(1, Math.PI / 2, 1);
+      new DieGroove(1, Math.PI / 2, 1);
     } catch (_:Exception) consumed = true;
     if (!consumed) throw "Die accepted overlapping shoulders";
     for (radius in [0.0, 1.0]) {
@@ -264,7 +264,7 @@ class ToolProfileTests {
   static function reject(points:Array<ToolProfilePoint>, label:String):Void {
     var rejected = false;
     try {
-      var section = new ToolProfilePolygon(points);
+      new ToolProfilePolygon(points);
     } catch (_:Exception) rejected = true;
     if (!rejected) throw 'Tool profile accepted $label';
   }

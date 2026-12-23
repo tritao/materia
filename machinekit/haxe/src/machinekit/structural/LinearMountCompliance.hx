@@ -3,6 +3,8 @@ package machinekit.structural;
 import machinekit.component.ComponentFacet;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import std.json.Json;
+import std.json.JsonObject;
 
 typedef MountComplianceTerm = {
   var name:String;
@@ -35,51 +37,86 @@ class LinearMountCompliance implements ComponentFacet {
     validate();
   }
   public static function decode(text:String):Null<LinearMountCompliance> {
-    var value:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
-    return value == null ? null : new LinearMountCompliance(copy(value));
+    var value = Json.parse(text).unwrap();
+    if (value == Null) return null;
+    var obj = value.asObject();
+    if (obj == null) throw "Incomplete mount compliance record";
+    return new LinearMountCompliance(fromObject(obj));
   }
-  static function numeric(value:Dynamic):Bool return (value is Float) || (value is Int);
-  static function copy(value:Dynamic):MountComplianceRecord {
-    if (value == null || value.frame == null || value.terms == null) throw "Incomplete mount compliance record";
-    var frame = value.frame, terms:Array<MountComplianceTerm> = [];
-    var source:Array<Dynamic> = value.terms;
-    for (term in source) {
-      if (term == null || term.members == null || !(term.assumed is Bool)) throw "Incomplete mount compliance term";
-      if (!numeric(term.xMPerN)) throw "Missing mount flexibility: xMPerN";
-      if (!numeric(term.yMPerN)) throw "Missing mount flexibility: yMPerN";
-      if (!numeric(term.zMPerN)) throw "Missing mount flexibility: zMPerN";
+  static function requireString(obj:JsonObject, key:String, message:String):String {
+    var value = obj.string(key);
+    if (value == null) throw message;
+    return value;
+  }
+  static function requireNumber(obj:JsonObject, key:String, message:String):Float {
+    var value = obj.number(key);
+    if (value == null) throw message;
+    return value;
+  }
+  static function fromObject(value:JsonObject):MountComplianceRecord {
+    var frame = value.object("frame");
+    var source = value.array("terms");
+    if (frame == null || source == null) throw "Incomplete mount compliance record";
+    var terms:Array<MountComplianceTerm> = [];
+    for (entry in source) {
+      var term = entry.asObject();
+      var raw = term == null ? null : term.array("members");
+      var assumed = term == null ? null : term.bool("assumed");
+      if (term == null || raw == null || assumed == null)
+        throw "Incomplete mount compliance term";
       var ids:Array<String> = [];
-      var raw:Array<Dynamic> = term.members;
-      for (id in raw) {
-        if (!(id is String)) throw "Invalid mount member identity";
+      for (item in raw) {
+        var id = item.asText();
+        if (id == null) throw "Invalid mount member identity";
         ids.push(id);
       }
       terms.push({
-        name: term.name,
+        name: requireString(term, "name", "Invalid mount compliance term name"),
         members: ids,
-        xMPerN: term.xMPerN,
-        yMPerN: term.yMPerN,
-        zMPerN: term.zMPerN,
-        reference: term.reference,
-        assumed: term.assumed
+        xMPerN: requireNumber(term, "xMPerN", "Missing mount flexibility: xMPerN"),
+        yMPerN: requireNumber(term, "yMPerN", "Missing mount flexibility: yMPerN"),
+        zMPerN: requireNumber(term, "zMPerN", "Missing mount flexibility: zMPerN"),
+        reference: requireString(term, "reference", "Invalid mount compliance term reference"),
+        assumed: assumed
       });
     }
-    for (pair in [
-      {name: "x", value: frame.x},
-      {name: "y", value: frame.y},
-      {name: "z", value: frame.z},
-      {name: "qx", value: frame.qx},
-      {name: "qy", value: frame.qy},
-      {name: "qz", value: frame.qz},
-      {name: "qw", value: frame.qw}
-    ]) if (!numeric(pair.value)) throw "Missing mount frame coordinate: " + pair.name;
+    var schema = value.int("schema");
+    if (schema == null) throw "Unsupported mount compliance schema";
     return {
-      schema: value.schema,
+      schema: schema,
+      host: requireString(value, "host", "Invalid mount compliance host"),
+      element: requireString(value, "element", "Invalid mount compliance element"),
+      frame: {
+        x: requireNumber(frame, "x", "Missing mount frame coordinate: x"),
+        y: requireNumber(frame, "y", "Missing mount frame coordinate: y"),
+        z: requireNumber(frame, "z", "Missing mount frame coordinate: z"),
+        qx: requireNumber(frame, "qx", "Missing mount frame coordinate: qx"),
+        qy: requireNumber(frame, "qy", "Missing mount frame coordinate: qy"),
+        qz: requireNumber(frame, "qz", "Missing mount frame coordinate: qz"),
+        qw: requireNumber(frame, "qw", "Missing mount frame coordinate: qw")
+      },
+      terms: terms
+    };
+  }
+  static function copy(value:MountComplianceRecord):MountComplianceRecord {
+    if (value == null || value.frame == null || value.terms == null) throw "Incomplete mount compliance record";
+    var frame = value.frame;
+    return {schema: value.schema,
       host: value.host,
       element: value.element,
       frame: {x: frame.x, y: frame.y, z: frame.z, qx: frame.qx, qy: frame.qy, qz: frame.qz, qw: frame.qw},
-      terms: terms
-    };
+      terms: [for (term in value.terms) {
+        if (term == null || term.members == null) throw "Incomplete mount compliance term";
+        {
+          name:term.name,
+            members:term.members.copy(),
+            xMPerN:term.xMPerN,
+            yMPerN:term.yMPerN,
+            zMPerN:term.zMPerN,
+            reference:term.reference,
+            assumed:term.assumed
+        };
+      }]};
   }
   public function snapshot():MountComplianceRecord return copy(data);
   static function member(id:String):Void {

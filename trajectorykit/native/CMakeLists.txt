@@ -14,6 +14,9 @@ target_include_directories(trajectory_core PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 target_compile_definitions(trajectory_core PRIVATE TC_BUILDING_LIBRARY)
+if(NOT MSVC)
+    target_compile_options(trajectory_core PRIVATE -Wall -Wextra)
+endif()
 if(EMSCRIPTEN)
     set(TC_WASM_EXCEPTION_FLAG -fexceptions)
     if(CMAKE_CXX_FLAGS MATCHES "-fwasm-exceptions")
@@ -58,7 +61,9 @@ install(TARGETS trajectory_core EXPORT RobotKitTargets
     ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
 install(DIRECTORY include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 
-if(DEFINED HAXEON_NATIVE_OUTPUT_DIR)
+# Only redirect output when configured as a top-level package; when embedded via add_subdirectory
+# (e.g. inside motionkit or robotkit), the parent package must not republish libtrajectory_core.
+if(DEFINED HAXEON_NATIVE_OUTPUT_DIR AND CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     set_target_properties(trajectory_core PROPERTIES
         LIBRARY_OUTPUT_DIRECTORY "${HAXEON_NATIVE_OUTPUT_DIR}"
         RUNTIME_OUTPUT_DIRECTORY "${HAXEON_NATIVE_OUTPUT_DIR}"

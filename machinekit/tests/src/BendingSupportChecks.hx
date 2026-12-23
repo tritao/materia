@@ -19,7 +19,7 @@ class BendingSupportChecks {
     if (placement.rejection(part.sheet.evaluate(part.sheet.flat()), held, underside) == null)
       throw "A flat supported sheet cannot expose both opposing faces for pickup";
     var formed = part.sheet.flat();
-    var applied = formed.set(2, part.sheet.bend(2).angle);
+    formed.set(2, part.sheet.bend(2).angle);
     var next = new SheetGrip(3, new Vec2(9, 9), true, Math.PI / 2);
     if (placement.rejection(part.sheet.evaluate(formed), held, next) != null)
       throw "A formed flange must permit a supported side pickup or a clear overhang";

@@ -17,20 +17,55 @@ class CoreXyDriveTests {
 
   public static function run():Void {
     var scene = SceneArtifact.decode(CoreXyPlotterPreview.plotter());
-    var model = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
+    var definition = scene.assemblyDefinition;
+    if (definition == null) throw "Missing CoreXY assembly definition";
+    var model = AssemblySimulationBridge.toRobotModel(definition,
       AssemblyPhysicalPartView.fromSceneArtifact(scene),
       scene.assemblyState).model;
     var plotter = new CoreXyPlotter();
     var beltDescription = plotter.describe();
     var atUpper = plotter.definition();
-    for (joint in atUpper.joints) if (joint.id == "y") {
-      joint.limits.lower = null;
-      joint.limits.upper = joint.defaultValue;
+    for (i in 0...atUpper.joints.length) {
+      var joint = atUpper.joints[i];
+      if (joint.id == "y") {
+        var l = joint.limits;
+        atUpper.joints[i] = {
+          id: joint.id,
+          type: joint.type,
+          role: joint.role,
+          parent: joint.parent,
+          parentConnector: joint.parentConnector,
+          child: joint.child,
+          childConnector: joint.childConnector,
+          axis: joint.axis,
+          limits: {
+            lower: null,
+            upper: joint.defaultValue,
+            velocity: l.velocity,
+            effort: l.effort,
+            overtravel: l.overtravel,
+            acceleration: l.acceleration,
+            jerk: l.jerk,
+            rackingTolerance: l.rackingTolerance,
+            assumptions: l.assumptions,
+            detents: l.detents,
+            rest: l.rest
+          },
+          defaultValue: joint.defaultValue,
+          closureTolerance: joint.closureTolerance,
+          driven: joint.driven,
+          includePath: joint.includePath,
+          passive: joint.passive,
+          stop: joint.stop,
+          biasForce: joint.biasForce
+        };
+      }
     }
-    var carriageBelt:machinekit.transmission.TimingBelt = null;
+    var carriageBelt:Null<machinekit.transmission.TimingBelt> = null;
     for (member in plotter.components()) if (member.id == "beltA") carriageBelt = cast member.component;
     var missingEnvelope = false;
     for (path in beltDescription.machine.beltPaths) if (path.belt == "beltA") {
+      if (carriageBelt == null) throw "Missing beltA";
       try machinekit.transmission.BeltStretch.stiffness(carriageBelt,
         path, "x", "pulleyA", atUpper) catch (error:machinekit.transmission.TransmissionDesignError) missingEnvelope =
         error.message.indexOf('without limits for joint "y"') >= 0;
@@ -50,8 +85,11 @@ class CoreXyDriveTests {
     near(xOnly[0].stiffness, fullX.stiffness, "partial CoreXY stiffness retains omitted free axis", 1e-6);
     near(xOnly[0].backlash, fullX.backlash, "partial CoreXY lost motion retains full Jacobian", 1e-12);
     var fullForces = [for (load in allLoads) load.axis == "x" ? 10.0 : 0.0];
-    var fullDeflections = allLoads[0].elastic.deflections(fullForces);
-    near(xOnly[0].elastic.deflections([10.0])[0],
+    var fullElastic = allLoads[0].elastic;
+    var xOnlyElastic = xOnly[0].elastic;
+    if (fullElastic == null || xOnlyElastic == null) throw "Missing CoreXY elastic compliance";
+    var fullDeflections = fullElastic.deflections(fullForces);
+    near(xOnlyElastic.deflections([10.0])[0],
       fullDeflections[allLoads.indexOf(fullX)],
       "partial CoreXY zero load on omitted axis",
       1e-12);

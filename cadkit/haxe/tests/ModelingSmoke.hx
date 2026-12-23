@@ -239,7 +239,7 @@ class ModelingSmoke {
         if (temp != null) throw "deliberate scope failure";
         return temp;
       });
-    } catch (error:Exception) {
+    } catch (_:Exception) {
       failed = true;
     }
     check(failed && temp != null && temp.shape.isClosed(), "scope failure cleanup");
@@ -263,7 +263,7 @@ class ModelingSmoke {
     try {
       var wrong = new Part(wrongShape);
       wrong.close();
-    } catch (error:Exception) {
+    } catch (_:Exception) {
       typeFailed = true;
     }
     check(typeFailed && wrongShape.isClosed(), "invalid typed model cleanup");
@@ -272,7 +272,7 @@ class ModelingSmoke {
     try {
       var wrong = tied.unique();
       wrong.close();
-    } catch (error:Exception) {
+    } catch (_:Exception) {
       ambiguous = true;
     }
     check(ambiguous && tied.count() == 2, "selection preserves ambiguous matches");
@@ -291,7 +291,7 @@ class ModelingSmoke {
           throw error;
         }
       });
-    } catch (error:Exception) {
+    } catch (_:Exception) {
       builderFailed = true;
     }
     check(builderFailed && !borrowed.shape.isClosed(), "failed builder preserves borrowed input");

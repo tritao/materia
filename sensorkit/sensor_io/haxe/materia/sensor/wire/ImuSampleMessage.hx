@@ -1,5 +1,6 @@
 package materia.sensor.wire;
 
+import std.Int64;
 import std.bytes.Bytes;
 /** Generated from schema/sensor_wire.wire.idl. Do not edit by hand. */
 @:wire class ImuSampleMessage {
@@ -11,4 +12,15 @@ import std.bytes.Bytes;
   @:id(6) public var deliveryTime:Float;
   @:id(7) public var frame:Int64;
   @:id(8) public var data:Bytes;
+
+  public function new() {
+    schemaVersion = 0;
+    messageType = 0;
+    sensor = Int64.ofInt(0);
+    sequence = Int64.ofInt(0);
+    captureTime = 0.0;
+    deliveryTime = 0.0;
+    frame = Int64.ofInt(0);
+    data = Bytes.alloc(0);
+  }
 }

@@ -31,9 +31,9 @@ class SheetCornerFeatureSmoke {
     var result = new ConstrainedSketch();
     var points = [[0.0, 0.0], [80.0, 0.0], [80.0, 100.0], [0.0, 100.0]];
     for (i in 0...4) {
-      var point = result.addPoint(new SketchPoint("p" + i, points[i][0], points[i][1]));
-      var fixed = result.addConstraint(SketchConstraint.fixed("fixed" + i, "p" + i));
-      var edge = result.addEntity(SketchEntity.line("e" + i, "p" + i, "p" + ((i + 1) % 4)));
+      result.addPoint(new SketchPoint("p" + i, points[i][0], points[i][1]));
+      result.addConstraint(SketchConstraint.fixed("fixed" + i, "p" + i));
+      result.addEntity(SketchEntity.line("e" + i, "p" + i, "p" + ((i + 1) % 4)));
     }
     return result;
   }
@@ -50,7 +50,7 @@ class SheetCornerFeatureSmoke {
       try {
         var selected = SheetEdgeReference.fromFace(graph, face);
         if (selected.wall == wall && selected.identity == identity) return face;
-      } catch (failure:SheetDiagnosis) {}
+      } catch (_:SheetDiagnosis) {}
       face.close();
     }
     throw "Missing corner test side " + identity;

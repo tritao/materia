@@ -3,7 +3,7 @@ package cadkit;
 import CadKit;
 
 /** Semantic wrapper around an owning edge subshape handle. */
-class Edge {
+class Edge implements std.Disposable {
   private final shape:Shape;
 
   public function new(shape:Shape) {
@@ -44,5 +44,9 @@ class Edge {
 
   public function close():Bool {
     return shape.close();
+  }
+
+  public function dispose():Void {
+    close();
   }
 }

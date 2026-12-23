@@ -694,13 +694,17 @@ class PartNumberKeyTests {
         .setToken("partId", id)).bom.partNumber;
       if (PartNumberLint.problems(number).length != 0) throw 'Lifting insert identity: $number';
     }
-    var bedSeat = "", columnSeat = "";
-    for (row in hobber.HobberSkeleton.reference().foundationInserts("bed")) if (row.id == "railLeft") bedSeat =
-      row.part.bom.partNumber;
-    for (row in hobber.HobberSkeleton.reference().foundationInserts("column")) if (row.id == "railLeft") columnSeat =
-      row.part.bom.partNumber;
-    if (bedSeat != "CAST-INSERT-HOBBER-BED-RAILLEFT" || columnSeat != "CAST-INSERT-HOBBER-COLUMN-RAILLEFT"
-      || bedSeat == columnSeat) throw "Foundation scope must distinguish repeated local insert IDs";
+    var hasHobberCad = SupplierCadAvailability.hasHzMotion(["M60D-BK12-C", "BF12"],
+      "PartNumberKeyTests (hobber CAD-derived checks)");
+    if (hasHobberCad) {
+      var bedSeat = "", columnSeat = "";
+      for (row in hobber.HobberSkeleton.reference().foundationInserts("bed")) if (row.id == "railLeft") bedSeat =
+        row.part.bom.partNumber;
+      for (row in hobber.HobberSkeleton.reference().foundationInserts("column")) if (row.id == "railLeft") columnSeat =
+        row.part.bom.partNumber;
+      if (bedSeat != "CAST-INSERT-HOBBER-BED-RAILLEFT" || columnSeat != "CAST-INSERT-HOBBER-COLUMN-RAILLEFT"
+        || bedSeat == columnSeat) throw "Foundation scope must distinguish repeated local insert IDs";
+    }
     var structural = [
       machinekit.structural.RectTubeMember.recipeType().create().bom.partNumber,
       machinekit.structural.BlockBracket.recipeType().create().bom.partNumber,
@@ -759,13 +763,60 @@ class PartNumberKeyTests {
     if (!std.regex.Regex.compile("^LM-REPLICATION-[A-F0-9]{8}$").unwrap().isMatch(mountParts[3]))
       throw "Bounded replication geometry identity";
     var replication = machinekit.structural.LinearMountReplication.recipeType();
-    var hole = machinekit.structural.InsertHoles.records(machinekit.structural.InsertHoles.through(6.6, 4))[0];
-    hole.id = "source-a";
-    var firstHole = machinekit.structural.InsertHoles.fromNeutral([hole]);
-    hole.id = "source-b";
-    var secondHole = machinekit.structural.InsertHoles.fromNeutral([hole]);
-    hole.frame.x = 0.1;
-    var changedHole = machinekit.structural.InsertHoles.fromNeutral([hole]);
+    var baseHole = machinekit.structural.InsertHoles.records(machinekit.structural.InsertHoles.through(6.6, 4))[0];
+    var holeA:materia.casting.InsertHole = {
+      id: "source-a",
+      frame: baseHole.frame,
+      diameter: baseHole.diameter,
+      depth: baseHole.depth,
+      extent: baseHole.extent,
+      thread: baseHole.thread,
+      tapDrill: baseHole.tapDrill,
+      threadDepth: baseHole.threadDepth,
+      clearanceDiameter: baseHole.clearanceDiameter,
+      counterbore: baseHole.counterbore,
+      relief: baseHole.relief,
+      limits: baseHole.limits
+    };
+    var firstHole = machinekit.structural.InsertHoles.fromNeutral([holeA]);
+    var holeB:materia.casting.InsertHole = {
+      id: "source-b",
+      frame: baseHole.frame,
+      diameter: baseHole.diameter,
+      depth: baseHole.depth,
+      extent: baseHole.extent,
+      thread: baseHole.thread,
+      tapDrill: baseHole.tapDrill,
+      threadDepth: baseHole.threadDepth,
+      clearanceDiameter: baseHole.clearanceDiameter,
+      counterbore: baseHole.counterbore,
+      relief: baseHole.relief,
+      limits: baseHole.limits
+    };
+    var secondHole = machinekit.structural.InsertHoles.fromNeutral([holeB]);
+    var holeChanged:materia.casting.InsertHole = {
+      id: "source-b",
+      frame: {
+        x: 0.1,
+        y: baseHole.frame.y,
+        z: baseHole.frame.z,
+        qx: baseHole.frame.qx,
+        qy: baseHole.frame.qy,
+        qz: baseHole.frame.qz,
+        qw: baseHole.frame.qw
+      },
+      diameter: baseHole.diameter,
+      depth: baseHole.depth,
+      extent: baseHole.extent,
+      thread: baseHole.thread,
+      tapDrill: baseHole.tapDrill,
+      threadDepth: baseHole.threadDepth,
+      clearanceDiameter: baseHole.clearanceDiameter,
+      counterbore: baseHole.counterbore,
+      relief: baseHole.relief,
+      limits: baseHole.limits
+    };
+    var changedHole = machinekit.structural.InsertHoles.fromNeutral([holeChanged]);
     var replicationA = new ComponentValues().setToken("holes", firstHole);
     var replicationB = new ComponentValues().setToken("holes", secondHole);
     var replicationChanged = new ComponentValues().setToken("holes", changedHole);
@@ -829,15 +880,18 @@ class PartNumberKeyTests {
     if (mandrel != "MANDREL-ASSUMED-D59-E0.05" || rotaryClamp != "CLAMP-ASSUMED-100NM-120x150"
       || PartNumberLint.problems(mandrel).length != 0 || PartNumberLint.problems(rotaryClamp).length != 0)
       throw 'Mandrel or rotary clamp identity: $mandrel, $rotaryClamp';
-    var saddleZ = hobber.HobberZSaddle.saddleType().create().bom.partNumber;
-    var saddleX = hobber.HobberXCarriage.carriageType().create().bom.partNumber;
     var spindlePart = machinekit.hobbing.HobSpindlePart.recipeType().create().bom.partNumber;
     var floatingBearing = machinekit.hobbing.FloatingRadialBearing.recipeType().create().bom.partNumber;
-    if (saddleZ != "HOBBER-GE-Z-SADDLE" || saddleX != "HOBBER-GE-X-CARRIAGE"
-      || spindlePart != "BT30-D80-INCLUDED-ROTOR" || floatingBearing != "FLOAT-BRG-ASSUMED-15x32x9"
-      || PartNumberLint.problems(saddleZ).length != 0 || PartNumberLint.problems(saddleX).length != 0
+    if (spindlePart != "BT30-D80-INCLUDED-ROTOR" || floatingBearing != "FLOAT-BRG-ASSUMED-15x32x9"
       || PartNumberLint.problems(spindlePart).length != 0 || PartNumberLint.problems(floatingBearing).length != 0)
       throw "Hobber design and bearing identities must reflect their specified roles";
+    if (hasHobberCad) {
+      var saddleZ = hobber.HobberZSaddle.saddleType().create().bom.partNumber;
+      var saddleX = hobber.HobberXCarriage.carriageType().create().bom.partNumber;
+      if (saddleZ != "HOBBER-GE-Z-SADDLE" || saddleX != "HOBBER-GE-X-CARRIAGE"
+        || PartNumberLint.problems(saddleZ).length != 0 || PartNumberLint.problems(saddleX).length != 0)
+        throw "Hobber design and bearing identities must reflect their specified roles";
+    }
     var hobberParts = [
       machinekit.hobbing.MandrelSleeve.recipeType().create().bom.partNumber,
       machinekit.hobbing.TableHousing.recipeType().create().bom.partNumber,

@@ -20,7 +20,17 @@ typedef CamNestPlaced = {
   shape:SheetShape,
   pieces:Array<Array<SheetPoint>>
 };
-typedef CamNfpStats = {pairs:Int, candidates:Int, decompositions:Int};
+class CamNfpStats {
+  public var pairs:Int;
+  public var candidates:Int;
+  public var decompositions:Int;
+
+  public function new(pairs:Int = 0, candidates:Int = 0, decompositions:Int = 0) {
+    this.pairs = pairs;
+    this.candidates = candidates;
+    this.decompositions = decompositions;
+  }
+}
 
 /** Configuration obstacles are unions of convex Minkowski sums, with exact rounded clearance offsets. */
 class CamSheetNfp {

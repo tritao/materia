@@ -79,12 +79,9 @@ class InsertFinishing {
     }
     if (invalid.length > 0) return Invalid(invalid);
     if (unsupported.length > 0) return Unsupported(unsupported);
-    var result:InsertFinishedSteel = {
-      body: InsertSpec.InsertBodyCodec.copy(body),
-      pose: F.identity(),
-      removedSteel: [],
-      replicatedLayers: []
-    };
+    var finishedBody = InsertSpec.InsertBodyCodec.copy(body);
+    var finishedPose = F.identity();
+    var removedSteel:Array<Box3> = [];
     if (removedIds.length > 0) {
       if (raw == null) throw "Non-box removal passed the stock qualifier";
       for (axis in 0...3) if (high[axis] - low[axis] <= EPS_MM) return Invalid([{
@@ -99,9 +96,9 @@ class InsertFinishing {
         depth: high[1] - low[1],
         height: high[2] - low[2]
       };
-      result.body = Primitive(CastingSolid.Box(service.width, service.depth, service.height));
-      result.pose = F.translation(service.x + service.width / 2, service.y + service.depth / 2, service.z);
-      result.removedSteel = BoxAlgebra.subtract([raw], [service]);
+      finishedBody = Primitive(CastingSolid.Box(service.width, service.depth, service.height));
+      finishedPose = F.translation(service.x + service.width / 2, service.y + service.depth / 2, service.z);
+      removedSteel = BoxAlgebra.subtract([raw], [service]);
       for (requirement in requirements) if (requirement.route
         != InterfaceRoute.Replicated) switch requirement.geometry {
         case Line(_):
@@ -116,15 +113,29 @@ class InsertFinishing {
           });
       }
     }
+    var result:InsertFinishedSteel = {
+      body: finishedBody,
+      pose: finishedPose,
+      removedSteel: removedSteel,
+      replicatedLayers: []
+    };
     if (invalid.length > 0) return Invalid(invalid);
     for (requirement in requirements) if (requirement.route == InterfaceRoute.Replicated) {
-      var local = InterfaceRequirements.copy([requirement])[0];
-      local.geometry = switch local.geometry {
-        case Plane(frame):
-          Plane(F.compose(F.inverse(result.pose), frame));
-        case Line(frame):
-          Line(F.compose(F.inverse(result.pose), frame));
-      };
+      var original = InterfaceRequirements.copy([requirement])[0];
+      var local:InterfaceRequirement = {id: original.id,
+        geometry: switch original.geometry {
+          case Plane(frame):
+            Plane(F.compose(F.inverse(result.pose), frame));
+          case Line(frame):
+            Line(F.compose(F.inverse(result.pose), frame));
+        },
+          route: original.route,
+          allowanceMm: original.allowanceMm,
+          finishingProcessErrorMm: original.finishingProcessErrorMm,
+          permittedFinishes: original.permittedFinishes,
+          positionToleranceMm: original.positionToleranceMm,
+          datumReference: original.datumReference,
+          relationshipIds: original.relationshipIds};
       switch InterfaceStocks.assess(result.body, local) {
         case Replicate(layer):
           result.replicatedLayers.push({

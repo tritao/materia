@@ -235,7 +235,8 @@ std::shared_ptr<VirtualDeviceEndpoint> VirtualDeviceEndpoint::create(
     const rk_robot_runtime_blueprint &blueprint, VirtualDeviceConfig6 config) {
     if (config.actuators.empty()) {
         for (std::uint32_t i = 0; i < blueprint.joint_count; ++i) {
-            DeviceActuator6 actuator{static_cast<std::uint8_t>(i)};
+            DeviceActuator6 actuator{};
+            actuator.joint = static_cast<std::uint8_t>(i);
             actuator.id = "joint." + std::to_string(i);
             if (i < config.steps_per_unit.size())
                 actuator.steps_per_unit = config.steps_per_unit[i];

@@ -8,9 +8,40 @@ from typing import Any
 from ..model import Schema
 from .common import haxe_type, lower_camel
 
+def _default_expr(type_name: str, enum_names: set[str]) -> str:
+    if type_name in {"u32", "u64", "i64"}:
+        return "Int64.ofInt(0)"
+    if type_name in {"f32", "f64"}:
+        return "0.0"
+    if type_name == "bytes":
+        return "Bytes.alloc(0)"
+    return "0"
+
+
+def _wrap_line(line: str, indent: str = "    ", limit: int = 120) -> list[str]:
+    if len(line) <= limit:
+        return [line]
+    # Keep formatting deterministic with haxeon fmt (120-column, 2-space indent).
+    if " || " in line and ") throw " in line:
+        prefix, throw_part = line.split(") throw ", 1)
+        if "Int64.compare(" in prefix:
+            first, second = prefix.split(" || ", 1)
+            if ", " in second:
+                s1, s2 = second.rsplit(", ", 1)
+                return [f"{first} || {s1},", f"{indent}  {s2}) throw {throw_part}"]
+        first, second = prefix.split(" || ", 1)
+        return [first, f"{indent}  || {second}) throw {throw_part}"]
+    if ") throw " in line and ", " in line:
+        prefix, throw_part = line.split(") throw ", 1)
+        p1, p2 = prefix.rsplit(", ", 1)
+        return [f"{p1},", f"{indent}  {p2}) throw {throw_part}"]
+    return [line]
+
+
 def haxe_files(schema: Schema, normalized_schema: dict[str, Any], *, root: Path, package: str, codec_name: str, constants_name: str, schema_label: str, codec_comment: str) -> dict[Path, str]:
     output: dict[Path, str] = {}
     haxe_root = root
+    enum_names = {enum.name for enum in schema.enums}
     for enum in schema.enums:
         lines = [
             f"package {package};",
@@ -19,7 +50,7 @@ def haxe_files(schema: Schema, normalized_schema: dict[str, Any], *, root: Path,
             f"class {enum.name} {{",
         ]
         for item in enum.values:
-            lines.append(f"\tpublic static inline var {lower_camel(item.name)}:Int = {item.value};")
+            lines.append(f"  public static inline var {lower_camel(item.name)}:Int = {item.value};")
         lines.extend(["}", ""])
         output[haxe_root / f"{enum.name}.hx"] = "\n".join(lines)
     if normalized_schema["constants"]:
@@ -30,7 +61,7 @@ def haxe_files(schema: Schema, normalized_schema: dict[str, Any], *, root: Path,
             f"class {constants_name} {{",
         ]
         for name, constant in normalized_schema["constants"].items():
-            lines.append(f"\tpublic static inline var {lower_camel(name)}:Int = {constant['value']};")
+            lines.append(f"  public static inline var {lower_camel(name)}:Int = {constant['value']};")
         lines.extend(["}", ""])
         output[haxe_root / f"{constants_name}.hx"] = "\n".join(lines)
     for message in schema.messages:
@@ -38,19 +69,20 @@ def haxe_files(schema: Schema, normalized_schema: dict[str, Any], *, root: Path,
         used_types = {f["type"] for f in fields}
         imports = []
         if used_types & {"u32", "u64", "i64"}:
-            imports.append("haxe.Int64")
+            imports.append("std.Int64")
         if "bytes" in used_types:
-            imports.append("haxe.io.Bytes")
+            imports.append("std.bytes.Bytes")
         lines = [f"package {package};", ""]
-        lines += [f"import {item};" for item in imports]
-        if imports:
-            lines.append("")
-        lines += [f"/** Generated from {schema_label}. Do not edit by hand. */", "@:wire", f"class {message.name} {{"]
+        lines += [f"import {item};" for item in sorted(imports)]
+        lines += [f"/** Generated from {schema_label}. Do not edit by hand. */", f"@:wire class {message.name} {{"]
         for field in fields:
             name = lower_camel(field["name"])
-            lines.append(f"\t@:id({field['id']})")
-            lines.append(f"\tpublic var {name}:{haxe_type(field['type'])};")
-        lines.extend(["}", ""])
+            lines.append(f"  @:id({field['id']}) public var {name}:{haxe_type(field['type'])};")
+        lines.extend(["", "  public function new() {"])
+        for field in fields:
+            name = lower_camel(field["name"])
+            lines.append(f"    {name} = {_default_expr(field['type'], enum_names)};")
+        lines.extend(["  }", "}", ""])
         output[haxe_root / f"{message.name}.hx"] = "\n".join(lines)
     output[haxe_root / f"{codec_name}.hx"] = haxe_codec_file(normalized_schema, package=package, codec_name=codec_name, codec_comment=codec_comment)
     return output
@@ -59,39 +91,44 @@ def haxe_files(schema: Schema, normalized_schema: dict[str, Any], *, root: Path,
 def haxe_codec_file(norm: dict[str, Any], *, package: str, codec_name: str, codec_comment: str) -> str:
     messages = norm["messages"]
     enum_storage = {name: item["underlying"] for name, item in norm["enums"].items()}
+    imports = sorted([
+        *(f"{package}.{name}" for name in messages),
+        "std.Int64",
+        "std.bytes.Bytes",
+        "std.wire.MessagePack",
+        "std.wire.MessagePackReader",
+        "std.wire.WireFailure",
+    ])
     lines = [
         f"package {package};",
         "",
-        "import haxe.Int64;",
-        "import haxe.io.Bytes;",
-        "import haxeon.wire.MessagePack;",
-        "import haxeon.wire.MessagePackReader;",
-    ]
-    lines.extend(f"import {package}.{name};" for name in messages)
-    lines.extend([
+        *(f"import {item};" for item in imports),
         "",
         codec_comment,
         f"class {codec_name} {{",
-    ])
+    ]
 
     for message_name, message in messages.items():
         fields = message["fields"]
         value_name = "decoded"
         validate_name = f"validate{message_name}"
         lines.extend([
-            f"\tpublic static function encode{message_name}(value:{message_name}):Bytes {{",
-            f"\t\t{validate_name}(value);",
-            "\t\treturn MessagePack.encode(value);",
-            "\t}",
+            f"  public static function encode{message_name}(value:{message_name}):Bytes {{",
+            f"    {validate_name}(value);",
+            "    return MessagePack.encode(value);",
+            "  }",
             "",
-            f"\tpublic static function decode{message_name}(bytes:Bytes):{message_name} {{",
-            f"\t\tvalidateKeys(bytes, \"{message_name}\", {[field['id'] for field in fields]});",
-            f"\t\tvar {value_name}:{message_name} = MessagePack.decode(bytes);",
-            f"\t\t{validate_name}({value_name});",
-            f"\t\treturn {value_name};",
-            "\t}",
+            f"  public static function decode{message_name}(bytes:Bytes):{message_name} {{",
+            f"    validateKeys(bytes, \"{message_name}\", {[field['id'] for field in fields]});",
+            f"    var {value_name}:{message_name} = switch MessagePack.decode<{message_name}>(bytes) {{",
+            "      case Ok(value): value;",
+            "      case Err(error): throw new WireFailure(error);",
+            "    };",
+            f"    {validate_name}({value_name});",
+            f"    return {value_name};",
+            "  }",
             "",
-            f"\tstatic function {validate_name}(value:{message_name}):Void {{",
+            f"  static function {validate_name}(value:{message_name}):Void {{",
         ])
         for field in fields:
             name = lower_camel(field["name"])
@@ -101,7 +138,7 @@ def haxe_codec_file(norm: dict[str, Any], *, package: str, codec_name: str, code
                     compare = f"Int64.compare(value.{name}, Int64.parseString(\"{expected}\")) != 0"
                 else:
                     compare = f"value.{name} != {expected}"
-                lines.append(f"\t\tif ({compare}) throw \"invalid constant field {message_name}.{field['name']}\";")
+                lines.extend(_wrap_line(f"    if ({compare}) throw \"invalid constant field {message_name}.{field['name']}\";"))
 
             typ = enum_storage.get(field["type"], field["type"])
             condition = None
@@ -119,25 +156,24 @@ def haxe_codec_file(norm: dict[str, Any], *, package: str, codec_name: str, code
             if field["nonnegative"] and typ != "i64":
                 condition = f"({condition}) || value.{name} < 0" if condition else f"value.{name} < 0"
             if condition:
-                lines.append(f"\t\tif ({condition}) throw \"{message_name}.{field['name']} is out of range\";")
-        lines.extend(["\t}", ""])
+                lines.extend(_wrap_line(f"    if ({condition}) throw \"{message_name}.{field['name']} is out of range\";"))
+        lines.extend(["  }", ""])
 
     lines.extend([
-        "\tstatic function validateKeys(bytes:Bytes, message:String, required:Array<Int>):Void {",
-        "\t\tvar reader = new MessagePackReader(bytes);",
-        "\t\tvar count = reader.readMapHeader();",
-        "\t\tvar seen:Array<Int> = [];",
-        "\t\tfor (_ in 0...count) {",
-        "\t\t\tvar key = reader.readInt();",
-        "\t\t\tif (key < 0) throw 'negative field ID $key in $message';",
-        "\t\t\tif (seen.indexOf(key) >= 0) throw 'duplicate field ID $key in $message';",
-        "\t\t\tseen.push(key);",
-        "\t\t\treader.skip();",
-        "\t\t}",
-        "\t\tfor (id in required)",
-        "\t\t\tif (seen.indexOf(id) < 0) throw 'missing required field ID $id in $message';",
-        "\t\tif (!reader.atEnd()) throw 'trailing bytes after $message';",
-        "\t}",
+        "  static function validateKeys(bytes:Bytes, message:String, required:Array<Int>):Void {",
+        "    var reader = new MessagePackReader(bytes);",
+        "    var count = reader.readMapHeader();",
+        "    var seen:Array<Int> = [];",
+        "    for (_ in 0...count) {",
+        "      var key = reader.readInt();",
+        "      if (key < 0) throw 'negative field ID $key in $message';",
+        "      if (seen.indexOf(key) >= 0) throw 'duplicate field ID $key in $message';",
+        "      seen.push(key);",
+        "      reader.skip();",
+        "    }",
+        "    for (id in required) if (seen.indexOf(id) < 0) throw 'missing required field ID $id in $message';",
+        "    if (!reader.atEnd()) throw 'trailing bytes after $message';",
+        "  }",
         "}",
         "",
     ])

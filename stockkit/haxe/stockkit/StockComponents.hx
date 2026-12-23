@@ -19,7 +19,7 @@ private class ComponentAccum {
     parent = id;
     seedRay = ray;
     seedZ = z;
-    supportSamples = [for (i in 0...regions) 0];
+    supportSamples = [for (_ in 0...regions) 0];
   }
   public function absorb(other:ComponentAccum):Void {
     area += other.area;
@@ -64,7 +64,7 @@ class StockComponents {
       || grid.countV < 1 || !Math.isFinite(grid.spacing) || grid.spacing <= 0 || !Math.isFinite(grid.originU)
       || !Math.isFinite(grid.originV) || regionCount < 1 || !Math.isFinite(supportPlaneZ) || !Math.isFinite(tolerance)
       || tolerance < 0) throw "Component scan needs a valid Z grid, support plane and tolerance";
-    var nodes:Array<ComponentAccum> = [], previous:Array<Array<LabelledInterval>> = [for (i in 0...grid.countU)[]];
+    var nodes:Array<ComponentAccum> = [], previous:Array<Array<LabelledInterval>> = [for (_ in 0...grid.countU)[]];
     function root(label:Int):Int {
       var found = label;
       while (nodes[found].parent != found) found = nodes[found].parent;

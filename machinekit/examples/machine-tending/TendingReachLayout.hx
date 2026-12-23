@@ -13,6 +13,8 @@ import robotkit.collision.CollisionClearance;
 import std.bytes.Bytes;
 import std.bytes.BytesBuffer;
 import std.crypto.Sha256;
+import std.json.JsonObject;
+import std.json.JsonValue;
 import std.text.StringBuilder;
 
 /**
@@ -39,8 +41,8 @@ class TendingReachLayout {
 
   /** The stored layout for `production`, after checking that the study's inputs are unchanged. */
   public static function certified(production:TendingCyclePlan):TendingReachResult {
-    var root:Dynamic = cadkit.parametric.DocumentCodec.parseJson(TendingReachCertificate.JSON);
-    var storedFingerprint:String = field(root, "fingerprint"), current = fingerprint(production);
+    var root = cadkit.parametric.DocumentCodec.parseJsonObject(TendingReachCertificate.JSON);
+    var storedFingerprint = text(root, "fingerprint"), current = fingerprint(production);
     if (storedFingerprint != current)
       throw 'The tending reach layout was certified for other cell inputs ($storedFingerprint, now $current); '
         + 'solve and store it again with `$REGENERATE`';
@@ -131,9 +133,9 @@ class TendingReachLayout {
   }
 
   public static function decode(json:String):{fingerprint:String, result:TendingReachResult} {
-    var root:Dynamic = cadkit.parametric.DocumentCodec.parseJson(json);
-    if (field(root, "format") != FORMAT) throw "Tending reach certificate has the wrong format";
-    var result:TendingReachResult = {cls: cobotClass(field(root, "cls")),
+    var root = cadkit.parametric.DocumentCodec.parseJsonObject(json);
+    if (text(root, "format") != FORMAT) throw "Tending reach certificate has the wrong format";
+    var result:TendingReachResult = {cls: cobotClass(text(root, "cls")),
       riser: number(root, "riser"),
       armPlacement: frameOf(field(root, "armPlacement")),
       armBaseFlange: frameOf(field(root, "armBaseFlange")),
@@ -143,49 +145,58 @@ class TendingReachLayout {
       parkPose: numbers(field(root, "parkPose")),
       trayClearanceMm: number(root, "trayClearanceMm"),
       grasp: frameOf(field(root, "grasp")),
-      poses: [for (pose in list(root, "poses")) {
-        var parsedPose = TendingPoses.parse(field(pose, "name"));
+      poses: [for (entry in list(root, "poses")) {
+        var pose = asObject(entry, "pose");
+        var parsedPose = TendingPoses.parse(text(pose, "name"));
         ({
           pose: parsedPose,
           name: TendingPoses.name(parsedPose),
-          tool: field(pose, "tool"),
+          tool: text(pose, "tool"),
           position: numbers(field(pose, "position")),
           target: frameOf(field(pose, "target")),
           toolYaw: number(pose, "toolYaw")
         }:TendingReachPose);
       }],
-        transfers: [
-          for (transfer in list(root, "transfers"))({
-            request: {
-              role: role(field(transfer, "role")),
-              site: site(field(transfer, "site")),
-              tool: field(transfer, "tool"),
-              fromTool: field(transfer, "fromTool"),
-              from: TendingPoses.parse(field(transfer, "fromPose")),
-              to: TendingPoses.parse(field(transfer, "toPose")),
-              door: door(field(transfer, "door"))
-            },
-            positions: [for (position in (field(transfer, "positions"): Array<Dynamic>)) numbers(position)]
-          }: TendingReachTransfer)
-        ],
-        trays: [for (tray in list(root, "trays"))({id: field(tray, "id"),
+        transfers: [for (entry in list(root, "transfers")) {
+      var transfer = asObject(entry, "transfer");
+      ({
+        request: {
+          role: role(text(transfer, "role")),
+          site: site(text(transfer, "site")),
+          tool: text(transfer, "tool"),
+          fromTool: text(transfer, "fromTool"),
+          from: TendingPoses.parse(text(transfer, "fromPose")),
+          to: TendingPoses.parse(text(transfer, "toPose")),
+          door: door(text(transfer, "door"))
+        },
+        positions: [for (position in list(transfer, "positions")) numbers(position)]
+      }:TendingReachTransfer);
+    }],
+      trays: [for (entry in list(root, "trays")) {
+      var tray = asObject(entry, "tray");
+      ({id: text(tray, "id"),
         frame: frameOf(field(tray, "frame")),
-        slots: [for (slot in (field(tray, "slots"): Array<Dynamic>)) {
+        slots: [for (slotEntry in list(tray, "slots")) {
+          var slot = asObject(slotEntry, "slot");
           var row = integer(slot, "row"), column = integer(slot, "column");
           {
-            name:'slot-$row-$column', row:row, column:column, frame:frameOf(field(slot, "frame"))
+            name:'slot-$row-$column',
+              row:row,
+              column:column,
+              frame:frameOf(field(slot, "frame"))
           };
         }],
           pitchX: number(tray, "pitchX"),
           pitchY: number(tray, "pitchY"),
           width: number(tray, "width"),
-          depth: number(tray, "depth")}: TendingTrayLayout)],
-          tableFrame: frameOf(field(root, "tableFrame")),
-          tableOffset: number(root, "tableOffset"),
-          tableWidth: number(root, "tableWidth"),
-          tableDepth: number(root, "tableDepth"),
-          tableTop: number(root, "tableTop")};
-    var fingerprint:String = field(root, "fingerprint");
+          depth: number(tray, "depth")}:TendingTrayLayout);
+    }],
+      tableFrame: frameOf(field(root, "tableFrame")),
+      tableOffset: number(root, "tableOffset"),
+      tableWidth: number(root, "tableWidth"),
+      tableDepth: number(root, "tableDepth"),
+      tableTop: number(root, "tableTop")};
+    var fingerprint = text(root, "fingerprint");
     return {fingerprint: fingerprint, result: result};
   }
 
@@ -216,7 +227,7 @@ class TendingReachLayout {
     value.qw
   ];
 
-  static function frameOf(value:Dynamic):AssemblyFrame {
+  static function frameOf(value:JsonValue):AssemblyFrame {
     var values = numbers(value);
     if (values.length != 7) throw "Tending reach certificate has a malformed frame";
     return {x: values[0], y: values[1], z: values[2], qx: values[3], qy: values[4], qz: values[5], qw: values[6]};
@@ -238,37 +249,45 @@ class TendingReachLayout {
     throw 'Tending reach certificate names an unknown transfer role "$name"';
   }
 
-  static function field(record:Dynamic, name:String):Dynamic {
-    var obj = materia.project.CanonicalJson.toJsonValue(record).asObject();
-    if (obj == null || !obj.has(name)) throw 'Tending reach certificate lacks "$name"';
-    var value = obj.field(name);
-    return value == null ? null : cadkit.parametric.DocumentCodec.fromJson(value);
+  static function asObject(value:JsonValue, what:String):JsonObject {
+    var obj = value.asObject();
+    if (obj == null) throw 'Tending reach certificate $what is not an object';
+    return obj;
   }
 
-  static function list(record:Dynamic, name:String):Array<Dynamic> {
-    var value:Dynamic = field(record, name);
-    if (!(value is Array)) throw 'Tending reach certificate field "$name" is not a list';
+  static function field(record:JsonObject, name:String):JsonValue {
+    var value = record.field(name);
+    if (value == null) throw 'Tending reach certificate lacks "$name"';
     return value;
   }
 
-  static function integer(record:Dynamic, name:String):Int {
-    var value:Dynamic = field(record, name);
-    if (!(value is Int)) throw 'Tending reach certificate field "$name" is not an integer';
-    return value;
+  static function text(record:JsonObject, name:String):String return switch field(record, name) {
+    case Text(value): value;
+    case _: throw 'Tending reach certificate field "$name" is not a string';
   }
 
-  static function number(record:Dynamic, name:String):Float {
-    var value:Dynamic = field(record, name);
-    if (!((value is Float) || (value is Int)))
-      throw 'Tending reach certificate field "$name" is not a number';
-    return value;
+  static function list(record:JsonObject, name:String):Array<JsonValue> return switch field(record, name) {
+    case List(values): values;
+    case _: throw 'Tending reach certificate field "$name" is not a list';
   }
 
-  static function numbers(value:Dynamic):Array<Float> {
-    if (!(value is Array)) throw "Tending reach certificate has a malformed number list";
-    return [
-      for (entry in (value:Array<Dynamic>)) if ((entry is Float) || (entry is Int))
-        (entry:Float) else throw "Tending reach certificate has a malformed number list"
-    ];
+  static function integer(record:JsonObject, name:String):Int return switch field(record, name) {
+    case Integer(value): std.Int64.toInt(value);
+    case _: throw 'Tending reach certificate field "$name" is not an integer';
+  }
+
+  static function number(record:JsonObject, name:String):Float return switch field(record, name) {
+    case Integer(value): std.Int64.toFloat(value);
+    case Number(value): value;
+    case _: throw 'Tending reach certificate field "$name" is not a number';
+  }
+
+  static function numbers(value:JsonValue):Array<Float> return switch value {
+    case List(values): [for (entry in values) switch entry {
+        case Integer(v): std.Int64.toFloat(v);
+        case Number(v): v;
+        case _: throw "Tending reach certificate has a malformed number list";
+      }];
+    case _: throw "Tending reach certificate has a malformed number list";
   }
 }

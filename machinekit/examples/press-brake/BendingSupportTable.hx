@@ -16,13 +16,13 @@ class BendingSupportTable extends MachineAssembly {
   /** Dimensions and the stock-origin seat are table-local millimetres. */
   public function new(width:Float, depth:Float, height:Float, seatX:Float, seatY:Float) {
     super();
-    group("Support table");
     if (!Math.isFinite(width + depth + height + seatX + seatY) || width <= 0 || depth <= 0 || height <= TOP_THICKNESS
       || Math.abs(seatX) > width / 2 || Math.abs(seatY) > depth / 2)
       throw "Bending support needs positive dimensions and a stock seat on its top plate";
     this.width = width;
     this.depth = depth;
     this.height = height;
+    group("Support table");
     var legHeight = height - TOP_THICKNESS;
     addComponent("top", new BendingTableTop(width, depth, TOP_THICKNESS, seatX, seatY),
       AssemblyFrames.translation(0, 0, legHeight));

@@ -8,12 +8,16 @@ package cadkit.sketch;
 	filled on first use, since a part reused from a previous solve never needs
 	them. `envelope` is the solve's storage for that matrix.
 */
-typedef SketchPart = {
-  var id:Int;
-  var constraints:Array<Int>;
-  var variables:Array<Int>;
-  var position:Array<Int>;
-  var first:Array<Int>;
-  var ordered:Bool;
-  var envelope:Array<Array<Float>>;
+class SketchPart {
+  public final id:Int;
+  public final constraints:Array<Int> = [];
+  public final variables:Array<Int> = [];
+  public var position:Array<Int> = [];
+  public var first:Array<Int> = [];
+  public var ordered:Bool = false;
+  public var envelope:Array<Array<Float>> = [];
+
+  public function new(id:Int) {
+    this.id = id;
+  }
 }

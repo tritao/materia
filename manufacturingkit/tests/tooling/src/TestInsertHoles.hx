@@ -3,9 +3,11 @@ class TestInsertHoles {
   public static function beforeCasting(insert:materia.tooling.casting.CastingToolingInput.CastingToolingInsert):Void {
     switch insert.origin {
       case Fabricated(manufacturing):
-        manufacturing.holeRoutes = [for (hole in insert.holes) {
-          holeId: hole.id, route: materia.casting.InsertManufacturing.InsertHoleRoute.BeforeCasting
-        }];
+        while (manufacturing.holeRoutes.length > 0) manufacturing.holeRoutes.pop();
+        for (hole in insert.holes) manufacturing.holeRoutes.push({
+          holeId: hole.id,
+          route: materia.casting.InsertManufacturing.InsertHoleRoute.BeforeCasting
+        });
       case Catalogue(_):
         throw "Fabricated test insert expected";
     }

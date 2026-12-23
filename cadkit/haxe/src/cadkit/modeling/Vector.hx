@@ -4,7 +4,7 @@ import CadKit;
 import cadkit.Geometry;
 
 /** Immutable coordinates. Lengths use one consistent user-chosen unit; angles are radians. */
-class Vector {
+struct Vector implements Hashable {
   public final x:Float;
   public final y:Float;
   public final z:Float;

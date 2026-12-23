@@ -1532,6 +1532,9 @@
      "name": "RobotClient",
      "kind": "class",
      "file": "robotkit/remote/haxe/robotkit/client/RobotClient.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Typed editor/CLI client for the RobotKit process boundary.\n\nThe client owns only transport and protocol state. RobotRuntime state remains\nauthoritative in robotd and is delivered as immutable message values.",
      "fields": [
       {
@@ -1733,6 +1736,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     }
@@ -2790,7 +2799,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(source:Null<Array<SensorFrame>>)"
+       "signature": "(source:Null<Array<SensorFrame>>, copy:Bool = true)"
       },
       {
        "name": "get",
@@ -3610,7 +3619,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(sensorId:String, kind:String, frameId:String, sequence:std.Int64, sourceTimestampNs:std.Int64, values:Array<Float>, ?receivedTimestampNs:std.Int64, linkId:String = \"\", ?mountPosition:Array<Float>, ?mountRotation:Array<Float>, sourceClockId:String = \"unspecified\", receivedClockId:String = \"robotkit.monotonic\", ?image:CameraImage, ?sharedMount:SensorMount)"
+       "signature": "(sensorId:String, kind:String, frameId:String, sequence:std.Int64, sourceTimestampNs:std.Int64, values:Array<Float>, ?receivedTimestampNs:std.Int64, linkId:String = \"\", ?mountPosition:Array<Float>, ?mountRotation:Array<Float>, sourceClockId:String = \"unspecified\", receivedClockId:String = \"robotkit.monotonic\", ?image:CameraImage, ?sharedMount:SensorMount, ?valuesOwned:ImmutableFloatArray, ?mountPositionOwned:ImmutableFloatArray, ?mountRotationOwned:ImmutableFloatArray)"
       },
       {
        "name": "copy",
@@ -14341,6 +14350,9 @@
      "name": "PerceptionPipeline",
      "kind": "interface",
      "file": "robotkit/autonomy/haxe/robotkit/perception/PerceptionPipeline.hx",
+     "extends": [
+      "Disposable"
+     ],
      "fields": [
       {
        "name": "id",
@@ -14361,11 +14373,6 @@
        "name": "poll",
        "kind": "method",
        "signature": "():Array<ImageDetectionObservation>"
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void"
       }
      ]
     },
@@ -15806,6 +15813,29 @@
      ]
     },
     {
+     "name": "RobotDriveWire",
+     "kind": "enum",
+     "file": "robotkit/core/haxe/robotkit/profile/RobotProfileWire.hx",
+     "doc": "`@:wire` drive configuration payload for `RobotProfileCodec`.",
+     "fields": [
+      {
+       "name": "Differential",
+       "kind": "case",
+       "signature": "(leftWheelJoint:String, rightWheelJoint:String, wheelRadius:Float, trackWidth:Float)"
+      },
+      {
+       "name": "Ackermann",
+       "kind": "case",
+       "signature": "(steeringJoint:String, driveWheelJoint:String, wheelBase:Float, wheelRadius:Float, maxSteeringAngle:Float)"
+      },
+      {
+       "name": "Holonomic",
+       "kind": "case",
+       "signature": "(wheelJointIds:Array<String>, wheelRadius:Float, baseRadius:Float)"
+      }
+     ]
+    },
+    {
      "name": "RobotForkConfiguration",
      "kind": "class",
      "file": "robotkit/core/haxe/robotkit/profile/RobotForkConfiguration.hx",
@@ -15853,6 +15883,46 @@
        "signature": "(liftJointId:JointId, maxMassKg:Float, maxLoadMomentKgMeters:Float, maxLiftHeightMeters:Float, ?tiltJointId:JointId, ?spreadJointId:JointId)"
       }
      ]
+    },
+    {
+     "name": "RobotForkWire",
+     "kind": "typedef",
+     "file": "robotkit/core/haxe/robotkit/profile/RobotProfileWire.hx",
+     "fields": [
+      {
+       "name": "liftJoint",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "maxLiftHeightMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxLoadMomentKgMeters",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxMassKg",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "spreadJoint",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      },
+      {
+       "name": "tiltJoint",
+       "kind": "var",
+       "signature": ":String",
+       "optional": true
+      }
+     ],
+     "doc": "`@:wire` fork-axis payload for `RobotProfileCodec`."
     },
     {
      "name": "RobotMobileConfiguration",
@@ -15910,6 +15980,51 @@
      ]
     },
     {
+     "name": "RobotMobileWire",
+     "kind": "typedef",
+     "file": "robotkit/core/haxe/robotkit/profile/RobotProfileWire.hx",
+     "fields": [
+      {
+       "name": "drive",
+       "kind": "var",
+       "signature": ":RobotDriveWire"
+      },
+      {
+       "name": "footprintLength",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "footprintWidth",
+       "kind": "var",
+       "signature": ":Float",
+       "optional": true
+      },
+      {
+       "name": "maxAngularAcceleration",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxAngularSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxLinearAcceleration",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxLinearSpeed",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "`@:wire` mobile-base payload for `RobotProfileCodec`."
+    },
+    {
      "name": "RobotProfile",
      "kind": "class",
      "file": "robotkit/core/haxe/robotkit/profile/RobotProfile.hx",
@@ -15943,8 +16058,14 @@
      "name": "RobotProfileCodec",
      "kind": "class",
      "file": "robotkit/core/haxe/robotkit/profile/RobotProfileCodec.hx",
-     "doc": "The single saved profile format. Binding to mechanical IDs is checked by the compiler.",
+     "doc": "Canonical, versioned `@:wire` codec (`JsonWire` + `MessagePack`) for a saved `RobotProfile`.\n`toJson` / `fromJson` / `toRecord` / `fromRecord` retain the raw JSON fixture format while\nsharing the same `RobotProfileWire` validation path.",
      "fields": [
+      {
+       "name": "formatError",
+       "kind": "method",
+       "signature": "(error:RobotProfileCodecError):String",
+       "static": true
+      },
       {
        "name": "encode",
        "kind": "method",
@@ -15952,9 +16073,45 @@
        "static": true
       },
       {
+       "name": "encodeBinary",
+       "kind": "method",
+       "signature": "(profile:RobotProfile):Bytes",
+       "static": true
+      },
+      {
+       "name": "tryDecode",
+       "kind": "method",
+       "signature": "(bytes:Bytes):Result<RobotProfile, RobotProfileCodecError>",
+       "static": true
+      },
+      {
+       "name": "tryDecodeBinary",
+       "kind": "method",
+       "signature": "(bytes:Bytes):Result<RobotProfile, RobotProfileCodecError>",
+       "static": true
+      },
+      {
        "name": "decode",
        "kind": "method",
        "signature": "(bytes:Bytes):RobotProfile",
+       "static": true
+      },
+      {
+       "name": "decodeBinary",
+       "kind": "method",
+       "signature": "(bytes:Bytes):RobotProfile",
+       "static": true
+      },
+      {
+       "name": "toWire",
+       "kind": "method",
+       "signature": "(profile:RobotProfile):RobotProfileWire",
+       "static": true
+      },
+      {
+       "name": "tryFromWire",
+       "kind": "method",
+       "signature": "(wire:RobotProfileWire):Result<RobotProfile, RobotProfileCodecError>",
        "static": true
       },
       {
@@ -15970,6 +16127,12 @@
        "static": true
       },
       {
+       "name": "tryFromJson",
+       "kind": "method",
+       "signature": "(value:Null<JsonValue>):Result<RobotProfile, RobotProfileCodecError>",
+       "static": true
+      },
+      {
        "name": "toRecord",
        "kind": "method",
        "signature": "(profile:RobotProfile):Dynamic",
@@ -15982,6 +16145,54 @@
        "static": true
       }
      ]
+    },
+    {
+     "name": "RobotProfileCodecError",
+     "kind": "enum",
+     "file": "robotkit/core/haxe/robotkit/profile/RobotProfileCodec.hx",
+     "doc": "Typed decode failures returned by `RobotProfileCodec.tryDecode` and `tryDecodeBinary`.",
+     "fields": [
+      {
+       "name": "CorruptWire",
+       "kind": "case",
+       "signature": "(error:WireError)"
+      },
+      {
+       "name": "UnsupportedVersion",
+       "kind": "case",
+       "signature": "(found:Int, expected:Int)"
+      },
+      {
+       "name": "ValidationFailed",
+       "kind": "case",
+       "signature": "(message:String)"
+      }
+     ]
+    },
+    {
+     "name": "RobotProfileWire",
+     "kind": "typedef",
+     "file": "robotkit/core/haxe/robotkit/profile/RobotProfileWire.hx",
+     "fields": [
+      {
+       "name": "forkMechanism",
+       "kind": "var",
+       "signature": ":RobotForkWire",
+       "optional": true
+      },
+      {
+       "name": "mobileBase",
+       "kind": "var",
+       "signature": ":RobotMobileWire",
+       "optional": true
+      },
+      {
+       "name": "schemaVersion",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "`@:wire` root payload for `RobotProfileCodec` (`JsonWire` + `MessagePack`)."
     }
    ]
   },
@@ -19041,6 +19252,9 @@
      "name": "McapRecordingReader",
      "kind": "class",
      "file": "robotkit/recording/haxe/robotkit/recording/McapRecordingReader.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Incremental v9 MCAP cursor. Unknown channels can be skipped or rejected.",
      "fields": [
       {
@@ -19074,6 +19288,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "load",
@@ -19149,7 +19369,8 @@
      "kind": "class",
      "file": "robotkit/recording/haxe/robotkit/recording/McapRobotRecording.hx",
      "implements": [
-      "RobotRecordingSink"
+      "RobotRecordingSink",
+      "Disposable"
      ],
      "doc": "File-backed recording facade. MCAP types and threading stay below this boundary.",
      "fields": [
@@ -19231,6 +19452,12 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Drains the queue and writes the MCAP footer. Failure is always surfaced."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -19380,7 +19607,8 @@
      "kind": "class",
      "file": "robotkit/recording/haxe/robotkit/recording/RecordingRobot.hx",
      "implements": [
-      "Robot"
+      "Robot",
+      "Disposable"
      ],
      "doc": "Decorates any Robot and records its accepted target batches and observations.",
      "fields": [
@@ -19472,6 +19700,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -19533,7 +19767,8 @@
      "kind": "class",
      "file": "robotkit/recording/haxe/robotkit/recording/ReplayRobot.hx",
      "implements": [
-      "Robot"
+      "Robot",
+      "Disposable"
      ],
      "doc": "Robot adapter that deterministically replays one recorded robot.\n\nReplayRobot observes commands but does not execute them. Its default\ncapabilities intentionally do not claim queue or plan support. A caller\nreplaying a plan-based controller must pass capabilities with both\nexecution.plans enabled.",
      "fields": [
@@ -19626,6 +19861,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -20010,7 +20251,8 @@
      "kind": "class",
      "file": "robotkit/remote/haxe/robotkit/remote/RemoteRobot.hx",
      "implements": [
-      "Robot"
+      "Robot",
+      "Disposable"
      ],
      "doc": "Live robot adapter reached through RobotClient/RobotProtocol.",
      "fields": [
@@ -20124,6 +20366,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     }
@@ -20658,6 +20906,12 @@
        "kind": "method",
        "signature": "(joint:Int, tripped:(String) -> Bool, referenced:(Int) -> Bool):Bool",
        "doc": "Whether `joint`'s limit input is active, with `tripped` saying which switches are tripped now."
+      },
+      {
+       "name": "activeForFrames",
+       "kind": "method",
+       "signature": "(joint:Int, frames:Map<String, SensorFrame>, ready:Bool):Bool",
+       "doc": "Allocation-free equivalent of `active` for hot sensor-frame publication paths."
       }
      ]
     },
@@ -20666,7 +20920,8 @@
      "kind": "class",
      "file": "robotkit/core/haxe/robotkit/runtime/NativeRuntimeEndpoint.hx",
      "implements": [
-      "RuntimeEndpoint"
+      "RuntimeEndpoint",
+      "Disposable"
      ],
      "doc": "Owns the native endpoint handle. In-memory, serial and simulation factories share its ABI.",
      "fields": [
@@ -20799,6 +21054,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -22468,6 +22729,12 @@
      ]
     },
     {
+     "name": "RobotRuntimeProfileCompiler",
+     "kind": "class",
+     "file": "robotkit/core/haxe/robotkit/runtime/RobotRuntimeProfileCompiler.hx",
+     "doc": "Compiles mobile-base and fork-mechanism profile roles for `RobotRuntimeCompiler`."
+    },
+    {
      "name": "RobotRuntimeSensorBlueprint",
      "kind": "class",
      "file": "robotkit/core/haxe/robotkit/runtime/RobotRuntimeSensorBlueprint.hx",
@@ -22644,6 +22911,12 @@
        "static": true
       }
      ]
+    },
+    {
+     "name": "RobotRuntimeValidator",
+     "kind": "class",
+     "file": "robotkit/core/haxe/robotkit/runtime/RobotRuntimeValidator.hx",
+     "doc": "Semantic validation for `RobotRuntimeCompiler.validate`."
     },
     {
      "name": "RobotRuntimeVelocityDriveBlueprint",
@@ -22854,7 +23127,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(robotId:std.Int64, sequence:std.Int64, sourceTimestampNs:std.Int64, mode:Int, safety:Int, endpoint:Int, faultCode:Int, q:Array<Float>, dq:Array<Float>, effort:Array<Float>, ?receivedTimestampNs:std.Int64, ?sensors:Array<SensorFrame>, ?trajectoryQueueDepth:Int, ?trajectoryActive:Bool, ?trajectoryTimeNs:std.Int64, ?trajectoryDurationNs:std.Int64, ?trajectoryTag:std.Int64, ?trajectoryTagTimeNs:std.Int64, ?modelRevision:std.Int64, ?calibrationRevision:std.Int64, ?sessionState:Int, ?activePlanId:std.Int64, ?committedUntilNs:std.Int64, ?queueEndTimeNs:std.Int64, ?setpoint:Array<Float>, ?qOwned:ImmutableFloatArray, ?dqOwned:ImmutableFloatArray, ?effortOwned:ImmutableFloatArray, ?setpointOwned:ImmutableFloatArray)"
+       "signature": "(robotId:std.Int64, sequence:std.Int64, sourceTimestampNs:std.Int64, mode:Int, safety:Int, endpoint:Int, faultCode:Int, q:Array<Float>, dq:Array<Float>, effort:Array<Float>, ?receivedTimestampNs:std.Int64, ?sensors:Array<SensorFrame>, ?trajectoryQueueDepth:Int, ?trajectoryActive:Bool, ?trajectoryTimeNs:std.Int64, ?trajectoryDurationNs:std.Int64, ?trajectoryTag:std.Int64, ?trajectoryTagTimeNs:std.Int64, ?modelRevision:std.Int64, ?calibrationRevision:std.Int64, ?sessionState:Int, ?activePlanId:std.Int64, ?committedUntilNs:std.Int64, ?queueEndTimeNs:std.Int64, ?setpoint:Array<Float>, ?qOwned:ImmutableFloatArray, ?dqOwned:ImmutableFloatArray, ?effortOwned:ImmutableFloatArray, ?setpointOwned:ImmutableFloatArray, ?sensorsOwned:ImmutableSensorArray)"
       },
       {
        "name": "withRobotId",
@@ -23036,7 +23309,8 @@
      "kind": "class",
      "file": "robotkit/core/haxe/robotkit/runtime/RuntimeRobotAdapter.hx",
      "implements": [
-      "Robot"
+      "Robot",
+      "Disposable"
      ],
      "doc": "Shared RobotWorld adapter for runtimes owned either by simulation or a device.",
      "fields": [
@@ -23121,6 +23395,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -23757,7 +24037,8 @@
      "kind": "class",
      "file": "robotkit/serial/haxe/robotkit/serial/SerialRobot.hx",
      "implements": [
-      "Robot"
+      "Robot",
+      "Disposable"
      ],
      "doc": "RobotWorld adapter that owns and starts a serial runtime for one board, wired to the model's\nactuators by a device layout.",
      "fields": [
@@ -23831,6 +24112,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -24515,7 +24802,6 @@
      "implements": [
       "SimulationStepObserver"
      ],
-     "doc": "The live upstream pressure of a cell's simulated air and oil supplies. Ordinary cylinder force follows that\npressure; explicitly declared pilot checks can retain charged port pressure on supply loss until piloted open,\nand every pressure input reads its supply through its switch's setpoint and hysteresis after each physics tick.\nA session reset restores every supply to its rated pressure; resetting one robot does not, since the supply is outside it.",
      "fields": [
       {
        "name": "new",
@@ -25010,13 +25296,13 @@
        "name": "resetRobot",
        "kind": "method",
        "signature": "(robotIndex:Int):Void",
-       "doc": "Restores one robot's initial body pose and runtime state. The session\nmust be stopped."
+       "doc": "Restores one robot's initial body pose and runtime state. The session must be stopped."
       },
       {
        "name": "setPowerUpOffsets",
        "kind": "method",
        "signature": "(robotIndex:Int, offsets:Array<Float>):Void",
-       "doc": "Configure a stopped cold/reset robot's physical power-up pose and unknown counter origin.\nFull coupling-consistent joint vector in SI units; later lost steps use setJointSlip."
+       "doc": "Configure a stopped cold/reset robot's physical power-up pose and unknown counter origin."
       },
       {
        "name": "setPowerUpSides",
@@ -25033,13 +25319,13 @@
        "name": "setCylinderPressureRatio",
        "kind": "method",
        "signature": "(robotIndex:Int, drive:Int, ratio:Float):Void",
-       "doc": "Sets upstream cylinder pressure over its rating. Declared load checks can retain port pressure; robot resets retain the cell's supply pressure."
+       "doc": "Sets upstream cylinder pressure over its rating."
       },
       {
        "name": "setSquaringHold",
        "kind": "method",
        "signature": "(robotIndex:Int, joint:Int, active:Bool, position:Float):Void",
-       "doc": "Hold one motor-side shaft at a physical SI position while its leader continues.\nRelease retains follower slip. The homing owner must release on every exit path."
+       "doc": "Hold one motor-side shaft at a physical SI position while its leader continues."
       },
       {
        "name": "homingSides",
@@ -25050,74 +25336,62 @@
       {
        "name": "teleportRobot",
        "kind": "method",
-       "signature": "(robotIndex:Int, position:Array<Float>, ?rotation:Array<Float>):Void",
-       "doc": "Teleports one robot base while leaving the shared clock untouched. The\nsession must be stopped."
+       "signature": "(robotIndex:Int, position:Array<Float>, ?rotation:Array<Float>):Void"
       },
       {
        "name": "driveRobotBase",
        "kind": "method",
-       "signature": "(robotIndex:Int, position:Array<Float>, ?rotation:Array<Float>):Void",
-       "doc": "Moves one robot's kinematic base to a pose that takes effect on the next\ntick. Unlike teleportRobot, this keeps a realtime clock running, keeps\nsensor history, and does not change the pose restored by reset or\nresetRobot. The base's velocity over the tick is the motion from its\nprevious pose, so the IMU measures consecutive drives as continuous\nmotion. Use it to drive a base every tick; use placeRobotBase for a jump."
+       "signature": "(robotIndex:Int, position:Array<Float>, ?rotation:Array<Float>):Void"
       },
       {
        "name": "placeRobotBase",
        "kind": "method",
-       "signature": "(robotIndex:Int, position:Array<Float>, ?rotation:Array<Float>):Void",
-       "doc": "Jumps one robot's base to a pose for the next tick without stopping a\nrealtime clock, resetting sensors, or changing the reset pose. The base\nkeeps its body-frame velocity through the jump, so the IMU sees no spike,\nand a differential-drive plant continues from the new pose."
+       "signature": "(robotIndex:Int, position:Array<Float>, ?rotation:Array<Float>):Void"
       },
       {
        "name": "setDifferentialDrive",
        "kind": "method",
-       "signature": "(robotIndex:Int, leftWheelJoint:Int, rightWheelJoint:Int, wheelRadius:Float, trackWidth:Float, leftDirection:Int = 1, rightDirection:Int = 1):Void",
-       "doc": "Couples one robot's wheel velocity targets to its kinematic base. Each\ntick the base rolls by the wheel targets the robot applied for that tick\n(after runtime clamping, zero after any stop), before physics advances,\nwhatever submitted them. Joint indices are robot joint indices; lengths\nare metres. A wheel's direction is -1 when a positive joint rate rolls it\nbackward. The plant starts from the base's current pose."
+       "signature": "(robotIndex:Int, leftWheelJoint:Int, rightWheelJoint:Int, wheelRadius:Float, trackWidth:Float, leftDirection:Int = 1, rightDirection:Int = 1):Void"
       },
       {
        "name": "clearDifferentialDrive",
        "kind": "method",
-       "signature": "(robotIndex:Int):Void",
-       "doc": "Removes a robot's differential-drive coupling; the base stays in place."
+       "signature": "(robotIndex:Int):Void"
       },
       {
        "name": "differentialDriveState",
        "kind": "method",
-       "signature": "(robotIndex:Int):SimulationDifferentialDriveState",
-       "doc": "Reads a robot's differential-drive plant after the latest tick: its\nplanar pose (yaw unwrapped) and the wheel rates the robot applied."
+       "signature": "(robotIndex:Int):SimulationDifferentialDriveState"
       },
       {
        "name": "setOmniDrive",
        "kind": "method",
-       "signature": "(robotIndex:Int, wheelJoints:Array<Int>, wheelAngles:Array<Float>, wheelRadius:Float, baseRadius:Float):Void",
-       "doc": "Couples one robot's three omni-wheel velocity targets to its kinematic\nbase, like setDifferentialDrive but decoding a full planar body twist, so\nthe base can strafe. `wheelAngles` are the wheels' mount angles about +Z\nfrom the base's x axis; see rk_simulation_set_omni_drive."
+       "signature": "(robotIndex:Int, wheelJoints:Array<Int>, wheelAngles:Array<Float>, wheelRadius:Float, baseRadius:Float):Void"
       },
       {
        "name": "clearOmniDrive",
        "kind": "method",
-       "signature": "(robotIndex:Int):Void",
-       "doc": "Removes a robot's omni-wheel coupling; the base stays in place."
+       "signature": "(robotIndex:Int):Void"
       },
       {
        "name": "omniDriveState",
        "kind": "method",
-       "signature": "(robotIndex:Int):SimulationOmniDriveState",
-       "doc": "Reads a robot's omni-wheel plant after the latest tick: its planar pose\n(yaw unwrapped) and the three wheel rates the robot applied."
+       "signature": "(robotIndex:Int):SimulationOmniDriveState"
       },
       {
        "name": "setJointPositions",
        "kind": "method",
-       "signature": "(robotIndex:Int, positions:Array<Float>):Void",
-       "doc": "Places a robot's joints, in joint order, as a pose to start from (such as\na standing keyframe) while the simulation is stopped. Velocities become\nzero; reset returns joints to zero."
+       "signature": "(robotIndex:Int, positions:Array<Float>):Void"
       },
       {
        "name": "springProcessJoint",
        "kind": "method",
-       "signature": "(robotIndex:Int, joint:Int, restPosition:Float, stiffness:Float, damping:Float):Void",
-       "doc": "Makes a process-owned tool joint a passive spring resting at `restPosition`, with `stiffness` and `damping` in the\njoint's units (see `rk_simulation_spring_process_joint`)."
+       "signature": "(robotIndex:Int, joint:Int, restPosition:Float, stiffness:Float, damping:Float):Void"
       },
       {
        "name": "setServoFeedforward",
        "kind": "method",
-       "signature": "(robotIndex:Int, joint:Int, effort:Float):Void",
-       "doc": "Model-based bias for simulated position/trajectory servo control. Direct servo commands carry their own bias."
+       "signature": "(robotIndex:Int, joint:Int, effort:Float):Void"
       },
       {
        "name": "driveProcessJoint",
@@ -25127,140 +25401,117 @@
       {
        "name": "applyRobotForce",
        "kind": "method",
-       "signature": "(robotIndex:Int, force:Array<Float>, ?torque:Array<Float>):Void",
-       "doc": "Pushes a robot's base for the next tick: a world-frame force (N) and\ntorque (N m) at its centre of mass. Repeat every tick to push for longer."
+       "signature": "(robotIndex:Int, force:Array<Float>, ?torque:Array<Float>):Void"
       },
       {
        "name": "robotPose",
        "kind": "method",
-       "signature": "(robotIndex:Int):{position:Array<Float>, rotation:Array<Float>}",
-       "doc": "Reads one robot base pose without mutating physics or the editable model."
+       "signature": "(robotIndex:Int):{position:Array<Float>, rotation:Array<Float>}"
       },
       {
        "name": "robotBaseVelocity",
        "kind": "method",
-       "signature": "(robotIndex:Int):{angular:Array<Float>, linear:Array<Float>}",
-       "doc": "Reads one robot base's world-frame twist: linear in metres per second,\nangular in radians per second. A floating base reports its free motion."
+       "signature": "(robotIndex:Int):{angular:Array<Float>, linear:Array<Float>}"
       },
       {
        "name": "linkBody",
        "kind": "method",
-       "signature": "(robotIndex:Int, linkIndex:Int):nksim_body",
-       "doc": "The physics body that carries a robot link, to use as the carrier when a session object is held by\nthat link (`SimSession.holdObject`), for instance a workpiece gripped by a suction cup."
+       "signature": "(robotIndex:Int, linkIndex:Int):nksim_body"
       },
       {
        "name": "stopForTopologyChange",
        "kind": "method",
-       "signature": "():Void",
-       "doc": "Releases the host between ticks so the next explicit step recompiles a changed joint topology."
+       "signature": "():Void"
       },
       {
        "name": "createObjectScrewJoint",
        "kind": "method",
-       "signature": "(robotIndex:Int, spindleJointIndex:Int, member:nksim_body, screw:SimObject, axisPoint:Array<Float>, axis:Array<Float>, lead:Float, lowerLimit:Float, upperLimit:Float, socketRatio:Float, threadStiffness:Float, threadDampingRatio:Float, advanceArmature:Float):nksim_joint",
-       "doc": "Threads a dynamic screw into its member's body on a helical joint at their measured poses, turned by one robot\nrevolute joint through a socket (see `rk_simulation_object_screw_desc`). World point and unit advance axis;\n`lead` in metres per positive turn about it."
+       "signature": "(robotIndex:Int, spindleJointIndex:Int, member:nksim_body, screw:SimObject, axisPoint:Array<Float>, axis:Array<Float>, lead:Float, lowerLimit:Float, upperLimit:Float, socketRatio:Float, threadStiffness:Float, threadDampingRatio:Float, advanceArmature:Float):nksim_joint"
       },
       {
        "name": "createObjectFixedFollower",
        "kind": "method",
-       "signature": "(robotIndex:Int, parentLinkIndex:Int, follower:SimObject):nksim_joint",
-       "doc": "Attaches a dynamic CAD body to a robot link at its current measured pose.\nThe physics host must be stopped between ticks; destroy the returned joint\nat the next docked release to preserve the body's live pose and mass."
+       "signature": "(robotIndex:Int, parentLinkIndex:Int, follower:SimObject):nksim_joint"
       },
       {
        "name": "createObjectMeasuredFixedJoint",
        "kind": "method",
-       "signature": "(parent:SimObject, child:SimObject):SimFixedJoint",
-       "doc": "Physically fastens two session objects at their measured pose while stopped.\nThe session owns the connection and removes it on reset."
+       "signature": "(parent:SimObject, child:SimObject):SimFixedJoint"
       },
       {
        "name": "destroyObjectJoint",
        "kind": "method",
-       "signature": "(joint:nksim_joint):Void",
-       "doc": "Removes one runtime-created object joint while the physics host is stopped."
+       "signature": "(joint:nksim_joint):Void"
       },
       {
        "name": "createRobotFixedFollower",
        "kind": "method",
-       "signature": "(parentRobotIndex:Int, parentLinkIndex:Int, childRobotIndex:Int, childRootLinkIndex:Int):nksim_joint",
-       "doc": "Attach a floating articulated robot root to another robot link without snapping.\nThe host must be stopped between ticks; a child runtime can have only one mount."
+       "signature": "(parentRobotIndex:Int, parentLinkIndex:Int, childRobotIndex:Int, childRootLinkIndex:Int):nksim_joint"
       },
       {
        "name": "createRobotBodyFixedFollower",
        "kind": "method",
-       "signature": "(parent:SimObject, childRobotIndex:Int, childRootLinkIndex:Int):nksim_joint",
-       "doc": "Attach a floating articulated tool root to a session body, such as its fixed CAD dock, at a stopped tick boundary."
+       "signature": "(parent:SimObject, childRobotIndex:Int, childRootLinkIndex:Int):nksim_joint"
       },
       {
        "name": "destroyRobotJoint",
        "kind": "method",
-       "signature": "(joint:nksim_joint):Void",
-       "doc": "Release an articulated robot mount at a stopped tick boundary, preserving the child's live pose."
+       "signature": "(joint:nksim_joint):Void"
       },
       {
        "name": "observeRobotMount",
        "kind": "method",
-       "signature": "(childRobotIndex:Int):RobotMountObservation",
-       "doc": "A physical mount and its two body poses from one snapshot, including its original clock."
+       "signature": "(childRobotIndex:Int):RobotMountObservation"
       },
       {
        "name": "objectCarrier",
        "kind": "method",
-       "signature": "(object:SimObject):nksim_body",
-       "doc": "The native body carrying an environment object, or zero while free."
+       "signature": "(object:SimObject):nksim_body"
       },
       {
        "name": "objectPose",
        "kind": "method",
-       "signature": "(object:SimObject):Transform3",
-       "doc": "Where a session object is now."
+       "signature": "(object:SimObject):Transform3"
       },
       {
        "name": "holdObjectOnLink",
        "kind": "method",
-       "signature": "(object:SimObject, robotIndex:Int, linkIndex:Int, relative:Transform3):Void",
-       "doc": "Carries a session object on a robot link at `relative`, its pose in the link's frame, until released."
+       "signature": "(object:SimObject, robotIndex:Int, linkIndex:Int, relative:Transform3):Void"
       },
       {
        "name": "releaseObject",
        "kind": "method",
-       "signature": "(object:SimObject):Void",
-       "doc": "Lets go of a session object some link carries."
+       "signature": "(object:SimObject):Void"
       },
       {
        "name": "unbindObjectFromLink",
        "kind": "method",
-       "signature": "(object:SimObject):Void",
-       "doc": "Stops attributing a session object's contact load to its former robot carrier."
+       "signature": "(object:SimObject):Void"
       },
       {
        "name": "holdObjectOnObject",
        "kind": "method",
-       "signature": "(object:SimObject, carrier:SimObject, relative:Transform3):Void",
-       "doc": "Retains a part in an identified environment object's body frame."
+       "signature": "(object:SimObject, carrier:SimObject, relative:Transform3):Void"
       },
       {
        "name": "objectBody",
        "kind": "method",
-       "signature": "(object:SimObject):nksim_body",
-       "doc": "The physics body belonging to an identified environment object."
+       "signature": "(object:SimObject):nksim_body"
       },
       {
        "name": "linkPose",
        "kind": "method",
-       "signature": "(robotIndex:Int, linkIndex:Int):{position:Array<Float>, rotation:Array<Float>}",
-       "doc": "Reads an articulated link pose without mutating the simulation."
+       "signature": "(robotIndex:Int, linkIndex:Int):{position:Array<Float>, rotation:Array<Float>}"
       },
       {
        "name": "excludeContactPair",
        "kind": "method",
-       "signature": "(robotIndex:Int, linkIndex:Int, object:SimObject):Void",
-       "doc": "Excludes one robot link from one free scene object for this session's physics."
+       "signature": "(robotIndex:Int, linkIndex:Int, object:SimObject):Void"
       },
       {
        "name": "capturePresentation",
        "kind": "method",
-       "signature": "():SimulationPresentationSnapshot",
-       "doc": "Copies every presentation body pose under one native simulation lock."
+       "signature": "():SimulationPresentationSnapshot"
       },
       {
        "name": "stepIndex",
@@ -25281,10 +25532,15 @@
       {
        "name": "rejection",
        "kind": "method",
-       "signature": "():Int",
-       "doc": "RobotKit's status for the robot fault that failed the latest tick, such\nas RK_ERROR_LIMIT, or RK_OK. The session that stepped reports only that a\nparticipant failed."
+       "signature": "():Int"
       }
      ]
+    },
+    {
+     "name": "SimulationAttachments",
+     "kind": "class",
+     "file": "robotkit/sim/haxe/robotkit/simulation/SimulationAttachments.hx",
+     "doc": "Contact capture and runtime object/robot mounting helpers for `Simulation`."
     },
     {
      "name": "SimulationClosure",
@@ -25392,6 +25648,12 @@
       }
      ],
      "doc": "Differential-drive plant state; see Simulation.differentialDriveState."
+    },
+    {
+     "name": "SimulationDriveControl",
+     "kind": "class",
+     "file": "robotkit/sim/haxe/robotkit/simulation/SimulationDriveControl.hx",
+     "doc": "Native kinematic base drive, pose, velocity, and wrench queries for `Simulation`."
     },
     {
      "name": "SimulationEndpoints",
@@ -25677,6 +25939,12 @@
        "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
+    },
+    {
+     "name": "SimulationRobotDescBuilder",
+     "kind": "class",
+     "file": "robotkit/sim/haxe/robotkit/simulation/SimulationRobotDescBuilder.hx",
+     "doc": "Builds native `rk_simulation_robot_desc` descriptors, overflow convex hulls,\nand coupling stiffness laws for `Simulation.addRobotWithPose`."
     },
     {
      "name": "SimulationSolver",
@@ -29075,6 +29343,9 @@
      "name": "RobotWorld",
      "kind": "class",
      "file": "robotkit/core/haxe/robotkit/world/RobotWorld.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owns the logical robot composition for one Materia world.\n\nThe world deliberately stores only the `Robot` boundary. A remote\nrobot and a simulated robot therefore participate in the same snapshots,\ncommand routing, lifecycle, and change notifications without the world\nknowing which transport or physics backend supplies them.",
      "fields": [
       {
@@ -29180,6 +29451,12 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Closes adapters while leaving externally owned Simulation objects alive."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },

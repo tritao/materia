@@ -239,9 +239,8 @@ class TendingElectricPhysicsPlayback {
         passed = true;
       } else if (pickupSide != null) {
         var slot = pickupSide == "a" ? 0 : 1, profile:Dynamic = profiles.get("vise-seat/" + pickupSide);
-        var setup = cell.seatingTarget("vise", slot), object:nativekit.sim.SimObject = cast cell.stock.get(slot);
-        setup.x += 0.002;
-        setup.z += 0.5;
+        var setup = materia.assembly.AssemblyFrames.translated(cell.seatingTarget("vise", slot), 0.002, 0, 0.5),
+          object:nativekit.sim.SimObject = cast cell.stock.get(slot);
         cell.harness.stop();
         object.teleport(TendingElectricSimCell.pose(setup));
         events.push({

@@ -174,9 +174,7 @@ class PresentationEvaluator {
       for (id in PresentationCodec.resolve(flat, select)) {
         var pose = result.poses.get(id);
         if (pose == null) throw "Missing display pose";
-        pose.x += delta.x * scale;
-        pose.y += delta.y * scale;
-        pose.z += delta.z * scale;
+        result.poses.set(id, AssemblyFrames.translated(pose, delta.x * scale, delta.y * scale, delta.z * scale));
       }
     }
     if (!playing) {

@@ -23,6 +23,10 @@ private class ProcurementTestPart extends MachineComponent {
 }
 
 class ProcurementTests {
+  static function requireProcurement(value:Null<Procurement>):Procurement {
+    if (value == null) throw "Missing procurement intent";
+    return value;
+  }
   public static function main():Void run();
   public static function run():Void {
     var type = new ComponentType("test.procurement", [ComponentRecipeSupport.length("width", 10)],
@@ -31,7 +35,7 @@ class ProcurementTests {
       .procured(_ -> Buy(null, null, "ISO 123"))
       .requiring(v -> [ProcurementCodec.requirement("width", "mm", null, null, v.number("width"))]);
     var values = new ComponentValues().setNumber("width", 12.34567);
-    var data = ProcurementCodec.document(type.procurement(values));
+    var data = ProcurementCodec.document(requireProcurement(type.procurement(values)));
     var requirements = type.requirements(values);
     if (data.kind != "Buy" || data.standard != "ISO 123" || requirements.length != 1
       || requirements[0].name != "width" || requirements[0].unit != "mm"
@@ -55,7 +59,8 @@ class ProcurementTests {
     var assumed = new ProcurementTestPart(10);
     assumed.intent(Buy(null, null, null), [ProcurementCodec.requirement("width", "mm", null, null, 10)]);
     assumed.assumed();
-    if (assumed.bom.maturity != "Assumed" || ProcurementCodec.document(assumed.bom.procurement).kind != "Buy")
+    if (assumed.bom.maturity != "Assumed"
+      || ProcurementCodec.document(requireProcurement(assumed.bom.procurement)).kind != "Buy")
       throw "Maturity must remain separate from procurement intent";
     if (machinekit.control.ControlCabinet.recipeType().create().bom.maturity != "Assumed")
       throw "Assumed catalogue components must retain assumed maturity";
@@ -113,7 +118,7 @@ class ProcurementTests {
       .length != 1)
       throw "A rectifier must keep stated ratings and electrical units";
     var servo = machinekit.motion.ServoMotor.model("GENERIC-SERVO-200W");
-    var servoKind = ProcurementCodec.document(servo.bom.procurement);
+    var servoKind = ProcurementCodec.document(requireProcurement(servo.bom.procurement));
     var servoTerms = servo.bom.requirements;
     if (servoKind.kind != "Buy" || servo.bom.maturity != "Assumed" || servoTerms == null
       || [for (term in servoTerms) if (term.name == "peakTorque" && term.min != null && term.unit == "N m") term].length
@@ -122,7 +127,7 @@ class ProcurementTests {
       throw "An assumed servo must be a Buy with structured rating requirements";
     var selected = machinekit.motion.LeadshineServo.catalog().designations()[0];
     var catalogServo = machinekit.motion.ServoMotor.model(selected);
-    var catalogKind = ProcurementCodec.document(catalogServo.bom.procurement);
+    var catalogKind = ProcurementCodec.document(requireProcurement(catalogServo.bom.procurement));
     if (catalogKind.kind != "Buy" || catalogKind.manufacturer != "Leadshine" || catalogKind.mpn != selected
       || catalogServo.bom.maturity != "Catalog")
       throw "A sourced catalogue servo must retain its selection and maturity";
@@ -138,7 +143,7 @@ class ProcurementTests {
         || item.requirements.length == 0) throw 'Missing assumed selection requirements for ${item.partNumber}';
     }
     var holder = machinekit.milling.SpindleCartridge.Er20Holder.recipeType().create().bom;
-    if (ProcurementCodec.document(holder.procurement).kind != "NotSupplied")
+    if (ProcurementCodec.document(requireProcurement(holder.procurement)).kind != "NotSupplied")
       throw "The ER20 holder is user tooling";
     for (candidate in [
       machinekit.motion.BallScrew.ballRecipeType().create(),
@@ -248,7 +253,8 @@ class ProcurementTests {
         || item.maturity != "Assumed" || item.requirements == null || item.requirements.length < 5)
         throw 'A wheel must carry its dimensional selection requirements: ${item.partNumber}';
     }
-    if (ProcurementCodec.document(new machinekit.printing.PrintedPart().bom.procurement).kind != "NotSupplied")
+    if (ProcurementCodec.document(requireProcurement(new machinekit.printing.PrintedPart().bom.procurement)).kind
+      != "NotSupplied")
       throw "The printed workpiece must not be procured with the printer";
     for (candidate in [
       machinekit.printing.Hotend.recipeType().create(),
@@ -318,14 +324,17 @@ class ProcurementTests {
     var hobRotor = machinekit.hobbing.HobSpindlePart.recipeType().create(),
       rotorPurchase = machinekit.component.IncludedInPurchase.of(hobRotor);
     var cartridge = machinekit.hobbing.SpindleHousing.recipeType().create().bom;
+    var hobRotorProcurement = hobRotor.bom.procurement;
     if (rotorPurchase == null || rotorPurchase.ownerPartNumber != cartridge.partNumber
-      || hobRotor.bom.procurement == null || ProcurementCodec.document(hobRotor.bom.procurement).kind != "NotSupplied")
+      || hobRotorProcurement == null || ProcurementCodec.document(hobRotorProcurement).kind != "NotSupplied")
       throw "The BT30 rotor must be included in its complete cartridge purchase";
-    if (cartridge.procurement == null || ProcurementCodec.document(cartridge.procurement).kind != "Buy"
-      || ProcurementCodec.document(cartridge.procurement).manufacturer != "RobotDigg")
+    var cartridgeProcurement = cartridge.procurement;
+    if (cartridgeProcurement == null || ProcurementCodec.document(cartridgeProcurement).kind != "Buy"
+      || ProcurementCodec.document(cartridgeProcurement).manufacturer != "RobotDigg")
       throw "The D80 BT30 cartridge is bought from the catalogue reference";
     var hobArbor = machinekit.hobbing.HobArbor.recipeType().create();
-    if (hobArbor.bom.procurement == null || ProcurementCodec.document(hobArbor.bom.procurement).kind != "Make"
+    var hobArborProcurement = hobArbor.bom.procurement;
+    if (hobArborProcurement == null || ProcurementCodec.document(hobArborProcurement).kind != "Make"
       || machinekit.component.ManufacturingRoute.of(hobArbor) == null)
       throw "The BT30 hob arbor must retain its separate manufacturing route";
     for (candidate in [
@@ -365,9 +374,10 @@ class ProcurementTests {
       tailWave: 1.4,
       tailBlend: 0.5
     }, 0.5).bom;
-    if (socket.procurement == null || ProcurementCodec.document(socket.procurement).kind != "Buy"
-      || ProcurementCodec.document(socket.procurement).manufacturer != "PFEIFER"
-      || ProcurementCodec.document(socket.procurement).mpn != machinekit.structural.FixingSockets.PFEIFER_REFERENCE
+    var socketProcurement = socket.procurement;
+    if (socketProcurement == null || ProcurementCodec.document(socketProcurement).kind != "Buy"
+      || ProcurementCodec.document(socketProcurement).manufacturer != "PFEIFER"
+      || ProcurementCodec.document(socketProcurement).mpn != machinekit.structural.FixingSockets.PFEIFER_REFERENCE
       || socket.maturity != "Assumed" || socket.requirements == null || socket.requirements.length == 0)
       throw "A catalogue insert must retain its manufacturer and reference";
     for (candidate in [
@@ -420,7 +430,8 @@ class ProcurementTests {
         || item.requirements.length == 0)
         throw 'A welding component must declare selection requirements: ${item.partNumber}';
     }
-    if (ProcurementCodec.document(new machinekit.welding.WorkClamp().bom.procurement).kind != "NotSupplied")
+    if (ProcurementCodec.document(requireProcurement(new machinekit.welding.WorkClamp().bom.procurement)).kind
+      != "NotSupplied")
       throw "The work clamp must be excluded from procurement";
     for (candidate in [
       machinekit.hydraulic.HydraulicCylinder.recipeType().create(),
@@ -438,10 +449,12 @@ class ProcurementTests {
     for (candidate in [
       machinekit.pressbrake.ToolSegment.recipeType().create(),
       machinekit.pressbrake.ToolClamp.recipeType().create()
-    ])
-      if (candidate.bom.procurement == null
-        || ProcurementCodec.document(candidate.bom.procurement).kind != "NotSupplied")
+    ]) {
+      var candidateProcurement = candidate.bom.procurement;
+      if (candidateProcurement == null
+        || ProcurementCodec.document(candidateProcurement).kind != "NotSupplied")
         throw "Press-brake tools and clamps must remain in the engineering BOM only";
+    }
     var driverBody = new machinekit.screwdriving.ScrewdriverHousing("driver", 120, 25, true, 20, 62.8).bom;
     if (driverBody.procurement == null || driverBody.maturity != "Assumed" || driverBody.requirements == null
       || [for (term in driverBody.requirements) if (term.name == "maxTorque" && term.min == "20") term].length != 1)

@@ -33,7 +33,8 @@ class BendSetup {
     if (station != press.installedStation(station.id)) throw new SheetDiagnosis("press.station-not-installed",
       "Setup requires the installed tool station, not a different specification with its identity",
       [station.id]);
-    var before = sheet.evaluate(state), record = sheet.bend(bend);
+    sheet.evaluate(state);
+    var record = sheet.bend(bend);
     if (state.angle(bend) != 0) throw new SheetDiagnosis("press.bend-state",
       "The active bend must be flat before its stroke",
       ["bend:" + bend]);
@@ -78,7 +79,7 @@ class BendSetup {
     for (i in 0...(samples + 1)) {
       var sampleState = new SheetState();
       for (id in state.ids()) {
-        var copied = sampleState.set(id, id == bend ? prediction.loadedAngle * (i / samples) : state.angle(id));
+        sampleState.set(id, id == bend ? prediction.loadedAngle * (i / samples) : state.angle(id));
       }
       var pose = PressSheetPose.at(sheet, sampleState, bend, prediction, tooling, contact, orientation);
       var travel = contact.ramTravel(pose.depth);

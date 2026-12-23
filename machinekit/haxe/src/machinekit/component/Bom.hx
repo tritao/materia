@@ -51,7 +51,24 @@ class Bom {
         || existing.familyId
         != item.familyId || existing.manufacturingVariant != item.manufacturingVariant || existing.manufacturingProcess
         != item.manufacturingProcess) throw 'BOM part number "${item.partNumber}" has conflicting metadata or values';
-      existing.quantity += item.quantity * quantity;
+      byPartNumber.set(item.partNumber, {
+        partNumber: existing.partNumber,
+        description: existing.description,
+        quantity: existing.quantity + item.quantity * quantity,
+        material: existing.material,
+        familyId: existing.familyId,
+        manufacturingVariant: existing.manufacturingVariant,
+        manufacturingProcess: existing.manufacturingProcess,
+        typeId: existing.typeId,
+        valuesKey: existing.valuesKey,
+        fingerprint: existing.fingerprint,
+        procurement: existing.procurement,
+        maturity: existing.maturity,
+        requirements: existing.requirements,
+        properties: existing.properties,
+        measure: existing.measure,
+        cuts: existing.cuts
+      });
     }
   }
 

@@ -22,10 +22,16 @@ class AssemblyStagingTests {
       model.mate("first", "fixed", "parent", "out", "middle", "in");
       model.mate("second", "fixed", "middle", "out", "leaf", "in");
       var definition = model.definition(), before = new AssemblyState(definition);
-      var root = AssemblyFrames.turnY(0.7);
-      root.x = 100;
-      root.y = -80;
-      root.z = 35;
+      var baseRoot = AssemblyFrames.turnY(0.7);
+      var root = {
+        x: 100.0,
+        y: -80.0,
+        z: 35.0,
+        qx: baseRoot.qx,
+        qy: baseRoot.qy,
+        qz: baseRoot.qz,
+        qw: baseRoot.qw
+      };
       before.setRootPose("parent", root);
       var scene:SceneArtifactData = {
         metresPerUnit: 0.001,
@@ -33,7 +39,7 @@ class AssemblyStagingTests {
         assemblyDefinition: definition,
         assemblyState: before.record()
       };
-      AssemblyStaging.freeAtCurrentPose(scene, [freed]);
+      scene = AssemblyStaging.freeAtCurrentPose(scene, [freed]);
       var stagedDef = scene.assemblyDefinition;
       if (stagedDef == null) throw "Staged scene lost its assembly definition";
       var after = new AssemblyState(stagedDef, scene.assemblyState);
@@ -88,8 +94,8 @@ class AssemblyStagingTests {
         assemblyState: before.record()
       };
       var supplies = [{body: "screw", template: "template", like: "screw"}];
-      if (example) ScrewdrivingExecution.stage(scene, supplies);
-      else machinekit.process.screwdriving.ScrewdrivingScene.stage(scene, supplies);
+      if (example) scene = ScrewdrivingExecution.stage(scene, supplies);
+      else scene = machinekit.process.screwdriving.ScrewdrivingScene.stage(scene, supplies);
       var stagedDef = scene.assemblyDefinition;
       if (stagedDef == null) throw "Staged screw scene lost its assembly definition";
       var after = new AssemblyState(stagedDef, scene.assemblyState);

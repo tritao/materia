@@ -1194,26 +1194,37 @@
     },
     {
      "name": "DutySample",
-     "kind": "typedef",
+     "kind": "class",
      "file": "machinekit/haxe/src/machinekit/actuator/JointSpec.hx",
+     "implements": [
+      "Hashable"
+     ],
+     "doc": "Requirements, not a reducer design. Duty samples are consecutive and repeat.\nTorque and speed are signed at the joint output; opposite signs indicate regeneration.",
      "fields": [
       {
-       "name": "durationS",
+       "name": "torqueNm",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "speedRpm",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
-       "name": "torqueNm",
+       "name": "durationS",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(torqueNm:Float, speedRpm:Float, durationS:Float)"
       }
-     ],
-     "doc": "Requirements, not a reducer design. Duty samples are consecutive and repeat.\nTorque and speed are signed at the joint output; opposite signs indicate regeneration."
+     ]
     },
     {
      "name": "JointSpec",
@@ -2257,7 +2268,7 @@
       {
        "name": "freeAtCurrentPose",
        "kind": "method",
-       "signature": "(scene:SceneArtifactData, ids:Array<String>, preserveChildren:Bool = false):Void",
+       "signature": "(scene:SceneArtifactData, ids:Array<String>, preserveChildren:Bool = false):SceneArtifactData",
        "static": true
       }
      ]
@@ -3517,6 +3528,191 @@
      "doc": "One dowelled joint: two pinned faces that meet with the same holes, and the pins derived for them."
     },
     {
+     "name": "DriveFeedback",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/assembly/DriveFeedback.hx",
+     "doc": "Switch geometry, sensor compilation, and drive record copy helpers for `DriveSystem`.",
+     "fields": [
+      {
+       "name": "resolveSwitch",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, contact:AssemblySwitch, state:AssemblyState):AssemblySwitch",
+       "static": true
+      },
+      {
+       "name": "copySwitch",
+       "kind": "method",
+       "signature": "(contact:AssemblySwitch, map:(String) -> String):AssemblySwitch",
+       "static": true
+      },
+      {
+       "name": "checkSensor",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, record:AssemblySensor):Void",
+       "static": true
+      },
+      {
+       "name": "checkSwitchSource",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, record:SwitchSourceRecord):Void",
+       "static": true,
+       "doc": "Bind a measured switch to an actual field terminal, never to a guessed member name."
+      },
+      {
+       "name": "copySwitchSource",
+       "kind": "method",
+       "signature": "(record:SwitchSourceRecord, map:(String) -> String):SwitchSourceRecord",
+       "static": true
+      },
+      {
+       "name": "copyCounterbalance",
+       "kind": "method",
+       "signature": "(record:CounterbalanceRecord, map:(String) -> String):CounterbalanceRecord",
+       "static": true
+      },
+      {
+       "name": "copyCylinder",
+       "kind": "method",
+       "signature": "(record:CylinderRecord, map:(String) -> String):CylinderRecord",
+       "static": true
+      },
+      {
+       "name": "copySensor",
+       "kind": "method",
+       "signature": "(sensor:AssemblySensor, map:(String) -> String):AssemblySensor",
+       "static": true
+      },
+      {
+       "name": "copyTransmission",
+       "kind": "method",
+       "signature": "(transmission:TransmissionRecord, map:(String) -> String):TransmissionRecord",
+       "static": true
+      },
+      {
+       "name": "copyMotor",
+       "kind": "method",
+       "signature": "(motor:MotorRecord, map:(String) -> String):MotorRecord",
+       "static": true
+      },
+      {
+       "name": "copyEncoder",
+       "kind": "method",
+       "signature": "(encoder:EncoderRecord, map:(String) -> String):EncoderRecord",
+       "static": true
+      },
+      {
+       "name": "copyBeltPath",
+       "kind": "method",
+       "signature": "(path:BeltPathRecord, map:(String) -> String):BeltPathRecord",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "DriveFluids",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/assembly/DriveFluids.hx",
+     "doc": "Pneumatic/hydraulic cylinder, fluid supply, and counterbalance resolution for `DriveSystem`.",
+     "fields": [
+      {
+       "name": "checkCylinder",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, record:CylinderRecord, phases:Null<CylinderPhaseSpeeds>):Void",
+       "static": true,
+       "doc": "Check a cylinder binding: typed cylinder and valve parts on a prismatic tree joint with no other drive."
+      },
+      {
+       "name": "airPressure",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, instanceId:String, portName:String):Float",
+       "static": true,
+       "doc": "Gauge pressure at a pneumatic consumer."
+      },
+      {
+       "name": "fluidPressure",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, instanceId:String, portName:String):Float",
+       "static": true,
+       "doc": "Gauge pressure at a fluid consumer, traced through its current service wiring to a modelled supply."
+      },
+      {
+       "name": "fluidSource",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, instanceId:String, portName:String):{pressure:Float, supply:String}",
+       "static": true,
+       "doc": "The supply occurrence that feeds a fluid consumer, and its gauge pressure there."
+      },
+      {
+       "name": "checkCounterbalance",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, record:CounterbalanceRecord):Void",
+       "static": true,
+       "doc": "Check a counterbalance binding: a counterbalance part pulling along a sliding tree joint's axis."
+      },
+      {
+       "name": "compileCounterbalances",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly):Map<String, Float>",
+       "static": true,
+       "doc": "The constant force, N, every counterbalanced joint carries: each cylinder's area times its regulated air."
+      }
+     ]
+    },
+    {
+     "name": "DriveMotors",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/assembly/DriveMotors.hx",
+     "doc": "Motor, driver, electrical supply, gearbox, and encoder checks and compilation for `DriveSystem`.",
+     "fields": [
+      {
+       "name": "motorDriver",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, record:MotorRecord):MotorDriver",
+       "static": true
+      },
+      {
+       "name": "driverVoltage",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, id:String, driver:MotorDriver, complete:Bool):Null<DcVoltage>",
+       "static": true,
+       "doc": "A modelled supply wins over the explicit fallback; an exposed boundary has no voltage of its own."
+      },
+      {
+       "name": "resolveMotor",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, record:MotorRecord, complete:Bool):AssemblyActuator",
+       "static": true
+      },
+      {
+       "name": "checkMotor",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, record:MotorRecord):Void",
+       "static": true,
+       "doc": "Check a motor binding against the parts as far as they are wired now. An incomplete module may\nbe wired by the assembly that includes it; its complete power graph is resolved on export."
+      },
+      {
+       "name": "checkEncoder",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, record:EncoderRecord):Void",
+       "static": true
+      },
+      {
+       "name": "checkElectricalSources",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly):Void",
+       "static": true,
+       "doc": "Check the whole wired source, including simultaneous peak loads and regeneration."
+      },
+      {
+       "name": "compileMotors",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly):MotorCompilation",
+       "static": true,
+       "doc": "Compile every binding anew; connecting a supply after binding must not leave an old curve."
+      }
+     ]
+    },
+    {
      "name": "DriveSystem",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/assembly/DriveSystem.hx",
@@ -3582,9 +3778,14 @@
        "signature": "()"
       },
       {
+       "name": "transmission",
+       "kind": "method",
+       "signature": "(coupling:String):Null<TransmissionRecord>"
+      },
+      {
        "name": "resolveSwitch",
        "kind": "method",
-       "signature": "(flat:FlatAssembly, contact:AssemblySwitch, state:AssemblyState):Void",
+       "signature": "(flat:FlatAssembly, contact:AssemblySwitch, state:AssemblyState):AssemblySwitch",
        "static": true
       },
       {
@@ -3594,23 +3795,16 @@
        "static": true
       },
       {
-       "name": "transmission",
-       "kind": "method",
-       "signature": "(coupling:String):Null<TransmissionRecord>"
-      },
-      {
        "name": "derive",
        "kind": "method",
        "signature": "(flat:FlatAssembly):Void",
-       "static": true,
-       "doc": "Write every transmission's coupling from its parts into `flat.definition`, and the elastic\nnetworks of shared belts. Findings go to `flat.diagnostics`; an unresolved transmission keeps\nits stated coupling."
+       "static": true
       },
       {
        "name": "apply",
        "kind": "method",
        "signature": "(flat:FlatAssembly, transmission:TransmissionRecord, ?context:BeltPoseContext):Bool",
-       "static": true,
-       "doc": "Resolve `transmission` and write its coupling; false when the coupling does not exist."
+       "static": true
       },
       {
        "name": "resolve",
@@ -3622,8 +3816,7 @@
        "name": "write",
        "kind": "method",
        "signature": "(couplings:Null<Array<AssemblyJointCoupling>>, joints:Array<KinematicJoint>, transmission:TransmissionRecord, relation:TransmissionRelation):Bool",
-       "static": true,
-       "doc": "Write a resolved relation into the coupling and its follower joint's speed limit."
+       "static": true
       },
       {
        "name": "motorDriver",
@@ -3635,8 +3828,7 @@
        "name": "driverVoltage",
        "kind": "method",
        "signature": "(flat:FlatAssembly, id:String, driver:MotorDriver, complete:Bool):Null<DcVoltage>",
-       "static": true,
-       "doc": "A modelled supply wins over the explicit fallback; an exposed boundary has no voltage of its own."
+       "static": true
       },
       {
        "name": "resolveMotor",
@@ -3648,8 +3840,7 @@
        "name": "checkMotor",
        "kind": "method",
        "signature": "(flat:FlatAssembly, record:MotorRecord):Void",
-       "static": true,
-       "doc": "Check a motor binding against the parts as far as they are wired now. An incomplete module may\nbe wired by the assembly that includes it; its complete power graph is resolved on export."
+       "static": true
       },
       {
        "name": "checkEncoder",
@@ -3661,43 +3852,37 @@
        "name": "checkElectricalSources",
        "kind": "method",
        "signature": "(flat:FlatAssembly):Void",
-       "static": true,
-       "doc": "Check the whole wired source, including simultaneous peak loads and regeneration."
+       "static": true
       },
       {
        "name": "compileMotors",
        "kind": "method",
        "signature": "(flat:FlatAssembly):MotorCompilation",
-       "static": true,
-       "doc": "Compile every binding anew; connecting a supply after binding must not leave an old curve."
+       "static": true
       },
       {
        "name": "checkCylinder",
        "kind": "method",
        "signature": "(flat:FlatAssembly, record:CylinderRecord, phases:Null<CylinderPhaseSpeeds>):Void",
-       "static": true,
-       "doc": "Check a cylinder binding: typed cylinder and valve parts on a prismatic tree joint with no other drive."
+       "static": true
       },
       {
        "name": "airPressure",
        "kind": "method",
        "signature": "(flat:FlatAssembly, instanceId:String, portName:String):Float",
-       "static": true,
-       "doc": "Gauge pressure at a pneumatic consumer."
+       "static": true
       },
       {
        "name": "fluidPressure",
        "kind": "method",
        "signature": "(flat:FlatAssembly, instanceId:String, portName:String):Float",
-       "static": true,
-       "doc": "Gauge pressure at a fluid consumer, traced through its current service wiring to a modelled supply."
+       "static": true
       },
       {
        "name": "fluidSource",
        "kind": "method",
        "signature": "(flat:FlatAssembly, instanceId:String, portName:String):{pressure:Float, supply:String}",
-       "static": true,
-       "doc": "The supply occurrence that feeds a fluid consumer, and its gauge pressure there."
+       "static": true
       },
       {
        "name": "checkSensor",
@@ -3709,8 +3894,7 @@
        "name": "checkSwitchSource",
        "kind": "method",
        "signature": "(flat:FlatAssembly, record:SwitchSourceRecord):Void",
-       "static": true,
-       "doc": "Bind a measured switch to an actual field terminal, never to a guessed member name."
+       "static": true
       },
       {
        "name": "copySwitchSource",
@@ -3728,15 +3912,13 @@
        "name": "checkCounterbalance",
        "kind": "method",
        "signature": "(flat:FlatAssembly, record:CounterbalanceRecord):Void",
-       "static": true,
-       "doc": "Check a counterbalance binding: a counterbalance part pulling along a sliding tree joint's axis."
+       "static": true
       },
       {
        "name": "compileCounterbalances",
        "kind": "method",
        "signature": "(flat:FlatAssembly):Map<String, Float>",
-       "static": true,
-       "doc": "The constant force, N, every counterbalanced joint carries: each cylinder's area times its regulated air."
+       "static": true
       },
       {
        "name": "copyCylinder",
@@ -3773,6 +3955,41 @@
        "kind": "method",
        "signature": "(path:BeltPathRecord, map:(String) -> String):BeltPathRecord",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "DriveTransmission",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/assembly/DriveTransmission.hx",
+     "doc": "Transmission resolution, belt elasticity, and coupling writeback for `DriveSystem`.",
+     "fields": [
+      {
+       "name": "derive",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly):Void",
+       "static": true,
+       "doc": "Write every transmission's coupling from its parts into `flat.definition`, and the elastic\nnetworks of shared belts. Findings go to `flat.diagnostics`; an unresolved transmission keeps\nits stated coupling."
+      },
+      {
+       "name": "apply",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, transmission:TransmissionRecord, ?context:BeltPoseContext):Bool",
+       "static": true,
+       "doc": "Resolve `transmission` and write its coupling; false when the coupling does not exist."
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(flat:FlatAssembly, record:TransmissionRecord, ?leader:String, strict:Bool = true, ?follower:String, ?context:BeltPoseContext):TransmissionRelation",
+       "static": true
+      },
+      {
+       "name": "write",
+       "kind": "method",
+       "signature": "(couplings:Null<Array<AssemblyJointCoupling>>, joints:Array<KinematicJoint>, transmission:TransmissionRecord, relation:TransmissionRelation):Bool",
+       "static": true,
+       "doc": "Write a resolved relation into the coupling and its follower joint's speed limit."
       }
      ]
     },
@@ -4256,7 +4473,6 @@
        "name": "definition",
        "kind": "var",
        "signature": ":AssemblyDefinition",
-       "final": true,
        "doc": "Occurrences, connectors, joints and couplings with path ids; derived couplings once `derived`."
       },
       {
@@ -4918,6 +5134,32 @@
      ]
     },
     {
+     "name": "JointFastenerJoin",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/assembly/JointFastenerJoin.hx",
+     "doc": "Fastener selection, hole validation, machining emission, and volume generation for a bolted face pair."
+    },
+    {
+     "name": "JointFastenerMatching",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/assembly/JointFastenerMatching.hx",
+     "doc": "Face-matching, dowel-pairing, spacing, and slip orchestration for `JointFasteners`.",
+     "fields": [
+      {
+       "name": "derive",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, ?options:FastenerOptions):FastenerDerivation",
+       "static": true
+      },
+      {
+       "name": "slip",
+       "kind": "method",
+       "signature": "(result:FastenerDerivation, loads:Array<JointLoad>, ?members:Map<String, MachineComponent>):Void",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "JointFasteners",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/assembly/JointFasteners.hx",
@@ -5574,7 +5816,7 @@
      "name": "MachineAssembly",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/assembly/MachineAssembly.hx",
-     "doc": "A reusable machine assembly: MachineComponents, the subassemblies it includes, and how they are\nmated, coupled, driven, wired and itemised. Subassemblies stay whole; records on this level name\nmembers below it by path (`arm/link1`). Checks and exports work on one flattened view, built on\ndemand from the four parts of a level: `MechanicalAssembly`, `ServiceNetwork`, `DriveSystem` and\n`AssemblyInventory`.",
+     "doc": "A reusable machine assembly: MachineComponents, the subassemblies it includes, and how they are\nmated, coupled, driven, wired and itemised. Checks and exports work on one flattened view built on\ndemand from `MechanicalAssembly`, `ServiceNetwork`, `DriveSystem`, and `AssemblyInventory`.",
      "fields": [
       {
        "name": "SCHEMA_VERSION",
@@ -5591,10 +5833,14 @@
        "doc": "Findings from rebuilding sources; invalid transmissions remain available for repair."
       },
       {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
        "name": "group",
        "kind": "method",
-       "signature": "(path:String):Void",
-       "doc": "Functional folder for subsequently added local members and includes."
+       "signature": "(path:String):Void"
       },
       {
        "name": "withGroup",
@@ -5604,8 +5850,7 @@
       {
        "name": "assignGroup",
        "kind": "method",
-       "signature": "(id:String, path:String):Void",
-       "doc": "Reassign one local member or include without altering its physical ownership."
+       "signature": "(id:String, path:String):Void"
       },
       {
        "name": "functionalGroups",
@@ -5625,20 +5870,17 @@
       {
        "name": "addDesignRequirement",
        "kind": "method",
-       "signature": "(requirement:DesignRequirement):Void",
-       "doc": "Requirements are portable data; copies prevent edits bypassing the flattened cache."
+       "signature": "(r:DesignRequirement):Void"
       },
       {
        "name": "takeServiceRemoval",
        "kind": "method",
-       "signature": "(id:String):DesignRequirement",
-       "doc": "Transfer a local removal to a containing machine which owns its payload.\nThe parent must declare the replacement with the complete member bundle."
+       "signature": "(id:String):DesignRequirement"
       },
       {
        "name": "addServicePrerequisites",
        "kind": "method",
-       "signature": "(id:String, off:Array<String>):Void",
-       "doc": "Add assembly-specific preparation to a local service procedure before including this assembly."
+       "signature": "(id:String, off:Array<String>):Void"
       },
       {
        "name": "designRequirements",
@@ -5646,21 +5888,14 @@
        "signature": "():Array<DesignRequirement>"
       },
       {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
        "name": "describe",
        "kind": "method",
-       "signature": "():MachineAssemblyDescription",
-       "doc": "Capture a portable description. Code-only members remain visible but cannot be saved."
+       "signature": "():MachineAssemblyDescription"
       },
       {
        "name": "encode",
        "kind": "method",
-       "signature": "():String",
-       "doc": "Generated wire codec; reject every unbuildable member before emitting a file."
+       "signature": "():String"
       },
       {
        "name": "decode",
@@ -5672,14 +5907,12 @@
        "name": "fromDescription",
        "kind": "method",
        "signature": "(description:MachineAssemblyDescription, ?registry:ComponentRegistry):MachineAssembly",
-       "static": true,
-       "doc": "Rebuild through registered recipes; no component object is stored in the description."
+       "static": true
       },
       {
        "name": "copyInto",
        "kind": "method",
-       "signature": "(target:MachineAssembly):Void",
-       "doc": "Copy builder state for a derived assembly or an owned tool snapshot."
+       "signature": "(target:MachineAssembly):Void"
       },
       {
        "name": "snapshot",
@@ -5694,32 +5927,27 @@
       {
        "name": "replaceComponent",
        "kind": "method",
-       "signature": "(id:String, component:MachineComponent):Void",
-       "doc": "Replace a local part while retaining its assembly identity, mates and wiring."
+       "signature": "(id:String, component:MachineComponent):Void"
       },
       {
        "name": "addComponentAt",
        "kind": "method",
-       "signature": "(path:InstancePath, component:MachineComponent, ?pose:AssemblyFrame):Void",
-       "doc": "Add a member whose local name is a path, such as `bin-01/indicator`, to group members without\na subassembly. The first segment cannot name a subassembly."
+       "signature": "(path:InstancePath, component:MachineComponent, ?pose:AssemblyFrame):Void"
       },
       {
        "name": "include",
        "kind": "method",
-       "signature": "(id:String, assembly:MachineAssembly, ?pose:AssemblyFrame):Void",
-       "doc": "Include a snapshot of another assembly as subassembly `id`, optionally placed at `pose`. Its\nmembers are then `id/...` here. Its exposed connectors are visible as `id/name`; its exposed\nports are not, so this assembly connects or exposes the services its subassemblies need."
+       "signature": "(id:String, assembly:MachineAssembly, ?pose:AssemblyFrame):Void"
       },
       {
        "name": "includeAsGroup",
        "kind": "method",
-       "signature": "(path:String, id:String, assembly:MachineAssembly, ?pose:AssemblyFrame, keepMemberIds:Bool = false):Void",
-       "doc": "Include `assembly` as subassembly `id` that is the scene group `path`: its members are `id/...` as with `include`, but in the\ntree they sit directly in `path` (and its own groups below it), without a second folder named after the include. Use it when\none include fills a group on its own; keep `include` when a group holds several includes that need their own folders.\n`keepMemberIds` copies a unit in the containing frame, retaining its member and joint IDs.\nIts groups go below `path`; the containing assembly chooses which service ports to expose."
+       "signature": "(path:String, id:String, assembly:MachineAssembly, ?pose:AssemblyFrame, keepMemberIds:Bool = false):Void"
       },
       {
        "name": "isGroupInclude",
        "kind": "method",
-       "signature": "(id:String):Bool",
-       "doc": "Whether include `id` is its group (see `includeAsGroup`)."
+       "signature": "(id:String):Bool"
       },
       {
        "name": "subassemblies",
@@ -5749,20 +5977,17 @@
       {
        "name": "setJointJerkLimit",
        "kind": "method",
-       "signature": "(jointId:String, maximum:Float, source:String):Void",
-       "doc": "State a drive/commissioning jerk ceiling with its provenance in authored joint units/s³."
+       "signature": "(jointId:String, maximum:Float, source:String):Void"
       },
       {
        "name": "setPassive",
        "kind": "method",
-       "signature": "(jointId:String, passive:Bool = true):Void",
-       "doc": "Declare physical motion without host position control or a power-on hold."
+       "signature": "(jointId:String, passive:Bool = true):Void"
       },
       {
        "name": "setJointStop",
        "kind": "method",
-       "signature": "(jointId:String, stop:JointStopSpec):Void",
-       "doc": "Declare the physical response of a bounded joint's mechanical end stops."
+       "signature": "(jointId:String, stop:JointStopSpec):Void"
       },
       {
        "name": "addCoupling",
@@ -5772,14 +5997,12 @@
       {
        "name": "addMemberConnector",
        "kind": "method",
-       "signature": "(instanceId:String, name:String, frame:AssemblyFrame):Void",
-       "doc": "Add a calculated connector on one member, such as a screw seat above a housing face."
+       "signature": "(instanceId:String, name:String, frame:AssemblyFrame):Void"
       },
       {
        "name": "exposeConnector",
        "kind": "method",
-       "signature": "(name:String, instanceId:String, connectorName:String):Void",
-       "doc": "Publish a stable assembly-level name that resolves to one member connector."
+       "signature": "(name:String, instanceId:String, connectorName:String):Void"
       },
       {
        "name": "connectorNames",
@@ -5789,8 +6012,7 @@
       {
        "name": "connector",
        "kind": "method",
-       "signature": "(name:String, prefix:String = \"\"):MachineAssemblyConnector",
-       "doc": "The member connector behind exposed connector `name`, its member path under `prefix`."
+       "signature": "(name:String, prefix:String = \"\"):MachineAssemblyConnector"
       },
       {
        "name": "connectPorts",
@@ -5820,182 +6042,152 @@
       {
        "name": "upstream",
        "kind": "method",
-       "signature": "(instanceId:String, portName:String):UpstreamResult",
-       "doc": "Trace a service through connections, bridges, and a single-input converter."
+       "signature": "(instanceId:String, portName:String):UpstreamResult"
       },
       {
        "name": "upstreamChain",
        "kind": "method",
-       "signature": "(instanceId:String, portName:String):Array<String>",
-       "doc": "Ordered member/port path from a consumer to its supplied boundary."
+       "signature": "(instanceId:String, portName:String):Array<String>"
       },
       {
        "name": "addTransmission",
        "kind": "method",
-       "signature": "(id:String, leader:String, follower:String, source:Transmission, sense:Sense, leaderZero:Float = 0):Float",
-       "doc": "Couple joint `follower` to `leader` through the parts of `source`, which set the ratio: the\nfollower sits at zero where the leader is at `leaderZero`. Rebuilding the assembly from its\ndescription works the ratio out again from the parts' values then. Returns the ratio."
+       "signature": "(id:String, leader:String, follower:String, source:Transmission, sense:Sense, leaderZero:Float = 0):Float"
       },
       {
        "name": "setRackDriveParts",
        "kind": "method",
-       "signature": "(id:String, reducer:Null<String>, preload:Null<String>):Void",
-       "doc": "Bind the physical rack-drive allowance owners; SI properties are derived on export/rebuild."
+       "signature": "(id:String, reducer:Null<String>, preload:Null<String>):Void"
       },
       {
        "name": "setTransmissionOverrides",
        "kind": "method",
-       "signature": "(id:String, stiffness:AllowanceEdit = Leave, backlash:AllowanceEdit = Leave, drag:AllowanceEdit = Leave, dampingRatio:AllowanceEdit = Leave):Void",
-       "doc": "Change each stated allowance independently; rebuilding keeps the fields left alone."
+       "signature": "(id:String, stiffness:AllowanceEdit = Leave, backlash:AllowanceEdit = Leave, drag:AllowanceEdit = Leave, dampingRatio:AllowanceEdit = Leave):Void"
       },
       {
        "name": "calibrateBelts",
        "kind": "method",
-       "signature": "(values:Map<String, BeltCalibration>):Void",
-       "doc": "Apply measured effective cord properties to every local motion relation of each selected physical belt.\nPreflight against complete geometry before mutation; callers receive a new derived snapshot on next use."
+       "signature": "(values:Map<String, BeltCalibration>):Void"
       },
       {
        "name": "clearBeltCalibration",
        "kind": "method",
-       "signature": "(belt:String):Void",
-       "doc": "Clear a measured property deliberately before authoring a competing override."
+       "signature": "(belt:String):Void"
       },
       {
        "name": "supportScrew",
        "kind": "method",
-       "signature": "(id:String, near:ScrewSupport, far:ScrewSupport, ?unsupported:Float):Float",
-       "doc": "Says how the ends of lead screw transmission `id` are held (`near` is the end by its motor), over\n`unsupported` mm (the whole screw by default). The screw's joint is then capped at 80% of its first\nbending speed (`LeadScrew.criticalSpeed`); the cap flows through `RobotModel.coupledLimits` to\nits axis. Call it once the screw's joint exists. Returns the cap in rad/s."
+       "signature": "(id:String, near:ScrewSupport, far:ScrewSupport, ?unsupported:Float):Float"
       },
       {
        "name": "transmissionFor",
        "kind": "method",
-       "signature": "(id:String):Null<TransmissionRecord>",
-       "doc": "The transmission behind coupling `id`, or null when its ratio is a plain number."
+       "signature": "(id:String):Null<TransmissionRecord>"
       },
       {
        "name": "addBeltPath",
        "kind": "method",
-       "signature": "(path:BeltPathRecord):Void",
-       "doc": "State the belt's physical clamp and pulley centres, in path order."
+       "signature": "(path:BeltPathRecord):Void"
       },
       {
        "name": "addMotor",
        "kind": "method",
-       "signature": "(id:String, joint:String, motor:String, driver:String, margin:Float = 0.5, ?gearbox:String, ?processVelocity:ProcessVelocityDriveSpec, ?servoBandwidthHz:Float, ?servoDampingRatio:Float):Void",
-       "doc": "Motor member `motor` (a stepper, or any part that is a `MotorDrive`) drives joint `joint` on a\ndriver member `driver`. Its actuator, `id`, gets the motor's drive kind and torque-speed curve, its rotor\ninertia and its usable effort and rate: for a stepper `margin` of its holding torque and the\nspeed up to where pull-out torque falls to that, for a servo its peak torque and maximum speed.\nRebuilding the assembly works them out again from the motor and driver settings."
+       "signature": "(id:String, joint:String, motor:String, driver:String, margin:Float = 0.5, ?gearbox:String, ?processVelocity:ProcessVelocityDriveSpec, ?servoBandwidthHz:Float, ?servoDampingRatio:Float):Void"
       },
       {
        "name": "actuatorFor",
        "kind": "method",
-       "signature": "(id:String):AssemblyActuator",
-       "doc": "Resolve one motor binding from the current parts and power connections."
+       "signature": "(id:String):AssemblyActuator"
       },
       {
        "name": "addEncoder",
        "kind": "method",
-       "signature": "(id:String, joint:String, part:String, ?actuator:String):Void",
-       "doc": "Encoder member `part` (a shaft encoder, a linear scale, or any part that is an `EncoderPart`) reads\njoint `joint`, as encoder `id`. Which joint it is on says what it sees: a motor's own joint, motor-side\n(lost steps), or a joint the load moves through a drive, load-side (where the load is). `actuator` names\nthe motor it is the feedback of, when it is: that actuator then points at this encoder and holds no\ncount of its own. Rebuilding the assembly asks the part again."
+       "signature": "(id:String, joint:String, part:String, ?actuator:String):Void"
       },
       {
        "name": "bindMotorBrake",
        "kind": "method",
-       "signature": "(actuator:String, part:String, releaseChannel:String, releasedSensor:String, releaseTimeoutMs:Int, feedbackMaxAgeMs:Int):Void",
-       "doc": "Bind the installed brake to a direct servo's motor joint. Ratings are rebuilt from the part."
+       "signature": "(actuator:String, part:String, releaseChannel:String, releasedSensor:String, releaseTimeoutMs:Int, feedbackMaxAgeMs:Int):Void"
       },
       {
        "name": "addCylinder",
        "kind": "method",
-       "signature": "(id:String, joint:String, cylinderMember:String, valveMember:String, ?phases:CylinderPhaseSpeeds):Void",
-       "doc": "Bind a cylinder to an existing prismatic guide joint; pressure and direction are rebuilt from parts."
+       "signature": "(id:String, joint:String, cylinderMember:String, valveMember:String, ?phases:CylinderPhaseSpeeds):Void"
       },
       {
        "name": "addCounterbalance",
        "kind": "method",
-       "signature": "(id:String, joint:String, cylinderMember:String):Void",
-       "doc": "Carry part of joint `joint`'s load with counterbalance cylinder `cylinderMember`: a constant force along the joint,\nthe part's area times the air pressure its service wiring brings, that no controller commands."
+       "signature": "(id:String, joint:String, cylinderMember:String):Void"
       },
       {
        "name": "airPressure",
        "kind": "method",
-       "signature": "(instanceId:String, portName:String):Float",
-       "doc": "Gauge pressure at a pneumatic consumer, resolved from its current service wiring."
+       "signature": "(instanceId:String, portName:String):Float"
       },
       {
        "name": "fluidPressure",
        "kind": "method",
-       "signature": "(instanceId:String, portName:String):Float",
-       "doc": "Gauge pressure at a fluid consumer, resolved from its current service wiring."
+       "signature": "(instanceId:String, portName:String):Float"
       },
       {
        "name": "addTripSwitch",
        "kind": "method",
-       "signature": "(id:String, joint:String, part:String, trigger:{connectorName:String, instanceId:String}, side:Int, role:String = \"home\", seed:Int = 1, ?driveJoint:String, limitOnceReferenced:Bool = false):Void",
-       "doc": "A physical switch whose trip travel follows its fixed housing and moving trigger."
+       "signature": "(id:String, joint:String, part:String, trigger:{connectorName:String, instanceId:String}, side:Int, role:String = \"home\", seed:Int = 1, ?driveJoint:String, limitOnceReferenced:Bool = false):Void"
       },
       {
        "name": "homeAfter",
        "kind": "method",
-       "signature": "(joint:String, prerequisites:Array<String>):Void",
-       "doc": "Declare clearance prerequisites after all physical home switches have been registered."
+       "signature": "(joint:String, prerequisites:Array<String>):Void"
       },
       {
        "name": "addSwitch",
        "kind": "method",
-       "signature": "(id:String, joint:String, window:AssemblyJointLimits, hysteresis:Float = 0):Void",
-       "doc": "A reed or limit switch with an inclusive coordinate window and release hysteresis."
+       "signature": "(id:String, joint:String, window:AssemblyJointLimits, hysteresis:Float = 0):Void"
       },
       {
        "name": "bindSwitchSource",
        "kind": "method",
-       "signature": "(sensor:String, instanceId:String, portName:String):Void",
-       "doc": "The physical output terminal of a joint switch, including a switch on a passive hinge."
+       "signature": "(sensor:String, instanceId:String, portName:String):Void"
       },
       {
        "name": "addAtSpeed",
        "kind": "method",
-       "signature": "(id:String, joint:String, tolerance:Float = 0.02, hysteresis:Float = 0.01):Void",
-       "doc": "Digital speed agreement with the current commanded joint speed, using relative error."
+       "signature": "(id:String, joint:String, tolerance:Float = 0.02, hysteresis:Float = 0.01):Void"
       },
       {
        "name": "addPresence",
        "kind": "method",
-       "signature": "(id:String, connector:String, range:Float):Void",
-       "doc": "A volume presence sensor facing out from an assembly connector."
+       "signature": "(id:String, connector:String, range:Float):Void"
       },
       {
        "name": "addPressureSwitch",
        "kind": "method",
-       "signature": "(id:String, supply:String, setpointPa:Float, hysteresisPa:Float):Void",
-       "doc": "An air or oil pressure switch on `supply`: on at or above `setpointPa`, off again below `setpointPa - hysteresisPa`.\nIts field head is a `pressure` DigitalSensor with the same id, wired to the controller that reads it."
+       "signature": "(id:String, supply:String, setpointPa:Float, hysteresisPa:Float):Void"
       },
       {
        "name": "addRobotZone",
        "kind": "method",
-       "signature": "(id:String, connector:String, boxes:Array<RobotZoneBox>):Void",
-       "doc": "A safety zone: reports any robot link or carried part inside any of `boxes`, like an area\nscanner's field. The boxes are axis-aligned in the frame of an assembly connector, in millimetres."
+       "signature": "(id:String, connector:String, boxes:Array<RobotZoneBox>):Void"
       },
       {
        "name": "setSensorRole",
        "kind": "method",
-       "signature": "(id:String, role:String):Void",
-       "doc": "Names the part sensor `id` plays in a controller's interlock, such as a robot interface's door switch."
+       "signature": "(id:String, role:String):Void"
       },
       {
        "name": "deriveFasteners",
        "kind": "method",
-       "signature": "(?options:FastenerOptions):FastenerDerivation",
-       "doc": "Derives the fasteners of the bolted joints from the faces the members declare (`JointFasteners`), throws every finding,\nand adds the purchase lines to the BOM. Call it once, when the members are placed; the fasteners are not listed by hand."
+       "signature": "(?options:FastenerOptions):FastenerDerivation"
       },
       {
        "name": "checkJointLoads",
        "kind": "method",
-       "signature": "(loads:Array<JointLoad>):Void",
-       "doc": "Checks the loads the machine declares its joints carry against the joints `deriveFasteners` made (`JointSlip`, findings `fasteners.slip`) and throws\nevery failure. A separate call, after the derivation, because the loads often come from the finished parts (their masses, which need the derived holes)."
+       "signature": "(loads:Array<JointLoad>):Void"
       },
       {
        "name": "derivedFasteners",
        "kind": "method",
-       "signature": "():Null<FastenerDerivation>",
-       "doc": "The derivation `deriveFasteners` made, if it ran."
+       "signature": "():Null<FastenerDerivation>"
       },
       {
        "name": "addBomItem",
@@ -6010,32 +6202,27 @@
       {
        "name": "manufacturingRoutes",
        "kind": "method",
-       "signature": "():Array<{partNumber:String, route:ManufacturingRoute}>",
-       "doc": "The manufacturing route of each made part in the assembly (and its subassemblies), once per part number, in member\norder: what the BOM's `Make` lines say about process, with the stock, setups and machined faces behind it. A route\nwhose process text differs from the part's `Make` process is refused."
+       "signature": "():Array<{partNumber:String, route:ManufacturingRoute}>"
       },
       {
        "name": "bomDocument",
        "kind": "method",
-       "signature": "(machineId:String, sourceCommit:String, generatedAt:String, ?releases:BomReleases):BomDocument",
-       "doc": "Snapshot the engineering tree and derive the procurement view from its occurrences."
+       "signature": "(machineId:String, sourceCommit:String, generatedAt:String, ?releases:BomReleases):BomDocument"
       },
       {
        "name": "massProperties",
        "kind": "method",
-       "signature": "(?state:AssemblyState):MachineAssemblyMassProperties",
-       "doc": "Sum posed component masses; separately report BOM extras with no mass model."
+       "signature": "(?state:AssemblyState):MachineAssemblyMassProperties"
       },
       {
        "name": "massPropertiesFromPoses",
        "kind": "method",
-       "signature": "(poses:Map<String, AssemblyFrame>):MachineAssemblyMassProperties",
-       "doc": "Mass using poses already solved for this assembly."
+       "signature": "(poses:Map<String, AssemblyFrame>):MachineAssemblyMassProperties"
       },
       {
        "name": "check",
        "kind": "method",
-       "signature": "():Diagnostics",
-       "doc": "Collect structural, drive and service faults without stopping at the first one."
+       "signature": "():Diagnostics"
       },
       {
        "name": "validateStructure",
@@ -6050,50 +6237,42 @@
       {
        "name": "definition",
        "kind": "method",
-       "signature": "():AssemblyDefinition",
-       "doc": "The flattened ProjectKit definition, with member paths as occurrence ids and couplings worked\nout from their transmissions. Actuators and encoders are compiled by `addTo`."
+       "signature": "():AssemblyDefinition"
       },
       {
        "name": "addTo",
        "kind": "method",
-       "signature": "(model:AssemblyModel, prefix:String, ?pose:AssemblyFrame):Void",
-       "doc": "Populate an existing model. All member and joint ids receive the supplied prefix."
+       "signature": "(model:AssemblyModel, prefix:String, ?pose:AssemblyFrame):Void"
       },
       {
        "name": "constructionPose",
        "kind": "method",
-       "signature": "(id:String):AssemblyFrame",
-       "doc": "A member's declared construction placement, before this level's joints\nmove it. Included assemblies contribute their own initial solved pose."
+       "signature": "(id:String):AssemblyFrame"
       },
       {
        "name": "components",
        "kind": "method",
-       "signature": "():Array<MachineAssemblyComponent>",
-       "doc": "Every member, subassembly members included, by path."
+       "signature": "():Array<MachineAssemblyComponent>"
       },
       {
        "name": "portConnections",
        "kind": "method",
-       "signature": "():Array<MachinePortConnection>",
-       "doc": "Every port connection, subassemblies' included, with both ends as member paths (as `components` names them)."
+       "signature": "():Array<MachinePortConnection>"
       },
       {
        "name": "mateParents",
        "kind": "method",
-       "signature": "():Map<String, String>",
-       "doc": "Parent links in the mate tree; constraints do not attach members."
+       "signature": "():Map<String, String>"
       },
       {
        "name": "matedMembers",
        "kind": "method",
-       "signature": "(instanceId:String):Array<String>",
-       "doc": "The members mated to `instanceId` by a mate, on either side of it."
+       "signature": "(instanceId:String):Array<String>"
       },
       {
        "name": "memberConnectorFrame",
        "kind": "method",
-       "signature": "(instanceId:String, connectorName:String):AssemblyFrame",
-       "doc": "A member connector in that member's local frame."
+       "signature": "(instanceId:String, connectorName:String):AssemblyFrame"
       },
       {
        "name": "hasMemberConnector",
@@ -6103,8 +6282,7 @@
       {
        "name": "solvedPoses",
        "kind": "method",
-       "signature": "(?state:AssemblyState):Map<String, AssemblyFrame>",
-       "doc": "Solve every member pose from one AssemblyState, or read them from a supplied state."
+       "signature": "(?state:AssemblyState):Map<String, AssemblyFrame>"
       },
       {
        "name": "join",
@@ -6116,8 +6294,7 @@
        "name": "definitionKey",
        "kind": "method",
        "signature": "(id:String, component:MachineComponent):String",
-       "static": true,
-       "doc": "Members with the same recipe values, material and connectors share one definition."
+       "static": true
       },
       {
        "name": "copyFrame",
@@ -6260,6 +6437,167 @@
      "doc": "A machine assembly as portable data: the nested ProjectKit definition, with each subassembly a\ntable entry, and the MachineKit facts of the root and of each subassembly."
     },
     {
+     "name": "MachineAssemblyDrives",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/assembly/MachineAssemblyDrives.hx",
+     "doc": "Transmission, belt, motor, encoder, brake, and cylinder builder helpers for `MachineAssembly`.",
+     "fields": [
+      {
+       "name": "addTransmission",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, id:String, leader:String, follower:String, source:Transmission, sense:Sense, leaderZero:Float = 0):Float",
+       "static": true,
+       "doc": "Couple joint `follower` to `leader` through the parts of `source`, which set the ratio: the\nfollower sits at zero where the leader is at `leaderZero`. Rebuilding the assembly from its\ndescription works the ratio out again from the parts' values then. Returns the ratio."
+      },
+      {
+       "name": "setRackDriveParts",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, id:String, reducer:Null<String>, preload:Null<String>):Void",
+       "static": true,
+       "doc": "Bind the physical rack-drive allowance owners; SI properties are derived on export/rebuild."
+      },
+      {
+       "name": "setTransmissionOverrides",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, id:String, stiffness:AllowanceEdit = Leave, backlash:AllowanceEdit = Leave, drag:AllowanceEdit = Leave, dampingRatio:AllowanceEdit = Leave):Void",
+       "static": true,
+       "doc": "Change each stated allowance independently; rebuilding keeps the fields left alone."
+      },
+      {
+       "name": "calibrateBelts",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, values:Map<String, BeltCalibration>):Void",
+       "static": true,
+       "doc": "Apply measured effective cord properties to every local motion relation of each selected physical belt.\nPreflight against complete geometry before mutation; callers receive a new derived snapshot on next use."
+      },
+      {
+       "name": "clearBeltCalibration",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, belt:String):Void",
+       "static": true,
+       "doc": "Clear a measured property deliberately before authoring a competing override."
+      },
+      {
+       "name": "supportScrew",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, id:String, near:ScrewSupport, far:ScrewSupport, ?unsupported:Float):Float",
+       "static": true,
+       "doc": "Says how the ends of lead screw transmission `id` are held (`near` is the end by its motor), over\n`unsupported` mm (the whole screw by default). The screw's joint is then capped at 80% of its first\nbending speed (`LeadScrew.criticalSpeed`); the cap flows through `RobotModel.coupledLimits` to\nits axis. Call it once the screw's joint exists. Returns the cap in rad/s."
+      },
+      {
+       "name": "transmissionFor",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, id:String):Null<TransmissionRecord>",
+       "static": true,
+       "doc": "The transmission behind coupling `id`, or null when its ratio is a plain number."
+      },
+      {
+       "name": "addBeltPath",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, path:BeltPathRecord):Void",
+       "static": true,
+       "doc": "State the belt's physical clamp and pulley centres, in path order."
+      },
+      {
+       "name": "addMotorRecord",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, record:MotorRecord):Void",
+       "static": true
+      },
+      {
+       "name": "actuatorFor",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, id:String):AssemblyActuator",
+       "static": true,
+       "doc": "Resolve one motor binding from the current parts and power connections."
+      },
+      {
+       "name": "addEncoderRecord",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, record:EncoderRecord):Void",
+       "static": true
+      },
+      {
+       "name": "bindMotorBrake",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, actuator:String, part:String, releaseChannel:String, releasedSensor:String, releaseTimeoutMs:Int, feedbackMaxAgeMs:Int):Void",
+       "static": true,
+       "doc": "Bind the installed brake to a direct servo's motor joint. Ratings are rebuilt from the part."
+      },
+      {
+       "name": "addCylinder",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, id:String, joint:String, cylinderMember:String, valveMember:String, ?phases:CylinderPhaseSpeeds):Void",
+       "static": true,
+       "doc": "Bind a cylinder to an existing prismatic guide joint; pressure and direction are rebuilt from parts."
+      },
+      {
+       "name": "addCounterbalance",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, id:String, joint:String, cylinderMember:String):Void",
+       "static": true,
+       "doc": "Carry part of joint `joint`'s load with counterbalance cylinder `cylinderMember`: a constant force along the joint,\nthe part's area times the air pressure its service wiring brings, that no controller commands."
+      },
+      {
+       "name": "addCylinderRecord",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, record:CylinderRecord):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "MachineAssemblyExport",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/assembly/MachineAssemblyExport.hx",
+     "doc": "Flattening, fastener derivation, BOM tree export, and `AssemblyModel` population for `MachineAssembly`.",
+     "fields": [
+      {
+       "name": "deriveFasteners",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, ?options:FastenerOptions):FastenerDerivation",
+       "static": true
+      },
+      {
+       "name": "checkJointLoads",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, loads:Array<JointLoad>):Void",
+       "static": true
+      },
+      {
+       "name": "addBomItem",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, item:BomItem, quantity:Int = 1, mass:AssemblyBomMass = Unknown):Void",
+       "static": true
+      },
+      {
+       "name": "manufacturingRoutes",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly):Array<{partNumber:String, route:ManufacturingRoute}>",
+       "static": true
+      },
+      {
+       "name": "bomTree",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, prefix:String):BomAssemblyNode",
+       "static": true
+      },
+      {
+       "name": "addTo",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, model:AssemblyModel, prefix:String, ?pose:AssemblyFrame):Void",
+       "static": true,
+       "doc": "Populate an existing model. All member and joint ids receive the supplied prefix."
+      },
+      {
+       "name": "flattenInto",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, flat:FlatAssembly, prefix:String, pose:Null<AssemblyFrame>, top:Bool):Void",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "MachineAssemblyMassProperties",
      "kind": "typedef",
      "file": "machinekit/haxe/src/machinekit/assembly/MachineAssembly.hx",
@@ -6288,6 +6626,369 @@
        "name": "unaccountedInertia",
        "kind": "var",
        "signature": ":Array<String>"
+      }
+     ]
+    },
+    {
+     "name": "MachineAssemblyMechanical",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/assembly/MachineAssemblyMechanical.hx",
+     "doc": "Mechanical hierarchy, joint/coupling, connector, group, requirement, and service-port builders for `MachineAssembly`.",
+     "fields": [
+      {
+       "name": "checkedGroup",
+       "kind": "method",
+       "signature": "(path:String):String",
+       "static": true
+      },
+      {
+       "name": "assignGroup",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, id:String, path:String):Void",
+       "static": true
+      },
+      {
+       "name": "addDesignRequirement",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, requirement:DesignRequirement):Void",
+       "static": true
+      },
+      {
+       "name": "takeServiceRemoval",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, id:String):DesignRequirement",
+       "static": true
+      },
+      {
+       "name": "addServicePrerequisites",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, id:String, off:Array<String>):Void",
+       "static": true
+      },
+      {
+       "name": "replaceComponent",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, id:String, component:MachineComponent):Void",
+       "static": true
+      },
+      {
+       "name": "addMember",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, id:String, component:MachineComponent, ?pose:AssemblyFrame):Void",
+       "static": true
+      },
+      {
+       "name": "include",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, id:String, child:MachineAssembly, ?pose:AssemblyFrame):Void",
+       "static": true
+      },
+      {
+       "name": "includeAsGroup",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, path:String, id:String, child:MachineAssembly, ?pose:AssemblyFrame, keepMemberIds:Bool = false):Void",
+       "static": true
+      },
+      {
+       "name": "addJoint",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, joint:KinematicJoint, ?tolerance:Float):Void",
+       "static": true
+      },
+      {
+       "name": "setJointJerkLimit",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, jointId:String, maximum:Float, source:String):Void",
+       "static": true
+      },
+      {
+       "name": "setPassive",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, jointId:String, passive:Bool = true):Void",
+       "static": true
+      },
+      {
+       "name": "setJointStop",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, jointId:String, stop:JointStopSpec):Void",
+       "static": true
+      },
+      {
+       "name": "addCoupling",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, id:String, source:String, target:String, ratio:Float, offset:Float = 0, ?efficiency:Float, ?stiffness:Float, ?backlash:Float, ?drag:Float, ?assumed:Array<String>, ?assumptions:Array<QuantityAssumption>, ?dampingRatio:Float, ?stiffnessLaw:Array<AssemblyComplianceSpring>, ?calibration:BeltCalibration):Void",
+       "static": true
+      },
+      {
+       "name": "addMemberConnector",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, instanceId:String, name:String, frame:AssemblyFrame):Void",
+       "static": true
+      },
+      {
+       "name": "exposeConnector",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, name:String, instanceId:String, connectorName:String):Void",
+       "static": true
+      },
+      {
+       "name": "connectorNames",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly):Array<String>",
+       "static": true
+      },
+      {
+       "name": "connector",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, name:String, prefix:String = \"\"):MachineAssemblyConnector",
+       "static": true
+      },
+      {
+       "name": "connectPorts",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, id:String, fromInstance:String, fromPort:String, toInstance:String, toPort:String, ?line:BomItem, lineMass:AssemblyBomMass = Unknown):Void",
+       "static": true
+      },
+      {
+       "name": "exposePort",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, name:String, instanceId:String, portName:String):Void",
+       "static": true
+      },
+      {
+       "name": "resolvedLimits",
+       "kind": "method",
+       "signature": "(limits:Null<AssemblyJointLimits>):AssemblyJointLimits",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "MachineAssemblyQueries",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/assembly/MachineAssemblyQueries.hx",
+     "doc": "Validation, path lookups, pose solving, and group inspection helpers for `MachineAssembly`.",
+     "fields": [
+      {
+       "name": "collectGroups",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, result:Map<String, String>, prefix:String, folder:String):Void",
+       "static": true
+      },
+      {
+       "name": "checkGroups",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly):Diagnostics",
+       "static": true
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly):Diagnostics",
+       "static": true,
+       "doc": "Collect structural, drive and service faults without stopping at the first one."
+      },
+      {
+       "name": "definition",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly):AssemblyDefinition",
+       "static": true
+      },
+      {
+       "name": "constructionPose",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, id:String):AssemblyFrame",
+       "static": true,
+       "doc": "A member's declared construction placement, before this level's joints\nmove it. Included assemblies contribute their own initial solved pose."
+      },
+      {
+       "name": "mateParents",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly):Map<String, String>",
+       "static": true,
+       "doc": "Parent links in the mate tree; constraints do not attach members."
+      },
+      {
+       "name": "matedMembers",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, instanceId:String):Array<String>",
+       "static": true,
+       "doc": "The members mated to `instanceId` by a mate, on either side of it."
+      },
+      {
+       "name": "solvedPoses",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, ?state:AssemblyState):Map<String, AssemblyFrame>",
+       "static": true,
+       "doc": "Solve every member pose from one AssemblyState, or read them from a supplied state."
+      },
+      {
+       "name": "suppliedTrace",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, instanceId:String, portName:String):ServiceTrace",
+       "static": true
+      },
+      {
+       "name": "memberAt",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, path:String):Null<MachineComponent>",
+       "static": true,
+       "doc": "The member at `path` below this level, or null."
+      },
+      {
+       "name": "connectorFrame",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, path:String, name:String):Null<AssemblyFrame>",
+       "static": true,
+       "doc": "Connector `name` of the member at `path` as this level sees it, or null."
+      },
+      {
+       "name": "requireMember",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, path:String):MachineComponent",
+       "static": true
+      },
+      {
+       "name": "requireConnector",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, path:String, name:String):Void",
+       "static": true
+      },
+      {
+       "name": "resolvePort",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, instanceId:String, portName:String):PortRef",
+       "static": true,
+       "doc": "A port of a member, or a port a subassembly exposes, named by the subassembly's path."
+      },
+      {
+       "name": "requirePort",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, reference:PortRef):ComponentPort",
+       "static": true
+      },
+      {
+       "name": "requireOperationId",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, id:String):Void",
+       "static": true,
+       "doc": "Joint, coupling and connection ids share one namespace with those of subassemblies."
+      }
+     ]
+    },
+    {
+     "name": "MachineAssemblySensors",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/assembly/MachineAssemblySensors.hx",
+     "doc": "Switch, home prerequisite, and sensor registration helpers for `MachineAssembly`.",
+     "fields": [
+      {
+       "name": "addTripSwitch",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, id:String, joint:String, part:String, trigger:{connectorName:String, instanceId:String}, side:Int, role:String = \"home\", seed:Int = 1, ?driveJoint:String, limitOnceReferenced:Bool = false):Void",
+       "static": true,
+       "doc": "A physical switch whose trip travel follows its fixed housing and moving trigger."
+      },
+      {
+       "name": "homeAfter",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, joint:String, prerequisites:Array<String>):Void",
+       "static": true,
+       "doc": "Declare clearance prerequisites after all physical home switches have been registered."
+      },
+      {
+       "name": "addSwitch",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, id:String, joint:String, window:AssemblyJointLimits, hysteresis:Float = 0):Void",
+       "static": true,
+       "doc": "A reed or limit switch with an inclusive coordinate window and release hysteresis."
+      },
+      {
+       "name": "bindSwitchSource",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, sensor:String, instanceId:String, portName:String):Void",
+       "static": true,
+       "doc": "The physical output terminal of a joint switch, including a switch on a passive hinge."
+      },
+      {
+       "name": "addAtSpeed",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, id:String, joint:String, tolerance:Float = 0.02, hysteresis:Float = 0.01):Void",
+       "static": true,
+       "doc": "Digital speed agreement with the current commanded joint speed, using relative error."
+      },
+      {
+       "name": "addPresence",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, id:String, connector:String, range:Float):Void",
+       "static": true,
+       "doc": "A volume presence sensor facing out from an assembly connector."
+      },
+      {
+       "name": "addPressureSwitch",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, id:String, supply:String, setpointPa:Float, hysteresisPa:Float):Void",
+       "static": true,
+       "doc": "An air or oil pressure switch on `supply`: on at or above `setpointPa`, off again below `setpointPa - hysteresisPa`.\nIts field head is a `pressure` DigitalSensor with the same id, wired to the controller that reads it."
+      },
+      {
+       "name": "addRobotZone",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, id:String, connector:String, boxes:Array<RobotZoneBox>):Void",
+       "static": true,
+       "doc": "A safety zone: reports any robot link or carried part inside any of `boxes`, like an area\nscanner's field. The boxes are axis-aligned in the frame of an assembly connector, in millimetres."
+      },
+      {
+       "name": "presenceConnector",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, name:String):MachineAssemblyConnector",
+       "static": true
+      },
+      {
+       "name": "setSensorRole",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, id:String, role:String):Void",
+       "static": true,
+       "doc": "Names the part sensor `id` plays in a controller's interlock, such as a robot interface's door switch."
+      },
+      {
+       "name": "addSensorRecord",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly, record:AssemblySensor):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "MachineAssemblySnapshot",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/assembly/MachineAssemblySnapshot.hx",
+     "doc": "Deep-copy and snapshot helpers for `MachineAssembly`.",
+     "fields": [
+      {
+       "name": "copyInto",
+       "kind": "method",
+       "signature": "(source:MachineAssembly, target:MachineAssembly):Void",
+       "static": true,
+       "doc": "Copy builder state for a derived assembly or an owned tool snapshot."
+      },
+      {
+       "name": "same",
+       "kind": "method",
+       "signature": "(id:String):String",
+       "static": true
+      },
+      {
+       "name": "copyComponent",
+       "kind": "method",
+       "signature": "(component:MachineComponent):MachineComponent",
+       "static": true
+      },
+      {
+       "name": "copyBomItem",
+       "kind": "method",
+       "signature": "(item:BomItem):BomItem",
+       "static": true
       }
      ]
     },
@@ -6509,6 +7210,11 @@
        "name": "member",
        "kind": "method",
        "signature": "(id:String):Null<LevelMember>"
+      },
+      {
+       "name": "replaceMember",
+       "kind": "method",
+       "signature": "(id:String, component:MachineComponent):Void"
       },
       {
        "name": "subassembly",
@@ -6863,41 +7569,77 @@
     },
     {
      "name": "PartBox",
-     "kind": "typedef",
+     "kind": "class",
      "file": "machinekit/haxe/src/machinekit/assembly/PosedParts.hx",
+     "implements": [
+      "Hashable"
+     ],
+     "doc": "An axis-aligned box, in mm.",
      "fields": [
-      {
-       "name": "maxX",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxY",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxZ",
-       "kind": "var",
-       "signature": ":Float"
-      },
       {
        "name": "minX",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "minY",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "minZ",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float, maxZ:Float)"
       }
-     ],
-     "doc": "An axis-aligned box, in mm."
+     ]
+    },
+    {
+     "name": "Placed",
+     "kind": "typedef",
+     "file": "machinekit/haxe/src/machinekit/assembly/JointFastenerMatching.hx",
+     "fields": [
+      {
+       "name": "face",
+       "kind": "var",
+       "signature": ":BoltedFace"
+      },
+      {
+       "name": "member",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "world",
+       "kind": "var",
+       "signature": ":AssemblyFrame"
+      }
+     ]
     },
     {
      "name": "PortConnectionRecord",
@@ -6974,6 +7716,9 @@
      "name": "PosedParts",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/assembly/PosedParts.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Parts of an assembly placed at poses for clearance checks, which pose the same part again and again (against each of\nseveral others, at each position of a sweep).\n\nA component's geometry is built once per `geometryKey` and kept, with its box; each pose is a new part made by moving it, so\nthe expensive solid construction is not repeated. Pair checks (`overlap`, `volume`, `checkClear`) first compare the posed\nboxes (`box`, the kept box carried to the pose) and move geometry only for pairs that may touch: moving a solid copies it\nand measuring its tight box afterwards is an optimisation over its surfaces, and most posed pairs are far apart. The kept\nshapes are native and belong to this object: close it when the check is done. Poses it returned are the caller's to close\nand stay valid after it is closed.",
      "fields": [
       {
@@ -7050,6 +7795,12 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Closes the geometry this object keeps."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "boxOf",
@@ -8043,26 +8794,37 @@
     },
     {
      "name": "SlipPoint",
-     "kind": "typedef",
+     "kind": "class",
      "file": "machinekit/haxe/src/machinekit/assembly/JointSlip.hx",
+     "implements": [
+      "Hashable"
+     ],
+     "doc": "One hole of a connection in world coordinates, mm.",
      "fields": [
       {
        "name": "x",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "y",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "z",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float)"
       }
-     ],
-     "doc": "One hole of a connection in world coordinates, mm."
+     ]
     },
     {
      "name": "SlipScrew",
@@ -10291,23 +11053,34 @@
     },
     {
      "name": "CollisionBore",
-     "kind": "typedef",
+     "kind": "class",
      "file": "machinekit/haxe/src/machinekit/component/DrilledCollision.hx",
+     "implements": [
+      "Hashable"
+     ],
      "fields": [
-      {
-       "name": "radius",
-       "kind": "var",
-       "signature": ":Float"
-      },
       {
        "name": "x",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "y",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, radius:Float)"
       }
      ]
     },
@@ -11012,6 +11785,27 @@
      "file": "machinekit/haxe/src/machinekit/component/ComponentRegistry.hx",
      "doc": "Component recipes by stable id; loading a saved assembly rebuilds its members through one.",
      "fields": [
+      {
+       "name": "setFallback",
+       "kind": "method",
+       "signature": "(registry:ComponentRegistry):Void",
+       "static": true,
+       "doc": "Installs the shared registry used when an assembly is decoded without passing one."
+      },
+      {
+       "name": "recordBuiltin",
+       "kind": "method",
+       "signature": "(type:Null<ComponentType>):Void",
+       "static": true,
+       "doc": "Records a recipe type already built in this process so round-trip decoding works without pulling the full catalog."
+      },
+      {
+       "name": "fallback",
+       "kind": "method",
+       "signature": "():ComponentRegistry",
+       "static": true,
+       "doc": "The shared registry used when an assembly is decoded without passing one."
+      },
       {
        "name": "new",
        "kind": "method",
@@ -13784,6 +14578,9 @@
      "extends": [
       "MachineComponent"
      ],
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Local, hash-pinned supplier geometry. Has no inferred mounting connectors or mechanical ratings.\nPrefer an existing parametric recipe when one describes the required part.\nCaller owns this import and must close it; each geometry() result is independently owned.",
      "fields": [
       {
@@ -13818,6 +14615,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -14553,7 +15356,8 @@
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/control/erob/ERobDriveStub.hx",
      "implements": [
-      "ERobDriveInterface"
+      "ERobDriveInterface",
+      "Disposable"
      ],
      "doc": "Deterministic command-loop stub. Never opens a NIC or enables a physical brake/drive.",
      "fields": [
@@ -14597,6 +15401,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     }
@@ -19237,8 +20047,50 @@
       {
        "name": "info",
        "kind": "method",
-       "signature": "(id:String):{area:Float, cadUrl:String, checkedDate:String, columns:Int, productUrl:String, rows:Int, sha256:String}",
+       "signature": "(id:String):SupplierSectionInfo",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "SupplierSectionInfo",
+     "kind": "typedef",
+     "file": "machinekit/haxe/src/machinekit/extrusion/SupplierSectionData.hx",
+     "fields": [
+      {
+       "name": "area",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "cadUrl",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "checkedDate",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "columns",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "productUrl",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "rows",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "sha256",
+       "kind": "var",
+       "signature": ":String"
       }
      ]
     }
@@ -20374,6 +21226,23 @@
      ]
     },
     {
+     "name": "GantryBox",
+     "kind": "typedef",
+     "file": "machinekit/haxe/src/machinekit/gantry/GantrySupports.hx",
+     "fields": [
+      {
+       "name": "max",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "min",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      }
+     ]
+    },
+    {
      "name": "GantryCableChain",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/gantry/GantryCableChain.hx",
@@ -20472,6 +21341,38 @@
        "name": "HelicalRack",
        "kind": "case",
        "signature": "(normalModule:Float, pinionTeeth:Int, width:Float, helixAngle:Float)"
+      }
+     ]
+    },
+    {
+     "name": "GantryDrives",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/gantry/GantryDrives.hx",
+     "doc": "Drive sizing, motor driver selection, screw/belt/rack drive builders for `Gantry`.",
+     "fields": [
+      {
+       "name": "driverPart",
+       "kind": "method",
+       "signature": "(gantry:Gantry, part:MachineComponent):MotorDriver",
+       "static": true
+      },
+      {
+       "name": "axisPower",
+       "kind": "method",
+       "signature": "(gantry:Gantry):{peak:Float, regeneration:Float}",
+       "static": true
+      },
+      {
+       "name": "addDriver",
+       "kind": "method",
+       "signature": "(gantry:Gantry, motorId:String):String",
+       "static": true
+      },
+      {
+       "name": "buildDrive",
+       "kind": "method",
+       "signature": "(gantry:Gantry, axis:AxisSpec, drive:GantryDrive, suffix:String, fixed:String, moving:String, origin:Array<Float>, direction:Array<Float>):Void",
+       "static": true
       }
      ]
     },
@@ -20585,6 +21486,26 @@
        "kind": "method",
        "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
        "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
+      }
+     ]
+    },
+    {
+     "name": "GantryLayout",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/gantry/GantryLayout.hx",
+     "doc": "Frame, rails, beam, carriages, head/flange, power supply, and cable-chain builders for `Gantry`.",
+     "fields": [
+      {
+       "name": "buildStructure",
+       "kind": "method",
+       "signature": "(gantry:Gantry, headDepth:Float, headRadius:Float):Void",
+       "static": true
+      },
+      {
+       "name": "buildCableChains",
+       "kind": "method",
+       "signature": "(gantry:Gantry):Void",
+       "static": true
       }
      ]
     },
@@ -21312,6 +22233,44 @@
      ]
     },
     {
+     "name": "GantrySupports",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/gantry/GantrySupports.hx",
+     "doc": "Component envelope bounds and motor/clamp support bracket builders for `Gantry`.",
+     "fields": [
+      {
+       "name": "mountMotor",
+       "kind": "method",
+       "signature": "(gantry:Gantry, id:String, parent:String, face:AssemblyFrame, ?clearanceDiameter:Float):MachineComponent",
+       "static": true
+      },
+      {
+       "name": "mountBounds",
+       "kind": "method",
+       "signature": "(member:MachineComponent, pose:AssemblyFrame):GantryBox",
+       "static": true
+      },
+      {
+       "name": "supportMotor",
+       "kind": "method",
+       "signature": "(gantry:Gantry, id:String, parent:String, plate:GantryPlate, face:AssemblyFrame, motor:MachineComponent, ?clearanceDiameter:Float):String",
+       "static": true
+      },
+      {
+       "name": "supportClamp",
+       "kind": "method",
+       "signature": "(gantry:Gantry, id:String, parent:String, point:Array<Float>, direction:Array<Float>, transverse:Array<Float>, normal:Array<Float>, beltWidth:Float):String",
+       "static": true
+      },
+      {
+       "name": "supportBox",
+       "kind": "method",
+       "signature": "(gantry:Gantry, id:String, parent:String, point:Array<Float>, radiusX:Float, radiusY:Float, height:Float, z:Float):String",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "GantrySwitchTrigger",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/gantry/GantryParts.hx",
@@ -21341,6 +22300,20 @@
        "kind": "method",
        "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
        "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
+      }
+     ]
+    },
+    {
+     "name": "GantrySwitches",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/gantry/GantrySwitches.hx",
+     "doc": "Home/limit switch triggers, bored switch brackets, and carried envelope bounds for `Gantry`.",
+     "fields": [
+      {
+       "name": "buildSwitches",
+       "kind": "method",
+       "signature": "(gantry:Gantry, axis:AxisSpec, suffix:String, fixed:String, moving:String, outboardAxis:Int, sign:Int, direction:Array<Float>):Void",
+       "static": true
       }
      ]
     },
@@ -38357,7 +39330,7 @@
       {
        "name": "inAssembly",
        "kind": "method",
-       "signature": "(assembly:MachineAssembly):Array<{error:PrecisionError, part:String}>",
+       "signature": "(assembly:{components:() -> Array<{component:MachineComponent, id:String}>}):Array<{error:PrecisionError, part:String}>",
        "static": true,
        "doc": "Path-qualified readout, including nested assemblies, without recentering or applying errors."
       }
@@ -45226,7 +46199,8 @@
      "kind": "class",
      "file": "machinekit/pendant_virtual/haxe/machinekit/pendant/device/PendantDisplayDriver.hx",
      "implements": [
-      "LiveDisplaySource"
+      "LiveDisplaySource",
+      "Disposable"
      ],
      "doc": "Fills a pendant's OLED with what the pendant firmware's own core draws. The pendant itself is a `PendantDevice`, shared with the\nother outputs of the same pendant; this is the view of its screen.",
      "fields": [
@@ -45265,6 +46239,12 @@
        "doc": "The display is gone from the scene; the source gives up what it shares with others. Called once."
       },
       {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
        "name": "advance",
        "kind": "method",
        "signature": "(nowMs:Int, inputs:LiveInputs):Null<Bytes>",
@@ -45277,7 +46257,8 @@
      "kind": "class",
      "file": "machinekit/pendant_virtual/haxe/machinekit/pendant/device/PendantLedDriver.hx",
      "implements": [
-      "LiveDisplaySource"
+      "LiveDisplaySource",
+      "Disposable"
      ],
      "doc": "Lights a key's cap: the picture is one colour, the key's own, bright while the pendant's core says the key's LED is on and\ndim (the cap's colour showing through) while it is off. A view of the shared `PendantDevice`, like the OLED.",
      "fields": [
@@ -45316,6 +46297,12 @@
        "doc": "The display is gone from the scene; the source gives up what it shares with others. Called once."
       },
       {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
        "name": "advance",
        "kind": "method",
        "signature": "(nowMs:Int, inputs:LiveInputs):Null<Bytes>",
@@ -45327,6 +46314,9 @@
      "name": "VirtualPendant",
      "kind": "class",
      "file": "machinekit/pendant_virtual/haxe/machinekit/pendant/device/VirtualPendant.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "The pendant firmware's own core (machinekit/pendant_core), running in the simulator: feed it the controls and the\ncontroller's frames, and read back the frames it would send, its LEDs and the OLED. Time is the caller's millisecond\nclock.",
      "fields": [
       {
@@ -45425,6 +46415,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     }
@@ -55348,7 +56344,7 @@
       {
        "name": "stage",
        "kind": "method",
-       "signature": "(scene:SceneArtifactData, supplies:Array<ScrewStaging>):Void",
+       "signature": "(scene:SceneArtifactData, supplies:Array<ScrewStaging>):SceneArtifactData",
        "static": true
       }
      ]
@@ -57681,8 +58677,7 @@
       {
        "name": "encode",
        "kind": "method",
-       "signature": "():String",
-       "doc": "Generated wire codec; reject every unbuildable member before emitting a file."
+       "signature": "():String"
       },
       {
        "name": "decode",
@@ -57742,8 +58737,7 @@
       {
        "name": "check",
        "kind": "method",
-       "signature": "():Diagnostics",
-       "doc": "Collect structural, drive and service faults without stopping at the first one."
+       "signature": "():Diagnostics"
       },
       {
        "name": "validate",
@@ -57951,8 +58945,7 @@
       {
        "name": "encode",
        "kind": "method",
-       "signature": "():String",
-       "doc": "Generated wire codec; reject every unbuildable member before emitting a file."
+       "signature": "():String"
       },
       {
        "name": "decode",
@@ -57979,8 +58972,7 @@
       {
        "name": "check",
        "kind": "method",
-       "signature": "():Diagnostics",
-       "doc": "Collect structural, drive and service faults without stopping at the first one."
+       "signature": "():Diagnostics"
       },
       {
        "name": "toolIds",
@@ -60163,6 +61155,9 @@
      "extends": [
       "MachineAssembly"
      ],
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Mechanically articulated supplier reference, not a commissioned robot.\nCAD, placements and exterior rotor groups are pinned by the example's layout.\nNo motor ratings, vendor command signs or hardware limits are invented.\nThe owner must call close() after producing a scene or finishing CAD checks.",
      "fields": [
       {
@@ -60204,6 +61199,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     }
@@ -69678,6 +70679,9 @@
      "name": "CastingFillGeometry",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/tooling/CastingFillGeometry.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Native geometry backend for the existing critical-level fill analysis.\nBounds size the clipping tools only. Every returned region, section and volume\nis an exact BREP Boolean; neither voxels nor sampled levels are introduced.\nThe caller owns returned parts and closes this backend independently.",
      "fields": [
       {
@@ -69752,6 +70756,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -70229,7 +71239,7 @@
       {
        "name": "applyValidation",
        "kind": "method",
-       "signature": "(report:FormerShopReport, f:FabricationPlan, plan:CastingMoldPlan):Void",
+       "signature": "(report:FormerShopReport, f:FabricationPlan, plan:CastingMoldPlan):FabricationPlan",
        "static": true
       },
       {
@@ -70425,6 +71435,12 @@
      ]
     },
     {
+     "name": "InsertAnchorCadReview",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/tooling/InsertAnchorCadReview.hx",
+     "doc": "Native CAD clearance, mold interference, cover/embedment, and boundary helpers for `InsertAnchorGeometry`."
+    },
+    {
      "name": "InsertAnchorComponent",
      "kind": "typedef",
      "file": "machinekit/haxe/src/machinekit/tooling/InsertAnchorGeometry.hx",
@@ -70613,6 +71629,18 @@
        "static": true
       }
      ]
+    },
+    {
+     "name": "InsertAnchorHardware",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/tooling/InsertAnchorHardware.hx",
+     "doc": "Source back-pattern authoring, screw selection, hole-ligament checks, and embedded anchor solids."
+    },
+    {
+     "name": "InsertAnchorPatternSolver",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/tooling/InsertAnchorPatternSolver.hx",
+     "doc": "Memoized anchor pattern derivation, window cropping, and native containment confirmation."
     },
     {
      "name": "InsertAnchorScreenDefect",
@@ -70934,7 +71962,7 @@
       {
        "name": "attach",
        "kind": "method",
-       "signature": "(data:SceneArtifactData, plan:CastingMoldPlan, features:Array<SceneSourceFeature>):Void",
+       "signature": "(data:SceneArtifactData, plan:CastingMoldPlan, features:Array<SceneSourceFeature>):SceneArtifactData",
        "static": true
       }
      ]
@@ -71291,6 +72319,9 @@
      "name": "SourceSteel",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/tooling/SourceSteel.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "The placed source steel a candidate insert is checked against (`InsertAnchorGeometry.checkSourceClearance`): each\nneighbouring insert's blank fused with its anchor hardware, at its pose, with its bounds. A sizing loop tries many\ncandidates against the same neighbours, and most are settled by the bounds alone: each neighbour's bounds are taken\nwhen it is added (its blank's and its screws' boxes carried to the pose, which contain the fused solid), and its solid\nis built the first time a candidate comes near it, then kept. The solids are native and belong to this object: close\nit when the loop is done.",
      "fields": [
       {
@@ -71326,6 +72357,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },

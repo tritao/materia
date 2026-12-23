@@ -23,24 +23,13 @@ class HobberEnclosureFit {
       }
     }
     if (!Math.isFinite(low[0])) throw "Missing declared casting envelope";
-    return {minX: low[0], minY: low[1], minZ: low[2], maxX: high[0], maxY: high[1], maxZ: high[2]};
+    return new PartBox(low[0], low[1], low[2], high[0], high[1], high[2]);
   }
-  static function union(a:PartBox, b:PartBox):PartBox return {
-    minX: Math.min(a.minX, b.minX),
-    minY: Math.min(a.minY, b.minY),
-    minZ: Math.min(a.minZ, b.minZ),
-    maxX: Math.max(a.maxX, b.maxX),
-    maxY: Math.max(a.maxY, b.maxY),
-    maxZ: Math.max(a.maxZ, b.maxZ)
-  };
-  static function grow(b:PartBox, p:Float):PartBox return {
-    minX: b.minX - p,
-    minY: b.minY - p,
-    minZ: b.minZ - p,
-    maxX: b.maxX + p,
-    maxY: b.maxY + p,
-    maxZ: b.maxZ + p
-  };
+  static function union(a:PartBox, b:PartBox):PartBox return new PartBox(Math.min(a.minX, b.minX),
+    Math.min(a.minY, b.minY), Math.min(a.minZ, b.minZ), Math.max(a.maxX, b.maxX), Math.max(a.maxY, b.maxY),
+    Math.max(a.maxZ, b.maxZ));
+  static function grow(b:PartBox, p:Float):PartBox return new PartBox(b.minX - p, b.minY - p, b.minZ - p,
+    b.maxX + p, b.maxY + p, b.maxZ + p);
   static function radius(b:PartBox, x:Float, y:Float, z:Float):Float {
     var dx = Math.max(Math.abs(b.minX - x), Math.abs(b.maxX - x)),
       dy = Math.max(Math.abs(b.minY - y),
@@ -66,7 +55,7 @@ class HobberEnclosureFit {
       if (j.id == FlexsplineHobber.B || j.id == FlexsplineHobber.C) rotors.set(j.child, j.id);
     }
     function rotor(id:String):Null<String> {
-      var current = id;
+      var current:Null<String> = id;
       while (current != null) {
         if (rotors.exists(current)) return rotors.get(current);
         current = parents.get(current);
@@ -109,14 +98,7 @@ class HobberEnclosureFit {
               p.x,
               p.y,
               p.z);
-          box = {
-            minX: p.x - rr,
-            minY: p.y - rr,
-            minZ: p.z - rr,
-            maxX: p.x + rr,
-            maxY: p.y + rr,
-            maxZ: p.z + rr
-          };
+          box = new PartBox(p.x - rr, p.y - rr, p.z - rr, p.x + rr, p.y + rr, p.z + rr);
         }
         radiusBound = Math.max(radiusBound, radius(box, pivot.x, pivot.y, pivot.z));
         swept = swept == null ? box : union(swept, box);
@@ -129,24 +111,16 @@ class HobberEnclosureFit {
     swept = grow(swept, padding);
     // OD140 side-jaw reservation matches HobberLoadingChecks; the robot itself is not modeled.
     var r = Math.max(70, machine.spec.tipRadius()), origin = machine.workOrigin;
-    var loading:PartBox = {
-      minX: origin.x - r - 25,
-      maxX: origin.x + r + 25,
-      minY: Math.min(origin.y - machine.skeleton.frontApproach - r - 80, swept.minY - 225),
-      maxY: origin.y + 15,
-      minZ: origin.z - 60,
-      maxZ: origin.z + 80 + machine.skeleton.frontLift
-    };
+    var loading = new PartBox(origin.x - r - 25,
+      Math.min(origin.y - machine.skeleton.frontApproach - r - 80, swept.minY - 225),
+      origin.z - 60,
+      origin.x + r + 25,
+      origin.y + 15,
+      origin.z + 80 + machine.skeleton.frontLift);
     // Tray overlaps the casting perimeter by the rebate width.
     var a = machinekit.enclosure.TraySeat.WIDTH;
-    var opening:PartBox = {
-      minX: plinth.minX + a,
-      minY: plinth.minY + a,
-      minZ: plinth.minZ,
-      maxX: plinth.maxX - a,
-      maxY: plinth.maxY - a,
-      maxZ: plinth.maxZ
-    };
+    var opening = new PartBox(plinth.minX + a, plinth.minY + a, plinth.minZ,
+      plinth.maxX - a, plinth.maxY - a, plinth.maxZ);
     var floor = plinth.maxZ;
     var result = {
       layout: new EnclosureLayout({

@@ -121,7 +121,6 @@ class CoreXyPrinter extends AxisBuilder {
 
   public function new(?frontEnd:machinekit.control.ThermistorInput, ?material:machinekit.printing.PrintMaterialSpec) {
     super();
-    group("Frame");
     printMaterial = material == null ? machinekit.printing.PrintMaterialSpec.assumedPla175() : material;
     thermistorInput = frontEnd == null ? new machinekit.control.ThermistorInput(4700,
       new machinekit.power.DcVoltage(3.3),
@@ -133,6 +132,11 @@ class CoreXyPrinter extends AxisBuilder {
     motor = NemaStepper.frame(17);
     var shaft = motor.variant.shaftLength;
     pulleyRadius = TimingPulley.profileDimensions(GT2).pitch * TEETH / (2 * Math.PI);
+    var motorPlateTop = RING_TOP + 6;
+    var motorFace = motorPlateTop + motor.bodyLength;
+    levelA = motorFace + shaft - BELT_WIDTH - 1;
+    levelB = levelA - BELT_WIDTH - 1;
+    group("Frame");
     var R = pulleyRadius;
     var profile = TSlotExtrusion.forProfile(PROFILE);
     var up = [0.0, 0, 1], alongX = [1.0, 0, 0], alongY = [0.0, 1, 0], front = [0.0, -1, 0], vertical = [0.0, 0, 1];
@@ -202,10 +206,6 @@ class CoreXyPrinter extends AxisBuilder {
       "bracketRight");
 
     // ---- The belts and their motors, as on the plotter: one belt each, on two levels, A above B. ---------------
-    var motorPlateTop = RING_TOP + 6;
-    var motorFace = motorPlateTop + motor.bodyLength;
-    levelA = motorFace + shaft - BELT_WIDTH - 1;
-    levelB = levelA - BELT_WIDTH - 1;
     var beltA = new TimingBelt(GT2,
       BELT_WIDTH,
       [
@@ -316,9 +316,11 @@ class CoreXyPrinter extends AxisBuilder {
       "carriagePlate");
     for (b in 0...2) {
       var letter = b == 0 ? "A" : "B";
+      var clampPose = zeroPoses.get("clamp");
+      if (clampPose == null) throw "CoreXY printer has no zero pose for clamp";
       addMemberConnector("clamp",
         "belt" + letter,
-        AssemblyFrames.compose(AssemblyFrames.inverse(zeroPoses.get("clamp")),
+        AssemblyFrames.compose(AssemblyFrames.inverse(clampPose),
         AssemblyFrames.translation(xc, gy - R, b == 0 ? levelA : levelB)));
       addBeltPath({
         belt: "belt" + letter,

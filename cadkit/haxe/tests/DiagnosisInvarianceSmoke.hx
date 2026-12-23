@@ -345,9 +345,28 @@ class DiagnosisInvarianceSmoke {
     var reach = Math.sqrt((2000 - tipX) * (2000 - tipX) + tipY * tipY);
     var heading = Math.atan2(-tipY, 2000 - tipX);
     var definition = AssemblyLoopSmoke.fourBarDefinition(reach + 1500, null, null, heading + 0.05);
-    for (joint in definition.joints)
+    for (i in 0...definition.joints.length) {
+      var joint = definition.joints[i];
       if (joint.id == "coupler")
-        joint.defaultValue = heading - 0.6 - 0.05;
+        definition.joints[i] = {
+          id: joint.id,
+          type: joint.type,
+          role: joint.role,
+          parent: joint.parent,
+          parentConnector: joint.parentConnector,
+          child: joint.child,
+          childConnector: joint.childConnector,
+          axis: joint.axis,
+          limits: joint.limits,
+          defaultValue: heading - 0.6 - 0.05,
+          closureTolerance: joint.closureTolerance,
+          driven: joint.driven,
+          includePath: joint.includePath,
+          passive: joint.passive,
+          stop: joint.stop,
+          biasForce: joint.biasForce
+        };
+    }
     return definition;
   }
 
@@ -365,21 +384,66 @@ class DiagnosisInvarianceSmoke {
       reverse:Bool):AssemblyDefinition {
     var copy = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(source));
     for (component in copy.definitions)
-      for (connector in component.connectors)
-        connector.frame = scaled(connector.frame, scale);
-    var children = [for (joint in copy.joints) if (joint.role == AssemblyJointRole.Tree) joint.child];
-    for (occurrence in copy.occurrences) {
-      occurrence.initialPose = scaled(occurrence.initialPose, scale);
-      if (children.indexOf(occurrence.id) < 0)
-        occurrence.initialPose = AssemblyFrames.compose(placement, occurrence.initialPose);
-    }
-    for (joint in copy.joints) {
-      if (joint.type == AssemblyJointType.Prismatic) {
-        joint.defaultValue *= scale;
-        if (joint.limits.lower != null) joint.limits.lower = joint.limits.lower * scale;
-        if (joint.limits.upper != null) joint.limits.upper = joint.limits.upper * scale;
+      for (ci in 0...component.connectors.length) {
+        var connector = component.connectors[ci];
+        component.connectors[ci] = {
+          name: connector.name,
+          frame: scaled(connector.frame, scale),
+          reference: connector.reference
+        };
       }
-      if (joint.closureTolerance != null) joint.closureTolerance = joint.closureTolerance * scale;
+    var children = [for (joint in copy.joints) if (joint.role == AssemblyJointRole.Tree) joint.child];
+    for (oi in 0...copy.occurrences.length) {
+      var occurrence = copy.occurrences[oi];
+      var pose = scaled(occurrence.initialPose, scale);
+      if (children.indexOf(occurrence.id) < 0) pose = AssemblyFrames.compose(placement, pose);
+      copy.occurrences[oi] = {
+        id: occurrence.id,
+        definition: occurrence.definition,
+        initialPose: pose,
+        assembly: occurrence.assembly,
+        grounded: occurrence.grounded,
+        includePath: occurrence.includePath,
+        visible: occurrence.visible,
+        groupPath: occurrence.groupPath,
+        selectionKinds: occurrence.selectionKinds,
+        includeFolder: occurrence.includeFolder
+      };
+    }
+    for (ji in 0...copy.joints.length) {
+      var joint = copy.joints[ji];
+      var isPrismatic = joint.type == AssemblyJointType.Prismatic;
+      var lim = joint.limits;
+      copy.joints[ji] = {
+        id: joint.id,
+        type: joint.type,
+        role: joint.role,
+        parent: joint.parent,
+        parentConnector: joint.parentConnector,
+        child: joint.child,
+        childConnector: joint.childConnector,
+        axis: joint.axis,
+        defaultValue: isPrismatic ? joint.defaultValue * scale : joint.defaultValue,
+        limits: isPrismatic ? {
+          lower: lim.lower != null ? lim.lower * scale : null,
+          upper: lim.upper != null ? lim.upper * scale : null,
+          velocity: lim.velocity,
+          effort: lim.effort,
+          overtravel: lim.overtravel,
+          acceleration: lim.acceleration,
+          jerk: lim.jerk,
+          rackingTolerance: lim.rackingTolerance,
+          assumptions: lim.assumptions,
+          detents: lim.detents,
+          rest: lim.rest
+        } : lim,
+        closureTolerance: joint.closureTolerance != null ? joint.closureTolerance * scale : null,
+        driven: joint.driven,
+        includePath: joint.includePath,
+        passive: joint.passive,
+        stop: joint.stop,
+        biasForce: joint.biasForce
+      };
     }
     if (reverse) {
       copy.definitions.reverse();

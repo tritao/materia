@@ -36,9 +36,9 @@ class SheetReliefSmoke {
     var result = new ConstrainedSketch();
     var points = [[0.0, 0.0], [20.0, 0.0], [20.0, 10.0], [0.0, 10.0]];
     for (i in 0...4) {
-      var point = result.addPoint(new SketchPoint("p" + i, points[i][0], points[i][1]));
-      var fixed = result.addConstraint(SketchConstraint.fixed("fixed" + i, "p" + i));
-      var line = result.addEntity(SketchEntity.line("edge" + i, "p" + i, "p" + ((i + 1) % 4)));
+      result.addPoint(new SketchPoint("p" + i, points[i][0], points[i][1]));
+      result.addConstraint(SketchConstraint.fixed("fixed" + i, "p" + i));
+      result.addEntity(SketchEntity.line("edge" + i, "p" + i, "p" + ((i + 1) % 4)));
     }
     return result;
   }
@@ -171,7 +171,7 @@ class SheetReliefSmoke {
     near(internal.area(), 188, "internal relief slots retain material beyond the gaps");
     var invalid = false;
     try {
-      var unused = ReliefGeometry.cut(source, boundary, 0, 0, Obround, 4, 1, "invalid");
+      ReliefGeometry.cut(source, boundary, 0, 0, Obround, 4, 1, "invalid");
     } catch (error:Exception) {
       var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);
       if (diagnosis != null) invalid = diagnosis.code == "sheet.invalid-relief";

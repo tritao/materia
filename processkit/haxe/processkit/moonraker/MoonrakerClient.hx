@@ -36,7 +36,7 @@ private class Pending {
  * not what the request asked for is the client's `fault`, and ends it: a machine that answers wrongly is to be
  * reconnected to, not argued with.
  */
-class MoonrakerClient {
+class MoonrakerClient implements std.Disposable {
   final client:HttpClient;
   final secure:Bool;
   var exchange:Null<HttpExchange> = null;
@@ -286,6 +286,10 @@ class MoonrakerClient {
     exchange = null;
     if (running != null) running.cancel();
     client.dispose();
+  }
+
+  public function dispose():Void {
+    close();
   }
 
   function fail(error:MoonrakerError):std.Result<Bool, MoonrakerError> {

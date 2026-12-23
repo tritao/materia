@@ -27,7 +27,7 @@ class CubicRedundancyCurve implements RedundancyCurve {
       var lo:Float = cast lower, hi:Float = cast upper, min = Math.POSITIVE_INFINITY, max = Math.NEGATIVE_INFINITY;
       if (!Math.isFinite(lo) || !Math.isFinite(hi) || lo > hi) throw "Invalid constrained curve interval";
       for (i in 0...coefficients.length) {
-        var h = distances[i + 1] - distances[i], c = coefficients[i];
+        var h = distances[i + 1] - distances[i];
         for (value in [values[i], values[i] + h * first[i] / 3, values[i + 1] - h * first[i + 1] / 3, values[i + 1]]) {
           min = Math.min(min, value);
           max = Math.max(max, value);

@@ -296,7 +296,7 @@ class PlanCheckOptions {
     var lostCumulative = [for (_ in loads) 0.0];
     var wasLosing = [for (_ in loads) false];
     var duration = 0.0;
-    var c = [for (axis in 0...loads.length)[for (_ in 0...stride) 0.0]];
+    var c = [for (_ in 0...loads.length)[for (_ in 0...stride) 0.0]];
     var velocities = [for (_ in loads) 0.0];
     var accelerations = [for (_ in loads) 0.0];
     for (segment in 0...count) {
@@ -406,10 +406,7 @@ class PlanCheckOptions {
         var elastic = loads.length > 0 && loads[0].elastic != null ? loads[0].elastic.deflections(forces) : [];
         for (axis in 0...loads.length) {
           var load = loads[axis];
-          var velocity = velocities[axis], acceleration = accelerations[axis];
-          var resisting = load.friction + resistingEffort(load.axis) + (cutting
-            && load.sliding ? options.cuttingForce : 0.0);
-          var direction = velocity > 1e-9 ? 1.0 : velocity < -1e-9 ? -1.0 : 0.0;
+          var velocity = velocities[axis];
           var losing = load.motors.length > 0;
           for (index in 0...load.motors.length) {
             var slot = motorSlots[axis][index];

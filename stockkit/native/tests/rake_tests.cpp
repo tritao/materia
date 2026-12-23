@@ -134,6 +134,90 @@ void paired_domains() {
     sk_rake_tool_destroy(t);
 }
 
+void multi_region_lazy_and_seam() {
+    // Three spatially separated regions on gash 0 (two enter/exit the Z band at different poses,
+    // one stays completely outside) plus a dummy region on gash 1. Exercises region OBB culling,
+    // lazy vertex-transform cache invalidation & reuse, and unit-pseudo seam/quadrant handling.
+    std::vector<double> vertices{
+        // Region 0 (gash 0): spans x in [0.5, 1.4], y in [-3, 3], z = -4
+        0.5,-3,-4, 1.4,-3,-4, 1.4,3,-4, 0.5,3,-4,
+        // Region 1 (gash 0): spans x in [-1.5, -0.6], y in [-3, 3], z = +4
+        -1.5,-3,4, -0.6,-3,4, -0.6,3,4, -1.5,3,4,
+        // Region 2 (gash 0): always far outside Z band
+        0.5,-1,100, 1.5,-1,100, 1.5,1,100, 0.5,1,100,
+        // Region 3 (gash 1): dummy region
+        0.5,-1,0, 1.5,-1,0, 1.5,1,0, 0.5,1,0,
+    };
+    sk_rake_region regions[]={
+        {sizeof(sk_rake_region),0,4,0},
+        {sizeof(sk_rake_region),4,4,0},
+        {sizeof(sk_rake_region),8,4,0},
+        {sizeof(sk_rake_region),12,4,1},
+    };
+    sk_rake_tool_handle t{};
+    check(sk_rake_tool_create(vertices.data(),uint32_t(vertices.size()),regions,4,2,&t)==0,"multi-region tool create");
+    sk_ring_grid g{sizeof(sk_ring_grid),24,4,0.8,2.2,-1.0,1.0};
+    sk_ring_stock_handle s1{},s4{},s8{},pr_a{},pr_b{};
+    check(sk_ring_stock_create(&g,&s1)==0&&sk_ring_stock_create(&g,&s4)==0&&sk_ring_stock_create(&g,&s8)==0,"multi-region stocks");
+    check(sk_ring_stock_create(&g,&pr_a)==0&&sk_ring_stock_create(&g,&pr_b)==0,"multi-region paired stocks");
+    check(sk_ring_stock_set_threads(s1,1)==0&&sk_ring_stock_set_threads(s4,4)==0&&sk_ring_stock_set_threads(s8,8)==0,"multi-region threads");
+    check(sk_ring_stock_set_threads(pr_a,4)==0&&sk_ring_stock_set_threads(pr_b,4)==0,"multi-region pair threads");
+    std::vector<sk_rake_pose> poses;
+    for(unsigned k=0;k<49;++k) {
+        auto p=pose(-6.0+12.0*k/48.0);
+        double a=0.7*k/48.0;
+        p.rotation[0]=p.rotation[4]=std::cos(a);p.rotation[1]=-std::sin(a);p.rotation[3]=std::sin(a);
+        poses.push_back(p);
+    }
+    check(sk_ring_stock_sweep_rake(s1,t,0,1,poses.data(),uint32_t(poses.size()))==0,"multi-region 1 thread");
+    check(sk_ring_stock_sweep_rake(s4,t,0,1,poses.data(),uint32_t(poses.size()))==0,"multi-region 4 threads");
+    check(sk_ring_stock_sweep_rake(s8,t,0,1,poses.data(),uint32_t(poses.size()))==0,"multi-region 8 threads");
+    check(sk_ring_stock_sweep_rake_pair(pr_a,pr_b,t,0,1,poses.data(),uint32_t(poses.size()))==0,"multi-region pair");
+    bool cut_seen=false;
+    for(uint32_t z=0;z<g.axial_count;++z)for(uint32_t r=0;r<g.radial_count;++r) {
+        auto a=read(s1,r,z),b=read(s4,r,z),c=read(s8,r,z),pa=read(pr_a,r,z),pb=read(pr_b,r,z);
+        if(a.size()!=1||a[0].lo!=0.0||a[0].hi!=tau)cut_seen=true;
+        check(a.size()==b.size()&&a.size()==c.size()&&a.size()==pa.size()&&a.size()==pb.size(),"multi-region topology identical");
+        for(size_t k=0;k<a.size();++k) {
+            check(std::memcmp(&a[k].lo,&b[k].lo,sizeof(double))==0&&std::memcmp(&a[k].hi,&b[k].hi,sizeof(double))==0,"multi-region 1v4 bit identical");
+            check(std::memcmp(&a[k].lo,&c[k].lo,sizeof(double))==0&&std::memcmp(&a[k].hi,&c[k].hi,sizeof(double))==0,"multi-region 1v8 bit identical");
+            check(std::memcmp(&a[k].lo,&pa[k].lo,sizeof(double))==0&&std::memcmp(&a[k].hi,&pa[k].hi,sizeof(double))==0,"multi-region pair A bit identical");
+            check(std::memcmp(&a[k].lo,&pb[k].lo,sizeof(double))==0&&std::memcmp(&a[k].hi,&pb[k].hi,sizeof(double))==0,"multi-region pair B bit identical");
+        }
+    }
+    check(cut_seen,"multi-region sweep removes material");
+    // Verify seam & quadrant accuracy: polygon covering origin yields empty circles;
+    // slab crossing 0/tau matches cut_slab oracle to 1e-13 across all quadrants.
+    auto origin_stock=stock(0.5,1.5);
+    auto origin_tool=tool({-2,-2,0,2,-2,0,2,2,0,-2,2,0});
+    sk_rake_pose oz[]={pose(-1),pose(1)};
+    check(sk_ring_stock_sweep_rake(origin_stock,origin_tool,0,5,oz,2)==0,"origin-containing sweep");
+    for(uint32_t r=0;r<8;++r)for(uint32_t z=0;z<2;++z)check(read(origin_stock,r,z).empty(),"origin-containing polygon clears full circles");
+    for(double ang:{0.0,tau/4,tau/2,3*tau/4}) {
+        auto s=stock(1,3),truth=stock(1,3);
+        auto st=tool({0.3,-4,0,1.2,-4,0,1.2,4,0,0.3,4,0});
+        auto p0=pose(-1),p1=pose(1);
+        p0.rotation[0]=p0.rotation[4]=p1.rotation[0]=p1.rotation[4]=std::cos(ang);
+        p0.rotation[1]=p1.rotation[1]=-std::sin(ang);p0.rotation[3]=p1.rotation[3]=std::sin(ang);
+        sk_rake_pose sp[]={p0,p1};
+        check(sk_ring_stock_sweep_rake(s,st,0,3,sp,2)==0,"quadrant sweep");
+        check(sk_ring_stock_cut_slab(truth,ang,0.3,1.2,0,3)==0,"quadrant slab oracle");
+        for(uint32_t r=0;r<8;++r)for(uint32_t z=0;z<2;++z) {
+            auto a=read(s,r,z),b=read(truth,r,z);
+            check(a.size()==b.size(),"quadrant slab topology");
+            for(size_t k=0;k<a.size();++k) {
+                near(a[k].lo,b[k].lo,1e-13,"quadrant slab lo");
+                near(a[k].hi,b[k].hi,1e-13,"quadrant slab hi");
+            }
+        }
+        sk_rake_tool_destroy(st);sk_ring_stock_destroy(s);sk_ring_stock_destroy(truth);
+    }
+    sk_rake_tool_destroy(origin_tool);sk_ring_stock_destroy(origin_stock);
+    sk_rake_tool_destroy(t);
+    sk_ring_stock_destroy(s1);sk_ring_stock_destroy(s4);sk_ring_stock_destroy(s8);
+    sk_ring_stock_destroy(pr_a);sk_ring_stock_destroy(pr_b);
 }
-int main() {try{analytic();concave();rotational_convergence();thread_identical(4);thread_identical(8);paired_domains();}catch(const std::exception&e){std::printf("FAIL after %d checks: %s\n",checks,e.what());return 1;}
+
+}
+int main() {try{analytic();concave();rotational_convergence();thread_identical(4);thread_identical(8);paired_domains();multi_region_lazy_and_seam();}catch(const std::exception&e){std::printf("FAIL after %d checks: %s\n",checks,e.what());return 1;}
 std::printf("Rake sweep: %d checks passed\n",checks);return 0;}

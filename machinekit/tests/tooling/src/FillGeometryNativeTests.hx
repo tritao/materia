@@ -168,10 +168,32 @@ class FillGeometryNativeTests {
       == materia.tooling.ToolingCodec.canonical(native.trappedPockets),
       "source Boolean member order cannot change pocket identity or geometry references");
     permutedSource.close();
-    var narrow = settings();
-    narrow.maximumAirEscapeWidthMm = 1;
-    var wide = settings();
-    wide.maximumAirEscapeWidthMm = 3;
+    var baseNarrow = settings();
+    var narrow:FillSourceSettings = {
+      sourceFingerprint: baseNarrow.sourceFingerprint,
+      processFingerprint: baseNarrow.processFingerprint,
+      cores: baseNarrow.cores,
+      densityKgM3: baseNarrow.densityKgM3,
+      gravityMps2: baseNarrow.gravityMps2,
+      pourRateMm3PerSecond: baseNarrow.pourRateMm3PerSecond,
+      maximumAirEscapeWidthMm: 1,
+      extraLevels: baseNarrow.extraLevels,
+      fillObstructions: baseNarrow.fillObstructions,
+      panels: baseNarrow.panels
+    };
+    var baseWide = settings();
+    var wide:FillSourceSettings = {
+      sourceFingerprint: baseWide.sourceFingerprint,
+      processFingerprint: baseWide.processFingerprint,
+      cores: baseWide.cores,
+      densityKgM3: baseWide.densityKgM3,
+      gravityMps2: baseWide.gravityMps2,
+      pourRateMm3PerSecond: baseWide.pourRateMm3PerSecond,
+      maximumAirEscapeWidthMm: 3,
+      extraLevels: baseWide.extraLevels,
+      fillObstructions: baseWide.fillObstructions,
+      panels: baseWide.panels
+    };
     check(CastingFillAnalysis.analyze("side-neck",
       part, 10, narrow).validation.filter(row -> row.rule == "process.fill.air-escape-width"
       && row.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail).length == 1,
@@ -180,8 +202,19 @@ class FillGeometryNativeTests {
       part, 10, wide).validation.filter(row -> row.rule == "process.fill.air-escape-width"
       && row.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass).length == 1,
       "native ceiling width screen accepts the declared conservative bound");
-    var dense = settings();
-    dense.extraLevels = [for (index in 0...21) index / 2.0];
+    var baseDense = settings();
+    var dense:FillSourceSettings = {
+      sourceFingerprint: baseDense.sourceFingerprint,
+      processFingerprint: baseDense.processFingerprint,
+      cores: baseDense.cores,
+      densityKgM3: baseDense.densityKgM3,
+      gravityMps2: baseDense.gravityMps2,
+      pourRateMm3PerSecond: baseDense.pourRateMm3PerSecond,
+      maximumAirEscapeWidthMm: baseDense.maximumAirEscapeWidthMm,
+      extraLevels: [for (index in 0...21) index / 2.0],
+      fillObstructions: baseDense.fillObstructions,
+      panels: baseDense.panels
+    };
     var denseReport = CastingFillAnalysis.analyze("side-neck", part, 10, dense);
     check(materia.tooling.ToolingCodec.canonical(denseReport.trappedPockets)
       == materia.tooling.ToolingCodec.canonical(native.trappedPockets),
@@ -206,8 +239,19 @@ class FillGeometryNativeTests {
     var pose = materia.assembly.AssemblyFrames.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, 0, -1, 0, 1, 0]);
     var slope = machinekit.assembly.PosedParts.moved(local, pose);
     local.close();
-    s = settings();
-    s.extraLevels = [0, 10, 20, 30, 40];
+    var baseSlopeSettings = settings();
+    s = {
+      sourceFingerprint: baseSlopeSettings.sourceFingerprint,
+      processFingerprint: baseSlopeSettings.processFingerprint,
+      cores: baseSlopeSettings.cores,
+      densityKgM3: baseSlopeSettings.densityKgM3,
+      gravityMps2: baseSlopeSettings.gravityMps2,
+      pourRateMm3PerSecond: baseSlopeSettings.pourRateMm3PerSecond,
+      maximumAirEscapeWidthMm: baseSlopeSettings.maximumAirEscapeWidthMm,
+      extraLevels: [0, 10, 20, 30, 40],
+      fillObstructions: baseSlopeSettings.fillObstructions,
+      panels: baseSlopeSettings.panels
+    };
     var sloped = CastingFillAnalysis.analyze("sloped-ceiling", slope, 40, s);
     near(sloped.geometricResinVolumeMm3, 39000, "sloped fill agrees with actual CAD volume");
     near(sloped.openFillAreaMm2, 300, "sloped fill has the true top footprint");

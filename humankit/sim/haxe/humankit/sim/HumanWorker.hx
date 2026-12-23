@@ -25,7 +25,7 @@ import nativekit.sim.SimShape;
 import spatialkit.Transform3;
 
 /** A job-driven animated worker and its physical capsule actor. */
-class HumanWorker {
+class HumanWorker implements std.Disposable {
   /** The tick about to run completes one step ahead of the session clock. */
   static inline var LEAD_TICKS:Int = 1;
   /** Pin a part where it rests: a reach toward it has started, or the hand has just opened on it. */
@@ -386,7 +386,8 @@ class HumanWorker {
 	 * carry, and a part set down tilted would tip over on release.
 	 */
   function level(object:SimObject, seconds:Float):Void {
-    for (entry in held) {
+    for (index in 0...held.length) {
+      var entry = held[index];
       if (entry.object != object) continue;
       var hand = entry.both ? twoHandPose() : handPlacement(entry.hand);
       var carrier = [hand.qx, hand.qy, hand.qz, hand.qw];
@@ -407,13 +408,15 @@ class HumanWorker {
       var length = Math.sqrt(turned[0]
         * turned[0] + turned[1] * turned[1] + turned[2] * turned[2] + turned[3] * turned[3]);
       var next = multiply([-carrier[0], -carrier[1], -carrier[2], carrier[3]], [for (value in turned) value / length]);
-      entry.offset = new Transform3(entry.offset.x, entry.offset.y, entry.offset.z, next[0], next[1], next[2], next[3]);
+      var nextOffset = new Transform3(entry.offset.x, entry.offset.y, entry.offset.z, next[0], next[1], next[2],
+        next[3]);
+      held[index] = {object: entry.object, hand: entry.hand, both: entry.both, offset: nextOffset};
       tickEvents.push({
         object: object,
         hand: entry.hand,
         both: entry.both,
         kind: REHOLD,
-        carrier: entry.offset,
+        carrier: nextOffset,
         touch: null
       });
       return;

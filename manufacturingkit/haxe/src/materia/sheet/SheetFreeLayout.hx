@@ -93,20 +93,12 @@ class SheetFreeLayout {
       requirements:Array<SheetPartRequirement>,
       ?source:StockPiece,
       ?customMaterials:Array<MaterialDef>):SheetPlanValidation {
-    var result:SheetPlanValidation = {
-      valid: false,
-      messages: [],
-      regions: [],
-      cutLines: [],
-      kerfLossAreaMm2: 0,
-      marginWasteAreaMm2: 0,
-      discardedAreaMm2: 0,
-      retainedAreaMm2: 0,
-      partAreaMm2: 0,
-      sourceAreaMm2: 0,
-      areaBalanceErrorMm2: 0
-    };
-    var errors = result.messages;
+    var errors:Array<String> = [];
+    var sourceAreaMm2 = 0.0;
+    var partAreaMm2 = 0.0;
+    var retainedAreaMm2 = 0.0;
+    var discardedAreaMm2 = 0.0;
+    var areaBalanceErrorMm2 = 0.0;
     try {
       checkData(plan);
       var placed = placements(plan), remaining = remnants(plan);
@@ -129,7 +121,7 @@ class SheetFreeLayout {
         || !Math.isFinite(height) || !Math.isFinite(thickness)) throw "Invalid free-form source dimensions";
       if (source != null && (source.stockSpecId != stock.id
         || source.materialId != stock.materialId)) throw "Free-form source does not match stock";
-      result.sourceAreaMm2 = width * height;
+      sourceAreaMm2 = width * height;
       var byId = new Map<String, SheetPartRequirement>(),
         refs = new Map<String, Bool>(),
         seen = new Map<String, Bool>(),
@@ -177,7 +169,7 @@ class SheetFreeLayout {
         var count = counts.exists(req.id) ? counts.get(req.id) : 0;
         counts.set(req.id, count + 1);
         if (count + 1 > req.quantity) throw "Free-form sheet overproduces a requirement";
-        result.partAreaMm2 += SheetPolygon.materialArea(p.loops);
+        partAreaMm2 += SheetPolygon.materialArea(p.loops);
       }
       var gap:Float = cast plan.nestGap;
       var spacing = plan.kerf + gap;
@@ -198,17 +190,28 @@ class SheetFreeLayout {
           if (r.x < b.x + b.width - SheetPolygon.EPS && b.x < r.x + r.width - SheetPolygon.EPS && r.y
             < b.y + b.height - SheetPolygon.EPS && b.y < r.y + r.height - SheetPolygon.EPS) throw "Remnants overlap";
         }
-        result.retainedAreaMm2 += r.width * r.height;
+        retainedAreaMm2 += r.width * r.height;
       }
       // Layout geometry cannot assign kerf vs unretained waste until a cutting sequence exists.
-      result.discardedAreaMm2 = result.sourceAreaMm2 - result.partAreaMm2 - result.retainedAreaMm2;
-      if (result.discardedAreaMm2 < -Math.max(1e-6,
-        result.sourceAreaMm2 * 1e-9)) throw "Free-form area accounting exceeds its sheet";
-      result.discardedAreaMm2 = Math.max(0, result.discardedAreaMm2);
-      result.areaBalanceErrorMm2 = result.sourceAreaMm2
-        - result.partAreaMm2 - result.retainedAreaMm2 - result.discardedAreaMm2;
+      discardedAreaMm2 = sourceAreaMm2 - partAreaMm2 - retainedAreaMm2;
+      if (discardedAreaMm2 < -Math.max(1e-6,
+        sourceAreaMm2 * 1e-9)) throw "Free-form area accounting exceeds its sheet";
+      discardedAreaMm2 = Math.max(0, discardedAreaMm2);
+      areaBalanceErrorMm2 = sourceAreaMm2
+        - partAreaMm2 - retainedAreaMm2 - discardedAreaMm2;
     } catch (error:Exception) errors.push('$error');
-    result.valid = errors.length == 0;
-    return result;
+    return {
+      valid: errors.length == 0,
+      messages: errors,
+      regions: [],
+      cutLines: [],
+      kerfLossAreaMm2: 0,
+      marginWasteAreaMm2: 0,
+      discardedAreaMm2: discardedAreaMm2,
+      retainedAreaMm2: retainedAreaMm2,
+      partAreaMm2: partAreaMm2,
+      sourceAreaMm2: sourceAreaMm2,
+      areaBalanceErrorMm2: areaBalanceErrorMm2
+    };
   }
 }

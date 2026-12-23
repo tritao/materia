@@ -81,8 +81,16 @@ class CabinetToolExchange {
     var detached = AssemblySimulationBridge.subtree(definition, toolRoot, scene.assemblyState);
     var main = parts(scene, physical, "");
     var routing = new CabinetHarnessPlan(new CabinetProduct());
-    for (c in routing.product.connections) for (part in main) if (part.id == "work/" + c.harness) part.capsules =
-      routing.capsules(c.id);
+    for (c in routing.product.connections) for (i in 0...main.length) if (main[i].id == "work/" + c.harness) {
+      var part = main[i];
+      main[i] = {
+        id: part.id,
+        hulls: part.hulls,
+        pose: part.pose,
+        capsules: routing.capsules(c.id),
+        refine: part.refine
+      };
+    }
     var robotTools = scene.robotTools;
     if (robotTools == null || robotTools.length == 0) throw "Cabinet tool exchange needs its robot tool";
     var at = robotTools[0].contact;

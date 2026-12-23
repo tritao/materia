@@ -85,7 +85,7 @@ class HumanKitTests {
     var wrench = AnimationAsset.load(assets + "/props/wrench.glb");
     var held = human.attach(wrench, HumanBone.HandR, null, "Wrench");
     human.player.playNamed("walk", 0.0);
-    for (step in 0...5) human.advance(0.1);
+    for (_ in 0...5) human.advance(0.1);
     human.publish();
     var snapshot = scene.snapshot();
     var heldNode = snapshot.findNode(held.node);
@@ -365,7 +365,7 @@ class HumanKitTests {
       '{"version":1,"loop":false,"steps":[],"future":3}'
     ]) {
       var rejected = false;
-      try HumanJobSpec.parse(bad) catch (error:Exception) rejected = true;
+      try HumanJobSpec.parse(bad) catch (_:Exception) rejected = true;
       if (!rejected) throw 'Accepted invalid job: $bad';
     }
     var missingPickError = "";
@@ -396,7 +396,7 @@ class HumanKitTests {
     var walkSpec =
       HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"walkTo","target":{"object":"rack"}}]}');
     var walk = HumanJobBuilder.build(walkSpec, walkTargets, body).job;
-    for (tick in 0...500) if (!walk.isDone()) walk.advance(0.02);
+    for (_ in 0...500) if (!walk.isDone()) walk.advance(0.02);
     if (!walk.isDone() || walk.failure() != null) throw 'Object walk failed: ${walk.failure()}';
     var root = body.rootTransform();
     if (Math.abs(root[12] - 1.0) > 0.02
@@ -407,7 +407,7 @@ class HumanKitTests {
     var twoStops =
       HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"walkTo","target":{"object":"rack"}},{"action":"walkTo","target":{"object":"table"}}]}');
     var routed = HumanJobBuilder.build(twoStops, walkTargets, body).job;
-    for (tick in 0...800) if (!routed.isDone()) routed.advance(0.02);
+    for (_ in 0...800) if (!routed.isDone()) routed.advance(0.02);
     root = body.rootTransform();
     if (!routed.isDone() || routed.failure() != null || Math.abs(root[12] - 1.341886) > 0.03
       || Math.abs(root[13] - 1.025658) > 0.03) throw 'Second object stop ignored the rack-side approach: $root';
@@ -418,7 +418,7 @@ class HumanKitTests {
       HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"walkTo","target":{"point":[3,0]}},{"action":"press","target":{"object":"button","anchor":"front"}}]}');
     var frontJob = HumanJobBuilder.build(frontSpec, walkTargets, body).job;
     var frontPress:humankit.action.Press = cast frontJob.orderedActions()[2];
-    for (tick in 0...900) if (!frontJob.isDone()) frontJob.advance(0.02);
+    for (_ in 0...900) if (!frontJob.isDone()) frontJob.advance(0.02);
     if (!frontJob.isDone() || frontJob.failure() != null || Math.abs(frontPress.point[0] - 2.2)
       > 0.01)
       throw 'Front press used the build-time side: ${frontPress.point} root=${body.rootTransform()} failure=${frontJob.failure()}';
@@ -428,7 +428,7 @@ class HumanKitTests {
     var animation = animationBuilt.job;
     var animationPick:Pick = cast animationBuilt.holds[0].action;
     var animationPlace:Place = cast animationBuilt.holds[1].action;
-    for (tick in 0...3000) {
+    for (_ in 0...3000) {
       if (animation.isDone()) break;
       animation.advance(0.02);
     }
@@ -581,7 +581,7 @@ class HumanKitTests {
     var speed = 1.4;
     walker.follow([[0.0, 0.0], [3.0, 0.0], [3.0, 2.0]], speed);
     var step = 1.0 / 60.0;
-    var drift = 0.0, travel = 0.0, previous:Null<Array<Float>> = null, lowest = Math.POSITIVE_INFINITY;
+    var drift = 0.0, travel = 0.0, lowest = Math.POSITIVE_INFINITY;
     var heights:Array<Float> = [], worldFeet:Array<Array<Float>> = [];
     for (_ in 0...90) {
       walker.advance(step);
@@ -1006,7 +1006,7 @@ class HumanKitTests {
     var leaving = new Naturalness();
     leaving.standOnTheFloorOf(floor);
     body.walker.follow([[0.0, 0.0], [3.0, 0.0]], 1.0);
-    for (index in 0...200) {
+    for (_ in 0...200) {
       body.advance(step);
       leaving.sample(body, step);
     }

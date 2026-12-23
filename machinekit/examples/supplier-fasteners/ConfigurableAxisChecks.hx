@@ -133,11 +133,52 @@ class ConfigurableAxisChecks {
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(axis.billOfMaterials().lines()), "  ")).unwrap();
     var scene = AssemblyPreview.scene(loaded, "extended-300-axis"), definition = scene.assemblyDefinition;
     if (definition == null) throw "Missing assembly definition";
-    for (joint in definition.joints) if (joint.id == "travel") joint.driven = true;
-    scene.presentation = materia.presentation.Presentations.assembled(scene.assemblyDefinition,
-      Math.PI - 0.9652516631899266,
-      0.5639426413606289,
-      "supplier-fasteners");
+    for (j in 0...definition.joints.length) {
+      var joint = definition.joints[j];
+      if (joint.id == "travel") definition.joints[j] = {
+        id: joint.id,
+        type: joint.type,
+        role: joint.role,
+        parent: joint.parent,
+        parentConnector: joint.parentConnector,
+        child: joint.child,
+        childConnector: joint.childConnector,
+        axis: joint.axis,
+        limits: joint.limits,
+        defaultValue: joint.defaultValue,
+        closureTolerance: joint.closureTolerance,
+        driven: true,
+        includePath: joint.includePath,
+        passive: joint.passive,
+        stop: joint.stop,
+        biasForce: joint.biasForce
+      };
+    }
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: materia.presentation.Presentations.assembled(definition,
+        Math.PI - 0.9652516631899266,
+        0.5639426413606289,
+        "supplier-fasteners"),
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     std.fs.Files.write(output + "extended-300.mtrg", SceneArtifact.encode(scene)).unwrap();
     std.fs.Files.writeText(output + "stepperonline-300.assembly.json", secondSaved).unwrap();
     std.fs.Files.writeText(output + "stepperonline-300.bom.json",
@@ -150,18 +191,61 @@ class ConfigurableAxisChecks {
       "stepperonline-300-axis"),
       secondDefinition = secondScene.assemblyDefinition;
     if (secondDefinition == null) throw "Missing second assembly definition";
-    for (joint in secondDefinition.joints) if (joint.id == "travel") joint.driven = true;
-    secondScene.presentation = materia.presentation.Presentations.assembled(secondScene.assemblyDefinition,
-      Math.PI - 0.9652516631899266,
-      0.5639426413606289,
-      "supplier-fasteners");
+    for (j in 0...secondDefinition.joints.length) {
+      var joint = secondDefinition.joints[j];
+      if (joint.id == "travel") secondDefinition.joints[j] = {
+        id: joint.id,
+        type: joint.type,
+        role: joint.role,
+        parent: joint.parent,
+        parentConnector: joint.parentConnector,
+        child: joint.child,
+        childConnector: joint.childConnector,
+        axis: joint.axis,
+        limits: joint.limits,
+        defaultValue: joint.defaultValue,
+        closureTolerance: joint.closureTolerance,
+        driven: true,
+        includePath: joint.includePath,
+        passive: joint.passive,
+        stop: joint.stop,
+        biasForce: joint.biasForce
+      };
+    }
+    secondScene = {
+      sheets: secondScene.sheets,
+      lengthUnit: secondScene.lengthUnit,
+      metresPerUnit: secondScene.metresPerUnit,
+      parts: secondScene.parts,
+      assemblyDefinition: secondScene.assemblyDefinition,
+      assemblyState: secondScene.assemblyState,
+      presentation: materia.presentation.Presentations.assembled(secondDefinition,
+        Math.PI - 0.9652516631899266,
+        0.5639426413606289,
+        "supplier-fasteners"),
+      recipeDocument: secondScene.recipeDocument,
+      recipeDiagnostics: secondScene.recipeDiagnostics,
+      machining: secondScene.machining,
+      mobileBase: secondScene.mobileBase,
+      missions: secondScene.missions,
+      robotTools: secondScene.robotTools,
+      robotSensors: secondScene.robotSensors,
+      machineMotion: secondScene.machineMotion,
+      controllers: secondScene.controllers,
+      signals: secondScene.signals,
+      project: secondScene.project,
+      printing: secondScene.printing,
+      wireCutting: secondScene.wireCutting
+    };
     std.fs.Files.write(output + "stepperonline-300.mtrg", SceneArtifact.encode(secondScene)).unwrap();
     var exportState = new AssemblyState(secondLoaded.definition()),
       exportPoses = secondLoaded.solvedPoses(exportState),
       cache = new PosedParts();
     var placed:Array<cadkit.modeling.Part> = [], shapes:Array<cadkit.Shape> = [];
     for (entry in secondLoaded.components()) {
-      var part = cache.posed(entry.component, exportPoses.get(entry.id));
+      var pose = exportPoses.get(entry.id);
+      if (pose == null) throw "Missing export pose " + entry.id;
+      var part = cache.posed(entry.component, pose);
       placed.push(part);
       shapes.push(part.shape);
     }

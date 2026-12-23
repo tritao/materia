@@ -157,7 +157,7 @@ class AirBending implements BendProcess {
     var high = Math.min(finalRadius, 0.499999999 * mechanical.youngs * thickness / mechanical.yield);
     if (unloadRadius(high, thickness, mechanical) < finalRadius) throw new SheetDiagnosis("sheet.springback-domain",
       "Released radius cannot be bracketed on the physical branch");
-    for (iteration in 0...80) {
+    for (_ in 0...80) {
       var middle = (low + high) / 2;
       if (unloadRadius(middle, thickness, mechanical) > finalRadius) high = middle;
       else low = middle;

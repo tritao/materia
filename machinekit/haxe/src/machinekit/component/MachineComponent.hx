@@ -285,11 +285,24 @@ class MachineComponent {
     var requirements = intent != null ? intent.requirements() : recipe == null ? [] : recipe.requirements(values());
     var basis = engineeringMaturity();
     var maturity:Null<String> = basis == null ? null : '$basis';
+    var familyId:Null<String> = null;
+    var manufacturingVariant:Null<String> = null;
+    var manufacturingProcess:Null<String> = null;
+    if (recipe != null && recipe.manufacturingFamily != null) {
+      var family = recipe.manufacturingFamily;
+      var variant = family.variant(values().token(family.variantParameter));
+      familyId = family.id;
+      manufacturingVariant = variant.id;
+      manufacturingProcess = variant.process;
+    }
     var bom:BomItem = {
       partNumber: recipe == null ? (drawingNumber == null ? designation : drawingNumber) : recipe.partNumber(this),
       description: description,
       quantity: 1,
       material: MaterialLibrary.require(materialId).physical.spec,
+      familyId: familyId,
+      manufacturingVariant: manufacturingVariant,
+      manufacturingProcess: manufacturingProcess,
       typeId: recipe == null ? null : recipe.id,
       valuesKey: valuesKey,
       fingerprint: recipe == null ? machinedRevision(revisionFingerprint())
@@ -299,13 +312,6 @@ class MachineComponent {
       requirements: requirements
     };
     cachedBom = bom;
-    if (recipe != null && recipe.manufacturingFamily != null) {
-      var family = recipe.manufacturingFamily;
-      var variant = family.variant(values().token(family.variantParameter));
-      bom.familyId = family.id;
-      bom.manufacturingVariant = variant.id;
-      bom.manufacturingProcess = variant.process;
-    }
     return bom;
   }
 
@@ -586,7 +592,7 @@ class MachineComponent {
 
   function declareMass(kg:Float, centreOfMass:Vector, ?inertia:InertiaTensor):Void {
     if (!Math.isFinite(kg) || kg <= 0) throw 'Component "$designation" needs a positive declared mass';
-    if (centreOfMass == null || !Math.isFinite(centreOfMass.x) || !Math.isFinite(centreOfMass.y)
+    if (!Math.isFinite(centreOfMass.x) || !Math.isFinite(centreOfMass.y)
       || !Math.isFinite(centreOfMass.z)) throw 'Component "$designation" needs a finite declared centre of mass';
     declaredMass = new MassProperties(kg, centreOfMass, Declared, inertia);
   }

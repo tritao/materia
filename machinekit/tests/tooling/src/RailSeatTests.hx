@@ -25,10 +25,12 @@ class RailSeatTests {
     var frame = MillProject.smallFrame();
     var assembly = new MachineAssembly();
     assembly.include("frame", frame);
+    var xyAxis = frame.xyAxis, zAxis = frame.zAxis;
+    if (xyAxis == null || zAxis == null) throw "Missing mill frame axes";
     var groups = [
       {name: "xyStage",
-        foundation: frame.base, prefix: "frame/base", rails: MillRailPlacement.y(frame.xyAxis.guided())},
-      {name: "zAxis", foundation: frame.column, prefix: "frame/column", rails: MillRailPlacement.z(frame.zAxis)}
+        foundation: frame.base, prefix: "frame/base", rails: MillRailPlacement.y(xyAxis.guided())},
+      {name: "zAxis", foundation: frame.column, prefix: "frame/column", rails: MillRailPlacement.z(zAxis)}
     ];
     for (group in groups) {
       var rails = new MachineAssembly();
@@ -53,7 +55,9 @@ class RailSeatTests {
         var members = assembly.components().filter(member -> member.id == requirement.componentPath);
         var rail:machinekit.motion.LinearRail = cast members[0].component;
         var id = MillRailFasteners.idFor(location.id, requirement.holeId);
-        var local = F.compose(F.inverse(poses.get(requirement.componentPath)), poses.get(id));
+        var componentPose = poses.get(requirement.componentPath), idPose = poses.get(id);
+        if (componentPose == null || idPose == null) throw "Missing rail fastener poses";
+        var local = F.compose(F.inverse(componentPose), idPose);
         var geometry = rail.mountingHole(), connector = rail.connector(requirement.connectorId).frame;
         check(geometry != null && Math.abs(local.y + geometry.counterboreDepth) < 1e-7
           && Math.abs(local.x - connector.x) < 1e-7 && Math.abs(local.z - connector.z) < 1e-7,
@@ -107,13 +111,22 @@ class RailSeatTests {
     var requirement = manufacturing.mountingRequirements[0];
     var boltId = MillRailFasteners.idFor(location.id, requirement.holeId);
     var bolt = assembly.components().filter(member -> member.id == boltId)[0].component;
-    var relative = F.compose(F.inverse(poses.get("frame/base/" + location.id)), poses.get(boltId));
+    var locationPose = poses.get("frame/base/" + location.id), boltPose = poses.get(boltId);
+    if (locationPose == null || boltPose == null) throw "Missing seat bolt poses";
+    var relative = F.compose(F.inverse(locationPose), boltPose);
     for (tilt in [false, true]) {
       var bad = new MachineAssembly();
       bad.addComponent("steel", location.part);
-      var rotation = F.identity();
-      rotation.qx = Math.sin(0.00005);
-      rotation.qw = Math.cos(0.00005);
+      var baseRot = F.identity();
+      var rotation:materia.assembly.AssemblyRecord.AssemblyFrame = {
+        x: baseRot.x,
+        y: baseRot.y,
+        z: baseRot.z,
+        qx: Math.sin(0.00005),
+        qy: baseRot.qy,
+        qz: baseRot.qz,
+        qw: Math.cos(0.00005)
+      };
       var changed = tilt ? F.compose(relative, rotation) : F.compose(F.translation(1, 0, 0), relative);
       bad.addComponent("screw", bolt, changed);
       bad.addDesignRequirement(Coaxial("deliberate-misalignment",

@@ -39,13 +39,173 @@ import materia.tooling.casting.MoldRegions;
     liftingEvidence: []
   };
 
+  static function withDoc(base:materia.tooling.ToolingDocument,
+      ?input:materia.tooling.casting.CastingToolingInput,
+      ?setup:materia.tooling.casting.CastingSetup,
+      ?recipe:materia.tooling.ToolingRecipe):materia.tooling.ToolingDocument return {
+        input: input == null ? base.input : input,
+        setup: setup == null ? base.setup : setup,
+        recipe: recipe == null ? base.recipe : recipe
+      };
+  static function withInput(base:materia.tooling.casting.CastingToolingInput,
+      ?features:Array<materia.casting.CastingFeature>,
+      ?inserts:Array<materia.tooling.casting.CastingToolingInput.CastingToolingInsert>):materia.tooling.casting
+    .CastingToolingInput return {
+      id: base.id,
+      revision: base.revision,
+      lengthUnit: base.lengthUnit,
+      datumScheme: base.datumScheme,
+      interfaceContext: base.interfaceContext,
+      interfaces: base.interfaces,
+      envelope: base.envelope,
+      features: features == null ? base.features : features,
+      postCureInserts: base.postCureInserts,
+      inserts: inserts == null ? base.inserts : inserts,
+      liftingPoints: base.liftingPoints
+    };
+  static function withSetup(base:materia.tooling.casting.CastingSetup,
+      ?sourceFingerprint:String,
+      ?sourceToMold:materia.assembly.AssemblyRecord.AssemblyFrame):materia.tooling.casting.CastingSetup return {
+        id: base.id,
+        revision: base.revision,
+        sourceFingerprint: sourceFingerprint == null ? base.sourceFingerprint : sourceFingerprint,
+        sourceToMold: sourceToMold == null ? base.sourceToMold : sourceToMold,
+        fillHeightMm: base.fillHeightMm,
+        freeboardMm: base.freeboardMm
+      };
+  static function withRecipe(base:materia.tooling.ToolingRecipe,
+      ?core:materia.tooling.casting.CoreStockSpec,
+      ?hardware:materia.tooling.ToolingRecipe.ToolingHardware):materia.tooling.ToolingRecipe return {
+        former: base.former,
+        featureRules: base.featureRules,
+        designReview: base.designReview,
+        id: base.id,
+        revision: base.revision,
+        panel: base.panel,
+        core: core == null ? base.core : core,
+        jointClearance: base.jointClearance,
+        jointLiningAllowance: base.jointLiningAllowance,
+        jointMachiningAllowance: base.jointMachiningAllowance,
+        hardware: hardware == null ? base.hardware : hardware,
+        coreWireAxis: base.coreWireAxis,
+        adhesiveLineThickness: base.adhesiveLineThickness,
+        mixDensityKgM3: base.mixDensityKgM3,
+        steelDensityKgM3: base.steelDensityKgM3,
+        handlingLoadFactor: base.handlingLoadFactor,
+        linerThickness: base.linerThickness,
+        routerDiameter: base.routerDiameter,
+        minimumLigament: base.minimumLigament,
+        resinSpec: base.resinSpec,
+        releaseSystem: base.releaseSystem,
+        adhesiveSpec: base.adhesiveSpec,
+        processEvidence: base.processEvidence
+      };
+  static function withCore(base:materia.tooling.casting.CastingMoldPlan.CastingMoldCore,
+      ?cavity:CastingRegion,
+      ?layers:Array<materia.tooling.casting.CoreSupport.CoreCutting>,
+      ?support:materia.tooling.casting.CoreSupport):materia.tooling.casting.CastingMoldPlan.CastingMoldCore return {
+        id: base.id,
+        featureId: base.featureId,
+        cavity: cavity == null ? base.cavity : cavity,
+        foamEnvelope: base.foamEnvelope,
+        layers: layers == null ? base.layers : layers,
+        coveringThickness: base.coveringThickness,
+        support: support == null ? base.support : support
+      };
+  static function withCoreSupport(base:materia.tooling.casting.CoreSupport,
+      ?registrationProfiles:Array<materia.tooling.casting.CastingMoldPlan.MoldVolumeProfile>,
+      ?assemblyByLayer:Null<Bool>,
+      ?breakoutAfterLift:Null<Bool>):materia.tooling.casting.CoreSupport return {
+        kind: base.kind,
+        assemblyByLayer: assemblyByLayer == null ? base.assemblyByLayer : assemblyByLayer,
+        breakoutAfterLift: breakoutAfterLift == null ? base.breakoutAfterLift : breakoutAfterLift,
+        adhesiveSpec: base.adhesiveSpec,
+        adhesiveThickness: base.adhesiveThickness,
+        fitClearance: base.fitClearance,
+        embedDepth: base.embedDepth,
+        bondAreaMm2: base.bondAreaMm2,
+        bridgeBondAreaMm2: base.bridgeBondAreaMm2,
+        clampBearingAreaMm2: base.clampBearingAreaMm2,
+        socketOperationId: base.socketOperationId,
+        registrationProfiles: registrationProfiles == null ? base.registrationProfiles : registrationProfiles,
+        foot: base.foot,
+        panelIds: base.panelIds,
+        bondedPanelIds: base.bondedPanelIds,
+        hardware: base.hardware,
+        padClosure: base.padClosure
+      };
+  static function withPlan(base:materia.tooling.casting.CastingMoldPlan,
+      ?panels:materia.tooling.panel.PanelAssemblyPlan.PanelAssemblyRecord,
+      ?supportPanels:Array<materia.tooling.panel.PanelAssemblyPlan.PanelPlacement>,
+      ?cores:Array<materia.tooling.casting.CastingMoldPlan.CastingMoldCore>,
+      ?hardware:Array<materia.tooling.casting.CoreSupport.SupportHardware>):materia.tooling.casting
+    .CastingMoldPlan return {
+      construction: base.construction,
+      id: base.id,
+      document: base.document,
+      sourceFingerprint: base.sourceFingerprint,
+      options: base.options,
+      handling: base.handling,
+      envelope: base.envelope,
+      cavity: base.cavity,
+      panels: panels == null ? base.panels : panels,
+      supportPanels: supportPanels == null ? base.supportPanels : supportPanels,
+      cores: cores == null ? base.cores : cores,
+      coreUnits: base.coreUnits,
+      formers: base.formers,
+      seals: base.seals,
+      fixtures: base.fixtures,
+      features: base.features,
+      openings: base.openings,
+      hardware: hardware == null ? base.hardware : hardware,
+      changeRequests: base.changeRequests,
+      validation: base.validation,
+      fabrication: base.fabrication
+    };
+  static function withLayerSolid(base:materia.tooling.casting.CoreSupport.CoreCutting,
+      solid:CastingRegion):materia.tooling.casting.CoreSupport.CoreCutting return {
+        solid: solid,
+        block: base.block,
+        stockToMold: base.stockToMold,
+        wireDirection: base.wireDirection,
+        entryFace: base.entryFace,
+        exitFace: base.exitFace
+      };
+  static function withInsert(base:materia.tooling.casting.CastingToolingInput.CastingToolingInsert,
+      ?body:materia.casting.InsertSpec.InsertBody,
+      ?holes:Array<materia.casting.InsertHole>,
+      ?interfaces:Array<materia.casting.InterfaceRequirement>,
+      ?pose:materia.assembly.AssemblyRecord.AssemblyFrame):materia.tooling.casting.CastingToolingInput
+    .CastingToolingInsert return {
+      id: base.id,
+      body: body == null ? base.body : body,
+      holes: holes == null ? base.holes : holes,
+      origin: base.origin,
+      anchorage: base.anchorage,
+      interfaces: interfaces == null ? base.interfaces : interfaces,
+      material: base.material,
+      pose: pose == null ? base.pose : pose,
+      role: base.role,
+      label: base.label,
+      positionTolerance: base.positionTolerance,
+      finish: base.finish
+    };
+
   static function fixture(stepped:Bool):Void {
     var kernel = new NativeCastingMoldKernel();
     materia.tooling.casting.CastingMoldPlanner.setGeometry(kernel);
-    var recipe = SinglePocketSetup.document().recipe;
-    recipe.core.width = 1000;
-    recipe.core.depth = 500;
-    recipe.core.height = 100;
+    var baseRecipe = SinglePocketSetup.document().recipe, bc = baseRecipe.core;
+    var recipe = withRecipe(baseRecipe, {
+      materialSpec: bc.materialSpec,
+      width: 1000,
+      depth: 500,
+      height: 100,
+      densityKgM3: bc.densityKgM3,
+      compressionStrengthPa: bc.compressionStrengthPa,
+      compressionStrainFraction: bc.compressionStrainFraction,
+      maximumTemperatureC: bc.maximumTemperatureC,
+      evidence: bc.evidence
+    });
     var region:CastingRegion, frame:materia.assembly.AssemblyRecord.AssemblyFrame;
     if (stepped) {
       region = Union([box(0, 0, 0, 100, 100, 10), box(20, 20, 10, 60, 60, 20), box(0, 0, 30, 100, 100, 10)]);
@@ -88,9 +248,27 @@ import materia.tooling.casting.MoldRegions;
     var document = SinglePocketSetup.document(18, false, true);
     var plan = materia.tooling.casting.CastingMoldPlanner.planSinglePocket(document);
     var feature = plan.document.input.features.filter(feature -> feature.id == "pocket")[0];
-    var bed = plan.panels.members[0], oldSocket = plan.cores[0].support.socketOperationId;
-    bed.panel.operations = bed.panel.operations.filter(operation -> operation.id != oldSocket);
-    bed.panel.contactOpenings = bed.panel.contactOpenings.filter(id -> id != oldSocket);
+    var bed = plan.panels.members[0], bp = bed.panel, oldSocket = plan.cores[0].support.socketOperationId;
+    var nextBed:materia.tooling.panel.PanelAssemblyPlan.PanelPlacement = {
+      panel: {
+        id: bp.id,
+        revision: bp.revision,
+        stock: bp.stock,
+        operations: bp.operations.filter(operation -> operation.id != oldSocket),
+        minimumLigament: bp.minimumLigament,
+        contactFace: bp.contactFace,
+        contactOpenings: bp.contactOpenings.filter(id -> id != oldSocket),
+        labelSide: bp.labelSide,
+        labelX: bp.labelX,
+        labelY: bp.labelY
+      },
+      pose: bed.pose,
+      withdrawal: bed.withdrawal
+    };
+    bed = nextBed;
+    var nextMembers = plan.panels.members.copy();
+    nextMembers[0] = bed;
+    plan = withPlan(plan, {id: plan.panels.id, members: nextMembers, joints: plan.panels.joints});
     var sourceBefore = materia.tooling.ToolingCodec.encode(plan.document);
     var cavity = MoldRegions.feature(plan.document, feature.id);
     var volume:materia.tooling.casting.CastingMoldPlan.MoldVolume = {
@@ -122,27 +300,33 @@ import materia.tooling.casting.MoldRegions;
       "bed");
     check(core.layers.length > 0 && core.support.clampBearingAreaMm2 > 0,
       "Bed EPS retains the shared ruled cutting and restraint route");
-    core.support.registrationProfiles = volume.profiles;
-    plan.cores = [core];
+    core = withCore(core, null, null, withCoreSupport(core.support, volume.profiles));
+    plan = withPlan(plan, null, null, [core]);
     var fits = machinekit.tooling.CastingMoldCad.corePanelFit(plan);
     check(fits.length == 1 && fits[0].status == "pass"
       && fits[0].affectedIds.indexOf(core.id) >= 0 && fits[0].affectedIds.indexOf("bed") >= 0,
       "Exact relieved neck and outside flange clear the actual machined bed");
     var layer = core.layers[0], original = layer.solid;
     var intrusion = MoldRegions.moved(box(14, 14, 8, 2, 2, 2), bed.pose);
-    layer.solid = Union([original, MoldRegions.moved(intrusion, F.inverse(layer.stockToMold))]);
+    var badLayers = core.layers.copy();
+    badLayers[0] = withLayerSolid(layer, Union([original, MoldRegions.moved(intrusion, F.inverse(layer.stockToMold))]));
+    core = withCore(core, null, badLayers);
+    plan = withPlan(plan, null, null, [core]);
     var fitError = "";
     try machinekit.tooling.CastingMoldCad.corePanelFit(plan) catch (error:Exception) fitError = '$error';
     check(fitError.indexOf("EPS access intersects receiver: " + core.id + "/bed") >= 0,
       "Oversized finished foam fails even when its nominal sealed envelope still fits");
-    layer.solid = original;
+    var restoredLayers = core.layers.copy();
+    restoredLayers[0] = withLayerSolid(layer, original);
     var cavityBefore = core.cavity;
-    core.cavity = Union([cavityBefore, intrusion]);
+    core = withCore(core, Union([cavityBefore, intrusion]), restoredLayers);
+    plan = withPlan(plan, null, null, [core]);
     fitError = "";
     try machinekit.tooling.CastingMoldCad.corePanelFit(plan) catch (error:Exception) fitError = '$error';
     check(fitError.indexOf("EPS access intersects receiver: " + core.id + "/bed") >= 0,
       "An oversized sealing neck fails even when the actual foam still fits");
-    core.cavity = cavityBefore;
+    core = withCore(core, cavityBefore);
+    plan = withPlan(plan, null, null, [core]);
     check(machinekit.tooling.CastingMoldCad.corePanelFit(plan).length == 1,
       "Restoring only the offending geometry restores the exact fit proof");
     var wrong = materia.tooling.casting.CastingMoldPlanner.planSinglePocket(SinglePocketSetup.document());
@@ -155,9 +339,7 @@ import materia.tooling.casting.MoldRegions;
 
   static function sideRegistration():Void {
     var document = SinglePocketSetup.document();
-    document.input.inserts = [];
-    document.input.features = [];
-    document.setup.sourceToMold = F.identity();
+    document = withDoc(document, withInput(document.input, [], []), withSetup(document.setup, null, F.identity()));
     var bounds = MoldRegions.exactBounds(MoldRegions.envelope(document), "side-registration");
     var feature:materia.casting.CastingFeature = {
       id: "side-pocket",
@@ -172,9 +354,11 @@ import materia.tooling.casting.MoldRegions;
       owner: null,
       adjustable: []
     };
-    document.input.features = [feature];
+    var nextInput = withInput(document.input, [feature]);
+    document = withDoc(document, nextInput);
     ToolingTestRules.set(document, feature.id, SacrificialEPS, 10, {x: 0, y: 1, z: 0});
-    document.setup.sourceFingerprint = materia.tooling.ToolingCodec.inputFingerprint(document.input);
+    document = withDoc(document, null,
+      withSetup(document.setup, materia.tooling.ToolingCodec.inputFingerprint(nextInput)));
     var plan = machinekit.tooling.CastingMoldCad.plan(document, options());
     check(plan.cores.length == 1
       && plan.cores[0].support.kind == materia.tooling.casting.CoreSupport.CoreSupportKind.RegisteredFlange,
@@ -203,9 +387,9 @@ import materia.tooling.casting.MoldRegions;
   }
 
   static function rebatedSteel():Void {
-    var document = SinglePocketSetup.document(), insert = document.input.inserts[0];
-    insert.body = materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(40, 35, 19));
-    insert.interfaces = [{
+    var document = SinglePocketSetup.document(), i0 = document.input.inserts[0];
+    var newBody = materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Box(40, 35, 19));
+    var insert = withInsert(i0, newBody, null, [{
       id: "finished-seat",
       geometry: materia.casting.InterfaceRequirement.PrecisionGeometry.Plane(F.translation(0, 0, 15)),
       route: materia.casting.InterfaceRequirement.InterfaceRoute.Ground,
@@ -215,20 +399,42 @@ import materia.tooling.casting.MoldRegions;
       positionToleranceMm: 0.01,
       datumReference: "primary",
       relationshipIds: []
-    }];
-    var recess = document.input.features.filter(feature -> feature.owner == insert.id)[0];
-    recess.geometry.solid = materia.casting.CastingFeature.CastingGeometrySolid.Insert(insert.body);
-    document.setup.sourceFingerprint = materia.tooling.ToolingCodec.inputFingerprint(document.input);
-    var process = options();
-    process.precision = [{
-      insertId: insert.id,
-      jigReference: null,
-      masterReference: null,
-      masterFlatnessMm: null,
-      releaseSpec: null,
-      holeProtectionReference: null,
-      evidence: []
-    }];
+    }]);
+    var nextFeatures = [for (feature in document.input.features)
+      feature.owner == insert.id ? {
+        id: feature.id,
+        kind: feature.kind,
+        geometry: {
+          solid: materia.casting.CastingFeature.CastingGeometrySolid.Insert(newBody),
+          pose: feature.geometry.pose
+        },
+        openings: feature.openings,
+        draft: feature.draft,
+        cornerRadius: feature.cornerRadius,
+        owner: feature.owner,
+        adjustable: feature.adjustable
+      } : feature];
+    var nextInput = withInput(document.input, nextFeatures, [insert].concat(document.input.inserts.slice(1)));
+    document = withDoc(document, nextInput,
+      withSetup(document.setup, materia.tooling.ToolingCodec.inputFingerprint(nextInput)));
+    var baseProcess = options();
+    var process:materia.tooling.casting.CastingMoldPlan.CastingMoldOptions = {
+      foundationJointProcesses: baseProcess.foundationJointProcesses,
+      replicationJigs: baseProcess.replicationJigs,
+      precision: [{
+        insertId: insert.id,
+        jigReference: null,
+        masterReference: null,
+        masterFlatnessMm: null,
+        releaseSpec: null,
+        holeProtectionReference: null,
+        evidence: []
+      }],
+      compaction: baseProcess.compaction,
+      serviceOrientation: baseProcess.serviceOrientation,
+      overlapRule: baseProcess.overlapRule,
+      liftingEvidence: baseProcess.liftingEvidence
+    };
     var plan = machinekit.tooling.CastingMoldCad.plan(document, process);
     check(Math.abs(plan.cavity.z - plan.envelope.z) < 1e-8, "Proud steel does not lower the mold bed");
     check(plan.formers.filter(former -> former.volume.id.startsWith("bed-backing-")).length == 0,
@@ -269,7 +475,14 @@ import materia.tooling.casting.MoldRegions;
     var profile = plan.seals[0].volume.profiles[0], pocket = MoldRegions.profile(profile);
     // Leave only a positive-volume bottom shard: the traced operation is
     // unchanged, but the actual closure no longer reaches the wet boundary.
-    profile.subtract = [Difference(pocket, [box(100.05, -0.05, -4, 0.1, 0.1, 1)])];
+    plan.seals[0].volume.profiles[0] = {
+      panelId: profile.panelId,
+      operationId: profile.operationId,
+      contour: profile.contour,
+      pose: profile.pose,
+      depth: profile.depth,
+      subtract: [Difference(pocket, [box(100.05, -0.05, -4, 0.1, 0.1, 1)])]
+    };
     var failure = "";
     try machinekit.tooling.CastingMoldCad.review(plan) catch (error:Exception) failure = '$error';
     check(failure.indexOf("Uncovered mold boundary") >= 0,
@@ -278,9 +491,7 @@ import materia.tooling.casting.MoldRegions;
 
   static function overlapOwnership():Void {
     var document = SinglePocketSetup.document();
-    document.input.inserts = [];
-    document.input.features = [];
-    document.setup.sourceToMold = F.identity();
+    document = withDoc(document, withInput(document.input, [], []), withSetup(document.setup, null, F.identity()));
     var definitions = [
       {
         id: "bed-void",
@@ -320,7 +531,8 @@ import materia.tooling.casting.MoldRegions;
       item.strategy,
       item.priority,
       {x: 0.0, y: 0.0, z: item.sign});
-    document.setup.sourceFingerprint = materia.tooling.ToolingCodec.inputFingerprint(document.input);
+    document = withDoc(document, null,
+      withSetup(document.setup, materia.tooling.ToolingCodec.inputFingerprint(document.input)));
 
     var plan = machinekit.tooling.CastingMoldCad.plan(document, options());
     check(plan.cores.length == 1 && plan.cores[0].featureId == "bed-void",
@@ -342,24 +554,51 @@ import materia.tooling.casting.MoldRegions;
   }
 
   static function rotatedBridge():Void {
-    var document = SinglePocketSetup.document();
-    document.input.inserts = [];
-    document.input.features = document.input.features.filter(feature -> feature.kind
-      != materia.casting.CastingFeature.CastingFeatureKind.InsertRecess);
-    document.recipe.hardware.minimumBridgeWidth = 30;
-    document.setup.sourceFingerprint = materia.tooling.ToolingCodec.inputFingerprint(document.input);
+    var document = SinglePocketSetup.document(), bh = document.recipe.hardware;
+    var nextInput = withInput(document.input,
+      document.input.features.filter(feature -> feature.kind
+      != materia.casting.CastingFeature.CastingFeatureKind.InsertRecess),
+      []);
+    document = withDoc(document, nextInput,
+      withSetup(document.setup, materia.tooling.ToolingCodec.inputFingerprint(nextInput)),
+      withRecipe(document.recipe, null, {
+        fixtureReceiver: bh.fixtureReceiver,
+        plugDepth: bh.plugDepth,
+        plugMaterial: bh.plugMaterial,
+        sealMargin: bh.sealMargin,
+        sealMaterial: bh.sealMaterial,
+        minimumBridgeWidth: 30,
+        locatingPinDiameter: bh.locatingPinDiameter,
+        supportScrewDiameter: bh.supportScrewDiameter,
+        supportClearanceDiameter: bh.supportClearanceDiameter,
+        secondaryPinTravel: bh.secondaryPinTravel,
+        padDepth: bh.padDepth,
+        labelOffset: bh.labelOffset,
+        datumThickness: bh.datumThickness,
+        datumPostWidth: bh.datumPostWidth,
+        formerFlangeThickness: bh.formerFlangeThickness,
+        formerFlangeMargin: bh.formerFlangeMargin,
+        fixturePinDiameter: bh.fixturePinDiameter,
+        fixturePinEmbed: bh.fixturePinEmbed,
+        fixturePinSpacing: bh.fixturePinSpacing,
+        fixtureSlotToolDiameter: bh.fixtureSlotToolDiameter
+      }));
 
     var plan = machinekit.tooling.CastingMoldCad.plan(document, options());
-    plan.panels = materia.tooling.casting.MoldPanels.box(plan.cavity,
+    var supportPanels:Array<materia.tooling.panel.PanelAssemblyPlan.PanelPlacement> = [];
+    var hardware:Array<materia.tooling.casting.CoreSupport.SupportHardware> = [];
+    plan = withPlan(plan,
+      materia.tooling.casting.MoldPanels.box(plan.cavity,
       document.recipe,
-      materia.tooling.casting.MoldPanels.RaisedWalls.NorthSouth).panels;
-    plan.supportPanels = [];
-    plan.hardware = [];
+      materia.tooling.casting.MoldPanels.RaisedWalls.NorthSouth).panels,
+      supportPanels,
+      null,
+      hardware);
     materia.tooling.casting.CoreSupports.sharedBridges(plan.cavity,
       document.recipe,
       plan.cores,
-      plan.supportPanels,
-      plan.hardware,
+      supportPanels,
+      hardware,
       materia.tooling.casting.MoldPanels.RaisedWalls.NorthSouth);
     var review = machinekit.tooling.CastingMoldCad.review(plan);
     check(review.symmetricDifferenceMm3 < 1e-5, "Rotated bridge keeps exact resin reconstruction");
@@ -425,35 +664,74 @@ import materia.tooling.casting.MoldRegions;
       std.Comparison.sort(edges);
       check(edges.join(",") == "bed->datum,bed->mask,bed->steel,datum->mask,datum->steel",
         "Elevated datum assembly has the exact expected blocking edges");
-      for (member in members) if (member.id != "steel") member.direction = new cadkit.modeling.Vector(0, 0, -1);
+      for (i in 0...members.length) if (members[i].id != "steel") members[i] = {
+        id: members[i].id,
+        part: members[i].part,
+        direction: new cadkit.modeling.Vector(0, 0, -1)
+      };
       var removal = machinekit.tooling.SweptRemoval.analyze(members, 1e-4);
       edges = [for (edge in removal.blocking) edge.movingId + "->" + edge.blockerId];
       std.Comparison.sort(edges);
       check(edges.join(",") == "datum->bed,mask->bed,mask->datum",
         "After cure the bed and datum release before the entry-side mask");
     }
-    hole.counterbore = {diameter: 10, depth: 2};
+    hole = {
+      id: hole.id,
+      frame: hole.frame,
+      diameter: hole.diameter,
+      depth: hole.depth,
+      extent: hole.extent,
+      thread: hole.thread,
+      tapDrill: hole.tapDrill,
+      threadDepth: hole.threadDepth,
+      clearanceDiameter: hole.clearanceDiameter,
+      counterbore: {diameter: 10, depth: 2},
+      relief: hole.relief,
+      limits: hole.limits
+    };
     check(machinekit.tooling.CastingMoldCad.maskAssemblyDirection(hole, protection, support).z == -1,
       "A stepped mask cannot be installed through its smaller far end");
-    hole.counterbore = null;
-    hole.extent = materia.casting.InsertHole.HoleExtent.Blind;
+    hole = {
+      id: hole.id,
+      frame: hole.frame,
+      diameter: hole.diameter,
+      depth: hole.depth,
+      extent: materia.casting.InsertHole.HoleExtent.Blind,
+      thread: hole.thread,
+      tapDrill: hole.tapDrill,
+      threadDepth: hole.threadDepth,
+      clearanceDiameter: hole.clearanceDiameter,
+      counterbore: null,
+      relief: hole.relief,
+      limits: hole.limits
+    };
     check(machinekit.tooling.CastingMoldCad.maskAssemblyDirection(hole, protection, support).z == -1,
       "A blind mask has only entry-side access");
   }
 
   static function sideReceiverDocument(proud:Float):materia.tooling.ToolingDocument {
-    var document = SinglePocketSetup.document(), insert = document.input.inserts[0];
-    var size = materia.casting.InsertSpec.InsertBodyCodec.box(insert.body, insert.id);
+    var document = SinglePocketSetup.document(), i0 = document.input.inserts[0];
+    var size = materia.casting.InsertSpec.InsertBodyCodec.box(i0.body, i0.id);
     var right = Math.NEGATIVE_INFINITY;
     for (point in document.input.envelope[0].profile) right = Math.max(right, point.x);
-    insert.pose = F.fromRotationMatrix(right - size.height + proud, 0, 50, [0, 0, 1, 0, 1, 0, -1, 0, 0]);
-    insert.holes = TestInsertHoles.through(5, size.height);
+    var insertPose = F.fromRotationMatrix(right - size.height + proud, 0, 50, [0, 0, 1, 0, 1, 0, -1, 0, 0]);
+    var insert = withInsert(i0, null, TestInsertHoles.through(5, size.height), null, insertPose);
     TestInsertHoles.beforeCasting(insert);
-    var recess = document.input.features.filter(feature -> feature.kind
+    var r0 = document.input.features.filter(feature -> feature.kind
       == materia.casting.CastingFeature.CastingFeatureKind.InsertRecess)[0];
-    recess.geometry.pose = insert.pose;
-    recess.openings = [materia.casting.CastingPatterns.face("body.x-max")];
-    document.input.features = [
+    var recess:materia.casting.CastingFeature = {
+      id: r0.id,
+      kind: r0.kind,
+      geometry: {solid: r0.geometry.solid, pose: insertPose},
+      openings: [materia.casting.CastingPatterns.face("body.x-max")],
+      draft: r0.draft,
+      cornerRadius: r0.cornerRadius,
+      owner: r0.owner,
+      adjustable: r0.adjustable
+    };
+    var nextInserts = document.input.inserts.copy();
+    nextInserts[0] = insert;
+    var nextInput = withInput(document.input, [
       recess,
       {
         id: "fixing-access",
@@ -468,29 +746,36 @@ import materia.tooling.casting.MoldRegions;
         owner: null,
         adjustable: []
       }
-    ];
-    document.setup.sourceToMold = F.identity();
+    ], nextInserts);
+    document = withDoc(document, nextInput, withSetup(document.setup, null, F.identity()));
     ToolingTestRules.set(document,
       "fixing-access",
       materia.tooling.casting.CastingSetup.CoreStrategy.ReusableFormer,
       10,
       {x: 0, y: 0, z: 1});
-    document.setup.sourceFingerprint = materia.tooling.ToolingCodec.inputFingerprint(document.input);
-    return document;
+    return withDoc(document, null, withSetup(document.setup, materia.tooling.ToolingCodec.inputFingerprint(nextInput)));
   }
 
   static function sideMaskAssembly(proud:Float = 0):Void {
     var document = sideReceiverDocument(proud), insert = document.input.inserts[0];
-    var process = options();
-    process.precision = [{
-      insertId: insert.id,
-      jigReference: null,
-      masterReference: null,
-      masterFlatnessMm: null,
-      releaseSpec: null,
-      holeProtectionReference: null,
-      evidence: []
-    }];
+    var baseProcess = options();
+    var process:materia.tooling.casting.CastingMoldPlan.CastingMoldOptions = {
+      foundationJointProcesses: baseProcess.foundationJointProcesses,
+      replicationJigs: baseProcess.replicationJigs,
+      precision: [{
+        insertId: insert.id,
+        jigReference: null,
+        masterReference: null,
+        masterFlatnessMm: null,
+        releaseSpec: null,
+        holeProtectionReference: null,
+        evidence: []
+      }],
+      compaction: baseProcess.compaction,
+      serviceOrientation: baseProcess.serviceOrientation,
+      overlapRule: baseProcess.overlapRule,
+      liftingEvidence: baseProcess.liftingEvidence
+    };
     var plan = machinekit.tooling.CastingMoldCad.plan(document,
       process),
       review = machinekit.tooling.CastingMoldCad.review(plan);
@@ -531,24 +816,34 @@ import materia.tooling.casting.MoldRegions;
   }
 
   static function clampedSideReceiver():Void {
-    var document = sideReceiverDocument(4), insert = document.input.inserts[0];
-    var size = materia.casting.InsertSpec.InsertBodyCodec.box(insert.body, insert.id);
-    insert.holes =
+    var document = sideReceiverDocument(4), i0 = document.input.inserts[0];
+    var size = materia.casting.InsertSpec.InsertBodyCodec.box(i0.body, i0.id);
+    var insert = withInsert(i0, null,
       machinekit.structural.InsertHoles.records(machinekit.structural.InsertHoles.tappedBlind(machinekit.structural
       .InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(6).mating()),
-      size.height));
+      size.height)));
     TestInsertHoles.beforeCasting(insert);
-    document.setup.sourceFingerprint = materia.tooling.ToolingCodec.inputFingerprint(document.input);
-    var process = options();
-    process.precision = [{
-      insertId: insert.id,
-      jigReference: null,
-      masterReference: null,
-      masterFlatnessMm: null,
-      releaseSpec: null,
-      holeProtectionReference: null,
-      evidence: []
-    }];
+    var nextInput = withInput(document.input, null, [insert].concat(document.input.inserts.slice(1)));
+    document = withDoc(document, nextInput,
+      withSetup(document.setup, materia.tooling.ToolingCodec.inputFingerprint(nextInput)));
+    var baseProcess = options();
+    var process:materia.tooling.casting.CastingMoldPlan.CastingMoldOptions = {
+      foundationJointProcesses: baseProcess.foundationJointProcesses,
+      replicationJigs: baseProcess.replicationJigs,
+      precision: [{
+        insertId: insert.id,
+        jigReference: null,
+        masterReference: null,
+        masterFlatnessMm: null,
+        releaseSpec: null,
+        holeProtectionReference: null,
+        evidence: []
+      }],
+      compaction: baseProcess.compaction,
+      serviceOrientation: baseProcess.serviceOrientation,
+      overlapRule: baseProcess.overlapRule,
+      liftingEvidence: baseProcess.liftingEvidence
+    };
     var plan = machinekit.tooling.CastingMoldCad.plan(document,
       process),
       review = machinekit.tooling.CastingMoldCad.review(plan);
@@ -564,8 +859,29 @@ import materia.tooling.casting.MoldRegions;
 
   /** Keep the generic shared-row check when deleting the obsolete strut pads. */
   static function overlappingBridgeRows():Void {
-    var recipe = SinglePocketSetup.document().recipe;
-    recipe.hardware.minimumBridgeWidth = 80;
+    var baseRecipe = SinglePocketSetup.document().recipe, bh = baseRecipe.hardware;
+    var recipe = withRecipe(baseRecipe, null, {
+      fixtureReceiver: bh.fixtureReceiver,
+      plugDepth: bh.plugDepth,
+      plugMaterial: bh.plugMaterial,
+      sealMargin: bh.sealMargin,
+      sealMaterial: bh.sealMaterial,
+      minimumBridgeWidth: 80,
+      locatingPinDiameter: bh.locatingPinDiameter,
+      supportScrewDiameter: bh.supportScrewDiameter,
+      supportClearanceDiameter: bh.supportClearanceDiameter,
+      secondaryPinTravel: bh.secondaryPinTravel,
+      padDepth: bh.padDepth,
+      labelOffset: bh.labelOffset,
+      datumThickness: bh.datumThickness,
+      datumPostWidth: bh.datumPostWidth,
+      formerFlangeThickness: bh.formerFlangeThickness,
+      formerFlangeMargin: bh.formerFlangeMargin,
+      fixturePinDiameter: bh.fixturePinDiameter,
+      fixturePinEmbed: bh.fixturePinEmbed,
+      fixturePinSpacing: bh.fixturePinSpacing,
+      fixtureSlotToolDiameter: bh.fixtureSlotToolDiameter
+    });
     var cavity = {x: -300.0, y: -200.0, z: 0.0, width: 600.0, depth: 400.0, height: 60.0};
     var cores = [for (index in 0...2) MoldCoreLayers.box({
       x: index == 0 ? -180.0 : 100.0,
@@ -638,7 +954,7 @@ import materia.tooling.casting.MoldRegions;
       withdrawal: {x: 0.0, y: 0.0, z: -1.0}
     };
     var foam = materia.tooling.casting.MoldCores.singleBox(gapCore.foamEnvelope, gapCore.id);
-    materia.tooling.casting.CoreSupports.socketFoot(gapCore,
+    gapCore = materia.tooling.casting.CoreSupports.socketFoot(gapCore,
       {x: foam.x, y: foam.y, width: foam.width, depth: foam.depth},
       {x: 20.0, y: 20.0, width: 100.0, depth: 100.0},
       0,
@@ -663,10 +979,8 @@ import materia.tooling.casting.MoldRegions;
     var jobs = materia.tooling.casting.MoldCores.cuttingJobs(gapCore);
     if (jobs.length != gapCore.layers.length + 1 || jobs[jobs.length - 1].cutting.block.height
       < 10) throw 'The separate gap-spanning locating foot must be supplied in the wire-cut stock jobs';
-    gapCore.support.assemblyByLayer = true;
-    gapCore.support.breakoutAfterLift = true;
     var half = (foam.width - recipe.adhesiveLineThickness) / 2;
-    gapCore.layers = [for (right in [false, true]) materia.tooling.casting.CoreSupports.cutting({
+    gapCore = withCore(gapCore, null, [for (right in [false, true]) materia.tooling.casting.CoreSupports.cutting({
       x: foam.x + (right ? half + recipe.adhesiveLineThickness : 0),
       y: foam.y,
       z: foam.z,
@@ -674,7 +988,7 @@ import materia.tooling.casting.MoldRegions;
       depth: foam.depth,
       height: foam.height
     },
-      recipe.coreWireAxis)];
+      recipe.coreWireAxis)], withCoreSupport(gapCore.support, null, true, true));
     var baseMembers = materia.tooling.casting.MoldCores.baseAssemblyMembers(gapCore);
     if (baseMembers.length != 2
       || baseMembers.indexOf(gapCore.id) < 0 || materia.tooling.casting.MoldCores.assemblyMembers(gapCore).length
@@ -685,7 +999,7 @@ import materia.tooling.casting.MoldRegions;
       materia.tooling.casting.CoreSupport.CoreSupportKind.Bridge);
     var topFoam = materia.tooling.casting.MoldCores.singleBox(topCore.foamEnvelope, topCore.id);
     var halfHeight = (topFoam.height - recipe.adhesiveLineThickness) / 2;
-    topCore.layers = [for (upper in [false, true]) materia.tooling.casting.CoreSupports.cutting({
+    topCore = withCore(topCore, null, [for (upper in [false, true]) materia.tooling.casting.CoreSupports.cutting({
       x: topFoam.x,
       y: topFoam.y,
       z: topFoam.z + (upper ? halfHeight + recipe.adhesiveLineThickness : 0),
@@ -693,8 +1007,7 @@ import materia.tooling.casting.MoldRegions;
       depth: topFoam.depth,
       height: halfHeight
     },
-      recipe.coreWireAxis)];
-    topCore.support.assemblyByLayer = true;
+      recipe.coreWireAxis)], withCoreSupport(topCore.support, null, true));
     if (materia.tooling.casting.MoldCores.assemblyAnchor(topCore) != 1
       || materia.tooling.casting.MoldCores.bridgeAssemblyMembers(topCore).join(',')
       != topCore.id) throw 'Only the actual carrier-facing stock preassembles with a bridge';
@@ -703,9 +1016,7 @@ import materia.tooling.casting.MoldRegions;
 
   static function declaredBedNetwork():Void {
     var document = SinglePocketSetup.document();
-    document.input.inserts = [];
-    document.setup.sourceToMold = F.identity();
-    document.input.features = [for (index in 0...2) {
+    var initInput = withInput(document.input, [for (index in 0...2) {
       id: index == 0 ? "shaft" : "drive-channel",
       kind: materia.casting.CastingFeature.CastingFeatureKind.ServiceOpening, geometry: {
         solid: materia.casting.CastingFeature.CastingGeometrySolid.Cut(materia.casting.CastingSolid.Box(60,
@@ -719,13 +1030,15 @@ import materia.tooling.casting.MoldRegions;
         degrees: 0,
         axis: {x: 0, y: 0, z: 1}
       }, cornerRadius: 0, owner: null, adjustable: []
-    }];
+    }], []);
+    document = withDoc(document, initInput, withSetup(document.setup, null, F.identity()));
     for (feature in document.input.features) ToolingTestRules.set(document,
       feature.id,
       SacrificialEPS,
       0,
       {x: 0.0, y: 0.0, z: -1.0});
-    document.setup.sourceFingerprint = materia.tooling.ToolingCodec.inputFingerprint(document.input);
+    document = withDoc(document, null,
+      withSetup(document.setup, materia.tooling.ToolingCodec.inputFingerprint(document.input)));
     var before = materia.tooling.ToolingCodec.encodeInput(document.input);
     var plan = machinekit.tooling.CastingMoldCad.plan(document, options());
     check(plan.cores.length == 1
@@ -755,7 +1068,8 @@ import materia.tooling.casting.MoldRegions;
       adjustable: []
     });
     ToolingTestRules.set(document, "round-neighbour", SacrificialEPS, 0, {x: 0.0, y: 0.0, z: -1.0});
-    document.setup.sourceFingerprint = materia.tooling.ToolingCodec.inputFingerprint(document.input);
+    document = withDoc(document, null,
+      withSetup(document.setup, materia.tooling.ToolingCodec.inputFingerprint(document.input)));
     var networks = materia.tooling.casting.EPSAccessNetworks.plan(document,
       materia.tooling.casting.CastingStrategies.resolve(document),
       []);

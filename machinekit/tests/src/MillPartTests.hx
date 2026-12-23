@@ -36,14 +36,20 @@ class MillPartTests {
       < screw.axialStiffness() * 0.8)) throw "the nut and bearings make the drive softer than its shaft alone";
     if (relation.assumptions().filter(a -> a.label.indexOf("ball screw drive stiffness")
       >= 0).length != 1) throw "A ball screw's stiffness is stated as assumed (shaft, nut and bearings), not as rigid";
-    var rebuilt:BallScrew = cast screw.componentType().create(screw.values());
+    var screwType = screw.componentType();
+    if (screwType == null) throw "Missing screw component type";
+    var rebuilt:BallScrew = cast screwType.create(screw.values());
     near(rebuilt.criticalSpeed(Fixed, Simple), screw.criticalSpeed(Fixed, Simple), "Rebuilt support speed");
-    var rebuiltNut:BallNut = cast nut.componentType().create(nut.values());
+    var nutType = nut.componentType();
+    if (nutType == null) throw "Missing nut component type";
+    var rebuiltNut:BallNut = cast nutType.create(nut.values());
     near(rebuiltNut.connector("mountFace").frame.z, 45, "Catalogue flange face");
     near(rebuiltNut.flangeDiameter, 48, "Rebuilt flange diameter");
     var fixed = machinekit.motion.ScrewSupportUnit.bk12(), floating = machinekit.motion.ScrewSupportUnit.bf12();
     if (fixed.support != Fixed || floating.support != Simple) throw "BK/BF support conditions";
-    var rebuiltSupport:machinekit.motion.ScrewSupportUnit = cast floating.componentType().create(floating.values());
+    var floatingType = floating.componentType();
+    if (floatingType == null) throw "Missing support component type";
+    var rebuiltSupport:machinekit.motion.ScrewSupportUnit = cast floatingType.create(floating.values());
     if (rebuiltSupport.support != Simple) throw "Support recipe must retain floating bearing";
     near(fixed.connector("mount").frame.y, -25, "Support foot frame");
     var rail = machinekit.motion.LinearRailSystem.forProfile("HGH15CA", 400, 2);
@@ -85,14 +91,18 @@ class MillPartTests {
       if (!Math.isFinite(mass.mass) || Math.abs(mass.mass - expectedMass) > 0.01 || mass.inertia
         == null) throw 'Mill casting $kind mass ${mass.mass} kg differs from its checked design ($expectedMass kg)';
       near(casting.connector("top").frame.z, casting.height, "Casting top frame");
-      var rebuiltCasting = casting.componentType().create(casting.values());
+      var castingType = casting.componentType();
+      if (castingType == null) throw 'Missing component type for mill casting $kind';
+      var rebuiltCasting = castingType.create(casting.values());
       near(rebuiltCasting.massProperties().mass, mass.mass, "Rebuilt casting mass");
       println('mill casting ${kind}: ${mass.mass} kg');
     }
     for (watts in [400, 750]) {
       var motor = ServoMotor.model('GENERIC-SERVO-${watts}W');
       near(motor.rating.ratedTorque * motor.rating.ratedSpeed, watts, "Servo rated power");
-      var restoredMotor:ServoMotor = cast motor.componentType().create(motor.values());
+      var motorType = motor.componentType();
+      if (motorType == null) throw 'Missing component type for servo $watts';
+      var restoredMotor:ServoMotor = cast motorType.create(motor.values());
       near(restoredMotor.rating.ratedTorque, motor.rating.ratedTorque, "Rebuilt servo rated torque");
       if (motor.actuator("motor", "axis", 48, 0.5).assumed == null) throw "Generic servo must declare assumed ratings";
     }

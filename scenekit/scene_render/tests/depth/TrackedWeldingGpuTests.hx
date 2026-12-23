@@ -225,7 +225,7 @@ class TrackedWeldingGpuTests {
     check(sawArcDuringRelease, "Normal wire-off release must preserve the native arc for checked burnback");
     runner.dispose();
     function faultTrial(mode:String):Void {
-      var flags = {injected: false, missing: false, stale: false, dropout: false};
+      var injected = false, missing = false, stale = false, dropout = false;
       function box(z0:Float, z1:Float, size:Float):Array<Float> {
         var vertices:Array<Float> = [];
         for (x in [-size, size]) for (y in [-size, size]) for (z in [z0, z1]) {
@@ -247,7 +247,7 @@ class TrackedWeldingGpuTests {
       var trial = new TrackedWeldingRunner(robot,
         arm,
         "camera",
-        () -> flags.missing ? null : latest,
+        () -> missing ? null : latest,
         () -> runtime.pollEvents(),
         channels,
         limits,
@@ -292,13 +292,13 @@ class TrackedWeldingGpuTests {
       var seenRun = trial.runIndex, ignitions = 0, previousArc = false;
       for (_ in 0...2500) {
         var now = Int64.toFloat(robot.snapshot().sourceTimestampNs) * 1e-9;
-        if (!flags.stale && source.captureDue(now)) {
+        if (!stale && source.captureDue(now)) {
           var camera = Transform3.from(pose().translation().add(new Vec3(-0.2, 0, 0)), Quat.identity()),
             p = camera.translation();
           source.capture(now, renderer, snapshot, Transform.identity().translated(p.x, p.y, p.z), new SceneView(),
             camera);
         }
-        if (!flags.stale) for (packet in source.deliver(now)) latest = measured(packet);
+        if (!stale) for (packet in source.deliver(now)) latest = measured(packet);
         var arc = switch runtime.channelValue(channels.arc) {
           case Digital(value): value;
           default: false;
@@ -314,13 +314,13 @@ class TrackedWeldingGpuTests {
           default: 0.0;
         };
         var drop = false;
-        if (!flags.injected && (mode == "crater-dropout" ? trial.phaseName() == "Crater" : trial.phaseName()
+        if (!injected && (mode == "crater-dropout" ? trial.phaseName() == "Crater" : trial.phaseName()
           == "Depositing" && trial.distance > 0.004)) {
-          flags.injected = true;
+          injected = true;
           if (mode == "arc-loss") drop = true;
-          if (mode == "missing") flags.missing = true;
-          if (mode == "stale") flags.stale = true;
-          if (mode == "crater-dropout") flags.dropout = true;
+          if (mode == "missing") missing = true;
+          if (mode == "stale") stale = true;
+          if (mode == "crater-dropout") dropout = true;
           if (mode == "clearance") {
             var wall = bodies.objects[1];
             bodies.objects[1] = new collisionkit.DescribedObject(wall.name,
@@ -329,6 +329,7 @@ class TrackedWeldingGpuTests {
               collisionkit.CollisionGeometry.Convex(box(0.0095, 0.0105, 1.0)),
               wall.inflation,
               wall.source);
+            if (obstacle == null) throw "Expected collision clearance obstacle";
             cast(obstacle, robotkit.collision.CollisionClearance).reset();
           }
         }
@@ -337,7 +338,7 @@ class TrackedWeldingGpuTests {
             arcCommanded: arc,
             wireSpeed: wire,
             voltageSet: voltage,
-            supplyReady: mode != "no-arc" && !drop && !flags.dropout,
+            supplyReady: mode != "no-arc" && !drop && !dropout,
             tipDistance: 0.002,
             wireDistance: 0.002
           });
@@ -349,7 +350,7 @@ class TrackedWeldingGpuTests {
         }
         check(!(trial.motion.running && trial.tracking.ownsMotion()), 'Motion owners overlap during $mode');
         harness.step(Int64.ofInt(++tick));
-        if (mode == "clearance" && flags.injected) minimumGap = Math.min(minimumGap,
+        if (mode == "clearance" && injected) minimumGap = Math.min(minimumGap,
           0.0095 - (pose().translation().z + 0.001));
         if (trial.phaseName() == "Depositing") {
           minimumY = Math.min(minimumY, pose().translation().y);
@@ -375,13 +376,13 @@ class TrackedWeldingGpuTests {
       }, 'Tracked $mode must leave the native arc off');
       check(trial.tracking.atRest(), 'Tracked $mode must reach observed rest');
       if (mode == "arc-loss") {
-        check(flags.injected && trial.completed() && trial.restarts() == 1,
+        check(injected && trial.completed() && trial.restarts() == 1,
           'Tracked arc loss must complete through exactly one shared recovery: ${trial.failure()}');
         var process:processkit.ProcessRun = cast trial.current;
         check(Math.abs(process.lastProgramStart - Math.max(0.0, process.interruptedAt - process.recipe.recoveryBackoff))
           < 1e-9, "Tracked recovery must reuse the actual interrupted-distance backoff");
       } else if (mode == "crater-dropout") {
-        check(flags.injected && trial.completed() && trial.restarts() == 0,
+        check(injected && trial.completed() && trial.restarts() == 0,
           'Crater supply dropout must finish without another weld restart: ${trial.failure()}');
       } else if (mode == "partition") {
         check(trial.completed() && trial.restarts() == 0 && trial.runCount == 2 && trial.runIndex == 2

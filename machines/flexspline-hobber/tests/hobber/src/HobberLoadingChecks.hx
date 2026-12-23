@@ -33,9 +33,9 @@ class HobberLoadingChecks {
         gap = (diameter - machine.mandrel.parameterNumber("outside")) / 2;
       if (Math.abs(gap - FlexsplineHobber.LOADING_CLEARANCE / 2) > 1e-8)
         throw "collapsed sleeve must have the 20 um diametral loading clearance";
-      var seat = machine.mandrel.parameterNumber("workSeat"),
-        start = machine.mandrel.parameterNumber("sleeveStart"),
-        end = start + machine.mandrel.parameterNumber("sleeveLength");
+      var seat = machine.mandrel.parameterNumber("workSeat");
+      machine.mandrel.parameterNumber("sleeveStart");
+      machine.mandrel.parameterNumber("sleeveLength");
       if (!machine.mandrel.pressesBand(seat, machine.spec.faceWidth))
         throw "pressure must start at the cup open edge and cover the band plus the pressed margin";
       var protrusion = machine.mandrel.parameterNumber("height") - seat;

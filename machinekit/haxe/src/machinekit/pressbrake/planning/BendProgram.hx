@@ -18,7 +18,7 @@ class BendProgram {
   public function finalState():SheetState {
     var state = new SheetState();
     for (step in ordered) {
-      var applied = state.set(step.setup.bend, step.setup.process.targetAngle);
+      state.set(step.setup.bend, step.setup.process.targetAngle);
     }
     return state;
   }

@@ -22,8 +22,49 @@ class RegionCorePlannerTests {
   static function variants(document:materia.tooling.ToolingDocument,
       options:CastingMoldOptions,
       original:CastingMoldPlan):Void {
-    var changed = ToolingCodec.copy(document);
-    changed.recipe.core.height = 20;
+    function withDocHeight(doc:materia.tooling.ToolingDocument, height:Float):materia.tooling.ToolingDocument {
+      var r = doc.recipe, rc = r.core;
+      return {
+        input: doc.input,
+        setup: doc.setup,
+        recipe: {
+          former: r.former,
+          featureRules: r.featureRules,
+          designReview: r.designReview,
+          id: r.id,
+          revision: r.revision,
+          panel: r.panel,
+          core: {
+            materialSpec: rc.materialSpec,
+            width: rc.width,
+            depth: rc.depth,
+            height: height,
+            densityKgM3: rc.densityKgM3,
+            compressionStrengthPa: rc.compressionStrengthPa,
+            compressionStrainFraction: rc.compressionStrainFraction,
+            maximumTemperatureC: rc.maximumTemperatureC,
+            evidence: rc.evidence
+          },
+          jointClearance: r.jointClearance,
+          jointLiningAllowance: r.jointLiningAllowance,
+          jointMachiningAllowance: r.jointMachiningAllowance,
+          hardware: r.hardware,
+          coreWireAxis: r.coreWireAxis,
+          adhesiveLineThickness: r.adhesiveLineThickness,
+          mixDensityKgM3: r.mixDensityKgM3,
+          steelDensityKgM3: r.steelDensityKgM3,
+          handlingLoadFactor: r.handlingLoadFactor,
+          linerThickness: r.linerThickness,
+          routerDiameter: r.routerDiameter,
+          minimumLigament: r.minimumLigament,
+          resinSpec: r.resinSpec,
+          releaseSystem: r.releaseSystem,
+          adhesiveSpec: r.adhesiveSpec,
+          processEvidence: r.processEvidence
+        }
+      };
+    }
+    var changed = withDocHeight(ToolingCodec.copy(document), 20);
     var alternate = machinekit.tooling.CastingMoldCad.plan(changed, options);
     check(alternate.cores[0].layers.length != original.cores[0].layers.length,
       "a stock-thickness change rebuilds the actual foam pieces");
@@ -41,19 +82,53 @@ class RegionCorePlannerTests {
       20);
     mixed.input.features.push(service);
     ToolingTestRules.set(mixed, service.id, ReusableFormer, 10, {x: -1, y: 0, z: 0});
-    mixed.setup.sourceFingerprint = ToolingCodec.inputFingerprint(mixed.input);
+    var ms = mixed.setup;
+    mixed = {
+      input: mixed.input,
+      setup: {
+        id: ms.id,
+        revision: ms.revision,
+        sourceFingerprint: ToolingCodec.inputFingerprint(mixed.input),
+        sourceToMold: ms.sourceToMold,
+        fillHeightMm: ms.fillHeightMm,
+        freeboardMm: ms.freeboardMm
+      },
+      recipe: mixed.recipe
+    };
     var mixedPlan = machinekit.tooling.CastingMoldCad.plan(mixed, options);
     check(mixedPlan.cores.length == 1 && mixedPlan.formers.length == 1,
       "an intersecting side former reserves the exact triangular EPS region");
     var mixedReview = machinekit.tooling.CastingMoldCad.review(mixedPlan);
     check(mixedReview.symmetricDifferenceMm3 < 1e-5, "mixed core/former ownership reconstructs the source union");
     var pair = ToolingCodec.copy(document);
-    var round = materia.casting.CastingFeatureCodec.copy(pair.input.features)[0];
-    round.id = "round-pocket";
-    round.geometry.solid = Cut(materia.casting.CastingSolid.Cylinder(80, 61));
-    round.geometry.pose = F.translation(75, 10, -1);
+    var r0 = materia.casting.CastingFeatureCodec.copy(pair.input.features)[0];
+    var round:materia.casting.CastingFeature = {
+      id: "round-pocket",
+      kind: r0.kind,
+      geometry: {
+        solid: Cut(materia.casting.CastingSolid.Cylinder(80, 61)),
+        pose: F.translation(75, 10, -1)
+      },
+      openings: r0.openings,
+      draft: r0.draft,
+      cornerRadius: r0.cornerRadius,
+      owner: r0.owner,
+      adjustable: r0.adjustable
+    };
     pair.input.features.push(round);
-    pair.setup.sourceFingerprint = ToolingCodec.inputFingerprint(pair.input);
+    var ps = pair.setup;
+    pair = {
+      input: pair.input,
+      setup: {
+        id: ps.id,
+        revision: ps.revision,
+        sourceFingerprint: ToolingCodec.inputFingerprint(pair.input),
+        sourceToMold: ps.sourceToMold,
+        fillHeightMm: ps.fillHeightMm,
+        freeboardMm: ps.freeboardMm
+      },
+      recipe: pair.recipe
+    };
     var plan = machinekit.tooling.CastingMoldCad.plan(pair, options);
     check(plan.cores.length == 2, "two different non-box cores share the generic support planner");
     var forward:Array<materia.tooling.panel.PanelAssemblyPlan.PanelPlacement> = [],
@@ -99,17 +174,41 @@ class RegionCorePlannerTests {
       && materia.casting.CastingRecordCodec.optionalNumber(castability, "maximumDiameterUpperMm") == null,
       "exported unsupported section measurements remain null");
     var originalFingerprint = process.processFingerprint;
-    process.processFingerprint = "stale";
+    var staleProcess:materia.tooling.process.CastingProcessAnalysis.CastingProcessReport = {
+      sourceFingerprint: process.sourceFingerprint,
+      processFingerprint: "stale",
+      spec: process.spec,
+      fill: process.fill,
+      pour: process.pour,
+      compound: process.compound,
+      sections: process.sections,
+      castability: process.castability,
+      aggregate: process.aggregate,
+      validation: process.validation,
+      fabrication: process.fabrication
+    };
     rejects(() -> machinekit.tooling.ToolingProcessExport.write(plan,
-      process.spec,
+      staleProcess.spec,
       9.80665,
       directory,
       null,
       FabricationTests.spec(),
       null,
-      process),
+      staleProcess),
       "Stale process export report");
-    process.processFingerprint = originalFingerprint;
+    process = {
+      sourceFingerprint: process.sourceFingerprint,
+      processFingerprint: originalFingerprint,
+      spec: process.spec,
+      fill: process.fill,
+      pour: process.pour,
+      compound: process.compound,
+      sections: process.sections,
+      castability: process.castability,
+      aggregate: process.aggregate,
+      validation: process.validation,
+      fabrication: process.fabrication
+    };
     var markdown = std.fs.Files.readText(directory + "/castability-review.md").unwrap();
     check(markdown.indexOf("process.castability.release.") >= 0
       && markdown.indexOf("process.level1.lifting-points") >= 0,
@@ -138,14 +237,101 @@ class RegionCorePlannerTests {
 
   public static function main():Void run();
   public static function run():Void {
-    var document = SinglePocketSetup.document(), feature = document.input.features.filter(row -> row.id == "pocket")[0];
-    feature.geometry.solid = Prism(Profiles.polygon([{x: -40, y: -30}, {x: 40, y: -30}, {x: 0, y: 50}]), 61);
-    feature.geometry.pose = F.translation(0, 0, -1);
-    document.input.features = [feature];
-    document.input.inserts = [];
-    document.recipe.core.height = 16;
-    document.recipe.hardware.minimumBridgeWidth = 40;
-    document.setup.sourceFingerprint = ToolingCodec.inputFingerprint(document.input);
+    var baseDoc = SinglePocketSetup.document(), f0 = baseDoc.input.features.filter(row -> row.id == "pocket")[0];
+    var feature:materia.casting.CastingFeature = {
+      id: f0.id,
+      kind: f0.kind,
+      geometry: {
+        solid: Prism(Profiles.polygon([{x: -40, y: -30}, {x: 40, y: -30}, {x: 0, y: 50}]), 61),
+        pose: F.translation(0, 0, -1)
+      },
+      openings: f0.openings,
+      draft: f0.draft,
+      cornerRadius: f0.cornerRadius,
+      owner: f0.owner,
+      adjustable: f0.adjustable
+    };
+    var bi = baseDoc.input, br = baseDoc.recipe, rc = br.core, rh = br.hardware, bs = baseDoc.setup;
+    var docInput:materia.tooling.casting.CastingToolingInput = {
+      id: bi.id,
+      revision: bi.revision,
+      lengthUnit: bi.lengthUnit,
+      datumScheme: bi.datumScheme,
+      interfaceContext: bi.interfaceContext,
+      interfaces: bi.interfaces,
+      envelope: bi.envelope,
+      features: [feature],
+      postCureInserts: bi.postCureInserts,
+      inserts: [],
+      liftingPoints: bi.liftingPoints
+    };
+    var document:materia.tooling.ToolingDocument = {
+      input: docInput,
+      setup: {
+        id: bs.id,
+        revision: bs.revision,
+        sourceFingerprint: ToolingCodec.inputFingerprint(docInput),
+        sourceToMold: bs.sourceToMold,
+        fillHeightMm: bs.fillHeightMm,
+        freeboardMm: bs.freeboardMm
+      },
+      recipe: {
+        former: br.former,
+        featureRules: br.featureRules,
+        designReview: br.designReview,
+        id: br.id,
+        revision: br.revision,
+        panel: br.panel,
+        core: {
+          materialSpec: rc.materialSpec,
+          width: rc.width,
+          depth: rc.depth,
+          height: 16,
+          densityKgM3: rc.densityKgM3,
+          compressionStrengthPa: rc.compressionStrengthPa,
+          compressionStrainFraction: rc.compressionStrainFraction,
+          maximumTemperatureC: rc.maximumTemperatureC,
+          evidence: rc.evidence
+        },
+        jointClearance: br.jointClearance,
+        jointLiningAllowance: br.jointLiningAllowance,
+        jointMachiningAllowance: br.jointMachiningAllowance,
+        hardware: {
+          fixtureReceiver: rh.fixtureReceiver,
+          plugDepth: rh.plugDepth,
+          plugMaterial: rh.plugMaterial,
+          sealMargin: rh.sealMargin,
+          sealMaterial: rh.sealMaterial,
+          minimumBridgeWidth: 40,
+          locatingPinDiameter: rh.locatingPinDiameter,
+          supportScrewDiameter: rh.supportScrewDiameter,
+          supportClearanceDiameter: rh.supportClearanceDiameter,
+          secondaryPinTravel: rh.secondaryPinTravel,
+          padDepth: rh.padDepth,
+          labelOffset: rh.labelOffset,
+          datumThickness: rh.datumThickness,
+          datumPostWidth: rh.datumPostWidth,
+          formerFlangeThickness: rh.formerFlangeThickness,
+          formerFlangeMargin: rh.formerFlangeMargin,
+          fixturePinDiameter: rh.fixturePinDiameter,
+          fixturePinEmbed: rh.fixturePinEmbed,
+          fixturePinSpacing: rh.fixturePinSpacing,
+          fixtureSlotToolDiameter: rh.fixtureSlotToolDiameter
+        },
+        coreWireAxis: br.coreWireAxis,
+        adhesiveLineThickness: br.adhesiveLineThickness,
+        mixDensityKgM3: br.mixDensityKgM3,
+        steelDensityKgM3: br.steelDensityKgM3,
+        handlingLoadFactor: br.handlingLoadFactor,
+        linerThickness: br.linerThickness,
+        routerDiameter: br.routerDiameter,
+        minimumLigament: br.minimumLigament,
+        resinSpec: br.resinSpec,
+        releaseSystem: br.releaseSystem,
+        adhesiveSpec: br.adhesiveSpec,
+        processEvidence: br.processEvidence
+      }
+    };
     var options = RegionCorePlannerTests.options(document);
     var plan = machinekit.tooling.CastingMoldCad.plan(document, options);
     check(plan.cores.length == 1 && plan.formers.length == 0, "a triangular source cavity uses one exact EPS core");
@@ -185,8 +371,18 @@ class RegionCorePlannerTests {
       "every real EPS stock piece has exact finished section drawings");
     check(Math.abs(R.volume(core.cavity, core.id) - 192000) < 1e-5,
       "gross triangular cavity agrees with its independent analytic volume");
-    var spec = ProcessTests.spec();
-    spec.recipeFingerprint = ToolingCodec.recipeFingerprint(document.recipe);
+    var baseSpec = ProcessTests.spec();
+    var spec:materia.tooling.process.CastingProcessSpec = {
+      id: baseSpec.id,
+      revision: baseSpec.revision,
+      recipeFingerprint: ToolingCodec.recipeFingerprint(document.recipe),
+      pourRateMm3PerSecond: baseSpec.pourRateMm3PerSecond,
+      maximumAirEscapeWidthMm: baseSpec.maximumAirEscapeWidthMm,
+      mixComposition: baseSpec.mixComposition,
+      mixer: baseSpec.mixer,
+      castability: baseSpec.castability,
+      compound: baseSpec.compound
+    };
     var process = materia.tooling.process.CastingProcessAnalysis.analyze(plan,
       spec,
       9.80665,

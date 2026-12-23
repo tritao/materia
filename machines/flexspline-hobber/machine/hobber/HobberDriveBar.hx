@@ -153,10 +153,12 @@ class HobberDriveBar extends HobberMadePart {
         bounds[ni + 3] - bounds[ni]).fixedBy("ground flat bar, matched pair for the axis");
       blank = b.label(b.block(length, width, thickness), "Ground bar");
     });
-    var body = blank;
+    var resolvedBlank = blank;
+    if (resolvedBlank == null) throw "Drive bar stock was not created";
+    var body:Null<cadkit.parametric.Feature> = resolvedBlank;
     if (axis.id == "Z" && support == "floating") {
       var tools = runningClearance(axis, support, b);
-      body = b.label(b.cutAll(blank, tools, [for (i in 0...tools.length) 'swivel head sweep ${i + 1}']),
+      body = b.label(b.cutAll(resolvedBlank, tools, [for (i in 0...tools.length) 'swivel head sweep ${i + 1}']),
         "Z running clearance");
     }
     // Its two interfaces: the pad face on the casting (the frame itself) and the seat the support stands on (the far face).

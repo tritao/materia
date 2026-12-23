@@ -7,8 +7,10 @@ import materia.assembly.AssemblyFrames;
 class ExtrusionFrame extends MachineAssembly {
   public function new(?overrides:Map<String, machinekit.component.MachineComponent>) {
     super();
-    function chosen(id:String, fallback:machinekit.component.MachineComponent):machinekit.component.MachineComponent
-      return overrides != null && overrides.exists(id) ? overrides.get(id) : fallback;
+    function chosen(id:String, fallback:machinekit.component.MachineComponent):machinekit.component.MachineComponent {
+      var map = overrides;
+      return map != null && map.exists(id) ? map.get(id) : fallback;
+    }
     function add(id:String,
         fallback:machinekit.component.MachineComponent,
         ?pose:materia.assembly.AssemblyRecord.AssemblyFrame):Void

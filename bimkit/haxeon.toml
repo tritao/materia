@@ -1,8 +1,8 @@
 version = 1
 sourceRoots = ["haxe/src"]
-scopeSourceRoots = false
 target = "host"
 nullSafety = "strict"
+warningsAsErrors = true
 
 [package]
 name = "bimkit"

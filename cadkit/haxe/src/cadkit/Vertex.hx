@@ -3,7 +3,7 @@ package cadkit;
 import CadKit;
 
 /** Semantic wrapper around an owning vertex subshape handle. */
-class Vertex {
+class Vertex implements std.Disposable {
   private final shape:Shape;
 
   public function new(shape:Shape) {
@@ -24,5 +24,9 @@ class Vertex {
 
   public function close():Bool {
     return shape.close();
+  }
+
+  public function dispose():Void {
+    close();
   }
 }

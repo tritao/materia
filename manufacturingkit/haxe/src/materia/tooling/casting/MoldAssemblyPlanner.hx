@@ -99,6 +99,12 @@ class MoldAssemblyPlanner {
       if (step != dependency && step.dependsOn.indexOf(dependency.id) < 0) step.dependsOn.push(dependency.id);
     }
     function after(member:String, support:String):Void requires(operation(member), operation(support));
+    function replaceStep(old:MoldAssemblyStep, next:MoldAssemblyStep):MoldAssemblyStep {
+      var index = steps.indexOf(old);
+      if (index >= 0) steps[index] = next;
+      for (member in next.memberIds) owner.set(member, next);
+      return next;
+    }
     var byMotion = new Map<String, MoldAssemblyStep>();
     for (id in sweep.assemblyOrder) {
       var matches = motions.filter(m -> m.id == id);
@@ -131,8 +137,32 @@ class MoldAssemblyPlanner {
       requires(later, before);
     }
     var base = p.panels.members[0].panel.id;
-    for (panel in p.panels.members.concat(p.supportPanels)) operation(panel.panel.id).kind = Panel;
-    operation(base).kind = Base;
+    for (panel in p.panels.members.concat(p.supportPanels)) {
+      var current = operation(panel.panel.id);
+      replaceStep(current, {
+        id: current.id,
+        kind: Panel,
+        title: current.title,
+        instruction: current.instruction,
+        memberIds: current.memberIds,
+        highlightIds: current.highlightIds,
+        dependsOn: current.dependsOn,
+        clearance: current.clearance,
+        evidence: current.evidence
+      });
+    }
+    var baseStep = operation(base);
+    replaceStep(baseStep, {
+      id: baseStep.id,
+      kind: Base,
+      title: baseStep.title,
+      instruction: baseStep.instruction,
+      memberIds: baseStep.memberIds,
+      highlightIds: baseStep.highlightIds,
+      dependsOn: baseStep.dependsOn,
+      clearance: baseStep.clearance,
+      evidence: baseStep.evidence
+    });
     var prepare = manual("prepare-base",
       Preparation,
       [],
@@ -168,11 +198,18 @@ class MoldAssemblyPlanner {
         case OnDatum(volume, _, _):
           volume.id;
       };
-      steel.kind = Steel;
-      steel.title = "Place steel insert " + fixture.insertId;
-      steel.instruction =
-        "Locate the steel insert on its highlighted support and align its receiving holes before securing it.";
-      steel.highlightIds.push(support);
+      var steelStep = replaceStep(steel, {
+        id: steel.id,
+        kind: Steel,
+        title: "Place steel insert " + fixture.insertId,
+        instruction: "Locate the steel insert on its highlighted support and align its receiving holes before securing it.",
+        memberIds: steel.memberIds,
+        highlightIds: steel.highlightIds,
+        dependsOn: steel.dependsOn,
+        clearance: steel.clearance,
+        evidence: steel.evidence
+      });
+      steelStep.highlightIds.push(support);
       after(insert, support);
       switch fixture.support {
         case OnDatum(volume, _, location):

@@ -139,7 +139,8 @@ class MillFemExport {
       folder:String,
       ?capturedProvenance:Dynamic,
       ?conceptPath:String):Dynamic {
-    var zLayout:MillZAxisLayout = frame.zAxis;
+    var zLayout = frame.zAxis;
+    if (zLayout == null) throw "FEM export requires a Z axis layout";
     var referencePath = conceptPath == null ? root() + "/" + DIRECTORY + "/build/mill-frame-concept.json" : conceptPath;
     var referenceText = std.fs.Files.readText(referencePath).unwrap();
     var repository = root();
@@ -161,7 +162,9 @@ class MillFemExport {
         value: frame.base}, {id: "column", value: frame.column}]) for (insert in foundation.value.insertLocations()) {
         var casting = 'frame/${foundation.id}/casting', steel = 'frame/${foundation.id}/${insert.id}';
         var a = members.filter(m -> m.id == casting)[0], b = members.filter(m -> m.id == steel)[0];
-        var overlap = cache.overlap(a.component, poses.get(casting), b.component, poses.get(steel));
+        var poseA = poses.get(casting), poseB = poses.get(steel);
+        if (poseA == null || poseB == null) throw 'Missing FEM pose for $casting or $steel';
+        var overlap = cache.overlap(a.component, poseA, b.component, poseB);
         if (overlap > 1e-3) throw 'FEM casting/insert overlap at $steel: $overlap mm3';
         interfaces.push({
           kind: "cast-in",
@@ -353,7 +356,8 @@ class MillFemExport {
           && Math.abs(hole.diameter - details.columnAnchorThread.clearanceDiameter) < 1e-7);
         if (holes.length != 1) throw "Expected one source service clearance hole: " + pad.id;
         var body = exported.parts.filter(part -> part.id == pad.id)[0];
-        var pose:AssemblyFrame = cast body.poseMm;
+        var pose:Null<AssemblyFrame> = body.poseMm;
+        if (pose == null) throw "Missing FEM pad pose: " + pad.id;
         var hole = F.compose(pose, holes[0].frame);
         clamps.push({
           memberId: pad.id,
@@ -364,23 +368,25 @@ class MillFemExport {
           patchRadiusMm: head.headDiameter / 2
         });
       }
-      var packet = {
-        source: source,
-        pads: exported.parts.filter(part -> padIds.indexOf(part.id) >= 0),
-        sourceRevision: command(root(), ["rev-parse", "HEAD"]).trim(),
-        radiusMm: radius,
-        sourcePoseMm: source.poseMm,
-        stemHalfWidthMm: layout.columnWidth / 2,
-        footHeightMm: MillFrameLayout.COLUMN_FOOT_HEIGHT,
-        clamps: clamps,
-        boundary: "sole clamped; bonded source sole pads; rigid bolt-head patches; top diaphragm under the frame-study bending force",
-        limitations: [
-          "same assumed elastic material inputs as the column torsion study",
-          "ideal bonded pads and rigid bolt-head patches; no contact, slip, preload scatter or bond qualification",
-          "other cast-in steel and anchors omitted from stiffness; their exact source voids remain",
-          "no shrinkage, thermal-cycle or aggregate-scale/resin-rich-fillet model; conditional continuum comparison only"
-        ]
-      };
+      var packet = {source: source,
+        pads: exported.parts.filter(part -> {
+          var id:Null<String> = part.id;
+          if (id == null) throw "Missing FEM part id";
+          padIds.indexOf(id) >= 0;
+        }),
+          sourceRevision: command(root(), ["rev-parse", "HEAD"]).trim(),
+          radiusMm: radius,
+          sourcePoseMm: source.poseMm,
+          stemHalfWidthMm: layout.columnWidth / 2,
+          footHeightMm: MillFrameLayout.COLUMN_FOOT_HEIGHT,
+          clamps: clamps,
+          boundary: "sole clamped; bonded source sole pads; rigid bolt-head patches; top diaphragm under the frame-study bending force",
+          limitations: [
+            "same assumed elastic material inputs as the column torsion study",
+            "ideal bonded pads and rigid bolt-head patches; no contact, slip, preload scatter or bond qualification",
+            "other cast-in steel and anchors omitted from stiffness; their exact source voids remain",
+            "no shrinkage, thermal-cycle or aggregate-scale/resin-rich-fillet model; conditional continuum comparison only"
+          ]};
       std.fs.Files.writeText(folder + "/column.json",
         std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(packet), "  ") + "\n").unwrap();
       println("Column foot corner packet: " + folder + "/column.json");
@@ -396,7 +402,9 @@ class MillFemExport {
       columnTorsionPacket();
       return;
     }
-    var mill = build(), zLayout:MillZAxisLayout = mill.frame.zAxis;
+    var mill = build();
+    var zLayout = mill.frame.zAxis;
+    if (zLayout == null) throw "FEM export requires a Z axis layout";
     var name = "center", x = 0.0, y = 0.0, z = zLayout.lower / 2;
     var verifyRepeat = false, poseMatrix = false;
     var args = std.process.Environment.arguments(), i = 0;
@@ -439,7 +447,7 @@ class MillFemExport {
       });
       for (entry in entries) {
         var target = folder + "/" + entry.id;
-        var record = write(mill.assembly,
+        write(mill.assembly,
           mill.frame,
           state(mill.assembly, entry.x, entry.y, entry.z),
           target,
@@ -478,7 +486,8 @@ class MillFemExport {
         "  ") + "\n").unwrap();
       println("Complete manifest and STEP hash repeat verification passed");
     }
-    var parts:Array<Dynamic> = result.parts;
+    var parts:Null<Array<Dynamic>> = result.parts;
+    if (parts == null) throw "FEM export manifest missing parts";
     println('FEM packet: $folder/manifest.json (${parts.length} components; no structural solution)');
   }
 }

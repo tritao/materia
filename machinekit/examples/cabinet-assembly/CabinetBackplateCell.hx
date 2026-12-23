@@ -11,12 +11,32 @@ class CabinetBackplateCell {
     var layout = new CabinetBackplateLayout(), product = layout.product;
     var scene = CabinetScrewdrivingCell.scene(false, true, product.modules, false, true);
     var loose = [for (id in product.modules) if (id != "controller") "work/" + id];
-    AssemblyStaging.freeAtCurrentPose(scene, loose);
+    scene = AssemblyStaging.freeAtCurrentPose(scene, loose);
     var def = scene.assemblyDefinition;
     if (def == null) throw "Backplate cell lost its CAD assembly";
     var state = new AssemblyState(def, scene.assemblyState);
     for (id in product.modules) if (id != "controller") state.setRootPose("work/" + id, layout.presentation(id));
-    scene.assemblyState = state.record();
-    return scene;
+    return {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: state.record(),
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
   }
 }

@@ -3,6 +3,7 @@ entry = "ExportLocalMotors"
 sourceRoots = ["."]
 target = "host"
 nullSafety = "warn"
+warningsAsErrors = true
 outputDir = "build/catalog"
 
 [package]

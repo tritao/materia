@@ -88,36 +88,50 @@ class FormerManufacturing {
     var region = MoldRegions.tooling(former.volume);
     var bounds = MoldRegions.exactBounds(MoldRegions.moved(region, F.inverse(frame)), former.volume.id);
     frame = F.compose(frame, F.translation(bounds.x, bounds.y, bounds.z));
-    var result:FormerConstructionPlan = {
-      stockToMold: frame,
-      widthMm: bounds.width,
-      depthMm: bounds.depth,
-      heightMm: bounds.height,
-      attachments: [],
-      airRegions: [],
-      sealingRegions: [],
-      build: Unsupported("Construction has not been resolved")
-    };
     var stock = FormerConstruction.solidStock(recipe.former.stocks, bounds.height, bounds.width, bounds.depth);
     if (stock != null) {
       var cutter = FormerConstruction.cutter(recipe.former, former.draftDegrees, former.volume.id);
-      result.build = cutter == null ? Unsupported("No declared cutter matches source draft "
+      var build = cutter == null ? Unsupported("No declared cutter matches source draft "
         + former.draftDegrees + " degrees") : cutter.fluteLengthMm + 1e-7
         < bounds.height ? Unsupported("Declared cutter cannot reach the former height") : Solid(stock,
         Math.max(0, stock.measuredThickness - bounds.height),
         cutter);
-      return result;
+      return {
+        stockToMold: frame,
+        widthMm: bounds.width,
+        depthMm: bounds.depth,
+        heightMm: bounds.height,
+        attachments: [],
+        airRegions: [],
+        sealingRegions: [],
+        build: build
+      };
     }
     var thickest = 0.0;
     for (sheet in recipe.former.stocks) thickest = Math.max(thickest, sheet.measuredThickness);
     if (bounds.height <= thickest + 1e-7) {
-      result.build = Unsupported("Former footprint does not fit any declared sufficient-thickness sheet");
-      return result;
+      return {
+        stockToMold: frame,
+        widthMm: bounds.width,
+        depthMm: bounds.depth,
+        heightMm: bounds.height,
+        attachments: [],
+        airRegions: [],
+        sealingRegions: [],
+        build: Unsupported("Former footprint does not fit any declared sufficient-thickness sheet")
+      };
     }
     if (former.draftDegrees != 0) {
-      result.build =
-        Unsupported("Drafted built-up former requires leaning wall panels; that construction is not implemented");
-      return result;
+      return {
+        stockToMold: frame,
+        widthMm: bounds.width,
+        depthMm: bounds.depth,
+        heightMm: bounds.height,
+        attachments: [],
+        airRegions: [],
+        sealingRegions: [],
+        build: Unsupported("Drafted built-up former requires leaning wall panels; that construction is not implemented")
+      };
     }
     var bodyRegion = castingEnvelope != null && former.volume.profiles.length > 0 ? Intersection([
       region,
@@ -135,21 +149,55 @@ class FormerManufacturing {
     var reasons:Array<String> = [];
     for (sheet in stocks) {
       try {
-        var selected = materia.tooling.ToolingCodec.copyRecipe(recipe);
-        selected.panel = sheet;
+        var copied = materia.tooling.ToolingCodec.copyRecipe(recipe);
+        var selected:ToolingRecipe = {
+          former: copied.former,
+          featureRules: copied.featureRules,
+          designReview: copied.designReview,
+          id: copied.id,
+          revision: copied.revision,
+          panel: sheet,
+          core: copied.core,
+          jointClearance: copied.jointClearance,
+          jointLiningAllowance: copied.jointLiningAllowance,
+          jointMachiningAllowance: copied.jointMachiningAllowance,
+          hardware: copied.hardware,
+          coreWireAxis: copied.coreWireAxis,
+          adhesiveLineThickness: copied.adhesiveLineThickness,
+          mixDensityKgM3: copied.mixDensityKgM3,
+          steelDensityKgM3: copied.steelDensityKgM3,
+          handlingLoadFactor: copied.handlingLoadFactor,
+          linerThickness: copied.linerThickness,
+          routerDiameter: copied.routerDiameter,
+          minimumLigament: copied.minimumLigament,
+          resinSpec: copied.resinSpec,
+          releaseSystem: copied.releaseSystem,
+          adhesiveSpec: copied.adhesiveSpec,
+          processEvidence: copied.processEvidence
+        };
         var panels = materia.tooling.casting.MoldPanels.formerBox(former.volume.id,
           body.widthMm,
           body.depthMm,
           body.heightMm,
           selected);
-        for (member in panels.members) {
-          member.pose = F.compose(body.pose, member.pose);
-          member.withdrawal = direction;
+        for (mi in 0...panels.members.length) {
+          var member = panels.members[mi];
+          panels.members[mi] = {
+            panel: member.panel,
+            pose: F.compose(body.pose, member.pose),
+            withdrawal: direction
+          };
         }
-        result.build = PanelBox(sheet, panels, body);
-        result.attachments = [];
-        result.airRegions = [];
-        result.sealingRegions = [];
+        var result:FormerConstructionPlan = {
+          stockToMold: frame,
+          widthMm: bounds.width,
+          depthMm: bounds.depth,
+          heightMm: bounds.height,
+          attachments: [],
+          airRegions: [],
+          sealingRegions: [],
+          build: PanelBox(sheet, panels, body)
+        };
         if (castingEnvelope != null && former.volume.profiles.length > 0) attachments(former,
           result,
           bodyRegion,
@@ -159,8 +207,16 @@ class FormerManufacturing {
         return result;
       } catch (error:Exception) reasons.push('$error');
     }
-    result.build = Unsupported("No declared sheet can construct the panel box: " + reasons.join("; "));
-    return result;
+    return {
+      stockToMold: frame,
+      widthMm: bounds.width,
+      depthMm: bounds.depth,
+      heightMm: bounds.height,
+      attachments: [],
+      airRegions: [],
+      sealingRegions: [],
+      build: Unsupported("No declared sheet can construct the panel box: " + reasons.join("; "))
+    };
   }
 
   /** Neck and flange are removable sheet parts, not a laminated blank. */

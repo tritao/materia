@@ -40,13 +40,24 @@ class MoldPanels {
       || height <= 2 * t) throw "Former panel box has insufficient internal room: " + id;
     var result:PanelAssemblyRecord = {id: id, members: [], joints: []};
     function add(name:String, w:Float, h:Float, pose:AssemblyFrame):Void {
-      var panel = PanelJoints.blank(materia.tooling.ToolingIds.derive("", id, "-" + name),
+      var base = PanelJoints.blank(materia.tooling.ToolingIds.derive("", id, "-" + name),
         w,
         h,
         r.panel,
         r.routerDiameter,
         r.minimumLigament);
-      panel.contactFace = ContactFace.None;
+      var panel:materia.tooling.panel.PanelPlan = {
+        id: base.id,
+        revision: base.revision,
+        stock: base.stock,
+        operations: base.operations,
+        minimumLigament: base.minimumLigament,
+        contactFace: ContactFace.None,
+        contactOpenings: base.contactOpenings,
+        labelSide: base.labelSide,
+        labelX: base.labelX,
+        labelY: base.labelY
+      };
       result.members.push({panel: panel, pose: pose, withdrawal: {x: 0, y: 0, z: -1}});
     }
     add("cap", width, depth, F.translation(0, 0, height - t));
@@ -98,7 +109,10 @@ class MoldPanels {
     seat(1, 4, "west-north", depth - t - c, height - t / 2, height - t, MachiningSide.PositiveZ);
     seat(2, 4, "east-north", 0, height - t / 2, height - t, MachiningSide.PositiveZ);
     seat(2, 3, "east-south", depth - t - c, height - t / 2, height - t, MachiningSide.PositiveZ);
-    for (member in result.members) member.panel = PanelCodec.copy(member.panel);
+    for (i in 0...result.members.length) {
+      var member = result.members[i];
+      result.members[i] = {panel: PanelCodec.copy(member.panel), pose: member.pose, withdrawal: member.withdrawal};
+    }
     materia.tooling.panel.PanelAssemblyPlan.validate(result);
     return result;
   }
@@ -107,15 +121,24 @@ class MoldPanels {
     var t = r.panel.measuredThickness, c = r.jointClearance, seat = t / 2;
     if (seat < r.minimumLigament) throw "Bed sockets leave insufficient stock";
     var margin = 2 * t + 2 * r.minimumLigament + r.routerDiameter, ox = b.x - margin, oy = b.y - margin;
-    var bed = PanelJoints.blank("bed",
+    var baseBed = PanelJoints.blank("bed",
       b.width + 2 * margin,
       b.depth + 2 * margin,
       r.panel,
       r.routerDiameter,
       r.minimumLigament);
-    bed.contactFace = ContactFace.PositiveZ;
-    bed.labelSide = MachiningSide.NegativeZ;
-    bed.contactOpenings = [];
+    var bed:materia.tooling.panel.PanelPlan = {
+      id: baseBed.id,
+      revision: baseBed.revision,
+      stock: baseBed.stock,
+      operations: baseBed.operations,
+      minimumLigament: baseBed.minimumLigament,
+      contactFace: ContactFace.PositiveZ,
+      contactOpenings: [],
+      labelSide: MachiningSide.NegativeZ,
+      labelX: baseBed.labelX,
+      labelY: baseBed.labelY
+    };
     var assembly:PanelAssemblyRecord = {
       id: "box-panels",
       members: [{panel: bed, pose: F.translation(ox, oy, b.z - t), withdrawal: {x: 0, y: 0, z: -1}}],
@@ -123,16 +146,25 @@ class MoldPanels {
     };
     var penetrations:Array<PenetrationPlan> = [];
     function wall(id:String, width:Float, pose:AssemblyFrame, sx:Float, sy:Float, sw:Float, sh:Float):Void {
-      var panel = PanelJoints.blank(id,
+      var basePanel = PanelJoints.blank(id,
         width,
         b.height + (raised == RaisedWalls.NorthSouth && (id == "south"
         || id == "north") || raised == RaisedWalls.EastWest && (id == "east" || id == "west") ? 2 * seat : seat),
         r.panel,
         r.routerDiameter,
         r.minimumLigament);
-      panel.contactFace = ContactFace.NegativeZ;
-      panel.labelSide = MachiningSide.PositiveZ;
-      panel.contactOpenings = ["bottom-land"];
+      var panel:materia.tooling.panel.PanelPlan = {
+        id: basePanel.id,
+        revision: basePanel.revision,
+        stock: basePanel.stock,
+        operations: basePanel.operations,
+        minimumLigament: basePanel.minimumLigament,
+        contactFace: ContactFace.NegativeZ,
+        contactOpenings: ["bottom-land"],
+        labelSide: MachiningSide.PositiveZ,
+        labelX: basePanel.labelX,
+        labelY: basePanel.labelY
+      };
       panel.operations.push(PanelJoints.operation("bottom-land",
         Rebate,
         PanelContours.rectangle(0, 0, width, seat),
@@ -229,7 +261,11 @@ class MoldPanels {
       b.y - c,
       t / 2 + c,
       b.depth + 2 * c);
-    assembly.members[0].panel = PanelCodec.copy(bed);
+    assembly.members[0] = {
+      panel: PanelCodec.copy(bed),
+      pose: assembly.members[0].pose,
+      withdrawal: assembly.members[0].withdrawal
+    };
     return {panels: assembly, penetrations: penetrations};
   }
 }

@@ -96,7 +96,7 @@ class GripChecks {
     var stock = new SheetMaterial("grip-steel", 1.5, SheetDemoParts.kFactorsA(),
       new ProcessBendRule(station.processTooling()), {uts: 400, yield: 250, youngs: 205000});
     var part = new SheetBuilder(stock), sheet = part.sheet, root = part.wall(WallOutline.rectangle(60, 100));
-    var child = part.flange(root, 1, 40, Math.PI / 2, stock.defaultRadius(Math.PI / 2));
+    part.flange(root, 1, 40, Math.PI / 2, stock.defaultRadius(Math.PI / 2));
     var planner = new BendSetup(geometry),
       bend = sheet.bends()[0],
       setup = planner.plan(sheet, sheet.flat(), bend.id, station, new BendOrientation(true, false, -10),
@@ -150,12 +150,12 @@ class GripChecks {
       check(a.wall == b.wall && a.center.x == b.center.x && a.center.y == b.center.y && a.faceA == b.faceA,
         "Candidate order and authored coordinates are stable");
     }
-    var rounded = sheet.cutHole(root.id, [Segment.arc(new Vec2(30, 50), 1, 0, -2 * Math.PI)]);
+    sheet.cutHole(root.id, [Segment.arc(new Vec2(30, 50), 1, 0, -2 * Math.PI)]);
     var curvedSetup = planner.plan(sheet, sheet.flat(), bend.id, station, new BendOrientation(true, false, -10),
       new GaugeEdge(bend.wallB, new WallEdge(1)), new AirBending());
     accept(checker, sheet, curvedSetup, grip, new BackgaugeStroke(curvedSetup.registration, 20));
     checks++;
-    var punctured = sheet.cutHole(root.id, [Segment.arc(new Vec2(12, 52), 1, 0, -2 * Math.PI)]);
+    sheet.cutHole(root.id, [Segment.arc(new Vec2(12, 52), 1, 0, -2 * Math.PI)]);
     check(!envelope.supported(sheet, grip),
       "An off-center hole invalidates the patch despite solid material at its center");
     var unsupported = diagnosis("press.grip-support", () -> {

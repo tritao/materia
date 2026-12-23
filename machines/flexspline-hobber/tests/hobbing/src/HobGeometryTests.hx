@@ -39,9 +39,10 @@ class HobGeometryTests {
     _ = std.io.Stdio.stdout().flush();
     var input = std.process.Environment.variable("HOB_DETAIL_INPUT_STEP");
     var shape = input == null ? hob.geometry(Preview) : new cadkit.modeling.Part(cadkit.Shape.importStep(input)),
-      edgeError = 0.0;
+      edgeError = 0.0,
+      ownsShape = true;
     defer {
-      if (shape != null) shape.close();
+      if (ownsShape) shape.close();
     }
     var envelope = hob.geometry(Envelope), volume = shape.volume(), bounds = shape.shape.bounds();
     check(shape.solidCount() == 1, "detailed hob must be one connected solid");
@@ -121,7 +122,7 @@ class HobGeometryTests {
           shape,
           hob.materialId,
           0.01);
-        shape = null;
+        ownsShape = false;
         std.fs.Files.write(out + "/hob.mtrg",
           materia.project.SceneArtifact.encode({lengthUnit: "mm", metresPerUnit: 0.001, parts: [rendered]})).unwrap();
       }

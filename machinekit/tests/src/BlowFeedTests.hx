@@ -136,10 +136,10 @@ class BlowFeedTests {
     var unknown = new DiscreteBlowFeed(new BlowTestIo(), profile, 2, 0.2, null, null, () -> true);
     check(unknown.reading() == null, "unacquired hardware has no fabricated observations");
     rejects(() -> {
-      var invalid = new DiscreteBlowFeed(io, profile, 1, 0.2, null, null, () -> true);
+      new DiscreteBlowFeed(io, profile, 1, 0.2, null, null, () -> true);
     }, "air output cannot alias metering");
     rejects(() -> {
-      var invalid = new DiscreteBlowFeed(io, profile, 2, 0.2, 0, null, () -> true);
+      new DiscreteBlowFeed(io, profile, 2, 0.2, 0, null, () -> true);
     }, "tube diagnostic cannot alias ready input");
     trace('Blow-feed tests passed ($checks checks)');
   }

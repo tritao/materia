@@ -47,7 +47,7 @@ add_library(robotkit_runtime ${RK_LIBRARY_TYPE}
 add_library(RobotKit::runtime ALIAS robotkit_runtime)
 # Large structs belong on the heap: worker threads may have only 512 KiB of stack (macOS) and the browser 1 MiB.
 if(NOT MSVC)
-    target_compile_options(robotkit_runtime PRIVATE -Wframe-larger-than=65536)
+    target_compile_options(robotkit_runtime PRIVATE -Wall -Wextra -Wframe-larger-than=65536)
 endif()
 if(RK_BUILD_SERIAL_DEVICE)
     target_sources(robotkit_runtime PRIVATE src/device_serial_endpoint.cpp)

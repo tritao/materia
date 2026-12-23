@@ -74,6 +74,11 @@ class HobberSocketFixture {
     var assembly = SocketFixtureCad.assembly(plan, true),
       parts = assembly.components(),
       poses = assembly.solvedPoses();
+    function requirePose(id:String) {
+      var pose = poses.get(id);
+      if (pose == null) throw "Missing fixture pose: " + id;
+      return pose;
+    }
     var problems = assembly.validate();
     check(problems.length == 0, "Fixture assembly validates: " + problems.join("; "));
     var releaseChecks = machinekit.tooling.ToolingReleaseExport.writeAssembly(document, assembly, out);
@@ -88,7 +93,7 @@ class HobberSocketFixture {
     var cache = new PosedParts(), exactPairs = 0;
     var retainedScrewVolume = 0.0;
     var castingRow = parts.filter(row -> row.id == "cured-casting")[0];
-    var castShape = cache.posed(castingRow.component, poses.get(castingRow.id));
+    var castShape = cache.posed(castingRow.component, requirePose(castingRow.id));
     {
       defer {
         castShape.close();
@@ -97,11 +102,11 @@ class HobberSocketFixture {
       for (i in 0...parts.length) for (j in i + 1...parts.length) {
         var a = parts[i], b = parts[j];
         if (threadPair(plan, a.id, b.id)) continue; // Declared thread engagement, released before translation.
-        if (PosedParts.apart(cache.box(a.component,
-          poses.get(a.id)), cache.box(b.component, poses.get(b.id)), 0)) continue;
+        var poseA = requirePose(a.id), poseB = requirePose(b.id);
+        if (PosedParts.apart(cache.box(a.component, poseA), cache.box(b.component, poseB), 0)) continue;
         exactPairs++;
-        var first = cache.posed(a.component, poses.get(a.id)),
-          second = cache.posed(b.component, poses.get(b.id));
+        var first = cache.posed(a.component, poseA),
+          second = cache.posed(b.component, poseB);
         first.shape.setThreadedFaces([]);
         second.shape.setThreadedFaces([]);
         defer {
@@ -115,7 +120,7 @@ class HobberSocketFixture {
       for (site in plan.sites) {
         var source = plan.document.input.inserts.filter(insert -> insert.id == site.insertId)[0];
         var hole = source.holes.filter(hole -> hole.id == site.sourceHoleId)[0];
-        var mouth = F.compose(poses.get("insert-" + source.id), hole.frame);
+        var mouth = F.compose(requirePose("insert-" + source.id), hole.frame);
         check(Math.abs(mouth.x - site.entry.x) + Math.abs(mouth.y - site.entry.y)
           + Math.abs(mouth.z - site.entry.z) < 1e-7,
           "Source hole and fixture fixing are coaxial on the contact plane");
@@ -147,7 +152,7 @@ class HobberSocketFixture {
         }
         defer driver.close();
         for (id in [plan.assembly.members[0].panel.id, plan.assembly.members[1].panel.id, "cured-casting"]) {
-          var row = parts.filter(row -> row.id == id)[0], body = cache.posed(row.component, poses.get(id));
+          var row = parts.filter(row -> row.id == id)[0], body = cache.posed(row.component, requirePose(id));
           defer body.close();
           check(SweptRemoval.intersectionVolume(driver,
             body) < 0.001, "Driver approach blocked by " + id);
@@ -156,7 +161,7 @@ class HobberSocketFixture {
       check(Math.abs(castShape.volume() + excludedVolume - cavity.width * cavity.depth * cavity.height) < 0.01,
         "Exact source exterior subtraction leaves no rectangular pocket around a crimped tail");
       var upper = plan.assembly.members[1], row = parts.filter(part -> part.id == upper.panel.id)[0];
-      var plate = cache.posed(row.component, poses.get(row.id)),
+      var plate = cache.posed(row.component, requirePose(row.id)),
         sweep = SweptRemoval.sweep(plate,
           new Vector(0, 0, -removal.removal.travelMm));
       plate.close();
@@ -166,7 +171,7 @@ class HobberSocketFixture {
         for (site in plan.sites) {
           var screw = parts.filter(part -> part.id == site.id)[0],
             held = cache.posed(screw.component,
-              poses.get(screw.id));
+              requirePose(screw.id));
           held.shape.setThreadedFaces([]);
           {
             defer held.close();
@@ -217,7 +222,9 @@ class HobberSocketFixture {
       std.fs.Files.writeText(out + "/" + member.panel.id + ".dxf", cadkit.drawing.Dxf.write(drawing)).unwrap();
     }
     var scene = AssemblyPreview.scene(assembly, "blind-socket-fixture");
-    var views = SocketFixtureCad.presentation(plan, scene.assemblyDefinition);
+    var assemblyDefinition = scene.assemblyDefinition;
+    if (assemblyDefinition == null) throw "Missing fixture assembly definition";
+    var views = SocketFixtureCad.presentation(plan, assemblyDefinition);
     scene.presentation = views;
     // CAD face winding must agree with its outward normals before the renderer culls back faces.
     for (part in scene.parts) for (triangle in 0...(part.indexCount / 3).toInt()) {
@@ -240,7 +247,7 @@ class HobberSocketFixture {
     check(views.explode.length == assembly.components().length, "All fixture parts have presentation offsets");
     var engineering = assembly.encode(), bom = materia.project.CanonicalJson.write(assembly.billOfMaterials().lines());
     var cursor = materia.presentation.PresentationEvaluator.reset(views).withExplode(1);
-    var shown = materia.presentation.PresentationEvaluator.evaluate(scene.assemblyDefinition,
+    var shown = materia.presentation.PresentationEvaluator.evaluate(assemblyDefinition,
       assembly.solvedPoses(),
       views,
       cursor,
@@ -280,7 +287,7 @@ class HobberSocketFixture {
       reset.explode,
       "screws-left-fitted", reset.step, reset.progress);
     var fingerprint = materia.presentation.PresentationGeometry.fingerprint(scene);
-    var failed = materia.presentation.PresentationEvaluator.evaluate(scene.assemblyDefinition,
+    var failed = materia.presentation.PresentationEvaluator.evaluate(assemblyDefinition,
       poses,
       presentation,
       procedureCursor,
@@ -296,7 +303,9 @@ class HobberSocketFixture {
         "blind-socket-fixture");
     var changedFingerprint = materia.presentation.PresentationGeometry.fingerprint(changedScene);
     check(changedFingerprint != fingerprint, "Changing plate thickness changes the geometry fingerprint");
-    var stale = materia.presentation.PresentationEvaluator.evaluate(changedScene.assemblyDefinition,
+    var changedDefinition = changedScene.assemblyDefinition;
+    if (changedDefinition == null) throw "Missing changed fixture assembly definition";
+    var stale = materia.presentation.PresentationEvaluator.evaluate(changedDefinition,
       changedAssembly.solvedPoses(),
       presentation,
       procedureCursor,

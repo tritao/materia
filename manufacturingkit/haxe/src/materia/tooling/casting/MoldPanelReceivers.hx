@@ -20,8 +20,15 @@ class MoldPanelReceivers {
     var operations = bed.panel.operations.filter(operation -> operation.id == pocketId);
     if (operations.length != 1 || operations[0].through || operations[0].side != materia.tooling.ToolingEnums
       .MachiningSide.PositiveZ) throw "Datum closure needs its actual blind receiver: " + pocketId;
-    var operation = operations[0], gross = MoldRegions.MoldVolumeRecords.copy(volume);
-    gross.cuts = [];
+    var operation = operations[0], copied = MoldRegions.MoldVolumeRecords.copy(volume);
+    var gross:MoldVolume = {
+      id: copied.id,
+      material: copied.material,
+      pieces: copied.pieces,
+      regions: copied.regions,
+      profiles: copied.profiles,
+      cuts: []
+    };
     var sealId = materia.tooling.ToolingIds.derive("receiver-seal-", volume.id);
     plan.seals.push({
       panelId: bed.panel.id,
@@ -50,7 +57,9 @@ class MoldPanelReceivers {
 
   public static function add(plan:CastingMoldPlan):Void {
     var d = plan.document, r = d.recipe;
-    for (panel in plan.panels.members) {
+    for (panelIndex in 0...plan.panels.members.length) {
+      var panel = plan.panels.members[panelIndex];
+      var withdrawal = panel.withdrawal;
       var t = panel.panel.stock.measuredThickness;
       var sign = switch panel.panel.contactFace {
         case materia.tooling.ToolingEnums.ContactFace.PositiveZ:
@@ -79,7 +88,7 @@ class MoldPanelReceivers {
           // its insert. Release this panel along its outward normal;
           // the exact graph then requires the bed to leave its slot first.
           var outward = F.transformVector(panel.pose, 0, 0, sign);
-          panel.withdrawal = {x: outward.x, y: outward.y, z: outward.z};
+          withdrawal = {x: outward.x, y: outward.y, z: outward.z};
           var clearance = r.jointClearance;
           var contour = switch materia.casting.InsertSpec.InsertBodyCodec.mouth(insert.body) {
             case Box(width, height, _):
@@ -134,12 +143,15 @@ class MoldPanelReceivers {
             sealSpec: r.hardware.sealMaterial
           });
         }
-      placeLabel(panel.panel);
-      panel.panel = PanelCodec.copy(panel.panel);
+      plan.panels.members[panelIndex] = {
+        panel: PanelCodec.copy(placeLabel(panel.panel)),
+        pose: panel.pose,
+        withdrawal: withdrawal
+      };
     }
   }
   /** Choose a dry label rectangle from exact cut-boundary candidates. */
-  static function placeLabel(panel:materia.tooling.panel.PanelPlan):Void {
+  static function placeLabel(panel:materia.tooling.panel.PanelPlan):materia.tooling.panel.PanelPlan {
     var halfW = PanelCodec.LABEL_WIDTH_MM / 2, halfH = PanelCodec.LABEL_HEIGHT_MM / 2;
     var outline = panel.operations.filter(op -> op.kind == OutsideProfile)[0].contour;
     var bounds = materia.casting.CastingProfileGeometry.bounds(outline);
@@ -163,11 +175,18 @@ class MoldPanelReceivers {
           break;
         }
       }
-      if (clear) {
-        panel.labelX = x;
-        panel.labelY = y;
-        return;
-      }
+      if (clear) return {
+        id: panel.id,
+        revision: panel.revision,
+        stock: panel.stock,
+        operations: panel.operations,
+        minimumLigament: panel.minimumLigament,
+        contactFace: panel.contactFace,
+        contactOpenings: panel.contactOpenings,
+        labelSide: panel.labelSide,
+        labelX: x,
+        labelY: y
+      };
     }
     throw "No dry label rectangle on receiver panel: " + panel.id;
   }

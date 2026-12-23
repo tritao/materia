@@ -26,8 +26,8 @@ class CabinetParts extends MachineComponent {
     this.depth = depth;
     this.height = height;
     this.holes = holes == null ? [] : [for (hole in holes) {x: hole.x, y: hole.y}];
-    bores = [for (hole in this.holes) {x: hole.x, y: hole.y, radius: 1.7}];
-    if (additionalBores != null) for (bore in additionalBores) bores.push({x: bore.x, y: bore.y, radius: bore.radius});
+    bores = [for (hole in this.holes) new CollisionBore(hole.x, hole.y, 1.7)];
+    if (additionalBores != null) for (bore in additionalBores) bores.push(bore);
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("grasp", Face, AssemblyFrames.axial(0, 0, height));
     for (i in 0...this.holes.length) {

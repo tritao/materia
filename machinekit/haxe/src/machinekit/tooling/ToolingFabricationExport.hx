@@ -540,7 +540,7 @@ class ToolingFabricationExport {
       != materia.tooling.casting.CastingMoldPlanner.fingerprint(p)) throw "Stale fabrication plan";
     std.fs.Files.createDirectory(dir).unwrap();
     var formerShop = formerReport == null ? FormerShopExport.build(p) : formerReport;
-    FormerShopExport.applyValidation(formerShop, f, p);
+    f = FormerShopExport.applyValidation(formerShop, f, p);
     FormerShopExport.write(formerShop, dir);
     var chemical = f.validation.filter(row -> row.rule == "fabrication.materials.compatibility");
     if (chemical.length != 1) throw "Missing single-source chemical compatibility check";

@@ -210,8 +210,6 @@ class SketchSplineSmoke {
     // A face from it: the area between the curve and the chord (numeric integration of the same curve).
     var face = SketchProfile.build(sketch, solved);
     var area = 0.0, previous = SketchSpline.point(xs, ys, 3, 0);
-    var chord = [xs[5] - xs[0], ys[5] - ys[0]];
-    var curveSide = 0.0;
     for (i in 1...4001) {
       var next = SketchSpline.point(xs, ys, 3, i / 4000);
       area += (previous[0] * next[1] - next[0] * previous[1]) / 2;
@@ -463,7 +461,7 @@ class SketchSplineSmoke {
   static function saved():Void {
     var sketch = fixed();
     var document = new Document();
-    var added = document.add(new ConstrainedSketchFeature(sketch));
+    document.add(new ConstrainedSketchFeature(sketch));
     var text = DocumentCodec.encode(document);
     var reloaded = DocumentCodec.decode(text, false, false);
     var loaded:ConstrainedSketchFeature = cast reloaded.featureAt(0);

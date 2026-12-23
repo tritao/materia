@@ -59,7 +59,7 @@ class HobberEnclosureChecks {
 
   static function checkFolderSizes(assembly:MachineAssembly):Void {
     var counts:Map<String, Int> = [];
-    for (id => path in assembly.functionalGroups()) counts.set(path, (counts.exists(path) ? counts.get(path) : 0) + 1);
+    for (path in assembly.functionalGroups()) counts.set(path, (counts.exists(path) ? counts.get(path) : 0) + 1);
     var large = [for (path => count in counts) if (count > MAX_FOLDER_PARTS) '$path ($count)'];
     if (large.length > 0) throw "Scene folders with more than " + MAX_FOLDER_PARTS + " parts: " + large.join(", ");
     for (folder in ["door/Track", "door/Lower guides", "door/Left leaf/Hanger 1", "door/Right leaf/Hanger 2"])
@@ -340,7 +340,7 @@ class HobberEnclosureChecks {
       if (Math.abs(geometry.volume() - expected) > 0.01) throw "Mist hole not cut through panel";
       geometry.close();
       if (Math.abs(port.massProperties().mass - (expected * 1e-9 * 7850)) > 1e-9) throw "Cut panel mass ignored hole";
-      var proxy:machinekit.component.CollisionHullFacet = machinekit.component.CollisionHullFacet.of(port);
+      var proxy:Null<machinekit.component.CollisionHullFacet> = machinekit.component.CollisionHullFacet.of(port);
       if (proxy == null || proxy.hulls.length != 4) throw "Cut panel proxy filled its opening";
       var rebuilt = MachineAssembly.decode(assembly.encode());
       if (rebuilt.components().length != parts.length) throw "Enclosure save/reopen lost components";

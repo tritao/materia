@@ -69,8 +69,17 @@ class AggregateWallTests {
       check(mixed.filter(gap -> gap.kind == materia.tooling.process.AggregateGate.AggregateGapKind.SteelCover
         && gap.sourceIds.indexOf("local-steel-contact") >= 0 && Math.abs(gap.measuredMm - 30) < 1e-6).length > 0,
         "the actual insert contact footprint retains its own passage attribution");
-      var profile = P.box("rounded-bay", Lightening, [P.face("body.z-min")], 40, 40, 42);
-      profile.cornerRadius = 3.2;
+      var baseProfile = P.box("rounded-bay", Lightening, [P.face("body.z-min")], 40, 40, 42);
+      var profile:materia.casting.CastingFeature = {
+        id: baseProfile.id,
+        kind: baseProfile.kind,
+        geometry: baseProfile.geometry,
+        openings: baseProfile.openings,
+        draft: baseProfile.draft,
+        cornerRadius: 3.2,
+        owner: baseProfile.owner,
+        adjustable: baseProfile.adjustable
+      };
       var casting =
         new machinekit.structural.MineralCasting(new machinekit.component.ComponentValues().setNumber("width",
         100).setNumber("depth",

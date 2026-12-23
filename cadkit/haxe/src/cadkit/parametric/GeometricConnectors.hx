@@ -197,16 +197,18 @@ class GeometricConnectors {
   };
 
   static function referenceText(geometric:GeometricConnector):String {
-    var record:Dynamic = {
-      format: REFERENCE_FORMAT,
-      kind: geometric.fingerprint.kind == CadKit.ShapeKind.Edge ? "edge" : "face",
-      feature: (geometric.feature: String),
-      direction: geometric.direction,
-      radius: geometric.radius,
-      flip: geometric.flip,
-      fingerprint: DocumentCodec.encodeFingerprint(geometric.fingerprint)
-    };
-    return std.json.Json.print(DocumentCodec.toJsonValue(record));
+    var record = std.json.JsonObject.of([
+      new std.json.JsonField("format", std.json.JsonValue.Text(REFERENCE_FORMAT)),
+      new std.json.JsonField("kind",
+        std.json.JsonValue.Text(geometric.fingerprint.kind == CadKit.ShapeKind.Edge ? "edge" : "face")),
+      new std.json.JsonField("feature", std.json.JsonValue.Text((geometric.feature:String))),
+      new std.json.JsonField("direction",
+        std.json.JsonValue.List([for (v in geometric.direction) std.json.JsonValue.Number(v)])),
+      new std.json.JsonField("radius", std.json.JsonValue.Number(geometric.radius)),
+      new std.json.JsonField("flip", std.json.JsonValue.Bool(geometric.flip)),
+      new std.json.JsonField("fingerprint", DocumentCodec.encodeFingerprint(geometric.fingerprint))
+    ]);
+    return std.json.Json.print(std.json.JsonValue.Object(record));
   }
 
   /** The geometric connector behind an assembly connector, or null when it is not one (no reference, or another application's). */
@@ -283,15 +285,23 @@ class GeometricConnectors {
     bytes -> bytes.toString());
 
   static function computeDescribeFaces(shape:Shape):String {
-    var records:Array<Dynamic> = [for (candidate in measure(shape, CadKit.ShapeKind.Face)) {
+    var records:Array<std.json.JsonValue> = [for (candidate in measure(shape, CadKit.ShapeKind.Face)) {
       var feature = candidate.feature;
-      {
-        index:candidate.index, feature:(feature.kind:String),
-          origin:feature.origin, direction:feature.direction, reference:feature.reference, radius:feature.radius,
-          signed:feature.signed, fingerprint:DocumentCodec.encodeFingerprint(candidate.fingerprint)
-      };
+      std.json.JsonValue.Object(std.json.JsonObject.of([
+        new std.json.JsonField("index", std.json.JsonValue.Integer(std.Int64.ofInt(candidate.index))),
+        new std.json.JsonField("feature", std.json.JsonValue.Text((feature.kind:String))),
+        new std.json.JsonField("origin",
+          std.json.JsonValue.List([for (v in feature.origin) std.json.JsonValue.Number(v)])),
+        new std.json.JsonField("direction",
+          std.json.JsonValue.List([for (v in feature.direction) std.json.JsonValue.Number(v)])),
+        new std.json.JsonField("reference", feature.reference == null ? std.json.JsonValue.Null
+          : std.json.JsonValue.List([for (v in feature.reference) std.json.JsonValue.Number(v)])),
+        new std.json.JsonField("radius", std.json.JsonValue.Number(feature.radius)),
+        new std.json.JsonField("signed", std.json.JsonValue.Bool(feature.signed)),
+        new std.json.JsonField("fingerprint", DocumentCodec.encodeFingerprint(candidate.fingerprint))
+      ]));
     }];
-    return std.json.Json.print(DocumentCodec.toJsonValue(records));
+    return std.json.Json.print(std.json.JsonValue.List(records));
   }
 
   /** Typed planar faces from the saved descriptors produced by `describeFaces`. */

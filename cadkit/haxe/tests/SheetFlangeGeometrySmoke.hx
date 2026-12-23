@@ -24,7 +24,7 @@ class SheetFlangeGeometrySmoke {
   }
   static function base(width:Float, height:Float):Sheet {
     var result = new Sheet(SheetDemoParts.materialA());
-    var wall = result.addWall(1, WallOutline.rectangle(width, height));
+    result.addWall(1, WallOutline.rectangle(width, height));
     return result;
   }
   public static function run():Int {
@@ -98,7 +98,7 @@ class SheetFlangeGeometrySmoke {
     var previous = channel.wall(1).outline;
     var loop = previous.loops()[0];
     var ids = previous.identities()[0];
-    var changed = channel.updateWall(1,
+    channel.updateWall(1,
       new WallOutline([loop[2], loop[3], loop[0], loop[1]], [], [[ids[2], ids[3], ids[0], ids[1]]]));
     check(channel.bend(1).edgeA.identity == ids[1] && channel.bend(2).edgeA.identity == ids[3],
       "existing bend attachments follow authored identities after contour rotation");
@@ -108,7 +108,7 @@ class SheetFlangeGeometrySmoke {
     var before = channel.wall(1).outline;
     var first = channel.bend(1);
     try {
-      var removed = channel.updateWall(1, new WallOutline(before.loops()[0], [], [["new0", "new1", "new2", "new3"]]));
+      channel.updateWall(1, new WallOutline(before.loops()[0], [], [["new0", "new1", "new2", "new3"]]));
     } catch (error:Exception) {
       if ((error is SheetDiagnosis)) {
         var diagnosis = (cast SheetDiagnosis:Class<SheetDiagnosis>).downcast(error);

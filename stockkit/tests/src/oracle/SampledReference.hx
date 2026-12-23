@@ -197,7 +197,8 @@ class SampledReference {
     var merged:Array<Span> = [];
     for (span in sorted) {
       var last = merged.length == 0 ? null : merged[merged.length - 1];
-      if (last != null && span.lo <= last.hi) last.hi = Math.max(last.hi, span.hi);
+      if (last != null && span.lo <= last.hi)
+        merged[merged.length - 1] = {lo: last.lo, hi: Math.max(last.hi, span.hi)};
       else merged.push({lo: span.lo, hi: span.hi});
     }
     return merged;

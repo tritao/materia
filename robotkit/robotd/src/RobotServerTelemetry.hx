@@ -1,0 +1,273 @@
+package robotd;
+
+import haxeon.platform.interop.TransportInterop;
+import nativekit.ffi.NativeKit;
+import nativekit.ffi.NativeKitTypes;
+import robotd.OutboundScheduler.OutboundPolicy;
+import robotkit.core.RobotEventRing;
+import robotkit.core.RobotSensorFrames;
+import robotkit.protocol.CameraFrame;
+import robotkit.protocol.Fault;
+import robotkit.protocol.ImageDetectionObservationMsg;
+import robotkit.protocol.PixelFormat;
+import robotkit.protocol.RobotFrame;
+import robotkit.protocol.RobotMessageType;
+import robotkit.protocol.RobotProtocol;
+import robotkit.protocol.RobotStateMsg;
+import robotkit.protocol.SensorFrameMsg;
+import robotkit.runtime.RobotSnapshot;
+import std.Int64;
+import std.wire.MessagePack;
+
+/** Snapshot publishing, perception polling, local behavior updates, and outbound framing for `RobotServer`. */
+@:allow(robotd)
+class RobotServerTelemetry {
+  static function pollPerception(s:RobotServer):Void {
+    if (s.perception == null) return;
+    for (observation in s.perception.poll()) {
+      var streamId = "inference/" + observation.pipelineId;
+      s.inferenceSequences.set(streamId,
+        new robotkit.protocol.StreamSequenceMsg(streamId, "inference", observation.sequence,
+        observation.sourceClockId));
+      var consumers = s.perceptionConsumers.get(observation.pipelineId);
+      if (consumers == null) continue;
+      var event = s.producedEvents.publish(observation);
+      if (consumers.indexOf("local") >= 0) {
+        var local = s.hostedRobot.publishObservation(observation);
+        if (s.behaviorRunner != null) s.behaviorRunner.offerEvent(local);
+      }
+      if (consumers.indexOf("worldd") < 0) continue;
+      var ordinal = RobotEventRing.ordinalOf(event);
+      var message = ImageDetectionObservationMsg.fromObservation(Int64.ofInt(s.robotId), ordinal, observation);
+      if (s.client != null && s.helloComplete) offerObservation(s, s.client, message);
+      for (observer in s.observers.copy()) if (s.observerHello.get(observer.rawValue) == true) offerObservation(s,
+        observer,
+        message);
+    }
+  }
+
+  static function offerObservation(s:RobotServer, target:TransportHandle, value:ImageDetectionObservationMsg):Void {
+    var scheduler = s.outbound.get(target.rawValue);
+    if (scheduler == null || !scheduler.shouldOffer(OutboundFamily.Observation,
+      value.producerId,
+      value.ordinal,
+      NativeKit.nk_time_now_ns())) return;
+    var targetSession = target == s.client ? s.sessionId : s.observerSessions.get(target.rawValue);
+    if (targetSession == null) return;
+    scheduler.offer(OutboundFamily.Observation,
+      value.producerId,
+      value.ordinal,
+      RobotProtocol.imageDetectionObservation(value, targetSession));
+  }
+
+  static function publishSnapshot(s:RobotServer, forceSend:Bool):Void {
+    var snapshot = s.runtime.snapshot().withRobotId(Int64.ofInt(s.robotId));
+    s.snapshots.publish(snapshot);
+    var latest = s.snapshots.latest();
+    if (latest == null) return;
+    if (s.perception != null) for (sensor in RobotSensorFrames.fromRuntimeSnapshot(latest)) {
+      if (sensor.image == null) continue;
+      var last = s.perceptionSequences.get(sensor.sensorId);
+      if (last != null && Int64.compare(sensor.sequence, last) == 0) continue;
+      s.perceptionSequences.set(sensor.sensorId, sensor.sequence);
+      s.perception.submit(sensor);
+    }
+    applyBehavior(s, latest);
+    if (!forceSend && Int64.compare(latest.sequence, s.lastPublishedSnapshotSequence) <= 0) return;
+    s.lastPublishedSnapshotSequence = latest.sequence;
+    if (s.helloComplete && s.client != null && (forceSend || Int64.compare(latest.sequence,
+      s.lastSentSnapshotSequence) > 0)) {
+      s.lastSentSnapshotSequence = latest.sequence;
+      s.sendState(latest);
+    }
+    for (observer in s.observers.copy()) {
+      var key = observer.rawValue;
+      var observerSession = s.observerSessions.get(key);
+      if (s.observerHello.get(key) == true && observerSession != null) s.sendStateTo(observer, observerSession, latest);
+    }
+  }
+
+  static function applyBehavior(s:RobotServer, snapshot:RobotSnapshot):Void {
+    var runner = s.behaviorRunner;
+    if (runner == null || switch s.controlOwner {
+      case LocalBehavior:
+        false;
+      case _:
+        true;
+    }) return;
+    var intent = runner.update(snapshot, NativeKit.nk_time_now_ns());
+    if (intent == null) {
+      stopBehavior(s);
+      return;
+    }
+    if (intent.joint < 0 || intent.joint >= s.blueprint.jointCount || intent.mode != 1) {
+      stopBehavior(s);
+      return;
+    }
+    var positions:Array<Float>;
+    if (s.behaviorPositions == null) {
+      positions = snapshot.q.toArray();
+      s.behaviorPositions = positions;
+    } else {
+      positions = s.behaviorPositions;
+    }
+    for (index in 0...positions.length) {
+      if (index != intent.joint && index < snapshot.q.length) positions[index] = snapshot.q.get(index);
+    }
+    positions[intent.joint] = intent.target;
+    s.runtime.submitPositions64(positions, RobotServerCommands.nextRuntimeSequence(s), snapshot.sourceTimestampNs);
+    s.behaviorStopped = false;
+  }
+
+  static function stopBehavior(s:RobotServer):Void {
+    if (s.behaviorStopped) return;
+    s.runtime.submitStop64(RobotServerCommands.nextRuntimeSequence(s), false);
+    s.behaviorStopped = true;
+  }
+
+  static function sendState(s:RobotServer, snapshot:RobotSnapshot):Void {
+    s.sendStateTo(s.client, s.sessionId, snapshot);
+  }
+
+  static function sendStateTo(s:RobotServer, target:Null<TransportHandle>, targetSession:Int64,
+      snapshot:RobotSnapshot):Void {
+    if (target == null) return;
+    var message = new RobotStateMsg(snapshot.robotId,
+      snapshot.sequence,
+      snapshot.sourceTimestampNs,
+      snapshot.q.toArray(),
+      snapshot.dq.toArray(),
+      snapshot.effort.toArray(),
+      snapshot.mode,
+      snapshot.faultCode,
+      snapshot.receivedTimestampNs,
+      snapshot.safety,
+      snapshot.trajectoryQueueDepth,
+      snapshot.trajectoryActive,
+      snapshot.trajectoryTimeNs,
+      snapshot.trajectoryDurationNs,
+      snapshot.trajectoryTag,
+      snapshot.trajectoryTagTimeNs,
+      snapshot.sessionState,
+      snapshot.activePlanId,
+      snapshot.committedUntilNs,
+      snapshot.queueEndTimeNs,
+      [for (sensor in snapshot.sensors.toArray()) new robotkit.protocol.StreamSequenceMsg(sensor.sensorId,
+      sensor.kind,
+      sensor.sequence,
+      sensor.sourceClockId)]);
+    for (sequence in s.inferenceSequences) message.streamSequences.push(sequence);
+    s.sendTo(target,
+      targetSession,
+      RobotProtocol.state(message, targetSession, snapshot.sequence, snapshot.sourceTimestampNs));
+    var scheduler = s.outbound.get(target.rawValue);
+    if (scheduler == null) return;
+    for (sensor in RobotSensorFrames.fromRuntimeSnapshot(snapshot)) {
+      if (target == s.client && !robotkit.streams.SensorStreamSample.smallControlFrame(sensor)) continue;
+      var family = sensor.image == null ? OutboundFamily.Sensor : OutboundFamily.Camera;
+      if (!scheduler.shouldOffer(family, sensor.sensorId, sensor.sequence, NativeKit.nk_time_now_ns())) continue;
+      if (sensor.image != null) {
+        var image = sensor.image;
+        var format = switch image.encoding {
+          case "rgb8":
+            PixelFormat.RGB8;
+          case "depth32f":
+            PixelFormat.Depth32F;
+          case "jpeg":
+            PixelFormat.JPEG;
+          case _:
+            throw 'Unsupported camera image encoding "${image.encoding}"';
+        };
+        var camera = new CameraFrame(snapshot.robotId,
+          sensor.sensorId,
+          sensor.kind,
+          sensor.frameId,
+          sensor.sequence,
+          sensor.sourceTimestampNs,
+          sensor.receivedTimestampNs,
+          image.width,
+          image.height,
+          format,
+          null,
+          sensor.linkId,
+          sensor.mountPosition.toArray(),
+          sensor.mountRotation.toArray(),
+          sensor.sourceClockId,
+          sensor.receivedClockId);
+        scheduler.offer(OutboundFamily.Camera,
+          sensor.sensorId,
+          sensor.sequence,
+          RobotProtocol.cameraFrame(camera, image.bytes(), targetSession, sensor.sequence, sensor.sourceTimestampNs));
+      } else {
+        scheduler.offer(OutboundFamily.Sensor,
+          sensor.sensorId,
+          sensor.sequence,
+          RobotProtocol.sensorFrame(new SensorFrameMsg(snapshot.robotId,
+          sensor.sensorId,
+          sensor.kind,
+          sensor.frameId,
+          sensor.sequence,
+          sensor.sourceTimestampNs,
+          sensor.receivedTimestampNs,
+          sensor.values.toArray(),
+          sensor.linkId,
+          sensor.mountPosition.toArray(),
+          sensor.mountRotation.toArray()),
+          targetSession,
+          sensor.sequence,
+          sensor.sourceTimestampNs));
+      }
+    }
+  }
+
+  static function sendFault(s:RobotServer, code:Int, message:String, fatal:Bool):Void {
+    var fault = new Fault(Int64.ofInt(s.robotId), code, message, fatal);
+    s.send(new RobotFrame(RobotMessageType.Fault, MessagePack.encode(fault), 0, null, s.sessionId));
+  }
+
+  static function send(s:RobotServer, frame:RobotFrame):Void {
+    var currentClient = s.client;
+    if (currentClient == null) return;
+    s.sendTo(currentClient, s.sessionId, frame);
+  }
+
+  static function sendTo(s:RobotServer, target:Null<TransportHandle>, targetSession:Int64, frame:RobotFrame):Void {
+    if (target == null) return;
+    if (OutboundPolicy.family(frame.messageType)
+      != OutboundFamily.Essential) throw "bulk RKF1 frames must use the outbound scheduler";
+    try {
+      TransportInterop.send(target, frame.encode());
+    } catch (error:Exception) {
+      _ = std.io.Stdio.stderr().writeText('robotd: send failed: ${error.message}\n');
+      if (s.client != null && s.client.rawValue == target.rawValue) s.closeClient(target);
+      else s.closeObserver(target);
+    }
+  }
+
+  static function flushBulk(s:RobotServer):Void {
+    var currentClient = s.client;
+    if (currentClient != null && s.helloComplete) flushTo(s, currentClient, s.sessionId);
+    for (observer in s.observers.copy()) {
+      var key = observer.rawValue;
+      var observerSession = s.observerSessions.get(key);
+      if (s.observerHello.get(key) == true && observerSession != null) flushTo(s, observer, observerSession);
+    }
+  }
+
+  static function flushTo(s:RobotServer, target:TransportHandle, targetSession:Int64):Void {
+    var scheduler = s.outbound.get(target.rawValue);
+    if (scheduler == null) return;
+    try {
+      if (!scheduler.flush()) {
+        if (s.client != null && s.client.rawValue == target.rawValue) s.closeClient(target);
+        else s.closeObserver(target);
+        return;
+      }
+      scheduler.logDrops(NativeKit.nk_time_now_ns(), targetSession);
+    } catch (error:Exception) {
+      _ = std.io.Stdio.stderr().writeText('robotd: scheduled send failed: ${error.message}\n');
+      if (s.client != null && s.client.rawValue == target.rawValue) s.closeClient(target);
+      else s.closeObserver(target);
+    }
+  }
+}

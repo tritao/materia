@@ -1,7 +1,7 @@
 package cadkit.modeling;
 
 /** Explicit resource scope for fluent modeling. own() registers a model; release() transfers it out. */
-class Scope {
+class Scope implements std.Disposable {
   private final models:Array<Model>;
   private var closed:Bool;
 
@@ -33,6 +33,10 @@ class Scope {
       models[i].close();
     }
     models.truncate(0);
+  }
+
+  public function dispose():Void {
+    close();
   }
 
   public static function run<T:Model>(callback:Scope->T):T {

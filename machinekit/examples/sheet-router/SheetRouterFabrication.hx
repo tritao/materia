@@ -8,13 +8,23 @@ class SheetRouterFabrication {
     for (length in [2600.0, 3150.0]) {
       var report = root + '/y' + length.toInt() + '.json';
       if (std.fs.Files.metadata(report).isOk()) std.fs.Files.delete(report).unwrap();
-      var machine = new SheetRouter(new SheetRouterSpec(length)), base = machine.base;
+      var machine = new SheetRouter(new SheetRouterSpec(length));
       var prep = new SheetRouterFramePreparation(machine);
       prep.findSeams();
       var service = SheetRouterServiceChecks.check(machine, prep);
       var folder = root + '/y' + length.toInt();
       if (!std.fs.Files.metadata(folder).isOk()) std.fs.Files.createDirectory(folder).unwrap();
-      var members:Array<Dynamic> = [];
+      var members:Array<{
+        id:String,
+        sourceStock:String,
+        profile:String,
+        startMm:Array<Float>,
+        endMm:Array<Float>,
+        centrelineLengthMm:Float,
+        stockLengthMm:Float,
+        volumeMm3:Float,
+        stepFile:String
+      }> = [];
       for (piece in prep.pieces) {
         var path = folder + '/' + piece.id + '.step';
         piece.part.shape.exportStep(path);
@@ -32,11 +42,19 @@ class SheetRouterFabrication {
       }
       var groups:Map<String, {designation:String, description:String, quantity:Int, totalLength:Float}> = new Map();
       for (m in members) {
-        if (!groups.exists(m.profile)) groups.set(m.profile,
-          {designation: m.profile, description: m.profile, quantity: 0, totalLength: 0.0});
         var g = groups.get(m.profile);
-        g.quantity += 1;
-        g.totalLength += (cast m.stockLengthMm:Float);
+        var next = g == null ? {
+          designation: m.profile,
+          description: m.profile,
+          quantity: 1,
+          totalLength: m.stockLengthMm
+        } : {
+          designation: g.designation,
+          description: g.description,
+          quantity: g.quantity + 1,
+          totalLength: g.totalLength + m.stockLengthMm
+        };
+        groups.set(m.profile, next);
       }
       var feet = [for (side in 0...2) for (station in 0...4) {
         id: 'foot$side$station', x: machine.zeroPose('foot$side$station').x,

@@ -99,12 +99,15 @@ private:
     std::vector<nksim_joint_target> take_pending_targets();
     /** Resolves valve coils and queues simulation-owned cylinder effort for this physics tick. */
     std::optional<ProcessChannelFault> apply_cylinder_valves(const RobotRuntime &runtime,
-                                     std::vector<nksim_joint_target> &targets, bool deenergized = false);
+                                     std::vector<nksim_joint_target> &targets, bool deenergized = false,
+                                     const RobotRuntime::ProcessSnapshot *snapshot = nullptr);
     /** Resolves spindle setpoint channels and queues their velocity targets. */
     std::optional<ProcessChannelFault> apply_velocity_drives(const RobotRuntime &runtime,
-                                    std::vector<nksim_joint_target> &targets, bool deenergized = false);
+                                    std::vector<nksim_joint_target> &targets, bool deenergized = false,
+                                    const RobotRuntime::ProcessSnapshot *snapshot = nullptr);
     rk_result apply_brake_coils(const RobotRuntime &runtime,
-        std::optional<ProcessChannelFault> &fault, bool deenergized = false);
+        std::optional<ProcessChannelFault> &fault, bool deenergized = false,
+        const RobotRuntime::ProcessSnapshot *snapshot = nullptr);
     /** Queues a zero-velocity hold for one actuated joint. */
     void queue_velocity_hold(std::size_t joint);
     /** Mutable copy of the committed joint commands for the apply in progress. */
@@ -190,6 +193,8 @@ private:
         bool active = false;
     };
     std::vector<SensorState> sensors_;
+    std::vector<nksim_body_state> body_scratch_;
+    RobotRuntime::ProcessSnapshot process_scratch_{};
     struct CylinderDriveState {
         uint32_t joint = 0;
         uint32_t control = RK_CYLINDER_PRESSURE_EFFORT;

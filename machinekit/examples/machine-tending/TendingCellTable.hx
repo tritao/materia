@@ -15,12 +15,12 @@ class TendingCellTable extends MachineAssembly {
 
   public function new(bankWidth:Float, depth:Float, topHeight:Float, bankOffsetX:Float) {
     super();
-    group("Support tables");
     if (!Math.isFinite(bankOffsetX) || bankOffsetX <= bankWidth / 2) throw "Table banks must be separate";
     this.bankWidth = bankWidth;
     this.depth = depth;
     this.topHeight = topHeight;
     this.bankOffsetX = bankOffsetX;
+    group("Support tables");
     for (bank in [-1, 1]) {
       // Expand outwards from the central robot corridor and forward from the rear
       // top edge. Only the low base extends; the tray and upright locations stay fixed.

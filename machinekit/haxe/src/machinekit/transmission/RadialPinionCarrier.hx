@@ -31,8 +31,24 @@ class RadialPinionCarrier extends PreloadedPinionMount {
   override public function componentType():Null<ComponentType> return null;
   override function get_bom():BomItem {
     var item = super.get_bom();
-    item.partNumber = purchaseNumber;
-    return item;
+    return {
+      partNumber: purchaseNumber,
+      description: item.description,
+      quantity: item.quantity,
+      material: item.material,
+      familyId: item.familyId,
+      manufacturingVariant: item.manufacturingVariant,
+      manufacturingProcess: item.manufacturingProcess,
+      typeId: item.typeId,
+      valuesKey: item.valuesKey,
+      fingerprint: item.fingerprint,
+      procurement: item.procurement,
+      maturity: item.maturity,
+      requirements: item.requirements,
+      properties: item.properties,
+      measure: item.measure,
+      cuts: item.cuts
+    };
   }
   override public function revisionFingerprint():Null<String> {
     var motorRevision = motor.bom.fingerprint;

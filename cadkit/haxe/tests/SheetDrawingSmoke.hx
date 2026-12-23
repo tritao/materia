@@ -196,7 +196,7 @@ class SheetDrawingSmoke {
       "abcdefghijklmnopqrstuvwxyzabcdef"
     ]) {
       var rejected = false;
-      try Drawing2D.layerName(Process(name)) catch (e:Exception) rejected = true;
+      try Drawing2D.layerName(Process(name)) catch (_:Exception) rejected = true;
       check(rejected, "invalid process layer rejected: " + name);
     }
     var collision = new Drawing2D([
@@ -204,7 +204,7 @@ class SheetDrawingSmoke {
       Label(Process("POCKET"), new Vec2(0, 0), 3, "two")
     ]);
     var rejected = false;
-    try collision.usedLayers() catch (e:Exception) rejected = true;
+    try collision.usedLayers() catch (_:Exception) rejected = true;
     check(rejected, "process names are case-insensitively unique");
     var annotated = new Drawing2D([Label(Text, new Vec2(0, 0), 3, "A<&\"'>")]);
     check(Svg.write(annotated).indexOf("A&lt;&amp;&quot;&apos;&gt;") >= 0, "SVG escapes authored text");
@@ -219,7 +219,7 @@ class SheetDrawingSmoke {
       stock.minRadiusRatio,
       Math.PI / 4));
     var grained = part.sheet;
-    var wall = part.wall(WallOutline.rectangle(40, 20).withHole([Segment.arc(new Vec2(10, 10),
+    part.wall(WallOutline.rectangle(40, 20).withHole([Segment.arc(new Vec2(10, 10),
       2,
       0,
       -2 * Math.PI)]));
@@ -248,7 +248,7 @@ class SheetDrawingSmoke {
     check(Svg.write(drawing).indexOf("<circle") >= 0, "SVG preserves a circular hole");
     var refused = false;
     try {
-      var invalid = Dxf.write(new Drawing2D([Label(Text, new Vec2(0, 0), 3, "line\nbreak")]));
+      Dxf.write(new Drawing2D([Label(Text, new Vec2(0, 0), 3, "line\nbreak")]));
     } catch (error:Exception) {
       refused = '$error'.indexOf("ASCII") >= 0;
     }

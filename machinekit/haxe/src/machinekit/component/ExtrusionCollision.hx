@@ -1,6 +1,8 @@
 package machinekit.component;
+import cadkit.modeling.Location;
 import cadkit.modeling.Part;
-import machinekit.assembly.PosedParts;
+import cadkit.modeling.Plane;
+import cadkit.modeling.Vector;
 import materia.assembly.AssemblyFrames as F;
 /** Convex pieces for a union of constant-section machined plates. Round edges use 0.05 mm / 0.5 rad collision tessellation. Every hole
     is taken from the actual cap mesh, not replaced by the union's convex hull. */
@@ -23,7 +25,11 @@ class ExtrusionCollision {
         0,
         0,
         [1.0, 0, 0, 0, 0, 1, 0, -1, 0]) : F.identity();
-      var local = PosedParts.moved(part, F.inverse(frame));
+      var pose = F.inverse(frame);
+      var x = F.transformVector(pose, 1, 0, 0), z = F.transformVector(pose, 0, 0, 1);
+      var local = new Part(new Location(new Plane(new Vector(pose.x, pose.y, pose.z),
+        new Vector(x.x, x.y, x.z),
+        new Vector(z.x, z.y, z.z))).apply(part.shape));
       defer local.close();
       var b = local.shape.bounds();
       var facet = CollisionHullFacet.fromExtrusion(local, b.get_min().get_z(), b.get_max().get_z(), 0.05, 0.5);

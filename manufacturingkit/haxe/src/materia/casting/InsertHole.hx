@@ -188,14 +188,7 @@ class InsertHoleCodec {
   static function limits(raw:Dynamic, threaded:Bool):InsertHoleLimits {
     var names = ["policyId", "threaded", "minBack", "minWall", "minClearance", "overrides"];
     CastingFeatureCodec.fields(raw, names);
-    var result:InsertHoleLimits = {
-      policyId: CastingRecordCodec.string(raw, "policyId"),
-      threaded: null,
-      minBack: CastingRecordCodec.number(raw, "minBack"),
-      minWall: CastingRecordCodec.number(raw, "minWall"),
-      minClearance: CastingRecordCodec.number(raw, "minClearance"),
-      overrides: []
-    };
+    var threadedLimits:Null<{minEngagement:Float, minTipGap:Float}> = null;
     if (threaded) {
       var rules = CastingRecordCodec.field(raw, "threaded");
       CastingFeatureCodec.fields(rules, ["minEngagement", "minTipGap"]);
@@ -203,8 +196,16 @@ class InsertHoleCodec {
         tip = CastingRecordCodec.number(rules,
           "minTipGap");
       if (engagement <= 0 || tip <= 0) throw "Invalid threaded insert limits";
-      result.threaded = {minEngagement: engagement, minTipGap: tip};
+      threadedLimits = {minEngagement: engagement, minTipGap: tip};
     } else if (CastingRecordCodec.field(raw, "threaded") != null) throw "Plain insert bore cannot carry thread limits";
+    var result:InsertHoleLimits = {
+      policyId: CastingRecordCodec.string(raw, "policyId"),
+      threaded: threadedLimits,
+      minBack: CastingRecordCodec.number(raw, "minBack"),
+      minWall: CastingRecordCodec.number(raw, "minWall"),
+      minClearance: CastingRecordCodec.number(raw, "minClearance"),
+      overrides: []
+    };
     CastingFeatureCodec.identifier(result.policyId);
     for (pair in [
       {name: "minBack", value: result.minBack},

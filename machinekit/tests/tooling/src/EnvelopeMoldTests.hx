@@ -36,12 +36,21 @@ import materia.tooling.casting.CastingMoldPlanner;
     var values = new ComponentValues().setNumber("width", 100).setNumber("depth", 80).setNumber("height", 120);
     values.setNumber("cornerChamfer", 12);
     var foundation = new MineralFoundation(values, []);
-    var document = SinglePocketSetup.document();
-    document.input = machinekit.tooling.FoundationToolingAdapter.snapshot(foundation, "chamfered-shell", 1);
-    document.setup.sourceFingerprint = ToolingCodec.inputFingerprint(document.input);
-    document.setup.sourceToMold = F.identity();
-
-    document.setup.fillHeightMm = 120;
+    var baseDoc = SinglePocketSetup.document();
+    var snapshot = machinekit.tooling.FoundationToolingAdapter.snapshot(foundation, "chamfered-shell", 1);
+    var s = baseDoc.setup;
+    var document:materia.tooling.ToolingDocument = {
+      input: snapshot,
+      setup: {
+        id: s.id,
+        revision: s.revision,
+        sourceFingerprint: ToolingCodec.inputFingerprint(snapshot),
+        sourceToMold: F.identity(),
+        fillHeightMm: 120,
+        freeboardMm: s.freeboardMm
+      },
+      recipe: baseDoc.recipe
+    };
     var boxes = materia.tooling.casting.CastingSourceRegions.derive(document);
     check(boxes.regions == null && boxes.validation.filter(row -> row.status == "unsupported"
       && row.affectedIds.indexOf(document.input.id) >= 0).length == 1,

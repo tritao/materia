@@ -25,7 +25,7 @@ import toolpathkit.tool.Tool;
  * Coordinates are metres in the frame of the part that shows the print, shifted to its preview centre, the frame its
  * scene geometry uses. The nozzle's axis stays along the stock's +Z.
  */
-class PrintingStock {
+class PrintingStock implements std.Disposable {
   /** Surfaces by what laid them, as RGBA; the colour of a stretch with no feature is `OTHER`. */
   static inline final EXTERNAL = 0xE8913AFF;
   static inline final PERIMETER = 0xD17A2AFF;

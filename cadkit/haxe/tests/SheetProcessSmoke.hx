@@ -41,7 +41,7 @@ class SheetProcessSmoke {
   static function numericDepth(thickness:Float, radius:Float, tooling:ProcessTooling, angle:Float):Float {
     var low = -thickness;
     var high = tooling.vWidth * 20;
-    for (iteration in 0...90) {
+    for (_ in 0...90) {
       var middle = (low + high) / 2;
       if (contactAngle(middle, thickness, radius, tooling) < angle) low = middle;
       else high = middle;
@@ -63,10 +63,10 @@ class SheetProcessSmoke {
     var process:BendProcess = new AirBending();
     near(AirBending.defaultOpening(1.5), 12, 1e-12, "thin-stock default die opening");
     diagnosis("sheet.no-default-tooling", () -> {
-      var opening = AirBending.defaultOpening(4);
+      AirBending.defaultOpening(4);
     });
     diagnosis("sheet.invalid-die-opening", () -> {
-      var minimum = AirBending.minimumFlange(0);
+      AirBending.minimumFlange(0);
     });
     for (opening in [8.0, 12.0, 16.0]) {
       var tooling = new ProcessTooling("acute-punch", "v" + opening, 0.5, Math.PI / 6, opening, Math.PI / 6, 0.5);
@@ -149,29 +149,29 @@ class SheetProcessSmoke {
     check(radiusBend.innerRadius > 3, "radius bend relaxes beyond its punch radius");
     var rightAngleTools = new ProcessTooling("90-punch", "90-die", 0.5, Math.PI / 2, 12, Math.PI / 2, 0.5);
     diagnosis("sheet.tool-angle-limit", () -> {
-      var result = process.predict(steel, rightAngleTools, Math.PI / 2, 120);
+      process.predict(steel, rightAngleTools, Math.PI / 2, 120);
     });
     diagnosis("sheet.no-mechanical-data", () -> {
-      var result = process.predict(new SheetMaterial("visual", 1), largeTip, 1, 100);
+      process.predict(new SheetMaterial("visual", 1), largeTip, 1, 100);
     });
     diagnosis("sheet.invalid-process-angle", () -> {
-      var result = process.predict(steel, largeTip, 0, 100);
+      process.predict(steel, largeTip, 0, 100);
     });
     diagnosis("sheet.invalid-bend-length", () -> {
-      var result = process.predict(steel, largeTip, 1, -1);
+      process.predict(steel, largeTip, 1, -1);
     });
     diagnosis("sheet.invalid-process-tooling", () -> {
-      var result = new ProcessTooling("p", "d", 0.5, 1, 0, 1, 0.5);
+      new ProcessTooling("p", "d", 0.5, 1, 0, 1, 0.5);
     });
     final alumMech = aluminiumMechanical;
     diagnosis("sheet.springback-domain", () -> {
-      var result = AirBending.unloadRadius(1000, 1, alumMech);
+      AirBending.unloadRadius(1000, 1, alumMech);
     });
     diagnosis("sheet.invalid-springback-input", () -> {
-      var result = AirBending.releasedAngle(Math.NaN, 10, 0.5, 1, alumMech);
+      AirBending.releasedAngle(Math.NaN, 10, 0.5, 1, alumMech);
     });
     diagnosis("sheet.tool-contact-limit", () -> {
-      var result = AirBending.depth(2, 8, largeTip, 1);
+      AirBending.depth(2, 8, largeTip, 1);
     });
     var calibratedTools = new ProcessTooling("acute", "v12", 0.5, Math.PI / 6, 12, Math.PI / 6, 0.5);
     var entry = new CalibrationEntry("lot-a", 1.5, "acute", "v12", 1, 2, 0.125, 2);
@@ -208,13 +208,13 @@ class SheetProcessSmoke {
     var adjacentTable = new CalibrationTable([entry, adjacent]);
     check(adjacentTable.find("lot-a", 1.5, calibratedTools, 2) == adjacent, "adjacent bands meet without ambiguity");
     diagnosis("sheet.ambiguous-calibration", () -> {
-      var result = new CalibrationTable([entry, entry]);
+      new CalibrationTable([entry, entry]);
     });
     diagnosis("sheet.invalid-calibration", () -> {
-      var result = new CalibrationEntry("lot-a", 1.5, "p", "d", 2, 1, 0, 2);
+      new CalibrationEntry("lot-a", 1.5, "p", "d", 2, 1, 0, 2);
     });
     diagnosis("sheet.invalid-calibration-key", () -> {
-      var result = table.find("", 1.5, calibratedTools, 1.5);
+      table.find("", 1.5, calibratedTools, 1.5);
     });
     var impossible = new AirBending(new CalibrationTable([new CalibrationEntry("lot-a",
       1.5,
@@ -225,7 +225,7 @@ class SheetProcessSmoke {
       0,
       2)]));
     diagnosis("sheet.calibration-tool-radius", () -> {
-      var result = impossible.predict(steel, largeTip, Math.PI / 2, 120, "lot-a");
+      impossible.predict(steel, largeTip, Math.PI / 2, 120, "lot-a");
     });
     return checks;
   }

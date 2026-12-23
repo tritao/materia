@@ -2,6 +2,7 @@ import machinekit.actuator.Basis;
 import machinekit.actuator.Value;
 import machinekit.actuator.Value.Values;
 import machinekit.actuator.JointSpec;
+import machinekit.actuator.JointSpec.DutySample;
 import machinekit.actuator.ReducerCandidate;
 import machinekit.actuator.PlaceholderReducer;
 import machinekit.actuator.MotorModel;
@@ -33,7 +34,9 @@ class ActuatorTests {
   static function st(x:Float):Value return Values.make(x, Stated);
   static function ms(x:Float):Value return Values.make(x, Measured);
 
-  static function strainWaveReducer(basis:Basis = Assumed):ReducerCandidate {
+  static function strainWaveReducer(basis:Basis = Assumed,
+      ?envelope:machinekit.actuator.ReducerCandidate.ReducerEnvelope,
+      ?maxInputSpeedRpm:Null<Value>, clearMaxInputSpeed:Bool = false):ReducerCandidate {
     inline function v(x:Float):Value return Values.make(x, basis);
     return {
       kind: "placeholder",
@@ -46,10 +49,10 @@ class ActuatorTests {
       peakTorqueNm: v(160),
       shockTorqueNm: v(200),
       lifeHours: null,
-      maxInputSpeedRpm: v(10000),
+      maxInputSpeedRpm: clearMaxInputSpeed ? null : (maxInputSpeedRpm == null ? v(10000) : maxInputSpeedRpm),
       massKg: v(0.4),
       inertiaInputKgM2: v(0.00002),
-      envelope: {outerDiameterMm: v(80), lengthMm: v(26), boreMm: v(18)},
+      envelope: envelope == null ? {outerDiameterMm: v(80), lengthMm: v(26), boreMm: v(18)} : envelope,
       inputInterface: null,
       outputInterface: null,
       design: null,
@@ -83,74 +86,84 @@ class ActuatorTests {
 
   /** Physically realistic frameless inrunner motor for an 80 mm OD, 18 mm bore, 48 V module
    * using annealed copper (1.724e-8 ohm m at 20 C, alpha = 0.00393 / K) and steel+magnet rotor density. */
-  static function erobMotorInput(basis:Basis = Assumed):MotorInput {
+  static function erobMotorInput(basis:Basis = Assumed, ?busVoltageV:Value, ?maxPhaseCurrentRmsA:Value,
+      ?statorOuterDiameterMm:Value, ?rotorOuterDiameterMm:Value, ?rotorInnerDiameterMm:Value,
+      ?innerBoreMm:Value, ?lengthMm:Value, ?polePairs:Int, ?turns:Int, ?fluxPerTurnWb:Value,
+      ?wireLengthPerTurnM:Value, ?wireAreaMm2:Value, ?copperResistivity20COhmM:Value,
+      ?copperTempCoeffPerK:Value, ?inductancePerTurnSquaredH:Value, ?windingToHousingKPerW:Value,
+      ?massKg:Value):MotorInput {
     inline function v(x:Float):Value return Values.make(x, basis);
     return {
-      busVoltageV: v(48),
-      maxPhaseCurrentRmsA: v(10),
-      statorOuterDiameterMm: v(74),
-      rotorOuterDiameterMm: v(44),
-      rotorInnerDiameterMm: v(18),
-      innerBoreMm: v(18),
-      lengthMm: v(20),
-      polePairs: 7,
-      turns: 10,
-      fluxPerTurnWb: v(0.00825),
-      wireLengthPerTurnM: v(1.0),
-      wireAreaMm2: v(1.0),
-      copperResistivity20COhmM: v(MotorModel.COPPER_RESISTIVITY_20C_OHM_M),
-      copperTempCoeffPerK: v(MotorModel.COPPER_TEMP_COEFF_PER_K),
+      busVoltageV: busVoltageV == null ? v(48) : busVoltageV,
+      maxPhaseCurrentRmsA: maxPhaseCurrentRmsA == null ? v(10) : maxPhaseCurrentRmsA,
+      statorOuterDiameterMm: statorOuterDiameterMm == null ? v(74) : statorOuterDiameterMm,
+      rotorOuterDiameterMm: rotorOuterDiameterMm == null ? v(44) : rotorOuterDiameterMm,
+      rotorInnerDiameterMm: rotorInnerDiameterMm == null ? v(18) : rotorInnerDiameterMm,
+      innerBoreMm: innerBoreMm == null ? v(18) : innerBoreMm,
+      lengthMm: lengthMm == null ? v(20) : lengthMm,
+      polePairs: polePairs == null ? 7 : polePairs,
+      turns: turns == null ? 10 : turns,
+      fluxPerTurnWb: fluxPerTurnWb == null ? v(0.00825) : fluxPerTurnWb,
+      wireLengthPerTurnM: wireLengthPerTurnM == null ? v(1.0) : wireLengthPerTurnM,
+      wireAreaMm2: wireAreaMm2 == null ? v(1.0) : wireAreaMm2,
+      copperResistivity20COhmM: copperResistivity20COhmM == null ? v(MotorModel.COPPER_RESISTIVITY_20C_OHM_M)
+        : copperResistivity20COhmM,
+      copperTempCoeffPerK: copperTempCoeffPerK == null ? v(MotorModel.COPPER_TEMP_COEFF_PER_K) : copperTempCoeffPerK,
       ambientTempC: v(25),
-      inductancePerTurnSquaredH: v(1e-6),
+      inductancePerTurnSquaredH: inductancePerTurnSquaredH == null ? v(1e-6) : inductancePerTurnSquaredH,
       rotorDensityKgM3: v(7600),
-      windingToHousingKPerW: v(5.8),
+      windingToHousingKPerW: windingToHousingKPerW == null ? v(5.8) : windingToHousingKPerW,
       thermalTimeConstantS: v(60),
       maxWindingRiseK: v(80),
-      massKg: v(0.4)
+      massKg: massKg == null ? v(0.4) : massKg
     };
   }
 
-  static function erobSpec():JointSpec return {
-    ratedTorqueNm: 31,
-    peakTorqueNm: 70,
-    shockTorqueNm: 143,
-    speedAtRatedRpm: 30,
-    maxSpeedRpm: 30,
-    dutyProfile: [{torqueNm: 31, speedRpm: 10, durationS: 60}],
-    outputBearingRadialLoadN: 0,
-    outputBearingAxialLoadN: 0,
-    outputBearingMomentNm: 0,
-    maxOuterDiameterMm: 80,
-    maxLengthMm: 64.2,
-    minBoreMm: 18,
-    massTargetKg: 1.1,
-    style: "Inline",
-    mountPattern: "bench",
-    maxBacklashArcmin: 5,
-    minTorsionalStiffnessNmPerArcmin: 1,
-    maxPositionErrorArcmin: 5,
-    busVoltageV: 48,
-    maxPhaseCurrentRmsA: 10,
-    pwmKhz: 20,
-    brake: true,
-    outputEncoder: true,
-    torqueSensing: false,
-    ipRating: "unknown",
-    reducerPreference: {kind: "Auto", options: null}
-  };
+  static function erobSpec(ratedTorqueNm:Float = 31, peakTorqueNm:Float = 70, shockTorqueNm:Float = 143,
+      speedAtRatedRpm:Float = 30, maxSpeedRpm:Float = 30, ?dutyProfile:Array<DutySample>,
+      maxLengthMm:Float = 64.2, massTargetKg:Float = 1.1, maxPhaseCurrentRmsA:Float = 10,
+      pwmKhz:Float = 20, brake:Bool = true):JointSpec return {
+        ratedTorqueNm: ratedTorqueNm,
+        peakTorqueNm: peakTorqueNm,
+        shockTorqueNm: shockTorqueNm,
+        speedAtRatedRpm: speedAtRatedRpm,
+        maxSpeedRpm: maxSpeedRpm,
+        dutyProfile: dutyProfile == null ? [new DutySample(31, 10, 60)] : dutyProfile,
+        outputBearingRadialLoadN: 0,
+        outputBearingAxialLoadN: 0,
+        outputBearingMomentNm: 0,
+        maxOuterDiameterMm: 80,
+        maxLengthMm: maxLengthMm,
+        minBoreMm: 18,
+        massTargetKg: massTargetKg,
+        style: "Inline",
+        mountPattern: "bench",
+        maxBacklashArcmin: 5,
+        minTorsionalStiffnessNmPerArcmin: 1,
+        maxPositionErrorArcmin: 5,
+        busVoltageV: 48,
+        maxPhaseCurrentRmsA: maxPhaseCurrentRmsA,
+        pwmKhz: pwmKhz,
+        brake: brake,
+        outputEncoder: true,
+        torqueSensing: false,
+        ipRating: "unknown",
+        reducerPreference: {kind: "Auto", options: null}
+      };
 
-  static function erobCandidate(m:MotorResult, r:ReducerCandidate, basis:Basis = Assumed):ActuatorCandidate {
+  static function erobCandidate(m:MotorResult, r:ReducerCandidate, basis:Basis = Assumed, ?boreMm:Value,
+      ?brakeLengthMm:Value, ?additionalMassKg:Value):ActuatorCandidate {
     inline function v(x:Float):Value return Values.make(x, basis);
     return {
       motor: m,
       reducer: r,
       outerDiameterMm: v(80),
       lengthMm: v(64.2),
-      boreMm: v(18),
+      boreMm: boreMm == null ? v(18) : boreMm,
       axialLayout: Stacked,
-      brakeLengthMm: v(10),
+      brakeLengthMm: brakeLengthMm == null ? v(10) : brakeLengthMm,
       additionalLengthMm: v(8),
-      additionalMassKg: v(0.29),
+      additionalMassKg: additionalMassKg == null ? v(0.29) : additionalMassKg,
       motorRatedOperatingSpeedRpm: v(3000)
     };
   }
@@ -163,20 +176,17 @@ class ActuatorTests {
 
   static function main() {
     // --- 1. Motor geometry & physical invariants ---
-    var invalidOverlap = erobMotorInput();
-    invalidOverlap.rotorOuterDiameterMm = a(74); // overlaps 74 mm stator
+    var invalidOverlap = erobMotorInput(rotorOuterDiameterMm: a(74)); // overlaps 74 mm stator
     var threw = false;
     try MotorModel.calculate(invalidOverlap) catch (_:Exception) threw = true;
     yes("overlapping rotor and stator rejected", threw);
 
-    var invalidBore = erobMotorInput();
-    invalidBore.innerBoreMm = a(20); // exceeds rotor inner diameter 18 mm
+    var invalidBore = erobMotorInput(innerBoreMm: a(20)); // exceeds rotor inner diameter 18 mm
     threw = false;
     try MotorModel.calculate(invalidBore) catch (_:Exception) threw = true;
     yes("bore exceeding rotor ID rejected", threw);
 
-    var invalidMass = erobMotorInput();
-    invalidMass.massKg = a(0.15); // less than computed 0.1924 kg rotor mass
+    var invalidMass = erobMotorInput(massKg: a(0.15)); // less than computed 0.1924 kg rotor mass
     threw = false;
     try MotorModel.calculate(invalidMass) catch (_:Exception) threw = true;
     yes("rotor mass exceeding total motor mass rejected", threw);
@@ -210,8 +220,7 @@ class ActuatorTests {
     near("inrunner outer diameter is stator OD", m.outerDiameterMm.value, 74.0, 1e-12);
 
     // Changing stator OD alone must not change rotor inertia or rotor mass.
-    var pBiggerStator = erobMotorInput();
-    pBiggerStator.statorOuterDiameterMm = a(78);
+    var pBiggerStator = erobMotorInput(statorOuterDiameterMm: a(78));
     var mBiggerStator = MotorModel.calculate(pBiggerStator);
     near("stator OD does not alter rotor inertia", mBiggerStator.rotorInertiaKgM2.value, 5.43646953837e-5, 1e-12);
     near("stator OD does not alter rotor mass", mBiggerStator.rotorMassKg.value, 0.192441399588, 1e-11);
@@ -219,11 +228,8 @@ class ActuatorTests {
     // Outrunner motor: stator OD 50 mm, rotor ID 54 mm, rotor OD 66 mm, bore 16 mm, length 20 mm.
     // rotorMass = 7600 * pi * (0.033^2 - 0.027^2) * 0.02 = 0.171907950004 kg
     // J = 0.5 * 0.171907950004 * (0.033^2 + 0.027^2) = 1.56264326554e-4 kg m^2
-    var pOut = erobMotorInput();
-    pOut.statorOuterDiameterMm = a(50);
-    pOut.rotorInnerDiameterMm = a(54);
-    pOut.rotorOuterDiameterMm = a(66);
-    pOut.innerBoreMm = a(16);
+    var pOut = erobMotorInput(statorOuterDiameterMm: a(50), rotorOuterDiameterMm: a(66),
+      rotorInnerDiameterMm: a(54), innerBoreMm: a(16));
     var mOut = MotorModel.calculate(pOut);
     near("outrunner rotor mass", mOut.rotorMassKg.value, 0.171907950004, 1e-11);
     near("outrunner rotor inertia", mOut.rotorInertiaKgM2.value, 1.56264326554e-4, 1e-12);
@@ -278,15 +284,13 @@ class ActuatorTests {
     basisEq("direct measured efficiency stays Measured", resMeas.efficiency.basis, Measured);
 
     // Mixed provenance: Measured flux + Measured current limit + Assumed thermal resistance + Stated additional mass.
-    var pMix = erobMotorInput(Measured);
-    pMix.windingToHousingKPerW = a(5.8);
+    var pMix = erobMotorInput(Measured, windingToHousingKPerW: a(5.8));
     var mMix = MotorModel.calculate(pMix);
     basisEq("measured flux yields Derived Kt despite assumed Rth", mMix.ktNmPerA.basis, Derived);
     basisEq("measured flux and current limit yield Derived peak torque", mMix.peakTorqueNm.basis, Derived);
     basisEq("assumed Rth makes rated current Assumed", mMix.ratedCurrentRmsA.basis, Assumed);
     basisEq("assumed Rth makes rated torque Assumed", mMix.ratedTorqueNm.basis, Assumed);
-    var cMix = erobCandidate(mMix, rMeas, Measured);
-    cMix.additionalMassKg = st(0.29);
+    var cMix = erobCandidate(mMix, rMeas, Measured, additionalMassKg: st(0.29));
     var resMix = Sizing.evaluate(s, cMix);
     basisEq("stated additional mass propagates Stated to total mass", resMix.massKg.basis, Stated);
     basisEq("assumed motor rated torque propagates Assumed to output rated torque", resMix.ratedTorqueNm.basis,
@@ -297,15 +301,9 @@ class ActuatorTests {
     // High-inductance case: Vbus = 48 V, Kt = 0.12, R_hot = 0.25 (alpha=0), L = 2 mH, p = 10, T = 0.6 N m -> I = 5 A
     // Without inductance: (48/sqrt(6) - 1.25) / 0.04 * 60/(2*pi) = 4379.76528910 rpm
     // With exact I_d = 0 quadrature inductive drop: 1693.22204093 rpm
-    var pInd = erobMotorInput();
-    pInd.turns = 10;
-    pInd.fluxPerTurnWb = a(0.012);
-    pInd.copperResistivity20COhmM = a(2.5e-8);
-    pInd.copperTempCoeffPerK = a(0.0);
-    pInd.wireLengthPerTurnM = a(1.0);
-    pInd.wireAreaMm2 = a(1.0);
-    pInd.inductancePerTurnSquaredH = a(2e-5); // L = 2e-5 * 100 = 2 mH
-    pInd.polePairs = 10;
+    var pInd = erobMotorInput(polePairs: 10, turns: 10, fluxPerTurnWb: a(0.012), wireLengthPerTurnM: a(1.0),
+      wireAreaMm2: a(1.0), copperResistivity20COhmM: a(2.5e-8), copperTempCoeffPerK: a(0.0),
+      inductancePerTurnSquaredH: a(2e-5));
     var mInd = MotorModel.calculate(pInd);
     near("high-inductance L", mInd.inductanceH.value, 0.002, 1e-12);
     near("high-inductance speed includes omega*L*I", MotorModel.speedRpm(mInd, 0.6), 1693.22204093, 1e-7);
@@ -318,8 +316,7 @@ class ActuatorTests {
     // Pure continuous regen (-31 N m at +10 rpm):
     // Motor torque = -31 * 0.85 / 100 = -0.2635 N m -> I = 3.19393939394 A (smaller than motoring 4.420677 A)
     // Steady dT = 35.4681198933 K (positive copper heating!), net bus regen = 21.4784623890 W
-    var sRegenOnly = erobSpec();
-    sRegenOnly.dutyProfile = [{torqueNm: -31, speedRpm: 10, durationS: 60}];
+    var sRegenOnly = erobSpec(dutyProfile: [new DutySample(-31, 10, 60)]);
     var resRegenOnly = Sizing.evaluate(sRegenOnly, c);
     near("continuous regen current multiplies by eta", resRegenOnly.dutyRmsCurrentA.value, 3.19393939394, 1e-9);
     near("continuous regen produces positive copper heating", resRegenOnly.dutyPeakRiseK.value, 35.4681198933, 1e-8);
@@ -329,12 +326,11 @@ class ActuatorTests {
     // Three-segment periodic cycle: 20 s motoring (+31, +10), 20 s regen (-31, +10), 20 s idle (0, 0).
     // Verified independently by RK4 ODE integration (diff 3e-13 K):
     // dutyRmsCurrentA = 3.14873716431 A, dutyPeakRiseK = 38.4853820067 K, peakRegenW = 21.4318004815 W
-    var sCycle = erobSpec();
-    sCycle.dutyProfile = [
-      {torqueNm: 31, speedRpm: 10, durationS: 20},
-      {torqueNm: -31, speedRpm: 10, durationS: 20},
-      {torqueNm: 0, speedRpm: 0, durationS: 20}
-    ];
+    var sCycle = erobSpec(dutyProfile: [
+      new DutySample(31, 10, 20),
+      new DutySample(-31, 10, 20),
+      new DutySample(0, 0, 20)
+    ]);
     var resCycle = Sizing.evaluate(sCycle, c);
     near("mixed periodic cycle RMS current", resCycle.dutyRmsCurrentA.value, 3.14873716431, 1e-9);
     near("mixed periodic cycle peak thermal rise", resCycle.dutyPeakRiseK.value, 38.4853820067, 1e-8);
@@ -343,28 +339,20 @@ class ActuatorTests {
 
     // --- 7. Axial length stacking and Nested layout checks ---
     // Stacked: 40 mm reducer + 20 mm motor + 10 mm brake + 8 mm housing = 78 mm > 64.2 mm -> fails "axial stack".
-    var rLong = strainWaveReducer();
-    rLong.envelope = {outerDiameterMm: a(80), lengthMm: a(40), boreMm: a(18)};
+    var rLong = strainWaveReducer(envelope: {outerDiameterMm: a(80), lengthMm: a(40), boreMm: a(18)});
     var resLong = Sizing.evaluate(s, erobCandidate(m, rLong));
     near("oversized axial stack computed", resLong.stackedLengthMm.value, 78.0, 1e-12);
     yes("oversized axial stack rejected", resLong.failures.indexOf("axial stack") >= 0);
 
     // Missing brake length when spec requires a brake -> fails "brake".
-    var cNoBrake = erobCandidate(m, r);
-    cNoBrake.brakeLengthMm = a(0);
+    var cNoBrake = erobCandidate(m, r, brakeLengthMm: a(0));
     yes("missing brake allocation rejected", Sizing.evaluate(s, cNoBrake).failures.indexOf("brake") >= 0);
 
     // Nested layout: compact reducer (OD 40, length 24, bore 18) nested inside large-bore motor (innerBore 44, length 26).
-    var pNest = erobMotorInput();
-    pNest.statorOuterDiameterMm = a(78);
-    pNest.rotorOuterDiameterMm = a(60);
-    pNest.rotorInnerDiameterMm = a(46);
-    pNest.innerBoreMm = a(44);
-    pNest.lengthMm = a(26);
-    pNest.massKg = a(0.5);
+    var pNest = erobMotorInput(statorOuterDiameterMm: a(78), rotorOuterDiameterMm: a(60),
+      rotorInnerDiameterMm: a(46), innerBoreMm: a(44), lengthMm: a(26), massKg: a(0.5));
     var mNest = MotorModel.calculate(pNest);
-    var rNest = strainWaveReducer();
-    rNest.envelope = {outerDiameterMm: a(40), lengthMm: a(24), boreMm: a(18)};
+    var rNest = strainWaveReducer(envelope: {outerDiameterMm: a(40), lengthMm: a(24), boreMm: a(18)});
     var cNest:ActuatorCandidate = {
       motor: mNest, reducer: rNest,
       outerDiameterMm: a(80), lengthMm: a(48), boreMm: a(18),
@@ -376,8 +364,14 @@ class ActuatorTests {
     yes("valid nested layout passes", resNest.failures.length == 0);
 
     // Nested layout where reducer OD (60 mm) cannot fit inside motor bore (44 mm) -> fails "envelope".
-    rNest.envelope = {outerDiameterMm: a(60), lengthMm: a(24), boreMm: a(18)};
-    yes("impossible radial nesting rejected", Sizing.evaluate(s, cNest).failures.indexOf("envelope") >= 0);
+    var rNestBad = strainWaveReducer(envelope: {outerDiameterMm: a(60), lengthMm: a(24), boreMm: a(18)});
+    var cNestBad:ActuatorCandidate = {
+      motor: mNest, reducer: rNestBad,
+      outerDiameterMm: a(80), lengthMm: a(48), boreMm: a(18),
+      axialLayout: Nested, brakeLengthMm: a(10), additionalLengthMm: a(8),
+      additionalMassKg: a(0.2), motorRatedOperatingSpeedRpm: a(3000)
+    };
+    yes("impossible radial nesting rejected", Sizing.evaluate(s, cNestBad).failures.indexOf("envelope") >= 0);
 
     // --- 8. Planetary QDD comparison (10:1 QDD vs 100:1 strain wave & PlanetaryReducer parity) ---
     // QDD motor on 48 V, 15 A RMS (21.2132 A peak, matching drive spec), Kt = 0.50 N m/A, 10:1 planetary (eta = 0.95).
@@ -405,16 +399,9 @@ class ActuatorTests {
       axialLayout: Stacked, brakeLengthMm: a(0), additionalLengthMm: a(10),
       additionalMassKg: a(0.25), motorRatedOperatingSpeedRpm: a(2000)
     };
-    var sQdd = erobSpec();
-    sQdd.ratedTorqueNm = 35;
-    sQdd.peakTorqueNm = 70;
-    sQdd.shockTorqueNm = 150;
-    sQdd.speedAtRatedRpm = 50;
-    sQdd.maxSpeedRpm = 80;
-    sQdd.dutyProfile = [{torqueNm: 35, speedRpm: 40, durationS: 60}];
-    sQdd.maxPhaseCurrentRmsA = 15;
-    sQdd.massTargetKg = 1.3;
-    sQdd.brake = false;
+    var sQdd = erobSpec(ratedTorqueNm: 35, peakTorqueNm: 70, shockTorqueNm: 150, speedAtRatedRpm: 50,
+      maxSpeedRpm: 80, dutyProfile: [new DutySample(35, 40, 60)], massTargetKg: 1.3, maxPhaseCurrentRmsA: 15,
+      brake: false);
     var resPlan10 = Sizing.evaluate(sQdd, cPlan10);
     near("QDD 10:1 rated torque", resPlan10.ratedTorqueNm.value, 44.2949201499, 1e-8);
     near("QDD 10:1 peak torque", resPlan10.peakTorqueNm.value, 71.25, 1e-9);
@@ -426,10 +413,7 @@ class ActuatorTests {
 
     // Matched-ratio parity with PlanetaryReducer (5:1 default, 0.95 eff: 2 N m -> 9.5 N m, 3000 rpm -> 600 rpm).
     var rPlan5 = planetaryReducer(5, 100);
-    var pMatch = erobMotorInput();
-    pMatch.turns = 10;
-    pMatch.fluxPerTurnWb = a(0.01); // Kt = 0.1 -> peak motor torque at 20 A = 2.0 N m, voltage ceiling > 3000 rpm
-    pMatch.maxPhaseCurrentRmsA = a(20);
+    var pMatch = erobMotorInput(maxPhaseCurrentRmsA: a(20), turns: 10, fluxPerTurnWb: a(0.01)); // Kt = 0.1 -> peak motor torque at 20 A = 2.0 N m, voltage ceiling > 3000 rpm
     var mMatch = MotorModel.calculate(pMatch);
     var cPlan5:ActuatorCandidate = {
       motor: mMatch, reducer: rPlan5,
@@ -437,17 +421,9 @@ class ActuatorTests {
       axialLayout: Stacked, brakeLengthMm: a(0), additionalLengthMm: a(10),
       additionalMassKg: a(0.25), motorRatedOperatingSpeedRpm: a(3000)
     };
-    var sPlan5 = erobSpec();
-    sPlan5.ratedTorqueNm = 1;
-    sPlan5.peakTorqueNm = 9.5;
-    sPlan5.shockTorqueNm = 10;
-    sPlan5.speedAtRatedRpm = 100;
-    sPlan5.maxSpeedRpm = 200;
-    sPlan5.maxLengthMm = 140;
-    sPlan5.massTargetKg = 1.5;
-    sPlan5.maxPhaseCurrentRmsA = 20;
-    sPlan5.brake = false;
-    sPlan5.dutyProfile = [{torqueNm: 1, speedRpm: 100, durationS: 60}];
+    var sPlan5 = erobSpec(ratedTorqueNm: 1, peakTorqueNm: 9.5, shockTorqueNm: 10, speedAtRatedRpm: 100,
+      maxSpeedRpm: 200, dutyProfile: [new DutySample(1, 100, 60)], maxLengthMm: 140, massTargetKg: 1.5,
+      maxPhaseCurrentRmsA: 20, brake: false);
     var resPlan5 = Sizing.evaluate(sPlan5, cPlan5);
     near("matched 5:1 PlanetaryReducer peak torque parity", resPlan5.peakTorqueNm.value, 9.5, 1e-12);
     near("matched 5:1 PlanetaryReducer speed parity", resPlan5.speedAtRatedRpm.value, 600.0, 1e-12);
@@ -476,8 +452,7 @@ class ActuatorTests {
       {ratedTorqueNm: 31, peakTorqueNm: 70, shockTorqueNm: 100}, null);
     yes("reducer speed refusal", tooFast.reasons.indexOf("reducer input speed") >= 0);
 
-    var rUnknownSpeed = strainWaveReducer();
-    rUnknownSpeed.maxInputSpeedRpm = null;
+    var rUnknownSpeed = strainWaveReducer(clearMaxInputSpeed: true);
     var unknownSpeedProp = new PlaceholderReducer(rUnknownSpeed).propose({
       outerDiameterMm: 80,
       lengthMm: 64.2,
@@ -502,35 +477,29 @@ class ActuatorTests {
     yes("valid reducer proposal", validProp.candidates.length == 1 && validProp.reasons.length == 0);
 
     // --- 10. Negative checks, PWM frequency, electrical RMS limits & failure deduplication ---
-    var cBadBore = erobCandidate(m, r);
-    cBadBore.boreMm = a(81);
+    var cBadBore = erobCandidate(m, r, boreMm: a(81));
     yes("invalid bore rejected", Sizing.evaluate(s, cBadBore).failures.indexOf("envelope") >= 0);
 
-    var pLowV = erobMotorInput();
-    pLowV.busVoltageV = a(5);
+    var pLowV = erobMotorInput(busVoltageV: a(5));
     var mLowV = MotorModel.calculate(pLowV);
     var resLowV = Sizing.evaluate(s, erobCandidate(mLowV, r));
     yes("low voltage rejected", resLowV.failures.indexOf("speed voltage") >= 0);
     near("low voltage bounds operating speed", resLowV.speedAtRatedRpm.value,
       resLowV.voltageLimitedSpeedAtRatedRpm.value, 1e-9);
 
-    var sLowPwm = erobSpec();
-    sLowPwm.pwmKhz = 3.0; // max f_e = 300 Hz, but 7 * 3000 / 60 = 350 Hz -> fails
+    var sLowPwm = erobSpec(pwmKhz: 3.0); // max f_e = 300 Hz, but 7 * 3000 / 60 = 350 Hz -> fails
     yes("insufficient PWM frequency rejected", Sizing.evaluate(sLowPwm, c).failures.indexOf("pwm frequency") >= 0);
 
-    var sLowCurrentLimit = erobSpec();
-    sLowCurrentLimit.maxPhaseCurrentRmsA = 8.0; // motor allows 10 A RMS -> fails electrical limits
+    var sLowCurrentLimit = erobSpec(maxPhaseCurrentRmsA: 8.0); // motor allows 10 A RMS -> fails electrical limits
     yes("phase RMS current limit enforced",
       Sizing.evaluate(sLowCurrentLimit, c).failures.indexOf("electrical limits") >= 0);
 
     // Failure deduplication: 3 violating duty samples must report each failure exactly once.
-    var sMultiFail = erobSpec();
-    sMultiFail.pwmKhz = 3.0;
-    sMultiFail.dutyProfile = [
-      {torqueNm: 170, speedRpm: 120, durationS: 10},
-      {torqueNm: 170, speedRpm: 120, durationS: 10},
-      {torqueNm: 170, speedRpm: 120, durationS: 10}
-    ];
+    var sMultiFail = erobSpec(dutyProfile: [
+      new DutySample(170, 120, 10),
+      new DutySample(170, 120, 10),
+      new DutySample(170, 120, 10)
+    ], pwmKhz: 3.0);
     var resMultiFail = Sizing.evaluate(sMultiFail, c);
     yes("duty current failure deduplicated", countOf(resMultiFail.failures, "duty current") == 1);
     yes("duty reducer peak torque failure deduplicated",

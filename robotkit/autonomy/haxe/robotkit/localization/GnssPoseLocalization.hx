@@ -106,7 +106,7 @@ class GnssPoseLocalization implements Localization {
     var antennaPose:Pose2;
     try {
       antennaPose = frameTree.lookup(bodyLinkId, sensorFrame);
-    } catch (error:Exception) {
+    } catch (_:Exception) {
       throw 'GNSS sensor "$sensorId" must be mounted on body link "$bodyLinkId"';
     }
     return new GnssPoseLocalization(sensorId,

@@ -46,7 +46,8 @@ class ToolServicePreview {
     return SceneArtifact.encode(AssemblyPreview.scene(assembly, "dual-gripper-junction-reference"));
   }
   static function wristScene(scene:materia.project.SceneArtifact.SceneArtifactData):std.bytes.Bytes {
-    var definition:materia.assembly.AssemblyDefinition = scene.assemblyDefinition;
+    var definition = scene.assemblyDefinition;
+    if (definition == null) throw "Wrist scene lost its assembly definition";
     var state = new AssemblyState(definition, scene.assemblyState), model = new AssemblyModel("mm");
     var anchor = AssemblyFrames.inverse(state.worldPose("toolFlange"));
     var parts:Array<materia.project.SceneArtifact.SceneArtifactPart> = [];
@@ -76,8 +77,29 @@ class ToolServicePreview {
         model.ground(o.id);
       }
     }
-    var d = model.definition("wrist-service-static-reference");
-    for (c in d.definitions) c.collisionHulls = [];
+    var rawD = model.definition("wrist-service-static-reference");
+    var d:materia.assembly.AssemblyDefinition = {
+      schemaVersion: rawD.schemaVersion,
+      id: rawD.id,
+      lengthUnit: rawD.lengthUnit,
+      definitions: [for (c in rawD.definitions) {
+        id: c.id,
+        connectors: c.connectors,
+        robotFlangeConnector: c.robotFlangeConnector,
+        collisionHulls: []
+      }],
+      occurrences: rawD.occurrences,
+      joints: rawD.joints,
+      couplings: rawD.couplings,
+      assemblies: rawD.assemblies,
+      exposedConnectors: rawD.exposedConnectors,
+      mates: rawD.mates,
+      actuators: rawD.actuators,
+      encoders: rawD.encoders,
+      elasticNetworks: rawD.elasticNetworks,
+      sensors: rawD.sensors,
+      switches: rawD.switches
+    };
     return SceneArtifact.encode({
       lengthUnit: "mm",
       metresPerUnit: 0.001,
@@ -108,13 +130,34 @@ class ToolServicePreview {
     reject(() -> new ToolServiceSpec(24, 2, 2).checkLoads(24, 5, loads), "insufficient shared harness current");
     reject(() -> new ToolServiceSpec(24, 5, 1).checkLoads(24, 5, loads), "insufficient branch current");
     var duplicate = ToolServiceSpec.pgcPair();
-    duplicate[1].address = 1;
+    var dup1 = duplicate[1];
+    duplicate[1] = {
+      id: dup1.id,
+      voltage: dup1.voltage,
+      peakCurrent: dup1.peakCurrent,
+      protocol: dup1.protocol,
+      address: 1
+    };
     reject(() -> junction.checkLoads(24, 5, duplicate), "duplicate Modbus addresses");
     var wrong = ToolServiceSpec.pgcPair();
-    wrong[1].protocol = "Digital I/O";
+    var w1 = wrong[1];
+    wrong[1] = {
+      id: w1.id,
+      voltage: w1.voltage,
+      peakCurrent: w1.peakCurrent,
+      protocol: "Digital I/O",
+      address: w1.address
+    };
     reject(() -> junction.checkLoads(24, 5, wrong), "wrong protocol");
     var nan = ToolServiceSpec.pgcPair();
-    nan[1].peakCurrent = Math.NaN;
+    var n1 = nan[1];
+    nan[1] = {
+      id: n1.id,
+      voltage: n1.voltage,
+      peakCurrent: Math.NaN,
+      protocol: n1.protocol,
+      address: n1.address
+    };
     reject(() -> junction.checkLoads(24, 5, nan), "nonfinite load");
     reject(() -> new ToolServiceModule(spec).checkLoads(24, 5, loads), "outlet count");
     assert(new ToolServiceModule(spec).checkPassThrough(24, 5, loads) == 2.4,
@@ -219,9 +262,9 @@ class ToolServicePreview {
         all[i].id + " / " + all[k].id);
       var minGap = 1e30;
       for (id in ["link6", "toolFlange", "joint6", "wristRotor6"]) {
-        var component:MachineComponent = null;
+        var component:Null<MachineComponent> = null;
         for (entry in arm.components()) if (entry.id == id) component = entry.component;
-        assert(component != null, 'Missing adjacent robot member $id');
+        if (component == null) throw 'Missing adjacent robot member $id';
         var local = component.geometry(), world = posed(local, state.worldPose(id));
         local.close();
         for (p in all) {
@@ -238,13 +281,56 @@ class ToolServicePreview {
       if (cls == Reach1300) {
         var scene:materia.project.SceneArtifact.SceneArtifactData = AssemblyPreview.scene(arm,
           "cobot-tool-service-prototype");
-        var definition:materia.assembly.AssemblyDefinition = scene.assemblyDefinition;
+        var definition = scene.assemblyDefinition;
+        if (definition == null) throw "Cobot service scene lost its assembly definition";
         var ss = new AssemblyState(definition);
         var ready = arm.ready();
         for (i in 0...6) ss.setJoint('j${i+1}', ready[i]);
-        scene.assemblyState = ss.record();
         // Service study has no simulated harness or commissioned robot motion.
-        for (d in definition.definitions) d.collisionHulls = [];
+        var updatedDefinition:materia.assembly.AssemblyDefinition = {
+          schemaVersion: definition.schemaVersion,
+          id: definition.id,
+          lengthUnit: definition.lengthUnit,
+          definitions: [for (d in definition.definitions) {
+            id: d.id,
+            connectors: d.connectors,
+            robotFlangeConnector: d.robotFlangeConnector,
+            collisionHulls: []
+          }],
+          occurrences: definition.occurrences,
+          joints: definition.joints,
+          couplings: definition.couplings,
+          assemblies: definition.assemblies,
+          exposedConnectors: definition.exposedConnectors,
+          mates: definition.mates,
+          actuators: definition.actuators,
+          encoders: definition.encoders,
+          elasticNetworks: definition.elasticNetworks,
+          sensors: definition.sensors,
+          switches: definition.switches
+        };
+        scene = {
+          sheets: scene.sheets,
+          lengthUnit: scene.lengthUnit,
+          metresPerUnit: scene.metresPerUnit,
+          parts: scene.parts,
+          assemblyDefinition: updatedDefinition,
+          assemblyState: ss.record(),
+          presentation: scene.presentation,
+          recipeDocument: scene.recipeDocument,
+          recipeDiagnostics: scene.recipeDiagnostics,
+          machining: scene.machining,
+          mobileBase: scene.mobileBase,
+          missions: scene.missions,
+          robotTools: scene.robotTools,
+          robotSensors: scene.robotSensors,
+          machineMotion: scene.machineMotion,
+          controllers: scene.controllers,
+          signals: scene.signals,
+          project: scene.project,
+          printing: scene.printing,
+          wireCutting: scene.wireCutting
+        };
         std.fs.Files.write(directory + "/cobot-service.mtrg", SceneArtifact.encode(scene)).unwrap();
         std.fs.Files.write(directory + "/wrist-service.mtrg", wristScene(scene)).unwrap();
       }

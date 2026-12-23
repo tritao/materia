@@ -30,7 +30,7 @@ class BendingReachClearance {
     options.reference = arm.stateOf(reference).q;
     options.declareArticulation = !carrySheet;
     var robot = RobotCollision.describe(description, arm.robot, options);
-    addFixtures(press, baseFromPress, 1);
+    addFixtures(description, press, baseFromPress, 1);
     var stockBody = -1;
     if (carrySheet) {
       if (sheet.length == 0) throw "Carried clearance needs the complete stock geometry";
@@ -40,8 +40,8 @@ class BendingReachClearance {
       var carrierFromWorld = Transform3.from(new Vec3(pose.x, pose.y, pose.z),
         new Quat(pose.qx, pose.qy, pose.qz, pose.qw)).inverse();
       stockBody = robot.bodies.carry(carrier, "carried-sheet", 2);
-      addFixtures(sheet, baseFromPress, 2, stockBody, carrierFromWorld);
-    } else addFixtures(sheet, baseFromPress, 2);
+      addFixtures(description, sheet, baseFromPress, 2, stockBody, carrierFromWorld);
+    } else addFixtures(description, sheet, baseFromPress, 2);
     if (fixtures != null) description.append(fixtures);
     var margins = new CollisionMargins(3, CollisionClearance.MARGIN);
     var tool = new BendingVacuumTool().build(new machinekit.robotics.RobotFlange(50));
@@ -71,7 +71,8 @@ class BendingReachClearance {
       ?fixtures:CollisionDescription):BendingReachClearance
     return new BendingReachClearance(arm, reference, baseFromPress, press, sheet, fixtures, null, true);
 
-  function addFixtures(bodies:Array<PressCollisionBody>, baseFromPress:Transform3, group:Int, carrier:Int = -1,
+  static function addFixtures(description:CollisionDescription, bodies:Array<PressCollisionBody>,
+      baseFromPress:Transform3, group:Int, carrier:Int = -1,
       ?carrierFromWorld:Transform3):Void {
     for (body in bodies) for (piece in body.pieces()) {
       var vertices:Array<Float> = [];

@@ -5,7 +5,7 @@ import nativekit.ffi.NativeKitTypes;
 import std.bytes.Bytes;
 
 /** NativeKit's asynchronous TCP transport; the process owner services the client. */
-class OpenProtocolTcp implements OpenProtocolTransport {
+class OpenProtocolTcp implements OpenProtocolTransport implements std.Disposable {
   final transport:OwnedTransportHandle;
   var closed = false;
   public function new(host:String, port:Int) transport = TransportInterop.connect(host, port);
@@ -22,5 +22,9 @@ class OpenProtocolTcp implements OpenProtocolTransport {
     if (closed) return;
     closed = true;
     transport.close();
+  }
+
+  public function dispose():Void {
+    close();
   }
 }

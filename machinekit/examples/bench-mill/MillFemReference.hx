@@ -2,8 +2,6 @@ import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
 import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
-import machinekit.milling.MillXYStageLayout;
-import machinekit.milling.MillZAxisLayout;
 import materia.assembly.AssemblyFrames as F;
 
 /** Independent physical records in the concept report for checking the FEM export. */
@@ -11,7 +9,9 @@ class MillFemReference {
   public static function capture(assembly:MachineAssembly,
       frame:BenchMillFrame,
       ?extraPose:{x:Float, y:Float, z:Float}):Dynamic {
-    var xy:MillXYStageLayout = frame.xyAxis, z:MillZAxisLayout = frame.zAxis;
+    var xy = frame.xyAxis;
+    var z = frame.zAxis;
+    if (xy == null || z == null) throw "FEM reference capture requires XY and Z axis layouts";
     var poses = [{x: 0.0, y: 0.0, z: 0.0}, {x: 0.0, y: 0.0, z: z.lower / 2}];
     for (x in [-xy.xHalfTravel, xy.xHalfTravel]) for (y in [-xy.yHalfTravel, xy.yHalfTravel]) for (height in [
       z.lower,
@@ -48,12 +48,13 @@ class MillFemReference {
             c = physical.centreOfMass;
           var shape = cache.posed(member.component, world);
           defer shape.close();
+          var b = PosedParts.boxOf(shape);
           parts.push({
             id: member.id,
             volumeMm3: shape.volume(),
             massKg: physical.mass,
             centreOfMassMm: F.transformPoint(world, c.x, c.y, c.z),
-            boundsMm: PosedParts.boxOf(shape)
+            boundsMm: {minX: b.minX, minY: b.minY, minZ: b.minZ, maxX: b.maxX, maxY: b.maxY, maxZ: b.maxZ}
           });
         }
         var table = state.worldConnector("xyStage/table", "top");

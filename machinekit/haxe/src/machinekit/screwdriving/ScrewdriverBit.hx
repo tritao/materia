@@ -197,10 +197,27 @@ class ScrewdriverBit extends MachineComponent {
     var item = super.get_bom();
     var nose = noseBoreRadius == null || noseHeadRadius == null || noseSocketDepth == null ? ""
       : '-N${machinekit.component.Dimension.format(noseBoreRadius)}x${machinekit.component.Dimension.format(noseHeadRadius)}x${machinekit.component.Dimension.format(noseSocketDepth)}';
-    item.partNumber = machinekit.component.PartNumbers
+    var partNumber = machinekit.component.PartNumbers
       .bounded('BIT-${driveNumber(false)}-L${machinekit.component.Dimension.format(length)}-R${machinekit.component.Dimension.format(sleeveRadius)}'
       + (fitClearance == 0 ? "" : '-C${machinekit.component.Dimension.format(fitClearance)}') + nose);
-    return item;
+    return {
+      partNumber: partNumber,
+      description: item.description,
+      quantity: item.quantity,
+      material: item.material,
+      familyId: item.familyId,
+      manufacturingVariant: item.manufacturingVariant,
+      manufacturingProcess: item.manufacturingProcess,
+      typeId: item.typeId,
+      valuesKey: item.valuesKey,
+      fingerprint: item.fingerprint,
+      procurement: item.procurement,
+      maturity: item.maturity,
+      requirements: item.requirements,
+      properties: item.properties,
+      measure: item.measure,
+      cuts: item.cuts
+    };
   }
   override public function revisionFingerprint():Null<String> {
     var fields = [

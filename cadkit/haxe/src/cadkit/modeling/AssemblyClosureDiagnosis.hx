@@ -85,7 +85,7 @@ class AssemblyClosureDiagnosis {
       var id = (task is ClosureTask) ? model.closureIds[(cast task:ClosureTask).closure] : task.label();
       for (_ in 0...task.rowCount()) owners.push(id);
     }
-    var range = [for (column in 0...width) 1.0];
+    var range = [for (_ in 0...width) 1.0];
     for (column in 0...layout.dofs.length) if (!model.dofIsAngular(layout.dofs[column])) range[column] = scale;
     for (block in 0...layout.rootBodies.length) {
       var first = layout.rootColumns[block];

@@ -5,7 +5,9 @@
 #include "robotkit_runtime.h"
 
 #include <algorithm>
+#include <cassert>
 #include <condition_variable>
+#include <cstdio>
 #include <cstring>
 #include <deque>
 #include <filesystem>
@@ -28,6 +30,33 @@ struct Item {
   uint64_t ordinal, timestamp;
   std::vector<std::byte> data;
 };
+// Guards against mcap::FileWriter calling std::fwrite(nullptr, 1, 0, file_) on empty payloads/schemas.
+class SafeFileWriter final : public mcap::IWritable {
+public:
+  ~SafeFileWriter() override { end(); }
+  bool open(const std::string& filename) {
+    end();
+    file_ = std::fopen(filename.c_str(), "wb");
+    return file_ != nullptr;
+  }
+  void handleWrite(const std::byte* data, uint64_t size) override {
+    assert(file_);
+    if (size == 0) return;
+    const size_t written = std::fwrite(data, 1, size, file_);
+    (void)written;
+    assert(written == size);
+    size_ += size;
+  }
+  void flush() override { if (file_) std::fflush(file_); }
+  void end() override {
+    if (file_) { std::fclose(file_); file_ = nullptr; }
+    size_ = 0;
+  }
+  uint64_t size() const override { return size_; }
+private:
+  std::FILE* file_ = nullptr;
+  uint64_t size_ = 0;
+};
 struct Writer {
   std::mutex mutex;
   std::condition_variable cv;
@@ -36,6 +65,7 @@ struct Writer {
   uint64_t capacityBytes;
   uint64_t queuedBytes = 0, accepted = 0, written = 0, dropped = 0;
   rk_recording_compression compression;
+  SafeFileWriter file;
   mcap::McapWriter output;
   uint32_t state = RK_RECORDING_OPEN;
   std::string error, marker;
@@ -158,12 +188,12 @@ rk_result rk_recording_writer_create(const char* path, uint64_t capacity,
     auto options = mcap::McapWriterOptions("robotkit");
     options.compression = compression == RK_RECORDING_COMPRESSION_LZ4
         ? mcap::Compression::Lz4 : mcap::Compression::None;
-    auto result = writer->output.open(path, options);
-    if (!result.ok()) { std::filesystem::remove(marker); return RK_ERROR_BACKEND; }
+    if (!writer->file.open(path)) { std::filesystem::remove(marker); return RK_ERROR_BACKEND; }
+    writer->output.open(writer->file, options);
     mcap::Metadata metadata;
     metadata.name = "robotkit";
     metadata.metadata["robotkit.schema_version"] = "9";
-    result = writer->output.write(metadata);
+    auto result = writer->output.write(metadata);
     if (!result.ok()) { writer->output.close(); std::filesystem::remove(marker); return RK_ERROR_BACKEND; }
     writer->thread = std::thread(writerMain, writer);
     { std::lock_guard lock(RegistryMutex); out->id = NextHandle++; Writers[out->id] = writer; }

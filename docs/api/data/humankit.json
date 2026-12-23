@@ -650,6 +650,9 @@
      "name": "HumanCharacter",
      "kind": "class",
      "file": "humankit/haxe/humankit/HumanCharacter.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "An animated humanoid in a SceneKit scene: the skinned mesh, its standard\nskeleton pose, and rigid attachments that follow bones. Place it by\ntransforming root; advance() plays the current clip and moves everything.",
      "fields": [
       {
@@ -854,7 +857,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -3528,6 +3532,9 @@
      "name": "HumanActor",
      "kind": "class",
      "file": "humankit/sim/haxe/humankit/sim/HumanActor.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "A person taking part in a SimKit session: the body proxy's capsules as one\nkinematic actor. The person pushes whatever they walk into and nothing\npushes them back. Poses are keyframes in simulation time: a writer pushes\none per tick, for the tick about to complete.",
      "fields": [
       {
@@ -3557,7 +3564,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -3565,6 +3573,9 @@
      "name": "HumanWorker",
      "kind": "class",
      "file": "humankit/sim/haxe/humankit/sim/HumanWorker.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "A job-driven animated worker and its physical capsule actor.",
      "fields": [
       {
@@ -3722,7 +3733,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },

@@ -6,7 +6,7 @@ import std.Int64;
 
 /** Discrete controller outputs with fresh measured feedback and explicit readiness.
     A latched link/acquisition fault requires a new device owner; it cannot restart itself. */
-class DiscreteScrewdriver implements ScrewdriverOutputs implements ScrewdriverFeedback implements ScrewdriverDeviceControl implements PolledScrewdriverDevice {
+class DiscreteScrewdriver implements ScrewdriverOutputs implements ScrewdriverFeedback implements ScrewdriverDeviceControl implements PolledScrewdriverDevice implements std.Disposable {
   final io:ScrewdriverIo;
   final profile:ScrewdriverIoProfile;
   var latest:ScrewdriverReading = ScrewdriverSensor.idle();
@@ -52,6 +52,10 @@ class DiscreteScrewdriver implements ScrewdriverOutputs implements ScrewdriverFe
       safe();
       closed = true;
     }
+  }
+
+  public function dispose():Void {
+    close();
   }
   public function faultDetail():Null<String> return fault;
   public function reading():ScrewdriverReading return {

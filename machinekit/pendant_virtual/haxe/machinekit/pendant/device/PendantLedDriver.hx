@@ -8,7 +8,7 @@ import std.bytes.Bytes;
  * Lights a key's cap: the picture is one colour, the key's own, bright while the pendant's core says the key's LED is on and
  * dim (the cap's colour showing through) while it is off. A view of the shared `PendantDevice`, like the OLED.
  */
-class PendantLedDriver implements LiveDisplaySource {
+class PendantLedDriver implements LiveDisplaySource implements std.Disposable {
   /** The picture is a single colour; the cap's face is a disc that shows it. */
   static inline var SIZE:Int = 4;
   /** The share of the colour an unlit cap keeps. */
@@ -42,6 +42,10 @@ class PendantLedDriver implements LiveDisplaySource {
     if (released) return;
     released = true;
     device.release();
+  }
+
+  public function dispose():Void {
+    release();
   }
 
   public function advance(nowMs:Int, inputs:LiveInputs):Null<Bytes> {

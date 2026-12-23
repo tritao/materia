@@ -72,7 +72,7 @@ class RrtVisibilityTests extends MotionKitTestSupport {
     check(unrefined != null && timing.duration(unrefined) == original, "zero passes retain the original route time");
     var refused = false;
     try {
-      var invalid = timing.refine(space, [[-0.8, 0.6], [0.0, 0.5], [0.8, 0.5]]);
+      timing.refine(space, [[-0.8, 0.6], [0.0, 0.5], [0.8, 0.5]]);
     } catch (_:Exception) refused = true;
     check(refused, "refinement rejects an invalid input waypoint");
     check(timing.refine(space, [[-0.8, 0.6], [0.8, 0.5]]) == null,
@@ -80,7 +80,7 @@ class RrtVisibilityTests extends MotionKitTestSupport {
     near(timing.duration([[0.2, 0.3], [0.2, 0.3]]), 0.0, "a stationary route has zero duration", 0);
     refused = false;
     try {
-      var wrongDimension = timing.duration([[0.2], [0.2]]);
+      timing.duration([[0.2], [0.2]]);
     } catch (_:Exception) refused = true;
     check(refused, "stationary timing retains joint-dimension validation");
   }

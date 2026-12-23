@@ -40,7 +40,7 @@ class SheetCornerReliefSmoke {
     var square = CornerReliefGeometry.tool(center, Math.cos(0.7), Math.sin(0.7), Square, 8);
     near(square.area(), 64, "square retains its true area under rotation");
     diagnosis("sheet.invalid-corner-relief", () -> {
-      var invalid = CornerReliefGeometry.tool(center, 1, 0, Round, 0);
+      CornerReliefGeometry.tool(center, 1, 0, Round, 0);
     });
     var basePart = new SheetBuilder(SheetDemoParts.materialA()), base = basePart.sheet;
     var wall = basePart.wall(WallOutline.rectangle(80, 100));
@@ -92,7 +92,7 @@ class SheetCornerReliefSmoke {
       }
     }
     diagnosis("sheet.corner-adjacency", () -> {
-      var invalid = CornerReliefGeometry.apply(source, 1, 1, Round, 8, "invalid");
+      CornerReliefGeometry.apply(source, 1, 1, Round, 8, "invalid");
     });
     return checks;
   }

@@ -127,7 +127,7 @@ class HobbingErrorTests {
     var rejected = false;
     try {
       cross.boundaries(0, 0);
-    } catch (e:Exception) {
+    } catch (_:Exception) {
       rejected = true;
     }
     check(rejected, "uncomputed circles cannot be read as cut geometry");

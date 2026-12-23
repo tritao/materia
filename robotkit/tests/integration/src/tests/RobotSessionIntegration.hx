@@ -12,7 +12,7 @@ class RobotSessionIntegration {
     var runtime = Runtime.start();
     var first = new RobotClient("device-controller", "controller", IntegrationCredentials.controller());
     var second = new RobotClient("device-reconnect", "controller", IntegrationCredentials.controller());
-    var failure:Dynamic = null;
+    var failure:Null<Exception> = null;
     try {
       first.connectWithEvents(host, port, runtime.events);
       waitFor(first,
@@ -64,7 +64,7 @@ class RobotSessionIntegration {
     var runtime = Runtime.start();
     var controller = new RobotClient("silent-controller", "controller", IntegrationCredentials.controller());
     var replacement = new RobotClient("replacement-controller", "controller", IntegrationCredentials.controller());
-    var failure:Dynamic = null;
+    var failure:Null<Exception> = null;
     try {
       controller.connectWithEvents(host, port, runtime.events);
       waitFor(controller,
@@ -199,7 +199,7 @@ class RobotSessionIntegration {
     var first = new RobotClient("denied-controller", "controller", IntegrationCredentials.controller());
     var observer = new RobotClient("local-observer", "observer", IntegrationCredentials.observer());
     var runtime = Runtime.start();
-    var failure:Dynamic = null;
+    var failure:Null<Exception> = null;
     try {
       first.connectWithEvents(host, port, runtime.events);
       waitFor(first, () -> first.isReady(), "local-owner server did not greet client");
@@ -233,7 +233,7 @@ class RobotSessionIntegration {
     var runtime = Runtime.start();
     var observerState = false;
     observer.stateListener = _ -> observerState = true;
-    var failure:Dynamic = null;
+    var failure:Null<Exception> = null;
     var stage = "start";
     try {
       /* Connect the observer first to prove it does not permanently consume
@@ -351,11 +351,11 @@ class RobotSessionIntegration {
         println('robotd session test passed: observer=${sessionOf(observer)} '
           + 'controller=${oldSession} reconnect=${sessionOf(reconnect)}');
       } catch (error:Exception) {
-        failure = '$stage: $error';
+        failure = new Exception('$stage: $error');
       }
       reconnect.close();
     } catch (error:Exception) {
-      failure = '$stage: $error';
+      failure = new Exception('$stage: $error');
     }
     controller.close();
     observer.close();

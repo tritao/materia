@@ -31,7 +31,7 @@ class AssemblyPressBrakeMachine implements PressBrakeMachine {
     var gaugeR = authored.gaugeR;
     if (gaugeR != null) axes.set(GaugeR, gaugeR);
     for (id in axes) {
-      var checked = joint(id);
+      joint(id);
     }
     for (drive in robot.blueprint.cylinderDrives) {
       var followsRam = [

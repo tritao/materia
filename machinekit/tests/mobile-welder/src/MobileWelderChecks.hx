@@ -54,7 +54,9 @@ class MobileWelderChecks {
         parts.close();
       }
       for (member in carrier.components()) {
-        var part = parts.posed(member.component, poses.get(member.id));
+        var pose = poses.get(member.id);
+        if (pose == null) throw 'Missing pose for ${member.id}';
+        var part = parts.posed(member.component, pose);
         placed.push({id: member.id, part: part, box: PosedParts.boxOf(part)});
       }
       for (equipment in placed) if (["battery",
@@ -98,15 +100,29 @@ class MobileWelderChecks {
       null,
       scene.mobileBase) catch (_:Exception) rejected = true;
     if (!rejected) throw "A genuinely dynamic part must still reject a fixed joint";
-    var wrong:materia.project.SceneArtifact.SceneArtifactMobileBase = cast scene.mobileBase;
-    var wanted = wrong.robot;
-    wrong.robot = "robot/arm";
+    var baseMobile:materia.project.SceneArtifact.SceneArtifactMobileBase = cast scene.mobileBase;
+    var wrong:materia.project.SceneArtifact.SceneArtifactMobileBase = {
+      leftWheel: baseMobile.leftWheel,
+      rightWheel: baseMobile.rightWheel,
+      wheelRadius: baseMobile.wheelRadius,
+      trackWidth: baseMobile.trackWidth,
+      maxLinearSpeed: baseMobile.maxLinearSpeed,
+      maxAngularSpeed: baseMobile.maxAngularSpeed,
+      maxLinearAcceleration: baseMobile.maxLinearAcceleration,
+      maxAngularAcceleration: baseMobile.maxAngularAcceleration,
+      footprintLength: baseMobile.footprintLength,
+      footprintWidth: baseMobile.footprintWidth,
+      robot: "robot/arm",
+      origin: baseMobile.origin,
+      energy: baseMobile.energy
+    };
     rejected = false;
     try AssemblySimulationBridge.toRobotModel(definition,
       physical, scene.assemblyState, null, null, wrong) catch (_:Exception) rejected = true;
-    wrong.robot = wanted;
     if (!rejected) throw "A robot selection must reject joints crossing its boundary";
-    var torch:materia.project.SceneArtifact.SceneArtifactTorch = cast scene.robotTools[0].torch;
+    var robotTools = scene.robotTools;
+    if (robotTools == null) throw "Missing robot tools";
+    var torch:materia.project.SceneArtifact.SceneArtifactTorch = cast robotTools[0].torch;
     if (torch.groundedWork.indexOf("work/basePlate") < 0 || torch.groundedWork.indexOf("robot/basePlate")
       >= 0) throw "The work clamp must ground the work, not the floating chassis";
     if (drive.maxLinearAcceleration >= MobileBase.MAX_LINEAR_ACCELERATION)

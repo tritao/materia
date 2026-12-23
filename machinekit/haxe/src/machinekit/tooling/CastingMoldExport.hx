@@ -149,13 +149,36 @@ class CastingMoldExport {
     .SceneArtifactData {
     var sceneData = AssemblyPreview.scene(a, id);
     CastingMoldView.geometry(sceneData, castingMesh);
-    MoldSceneSources.attach(sceneData, plan, sourceFeatures);
+    sceneData = MoldSceneSources.attach(sceneData, plan, sourceFeatures);
+    var presentation:materia.presentation.AssemblyPresentation;
+    var diagnostics = sceneData.recipeDiagnostics;
     if (review == null) {
       if (sceneData.assemblyDefinition == null) throw "Mold scene requires an assembly";
-      sceneData.presentation = CastingMoldCad.presentation(plan, sceneData.assemblyDefinition);
-      sceneData.recipeDiagnostics =
-        ["Viewport preview; full geometric review and fabrication verification have not been run."];
-    } else sceneData.presentation = ToolingPresentation.casting(plan, sceneData, review);
+      presentation = CastingMoldCad.presentation(plan, sceneData.assemblyDefinition);
+      diagnostics = ["Viewport preview; full geometric review and fabrication verification have not been run."];
+    } else presentation = ToolingPresentation.casting(plan, sceneData, review);
+    var updatedScene:materia.project.SceneArtifact.SceneArtifactData = {
+      sheets: sceneData.sheets,
+      lengthUnit: sceneData.lengthUnit,
+      metresPerUnit: sceneData.metresPerUnit,
+      parts: sceneData.parts,
+      assemblyDefinition: sceneData.assemblyDefinition,
+      assemblyState: sceneData.assemblyState,
+      presentation: presentation,
+      recipeDocument: sceneData.recipeDocument,
+      recipeDiagnostics: diagnostics,
+      machining: sceneData.machining,
+      mobileBase: sceneData.mobileBase,
+      missions: sceneData.missions,
+      robotTools: sceneData.robotTools,
+      robotSensors: sceneData.robotSensors,
+      machineMotion: sceneData.machineMotion,
+      controllers: sceneData.controllers,
+      signals: sceneData.signals,
+      project: sceneData.project,
+      printing: sceneData.printing,
+      wireCutting: sceneData.wireCutting
+    };
     var embedded = [for (insert in plan.document.input.inserts) plan.construction
       == SinglePocket ? insert.id : materia.tooling.ToolingIds.derive("insert-",
       insert.id)];
@@ -166,8 +189,8 @@ class CastingMoldExport {
       insert.id)];
     var moldToService = materia.assembly.AssemblyFrames.compose(plan.options.serviceOrientation,
       materia.assembly.AssemblyFrames.inverse(plan.document.setup.sourceToMold));
-    CastingMoldView.presentation(sceneData, embedded, moldToService, liftingIds);
-    return sceneData;
+    CastingMoldView.presentation(updatedScene, embedded, moldToService, liftingIds);
+    return updatedScene;
   }
 
   static function scene(dir:String,

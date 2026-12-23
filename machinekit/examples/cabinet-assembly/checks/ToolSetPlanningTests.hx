@@ -54,11 +54,16 @@ class ToolSetPlanningTests {
         check(distance(robot.toolMountTtcp, old.toolMountTtcp) > 20,
           "Changer reach checks must include the added stack length");
       } else {
-        var target = AssemblyFrames.compose(origin, placed.worldConnector("controller", "grasp"));
-        target.qx = 1;
-        target.qy = 0;
-        target.qz = 0;
-        target.qw = 0;
+        var targetBase = AssemblyFrames.compose(origin, placed.worldConnector("controller", "grasp"));
+        var target:materia.assembly.AssemblyRecord.AssemblyFrame = {
+          x: targetBase.x,
+          y: targetBase.y,
+          z: targetBase.z,
+          qx: 1,
+          qy: 0,
+          qz: 0,
+          qw: 0
+        };
         targets.push(target);
       }
       for (target in targets) {

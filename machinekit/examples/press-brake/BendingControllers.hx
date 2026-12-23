@@ -20,12 +20,12 @@ class BendingControllers extends MachineAssembly {
 
   public function new(part:BendingPartPlan, cls:CobotClass, riser:Float, standOff:Float) {
     super();
-    group("Bending cell");
     if (part == null || !Math.isFinite(riser) || riser <= 0 || !Math.isFinite(standOff) || standOff <= 0)
       throw "Bending controllers need a part and finite positive placement dimensions";
     this.part = part;
     press = part.press;
     arm = new CobotArm(cls, new BendingVacuumTool());
+    group("Bending cell");
     include("press", press);
     var placement = AssemblyFrames.translation(0, -standOff, riser);
     var pedestal = AssemblyFrames.translation(0, -standOff, 0);
@@ -108,18 +108,44 @@ class BendingControllers extends MachineAssembly {
 
   public function scene(program:machinekit.pressbrake.planning.BendProgram):SceneArtifactData {
     var scene = AssemblyPreview.scene(this, "bending-controllers");
-    if (arm.tool == null || scene.assemblyDefinition == null) throw "Bending controllers lost their arm/tool assembly";
-    scene.robotTools = RobotScene.robotTools(arm.tool, "arm/tool", null, BendingVacuumTool.idealSimulation(arm.tool));
+    var definition = scene.assemblyDefinition;
+    if (arm.tool == null || definition == null) throw "Bending controllers lost their arm/tool assembly";
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: RobotScene.robotTools(arm.tool, "arm/tool", null, BendingVacuumTool.idealSimulation(arm.tool)),
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     PressBrakePreview.applyDriveJerk(scene, press, "press/");
-    BendingCellMotion.configure(scene.assemblyDefinition, "arm/");
-    var state = new cadkit.modeling.AssemblyState(scene.assemblyDefinition, scene.assemblyState);
+    BendingCellMotion.configure(definition, "arm/");
+    var state = new cadkit.modeling.AssemblyState(definition, scene.assemblyState);
     var ready = arm.ready();
     for (i in 0...ready.length) state.setJoint('arm/j${i + 1}', ready[i]);
-    scene.assemblyState = state.record();
     var motion = scene.machineMotion;
     if (motion == null || program == null) throw "Bending controllers need a rebuilt press program";
     var geometry = machinekit.pressbrake.planning.PressGeometry.of(press);
-    motion.pressBrake = machinekit.pressbrake.PressBrakeControlRecord.of(press, "press/", "pressController",
+    var updatedMotion:SceneArtifact.SceneArtifactMachineMotion = {belts: motion.belts,
+      program: motion.program,
+      virtualDevice: motion.virtualDevice,
+      contacts: motion.contacts,
+      digitalProgram: motion.digitalProgram,
+      pressBrake: machinekit.pressbrake.PressBrakeControlRecord.of(press, "press/", "pressController",
       [for (step in program.steps()) {
         var station = geometry.station(step.setup.station);
         {
@@ -130,7 +156,33 @@ class BendingControllers extends MachineAssembly {
             depthTravelMm:step.setup.ramTravel,
             withdrawalMm:step.gauge.strokeX - step.gauge.registeredX
         };
-      }], PressBrakeControlSettings.reference(true));
+      }], PressBrakeControlSettings.reference(true)),
+        hobbing: motion.hobbing,
+        enclosureGuard: motion.enclosureGuard,
+        cableChains: motion.cableChains,
+        printedPatterns: motion.printedPatterns};
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: state.record(),
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: updatedMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     SceneArtifact.assignToolControllers(scene);
     return scene;
   }

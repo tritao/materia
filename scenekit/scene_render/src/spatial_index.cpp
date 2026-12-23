@@ -195,21 +195,24 @@ bool ray_hits_triangle(const Ray &ray, Vec3 first, Vec3 second, Vec3 third,
                                  dot(ray.direction, ray.direction));
     if (!(std::abs(determinant) > relative_epsilon * scale))
         return false;
+    constexpr float barycentric_epsilon = 1.0e-6f;
     const auto inverse = 1.0f / determinant;
     const auto offset = subtract(ray.origin, first);
     const auto barycentric_u = dot(offset, perpendicular) * inverse;
-    if (barycentric_u < 0.0f || barycentric_u > 1.0f)
+    if (barycentric_u < -barycentric_epsilon || barycentric_u > 1.0f + barycentric_epsilon)
         return false;
     const auto direction = cross(offset, edge_one);
     const auto barycentric_v = dot(ray.direction, direction) * inverse;
-    if (barycentric_v < 0.0f || barycentric_u + barycentric_v > 1.0f)
+    if (barycentric_v < -barycentric_epsilon ||
+        barycentric_u + barycentric_v > 1.0f + barycentric_epsilon)
         return false;
     const auto candidate = dot(edge_two, direction) * inverse;
     if (candidate < 0.0f)
         return false;
     distance = candidate;
-    out_u = barycentric_u;
-    out_v = barycentric_v;
+    // Clamp tiny edge tolerance back onto the triangle so UV interpolation stays inside [0, 1].
+    out_u = std::clamp(barycentric_u, 0.0f, 1.0f);
+    out_v = std::clamp(barycentric_v, 0.0f, 1.0f - out_u);
     return true;
 }
 
@@ -248,7 +251,10 @@ std::optional<std::array<float, 2>> texcoord(const GeometryPayload &payload, std
 std::array<float, 4> texel(const ImageResource &image, float u, float v) noexcept {
     if (image.width == 0 || image.height == 0)
         return {1.0f, 1.0f, 1.0f, 1.0f};
-    const auto wrap = [](float value) { return value - std::floor(value); };
+    const auto wrap = [](float value) {
+        const auto wrapped = value - std::floor(value);
+        return wrapped >= 1.0f ? 0.0f : wrapped;
+    };
     const auto x = std::min(image.width - 1, static_cast<std::uint32_t>(wrap(u) * image.width));
     const auto y = std::min(image.height - 1, static_cast<std::uint32_t>(wrap(v) * image.height));
     const auto index = static_cast<std::size_t>(y) * image.width + x;

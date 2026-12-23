@@ -28,15 +28,7 @@ class SketchPartition {
       var root = find(parent, references[index][0]);
       if (slot[root] < 0) {
         slot[root] = parts.length;
-        parts.push({
-          id: parts.length,
-          constraints: [],
-          variables: [],
-          position: [],
-          first: [],
-          ordered: false,
-          envelope: []
-        });
+        parts.push(new SketchPart(parts.length));
       }
       parts[slot[root]].constraints.push(index);
     }

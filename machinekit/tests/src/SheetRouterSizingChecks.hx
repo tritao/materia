@@ -79,7 +79,21 @@ class SheetRouterSizingChecks {
     reject(() -> {
       RackDriveSizing.beltCompliance(0.02, 0.1, 0, 100000);
     }, "zero belt span rejected");
-    input.efficiency = 0;
+    input = {
+      massKg: input.massKg,
+      motors: input.motors,
+      metresPerRadian: input.metresPerRadian,
+      efficiency: 0,
+      rotaryInertiaKgM2: input.rotaryInertiaKgM2,
+      acceleration: input.acceleration,
+      velocity: input.velocity,
+      strokeM: input.strokeM,
+      cuttingForceN: input.cuttingForceN,
+      dragForceN: input.dragForceN,
+      gravityForceN: input.gravityForceN,
+      rotaryDragNm: input.rotaryDragNm,
+      reserve: input.reserve
+    };
     reject(() -> {
       LinearDriveSizing.demand(input, motor);
     }, "invalid efficiency rejected");
@@ -103,7 +117,9 @@ class SheetRouterSizingChecks {
       var shaft = model.addJoint(new Joint(id + "-turn", JointType.Continuous, base, rotor));
       shaft.limits = new JointLimits(-1e9, 1e9);
       shaft.armature = (rating.rotorInertia + 0.00002) * 25;
-      for (source in definition.couplings) if (source.target == shaft.id) {
+      var defCouplings = definition.couplings;
+      if (defCouplings == null) throw "Missing couplings";
+      for (source in defCouplings) if (source.target == shaft.id) {
         var coupling = new JointCoupling(source.id, "y", shaft.id, source.ratio * 1000, 0);
         var stiffness = source.stiffness, backlash = source.backlash, efficiency = source.efficiency;
         if (stiffness == null || backlash == null || efficiency == null) throw "Missing assembled rack allowances";
@@ -194,6 +210,7 @@ class SheetRouterSizingChecks {
         };
         if (spec == null) continue;
         var row = rowsByAxis.get(spec.axis);
+        if (row == null) throw 'Missing sizing row for ${spec.axis}';
         var input:LinearDriveInput = cast row.input;
         var rated:Float = cast row.motorRatings.ratedNm;
         var peak:Float = cast row.motorRatings.peakNm;
@@ -217,9 +234,11 @@ class SheetRouterSizingChecks {
       for (axis in ["x", "y", "z"]) {
         var row = SheetRouterSizing.report(machine, axis);
         rows.push(row);
-        var failures:Array<String> = row.failures;
+        var failures:Null<Array<String>> = row.failures;
+        if (failures == null) throw axis + " sizing report missing failures";
         check(failures.length == 0, axis + " selected sizing passes with 1.5 reserve: " + failures.join(", "));
-        var input:LinearDriveInput = row.input;
+        var input:Null<LinearDriveInput> = row.input;
+        if (input == null) throw axis + " sizing report missing input";
         near(input.acceleration, 3, "screen at requested acceleration");
         check(row.demand.inertiaRatio > 0 && row.demand.rmsNm <= row.demand.peakNm, "finite inertia and RMS bounds");
         if (axis != "z") {
@@ -247,7 +266,9 @@ class SheetRouterSizingChecks {
       check(named, "400 W Y fails CAD-mass duty screen by name");
       planner(machine, y);
       var definition = machine.definition(), old = machine.component("pinionXPreload"), before = 0.0;
-      for (coupling in definition.couplings) if (coupling.id == "pinionX-rack") {
+      var defCouplings = definition.couplings;
+      if (defCouplings == null) throw "Missing couplings";
+      for (coupling in defCouplings) if (coupling.id == "pinionX-rack") {
         var stiffness = coupling.stiffness, backlash = coupling.backlash;
         if (stiffness == null || backlash == null) throw "Missing assembled rack allowances";
         before = stiffness;
@@ -262,7 +283,9 @@ class SheetRouterSizingChecks {
           carrier.axialCentre));
       }
       respring("pinionXPreload", new PreloadedPinionMount());
-      for (coupling in machine.definition().couplings) if (coupling.id == "pinionX-rack") check(coupling.stiffness
+      var updatedCouplings = machine.definition().couplings;
+      if (updatedCouplings == null) throw "Missing couplings";
+      for (coupling in updatedCouplings) if (coupling.id == "pinionX-rack") check(coupling.stiffness
         != null && (cast coupling.stiffness:Float) < before / 50,
         "part edit rebuilds hinge stiffness");
       machine.replaceComponent("pinionXPreload", old);
@@ -270,7 +293,8 @@ class SheetRouterSizingChecks {
       var inadequate = SheetRouterSizing.report(machine,
         "y"),
         preloadRejected = false,
-        failures:Array<String> = inadequate.failures;
+        failures:Null<Array<String>> = inadequate.failures;
+      if (failures == null) throw "y sizing report missing failures";
       for (failure in failures) if (failure.indexOf("preload:") == 0) preloadRejected = true;
       check(preloadRejected, "preload below reserved peak separating force is rejected");
       for (record in machine.describe().machine.transmissions) if (record.coupling == "pinionX-rack") {

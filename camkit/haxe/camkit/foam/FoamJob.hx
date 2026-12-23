@@ -231,13 +231,10 @@ class FoamJob {
     var left = a.sample(settings.tolerance / 8, settings.maxSegments);
     var right = b.sample(settings.tolerance / 8, settings.maxSegments);
     var sync = syncPoints == null ? (a.segments.length == b.segments.length ? [
-      for (i in 0...a.segments.length) {a: i, b: i}
-    ] : [{
-      a: 0,
-      b: 0
-    }]) : syncPoints;
+      for (i in 0...a.segments.length) new ProfileSync(i, i)
+    ] : [new ProfileSync(0, 0)]) : syncPoints;
     var paired = new RuledProfiles(left.contour, right.contour, [
-      for (point in sync) {a: left.knots[point.a], b: right.knots[point.b]}
+      for (point in sync) new ProfileSync(left.knots[point.a], right.knots[point.b])
     ]);
     for (i in 1...10) paired.section(i / 10);
   }

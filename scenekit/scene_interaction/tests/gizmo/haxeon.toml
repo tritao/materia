@@ -1,9 +1,9 @@
 version = 1
 entry = "TranslationGizmoTests"
 sourceRoots = [".", "../../haxe/src"]
-scopeSourceRoots = false
 target = "host"
 nullSafety = "strict"
+warningsAsErrors = true
 outputDir = "build"
 
 [package]

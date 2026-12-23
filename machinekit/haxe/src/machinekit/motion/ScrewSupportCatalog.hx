@@ -159,24 +159,33 @@ class ScrewSupportCatalog {
     if (["BF12", "BF15", "FK12", "EF12"].indexOf(model) < 0) return null;
     var s = HzMotionCatalog.get(model), base = s.family != "FK";
     var toSupport = base ? AssemblyFrames.translation(0, -s.shaftHeight, -s.length / 2) : AssemblyFrames.identity();
-    var source:ScrewSupportSource = {
-      maker: "HZMotion",
-      reference: HzMotionCatalog.sourceUrl(model),
-      holeDiameter: s.baseHoles.length > 0 ? s.baseHoles[0].diameter : 4.5
-    };
+    var holeDiameter = s.baseHoles.length > 0 ? s.baseHoles[0].diameter : 4.5;
     if (HzMotionCatalog.cadModels().indexOf(model) >= 0) {
       var asset = HzMotionCatalog.cadAsset(model), t = asset.translation;
-      source.cadSha256 = asset.sha256;
-      source.cadLibrary = "hzmotion";
-      source.cadPose = AssemblyFrames.compose(toSupport,
-        AssemblyFrames.fromRotationMatrix(t[0], t[1], t[2], asset.rotation));
-      if (asset.interfaces != null && asset.interfaces.boltSeatY != null) source.boltSeat = asset.interfaces.boltSeatY;
+      var boltSeat:Null<Float> = asset.interfaces != null && asset.interfaces.boltSeatY != null
+        ? asset.interfaces.boltSeatY : null;
       // The DIN 471 ring's groove, measured on the pinned BF STEP files (foot frame z 14 and 14.5). The STEP also
       // models the ring loose, as supplied, as its third solid: the ring is its own part in an assembly.
-      if (model == "BF12") source.ringSeatZ = 14 - s.length / 2;
-      if (model == "BF15") source.ringSeatZ = 14.5 - s.length / 2;
-      if (model == "BF12" || model == "BF15") source.unitSolids = 2;
+      var ringSeatZ:Null<Float> = model == "BF12" ? 14 - s.length / 2
+        : model == "BF15" ? 14.5 - s.length / 2 : null;
+      var unitSolids:Null<Int> = model == "BF12" || model == "BF15" ? 2 : null;
+      return {
+        maker: "HZMotion",
+        reference: HzMotionCatalog.sourceUrl(model),
+        holeDiameter: holeDiameter,
+        cadSha256: asset.sha256,
+        cadLibrary: "hzmotion",
+        cadPose: AssemblyFrames.compose(toSupport,
+          AssemblyFrames.fromRotationMatrix(t[0], t[1], t[2], asset.rotation)),
+        boltSeat: boltSeat,
+        ringSeatZ: ringSeatZ,
+        unitSolids: unitSolids
+      };
     }
-    return source;
+    return {
+      maker: "HZMotion",
+      reference: HzMotionCatalog.sourceUrl(model),
+      holeDiameter: holeDiameter
+    };
   }
 }

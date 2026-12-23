@@ -99,23 +99,23 @@ class ThreadedHolePolicy {
       || spec.majorDiameter <= 0 || spec.pitch <= 0) throw "Threaded hole policy requires a valid internal thread";
     if (materia.casting.InsertMaterial.InsertMaterials.specification(material).minimumTensileStrengthMPa
       <= 500) throw "Threaded hole policy requires steel with Rm >500 MPa";
-    var recorded:HoleLimitOverrides = {
+    var recEngagement:Null<Float> = null;
+    var recTipGap:Null<Float> = null;
+    var recBack:Null<Float> = null;
+    var recWall:Null<Float> = null;
+    var recClearance:Null<Float> = null;
+    var minEngagement = spec.majorDiameter * STEEL_ENGAGEMENT_DIAMETERS;
+    var minTipGap = spec.pitch * TIP_GAP_PITCHES;
+    var minBack = spec.majorDiameter * BACK_WALL_DIAMETERS;
+    var minWall = spec.majorDiameter * RADIAL_WALL_DIAMETERS;
+    var minClearance = spec.majorDiameter * CLEARANCE_DIAMETERS;
+    var supplied:HoleLimitOverrides = overrides == null ? {
       minEngagement: null,
       minTipGap: null,
       minBack: null,
       minWall: null,
       minClearance: null
-    };
-    var supplied:HoleLimitOverrides = overrides == null ? recorded : overrides;
-    var result:ResolvedHoleLimits = {
-      policyId: STEEL_POLICY_ID,
-      minEngagement: spec.majorDiameter * STEEL_ENGAGEMENT_DIAMETERS,
-      minTipGap: spec.pitch * TIP_GAP_PITCHES,
-      minBack: spec.majorDiameter * BACK_WALL_DIAMETERS,
-      minWall: spec.majorDiameter * RADIAL_WALL_DIAMETERS,
-      minClearance: spec.majorDiameter * CLEARANCE_DIAMETERS,
-      overrides: recorded
-    };
+    } : overrides;
     var suppliedObj = materia.project.CanonicalJson.toJsonValue(supplied).asObject();
     if (suppliedObj != null) for (entry in suppliedObj) {
       var field = entry.name;
@@ -127,23 +127,37 @@ class ThreadedHolePolicy {
         || value <= 0) throw "Threaded hole limit override must be finite and positive: " + field;
       switch field {
         case "minEngagement":
-          recorded.minEngagement = value;
-          result.minEngagement = value;
+          recEngagement = value;
+          minEngagement = value;
         case "minTipGap":
-          recorded.minTipGap = value;
-          result.minTipGap = value;
+          recTipGap = value;
+          minTipGap = value;
         case "minBack":
-          recorded.minBack = value;
-          result.minBack = value;
+          recBack = value;
+          minBack = value;
         case "minWall":
-          recorded.minWall = value;
-          result.minWall = value;
+          recWall = value;
+          minWall = value;
         case "minClearance":
-          recorded.minClearance = value;
-          result.minClearance = value;
+          recClearance = value;
+          minClearance = value;
         default:
       }
     }
-    return result;
+    return {
+      policyId: STEEL_POLICY_ID,
+      minEngagement: minEngagement,
+      minTipGap: minTipGap,
+      minBack: minBack,
+      minWall: minWall,
+      minClearance: minClearance,
+      overrides: {
+        minEngagement: recEngagement,
+        minTipGap: recTipGap,
+        minBack: recBack,
+        minWall: recWall,
+        minClearance: recClearance
+      }
+    };
   }
 }

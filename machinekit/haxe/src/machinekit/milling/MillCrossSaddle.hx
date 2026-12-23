@@ -110,7 +110,6 @@ class MillCrossSaddle extends MachineComponent {
   override public function fasteningFaces():Array<BoltedFace> {
     var faces:Array<BoltedFace> = [],
       w = parameterNumber("width"),
-      d = parameterNumber("depth"),
       h = parameterNumber("height");
     for (side in [-1, 1]) for (y in [-62.0, 62.0]) faces.push(BoltedFace.drilledToSuit('coverEnd$side-$y',
       BoltedFace.frameOf({

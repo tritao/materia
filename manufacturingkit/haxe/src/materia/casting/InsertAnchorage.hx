@@ -1153,25 +1153,25 @@ class InsertAnchorScreen {
         y: Math.max(origin.y, end.y) + r,
         z: Math.max(origin.z, end.z) + r
       };
-    var minimum = {x: Math.POSITIVE_INFINITY, y: Math.POSITIVE_INFINITY, z: Math.POSITIVE_INFINITY},
-      maximum = {
-        x: Math.NEGATIVE_INFINITY,
-        y: Math.NEGATIVE_INFINITY,
-        z: Math.NEGATIVE_INFINITY
-      };
+    var minX = Math.POSITIVE_INFINITY,
+      minY = Math.POSITIVE_INFINITY,
+      minZ = Math.POSITIVE_INFINITY,
+      maxX = Math.NEGATIVE_INFINITY,
+      maxY = Math.NEGATIVE_INFINITY,
+      maxZ = Math.NEGATIVE_INFINITY;
     for (edge in face.edges) for (p in [edge.a, edge.b]) {
-      minimum.x = Math.min(minimum.x, p.x);
-      minimum.y = Math.min(minimum.y, p.y);
-      minimum.z = Math.min(minimum.z, p.z);
-      maximum.x = Math.max(maximum.x, p.x);
-      maximum.y = Math.max(maximum.y, p.y);
-      maximum.z = Math.max(maximum.z, p.z);
+      minX = Math.min(minX, p.x);
+      minY = Math.min(minY, p.y);
+      minZ = Math.min(minZ, p.z);
+      maxX = Math.max(maxX, p.x);
+      maxY = Math.max(maxY, p.y);
+      maxZ = Math.max(maxZ, p.z);
     }
-    var dx = Math.max(0, Math.max(minimum.x - high.x, low.x - maximum.x)),
+    var dx = Math.max(0, Math.max(minX - high.x, low.x - maxX)),
       dy = Math.max(0,
-        Math.max(minimum.y - high.y, low.y - maximum.y)),
+        Math.max(minY - high.y, low.y - maxY)),
       dz = Math.max(0,
-        Math.max(minimum.z - high.z, low.z - maximum.z));
+        Math.max(minZ - high.z, low.z - maxZ));
     return dx * dx + dy * dy + dz * dz < cover * cover;
   }
 

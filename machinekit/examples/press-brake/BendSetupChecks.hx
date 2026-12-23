@@ -61,7 +61,7 @@ class BendSetupChecks {
       for (invalidDepth in [Math.NaN, motion.contactDepth - 0.01, motion.limitDepth + 0.01]) {
         var refused = false;
         try {
-          var invalid = motion.atDepth(invalidDepth);
+          motion.atDepth(invalidDepth);
         } catch (failure:SheetDiagnosis) {
           refused = failure.code == "press.measured-depth";
         }
@@ -69,7 +69,7 @@ class BendSetupChecks {
       }
       var rejected = false;
       try {
-        var wrongFace = PressSheetPose.at(sheet, sheet.flat(), bend.id, process, tooling, station,
+        PressSheetPose.at(sheet, sheet.flat(), bend.id, process, tooling, station,
           new BendOrientation(!orientation.faceAUp, reverse, -10));
       } catch (failure:SheetDiagnosis) {
         rejected = failure.code == "press.bend-face";

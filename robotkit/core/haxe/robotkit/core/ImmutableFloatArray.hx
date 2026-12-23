@@ -12,8 +12,14 @@ class ImmutableFloatArray {
     values = source == null ? [] : (copy ? source.copy() : source);
   }
 
+  /** Shared empty immutable float sequence. */
+  @:allow(robotkit.runtime.RobotSnapshot,
+    robotkit.core.SensorFrame) static final EMPTY:ImmutableFloatArray = new ImmutableFloatArray([],
+    false);
+
   /** Internal zero-copy wrapper for freshly allocated arrays that are never mutated again. */
-  @:allow(robotkit.runtime.RobotSnapshot) static function wrapOwned(owned:Array<Float>):ImmutableFloatArray {
+  @:allow(robotkit.runtime.RobotSnapshot,
+    robotkit.core.SensorFrame) static function wrapOwned(owned:Array<Float>):ImmutableFloatArray {
     return new ImmutableFloatArray(owned, false);
   }
 

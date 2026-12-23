@@ -71,11 +71,32 @@ class EnclosureCutPanel extends EnclosurePanel {
   override function get_bom():BomItem {
     var item = super.get_bom();
     var data = item.properties;
-    if (data != null) {
-      var removed = diameter > 0 ? Math.PI * diameter * diameter / 4 : openingWidth * openingHeight;
-      data.areaM2 = (width * height - removed) * 1e-6;
-    }
-    return item;
+    if (data == null) return item;
+    var removed = diameter > 0 ? Math.PI * diameter * diameter / 4 : openingWidth * openingHeight;
+    return {
+      partNumber: item.partNumber,
+      description: item.description,
+      quantity: item.quantity,
+      material: item.material,
+      familyId: item.familyId,
+      manufacturingVariant: item.manufacturingVariant,
+      manufacturingProcess: item.manufacturingProcess,
+      typeId: item.typeId,
+      valuesKey: item.valuesKey,
+      fingerprint: item.fingerprint,
+      procurement: item.procurement,
+      maturity: item.maturity,
+      requirements: item.requirements,
+      properties: {
+        construction: data.construction,
+        widthMm: data.widthMm,
+        heightMm: data.heightMm,
+        areaM2: (width * height - removed) * 1e-6,
+        massKg: data.massKg
+      },
+      measure: item.measure,
+      cuts: item.cuts
+    };
   }
   public static function cutRecipeType():ComponentType {
     return cutRecipe.get(() -> new ComponentType("machinekit.enclosure.cut-panel",

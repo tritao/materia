@@ -90,7 +90,7 @@ class RingStockTests {
     var alpha = 20 * Math.PI / 180;
     for (internal in [false, true]) for (shift in [-0.2, 0.0, 0.2]) {
       var spec = new GearSpec(0.3, internal ? 202 : 200, 8, new Involute(alpha), internal, shift);
-      var profile = spec.profile();
+      spec.profile();
       var blank = RingStock.fromGearBlank(spec, 0.6, 0.06, 4);
       var ideal = RingGearTarget.create(blank.grid, spec);
       var checkIdeal = ideal.compare(spec);

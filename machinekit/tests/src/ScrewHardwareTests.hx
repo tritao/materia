@@ -254,9 +254,17 @@ class ScrewHardwareTests {
       std.time.Clock.sleep(0.1);
       check(owner.reading().angle > before && owner.faultDetail() == null,
         "Planner stall does not starve controller polling");
-      var copy = owner.reading();
-      copy.angle = -1;
-      check(owner.reading().angle >= 0, "Owner feedback is an isolated snapshot");
+      var rawCopy = owner.reading();
+      var copy = {
+        torqueNm: rawCopy.torqueNm,
+        angle: -1.0,
+        speed: rawCopy.speed,
+        strokeMm: rawCopy.strokeMm,
+        phase: rawCopy.phase,
+        result: rawCopy.result,
+        vacuum: rawCopy.vacuum
+      };
+      check(copy.angle == -1 && owner.reading().angle >= 0, "Owner feedback is an isolated snapshot");
       owner.start(true);
       ownedProcess.safe();
       rejects(() -> owner.start(true));
@@ -284,7 +292,7 @@ class ScrewHardwareTests {
     var before = count;
     var timeout = "";
     try {
-      var invalid = OpenProtocolClient.connect("", 0, -1);
+      OpenProtocolClient.connect("", 0, -1);
     } catch (error:Exception) timeout = '$error';
     check(timeout.indexOf("response timeout") >= 0, "Invalid response timeout is rejected before the TCP constructor");
     var blueprint = new RobotRuntimeBlueprint(1, 1, 2);
@@ -336,7 +344,7 @@ class ScrewHardwareTests {
       binding.apply([event("another-tool", Digital(true))]);
       check(binding.fault() == null, "Channel binding leaves other tools with their owners");
       rejects(() -> {
-        var invalid = new ScrewdriverRuntimeBinding(runtime,
+        new ScrewdriverRuntimeBinding(runtime,
           new FixedAcquisitionDevice(),
           () -> 0.125,
           "missing",
@@ -344,7 +352,7 @@ class ScrewHardwareTests {
           1);
       });
       rejects(() -> {
-        var invalid = new ScrewdriverRuntimeBinding(runtime,
+        new ScrewdriverRuntimeBinding(runtime,
           new FixedAcquisitionDevice(),
           () -> 0.125,
           "driver",

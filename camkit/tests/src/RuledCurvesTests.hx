@@ -1,5 +1,6 @@
 import camkit.foam.FoamProfile;
 import camkit.foam.RuledCurves;
+import camkit.foam.RuledProfiles.ProfileSync;
 import spatialkit.Vec3;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
@@ -120,13 +121,14 @@ class RuledCurvesTests {
     check(featurePair.spans.length == 4, "equal counts pair features");
     closedProgram(featurePair);
     // Explicit sync points deliberately group two segments per region.
-    var synced = new RuledCurves(circle(1, 0, true), square(1), [{a: 0, b: 0}, {a: 2, b: 2}]);
+    var synced = new RuledCurves(circle(1, 0, true), square(1), [new ProfileSync(0, 0), new ProfileSync(2, 2)]);
     closedProgram(synced);
     var asymmetricRoot = new FoamProfile([
       Arc(p(0, 0, 0), 1, 0, Math.PI / 2),
       Arc(p(0, 0, 0), 1, Math.PI / 2, 3 * Math.PI / 2)
     ]);
-    var featureSync = new RuledCurves(asymmetricRoot, circle(0.5, 1, true), [{a: 0, b: 0}, {a: 1, b: 2}]);
+    var featureSync = new RuledCurves(asymmetricRoot, circle(0.5, 1, true),
+      [new ProfileSync(0, 0), new ProfileSync(1, 2)]);
     var knot = RuledGeometry.pointsAt(featureSync.spans[1], GeometryTools.length(featureSync.spans[1]));
     near(knot.a.x, 0, "explicit sync root quarter");
     near(knot.a.y, 1, "explicit sync root quarter Y");
@@ -140,13 +142,13 @@ class RuledCurvesTests {
       new RuledCurves(circle(1, 0), square(1), null, 3);
     }, "span budget");
     refuses(() -> {
-      new RuledCurves(square(0), square(1), [{a: 1, b: 1}]);
+      new RuledCurves(square(0), square(1), [new ProfileSync(1, 1)]);
     }, "start at (0,0)");
     refuses(() -> {
-      new RuledCurves(square(0), square(1), [{a: 0, b: 0}, {a: 2, b: 1}, {a: 1, b: 2}]);
+      new RuledCurves(square(0), square(1), [new ProfileSync(0, 0), new ProfileSync(2, 1), new ProfileSync(1, 2)]);
     }, "non-increasing");
     refuses(() -> {
-      new RuledCurves(square(0), square(1), [{a: 0, b: 0}, {a: 4, b: 4}]);
+      new RuledCurves(square(0), square(1), [new ProfileSync(0, 0), new ProfileSync(4, 4)]);
     }, "synchronization");
     refuses(() -> {
       new RuledCurves(square(0), new FoamProfile([Arc(p(0, 0, 1), 1, 0, -2 * Math.PI)]));

@@ -39,6 +39,10 @@ class ArmTable extends MachineComponent {
       "Work table",
       "steel",
       true);
+    this.width = width;
+    this.depth = depth;
+    this.height = height;
+    this.thickness = thickness;
     addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null), [
       machinekit.component.Procurement.ProcurementCodec.requirement("width", "mm", null, null, width),
       machinekit.component.Procurement.ProcurementCodec.requirement("depth", "mm", null, null, depth),
@@ -47,10 +51,6 @@ class ArmTable extends MachineComponent {
     ]));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
-    this.width = width;
-    this.depth = depth;
-    this.height = height;
-    this.thickness = thickness;
     addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
   }
 
@@ -84,21 +84,37 @@ class ArmBlock extends MachineComponent {
       name,
       material,
       true);
-    if (notSupplied) addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.width = width;
     this.depth = depth;
     this.height = height;
+    if (notSupplied) addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
+    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("base", Mount, AssemblyFrames.axial(0, 0, 0));
     addConnector("top", Mount, AssemblyFrames.axial(0, 0, height));
   }
 
   override function get_bom():machinekit.component.BomItem {
     var item = super.get_bom();
-    item.partNumber = "WORK-" + description.toUpperCase().replace(" ", "-") + "-"
-      + Dimension.format(width) + "x" + Dimension.format(depth) + "x" + Dimension.format(height);
-    return item;
+    return {
+      partNumber: "WORK-" + description.toUpperCase().replace(" ", "-") + "-"
+        + Dimension.format(width) + "x" + Dimension.format(depth) + "x" + Dimension.format(height),
+      description: item.description,
+      quantity: item.quantity,
+      material: item.material,
+      familyId: item.familyId,
+      manufacturingVariant: item.manufacturingVariant,
+      manufacturingProcess: item.manufacturingProcess,
+      typeId: item.typeId,
+      valuesKey: item.valuesKey,
+      fingerprint: item.fingerprint,
+      procurement: item.procurement,
+      maturity: item.maturity,
+      requirements: item.requirements,
+      properties: item.properties,
+      measure: item.measure,
+      cuts: item.cuts
+    };
   }
   override public function revisionFingerprint():Null<String> {
     return machinekit.component.BomRevision.fingerprint([
@@ -178,7 +194,6 @@ class RobotArm extends MachineAssembly {
       cls:IndustrialArmClass = Reach900,
       invertedMount:Bool = false) {
     super();
-    group("Base and pedestal");
     this.cls = cls;
     reference = IndustrialArmReference.of(cls);
     if (armTool == null) armTool = new ArmSuctionTool();
@@ -205,13 +220,21 @@ class RobotArm extends MachineAssembly {
     function housing(index:Int, diameter:Float, length:Float, ?flange:RobotFlange):ArmJoint {
       var source = specs[index].gearbox;
       var gear = new Gearbox(source.ratio, source.efficiency, diameter * 0.6, length * 0.5, 8, true);
-      specs[index].gearbox = gear;
+      var s = specs[index];
+      specs[index] = {
+        id: s.id,
+        lower: s.lower,
+        upper: s.upper,
+        initial: s.initial,
+        servo: s.servo,
+        gearbox: gear
+      };
       return new GearedArmJoint(diameter,
         length,
         gear.diameter + 1,
         gear.length + 1,
         flange,
-        ServoMotor.model(specs[index].servo));
+        ServoMotor.model(s.servo));
     }
     var j1 = housing(0, 100, 70), j2 = housing(1, 100, 90), j3 = housing(2, 80, 90);
     var j4 = housing(3, 70, 60), j5 = housing(4, 60, 70), j6 = housing(5, 55, 40, toolFlange);
@@ -223,6 +246,8 @@ class RobotArm extends MachineAssembly {
       new ArmLink(reference.wristBody, 60, 4, 70, PlusZ, PlusX, j5.length),
       new ArmWristFork(reference.hand, j5.length)
     ];
+    tool = armTool.build(toolFlange);
+    group("Base and pedestal");
     addComponent("pedestal", pedestal);
     addComponent("baseFlange", flange);
     addMate("base-flange", "fixed", "pedestal", "top", "baseFlange", "face");
@@ -270,7 +295,6 @@ class RobotArm extends MachineAssembly {
       addMate('$gearbox-mount', "fixed", 'joint${index + 1}', "gearbox", gearbox, "input");
       addMotor('drive_${specs[index].id}', specs[index].id, 'joint${index + 1}', driver, 0.5, gearbox);
     }
-    tool = armTool.build(toolFlange);
     group("Tool");
     include("tool", tool);
     addMate("tool-mount", "fixed", "toolFlange", "face", "tool/plate", "robot");

@@ -157,8 +157,15 @@ class PlanningScrewdriver implements ScrewdriverOutputs implements ScrewdriverFe
     var active = process;
     if (active != null) return active.reading();
     var result = ScrewdriverSensor.idle();
-    result.vacuum = held;
-    return result;
+    return {
+      torqueNm: result.torqueNm,
+      angle: result.angle,
+      speed: result.speed,
+      strokeMm: result.strokeMm,
+      phase: result.phase,
+      result: result.result,
+      vacuum: held
+    };
   }
 
   function requireSetup():PlanningScrewdriverSetup {

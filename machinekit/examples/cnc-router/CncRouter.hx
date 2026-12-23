@@ -43,6 +43,8 @@ private class CncRouterExtrusionMember extends MachineComponent {
       '${profile.description}, ${Dimension.format(length)} mm long',
       "aluminium 6061",
       true);
+    this.profile = profile;
+    this.length = length;
     var terms = [
       machinekit.component.Procurement.ProcurementCodec.requirement("width", "mm", null, null, profile.size),
       machinekit.component.Procurement.ProcurementCodec.requirement("height", "mm", null, null, profile.height),
@@ -53,8 +55,6 @@ private class CncRouterExtrusionMember extends MachineComponent {
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", profile.family == null ? "Assumed" : "Stated")
       .setToken("errorsBasis", "Assumed").setToken("source", "")));
-    this.profile = profile;
-    this.length = length;
   }
 
   override public function revisionFingerprint():Null<String> {
@@ -119,22 +119,39 @@ class RouterPlate extends MachineComponent {
       name,
       material,
       true);
-    if (drawing != null) declareDrawingNumber(drawing);
-    addFacet(new machinekit.component.ProcurementIntent(workpiece ? NotSupplied : Make("CNC machining")));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.width = width;
     this.depth = depth;
     this.height = height;
     this.motor = motor;
     this.motorFace = motorFace;
+    if (drawing != null) declareDrawingNumber(drawing);
+    addFacet(new machinekit.component.ProcurementIntent(workpiece ? NotSupplied : Make("CNC machining")));
+    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
   }
 
   override function get_bom():machinekit.component.BomItem {
     var item = super.get_bom();
-    if (drawingNumber == null) item.partNumber = "STOCK-" + description.toUpperCase().replace(" ", "-")
-      + "-" + Dimension.format(width) + "x" + Dimension.format(depth) + "x" + Dimension.format(height);
-    return item;
+    if (drawingNumber != null) return item;
+    return {
+      partNumber: "STOCK-" + description.toUpperCase().replace(" ", "-")
+        + "-" + Dimension.format(width) + "x" + Dimension.format(depth) + "x" + Dimension.format(height),
+      description: item.description,
+      quantity: item.quantity,
+      material: item.material,
+      familyId: item.familyId,
+      manufacturingVariant: item.manufacturingVariant,
+      manufacturingProcess: item.manufacturingProcess,
+      typeId: item.typeId,
+      valuesKey: item.valuesKey,
+      fingerprint: item.fingerprint,
+      procurement: item.procurement,
+      maturity: item.maturity,
+      requirements: item.requirements,
+      properties: item.properties,
+      measure: item.measure,
+      cuts: item.cuts
+    };
   }
 
   override public function revisionFingerprint():Null<String> {
@@ -171,11 +188,11 @@ class FoldedZBearingPlate extends MachineComponent {
   public final holeY:Float;
   public function new(drawing:String, holeY:Float) {
     super("FOLDED-Z-BEARING-PLATE", "Folded Z screw bearing plate", "aluminium 6061", true);
+    this.holeY = holeY;
     declareDrawingNumber(drawing);
     addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
-    this.holeY = holeY;
   }
   override public function revisionFingerprint():Null<String> {
     var inputs = [drawingNumber, materialSpec(), machinekit.component.ComponentNumberKey.encode(holeY)];
@@ -198,13 +215,13 @@ class FoldedZMotorPlate extends MachineComponent {
   public final y:Float;
   public function new(drawing:String, motor:NemaStepper, x:Float, y:Float) {
     super("FOLDED-Z-MOTOR-PLATE", "Folded Z motor plate", "aluminium 6061", true);
+    this.motor = motor;
+    this.x = x;
+    this.y = y;
     declareDrawingNumber(drawing);
     addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
-    this.motor = motor;
-    this.x = x;
-    this.y = y;
   }
   override public function revisionFingerprint():Null<String> {
     var inputs = [
@@ -256,11 +273,11 @@ class YNutBracket extends MachineComponent {
       'Y lead-nut bracket, ${side > 0 ? "right" : "left"}',
       "aluminium 6061",
       true);
+    this.side = side;
     addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     declareDrawingNumber(drawing);
-    this.side = side;
   }
 
   override public function revisionFingerprint():Null<String> return machinekit.component.BomRevision.fingerprint([
@@ -321,12 +338,12 @@ class XBeltBracket extends MachineComponent {
       "X belt clamp bracket",
       "aluminium 6061",
       true);
+    this.far = far;
+    this.strandZ = strandZ;
     declareDrawingNumber(drawing);
     addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
-    this.far = far;
-    this.strandZ = strandZ;
   }
 
   override public function revisionFingerprint():Null<String> return machinekit.component.BomRevision.fingerprint([
@@ -357,12 +374,12 @@ class YBeltBracket extends MachineComponent {
       'Y belt bracket, ${side > 0 ? "right" : "left"}',
       "aluminium 6061",
       true);
+    this.side = side;
+    this.upperZ = upperZ;
     declareDrawingNumber(drawing);
     addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
-    this.side = side;
-    this.upperZ = upperZ;
   }
 
   override public function revisionFingerprint():Null<String> return machinekit.component.BomRevision.fingerprint([
@@ -395,12 +412,12 @@ class BeltAxle extends MachineComponent {
       'Idler axle, ${Dimension.format(diameter)} mm',
       "steel",
       true);
+    this.diameter = diameter;
+    this.length = length;
     declareDrawingNumber(drawing);
     addFacet(new machinekit.component.ProcurementIntent(Make("turning")));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
-    this.diameter = diameter;
-    this.length = length;
   }
 
   override public function revisionFingerprint():Null<String> {
@@ -429,12 +446,12 @@ class SpindleClamp extends MachineComponent {
       'Spindle clamp for a ${Dimension.format(spindleDiameter)} mm spindle',
       "aluminium 6061",
       true);
+    this.spindleDiameter = spindleDiameter;
+    this.reach = reach;
     declareDrawingNumber(drawing);
     addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
-    this.spindleDiameter = spindleDiameter;
-    this.reach = reach;
   }
 
   override public function revisionFingerprint():Null<String> return machinekit.component.BomRevision.fingerprint([
@@ -514,13 +531,13 @@ class EndMill extends MachineComponent {
       'Flat end mill, ${Dimension.format(diameter)} mm, $flutes flutes',
       "steel",
       true);
-    addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
-    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
-      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     this.diameter = diameter;
     this.fluteLength = fluteLength;
     this.stickout = stickout;
     this.flutes = flutes;
+    addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
+    addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
+      .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     addConnector("tip", Mount, AssemblyFrames.axial(0, 0, 0));
   }
 
@@ -566,10 +583,10 @@ class TwistDrill extends MachineComponent {
       'Twist drill, ${Dimension.format(diameter)} mm',
       "steel",
       true);
-    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     this.diameter = diameter;
     this.fluteLength = fluteLength;
     this.stickout = stickout;
+    addFacet(new machinekit.component.ProcurementIntent(Buy(null, null, null)));
     addConnector("tip", Mount, AssemblyFrames.axial(0, 0, 0));
   }
 
@@ -605,13 +622,13 @@ class Standoff extends MachineComponent {
       'Standoff ${Dimension.format(diameter)} x ${Dimension.format(length)} mm',
       "aluminium 6061",
       true);
+    this.diameter = diameter;
+    this.length = length;
+    this.bore = bore;
     declareDrawingNumber(drawing);
     addFacet(new machinekit.component.ProcurementIntent(Make("turning")));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
-    this.diameter = diameter;
-    this.length = length;
-    this.bore = bore;
   }
 
   override public function revisionFingerprint():Null<String> return machinekit.component.BomRevision.fingerprint([
@@ -639,10 +656,10 @@ class ToeClamp extends MachineComponent {
 
   public function new(stockHeight:Float) {
     super('TOE-CLAMP-H${Dimension.format(stockHeight)}', "Step clamp", "steel", true);
+    this.stockHeight = stockHeight;
     addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
-    this.stockHeight = stockHeight;
   }
 
   override public function revisionFingerprint():Null<String> {
@@ -750,10 +767,10 @@ class CncRouter extends AxisBuilder {
 
   public function new(belts:Bool = false, foldedZ:Bool = false) {
     super();
-    group("Frame");
     this.belts = belts;
     this.foldedZ = foldedZ;
     motorY = NemaStepper.frame(23);
+    group("Frame");
     var shaft = motorY.variant.shaftLength;
     var profile = TSlotExtrusion.forProfile(PROFILE);
     var railSpec = LinearRailBlock.metric(RAIL).spec;
@@ -1235,16 +1252,19 @@ class CncRouter extends AxisBuilder {
   function attachBeltPath(beltId:String, clampId:String, driver:String, idler:String):Void {
     var belt:TimingBelt = cast component(beltId);
     var run = belt.strands()[0];
-    var world = AssemblyFrames.transformPoint(zeroPoses.get(beltId),
+    var beltPose = zeroPoses.get(beltId);
+    var clampPose = zeroPoses.get(clampId);
+    if (beltPose == null || clampPose == null) throw 'Missing zero pose for $beltId or $clampId';
+    var world = AssemblyFrames.transformPoint(beltPose,
       (run.startX + run.endX) / 2,
       (run.startY + run.endY) / 2,
       0);
-    if (beltId == "beltX") world.x -= specs[0].initial;
-    else world.y -= specs[1].initial;
+    var wx = beltId == "beltX" ? world.x - specs[0].initial : world.x;
+    var wy = beltId == "beltX" ? world.y : world.y - specs[1].initial;
     addMemberConnector(clampId,
       "beltClamp",
-      AssemblyFrames.compose(AssemblyFrames.inverse(zeroPoses.get(clampId)),
-      AssemblyFrames.translation(world.x, world.y, world.z)));
+      AssemblyFrames.compose(AssemblyFrames.inverse(clampPose),
+      AssemblyFrames.translation(wx, wy, world.z)));
     addBeltPath({
       belt: beltId,
       clamp: {instanceId: clampId, connectorName: "beltClamp"},

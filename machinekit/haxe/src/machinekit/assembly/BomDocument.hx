@@ -154,11 +154,34 @@ class BomDocument {
   }
 
   static function applyReleases(node:BomAssemblyNode, releases:machinekit.component.BomReleases):Void {
-    for (line in node.lines) {
+    for (i in 0...node.lines.length) {
+      var line = node.lines[i];
       var release = releases.find(line.item.partNumber);
       if (release != null) {
-        line.item.releasedRevision = release.revision;
-        line.item.releaseCurrent = line.item.fingerprint != null && line.item.fingerprint == release.fingerprint;
+        var item = line.item;
+        node.lines[i] = {
+          item: {
+            partNumber: item.partNumber,
+            description: item.description,
+            quantity: item.quantity,
+            material: item.material,
+            typeId: item.typeId,
+            valuesKey: item.valuesKey,
+            familyId: item.familyId,
+            manufacturingVariant: item.manufacturingVariant,
+            manufacturingProcess: item.manufacturingProcess,
+            properties: item.properties,
+            cuts: item.cuts,
+            includedIn: item.includedIn,
+            procurement: item.procurement,
+            maturity: item.maturity,
+            requirements: item.requirements,
+            fingerprint: item.fingerprint,
+            releasedRevision: release.revision,
+            releaseCurrent: item.fingerprint != null && item.fingerprint == release.fingerprint
+          },
+          uses: line.uses
+        };
       }
     }
     for (child in node.children) applyReleases(child, releases);
@@ -234,9 +257,32 @@ class BomDocument {
           || old.fingerprint != item.fingerprint || old.releasedRevision != item.releasedRevision
           || old.releaseCurrent != item.releaseCurrent)
           throw 'BOM part number "${item.partNumber}" has conflicting metadata or values';
-        old.quantity.value += item.quantity.value;
+        var updatedItem:BomDocumentItem = {
+          partNumber: old.partNumber,
+          description: old.description,
+          quantity: {value: old.quantity.value + item.quantity.value, unit: old.quantity.unit},
+          material: old.material,
+          typeId: old.typeId,
+          valuesKey: old.valuesKey,
+          familyId: old.familyId,
+          manufacturingVariant: old.manufacturingVariant,
+          manufacturingProcess: old.manufacturingProcess,
+          properties: old.properties,
+          cuts: old.cuts,
+          includedIn: old.includedIn,
+          procurement: old.procurement,
+          maturity: old.maturity,
+          requirements: old.requirements,
+          fingerprint: old.fingerprint,
+          releasedRevision: old.releasedRevision,
+          releaseCurrent: old.releaseCurrent
+        };
         for (use in line.uses) existing.uses.push(copyUse(use));
-        for (cut in item.cuts) old.cuts.push({length: cut.length, count: cut.count});
+        for (cut in item.cuts) updatedItem.cuts.push({length: cut.length, count: cut.count});
+        var updatedLine:BomDocumentLine = {item: updatedItem, uses: existing.uses};
+        byNumber.set(item.partNumber, updatedLine);
+        var orderIndex = order.indexOf(existing);
+        if (orderIndex >= 0) order[orderIndex] = updatedLine;
       }
     }
     for (child in node.children) collect(child, order, byNumber, owners);

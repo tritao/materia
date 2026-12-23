@@ -58,7 +58,7 @@ class ClockedTighteningProcess implements ScrewdriverOutputs implements Screwdri
     live();
     if (on && !held) throw "A released process cannot restart";
     driving = on;
-    if (!on) observed.speed = 0;
+    if (!on) observed = withReading(observed, 0, observed.vacuum);
   }
 
   public function reverse(on:Bool):Void {
@@ -77,7 +77,7 @@ class ClockedTighteningProcess implements ScrewdriverOutputs implements Screwdri
       throw "Process attachment requires an accepted result and modeled rest";
     attach();
     held = false;
-    observed.vacuum = false;
+    observed = withReading(observed, observed.speed, false);
   }
 
   /** Advance from the owning scene's elapsed time, without stepping physics. */
@@ -99,7 +99,7 @@ class ClockedTighteningProcess implements ScrewdriverOutputs implements Screwdri
       damagedLeadIn: geometry.damagedLeadIn
     });
     angle = observed.angle;
-    if (!driving) observed.speed = 0;
+    if (!driving) observed = withReading(observed, 0, observed.vacuum);
   }
 
   public function reading():ScrewdriverReading {
@@ -124,4 +124,14 @@ class ClockedTighteningProcess implements ScrewdriverOutputs implements Screwdri
   function live():Void {
     if (cancelled) throw "Process continuation was invalidated by its owner";
   }
+
+  static function withReading(value:ScrewdriverReading, speed:Float, vacuum:Bool):ScrewdriverReading return {
+    torqueNm: value.torqueNm,
+    angle: value.angle,
+    speed: speed,
+    strokeMm: value.strokeMm,
+    phase: value.phase,
+    result: value.result,
+    vacuum: vacuum
+  };
 }

@@ -20,15 +20,100 @@ class DraftedCorePlannerTests {
   }
   public static function main():Void run();
   public static function run():Void {
-    var document = SinglePocketSetup.document(), feature = document.input.features.filter(row -> row.id == "pocket")[0];
-    document.input.inserts = [];
-    document.input.features = [feature];
-    feature.cornerRadius = 6;
-    feature.draft = {degrees: 2, axis: {x: 0, y: 0, z: -1}};
-    document.recipe.coreWireAxis = materia.tooling.ToolingRecipe.CoreWireAxis.Z;
-    document.recipe.core.height = 16;
-    document.recipe.hardware.minimumBridgeWidth = 40;
-    document.setup.sourceFingerprint = ToolingCodec.inputFingerprint(document.input);
+    var baseDoc = SinglePocketSetup.document(),
+      baseFeature = baseDoc.input.features.filter(row -> row.id == "pocket")[0];
+    var feature:materia.casting.CastingFeature = {
+      id: baseFeature.id,
+      kind: baseFeature.kind,
+      geometry: baseFeature.geometry,
+      openings: baseFeature.openings,
+      draft: {degrees: 2, axis: {x: 0, y: 0, z: -1}},
+      cornerRadius: 6,
+      owner: baseFeature.owner,
+      adjustable: baseFeature.adjustable
+    };
+    var baseInput = baseDoc.input;
+    var input:materia.tooling.casting.CastingToolingInput = {
+      id: baseInput.id,
+      revision: baseInput.revision,
+      lengthUnit: baseInput.lengthUnit,
+      datumScheme: baseInput.datumScheme,
+      interfaceContext: baseInput.interfaceContext,
+      interfaces: baseInput.interfaces,
+      envelope: baseInput.envelope,
+      features: [feature],
+      postCureInserts: baseInput.postCureInserts,
+      inserts: [],
+      liftingPoints: baseInput.liftingPoints
+    };
+    var r = baseDoc.recipe, rc = r.core, rh = r.hardware, s = baseDoc.setup;
+    var document:materia.tooling.ToolingDocument = {
+      input: input,
+      setup: {
+        id: s.id,
+        revision: s.revision,
+        sourceFingerprint: ToolingCodec.inputFingerprint(input),
+        sourceToMold: s.sourceToMold,
+        fillHeightMm: s.fillHeightMm,
+        freeboardMm: s.freeboardMm
+      },
+      recipe: {
+        former: r.former,
+        featureRules: r.featureRules,
+        designReview: r.designReview,
+        id: r.id,
+        revision: r.revision,
+        panel: r.panel,
+        core: {
+          materialSpec: rc.materialSpec,
+          width: rc.width,
+          depth: rc.depth,
+          height: 16,
+          densityKgM3: rc.densityKgM3,
+          compressionStrengthPa: rc.compressionStrengthPa,
+          compressionStrainFraction: rc.compressionStrainFraction,
+          maximumTemperatureC: rc.maximumTemperatureC,
+          evidence: rc.evidence
+        },
+        jointClearance: r.jointClearance,
+        jointLiningAllowance: r.jointLiningAllowance,
+        jointMachiningAllowance: r.jointMachiningAllowance,
+        hardware: {
+          fixtureReceiver: rh.fixtureReceiver,
+          plugDepth: rh.plugDepth,
+          plugMaterial: rh.plugMaterial,
+          sealMargin: rh.sealMargin,
+          sealMaterial: rh.sealMaterial,
+          minimumBridgeWidth: 40,
+          locatingPinDiameter: rh.locatingPinDiameter,
+          supportScrewDiameter: rh.supportScrewDiameter,
+          supportClearanceDiameter: rh.supportClearanceDiameter,
+          secondaryPinTravel: rh.secondaryPinTravel,
+          padDepth: rh.padDepth,
+          labelOffset: rh.labelOffset,
+          datumThickness: rh.datumThickness,
+          datumPostWidth: rh.datumPostWidth,
+          formerFlangeThickness: rh.formerFlangeThickness,
+          formerFlangeMargin: rh.formerFlangeMargin,
+          fixturePinDiameter: rh.fixturePinDiameter,
+          fixturePinEmbed: rh.fixturePinEmbed,
+          fixturePinSpacing: rh.fixturePinSpacing,
+          fixtureSlotToolDiameter: rh.fixtureSlotToolDiameter
+        },
+        coreWireAxis: materia.tooling.ToolingRecipe.CoreWireAxis.Z,
+        adhesiveLineThickness: r.adhesiveLineThickness,
+        mixDensityKgM3: r.mixDensityKgM3,
+        steelDensityKgM3: r.steelDensityKgM3,
+        handlingLoadFactor: r.handlingLoadFactor,
+        linerThickness: r.linerThickness,
+        routerDiameter: r.routerDiameter,
+        minimumLigament: r.minimumLigament,
+        resinSpec: r.resinSpec,
+        releaseSystem: r.releaseSystem,
+        adhesiveSpec: r.adhesiveSpec,
+        processEvidence: r.processEvidence
+      }
+    };
     var options = RegionCorePlannerTests.options(document);
     var plan = machinekit.tooling.CastingMoldCad.plan(document, options), core = plan.cores[0];
     check(plan.cores.length == 1 && core.layers.length == 4, "drafted EPS uses four full-cross-section stock layers");
@@ -64,8 +149,18 @@ class DraftedCorePlannerTests {
     for (rule in ["coverage", "assembly-graph", "demolding-graph"])
       check(review.validation.filter(row -> row.rule == "tooling.cad." + rule && row.status == Status.Pass).length == 1,
         "drafted EPS passes complete " + rule);
-    var processSpec = ProcessTests.spec();
-    processSpec.recipeFingerprint = ToolingCodec.recipeFingerprint(document.recipe);
+    var baseSpec = ProcessTests.spec();
+    var processSpec:materia.tooling.process.CastingProcessSpec = {
+      id: baseSpec.id,
+      revision: baseSpec.revision,
+      recipeFingerprint: ToolingCodec.recipeFingerprint(document.recipe),
+      pourRateMm3PerSecond: baseSpec.pourRateMm3PerSecond,
+      maximumAirEscapeWidthMm: baseSpec.maximumAirEscapeWidthMm,
+      mixComposition: baseSpec.mixComposition,
+      mixer: baseSpec.mixer,
+      castability: baseSpec.castability,
+      compound: baseSpec.compound
+    };
     var process = materia.tooling.process.CastingProcessAnalysis.analyze(plan,
       processSpec,
       9.80665,
@@ -80,8 +175,37 @@ class DraftedCorePlannerTests {
     near(effort.mixMassKg,
       (240 * 180 * 100 - expected) * document.recipe.mixDensityKgM3 * 1e-9,
       "drafted orientation effort uses exact resin geometry");
-    var shortStock = ToolingCodec.copy(document);
-    shortStock.recipe.coreWireAxis = materia.tooling.ToolingRecipe.CoreWireAxis.Y;
+    var copied = ToolingCodec.copy(document);
+    var sr = copied.recipe;
+    var shortStock:materia.tooling.ToolingDocument = {
+      input: copied.input,
+      setup: copied.setup,
+      recipe: {
+        former: sr.former,
+        featureRules: sr.featureRules,
+        designReview: sr.designReview,
+        id: sr.id,
+        revision: sr.revision,
+        panel: sr.panel,
+        core: sr.core,
+        jointClearance: sr.jointClearance,
+        jointLiningAllowance: sr.jointLiningAllowance,
+        jointMachiningAllowance: sr.jointMachiningAllowance,
+        hardware: sr.hardware,
+        coreWireAxis: materia.tooling.ToolingRecipe.CoreWireAxis.Y,
+        adhesiveLineThickness: sr.adhesiveLineThickness,
+        mixDensityKgM3: sr.mixDensityKgM3,
+        steelDensityKgM3: sr.steelDensityKgM3,
+        handlingLoadFactor: sr.handlingLoadFactor,
+        linerThickness: sr.linerThickness,
+        routerDiameter: sr.routerDiameter,
+        minimumLigament: sr.minimumLigament,
+        resinSpec: sr.resinSpec,
+        releaseSystem: sr.releaseSystem,
+        adhesiveSpec: sr.adhesiveSpec,
+        processEvidence: sr.processEvidence
+      }
+    };
     var message = "";
     try machinekit.tooling.CastingMoldCad.plan(shortStock, options) catch (error:Exception) message = '$error';
     check(message.indexOf("EPS core pocket: Unsupported drafted EPS cross-profile tiling") >= 0,

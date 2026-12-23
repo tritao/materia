@@ -1,7 +1,7 @@
 package cadkit.sheetmetal;
 
 /** An authored boundary segment. Indices belong to the wall outline, never native face enumeration. */
-class WallEdge {
+struct WallEdge implements Hashable {
   public final loop:Int;
   public final segment:Int;
   public function new(segment:Int, loop:Int = 0) {

@@ -63,7 +63,7 @@ class SheetChecks {
           ExpectedMm(bend.radius, expected),
           marks));
         try {
-          var result = process.predict(sheet.material, bend.angle, bend.edgeA.span.length());
+          process.predict(sheet.material, bend.angle, bend.edgeA.span.length());
         } catch (refused:SheetDiagnosis) findings.push(new SheetFinding(ProcessLimit,
           "Bend " + bend.id + " cannot be air bent with this tooling: " + refused.message,
           true,

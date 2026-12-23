@@ -129,8 +129,9 @@ class ProcessKitTests {
   }
 
   static function observedOwnerRecovery():Void {
-    var status = {stopped: false, released: false};
-    var motionState = new processkit.ProcessMotionState(() -> status.stopped && status.released);
+    var stopped = false;
+    var released = false;
+    var motionState = new processkit.ProcessMotionState(() -> stopped && released);
     var device = simulatedDevice("observed.rate");
     var recipe = new ProcessRecipe(0.05, 0.2, 0.1, 0.0, OrientationPolicy.Interpolated, 0.02, 0.4, 0.0, 0.03,
       FeedChangePolicy.Reject);
@@ -141,18 +142,18 @@ class ProcessKitTests {
     run.interruptNow(0.4, "observed process fault");
     run.update(0.4);
     check(run.state == ProcessRunState.ControlledInterruption, "Observed process waits for its actual motion owner");
-    status.stopped = true;
+    stopped = true;
     run.update(0.4);
     check(run.state == ProcessRunState.ControlledInterruption,
       "Physical rest alone does not release the logical owner");
-    status.released = true;
+    released = true;
     run.update(0.4);
     check(run.state == ProcessRunState.Recovery, "Observed rest and owner release allow the shared process recovery");
-    status.stopped = false;
+    stopped = false;
     var rejected = false;
     try run.activatePrepared(0.37) catch (_:Exception) rejected = true;
     check(rejected, "Recovery activation rechecks the current observed motion state");
-    status.stopped = true;
+    stopped = true;
     run.activatePrepared(0.37);
     check(run.state == ProcessRunState.Active && Math.abs(run.lastProgramStart - 0.37) < 1e-9,
       "Observed recovery retains the shared backoff boundary");

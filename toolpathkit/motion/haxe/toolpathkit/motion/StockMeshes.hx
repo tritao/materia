@@ -14,7 +14,7 @@ import stockkit.StockPreviewWorker;
  * the chunks that changed are meshed again and handed over. What `MachiningStock` (material cut away) and
  * `PrintingStock` (material laid down) share; the stock itself belongs to them.
  */
-class StockMeshes {
+class StockMeshes implements std.Disposable {
   /** Contours the stock on its own thread, from snapshots, as it changes. */
   final preview:StockPreviewWorker;
   /** Each chunk's latest mesh, row by row, as refreshes have delivered them. */

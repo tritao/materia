@@ -152,7 +152,10 @@ class Parallel {
       var outcomes = all(tasks);
       for (offset in 0...outcomes.length) {
         var outcome = outcomes[offset];
-        if (outcome.failed) throw outcome.error;
+        if (outcome.failed) {
+          var err = outcome.error;
+          if (err != null) throw err;
+        }
         if (outcome.value != null) return new ParallelFound<T>(start + offset, outcome.value);
       }
       start = end;
@@ -174,10 +177,10 @@ class ParallelFound<T> {
 
 private class ParallelAttempt<T> {
   public final value:Null<T>;
-  public final error:Dynamic;
+  public final error:Null<Exception>;
   public final failed:Bool;
 
-  public function new(value:Null<T>, error:Dynamic, failed:Bool) {
+  public function new(value:Null<T>, error:Null<Exception>, failed:Bool) {
     this.value = value;
     this.error = error;
     this.failed = failed;

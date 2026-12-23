@@ -1,9 +1,12 @@
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.InsertAnchorage;
 import materia.casting.InsertAnchorage.InsertAnchorageChecks as Checks;
 import materia.casting.InsertAnchorage.InsertAnchorageCodec as C;
+import materia.casting.InsertHole;
 import materia.tooling.ToolingCodec;
 import materia.tooling.ToolingDocument;
+import materia.tooling.casting.CastingToolingInput.CastingToolingInsert;
 
 class AnchorCapacityTests {
   static var assertions = 0;
@@ -18,6 +21,44 @@ class AnchorCapacityTests {
     try fn() catch (value:Exception) error = '$value';
     check(error.indexOf(expected) >= 0, "Expected " + expected + ", got " + error);
   }
+  static function withFrameX(frame:AssemblyFrame, x:Float):AssemblyFrame return {
+    x: x,
+    y: frame.y,
+    z: frame.z,
+    qx: frame.qx,
+    qy: frame.qy,
+    qz: frame.qz,
+    qw: frame.qw
+  };
+  static function withHoleFrame(hole:InsertHole, frame:AssemblyFrame):InsertHole return {
+    id: hole.id,
+    frame: frame,
+    diameter: hole.diameter,
+    depth: hole.depth,
+    extent: hole.extent,
+    thread: hole.thread,
+    tapDrill: hole.tapDrill,
+    threadDepth: hole.threadDepth,
+    clearanceDiameter: hole.clearanceDiameter,
+    counterbore: hole.counterbore,
+    relief: hole.relief,
+    limits: hole.limits
+  };
+  static function withInsert(insert:CastingToolingInsert, ?holes:Array<InsertHole>,
+      ?anchorage:InsertAnchorage):CastingToolingInsert return {
+        id: insert.id,
+        body: insert.body,
+        holes: holes == null ? insert.holes : holes,
+        origin: insert.origin,
+        anchorage: anchorage == null ? insert.anchorage : anchorage,
+        interfaces: insert.interfaces,
+        material: insert.material,
+        pose: insert.pose,
+        role: insert.role,
+        label: insert.label,
+        positionTolerance: insert.positionTolerance,
+        finish: insert.finish
+      };
   static function screenDistances():Void {
     function face(points:Array<materia.casting.InsertAnchorage.AnchorPoint>,
         normal:materia.casting.InsertAnchorage.AnchorPoint):materia.casting.InsertAnchorage.AnchorFace return {
@@ -63,8 +104,11 @@ class AnchorCapacityTests {
     near(InsertAnchorScreen.cylinderFace(origin, axis, 1, 2, diagonal),
       Math.sqrt(2),
       "oblique plane uses exact cylindrical support");
-    var holed = rectangle(-5, -5, 5, 5, 3);
-    holed.edges = holed.edges.concat(rectangle(-2, -2, 2, 2, 3).edges);
+    var outer = rectangle(-5, -5, 5, 5, 3);
+    var holed:materia.casting.InsertAnchorage.AnchorFace = {
+      normal: outer.normal,
+      edges: outer.edges.concat(rectangle(-2, -2, 2, 2, 3).edges)
+    };
     near(InsertAnchorScreen.cylinderFace(origin, axis, 1, 1, holed),
       Math.sqrt(5),
       "inner trim stays an opening in a planar face");
@@ -97,37 +141,53 @@ class AnchorCapacityTests {
     near(Checks.projectedConeUnionArea([{x: 1e8, y: -1e8, radius: 1}, {x: 1e8 + 1, y: -1e8, radius: 1}]),
       4 * pi / 3 + Math.sqrt(3) / 2,
       "projection translation does not destroy small shared areas");
-    var insert = ToolingCodec.copyInput(document.input).inserts[0];
-    insert.body = Primitive(Box(100, 100, 30));
-    insert.interfaces = [];
-    insert.role = materia.casting.InsertSpec.InsertRole.LiftingMount;
-    insert.holes = [];
+    var baseInsert = ToolingCodec.copyInput(document.input).inserts[0];
+    var insert:CastingToolingInsert = {
+      id: baseInsert.id,
+      body: Primitive(Box(100, 100, 30)),
+      holes: [],
+      origin: baseInsert.origin,
+      anchorage: baseInsert.anchorage,
+      interfaces: [],
+      material: baseInsert.material,
+      pose: baseInsert.pose,
+      role: materia.casting.InsertSpec.InsertRole.LiftingMount,
+      label: baseInsert.label,
+      positionTolerance: baseInsert.positionTolerance,
+      finish: baseInsert.finish
+    };
     var anchors:Array<InsertBoltAnchor> = [];
     for (x in [-25.0, 25.0]) {
-      var id = x < 0 ? "anchor-left" : "anchor-right", hole = TestInsertHoles.through(5, 20)[0];
-      hole.id = id;
-      hole.frame = F.translation(x, 0, 0);
-      hole.extent = Blind;
-      hole.thread = {
-        designation: "M6",
-        majorDiameter: 6,
-        pitch: 1,
-        starts: 1,
-        internal: true,
-        toleranceClass: "6H",
-        hand: Right,
-        profile: Metric
-      };
-      hole.tapDrill = 5;
-      hole.threadDepth = 18;
-      hole.clearanceDiameter = 6.6;
-      hole.limits = {
-        policyId: "c45-class8.8-vdi2230-v3",
-        threaded: {minEngagement: 7.8, minTipGap: 1},
-        minBack: 1.5,
-        minWall: 6,
-        minClearance: 0.6,
-        overrides: []
+      var id = x < 0 ? "anchor-left" : "anchor-right", baseHole = TestInsertHoles.through(5, 20)[0];
+      var hole:InsertHole = {
+        id: id,
+        frame: F.translation(x, 0, 0),
+        diameter: baseHole.diameter,
+        depth: baseHole.depth,
+        extent: Blind,
+        thread: {
+          designation: "M6",
+          majorDiameter: 6,
+          pitch: 1,
+          starts: 1,
+          internal: true,
+          toleranceClass: "6H",
+          hand: Right,
+          profile: Metric
+        },
+        tapDrill: 5,
+        threadDepth: 18,
+        clearanceDiameter: 6.6,
+        counterbore: baseHole.counterbore,
+        relief: baseHole.relief,
+        limits: {
+          policyId: "c45-class8.8-vdi2230-v3",
+          threaded: {minEngagement: 7.8, minTipGap: 1},
+          minBack: 1.5,
+          minWall: 6,
+          minClearance: 0.6,
+          overrides: []
+        }
       };
       insert.holes.push(hole);
       anchors.push({
@@ -175,7 +235,7 @@ class AnchorCapacityTests {
       minimumSpacingMm: 3,
       minimumCoverMm: 3
     };
-    insert.anchorage = Bolted(rules, anchors);
+    insert = withInsert(insert, null, Bolted(rules, anchors));
     // Validate the controlled source fixture before exercising its capacity inputs.
     C.references(C.snapshot(C.record(insert.anchorage)), insert.body, insert.holes, insert.origin, insert.interfaces);
     near(C.demandN(rules), 15000, "named design factor applies to the resolved demand");
@@ -217,7 +277,9 @@ class AnchorCapacityTests {
       "both material checks pass only with sufficient supplied values");
     var fail = Checks.materialChecks(insert, facts, Known(1), Known(1));
     check(fail.filter(row -> row.status == Fail).length == 4, "insufficient supplied strengths fail both checks");
-    for (hole in insert.holes) hole.frame.x = hole.frame.x < 0 ? -10 : 10;
+    insert = withInsert(insert, [
+      for (hole in insert.holes) withHoleFrame(hole, withFrameX(hole.frame, hole.frame.x < 0 ? -10 : 10))
+    ]);
     var overlap = Checks.materialChecks(insert, facts, Known(200), Known(6.3));
     check(overlap.filter(row -> row.rule.endsWith(".cone") && row.status == Fail).length == 2,
       "simple projected cone overlap prevents counting the same mix area twice");
@@ -239,12 +301,17 @@ class AnchorCapacityTests {
     rejects(() -> Checks.materialChecks(insert, [], Unresolved("Bearing test"), Unresolved("Tensile test")),
       "differs from source");
     // Decimal catalogue dimensions can land a few ulps below exact contact.
-    insert.holes[0].frame.x = 0;
-    insert.holes[1].frame.x = 16.6 - 1e-14;
+    insert = withInsert(insert, [
+      withHoleFrame(insert.holes[0], withFrameX(insert.holes[0].frame, 0)),
+      withHoleFrame(insert.holes[1], withFrameX(insert.holes[1].frame, 16.6 - 1e-14))
+    ]);
     var boundary = Checks.check(insert).filter(row -> row.rule.indexOf(".spacing.") >= 0);
     check(boundary.length == 1 && boundary[0].status == Pass,
       "exact minimum flange spacing admits floating-point roundoff");
-    insert.holes[1].frame.x -= 0.0001;
+    insert = withInsert(insert, [
+      insert.holes[0],
+      withHoleFrame(insert.holes[1], withFrameX(insert.holes[1].frame, insert.holes[1].frame.x - 0.0001))
+    ]);
     var below = Checks.check(insert).filter(row -> row.rule.indexOf(".spacing.") >= 0);
     check(below.length == 1 && below[0].status == Fail, "a real flange-spacing shortfall still fails");
     println('AnchorCapacityTests: $assertions assertions passed');

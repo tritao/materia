@@ -62,11 +62,11 @@ import tests.RobotWorldTestSupport.throws;
 
   static function testFullScan():Void {
     var model = new RobotModel("full-scan");
-    var base = model.addLink(new Link("base", "link/base"));
+    model.addLink(new Link("base", "link/base"));
     var scan = model.addSensor(new robotkit.model.Sensor("scan", "lidar", 0, "sensor/scan"));
     scan.rayCount = 360;
     scan.maxRange = 6.0;
-    var imu = model.addSensor(new robotkit.model.Sensor("imu", "imu", 0, "sensor/imu"));
+    model.addSensor(new robotkit.model.Sensor("imu", "imu", 0, "sensor/imu"));
     var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
     var simulationHarness = new SimulationHarness();
     var runtime = simulationHarness.simulation.addRobot(blueprint);
@@ -138,7 +138,7 @@ import tests.RobotWorldTestSupport.throws;
     var robot = new SimulatedRobot("configured", runtime, "configured", ["base"], []);
     simulationHarness.spawnBox([0.5, 2.0, 0.0], [0.25, 0.25, 0.25]);
     simulationHarness.step(Int64.ofInt(1));
-    var first = robot.snapshot();
+    robot.snapshot();
     var firstFrames = robot.streams().latestFrames();
     var firstScan = streamFrame(firstFrames, "sensor/scan");
     equal(firstScan.sensorId, "sensor/scan", "compiled sensor identity survives model rename and reorder");
@@ -388,7 +388,7 @@ import tests.RobotWorldTestSupport.throws;
       "camera.boot-3");
     pixels.set(0, 255);
     runtime.publishSensorFrame("sensor/gnss", [48.1, 11.5, 0.3], Int64.ofInt(1), Int64.ofInt(100), "gnss.receiver");
-    var snapshot = robot.snapshot();
+    robot.snapshot();
     equal(robot.streams().latestFrames().length,
       nativeCount + 2,
       "external frames merge with native sensors without a physics step");

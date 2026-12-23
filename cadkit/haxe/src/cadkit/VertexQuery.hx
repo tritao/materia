@@ -7,7 +7,7 @@ import cadkit.Shape;
 import cadkit.Vertex;
 
 /** Deterministic, lazy vertex selector. Returned vertices are caller-owned. */
-class VertexQuery {
+class VertexQuery implements std.Disposable {
   private final owner:Shape;
   private var hasPoint:Bool;
   private var pointX:Float;
@@ -31,6 +31,10 @@ class VertexQuery {
   /** Release the query owner without evaluating it. */
   public function close():Bool {
     return owner.close();
+  }
+
+  public function dispose():Void {
+    close();
   }
 
   public function near(point:CadKit.Vec3, tolerance:Float):VertexQuery {

@@ -58,7 +58,7 @@ class ModelWelder implements WelderOutputs implements WelderFeedback {
 
   /** Lets `seconds` pass over a flat work whose top is the plane z = 0. */
   public function elapse(seconds:Float):Void {
-    for (i in 0...Math.round(seconds / 0.01)) model.step(0.01,
+    for (_ in 0...Math.round(seconds / 0.01)) model.step(0.01,
       {
         arcCommanded: arc,
         wireSpeed: wireSpeed,

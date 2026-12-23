@@ -120,7 +120,7 @@ class BendingSupportPlacement {
             Transform3.from(pickup.translation().add(axis.scale(BendingMission.APPROACH_METRES)), pickup.rotation()),
             cell.baseFromPress, [], fixedStock, fixtures, true);
           handling.via([ready, nextAbove]);
-          var lifted = BendingHandlingReach.solve(arm, nextAbove,
+          BendingHandlingReach.solve(arm, nextAbove,
             Transform3.from(pickup.translation().add(vertical.scale(BendingMission.APPROACH_METRES)),
             pickup.rotation()),
             cell.baseFromPress, fixtures, sheet, nextLocal, evaluation);
@@ -137,6 +137,7 @@ class BendingSupportPlacement {
         continue;
       }
       var top = cell.solvedPoses().get(candidate.support.occurrence);
+      if (top == null) throw "Support placement lost its solved support pose";
       var record:materia.assembly.AssemblyRecord.AssemblyFrame = {
         x: candidate.origin.x,
         y: candidate.origin.y,
@@ -168,7 +169,7 @@ class BendingSupportPlacement {
     if (cached != null) return cached;
     var material = sheet.flat();
     for (bend in sheet.bends()) {
-      var applied = material.set(bend.id, evaluation.bend(bend.id).angle);
+      material.set(bend.id, evaluation.bend(bend.id).angle);
     }
     var solid = new cadkit.modeling.Part(cadkit.sheetmetal.SheetSolid.build(sheet, material));
     var centre:Vector;
@@ -204,7 +205,7 @@ class BendingSupportPlacement {
       var level = Math.POSITIVE_INFINITY;
       for (v in wallPoints) level = Math.min(level, v.z);
       for (support in options) {
-        var geometry:SupportGeometry = supports.get(support.occurrence);
+        var geometry = supports.get(support.occurrence);
         if (geometry == null) throw "Support geometry was not compiled";
         var top:SupportBox = geometry.top;
         // Centring every part over the column misses accessible positions along a

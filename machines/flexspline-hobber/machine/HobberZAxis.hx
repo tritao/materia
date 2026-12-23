@@ -18,7 +18,6 @@ class HobberZAxis extends HobberUnit implements machinekit.cover.WayCover.CoverM
     super("zAxis", skeleton);
     var centre = 0.0;
     for (placed in layout.rails("column", layout.foundationPlacements("column"))) {
-      var insert = "column/" + placed.insertId;
       externalPart(placed.memberId, placed.rail, layout.inMachine(placed.pose), "foundation",
         "column-" + placed.insertId, layout.inMachine(placed.contact), true);
     }

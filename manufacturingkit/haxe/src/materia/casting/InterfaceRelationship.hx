@@ -218,13 +218,17 @@ class InterfaceRelationships {
 
   /** Definition ID remains stable in source requirements; only physical member paths move. */
   public static function remapMembers(relationship:InterfaceRelationship, map:String->String):InterfaceRelationship {
-    var result = copy([relationship])[0];
-    result.members = [for (member in result.members) switch member {
-      case ComponentInterface(part, face):
-        ComponentInterface(map(part), face);
-      case MachineAxis(axis):
-        MachineAxis(map(axis));
-    }];
+    var source = copy([relationship])[0];
+    var result:InterfaceRelationship = {id: source.id,
+      kind: source.kind,
+      members: [for (member in source.members) switch member {
+        case ComponentInterface(part, face):
+          ComponentInterface(map(part), face);
+        case MachineAxis(axis):
+          MachineAxis(map(axis));
+      }],
+        tolerance: source.tolerance,
+        metrology: source.metrology};
     return copy([result])[0];
   }
 

@@ -16,7 +16,27 @@ class RbkSfuAxisPreview {
     if (definition == null) throw "Axis preview lost its assembly definition";
     // Guide closures constrain the carriage but do not command its travel.
     // Keep the manual design coordinate independent; screwTurn follows its lead coupling.
-    for (joint in definition.joints) if (joint.id == "travel") joint.driven = true;
+    for (j in 0...definition.joints.length) {
+      var joint = definition.joints[j];
+      if (joint.id == "travel") definition.joints[j] = {
+        id: joint.id,
+        type: joint.type,
+        role: joint.role,
+        parent: joint.parent,
+        parentConnector: joint.parentConnector,
+        child: joint.child,
+        childConnector: joint.childConnector,
+        axis: joint.axis,
+        limits: joint.limits,
+        defaultValue: joint.defaultValue,
+        closureTolerance: joint.closureTolerance,
+        driven: true,
+        includePath: joint.includePath,
+        passive: joint.passive,
+        stop: joint.stop,
+        biasForce: joint.biasForce
+      };
+    }
     var state = new cadkit.modeling.AssemblyState(definition);
     if (state.dependentJoints().indexOf("travel") >= 0) throw "Travel must remain an input";
     for (position in [0.0, 100, 200]) {
@@ -26,12 +46,32 @@ class RbkSfuAxisPreview {
         || residual.axis > 1e-9 || residual.rotation > 1e-9) throw "Axis closure changed during travel";
       if (Math.abs(state.joint("screwTurn") + position * 2 * Math.PI / 5) > 1e-8) throw "Lost screw lead coupling";
     }
-    scene.assemblyState = new cadkit.modeling.AssemblyState(definition).record();
     // Look from the component side (+Y), rather than through the base plate.
-    scene.presentation = materia.presentation.Presentations.assembled(scene.assemblyDefinition,
-      Math.PI - 0.9652516631899266,
-      0.5639426413606289,
-      "supplier-fasteners");
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: new cadkit.modeling.AssemblyState(definition).record(),
+      presentation: materia.presentation.Presentations.assembled(definition,
+        Math.PI - 0.9652516631899266,
+        0.5639426413606289,
+        "supplier-fasteners"),
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     var output = directory + "rbk-sfu1605-axis.mtrg";
     var bytes = SceneArtifact.encode(scene);
     var restored = SceneArtifact.decode(bytes);

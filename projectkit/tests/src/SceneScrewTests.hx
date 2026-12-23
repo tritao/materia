@@ -180,7 +180,7 @@ class SceneScrewTests {
       if (malformed == encoded) throw "Wire slot mutation did not find its explicit field ID";
       var refused = false;
       try {
-        var ignored = SceneScrewDefinition.decode(malformed);
+        SceneScrewDefinition.decode(malformed);
       } catch (_:Exception) refused = true;
       check(refused, 'Fractional and overflowing slots are rejected before integer conversion: $value');
     }
@@ -288,13 +288,13 @@ class SceneScrewTests {
     var malformed = encoded.replace('["14:slot",1]', '["14:slot","1"]');
     var failed = false;
     try {
-      var ignored = SceneScrewDefinition.decode(malformed);
+      SceneScrewDefinition.decode(malformed);
     } catch (_:Exception) failed = true;
     check(malformed != encoded && failed, "Numeric strings cannot stand in for a qualified integer slot");
     var badId = encoded.replace('"1:runDownSpeed"', '"4294967297:runDownSpeed"');
     failed = false;
     try {
-      var ignored = SceneScrewDefinition.decode(badId);
+      SceneScrewDefinition.decode(badId);
     } catch (_:Exception) failed = true;
     check(badId != encoded && failed,
       "Nested program field IDs cannot wrap into a valid field through annotated-string parsing");
@@ -307,7 +307,7 @@ class SceneScrewTests {
       var corrupted = staged.substr(0, end) + ',' + value + staged.substr(end + 2);
       failed = false;
       try {
-        var ignored = SceneScrewInvocation.decode(corrupted);
+        SceneScrewInvocation.decode(corrupted);
       } catch (_:Exception) failed = true;
       check(failed, 'Snug slot refuses non-integer JSON values: $value');
     }

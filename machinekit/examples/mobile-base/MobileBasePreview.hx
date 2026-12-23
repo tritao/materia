@@ -23,8 +23,28 @@ class MobileBasePreview {
   public static function base():Bytes {
     var robot = new MobileBase();
     var scene = AssemblyPreview.scene(robot, ASSEMBLY_ID);
-    scene.mobileBase = drive(robot, "");
-    scene.robotSensors = RobotScene.robotSensors(robot, "");
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: drive(robot, ""),
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: RobotScene.robotSensors(robot, ""),
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     return SceneArtifact.encode(scene);
   }
 
@@ -32,20 +52,49 @@ class MobileBasePreview {
   public static function cell():Bytes {
     var cell = new MobileBaseCell();
     var scene = AssemblyPreview.scene(cell, CELL_ID);
-    var section = drive(cell.robot, "robot/");
-    section.robot = "robot";
-    section.origin = metres(MobileBaseCell.ORIGIN);
-    scene.mobileBase = section;
-    scene.robotTools = robotTools(cell.robot, "robot/");
-    scene.robotSensors = RobotScene.robotSensors(cell.robot, "robot/");
-    scene.missions = [{loop: true, steps: [for (step in MobileBaseCell.ROUND) switch step {
-      case GoTo(pose):
-        {kind: "goTo", pose: metres(pose)};
-      case Pick(part, grasp):
-        {kind: "pick", at: {occurrence: part, connector: grasp}};
-      case Place(table, seat):
-        {kind: "place", at: {occurrence: table, connector: seat}};
-    }]}];
+    var baseSection = drive(cell.robot, "robot/");
+    var section:SceneArtifactMobileBase = {
+      leftWheel: baseSection.leftWheel,
+      rightWheel: baseSection.rightWheel,
+      wheelRadius: baseSection.wheelRadius,
+      trackWidth: baseSection.trackWidth,
+      maxLinearSpeed: baseSection.maxLinearSpeed,
+      maxAngularSpeed: baseSection.maxAngularSpeed,
+      maxLinearAcceleration: baseSection.maxLinearAcceleration,
+      maxAngularAcceleration: baseSection.maxAngularAcceleration,
+      footprintLength: baseSection.footprintLength,
+      footprintWidth: baseSection.footprintWidth,
+      robot: "robot",
+      origin: metres(MobileBaseCell.ORIGIN),
+      energy: baseSection.energy
+    };
+    scene = {sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: section,
+      missions: [{loop: true, steps: [for (step in MobileBaseCell.ROUND) switch step {
+        case GoTo(pose):
+          {kind: "goTo", pose: metres(pose)};
+        case Pick(part, grasp):
+          {kind: "pick", at: {occurrence: part, connector: grasp}};
+        case Place(table, seat):
+          {kind: "place", at: {occurrence: table, connector: seat}};
+      }]}],
+        robotTools: robotTools(cell.robot, "robot/"),
+        robotSensors: RobotScene.robotSensors(cell.robot, "robot/"),
+        machineMotion: scene.machineMotion,
+        controllers: scene.controllers,
+        signals: scene.signals,
+        project: scene.project,
+        printing: scene.printing,
+        wireCutting: scene.wireCutting};
     return SceneArtifact.encode(scene);
   }
 
@@ -90,7 +139,7 @@ class MobileBaseChecks {
   }
 
   /** The members posed by this run, with their geometry built once each; closed when the run ends. */
-  static var clearance:PosedParts;
+  static var clearance:Null<PosedParts> = null;
 
   static function runChecks():Void {
     var scene = SceneArtifact.decode(MobileBasePreview.base());
@@ -319,7 +368,9 @@ class MobileBaseChecks {
   }
 
   static function posed(robot:MachineAssembly, state:AssemblyState, id:String):Part {
-    return clearance.member(robot, state, "Mobile base", id);
+    var active = clearance;
+    if (active == null) throw "PosedParts scope is not initialized";
+    return active.member(robot, state, "Mobile base", id);
   }
 }
 

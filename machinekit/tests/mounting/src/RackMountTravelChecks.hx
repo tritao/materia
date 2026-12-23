@@ -43,7 +43,7 @@ class RackMountTravelChecks {
       low[d] += Math.min(motion[k][d] * lo[k], motion[k][d] * hi[k]);
       high[d] += Math.max(motion[k][d] * lo[k], motion[k][d] * hi[k]);
     }
-    return {minX: low[0], minY: low[1], minZ: low[2], maxX: high[0], maxY: high[1], maxZ: high[2]};
+    return new PartBox(low[0], low[1], low[2], high[0], high[1], high[2]);
   }
   public static function run(machine:Gantry, bed:Float, ?onlyAxis:String):Void {
     var definition = machine.definition(), parents:Map<String, KinematicJoint> = [];
@@ -106,7 +106,7 @@ class RackMountTravelChecks {
             hinge = j.child;
           }
         }
-        var local:Part = null,
+        var local:Null<Part> = null,
           owned = false,
           pivotEnclosed = false,
           rotary = [for (j in ancestry) if (j.type == Continuous) j];
@@ -221,6 +221,7 @@ class RackMountTravelChecks {
               || Math.abs(z.x) + Math.abs(z.y) > 1e-6) throw "Noncoaxial rotary member needs a sweep: " + m.id;
           } else local = cache.local(m.component);
         }
+        if (local == null) throw 'Missing local shape for ${m.id}';
         var posed = PosedParts.moved(local, machine.zeroPose(m.id));
         if (owned) local.close();
         var radius = 0.0;
@@ -249,7 +250,8 @@ class RackMountTravelChecks {
         if (!focused(a.id) && !focused(b.id)) continue;
         var relative = [for (k in 0...axes.length)[for (d in 0...3) a.motion[k][d] - b.motion[k][d]]];
         var weights = [for (v in relative) norm(v)];
-        if (onlyAxis != null && weights[axes.indexOf(onlyAxis)] == 0) continue;
+        var only = onlyAxis;
+        if (only != null && weights[axes.indexOf(only)] == 0) continue;
         var weightSum = 0.0;
         for (w in weights) weightSum += w;
         if (weightSum == 0 && a.hinge == b.hinge && a.rotary == b.rotary) {

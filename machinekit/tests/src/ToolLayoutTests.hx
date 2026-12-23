@@ -58,22 +58,22 @@ class ToolLayoutTests {
     if (process.vWidth != 12 || process.punchRadius != 0.6
       || process.shoulderRadius != 1) throw "Process contact dimensions derive from installed profiles";
     reject(() -> {
-      var invalid = new ToolLayout(1600, [first, new ToolStation("overlap", row, dieRow, 399)]);
+      new ToolLayout(1600, [first, new ToolStation("overlap", row, dieRow, 399)]);
     }, "overlap");
     reject(() -> {
-      var invalid = new ToolLayout(1600, [new ToolStation("outside", row, dieRow, 1401)]);
+      new ToolLayout(1600, [new ToolStation("outside", row, dieRow, 1401)]);
     }, "past bed");
     reject(() -> {
-      var invalid = new ToolSegment(punch, 33);
+      new ToolSegment(punch, 33);
     }, "nonstandard segment");
     reject(() -> {
-      var invalid = new ToolRow(row.segments(), [10]);
+      new ToolRow(row.segments(), [10]);
     }, "missing gap");
     reject(() -> {
-      var invalid = new ToolRow(row.segments(), [-1, 0]);
+      new ToolRow(row.segments(), [-1, 0]);
     }, "negative gap");
     reject(() -> {
-      var invalid = new ToolStation("wrong", dieRow, row, 0);
+      new ToolStation("wrong", dieRow, row, 0);
     }, "reversed rows");
     for (profile in [Punch(ToolingCatalogue.straight()), Punch(ToolingCatalogue.gooseneck())]) {
       var plain = new ToolSegment(profile, 100).geometry();
@@ -99,10 +99,10 @@ class ToolLayoutTests {
       }
     }
     reject(() -> {
-      var invalid = new ToolSegment(die, 100, new ToolHorn(Left, 20, 25));
+      new ToolSegment(die, 100, new ToolHorn(Left, 20, 25));
     }, "die horn");
     reject(() -> {
-      var invalid = new ToolSegment(punch, 20, new ToolHorn(Left, 20, 25));
+      new ToolSegment(punch, 20, new ToolHorn(Left, 20, 25));
     }, "horn consumes mounting length");
     for (profile in ToolProfiles.catalogueProfiles()) {
       var segment = new ToolSegment(profile, 100);
@@ -137,7 +137,7 @@ class ToolLayoutTests {
       reference.height,
       reference.upperSection);
     reject(() -> {
-      var invalid = new ToolRow([new ToolSegment(punch, 100), new ToolSegment(Punch(spoof), 100)], [0]);
+      new ToolRow([new ToolSegment(punch, 100), new ToolSegment(Punch(spoof), 100)], [0]);
     }, "different profile specifications sharing an identity");
     if (new ToolSegment(Punch(spoof),
       100).componentType() != null) throw "Custom profile reused catalogue identity without matching its specification";

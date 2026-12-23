@@ -176,7 +176,7 @@ BackendBodyDesc describe_body(const nksim_body_desc &desc, const Shape *shape,
     std::copy_n(desc.inertia_tensor, 9, backend_desc.inertia_tensor.begin());
     if (shape) {
         backend_desc.shape_type = shape->desc.type == NKSIM_SHAPE_COMPOUND
-            ? NKSIM_SHAPE_BOX : shape->desc.type;
+            ? static_cast<std::uint32_t>(NKSIM_SHAPE_BOX) : shape->desc.type;
         backend_desc.shape_vertices = shape->convex_vertices;
         std::copy(std::begin(shape->desc.parameters), std::end(shape->desc.parameters),
                   backend_desc.shape_parameters.begin());

@@ -26,8 +26,29 @@ class PanelTransferTests {
       state.setRootPose("work/" + id,
         AssemblyFrames.compose(target, AssemblyFrames.inverse(product.member(id).component.connector("mount").frame)));
     }
-    scene.assemblyState = state.record();
-    var assets = CabinetToolExchange.prepare(scene, CabinetToolSet.cabinetTools()),
+    var updatedScene:materia.project.SceneArtifact.SceneArtifactData = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: state.record(),
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
+    var assets = CabinetToolExchange.prepare(updatedScene, CabinetToolSet.cabinetTools()),
       assembly = new CabinetBackplateAssembly(assets);
     defer assembly.dispose();
     var owner = assembly.owner,

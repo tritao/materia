@@ -61,14 +61,30 @@ class EnclosurePanel extends MachineComponent {
 
   override function get_bom():BomItem {
     var item = super.get_bom();
-    item.properties = {
-      construction: construction.bomProperties(),
-      widthMm: width,
-      heightMm: height,
-      areaM2: width * height * 1e-6,
-      massKg: massProperties().mass
+    return {
+      partNumber: item.partNumber,
+      description: item.description,
+      quantity: item.quantity,
+      material: item.material,
+      familyId: item.familyId,
+      manufacturingVariant: item.manufacturingVariant,
+      manufacturingProcess: item.manufacturingProcess,
+      typeId: item.typeId,
+      valuesKey: item.valuesKey,
+      fingerprint: item.fingerprint,
+      procurement: item.procurement,
+      maturity: item.maturity,
+      requirements: item.requirements,
+      properties: {
+        construction: construction.bomProperties(),
+        widthMm: width,
+        heightMm: height,
+        areaM2: width * height * 1e-6,
+        massKg: massProperties().mass
+      },
+      measure: item.measure,
+      cuts: item.cuts
     };
-    return item;
   }
 
   public static function recipeType():ComponentType {

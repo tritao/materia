@@ -93,7 +93,6 @@ class PrinterInterpreter {
   }
 
   function process(block:CncBlock):Void {
-    var line = block.span.line;
     // Whole-line comments come first; a trailing comment annotates the command before it.
     if (block.words.length == 0 && block.command == null) {
       for (comment in block.comments) markerFrom(comment);

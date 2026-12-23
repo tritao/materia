@@ -88,7 +88,7 @@ class DeviceLayout {
         new JsonField("pin", JsonValue.Text(input.pin))
       ]))]))
     ]))));
-    var validated = decode(bytes);
+    decode(bytes);
     return bytes;
   }
 
@@ -135,7 +135,8 @@ class DeviceLayout {
         throw "robotd: device layout channels contain wiring only; driver settings belong to actuators";
       var directionField = record.field("direction");
       var direction = directionField == null || directionField == JsonValue.Null ? 1 : record.int("direction");
-      if (direction != 1 && direction != -1) throw 'robotd: device layout channel $index direction must be 1 or -1';
+      if (direction == null
+        || (direction != 1 && direction != -1)) throw 'robotd: device layout channel $index direction must be 1 or -1';
       var setupField = record.field("direction_setup_ticks");
       var setup = setupField == null || setupField == JsonValue.Null ? 0 : record.int("direction_setup_ticks");
       if (setup == null || setup < 0 || setup

@@ -115,9 +115,11 @@ class ScrewdrivingAccess implements ScrewAccess {
     })) {
       var pickup = job.pickup;
       if (pickup == null) return "Presented fastening lost its pickup frame";
+      var presenter = job.presenter;
+      if (presenter == null) return "Presented fastening lost its presenter";
       targets.push({
         label: "primary pickup",
-        member: job.presenter,
+        member: presenter,
         frame: pickup,
         feed: 0,
         held: false,
@@ -126,7 +128,7 @@ class ScrewdrivingAccess implements ScrewAccess {
       });
       targets.push({
         label: "primary lift",
-        member: job.presenter,
+        member: presenter,
         frame: pickup,
         feed: 0,
         held: true,
@@ -193,9 +195,7 @@ class ScrewdrivingAccess implements ScrewAccess {
     for (i in 1...Math.ceil(approach / 10) + 1) distances.push(Math.min(i * 10.0, approach));
     for (target in targets) for (out in distances) {
       var socket = world(target.member, target.frame), direction = AssemblyFrames.transformVector(socket, 0, 0, 1);
-      socket.x -= direction.x * out;
-      socket.y -= direction.y * out;
-      socket.z -= direction.z * out;
+      socket = AssemblyFrames.translated(socket, -direction.x * out, -direction.y * out, -direction.z * out);
       state.setJoint(feed, out == 0 ? target.feed : 0);
       if ((cell.tool is machinekit.screwdriving.BlowFeedTool)) {
         // External tube follows a reserved dress-pack route; this bound includes a complete bend loop and end-to-end travel.

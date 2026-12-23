@@ -194,7 +194,7 @@ impl SessionBegin6 {
         bytes.copy_from_slice(&input[offset..offset + 1]);
         let protocol_version = u8::from_le_bytes(bytes);
         offset += 1;
-        let mut expected_controller = [0 as u8; 16];
+        let mut expected_controller = [0_u8; 16];
         for item in &mut expected_controller {
             let mut bytes = [0u8; 1];
             bytes.copy_from_slice(&input[offset..offset + 1]);
@@ -217,77 +217,77 @@ impl SessionBegin6 {
         bytes.copy_from_slice(&input[offset..offset + 4]);
         let max_acceleration = f32::from_le_bytes(bytes);
         offset += 4;
-        let mut actuator_max_acceleration = [0 as f32; 64];
+        let mut actuator_max_acceleration = [0.0_f32; 64];
         for item in &mut actuator_max_acceleration {
             let mut bytes = [0u8; 4];
             bytes.copy_from_slice(&input[offset..offset + 4]);
             *item = f32::from_le_bytes(bytes);
             offset += 4;
         }
-        let mut actuator_max_velocity = [0 as f32; 64];
+        let mut actuator_max_velocity = [0.0_f32; 64];
         for item in &mut actuator_max_velocity {
             let mut bytes = [0u8; 4];
             bytes.copy_from_slice(&input[offset..offset + 4]);
             *item = f32::from_le_bytes(bytes);
             offset += 4;
         }
-        let mut actuator_lower_limit = [0 as f64; 64];
+        let mut actuator_lower_limit = [0.0_f64; 64];
         for item in &mut actuator_lower_limit {
             let mut bytes = [0u8; 8];
             bytes.copy_from_slice(&input[offset..offset + 8]);
             *item = f64::from_le_bytes(bytes);
             offset += 8;
         }
-        let mut actuator_upper_limit = [0 as f64; 64];
+        let mut actuator_upper_limit = [0.0_f64; 64];
         for item in &mut actuator_upper_limit {
             let mut bytes = [0u8; 8];
             bytes.copy_from_slice(&input[offset..offset + 8]);
             *item = f64::from_le_bytes(bytes);
             offset += 8;
         }
-        let mut actuator_overtravel = [0 as f64; 64];
+        let mut actuator_overtravel = [0.0_f64; 64];
         for item in &mut actuator_overtravel {
             let mut bytes = [0u8; 8];
             bytes.copy_from_slice(&input[offset..offset + 8]);
             *item = f64::from_le_bytes(bytes);
             offset += 8;
         }
-        let mut steps_per_unit = [0 as f64; 64];
+        let mut steps_per_unit = [0.0_f64; 64];
         for item in &mut steps_per_unit {
             let mut bytes = [0u8; 8];
             bytes.copy_from_slice(&input[offset..offset + 8]);
             *item = f64::from_le_bytes(bytes);
             offset += 8;
         }
-        let mut min_step_ticks = [0 as u32; 64];
+        let mut min_step_ticks = [0_u32; 64];
         for item in &mut min_step_ticks {
             let mut bytes = [0u8; 4];
             bytes.copy_from_slice(&input[offset..offset + 4]);
             *item = u32::from_le_bytes(bytes);
             offset += 4;
         }
-        let mut direction_setup_ticks = [0 as u16; 64];
+        let mut direction_setup_ticks = [0_u16; 64];
         for item in &mut direction_setup_ticks {
             let mut bytes = [0u8; 2];
             bytes.copy_from_slice(&input[offset..offset + 2]);
             *item = u16::from_le_bytes(bytes);
             offset += 2;
         }
-        let mut actuator_joint = [0 as u8; 64];
+        let mut actuator_joint = [0_u8; 64];
         for item in &mut actuator_joint {
             let mut bytes = [0u8; 1];
             bytes.copy_from_slice(&input[offset..offset + 1]);
             *item = u8::from_le_bytes(bytes);
             offset += 1;
         }
-        let mut actuator_ratio = [0 as f64; 64];
+        let mut actuator_ratio = [0.0_f64; 64];
         for item in &mut actuator_ratio {
             let mut bytes = [0u8; 8];
             bytes.copy_from_slice(&input[offset..offset + 8]);
             *item = f64::from_le_bytes(bytes);
             offset += 8;
         }
-        let mut dual_drive_skew_bound = [0 as f32; 64];
+        let mut dual_drive_skew_bound = [0.0_f32; 64];
         for item in &mut dual_drive_skew_bound {
             let mut bytes = [0u8; 4];
             bytes.copy_from_slice(&input[offset..offset + 4]);
@@ -302,49 +302,49 @@ impl SessionBegin6 {
         bytes.copy_from_slice(&input[offset..offset + 1]);
         let channel_count = u8::from_le_bytes(bytes);
         offset += 1;
-        let mut channel_id = [0 as u8; 1536];
+        let mut channel_id = [0_u8; 1536];
         for item in &mut channel_id {
             let mut bytes = [0u8; 1];
             bytes.copy_from_slice(&input[offset..offset + 1]);
             *item = u8::from_le_bytes(bytes);
             offset += 1;
         }
-        let mut channel_kind = [0 as u8; 32];
+        let mut channel_kind = [0_u8; 32];
         for item in &mut channel_kind {
             let mut bytes = [0u8; 1];
             bytes.copy_from_slice(&input[offset..offset + 1]);
             *item = u8::from_le_bytes(bytes);
             offset += 1;
         }
-        let mut safe_digital = [0 as u8; 32];
+        let mut safe_digital = [0_u8; 32];
         for item in &mut safe_digital {
             let mut bytes = [0u8; 1];
             bytes.copy_from_slice(&input[offset..offset + 1]);
             *item = u8::from_le_bytes(bytes);
             offset += 1;
         }
-        let mut safe_analog = [0 as f32; 32];
+        let mut safe_analog = [0.0_f32; 32];
         for item in &mut safe_analog {
             let mut bytes = [0u8; 4];
             bytes.copy_from_slice(&input[offset..offset + 4]);
             *item = f32::from_le_bytes(bytes);
             offset += 4;
         }
-        let mut safe_argument = [0 as f32; 32];
+        let mut safe_argument = [0.0_f32; 32];
         for item in &mut safe_argument {
             let mut bytes = [0u8; 4];
             bytes.copy_from_slice(&input[offset..offset + 4]);
             *item = f32::from_le_bytes(bytes);
             offset += 4;
         }
-        let mut safe_command = [0 as u8; 1536];
+        let mut safe_command = [0_u8; 1536];
         for item in &mut safe_command {
             let mut bytes = [0u8; 1];
             bytes.copy_from_slice(&input[offset..offset + 1]);
             *item = u8::from_le_bytes(bytes);
             offset += 1;
         }
-        let mut channel_stop_policy = [0 as u8; 32];
+        let mut channel_stop_policy = [0_u8; 32];
         for item in &mut channel_stop_policy {
             let mut bytes = [0u8; 1];
             bytes.copy_from_slice(&input[offset..offset + 1]);
@@ -355,7 +355,7 @@ impl SessionBegin6 {
         bytes.copy_from_slice(&input[offset..offset + 1]);
         let input_count = u8::from_le_bytes(bytes);
         offset += 1;
-        let mut input_actuator = [0 as u8; 64];
+        let mut input_actuator = [0_u8; 64];
         for item in &mut input_actuator {
             let mut bytes = [0u8; 1];
             bytes.copy_from_slice(&input[offset..offset + 1]);
@@ -455,7 +455,7 @@ impl Event6 {
         bytes.copy_from_slice(&input[offset..offset + 4]);
         let argument = f32::from_le_bytes(bytes);
         offset += 4;
-        let mut command = [0 as u8; 48];
+        let mut command = [0_u8; 48];
         for item in &mut command {
             let mut bytes = [0u8; 1];
             bytes.copy_from_slice(&input[offset..offset + 1]);
@@ -532,7 +532,7 @@ impl SessionAck6 {
         bytes.copy_from_slice(&input[offset..offset + 1]);
         let protocol_version = u8::from_le_bytes(bytes);
         offset += 1;
-        let mut controller = [0 as u8; 16];
+        let mut controller = [0_u8; 16];
         for item in &mut controller {
             let mut bytes = [0u8; 1];
             bytes.copy_from_slice(&input[offset..offset + 1]);
@@ -700,14 +700,14 @@ impl QueueBegin6 {
         bytes.copy_from_slice(&input[offset..offset + 8]);
         let replace_after_ticks = u64::from_le_bytes(bytes);
         offset += 8;
-        let mut expected_position = [0 as f64; 64];
+        let mut expected_position = [0.0_f64; 64];
         for item in &mut expected_position {
             let mut bytes = [0u8; 8];
             bytes.copy_from_slice(&input[offset..offset + 8]);
             *item = f64::from_le_bytes(bytes);
             offset += 8;
         }
-        let mut expected_velocity = [0 as f32; 64];
+        let mut expected_velocity = [0.0_f32; 64];
         for item in &mut expected_velocity {
             let mut bytes = [0u8; 4];
             bytes.copy_from_slice(&input[offset..offset + 4]);
@@ -1042,7 +1042,7 @@ impl HeldRestart6 {
         bytes.copy_from_slice(&input[offset..offset + 1]);
         let actuator_count = u8::from_le_bytes(bytes);
         offset += 1;
-        let mut maximum_position_step = [0 as f64; 64];
+        let mut maximum_position_step = [0.0_f64; 64];
         for item in &mut maximum_position_step {
             let mut bytes = [0u8; 8];
             bytes.copy_from_slice(&input[offset..offset + 8]);

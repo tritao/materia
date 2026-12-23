@@ -64,14 +64,8 @@ class Slicer {
   }
 }
 
-private enum Group {
-  PerimeterLoops(k:Int);
-  SolidFill;
-  SparseFill;
-}
-
 /** One slice in progress: owns the regions it makes and closes them. */
-private class SliceRun {
+private class SliceRun implements std.Disposable {
   public final report:SliceReport = new SliceReport();
   final part:Part;
   final settings:SlicerSettings;
@@ -91,7 +85,6 @@ private class SliceRun {
   var fan = 0.0;
   // The layer being printed: its section as polygons, for deciding whether a travel stays inside the part.
   var inside:Array<Array<Float>> = [];
-  var span:Provenance = Provenance.cam(0);
 
   public function new(part:Part, settings:SlicerSettings, profile:PrinterProfile, objectName:String) {
     this.part = part;
@@ -108,6 +101,10 @@ private class SliceRun {
     regions.truncate(0);
     if (placed != null) placed.close();
     placed = null;
+  }
+
+  public function dispose():Void {
+    close();
   }
 
   function keep(region:PlanarRegion):PlanarRegion {
@@ -387,7 +384,7 @@ private class SliceRun {
 
   /** Scanline passes across every face of the region, as [x0, y0, x1, y1] in metres. */
   function fillLines(region:PlanarRegion, angle:Float, spacing:Float, top:Float):Array<Array<Float>> {
-    var scale = 0.001, cosine = Math.cos(angle), sine = Math.sin(angle);
+    var cosine = Math.cos(angle), sine = Math.sin(angle);
     var faces = new Map<Int, Array<PlanarLoop>>();
     var order:Array<Int> = [];
     for (loop in region.loops(0.01)) {

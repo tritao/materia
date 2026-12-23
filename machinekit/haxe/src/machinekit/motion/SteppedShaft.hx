@@ -13,18 +13,8 @@ import machinekit.standard.BearingFit;
 import machinekit.standard.BearingFit.BearingShaftFit;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
-
-private typedef RecipeKey = {
-  var size:String;
-  var length:Float;
-  var codeOnly:Bool;
-  var spec:ParallelKeySpec;
-}
-private typedef RecipeKeyway = {
-  var name:String;
-  var z0:Float;
-  var key:RecipeKey;
-}
+import std.json.Json;
+import std.json.JsonObject;
 
 /** One constant-diameter length of a stepped shaft, in millimetres. */
 typedef ShaftSection = {
@@ -350,65 +340,88 @@ class SteppedShaft extends MachineComponent {
       materialSpec());
   }
 
-  static function rows(text:String):Array<Dynamic> return cadkit.parametric.DocumentCodec.parseJson(text);
-  static function field(object:Dynamic, name:String):Dynamic {
-    var obj = materia.casting.CastingRecordCodec.asObject(object);
-    var v = obj == null ? null : obj.field(name);
-    return v == null ? null : cadkit.parametric.DocumentCodec.fromJson(v);
+  static function rows(text:String):Array<JsonObject> {
+    var parsed = Json.parse(text).unwrap().asList();
+    if (parsed == null) throw "Expected JSON array in SteppedShaft recipe";
+    return [for (item in parsed) {
+      var obj = item.asObject();
+      if (obj == null) throw "Expected JSON object in SteppedShaft recipe";
+      obj;
+    }];
+  }
+  static function requireNumber(obj:JsonObject, name:String):Float {
+    var value = obj.number(name);
+    if (value == null) throw 'Expected numeric field "$name" in SteppedShaft recipe';
+    return value;
+  }
+  static function requireString(obj:JsonObject, name:String):String {
+    var value = obj.string(name);
+    if (value == null) throw 'Expected string field "$name" in SteppedShaft recipe';
+    return value;
+  }
+  static function requireObject(obj:JsonObject, name:String):JsonObject {
+    var value = obj.object(name);
+    if (value == null) throw 'Expected object field "$name" in SteppedShaft recipe';
+    return value;
   }
 
   public static function fromRecipe(values:ComponentValues):SteppedShaft {
     var sections:Array<ShaftSection> = [for (row in rows(values.token("sections"))) {
-      diameter: cast field(row, "diameter"), length: cast field(row, "length")
+      diameter: requireNumber(row, "diameter"), length: requireNumber(row, "length")
     }];
     var faces:Array<{name:String, z:Float}> = [for (row in rows(values.token("faces"))) {
-      name: cast field(row, "name"), z: cast field(row, "z")
+      name: requireString(row, "name"), z: requireNumber(row, "z")
     }];
     var rebuilt:Array<ShaftKeyway> = [];
     for (entry in rows(values.token("keyways"))) {
-      var keyData = field(entry, "key");
-      var specData = field(keyData, "spec");
+      var keyData = requireObject(entry, "key");
+      var specData = requireObject(keyData, "spec");
       var spec:ParallelKeySpec = {
-        minShaft: cast field(specData, "minShaft"),
-        maxShaft: cast field(specData, "maxShaft"),
-        width: cast field(specData, "width"),
-        height: cast field(specData, "height"),
-        shaftDepth: cast field(specData, "shaftDepth"),
-        hubDepth: cast field(specData, "hubDepth")
+        minShaft: requireNumber(specData, "minShaft"),
+        maxShaft: requireNumber(specData, "maxShaft"),
+        width: requireNumber(specData, "width"),
+        height: requireNumber(specData, "height"),
+        shaftDepth: requireNumber(specData, "shaftDepth"),
+        hubDepth: requireNumber(specData, "hubDepth")
       };
-      var key = field(keyData,
-        "codeOnly") == true ? ParallelKey.custom(spec,
-        cast field(keyData, "length")) : ParallelKey.metric(cast field(keyData, "size"),
-        cast field(keyData, "length"));
-      rebuilt.push({name: cast field(entry, "name"), z0: cast field(entry, "z0"), key: key});
+      var key = keyData.bool("codeOnly") == true
+        ? ParallelKey.custom(spec, requireNumber(keyData, "length"))
+        : ParallelKey.metric(requireString(keyData, "size"), requireNumber(keyData, "length"));
+      rebuilt.push({name: requireString(entry, "name"), z0: requireNumber(entry, "z0"), key: key});
     }
     var grooves:Array<ShaftGroove> = [for (row in rows(values.token("grooves"))) {
-      name: cast field(row, "name"), z0: cast field(row, "z0"), width: cast field(row, "width"),
-      diameter: cast field(row,
-        "diameter")
+      name: requireString(row, "name"),
+      z0: requireNumber(row, "z0"),
+      width: requireNumber(row, "width"),
+      diameter: requireNumber(row, "diameter")
     }];
-    var raw = cadkit.parametric.DocumentCodec.parseJson(values.token("shaftDetail"));
-    var shouldersRaw:Null<Array<Dynamic>> = cast field(raw, "shoulders");
-    var shoulders:Null<Array<ShaftShoulderDetail>> = shouldersRaw == null ? null : [for (row in shouldersRaw) {
-      z: cast field(row,
-        "z"), fillet: cast field(row, "fillet"), reliefWidth: cast field(row, "reliefWidth"),
-      reliefDiameter: cast field(row,
-        "reliefDiameter")
+    var raw = Json.parse(values.token("shaftDetail")).unwrap().asObject();
+    var shouldersRaw = raw == null ? null : raw.array("shoulders");
+    var shoulders:Null<Array<ShaftShoulderDetail>> = shouldersRaw == null ? null : [for (item in shouldersRaw) {
+      var row = item.asObject();
+      if (row == null) throw "Expected shoulder object in SteppedShaft recipe";
+      {
+        z:requireNumber(row, "z"),
+          fillet:requireNumber(row, "fillet"),
+          reliefWidth:requireNumber(row, "reliefWidth"),
+          reliefDiameter:requireNumber(row, "reliefDiameter")
+      };
     }];
-    var inputRaw = field(raw, "inputThread"), outputRaw = field(raw, "outputThread");
+    var inputRaw = raw == null ? null : raw.object("inputThread"),
+      outputRaw = raw == null ? null : raw.object("outputThread");
     var inputThread:Null<ShaftThreadEnd> = inputRaw == null ? null : {
-      diameter: cast field(inputRaw, "diameter"),
-      pitch: cast field(inputRaw, "pitch"),
-      length: cast field(inputRaw, "length")
+      diameter: requireNumber(inputRaw, "diameter"),
+      pitch: requireNumber(inputRaw, "pitch"),
+      length: requireNumber(inputRaw, "length")
     };
     var outputThread:Null<ShaftThreadEnd> = outputRaw == null ? null : {
-      diameter: cast field(outputRaw, "diameter"),
-      pitch: cast field(outputRaw, "pitch"),
-      length: cast field(outputRaw, "length")
+      diameter: requireNumber(outputRaw, "diameter"),
+      pitch: requireNumber(outputRaw, "pitch"),
+      length: requireNumber(outputRaw, "length")
     };
     var detail:ShaftDetail = {
-      inputChamfer: cast field(raw, "inputChamfer"),
-      outputChamfer: cast field(raw, "outputChamfer"),
+      inputChamfer: raw == null ? null : raw.number("inputChamfer"),
+      outputChamfer: raw == null ? null : raw.number("outputChamfer"),
       inputThread: inputThread,
       outputThread: outputThread,
       shoulders: shoulders

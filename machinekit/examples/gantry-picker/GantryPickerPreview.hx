@@ -10,27 +10,55 @@ class GantryPickerPreview {
   static function build(yaw:Bool):Bytes {
     var picker = new GantryPicker(yaw
       ? machinekit.gantry.GantrySpec.GantryHead.C : machinekit.gantry.GantrySpec.GantryHead.None);
-    var scene = AssemblyPreview.scene(picker, "gantry-picker");
-    scene.robotTools = machinekit.robot.RobotScene.robotTools(picker.tool, "tool");
+    var baseScene = AssemblyPreview.scene(picker, "gantry-picker");
     var steps:Array<materia.project.SceneArtifact.SceneArtifactMissionStep> = [];
     for (index in 0...GantryPicker.BOX_COUNT) {
-      var pick:materia.project.SceneArtifact.SceneArtifactMissionStep = {
-        kind: "pick",
-        at: {occurrence: "box" + index, connector: "top"}
-      };
-      var place:materia.project.SceneArtifact.SceneArtifactMissionStep = {
-        kind: "place",
-        at: {occurrence: "slot" + index, connector: "top"}
-      };
-      if (yaw) {
-        pick.yaw = 0.0;
-        place.yaw = (index % 2 == 0 ? 1 : -1) * Math.PI / 2;
-      }
+      var pick:materia.project.SceneArtifact.SceneArtifactMissionStep = yaw
+        ? {
+          kind: "pick",
+          at: {occurrence: "box" + index, connector: "top"},
+          yaw: 0.0
+        }
+        : {
+          kind: "pick",
+          at: {occurrence: "box" + index, connector: "top"}
+        };
+      var place:materia.project.SceneArtifact.SceneArtifactMissionStep = yaw
+        ? {
+          kind: "place",
+          at: {occurrence: "slot" + index, connector: "top"},
+          yaw: (index % 2 == 0 ? 1 : -1) * Math.PI / 2
+        }
+        : {
+          kind: "place",
+          at: {occurrence: "slot" + index, connector: "top"}
+        };
       steps.push(pick);
       steps.push(place);
     }
-    scene.missions = [{loop: false,
-      steps: steps, powerUpSideOffsets: [{homeSwitch: "switchYRighthome", offset: 0.001}]}];
+    var scene:materia.project.SceneArtifact.SceneArtifactData = {
+      sheets: baseScene.sheets,
+      lengthUnit: baseScene.lengthUnit,
+      metresPerUnit: baseScene.metresPerUnit,
+      parts: baseScene.parts,
+      assemblyDefinition: baseScene.assemblyDefinition,
+      assemblyState: baseScene.assemblyState,
+      presentation: baseScene.presentation,
+      recipeDocument: baseScene.recipeDocument,
+      recipeDiagnostics: baseScene.recipeDiagnostics,
+      machining: baseScene.machining,
+      mobileBase: baseScene.mobileBase,
+      missions: [{loop: false,
+        steps: steps, powerUpSideOffsets: [{homeSwitch: "switchYRighthome", offset: 0.001}]}],
+      robotTools: machinekit.robot.RobotScene.robotTools(picker.tool, "tool"),
+      robotSensors: baseScene.robotSensors,
+      machineMotion: baseScene.machineMotion,
+      controllers: baseScene.controllers,
+      signals: baseScene.signals,
+      project: baseScene.project,
+      printing: baseScene.printing,
+      wireCutting: baseScene.wireCutting
+    };
     return SceneArtifact.encode(scene);
   }
 }
@@ -47,33 +75,116 @@ class GantryPickerChecks {
     if (axes.length != 3 || axes.indexOf("x") < 0 || axes.indexOf("y") < 0
       || axes.indexOf("z") < 0) throw "Gantry picker needs three physical translational leaders";
     var rejected = false;
-    scene.machining = {
-      program: "M30",
-      axes: ["x", "y", "z"],
-      spindle: "tool",
-      channelScope: "gantry-picker-test",
-      workOffset: [0.0, 0.0, 0.0],
-      tools: [],
-      stocks: []
+    var withMachining:materia.project.SceneArtifact.SceneArtifactData = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: {
+        program: "M30",
+        axes: ["x", "y", "z"],
+        spindle: "tool",
+        channelScope: "gantry-picker-test",
+        workOffset: [0.0, 0.0, 0.0],
+        tools: [],
+        stocks: []
+      },
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
     };
     try {
-      var invalid = SceneArtifact.encode(scene);
+      SceneArtifact.encode(withMachining);
     } catch (error:Exception) rejected = '$error'
       == "Scene artifact CNC job and mission need distinct controller owners";
     if (!rejected) throw "A picker mission must reject simultaneous machining";
-    scene.machining = null;
     var yawScene = SceneArtifact.decode(GantryPickerPreview.yawPicker());
-    if (yawScene.missions == null
-      || yawScene.missions[0].steps[1].yaw != Math.PI / 2 || yawScene.missions[0].steps[3].yaw
+    var yawMissions = yawScene.missions;
+    if (yawMissions == null
+      || yawMissions[0].steps[1].yaw != Math.PI / 2 || yawMissions[0].steps[3].yaw
       != -Math.PI / 2) throw "The C-head picker must retain its requested pallet headings";
-    var yawMission:materia.project.SceneArtifact.SceneArtifactMission = cast yawScene.missions[0];
+    var yawMission:materia.project.SceneArtifact.SceneArtifactMission = cast yawMissions[0];
     var yawDefinition = yawScene.assemblyDefinition;
     if (yawDefinition == null || [for (joint in yawDefinition.joints) if (joint.id
       == "head/c") joint].length != 1) throw "The yaw picker needs an included C head";
-    yawMission.steps[0].yaw = Math.NaN;
+    var yawSteps = yawMission.steps.copy();
+    var firstStep = yawSteps[0];
+    yawSteps[0] = {
+      kind: firstStep.kind,
+      configuration: firstStep.configuration,
+      pose: firstStep.pose,
+      at: firstStep.at,
+      yaw: Math.NaN,
+      toolYaw: firstStep.toolYaw,
+      grasp: firstStep.grasp,
+      weld: firstStep.weld,
+      screw: firstStep.screw,
+      joints: firstStep.joints,
+      contactWork: firstStep.contactWork,
+      signal: firstStep.signal,
+      waitFor: firstStep.waitFor,
+      poses: firstStep.poses,
+      timeoutSeconds: firstStep.timeoutSeconds,
+      approachDistance: firstStep.approachDistance,
+      tool: firstStep.tool,
+      targetToolId: firstStep.targetToolId,
+      look: firstStep.look,
+      toolRotation: firstStep.toolRotation,
+      approachAxis: firstStep.approachAxis,
+      bend: firstStep.bend,
+      regrip: firstStep.regrip
+    };
+    var badYawMissions = yawMissions.copy();
+    badYawMissions[0] = {
+      screwFeeders: yawMission.screwFeeders,
+      blowFeeds: yawMission.blowFeeds,
+      screwEngagement: yawMission.screwEngagement,
+      toolChanger: yawMission.toolChanger,
+      screwEntrySearch: yawMission.screwEntrySearch,
+      steps: yawSteps,
+      loop: yawMission.loop,
+      powerUpOffsets: yawMission.powerUpOffsets,
+      powerUpSideOffsets: yawMission.powerUpSideOffsets,
+      controllerId: yawMission.controllerId,
+      expectedDurationSeconds: yawMission.expectedDurationSeconds
+    };
+    var badYawScene:materia.project.SceneArtifact.SceneArtifactData = {
+      sheets: yawScene.sheets,
+      lengthUnit: yawScene.lengthUnit,
+      metresPerUnit: yawScene.metresPerUnit,
+      parts: yawScene.parts,
+      assemblyDefinition: yawScene.assemblyDefinition,
+      assemblyState: yawScene.assemblyState,
+      presentation: yawScene.presentation,
+      recipeDocument: yawScene.recipeDocument,
+      recipeDiagnostics: yawScene.recipeDiagnostics,
+      machining: yawScene.machining,
+      mobileBase: yawScene.mobileBase,
+      missions: badYawMissions,
+      robotTools: yawScene.robotTools,
+      robotSensors: yawScene.robotSensors,
+      machineMotion: yawScene.machineMotion,
+      controllers: yawScene.controllers,
+      signals: yawScene.signals,
+      project: yawScene.project,
+      printing: yawScene.printing,
+      wireCutting: yawScene.wireCutting
+    };
     rejected = false;
     try {
-      SceneArtifact.encode(yawScene);
+      SceneArtifact.encode(badYawScene);
     } catch (_:Exception) {
       rejected = true;
     }

@@ -33,11 +33,8 @@ class FoamVariableCompensation {
     var builder = new VariableCompensationBuilder(nominal, trace, resolvedTolerance, maxSegments, maxCalculations);
     builder.spend(trace.cells);
     var sync = syncPoints == null ? (root.segments.length == tip.segments.length ? [
-      for (i in 0...root.segments.length) {a: i, b: i}
-    ] : [{
-      a: 0,
-      b: 0
-    }]) : syncPoints;
+      for (i in 0...root.segments.length) new ProfileSync(i, i)
+    ] : [new ProfileSync(0, 0)]) : syncPoints;
     var left = builder.boundary(root, true);
     var right = builder.boundary(tip, false);
     var alignedA = new FoamProfileAlignment(left,
@@ -49,7 +46,7 @@ class FoamVariableCompensation {
     this.trace = trace;
     a = alignedA.profile;
     b = alignedB.profile;
-    this.syncPoints = [for (i in 0...sync.length) {a: alignedA.knots[i], b: alignedB.knots[i]}];
+    this.syncPoints = [for (i in 0...sync.length) new ProfileSync(alignedA.knots[i], alignedB.knots[i])];
     curves = new RuledCurves(a, b, this.syncPoints, maxSegments);
     calculations = builder.used;
   }
@@ -99,7 +96,7 @@ private class VariableCompensationBuilder {
   }
 
   public function boundary(original:FoamProfile, left:Bool):FoamProfile {
-    var bodies:Array<VariableBody> = [for (_ in nominal.spans) {points: [], radii: []}];
+    var bodies:Array<VariableBody> = [for (_ in nominal.spans) new VariableBody([], [])];
     for (chord in trace.chords) {
       var body = bodies[chord.sourceSpan];
       if (body.points.length == 0) {
@@ -247,7 +244,12 @@ private class VariableCompensationBuilder {
   }
 }
 
-private typedef VariableBody = {
-  var points:Array<Vec3>;
-  var radii:Array<Float>;
+private class VariableBody {
+  public var points:Array<Vec3>;
+  public var radii:Array<Float>;
+
+  public function new(points:Array<Vec3>, radii:Array<Float>) {
+    this.points = points;
+    this.radii = radii;
+  }
 }

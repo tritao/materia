@@ -92,7 +92,6 @@ class SurfacePlanRunner implements processkit.skill.SurfacePlanRunner {
       event.leadSeconds,
       HoldPolicy.RestoreOnResume)];
     var start = points[0].work_T_tcp;
-    var end = points[points.length - 1].work_T_tcp;
     var approach = approachConfiguration(start, seed);
     var localEnd = patch.toolpath.points[patch.toolpath.points.length - 1].work_T_tcp;
     var retractLocal = Transform3.from(localEnd.translation().add(new Vec3(0.0, 0.0, 0.03)), localEnd.rotation());

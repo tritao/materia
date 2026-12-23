@@ -30,9 +30,9 @@ class SheetFlatPatternSmoke {
     var sketch = new ConstrainedSketch();
     var points = [[0.0, 0.0], [width, 0.0], [width, height], [0.0, height]];
     for (i in 0...4) {
-      var p = sketch.addPoint(new SketchPoint("p" + i, points[i][0], points[i][1]));
-      var fixed = sketch.addConstraint(SketchConstraint.fixed("fixed" + i, "p" + i));
-      var e = sketch.addEntity(SketchEntity.line("edge" + i, "p" + i, "p" + ((i + 1) % 4)));
+      sketch.addPoint(new SketchPoint("p" + i, points[i][0], points[i][1]));
+      sketch.addConstraint(SketchConstraint.fixed("fixed" + i, "p" + i));
+      sketch.addEntity(SketchEntity.line("edge" + i, "p" + i, "p" + ((i + 1) % 4)));
     }
     return sketch;
   }
@@ -143,7 +143,7 @@ class SheetFlatPatternSmoke {
     if (diagonal == null) throw "missing diagonal grain";
     near(diagonal, 3 * Math.PI / 4, "undirected grain normalizes modulo pi");
     var diagonalSheetPart = new SheetBuilder(diagonalStock), diagonalSheet = diagonalSheetPart.sheet;
-    var diagonalWall = diagonalSheetPart.wall(WallOutline.rectangle(20, 10));
+    diagonalSheetPart.wall(WallOutline.rectangle(20, 10));
     var diagonalPattern = FlatPattern.of(diagonalSheet);
     var diagonalBounds = diagonalPattern.bounds();
     near(diagonalBounds.maxX - diagonalBounds.minX, 30 / Math.sqrt(2), "arbitrary grain blank width");

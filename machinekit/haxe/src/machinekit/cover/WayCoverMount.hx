@@ -8,6 +8,9 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import std.json.Json;
+import std.json.JsonObject;
+import std.json.JsonValue;
 
 /** A round hole through a cover mount, in the mount's frame: `x` across, `y` up from the surface the cover stands on, `d` its diameter, mm. */
 typedef MountBore = {x:Float, y:Float, d:Float};
@@ -149,45 +152,144 @@ class WayCoverMount extends MachineComponent {
     var data:MountAttachmentRecipe = {version: 1, stock: a.stock, bolted: bolts, pinned: pins};
     return materia.project.CanonicalJson.write(data);
   }
+  static function requireObject(value:JsonValue, message:String):JsonObject {
+    var obj = value.asObject();
+    if (obj == null) throw message;
+    return obj;
+  }
+  static function requireList(value:JsonValue, message:String):Array<JsonValue> {
+    var items = value.asList();
+    if (items == null) throw message;
+    return items;
+  }
+  static function requireNumber(obj:JsonObject, key:String, message:String):Float {
+    var v = obj.number(key);
+    if (v == null) throw message;
+    return v;
+  }
+  static function requireBool(obj:JsonObject, key:String, message:String):Bool {
+    var v = obj.bool(key);
+    if (v == null) throw message;
+    return v;
+  }
+  static function requireString(obj:JsonObject, key:String, message:String):String {
+    var v = obj.string(key);
+    if (v == null) throw message;
+    return v;
+  }
+  static function optionalString(obj:JsonObject, key:String, message:String):Null<String> {
+    return switch obj.field(key) {
+      case null, Null: null;
+      case Text(s): s;
+      case _: throw message;
+    };
+  }
   static function readBores(text:String):Array<MountBore> {
-    var rows:Array<Dynamic> = cast cadkit.parametric.DocumentCodec.parseJson(text);
-    return [for (r in rows) {x: r.x, y: r.y, d: r.d}];
+    var rows = requireList(Json.parse(text).unwrap(), "Cover mount bores must be an array");
+    return [for (item in rows) {
+      var r = requireObject(item, "Cover mount bore must be an object");
+      {
+        x:requireNumber(r, "x", "Invalid bore x"),
+          y:requireNumber(r, "y", "Invalid bore y"),
+          d:requireNumber(r, "d", "Invalid bore diameter")
+      };
+    }];
   }
   static function readCuts(text:String):Array<MountCut> {
-    var rows:Array<Dynamic> = cast cadkit.parametric.DocumentCodec.parseJson(text);
-    return [for (r in rows) {x0: r.x0, x1: r.x1, y0: r.y0, y1: r.y1}];
+    var rows = requireList(Json.parse(text).unwrap(), "Cover mount cuts must be an array");
+    return [for (item in rows) {
+      var r = requireObject(item, "Cover mount cut must be an object");
+      {
+        x0:requireNumber(r, "x0", "Invalid cut x0"),
+          x1:requireNumber(r, "x1", "Invalid cut x1"),
+          y0:requireNumber(r, "y0", "Invalid cut y0"),
+          y1:requireNumber(r, "y1", "Invalid cut y1")
+      };
+    }];
   }
-  static function readFrame(r:Dynamic):materia.assembly.AssemblyRecord.AssemblyFrame {
+  static function readFrame(r:JsonObject):materia.assembly.AssemblyRecord.AssemblyFrame {
     var frame:materia.assembly.AssemblyRecord.AssemblyFrame = {
-      x: r.x,
-      y: r.y,
-      z: r.z,
-      qx: r.qx,
-      qy: r.qy,
-      qz: r.qz,
-      qw: r.qw
+      x: requireNumber(r, "x", "Invalid frame x"),
+      y: requireNumber(r, "y", "Invalid frame y"),
+      z: requireNumber(r, "z", "Invalid frame z"),
+      qx: requireNumber(r, "qx", "Invalid frame qx"),
+      qy: requireNumber(r, "qy", "Invalid frame qy"),
+      qz: requireNumber(r, "qz", "Invalid frame qz"),
+      qw: requireNumber(r, "qw", "Invalid frame qw")
     };
     materia.assembly.AssemblyCodec.validateFrame(frame);
     return frame;
   }
-  static function readHoles(rows:Null<Array<Dynamic>>):Null<Array<machinekit.component.BoltedFace.BoltHole>>
-    return rows == null ? null : [for (r in rows) {x: r.x, y: r.y}];
+  static function readHoles(value:Null<JsonValue>):Null<Array<machinekit.component.BoltedFace.BoltHole>>
+    return switch value {
+      case null, Null: null;
+      case List(rows): [for (item in rows) {
+          var r = requireObject(item, "A bolt hole must be an object");
+          {
+            x:requireNumber(r, "x", "Invalid hole x"), y:requireNumber(r, "y", "Invalid hole y")
+          };
+        }];
+      case _: throw "Bolt holes must be an array";
+    };
   static function readAttachment(text:String):Null<MountAttachment> {
-    var data:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
-    if (data == null) return null;
-    if (data.version != 1) throw "Unsupported cover mount attachment recipe";
-    var stock:Array<MountStock> = [for (b in (cast data.stock:Array<Dynamic>))
-      {x0: b.x0, x1: b.x1, y0: b.y0, y1: b.y1, z0: b.z0, z1: b.z1}];
-    var bolts:Array<BoltedFace> = [for (f in (cast data.bolted:Array<Dynamic>)) {
-      var recess:Null<machinekit.component.BoltedFace.BoltRecess> = f.recess == null ? null
-        : {diameter: f.recess.diameter, depth: f.recess.depth};
-      new BoltedFace(f.id, readFrame(f.frame), Clamped(f.size, f.clearance, f.grip, recess), readHoles(f.holes),
-        f.width, f.height, null, f.drawn, f.washer, f.alternative, f.rated);
+    var parsed = Json.parse(text).unwrap();
+    if (parsed == Null) return null;
+    var data = requireObject(parsed, "Cover mount attachment must be an object");
+    if (data.int("version") != 1) throw "Unsupported cover mount attachment recipe";
+    var rawStock = data.array("stock");
+    var rawBolts = data.array("bolted");
+    var rawPins = data.array("pinned");
+    if (rawStock == null || rawBolts == null || rawPins == null)
+      throw "Unsupported cover mount attachment recipe";
+    var stock:Array<MountStock> = [for (item in rawStock) {
+      var b = requireObject(item, "Mount stock must be an object");
+      {
+        x0:requireNumber(b, "x0", "Invalid stock x0"),
+          x1:requireNumber(b, "x1", "Invalid stock x1"),
+          y0:requireNumber(b, "y0", "Invalid stock y0"),
+          y1:requireNumber(b, "y1", "Invalid stock y1"),
+          z0:requireNumber(b, "z0", "Invalid stock z0"),
+          z1:requireNumber(b, "z1", "Invalid stock z1")
+      };
     }];
-    var pins:Array<PinnedFace> = [for (f in (cast data.pinned:Array<Dynamic>)) {
-      var holes = readHoles(f.holes);
+    var bolts:Array<BoltedFace> = [for (item in rawBolts) {
+      var f = requireObject(item, "A bolted face must be an object");
+      var frameObj = f.object("frame");
+      if (frameObj == null) throw "A bolted face needs a frame object";
+      var recessObj = f.object("recess");
+      var recess:Null<machinekit.component.BoltedFace.BoltRecess> = recessObj == null ? null : {
+        diameter: requireNumber(recessObj, "diameter", "Invalid recess diameter"),
+        depth: requireNumber(recessObj, "depth", "Invalid recess depth")
+      };
+      new BoltedFace(requireString(f, "id", "A bolted face needs an id"),
+        readFrame(frameObj),
+        Clamped(optionalString(f, "size", "Invalid bolt size"),
+        requireNumber(f, "clearance", "Invalid bolt clearance"),
+        requireNumber(f, "grip", "Invalid bolt grip"),
+        recess),
+        readHoles(f.field("holes")),
+        requireNumber(f, "width", "Invalid bolted face width"),
+        requireNumber(f, "height", "Invalid bolted face height"),
+        null,
+        requireBool(f, "drawn", "Invalid bolted face drawn flag"),
+        requireBool(f, "washer", "Invalid bolted face washer flag"),
+        optionalString(f, "alternative", "Invalid bolted face alternative"),
+        requireBool(f, "rated", "Invalid bolted face rated flag"));
+    }];
+    var pins:Array<PinnedFace> = [for (item in rawPins) {
+      var f = requireObject(item, "A locating face must be an object");
+      var frameObj = f.object("frame");
+      if (frameObj == null) throw "A locating face needs a frame object";
+      var holes = readHoles(f.field("holes"));
       if (holes == null) throw "A locating face needs its hole pattern";
-      new PinnedFace(f.id, readFrame(f.frame), holes, f.diameter, f.depth, f.through, f.drawn, f.fit);
+      new PinnedFace(requireString(f, "id", "A locating face needs an id"),
+        readFrame(frameObj),
+        holes,
+        requireNumber(f, "diameter", "Invalid pin diameter"),
+        requireNumber(f, "depth", "Invalid pin depth"),
+        requireBool(f, "through", "Invalid pin through flag"),
+        requireBool(f, "drawn", "Invalid pin drawn flag"),
+        requireString(f, "fit", "A locating face needs a fit"));
     }];
     return {stock: stock, bolted: bolts, pinned: pins};
   }

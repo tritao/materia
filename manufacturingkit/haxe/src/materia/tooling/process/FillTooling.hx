@@ -31,9 +31,7 @@ class FillTooling {
       };
       var clip = BoxAlgebra.intersection(footprint, p.envelope);
       if (clip == null) return false;
-      clip.z = 0;
-      clip.height = 1;
-      blockers.push(clip);
+      blockers.push({x: clip.x, y: clip.y, z: 0, width: clip.width, depth: clip.depth, height: 1});
       return true;
     }
     function prism(contour:Array<CastingSegment>,

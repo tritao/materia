@@ -169,7 +169,7 @@ class AggregateGate {
       for (id in b.ids) if (ids.indexOf(id) < 0) ids.push(id);
       std.Comparison.sort(ids);
       for (kind in classes(a, b)) for (featurePair in pairs(a, b)) {
-        var gap:AggregateGap = {
+        var draft:AggregateGap = {
           id: "gap",
           kind: kind,
           first: a,
@@ -182,7 +182,19 @@ class AggregateGate {
           method: "Exact merged opposing-face material span",
           witness: null
         };
-        gap.id = "aggregate-gap-" + ToolingCodec.digest(gap).substr(0, 24);
+        var gap:AggregateGap = {
+          id: "aggregate-gap-" + ToolingCodec.digest(draft).substr(0, 24),
+          kind: draft.kind,
+          first: draft.first,
+          second: draft.second,
+          featurePair: draft.featurePair,
+          sourceIds: draft.sourceIds,
+          measuredMm: draft.measuredMm,
+          axis: draft.axis,
+          region: draft.region,
+          method: draft.method,
+          witness: draft.witness
+        };
         gaps.push(gap);
       }
     }
@@ -211,24 +223,19 @@ class AggregateGate {
       ?coverage:Array<ToolingValidation>):AggregateReport {
     var sorted = gaps.copy();
     sorted.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-    var grouped = new Map<String, AggregateGroup>(), failures:Array<AggregateFinding> = [];
+    var grouped = new Map<String, GroupAccum>(), failures:Array<AggregateFinding> = [];
     for (gap in sorted) {
       var key = ToolingCodec.canonical([gap.kind, gap.featurePair]);
       var group = grouped.get(key), minimum = required(gap.kind, limits);
       if (group == null) {
-        group = {
-          kind: gap.kind,
-          featurePair: gap.featurePair.copy(),
-          sourceIds: [],
-          minimumMeasuredMm: gap.measuredMm,
-          requiredMm: minimum,
-          witnessCount: 0,
-          region: gap.region,
-          status: Pass,
-          criterion: gap.kind == WithinAssembly ? "Open access to bulk resin; narrow recess criterion "
-            + (limits.maximumAggregateSizeMm == null ? "unresolved" : '${limits.maximumAggregateSizeMm}')
-            + " mm; no spacing floor on an open assembly gap" : "Minimum finished-resin clearance"
-        };
+        group = new GroupAccum(gap.kind,
+          gap.featurePair.copy(),
+          gap.measuredMm,
+          minimum,
+          gap.region,
+          gap.kind == WithinAssembly ? "Open access to bulk resin; narrow recess criterion "
+          + (limits.maximumAggregateSizeMm == null ? "unresolved" : '${limits.maximumAggregateSizeMm}')
+          + " mm; no spacing floor on an open assembly gap" : "Minimum finished-resin clearance");
         grouped.set(key, group);
       }
       group.minimumMeasuredMm = Math.min(group.minimumMeasuredMm, gap.measuredMm);
@@ -247,12 +254,13 @@ class AggregateGate {
       } else if (minimum == null) group.status = Pending;
       else if (gap.measuredMm < minimum - 1e-7) group.status = Fail;
     }
-    var groups = [for (group in grouped) group];
+    var accums = [for (group in grouped) group];
     if (coverage == null) coverage = [];
-    for (group in groups) if (group.status != Fail
+    for (group in accums) if (group.status != Fail
       && coverage.filter(check -> check.affectedIds.filter(id -> group.sourceIds.indexOf(id)
       >= 0).length > 0).length > 0) group.status = Unsupported;
-    for (group in groups) std.Comparison.sort(group.sourceIds);
+    for (group in accums) std.Comparison.sort(group.sourceIds);
+    var groups:Array<AggregateGroup> = [for (group in accums) group.toRecord()];
     groups.sort((a, b) -> std.Comparison.compare(ToolingCodec.canonical([a.kind, a.featurePair]),
       ToolingCodec.canonical([b.kind, b.featurePair])));
     var checks:Array<ToolingValidation> = [];
@@ -286,4 +294,45 @@ class AggregateGate {
       validation: checks.concat(coverage)
     };
   }
+}
+
+private class GroupAccum {
+  public var kind:AggregateGapKind;
+  public var featurePair:Array<String>;
+  public var sourceIds:Array<String>;
+  public var minimumMeasuredMm:Float;
+  public var requiredMm:Null<Float>;
+  public var witnessCount:Int;
+  public var region:Box3;
+  public var status:ToolingCheckStatus;
+  public var criterion:String;
+
+  public function new(kind:AggregateGapKind,
+      featurePair:Array<String>,
+      minimumMeasuredMm:Float,
+      requiredMm:Null<Float>,
+      region:Box3,
+      criterion:String) {
+    this.kind = kind;
+    this.featurePair = featurePair;
+    this.sourceIds = [];
+    this.minimumMeasuredMm = minimumMeasuredMm;
+    this.requiredMm = requiredMm;
+    this.witnessCount = 0;
+    this.region = region;
+    this.status = Pass;
+    this.criterion = criterion;
+  }
+
+  public function toRecord():AggregateGroup return {
+    kind: kind,
+    featurePair: featurePair,
+    sourceIds: sourceIds,
+    minimumMeasuredMm: minimumMeasuredMm,
+    requiredMm: requiredMm,
+    witnessCount: witnessCount,
+    region: region,
+    status: status,
+    criterion: criterion
+  };
 }

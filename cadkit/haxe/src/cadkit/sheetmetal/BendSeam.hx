@@ -16,7 +16,8 @@ class BendSeam {
       var sign = materialLeft ? 1 : -1;
       var inside = new Vec2(midpoint.x - dy * epsilon * sign, midpoint.y + dx * epsilon * sign);
       var outside = new Vec2(midpoint.x + dy * epsilon * sign, midpoint.y - dx * epsilon * sign);
-      if (outline.contains(inside) && !outline.contains(outside)) result.push({first: unique[i], last: unique[i + 1]});
+      if (outline.contains(inside) && !outline.contains(outside)) result.push(new SeamInterval(unique[i],
+        unique[i + 1]));
     }
     return union(result);
   }
@@ -24,10 +25,8 @@ class BendSeam {
   public static function materialIntervals(outline:WallOutline, span:Segment):Array<SeamInterval> {
     var unique = parameters(outline, span);
     var result:Array<SeamInterval> = [];
-    for (i in 0...(unique.length - 1)) if (outline.contains(span.point((unique[i] + unique[i + 1]) / 2))) result.push({
-      first: unique[i],
-      last: unique[i + 1]
-    });
+    for (i in 0...(unique.length - 1)) if (outline.contains(span.point((unique[i] + unique[i + 1]) / 2)))
+      result.push(new SeamInterval(unique[i], unique[i + 1]));
     return union(result);
   }
   static function parameters(outline:WallOutline, span:Segment):Array<Float> {
@@ -48,13 +47,11 @@ class BendSeam {
     });
     var result:Array<SeamInterval> = [];
     for (interval in sorted) {
-      if (result.length == 0 || interval.first > result[result.length - 1].last + 1e-10) result.push({
-        first: interval.first,
-        last: interval.last
-      });
+      if (result.length == 0 || interval.first > result[result.length - 1].last + 1e-10)
+        result.push(new SeamInterval(interval.first, interval.last));
       else {
         var previous = result[result.length - 1];
-        result[result.length - 1] = {first: previous.first, last: Math.max(previous.last, interval.last)};
+        result[result.length - 1] = new SeamInterval(previous.first, Math.max(previous.last, interval.last));
       }
     }
     return result;
@@ -71,7 +68,12 @@ class BendSeam {
 }
 
 /** Fractions of a nominal seam, independent of its width in millimetres. */
-typedef SeamInterval = {
-  var first:Float;
-  var last:Float;
+struct SeamInterval implements Hashable {
+  public final first:Float;
+  public final last:Float;
+
+  public function new(first:Float, last:Float) {
+    this.first = first;
+    this.last = last;
+  }
 }

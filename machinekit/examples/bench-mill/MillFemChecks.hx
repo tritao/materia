@@ -1,5 +1,3 @@
-import machinekit.milling.MillZAxisLayout;
-
 /** Tests physical datum motion before any FE discretization is introduced. */
 class MillFemChecks {
   static var assertions = 0;
@@ -16,13 +14,16 @@ class MillFemChecks {
   public static function main():Void {
     near(MillFemExport.coordinate("1.25e2"), 125, "numeric coordinate in millimetres");
     rejected(() -> {
-      var unused = MillFemExport.coordinate("1mm");
+      MillFemExport.coordinate("1mm");
     }, "reject ambiguous unit suffix");
     rejected(() -> {
-      var unused = MillFemExport.coordinate("1e999");
+      MillFemExport.coordinate("1e999");
     }, "reject numeric overflow");
-    var mill = MillFemExport.build(), layout:MillZAxisLayout = mill.frame.zAxis;
-    var state = MillFemExport.state(mill.assembly, 0, 0, layout.lower / 2);
+    var mill = MillFemExport.build();
+    var layout = mill.frame.zAxis;
+    if (layout == null) throw "Mill FEM checks require a Z axis layout";
+    var lower = layout.lower;
+    var state = MillFemExport.state(mill.assembly, 0, 0, lower / 2);
     var origin = MillFemExport.datums(state), fixed = state.worldPose("frame/base/casting");
     state.setJoint("xyStage/x", 10);
     var x = MillFemExport.datums(state);
@@ -32,7 +33,7 @@ class MillFemChecks {
     var y = MillFemExport.datums(state);
     near(y.workpieceReferenceMm.y - x.workpieceReferenceMm.y, -20, "positive Y joint moves table in world -Y");
     near(y.toolTipMm.y, origin.toolTipMm.y, "tool independent of Y table motion");
-    state.setJoint("zAxis/z", layout.lower / 2 + 30);
+    state.setJoint("zAxis/z", lower / 2 + 30);
     var z = MillFemExport.datums(state);
     near(z.toolTipMm.z - origin.toolTipMm.z, 30, "tool follows Z");
     near(z.workpieceReferenceMm.z, origin.workpieceReferenceMm.z, "workpiece independent of Z");
@@ -42,12 +43,12 @@ class MillFemChecks {
     near(base.y, fixed.y, "base stationary Y");
     near(base.z, fixed.z, "base stationary Z");
     rejected(() -> {
-      var unused = MillFemExport.state(mill.assembly, Math.NaN, 0, layout.lower / 2);
+      MillFemExport.state(mill.assembly, Math.NaN, 0, lower / 2);
     }, "reject non-finite pose");
     rejected(() -> {
-      var unused = MillFemExport.state(mill.assembly, 10000, 0, layout.lower / 2);
+      MillFemExport.state(mill.assembly, 10000, 0, lower / 2);
     }, "reject travel outside limits");
-    for (height in [layout.lower, -0.01, 0.0]) {
+    for (height in [lower, -0.01, 0.0]) {
       var edge = MillFemExport.state(mill.assembly, 125, 80, height);
       var directions = MillFemExport.jointDirections(edge);
       near(directions[0].positiveDirectionWorld.x, -1, "X world direction at travel limit");

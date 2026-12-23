@@ -8,34 +8,41 @@ import std.text.StringBuilder;
 	compared exactly rather than through strings.
 */
 class SketchSolveCache {
+  static inline final FIELD = "\u0001";
+  static inline final RECORD = "\u0002";
+
+  static inline function appendRef(key:StringBuilder, layout:SketchLayout, id:Null<String>):Void {
+    key.append(FIELD);
+    if (id == null) return;
+    key.append(id);
+    var e = layout.entities.get(id);
+    if (e != null) {
+      key.append("=");
+      key.append(e.kind);
+      key.append(":");
+      key.append(e.first);
+      key.append(",");
+      key.append(e.second == null ? "" : e.second);
+    }
+  }
+
   /** The part's variables in order, constraint IDs, kinds and references, and the entities they reach. */
   public static function key(layout:SketchLayout, part:SketchPart):String {
-    var key = new StringBuilder(), field = String.fromCharCode(1), record = String.fromCharCode(2);
+    var key = new StringBuilder();
     for (variable in part.variables) {
       key.append(layout.variableNames[variable]);
-      key.append(field);
+      key.append(FIELD);
     }
-    key.append(record);
+    key.append(RECORD);
     for (index in part.constraints) {
       var c = layout.constraintList[index];
       key.append(c.id);
-      key.append(field);
+      key.append(FIELD);
       key.append(c.kind);
-      for (id in [c.first, c.second, c.third]) {
-        key.append(field);
-        if (id == null) continue;
-        key.append(id);
-        var e = layout.entities.get(id);
-        if (e != null) {
-          key.append("=");
-          key.append(e.kind);
-          key.append(":");
-          key.append(e.first);
-          key.append(",");
-          key.append(e.second == null ? "" : e.second);
-        }
-      }
-      key.append(record);
+      appendRef(key, layout, c.first);
+      appendRef(key, layout, c.second);
+      appendRef(key, layout, c.third);
+      key.append(RECORD);
     }
     return key.toString();
   }

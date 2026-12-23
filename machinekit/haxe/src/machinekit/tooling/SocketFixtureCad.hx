@@ -122,9 +122,16 @@ class SocketFixtureCad {
       } else {
         x: 0.0, y: 0.0, z: -70.0
       });
-    result.explode = ToolingExplode.presentation(definition, "socket-fixture", offsets).explode;
-    materia.presentation.PresentationCodec.validate(definition, result);
-    return result;
+    var updated:AssemblyPresentation = {
+      schemaVersion: result.schemaVersion,
+      definition: result.definition,
+      defaultView: result.defaultView,
+      views: result.views,
+      explode: ToolingExplode.presentation(definition, "socket-fixture", offsets).explode,
+      procedures: result.procedures
+    };
+    materia.presentation.PresentationCodec.validate(definition, updated);
+    return updated;
   }
 
   public static function assembly(plan:InsertPlatePlan, cured:Bool = false):MachineAssembly {

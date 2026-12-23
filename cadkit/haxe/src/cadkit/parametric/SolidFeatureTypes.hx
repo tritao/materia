@@ -29,6 +29,7 @@ import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
 import cadkit.sketch.SolverSettings;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
+import std.json.JsonObject;
 import std.wire.JsonWire;
 import std.wire.WireFailure;
 
@@ -73,7 +74,7 @@ class SolidFeatureTypes {
     return {document: r.documentId.value, element: r.elementId.value};
 
   public static function fromElementRef(r:SolidElementRefRecord, context:FeatureCodecContext):ElementReference
-    return context.decodeElementReference({document: r.document, element: r.element});
+    return context.resolveElementReference(r.document, r.element);
 
   public static function toSelection(selection:Null<SelectionRecipe>):Null<SolidSelectionRecord>
     return selection == null ? null : {
@@ -119,9 +120,11 @@ private class SolidCodec implements FeatureCodec {
 
   public function type():String throw new ParametricError("codec without a type");
 
-  public function encode(feature:Feature, context:FeatureCodecContext):Dynamic throw new ParametricError("unsupported");
+  public function encode(feature:Feature, context:FeatureCodecContext):JsonObject
+    throw new ParametricError("unsupported");
 
-  public function decode(data:Dynamic, context:FeatureCodecContext):Feature throw new ParametricError("unsupported");
+  public function decode(data:JsonObject, context:FeatureCodecContext):Feature
+    throw new ParametricError("unsupported");
 
   public function ownedReferences(feature:Feature):Array<TopologyReference> return [];
 
@@ -133,7 +136,7 @@ private class SketchCodec extends SolidCodec {
 
   override public function type():String return "sketch";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var sketch:SketchFeature = cast feature;
     var record:SketchRecord = {
       profile: sketch.profile,
@@ -142,11 +145,11 @@ private class SketchCodec extends SolidCodec {
       plane: SolidFeatureTypes.toPlane(sketch.plane),
       radius: sketch.radius == null ? null : sketch.radius.value
     };
-    return DocumentCodec.parseJson(JsonWire.encode(record));
+    return DocumentCodec.parseJsonObject(JsonWire.encode(record));
   }
 
-  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
-    var data:SketchRecord = switch JsonWire.decode<SketchRecord>(DocumentCodec.wireText(raw)) {
+  override public function decode(raw:JsonObject, context:FeatureCodecContext):Feature {
+    var data:SketchRecord = switch JsonWire.decode<SketchRecord>(DocumentCodec.wireObjectText(raw)) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
     };
@@ -160,7 +163,7 @@ private class DatumSketchCodec extends SolidCodec {
 
   override public function type():String return "datum-sketch";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var sketch:DatumSketchFeature = cast feature;
     var record:DatumSketchRecord = {
       profile: sketch.profile,
@@ -169,11 +172,11 @@ private class DatumSketchCodec extends SolidCodec {
       offset: sketch.offset.value,
       datum: SolidFeatureTypes.toElementRef(sketch.datum)
     };
-    return DocumentCodec.parseJson(JsonWire.encode(record));
+    return DocumentCodec.parseJsonObject(JsonWire.encode(record));
   }
 
-  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
-    var data:DatumSketchRecord = switch JsonWire.decode<DatumSketchRecord>(DocumentCodec.wireText(raw)) {
+  override public function decode(raw:JsonObject, context:FeatureCodecContext):Feature {
+    var data:DatumSketchRecord = switch JsonWire.decode<DatumSketchRecord>(DocumentCodec.wireObjectText(raw)) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
     };
@@ -187,7 +190,7 @@ private class LevelExtrudeCodec extends SolidCodec {
 
   override public function type():String return "level-extrude";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var extrusion:LevelExtrudeFeature = cast feature;
     var record:LevelExtrudeRecord = {
       source: context.featureId(extrusion.source),
@@ -196,11 +199,11 @@ private class LevelExtrudeCodec extends SolidCodec {
       baseOffset: extrusion.baseOffset.value,
       topOffset: extrusion.topOffset.value
     };
-    return DocumentCodec.parseJson(JsonWire.encode(record));
+    return DocumentCodec.parseJsonObject(JsonWire.encode(record));
   }
 
-  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
-    var data:LevelExtrudeRecord = switch JsonWire.decode<LevelExtrudeRecord>(DocumentCodec.wireText(raw)) {
+  override public function decode(raw:JsonObject, context:FeatureCodecContext):Feature {
+    var data:LevelExtrudeRecord = switch JsonWire.decode<LevelExtrudeRecord>(DocumentCodec.wireObjectText(raw)) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
     };
@@ -214,7 +217,7 @@ private class LevelBoxCodec extends SolidCodec {
 
   override public function type():String return "level-box";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var wall:LevelBoxFeature = cast feature;
     var record:LevelBoxRecord = {
       width: wall.width.value,
@@ -224,11 +227,11 @@ private class LevelBoxCodec extends SolidCodec {
       baseOffset: wall.baseOffset.value,
       topOffset: wall.topOffset.value
     };
-    return DocumentCodec.parseJson(JsonWire.encode(record));
+    return DocumentCodec.parseJsonObject(JsonWire.encode(record));
   }
 
-  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
-    var data:LevelBoxRecord = switch JsonWire.decode<LevelBoxRecord>(DocumentCodec.wireText(raw)) {
+  override public function decode(raw:JsonObject, context:FeatureCodecContext):Feature {
+    var data:LevelBoxRecord = switch JsonWire.decode<LevelBoxRecord>(DocumentCodec.wireObjectText(raw)) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
     };
@@ -242,13 +245,13 @@ private class ImportedStepCodec extends SolidCodec {
 
   override public function type():String return "imported-step";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var record:ImportedStepRecord = {stepText: (cast feature: ImportedShapeFeature).stepText};
-    return DocumentCodec.parseJson(JsonWire.encode(record));
+    return DocumentCodec.parseJsonObject(JsonWire.encode(record));
   }
 
-  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
-    var data:ImportedStepRecord = switch JsonWire.decode<ImportedStepRecord>(DocumentCodec.wireText(raw)) {
+  override public function decode(raw:JsonObject, context:FeatureCodecContext):Feature {
+    var data:ImportedStepRecord = switch JsonWire.decode<ImportedStepRecord>(DocumentCodec.wireObjectText(raw)) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
     };
@@ -261,14 +264,14 @@ private class PinnedAssetCodec extends SolidCodec {
 
   override public function type():String return "pinned-asset";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var asset:PinnedAssetFeature = cast feature;
     var record:PinnedAssetRecord = {library: asset.library, sha256: asset.sha256, solids: asset.solids};
-    return DocumentCodec.parseJson(JsonWire.encode(record));
+    return DocumentCodec.parseJsonObject(JsonWire.encode(record));
   }
 
-  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
-    var data:PinnedAssetRecord = switch JsonWire.decode<PinnedAssetRecord>(DocumentCodec.wireText(raw)) {
+  override public function decode(raw:JsonObject, context:FeatureCodecContext):Feature {
+    var data:PinnedAssetRecord = switch JsonWire.decode<PinnedAssetRecord>(DocumentCodec.wireObjectText(raw)) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
     };
@@ -281,18 +284,18 @@ private class FaceCodec extends SolidCodec {
 
   override public function type():String return "face";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var face:FaceFeature = cast feature;
     var record:FaceRecord = {
       source: context.featureId(face.source),
       index: face.index,
       fingerprint: DocumentCodec.toFingerprintRecord(face.fingerprintData())
     };
-    return DocumentCodec.parseJson(JsonWire.encode(record));
+    return DocumentCodec.parseJsonObject(JsonWire.encode(record));
   }
 
-  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
-    var data:FaceRecord = switch JsonWire.decode<FaceRecord>(DocumentCodec.wireText(raw)) {
+  override public function decode(raw:JsonObject, context:FeatureCodecContext):Feature {
+    var data:FaceRecord = switch JsonWire.decode<FaceRecord>(DocumentCodec.wireObjectText(raw)) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
     };
@@ -306,7 +309,7 @@ private class ExtrudeCodec extends SolidCodec {
 
   override public function type():String return "extrude";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var extrude:ExtrudeFeature = cast feature;
     var record:ExtrudeRecord = {
       source: context.featureId(extrude.source),
@@ -317,11 +320,11 @@ private class ExtrudeCodec extends SolidCodec {
       reversed: extrude.reversed,
       symmetric: extrude.symmetric
     };
-    return DocumentCodec.parseJson(JsonWire.encode(record));
+    return DocumentCodec.parseJsonObject(JsonWire.encode(record));
   }
 
-  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
-    var data:ExtrudeRecord = switch JsonWire.decode<ExtrudeRecord>(DocumentCodec.wireText(raw)) {
+  override public function decode(raw:JsonObject, context:FeatureCodecContext):Feature {
+    var data:ExtrudeRecord = switch JsonWire.decode<ExtrudeRecord>(DocumentCodec.wireObjectText(raw)) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
     };
@@ -337,7 +340,7 @@ private class PocketCodec extends SolidCodec {
 
   override public function type():String return "pocket";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var pocket:PocketFeature = cast feature;
     var record:PocketRecord = {
       target: context.featureId(pocket.target),
@@ -345,11 +348,11 @@ private class PocketCodec extends SolidCodec {
       mode: pocket.mode,
       depth: pocket.depth.value
     };
-    return DocumentCodec.parseJson(JsonWire.encode(record));
+    return DocumentCodec.parseJsonObject(JsonWire.encode(record));
   }
 
-  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
-    var data:PocketRecord = switch JsonWire.decode<PocketRecord>(DocumentCodec.wireText(raw)) {
+  override public function decode(raw:JsonObject, context:FeatureCodecContext):Feature {
+    var data:PocketRecord = switch JsonWire.decode<PocketRecord>(DocumentCodec.wireObjectText(raw)) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
     };
@@ -362,7 +365,7 @@ private class RevolveCodec extends SolidCodec {
 
   override public function type():String return "revolve";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var revolve:RevolveFeature = cast feature;
     var record:RevolveRecord = {
       source: context.featureId(revolve.source),
@@ -374,11 +377,11 @@ private class RevolveCodec extends SolidCodec {
       axisZ: revolve.axisZ.value,
       angle: revolve.angle.value
     };
-    return DocumentCodec.parseJson(JsonWire.encode(record));
+    return DocumentCodec.parseJsonObject(JsonWire.encode(record));
   }
 
-  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
-    var data:RevolveRecord = switch JsonWire.decode<RevolveRecord>(DocumentCodec.wireText(raw)) {
+  override public function decode(raw:JsonObject, context:FeatureCodecContext):Feature {
+    var data:RevolveRecord = switch JsonWire.decode<RevolveRecord>(DocumentCodec.wireObjectText(raw)) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
     };
@@ -395,7 +398,7 @@ private class FilletCodec extends SolidCodec {
   override public function ownedReferences(feature:Feature):Array<TopologyReference>
     return (cast feature:FilletFeature).edgeReferences;
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var fillet:FilletFeature = cast feature;
     var record:EdgeFinishRecord = {
       source: context.featureId(fillet.source),
@@ -403,11 +406,11 @@ private class FilletCodec extends SolidCodec {
       selection: SolidFeatureTypes.toSelection(fillet.selection),
       edges: SolidFeatureTypes.encodeEdges(fillet.edgeReferences)
     };
-    return DocumentCodec.parseJson(JsonWire.encode(record));
+    return DocumentCodec.parseJsonObject(JsonWire.encode(record));
   }
 
-  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
-    var data:EdgeFinishRecord = switch JsonWire.decode<EdgeFinishRecord>(DocumentCodec.wireText(raw)) {
+  override public function decode(raw:JsonObject, context:FeatureCodecContext):Feature {
+    var data:EdgeFinishRecord = switch JsonWire.decode<EdgeFinishRecord>(DocumentCodec.wireObjectText(raw)) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
     };
@@ -424,7 +427,7 @@ private class ChamferCodec extends SolidCodec {
   override public function ownedReferences(feature:Feature):Array<TopologyReference>
     return (cast feature:ChamferFeature).edgeReferences;
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var chamfer:ChamferFeature = cast feature;
     var record:EdgeFinishRecord = {
       source: context.featureId(chamfer.source),
@@ -432,11 +435,11 @@ private class ChamferCodec extends SolidCodec {
       selection: SolidFeatureTypes.toSelection(chamfer.selection),
       edges: SolidFeatureTypes.encodeEdges(chamfer.edgeReferences)
     };
-    return DocumentCodec.parseJson(JsonWire.encode(record));
+    return DocumentCodec.parseJsonObject(JsonWire.encode(record));
   }
 
-  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
-    var data:EdgeFinishRecord = switch JsonWire.decode<EdgeFinishRecord>(DocumentCodec.wireText(raw)) {
+  override public function decode(raw:JsonObject, context:FeatureCodecContext):Feature {
+    var data:EdgeFinishRecord = switch JsonWire.decode<EdgeFinishRecord>(DocumentCodec.wireObjectText(raw)) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
     };
@@ -450,7 +453,7 @@ private class RotationCodec extends SolidCodec {
 
   override public function type():String return "rotation";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var rotation:RotationFeature = cast feature;
     var record:RotationRecord = {
       source: context.featureId(rotation.source),
@@ -458,11 +461,11 @@ private class RotationCodec extends SolidCodec {
       axis: SolidFeatureTypes.toVector(rotation.axis),
       angle: rotation.angle.value
     };
-    return DocumentCodec.parseJson(JsonWire.encode(record));
+    return DocumentCodec.parseJsonObject(JsonWire.encode(record));
   }
 
-  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
-    var data:RotationRecord = switch JsonWire.decode<RotationRecord>(DocumentCodec.wireText(raw)) {
+  override public function decode(raw:JsonObject, context:FeatureCodecContext):Feature {
+    var data:RotationRecord = switch JsonWire.decode<RotationRecord>(DocumentCodec.wireObjectText(raw)) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
     };
@@ -476,7 +479,7 @@ private class MirrorCodec extends SolidCodec {
 
   override public function type():String return "mirror";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var mirror:MirrorFeature = cast feature;
     var record:MirrorRecord = {
       source: context.featureId(mirror.source),
@@ -484,11 +487,11 @@ private class MirrorCodec extends SolidCodec {
       planeNormal: SolidFeatureTypes.toVector(mirror.planeNormal),
       mode: mirror.mode
     };
-    return DocumentCodec.parseJson(JsonWire.encode(record));
+    return DocumentCodec.parseJsonObject(JsonWire.encode(record));
   }
 
-  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
-    var data:MirrorRecord = switch JsonWire.decode<MirrorRecord>(DocumentCodec.wireText(raw)) {
+  override public function decode(raw:JsonObject, context:FeatureCodecContext):Feature {
+    var data:MirrorRecord = switch JsonWire.decode<MirrorRecord>(DocumentCodec.wireObjectText(raw)) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
     };
@@ -502,7 +505,7 @@ private class BooleanCodec extends SolidCodec {
 
   override public function type():String return "boolean";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var value:BooleanFeature = cast feature;
     var operation = switch value.operation {
       case Fuse: "fuse";
@@ -514,11 +517,11 @@ private class BooleanCodec extends SolidCodec {
       second: context.featureId(value.second),
       operation: operation
     };
-    return DocumentCodec.parseJson(JsonWire.encode(record));
+    return DocumentCodec.parseJsonObject(JsonWire.encode(record));
   }
 
-  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
-    var data:BooleanRecord = switch JsonWire.decode<BooleanRecord>(DocumentCodec.wireText(raw)) {
+  override public function decode(raw:JsonObject, context:FeatureCodecContext):Feature {
+    var data:BooleanRecord = switch JsonWire.decode<BooleanRecord>(DocumentCodec.wireObjectText(raw)) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
     };
@@ -537,20 +540,21 @@ private class DefinitionOutputCodec extends SolidCodec {
 
   override public function type():String return "definition-output";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var output:DefinitionOutputFeature = cast feature;
     var record:DefinitionOutputRecord = {
       instance: SolidFeatureTypes.toElementRef(output.instance),
       output: output.outputName
     };
-    return DocumentCodec.parseJson(JsonWire.encode(record));
+    return DocumentCodec.parseJsonObject(JsonWire.encode(record));
   }
 
-  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
-    var data:DefinitionOutputRecord = switch JsonWire.decode<DefinitionOutputRecord>(DocumentCodec.wireText(raw)) {
-      case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
-    };
+  override public function decode(raw:JsonObject, context:FeatureCodecContext):Feature {
+    var data:DefinitionOutputRecord =
+      switch JsonWire.decode<DefinitionOutputRecord>(DocumentCodec.wireObjectText(raw)) {
+        case Ok(value): value;
+        case Err(error): throw new WireFailure(error);
+      };
     return new DefinitionOutputFeature(SolidFeatureTypes.fromElementRef(data.instance, context), data.output);
   }
 }
@@ -560,17 +564,17 @@ private class ToolCollectionCodec extends SolidCodec {
 
   override public function type():String return "tool-collection";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var collection:ToolCollectionFeature = cast feature;
     var record:ToolCollectionRecord = {
       tools: [for (tool in collection.tools) context.featureId(tool)],
       labels: collection.labels.copy()
     };
-    return DocumentCodec.parseJson(JsonWire.encode(record));
+    return DocumentCodec.parseJsonObject(JsonWire.encode(record));
   }
 
-  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
-    var data:ToolCollectionRecord = switch JsonWire.decode<ToolCollectionRecord>(DocumentCodec.wireText(raw)) {
+  override public function decode(raw:JsonObject, context:FeatureCodecContext):Feature {
+    var data:ToolCollectionRecord = switch JsonWire.decode<ToolCollectionRecord>(DocumentCodec.wireObjectText(raw)) {
       case Ok(value): value;
       case Err(error): throw new WireFailure(error);
     };
@@ -594,7 +598,7 @@ private class ConstrainedSketchCodec extends SolidCodec {
     return references;
   }
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var value:ConstrainedSketchFeature = cast feature;
     var sketch = value.sketch();
     var constraints:Array<SketchConstraintRecord> = [];
@@ -669,14 +673,15 @@ private class ConstrainedSketchCodec extends SolidCodec {
       patterns: [for (p in sketch.patterns()) {id:p.id, count:p.count, members:p.members, links:p.links, helpers:p.helpers}],
       externals: externalRecords
     };
-    return DocumentCodec.parseJson(JsonWire.encode(record));
+    return DocumentCodec.parseJsonObject(JsonWire.encode(record));
   }
 
-  override public function decode(raw:Dynamic, context:FeatureCodecContext):Feature {
-    var data:ConstrainedSketchRecord = switch JsonWire.decode<ConstrainedSketchRecord>(DocumentCodec.wireText(raw)) {
-      case Ok(value): value;
-      case Err(error): throw new WireFailure(error);
-    };
+  override public function decode(raw:JsonObject, context:FeatureCodecContext):Feature {
+    var data:ConstrainedSketchRecord =
+      switch JsonWire.decode<ConstrainedSketchRecord>(DocumentCodec.wireObjectText(raw)) {
+        case Ok(value): value;
+        case Err(error): throw new WireFailure(error);
+      };
     var sketch = new ConstrainedSketch(SolidFeatureTypes.fromPlane(data.plane), data.units,
       new SolverSettings(data.settings.tolerance, data.settings.rankTolerance, data.settings.maxIterations,
       data.settings.initialDamping));

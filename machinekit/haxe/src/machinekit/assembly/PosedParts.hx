@@ -11,13 +11,22 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** An axis-aligned box, in mm. */
-typedef PartBox = {
-  final minX:Float;
-  final minY:Float;
-  final minZ:Float;
-  final maxX:Float;
-  final maxY:Float;
-  final maxZ:Float;
+struct PartBox implements Hashable {
+  public final minX:Float;
+  public final minY:Float;
+  public final minZ:Float;
+  public final maxX:Float;
+  public final maxY:Float;
+  public final maxZ:Float;
+
+  public function new(minX:Float, minY:Float, minZ:Float, maxX:Float, maxY:Float, maxZ:Float) {
+    this.minX = minX;
+    this.minY = minY;
+    this.minZ = minZ;
+    this.maxX = maxX;
+    this.maxY = maxY;
+    this.maxZ = maxZ;
+  }
 }
 
 /**
@@ -31,7 +40,7 @@ typedef PartBox = {
  * shapes are native and belong to this object: close it when the check is done. Poses it returned are the caller's to close
  * and stay valid after it is closed.
  */
-class PosedParts {
+class PosedParts implements std.Disposable {
   /** Parts whose boxes are further apart than this (mm) are not tested with a boolean. */
   public static inline final APART_MARGIN = 1.0;
 
@@ -131,8 +140,8 @@ class PosedParts {
       }
       return part;
     }
-    function dispose():Void for (part in placed) if (part != null) part.close();
-    defer dispose();
+    function closePlaced():Void for (part in placed) if (part != null) part.close();
+    defer closePlaced();
     for (a in 0...moving.length) for (b in moving.length...ids.length) {
       if (apart(boxes[a], boxes[b])) continue;
       var shared = sharedVolume(at(a), at(b));
@@ -159,16 +168,13 @@ class PosedParts {
     localBoxes.clear();
   }
 
+  public function dispose():Void {
+    close();
+  }
+
   public static function boxOf(part:Part):PartBox {
     var bounds = part.shape.bounds(), low = bounds.get_min(), high = bounds.get_max();
-    return {
-      minX: low.get_x(),
-      minY: low.get_y(),
-      minZ: low.get_z(),
-      maxX: high.get_x(),
-      maxY: high.get_y(),
-      maxZ: high.get_z()
-    };
+    return new PartBox(low.get_x(), low.get_y(), low.get_z(), high.get_x(), high.get_y(), high.get_z());
   }
 
   /**
@@ -215,7 +221,7 @@ class PosedParts {
       maxY = Math.max(maxY, corner.y);
       maxZ = Math.max(maxZ, corner.z);
     }
-    return {minX: minX, minY: minY, minZ: minZ, maxX: maxX, maxY: maxY, maxZ: maxZ};
+    return new PartBox(minX, minY, minZ, maxX, maxY, maxZ);
   }
 
   public static function closeAll(parts:Array<Part>):Void for (part in parts) part.close();

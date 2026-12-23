@@ -32,7 +32,9 @@ class HobberEnclosureMounts {
       assembly.addMate("enclosure-base-pad-" + index, "fixed", parent, "top", id, "casting");
       var contact = F.translation(side < 0 ? l.lowX - 20 : l.highX + 20, face.y, l.input.floorZ - 40);
       assembly.addMemberConnector(id, "frame", F.compose(F.inverse(pose), contact));
-      assembly.addMemberConnector(root, "baseMount" + index, F.compose(F.inverse(poses.get(root)), contact));
+      var rootPose = poses.get(root);
+      if (rootPose == null) throw "Missing pose for " + root;
+      assembly.addMemberConnector(root, "baseMount" + index, F.compose(F.inverse(rootPose), contact));
       if (index == 0) assembly.addMate("enclosure-frame-base", "fixed", id, "frame", root, "baseMount" + index);
       else assembly.addConstraint("enclosure-frame-base-" + index,
         "fixed",

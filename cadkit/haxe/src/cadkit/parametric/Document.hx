@@ -2,64 +2,37 @@ package cadkit.parametric;
 
 import std.Observable;
 
-import cadkit.Operation;
 import cadkit.Shape;
 import cadkit.modeling.Plane;
 import cadkit.parametric.ChangeSet;
-import cadkit.parametric.DatumChanges.LevelElevationChange;
-import cadkit.parametric.DatumChanges.ReferencePlaneChange;
 import cadkit.parametric.Definition;
-import cadkit.parametric.DefinitionChanges.DefinitionCreateChange;
-import cadkit.parametric.DefinitionChanges.DefinitionDefaultChange;
-import cadkit.parametric.DefinitionChanges.DefinitionPropertyChange;
-import cadkit.parametric.DefinitionChanges.InstanceDefinitionChange;
-import cadkit.parametric.DefinitionChanges.InstanceOverrideChange;
 import cadkit.parametric.DefinitionId;
 import cadkit.parametric.DefinitionInput;
 import cadkit.parametric.DefinitionOutput;
 import cadkit.parametric.DocumentId;
 import cadkit.parametric.Element;
-import cadkit.parametric.ElementChanges.ElementCreateChange;
-import cadkit.parametric.ElementChanges.ElementNameChange;
-import cadkit.parametric.ElementChanges.ElementOutputChange;
-import cadkit.parametric.ElementChanges.ElementPropertyChange;
-import cadkit.parametric.ElementChanges.ElementRemoveChange;
 import cadkit.parametric.ElementId;
-import cadkit.parametric.ElementKind;
 import cadkit.parametric.ElementReference;
 import cadkit.parametric.EvaluationCancelled;
-import cadkit.parametric.EvaluationContext;
-import cadkit.parametric.EvaluationResult;
-import cadkit.parametric.ExpressionValue;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureActiveChange;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.InstanceElement;
 import cadkit.parametric.LevelElement;
-import cadkit.parametric.NamedParameterChange;
 import cadkit.parametric.OutputSelectionChange;
-import cadkit.parametric.ParameterExpression;
-import cadkit.parametric.ParameterExpressionChange;
 import cadkit.parametric.ParameterKind;
 import cadkit.parametric.ParametricError;
 import cadkit.parametric.Placement;
-import cadkit.parametric.RecomputeError.RecomputeOutcomeError;
-import cadkit.parametric.PlacementChange;
 import cadkit.parametric.RecomputeError;
+import cadkit.parametric.RecomputeError.RecomputeOutcomeError;
 import cadkit.parametric.ReferencePlaneElement;
 import cadkit.parametric.Relationship;
-import cadkit.parametric.RelationshipChanges.RelationshipCreateChange;
-import cadkit.parametric.RelationshipChanges.RelationshipEndpointsChange;
-import cadkit.parametric.RelationshipChanges.RelationshipPropertyChange;
-import cadkit.parametric.RelationshipChanges.RelationshipRemoveChange;
 import cadkit.parametric.RelationshipId;
-import cadkit.parametric.TopologyReferenceUpdate;
 import cadkit.parametric.Transaction;
-import cadkit.parametric.UnitConversion;
 import spatialkit.LengthUnit;
 
 /** Haxeon-owned parametric feature document. */
-class Document implements Observable {
+@:allow(cadkit.parametric) class Document implements Observable implements std.Disposable {
   private static var nextToken:Int = 1;
 
   private var nextId:Int;
@@ -68,6 +41,7 @@ class Document implements Observable {
   public final lengthUnit:String;
   public final metresPerUnit:Float;
 
+  /** Copy-on-write membership preserves observable reads across edits and history restoration. */
   private final elements:DocumentIndex<Element>;
   private var issuedElementIds:Map<String, Bool>;
   /** How many ids this document has issued (see `issue`). */
@@ -113,6 +87,18 @@ class Document implements Observable {
   /** Checked between feature evaluations and by cooperative sketch solving. */
   public var evaluationCancellationCheck:Null<Void->Bool>;
 
+  /** Group name given to features added while it is set; authoring metadata for history views. */
+  public var currentGroup:String = "";
+
+  /** The features that have names, by name (`nameFeature`). */
+  private var featuresByName:Map<String, Feature> = new Map();
+
+  /**
+   * Session view state, never saved or undone: while it is not -1, features after this index are left out of
+   * recompute and the document shows the last active feature at or before it. See `rollTo`.
+   */
+  public var rollbackIndex(default, null):Int = -1;
+
   public function new(?id:DocumentId, implicitOutputEnabled:Bool = true, lengthUnit:String = "mm") {
     this.id = id == null ? new DocumentId() : id;
     this.lengthUnit = lengthUnit;
@@ -157,12 +143,9 @@ class Document implements Observable {
   public function createDefinition(name:String,
       recipe:String,
       inputs:Array<DefinitionInput>,
-      outputs:Array<DefinitionOutput>):Definition {
-    var result = installDefinition(new DefinitionId(issue("definition", issuedDefinitionIds)), name, recipe, inputs,
-      outputs);
-    recordDocumentChange(new DefinitionCreateChange(this, result, definitions.length - 1));
-    return result;
-  }
+      outputs:Array<DefinitionOutput>):Definition return DocumentDefinitions.createDefinition(this, name, recipe,
+    inputs,
+    outputs);
 
   /** Snapshot a feature document as a reusable, input-bound, named-output definition. */
   public function createSubgraphDefinition(name:String,
@@ -170,76 +153,32 @@ class Document implements Observable {
       inputs:Array<DefinitionInput>,
       outputs:Array<DefinitionOutput>,
       inputBindings:Map<String, String>,
-      outputFeatures:Map<String, Int>):Definition {
-    ensureOpen();
-    if (graph == null || graph == this
-      || graph.isClosed()) throw new ParametricError("definition subgraph must be a separate open document");
-    if (inputs == null || outputs == null || inputBindings == null
-      || outputFeatures == null) throw new ParametricError("definition subgraph ports must not be null");
-
-    var inputNames = new Map<String, Bool>();
-    var boundParameters = new Map<String, Bool>();
-    for (input in inputs) {
-      inputNames.set(input.name, true);
-      var parameterName = inputBindings.get(input.name);
-      if (parameterName == null) throw new ParametricError("definition input has no subgraph binding: " + input.name);
-      if (boundParameters.exists(parameterName))
-        throw new ParametricError("subgraph parameter is bound to more than one definition input: "
-          + parameterName);
-      var parameter = graph.parameter(parameterName);
-      if (parameter.kind != input.kind)
-        throw new ParametricError("definition input type does not match subgraph parameter: " + input.name);
-      if (parameter.expression
-        != null) throw new ParametricError("definition input cannot bind an expression parameter: " + parameterName);
-      boundParameters.set(parameterName, true);
-    }
-    for (name in inputBindings.keys()) if (!inputNames.exists(name))
-      throw new ParametricError("subgraph binding references an unknown definition input: " + name);
-
-    var outputNames = new Map<String, Bool>();
-    for (output in outputs) {
-      outputNames.set(output.name, true);
-      var featureId = outputFeatures.get(output.name);
-      if (featureId == null) throw new ParametricError("definition output has no subgraph feature: " + output.name);
-      var feature = graph.featureById(featureId);
-      if (feature == null
-        || !feature.active) throw new ParametricError("definition output feature is missing or inactive: "
-        + output.name);
-    }
-    for (name in outputFeatures.keys()) if (!outputNames.exists(name))
-      throw new ParametricError("subgraph output references an unknown definition output: " + name);
-
-    var primaryGeometry = false;
-    for (output in outputs) if (output.purpose == DefinitionOutput.Geometry) primaryGeometry = true;
-    if (!primaryGeometry) throw new ParametricError("subgraph definition requires a geometry output");
-
-    var subgraph = new DefinitionSubgraph(DocumentCodec.encode(graph), inputBindings, outputFeatures);
-    var result = installDefinition(new DefinitionId(issue("definition", issuedDefinitionIds)), name,
-      Definition.SubgraphRecipe, inputs, outputs,
-      subgraph);
-    recordDocumentChange(new DefinitionCreateChange(this, result, definitions.length - 1));
-    return result;
-  }
+      outputFeatures:Map<String, Int>):Definition return DocumentDefinitions.createSubgraphDefinition(this, name,
+    graph, inputs, outputs, inputBindings, outputFeatures);
 
   public function installDefinition(id:DefinitionId,
       name:String,
       recipe:String,
       inputs:Array<DefinitionInput>,
       outputs:Array<DefinitionOutput>,
-      ?subgraph:DefinitionSubgraph):Definition {
-    if (issuedDefinitionIds.exists(id.value)) throw new ParametricError("duplicate or previously issued definition ID: "
-      + id.value);
-    if ((recipe == Definition.SubgraphRecipe)
-      != (subgraph != null)) throw new ParametricError("feature subgraph recipe and graph payload do not match");
-    var result = new Definition(this, id, name, recipe, inputs, outputs, subgraph);
-    definitions.push(id.value, result);
-    issuedDefinitionIds.set(id.value, true);
+      ?subgraph:DefinitionSubgraph):Definition return DocumentDefinitions.installDefinition(this, id, name, recipe,
+    inputs, outputs, subgraph);
+
+  public function restoreDefinitionRemoval(definition:Definition):Void
+    DocumentDefinitions.restoreDefinitionRemoval(this, definition);
+
+  public function restoreDefinitionInsertion(definition:Definition, index:Int):Void
+    DocumentDefinitions.restoreDefinitionInsertion(this, definition, index);
+
+  public function definition(id:DefinitionId):Definition {
+    var result = definitions.get(id.value);
+    if (result == null) throw new ParametricError("unresolved definition: " + id.value);
     return result;
   }
 
   /** Retire an unused definition and preserve its order on undo. */
   public function removeUnusedDefinition(target:Definition):Bool {
-    validateOwnedDefinition(target);
+    DocumentElements.validateOwnedDefinition(this, target);
     for (element in elements) if (element.kind == "instance") {
       final instance:InstanceElement = cast element;
       if (instance.definitionId.value == target.id.value) return false;
@@ -250,236 +189,44 @@ class Document implements Observable {
     return true;
   }
 
-  public function restoreDefinitionRemoval(definition:Definition):Void {
-    definitions.remove(definition.id.value, definition);
-  }
-
-  public function restoreDefinitionInsertion(definition:Definition, index:Int):Void {
-    if (definitions.exists(definition.id.value)) throw new ParametricError("definition is already registered");
-    definitions.insert(definition.id.value, index, definition);
-  }
-
-  public function definition(id:DefinitionId):Definition {
-    var result = definitions.get(id.value);
-    if (result == null) throw new ParametricError("unresolved definition: " + id.value);
-    return result;
-  }
-
   public function allDefinitions():Array<Definition> return definitions.snapshot();
 
-  public function createInstance(name:String, definition:Definition, ?placement:Placement):InstanceElement {
-    if (definition.document != this) throw new ParametricError("definition belongs to another document");
-    definition.primaryGeometryOutput();
-    var id = newElementId();
-    var result = new InstanceElement(this, id, name, definition.id);
-    if (placement != null) result.restorePlacement(placement, null);
-    installRecord(result);
-    result.restoreDirectShape(resolveInstanceShape(result));
-    recordDocumentChange(new ElementCreateChange(this, result, elements.length - 1));
-    return result;
-  }
+  public function createInstance(name:String, definition:Definition, ?placement:Placement):InstanceElement
+    return DocumentDefinitions.createInstance(this, name, definition, placement);
 
   public function installInstance(name:String,
-      id:ElementId, definitionId:DefinitionId, overrides:Map<String, Dynamic>):InstanceElement {
-    definition(definitionId).primaryGeometryOutput();
-    var result = new InstanceElement(this, id, name, definitionId);
-    for (key in overrides.keys()) {
-      var input = definition(definitionId).input(key);
-      result.restoreOverride(key,
-        input.normalize(overrides.get(key), input.isNumeric() ? UnitConversion.canonicalUnit(input.kind) : input.unit));
-    }
-    installRecord(result);
-    result.restoreDirectShape(resolveInstanceShape(result));
-    return result;
-  }
+      id:ElementId, definitionId:DefinitionId, overrides:Map<String, Dynamic>):InstanceElement
+    return DocumentDefinitions.installInstance(this, name, id, definitionId, overrides);
 
-  public function duplicateInstance(source:InstanceElement, ?name:String):InstanceElement {
-    validateOwnedElement(source);
-    var overrides = new Map<String, Dynamic>();
-    for (key in source.overrideNames()) overrides.set(key, source.typedOverrideValue(key));
-    var result = installInstance(name == null ? source.name + " copy" : name,
-      newElementId(),
-      source.definitionId,
-      overrides);
-    recordDocumentChange(new ElementCreateChange(this, result, elements.length - 1));
-    return result;
-  }
+  public function duplicateInstance(source:InstanceElement, ?name:String):InstanceElement
+    return DocumentDefinitions.duplicateInstance(this, source, name);
 
   /** Detach one instance from its shared definition without changing its element identity. */
-  public function makeInstanceUnique(instance:InstanceElement, ?definitionName:String):Definition {
-    validateOwnedElement(instance);
-    var source = definition(instance.definitionId);
-    var inputs:Array<DefinitionInput> = [];
-    for (input in source.inputs()) inputs.push(new DefinitionInput(input.name,
-      input.kind,
-      input.unit,
-      input.isNumeric() ? UnitConversion.fromCanonical(input.defaultValue, input.kind, input.unit) : input.defaultValue,
-      input.allowedValues,
-      input.editedByUser));
-    var outputs:Array<DefinitionOutput> = [];
-    for (output in source.outputs()) outputs.push(new DefinitionOutput(output.name, output.purpose));
-
-    var subgraph:Null<DefinitionSubgraph> = null;
-    var sourceSubgraph = source.subgraph;
-    if (sourceSubgraph != null) {
-      var inputBindings = new Map<String, String>();
-      for (input in source.inputs()) inputBindings.set(input.name, sourceSubgraph.parameterName(input.name));
-      var outputFeatures = new Map<String, Int>();
-      for (output in source.outputs()) outputFeatures.set(output.name, sourceSubgraph.featureId(output.name));
-      subgraph = new DefinitionSubgraph(sourceSubgraph.graph, inputBindings, outputFeatures);
-    }
-
-    var name = definitionName == null ? instance.name + " definition" : definitionName;
-    var unique = installDefinition(new DefinitionId(issue("definition", issuedDefinitionIds)), name, source.recipe,
-      inputs, outputs, subgraph);
-    for (property in source.properties()) unique.restoreProperty(property.name, property);
-    var previousDefinition = instance.definitionId;
-    try {
-      restoreInstanceDefinition(instance, unique.id);
-    } catch (error:Exception) {
-      restoreDefinitionRemoval(unique);
-      throw error;
-    }
-    recordDocumentChange(new DefinitionCreateChange(this, unique, definitions.length - 1));
-    recordDocumentChange(new InstanceDefinitionChange(this, instance, previousDefinition, unique.id));
-    return unique;
-  }
+  public function makeInstanceUnique(instance:InstanceElement, ?definitionName:String):Definition
+    return DocumentDefinitions.makeInstanceUnique(this, instance, definitionName);
 
   /** Restore an instance's definition and published shape for undo/redo. */
-  public function restoreInstanceDefinition(instance:InstanceElement, definitionId:DefinitionId):Void {
-    validateOwnedElement(instance);
-    var nextDefinition = definition(definitionId);
-    nextDefinition.primaryGeometryOutput();
-    var previousDefinition = instance.definitionId;
-    if (previousDefinition.value == definitionId.value) return;
-    instance.restoreDefinitionId(definitionId);
-    var nextShape:Shape;
-    try {
-      nextShape = resolveInstanceShape(instance);
-    } catch (error:Exception) {
-      instance.restoreDefinitionId(previousDefinition);
-      throw error;
-    }
-    instance.restoreDirectShape(nextShape);
-  }
-
-  private function instanceKey(instance:InstanceElement, output:String):String {
-    var definition = definition(instance.definitionId);
-    definition.output(output);
-    var parts = [definition.id.value, '${definition.revision}', output];
-    for (input in definition.inputs()) parts.push(input.name + "=" + '${instance.resolvedValue(input.name)}');
-    if (definition.recipe == AssemblyMemberEvaluator.NESTED_RECIPE) {
-      var scopeProperty = definition.property("cadkit.assembly.subdefinition");
-      var ownerProperty = instance.property("cadkit.assembly.owner");
-      if (scopeProperty == null || ownerProperty == null) return parts.join("|");
-      var scope:String = cast scopeProperty.value;
-      var owner:PersistentReference = cast ownerProperty.value;
-      parts.push(owner.targetId);
-      var children:Array<InstanceElement> = [];
-      for (element in elements) if (element.kind == "instance") {
-        var childScope = element.property("cadkit.assembly.scope");
-        var childOwner = element.property("cadkit.assembly.owner");
-        if (childScope == null || childOwner == null || childScope.value != scope) continue;
-        var reference:PersistentReference = cast childOwner.value;
-        if (reference.documentId == owner.documentId
-          && reference.targetId == owner.targetId) children.push(cast element);
-      }
-      children.sort((a, b) -> std.Comparison.compare(a.id.value, b.id.value));
-      for (child in children) {
-        var frame = PlacementFrames.toAssemblyFrame(child.localPlacement);
-        parts.push(child.id.value + ":" + frame.x + "," + frame.y
-          + "," + frame.z + "," + frame.qx + "," + frame.qy + "," + frame.qz + "," + frame.qw + ":" + instanceKey(child,
-          this.definition(child.definitionId).primaryGeometryOutput().name));
-      }
-    }
-    return parts.join("|");
-  }
+  public function restoreInstanceDefinition(instance:InstanceElement, definitionId:DefinitionId):Void
+    DocumentDefinitions.restoreInstanceDefinition(this, instance, definitionId);
 
   /** The same resolved-input key used by the definition geometry cache. */
-  public function resolvedInputKey(instance:InstanceElement):String return instanceKey(instance,
-    definition(instance.definitionId).primaryGeometryOutput().name);
+  public function resolvedInputKey(instance:InstanceElement):String return DocumentDefinitions.instanceKey(this,
+    instance, definition(instance.definitionId).primaryGeometryOutput().name);
 
-  private function resolveInstanceShape(instance:InstanceElement):Shape {
-    var definition = definition(instance.definitionId);
-    return definitionOutput(instance, definition.primaryGeometryOutput().name);
-  }
+  public function definitionOutput(instance:InstanceElement, output:String):Shape
+    return DocumentDefinitions.definitionOutput(this, instance, output);
 
-  public function definitionOutput(instance:InstanceElement, output:String):Shape {
-    validateOwnedElement(instance);
-    var key = instanceKey(instance, output);
-    var known = definitionCache.get(key);
-    if (known != null) return known;
-    var result = evaluateDefinition(definition(instance.definitionId), instance, output);
-    definitionCache.set(key, result);
-    return result;
-  }
+  public function setDefinitionDefault(definition:Definition, name:String, value:Float, ?unit:String):Void
+    DocumentDefinitions.setDefinitionDefault(this, definition, name, value, unit, false);
 
-  private function evaluateDefinition(definition:Definition, instance:InstanceElement, output:String):Shape {
-    definitionEvaluationCount++;
-    return DefinitionEvaluatorRegistry.evaluate(definition, instance, output);
-  }
+  public function setDefinitionDefaultTyped(definition:Definition, name:String, value:Dynamic):Void
+    DocumentDefinitions.setDefinitionDefaultTyped(this, definition, name, value, false);
 
-  private function refreshDefinition(definition:Definition):Void {
-    var staged:Array<{instance:InstanceElement, shape:Shape}> = [];
-    for (element in elements) if (element.kind == "instance") {
-      var instance:InstanceElement = cast element;
-      if (instance.definitionId.value == definition.id.value) staged.push({
-        instance: instance,
-        shape: resolveInstanceShape(instance)
-      });
-    }
-    for (value in staged) value.instance.restoreDirectShape(value.shape);
-    invalidateFrom(DependencyNode.DefinitionNode(definition.id.value));
-  }
+  public function setUserEditedDefinitionDefault(definition:Definition, name:String, value:Float, ?unit:String):Void
+    DocumentDefinitions.setDefinitionDefault(this, definition, name, value, unit, true);
 
-  public function setDefinitionDefault(definition:Definition, name:String, value:Float, ?unit:String):Void {
-    var input = definition.input(name);
-    if (!input.isNumeric()) throw new ParametricError("definition input is not numeric: " + name);
-    setDefinitionDefaultCanonical(definition, name, input.normalize(value, unit == null ? input.unit : unit), false);
-  }
-
-  public function setDefinitionDefaultTyped(definition:Definition, name:String, value:Dynamic):Void {
-    var input = definition.input(name);
-    setDefinitionDefaultCanonical(definition, name, input.normalize(value, input.unit), false);
-  }
-
-  public function setUserEditedDefinitionDefault(definition:Definition, name:String, value:Float, ?unit:String):Void {
-    var input = definition.input(name);
-    if (!input.isNumeric()) throw new ParametricError("definition input is not numeric: " + name);
-    setDefinitionDefaultCanonical(definition, name, input.normalize(value, unit == null ? input.unit : unit), true);
-  }
-
-  public function setUserEditedDefinitionDefaultTyped(definition:Definition, name:String, value:Dynamic):Void {
-    var input = definition.input(name);
-    setDefinitionDefaultCanonical(definition, name, input.normalize(value, input.unit), true);
-  }
-
-  private function setDefinitionDefaultCanonical(definition:Definition,
-      name:String, canonical:Dynamic, userEdited:Bool):Void {
-    var input = definition.input(name);
-    var before = input.defaultValue;
-    var beforeEditedByUser = input.editedByUser;
-    var afterEditedByUser = beforeEditedByUser || userEdited;
-    var revision = definition.revision;
-    if (before == canonical) return;
-    definition.restoreDefault(name, canonical, revision + 1, afterEditedByUser);
-    try {
-      runBeforeRecomputeHooks();
-      refreshDefinition(definition);
-    } catch (e:Exception) {
-      definition.restoreDefault(name, before, revision, beforeEditedByUser);
-      throw e;
-    }
-    recordDocumentChange(new DefinitionDefaultChange(this,
-      definition,
-      name,
-      before,
-      beforeEditedByUser,
-      revision,
-      canonical,
-      afterEditedByUser,
-      revision + 1));
-  }
+  public function setUserEditedDefinitionDefaultTyped(definition:Definition, name:String, value:Dynamic):Void
+    DocumentDefinitions.setDefinitionDefaultTyped(this, definition, name, value, true);
 
   public function restoreDefinitionDefault(definition:Definition,
       name:String,
@@ -487,138 +234,55 @@ class Document implements Observable {
       revision:Int,
       editedByUser:Bool):Void {
     definition.restoreDefault(name, value, revision, editedByUser);
-    refreshDefinition(definition);
+    DocumentDefinitions.refreshDefinition(this, definition);
   }
 
-  public function setInstanceOverride(instance:InstanceElement, name:String, value:Float, ?unit:String):Void {
-    validateOwnedElement(instance);
-    var input = definition(instance.definitionId).input(name);
-    if (!input.isNumeric()) throw new ParametricError("definition input is not numeric: " + name);
-    setInstanceOverrideCanonical(instance, name, input.normalize(value, unit == null ? input.unit : unit));
-  }
+  public function setInstanceOverride(instance:InstanceElement, name:String, value:Float, ?unit:String):Void
+    DocumentDefinitions.setInstanceOverride(this, instance, name, value, unit);
 
-  public function setInstanceOverrideTyped(instance:InstanceElement, name:String, value:Dynamic):Void {
-    validateOwnedElement(instance);
-    var input = definition(instance.definitionId).input(name);
-    setInstanceOverrideCanonical(instance, name, input.normalize(value, input.unit));
-  }
+  public function setInstanceOverrideTyped(instance:InstanceElement, name:String, value:Dynamic):Void
+    DocumentDefinitions.setInstanceOverrideTyped(this, instance, name, value);
 
-  private function setInstanceOverrideCanonical(instance:InstanceElement, name:String, canonical:Dynamic):Void {
-    var before = instance.typedOverrideValue(name);
-    instance.restoreOverride(name, canonical);
-    try {
-      runBeforeRecomputeHooks();
-      instance.restoreDirectShape(resolveInstanceShape(instance));
-    } catch (e:Exception) {
-      instance.restoreOverride(name, before);
-      throw e;
-    }
-    invalidateFrom(DependencyNode.ElementNode(instance.id.value));
-    recordDocumentChange(new InstanceOverrideChange(this, instance, name, before, canonical));
-  }
+  public function removeInstanceOverride(instance:InstanceElement, name:String):Void
+    DocumentDefinitions.removeInstanceOverride(this, instance, name);
 
-  public function removeInstanceOverride(instance:InstanceElement, name:String):Void {
-    validateOwnedElement(instance);
-    var before = instance.typedOverrideValue(name);
-    if (before == null) return;
-    instance.restoreOverride(name, null);
-    try {
-      runBeforeRecomputeHooks();
-      instance.restoreDirectShape(resolveInstanceShape(instance));
-    } catch (error:Exception) {
-      instance.restoreOverride(name, before);
-      throw error;
-    }
-    invalidateFrom(DependencyNode.ElementNode(instance.id.value));
-    recordDocumentChange(new InstanceOverrideChange(this, instance, name, before, null));
-  }
+  public function restoreInstanceOverride(instance:InstanceElement, name:String, value:Dynamic):Void
+    DocumentDefinitions.restoreInstanceOverride(this, instance, name, value);
 
-  public function restoreInstanceOverride(instance:InstanceElement, name:String, value:Dynamic):Void {
-    instance.restoreOverride(name, value);
-    instance.restoreDirectShape(resolveInstanceShape(instance));
-    invalidateFrom(DependencyNode.ElementNode(instance.id.value));
-  }
-
-  public function createElement(name:String, output:Feature):Element {
-    var identity = new ElementId(issue("element", issuedElementIds));
-    var result = installElement(name, output, identity);
-    recordDocumentChange(new ElementCreateChange(this, result, elements.length - 1));
-    return result;
-  }
+  public function createElement(name:String, output:Feature):Element
+    return DocumentElements.createElement(this, name, output);
 
   /** Create an addressable, placeable object that does not publish feature geometry. */
-  public function createObject(name:String):Element {
-    var result = installObject(name, newElementId());
-    recordDocumentChange(new ElementCreateChange(this, result, elements.length - 1));
-    return result;
-  }
+  public function createObject(name:String):Element return DocumentElements.createObject(this, name);
 
   /** Codec path for a geometry-free persistent object. */
-  public function installObject(name:String, id:ElementId):Element {
-    ensureOpen();
-    var result = new Element(this, id, name, ElementKind.Object);
-    installRecord(result);
-    return result;
-  }
+  public function installObject(name:String, id:ElementId):Element
+    return DocumentElements.installObject(this, name, id);
 
   /** Codec path: installs a persisted record without creating undo history. */
-  public function installElement(name:String, output:Feature, id:ElementId):Element {
-    ensureOpen();
-    validateElementName(name);
-    validateElementOutput(output);
-    if (issuedElementIds.exists(id.value)) throw new ParametricError("duplicate or previously issued element ID: "
-      + id.value);
-    var result = new Element(this, id, name, "geometry", output);
-    elements.push(id.value, result);
-    issuedElementIds.set(id.value, true);
-    return result;
-  }
+  public function installElement(name:String, output:Feature, id:ElementId):Element
+    return DocumentElements.installElement(this, name, output, id);
 
   public function createLevel(name:String,
-      elevation:Float, offset:Float = 0, ?relativeTo:ElementReference):LevelElement {
-    if (relativeTo != null) resolveElement(relativeTo, "level");
-    var id = newElementId();
-    var result = new LevelElement(this, id, name, elevation, offset, relativeTo);
-    installRecord(result);
-    recordDocumentChange(new ElementCreateChange(this, result, elements.length - 1));
-    return result;
-  }
+      elevation:Float, offset:Float = 0, ?relativeTo:ElementReference):LevelElement
+    return DocumentElements.createLevel(this, name, elevation, offset, relativeTo);
 
-  public function createReferencePlane(name:String, plane:Plane):ReferencePlaneElement {
-    var id = newElementId();
-    var result = new ReferencePlaneElement(this, id, name, plane);
-    installRecord(result);
-    recordDocumentChange(new ElementCreateChange(this, result, elements.length - 1));
-    return result;
-  }
+  public function createReferencePlane(name:String, plane:Plane):ReferencePlaneElement
+    return DocumentElements.createReferencePlane(this, name, plane);
 
   /** Create a persistent typed edge between two elements owned by this document. */
-  public function createRelationship(typeName:String, source:ElementReference, target:ElementReference):Relationship {
-    var result = installRelationship(newRelationshipId(), typeName, source, target);
-    recordDocumentChange(new RelationshipCreateChange(this, result, relationships.length - 1));
-    return result;
-  }
+  public function createRelationship(typeName:String, source:ElementReference, target:ElementReference):Relationship
+    return DocumentRelationships.createRelationship(this, typeName, source, target);
 
   /** Codec path for a persisted relationship. */
   public function installRelationship(id:RelationshipId,
       typeName:String,
       source:ElementReference,
-      target:ElementReference):Relationship {
-    ensureOpen();
-    if (id == null) throw new ParametricError("relationship ID must not be null");
-    validateRelationshipEndpoint(source);
-    validateRelationshipEndpoint(target);
-    if (issuedRelationshipIds.exists(id.value))
-      throw new ParametricError("duplicate or previously issued relationship ID: " + id.value);
-    var result = new Relationship(this, id, typeName, source, target);
-    relationships.push(id.value, result);
-    issuedRelationshipIds.set(id.value, true);
-    return result;
-  }
+      target:ElementReference):Relationship
+    return DocumentRelationships.installRelationship(this, id, typeName, source, target);
 
-  private function newRelationshipId():RelationshipId {
-    return new RelationshipId(issue("relationship", issuedRelationshipIds));
-  }
+  private function newRelationshipId():RelationshipId return new RelationshipId(issue("relationship",
+    issuedRelationshipIds));
 
   public function relationship(id:RelationshipId):Relationship {
     ensureOpen();
@@ -642,115 +306,44 @@ class Document implements Observable {
     return relationships.length;
   }
 
-  public function relationshipsForElement(id:ElementId):Array<Relationship> {
-    ensureOpen();
-    return [for (relationship in relationships) if ((relationship.source.documentId.value == this.id.value
-      && relationship.source.elementId.value == id.value) || (relationship.target.documentId.value == this.id.value
-      && relationship.target.elementId.value == id.value)) relationship];
-  }
+  public function relationshipsForElement(id:ElementId):Array<Relationship>
+    return DocumentRelationships.relationshipsForElement(this, id);
 
-  public function removeRelationship(id:RelationshipId):Void {
-    var target = relationship(id);
-    var index = relationships.indexOf(target);
-    restoreRelationshipRemoval(target);
-    recordDocumentChange(new RelationshipRemoveChange(this, target, index));
-  }
+  public function removeRelationship(id:RelationshipId):Void DocumentRelationships.removeRelationship(this, id);
 
-  public function restoreRelationshipInsertion(relationship:Relationship, index:Int):Void {
-    if (relationship == null || relationship.document != this
-      || relationships.exists(relationship.id.value)) throw new ParametricError("cannot restore relationship");
-    validateRelationshipEndpoint(relationship.source);
-    validateRelationshipEndpoint(relationship.target);
-    var insertion = index < 0 ? 0 : (index > relationships.length ? relationships.length : index);
-    relationships.insert(relationship.id.value, insertion, relationship);
-    for (property in relationship.properties()) validatePropertyReferences(property);
-  }
+  public function restoreRelationshipInsertion(relationship:Relationship, index:Int):Void
+    DocumentRelationships.restoreRelationshipInsertion(this, relationship, index);
 
-  public function restoreRelationshipRemoval(relationship:Relationship):Void {
-    validateOwnedRelationship(relationship);
-    relationships.remove(relationship.id.value, relationship);
-  }
+  public function restoreRelationshipRemoval(relationship:Relationship):Void
+    DocumentRelationships.restoreRelationshipRemoval(this, relationship);
 
   public function setRelationshipEndpoints(relationship:Relationship,
-      source:ElementReference, target:ElementReference):Void {
-    validateOwnedRelationship(relationship);
-    validateRelationshipEndpoint(source);
-    validateRelationshipEndpoint(target);
-    var beforeSource = relationship.source;
-    var beforeTarget = relationship.target;
-    if (sameElementReference(beforeSource, source) && sameElementReference(beforeTarget, target)) return;
-    relationship.restoreEndpoints(source, target);
-    recordDocumentChange(new RelationshipEndpointsChange(this,
-      relationship, beforeSource, beforeTarget, source, target));
-  }
+      source:ElementReference, target:ElementReference):Void
+    DocumentRelationships.setRelationshipEndpoints(this, relationship, source, target);
 
   public function restoreRelationshipEndpoints(relationship:Relationship,
       source:ElementReference,
-      target:ElementReference):Void {
-    validateOwnedRelationship(relationship);
-    validateRelationshipEndpoint(source);
-    validateRelationshipEndpoint(target);
-    relationship.restoreEndpoints(source, target);
-  }
+      target:ElementReference):Void
+    DocumentRelationships.restoreRelationshipEndpoints(this, relationship, source, target);
 
-  private function sameElementReference(first:ElementReference,
-      second:ElementReference):Bool return first != null && second != null
-    && first.documentId.value == second.documentId.value && first.elementId.value == second.elementId.value;
+  public function setRelationshipProperty(target:Relationship, property:TypedProperty):Void
+    DocumentRelationships.setRelationshipProperty(this, target, property);
 
-  private function validateOwnedRelationship(relationship:Relationship):Void {
-    if (relationship == null || relationship.document != this || relationships.get(relationship.id.value)
-      != relationship) throw new ParametricError("relationship belongs to another document or has been removed");
-  }
+  public function removeRelationshipProperty(target:Relationship, name:String):Void
+    DocumentRelationships.removeRelationshipProperty(this, target, name);
 
-  private function validateRelationshipEndpoint(reference:ElementReference):Void {
-    if (reference == null) throw new ParametricError("relationship endpoint must not be null");
-    if (reference.documentId.value == id.value && elements.get(reference.elementId.value)
-      == null) throw new ParametricError("relationship endpoint is unresolved: " + reference.elementId.value);
-  }
-
-  public function setRelationshipProperty(target:Relationship, property:TypedProperty):Void {
-    validateOwnedRelationship(target);
-    validateProperty(property);
-    validatePropertyReferences(property);
-    var before = target.property(property.name);
-    if (property.sameValue(before)) return;
-    target.restoreProperty(property.name, property);
-    recordDocumentChange(new RelationshipPropertyChange(this, target, property.name, before, property));
-  }
-
-  public function removeRelationshipProperty(target:Relationship, name:String):Void {
-    validateOwnedRelationship(target);
-    var before = target.property(name);
-    if (before == null) return;
-    target.restoreProperty(name, null);
-    recordDocumentChange(new RelationshipPropertyChange(this, target, name, before, null));
-  }
-
-  public function restoreRelationshipProperty(target:Relationship, name:String, value:Null<TypedProperty>):Void {
-    validateOwnedRelationship(target);
-    if (value != null) {
-      if (value.name != name) throw new ParametricError("property key and value name do not match");
-      validatePropertyReferences(value);
-    }
-    target.restoreProperty(name, value);
-  }
+  public function restoreRelationshipProperty(target:Relationship, name:String, value:Null<TypedProperty>):Void
+    DocumentRelationships.restoreRelationshipProperty(this, target, name, value);
 
   public function installLevel(name:String,
       id:ElementId,
       elevation:Float,
       offset:Float = 0,
-      ?relativeTo:ElementReference):LevelElement {
-    if (relativeTo != null) resolveElement(relativeTo, "level");
-    var result = new LevelElement(this, id, name, elevation, offset, relativeTo);
-    installRecord(result);
-    return result;
-  }
+      ?relativeTo:ElementReference):LevelElement
+    return DocumentElements.installLevel(this, name, id, elevation, offset, relativeTo);
 
-  public function installReferencePlane(name:String, id:ElementId, plane:Plane):ReferencePlaneElement {
-    var result = new ReferencePlaneElement(this, id, name, plane);
-    installRecord(result);
-    return result;
-  }
+  public function installReferencePlane(name:String, id:ElementId, plane:Plane):ReferencePlaneElement
+    return DocumentElements.installReferencePlane(this, name, id, plane);
 
   private function newElementId():ElementId return new ElementId(issue("element", issuedElementIds));
 
@@ -765,144 +358,35 @@ class Document implements Observable {
     return value;
   }
 
-  private function installRecord(result:Element):Void {
-    validateElementName(result.name);
-    if (issuedElementIds.exists(result.id.value))
-      throw new ParametricError("duplicate or previously issued element ID: " + result.id.value);
-    elements.push(result.id.value, result);
-    issuedElementIds.set(result.id.value, true);
-  }
+  public function setLevelElevation(level:LevelElement, value:Float):Void
+    DocumentElements.setLevelElevation(this, level, value);
 
-  public function setLevelElevation(level:LevelElement, value:Float):Void {
-    validateOwnedElement(level);
-    if (!Math.isFinite(value)) throw new ParametricError("level elevation must be finite");
-    var old = level.elevation;
-    if (old == value) return;
-    level.restoreElevation(value);
-    recordDocumentChange(new LevelElevationChange(level, old, value));
-  }
+  public function setReferencePlane(datum:ReferencePlaneElement, value:Plane):Void
+    DocumentElements.setReferencePlane(this, datum, value);
 
-  public function setReferencePlane(datum:ReferencePlaneElement, value:Plane):Void {
-    validateOwnedElement(datum);
-    var old = datum.plane;
-    datum.restorePlane(value);
-    recordDocumentChange(new ReferencePlaneChange(datum, old, value));
-  }
+  public function datumChanged(datum:Element):Void
+    DocumentRecompute.invalidateFrom(this, DependencyNode.ElementNode(datum.id.value));
 
-  public function datumChanged(datum:Element):Void {
-    invalidateFrom(DependencyNode.ElementNode(datum.id.value));
-  }
+  public function worldPlacement(element:Element):Placement return DocumentElements.worldPlacement(this, element);
 
-  public function worldPlacement(element:Element):Placement {
-    validateOwnedElement(element);
-    return resolvePlacement(element, new Map<String, Bool>());
-  }
+  public function setElementPlacement(element:Element, value:Placement):Void
+    DocumentElements.setElementPlacement(this, element, value);
 
-  private function resolvePlacement(element:Element, visiting:Map<String, Bool>):Placement {
-    if (visiting.exists(element.id.value)) throw new ParametricError("placement parent cycle: " + element.id.value);
-    visiting.set(element.id.value, true);
-    var result = element.localPlacement;
-    if (element.placementParent != null) {
-      var parent = resolveElement(element.placementParent);
-      if (!isPlaceable(parent)) throw new ParametricError("incompatible placement parent kind: " + parent.kind);
-      result = resolvePlacement(parent, visiting).compose(result);
-    }
-    visiting.remove(element.id.value);
-    return result;
-  }
+  public function reparentElement(element:Element, parent:Null<ElementReference>, preserveWorld:Bool):Void
+    DocumentElements.reparentElement(this, element, parent, preserveWorld);
 
-  public function setElementPlacement(element:Element, value:Placement):Void {
-    validateOwnedElement(element);
-    if (element.placementDerived) throw new ParametricError("element placement is derived: " + element.id.value);
-    if (!isPlaceable(element)) throw new ParametricError("element kind does not support placement: " + element.kind);
-    var old = element.localPlacement;
-    if (old == value) return;
-    restoreElementPlacement(element, value, element.placementParent);
-    recordDocumentChange(new PlacementChange(this,
-      element,
-      old,
-      element.placementParent,
-      value,
-      element.placementParent));
-  }
+  public function restoreElementPlacement(element:Element, value:Placement, parent:Null<ElementReference>):Void
+    DocumentElements.restoreElementPlacement(this, element, value, parent);
 
-  public function reparentElement(element:Element, parent:Null<ElementReference>, preserveWorld:Bool):Void {
-    validateOwnedElement(element);
-    if (element.placementDerived) throw new ParametricError("element placement is derived: " + element.id.value);
-    if (!isPlaceable(element)) throw new ParametricError("element kind does not support placement parents: "
-      + element.kind);
-    validatePlacementParent(element, parent);
-    var oldParent = element.placementParent;
-    var oldLocal = element.localPlacement;
-    var world = worldPlacement(element);
-    var next = oldLocal;
-    if (preserveWorld) {
-      var parentWorld = parent == null ? Placement.identity() : worldPlacement(resolveElement(parent));
-      next = parentWorld.inverse().compose(world);
-    }
-    restoreElementPlacement(element, next, parent);
-    recordDocumentChange(new PlacementChange(this, element, oldLocal, oldParent, next, parent));
-  }
+  public function duplicateElement(source:Element, ?name:String):Element
+    return DocumentElements.duplicateElement(this, source, name);
 
-  private function isPlaceable(element:Element):Bool return element.kind == ElementKind.Geometry
-    || element.kind == ElementKind.Instance || element.kind == ElementKind.Object;
+  public function removeElement(id:ElementId):Void DocumentElements.removeElement(this, id);
 
-  private function validatePlacementParent(element:Element, parent:Null<ElementReference>):Void {
-    var cursor = parent;
-    var seen = new Map<String, Bool>();
-    while (cursor != null) {
-      var candidate = resolveElement(cursor);
-      if (!isPlaceable(candidate)) throw new ParametricError("incompatible placement parent kind: " + candidate.kind);
-      if (candidate == element) throw new ParametricError("placement parent cycle: " + element.id.value);
-      if (seen.exists(candidate.id.value)) throw new ParametricError("placement parent cycle: " + candidate.id.value);
-      seen.set(candidate.id.value, true);
-      cursor = candidate.placementParent;
-    }
-  }
+  public function renameElement(target:Element, name:String):Void DocumentElements.renameElement(this, target, name);
 
-  public function restoreElementPlacement(element:Element, value:Placement, parent:Null<ElementReference>):Void {
-    element.restorePlacement(value, parent);
-    invalidateFrom(DependencyNode.ElementNode(element.id.value));
-  }
-
-  public function duplicateElement(source:Element, ?name:String):Element {
-    validateOwnedElement(source);
-    if (source.kind == ElementKind.Object) {
-      var result = createObject(name == null ? source.name + " copy" : name);
-      result.restorePlacement(source.localPlacement, null);
-      for (property in source.properties()) result.restoreProperty(property.name, property);
-      return result;
-    }
-    if (source.output == null) throw new ParametricError("datum duplication requires its typed API");
-    return createElement(name == null ? source.name + " copy" : name, cast source.output);
-  }
-
-  public function removeElement(id:ElementId):Void {
-    var target = element(id);
-    var index = elements.indexOf(target);
-    restoreElementRemoval(target);
-    recordDocumentChange(new ElementRemoveChange(this, target, index));
-  }
-
-  public function renameElement(target:Element, name:String):Void {
-    validateOwnedElement(target);
-    validateElementName(name);
-    if (target.name == name) return;
-    var previous = target.name;
-    target.restoreName(name);
-    recordDocumentChange(new ElementNameChange(target, previous, name));
-  }
-
-  public function setElementOutput(target:Element, output:Feature):Void {
-    validateOwnedElement(target);
-    validateElementOutput(output);
-    var previous = target.output;
-    if (previous == null) throw new ParametricError("element has no feature output: " + target.id.value);
-    if (previous == output) return;
-    target.restoreOutput(output);
-    invalidateFrom(DependencyNode.ElementNode(target.id.value));
-    recordDocumentChange(new ElementOutputChange(target, previous, output));
-  }
+  public function setElementOutput(target:Element, output:Feature):Void
+    DocumentElements.setElementOutput(this, target, output);
 
   public function allElements():Array<Element> {
     ensureOpen();
@@ -932,212 +416,37 @@ class Document implements Observable {
     return elements.get(id.value);
   }
 
-  public function resolveElement(reference:ElementReference, ?expectedKind:String):Element {
-    var state = reference.state(this, expectedKind);
-    if (state
-      != "resolved") throw new ParametricError("element reference is " + state + ": " + reference.elementId.value);
-    return element(reference.elementId);
-  }
+  public function resolveElement(reference:ElementReference, ?expectedKind:String):Element
+    return DocumentElements.resolveElement(this, reference, expectedKind);
 
-  public function levelElevation(reference:ElementReference):Float {
-    return resolveLevel(reference, new Map<String, Bool>());
-  }
+  public function levelElevation(reference:ElementReference):Float
+    return DocumentElements.levelElevation(this, reference);
 
-  private function resolveLevel(reference:ElementReference, visiting:Map<String, Bool>):Float {
-    var level:LevelElement = cast resolveElement(reference, "level");
-    if (visiting.exists(level.id.value)) throw new ParametricError("level reference cycle: " + level.id.value);
-    visiting.set(level.id.value, true);
-    var value = level.elevation + level.offset;
-    if (level.relativeTo != null) value += resolveLevel(level.relativeTo, visiting);
-    visiting.remove(level.id.value);
-    return value;
-  }
+  public function restoreElementInsertion(element:Element, index:Int):Void
+    DocumentElements.restoreElementInsertion(this, element, index);
 
-  public function restoreElementInsertion(element:Element, index:Int):Void {
-    if (element.document != this
-      || elements.exists(element.id.value)) throw new ParametricError("cannot restore element: "
-      + element.id.value);
-    var insertion = index < 0 ? 0 : (index > elements.length ? elements.length : index);
-    elements.insert(element.id.value, insertion, element);
-    datumChanged(element);
-  }
+  public function restoreElementRemoval(element:Element):Void DocumentElements.restoreElementRemoval(this, element);
 
-  public function restoreElementRemoval(element:Element):Void {
-    validateOwnedElement(element);
-    validateNoElementPropertyReferences(element);
-    datumChanged(element);
-    element.clearPlacedShape();
-    elements.remove(element.id.value, element);
-  }
+  public function setElementProperty(target:Element, property:TypedProperty):Void
+    DocumentElements.setElementProperty(this, target, property);
 
-  public function setElementProperty(target:Element, property:TypedProperty):Void {
-    validateOwnedElement(target);
-    validateProperty(property);
-    validatePropertyReferences(property);
-    var before = target.property(property.name);
-    if (property.sameValue(before)) return;
-    target.restoreProperty(property.name, property);
-    recordDocumentChange(new ElementPropertyChange(this, target, property.name, before, property));
-  }
+  public function removeElementProperty(target:Element, name:String):Void
+    DocumentElements.removeElementProperty(this, target, name);
 
-  public function removeElementProperty(target:Element, name:String):Void {
-    validateOwnedElement(target);
-    var before = target.property(name);
-    if (before == null) return;
-    target.restoreProperty(name, null);
-    recordDocumentChange(new ElementPropertyChange(this, target, name, before, null));
-  }
+  public function restoreElementProperty(target:Element, name:String, value:Null<TypedProperty>):Void
+    DocumentElements.restoreElementProperty(this, target, name, value);
 
-  public function restoreElementProperty(target:Element, name:String, value:Null<TypedProperty>):Void {
-    validateOwnedElement(target);
-    if (value != null) {
-      if (value.name != name) throw new ParametricError("property key and value name do not match");
-      validatePropertyReferences(value);
-    }
-    target.restoreProperty(name, value);
-  }
+  public function setDefinitionProperty(target:Definition, property:TypedProperty):Void
+    DocumentElements.setDefinitionProperty(this, target, property);
 
-  public function setDefinitionProperty(target:Definition, property:TypedProperty):Void {
-    validateOwnedDefinition(target);
-    validateProperty(property);
-    validatePropertyReferences(property);
-    var before = target.property(property.name);
-    if (property.sameValue(before)) return;
-    target.restoreProperty(property.name, property);
-    recordDocumentChange(new DefinitionPropertyChange(this, target, property.name, before, property));
-  }
+  public function removeDefinitionProperty(target:Definition, name:String):Void
+    DocumentElements.removeDefinitionProperty(this, target, name);
 
-  public function removeDefinitionProperty(target:Definition, name:String):Void {
-    validateOwnedDefinition(target);
-    var before = target.property(name);
-    if (before == null) return;
-    target.restoreProperty(name, null);
-    recordDocumentChange(new DefinitionPropertyChange(this, target, name, before, null));
-  }
-
-  public function restoreDefinitionProperty(target:Definition, name:String, value:Null<TypedProperty>):Void {
-    validateOwnedDefinition(target);
-    if (value != null) {
-      if (value.name != name) throw new ParametricError("property key and value name do not match");
-      validatePropertyReferences(value);
-    }
-    target.restoreProperty(name, value);
-  }
-
-  private function validateProperty(property:TypedProperty):Void {
-    if (property == null) throw new ParametricError("property must not be null");
-    if (property.name == null
-      || property.name.trim() == "") throw new ParametricError("property name must not be empty");
-  }
-
-  private function validateOwnedDefinition(definition:Definition):Void {
-    if (definition == null || definition.document != this || definitions.get(definition.id.value)
-      != definition) throw new ParametricError("definition belongs to another document or has been removed");
-  }
-
-  private function validatePropertyReferences(property:TypedProperty):Void {
-    if (!(property.value is PersistentReference)) return;
-    var reference:PersistentReference = cast property.value;
-    if (reference.documentId != id.value) return;
-    switch reference.targetType {
-      case PersistentReference.ElementTarget:
-        if (elements.get(reference.targetId)
-          == null) throw new ParametricError("property references a missing element: " + reference.targetId);
-      case PersistentReference.DefinitionTarget:
-        if (definitions.get(reference.targetId)
-          == null) throw new ParametricError("property references a missing definition: " + reference.targetId);
-      case PersistentReference.FeatureTarget:
-        var featureId = (switch Int.parse(reference.targetId.trim()) {
-          case Ok(v): v;
-          case Err(_): null;
-        });
-        if (featureId == null || byId.get(featureId)
-          == null) throw new ParametricError("property references a missing feature: " + reference.targetId);
-      default:
-        throw new ParametricError("unsupported property reference target: " + reference.targetType);
-    }
-  }
+  public function restoreDefinitionProperty(target:Definition, name:String, value:Null<TypedProperty>):Void
+    DocumentElements.restoreDefinitionProperty(this, target, name, value);
 
   /** Codec verification after every referenced document record has been installed. */
-  public function validatePersistentReferences():Void {
-    for (element in elements) for (property in element.properties()) {
-      validateProperty(property);
-      validatePropertyReferences(property);
-    }
-    for (definition in definitions) for (property in definition.properties()) {
-      validateProperty(property);
-      validatePropertyReferences(property);
-    }
-    for (relationship in relationships) {
-      validateRelationshipEndpoint(relationship.source);
-      validateRelationshipEndpoint(relationship.target);
-      for (property in relationship.properties()) {
-        validateProperty(property);
-        validatePropertyReferences(property);
-      }
-    }
-  }
-
-  private function validateNoElementPropertyReferences(target:Element):Void {
-    for (element in elements) {
-      if (element == target) continue;
-      if (element.placementParent != null
-        && element.placementParent.documentId.value == id.value && element.placementParent.elementId.value == target.id
-        .value) throw new ParametricError("element is still referenced as a placement parent: " + target.id.value);
-      for (property in element.properties()) if (propertyReferencesElement(property,
-        target.id.value)) throw new ParametricError("element is still referenced by property "
-        + property.name + ": " + target.id.value);
-      if (element.kind == ElementKind.Level) {
-        var level:LevelElement = cast element;
-        if (level.relativeTo != null
-          && level.relativeTo.documentId.value == id.value && level.relativeTo.elementId.value
-          == target.id.value) throw new ParametricError("element is still referenced by a level: " + target.id.value);
-      }
-    }
-    for (definition in definitions) for (property in definition.properties()) if (propertyReferencesElement(property,
-      target.id.value)) throw new ParametricError("element is still referenced by definition property "
-      + property.name + ": " + target.id.value);
-    for (relationship in relationships) {
-      if (relationship.source.documentId.value == id.value && relationship.source.elementId.value == target.id.value)
-        throw new ParametricError("element is still the source of relationship " + relationship.id.value);
-      if (relationship.target.documentId.value == id.value && relationship.target.elementId.value == target.id.value)
-        throw new ParametricError("element is still the target of relationship " + relationship.id.value);
-      for (property in relationship.properties()) if (propertyReferencesElement(property,
-        target.id.value)) throw new ParametricError("element is still referenced by relationship property "
-        + property.name + ": " + target.id.value);
-    }
-    for (feature in features) if (feature.active) for (reference in feature.elementReferences())
-      if (reference.documentId.value == id.value && reference.elementId.value
-      == target.id.value) throw new ParametricError("element is still referenced by feature "
-      + feature.id.toInt() + ": " + target.id.value);
-  }
-
-  private function propertyReferencesElement(property:TypedProperty, elementId:String):Bool {
-    if (!(property.value is PersistentReference)) return false;
-    var reference:PersistentReference = cast property.value;
-    return reference.documentId == id.value
-      && reference.targetType == PersistentReference.ElementTarget && reference.targetId == elementId;
-  }
-
-  private function validateOwnedElement(element:Element):Void {
-    if (element == null || element.document != this || elements.get(element.id.value)
-      != element) throw new ParametricError("element belongs to another document or has been removed");
-  }
-
-  private function validateElementName(name:String):Void {
-    if (name == null || name.trim() == "") throw new ParametricError("element name must not be empty");
-  }
-
-  private function validateElementOutput(output:Feature):Void {
-    if (output == null || output.document != this || featureById(output.id.toInt())
-      != output) throw new ParametricError("element output belongs to another document");
-  }
-
-  /** Group name given to features added while it is set; authoring metadata for history views. */
-  public var currentGroup:String = "";
-
-  /** The features that have names, by name (`nameFeature`). */
-  private var featuresByName:Map<String, Feature> = new Map();
+  public function validatePersistentReferences():Void DocumentElements.validatePersistentReferences(this);
 
   /** The tag the faces `feature` makes carry: its name, or `f<id>` when it has none. */
   public static function tagOf(feature:Feature):String return feature.name != ""
@@ -1150,16 +459,7 @@ class Document implements Observable {
   }
 
   /** The feature whose faces carry `tag` (`tagOf`): the one of that name, or `f<id>`'s; null when there is none. */
-  public function featureByTag(tag:String):Null<Feature> {
-    var named = featuresByName.get(tag);
-    if (named != null) return named;
-    if (!std.regex.Regex.compile("^f[0-9]+$").unwrap().isMatch(tag)) return null;
-    var id = (switch Int.parse(tag.substr(1).trim()) {
-      case Ok(v): v;
-      case Err(_): null;
-    });
-    return id == null ? null : featureById(id);
-  }
+  public function featureByTag(tag:String):Null<Feature> return DocumentRecompute.featureByTag(this, tag);
 
   /** Whether `name` is taken in this document. */
   public function hasFeatureNamed(name:String):Bool return featuresByName.exists(name);
@@ -1168,38 +468,7 @@ class Document implements Observable {
    * Give `feature` the name its faces are tagged with: lower-case letters, digits and `. _ -`, starting with a letter or
    * digit, unique within the document, and never `f` and a number (the tag of a step with no name).
    */
-  public function nameFeature(feature:Feature, name:String):Void {
-    ensureOpen();
-    if (feature.document != this) throw new ParametricError("named feature belongs to another document");
-    if (feature.name == name) return;
-    if (!validFeatureName(name))
-      throw new ParametricError('"$name" is not a step name: use lower-case letters, digits and . _ -');
-    var holder = featuresByName.get(name);
-    if (holder != null) throw new ParametricError('step name "$name" is already used by feature ${holder.id.toInt()}');
-    if (feature.tagIssued)
-      throw new ParametricError('feature ${tagOf(feature)} is renamed after its faces were named; name it first');
-    if (feature.name != "") featuresByName.remove(feature.name);
-    @:privateAccess feature.name = name;
-    featuresByName.set(name, feature);
-  }
-
-  static function validFeatureName(name:String):Bool {
-    if (name.length == 0) return false;
-    var numbered = name.length > 1 && name.charAt(0) == "f";
-    for (i in 0...name.length) {
-      var c = name.charCodeAt(i);
-      var lower = c >= "a".code && c <= "z".code, digit = c >= "0".code && c <= "9".code;
-      if (!lower && !digit && (i == 0 || (c != ".".code && c != "_".code && c != "-".code))) return false;
-      if (i > 0 && !digit) numbered = false;
-    }
-    return !numbered;
-  }
-
-  /**
-   * Session view state, never saved or undone: while it is not -1, features after this index are left out of
-   * recompute and the document shows the last active feature at or before it. See `rollTo`.
-   */
-  public var rollbackIndex(default, null):Int = -1;
+  public function nameFeature(feature:Feature, name:String):Void DocumentRecompute.nameFeature(this, feature, name);
 
   public function add<T:Feature>(feature:T):T {
     ensureOpen();
@@ -1238,9 +507,7 @@ class Document implements Observable {
     recordDocumentChange(new FeatureActiveChange(feature, before, value));
   }
 
-  public function isClosed():Bool {
-    return closed;
-  }
+  public function isClosed():Bool return closed;
 
   /** Runtime-only identity for caches whose lifetime follows this document object. */
   public function runtimeIdentity():Int return token;
@@ -1256,80 +523,21 @@ class Document implements Observable {
     if (closed) throw new ParametricError("document is closed");
   }
 
-  public function defineParameter(name:String, value:Float):NamedParameter {
+  public function defineParameter(name:String, value:Float):NamedParameter
     return defineTypedParameter(name, value, ParameterKind.Scalar, "1");
-  }
 
-  public function defineTypedParameter(name:String, value:Float, kind:String, unit:String):NamedParameter {
-    ensureOpen();
-    if (name == null || name.trim() == ""
-      || !Math.isFinite(value)) throw new ParametricError("named parameter needs a nonempty name and finite value");
-    for (existing in dimensions) if (existing.name
-      == name) throw new ParametricError("duplicate named parameter: " + name);
-    var validatedKind = ParameterKind.validate(kind);
-    var validatedUnit = UnitConversion.validateUnit(validatedKind, unit);
-    var result = new NamedParameter(this,
-      name,
-      UnitConversion.toCanonical(value, validatedKind, validatedUnit),
-      validatedKind,
-      validatedUnit);
-    dimensions.push(result);
-    return result;
-  }
+  public function defineTypedParameter(name:String, value:Float, kind:String, unit:String):NamedParameter
+    return DocumentParameters.defineTypedParameter(this, name, value, kind, unit);
 
-  public function defineExpression(name:String, kind:String, unit:String, source:String):NamedParameter {
-    ensureOpen();
-    if (name == null
-      || name.trim() == "") throw new ParametricError("named parameter needs a nonempty name");
-    for (existing in dimensions) if (existing.name
-      == name) throw new ParametricError("duplicate named parameter: " + name);
-    var parsed = new ParameterExpression(source);
-    for (dependency in parsed.dependencies) {
-      if (dependency == name) throw new ParametricError("parameter expression cycle detected: " + name);
-      parameter(dependency);
-    }
-    var validatedKind = ParameterKind.validate(kind);
-    var validatedUnit = UnitConversion.validateUnit(validatedKind, unit);
-    var result = new NamedParameter(this, name, 0, validatedKind, validatedUnit, parsed);
-    dimensions.push(result);
-    try {
-      var evaluated = expressionValue(result);
-      result.synchronize(evaluated);
-    } catch (error:Exception) {
-      dimensions.pop();
-      throw error;
-    }
-    return result;
-  }
+  public function defineExpression(name:String, kind:String, unit:String, source:String):NamedParameter
+    return DocumentParameters.defineExpression(this, name, kind, unit, source);
 
-  public function setExpression(name:String, source:String):Void {
-    installParameterExpression(name, source, true);
-  }
+  public function setExpression(name:String, source:String):Void
+    DocumentParameters.installParameterExpression(this, name, source, true);
 
   /** Codec path: install persisted expression structure without creating undo history. */
-  public function installExpression(name:String, source:String):Void {
-    installParameterExpression(name, source, false);
-  }
-
-  private function installParameterExpression(name:String, source:String, record:Bool):Void {
-    ensureOpen();
-    var named = parameter(name);
-    var parsed = new ParameterExpression(source);
-    for (dependency in parsed.dependencies) parameter(dependency);
-    var previous = named.expression;
-    var previousValue = named.value;
-    named.replaceExpression(parsed);
-    var nextValue:Float;
-    try {
-      nextValue = expressionValue(named);
-      named.synchronize(nextValue);
-    } catch (error:Exception) {
-      named.replaceExpression(previous);
-      named.synchronize(previousValue);
-      throw error;
-    }
-    if (record) recordDocumentChange(new ParameterExpressionChange(named, previous, parsed, previousValue, nextValue));
-  }
+  public function installExpression(name:String, source:String):Void
+    DocumentParameters.installParameterExpression(this, name, source, false);
 
   public function parameter(name:String):NamedParameter {
     ensureOpen();
@@ -1367,7 +575,6 @@ class Document implements Observable {
 
   public function restoreOutputSelection(value:Null<Feature>):Void selectedOutput = value;
 
-  /** Without an explicit selection, the last feature remains the primary output. */
   /**
    * Show the history as it stood after feature `index`, or all of it with -1 (also what the last index means). Features
    * after the marker keep their last shapes and are not evaluated, so call `recompute` afterwards. Edits made while
@@ -1426,73 +633,26 @@ class Document implements Observable {
   }
 
   /** Internal Parameter.set routing. Validate every bound slot before touching any value. */
-  public function setNamedParameter(parameter:Parameter, next:Float):Bool {
-    ensureOpen();
-    if (updatingNamedParameter) return false;
-    for (named in dimensions) {
-      if (!named.contains(parameter)) continue;
-      if (named.expression != null) throw new ParametricError("expression parameters are read-only: " + named.name);
-      named.validateCanonical(next);
-      var bindings = named.bindings();
-      for (binding in bindings) binding.validateValue(next);
-      if (named.value == next) return true;
-      var ownTransaction = activeTransaction == null ? beginTransaction() : null;
-      updatingNamedParameter = true;
-      try {
-        for (binding in bindings) binding.set(next);
-        updatingNamedParameter = false;
-      } catch (error:Exception) {
-        updatingNamedParameter = false;
-        if (ownTransaction != null) ownTransaction.cancel();
-        throw error;
-      }
-      if (ownTransaction != null) ownTransaction.commit();
-      return true;
-    }
-    return false;
-  }
+  public function setNamedParameter(parameter:Parameter, next:Float):Bool
+    return DocumentParameters.setNamedParameter(this, parameter, next);
 
-  public function setStandaloneNamedParameter(parameter:NamedParameter, next:Float):Void {
-    ensureOpen();
-    if (parameter.document != this || this.parameter(parameter.name)
-      != parameter) throw new ParametricError("named parameter belongs to another document");
-    parameter.validateCanonical(next);
-    var previous = parameter.value;
-    if (previous == next) return;
-    parameter.restoreStored(next);
-    invalidateFrom(DependencyNode.ParameterNode(parameter.name));
-    recordDocumentChange(new NamedParameterChange(parameter, previous, next));
-  }
+  public function setStandaloneNamedParameter(parameter:NamedParameter, next:Float):Void
+    DocumentParameters.setStandaloneNamedParameter(this, parameter, next);
 
-  public function expressionValue(parameter:NamedParameter):Float {
-    var visiting = new Map<String, Bool>();
-    var cached = new Map<String, ExpressionValue>();
-    return evaluateNamed(parameter, visiting, cached).value;
-  }
+  public function expressionValue(parameter:NamedParameter):Float
+    return DocumentParameters.expressionValue(this, parameter);
 
   /** Every topology reference that needs a person's decision: ambiguous, unresolved or deleted (TN5). */
-  public function brokenReferences():Array<TopologyReference> {
-    var broken:Array<TopologyReference> = [];
-    for (feature in features) for (index in 0...feature.topologyReferenceCount()) {
-      var reference = feature.topologyReferenceAt(index);
-      if (reference.state == ReferenceState.Ambiguous || reference.state == ReferenceState.Unresolved
-        || reference.state == ReferenceState.Deleted) broken.push(reference);
-    }
-    return broken;
-  }
+  public function brokenReferences():Array<TopologyReference> return DocumentRecompute.brokenReferences(this);
 
-  public function featureCount():Int {
-    return features.length;
-  }
+  public function featureCount():Int return features.length;
 
   public function featureAt(index:Int):Feature {
     if (index < 0 || index >= features.length) throw new ParametricError("feature index is out of range");
     return features[index];
   }
 
-  public function featureById(featureId:Int):Null<Feature> {
-    return byId.get(featureId);
-  }
+  public function featureById(featureId:Int):Null<Feature> return byId.get(featureId);
 
   /** Register a validation or observer that runs before staged recompute work. */
   public function addBeforeRecomputeHook(callback:Void->Void):Int {
@@ -1512,48 +672,14 @@ class Document implements Observable {
     return hookId;
   }
 
-  public function removeBeforeRecomputeHook(hookId:Int):Bool return removeHook(beforeHooks, hookId);
+  public function removeBeforeRecomputeHook(hookId:Int):Bool return DocumentRecompute.removeHook(beforeHooks, hookId);
 
-  public function removeAfterRecomputeHook(hookId:Int):Bool return removeHook(afterHooks, hookId);
-
-  private function removeHook(hooks:Array<{id:Int, callback:Void->Void}>, hookId:Int):Bool {
-    for (index in 0...hooks.length) if (hooks[index].id == hookId) {
-      hooks.splice(index, 1);
-      return true;
-    }
-    return false;
-  }
-
-  private function runBeforeRecomputeHooks():Void {
-    var failure:Null<Exception> = null;
-    if (beforeRecompute != null) try beforeRecompute() catch (error:Exception) failure = error;
-    for (hook in beforeHooks.copy()) try hook.callback() catch (error:Exception) if (failure == null) failure = error;
-    if (failure != null) throw failure;
-  }
-
-  private function runAfterRecomputeHooks():Void {
-    var failure:Null<Exception> = null;
-    if (afterRecompute != null) try afterRecompute() catch (error:Exception) failure = error;
-    for (hook in afterHooks.copy()) try hook.callback() catch (error:Exception) if (failure == null) failure = error;
-    if (failure != null) throw failure;
-  }
-
-  /** `result` with what `feature` created tagged by its name, or its id when it has none (`tagOf`). */
-  static function stampNames(feature:Feature, result:EvaluationResult, context:EvaluationContext):EvaluationResult {
-    var inputs:Array<Shape> = [];
-    try {
-      for (dependency in feature.dependencyFeatures()) if (dependency.active) inputs.push(context.shape(dependency));
-      return result.stamped(tagOf(feature), inputs);
-    } catch (error:Exception) {
-      result.dispose();
-      throw error;
-    }
-  }
+  public function removeAfterRecomputeHook(hookId:Int):Bool return DocumentRecompute.removeHook(afterHooks, hookId);
 
   /** Non-throwing variant of `recompute`, returning the resulting topology remap report. */
   public function tryRecompute():Result<TopologyRemapReport, RecomputeOutcomeError> {
     try {
-      recomputeCore();
+      DocumentRecompute.recomputeCore(this);
       return Ok(lastRemapReport);
     } catch (error:RecomputeError) {
       return Err(FeatureFailed(error));
@@ -1576,169 +702,8 @@ class Document implements Observable {
     }
   }
 
-  private function recomputeCore():Void {
-    ensureOpen();
-    if (stagedInvalidations != null) throw new ParametricError("finish staging before recomputing");
-    var started = std.time.Clock.unixTime();
-    var context = new EvaluationContext(this);
-    var order:Array<Feature>;
-    try {
-      runBeforeRecomputeHooks();
-      context.checkCancelled();
-      synchronizeExpressions();
-      order = topologicalOrder();
-    } catch (error:Exception) {
-      recordRecomputeMetrics(started, 0, context);
-      throw error;
-    }
-    var stagedFeatures:Array<Feature> = [];
-    var stagedResults:Array<EvaluationResult> = [];
-    var stagedByFeature:Map<Int, EvaluationResult> = new Map();
-    var stagedTopologyUpdates:Array<TopologyReferenceUpdate> = [];
-    var preparedRemapReport = new TopologyRemapReport();
-    var retiredFeatureShapes:Array<Shape> = [];
-    var retiredOperations:Array<Operation> = [];
-    var retiredReferences:Array<Shape> = [];
-    var retiredElements:Array<Shape> = [];
-    var evaluatedFeatureCount = 0;
-    var current:Null<Feature> = null;
-    var previousStates:Map<Int, Array<Int>> = new Map();
-    for (feature in features) {
-      var generations:Array<Int> = [];
-      for (index in 0...feature.topologyReferenceCount()) {
-        var reference = feature.topologyReferenceAt(index);
-        generations.push(reference.stateGeneration());
-      }
-      previousStates.set(feature.id.toInt(), generations);
-    }
-
-    try {
-      for (feature in order) {
-        context.checkCancelled();
-        current = feature;
-        if (!feature.active || !feature.dirty) continue;
-
-        evaluatedFeatureCount++;
-        var result:EvaluationResult = stampNames(feature, feature.evaluate(context), context);
-        stagedFeatures.push(feature);
-        stagedResults.push(result);
-        stagedByFeature.set(feature.id.toInt(), result);
-        context.stage(feature, result);
-      }
-      context.checkCancelled();
-
-      for (feature in stagedFeatures) {
-        current = feature;
-        var updates = feature.prepareTopologyRemaps(stagedByFeature);
-        for (update in updates) {
-          stagedTopologyUpdates.push(update);
-          preparedRemapReport.add(update.state, update.method);
-        }
-      }
-      for (feature in stagedFeatures) {
-        if (feature.shape != null) retiredFeatureShapes.push(feature.shape);
-        if (feature.provenance != null) retiredOperations.push(feature.provenance);
-      }
-      for (update in stagedTopologyUpdates) {
-        var previous = update.skipped ? null : update.reference.currentShape();
-        if (previous != null) retiredReferences.push(previous);
-      }
-      for (element in elements) {
-        var previous = element.cachedPlacedShape();
-        if (previous != null) retiredElements.push(previous);
-      }
-      for (update in stagedTopologyUpdates) update.reference.validateRemapUpdate(update);
-      context.checkCancelled();
-    } catch (error:Exception) {
-      for (feature in features) feature.discardEvaluation();
-      lastRemapReport = new TopologyRemapReport();
-      var recomputeError:Null<RecomputeError> = null;
-      if (current != null) {
-        recomputeError = new RecomputeError(current.id, error);
-        if (recomputeError.referenceState != null) lastRemapReport.add(recomputeError.referenceState);
-      }
-      if (recomputeError == null || recomputeError.referenceState == null) {
-        for (feature in features) {
-          var generations = previousStates.get(feature.id.toInt());
-          if (generations != null) lastRemapReport.merge(feature.topologyReferenceReport(generations));
-        }
-      }
-      for (index in 0...stagedResults.length) {
-        var reverse = stagedResults.length - index - 1;
-        stagedResults[reverse].dispose();
-      }
-      for (update in stagedTopologyUpdates) try update.dispose() catch (_:Exception) {}
-      recordRecomputeMetrics(started, evaluatedFeatureCount, context);
-      if ((error is EvaluationCancelled)) throw error;
-      if (recomputeError != null) throw recomputeError;
-      throw error;
-    }
-
-    // Everything that can allocate, resolve topology, or report a model error
-    // is prepared. The following section only swaps document-owned references.
-    for (index in 0...stagedFeatures.length) stagedFeatures[index].install(stagedResults[index]);
-    for (feature in stagedFeatures) feature.commitEvaluation();
-    for (update in stagedTopologyUpdates) update.reference.publishRemap(update);
-    for (element in elements) element.commitOutput();
-    lastRemapReport = preparedRemapReport;
-    for (shape in retiredFeatureShapes) try shape.close() catch (_:Exception) {}
-    for (operation in retiredOperations) try operation.close() catch (_:Exception) {}
-    for (shape in retiredReferences) try shape.close() catch (_:Exception) {}
-    for (shape in retiredElements) try shape.close() catch (_:Exception) {}
-    recordRecomputeMetrics(started, evaluatedFeatureCount, context);
-
-    // Publication succeeded. Observer failures are reported to the caller, but cannot
-    // roll back or dispose resources that are now owned by committed features.
-    runAfterRecomputeHooks();
-  }
-
   public function isEvaluationCancelled():Bool return evaluationCancellationCheck != null
     && evaluationCancellationCheck();
-
-  private function recordRecomputeMetrics(started:Float, evaluated:Int, context:EvaluationContext):Void {
-    recomputeAttemptCount++;
-    lastRecomputeSeconds = Math.max(0, std.time.Clock.unixTime() - started);
-    lastRecomputeFeatureCount = evaluated;
-    lastSketchSolveSeconds = context.sketchSolveSeconds;
-    lastSketchSolveCount = context.sketchSolveCount;
-    lastSketchProfileSeconds = context.sketchProfileSeconds;
-  }
-
-  private function synchronizeExpressions():Void {
-    var visiting = new Map<String, Bool>();
-    var cached = new Map<String, ExpressionValue>();
-    var staged:Array<{parameter:NamedParameter, value:Float}> = [];
-    for (named in dimensions) {
-      if (named.expression == null) continue;
-      var value = evaluateNamed(named, visiting, cached).value;
-      named.validateSynchronized(value);
-      staged.push({parameter: named, value: value});
-    }
-    for (entry in staged) entry.parameter.synchronize(entry.value);
-  }
-
-  private function evaluateNamed(named:NamedParameter,
-      visiting:Map<String, Bool>, cached:Map<String, ExpressionValue>):ExpressionValue {
-    var known = cached.get(named.name);
-    if (known != null) return known;
-    if (visiting.exists(named.name)) throw new ParametricError("parameter expression cycle detected: " + named.name);
-    visiting.set(named.name, true);
-    var result:ExpressionValue;
-    if (named.expression == null) {
-      result = new ExpressionValue(named.value, named.kind);
-    } else {
-      result = named.expression.evaluate((dependency:String) -> {
-        return evaluateNamed(parameter(dependency), visiting, cached);
-      });
-      if (result.kind != named.kind) throw new ParametricError("expression for "
-        + named.name + " produces " + result.kind + ", expected " + named.kind);
-      if (named.kind == ParameterKind.Count && result.value
-        != result.value.toInt()) throw new ParametricError("count expression must produce an integer: " + named.name);
-    }
-    visiting.remove(named.name);
-    cached.set(named.name, result);
-    return result;
-  }
 
   public function beginTransaction():Transaction {
     ensureOpen();
@@ -1813,6 +778,16 @@ class Document implements Observable {
     closed = true;
   }
 
+  public function dispose():Void {
+    close();
+  }
+
+  private static function copyStringMap<V>(source:Map<String, V>):Map<String, V> {
+    var result = new Map<String, V>();
+    for (key in source.keys()) result.set(key, source.get(key));
+    return result;
+  }
+
   public function recordParameterChange(parameter:Parameter, oldValue:Float):Void {
     if (activeTransaction != null) {
       activeTransaction.record(parameter, oldValue);
@@ -1855,26 +830,11 @@ class Document implements Observable {
       var change = transaction.changes[reverse];
       change.parameter.restore(change.oldValue);
     }
-    discardCancelledFeatures(transaction.initialFeatureCount);
+    DocumentRecompute.discardCancelledFeatures(this, transaction.initialFeatureCount);
   }
 
-  private function discardCancelledFeatures(start:Int):Void {
-    for (index in start...features.length) if (features[index].active) return;
-    if (selectedOutput != null && selectedOutput.id.toInt() > start) return;
-    for (element in elements) if (element.output != null && element.output.id.toInt() > start) return;
-    for (index in 0...start) for (dependency in features[index].dependencies()) if (dependency.toInt() > start) return;
-    while (features.length > start) {
-      var feature = features.pop();
-      if (feature == null) throw new ParametricError("missing cancelled feature");
-      byId.remove(feature.id.toInt());
-      feature.close();
-    }
-    nextId = start + 1;
-  }
-
-  public function invalidate(feature:Feature):Void {
-    invalidateFrom(DependencyNode.FeatureNode(feature.id.toInt()));
-  }
+  public function invalidate(feature:Feature):Void
+    DocumentRecompute.invalidateFrom(this, DependencyNode.FeatureNode(feature.id.toInt()));
 
   @:unobservable private var stagedInvalidations:Null<Array<DependencyNode>>;
 
@@ -1891,68 +851,11 @@ class Document implements Observable {
     stagedInvalidations = pending;
     try stage() catch (error:Exception) {
       stagedInvalidations = null;
-      propagate(pending);
+      DocumentRecompute.propagate(this, pending);
       throw error;
     }
     stagedInvalidations = null;
-    propagate(pending);
-  }
-
-  private function invalidateFrom(source:DependencyNode):Void {
-    final pending = stagedInvalidations;
-    if (pending == null) propagate([source]);
-    else pending.push(source);
-  }
-
-  private function propagate(pending:Array<DependencyNode>):Void {
-    if (pending.length == 0) return;
-    var index = new DependencyIndex(this);
-    var visited = new Map<String, Bool>();
-    var cursor = 0;
-    while (cursor < pending.length) {
-      var current = pending[cursor++];
-      var currentKey = DependencyIndex.key(current);
-      if (visited.exists(currentKey)) continue;
-      visited.set(currentKey, true);
-
-      switch (current) {
-        case FeatureNode(featureId):
-          var feature = featureById(featureId);
-          if (feature != null) feature.dirty = true;
-        case ElementNode(elementId):
-          var element = findElement(new ElementId(elementId));
-          if (element != null) element.clearPlacedShape();
-        case DefinitionNode(_), ParameterNode(_):
-      }
-
-      for (dependent in index.dependents(current)) pending.push(dependent);
-    }
-  }
-
-  private function topologicalOrder():Array<Feature> {
-    var order:Array<Feature> = [];
-    var visiting = new Map<Int, Bool>();
-    var visited = new Map<Int, Bool>();
-    var limit = rollbackIndex < 0 ? features.length : rollbackIndex + 1;
-    for (index in 0...limit) if (features[index].active) visit(features[index], visiting, visited, order);
-    return order;
-  }
-
-  private function visit(feature:Feature, visiting:Map<Int, Bool>, visited:Map<Int, Bool>, order:Array<Feature>):Void {
-    var key = feature.id.toInt();
-    if (visited.exists(key)) return;
-    if (visiting.exists(key)) throw new ParametricError("feature dependency cycle detected");
-
-    visiting.set(key, true);
-    for (dependency in feature.dependencies()) {
-      var dependencyFeature = byId.get(dependency.toInt());
-      if (dependencyFeature == null) throw new ParametricError("feature dependency is missing");
-      if (!dependencyFeature.active) throw new ParametricError("active feature depends on an inactive feature");
-      visit(dependencyFeature, visiting, visited, order);
-    }
-    visiting.remove(key);
-    visited.set(key, true);
-    order.push(feature);
+    DocumentRecompute.propagate(this, pending);
   }
 }
 

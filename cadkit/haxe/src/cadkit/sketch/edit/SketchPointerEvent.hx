@@ -1,7 +1,7 @@
 package cadkit.sketch.edit;
 
 /** A pointer event in sketch coordinates, with the modifiers a tool cares about. */
-class SketchPointerEvent {
+struct SketchPointerEvent implements Hashable {
   public final x:Float;
   public final y:Float;
   /** How many sketch units one screen pixel covers at this zoom. */

@@ -175,7 +175,9 @@ class HobberDrives {
   public static function nutBlockPose(d:HobberDriveAxis, nut:BallNut):AssemblyFrame {
     var face = nut.mountingFace();
     if (face == null) throw "Hobber nut has no mounting face";
-    return F.compose(poses(d).get("nut"), face.pose);
+    var nutPose = poses(d).get("nut");
+    if (nutPose == null) throw "Hobber drive lost its nut pose";
+    return F.compose(nutPose, face.pose);
   }
 
   /** The block's two carriage bolts: mouths on its base end, direction out of the block into the carriage. */
@@ -192,8 +194,12 @@ class HobberDrives {
   /** The tapped holes and dowels `SupportedScrewDrive.seatHoles` asks for under one support (`"fixed"` or `"floating"`). */
   public static function seatHoles(d:HobberDriveAxis, support:String):Array<HobberDriveHole> {
     return [for (h in d.drive.seatHoles(d.axis, d.length)) if (h.support == support) {
-      var drill = h.kind == "tapped"
-        ? machinekit.standard.SocketHeadCapScrew.catalog().get(h.thread).tapDrill : h.diameter;
+      var drill = h.diameter;
+      if (h.kind == "tapped") {
+        var thread = h.thread;
+        if (thread == null) throw "Tapped seat hole requires thread";
+        drill = machinekit.standard.SocketHeadCapScrew.catalog().get(thread).tapDrill;
+      }
       {
         position:[h.position.x, h.position.y, h.position.z], direction:[
           h.direction.x,
@@ -209,7 +215,12 @@ class HobberDrives {
       support:String):Array<machinekit.component.ManufacturingRoute.RouteHole> {
     var counts = new Map<String, Int>(), result = [];
     for (h in d.drive.seatHoles(d.axis, d.length)) if (h.support == support) {
-      var spec = h.kind == "tapped" ? machinekit.standard.SocketHeadCapScrew.catalog().get(h.thread) : null;
+      var spec = null;
+      if (h.kind == "tapped") {
+        var thread = h.thread;
+        if (thread == null) throw "Tapped seat hole requires thread";
+        spec = machinekit.standard.SocketHeadCapScrew.catalog().get(thread);
+      }
       var n = (counts.get(h.kind) ?? 0) + 1;
       counts.set(h.kind, n);
       result.push({
@@ -234,8 +245,10 @@ class HobberDrives {
    */
   public static function mountRelief(d:HobberDriveAxis):Array<Float> {
     var mount = d.drive.fixed, pose = poses(d).get("mount");
-    return reliefs.get(mount.geometryKey() + "|" + materia.project.CanonicalJson.write(pose),
-      () -> measureRelief(mount, pose));
+    if (pose == null) throw "Hobber drive lost its mount pose";
+    var resolvedPose = pose;
+    return reliefs.get(mount.geometryKey() + "|" + materia.project.CanonicalJson.write(resolvedPose),
+      () -> measureRelief(mount, resolvedPose));
   }
 
   /** Reliefs by the mount's geometry and pose: the saddle's pad and pieces ask for the same mount's relief, and each answer

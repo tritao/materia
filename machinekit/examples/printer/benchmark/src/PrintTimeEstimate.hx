@@ -99,6 +99,8 @@ class PrintTimeEstimate {
         var pieces = switch geometry {
           case Line(_, _):
             1;
+          case Ruled(_, _):
+            throw "estimate: print time estimate cannot represent wire station paths";
           case Arc(_, radius, _, sweep), Circular(_, radius, _, sweep, _, _):
             var step = 2.0 * Math.acos(Math.max(0.0, 1.0 - CHORD_SAGITTA / radius));
             Math.max(1, Math.ceil(Math.abs(sweep) / Math.max(step, 1e-3))).toInt();

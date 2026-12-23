@@ -36,7 +36,7 @@ class HumanAttachment {
  * skeleton pose, and rigid attachments that follow bones. Place it by
  * transforming root; advance() plays the current clip and moves everything.
  */
-class HumanCharacter {
+class HumanCharacter implements std.Disposable {
   public final asset:AnimationAsset;
   public final instance:AnimationInstance;
   public final player:ClipPlayer;

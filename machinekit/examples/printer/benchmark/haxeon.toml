@@ -2,7 +2,7 @@ version = 1
 entry = "PrintingBenchmark"
 sourceRoots = ["src", ".."]
 target = "host"
-nullSafety = "warn"
+nullSafety = "strict"
 outputDir = "build"
 
 [package]

@@ -34,14 +34,31 @@ class TendingElectricSimScene {
     arm = AssemblySimulationBridge.toRobotModel(armScene.assemblyDefinition,
       AssemblyPhysicalPartView.fromSceneArtifact(armScene));
     // Reference blanks are illustration geometry, not a second copy of the cell stock.
-    var definition:materia.assembly.AssemblyDefinition = cast toolScene.assemblyDefinition;
-    var referenceState = new AssemblyState(definition),
+    var rawDefinition:materia.assembly.AssemblyDefinition = cast toolScene.assemblyDefinition;
+    var referenceState = new AssemblyState(rawDefinition),
       referenceGrasps:Map<String, materia.assembly.AssemblyRecord.AssemblyFrame> = [];
     for (side in ["a", "b"]) referenceGrasps.set(side, referenceState.worldPose(side + "-blank-60"));
     var hidden = ["a-blank-60", "b-blank-60"];
-    definition.occurrences = [for (o in definition.occurrences) if (hidden.indexOf(o.id) < 0) o];
-    definition.joints = [for (j in definition.joints) if (hidden.indexOf(j.parent) < 0
+    var filteredOccurrences = [for (o in rawDefinition.occurrences) if (hidden.indexOf(o.id) < 0) o];
+    var filteredJoints = [for (j in rawDefinition.joints) if (hidden.indexOf(j.parent) < 0
       && hidden.indexOf(j.child) < 0) j];
+    var definition:materia.assembly.AssemblyDefinition = {
+      schemaVersion: rawDefinition.schemaVersion,
+      id: rawDefinition.id,
+      lengthUnit: rawDefinition.lengthUnit,
+      definitions: rawDefinition.definitions,
+      occurrences: filteredOccurrences,
+      joints: filteredJoints,
+      couplings: rawDefinition.couplings,
+      assemblies: rawDefinition.assemblies,
+      exposedConnectors: rawDefinition.exposedConnectors,
+      mates: rawDefinition.mates,
+      actuators: rawDefinition.actuators,
+      encoders: rawDefinition.encoders,
+      elasticNetworks: rawDefinition.elasticNetworks,
+      sensors: rawDefinition.sensors,
+      switches: rawDefinition.switches
+    };
     var authored = new AssemblyState(definition);
     for (side in ["a", "b"]) jawOriginMm.set(side, authored.joint(side + "-jaw-opening"));
     var physical = AssemblyPhysicalPartView.fromSceneArtifact(toolScene);
@@ -50,8 +67,10 @@ class TendingElectricSimScene {
       cadkit.parametric.DocumentCodec
       .parseJson(std.fs.Files.readText("machinekit/examples/dh-gripper/build/reference-frame.json").unwrap());
     var offset:Array<Float> = cast reference.offset;
+    var updatedDefinitions:Array<materia.assembly.AssemblyDefinition.AssemblyComponentDefinition> = [];
     for (d in definition.definitions) {
       var part = [for (p in physical.parts) if (p.id == d.id) p][0];
+      var hulls:Array<Array<Float>>;
       if (d.id.indexOf("finger-") >= 0) {
         var boxes = machinekit.robotics.OffsetFingerGeometry.collisionBoxes(d.id.endsWith("left"));
         var rendered = [for (p in toolScene.parts) if (p.id == d.id) p][0];
@@ -67,7 +86,7 @@ class TendingElectricSimScene {
           }
           if (!covered) throw "Simulation finger construction no longer encloses the reviewed finger mesh";
         }
-        d.collisionHulls = [for (box in boxes) {
+        hulls = [for (box in boxes) {
           var points:Array<Float> = [];
           for (x in [box[0], box[1]]) for (y in [box[2], box[3]]) for (z in [box[4], box[5]]) {
             points.push(x + offset[0]);
@@ -84,12 +103,12 @@ class TendingElectricSimScene {
           + toolSha256 + "-" + d.id + ".json";
         if (std.fs.Files.metadata(cache).isOk()) {
           var saved:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(cache).unwrap());
-          d.collisionHulls = cast saved.pieces;
+          hulls = cast saved.pieces;
           inflation.set(d.id, saved.inflationMm);
         } else {
           println("Decomposing electric service geometry: " + d.id);
           var decomposed = new collisionkit.native.NativeConvexDecomposer().decompose(vertices, indices, 32, 0);
-          d.collisionHulls = decomposed.pieces;
+          hulls = decomposed.pieces;
           inflation.set(d.id, decomposed.inflation);
           std.fs.Files.writeText(cache,
             materia.project.CanonicalJson.write({pieces: decomposed.pieces, inflationMm: decomposed.inflation}))
@@ -97,12 +116,35 @@ class TendingElectricSimScene {
         }
       } else {
         var rendered = [for (p in toolScene.parts) if (p.id == d.id) p][0];
-        d.collisionHulls = [cadkit.ConvexHullVertices.enclosingFromMesh(rendered.vertices,
+        hulls = [cadkit.ConvexHullVertices.enclosingFromMesh(rendered.vertices,
           rendered.vertexCount,
           0.001,
           0.151).vertices];
       }
+      updatedDefinitions.push({
+        id: d.id,
+        connectors: d.connectors,
+        robotFlangeConnector: d.robotFlangeConnector,
+        collisionHulls: hulls
+      });
     }
+    definition = {
+      schemaVersion: definition.schemaVersion,
+      id: definition.id,
+      lengthUnit: definition.lengthUnit,
+      definitions: updatedDefinitions,
+      occurrences: definition.occurrences,
+      joints: definition.joints,
+      couplings: definition.couplings,
+      assemblies: definition.assemblies,
+      exposedConnectors: definition.exposedConnectors,
+      mates: definition.mates,
+      actuators: definition.actuators,
+      encoders: definition.encoders,
+      elasticNetworks: definition.elasticNetworks,
+      sensors: definition.sensors,
+      switches: definition.switches
+    };
     tool = AssemblySimulationBridge.toRobotModel(definition,
       physical, null, null, id -> {
         var occurrence = [for (o in definition.occurrences) if (o.id == id) o][0];

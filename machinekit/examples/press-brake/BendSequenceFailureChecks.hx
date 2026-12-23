@@ -36,8 +36,8 @@ class BendSequenceFailureChecks {
       {uts: 400, yield: 250, youngs: 205000});
     var part = new SheetBuilder(stock), sheet = part.sheet, root = part.wall(WallOutline.rectangle(15, 120));
     var radius = stock.defaultRadius(Math.PI / 2);
-    var left = part.flange(root, 1, 40, Math.PI / 2, radius);
-    var right = part.flange(root, 3, 40, Math.PI / 2, radius);
+    part.flange(root, 1, 40, Math.PI / 2, radius);
+    part.flange(root, 3, 40, Math.PI / 2, radius);
     var geometry = PressGeometry.of(press), prisms = new CoalPrismQuery();
     var grips = new GeometricGripCheck(geometry, new GripperBox(10, 10, 15), prisms);
     var timing = new BendTimeModel(press.phaseSpeeds, 1, 3, 1, 4, 2, 200, 100, 0.3);

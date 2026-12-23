@@ -137,9 +137,12 @@ class BendingVacuumTool implements ArmTool {
     if (sources.length != 1) throw "Bending vacuum model needs exactly one installed source";
     var rated = sources[0].ratedVacuumKpa;
     if (rated == null) throw "The installed bending ejector has no maximum vacuum value";
-    var model = SuctionModels.ideal(rated);
+    var baseModel = SuctionModels.ideal(rated);
     // Reach the physical cup surface from the authored holding-clearance datum.
-    model.pickupPressDepthMetres = SimulatedSuctionTool.CLEARANCE + PICKUP_CONTACT_ALLOWANCE_METRES;
-    return model;
+    return {
+      sealedVacuumKpa: baseModel.sealedVacuumKpa,
+      graspThresholdKpa: baseModel.graspThresholdKpa,
+      pickupPressDepthMetres: SimulatedSuctionTool.CLEARANCE + PICKUP_CONTACT_ALLOWANCE_METRES
+    };
   }
 }

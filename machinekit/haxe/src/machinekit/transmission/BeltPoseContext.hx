@@ -53,7 +53,7 @@ class BeltPoseContext {
       detents: srcLimits.detents,
       rest: srcLimits.rest
     };
-    var copy:KinematicJoint = {
+    return {
       id: joint.id,
       type: joint.type,
       role: joint.role,
@@ -63,14 +63,13 @@ class BeltPoseContext {
       childConnector: joint.childConnector,
       axis: joint.axis,
       limits: limits,
-      defaultValue: joint.defaultValue
+      defaultValue: joint.defaultValue,
+      closureTolerance: joint.closureTolerance,
+      driven: joint.driven,
+      includePath: joint.includePath,
+      passive: joint.passive,
+      biasForce: joint.biasForce
     };
-    if (joint.closureTolerance != null) copy.closureTolerance = joint.closureTolerance;
-    if (joint.driven != null) copy.driven = joint.driven;
-    if (joint.includePath != null) copy.includePath = joint.includePath;
-    if (joint.passive != null) copy.passive = joint.passive;
-    if (joint.biasForce != null) copy.biasForce = joint.biasForce;
-    return copy;
   }
 
   /** Every source starts at the same authored zero pose. */

@@ -36,23 +36,69 @@ class ProposalReplanTests {
     }]);
 
   static function document(source:MineralFoundation, revision:Int):ToolingDocument {
-    var result = SinglePocketSetup.document();
-    result.input = FoundationToolingAdapter.snapshot(source, "proposal-lifting-fixture", revision);
-
-    result.setup.revision = revision;
-    result.setup.sourceFingerprint = ToolingCodec.inputFingerprint(result.input);
-    result.recipe.designReview.minimumLiftingPoints = 4;
+    var base = SinglePocketSetup.document();
+    var snapshot = FoundationToolingAdapter.snapshot(source, "proposal-lifting-fixture", revision);
+    var bs = base.setup, br = base.recipe, bd = br.designReview;
+    var result:ToolingDocument = {
+      input: snapshot,
+      setup: {
+        id: bs.id,
+        revision: revision,
+        sourceFingerprint: ToolingCodec.inputFingerprint(snapshot),
+        sourceToMold: bs.sourceToMold,
+        fillHeightMm: bs.fillHeightMm,
+        freeboardMm: bs.freeboardMm
+      },
+      recipe: {
+        former: br.former,
+        featureRules: br.featureRules,
+        designReview: {
+          minimumCornerRadiusMm: bd.minimumCornerRadiusMm,
+          minimumInsertCoverMm: bd.minimumInsertCoverMm,
+          minimumInsertEdgeMm: bd.minimumInsertEdgeMm,
+          minimumFixingAccessMm: bd.minimumFixingAccessMm,
+          minimumLiftingPoints: 4,
+          removalClearanceMm: bd.removalClearanceMm
+        },
+        id: br.id,
+        revision: br.revision,
+        panel: br.panel,
+        core: br.core,
+        jointClearance: br.jointClearance,
+        jointLiningAllowance: br.jointLiningAllowance,
+        jointMachiningAllowance: br.jointMachiningAllowance,
+        hardware: br.hardware,
+        coreWireAxis: br.coreWireAxis,
+        adhesiveLineThickness: br.adhesiveLineThickness,
+        mixDensityKgM3: br.mixDensityKgM3,
+        steelDensityKgM3: br.steelDensityKgM3,
+        handlingLoadFactor: br.handlingLoadFactor,
+        linerThickness: br.linerThickness,
+        routerDiameter: br.routerDiameter,
+        minimumLigament: br.minimumLigament,
+        resinSpec: br.resinSpec,
+        releaseSystem: br.releaseSystem,
+        adhesiveSpec: br.adhesiveSpec,
+        processEvidence: br.processEvidence
+      }
+    };
     return ToolingCodec.copy(result);
   }
 
   static function options(source:ToolingDocument):CastingMoldOptions {
-    var result = RegionCorePlannerTests.options(source);
-    result.serviceOrientation = F.identity();
-    result.precision = [for (insert in source.input.inserts) {
-      insertId: insert.id, jigReference: null,
-      masterReference: null, masterFlatnessMm: null, releaseSpec: null, holeProtectionReference: null, evidence: []
-    }];
-    return result;
+    var base = RegionCorePlannerTests.options(source);
+    return {
+      foundationJointProcesses: base.foundationJointProcesses,
+      replicationJigs: base.replicationJigs,
+      precision: [for (insert in source.input.inserts) {
+        insertId: insert.id, jigReference: null,
+        masterReference: null, masterFlatnessMm: null, releaseSpec: null, holeProtectionReference: null, evidence: []
+      }],
+      compaction: base.compaction,
+      serviceOrientation: F.identity(),
+      overlapRule: base.overlapRule,
+      liftingEvidence: base.liftingEvidence
+    };
   }
 
   public static function main():Void run();

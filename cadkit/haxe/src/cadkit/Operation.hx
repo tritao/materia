@@ -5,7 +5,7 @@ import cadkit.threads.ThreadedFace;
 import cadkit.threads.Threads;
 
 /** Owning result and topology history for one modeling operation. */
-class Operation {
+class Operation implements std.Disposable {
   private var threadSources:Array<{attribute:ThreadedFace, face:Shape}>;
   private var native:CadKit.OwnedOperationHandle;
   private var resultKey:Null<String>;
@@ -109,6 +109,10 @@ class Operation {
     for (source in threadSources) source.face.close();
     threadSources.truncate(0);
     return native.close();
+  }
+
+  public function dispose():Void {
+    close();
   }
 
   public function isClosed():Bool {

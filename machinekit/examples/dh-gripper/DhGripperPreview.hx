@@ -204,15 +204,16 @@ class DhGripperPreview {
       var right = rightOpen.translate(new Vector(-25, 0, 0).native());
       owned.push(right);
       var padLeft:Shape, padRight:Shape;
-      var fingerLeft:Shape = null, fingerRight:Shape = null;
+      var fingerLeft:Null<Shape> = null, fingerRight:Null<Shape> = null;
       if (custom) {
         var fl = DhCustomFingers.make(true, variant), fr = DhCustomFingers.make(false, variant);
-        fingerLeft = fl.shape.cloneShape();
-        fingerRight = fr.shape.cloneShape();
+        var fLeft = fl.shape.cloneShape(), fRight = fr.shape.cloneShape();
+        fingerLeft = fLeft;
+        fingerRight = fRight;
         fl.close();
         fr.close();
-        owned.push(fingerLeft);
-        owned.push(fingerRight);
+        owned.push(fLeft);
+        owned.push(fRight);
         var pl = DhCustomFingers.contact(true), pr = DhCustomFingers.contact(false);
         padLeft = pl.shape.cloneShape();
         padRight = pr.shape.cloneShape();
@@ -225,13 +226,13 @@ class DhGripperPreview {
           if (j == 0) carriages.push(shape);
           else fasteners.push(shape);
         }
-        DhCustomFingers.check(fingerLeft, fingerRight, carriages, fasteners, variant);
+        DhCustomFingers.check(fLeft, fRight, carriages, fasteners, variant);
         // Jaw motion is X only. A separating Y plane proves housing clearance
         // for every jaw coordinate, even though supplier housing is surface-only.
-        for (finger in [fingerLeft, fingerRight]) if (finger.bounds().get_min().get_y()
+        for (finger in [fLeft, fRight]) if (finger.bounds().get_min().get_y()
           - body.bounds().get_max().get_y() < 1) throw "Custom finger has less than 1 mm housing clearance";
         println("Custom fingers clear the fixed housing by at least 1 mm throughout X travel");
-        var l = Shape.compound([left, fingerLeft]), r = Shape.compound([right, fingerRight]);
+        var l = Shape.compound([left, fLeft]), r = Shape.compound([right, fRight]);
         owned.push(l);
         owned.push(r);
         left = l;
@@ -347,9 +348,11 @@ class DhGripperPreview {
           model.mate(id + "-mount", "fixed", jaw, id, id, "mount");
         }
         std.fs.Files.createDirectory(directory() + "/build/" + variant).unwrap();
+        var fLeft = fingerLeft, fRight = fingerRight;
+        if (fLeft == null || fRight == null) throw "Missing custom fingers";
         for (i in 0...2) {
           var id = i == 0 ? "finger-left" : "finger-right", jaw = i == 0 ? "jaw-left" : "jaw-right";
-          var finger = (i == 0 ? fingerLeft : fingerRight).translate(offset.native());
+          var finger = (i == 0 ? fLeft : fRight).translate(offset.native());
           owned.push(finger);
           parts.push(render(id,
             (variant == "sls-pa12" ? "SLS PA12 " : "CNC aluminium ") + (i == 0 ? "left finger" : "right finger"),
@@ -385,24 +388,54 @@ class DhGripperPreview {
         model.add("blank-60");
       }
       DhGripperJaws.check(model, left, right, padLeft, padRight, custom ? 26 : 0);
-      var definition = model.definition("dh-pgc-articulated-reference");
-      for (component in definition.definitions) component.collisionHulls = [];
-      var artifact:materia.project.SceneArtifact.SceneArtifactData = {
-        lengthUnit: "mm",
-        metresPerUnit: 0.001,
-        parts: parts,
-        assemblyDefinition: definition,
-        assemblyState: model.initialState("dh-pgc-articulated-reference").record()
+      var baseDefinition = model.definition("dh-pgc-articulated-reference");
+      var definition:materia.assembly.AssemblyDefinition = {
+        schemaVersion: baseDefinition.schemaVersion,
+        id: baseDefinition.id,
+        lengthUnit: baseDefinition.lengthUnit,
+        definitions: [for (component in baseDefinition.definitions) {
+          id: component.id,
+          connectors: component.connectors,
+          robotFlangeConnector: component.robotFlangeConnector,
+          collisionHulls: []
+        }],
+        occurrences: baseDefinition.occurrences,
+        joints: baseDefinition.joints,
+        couplings: baseDefinition.couplings,
+        assemblies: baseDefinition.assemblies,
+        exposedConnectors: baseDefinition.exposedConnectors,
+        mates: baseDefinition.mates,
+        actuators: baseDefinition.actuators,
+        encoders: baseDefinition.encoders,
+        elasticNetworks: baseDefinition.elasticNetworks,
+        sensors: baseDefinition.sensors,
+        switches: baseDefinition.switches
       };
-      if (custom) {
+      var presentation = if (custom) {
         var bounds = body.bounds(), low = bounds.get_min(), high = bounds.get_max();
-        artifact.presentation = DhGripperPresentation.build(definition,
+        DhGripperPresentation.build(definition,
           {
             x: (low.get_x() + high.get_x()) / 2 + offset.x,
             y: (low.get_y() + high.get_y()) / 2 + offset.y,
             z: (low.get_z() + high.get_z()) / 2 + offset.z
           });
-      }
+      } else null;
+      var artifact:materia.project.SceneArtifact.SceneArtifactData = presentation == null
+        ? {
+          lengthUnit: "mm",
+          metresPerUnit: 0.001,
+          parts: parts,
+          assemblyDefinition: definition,
+          assemblyState: model.initialState("dh-pgc-articulated-reference").record()
+        }
+        : {
+          lengthUnit: "mm",
+          metresPerUnit: 0.001,
+          parts: parts,
+          assemblyDefinition: definition,
+          assemblyState: model.initialState("dh-pgc-articulated-reference").record(),
+          presentation: presentation
+        };
       var result = SceneArtifact.encode(artifact);
       for (shape in owned) shape.close();
       println(custom ? 'Retained six supplier carriage/screw solids and both connectors; fitted two custom fingers'
@@ -453,14 +486,36 @@ class DhGripperPreview {
       }
       var state = new cadkit.modeling.AssemblyState(definition);
       state.setJoint(DhGripperJaws.MASTER, (opening - (custom ? 26 : 0)) / 2);
-      scene.assemblyState = state.record();
-      if (custom && scene.presentation != null) {
+      var updatedPresentation = if (custom && scene.presentation != null) {
         var details = scene.presentation.views.filter(view -> view.id == "jaw-detail");
         if (details.length != 1
           || details[0].sections.length != 1) throw "Jaw detail requires exactly one guide section";
-        scene.presentation = DhGripperPresentation.build(definition, details[0].sections[0].point);
-      }
-      std.fs.Files.write(directory() + '/build/$prefix-opening-$opening.mtrg', SceneArtifact.encode(scene)).unwrap();
+        DhGripperPresentation.build(definition, details[0].sections[0].point);
+      } else scene.presentation;
+      var updatedScene:materia.project.SceneArtifact.SceneArtifactData = {
+        sheets: scene.sheets,
+        lengthUnit: scene.lengthUnit,
+        metresPerUnit: scene.metresPerUnit,
+        parts: scene.parts,
+        assemblyDefinition: scene.assemblyDefinition,
+        assemblyState: state.record(),
+        presentation: updatedPresentation,
+        recipeDocument: scene.recipeDocument,
+        recipeDiagnostics: scene.recipeDiagnostics,
+        machining: scene.machining,
+        mobileBase: scene.mobileBase,
+        missions: scene.missions,
+        robotTools: scene.robotTools,
+        robotSensors: scene.robotSensors,
+        machineMotion: scene.machineMotion,
+        controllers: scene.controllers,
+        signals: scene.signals,
+        project: scene.project,
+        printing: scene.printing,
+        wireCutting: scene.wireCutting
+      };
+      std.fs.Files.write(directory() + '/build/$prefix-opening-$opening.mtrg',
+        SceneArtifact.encode(updatedScene)).unwrap();
     }
   }
 }

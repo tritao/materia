@@ -49,7 +49,8 @@ class BendingRobotGeometry {
       var distance = 0.0;
       for (i in 0...reference.length) distance += (candidate.q[i] - reference[i]) * (candidate.q[i] - reference[i]);
       var found = false;
-      for (entry in groups) {
+      for (gIndex in 0...groups.length) {
+        var entry = groups[gIndex];
         var same = true;
         for (i in 0...reference.length) {
           var delta = candidate.q[i] - entry.q[i];
@@ -59,8 +60,12 @@ class BendingRobotGeometry {
         if (!same) continue;
         found = true;
         if (distance < entry.distance) {
-          entry.q = candidate.q.copy();
-          entry.distance = distance;
+          groups[gIndex] = {
+            branch: entry.branch,
+            serial: entry.serial,
+            q: candidate.q.copy(),
+            distance: distance
+          };
         }
         break;
       }
@@ -83,8 +88,10 @@ class BendingRobotGeometry {
     assembly.connectPorts("arm-air", "air", "air", "arm", "compressedAir");
     assembly.exposePort("vacuumControl", "arm/tool/valve", "control");
     var scene = SceneArtifact.decode(SceneArtifact.encode(AssemblyPreview.scene(assembly, "bending-reach")));
-    BendingCellMotion.configure(scene.assemblyDefinition, "arm/");
-    var converted = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
+    var definition = scene.assemblyDefinition;
+    if (definition == null) throw "Bending reach has no assembly definition";
+    BendingCellMotion.configure(definition, "arm/");
+    var converted = AssemblySimulationBridge.toRobotModel(definition,
       AssemblyPhysicalPartView.fromSceneArtifact(scene));
     var tool = source.tool;
     if (tool == null || tool.primaryFrame == null) throw "Bending reach needs the mounted primary contact frame";

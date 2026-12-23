@@ -11,7 +11,28 @@ class OverheadArmPreview {
   public static function cell():Bytes {
     var cell = new OverheadArm();
     var scene = AssemblyPreview.scene(cell, "overhead-arm");
-    scene.robotTools = RobotScene.robotTools(cell.arm.tool, "arm/tool");
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: RobotScene.robotTools(cell.arm.tool, "arm/tool"),
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     function ready(x:Float, y:Float):SceneArtifactMissionStep {
       var targets:Array<SceneArtifactJointTarget> = [
         {joint: "x", position: x / 1000},
@@ -24,17 +45,38 @@ class OverheadArmPreview {
       });
       return {kind: "moveJoints", at: {occurrence: "arm/tool/cup", connector: "contact"}, joints: targets};
     }
-    scene.missions = [{
-      loop: false,
-      steps: [
-        ready(200, 0),
-        {kind: "pick", at: {occurrence: "workpiece", connector: "top"}},
-        ready(200, 0),
-        ready(2800, 1500),
-        {kind: "place", at: {occurrence: "padPlace", connector: "top"}},
-        ready(2800, 1500)
-      ]
-    }];
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: [{
+        loop: false,
+        steps: [
+          ready(200, 0),
+          {kind: "pick", at: {occurrence: "workpiece", connector: "top"}},
+          ready(200, 0),
+          ready(2800, 1500),
+          {kind: "place", at: {occurrence: "padPlace", connector: "top"}},
+          ready(2800, 1500)
+        ]
+      }],
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     return SceneArtifact.encode(scene);
   }
 }

@@ -17,7 +17,6 @@ class MobileWelderCell extends MachineAssembly {
   public final tableTop:Float;
   public function new(tracking:Bool = false) {
     super();
-    group("Robot");
     robot = new MobileWeldingRobot(null, null, null, tracking);
     work = new WeldingWorkpiece();
     var carrierRadius = Math.sqrt(Math.pow(robot.length, 2) + Math.pow(robot.width, 2)) / 2;
@@ -26,6 +25,7 @@ class MobileWelderCell extends MachineAssembly {
     var dockStandoff = carrierRadius + chargerRadius + 300;
     charger = new BatteryCharger(robot.battery.nominalVolts, 3000, dockStandoff);
     tableTop = RobotArm.TABLE_TOP + MobileBase.DECK_Z + MobileBase.DECK_THICKNESS;
+    group("Robot");
     include("robot", robot, MobileBaseCell.floorFrame(ORIGIN));
     group("Room");
     addComponent("floor",
@@ -47,6 +47,7 @@ class MobileWelderCell extends MachineAssembly {
       qw: Math.cos(Math.PI / 4)
     };
     var tableFrame = solvedPoses().get("table");
+    if (tableFrame == null) throw "Mobile welder cell has no solved pose for table";
     var seat = AssemblyFrames.compose(AssemblyFrames.inverse(tableFrame),
       AssemblyFrames.compose(desired, memberConnectorFrame("work/basePlate", "base")));
     addMemberConnector("table", "weldmentSeat", seat);

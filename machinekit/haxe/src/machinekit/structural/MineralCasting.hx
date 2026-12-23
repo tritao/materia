@@ -179,8 +179,12 @@ class MineralCasting extends MachineComponent {
     .snapshot(cadkit.parametric.DocumentCodec.parseJson(parameterToken("embeddedAnchors")));
 
   public function foundationDatumScheme():Null<materia.casting.FoundationDatumScheme> {
-    var raw:Dynamic = cadkit.parametric.DocumentCodec.parseJson(parameterToken("datumScheme"));
-    return raw == null ? null : materia.casting.FoundationDatumScheme.FoundationDatums.snapshot(raw);
+    var raw = cadkit.parametric.DocumentCodec.parseJsonValue(parameterToken("datumScheme"));
+    return switch raw {
+      case Null: null;
+      case _: materia.casting.FoundationDatumScheme.FoundationDatums
+        .snapshot(cadkit.parametric.DocumentCodec.fromJson(raw));
+    };
   }
 
   public function precisionRequirements():Array<materia.casting.InterfaceRequirement> {

@@ -1,10 +1,13 @@
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingSolid;
+import materia.casting.InsertHole;
 import materia.casting.InsertSpec.InsertBody;
 import materia.casting.InsertManufacturing;
 import materia.casting.InsertManufacturing.InsertManufacturingCodec as Codec;
 import materia.casting.InsertBlankFit;
 import materia.casting.InsertBlankFit.InsertBlankFitResult;
+import materia.tooling.casting.CastingToolingInput.CastingToolingInsert;
 import materia.tooling.casting.InsertManufacturingPlan;
 import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 
@@ -19,6 +22,54 @@ class InsertManufacturingTests {
     try fn() catch (e:Exception) error = '$e';
     check(error.indexOf(expected) >= 0, 'Expected "$expected", got "$error"');
   }
+  static function withDraft(d:InsertManufacturing, ?blank:InsertBlank,
+      ?holeRoutes:Array<{holeId:String, route:InsertHoleRoute}>, ?inspections:Array<InsertInspection>,
+      ?processReference:materia.casting.CastingInput.CastingTextInput):InsertManufacturing return {
+        material: d.material,
+        blank: blank == null ? d.blank : blank,
+        holeRoutes: holeRoutes == null ? d.holeRoutes : holeRoutes,
+        mountingRequirements: d.mountingRequirements,
+        inspections: inspections == null ? d.inspections : inspections,
+        processReference: processReference == null ? d.processReference : processReference
+      };
+  static function withInsert(insert:CastingToolingInsert, ?origin:materia.casting.InsertOrigin,
+      ?interfaces:Array<materia.casting.InterfaceRequirement>):CastingToolingInsert return {
+        id: insert.id,
+        body: insert.body,
+        holes: insert.holes,
+        anchorage: insert.anchorage,
+        origin: origin == null ? insert.origin : origin,
+        interfaces: interfaces == null ? insert.interfaces : interfaces,
+        material: insert.material,
+        pose: insert.pose,
+        role: insert.role,
+        label: insert.label,
+        positionTolerance: insert.positionTolerance,
+        finish: insert.finish
+      };
+  static function withFrameZ(frame:AssemblyFrame, z:Float):AssemblyFrame return {
+    x: frame.x,
+    y: frame.y,
+    z: z,
+    qx: frame.qx,
+    qy: frame.qy,
+    qz: frame.qz,
+    qw: frame.qw
+  };
+  static function withHole(hole:InsertHole, frame:AssemblyFrame, depth:Float):InsertHole return {
+    id: hole.id,
+    frame: frame,
+    diameter: hole.diameter,
+    depth: depth,
+    extent: hole.extent,
+    thread: hole.thread,
+    tapDrill: hole.tapDrill,
+    threadDepth: hole.threadDepth,
+    clearanceDiameter: hole.clearanceDiameter,
+    counterbore: hole.counterbore,
+    relief: hole.relief,
+    limits: hole.limits
+  };
   public static function run():Void {
     var material =
       materia.casting.InsertMaterial.InsertMaterials.specification(materia.casting.InsertMaterial.C45Bright);
@@ -37,7 +88,7 @@ class InsertManufacturingTests {
       default: false;
     }),
       "unselected stock remains explicit");
-    draft.blank = Stock("synthetic-flat-bar", Box(40, 30, 20), F.identity());
+    draft = withDraft(draft, Stock("synthetic-flat-bar", Box(40, 30, 20), F.identity()));
     check((switch (InsertBlankFit.assess(body, draft.blank)) {
       case Fits: true;
       default: false;
@@ -95,17 +146,18 @@ class InsertManufacturingTests {
         default:
           false;
       }, "parallel classification accounts for accumulated angular error over the insert length");
-    draft.inspections = [BlankDimensions(0)];
+    draft = withDraft(draft, null, null, [BlankDimensions(0)]);
     rejects(() -> Codec.record(draft), "tolerance must be positive");
-    draft.inspections = [BlankDimensions(0.1), BlankDimensions(0.2)];
+    draft = withDraft(draft, null, null, [BlankDimensions(0.1), BlankDimensions(0.2)]);
     rejects(() -> Codec.record(draft), "Duplicate insert manufacturing inspection");
-    draft.inspections = [MaterialIdentity, BlankDimensions(0.1), BondSurface];
+    draft = withDraft(draft, null, null, [MaterialIdentity, BlankDimensions(0.1), BondSurface]);
     var copy = Codec.snapshot(Codec.record(draft));
     copy.inspections.pop();
     check(draft.inspections.length == 3, "inspection choices are copied defensively");
-    draft.processReference = materia.casting.CastingInput.CastingTextInput.Known("synthetic-shop-process");
+    draft = withDraft(draft, null, null, null,
+      materia.casting.CastingInput.CastingTextInput.Known("synthetic-shop-process"));
     var holes = TestInsertHoles.through(5, 20);
-    var insert:materia.tooling.casting.CastingToolingInput.CastingToolingInsert = {
+    var insert:CastingToolingInsert = {
       id: "synthetic-seat",
       body: body,
       holes: holes,
@@ -125,10 +177,11 @@ class InsertManufacturingTests {
     check(pending.validation.filter(v -> v.status == Pending && v.message.indexOf("hole route fixing") >= 0).length
       == 1,
       "missing hole route blocks manufacturing readiness with source hole ID");
-    draft.holeRoutes = [{holeId: "missing", route: InsertHoleRoute.BeforeCasting}];
+    draft = withDraft(draft, null, [{holeId: "missing", route: InsertHoleRoute.BeforeCasting}]);
     rejects(() -> Codec.references(draft, holes, []), "unknown insert hole");
-    draft.holeRoutes = [{holeId: "fixing", route: InsertHoleRoute.BeforeCasting}];
+    draft = withDraft(draft, null, [{holeId: "fixing", route: InsertHoleRoute.BeforeCasting}]);
     draft.inspections.push(HolePosition("fixing", 0.05));
+    insert = withInsert(insert, materia.casting.InsertOrigin.Fabricated(draft));
     var before = InsertManufacturingPlan.build(insert);
     check(before.operations.filter(op -> op.kind == Drill && op.stage == InsertOperationStage.BeforeCasting).length
       == 1,
@@ -139,7 +192,8 @@ class InsertManufacturingTests {
     check(before.validation.filter(v -> v.rule == "fabrication.insert.inspection.synthetic-seat"
       && v.status == Pending).length == 1,
       "an inspection plan never becomes a physical inspection result");
-    draft.holeRoutes[0].route = InsertHoleRoute.TransferAfterCasting;
+    draft = withDraft(draft, null, [{holeId: "fixing", route: InsertHoleRoute.TransferAfterCasting}]);
+    insert = withInsert(insert, materia.casting.InsertOrigin.Fabricated(draft));
     var after = InsertManufacturingPlan.build(insert);
     check(materia.casting.InsertStages.holes({
       body: insert.body,
@@ -166,7 +220,7 @@ class InsertManufacturingTests {
     check(after.inspectionRequirements.filter(row -> row.kind == InsertInspectionKind.HolePosition
       && row.stage == InsertInspectionStage.AfterCasting && row.declared && row.toleranceMm == 0.05).length == 1,
       "inspection schedule follows the declared hole route and tolerance");
-    insert.interfaces = [{
+    insert = withInsert(insert, null, [{
       id: "ground-face",
       geometry: materia.casting.InterfaceRequirement.PrecisionGeometry.Plane(F.translation(0, 0, 19)),
       route: materia.casting.InterfaceRequirement.InterfaceRoute.Ground,
@@ -176,9 +230,8 @@ class InsertManufacturingTests {
       positionToleranceMm: 0.01,
       datumReference: "primary",
       relationshipIds: []
-    }];
-    holes[0].frame.z = 19;
-    holes[0].depth = 19;
+    }]);
+    holes[0] = withHole(holes[0], withFrameZ(holes[0].frame, 19), 19);
     var finishing = InsertManufacturingPlan.build(insert), grind = -1, transfer = -1;
     for (index in 0...finishing.operations.length) {
       if (finishing.operations[index].kind == GrindInterface) grind = index;
@@ -194,12 +247,13 @@ class InsertManufacturingTests {
     check(finishing.inspectionRequirements.filter(row -> row.kind == InsertInspectionKind.FaceFlatness
       && !row.declared && row.toleranceMm == null).length == 1,
       "missing pre-cast face-flatness specification is visible without a placeholder limit");
-    draft.blank = Stock("finished-size-only", Box(40, 30, 19), F.identity());
+    draft = withDraft(draft, Stock("finished-size-only", Box(40, 30, 19), F.identity()));
+    insert = withInsert(insert, materia.casting.InsertOrigin.Fabricated(draft));
     check(InsertManufacturingPlan.build(insert).validation.filter(v -> v.rule
       == "fabrication.insert.blank.synthetic-seat"
       && v.status == Fail).length == 1,
       "stock must contain the raw insert's finishing layer, not only the finished dimensions");
-    draft.blank = Stock("synthetic-flat-bar", Box(40, 30, 20), F.identity());
+    draft = withDraft(draft, Stock("synthetic-flat-bar", Box(40, 30, 20), F.identity()));
     draft.inspections.push(ThreadGauge("fixing"));
     rejects(() -> Codec.references(draft, holes, []), "source threaded hole");
     println('InsertManufacturingTests: $assertions assertions passed');

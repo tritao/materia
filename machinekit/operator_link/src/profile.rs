@@ -37,9 +37,9 @@ impl CompiledProfile {
         let r = crate::operator_wire::PendantProfile::decode(input)?;
         let count = r.rule_count as usize;
         let mut rules = [JogRule { axis: 0, condition: 0, reason: 0 }; 8];
-        for i in 0..8 {
+        for (i, rule) in rules.iter_mut().enumerate() {
             if i < count {
-                rules[i] = JogRule { axis: r.rule_axis[i], condition: r.rule_condition[i], reason: r.rule_reason[i] };
+                *rule = JogRule { axis: r.rule_axis[i], condition: r.rule_condition[i], reason: r.rule_reason[i] };
             } else if r.rule_axis[i] != 0 || r.rule_condition[i] != 0 || r.rule_reason[i] != 0 {
                 return Err(ProfileError::Rule);
             }

@@ -82,7 +82,7 @@ class CabinetAssembly {
           depth,
           z0,
           z1,
-          [{x: 0.0, y: 0.0, radius: boreRadius}]);
+          [new machinekit.component.DrilledCollision.CollisionBore(0.0, 0.0, boreRadius)]);
         var assets = new StringBuilder(), geoms = new StringBuilder();
         assets.append("<mujocoinclude>\n");
         geoms.append("<mujocoinclude>\n");

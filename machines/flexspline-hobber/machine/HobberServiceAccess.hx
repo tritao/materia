@@ -25,7 +25,9 @@ class HobberServiceAccess {
 
   /** The direction (assembly world frame) of `local` in member `id`'s frame at the rest pose, as a unit vector. */
   function axisOf(id:String, x:Float, y:Float, z:Float):Array<Float> {
-    var p = machine.solvedPoses().get(id), v = F.transformVector(p, x, y, z);
+    var p = machine.solvedPoses().get(id);
+    if (p == null) throw "Missing pose for " + id;
+    var v = F.transformVector(p, x, y, z);
     return [v.x, v.y, v.z];
   }
 

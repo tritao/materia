@@ -119,12 +119,18 @@ class CastingProcessAnalysis {
     if (compound.status == Unsupported && sections == null) {
       var ids = compound.affectedIds.copy();
       for (finding in sectionAssessment.validation) if (finding.status == Unsupported) for (id in finding.affectedIds) {
-        var features = p.document.input.features.filter(feature -> feature.id == id);
         var owner = id;
         if (ids.indexOf(owner) < 0) ids.push(owner);
       }
       std.Comparison.sort(ids);
-      compound.affectedIds = ids;
+      compound = {
+        rule: compound.rule,
+        affectedIds: ids,
+        status: compound.status,
+        severity: compound.severity,
+        message: compound.message,
+        evidence: compound.evidence
+      };
     }
     var checks = p.validation.concat(fillAssessment.validation).concat(sectionAssessment.validation)
       .concat(castability.validation);

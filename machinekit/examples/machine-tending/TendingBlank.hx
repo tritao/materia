@@ -14,10 +14,10 @@ class TendingBlank extends MachineComponent {
     if (!positive(width)
       || !positive(depth) || !positive(height)) throw "Tending blank needs positive stock dimensions";
     super('TENDING-BLANK-${width}x${depth}x${height}', "Aluminium bearing block blank", "aluminium 6061", true);
-    addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
     this.width = width;
     this.depth = depth;
     this.height = height;
+    addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
     addConnector("grasp", Face, AssemblyFrames.alongY(0, 0, height, 0, 0, 1));
   }
 

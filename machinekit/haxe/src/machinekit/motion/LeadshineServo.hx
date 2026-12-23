@@ -128,13 +128,11 @@ class LeadshineServo extends ServoMotor {
         keyFloor: base.keyFloor,
         ratedTorque: base.ratedTorque,
         peakTorque: base.peakTorque,
-        ratedCurrent: base.ratedCurrent,
-        peakCurrent: base.peakCurrent,
+        ratedCurrent: 4.5,
+        peakCurrent: 13.5,
         rotorInertia: base.rotorInertia,
         mass: base.mass
       };
-      pageVariant.ratedCurrent = 4.5;
-      pageVariant.peakCurrent = 13.5;
       rows.push(pageVariant);
       return new Catalog("Leadshine servo",
         s -> s.designation,
@@ -271,9 +269,39 @@ class LeadshineServo extends ServoMotor {
       assumed.push("brake holding torque and delays");
       assumptions.push({quantity: "holding effort", label: "brake holding torque and delays"});
     }
-    result.assumed = assumed;
-    result.assumptions = assumptions;
-    return result;
+    return {
+      id: result.id,
+      joint: result.joint,
+      maxEffort: result.maxEffort,
+      maxRate: result.maxRate,
+      rotorInertia: result.rotorInertia,
+      fullStepsPerRevolution: result.fullStepsPerRevolution,
+      drive: result.drive,
+      torqueSpeed: result.torqueSpeed,
+      holdingTorque: result.holdingTorque,
+      ratedTorque: result.ratedTorque,
+      peakTorque: result.peakTorque,
+      ratedSpeed: result.ratedSpeed,
+      maxSpeed: result.maxSpeed,
+      encoderCounts: result.encoderCounts,
+      servoStiffness: result.servoStiffness,
+      servoDamping: result.servoDamping,
+      encoder: result.encoder,
+      gearRatio: result.gearRatio,
+      gearEfficiency: result.gearEfficiency,
+      assumed: assumed,
+      microsteps: result.microsteps,
+      maxStepRate: result.maxStepRate,
+      assumptions: assumptions,
+      positionLoopRate: result.positionLoopRate,
+      processVelocity: result.processVelocity,
+      brake: result.brake,
+      cylinder: result.cylinder,
+      gearStiffness: result.gearStiffness,
+      servoEncoderPlacement: result.servoEncoderPlacement,
+      servoBandwidthHz: result.servoBandwidthHz,
+      servoDampingRatio: result.servoDampingRatio
+    };
   }
 
   /** The built-in holding brake of an `E` row (null on an `F` row). Its rating is assumed: see `LeadshineBrake`. */

@@ -67,7 +67,8 @@ class CabinetContinuousTests {
         var input = program.reference(operation, now, generation);
         if (operation == "accept-product" && rejectFinal) {
           rejectFinal = false;
-          for (value in input.values) if (value.id == "continuity/power-controller") value.value = 4;
+          for (i in 0...input.values.length) if (input.values[i].id == "continuity/power-controller")
+            input.values[i] = {id: input.values[i].id, value: 4};
         }
         return input;
       },

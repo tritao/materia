@@ -19,14 +19,8 @@ class RuledCurves {
     if (a.signedArea * b.signedArea <= 0) throw "Exact ruled curves need matching winding";
     if (maxSpans < 1) throw "Exact ruled curves need a positive span budget";
     var sync = syncPoints == null ? (a.segments.length == b.segments.length ? [
-      for (i in 0...a.segments.length) {a: i, b: i}
-    ] : [{
-      a: 0,
-      b: 0
-    }]) : [for (p in syncPoints) {
-      a: p.a,
-      b: p.b
-    }];
+      for (i in 0...a.segments.length) new ProfileSync(i, i)
+    ] : [new ProfileSync(0, 0)]) : [for (p in syncPoints) new ProfileSync(p.a, p.b)];
     if (sync.length == 0 || sync[0].a != 0 || sync[0].b != 0) {
       throw "Exact profile synchronization must start at (0,0)";
     }
@@ -37,7 +31,7 @@ class RuledCurves {
         throw 'Invalid or non-increasing exact profile synchronization point $i';
       }
     }
-    sync.push({a: a.segments.length, b: b.segments.length});
+    sync.push(new ProfileSync(a.segments.length, b.segments.length));
     spans = [];
     for (i in 1...sync.length) {
       var left = region(a, sync[i - 1].a, sync[i].a);
@@ -71,7 +65,7 @@ class RuledCurves {
     for (i in 1...fractions.length) {
       if (fractions[i] <= fractions[i - 1]) throw "Exact profile feature is below numerical fraction resolution";
     }
-    return {curves: curves, fractions: fractions, index: 0};
+    return new CurveRegion(curves, fractions, 0);
   }
 
   static function trim(region:CurveRegion, from:Float, to:Float):PathGeometry {
@@ -93,8 +87,14 @@ class RuledCurves {
   }
 }
 
-private typedef CurveRegion = {
-  final curves:Array<PathGeometry>;
-  final fractions:Array<Float>;
-  var index:Int;
+private class CurveRegion {
+  public final curves:Array<PathGeometry>;
+  public final fractions:Array<Float>;
+  public var index:Int;
+
+  public function new(curves:Array<PathGeometry>, fractions:Array<Float>, index:Int = 0) {
+    this.curves = curves;
+    this.fractions = fractions;
+    this.index = index;
+  }
 }

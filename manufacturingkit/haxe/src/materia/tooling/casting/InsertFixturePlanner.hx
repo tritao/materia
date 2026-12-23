@@ -230,7 +230,15 @@ class InsertFixturePlanner {
       || options.screwStock == null) throw "Fixture plate needs a contact plane and selected inserts";
     var ids = options.insertIds.copy();
     std.Comparison.sort(ids);
-    options.insertIds = ids.copy();
+    options = {
+      id: options.id,
+      insertIds: ids.copy(),
+      contactZ: options.contactZ,
+      edgeMargin: options.edgeMargin,
+      locatorEndInset: options.locatorEndInset,
+      locatorSideInset: options.locatorSideInset,
+      screwStock: options.screwStock
+    };
     for (choice in options.screwStock) {
       if (choice.lengths == null || choice.lengths.length == 0) throw "Fixture screw stock needs declared lengths";
       if (!Math.isFinite(choice.threadedLength)
@@ -276,15 +284,33 @@ class InsertFixturePlanner {
       hardware.fixtureSlotToolDiameter,
       recipe.minimumLigament,
       {width: width, height: depth, primary: primary, secondary: secondary, bolt: clamps[0]});
-    pair.joint.liningAllowance = recipe.jointLiningAllowance;
-    pair.joint.machiningAllowance = recipe.jointMachiningAllowance;
+    var baseJoint = pair.joint;
+    pair = {
+      fixed: pair.fixed,
+      moving: pair.moving,
+      joint: {
+        id: baseJoint.id,
+        kind: baseJoint.kind,
+        fixedId: baseJoint.fixedId,
+        movingId: baseJoint.movingId,
+        fixedFrame: baseJoint.fixedFrame,
+        movingFrame: baseJoint.movingFrame,
+        clearance: baseJoint.clearance,
+        closure: baseJoint.closure,
+        liningAllowance: recipe.jointLiningAllowance,
+        machiningAllowance: recipe.jointMachiningAllowance,
+        fits: baseJoint.fits,
+        seat: baseJoint.seat,
+        pins: baseJoint.pins
+      }
+    };
     for (panel in [pair.fixed, pair.moving]) {
-      var closure = materia.tooling.panel.PanelJoints.operation("second-closure",
+      var closure = withThrough(materia.tooling.panel.PanelJoints.operation("second-closure",
         Drill,
         materia.tooling.panel.PanelContours.circle(clamps[1].x, clamps[1].y, hardware.supportClearanceDiameter / 2),
         thickness,
-        hardware.supportClearanceDiameter);
-      closure.through = true;
+        hardware.supportClearanceDiameter),
+        true);
       panel.operations.push(closure);
     }
     var sites:Array<InsertPlateSite> = [];
@@ -350,21 +376,22 @@ class InsertFixturePlanner {
         var siteId = materia.tooling.ToolingIds.derive("fixture-",
           id,
           "-" + std.crypto.Sha256.digest(std.bytes.Bytes.ofString(hole.id)).toHex().substr(0, 12));
-        var clearance = materia.tooling.panel.PanelJoints.operation(siteId,
+        var clearance = withThrough(materia.tooling.panel.PanelJoints.operation(siteId,
           Drill,
           materia.tooling.panel.PanelContours.circle(x, y, fixing.clearanceDiameter / 2),
           thickness,
-          fixing.clearanceDiameter);
-        clearance.through = true;
+          fixing.clearanceDiameter),
+          true);
         pair.moving.operations.push(clearance);
         pair.moving.contactOpenings.push(siteId);
-        var access = materia.tooling.panel.PanelJoints.operation(materia.tooling.ToolingIds.derive("", siteId,
+        var access = withThrough(materia.tooling.panel.PanelJoints.operation(materia.tooling.ToolingIds.derive("",
+          siteId,
           "-access"),
           InsideProfile,
           materia.tooling.panel.PanelContours.circle(x, y, choice.driverDiameter / 2),
           thickness,
-          choice.driverToolDiameter);
-        access.through = true;
+          choice.driverToolDiameter),
+          true);
         pair.fixed.operations.push(access);
         sites.push({
           id: siteId,
@@ -413,9 +440,17 @@ class InsertFixturePlanner {
         plug: site == null ? null : site.plug
       });
     }
-    var assembly = materia.tooling.panel.PanelAssemblyPlan.pair(pair,
+    var baseAssembly = materia.tooling.panel.PanelAssemblyPlan.pair(pair,
       F.translation(minX, minY, options.contactZ - 2 * thickness));
-    for (member in assembly.members) member.withdrawal = {x: 0, y: 0, z: -1};
+    var assembly:materia.tooling.panel.PanelAssemblyPlan.PanelAssemblyRecord = {
+      id: baseAssembly.id,
+      joints: baseAssembly.joints,
+      members: [for (member in baseAssembly.members) {
+        panel: member.panel,
+        pose: member.pose,
+        withdrawal: {x: 0, y: 0, z: -1}
+      }]
+    };
     materia.tooling.panel.PanelAssemblyPlan.validate(assembly);
     validation.push(materia.tooling.ToolingValidation.ToolingReadiness.pending("tooling.fixture.accuracy." + options.id,
       ids,
@@ -437,6 +472,20 @@ class InsertFixturePlanner {
       masks: masks
     };
   }
+
+  static function withThrough(op:materia.tooling.panel.PanelPlan.PanelOperation,
+      through:Bool):materia.tooling.panel.PanelPlan.PanelOperation return {
+        id: op.id,
+        kind: op.kind,
+        contour: op.contour,
+        side: op.side,
+        setupId: op.setupId,
+        depth: op.depth,
+        through: through,
+        toolDiameter: op.toolDiameter,
+        reliefToolDiameter: op.reliefToolDiameter,
+        accessVia: op.accessVia
+      };
 
   static function copyOptions(options:InsertPlateOptions):InsertPlateOptions {
     if (options == null || options.insertIds == null

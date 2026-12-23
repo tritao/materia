@@ -101,14 +101,19 @@ class ShaftEncoder extends MachineComponent implements EncoderPart {
     materialSpec());
 
   public function encoder(id:String, joint:String):AssemblyEncoder {
-    var result:AssemblyEncoder = {
+    var kind = absolute ? "absolute" : "incremental";
+    return hasIndex ? {
       id: id,
       joint: joint,
-      kind: absolute ? "absolute" : "incremental",
+      kind: kind,
+      counts: countsPerRevolution,
+      index: true
+    } : {
+      id: id,
+      joint: joint,
+      kind: kind,
       counts: countsPerRevolution
     };
-    if (hasIndex) result.index = true;
-    return result;
   }
 
   override public function hasGeometry():Bool return true;

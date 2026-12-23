@@ -93,7 +93,8 @@ class PrinterAxes {
 
   /** Every joint's value with the nozzle at (x, y, z) of the bed's frame, each coupled joint where its leaders put it. */
   public function stateAt(x:Float, y:Float, z:Float):Array<Float> {
-    var axes = std.Type.downcast(binding.solver, motionkit.robot.AxisKinematics);
+    var axes = (cast motionkit.robot.AxisKinematics:Class<motionkit.robot.AxisKinematics>)
+      .downcast(binding.solver);
     if (axes == null)
       throw "Printing benchmark requires an AxisKinematics binding solver";
     var q = [for (_ in ids) 0.0];
@@ -1042,7 +1043,8 @@ class PrintingBenchmark {
       var sliced = Slicer.slice(part, settings, profile, "cube");
       part.close();
       var selected = only == "cube-shaped" ? new PrinterAxes(0.0, true) : machine;
-      var result = report0(only, selected, sliced.program);
+      var label = only == "cube-shaped" ? "cube-shaped" : "cube-plain";
+      var result = report0(label, selected, sliced.program);
       println("PRINTING_CUBE_RESULT " + materia.project.CanonicalJson.write(result));
       check(result.failure == null, '$only planning failed: ${result.failure}');
       return;

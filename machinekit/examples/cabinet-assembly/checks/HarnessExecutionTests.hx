@@ -89,13 +89,23 @@ class HarnessExecutionTests {
     // accesses sockets. No coordinate or scene reset is used.
     owner.moveTool(Transform3.from(new Vec3(-0.25, -0.15, 0.5), new Quat(1, 0, 0, 0)));
     for (i in 0...2) stage.install(product.connections[i].id, stage.plan.referenceKit(product.connections[i].id));
-    var third = product.connections[2], missing = stage.plan.referenceKit(third.id);
-    missing.present = false;
+    var third = product.connections[2], missingBase = stage.plan.referenceKit(third.id);
+    var missing:CabinetHarnessPlan.CabinetHarnessObservation = {
+      harness: missingBase.harness,
+      present: false,
+      from: missingBase.from,
+      to: missingBase.to
+    };
     clock = owner.cell.timeSeconds;
     var q = owner.planner.coordinates(), before = owner.worldPose("work/" + third.harness);
     refuses(() -> stage.install(third.id, missing));
-    var wrong = stage.plan.referenceKit(third.id);
-    wrong.to.part = "terminals";
+    var wrongBase = stage.plan.referenceKit(third.id);
+    var wrong:CabinetHarnessPlan.CabinetHarnessObservation = {
+      harness: wrongBase.harness,
+      present: wrongBase.present,
+      from: wrongBase.from,
+      to: {part: "terminals", connector: wrongBase.to.connector}
+    };
     refuses(() -> stage.install(third.id, wrong));
     check(owner.cell.timeSeconds == clock && owner.cell.parent("work/" + third.harness) == null
       && owner.worldPose("work/" + third.harness).translation().sub(before.translation()).norm() < 1e-12,

@@ -20,7 +20,7 @@ class BendingOpeningChecks {
     var part = new BendingPartPlan(number), cell = new BendingCell(part, Reach1300, 450, 550, number == 3);
     var robot = new BendingRobotGeometry(cell.arm), press = PressGeometry.of(part.press), sheet = part.sheet;
     var state = sheet.flat();
-    var applied = state.set(priorBend, sheet.bend(priorBend).angle);
+    state.set(priorBend, sheet.bend(priorBend).angle);
     var tool = cell.arm.tool;
     if (tool == null) throw "Opening check needs the mounted tool";
     var patch = new GeometricGripCheck(press,
@@ -37,7 +37,7 @@ class BendingOpeningChecks {
     for (edge in BendCandidates.gauges(sheet)) {
       var setup:Null<BendSetupResult> = null;
       try setup = new BendSetup(press).plan(sheet, state, bend, station, orientation, edge, new AirBending())
-      catch (expected:SheetDiagnosis) {
+      catch (_:SheetDiagnosis) {
         continue;
       }
       if (setup == null) throw "No opening setup";

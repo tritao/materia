@@ -1,5 +1,6 @@
 import collisionkit.native.NativeCollisionWorld;
 import machinekit.component.DrilledCollision;
+import machinekit.component.DrilledCollision.CollisionBore;
 import spatialkit.Transform3;
 
 /** Checks actual solid queries for drilled plates and tubes, not just hole-labelled geometry. */
@@ -15,7 +16,7 @@ class DrilledCollisionTests {
   }
 
   public static function run():Void {
-    var bores = [{x: -3.0, y: 0.0, radius: 1.7}, {x: 3.0, y: 0.0, radius: 1.7}];
+    var bores = [new CollisionBore(-3.0, 0.0, 1.7), new CollisionBore(3.0, 0.0, 1.7)];
     var pieces = DrilledCollision.plate(20, 12, 0, 3, bores);
     var expected = (20 * 12 - 2 * Math.PI * 1.7 * 1.7) * 3;
     check(volume(pieces) >= expected - 1e-8 && volume(pieces) < expected + 2 * 2 * Math.PI * 1.7 * 0.01 * 3,
@@ -23,7 +24,7 @@ class DrilledCollisionTests {
     probe(pieces, -3, 0, 1.5, 1.5, 2.0);
     // Overlapping bores form their union; subtracting both areas would be incorrect.
     var overlapping = DrilledCollision.plate(20, 12, 0, 3,
-      [{x: -0.5, y: 0.0, radius: 1.7}, {x: 0.5, y: 0.0, radius: 1.7}]);
+      [new CollisionBore(-0.5, 0.0, 1.7), new CollisionBore(0.5, 0.0, 1.7)]);
     var overlap = 2 * 1.7 * 1.7 * Math.acos(1 / 3.4) - 0.5 * Math.sqrt(4 * 1.7 * 1.7 - 1);
     var unionVolume = (20 * 12 - 2 * Math.PI * 1.7 * 1.7 + overlap) * 3;
     check(volume(overlapping) >= unionVolume - 1e-8 && volume(overlapping) < unionVolume + 1,
@@ -33,19 +34,19 @@ class DrilledCollisionTests {
     // This includes seams, overlapping/contained bores and clipped stock edges.
     for (holes in [
       bores,
-      [{x: -0.5, y: 0.0, radius: 1.7}, {x: 0.5, y: 0.0, radius: 1.7}],
-      [{x: -3.0, y: 0.0, radius: 1.7}, {x: -3.0, y: 0.0, radius: 1.7}],
-      [{x: -10.0, y: 0.0, radius: 1.7}, {x: 15.0, y: 0.0, radius: 1.7}],
-      [{x: 0.0, y: 0.0, radius: 4.0}, {x: 0.0, y: 0.0, radius: 1.0}]
+      [new CollisionBore(-0.5, 0.0, 1.7), new CollisionBore(0.5, 0.0, 1.7)],
+      [new CollisionBore(-3.0, 0.0, 1.7), new CollisionBore(-3.0, 0.0, 1.7)],
+      [new CollisionBore(-10.0, 0.0, 1.7), new CollisionBore(15.0, 0.0, 1.7)],
+      [new CollisionBore(0.0, 0.0, 4.0), new CollisionBore(0.0, 0.0, 1.0)]
     ]) materialGrid(holes);
     var tube = DrilledCollision.tube(4, 1.25, 0, 10);
     check(volume(tube) >= Math.PI * (16 - 1.25 * 1.25) * 10,
       "Tube pieces must enclose both outer wall and inner bore boundary conservatively");
     probe(tube, 0, 0, 5, 1.0, 2.0);
     rejects(() -> DrilledCollision.plate(0, 10, 0, 3, []));
-    rejects(() -> DrilledCollision.plate(10, 10, 0, 3, [{x: 0.0, y: 0.0, radius: Math.NaN}]));
+    rejects(() -> DrilledCollision.plate(10, 10, 0, 3, [new CollisionBore(0.0, 0.0, Math.NaN)]));
     rejects(() -> DrilledCollision.plate(10, 10, 0, 3, [], 0));
-    rejects(() -> DrilledCollision.plate(1, 1, 0, 3, [{x: 0.0, y: 0.0, radius: 10.0}]));
+    rejects(() -> DrilledCollision.plate(1, 1, 0, 3, [new CollisionBore(0.0, 0.0, 10.0)]));
     rejects(() -> DrilledCollision.tube(1, 2, 0, 3));
     println("Drilled solid collision: bores pass gauge probes, shifted probes collide, material grid verified.");
   }

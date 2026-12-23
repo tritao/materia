@@ -34,6 +34,7 @@ import materia.assembly.AssemblyFrames as F;
       for (group in BoxAlgebra.groups(BoxAlgebra.subtract(voids, []))) {
         var members = cuts.filter(feature -> {
           var boxes = byFeature.get(feature.id);
+          if (boxes == null) throw 'Missing cavity boxes for ${feature.id}';
           return BoxAlgebra.volume(BoxAlgebra.subtract(boxes, group)) < BoxAlgebra.volume(boxes) - 1e-7;
         });
         check(members.filter(feature -> feature.openings.filter(opening -> opening.kind == BodyFace).length > 0).length
@@ -232,6 +233,7 @@ import materia.assembly.AssemblyFrames as F;
     }
   }
   public static function main():Void {
+    if (!SupplierCadAvailability.hasHzMotion(["M60D-BK12-C", "BF12"], "HobberSourceTests")) return;
     bodyIntent();
     println("Hobber source cavity intent passed");
     foundationIntent();

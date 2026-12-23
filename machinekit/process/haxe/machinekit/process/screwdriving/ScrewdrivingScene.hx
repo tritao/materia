@@ -102,7 +102,7 @@ class ScrewdrivingScene {
     return job;
   }
 
-  public static function stage(scene:SceneArtifactData, supplies:Array<ScrewStaging>):Void {
+  public static function stage(scene:SceneArtifactData, supplies:Array<ScrewStaging>):SceneArtifactData {
     var definition = scene.assemblyDefinition;
     if (definition == null) throw "Screw execution needs its CAD assembly";
     var flat = AssemblyDefinitionFlattener.flatten(definition), state = new AssemblyState(flat, scene.assemblyState);
@@ -115,39 +115,113 @@ class ScrewdrivingScene {
       }
       freed.push(supply.body);
     }
+    var stagedOccurrences = flat.occurrences.copy();
     for (supply in supplies) {
-      var bodies = [for (item in flat.occurrences) if (item.id == supply.body) item];
-      var originals = [for (item in flat.occurrences) if (item.id == supply.like) item];
+      var bodyIndices = [for (i in 0...stagedOccurrences.length) if (stagedOccurrences[i].id == supply.body) i];
+      var originals = [for (item in stagedOccurrences) if (item.id == supply.like) item];
       if (originals.length != 1) throw 'Supply "${supply.body}" has no exact source component';
       var pose = state.worldPose(supply.template);
-      if (bodies.length == 0) flat.occurrences.push({
+      if (bodyIndices.length == 0) stagedOccurrences.push({
         id: supply.body,
         definition: originals[0].definition,
         initialPose: pose
       });
-      else if (bodies.length == 1) bodies[0].initialPose = pose;
-      else throw 'Supply "${supply.body}" has ambiguous body identity';
+      else if (bodyIndices.length == 1) {
+        var existing = stagedOccurrences[bodyIndices[0]];
+        stagedOccurrences[bodyIndices[0]] = {
+          id: existing.id,
+          definition: existing.definition,
+          initialPose: pose,
+          assembly: existing.assembly,
+          grounded: existing.grounded,
+          includePath: existing.includePath,
+          visible: existing.visible,
+          groupPath: existing.groupPath,
+          selectionKinds: existing.selectionKinds,
+          includeFolder: existing.includeFolder
+        };
+      }
+        else throw 'Supply "${supply.body}" has ambiguous body identity';
     }
-    scene.assemblyDefinition = flat;
-    materia.project.SceneOccurrences.remove(scene, removed);
-    flat.joints =
+    var stagedJoints =
       [for (joint in flat.joints) if (freed.indexOf(joint.parent) < 0 && freed.indexOf(joint.child) < 0) joint];
     var mates = flat.mates;
-    if (mates != null) flat.mates =
-      [for (mate in mates) if (freed.indexOf(mate.first) < 0 && freed.indexOf(mate.second) < 0) mate];
-    var previous = scene.assemblyState;
+    var stagedMates = mates == null ? null
+      : [for (mate in mates) if (freed.indexOf(mate.first) < 0 && freed.indexOf(mate.second) < 0) mate];
+    var stagedFlat:materia.assembly.AssemblyDefinition = {
+      schemaVersion: flat.schemaVersion,
+      id: flat.id,
+      lengthUnit: flat.lengthUnit,
+      definitions: flat.definitions,
+      occurrences: stagedOccurrences,
+      joints: stagedJoints,
+      couplings: flat.couplings,
+      assemblies: flat.assemblies,
+      exposedConnectors: flat.exposedConnectors,
+      mates: stagedMates,
+      actuators: flat.actuators,
+      encoders: flat.encoders,
+      elasticNetworks: flat.elasticNetworks,
+      sensors: flat.sensors,
+      switches: flat.switches
+    };
+    var stagedScene:SceneArtifactData = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: stagedFlat,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
+    materia.project.SceneOccurrences.remove(stagedScene, removed);
+    var previous = stagedScene.assemblyState;
     if (previous == null) throw "Screw execution lost its initial state";
     // Restore through the record boundary: driven follower coordinates are
     // observations, not independent commands (the shared main staging rule).
-    var joints = [for (joint in flat.joints) joint.id];
-    var execution = new AssemblyState(flat,
+    var joints = [for (joint in stagedFlat.joints) joint.id];
+    var execution = new AssemblyState(stagedFlat,
       {
         schemaVersion: previous.schemaVersion,
-        definition: flat.id,
+        definition: stagedFlat.id,
         jointCoordinates: [for (coordinate in previous.jointCoordinates)
           if (joints.indexOf(coordinate.joint) >= 0) coordinate],
         rootPoses: [for (root in previous.rootPoses) if (freed.indexOf(root.occurrence) < 0) root]
       });
-    scene.assemblyState = execution.record();
+    return {
+      sheets: stagedScene.sheets,
+      lengthUnit: stagedScene.lengthUnit,
+      metresPerUnit: stagedScene.metresPerUnit,
+      parts: stagedScene.parts,
+      assemblyDefinition: stagedScene.assemblyDefinition,
+      assemblyState: execution.record(),
+      presentation: stagedScene.presentation,
+      recipeDocument: stagedScene.recipeDocument,
+      recipeDiagnostics: stagedScene.recipeDiagnostics,
+      machining: stagedScene.machining,
+      mobileBase: stagedScene.mobileBase,
+      missions: stagedScene.missions,
+      robotTools: stagedScene.robotTools,
+      robotSensors: stagedScene.robotSensors,
+      machineMotion: stagedScene.machineMotion,
+      controllers: stagedScene.controllers,
+      signals: stagedScene.signals,
+      project: stagedScene.project,
+      printing: stagedScene.printing,
+      wireCutting: stagedScene.wireCutting
+    };
   }
 }

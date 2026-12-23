@@ -46,7 +46,7 @@ class ControllerWiringTests {
       {lower: 0, upper: 10, velocity: 10, effort: 10});
     var refused = false;
     try {
-      var ignored = ControllerWiring.of(assembly, definition());
+      ControllerWiring.of(assembly, definition());
     } catch (error:Exception) refused = '$error'.indexOf('Joint "unowned" has no controller') >= 0;
     if (!refused) throw "An unrelated unwired process joint cannot silently borrow a cabinet";
     trace("Process equipment controller wiring passed");

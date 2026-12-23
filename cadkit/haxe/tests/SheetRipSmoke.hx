@@ -33,9 +33,9 @@ class SheetRipSmoke {
     var sketch = new ConstrainedSketch();
     var points = [[0.0, 0.0], [12.0, 0.0], [12.0, 8.0], [0.0, 8.0]];
     for (i in 0...4) {
-      var point = sketch.addPoint(new SketchPoint("p" + i, points[i][0], points[i][1]));
-      var fixed = sketch.addConstraint(SketchConstraint.fixed("fixed" + i, "p" + i));
-      var edge = sketch.addEntity(SketchEntity.line("edge" + i, "p" + i, "p" + ((i + 1) % 4)));
+      sketch.addPoint(new SketchPoint("p" + i, points[i][0], points[i][1]));
+      sketch.addConstraint(SketchConstraint.fixed("fixed" + i, "p" + i));
+      sketch.addEntity(SketchEntity.line("edge" + i, "p" + i, "p" + ((i + 1) % 4)));
     }
     var source = builder.constrainedSketch(sketch, new Map());
     var base = builder.sheetBase(source, SheetDemoParts.materialA());
@@ -132,7 +132,7 @@ private class SheetRipRingSource extends SheetFeature implements SheetGraphEvalu
     var graph = new Sheet(SheetDemoParts.materialA());
     var walls = [for (i in 0...4) graph.addWall(wallIds[i], WallOutline.rectangle(10, 3))];
     for (i in 0...4) {
-      var bend = graph.addBend(bendIds[i], walls[i].id, new WallEdge(1), walls[(i + 1) % 4].id, new WallEdge(3),
+      graph.addBend(bendIds[i], walls[i].id, new WallEdge(1), walls[(i + 1) % 4].id, new WallEdge(3),
         Math.PI / 2, 1);
     }
     return graph;

@@ -1,8 +1,8 @@
 version = 1
 sourceRoots = ["haxe"]
-scopeSourceRoots = false
 target = "host"
-nullSafety = "warn"
+nullSafety = "strict"
+warningsAsErrors = true
 
 [package]
 name = "flexspline-hobber-session"

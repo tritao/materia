@@ -12,7 +12,7 @@ import stockkit.hobbing.forces.*;
 import stockkit.ring.*;
 
 /** Actual measured six-axis stock removal, with a worker-owned display snapshot. */
-class HobbingStock {
+class HobbingStock implements std.Disposable {
   public final spec:GearSpec;
   public final hob:HobDesign;
   public final stock:RingStock;
@@ -63,7 +63,7 @@ class HobbingStock {
     };
     preview = new RingPreviewWorker(stock);
     maxBytes = stock.bytes() + forces.retainedBytes();
-    initialBand = ringGeometry(stock.contour());
+    initialBand = buildRingGeometry(stock.contour(), stock, centerMetres);
     displayedBand = initialBand;
     var height = config.cupLength, thickness = config.cupEndThickness;
     if (height == null) cupBody = null;
@@ -173,7 +173,11 @@ class HobbingStock {
     displayMeshUpdates++;
     return blank ? blankGeometry : cutGeometry;
   }
-  function ringGeometry(mesh:stockkit.StockMesh):GeometryData {
+  function ringGeometry(mesh:stockkit.StockMesh):GeometryData
+    return buildRingGeometry(mesh, stock, centerMetres);
+  static function buildRingGeometry(mesh:stockkit.StockMesh,
+      stock:RingStock,
+      centerMetres:Array<Float>):GeometryData {
     var positions = Bytes.alloc(mesh.vertexCount * 12);
     for (i in 0...mesh.vertexCount) for (axis in 0...3) positions.setFloat(i * 12 + axis * 4,
       LengthUnit.mmToMetres(mesh.positions.getFloat(i * 12 + axis * 4)) - centerMetres[axis]);

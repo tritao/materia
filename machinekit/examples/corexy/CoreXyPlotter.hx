@@ -27,13 +27,13 @@ class PlotterBlock extends MachineComponent {
       name,
       material,
       true);
+    this.width = width;
+    this.depth = depth;
+    this.height = height;
     declareDrawingNumber(drawing);
     addFacet(new machinekit.component.ProcurementIntent(Make("CNC machining")));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
-    this.width = width;
-    this.depth = depth;
-    this.height = height;
   }
 
   override public function revisionFingerprint():Null<String> {
@@ -65,12 +65,12 @@ class PlotterPin extends MachineComponent {
       name,
       material,
       true);
+    this.diameter = diameter;
+    this.length = length;
     if (drawing != null) declareDrawingNumber(drawing);
     addFacet(new machinekit.component.ProcurementIntent(notSupplied ? NotSupplied : Make("turning")));
     addFacet(new machinekit.component.EngineeringMetadata(new machinekit.component.ComponentValues()
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
-    this.diameter = diameter;
-    this.length = length;
     addConnector("tip", ConnectorRole.Axis, AssemblyFrames.axial(0, 0, 0));
   }
 
@@ -148,7 +148,6 @@ class CoreXyPlotter extends AxisBuilder {
 
   public function new() {
     super();
-    group("Frame");
     motor = NemaStepper.frame(17);
     var shaft = motor.variant.shaftLength;
     pulleyRadius = TimingPulley.profileDimensions(GT2).pitch * TEETH / (2 * Math.PI);
@@ -158,6 +157,7 @@ class CoreXyPlotter extends AxisBuilder {
     levelA = motorFace + shaft - BELT_WIDTH - 1;
     levelB = levelA - BELT_WIDTH - 1;
     var R = pulleyRadius;
+    group("Frame");
 
     place("base",
       new PlotterBlock("PLOTTER-BASE", BASE_WIDTH, BASE_DEPTH, BASE_TOP, "aluminium 6061", "Base plate"),
@@ -206,7 +206,6 @@ class CoreXyPlotter extends AxisBuilder {
     var frameWraps = [[2, 3, 4], [2, 3, 4]];
     for (b in 0...2) {
       var letter = beltIds[b], belt = belts[b], level = levels[b], loop = wraps[b];
-      var zero = AssemblyFrames.translation(0, 0, level);
       // Frame pulleys: the driving one on its motor's shaft, the idlers on pins stood on the base.
       for (w in frameWraps[b]) {
         var wrap = loop[w];
@@ -296,9 +295,11 @@ class CoreXyPlotter extends AxisBuilder {
       "carriagePlate");
     for (b in 0...2) {
       var letter = b == 0 ? "A" : "B";
+      var clampPose = zeroPoses.get("clamp");
+      if (clampPose == null) throw "CoreXY plotter has no zero pose for clamp";
       addMemberConnector("clamp",
         "belt" + letter,
-        AssemblyFrames.compose(AssemblyFrames.inverse(zeroPoses.get("clamp")),
+        AssemblyFrames.compose(AssemblyFrames.inverse(clampPose),
         AssemblyFrames.translation(0, -R, b == 0 ? levelA : levelB)));
       addBeltPath({
         belt: "belt" + letter,

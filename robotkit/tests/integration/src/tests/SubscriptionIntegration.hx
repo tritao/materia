@@ -17,7 +17,7 @@ class SubscriptionIntegration {
     numeric.sensorListener = _ -> numericFrames++;
     numeric.cameraListener = _ -> numericCameras++;
     images.cameraListener = _ -> imageCameras++;
-    var failure:Dynamic = null;
+    var failure:Null<Exception> = null;
     try {
       numeric.connectWithEvents(host, port, runtime.events);
       images.connectWithEvents(host, port, runtime.events);

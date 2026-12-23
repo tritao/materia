@@ -14,9 +14,7 @@ class LeadshineServos {
     for (brake in [false, true]) for (i in 0...names.length) {
       var motor = LeadshineServo.model('ELM1H-${names[i]}${brake ? "E" : "F"}');
       var id = 'motor${i}${brake ? "E" : "F"}';
-      var pose = AssemblyFrames.identity();
-      pose.x = i * 120;
-      pose.y = brake ? 150 : 0;
+      var pose = AssemblyFrames.translation(i * 120, brake ? 150 : 0, 0);
       result.addComponent(id, motor, pose);
       result.addComponent(id + "-shaft", motor.shaft(), pose);
       result.addMate(id + "-shaft-seat", "fixed", id, "shaftAxis", id + "-shaft", "input");
@@ -34,9 +32,7 @@ class LeadshineServos {
       var name = largeNames[i];
       if (brake) name = name.replace("FT-H", "ET-H").replace("F-H", "E-H");
       var motor = LeadshineServo.model(name), id = 'large${i}${brake ? "E" : "F"}';
-      var pose = AssemblyFrames.identity();
-      pose.x = i * 250;
-      pose.y = brake ? 780 : 480;
+      var pose = AssemblyFrames.translation(i * 250, brake ? 780 : 480, 0);
       result.addComponent(id, motor, pose);
       result.addComponent(id + "-shaft", motor.shaft(), pose);
       result.addMate(id + "-shaft-seat", "fixed", id, "shaftAxis", id + "-shaft", "input");

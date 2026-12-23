@@ -130,7 +130,7 @@ class AnimKitTests {
     var missing = false;
     try {
       AnimationAsset.load(path + ".missing");
-    } catch (error:Exception) {
+    } catch (_:Exception) {
       missing = true;
     }
     if (!missing) throw "Loading a missing file did not fail";

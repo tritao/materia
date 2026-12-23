@@ -182,10 +182,30 @@ class AssemblyRecipeTests {
       last = samples[samples.length - 1];
     var lastSeq = Int64.parseString(last.sequence);
     for (i in 1...100) {
-      var a = FasteningEvidence.copy(last);
-      a.sequence = Int64.toStr(lastSeq + Int64.ofInt(i));
-      a.observation.timeSeconds += i * 0.005;
-      a.receivedAt = a.observation.timeSeconds;
+      var copied = FasteningEvidence.copy(last);
+      var obs = copied.observation;
+      var timeSeconds = obs.timeSeconds + i * 0.005;
+      var seq = Int64.toStr(lastSeq + Int64.ofInt(i));
+      var a:FasteningAcquisition = {
+        domain: copied.domain,
+        sequence: seq,
+        receivedClock: copied.receivedClock,
+        receivedAt: timeSeconds,
+        torqueSource: copied.torqueSource,
+        observation: {
+          sourceClock: obs.sourceClock,
+          timeSeconds: timeSeconds,
+          fastenerId: obs.fastenerId,
+          present: obs.present,
+          driveStopped: obs.driveStopped,
+          angleRad: obs.angleRad,
+          advanceM: obs.advanceM,
+          angularSpeedRadps: obs.angularSpeedRadps,
+          axialSpeedMps: obs.axialSpeedMps,
+          torqueNm: obs.torqueNm,
+          clampForceN: obs.clampForceN
+        }
+      };
       gate.observe({
         acquisition: a,
         withdrawal: {
@@ -203,11 +223,123 @@ class AssemblyRecipeTests {
     throw "Synthetic fixture failed to establish withdrawal acceptance";
   }
 
+  static function withConfig(c:FasteningConfig, ?maximumClampN:Float):FasteningConfig return {
+    pitchM: c.pitchM,
+    advanceM: c.advanceM,
+    depthToleranceM: c.depthToleranceM,
+    leadToleranceM: c.leadToleranceM,
+    driveSpeedRadps: c.driveSpeedRadps,
+    targetTorqueNm: c.targetTorqueNm,
+    torqueToleranceNm: c.torqueToleranceNm,
+    maximumTorqueNm: c.maximumTorqueNm,
+    maximumRundownTorqueNm: c.maximumRundownTorqueNm,
+    minimumClampN: c.minimumClampN,
+    maximumClampN: maximumClampN != null ? maximumClampN : c.maximumClampN,
+    stableSeconds: c.stableSeconds,
+    timeoutSeconds: c.timeoutSeconds,
+    maximumSampleAgeSeconds: c.maximumSampleAgeSeconds,
+    restAngularSpeedRadps: c.restAngularSpeedRadps,
+    restAxialSpeedMps: c.restAxialSpeedMps,
+    reverseToleranceRad: c.reverseToleranceRad
+  };
+
+  static function patchAcq(a:FasteningAcquisition, ?domain:String, ?sequence:String,
+      ?clampForceN:Float, ?nullObservation:Bool = false):FasteningAcquisition {
+    var obs = a.observation;
+    return {
+      domain: domain != null ? domain : a.domain,
+      sequence: sequence != null ? sequence : a.sequence,
+      receivedClock: a.receivedClock,
+      receivedAt: a.receivedAt,
+      torqueSource: a.torqueSource,
+      observation: nullObservation ? cast null : {
+        sourceClock: obs.sourceClock,
+        timeSeconds: obs.timeSeconds,
+        fastenerId: obs.fastenerId,
+        present: obs.present,
+        driveStopped: obs.driveStopped,
+        angleRad: obs.angleRad,
+        advanceM: obs.advanceM,
+        angularSpeedRadps: obs.angularSpeedRadps,
+        axialSpeedMps: obs.axialSpeedMps,
+        torqueNm: obs.torqueNm,
+        clampForceN: clampForceN != null ? clampForceN : obs.clampForceN
+      }
+    };
+  }
+
+  static function patchRet(r:FasteningRetentionAcquisition, ?acq:FasteningAcquisition,
+      ?toolId:String, ?sourceClock:String, ?socketReleased:Bool, ?clearanceM:Float,
+      ?nullWithdrawal:Bool = false):FasteningRetentionAcquisition {
+    var w = r.withdrawal;
+    return {
+      acquisition: acq != null ? acq : r.acquisition,
+      withdrawal: nullWithdrawal ? cast null : {
+        sourceClock: sourceClock != null ? sourceClock : w.sourceClock,
+        timeSeconds: w.timeSeconds,
+        sequence: w.sequence,
+        fastenerId: w.fastenerId,
+        toolId: toolId != null ? toolId : w.toolId,
+        socketReleased: socketReleased != null ? socketReleased : w.socketReleased,
+        clearanceM: clearanceM != null ? clearanceM : w.clearanceM
+      }
+    };
+  }
+
+  static function patchCheck(c:machinekit.process.assembly.AssemblyRecipe.AssemblyCheck,
+      ?fasteningRetention:Null<machinekit.process.assembly.AssemblyRecipe.AssemblyRetentionPolicy>,
+      clearRetention:Bool = false,
+      ?fasteningScope:Null<machinekit.process.assembly.AssemblyRecipe.AssemblyFasteningScope>,
+      clearScope:Bool = false,
+      ?fasteningLeadInM:Null<Float>,
+      ?clearPolicy:Bool = false):machinekit.process.assembly.AssemblyRecipe.AssemblyCheck return {
+        id: c.id,
+        kind: c.kind,
+        subject: c.subject,
+        positionToleranceMm: c.positionToleranceMm,
+        angleToleranceRad: c.angleToleranceRad,
+        fasteningPolicy: clearPolicy ? null : c.fasteningPolicy,
+        fasteningTorqueSource: clearPolicy ? null : c.fasteningTorqueSource,
+        fasteningScope: clearScope ? null : (fasteningScope != null ? fasteningScope : c.fasteningScope),
+        fasteningRetention: clearRetention
+          ? null : (fasteningRetention != null ? fasteningRetention : c.fasteningRetention),
+        fasteningLeadInM: fasteningLeadInM != null ? fasteningLeadInM : c.fasteningLeadInM,
+        planningFastening: c.planningFastening
+      };
+
+  static function withInstallCheck(r:AssemblyRecipe,
+      c:machinekit.process.assembly.AssemblyRecipe.AssemblyCheck):AssemblyRecipe {
+    var ops = [for (op in r.data.operations) op.id != "install" ? op : {
+      id: op.id,
+      label: op.label,
+      skill: op.skill,
+      executor: op.executor,
+      requires: op.requires,
+      parts: op.parts,
+      tools: op.tools,
+      checks: [c],
+      recovery: op.recovery,
+      pick: op.pick,
+      place: op.place,
+      approachMm: op.approachMm
+    }];
+    return new AssemblyRecipe({
+      version: r.data.version,
+      product: r.data.product,
+      lengthUnit: r.data.lengthUnit,
+      parts: r.data.parts,
+      tools: r.data.tools,
+      connections: r.data.connections,
+      operations: ops
+    });
+  }
+
   public static function run():Void {
     planningRecipeChecks();
     var qualified = new FasteningPolicy(config()), exported = qualified.configuration();
-    exported.maximumClampN = 999;
-    check(qualified.maximumClampN == 100 && qualified.withAdvanceM(0.0012).maximumClampN == 100,
+    exported = withConfig(exported, 999);
+    check(exported.maximumClampN == 999
+      && qualified.maximumClampN == 100 && qualified.withAdvanceM(0.0012).maximumClampN == 100,
       "Exporting or rebinding travel must preserve the immutable authored force limit");
     var base = drive(), driveTrace = base.snapshot(), withdrawalTrace = withdrawal(base);
     function record():Array<AssemblyEvidence> return [
@@ -221,9 +353,10 @@ class AssemblyRecipeTests {
     var authoring = recipe(), run = new AssemblyRun(authoring, "simulation"), hash = run.recipeSha256;
     var retention = authoring.operation("install").checks[0].fasteningRetention;
     if (retention == null) throw "Synthetic fixture lost its retention policy";
-    retention.minimumClearanceM = 100;
+    var badRetentionAuthoring = withInstallCheck(authoring,
+      patchCheck(authoring.operation("install").checks[0], {toolId: retention.toolId, minimumClearanceM: 100}));
     rejects(() -> {
-      new AssemblyRun(authoring, "simulation").complete("install", "simulation", record());
+      new AssemblyRun(badRetentionAuthoring, "simulation").complete("install", "simulation", record());
     });
     rejects(() -> {
       run.complete("install", "simulation", [{checkId: "secured", passed: true}]);
@@ -236,12 +369,23 @@ class AssemblyRecipeTests {
       if (r == null) throw "Synthetic fixture lost its withdrawal trace";
       switch fault {
         case "truncated": r.pop();
-        case "tool": r[0].withdrawal.toolId = "other";
-        case "clock": r[0].withdrawal.sourceClock = "other";
-        case "release": for (s in r) s.withdrawal.socketReleased = false;
-        case "sequence": r[0].acquisition.sequence = driveTrace[driveTrace.length - 1].sequence;
-        case "domain": r[0].acquisition.domain = "physical";
-        case "check": e[0].checkId = "other";
+        case "tool": r[0] = patchRet(r[0], null, "other");
+        case "clock": r[0] = patchRet(r[0], null, null, "other");
+        case "release": for (i in 0...r.length) r[i] = patchRet(r[i], null, null, null, false);
+        case "sequence": r[0] = patchRet(r[0],
+          patchAcq(r[0].acquisition, null, driveTrace[driveTrace.length - 1].sequence));
+        case "domain": r[0] = patchRet(r[0], patchAcq(r[0].acquisition, "physical"));
+        case "check":
+          e[0] = {
+            checkId: "other",
+            passed: e[0].passed,
+            positionErrorMm: e[0].positionErrorMm,
+            angleErrorRad: e[0].angleErrorRad,
+            fasteningAcquisitions: e[0].fasteningAcquisitions,
+            fasteningRetentionAcquisitions: e[0].fasteningRetentionAcquisitions,
+            fasteningStart: e[0].fasteningStart,
+            planningFastening: e[0].planningFastening
+          };
       }
       rejects(() -> {
         run.complete("install", "simulation", e);
@@ -252,7 +396,7 @@ class AssemblyRecipeTests {
     run.complete("install", "simulation", evidence);
     var savedRetention = evidence[0].fasteningRetentionAcquisitions;
     if (savedRetention == null) throw "Synthetic fixture lost its retention acquisitions";
-    savedRetention[0].withdrawal.clearanceM = 999;
+    savedRetention[0] = patchRet(savedRetention[0], null, null, null, null, 999);
     run.complete("inspect", "simulation", [{checkId: "checked", passed: true}]);
     var report = run.report(), decoded = parseObject(report);
     var records = fieldList(decoded, "evidence");
@@ -265,17 +409,19 @@ class AssemblyRecipeTests {
       == withdrawalTrace[0].acquisition.sequence,
       "Assembly reports must detach withdrawal measurements and preserve decimal 64-bit sequences");
     var missing = recipe();
-    missing.operation("install").checks[0].fasteningRetention = null;
+    missing.operation("install").checks[0] = patchCheck(missing.operation("install").checks[0], null, true);
     rejects(() -> {
       new AssemblyRun(missing, "simulation").complete("install", "simulation", record());
     });
     var invalid = recipe();
-    invalid.operation("install").checks[0].fasteningScope = "drive-stop";
+    invalid.operation("install").checks[0] = patchCheck(invalid.operation("install").checks[0],
+      null, false, "drive-stop");
     rejects(() -> {
       new AssemblyRecipe(invalid.data);
     });
     invalid = recipe();
-    invalid.operation("install").checks[0].fasteningScope = null;
+    invalid.operation("install").checks[0] = patchCheck(invalid.operation("install").checks[0],
+      null, false, null, true);
     rejects(() -> {
       new AssemblyRecipe(invalid.data);
     });
@@ -313,8 +459,9 @@ class AssemblyRecipeTests {
         fasteningRetentionAcquisitions: [for (a in retained) FasteningRetentionEvidence.copy(a)]
       }
     ];
-    var authoring = recipe();
-    authoring.operation("install").checks[0].fasteningLeadInM = 0.0003;
+    var baseAuthoring = recipe();
+    var authoring = withInstallCheck(baseAuthoring,
+      patchCheck(baseAuthoring.operation("install").checks[0], null, false, null, false, 0.0003));
     var decoded = AssemblyRecipe.decode(authoring.encode());
     check(decoded.operation("install").checks[0].fasteningLeadInM == 0.0003,
       "Measured-start lead-in must survive recipe serialization");
@@ -341,15 +488,76 @@ class AssemblyRecipeTests {
     live.complete();
     check(liveRun.completed().length == 1,
       "Live measured-start capture and persisted replay must accept the same travel");
+    function patchStart(s:ScrewStartObservation, ?fastenerId:String, ?sourceClock:String, ?timeSeconds:Float,
+        ?sequence:String):ScrewStartObservation return {
+          fastenerId: fastenerId != null ? fastenerId : s.fastenerId,
+          sourceClock: sourceClock != null ? sourceClock : s.sourceClock,
+          timeSeconds: timeSeconds != null ? timeSeconds : s.timeSeconds,
+          sequence: sequence != null ? sequence : s.sequence,
+          axisMember: s.axisMember,
+          entryHeadMember: s.entryHeadMember,
+          seatHeadMember: s.seatHeadMember,
+          startHeadMember: s.startHeadMember
+        };
     for (fault in ["missing", "clock", "sequence", "time", "identity", "outside", "radial", "seat", "axis", "first"]) {
       var records = record(), r = records[0], s = r.fasteningStart;
       if (s == null) throw "Synthetic measured start unavailable";
       switch fault {
-        case "missing": r.fasteningStart = null;
-        case "clock": s.sourceClock = "other";
-        case "sequence": s.sequence = "1";
-        case "time": s.timeSeconds = 0.001;
-        case "identity": s.fastenerId = "other";
+        case "missing":
+          records[0] = {
+            checkId: r.checkId,
+            passed: r.passed,
+            positionErrorMm: r.positionErrorMm,
+            angleErrorRad: r.angleErrorRad,
+            fasteningAcquisitions: r.fasteningAcquisitions,
+            fasteningRetentionAcquisitions: r.fasteningRetentionAcquisitions,
+            fasteningStart: null,
+            planningFastening: r.planningFastening
+          };
+        case "clock":
+          records[0] = {
+            checkId: r.checkId,
+            passed: r.passed,
+            positionErrorMm: r.positionErrorMm,
+            angleErrorRad: r.angleErrorRad,
+            fasteningAcquisitions: r.fasteningAcquisitions,
+            fasteningRetentionAcquisitions: r.fasteningRetentionAcquisitions,
+            fasteningStart: patchStart(s, null, "other"),
+            planningFastening: r.planningFastening
+          };
+        case "sequence":
+          records[0] = {
+            checkId: r.checkId,
+            passed: r.passed,
+            positionErrorMm: r.positionErrorMm,
+            angleErrorRad: r.angleErrorRad,
+            fasteningAcquisitions: r.fasteningAcquisitions,
+            fasteningRetentionAcquisitions: r.fasteningRetentionAcquisitions,
+            fasteningStart: patchStart(s, null, null, null, "1"),
+            planningFastening: r.planningFastening
+          };
+        case "time":
+          records[0] = {
+            checkId: r.checkId,
+            passed: r.passed,
+            positionErrorMm: r.positionErrorMm,
+            angleErrorRad: r.angleErrorRad,
+            fasteningAcquisitions: r.fasteningAcquisitions,
+            fasteningRetentionAcquisitions: r.fasteningRetentionAcquisitions,
+            fasteningStart: patchStart(s, null, null, 0.001),
+            planningFastening: r.planningFastening
+          };
+        case "identity":
+          records[0] = {
+            checkId: r.checkId,
+            passed: r.passed,
+            positionErrorMm: r.positionErrorMm,
+            angleErrorRad: r.angleErrorRad,
+            fasteningAcquisitions: r.fasteningAcquisitions,
+            fasteningRetentionAcquisitions: r.fasteningRetentionAcquisitions,
+            fasteningStart: patchStart(s, "other"),
+            planningFastening: r.planningFastening
+          };
         case "outside": s.startHeadMember[2] = -0.0004;
         case "radial": s.startHeadMember[0] = 0.0004;
         case "seat": s.seatHeadMember[2] = 0.0012;
@@ -379,13 +587,13 @@ class AssemblyRecipeTests {
     check(headZ == -0.0002, "Run must detach saved measured-start geometry");
     for (lead in [0.0, -1.0, Math.NaN, Math.POSITIVE_INFINITY]) {
       var invalid = recipe();
-      invalid.operation("install").checks[0].fasteningLeadInM = lead;
+      invalid.operation("install").checks[0] = patchCheck(invalid.operation("install").checks[0],
+        null, false, null, false, lead);
       rejects(() -> new AssemblyRecipe(invalid.data));
     }
     var missingPolicy = recipe();
-    missingPolicy.operation("install").checks[0].fasteningLeadInM = 0.0003;
-    missingPolicy.operation("install").checks[0].fasteningPolicy = null;
-    missingPolicy.operation("install").checks[0].fasteningTorqueSource = null;
+    missingPolicy.operation("install").checks[0] = patchCheck(missingPolicy.operation("install").checks[0],
+      null, false, null, false, 0.0003, true);
     rejects(() -> new AssemblyRecipe(missingPolicy.data));
   }
 
@@ -418,7 +626,7 @@ class AssemblyRecipeTests {
       "Accepted passive capture must not record an operation automatically");
     var copy = capture.evidence(), copied = copy.fasteningAcquisitions;
     if (copied == null) throw "Capture lost accepted drive evidence";
-    copied[0].sequence = "1";
+    copied[0] = patchAcq(copied[0], null, "1");
     check(capture.driveAcquisitions()[0].sequence == trace[0].sequence, "Capture must detach evidence views");
     rejects(() -> capture.complete());
     check(run.completed().length == 0, "Missing sibling check must leave the entire operation pending");
@@ -442,7 +650,7 @@ class AssemblyRecipeTests {
       var candidateRun = new AssemblyRun(recipe(), "simulation"),
         candidate = new AssemblyFasteningCapture(candidateRun, "install", "secured");
       var first = paired(trace[0]);
-      if (fault == "domain") first.acquisition.domain = "physical";
+      if (fault == "domain") first = patchRet(first, patchAcq(first.acquisition, "physical"));
       candidate.observe(first);
       switch fault {
         case "duplicate":
@@ -451,28 +659,27 @@ class AssemblyRecipeTests {
           {}
         case "load":
           var next = paired(trace[1]);
-          next.acquisition.observation.clampForceN = 101;
+          next = patchRet(next, patchAcq(next.acquisition, null, null, 101));
           candidate.observe(next);
         case "gap":
           candidate.observe(paired(trace[10]));
         case "withdrawal":
           for (i in 1...trace.length) candidate.observe(paired(trace[i]));
-          var next = FasteningRetentionEvidence.copy(withdrawn[0]);
-          next.withdrawal.toolId = "other";
+          var next = patchRet(FasteningRetentionEvidence.copy(withdrawn[0]), null, "other");
           candidate.observe(next);
           var rejected = candidate.rejectedWithdrawalAcquisition();
           check(rejected != null && rejected.withdrawal.toolId == "other",
             "Capture must preserve the rejecting withdrawal frame");
         case "missing-withdrawal":
           for (i in 1...trace.length) candidate.observe(paired(trace[i]));
-          var missingWithdrawal = FasteningRetentionEvidence.copy(withdrawn[0]);
-          missingWithdrawal.withdrawal = cast null;
+          var missingWithdrawal = patchRet(FasteningRetentionEvidence.copy(withdrawn[0]), null, null, null, null, null,
+            true);
           candidate.observe(missingWithdrawal);
         case "missing":
           candidate.observe(null);
         case "observation":
           var next = paired(trace[1]);
-          next.acquisition.observation = cast null;
+          next = patchRet(next, patchAcq(next.acquisition, null, null, null, true));
           candidate.observe(next);
         case "rework":
           candidateRun.invalidate("install");
@@ -601,6 +808,27 @@ class AssemblyRecipeTests {
     var authoring = planningRecipe(), run = new AssemblyRun(authoring, "planning"), accepted = modeledPlanning();
     rejects(() -> run.complete("inspect", "planning", [{checkId: "checked", passed: true}]));
     rejects(() -> run.complete("install", "planning", [{checkId: "secured", passed: true}]));
+    function patchReceipt(r:PlanningFasteningReceipt, ?programSha256:String, ?attachedTo:String,
+        ?fastener:String, ?joint:String, ?outcome:Int, ?torqueNm:Float, ?angle:Float,
+        ?socketReleased:Bool, ?finishedAt:Float, ?generation:Int):PlanningFasteningReceipt {
+      var res = r.result;
+      return {
+        fastener: fastener != null ? fastener : r.fastener,
+        programSha256: programSha256 != null ? programSha256 : r.programSha256,
+        result: {
+          fastening: joint != null ? joint : res.fastening,
+          torqueNm: torqueNm != null ? torqueNm : res.torqueNm,
+          angle: angle != null ? angle : res.angle,
+          outcome: outcome != null ? outcome : res.outcome,
+          diagnostic: res.diagnostic
+        },
+        startedAt: r.startedAt,
+        finishedAt: finishedAt != null ? finishedAt : r.finishedAt,
+        socketReleased: socketReleased != null ? socketReleased : r.socketReleased,
+        attachedTo: attachedTo != null ? attachedTo : r.attachedTo,
+        generation: generation != null ? generation : r.generation
+      };
+    }
     for (fault in [
       "program",
       "member",
@@ -616,37 +844,77 @@ class AssemblyRecipeTests {
       "timeout",
       "generation"
     ]) {
-      var bad = PlanningFasteningEvidence.copy(accepted);
-      switch fault {
-        case "program": bad.programSha256 = "changed";
-        case "member": bad.attachedTo = "other";
-        case "screw": bad.fastener = "other";
-        case "joint": bad.result.fastening = "other";
-        case "outcome": bad.result.outcome = ScrewdriverContract.ANGLE_OUT_OF_WINDOW;
-        case "torque": bad.result.torqueNm = 0.11;
-        case "angle": bad.result.angle = 11;
-        case "short-angle": bad.result.angle = 0;
-        case "nan": bad.result.angle = Math.NaN;
-        case "released": bad.socketReleased = false;
-        case "reverse-time": bad.finishedAt = bad.startedAt;
-        case "timeout": bad.finishedAt = bad.startedAt + 6;
-        case "generation": bad.generation = 1;
-      }
+      var baseBad = PlanningFasteningEvidence.copy(accepted);
+      var bad = switch fault {
+        case "program": patchReceipt(baseBad, "changed");
+        case "member": patchReceipt(baseBad, null, "other");
+        case "screw": patchReceipt(baseBad, null, null, "other");
+        case "joint": patchReceipt(baseBad, null, null, null, "other");
+        case "outcome": patchReceipt(baseBad, null, null, null, null, ScrewdriverContract.ANGLE_OUT_OF_WINDOW);
+        case "torque": patchReceipt(baseBad, null, null, null, null, null, 0.11);
+        case "angle": patchReceipt(baseBad, null, null, null, null, null, null, 11);
+        case "short-angle": patchReceipt(baseBad, null, null, null, null, null, null, 0);
+        case "nan": patchReceipt(baseBad, null, null, null, null, null, null, Math.NaN);
+        case "released": patchReceipt(baseBad, null, null, null, null, null, null, null, false);
+        case "reverse-time": patchReceipt(baseBad, null, null, null, null, null, null, null, null, baseBad.startedAt);
+        case "timeout": patchReceipt(baseBad, null, null, null, null, null, null, null, null, baseBad.startedAt + 6);
+        case "generation": patchReceipt(baseBad, null, null, null, null, null, null, null, null, null, 1);
+        case _: baseBad;
+      };
       rejects(() -> run.complete("install", "planning", evidence(bad)));
       check(run.completed().length == 0, "A refused result must leave every operation pending");
     }
     for (mode in ["simulation", "physical", "walkthrough"])
       rejects(() -> new AssemblyRun(planningRecipe(), mode).complete("install", mode, evidence(accepted)));
     var mixed = evidence(accepted);
-    mixed[0].fasteningAcquisitions = [];
+    mixed[0] = {
+      checkId: mixed[0].checkId,
+      passed: mixed[0].passed,
+      positionErrorMm: mixed[0].positionErrorMm,
+      angleErrorRad: mixed[0].angleErrorRad,
+      fasteningAcquisitions: [],
+      fasteningRetentionAcquisitions: mixed[0].fasteningRetentionAcquisitions,
+      fasteningStart: mixed[0].fasteningStart,
+      planningFastening: mixed[0].planningFastening
+    };
     rejects(() -> run.complete("install", "planning", mixed));
-    var policy = authoring.operation("install").checks[0].planningFastening;
+    var installCheck = authoring.operation("install").checks[0];
+    var policy = installCheck.planningFastening;
     if (policy == null) throw "Missing authored planning policy";
-    var settings = policy.program;
-    settings.targetTorque = 0.15;
-    rejects(() -> new AssemblyRun(authoring, "planning").complete("install", "planning", evidence(accepted)));
+    var s = policy.program;
+    var badAuthoring = withInstallCheck(authoring, {
+      id: installCheck.id,
+      kind: installCheck.kind,
+      subject: installCheck.subject,
+      positionToleranceMm: installCheck.positionToleranceMm,
+      angleToleranceRad: installCheck.angleToleranceRad,
+      fasteningPolicy: installCheck.fasteningPolicy,
+      fasteningTorqueSource: installCheck.fasteningTorqueSource,
+      fasteningScope: installCheck.fasteningScope,
+      fasteningRetention: installCheck.fasteningRetention,
+      fasteningLeadInM: installCheck.fasteningLeadInM,
+      planningFastening: {
+        fastening: policy.fastening,
+        member: policy.member,
+        program: {
+          runDownSpeed: s.runDownSpeed,
+          finalSpeed: s.finalSpeed,
+          targetTorque: 0.15,
+          minimumAngle: s.minimumAngle,
+          maximumAngle: s.maximumAngle,
+          runDownTorqueLimit: s.runDownTorqueLimit,
+          finalTorqueLimit: s.finalTorqueLimit,
+          maximumRunDownAngle: s.maximumRunDownAngle,
+          minimumStroke: s.minimumStroke,
+          maximumStroke: s.maximumStroke,
+          targetTorqueSource: s.targetTorqueSource
+        },
+        maximumSeconds: policy.maximumSeconds
+      }
+    });
+    rejects(() -> new AssemblyRun(badAuthoring, "planning").complete("install", "planning", evidence(accepted)));
     run.complete("install", "planning", evidence(accepted));
-    accepted.result.torqueNm = 999;
+    accepted = patchReceipt(accepted, null, null, null, null, null, 999);
     var report = parseObject(run.report());
     var entries = fieldList(report, "evidence");
     var checks = fieldList(asObject(entries[0]), "checks");

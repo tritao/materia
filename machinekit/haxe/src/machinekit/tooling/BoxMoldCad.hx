@@ -138,7 +138,7 @@ class BoxMoldCad {
     }
     var i = p.document.input.inserts[0], pose = F.compose(p.document.setup.sourceToMold, i.pose);
     a.addComponent(i.id, insert(p), pose);
-    var fixture = p.fixtures[0], f = fixture.mountingFace, t = p.document.recipe.panel.measuredThickness;
+    var fixture = p.fixtures[0], t = p.document.recipe.panel.measuredThickness;
     for (fixing in fixture.fixings) {
       var hole = materia.tooling.casting.InsertFixturePlanner.holes(i).filter(h -> h.id == fixing.sourceHoleId)[0];
       var thread:materia.casting.InsertHole.InsertThread = cast hole.thread;
@@ -380,13 +380,17 @@ class BoxMoldCad {
           id: materia.tooling.ToolingIds.derive("", core.id, "-suspended-unit"),
           members: [core.id].concat(core.support.bondedPanelIds)
         });
-      } else members[members.length - 1].direction = new Vector(0, 0, 1);
+      } else {
+        var last = members[members.length - 1];
+        members[members.length - 1] = {id: last.id, part: last.part, direction: new Vector(0, 0, 1)};
+      }
       var steelBody = placedBox(CastingMoldPlanner.insertBox(p.document, p.fixtures[0].insertId));
       parts.push(steelBody);
       members.push({id: p.fixtures[0].insertId, part: steelBody, direction: new Vector(0, 0, 1)});
       // For installation the bed approaches downward first, unlike its downward
       // demolding withdrawal. Reverse the corresponding +Z clearance motion.
-      members[0].direction = new Vector(0, 0, 1);
+      var first = members[0];
+      members[0] = {id: first.id, part: first.part, direction: new Vector(0, 0, 1)};
       var assemblyReport = SweptRemoval.analyze(members);
       var assemblyMotions = [for (member in members) {
         id: member.id, x: member.direction.x, y: member.direction.y, z: member.direction.z

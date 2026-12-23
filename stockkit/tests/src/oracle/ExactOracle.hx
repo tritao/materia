@@ -163,7 +163,8 @@ class ExactOracle {
       var merged:Array<{enter:Float, exit:Float}> = [];
       for (interval in intervals) {
         var last = merged.length == 0 ? null : merged[merged.length - 1];
-        if (last != null && interval.enter <= last.exit + 1e-12) last.exit = Math.max(last.exit, interval.exit);
+        if (last != null && interval.enter <= last.exit + 1e-12)
+          merged[merged.length - 1] = {enter: last.enter, exit: Math.max(last.exit, interval.exit)};
         else merged.push({enter: interval.enter, exit: interval.exit});
       }
       inside.close();

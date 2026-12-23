@@ -106,6 +106,9 @@
      "name": "Edge",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/Edge.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Semantic wrapper around an owning edge subshape handle.",
      "fields": [
       {
@@ -153,6 +156,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Bool"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -203,6 +212,9 @@
      "name": "EdgeQuery",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/EdgeQuery.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Deterministic, lazy edge selector. Returned edges are caller-owned.",
      "fields": [
       {
@@ -216,6 +228,12 @@
        "kind": "method",
        "signature": "():Bool",
        "doc": "Release the query owner without evaluating it."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "curve",
@@ -268,6 +286,9 @@
      "name": "ElementMatch",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/ElementNames.hx",
+     "implements": [
+      "Hashable"
+     ],
      "doc": "How a stored name matches one candidate (see `ElementNames.match`).",
      "fields": [
       {
@@ -357,6 +378,9 @@
      "name": "Face",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/Face.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Semantic wrapper around an owning face subshape handle.",
      "fields": [
       {
@@ -404,6 +428,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Bool"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -454,6 +484,9 @@
      "name": "FaceQuery",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/FaceQuery.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Deterministic, lazy face selector. Returned faces are caller-owned.",
      "fields": [
       {
@@ -467,6 +500,12 @@
        "kind": "method",
        "signature": "():Bool",
        "doc": "Release the query owner without evaluating it."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "surface",
@@ -705,6 +744,9 @@
      "name": "MeshFaceRange",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/MeshFaceRange.hx",
+     "implements": [
+      "Hashable"
+     ],
      "doc": "Immutable index-stream range belonging to one CAD face.",
      "fields": [
       {
@@ -782,6 +824,9 @@
      "name": "Operation",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/Operation.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owning result and topology history for one modeling operation.",
      "fields": [
       {
@@ -819,6 +864,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Bool"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isClosed",
@@ -983,6 +1034,9 @@
      "name": "PlanarRegion",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/PlanarRegion.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "A planar region: a planar face, or several, with holes. Slicing works on these: a section of a\nsolid, its offsets, and booleans between regions all give regions. Owns its shape.",
      "fields": [
       {
@@ -1049,6 +1103,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -1197,6 +1257,9 @@
      "name": "Shape",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/Shape.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owning, headless CAD shape façade for Haxeon applications.",
      "fields": [
       {
@@ -1722,6 +1785,12 @@
        "signature": "():Bool"
       },
       {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
        "name": "isClosed",
        "kind": "method",
        "signature": "():Bool"
@@ -1851,6 +1920,9 @@
      "name": "Vertex",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/Vertex.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Semantic wrapper around an owning vertex subshape handle.",
      "fields": [
       {
@@ -1877,6 +1949,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Bool"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -1927,6 +2005,9 @@
      "name": "VertexQuery",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/VertexQuery.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Deterministic, lazy vertex selector. Returned vertices are caller-owned.",
      "fields": [
       {
@@ -1940,6 +2021,12 @@
        "kind": "method",
        "signature": "():Bool",
        "doc": "Release the query owner without evaluating it."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "near",
@@ -4026,6 +4113,9 @@
      "name": "Axis",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/modeling/Axis.hx",
+     "implements": [
+      "Hashable"
+     ],
      "fields": [
       {
        "name": "origin",
@@ -4068,6 +4158,9 @@
      "name": "BuildLine",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/modeling/BuildLine.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Explicit callback builder. Points are local to the workplane.",
      "fields": [
       {
@@ -4112,6 +4205,12 @@
        "signature": "():Void"
       },
       {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
        "name": "build",
        "kind": "method",
        "signature": "(callback:(BuildLine) -> Void, ?plane:Plane):Curve",
@@ -4123,6 +4222,9 @@
      "name": "BuildPart",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/modeling/BuildPart.hx",
+     "implements": [
+      "Disposable"
+     ],
      "fields": [
       {
        "name": "new",
@@ -4185,6 +4287,12 @@
        "signature": "():Void"
       },
       {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
        "name": "build",
        "kind": "method",
        "signature": "(callback:(BuildPart) -> Void):Part",
@@ -4196,6 +4304,9 @@
      "name": "BuildSketch",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/modeling/BuildSketch.hx",
+     "implements": [
+      "Disposable"
+     ],
      "fields": [
       {
        "name": "plane",
@@ -4243,6 +4354,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "build",
@@ -4598,6 +4715,9 @@
      "name": "Model",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/modeling/Model.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owns its shape and optional last operation. Inputs to modeling methods are borrowed.\nReturned models are independent owners and must be closed, or owned by a Scope.",
      "fields": [
       {
@@ -4621,6 +4741,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "valid",
@@ -4883,6 +5009,9 @@
      "name": "Plane",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/modeling/Plane.hx",
+     "implements": [
+      "Hashable"
+     ],
      "doc": "Right-handed workplane. xDirection and normal must be perpendicular.",
      "fields": [
       {
@@ -5009,6 +5138,9 @@
      "name": "Scope",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/modeling/Scope.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Explicit resource scope for fluent modeling. own() registers a model; release() transfers it out.",
      "fields": [
       {
@@ -5032,6 +5164,12 @@
        "signature": "():Void"
       },
       {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
        "name": "run",
        "kind": "method",
        "signature": "<T>(callback:(Scope) -> T):T",
@@ -5043,6 +5181,9 @@
      "name": "Selection",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/modeling/Selection.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owns its topology handles. Refinements mutate this selection and release rejects.\nTerminal values are independent owners. Close selections even after unique()/all().",
      "fields": [
       {
@@ -5066,6 +5207,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "count",
@@ -5307,6 +5454,9 @@
      "name": "Vector",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/modeling/Vector.hx",
+     "implements": [
+      "Hashable"
+     ],
      "doc": "Immutable coordinates. Lengths use one consistent user-chosen unit; angles are radians.",
      "fields": [
       {
@@ -5573,6 +5723,13 @@
      "doc": "The feature types CadKit itself adds through `FeatureTypeRegistry`: everything new goes this way, so a type is one class\nand one codec, not a branch in `DocumentCodec`. `FeatureTypeRegistry` registers this list before its first lookup; other\npackages register their own types explicitly.",
      "fields": [
       {
+       "name": "register",
+       "kind": "method",
+       "signature": "():Void",
+       "static": true,
+       "doc": "Registers CadKit's built-in non-sheet-metal feature codecs lazily with `FeatureTypeRegistry`."
+      },
+      {
        "name": "codecs",
        "kind": "method",
        "signature": "():Array<FeatureCodec>",
@@ -5602,6 +5759,38 @@
        "name": "new",
        "kind": "method",
        "signature": "(changes:Array<ParameterChange>, ?documentChanges:Array<DocumentChange>)"
+      }
+     ]
+    },
+    {
+     "name": "CompileOutput",
+     "kind": "typedef",
+     "file": "cadkit/haxe/src/cadkit/parametric/DocumentHxdCompiler.hx",
+     "fields": [
+      {
+       "name": "document",
+       "kind": "var",
+       "signature": ":Document"
+      },
+      {
+       "name": "elementsByBodyId",
+       "kind": "var",
+       "signature": ":Map<String, Element>"
+      },
+      {
+       "name": "entriesByBlockId",
+       "kind": "var",
+       "signature": ":Map<String, FeatureEntry>"
+      },
+      {
+       "name": "entriesByPath",
+       "kind": "var",
+       "signature": ":Map<String, FeatureEntry>"
+      },
+      {
+       "name": "mmPerUnit",
+       "kind": "var",
+       "signature": ":Float"
       }
      ]
     },
@@ -6250,7 +6439,8 @@
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/parametric/Document.hx",
      "implements": [
-      "Observable"
+      "Observable",
+      "Disposable"
      ],
      "doc": "Haxeon-owned parametric feature document.",
      "fields": [
@@ -6990,6 +7180,12 @@
        "signature": "():Void"
       },
       {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
        "name": "recordParameterChange",
        "kind": "method",
        "signature": "(parameter:Parameter, oldValue:Float):Void"
@@ -7086,11 +7282,30 @@
        "static": true
       },
       {
+       "name": "parseJsonValue",
+       "kind": "method",
+       "signature": "(text:String):JsonValue",
+       "static": true
+      },
+      {
+       "name": "parseJsonObject",
+       "kind": "method",
+       "signature": "(text:String):JsonObject",
+       "static": true
+      },
+      {
        "name": "wireText",
        "kind": "method",
-       "signature": "(raw:Dynamic):String",
+       "signature": "(raw:JsonValue):String",
        "static": true,
-       "doc": "Serialize a decoded JSON wire envelope in `JsonWire`'s required `format`, `version`, `value` key order."
+       "doc": "Serialize a decoded JSON wire value directly via `Json.print`."
+      },
+      {
+       "name": "wireObjectText",
+       "kind": "method",
+       "signature": "(raw:JsonObject):String",
+       "static": true,
+       "doc": "Serialize a decoded JSON wire object directly via `Json.print`."
       },
       {
        "name": "toJsonValue",
@@ -7107,9 +7322,9 @@
       {
        "name": "record",
        "kind": "method",
-       "signature": "(document:Document):Dynamic",
+       "signature": "(document:Document):JsonObject",
        "static": true,
-       "doc": "`document` as the JSON value `encode` writes. Its identity is `materia.project.CanonicalJson.digest` of this value,\nwhich does not depend on how a JSON writer orders or spells it."
+       "doc": "`document` as the JSON object `encode` writes. Its identity is `materia.project.CanonicalJson.digest` of this value,\nwhich does not depend on how a JSON writer orders or spells it."
       },
       {
        "name": "definitionRecipes",
@@ -7134,13 +7349,13 @@
       {
        "name": "encodeFingerprint",
        "kind": "method",
-       "signature": "(fingerprint:Null<TopologyFingerprint>):Dynamic",
+       "signature": "(fingerprint:Null<TopologyFingerprint>):JsonValue",
        "static": true
       },
       {
        "name": "decodeFingerprint",
        "kind": "method",
-       "signature": "(record:Dynamic, kind:ShapeKind):TopologyFingerprint",
+       "signature": "(record:JsonValue, kind:ShapeKind):TopologyFingerprint",
        "static": true
       },
       {
@@ -7212,9 +7427,352 @@
      ]
     },
     {
+     "name": "DocumentDefinitions",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/parametric/DocumentDefinitions.hx",
+     "doc": "Definition, subgraph, instance, cache-key, default, and override helpers for `Document`.",
+     "fields": [
+      {
+       "name": "createDefinition",
+       "kind": "method",
+       "signature": "(doc:Document, name:String, recipe:String, inputs:Array<DefinitionInput>, outputs:Array<DefinitionOutput>):Definition",
+       "static": true
+      },
+      {
+       "name": "createSubgraphDefinition",
+       "kind": "method",
+       "signature": "(doc:Document, name:String, graph:Document, inputs:Array<DefinitionInput>, outputs:Array<DefinitionOutput>, inputBindings:Map<String, String>, outputFeatures:Map<String, Int>):Definition",
+       "static": true
+      },
+      {
+       "name": "installDefinition",
+       "kind": "method",
+       "signature": "(doc:Document, id:DefinitionId, name:String, recipe:String, inputs:Array<DefinitionInput>, outputs:Array<DefinitionOutput>, ?subgraph:DefinitionSubgraph):Definition",
+       "static": true
+      },
+      {
+       "name": "restoreDefinitionRemoval",
+       "kind": "method",
+       "signature": "(doc:Document, definition:Definition):Void",
+       "static": true
+      },
+      {
+       "name": "restoreDefinitionInsertion",
+       "kind": "method",
+       "signature": "(doc:Document, definition:Definition, index:Int):Void",
+       "static": true
+      },
+      {
+       "name": "createInstance",
+       "kind": "method",
+       "signature": "(doc:Document, name:String, definition:Definition):InstanceElement",
+       "static": true
+      },
+      {
+       "name": "installInstance",
+       "kind": "method",
+       "signature": "(doc:Document, name:String, id:ElementId, definitionId:DefinitionId, overrides:Map<String, Dynamic>):InstanceElement",
+       "static": true
+      },
+      {
+       "name": "duplicateInstance",
+       "kind": "method",
+       "signature": "(doc:Document, source:InstanceElement, ?name:String):InstanceElement",
+       "static": true
+      },
+      {
+       "name": "makeInstanceUnique",
+       "kind": "method",
+       "signature": "(doc:Document, instance:InstanceElement, ?definitionName:String):Definition",
+       "static": true
+      },
+      {
+       "name": "restoreInstanceDefinition",
+       "kind": "method",
+       "signature": "(doc:Document, instance:InstanceElement, definitionId:DefinitionId):Void",
+       "static": true
+      },
+      {
+       "name": "instanceKey",
+       "kind": "method",
+       "signature": "(doc:Document, instance:InstanceElement, output:String):String",
+       "static": true
+      },
+      {
+       "name": "resolveInstanceShape",
+       "kind": "method",
+       "signature": "(doc:Document, instance:InstanceElement):Shape",
+       "static": true
+      },
+      {
+       "name": "definitionOutput",
+       "kind": "method",
+       "signature": "(doc:Document, instance:InstanceElement, output:String):Shape",
+       "static": true
+      },
+      {
+       "name": "refreshDefinition",
+       "kind": "method",
+       "signature": "(doc:Document, definition:Definition):Void",
+       "static": true
+      },
+      {
+       "name": "setDefinitionDefault",
+       "kind": "method",
+       "signature": "(doc:Document, definition:Definition, name:String, value:Float, ?unit:String, userEdited:Bool):Void",
+       "static": true
+      },
+      {
+       "name": "setDefinitionDefaultTyped",
+       "kind": "method",
+       "signature": "(doc:Document, definition:Definition, name:String, value:Dynamic, userEdited:Bool):Void",
+       "static": true
+      },
+      {
+       "name": "setInstanceOverride",
+       "kind": "method",
+       "signature": "(doc:Document, instance:InstanceElement, name:String, value:Float, ?unit:String):Void",
+       "static": true
+      },
+      {
+       "name": "setInstanceOverrideTyped",
+       "kind": "method",
+       "signature": "(doc:Document, instance:InstanceElement, name:String, value:Dynamic):Void",
+       "static": true
+      },
+      {
+       "name": "removeInstanceOverride",
+       "kind": "method",
+       "signature": "(doc:Document, instance:InstanceElement, name:String):Void",
+       "static": true
+      },
+      {
+       "name": "restoreInstanceOverride",
+       "kind": "method",
+       "signature": "(doc:Document, instance:InstanceElement, name:String, value:Dynamic):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "DocumentElements",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/parametric/DocumentElements.hx",
+     "doc": "Element, datum, placement hierarchy, property, and reference validation helpers for `Document`.",
+     "fields": [
+      {
+       "name": "createElement",
+       "kind": "method",
+       "signature": "(doc:Document, name:String, output:Feature):Element",
+       "static": true
+      },
+      {
+       "name": "createObject",
+       "kind": "method",
+       "signature": "(doc:Document, name:String):Element",
+       "static": true
+      },
+      {
+       "name": "installObject",
+       "kind": "method",
+       "signature": "(doc:Document, name:String, id:ElementId):Element",
+       "static": true
+      },
+      {
+       "name": "installElement",
+       "kind": "method",
+       "signature": "(doc:Document, name:String, output:Feature, id:ElementId):Element",
+       "static": true
+      },
+      {
+       "name": "createLevel",
+       "kind": "method",
+       "signature": "(doc:Document, name:String, elevation:Float, offset:Float = 0, ?relativeTo:ElementReference):LevelElement",
+       "static": true
+      },
+      {
+       "name": "createReferencePlane",
+       "kind": "method",
+       "signature": "(doc:Document, name:String, plane:Plane):ReferencePlaneElement",
+       "static": true
+      },
+      {
+       "name": "installLevel",
+       "kind": "method",
+       "signature": "(doc:Document, name:String, id:ElementId, elevation:Float, offset:Float = 0, ?relativeTo:ElementReference):LevelElement",
+       "static": true
+      },
+      {
+       "name": "installReferencePlane",
+       "kind": "method",
+       "signature": "(doc:Document, name:String, id:ElementId, plane:Plane):ReferencePlaneElement",
+       "static": true
+      },
+      {
+       "name": "installRecord",
+       "kind": "method",
+       "signature": "(doc:Document, result:Element):Void",
+       "static": true
+      },
+      {
+       "name": "setLevelElevation",
+       "kind": "method",
+       "signature": "(doc:Document, level:LevelElement, value:Float):Void",
+       "static": true
+      },
+      {
+       "name": "setReferencePlane",
+       "kind": "method",
+       "signature": "(doc:Document, datum:ReferencePlaneElement, value:Plane):Void",
+       "static": true
+      },
+      {
+       "name": "worldPlacement",
+       "kind": "method",
+       "signature": "(doc:Document, element:Element):Placement",
+       "static": true
+      },
+      {
+       "name": "setElementPlacement",
+       "kind": "method",
+       "signature": "(doc:Document, element:Element, value:Placement):Void",
+       "static": true
+      },
+      {
+       "name": "reparentElement",
+       "kind": "method",
+       "signature": "(doc:Document, element:Element, parent:Null<ElementReference>, preserveWorld:Bool):Void",
+       "static": true
+      },
+      {
+       "name": "restoreElementPlacement",
+       "kind": "method",
+       "signature": "(doc:Document, element:Element, value:Placement, parent:Null<ElementReference>):Void",
+       "static": true
+      },
+      {
+       "name": "duplicateElement",
+       "kind": "method",
+       "signature": "(doc:Document, source:Element, ?name:String):Element",
+       "static": true
+      },
+      {
+       "name": "removeElement",
+       "kind": "method",
+       "signature": "(doc:Document, id:ElementId):Void",
+       "static": true
+      },
+      {
+       "name": "renameElement",
+       "kind": "method",
+       "signature": "(doc:Document, target:Element, name:String):Void",
+       "static": true
+      },
+      {
+       "name": "setElementOutput",
+       "kind": "method",
+       "signature": "(doc:Document, target:Element, output:Feature):Void",
+       "static": true
+      },
+      {
+       "name": "resolveElement",
+       "kind": "method",
+       "signature": "(doc:Document, reference:ElementReference, ?expectedKind:String):Element",
+       "static": true
+      },
+      {
+       "name": "levelElevation",
+       "kind": "method",
+       "signature": "(doc:Document, reference:ElementReference):Float",
+       "static": true
+      },
+      {
+       "name": "restoreElementInsertion",
+       "kind": "method",
+       "signature": "(doc:Document, element:Element, index:Int):Void",
+       "static": true
+      },
+      {
+       "name": "restoreElementRemoval",
+       "kind": "method",
+       "signature": "(doc:Document, element:Element):Void",
+       "static": true
+      },
+      {
+       "name": "setElementProperty",
+       "kind": "method",
+       "signature": "(doc:Document, target:Element, property:TypedProperty):Void",
+       "static": true
+      },
+      {
+       "name": "removeElementProperty",
+       "kind": "method",
+       "signature": "(doc:Document, target:Element, name:String):Void",
+       "static": true
+      },
+      {
+       "name": "restoreElementProperty",
+       "kind": "method",
+       "signature": "(doc:Document, target:Element, name:String, value:Null<TypedProperty>):Void",
+       "static": true
+      },
+      {
+       "name": "setDefinitionProperty",
+       "kind": "method",
+       "signature": "(doc:Document, target:Definition, property:TypedProperty):Void",
+       "static": true
+      },
+      {
+       "name": "removeDefinitionProperty",
+       "kind": "method",
+       "signature": "(doc:Document, target:Definition, name:String):Void",
+       "static": true
+      },
+      {
+       "name": "restoreDefinitionProperty",
+       "kind": "method",
+       "signature": "(doc:Document, target:Definition, name:String, value:Null<TypedProperty>):Void",
+       "static": true
+      },
+      {
+       "name": "validateProperty",
+       "kind": "method",
+       "signature": "(property:TypedProperty):Void",
+       "static": true
+      },
+      {
+       "name": "validateOwnedDefinition",
+       "kind": "method",
+       "signature": "(doc:Document, definition:Definition):Void",
+       "static": true
+      },
+      {
+       "name": "validatePropertyReferences",
+       "kind": "method",
+       "signature": "(doc:Document, property:TypedProperty):Void",
+       "static": true
+      },
+      {
+       "name": "validatePersistentReferences",
+       "kind": "method",
+       "signature": "(doc:Document):Void",
+       "static": true
+      },
+      {
+       "name": "validateOwnedElement",
+       "kind": "method",
+       "signature": "(doc:Document, element:Element):Void",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "DocumentHxd",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/parametric/DocumentHxd.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Bound `.part.hxd` parametric CAD document backed by a live `cadkit.parametric.Document`.\n\nLiteral parameter edits use `Binding.editProjected` and `Evaluator.evaluatedKeys()` to\nupdate only dirty CAD features in place and keep clean upstream/sibling OCCT shapes cached.",
      "fields": [
       {
@@ -7384,8 +7942,26 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Release the underlying `cadkit.parametric.Document` native OCCT resources (idempotent)."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
+    },
+    {
+     "name": "DocumentHxdCompiler",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/parametric/DocumentHxdCompiler.hx",
+     "doc": "Bound `.part.hxd` AST compiler producing a live `cadkit.parametric.Document`."
+    },
+    {
+     "name": "DocumentHxdProjection",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/parametric/DocumentHxdProjection.hx",
+     "doc": "Incremental field projection and in-place CadKit feature parameter patching for `DocumentHxd`."
     },
     {
      "name": "DocumentId",
@@ -7407,6 +7983,192 @@
        "name": "toString",
        "kind": "method",
        "signature": "():String"
+      }
+     ]
+    },
+    {
+     "name": "DocumentParameters",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/parametric/DocumentParameters.hx",
+     "doc": "Named parameter definitions, expression evaluation, synchronization, and binding helpers for `Document`.",
+     "fields": [
+      {
+       "name": "defineTypedParameter",
+       "kind": "method",
+       "signature": "(doc:Document, name:String, value:Float, kind:String, unit:String):NamedParameter",
+       "static": true
+      },
+      {
+       "name": "defineExpression",
+       "kind": "method",
+       "signature": "(doc:Document, name:String, kind:String, unit:String, source:String):NamedParameter",
+       "static": true
+      },
+      {
+       "name": "installParameterExpression",
+       "kind": "method",
+       "signature": "(doc:Document, name:String, source:String, record:Bool):Void",
+       "static": true
+      },
+      {
+       "name": "setNamedParameter",
+       "kind": "method",
+       "signature": "(doc:Document, parameter:Parameter, next:Float):Bool",
+       "static": true
+      },
+      {
+       "name": "setStandaloneNamedParameter",
+       "kind": "method",
+       "signature": "(doc:Document, parameter:NamedParameter, next:Float):Void",
+       "static": true
+      },
+      {
+       "name": "expressionValue",
+       "kind": "method",
+       "signature": "(doc:Document, parameter:NamedParameter):Float",
+       "static": true
+      },
+      {
+       "name": "synchronizeExpressions",
+       "kind": "method",
+       "signature": "(doc:Document):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "DocumentRecompute",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/parametric/DocumentRecompute.hx",
+     "doc": "Recompute execution, staging/commit/rollback, hooks, dependency graph, and feature naming helpers for `Document`.",
+     "fields": [
+      {
+       "name": "featureByTag",
+       "kind": "method",
+       "signature": "(doc:Document, tag:String):Null<Feature>",
+       "static": true
+      },
+      {
+       "name": "nameFeature",
+       "kind": "method",
+       "signature": "(doc:Document, feature:Feature, name:String):Void",
+       "static": true
+      },
+      {
+       "name": "brokenReferences",
+       "kind": "method",
+       "signature": "(doc:Document):Array<TopologyReference>",
+       "static": true
+      },
+      {
+       "name": "removeHook",
+       "kind": "method",
+       "signature": "(hooks:Array<{callback:() -> Void, id:Int}>, hookId:Int):Bool",
+       "static": true
+      },
+      {
+       "name": "runBeforeRecomputeHooks",
+       "kind": "method",
+       "signature": "(doc:Document):Void",
+       "static": true
+      },
+      {
+       "name": "recomputeCore",
+       "kind": "method",
+       "signature": "(doc:Document):Void",
+       "static": true
+      },
+      {
+       "name": "discardCancelledFeatures",
+       "kind": "method",
+       "signature": "(doc:Document, start:Int):Void",
+       "static": true
+      },
+      {
+       "name": "invalidateFrom",
+       "kind": "method",
+       "signature": "(doc:Document, source:DependencyNode):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "DocumentRelationships",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/parametric/DocumentRelationships.hx",
+     "doc": "Relationship CRUD, endpoint updates, and relationship property helpers for `Document`.",
+     "fields": [
+      {
+       "name": "createRelationship",
+       "kind": "method",
+       "signature": "(doc:Document, typeName:String, source:ElementReference, target:ElementReference):Relationship",
+       "static": true
+      },
+      {
+       "name": "installRelationship",
+       "kind": "method",
+       "signature": "(doc:Document, id:RelationshipId, typeName:String, source:ElementReference, target:ElementReference):Relationship",
+       "static": true
+      },
+      {
+       "name": "relationshipsForElement",
+       "kind": "method",
+       "signature": "(doc:Document, id:ElementId):Array<Relationship>",
+       "static": true
+      },
+      {
+       "name": "removeRelationship",
+       "kind": "method",
+       "signature": "(doc:Document, id:RelationshipId):Void",
+       "static": true
+      },
+      {
+       "name": "restoreRelationshipInsertion",
+       "kind": "method",
+       "signature": "(doc:Document, relationship:Relationship, index:Int):Void",
+       "static": true
+      },
+      {
+       "name": "restoreRelationshipRemoval",
+       "kind": "method",
+       "signature": "(doc:Document, relationship:Relationship):Void",
+       "static": true
+      },
+      {
+       "name": "setRelationshipEndpoints",
+       "kind": "method",
+       "signature": "(doc:Document, relationship:Relationship, source:ElementReference, target:ElementReference):Void",
+       "static": true
+      },
+      {
+       "name": "restoreRelationshipEndpoints",
+       "kind": "method",
+       "signature": "(doc:Document, relationship:Relationship, source:ElementReference, target:ElementReference):Void",
+       "static": true
+      },
+      {
+       "name": "validateRelationshipEndpoint",
+       "kind": "method",
+       "signature": "(doc:Document, reference:ElementReference):Void",
+       "static": true
+      },
+      {
+       "name": "setRelationshipProperty",
+       "kind": "method",
+       "signature": "(doc:Document, target:Relationship, property:TypedProperty):Void",
+       "static": true
+      },
+      {
+       "name": "removeRelationshipProperty",
+       "kind": "method",
+       "signature": "(doc:Document, target:Relationship, name:String):Void",
+       "static": true
+      },
+      {
+       "name": "restoreRelationshipProperty",
+       "kind": "method",
+       "signature": "(doc:Document, target:Relationship, name:String, value:Null<TypedProperty>):Void",
+       "static": true
       }
      ]
     },
@@ -8091,6 +8853,9 @@
      "name": "Feature",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/parametric/Feature.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Base class for a document DAG node.",
      "fields": [
       {
@@ -8300,6 +9065,12 @@
        "signature": "():Void"
       },
       {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
        "name": "onClose",
        "kind": "method",
        "signature": "():Void",
@@ -8348,13 +9119,13 @@
       {
        "name": "encode",
        "kind": "method",
-       "signature": "(feature:Feature, context:FeatureCodecContext):Dynamic",
-       "doc": "The feature's own data, as plain JSON values. Dependencies are saved by feature id (`context.featureId`)."
+       "signature": "(feature:Feature, context:FeatureCodecContext):JsonObject",
+       "doc": "The feature's own data, as a JSON object payload. Dependencies are saved by feature id (`context.featureId`)."
       },
       {
        "name": "decode",
        "kind": "method",
-       "signature": "(data:Dynamic, context:FeatureCodecContext):Feature",
+       "signature": "(data:JsonObject, context:FeatureCodecContext):Feature",
        "doc": "A new, unattached feature from `data`. Dependencies are earlier features (`context.feature`). Throw on bad data."
       },
       {
@@ -8384,56 +9155,85 @@
        "doc": "`remapDocument` maps a saved document id to the one being decoded into (a clone gets a new id)."
       },
       {
+       "name": "resolveElementReference",
+       "kind": "method",
+       "signature": "(documentId:String, elementId:String):ElementReference"
+      },
+      {
        "name": "encodeElementReference",
        "kind": "method",
-       "signature": "(value:ElementReference):Dynamic"
+       "signature": "(value:ElementReference):JsonObject"
       },
       {
        "name": "decodeElementReference",
        "kind": "method",
-       "signature": "(value:Dynamic):ElementReference"
+       "signature": "(value:JsonValue):ElementReference"
       },
       {
        "name": "has",
        "kind": "method",
-       "signature": "(record:Dynamic, name:String):Bool",
+       "signature": "(record:JsonObject, name:String):Bool",
        "doc": "Whether a payload object has a field named `name` (even if null)."
       },
       {
        "name": "optionalField",
        "kind": "method",
-       "signature": "(record:Dynamic, name:String):Null<JsonValue>",
+       "signature": "(record:JsonObject, name:String):Null<JsonValue>",
        "doc": "An optional field of a payload object, or null when absent or JSON null."
       },
       {
        "name": "optionalString",
        "kind": "method",
-       "signature": "(record:Dynamic, name:String):Null<String>",
+       "signature": "(record:JsonObject, name:String):Null<String>",
        "doc": "An optional string field of a payload object, or null when absent or JSON null."
       },
       {
        "name": "optionalNumber",
        "kind": "method",
-       "signature": "(record:Dynamic, name:String):Null<Float>",
+       "signature": "(record:JsonObject, name:String):Null<Float>",
        "doc": "An optional number field of a payload object, or null when absent or JSON null."
       },
       {
        "name": "optionalBool",
        "kind": "method",
-       "signature": "(record:Dynamic, name:String, fallback:Bool = false):Bool",
+       "signature": "(record:JsonObject, name:String, fallback:Bool = false):Bool",
        "doc": "An optional boolean field of a payload object, or `fallback` when absent or JSON null."
       },
       {
        "name": "optionalArray",
        "kind": "method",
-       "signature": "(record:Dynamic, name:String):Null<Array<Dynamic>>",
+       "signature": "(record:JsonObject, name:String):Null<Array<JsonValue>>",
        "doc": "An optional array field of a payload object, or null when absent or JSON null."
       },
       {
        "name": "array",
        "kind": "method",
-       "signature": "(record:Dynamic, name:String):Array<Dynamic>",
+       "signature": "(record:JsonObject, name:String):Array<JsonValue>",
        "doc": "A required array field of a payload object."
+      },
+      {
+       "name": "object",
+       "kind": "method",
+       "signature": "(record:JsonObject, name:String):JsonObject",
+       "doc": "A required object field of a payload object."
+      },
+      {
+       "name": "requireObject",
+       "kind": "method",
+       "signature": "(value:JsonValue, name:String):JsonObject",
+       "doc": "Requires `value` to be a JSON object."
+      },
+      {
+       "name": "stringValue",
+       "kind": "method",
+       "signature": "(value:JsonValue, name:String):String",
+       "doc": "Requires `value` to be a string."
+      },
+      {
+       "name": "integerValue",
+       "kind": "method",
+       "signature": "(value:JsonValue, name:String):Int",
+       "doc": "Requires `value` to be a finite whole-number integer."
       },
       {
        "name": "feature",
@@ -8450,53 +9250,95 @@
       {
        "name": "encodeVector",
        "kind": "method",
-       "signature": "(value:Vector):Dynamic"
+       "signature": "(value:Vector):JsonObject"
       },
       {
        "name": "decodeVector",
        "kind": "method",
-       "signature": "(value:Dynamic):Vector"
+       "signature": "(value:JsonValue):Vector"
       },
       {
        "name": "number",
        "kind": "method",
-       "signature": "(record:Dynamic, name:String):Float",
+       "signature": "(record:JsonObject, name:String):Float",
        "doc": "A required finite number field of a payload object."
       },
       {
        "name": "string",
        "kind": "method",
-       "signature": "(record:Dynamic, name:String):String",
+       "signature": "(record:JsonObject, name:String):String",
        "doc": "A required string field of a payload object."
       },
       {
        "name": "integer",
        "kind": "method",
-       "signature": "(record:Dynamic, name:String):Int",
+       "signature": "(record:JsonObject, name:String):Int",
        "doc": "A required whole-number field of a payload object."
       },
       {
        "name": "boolean",
        "kind": "method",
-       "signature": "(record:Dynamic, name:String):Bool",
+       "signature": "(record:JsonObject, name:String):Bool",
        "doc": "A required boolean field of a payload object."
       },
       {
        "name": "field",
        "kind": "method",
-       "signature": "(record:Dynamic, name:String):Dynamic",
+       "signature": "(record:JsonObject, name:String):JsonValue",
        "doc": "A required field of a payload object, whatever its type."
       },
       {
        "name": "encodeSelection",
        "kind": "method",
-       "signature": "(selection:Null<SelectionRecipe>):Dynamic",
+       "signature": "(selection:Null<SelectionRecipe>):JsonValue",
        "doc": "A face or edge selection rule as saved."
       },
       {
        "name": "decodeSelection",
        "kind": "method",
-       "signature": "(record:Dynamic):SelectionRecipe"
+       "signature": "(value:JsonValue):SelectionRecipe"
+      }
+     ]
+    },
+    {
+     "name": "FeatureEntry",
+     "kind": "typedef",
+     "file": "cadkit/haxe/src/cadkit/parametric/DocumentHxdCompiler.hx",
+     "fields": [
+      {
+       "name": "blockId",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "bodyName",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "editableFeature",
+       "kind": "var",
+       "signature": ":Feature"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "outputFeature",
+       "kind": "var",
+       "signature": ":Feature"
+      },
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String"
       }
      ]
     },
@@ -8546,6 +9388,13 @@
      "file": "cadkit/haxe/src/cadkit/parametric/FeatureTypeRegistry.hx",
      "doc": "Feature types that packages above CadKit add to documents: castings, joint holes and other domain features.\n\nA registered type is saved and restored through its `FeatureCodec`; everything else about it (evaluation, parameters,\ndependencies, topology references, history rows) works as for a built-in feature. A document that names a type nobody\nregistered fails to decode, naming the type; it is never skipped.",
      "fields": [
+      {
+       "name": "registerProvider",
+       "kind": "method",
+       "signature": "(id:String, provider:() -> Array<FeatureCodec>):Void",
+       "static": true,
+       "doc": "Registers a lazy codec provider (safe to call from `__init__`). Providers run before any lookup or explicit\nregistration, keeping `cadkit.parametric` independent of concrete feature catalogs and `cadkit.sheetmetal`."
+      },
       {
        "name": "register",
        "kind": "method",
@@ -10137,6 +10986,33 @@
      ]
     },
     {
+     "name": "ProjectionResult",
+     "kind": "typedef",
+     "file": "cadkit/haxe/src/cadkit/parametric/DocumentHxdProjection.hx",
+     "fields": [
+      {
+       "name": "canApplyInPlace",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "dirtyBlockIds",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "dirtyPaths",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "projected",
+       "kind": "var",
+       "signature": ":Null<HxdPart>"
+      }
+     ]
+    },
+    {
      "name": "QuantityKind",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/parametric/QuantityKind.hx",
@@ -11410,6 +12286,9 @@
      "name": "TopologyReference",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/parametric/TopologyReference.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "A document-owned topology selection that can be remapped after recompute.",
      "fields": [
       {
@@ -11552,6 +12431,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -15515,6 +16400,9 @@
      "name": "DocumentBuilder",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/parametric/recording/DocumentBuilder.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Explicit recorder for the serializable document feature set.\nMethods borrow features and dimensions and return document-owned features.",
      "fields": [
       {
@@ -15983,6 +16871,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "build",
@@ -16755,6 +17649,9 @@
      "name": "HemDimensions",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sheetmetal/HemGeometry.hx",
+     "implements": [
+      "Hashable"
+     ],
      "fields": [
       {
        "name": "angle",
@@ -17036,21 +17933,31 @@
     },
     {
      "name": "SeamInterval",
-     "kind": "typedef",
+     "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sheetmetal/BendSeam.hx",
+     "implements": [
+      "Hashable"
+     ],
+     "doc": "Fractions of a nominal seam, independent of its width in millimetres.",
      "fields": [
       {
        "name": "first",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "last",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(first:Float, last:Float)"
       }
-     ],
-     "doc": "Fractions of a nominal seam, independent of its width in millimetres."
+     ]
     },
     {
      "name": "Segment",
@@ -18462,11 +19369,18 @@
      "doc": "Sheet-metal document features, saved through `FeatureTypeRegistry` like CadKit's other added types (`CadKitFeatureTypes`).\nEach payload is the typed `SheetFeatureRecord`, validated by `JsonWire` before a feature is constructed.",
      "fields": [
       {
+       "name": "register",
+       "kind": "method",
+       "signature": "():Void",
+       "static": true,
+       "doc": "Registers the seven sheet feature types lazily with `FeatureTypeRegistry`."
+      },
+      {
        "name": "codecs",
        "kind": "method",
        "signature": "():Array<FeatureCodec>",
        "static": true,
-       "doc": "The seven sheet feature types; `CadKitFeatureTypes` registers them with CadKit's other types."
+       "doc": "The seven sheet feature types."
       },
       {
        "name": "sheetSource",
@@ -18478,13 +19392,13 @@
       {
        "name": "wire",
        "kind": "method",
-       "signature": "(data:Dynamic):String",
+       "signature": "(data:JsonObject):String",
        "static": true
       },
       {
        "name": "payload",
        "kind": "method",
-       "signature": "(encoded:String):Dynamic",
+       "signature": "(encoded:String):JsonObject",
        "static": true
       },
       {
@@ -19027,12 +19941,6 @@
      ]
     },
     {
-     "name": "SheetMechanical",
-     "kind": "typedef",
-     "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetMechanical.hx",
-     "alias": "SheetMechanical"
-    },
-    {
      "name": "SheetProfile",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetProfile.hx",
@@ -19235,6 +20143,9 @@
      "name": "SheetTolerance",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sheetmetal/SheetTolerance.hx",
+     "implements": [
+      "Hashable"
+     ],
      "doc": "Authored asymmetric dimensional acceptance, in millimetres.",
      "fields": [
       {
@@ -19290,6 +20201,9 @@
      "name": "WallEdge",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sheetmetal/WallEdge.hx",
+     "implements": [
+      "Hashable"
+     ],
      "doc": "An authored boundary segment. Indices belong to the wall outline, never native face enumeration.",
      "fields": [
       {
@@ -19867,6 +20781,9 @@
      "name": "ConicContact",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sketch/ConicContact.hx",
+     "implements": [
+      "Hashable"
+     ],
      "doc": "Where a conic touches a line, as `SketchConic.contact` finds it: the parameter, the point, and how the point moves with S, the apex, E and the weight.",
      "fields": [
       {
@@ -21399,6 +22316,24 @@
        "doc": "This entity as construction geometry (drawn dashed, left out of profiles), or back as ordinary geometry."
       },
       {
+       "name": "pointCount",
+       "kind": "method",
+       "signature": "():Int",
+       "doc": "Number of point ids referenced by this entity, without allocating."
+      },
+      {
+       "name": "pointAt",
+       "kind": "method",
+       "signature": "(index:Int):String",
+       "doc": "The entity's `index`-th point id, in the order of `pointIds()`, without allocating."
+      },
+      {
+       "name": "hasPoint",
+       "kind": "method",
+       "signature": "(pointId:String):Bool",
+       "doc": "Whether this entity references `pointId`, without allocating."
+      },
+      {
        "name": "pointIds",
        "kind": "method",
        "signature": "():Array<String>",
@@ -21455,6 +22390,9 @@
      "name": "SketchGeometry",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sketch/SketchGeometry.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "The solved curves of one sketch, held natively. Upload once after a\nsolve and ask many times: intersections, the nearest entity to a point, display polylines. The\ngeometry never changes; a changed sketch is uploaded again. Construction entities are included and\nanswer like any other.",
      "fields": [
       {
@@ -21526,6 +22464,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -21948,33 +22892,27 @@
     },
     {
      "name": "SketchPart",
-     "kind": "typedef",
+     "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sketch/SketchPart.hx",
+     "doc": "Constraints that share variables, directly or through each other, and the\nvariables they reach, both ascending. `position`/`first` describe the\nenvelope of its normal matrix under a reverse Cuthill-McKee ordering (local\nindex → row, and each row's first structurally nonzero column); they are\nfilled on first use, since a part reused from a previous solve never needs\nthem. `envelope` is the solve's storage for that matrix.",
      "fields": [
-      {
-       "name": "constraints",
-       "kind": "var",
-       "signature": ":Array<Int>"
-      },
-      {
-       "name": "envelope",
-       "kind": "var",
-       "signature": ":Array<Array<Float>>"
-      },
-      {
-       "name": "first",
-       "kind": "var",
-       "signature": ":Array<Int>"
-      },
       {
        "name": "id",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "final": true
       },
       {
-       "name": "ordered",
+       "name": "constraints",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
+       "name": "variables",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true
       },
       {
        "name": "position",
@@ -21982,12 +22920,26 @@
        "signature": ":Array<Int>"
       },
       {
-       "name": "variables",
+       "name": "first",
        "kind": "var",
        "signature": ":Array<Int>"
+      },
+      {
+       "name": "ordered",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "envelope",
+       "kind": "var",
+       "signature": ":Array<Array<Float>>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:Int)"
       }
-     ],
-     "doc": "Constraints that share variables, directly or through each other, and the\nvariables they reach, both ascending. `position`/`first` describe the\nenvelope of its normal matrix under a reverse Cuthill-McKee ordering (local\nindex → row, and each row's first structurally nonzero column); they are\nfilled on first use, since a part reused from a previous solve never needs\nthem. `envelope` is the solve's storage for that matrix."
+     ]
     },
     {
      "name": "SketchPartDiagnosis",
@@ -22413,6 +23365,11 @@
        "signature": "(default, null):Array<SketchSparseRow>"
       },
       {
+       "name": "rowCount",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
        "name": "new",
        "kind": "method",
        "signature": "()"
@@ -22421,7 +23378,7 @@
        "name": "reset",
        "kind": "method",
        "signature": "(count:Int):Void",
-       "doc": "Starts `count` empty rows, reusing storage."
+       "doc": "Starts `count` empty rows, reusing storage without slicing."
       },
       {
        "name": "begin",
@@ -24854,6 +25811,9 @@
      "name": "SketchEditor",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sketch/edit/SketchEditor.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "The editing state of one sketch draft, with no window or renderer in it: the\ndraft and its solution, the selection, the active tool, and an undo history of its own. Applying the draft to\nthe document stays one undoable step there; undo here only walks the draft's own edits. Events go in\n(`pointerDown`, `keyDown`, …), edits and a preview come out.",
      "fields": [
       {
@@ -24927,6 +25887,12 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Frees the native geometry the picker holds."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "sketch",
@@ -25551,6 +26517,9 @@
      "name": "SketchPointerEvent",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sketch/edit/SketchPointerEvent.hx",
+     "implements": [
+      "Hashable"
+     ],
      "doc": "A pointer event in sketch coordinates, with the modifiers a tool cares about.",
      "fields": [
       {

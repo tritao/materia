@@ -132,27 +132,33 @@ class SheetCuttingTests {
       "SVG labels dimensions and its planning-drawing status");
 
     var inchRecord = fixture();
-    inchRecord.stockSpecs[0].lengthUnit = "m";
-    inchRecord.stockSpecs[0].width = 0.1;
-    inchRecord.stockSpecs[0].height = 0.1;
-    inchRecord.stockSpecs[0].thickness = 0.018;
-    inchRecord.plans[0].stockSpecFingerprint = SheetPlanValidator.stockFingerprint(inchRecord.stockSpecs[0]);
+    inchRecord.stockSpecs[0] = withStock(inchRecord.stockSpecs[0], null, "m", 0.1, 0.1, 0.018);
+    inchRecord.plans[0] = withPlan(inchRecord.plans[0], SheetPlanValidator.stockFingerprint(inchRecord.stockSpecs[0]));
     var inchResult = SheetPlanValidator.validate(inchRecord.plans[0],
       inchRecord.stockSpecs[0],
       [inchRecord.requirements[0]]);
     check(inchResult.valid, "stock specifications may use a different supported unit");
 
-    var customRecord = fixture();
-    customRecord.customMaterials = [{
-      id: "shop-plywood",
-      name: "Shop plywood",
-      visual: {baseColor: [0.7, 0.55, 0.34], metallic: 0, roughness: 0.7},
-      physical: {density: 650, spec: "custom shop plywood", friction: 0.45}
-    }];
-    customRecord.stockSpecs[0].materialId = "shop-plywood";
-    customRecord.requirements[0].materialId = "shop-plywood";
-    customRecord.plans[0].stockSpecFingerprint = SheetPlanValidator.stockFingerprint(customRecord.stockSpecs[0]);
-    customRecord.plans[0].requirements = SheetPlanValidator.captureRequirements([customRecord.requirements[0]]);
+    var customBase = fixture();
+    customBase.stockSpecs[0] = withStock(customBase.stockSpecs[0], "shop-plywood");
+    customBase.requirements[0] = withRequirement(customBase.requirements[0], "shop-plywood");
+    customBase.plans[0] = withPlan(customBase.plans[0],
+      SheetPlanValidator.stockFingerprint(customBase.stockSpecs[0]),
+      SheetPlanValidator.captureRequirements([customBase.requirements[0]]));
+    var customRecord:SheetProjectRecord = {
+      schemaVersion: customBase.schemaVersion,
+      stockSpecs: customBase.stockSpecs,
+      requirements: customBase.requirements,
+      plans: customBase.plans,
+      stockPieces: customBase.stockPieces,
+      executions: customBase.executions,
+      customMaterials: [{
+        id: "shop-plywood",
+        name: "Shop plywood",
+        visual: {baseColor: [0.7, 0.55, 0.34], metallic: 0, roughness: 0.7},
+        physical: {density: 650, spec: "custom shop plywood", friction: 0.45}
+      }]
+    };
     var customRoundTrip = SheetProjectCodec.decode(SheetProjectCodec.encode(customRecord));
     var customMaterials:Array<MaterialDef> = cast customRoundTrip.customMaterials;
     var customResult = SheetPlanValidator.validate(customRoundTrip.plans[0],
@@ -165,21 +171,21 @@ class SheetCuttingTests {
   }
 
   static function invalidPlansAndStaleness():Void {
-    var record = fixture(), plan = record.plans[0], stock = record.stockSpecs[0], req = record.requirements[0];
+    var record = fixture();
     var bad = clone(record);
-    bad.requirements[0].materialId = "aluminium";
-    bad.plans[0].requirements = SheetPlanValidator.captureRequirements([bad.requirements[0]]);
+    bad.requirements[0] = withRequirement(bad.requirements[0], "aluminium");
+    bad.plans[0] = withPlan(bad.plans[0], null, SheetPlanValidator.captureRequirements([bad.requirements[0]]));
     var result = SheetPlanValidator.validate(bad.plans[0], bad.stockSpecs[0], [bad.requirements[0]]);
     check(!result.valid && contains(result.messages, "material"), "incompatible sheet and part materials fail");
 
     bad = clone(record);
-    bad.stockSpecs[0].thickness = 1.2;
-    bad.plans[0].stockSpecFingerprint = SheetPlanValidator.stockFingerprint(bad.stockSpecs[0]);
+    bad.stockSpecs[0] = withStock(bad.stockSpecs[0], null, null, null, null, 1.2);
+    bad.plans[0] = withPlan(bad.plans[0], SheetPlanValidator.stockFingerprint(bad.stockSpecs[0]));
     result = SheetPlanValidator.validate(bad.plans[0], bad.stockSpecs[0], [bad.requirements[0]]);
     check(!result.valid && contains(result.messages, "thickness"), "incompatible stock thickness fails");
 
     bad = clone(record);
-    bad.plans[0].placements[0].x = -1;
+    bad.plans[0].placements[0] = withPlacement(bad.plans[0].placements[0], -1);
     result = validateFirst(bad);
     check(!result.valid && contains(result.messages, "outside the usable"), "parts cannot cross the stock boundary");
 
@@ -200,20 +206,20 @@ class SheetCuttingTests {
     check(!result.valid && contains(result.messages, "overlap"), "overlapping placements fail validation");
 
     bad = clone(record);
-    bad.requirements[0].allowedRotations = [0];
-    bad.plans[0].requirements = SheetPlanValidator.captureRequirements([bad.requirements[0]]);
-    bad.plans[0].placements[0].rotation = 90;
+    bad.requirements[0] = withRequirement(bad.requirements[0], null, null, [0]);
+    bad.plans[0] = withPlan(bad.plans[0], null, SheetPlanValidator.captureRequirements([bad.requirements[0]]));
+    bad.plans[0].placements[0] = withPlacement(bad.plans[0].placements[0], null, 90);
     result = validateFirst(bad);
     check(!result.valid && contains(result.messages, "rotation"), "disallowed part rotation fails validation");
 
     bad = clone(record);
-    bad.plans[0].cuts[1].regionId = "left-lower-before-it-is-cut";
+    bad.plans[0].cuts[1] = withCutRegion(bad.plans[0].cuts[1], "left-lower-before-it-is-cut");
     result = validateFirst(bad);
     check(!result.valid && contains(result.messages, "not available at that step"),
       "a layout needs a supported ordered cut sequence");
 
     bad = clone(record);
-    bad.requirements[0].blankWidth = 3.1;
+    bad.requirements[0] = withRequirement(bad.requirements[0], null, 3.1);
     result = validateFirst(bad);
     check(!result.valid && contains(result.messages, "stale"),
       "changing part dimensions invalidates the prior requirement fingerprint");
@@ -224,7 +230,7 @@ class SheetCuttingTests {
     var requirement = inventory.requirement("req-a");
     var partRevision = requirement.partRevision, revision = requirement.revision;
     inventory.editRequirement("req-a", item -> {
-      item.blankWidth += 0.1;
+      (item:Dynamic).blankWidth = item.blankWidth + 0.1;
     });
     var edited = inventory.requirement("req-a");
     check(edited.revision == revision + 1, "editing a blank requirement advances the requirement revision");
@@ -283,7 +289,7 @@ class SheetCuttingTests {
     var changed = new SheetInventory(fixture(), null);
     changed.registerSheet("sheet-changed", "small-sheet");
     changed.allocate("sheet-changed", "plan-one");
-    changed.piece("sheet-changed").width = 9;
+    changed.record.stockPieces[0] = withPiece(changed.record.stockPieces[0], 9);
     expectThrow(() -> changed.execute("plan-one", "sheet-changed", "exec-changed", true),
       "changed after it was allocated");
     check(changed.record.executions.length == 0 && changed.piece("sheet-changed").state == "allocated",
@@ -292,7 +298,7 @@ class SheetCuttingTests {
     var moved = new SheetInventory(fixture(), null);
     moved.registerSheet("sheet-moved", "small-sheet", null, null, null, null, null, "rack-a");
     moved.allocate("sheet-moved", "plan-one");
-    moved.piece("sheet-moved").location = "rack-b";
+    moved.record.stockPieces[0] = withPiece(moved.record.stockPieces[0], null, "rack-b");
     expectThrow(() -> moved.execute("plan-one", "sheet-moved", "exec-moved", true),
       "changed after it was allocated");
     check(moved.record.executions.length == 0 && moved.piece("sheet-moved").state == "allocated",
@@ -301,7 +307,7 @@ class SheetCuttingTests {
     var invalid = new SheetInventory(fixture(), null);
     invalid.registerSheet("sheet-invalid", "small-sheet");
     invalid.allocate("sheet-invalid", "plan-one");
-    invalid.plan("plan-one").placements[0].x = -1;
+    invalid.plan("plan-one").placements[0] = withPlacement(invalid.plan("plan-one").placements[0], -1);
     var before = SheetProjectCodec.encode(invalid.record);
     expectThrow(() -> invalid.execute("plan-one", "sheet-invalid", "exec-invalid", true), "failed validation");
     check(SheetProjectCodec.encode(invalid.record) == before,
@@ -448,6 +454,98 @@ class SheetCuttingTests {
     };
   }
 
+  static function withStock(s:SheetStockSpec, ?materialId:String, ?lengthUnit:String, ?width:Float, ?height:Float,
+      ?thickness:Float):SheetStockSpec return {
+        id: s.id,
+        revision: s.revision,
+        materialId: materialId != null ? materialId : s.materialId,
+        lengthUnit: lengthUnit != null ? lengthUnit : s.lengthUnit,
+        width: width != null ? width : s.width,
+        height: height != null ? height : s.height,
+        thickness: thickness != null ? thickness : s.thickness,
+        supplier: s.supplier,
+        supplierCode: s.supplierCode
+      };
+  static function withRequirement(r:SheetPartRequirement, ?materialId:String, ?blankWidth:Float,
+      ?allowedRotations:Array<Int>):SheetPartRequirement return {
+        id: r.id,
+        revision: r.revision,
+        partId: r.partId,
+        partRevision: r.partRevision,
+        quantity: r.quantity,
+        materialId: materialId != null ? materialId : r.materialId,
+        lengthUnit: r.lengthUnit,
+        thickness: r.thickness,
+        thicknessToleranceMinus: r.thicknessToleranceMinus,
+        thicknessTolerancePlus: r.thicknessTolerancePlus,
+        blankWidth: blankWidth != null ? blankWidth : r.blankWidth,
+        blankHeight: r.blankHeight,
+        widthToleranceMinus: r.widthToleranceMinus,
+        widthTolerancePlus: r.widthTolerancePlus,
+        heightToleranceMinus: r.heightToleranceMinus,
+        heightTolerancePlus: r.heightTolerancePlus,
+        allowedRotations: allowedRotations != null ? allowedRotations : r.allowedRotations,
+        directionConstraint: r.directionConstraint,
+        shape: r.shape,
+        allowedAngles: r.allowedAngles
+      };
+  static function withPlan(p:SheetCutPlan, ?stockSpecFingerprint:String,
+      ?requirements:Array<materia.sheet.SheetRequirementReference>):SheetCutPlan return {
+        schemaVersion: p.schemaVersion,
+        id: p.id,
+        revision: p.revision,
+        stockSpecId: p.stockSpecId,
+        stockSpecRevision: p.stockSpecRevision,
+        stockSpecFingerprint: stockSpecFingerprint != null ? stockSpecFingerprint : p.stockSpecFingerprint,
+        lengthUnit: p.lengthUnit,
+        kerf: p.kerf,
+        edgeMargin: p.edgeMargin,
+        requirements: requirements != null ? requirements : p.requirements,
+        placements: p.placements,
+        cuts: p.cuts,
+        retainedRegionIds: p.retainedRegionIds,
+        layout: p.layout,
+        batchId: p.batchId,
+        sheetIndex: p.sheetIndex,
+        nestGap: p.nestGap,
+        freePlacements: p.freePlacements,
+        remnants: p.remnants
+      };
+  static function withPlacement(p:SheetPartPlacement, ?x:Float, ?rotation:Int):SheetPartPlacement return {
+    id: p.id,
+    requirementId: p.requirementId,
+    x: x != null ? x : p.x,
+    y: p.y,
+    width: p.width,
+    height: p.height,
+    rotation: rotation != null ? rotation : p.rotation,
+    regionId: p.regionId
+  };
+  static function withCutRegion(c:materia.sheet.SheetCut, regionId:String):materia.sheet.SheetCut return {
+    id: c.id,
+    regionId: regionId,
+    axis: c.axis,
+    position: c.position,
+    firstRegionId: c.firstRegionId,
+    secondRegionId: c.secondRegionId
+  };
+  static function withPiece(p:materia.sheet.StockPiece, ?width:Float,
+      ?location:String):materia.sheet.StockPiece return {
+        id: p.id,
+        stockSpecId: p.stockSpecId,
+        materialId: p.materialId,
+        lengthUnit: p.lengthUnit,
+        width: width != null ? width : p.width,
+        height: p.height,
+        thickness: p.thickness,
+        state: p.state,
+        batch: p.batch,
+        location: location != null ? location : p.location,
+        parentPieceId: p.parentPieceId,
+        sourceExecutionId: p.sourceExecutionId,
+        allocationPlanId: p.allocationPlanId,
+        allocationFingerprint: p.allocationFingerprint
+      };
   static function clone(record:SheetProjectRecord):SheetProjectRecord return SheetProjectCodec.decode(SheetProjectCodec.encode(record));
   static function check(value:Bool, message:String):Void {
     assertions++;

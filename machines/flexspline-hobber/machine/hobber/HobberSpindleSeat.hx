@@ -75,7 +75,7 @@ class HobberSpindleSeat extends HobberMadePart {
   /** The seat's hand-drilled holes in its own frame (and the matching ones in the Y saddle): 2 dowels, 3 clamp screws M6 across the slit. */
   public static function seatHoles(inSaddle:Bool):Array<machinekit.component.ManufacturingRoute.RouteHole> {
     var m6 = machinekit.standard.SocketHeadCapScrew.catalog().get("M6").tapDrill;
-    var list:Array<machinekit.component.ManufacturingRoute.RouteHole> = [], n = 0, back = SEAT_X1;
+    var list:Array<machinekit.component.ManufacturingRoute.RouteHole> = [], n = 0;
     // The four M8 into the seat's back face are derived (`fasteningFaces`: the Y saddle's plate clamps, the seat takes the thread); the dowels are derived too (`pinnedFaces`).
     if (!inSaddle) {
       n = 0;

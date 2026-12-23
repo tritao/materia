@@ -28,7 +28,7 @@ private class Call {
  * kept here, so a twin is told the moment the machine reports instead of when it next asks. A handshake or a call that is
  * not answered within `timeout` seconds, a malformed frame or a close from the server is the socket's `fault`, and ends it.
  */
-class MoonrakerSocket {
+class MoonrakerSocket implements std.Disposable {
   final transport:OwnedTransportHandle;
   final subscription:EventSubscription;
   var transportError:Null<String> = null;
@@ -101,6 +101,10 @@ class MoonrakerSocket {
     outstanding = 0;
     open = false;
     transport.close();
+  }
+
+  public function dispose():Void {
+    close();
   }
 
   /** The changes in `update` (objects of fields) laid over the state: a field is replaced whole, an object keeps the fields not mentioned. */

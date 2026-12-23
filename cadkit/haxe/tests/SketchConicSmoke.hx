@@ -206,7 +206,7 @@ class SketchConicSmoke {
   static function saved():Void {
     var sketch = quarter();
     var document = new Document();
-    var added = document.add(new ConstrainedSketchFeature(sketch));
+    document.add(new ConstrainedSketchFeature(sketch));
     var text = DocumentCodec.encode(document);
     var reloaded = DocumentCodec.decode(text, false, false);
     var loaded:ConstrainedSketchFeature = cast reloaded.featureAt(0);

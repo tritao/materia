@@ -28,22 +28,22 @@ import std.Int64;
     check(created.status, "trajectory.create");
     var result = new Trajectory(created.out_trajectory);
     try {
+      var value = new mk_segment();
+      value.set_struct_size(mk_segment.byteSize());
+      value.set_joint_count(count);
+      var coefficients = new mk_joint_coefficients();
       for (segment in segments) {
         if (segment.coefficients == null
           || segment.coefficients.length != count) throw "Native trajectory joint count changed";
         var degree = segment.coefficients[0].length - 1;
         if (degree < 0
           || degree > TrajectoryCoreConstants.MK_MAX_DEGREE) throw "Native trajectory degree is out of range";
-        var value = new mk_segment();
-        value.set_struct_size(mk_segment.byteSize());
         value.set_t0_ns(segment.timeFromStartNs);
         value.set_duration_ns(segment.durationNs);
-        value.set_joint_count(count);
         value.set_degree(degree);
         for (joint in 0...count) {
           if (segment.coefficients[joint].length
             != degree + 1) throw "Native trajectory degree changed within a segment";
-          var coefficients = new mk_joint_coefficients();
           for (index in 0...(degree + 1)) coefficients.set_value(index, segment.coefficients[joint][index]);
           value.set_coefficients(joint, coefficients);
         }
@@ -239,9 +239,9 @@ import std.Int64;
     var count = TrajectoryCore.mk_trajectory_segment_count(owner.borrow());
     check(count.status, "trajectory.segmentCount");
     var result = [];
+    var native = new mk_segment();
+    native.set_struct_size(mk_segment.byteSize());
     for (index in 0...count.out_segment_count) {
-      var native = new mk_segment();
-      native.set_struct_size(mk_segment.byteSize());
       check(TrajectoryCore.mk_trajectory_get_segment(owner.borrow(), index, native), "trajectory.segment");
       var coefficients:Array<Array<Float>> = [];
       for (joint in 0...native.get_joint_count()) {

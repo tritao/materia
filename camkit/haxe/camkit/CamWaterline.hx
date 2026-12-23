@@ -177,7 +177,8 @@ class CamWaterline {
           }
           // Contiguous pieces of one segment merge; a run wrapping past a closed segment's start begins a new piece.
           if (piece != null && piece.segment == interval.segment
-            && Math.abs(piece.to - interval.from) < 1e-12) piece.to = interval.to;
+            && Math.abs(piece.to - interval.from) < 1e-12)
+            piece = {segment: piece.segment, from: piece.from, to: interval.to};
           else {
             if (piece != null) run.push(cut(lap.segments[piece.segment], piece.from, piece.to, level));
             piece = {segment: interval.segment, from: interval.from, to: interval.to};

@@ -189,7 +189,7 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
     if (settings.runDownSpeed > maxSpeed || settings.finalSpeed > maxSpeed
       || settings.finalTorqueLimit > maxTorque || settings.maximumStroke > strokeLimitMm || setup.joint.springRate
       != springRate) throw "Screwdriver program exceeds its capacity, stroke or spring rating";
-    var checked = new TighteningModel(setup.program, setup.joint);
+    new TighteningModel(setup.program, setup.joint);
     if (carried() != null && carried() != setup.screw) throw "Qualified slot does not describe the held screw";
     var connection = setup.connection;
     if (setup.clamped != null
@@ -719,8 +719,6 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
         -1,
         Math.min(1, headAxis.x * holeAxis[0] + headAxis.y * holeAxis[1] + headAxis.z * holeAxis[2])));
       var alignment = Math.max(pickAlignment, screwAlignment);
-      var linkFrame = Transform3.from(Vec3.fromArray(link.position),
-        new Quat(link.rotation[0], link.rotation[1], link.rotation[2], link.rotation[3]));
       var anchor = anchoredBody;
       var pending = pendingEngagement;
       if (anchor == null && pending != null && suctionScrew() != null) {
@@ -796,13 +794,17 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
         angle = Math.max(0, setup.hand * ((joints == null ? q.get(spindleJoint) : joints.spindlePosition) - origin));
         // Numerical zero for a settled spindle, while retaining measured reversal feedback.
         if (angle < 1e-6) angle = 0;
-        observed.torqueNm = 0;
-        observed.angle = angle;
-        observed.speed = -setup.program.settings.runDownSpeed;
-        if (angle == 0) observed.speed = 0;
-        driveSpeed = observed.speed;
-        observed.strokeMm = stroke;
-        observed.vacuum = sealed;
+        var nextSpeed = angle == 0 ? 0.0 : -setup.program.settings.runDownSpeed;
+        driveSpeed = nextSpeed;
+        observed = {
+          torqueNm: 0,
+          angle: angle,
+          speed: nextSpeed,
+          strokeMm: stroke,
+          phase: observed.phase,
+          result: observed.result,
+          vacuum: sealed
+        };
       } else if (!reversed) {
         if (start) angle = Math.max(angle,
           setup.hand * ((joints == null ? q.get(spindleJoint) : joints.spindlePosition) - origin));
@@ -839,7 +841,15 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
       }
       // Vacuum feedback remains live after reversal has stopped, even though
       // the tightening result and driven angle are retained for recovery.
-      observed.vacuum = sealed;
+      observed = {
+        torqueNm: observed.torqueNm,
+        angle: observed.angle,
+        speed: observed.speed,
+        strokeMm: observed.strokeMm,
+        phase: observed.phase,
+        result: observed.result,
+        vacuum: sealed
+      };
       if (!start) {
         driveSpeed = 0;
         if (reversed) reverseTargetAngle = angle;
@@ -852,7 +862,15 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
         origin + setup.hand * targetAngle,
         setup.hand * driveSpeed,
         threadedScrew() != null ? threadTorqueLimit(setup) : 0);
-      observed.speed = setup.hand * (joints == null ? measured.dq.get(spindleJoint) : joints.spindleSpeed);
+      observed = {
+        torqueNm: observed.torqueNm,
+        angle: observed.angle,
+        speed: setup.hand * (joints == null ? measured.dq.get(spindleJoint) : joints.spindleSpeed),
+        strokeMm: observed.strokeMm,
+        phase: observed.phase,
+        result: observed.result,
+        vacuum: observed.vacuum
+      };
       var anchoredScrew = suctionScrew() != null ? suctionScrew() : engagedScrew();
       if (anchoredScrew != null && anchor != null) {
         var advance = process.advanceAtAngle(angle) / 1000;
@@ -862,11 +880,17 @@ class SimulatedScrewdriver implements SimulationStepObserver implements Screwdri
         else holding.placeHeld(placed);
       }
     } else {
-      observed = ScrewdriverSensor.idle();
+      var idle = ScrewdriverSensor.idle();
       var measured = runtime.snapshot();
-      observed.strokeMm = Math.max(0, -(joints == null ? measured.q.get(feedJoint) : joints.feedPosition) * 1000);
-      observed.speed = joints == null ? measured.dq.get(spindleJoint) : joints.spindleSpeed;
-      observed.vacuum = vacuum && carried() != null;
+      observed = {
+        torqueNm: idle.torqueNm,
+        angle: idle.angle,
+        speed: joints == null ? measured.dq.get(spindleJoint) : joints.spindleSpeed,
+        strokeMm: Math.max(0, -(joints == null ? measured.q.get(feedJoint) : joints.feedPosition) * 1000),
+        phase: idle.phase,
+        result: idle.result,
+        vacuum: vacuum && carried() != null
+      };
       simulation.driveProcessJoint(robotIndex, feedJoint, 0, 0);
       simulation.driveProcessJoint(robotIndex,
         spindleJoint,

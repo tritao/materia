@@ -51,7 +51,8 @@ class CabinetProduct {
     enclosure = new CabinetParts("enclosure", "CUSTOM-CNC-ENCLOSURE-380x340x120", 380, 340, 120);
     var supportBores:Array<machinekit.component.DrilledCollision.CollisionBore> = [];
     for (spec in moduleSpecs) for (side in [-1, 1])
-      supportBores.push({x: spec.x + side * (spec.width / 2 - 6), y: spec.y, radius: 1.25});
+      supportBores.push(new machinekit.component.DrilledCollision.CollisionBore(spec.x + side * (spec.width / 2 - 6),
+      spec.y, 1.25));
     plate = new CabinetParts("backplate", "CUSTOM-CNC-BACKPLATE-340x300x3", 340, 300, 3, mountHoles, supportBores);
     cover = new CabinetParts("cover", "CUSTOM-CNC-COVER-380x340x3", 380, 340, 3,
       [{x: -180, y: -160}, {x: 180, y: -160}, {x: -180, y: 160}, {x: 180, y: 160}]);
@@ -283,14 +284,28 @@ class CabinetProduct {
     op("accept-product", "Record final product acceptance", "inspect", "operator", ["fasten-cover"], ["enclosure"],
       ["test-station"],
       [inspect("product-accepted", "enclosure")], "Reopen and resolve the reported assembly defect.");
-    for (operation in operations) if (operation.skill == "pick-align-place") {
-      var part = operation.parts[0], entry = member(part);
-      var pick = {part: part, connector: "grasp"}, place = {part: entry.parent, connector: entry.connector};
-      operation.pick = pick;
-      operation.place = place;
-      operation.approachMm = 40;
-      member(pick.part).component.connector(pick.connector);
-      member(place.part).component.connector(place.connector);
+    for (i in 0...operations.length) {
+      var operation = operations[i];
+      if (operation.skill == "pick-align-place") {
+        var part = operation.parts[0], entry = member(part);
+        var pick = {part: part, connector: "grasp"}, place = {part: entry.parent, connector: entry.connector};
+        operations[i] = {
+          id: operation.id,
+          label: operation.label,
+          skill: operation.skill,
+          executor: operation.executor,
+          requires: operation.requires,
+          parts: operation.parts,
+          tools: operation.tools,
+          checks: operation.checks,
+          recovery: operation.recovery,
+          pick: pick,
+          place: place,
+          approachMm: 40
+        };
+        member(pick.part).component.connector(pick.connector);
+        member(place.part).component.connector(place.connector);
+      }
     }
     return new AssemblyRecipe({
       version: AssemblyRecipe.VERSION,

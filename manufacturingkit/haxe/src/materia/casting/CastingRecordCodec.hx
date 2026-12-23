@@ -14,6 +14,80 @@ class CastingRecordCodec {
   /** Parse JSON text directly into a `JsonValue`. */
   public static function parseJsonValue(text:String):JsonValue return Json.parse(text).unwrap();
 
+  /** Parse JSON text directly into a `JsonObject`. */
+  public static function parseJsonObject(text:String):JsonObject {
+    var obj = parseJsonValue(text).asObject();
+    if (obj == null) throw "Expected casting record object";
+    return obj;
+  }
+
+  /** Require a `JsonValue` to be an object. */
+  public static function requireObject(value:JsonValue, label:String = "casting record"):JsonObject {
+    var obj = value.asObject();
+    if (obj == null) throw 'Expected $label object';
+    return obj;
+  }
+
+  /** Convert an arbitrary record value at a codec boundary into a `JsonObject`. */
+  public static function boundaryObject(raw:Dynamic, label:String = "casting record"):JsonObject {
+    var obj = asObject(raw);
+    if (obj == null) throw 'Expected $label object';
+    return obj;
+  }
+
+  /** A non-null `JsonValue` field of a `JsonObject`, or null when absent or JSON null. */
+  public static function jsonField(obj:JsonObject, name:String):Null<JsonValue> {
+    var v = obj.field(name);
+    return v == null || v == JsonValue.Null ? null : v;
+  }
+
+  /** A required finite number field of a `JsonObject`. */
+  public static function jsonNumber(obj:JsonObject, name:String):Float {
+    var n = obj.number(name);
+    if (n == null) throw "Invalid casting number: " + name;
+    if (!Math.isFinite(n)) throw "Nonfinite casting number: " + name;
+    return n;
+  }
+
+  /** A required string field of a `JsonObject`. */
+  public static function jsonString(obj:JsonObject, name:String):String {
+    var s = obj.string(name);
+    if (s == null) throw "Invalid casting text: " + name;
+    return s;
+  }
+
+  /** A required array field of a `JsonObject`. */
+  public static function jsonArray(obj:JsonObject, name:String):Array<JsonValue> {
+    var list = obj.array(name);
+    if (list == null) throw "Invalid casting array: " + name;
+    return list;
+  }
+
+  /** A required boolean field of a `JsonObject`. */
+  public static function jsonBool(obj:JsonObject, name:String):Bool {
+    var b = obj.bool(name);
+    if (b == null) throw "Invalid casting boolean: " + name;
+    return b;
+  }
+
+  /** Validate and decode a frame from a `JsonValue`. */
+  public static function jsonFrame(raw:JsonValue):AssemblyFrame {
+    var obj = requireObject(raw, "casting frame");
+    if (obj.length != 7) throw "Unexpected casting record fields";
+    for (name in ["x", "y", "z", "qx", "qy", "qz", "qw"]) if (!obj.has(name)) throw "Missing casting field: " + name;
+    var f:AssemblyFrame = {
+      x: jsonNumber(obj, "x"),
+      y: jsonNumber(obj, "y"),
+      z: jsonNumber(obj, "z"),
+      qx: jsonNumber(obj, "qx"),
+      qy: jsonNumber(obj, "qy"),
+      qz: jsonNumber(obj, "qz"),
+      qw: jsonNumber(obj, "qw")
+    };
+    materia.assembly.AssemblyCodec.validateFrame(f);
+    return f;
+  }
+
   /** Project a `JsonValue` tree into plain Haxe values for record validators. */
   public static function fromJson(value:JsonValue):Dynamic return switch value {
     case Null:

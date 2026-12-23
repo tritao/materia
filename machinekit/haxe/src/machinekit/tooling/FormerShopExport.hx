@@ -87,14 +87,9 @@ class FormerShopExport {
         plan.document.recipe,
         resin,
         MoldRegions.envelope(plan.document));
-      var item:FormerShopItem = {
-        id: former.volume.id,
-        sourceIds: former.featureIds.copy(),
-        construction: construction,
-        boards: [],
-        reconstructionDifferenceMm3: null,
-        minimumInteriorCoverMm: null
-      };
+      var itemBoards:Array<FormerBoardJob> = [];
+      var itemReconstructionDifferenceMm3:Null<Float> = null;
+      var itemMinimumInteriorCoverMm:Null<Float> = null;
       var status:ToolingCheckStatus = Pending,
         message =
           "Exact board construction and accessible sections resolved; controller CAM has not yet been checked. Shop/tool/workholding, sealing, pocket-jig and board/grip qualification remain Pending.";
@@ -103,32 +98,45 @@ class FormerShopExport {
           region:CastingRegion,
           pose:materia.assembly.AssemblyRecord.AssemblyFrame,
           draft:Float):Void {
-        var job:FormerBoardJob = {
-          id: id,
-          stock: stock,
-          region: region,
-          pose: pose,
-          machining: null,
-          sealingFaces: [],
-          programs: [],
-          reasons: []
-        };
+        var jobMachining:Null<FormerMachiningPlan> = null;
+        var jobPose = pose;
+        var jobReasons:Array<String> = [];
         try {
           var machining = FormerManufacturing.machining(id, region, pose, stock, draft, plan.document.recipe);
-          job.machining = machining;
-          job.pose = machining.stockToMold;
+          jobMachining = machining;
+          jobPose = machining.stockToMold;
         } catch (error:Exception) {
-          job.reasons.push('$error');
+          jobReasons.push('$error');
           status = ToolingCheckStatus.Unsupported;
           message = '$error';
         }
-        job.sealingFaces = sealingFaces(job);
-        item.boards.push(job);
+        var draftJob:FormerBoardJob = {
+          id: id,
+          stock: stock,
+          region: region,
+          pose: jobPose,
+          machining: jobMachining,
+          sealingFaces: [],
+          programs: [],
+          reasons: jobReasons
+        };
+        var faces = sealingFaces(draftJob);
+        itemBoards.push({
+          id: id,
+          stock: stock,
+          region: region,
+          pose: jobPose,
+          machining: jobMachining,
+          sealingFaces: faces,
+          programs: [],
+          reasons: jobReasons
+        });
       }
       switch construction.build {
         case Solid(stock, _, _):
-          board(item.id, stock, MoldRegions.tooling(former.volume), construction.stockToMold, former.draftDegrees);
-        case PanelBox(stock, panels, body):
+          board(former.volume.id, stock, MoldRegions.tooling(former.volume), construction.stockToMold,
+            former.draftDegrees);
+        case PanelBox(stock, panels, _):
           for (joint in panels.joints) {
             var screw = plan.document.recipe.former.pocketScrew;
             var seat = joint.seat;
@@ -141,7 +149,7 @@ class FormerShopExport {
             sites = span < 2 * screw.diameterMm ? [seat.memberLength / 2]
               : [for (index in 0...intervals + 1) screw.edgeDistanceMm + span * index / intervals];
             report.pocketScrews.push({
-              formerId: item.id,
+              formerId: former.volume.id,
               jointId: joint.id,
               fixedBoard: joint.fixedId,
               movingBoard: joint.movingId,
@@ -155,8 +163,8 @@ class FormerShopExport {
             construction,
             plan.document.recipe.minimumLigament,
             resin);
-          item.reconstructionDifferenceMm3 = proof.differenceMm3;
-          item.minimumInteriorCoverMm = proof.minimumWallMm;
+          itemReconstructionDifferenceMm3 = proof.differenceMm3;
+          itemMinimumInteriorCoverMm = proof.minimumWallMm;
           for (member in panels.members) board(member.panel.id,
             stock,
             FormerManufacturing.boardRegion(former, member),
@@ -171,6 +179,14 @@ class FormerShopExport {
           status = ToolingCheckStatus.Unsupported;
           message = reason;
       }
+      var item:FormerShopItem = {
+        id: former.volume.id,
+        sourceIds: former.featureIds.copy(),
+        construction: construction,
+        boards: itemBoards,
+        reconstructionDifferenceMm3: itemReconstructionDifferenceMm3,
+        minimumInteriorCoverMm: itemMinimumInteriorCoverMm
+      };
       report.formers.push(item);
       report.validation.push(materia.tooling.export.ToolingLoads.check("fabrication.former-machining." + item.id,
         [item.id].concat(item.sourceIds),
@@ -219,7 +235,7 @@ class FormerShopExport {
 
   public static function applyValidation(report:FormerShopReport,
       f:materia.tooling.export.ToolingFabrication.FabricationPlan,
-      plan:CastingMoldPlan):Void {
+      plan:CastingMoldPlan):materia.tooling.export.ToolingFabrication.FabricationPlan {
     if (report.sourceFingerprint != f.sourceFingerprint) throw "Stale former manufacturing report";
     var panels:Array<materia.tooling.panel.PanelAssemblyPlan.PanelPlacement> = [];
     for (item in report.formers) switch item.construction.build {
@@ -228,12 +244,29 @@ class FormerShopExport {
       case Solid(_, _, _), Unsupported(_):
     }
     var oldLoadRules = [for (row in f.loads.validation) row.rule];
-    f.loads = materia.tooling.export.ToolingLoads.report(plan, f.spec, panels);
-    f.validation = f.validation.filter(row -> oldLoadRules.indexOf(row.rule) < 0).concat(f.loads.validation);
+    var loads = materia.tooling.export.ToolingLoads.report(plan, f.spec, panels);
     var rules = [for (row in report.validation) row.rule];
-    f.validation = f.validation.filter(row -> rules.indexOf(row.rule) < 0).concat(report.validation);
-    f.validation.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
-    f.fabrication = materia.tooling.ToolingValidation.ToolingReadiness.evaluate(f.validation);
+    var validation = f.validation
+      .filter(row -> oldLoadRules.indexOf(row.rule) < 0)
+      .concat(loads.validation)
+      .filter(row -> rules.indexOf(row.rule) < 0)
+      .concat(report.validation);
+    validation.sort((a, b) -> std.Comparison.compare(a.rule, b.rule));
+    return {
+      lengthUnit: f.lengthUnit,
+      sourceFingerprint: f.sourceFingerprint,
+      fingerprint: f.fingerprint,
+      spec: f.spec,
+      panelRequirements: f.panelRequirements,
+      sheetStock: f.sheetStock,
+      blankPlacements: f.blankPlacements,
+      coupon: f.coupon,
+      locatorCoupon: f.locatorCoupon,
+      loads: loads,
+      validation: validation,
+      fabrication: materia.tooling.ToolingValidation.ToolingReadiness.evaluate(validation),
+      replacementGroups: f.replacementGroups
+    };
   }
 
   public static function write(report:FormerShopReport, dir:String):Void {

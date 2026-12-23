@@ -108,7 +108,19 @@ void full() {
 
 #endif
         std::printf("sheet y=%.0f spacing=0.5 moves=%zu initial_bytes=%llu cut_bytes=%llu peak_rss=%ld removed_mm3=%.9f\n",length,moves.size(),(unsigned long long)before.bytes,(unsigned long long)after.bytes,peak,summary.removed);
+        // ASan shadow memory and quarantine multiply process RSS well past the 300 MB budget;
+        // the stock-storage bound (after.bytes < 300 MB) above still runs under every build.
+#if defined(__SANITIZE_ADDRESS__)
+#define SK_UNDER_ASAN 1
+#elif defined(__has_feature)
+#if __has_feature(address_sanitizer)
+#define SK_UNDER_ASAN 1
+#endif
+#endif
+#ifndef SK_UNDER_ASAN
         require(peak<300000000,"peak RSS exceeds 300 MB");
+#endif
+#undef SK_UNDER_ASAN
         sk_snapshot_destroy(cut);sk_snapshot_destroy(start);sk_stock_destroy(stock);
     }
     sk_tool_destroy(tool);

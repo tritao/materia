@@ -88,11 +88,14 @@ class FeaturePartEquivalence {
         + 'cx=${n(props.centerOfMass.x)} cy=${n(props.centerOfMass.y)} cz=${n(props.centerOfMass.z)} '
         + 'ixx=${n(i.xx)} ixy=${n(i.xy)} ixz=${n(i.xz)} iyy=${n(i.yy)} iyz=${n(i.yz)} izz=${n(i.zz)} '
         + 'lo=${n(box.minX)} lo=${n(box.minY)} lo=${n(box.minZ)} hi=${n(box.maxX)} hi=${n(box.maxY)} hi=${n(box.maxZ)} faces=$faces');
-      for (h in c.derivedRouteHoles())
+      for (h in c.derivedRouteHoles()) {
+        var slotLength = h.slotLength, slotAxis = h.slotAxis;
         lines.push('hole\t${member.id}#${h.id}\tkind=${token(h.kind)} thread=${token(h.thread)} '
           + 'd=${n(h.diameter)} nominal=${n(h.nominal)} fit=${token(h.fit)} depth=${n(h.depth)} '
           + point("at", pose, h.position) + " " + vector("dir", pose, h.direction)
-          + (h.slotLength == null ? "" : ' slot=${n(h.slotLength)} ' + vector("slotAxis", pose, h.slotAxis)));
+          + (slotLength == null
+          || slotAxis == null ? "" : ' slot=${n(slotLength)} ' + vector("slotAxis", pose, slotAxis)));
+      }
       for (b in c.fasteningFaces()) {
         var holes = b.holes == null ? "holes=-" : [for (h in b.holes) 'hole=${n(h.x)},${n(h.y)}'].join(" ");
         lines.push('face\t${member.id}#${b.id}\trole=${token(("" + b.role))} w=${n(b.width)} h=${n(b.height)} '

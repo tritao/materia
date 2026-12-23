@@ -131,7 +131,9 @@ class CastingTests {
       "source insert recess openings are declared by the caller");
     var foundation = new MineralFoundation(v, placements);
     var poses = foundation.solvedPoses(), body = foundation.body.geometry();
-    var localSteel = insert.geometry(), steel = PosedParts.moved(localSteel, poses.get("seat"));
+    var seatPose = poses.get("seat");
+    if (seatPose == null) throw "Missing seat pose";
+    var localSteel = insert.geometry(), steel = PosedParts.moved(localSteel, seatPose);
     localSteel.close();
     var common = body.intersect(steel);
     near(common.volume(), 0, 1e-5, "insert has a matching recess, no double-counted volume");
@@ -142,7 +144,15 @@ class CastingTests {
     check(!FoundationIntegrity.check(foundation).hasErrors(), "nominal insert planes");
     var movedSeat = poses.get("seat");
     if (movedSeat == null) throw "Missing seat pose";
-    movedSeat.z += 0.02;
+    poses.set("seat", {
+      x: movedSeat.x,
+      y: movedSeat.y,
+      z: movedSeat.z + 0.02,
+      qx: movedSeat.qx,
+      qy: movedSeat.qy,
+      qz: movedSeat.qz,
+      qw: movedSeat.qw
+    });
     check(FoundationIntegrity.check(foundation, poses).hasErrors(), "insert plane displacement is detected");
     check(FoundationIntegrity.checkMounts(foundation, [{name: "bad", parent: "casting"}]).hasErrors(),
       "precision mount requires steel");
@@ -157,18 +167,20 @@ class CastingTests {
       if (member.id != "casting") original = insert;
       near(member.component.massProperties().mass, original.massProperties().mass, 1e-9, "assembly roundtrip mass");
     }
-    var references:Array<MineralFoundation> = [
-      new hobber.MineralCastBed(hobber.HobberSkeleton.reference()),
-      new hobber.MineralCastColumn(hobber.HobberSkeleton.reference())
-    ];
-    for (reference in references) {
-      check(!FoundationIntegrity.check(reference).hasErrors(), "hobber insert alignment");
-      var decoded = MachineAssembly.decode(reference.encode(), registry);
-      check(decoded.components().length == reference.components().length, "hobber reference layout roundtrip");
-      var referenceBody = reference.body.geometry();
-      check(referenceBody.volume() > 0 && referenceBody.valid() && referenceBody.solidCount() == 1,
-        "hobber casting is one valid solid");
-      referenceBody.close();
+    if (SupplierCadAvailability.hasHzMotion(["M60D-BK12-C", "BF12"], "CastingTests (hobber references)")) {
+      var references:Array<MineralFoundation> = [
+        new hobber.MineralCastBed(hobber.HobberSkeleton.reference()),
+        new hobber.MineralCastColumn(hobber.HobberSkeleton.reference())
+      ];
+      for (reference in references) {
+        check(!FoundationIntegrity.check(reference).hasErrors(), "hobber insert alignment");
+        var decoded = MachineAssembly.decode(reference.encode(), registry);
+        check(decoded.components().length == reference.components().length, "hobber reference layout roundtrip");
+        var referenceBody = reference.body.geometry();
+        check(referenceBody.volume() > 0 && referenceBody.valid() && referenceBody.solidCount() == 1,
+          "hobber casting is one valid solid");
+        referenceBody.close();
+      }
     }
     var material = MaterialLibrary.require("mineral-cast").physical;
     check(material.propertiesAssumed == true && material.youngsModulusPa == 35e9,

@@ -22,24 +22,45 @@ class BenchMillPreview {
     var part = block.geometry(ComponentDetail.Preview);
     var program = BearingBlockJob.program(mill, block, part);
     scene.parts.push(AssemblyPreview.part(TARGET_PART, "Finished bearing block", part, block.materialId, 0.002));
-    scene.machining = {
-      mission: MillMachiningSetup.MISSION,
-      program: program,
-      axes: ["x", "y", "z"],
-      spindle: "spindle",
-      channelScope: "",
-      workOffset: [for (v in mill.workOffset()) v / 1000],
-      tools: [for (tool in mill.tools()) {
-        number: tool.number, length: tool.length, profile: tool.profile().encode()
-      }],
-      stocks: ["stock"],
-      toolPart: "tool",
-      loadedTool: 1,
-      target: TARGET_PART,
-      loop: false,
-      controller: {stepTickHz: BenchMill.STEP_TICK_HZ}
+    var withMachining:materia.project.SceneArtifact.SceneArtifactData = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: {
+        mission: MillMachiningSetup.MISSION,
+        program: program,
+        axes: ["x", "y", "z"],
+        spindle: "spindle",
+        channelScope: "",
+        workOffset: [for (v in mill.workOffset()) v / 1000],
+        tools: [for (tool in mill.tools()) {
+          number: tool.number, length: tool.length, profile: tool.profile().encode()
+        }],
+        stocks: ["stock"],
+        toolPart: "tool",
+        loadedTool: 1,
+        target: TARGET_PART,
+        loop: false,
+        controller: {stepTickHz: BenchMill.STEP_TICK_HZ}
+      },
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
     };
-    return SceneArtifact.encode(scene);
+    return SceneArtifact.encode(withMachining);
   }
   /** Enclosed mill with its pressure-clamped vise and bearing-block job. */
   public static function enclosure():Bytes return enclosed();
@@ -52,34 +73,57 @@ class BenchMillPreview {
     var part = block.geometry(ComponentDetail.Preview);
     var program = BearingBlockJob.program(mill, block, part, cell.loadPosition);
     scene.parts.push(AssemblyPreview.part(TARGET_PART, "Finished bearing block", part, block.materialId, 0.002));
-    scene.machining = {
-      mission: MillMachiningSetup.MISSION,
-      program: program,
-      axes: ["mill/x", "mill/y", "mill/z"],
-      spindle: "mill/spindle",
-      channelScope: "mill",
-      workOffset: [for (v in mill.workOffset()) v / 1000],
-      tools: [for (tool in mill.tools()) {
-        number: tool.number, length: tool.length, profile: tool.profile().encode()
-      }],
-      stocks: ["mill/stock"],
-      toolPart: "mill/tool",
-      loadedTool: 1,
-      target: TARGET_PART,
-      loop: false,
-      controller: {stepTickHz: BenchMill.STEP_TICK_HZ},
-      controllerId: "cncController",
-      loadPosition: [for (v in cell.loadPosition) v / 1000]
+    var withMachining:materia.project.SceneArtifact.SceneArtifactData = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: {
+        mission: MillMachiningSetup.MISSION,
+        program: program,
+        axes: ["mill/x", "mill/y", "mill/z"],
+        spindle: "mill/spindle",
+        channelScope: "mill",
+        workOffset: [for (v in mill.workOffset()) v / 1000],
+        tools: [for (tool in mill.tools()) {
+          number: tool.number, length: tool.length, profile: tool.profile().encode()
+        }],
+        stocks: ["mill/stock"],
+        toolPart: "mill/tool",
+        loadedTool: 1,
+        target: TARGET_PART,
+        loop: false,
+        controller: {stepTickHz: BenchMill.STEP_TICK_HZ},
+        controllerId: "cncController",
+        loadPosition: [for (v in cell.loadPosition) v / 1000]
+      },
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
     };
-    return SceneArtifact.encode(scene);
+    return SceneArtifact.encode(withMachining);
   }
 
   /** Axis servo jerk limits follow the assembled motor/ballscrew loads and generic 400 V amplifier assumption. */
   static function sceneWithDriveJerk(assembly:machinekit.assembly.MachineAssembly,
       prefix:String):materia.project.SceneArtifact.SceneArtifactData {
     var scene = AssemblyPreview.scene(assembly, ASSEMBLY_ID);
+    var definition = scene.assemblyDefinition;
+    if (definition == null) throw "Mill preview scene has no assembly definition";
     var physical = cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene);
-    var model = cadbridge.AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
+    var model = cadbridge.AssemblySimulationBridge.toRobotModel(definition,
       physical,
       scene.assemblyState).model;
     var drivers = new Map<String, machinekit.motion.MotorDriver>();
@@ -89,7 +133,7 @@ class BenchMillPreview {
         if (entry.id == actuatorId + "Driver") drivers.set(actuatorId, cast entry.component);
       }
     }
-    cadbridge.ServoJerkAssumptions.apply(scene.assemblyDefinition,
+    cadbridge.ServoJerkAssumptions.apply(definition,
       model,
       drivers,
       [prefix + "x", prefix + "y", prefix + "z"],
@@ -107,9 +151,11 @@ class BenchMillChecks {
     var mill = new BenchMill(), model = new AssemblyModel("mm");
     mill.addTo(model, "");
     var definition = model.definition(BenchMillPreview.ASSEMBLY_ID), state = new AssemblyState(definition);
+    var couplings = definition.couplings;
+    if (couplings == null) throw "Bench mill definition has no couplings";
     for (drive in mill.axisDrives) {
       var spec = drive.spec, id = "screw" + spec.id.toUpperCase();
-      var coupling = [for (c in definition.couplings) if (c.source == spec.id && c.target == id + "-turn") c][0];
+      var coupling = [for (c in couplings) if (c.source == spec.id && c.target == id + "-turn") c][0];
       if (coupling.stiffnessLaw == null) throw '$id lost its changing shaft load path';
       var law = new materia.assembly.PositionStiffness(coupling.stiffnessLaw), values:Array<Float> = [];
       for (q in [spec.lower, (spec.lower + spec.upper) * 0.5, spec.upper]) {
@@ -365,11 +411,13 @@ class BenchMillChecks {
     var scene = SceneArtifact.decode(BenchMillPreview.mill());
     var job = scene.machining;
     if (job == null) throw "Mill preview has no job";
+    var program = job.program;
+    if (program == null) throw "Mill preview job has no program";
     var controller = new cnckit.CncController();
     for (tool in mill.tools()) controller.toolLibrary.set(tool);
     var offset = mill.workOffset();
     controller.setWorkOffset(54, offset[0] / 1000, offset[1] / 1000, offset[2] / 1000);
-    var compiled = cnckit.CncCompiler.compileDetailed(job.program,
+    var compiled = cnckit.CncCompiler.compileDetailed(program,
       controller,
       new spatialkit.Vec3(mill.specs[0].initial / 1000,
       mill.specs[1].initial / 1000,
@@ -635,10 +683,12 @@ class EnclosedMillChecks {
     var scene = SceneArtifact.decode(BenchMillPreview.enclosed());
     var job = scene.machining;
     if (job == null) throw "Enclosed mill has no CNC job";
+    var program = job.program;
+    if (program == null) throw "Enclosed mill CNC job has no program";
     var controller = new cnckit.CncController();
     for (tool in cell.mill.tools()) controller.toolLibrary.set(tool);
     controller.setWorkOffset(54, offset[0] / 1000, offset[1] / 1000, offset[2] / 1000);
-    var compiled = cnckit.CncCompiler.compileDetailed(job.program,
+    var compiled = cnckit.CncCompiler.compileDetailed(program,
       controller,
       new spatialkit.Vec3(cell.mill.specs[0].initial / 1000,
       cell.mill.specs[1].initial / 1000,

@@ -2,7 +2,7 @@ package robotkit.runtime;
 import RobotKitRuntime;
 import runtime.memory.NativeSpan;
 /** Owns the native endpoint handle. In-memory, serial and simulation factories share its ABI. */
-class NativeRuntimeEndpoint implements RuntimeEndpoint {
+class NativeRuntimeEndpoint implements RuntimeEndpoint implements std.Disposable {
   final owner:Ownedrk_robot_runtime;
   final sourceClock:robotkit.time.SourceClock;
   final captureContacts:Null<Void->Array<RobotContact>>;
@@ -134,5 +134,9 @@ class NativeRuntimeEndpoint implements RuntimeEndpoint {
     if (closed) return;
     owner.close();
     closed = true;
+  }
+
+  public function dispose():Void {
+    close();
   }
 }

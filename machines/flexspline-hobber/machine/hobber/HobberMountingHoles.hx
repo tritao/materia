@@ -100,7 +100,9 @@ class HobberMountingHoles {
       .coarse(Float.parse(size.substr(1).trim()).unwrapOr(Float.NaN))
       .mating()),
       n = 0;
-    for (point in face.holes) {
+    var holes = face.holes;
+    if (holes == null) throw "Bellows bracket face has no holes";
+    for (point in holes) {
       var hole = InsertHoles.records(InsertHoles.tappedBlind(choice, thickness))[0];
       hole.id = "bellowsUpper" + (++n);
       hole.frame = F.compose(F.compose(toInsert, F.translation(point.x, point.y, 0)),
@@ -144,7 +146,9 @@ class HobberMountingHoles {
     var thickness = part.boxDimensions(row.id).height;
     var toInsert = F.compose(F.inverse(F.compose(skeleton.foundationDatum("column"), row.pose)), face.frame);
     var n = 0;
-    for (point in face.holes) {
+    var holes = face.holes;
+    if (holes == null) throw "Sole joint face has no holes";
+    for (point in holes) {
       var q = F.transformPoint(toInsert, point.x, point.y, 0);
       if (Math.abs(q.z - thickness) > 1e-6) throw "Sole joint source drilling misses insert top: " + row.id;
       var hole = InsertHoles.records(InsertHoles.tappedBlind(choice, thickness))[0];

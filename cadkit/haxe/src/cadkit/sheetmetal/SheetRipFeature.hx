@@ -26,7 +26,7 @@ class SheetRipFeature extends SheetFeature implements SheetGraphEvaluator {
   }
   public function buildSheet(context:EvaluationContext):Sheet {
     var graph = source.sheetForEvaluation(context);
-    var cut = graph.rip(bend);
+    graph.rip(bend);
     return graph;
   }
 }

@@ -92,7 +92,7 @@ class HoleSmoke {
     var committedCounterbores = counterboreDocument.result();
     counterboreTool.recessDiameter.set(3);
     var failed = false;
-    try counterboreDocument.recompute() catch (error:Exception) failed = true;
+    try counterboreDocument.recompute() catch (_:Exception) failed = true;
     check(failed && counterboreDocument.result() == committedCounterbores,
       "invalid counterbore recompute preserves committed geometry");
     counterboreDocument.close();
@@ -134,7 +134,7 @@ class HoleSmoke {
     var committedCountersink = countersinkDocument.result();
     countersinkAngle.set(Math.PI);
     failed = false;
-    try countersinkDocument.recompute() catch (error:Exception) failed = true;
+    try countersinkDocument.recompute() catch (_:Exception) failed = true;
     check(failed && countersinkDocument.result() == committedCountersink,
       "invalid countersink angle preserves committed geometry");
     countersinkDocument.close();

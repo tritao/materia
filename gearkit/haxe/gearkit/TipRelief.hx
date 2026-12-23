@@ -4,7 +4,7 @@ package gearkit;
     tip circle and `amount` (mm) at the tip circle, growing as the `exponent` power of the distance from the start
     (1 linear, 2 near-circular, tangent at the start). Applies to external and internal teeth alike (the tooth is
     thinned either way). A general form parameter, not specific to any study. */
-class TipRelief {
+struct TipRelief implements Hashable {
   public final amount:Float;
   public final length:Float;
   public final exponent:Float;

@@ -44,39 +44,140 @@ class MillMachiningChecks {
       if (model == null) throw "Missing model";
       var state = new AssemblyState(model, data.assemblyState);
       check(true, id + " authored coupled assembly state loads");
-      var conditions = job.setupJoints;
-      check(conditions != null && conditions.length == 1
-        && conditions[0].joint == "workholding/half-opening" && Math.abs(conditions[0].position - 0.03) < 1e-9,
-        id + " vise condition survives artifact roundtrip in SI");
-      var condition = conditions[0], tolerance = condition.tolerance;
-      condition.tolerance = 0;
-      rejects(() -> @:privateAccess SceneArtifact.validateHeader(data), "setup tolerance must be positive");
-      condition.tolerance = tolerance;
-      var setupJoint = condition.joint;
-      condition.joint = job.axes[0];
-      rejects(() -> @:privateAccess SceneArtifact.validateHeader(data), "setup conditions cannot constrain CNC axes");
-      condition.joint = setupJoint;
+      var rawConditions = job.setupJoints;
+      if (rawConditions == null || rawConditions.length != 1
+        || rawConditions[0].joint != "workholding/half-opening"
+        || Math.abs(rawConditions[0].position - 0.03) >= 1e-9)
+        throw id + " vise condition survives artifact roundtrip in SI";
+      check(true, id + " vise condition survives artifact roundtrip in SI");
+      var conditions = rawConditions;
+      var condition = conditions[0];
+      function withMachining(nextJob:materia.project.SceneArtifact.SceneArtifactMachining,
+          ?nextModel:materia.assembly.AssemblyDefinition):materia.project.SceneArtifact.SceneArtifactData
+        return {
+          sheets: data.sheets,
+          lengthUnit: data.lengthUnit,
+          metresPerUnit: data.metresPerUnit,
+          parts: data.parts,
+          assemblyDefinition: nextModel == null ? data.assemblyDefinition : nextModel,
+          assemblyState: data.assemblyState,
+          presentation: data.presentation,
+          recipeDocument: data.recipeDocument,
+          recipeDiagnostics: data.recipeDiagnostics,
+          machining: nextJob,
+          mobileBase: data.mobileBase,
+          missions: data.missions,
+          robotTools: data.robotTools,
+          robotSensors: data.robotSensors,
+          machineMotion: data.machineMotion,
+          controllers: data.controllers,
+          signals: data.signals,
+          project: data.project,
+          printing: data.printing,
+          wireCutting: data.wireCutting
+        };
+      function copyJob(source:materia.project.SceneArtifact.SceneArtifactMachining,
+          ?nextSetupJoints:Array<materia.project.SceneArtifact.SceneArtifactMachiningSetupJoint>,
+          ?nextMission:materia.project.SceneArtifact.SceneArtifactMachiningMission,
+          ?nextLoop:Bool):materia.project.SceneArtifact.SceneArtifactMachining
+        return {
+          setupJoints: nextSetupJoints == null ? source.setupJoints : nextSetupJoints,
+          kinematicPreview: source.kinematicPreview,
+          mission: nextMission == null ? source.mission : nextMission,
+          powerUpOffsets: source.powerUpOffsets,
+          powerUpSideOffsets: source.powerUpSideOffsets,
+          program: source.program,
+          programFile: source.programFile,
+          programSha256: source.programSha256,
+          workOffsets: source.workOffsets,
+          stockSpacing: source.stockSpacing,
+          targets: source.targets,
+          axes: source.axes,
+          rotaryAxis: source.rotaryAxis,
+          spindle: source.spindle,
+          channelScope: source.channelScope,
+          workOffset: source.workOffset,
+          tools: source.tools,
+          stocks: source.stocks,
+          sacrificial: source.sacrificial,
+          toolPart: source.toolPart,
+          loadedTool: source.loadedTool,
+          target: source.target,
+          loop: nextLoop == null ? source.loop : nextLoop,
+          controller: source.controller,
+          controllerId: source.controllerId,
+          loadPosition: source.loadPosition
+        };
+      var zeroTolConditions = conditions.copy();
+      zeroTolConditions[0] = {joint: condition.joint, position: condition.position, tolerance: 0};
+      var badTolData = withMachining(copyJob(job, zeroTolConditions));
+      rejects(() -> @:privateAccess SceneArtifact.validateHeader(badTolData), "setup tolerance must be positive");
+      var axisConditions = conditions.copy();
+      axisConditions[0] = {joint: job.axes[0], position: condition.position, tolerance: condition.tolerance};
+      var badJointData = withMachining(copyJob(job, axisConditions));
+      rejects(() -> @:privateAccess SceneArtifact.validateHeader(badJointData),
+        "setup conditions cannot constrain CNC axes");
       var body = state.worldPose("workholding/body"), blank = state.worldPose("machining-stock");
       check(Math.abs(blank.z - body.z - (machinekit.milling.ZppWorkholding.ADAPTER
         + machinekit.milling.ZppWorkholding.PLATE + machinekit.milling.ZppWorkholding.PNEUMATIC_SEAT)) < 1e-6,
         id + " blank seats on actual vise jaw blocks");
       check(job.kinematicPreview == true, id + " explicit kinematic mode survives artifact roundtrip");
-      job.loop = true;
-      rejects(() -> @:privateAccess SceneArtifact.validateHeader(data), "named missions cannot loop");
-      job.loop = false;
+      var loopingData = withMachining(copyJob(job, null, null, true));
+      rejects(() -> @:privateAccess SceneArtifact.validateHeader(loopingData), "named missions cannot loop");
       var mission = job.mission;
       if (mission == null) throw "Missing mission";
-      var label = mission.label;
-      mission.label = "";
-      rejects(() -> @:privateAccess SceneArtifact.validateHeader(data), "mission needs a label");
-      mission.label = label;
-      var axis:materia.assembly.AssemblyDefinition.KinematicJoint = [for (j in model.joints) if (j.id
-        == job.axes[0]) j][0];
-      var acceleration = axis.limits.acceleration;
-      axis.limits.acceleration = null;
-      rejects(() -> @:privateAccess SceneArtifact.validateHeader(data),
+      var emptyLabelData = withMachining(copyJob(job, null, {id: mission.id, label: ""}));
+      rejects(() -> @:privateAccess SceneArtifact.validateHeader(emptyLabelData), "mission needs a label");
+      var badJoints = [for (j in model.joints) if (j.id == job.axes[0])({
+        id: j.id,
+        type: j.type,
+        role: j.role,
+        parent: j.parent,
+        parentConnector: j.parentConnector,
+        child: j.child,
+        childConnector: j.childConnector,
+        axis: j.axis,
+        limits: {
+          lower: j.limits.lower,
+          upper: j.limits.upper,
+          velocity: j.limits.velocity,
+          effort: j.limits.effort,
+          overtravel: j.limits.overtravel,
+          acceleration: null,
+          jerk: j.limits.jerk,
+          rackingTolerance: j.limits.rackingTolerance,
+          assumptions: j.limits.assumptions,
+          detents: j.limits.detents,
+          rest: j.limits.rest
+        },
+        defaultValue: j.defaultValue,
+        closureTolerance: j.closureTolerance,
+        driven: j.driven,
+        includePath: j.includePath,
+        passive: j.passive,
+        stop: j.stop,
+        biasForce: j.biasForce
+      }:materia.assembly.AssemblyDefinition.KinematicJoint) else j];
+      var badModel:materia.assembly.AssemblyDefinition = {
+        schemaVersion: model.schemaVersion,
+        id: model.id,
+        lengthUnit: model.lengthUnit,
+        definitions: model.definitions,
+        occurrences: model.occurrences,
+        joints: badJoints,
+        couplings: model.couplings,
+        assemblies: model.assemblies,
+        exposedConnectors: model.exposedConnectors,
+        mates: model.mates,
+        actuators: model.actuators,
+        encoders: model.encoders,
+        elasticNetworks: model.elasticNetworks,
+        sensors: model.sensors,
+        switches: model.switches
+      };
+      var noAccelData = withMachining(job, badModel);
+      rejects(() -> @:privateAccess SceneArtifact.validateHeader(noAccelData),
         "kinematic previews need explicit acceleration bounds");
-      axis.limits.acceleration = acceleration;
       check(data.missions == null, id + " CNC mission does not invent a robot program");
       var gauge = state.worldPose(job.spindle),
         stock = state.worldPose(job.stocks[0]),

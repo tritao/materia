@@ -192,7 +192,7 @@ class PrintProgramPlayer extends ToolpathPlayer {
       null,
       true,
       new motionkit.planner.ToppraPathTiming());
-    var blueprint = configured.blueprint, machine = configured.machine, printer = configured.printer;
+    var machine = configured.machine, printer = configured.printer;
     var binding = configured.binding;
     var start = configured.initialPositions;
     // Every plan is checked against the drives: the plan's joints are all of the machine's, the axes' and the extruder's motors are loaded.

@@ -1,16 +1,89 @@
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.casting.CastingProfile.CastingSegment;
 import materia.casting.CastingProfileGeometry;
 import materia.tooling.ToolingEnums.ContactFace;
 import materia.tooling.ToolingEnums.MachiningSide;
 import materia.tooling.panel.PanelAssemblyPlan;
+import materia.tooling.panel.PanelAssemblyPlan.PanelPlacement;
 import materia.tooling.panel.PanelCodec;
 import materia.tooling.panel.PanelContours;
 import materia.tooling.panel.PanelCoupon;
 import materia.tooling.panel.PanelJoints;
+import materia.tooling.panel.PanelJoints.PanelMatingFit;
+import materia.tooling.panel.PanelPlan;
+import materia.tooling.panel.PanelPlan.PanelOperation;
 import materia.tooling.panel.PanelPlan.PanelOperationKind;
 
 class PanelTests {
   static var count = 0;
+
+  static function withFrameX(frame:AssemblyFrame, x:Float):AssemblyFrame return {
+    x: x,
+    y: frame.y,
+    z: frame.z,
+    qx: frame.qx,
+    qy: frame.qy,
+    qz: frame.qz,
+    qw: frame.qw
+  };
+
+  static function withPlacement(p:PanelPlacement,
+      ?pose:AssemblyFrame,
+      ?withdrawal:{x:Float, y:Float, z:Float}):PanelPlacement return {
+        panel: p.panel,
+        pose: pose == null ? p.pose : pose,
+        withdrawal: withdrawal == null ? p.withdrawal : withdrawal
+      };
+
+  static function withOperation(op:PanelOperation,
+      ?kind:PanelOperationKind,
+      ?side:MachiningSide,
+      ?setupId:String,
+      ?toolDiameter:Float):PanelOperation return {
+        id: op.id,
+        kind: kind == null ? op.kind : kind,
+        contour: op.contour,
+        side: side == null ? op.side : side,
+        setupId: setupId == null ? op.setupId : setupId,
+        depth: op.depth,
+        through: op.through,
+        toolDiameter: toolDiameter == null ? op.toolDiameter : toolDiameter,
+        reliefToolDiameter: op.reliefToolDiameter,
+        accessVia: op.accessVia
+      };
+
+  static function withContactFace(panel:PanelPlan, contactFace:ContactFace):PanelPlan return {
+    id: panel.id,
+    revision: panel.revision,
+    stock: panel.stock,
+    operations: panel.operations,
+    minimumLigament: panel.minimumLigament,
+    contactFace: contactFace,
+    contactOpenings: panel.contactOpenings,
+    labelSide: panel.labelSide,
+    labelX: panel.labelX,
+    labelY: panel.labelY
+  };
+
+  static function withSegmentSweep(segment:CastingSegment, sweep:Float):CastingSegment return {
+    kind: segment.kind,
+    start: segment.start,
+    end: segment.end,
+    center: segment.center,
+    sweep: sweep
+  };
+
+  static function withFitTabWidth(fit:PanelMatingFit, tabWidth:Float):PanelMatingFit return {
+    fixedOperationId: fit.fixedOperationId,
+    slotWidth: fit.slotWidth,
+    slotThickness: fit.slotThickness,
+    tabWidth: tabWidth,
+    tabThickness: fit.tabThickness,
+    tabCenter: fit.tabCenter,
+    tabSectionY: fit.tabSectionY,
+    reliefDiameter: fit.reliefDiameter
+  };
 
   static function check(ok:Bool, label:String):Void {
     count++;
@@ -73,7 +146,7 @@ class PanelTests {
     check(coupon.receiver.operations.length == 5, "one outside and four coupon slot operations");
     rejects(() -> PanelCoupon.make(stock, [0.1, 0.1]), "Invalid or duplicate coupon clearance");
     var bad = PanelJoints.blank("bad", 100, 100, stock);
-    bad.operations[0].kind = cast "inferred";
+    bad.operations[0] = withOperation(bad.operations[0], cast "inferred");
     rejects(() -> PanelCodec.copy(bad), "Unsupported panel operation kind");
     var circle = PanelContours.circle(20, 20, 10);
     CastingProfileGeometry.validate(circle);
@@ -85,11 +158,12 @@ class PanelTests {
     check(Math.abs(CastingProfileGeometry.area(relief) - (600 + 3 * Math.PI * 9)) < 1e-6,
       "single relieved contour equals rectangle and exterior corner sectors");
     var mismatch = PanelJoints.pinBolt("wrong", stock), plan = PanelAssemblyPlan.pair(mismatch);
-    plan.members[1].pose.x += 1;
+    plan.members[1] = withPlacement(plan.members[1], withFrameX(plan.members[1].pose, plan.members[1].pose.x + 1));
     rejects(() -> PanelAssemblyPlan.validate(plan), "Misaligned or reversed joint");
     var valid = PanelAssemblyPlan.pair(mismatch);
     var independent = PanelAssemblyPlan.pair(mismatch);
-    independent.members[1].withdrawal.z = -1;
+    var w = independent.members[1].withdrawal;
+    independent.members[1] = withPlacement(independent.members[1], null, {x: w.x, y: w.y, z: -1});
     check(independent.members[0].withdrawal.z == 1, "members own independent removal directions");
     rejects(() -> PanelAssemblyPlan.removalOrder(valid,
       [
@@ -98,21 +172,26 @@ class PanelTests {
       ]),
       "Cyclic panel blocking graph");
     var reversed = PanelAssemblyPlan.pair(mismatch);
-    reversed.members[1].pose = F.compose(reversed.members[1].pose, F.turnY(Math.PI));
+    reversed.members[1] = withPlacement(reversed.members[1], F.compose(reversed.members[1].pose, F.turnY(Math.PI)));
     rejects(() -> PanelAssemblyPlan.validate(reversed), "Misaligned or reversed joint");
     var wrongSide = PanelJoints.blank("wrong-side", 100, 100, stock);
-    wrongSide.operations[0].side = cast "sideways";
+    wrongSide.operations[0] = withOperation(wrongSide.operations[0], null, cast "sideways");
     rejects(() -> PanelCodec.encode(wrongSide), "Invalid machining side");
-    var skin = PanelJoints.blank("contact", 100, 100, stock);
-    skin.contactFace = ContactFace.PositiveZ;
+    var skin = withContactFace(PanelJoints.blank("contact", 100, 100, stock), ContactFace.PositiveZ);
     rejects(() -> PanelCodec.encode(skin), "Label zone on contact face");
     var wrongTool = PanelCodec.copy(coupon.receiver);
-    wrongTool.operations.filter(o -> o.kind == InsideProfile)[0].toolDiameter = 8;
+    for (i in 0...wrongTool.operations.length) if (wrongTool.operations[i].kind == InsideProfile) {
+      wrongTool.operations[i] = withOperation(wrongTool.operations[i], null, null, null, 8);
+      break;
+    }
     rejects(() -> PanelCodec.encode(wrongTool), "Relief cutter must match operation tool");
     var arc = PanelCodec.copy(coupon.plug);
-    var broken = arc.operations[0].contour.filter(s -> s.kind == "arc")[0];
-    // Keep all endpoints and neighboring segments valid; break only the arc.
-    broken.sweep += 0.1;
+    for (i in 0...arc.operations[0].contour.length) if (arc.operations[0].contour[i].kind == "arc") {
+      // Keep all endpoints and neighboring segments valid; break only the arc.
+      var broken = arc.operations[0].contour[i];
+      arc.operations[0].contour[i] = withSegmentSweep(broken, broken.sweep + 0.1);
+      break;
+    }
     rejects(() -> PanelCodec.encode(arc), "Invalid profile arc");
     var pocket = PanelJoints.blank("pocket", 100, 100, stock);
     pocket.operations.push(PanelJoints.operation("pocket",
@@ -123,7 +202,7 @@ class PanelTests {
       MachiningSide.NegativeZ,
       false));
     check(PanelCodec.decode(PanelCodec.encode(pocket)).operations.length == 2, "explicit back-side pocket and setup");
-    pocket.operations[1].setupId = "front";
+    pocket.operations[1] = withOperation(pocket.operations[1], null, null, "front");
     rejects(() -> PanelCodec.encode(pocket), "Setup contains opposite machining faces");
     rejects(() -> PanelJoints.rebate("thin", PanelJoints.stock(8)), "Rebate leaves insufficient shelf");
     rejects(() -> CastingProfileGeometry.validate(PanelContours.rectangle(0, 0, 1e200, 1e200)),
@@ -207,7 +286,7 @@ class PanelTests {
       routerDiameter: 6,
       minimumLigament: 6
     });
-    fit.joint.fits[0].tabWidth += 1;
+    fit.joint.fits[0] = withFitTabWidth(fit.joint.fits[0], fit.joint.fits[0].tabWidth + 1);
     rejects(() -> PanelAssemblyPlan.validate(PanelAssemblyPlan.pair(fit)), "Joint slot/tab dimensions disagree");
     rejects(() -> PanelJoints.validateClearance(0.2, 0.1, 0.1, 0.05),
       "Joint clearance below stock variation and allowances");

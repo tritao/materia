@@ -80,6 +80,7 @@ class LaserSeamTests {
       check(rejected, "Missing, excessive correction or excessive noise must fail correspondence");
       failures++;
     }
+    check(failures == 3, "Missing, excessive correction or excessive noise must all fail correspondence");
     var flat:Array<LaserPoint> = [];
     for (index in 0...64) flat.push(new LaserPoint(0.2, -0.05 + index * 0.1 / 64, 0));
     var rejected = false;

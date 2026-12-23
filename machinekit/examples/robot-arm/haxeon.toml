@@ -3,7 +3,7 @@ entry = "RobotArmPreview"
 sources = ["RobotArm.hx", "RobotArmPreview.hx"]
 sourceRoots = ["."]
 target = "host"
-nullSafety = "warn"
+nullSafety = "strict"
 outputDir = "build"
 
 [package]

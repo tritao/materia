@@ -420,7 +420,7 @@ class CamJob {
     return this;
   }
 
-  function cutPocketPasses(passes:Array<{y:Float, left:Float, right:Float}>,
+  function cutPocketPasses(passes:Array<CamPocketPlanner.CamPocketPass>,
       level:Float,
       prior:Float,
       surface:Float,

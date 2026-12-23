@@ -111,7 +111,7 @@ class BendPrismProfile {
     for (point in points) if (result.length == 0
       || result[result.length - 1].subtract(point).length() > 1e-10) result.push(point);
     if (result.length > 1 && result[0].subtract(result[result.length - 1]).length() <= 1e-10) {
-      var removed = result.pop();
+      result.pop();
     }
     return result;
   }

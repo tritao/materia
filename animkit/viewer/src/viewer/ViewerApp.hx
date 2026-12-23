@@ -27,7 +27,7 @@ import std.json.JsonObject;
 import std.json.JsonValue;
 
 /** A clip list, a 3D view of the animated model, and a timeline with transport buttons. */
-class ViewerApp implements UiApplication implements UiDiagnosticsProvider {
+class ViewerApp implements UiApplication implements UiDiagnosticsProvider implements std.Disposable {
   static inline var FRAME:Float = 1.0 / 30.0;
   static inline var LIST_WIDTH:Float = 340.0;
   final ui:UiContext;

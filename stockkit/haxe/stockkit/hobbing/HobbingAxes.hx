@@ -4,7 +4,7 @@ import StockKitNative;
 /** mm/radians. X is the work/hob centre distance, Y shift along the hob axis,
     Z the hob head height. A is signed tilt from -Y towards +Z. B and C are
     right-hand, unwrapped spindle and table angles. */
-class HobbingAxes {
+struct HobbingAxes {
   public final x:Float;
   public final y:Float;
   public final z:Float;
@@ -13,7 +13,8 @@ class HobbingAxes {
   public final c:Float;
   public final offset:Null<HobbingPoseOffset>;
   public function new(x:Float, y:Float, z:Float, a:Float, b:Float, c:Float, ?offset:HobbingPoseOffset) {
-    for (v in [x, y, z, a, b, c]) if (!Math.isFinite(v)) throw "hobbing axes must be finite";
+    if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z) || !Math.isFinite(a) || !Math.isFinite(b)
+      || !Math.isFinite(c)) throw "hobbing axes must be finite";
     this.offset = offset;
     this.x = x;
     this.y = y;
@@ -24,46 +25,57 @@ class HobbingAxes {
   }
   /** Hob +X faces the work centre; hob +Z points along the tilted -Y axis.
       The final inverse C rotation expresses the cut in the workpiece frame. */
-  public function poseValues():Array<Float> {
+  public function poseValuesInto(values:Array<Float>):Void {
     var ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cc = Math.cos(c), sc = Math.sin(c);
-    var r = [-cb, -sa * sb, -ca * sb, sb, -sa * cb, -ca * cb, 0.0, -ca, sa]; // columns
-    var values = [for (i in 0...12) 0.0];
-    for (j in 0...3) {
-      values[j] = cc * r[3 * j] + sc * r[3 * j + 1];
-      values[3 + j] = -sc * r[3 * j] + cc * r[3 * j + 1];
-      values[6 + j] = r[3 * j + 2];
-    }
+    var r0 = -cb, r1 = -sa * sb, r2 = -ca * sb;
+    var r3 = sb, r4 = -sa * cb, r5 = -ca * cb;
+    var r6 = 0.0, r7 = -ca, r8 = sa; // columns
+    values[0] = cc * r0 + sc * r1;
+    values[1] = cc * r3 + sc * r4;
+    values[2] = cc * r6 + sc * r7;
+    values[3] = -sc * r0 + cc * r1;
+    values[4] = -sc * r3 + cc * r4;
+    values[5] = -sc * r6 + cc * r7;
+    values[6] = r2;
+    values[7] = r5;
+    values[8] = r8;
     values[9] = cc * x - sc * y * ca;
     values[10] = -sc * x - cc * y * ca;
     values[11] = z + y * sa;
-    if (offset != null) {
-      var tool = [offset.toolX, offset.toolY, offset.toolZ], work = [offset.workX, offset.workY, offset.workZ];
-      for (i in 0...3) {
-        var delta = -work[i];
-        for (j in 0...3) delta += values[3 * i + j] * tool[j];
-        if (!Math.isFinite(delta)) throw "non-finite hobbing pose error";
-        values[9 + i] += delta;
-      }
-      if (offset.workTiltX != 0 || offset.workTiltY != 0) {
+    var off = offset;
+    if (off != null) {
+      var tx = off.toolX, ty = off.toolY, tz = off.toolZ;
+      var d0 = -off.workX + values[0] * tx + values[1] * ty + values[2] * tz;
+      var d1 = -off.workY + values[3] * tx + values[4] * ty + values[5] * tz;
+      var d2 = -off.workZ + values[6] * tx + values[7] * ty + values[8] * tz;
+      if (!Math.isFinite(d0) || !Math.isFinite(d1) || !Math.isFinite(d2)) throw "non-finite hobbing pose error";
+      values[9] += d0;
+      values[10] += d1;
+      values[11] += d2;
+      if (off.workTiltX != 0 || off.workTiltY != 0) {
         // Inverse of Rx(tiltX)*Ry(tiltY), about the bearing centre.
-        var cx = Math.cos(offset.workTiltX),
-          sx = Math.sin(offset.workTiltX),
-          cy = Math.cos(offset.workTiltY),
-          sy = Math.sin(offset.workTiltY);
-        for (v in [offset.workTiltX,
-          offset.workTiltY, offset.workPivotZ]) if (!Math.isFinite(v)) throw "non-finite table tilt";
+        if (!Math.isFinite(off.workTiltX) || !Math.isFinite(off.workTiltY)
+          || !Math.isFinite(off.workPivotZ)) throw "non-finite table tilt";
+        var cx = Math.cos(off.workTiltX),
+          sx = Math.sin(off.workTiltX),
+          cy = Math.cos(off.workTiltY),
+          sy = Math.sin(off.workTiltY);
         for (j in 0...4) {
           var i = j == 3 ? 9 : j,
             xx = values[i],
             yy = values[j == 3 ? 10 : 3 + j],
-            zz = values[j == 3 ? 11 : 6 + j] - (j == 3 ? offset.workPivotZ : 0);
+            zz = values[j == 3 ? 11 : 6 + j] - (j == 3 ? off.workPivotZ : 0);
           var ry = cx * yy + sx * zz, rz = -sx * yy + cx * zz;
           values[i] = cy * xx - sy * rz;
           values[j == 3 ? 10 : 3 + j] = ry;
-          values[j == 3 ? 11 : 6 + j] = sy * xx + cy * rz + (j == 3 ? offset.workPivotZ : 0);
+          values[j == 3 ? 11 : 6 + j] = sy * xx + cy * rz + (j == 3 ? off.workPivotZ : 0);
         }
       }
     }
+  }
+  public function poseValues():Array<Float> {
+    var values = [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0];
+    poseValuesInto(values);
     return values;
   }
   /** Materialize only accepted samples; midpoint error checks stay in Haxe. */

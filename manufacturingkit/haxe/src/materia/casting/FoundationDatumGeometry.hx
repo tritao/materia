@@ -73,33 +73,33 @@ import materia.casting.FoundationDatumScheme.FoundationDatumInsert;
   static function face(datum:FoundationDatum, faces:Array<CastingFace3>, materialNormalSign:Float):Void {
     var direction = F.transformVector(datum.frame, 0, 0, 1);
     for (face in faces) {
-      var points = face.points, normal = {x: 0.0, y: 0.0, z: 0.0};
+      var points = face.points, nx = 0.0, ny = 0.0, nz = 0.0;
       // Newell's area normal tolerates collinear vertices introduced by exact clipping.
       for (i in 0...points.length) {
         var a = points[i], b = points[(i + 1) % points.length];
-        normal.x += (a.y - b.y) * (a.z + b.z);
-        normal.y += (a.z - b.z) * (a.x + b.x);
-        normal.z += (a.x - b.x) * (a.y + b.y);
+        nx += (a.y - b.y) * (a.z + b.z);
+        ny += (a.z - b.z) * (a.x + b.x);
+        nz += (a.x - b.x) * (a.y + b.y);
       }
-      var length = Math.sqrt(normal.x * normal.x + normal.y * normal.y + normal.z * normal.z);
+      var length = Math.sqrt(nx * nx + ny * ny + nz * nz);
       if (length <= 1e-12) continue;
-      normal.x /= length;
-      normal.y /= length;
-      normal.z /= length;
-      var dx = direction.x - materialNormalSign * normal.x,
-        dy = direction.y - materialNormalSign * normal.y,
-        dz = direction.z - materialNormalSign * normal.z;
+      nx /= length;
+      ny /= length;
+      nz /= length;
+      var dx = direction.x - materialNormalSign * nx,
+        dy = direction.y - materialNormalSign * ny,
+        dz = direction.z - materialNormalSign * nz;
       if (Math.sqrt(dx * dx + dy * dy + dz * dz) > DIRECTION_EPS) continue;
       var origin = points[0];
-      var planeDistance = normal.x
-        * (datum.frame.x - origin.x) + normal.y * (datum.frame.y - origin.y) + normal.z * (datum.frame.z - origin.z);
+      var planeDistance = nx
+        * (datum.frame.x - origin.x) + ny * (datum.frame.y - origin.y) + nz * (datum.frame.z - origin.z);
       if (Math.abs(planeDistance) > POSITION_EPS_MM) continue;
       var inside = true;
       for (i in 0...points.length) {
         var a = points[i], b = points[(i + 1) % points.length];
         var x = b.x - a.x, y = b.y - a.y, z = b.z - a.z;
         var px = datum.frame.x - a.x, py = datum.frame.y - a.y, pz = datum.frame.z - a.z;
-        var cross = normal.x * (y * pz - z * py) + normal.y * (z * px - x * pz) + normal.z * (x * py - y * px);
+        var cross = nx * (y * pz - z * py) + ny * (z * px - x * pz) + nz * (x * py - y * px);
         if (cross < -POSITION_EPS_MM * Math.sqrt(x * x + y * y + z * z)) inside = false;
       }
       if (inside) return;

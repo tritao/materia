@@ -151,7 +151,7 @@ class SketchConstraintKindsSmoke {
     sketch.addConstraint(SketchConstraint.horizontal("level", ab).asInactive());
     sketch.addConstraint(SketchConstraint.verticalDistance("spare", a, b, 1).asReference().asInactive().withValue(2));
     var document = new Document();
-    var added = document.add(new ConstrainedSketchFeature(sketch));
+    document.add(new ConstrainedSketchFeature(sketch));
     var text = DocumentCodec.encode(document);
     var reloaded = DocumentCodec.decode(text, false, false);
     var loaded:ConstrainedSketchFeature = cast reloaded.featureAt(0);

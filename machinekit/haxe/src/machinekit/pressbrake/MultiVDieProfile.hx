@@ -35,7 +35,7 @@ class MultiVDieProfile {
 
   /** New owned physical block including every groove; selecting a face rotates the whole block. */
   public function geometry(start:Float, end:Float, activeFace:Int = 0):Part {
-    var active = groove(activeFace);
+    groove(activeFace);
     var rectangle = new ToolProfilePolygon([
       new ToolProfilePoint(-size / 2, -size),
       new ToolProfilePoint(size / 2, -size),
@@ -80,7 +80,7 @@ class MultiVDieProfile {
   }
 
   public function collisionSection(maximumError:Float, activeFace:Int = 0):ToolProfilePolygon {
-    var active = groove(activeFace);
+    groove(activeFace);
     var result:Array<ToolProfilePoint> = [];
     for (side in 0...4) {
       var face = (side + activeFace) % 4;
@@ -96,7 +96,8 @@ class MultiVDieProfile {
   }
   /** Exact boundary of every groove after placing the selected face at the top datum. */
   public function contactSection(activeFace:Int = 0):WallOutline {
-    var active = groove(activeFace), result:Array<Segment> = [];
+    groove(activeFace);
+    var result:Array<Segment> = [];
     for (side in 0...4) {
       var face = (side + activeFace) % 4, angle = side * Math.PI / 2;
       var edges = new DieProfile(id + '-face-$face', faces[face], size, size).contactSection().loops()[0];

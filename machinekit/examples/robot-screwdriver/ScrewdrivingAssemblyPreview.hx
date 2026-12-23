@@ -114,17 +114,79 @@ class ScrewdrivingAssemblyPreview {
     ScrewdrivingChecks.check(cell);
     var found = cell.work.fastenings(), ordered = ScrewdrivingMission.order(found.require());
     var scene = AssemblyPreview.scene(cell, "screwdriving-assembly");
-    scene.assemblyState = ScrewdrivingPreview.state(cell, "screwdriving-assembly").record();
-    scene.robotTools = RobotScene.robotTools(cell.arm.tool, "arm/tool");
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: ScrewdrivingPreview.state(cell, "screwdriving-assembly").record(),
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: RobotScene.robotTools(cell.arm.tool, "arm/tool"),
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     materia.project.SceneArtifact.assignToolControllers(scene);
-    scene.robotSensors = RobotScene.robotSensors(cell, "");
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: RobotScene.robotSensors(cell, ""),
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     var definition = scene.assemblyDefinition;
     if (definition == null) throw "Whole screw cell lost its assembly";
     var flat = AssemblyDefinitionFlattener.flatten(definition), state = new AssemblyState(flat, scene.assemblyState);
     if (!registered && !bowlFed && !blowFed) for (name in spareNames)
       println('Reserve diagnostic $name ${materia.project.CanonicalJson.write(state.worldPose(name+"/screw"))}');
     ScrewdrivingExecution.align(cell, state, blowFed ? null : "presenter/screw");
-    scene.assemblyState = state.record();
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: state.record(),
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     var jobs:Array<SceneScrew> = [], staging:Array<ScrewdrivingExecution.ScrewStaging> = [];
     for (index in 0...ordered.length) {
       var fastening = ordered[index], supply = supplyNames[index], reserve = spareNames[index];
@@ -148,11 +210,12 @@ class ScrewdrivingAssemblyPreview {
         {leadInMm: 0.5, maximumAxisAngle: 0.1, prevailingTorque: 0.2, stiffnessNmPerRad: 40, stripTorque: 22});
       var pickup = AssemblyFrames.compose(AssemblyFrames.inverse(state.worldPose(reserve + "/nest")),
         AssemblyFrames.compose(state.worldPose(reserve + "/screw"), cell.presenter.screw.driveFrame()));
-      pickup.x *= scene.metresPerUnit;
-      pickup.y *= scene.metresPerUnit;
-      pickup.z *= scene.metresPerUnit;
+      pickup = AssemblyFrames.withTranslation(pickup,
+        pickup.x * scene.metresPerUnit,
+        pickup.y * scene.metresPerUnit,
+        pickup.z * scene.metresPerUnit);
       var spare = 'replacement/screw${index+1}';
-      job.recovery = {
+      var recovery:materia.project.SceneScrewDefinition.ScrewRecovery = {
         replacement: {
           screw: spare,
           presenter: reserve + "/nest",
@@ -162,12 +225,28 @@ class ScrewdrivingAssemblyPreview {
         rejectMember: "reject/floor",
         reject: {x: 0, y: 0, z: 0.1, qx: 1, qy: 0, qz: 0, qw: 0}
       };
-      if (blowFed) {
-        job.delivery = BlowFeed("blow");
-        job.presenter = null;
-        job.presentSensor = null;
-        job.pickup = null;
-      }
+      job = {
+        fastening: job.fastening,
+        screw: job.screw,
+        frame: job.frame,
+        threadFace: job.threadFace,
+        presenter: blowFed ? null : job.presenter,
+        presentSensor: blowFed ? null : job.presentSensor,
+        socket: job.socket,
+        pickup: blowFed ? null : job.pickup,
+        entry: job.entry,
+        seat: job.seat,
+        hole: job.hole,
+        leadMm: job.leadMm,
+        hand: job.hand,
+        slot: job.slot,
+        program: job.program,
+        simulation: job.simulation,
+        approach: job.approach,
+        recovery: recovery,
+        delivery: blowFed ? BlowFeed("blow") : job.delivery,
+        clamped: job.clamped
+      };
       jobs.push(job);
       staging.push({body: job.screw, template: supply + "/screw", like: job.screw});
       staging.push({body: spare, template: reserve + "/screw", like: job.screw});
@@ -187,7 +266,9 @@ class ScrewdrivingAssemblyPreview {
       scene = design.scene,
       state = design.state;
     var jobs = design.jobs, staging = design.staging, found = design.found;
-    var tools = [for (tool in scene.robotTools) if (tool.screwdriver != null) tool];
+    var robotTools = scene.robotTools;
+    if (robotTools == null) throw "Whole screw access lost its robot tools";
+    var tools = [for (tool in robotTools) if (tool.screwdriver != null) tool];
     if (tools.length != 1) throw "Whole screw access lost its feed capability";
     var parts = new machinekit.assembly.PosedParts();
     var access = new ScrewdrivingAccess(cell, state, jobs, staging, parts, scene.metresPerUnit, tools[0]);
@@ -201,16 +282,16 @@ class ScrewdrivingAssemblyPreview {
           return candidates[0];
         }, access, twoStage ? (_) -> 2 : null);
     }
-    ScrewdrivingExecution.stage(scene, staging);
-    scene.missions = [{steps: mission.require()}];
+    scene = ScrewdrivingExecution.stage(scene, staging);
+    var primaryMission:materia.project.SceneArtifact.SceneArtifactMission = {steps: mission.require()};
+    var screwFeeders:Null<Array<materia.project.SceneScrewFeeder>> = null;
+    var blowFeeds:Null<Array<materia.project.SceneBlowFeed>> = null;
     if (bowlFed || blowFed) {
       var metres = scene.metresPerUnit;
       var deposit = AssemblyFrames.compose(AssemblyFrames.inverse(state.worldPose("presenter/nest")),
         state.worldPose("presenter/screw"));
-      deposit.x *= metres;
-      deposit.y *= metres;
-      deposit.z *= metres;
-      if (bowlFed) scene.missions[0].screwFeeders = [{
+      deposit = AssemblyFrames.withTranslation(deposit, deposit.x * metres, deposit.y * metres, deposit.z * metres);
+      if (bowlFed) screwFeeders = [{
         id: "bowl",
         presenter: "presenter/nest",
         presentSensor: "presenter/part-present",
@@ -223,7 +304,7 @@ class ScrewdrivingAssemblyPreview {
       }];
       if (blowFed) {
         var tool:machinekit.screwdriving.BlowFeedTool = cast cell.tool;
-        scene.missions[0].blowFeeds = [{
+        blowFeeds = [{
           id: "blow",
           receiver: "arm/tool/receiver",
           socketConnector: "receipt",
@@ -247,13 +328,34 @@ class ScrewdrivingAssemblyPreview {
       if (flat == null) throw "Fed cell lost its independent supplies";
       var execution = new AssemblyState(flat, scene.assemblyState);
       for (i in 0...jobs.length) {
-        var stored = state.worldPose("presenter/screw");
-        stored.x = 180 + (i - 1.5) * (cell.presenter.screw.spec.headDiameter + 5);
-        stored.y = -650;
-        stored.z = RobotArm.TABLE_TOP + 15 + 4 + cell.presenter.screw.length;
+        var stored = AssemblyFrames.withTranslation(state.worldPose("presenter/screw"),
+          180 + (i - 1.5) * (cell.presenter.screw.spec.headDiameter + 5),
+          -650,
+          RobotArm.TABLE_TOP + 15 + 4 + cell.presenter.screw.length);
         execution.setRootPose(jobs[i].screw, stored);
       }
-      scene.assemblyState = execution.record();
+      scene = {
+        sheets: scene.sheets,
+        lengthUnit: scene.lengthUnit,
+        metresPerUnit: scene.metresPerUnit,
+        parts: scene.parts,
+        assemblyDefinition: scene.assemblyDefinition,
+        assemblyState: execution.record(),
+        presentation: scene.presentation,
+        recipeDocument: scene.recipeDocument,
+        recipeDiagnostics: scene.recipeDiagnostics,
+        machining: scene.machining,
+        mobileBase: scene.mobileBase,
+        missions: scene.missions,
+        robotTools: scene.robotTools,
+        robotSensors: scene.robotSensors,
+        machineMotion: scene.machineMotion,
+        controllers: scene.controllers,
+        signals: scene.signals,
+        project: scene.project,
+        printing: scene.printing,
+        wireCutting: scene.wireCutting
+      };
     }
     if (registered) {
       var stagedDefinition = scene.assemblyDefinition;
@@ -261,30 +363,86 @@ class ScrewdrivingAssemblyPreview {
       var parked = new AssemblyState(AssemblyDefinitionFlattener.flatten(stagedDefinition), scene.assemblyState);
       var ready = cell.readyPose();
       for (index in 0...ready.length) parked.setJoint('arm/j${index+1}', ready[index]);
-      scene.assemblyState = parked.record();
-      var probeTools = [for (tool in scene.robotTools) if (tool.kind == "screwdriver") tool];
-      if (probeTools.length != 1
-        || scene.missions == null) throw "Registered screw cell needs its one mounted screwdriver and mission";
-      scene.missions[0].steps.insert(0,
+      scene = {
+        sheets: scene.sheets,
+        lengthUnit: scene.lengthUnit,
+        metresPerUnit: scene.metresPerUnit,
+        parts: scene.parts,
+        assemblyDefinition: scene.assemblyDefinition,
+        assemblyState: parked.record(),
+        presentation: scene.presentation,
+        recipeDocument: scene.recipeDocument,
+        recipeDiagnostics: scene.recipeDiagnostics,
+        machining: scene.machining,
+        mobileBase: scene.mobileBase,
+        missions: scene.missions,
+        robotTools: scene.robotTools,
+        robotSensors: scene.robotSensors,
+        machineMotion: scene.machineMotion,
+        controllers: scene.controllers,
+        signals: scene.signals,
+        project: scene.project,
+        printing: scene.printing,
+        wireCutting: scene.wireCutting
+      };
+      var probeTools = [for (tool in robotTools) if (tool.kind == "screwdriver") tool];
+      if (probeTools.length != 1) throw "Registered screw cell needs its one mounted screwdriver and mission";
+      primaryMission.steps.insert(0,
         {kind: "findWork", at: probeTools[0].contact, contactWork: contactWork(cell, state, scene)});
     }
+    var controllerId:Null<String> = null;
     var controllers = scene.controllers;
     if (controllers != null) {
       var owners = [for (controller in controllers) if (controller.kind == "robot"
         && controller.joints.indexOf("arm/j1") >= 0) controller];
       if (owners.length != 1) throw "Whole screw cell lost its arm controller";
-      scene.missions[0].controllerId = owners[0].id;
+      controllerId = owners[0].id;
     }
+    var screwEntrySearch:Null<materia.project.SceneArtifact.SceneArtifactScrewEntrySearch> = null;
     if (forceSearch) {
-      if (scene.robotTools == null || scene.robotSensors == null
-        || scene.missions == null) throw "Force-search example lost its screwdriver, sensors or mission";
-      var drivers = [for (tool in scene.robotTools) if (tool.kind == "screwdriver") tool];
+      if (scene.robotSensors == null) throw "Force-search example lost its screwdriver, sensors or mission";
+      var drivers = [for (tool in robotTools) if (tool.kind == "screwdriver") tool];
       if (drivers.length != 1) throw "Force-search example needs its unique screwdriver";
       var contact = drivers[0].contact;
       var sensorId = "arm/tool/force-torque";
       scene.robotSensors.push({kind: "force_torque", id: sensorId, mount: contact});
-      scene.missions[0].screwEntrySearch = forceSearchProfile(sensorId);
+      screwEntrySearch = forceSearchProfile(sensorId);
     }
+    primaryMission = {
+      screwFeeders: screwFeeders,
+      blowFeeds: blowFeeds,
+      screwEngagement: primaryMission.screwEngagement,
+      toolChanger: primaryMission.toolChanger,
+      screwEntrySearch: screwEntrySearch,
+      steps: primaryMission.steps,
+      loop: primaryMission.loop,
+      powerUpOffsets: primaryMission.powerUpOffsets,
+      powerUpSideOffsets: primaryMission.powerUpSideOffsets,
+      controllerId: controllerId,
+      expectedDurationSeconds: primaryMission.expectedDurationSeconds
+    };
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: [primaryMission],
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     return scene;
   }
   public static function assembly():Bytes return SceneArtifact.encode(scene());

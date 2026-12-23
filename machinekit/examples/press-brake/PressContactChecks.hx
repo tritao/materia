@@ -160,7 +160,7 @@ class PressContactChecks {
       {uts: 400, yield: 250, youngs: 205000});
     for (sign in [1.0, -1.0]) {
       var part = new SheetBuilder(stock), sheet = part.sheet, root = part.wall(WallOutline.rectangle(60, 100));
-      var child = part.flange(root, 1, 40, sign * Math.PI / 2, stock.defaultRadius(sign * Math.PI / 2));
+      part.flange(root, 1, 40, sign * Math.PI / 2, stock.defaultRadius(sign * Math.PI / 2));
       var bend = sheet.bends()[0], prediction = new AirBending().predict(stock, tooling, bend.angle, 100);
       var endpoint:Null<PressSheetPose> = null;
       for (i in 0...37) {
@@ -233,7 +233,7 @@ class PressContactChecks {
       }
       check(highDie, "Raised die intersects actual stock and is diagnosed as material overlap");
       var allowance = sheet.bendAllowance(bend);
-      var changed = sheet.cutBend(bend.id, rect(allowance * 0.4, 40, allowance * 0.2, 20), "exact-contact-hole");
+      sheet.cutBend(bend.id, rect(allowance * 0.4, 40, allowance * 0.2, 20), "exact-contact-hole");
       check(bendQuery.overlap(sheet.bend(bend.id), loaded.evaluation.bend(bend.id), loaded.placement,
         probe(new Vector())) == null, "Cut bends explicitly require the query retaining along-axis variation");
       var cutBodies = PressCollisionGeometry.sheet(sheet, loaded),

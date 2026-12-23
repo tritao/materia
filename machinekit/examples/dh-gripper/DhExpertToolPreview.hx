@@ -101,7 +101,11 @@ class DhExpertToolPreview {
       j.axis,
       j.defaultValue,
       j.limits);
-    for (c in source.couplings) model.couple(c.id, c.source, c.target, c.ratio, c.offset);
+    if (source.couplings != null) for (c in source.couplings) model.couple(c.id,
+      c.source,
+      c.target,
+      c.ratio,
+      c.offset);
     for (p in original.parts) if (!remove(p.id)) parts.push(p);
     function add(id:String, name:String, p:Part, color:Array<Float>):Void {
       if (!p.valid() || p.solidCount() != 1) throw 'Invalid or disconnected CAD $id';
@@ -200,7 +204,7 @@ class DhExpertToolPreview {
     }
     for (y in [56.0, 76.0]) for (x in [-46.0, -4.0]) cuts.push(box(x, y, 15, 3, 10, 6));
     saddle = machinekit.component.Solids.cut(saddle, cuts);
-    var splitterShape:Shape = null;
+    var splitterShape:Null<Shape> = null;
     for (s in solids) if (s.id == "expert-splitter") splitterShape = s.shape;
     for (x in [-47.0, -3.0]) screwTrial(saddle, "M3", 10, new Vector(x, 44, 18), "saddle-M3-" + x, splitterShape);
     add("expert-saddle", "Low splitter saddle: two M3 mounts and reusable strap slots", saddle, [0.65, 0.5, 0.25]);
@@ -210,9 +214,29 @@ class DhExpertToolPreview {
       var band = machinekit.component.Solids.cut(box(-25, y, 15, 44, 10, 26), [box(-25, y, 16, 42, 12, 24)]);
       add("expert-strap-" + y.toInt(), "Reusable splitter retention strap: estimated envelope", band, dark);
     }
-    var def = model.definition("dh-dual-expert-layout");
-    def.exposedConnectors = source.exposedConnectors;
-    for (d in def.definitions) d.collisionHulls = [];
+    var baseDef = model.definition("dh-dual-expert-layout");
+    var def:materia.assembly.AssemblyDefinition = {
+      schemaVersion: baseDef.schemaVersion,
+      id: baseDef.id,
+      lengthUnit: baseDef.lengthUnit,
+      definitions: [for (d in baseDef.definitions) {
+        id: d.id,
+        connectors: d.connectors,
+        robotFlangeConnector: d.robotFlangeConnector,
+        collisionHulls: []
+      }],
+      occurrences: baseDef.occurrences,
+      joints: baseDef.joints,
+      couplings: baseDef.couplings,
+      assemblies: baseDef.assemblies,
+      exposedConnectors: source.exposedConnectors,
+      mates: baseDef.mates,
+      actuators: baseDef.actuators,
+      encoders: baseDef.encoders,
+      elasticNetworks: baseDef.elasticNetworks,
+      sensors: baseDef.sensors,
+      switches: baseDef.switches
+    };
     var state = new AssemblyState(def);
     state.setJoint("a-" + DhGripperJaws.MASTER, 17);
     state.setJoint("b-" + DhGripperJaws.MASTER, 17);

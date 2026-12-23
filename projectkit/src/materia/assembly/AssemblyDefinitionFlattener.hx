@@ -24,6 +24,54 @@ private typedef FlatMember = {
   var connectors:Map<String, FlatEndpoint>;
 }
 
+private class FlatBuilder {
+  public final schemaVersion:Int;
+  public final id:String;
+  public final lengthUnit:Null<String>;
+  public final definitions:Array<AssemblyComponentDefinition> = [];
+  public final occurrences:Array<AssemblyComponentOccurrence> = [];
+  public final joints:Array<KinematicJoint> = [];
+  public final couplings:Array<AssemblyJointCoupling> = [];
+  public var actuators:Null<Array<AssemblyActuator>>;
+  public var encoders:Null<Array<AssemblyEncoder>>;
+  public var sensors:Null<Array<AssemblySensor>>;
+  public var elasticNetworks:Null<Array<materia.assembly.AssemblyDefinition.AssemblyElasticNetwork>>;
+  public var switches:Null<Array<materia.assembly.AssemblyDefinition.AssemblySwitch>>;
+  public var mates:Null<Array<AssemblyMate>>;
+
+  public function new(schemaVersion:Int,
+      id:String,
+      ?lengthUnit:String,
+      hasActuators:Bool = false,
+      hasEncoders:Bool = false,
+      hasSensors:Bool = false,
+      hasElasticNetworks:Bool = false) {
+    this.schemaVersion = schemaVersion;
+    this.id = id;
+    this.lengthUnit = lengthUnit;
+    this.actuators = hasActuators ? [] : null;
+    this.encoders = hasEncoders ? [] : null;
+    this.sensors = hasSensors ? [] : null;
+    this.elasticNetworks = hasElasticNetworks ? [] : null;
+  }
+
+  public function toDefinition():AssemblyDefinition return {
+    schemaVersion: schemaVersion,
+    id: id,
+    lengthUnit: lengthUnit,
+    definitions: definitions,
+    occurrences: occurrences,
+    joints: joints,
+    couplings: couplings,
+    actuators: actuators,
+    encoders: encoders,
+    sensors: sensors,
+    elasticNetworks: elasticNetworks,
+    switches: switches,
+    mates: mates
+  };
+}
+
 /** Expands reusable assembly occurrences into the flat mechanical solver schema. */
 class AssemblyDefinitionFlattener {
   /** Maps a saved subassembly root pose to the roots of its flattened members. */
@@ -103,19 +151,13 @@ class AssemblyDefinitionFlattener {
         || library.exists(assembly.id)) throw "Assembly has an invalid or duplicate nested definition";
       library.set(assembly.id, assembly);
     }
-    var flat:AssemblyDefinition = {
-      schemaVersion: source.schemaVersion,
-      id: source.id,
-      definitions: [],
-      occurrences: [],
-      joints: []
-    };
-    flat.lengthUnit = source.lengthUnit;
-    flat.couplings = [];
-    if (source.actuators != null) flat.actuators = [];
-    if (source.encoders != null) flat.encoders = [];
-    if (source.sensors != null) flat.sensors = [];
-    if (source.elasticNetworks != null) flat.elasticNetworks = [];
+    var flat = new FlatBuilder(source.schemaVersion,
+      source.id,
+      source.lengthUnit,
+      source.actuators != null,
+      source.encoders != null,
+      source.sensors != null,
+      source.elasticNetworks != null);
     var active = new Map<String, Bool>();
     var rootMembers = expand("",
       AssemblyFrames.identity(),
@@ -134,14 +176,13 @@ class AssemblyDefinitionFlattener {
       source.switches);
     exposed(source.exposedConnectors ?? [], rootMembers, source.id);
     for (entry in sourceAssemblies) {
-      var unused:AssemblyDefinition = {
-        schemaVersion: source.schemaVersion,
-        id: entry.id,
-        definitions: [],
-        occurrences: [],
-        joints: [],
-        couplings: []
-      };
+      var unused = new FlatBuilder(source.schemaVersion,
+        entry.id,
+        null,
+        entry.actuators != null,
+        entry.encoders != null,
+        entry.sensors != null,
+        entry.elasticNetworks != null);
       active.set(entry.id, true);
       var members = expand("",
         AssemblyFrames.identity(),
@@ -160,100 +201,108 @@ class AssemblyDefinitionFlattener {
         entry.switches);
       active.remove(entry.id);
       exposed(entry.exposedConnectors ?? [], members, entry.id);
-      AssemblyDefinitionCodec.validate(unused);
+      AssemblyDefinitionCodec.validate(unused.toDefinition());
     }
-    return JsonWire.decode<AssemblyDefinition>(JsonWire.encode(flat)).unwrap();
+    return JsonWire.decode<AssemblyDefinition>(JsonWire.encode(flat.toDefinition())).unwrap();
   }
 
   /** A copy of `actuator` under a new id, on a new joint, with every drive field. */
   public static function copyActuator(actuator:AssemblyActuator,
       id:String, joint:String, prefix:String):AssemblyActuator {
-    var copy:AssemblyActuator = {id: id, joint: joint, maxEffort: actuator.maxEffort, maxRate: actuator.maxRate};
-    if (actuator.rotorInertia != null) copy.rotorInertia = actuator.rotorInertia;
-    if (actuator.fullStepsPerRevolution != null) copy.fullStepsPerRevolution = actuator.fullStepsPerRevolution;
-    if (actuator.microsteps != null) copy.microsteps = actuator.microsteps;
-    if (actuator.maxStepRate != null) copy.maxStepRate = actuator.maxStepRate;
-    if (actuator.positionLoopRate != null) copy.positionLoopRate = actuator.positionLoopRate;
-    if (actuator.cylinder != null) {
-      var c = actuator.cylinder;
-      copy.cylinder = {
-        bore: c.bore,
-        rod: c.rod,
-        stroke: c.stroke,
-        pressurePa: c.pressurePa,
-        channelA: prefix + c.channelA,
-        channelB: c.channelB == null ? null : prefix + c.channelB,
-        extendSign: c.extendSign,
-        control: c.control,
-        supply: prefix + c.supply
-      };
-    }
-    if (actuator.processVelocity != null) {
-      var process = actuator.processVelocity;
-      copy.processVelocity = {
-        speedChannel: prefix + process.speedChannel,
-        directionChannel: prefix + process.directionChannel,
-        radiansPerSpeedUnit: process.radiansPerSpeedUnit
-      };
-    }
-    if (actuator.brake != null) {
-      var brake = actuator.brake;
-      copy.brake = {
-        id: prefix + brake.id,
-        releaseChannel: prefix + brake.releaseChannel,
-        releasedSensor: prefix + brake.releasedSensor,
-        holdingEffort: brake.holdingEffort,
-        releaseDelay: brake.releaseDelay,
-        applicationDelay: brake.applicationDelay,
-        releaseTimeoutMs: brake.releaseTimeoutMs,
-        feedbackMaxAgeMs: brake.feedbackMaxAgeMs
-      };
-    }
-    if (actuator.drive != null) copy.drive = actuator.drive;
-    if (actuator.torqueSpeed != null) copy.torqueSpeed = actuator.torqueSpeed.copy();
-    if (actuator.holdingTorque != null) copy.holdingTorque = actuator.holdingTorque;
-    if (actuator.ratedTorque != null) copy.ratedTorque = actuator.ratedTorque;
-    if (actuator.peakTorque != null) copy.peakTorque = actuator.peakTorque;
-    if (actuator.ratedSpeed != null) copy.ratedSpeed = actuator.ratedSpeed;
-    if (actuator.maxSpeed != null) copy.maxSpeed = actuator.maxSpeed;
-    if (actuator.encoderCounts != null) copy.encoderCounts = actuator.encoderCounts;
-    if (actuator.servoStiffness != null) copy.servoStiffness = actuator.servoStiffness;
-    if (actuator.servoDamping != null) copy.servoDamping = actuator.servoDamping;
-    if (actuator.servoBandwidthHz != null) copy.servoBandwidthHz = actuator.servoBandwidthHz;
-    if (actuator.servoDampingRatio != null) copy.servoDampingRatio = actuator.servoDampingRatio;
-    if (actuator.encoder != null) copy.encoder = actuator.encoder;
-    if (actuator.gearRatio != null) copy.gearRatio = actuator.gearRatio;
-    if (actuator.gearEfficiency != null) copy.gearEfficiency = actuator.gearEfficiency;
-    if (actuator.gearStiffness != null) copy.gearStiffness = actuator.gearStiffness;
-    if (actuator.servoEncoderPlacement != null) copy.servoEncoderPlacement = actuator.servoEncoderPlacement;
-    if (actuator.assumptions != null) copy.assumptions = [for (value in actuator.assumptions) {
+    return copyActuatorWithEncoder(actuator, id, joint, prefix, actuator.encoder);
+  }
+
+  static function copyActuatorWithEncoder(actuator:AssemblyActuator,
+      id:String, joint:String, prefix:String, encoder:Null<String>):AssemblyActuator {
+    var cylinder = actuator.cylinder == null ? null : {
+      bore: actuator.cylinder.bore,
+      rod: actuator.cylinder.rod,
+      stroke: actuator.cylinder.stroke,
+      pressurePa: actuator.cylinder.pressurePa,
+      channelA: prefix + actuator.cylinder.channelA,
+      channelB: actuator.cylinder.channelB == null ? null : prefix + actuator.cylinder.channelB,
+      extendSign: actuator.cylinder.extendSign,
+      control: actuator.cylinder.control,
+      supply: prefix + actuator.cylinder.supply
+    };
+    var processVelocity = actuator.processVelocity == null ? null : {
+      speedChannel: prefix + actuator.processVelocity.speedChannel,
+      directionChannel: prefix + actuator.processVelocity.directionChannel,
+      radiansPerSpeedUnit: actuator.processVelocity.radiansPerSpeedUnit
+    };
+    var brake = actuator.brake == null ? null : {
+      id: prefix + actuator.brake.id,
+      releaseChannel: prefix + actuator.brake.releaseChannel,
+      releasedSensor: prefix + actuator.brake.releasedSensor,
+      holdingEffort: actuator.brake.holdingEffort,
+      releaseDelay: actuator.brake.releaseDelay,
+      applicationDelay: actuator.brake.applicationDelay,
+      releaseTimeoutMs: actuator.brake.releaseTimeoutMs,
+      feedbackMaxAgeMs: actuator.brake.feedbackMaxAgeMs
+    };
+    var assumptions = actuator.assumptions == null ? null : [for (value in actuator.assumptions) {
       quantity: value.quantity, label: value.label
     }];
-    if (actuator.assumed != null && actuator.assumed.length > 0) copy.assumed = [for (label in actuator.assumed) label];
-    return copy;
+    var assumed = actuator.assumed != null && actuator.assumed.length > 0 ? [for (label in actuator.assumed) label]
+      : null;
+    return {
+      id: id,
+      joint: joint,
+      maxEffort: actuator.maxEffort,
+      maxRate: actuator.maxRate,
+      rotorInertia: actuator.rotorInertia,
+      fullStepsPerRevolution: actuator.fullStepsPerRevolution,
+      microsteps: actuator.microsteps,
+      maxStepRate: actuator.maxStepRate,
+      positionLoopRate: actuator.positionLoopRate,
+      cylinder: cylinder,
+      processVelocity: processVelocity,
+      brake: brake,
+      drive: actuator.drive,
+      torqueSpeed: actuator.torqueSpeed == null ? null : actuator.torqueSpeed.copy(),
+      holdingTorque: actuator.holdingTorque,
+      ratedTorque: actuator.ratedTorque,
+      peakTorque: actuator.peakTorque,
+      ratedSpeed: actuator.ratedSpeed,
+      maxSpeed: actuator.maxSpeed,
+      encoderCounts: actuator.encoderCounts,
+      servoStiffness: actuator.servoStiffness,
+      servoDamping: actuator.servoDamping,
+      servoBandwidthHz: actuator.servoBandwidthHz,
+      servoDampingRatio: actuator.servoDampingRatio,
+      encoder: encoder,
+      gearRatio: actuator.gearRatio,
+      gearEfficiency: actuator.gearEfficiency,
+      gearStiffness: actuator.gearStiffness,
+      servoEncoderPlacement: actuator.servoEncoderPlacement,
+      assumptions: assumptions,
+      assumed: assumed
+    };
   }
 
   /** A copy of `encoder` under a new id, on a new joint. */
-  public static function copyEncoder(encoder:AssemblyEncoder, id:String, joint:String):AssemblyEncoder {
-    var copy:AssemblyEncoder = {id: id, joint: joint, kind: encoder.kind, counts: encoder.counts};
-    if (encoder.index != null) copy.index = encoder.index;
-    return copy;
-  }
+  public static function copyEncoder(encoder:AssemblyEncoder, id:String, joint:String):AssemblyEncoder return {
+    id: id,
+    joint: joint,
+    kind: encoder.kind,
+    counts: encoder.counts,
+    index: encoder.index
+  };
 
   /** A copy of `sensor` under the supplied scope prefix. */
-  public static function copySensor(sensor:AssemblySensor, id:String, prefix:String):AssemblySensor {
-    var copy:AssemblySensor = {id: scoped(prefix, id), kind: sensor.kind};
-    if (sensor.joint != null) copy.joint = scoped(prefix, sensor.joint);
-    if (sensor.occurrence != null) copy.occurrence = scoped(prefix, sensor.occurrence);
-    if (sensor.connector != null) copy.connector = sensor.connector;
-    if (sensor.windowLower != null) copy.windowLower = sensor.windowLower;
-    if (sensor.windowUpper != null) copy.windowUpper = sensor.windowUpper;
-    if (sensor.hysteresis != null) copy.hysteresis = sensor.hysteresis;
-    if (sensor.range != null) copy.range = sensor.range;
-    if (sensor.zoneBoxes != null) copy.zoneBoxes = sensor.zoneBoxes.copy();
-    if (sensor.role != null) copy.role = sensor.role;
-    return copy;
-  }
+  public static function copySensor(sensor:AssemblySensor, id:String, prefix:String):AssemblySensor return {
+    id: scoped(prefix, id),
+    kind: sensor.kind,
+    joint: sensor.joint == null ? null : scoped(prefix, sensor.joint),
+    occurrence: sensor.occurrence == null ? null : scoped(prefix, sensor.occurrence),
+    connector: sensor.connector,
+    windowLower: sensor.windowLower,
+    windowUpper: sensor.windowUpper,
+    hysteresis: sensor.hysteresis,
+    range: sensor.range,
+    zoneBoxes: sensor.zoneBoxes == null ? null : sensor.zoneBoxes.copy(),
+    role: sensor.role
+  };
   /** Copy physical switch references into a containing namespace. */
   public static function copySwitch(contact:materia.assembly.AssemblyDefinition.AssemblySwitch,
       map:String->String):materia.assembly.AssemblyDefinition.AssemblySwitch return {
@@ -307,7 +356,7 @@ class AssemblyDefinitionFlattener {
       couplings:Array<AssemblyJointCoupling>,
       mates:Null<Array<AssemblyMate>>,
       library:Map<String, AssemblySubdefinition>,
-      flat:AssemblyDefinition,
+      flat:FlatBuilder,
       active:Map<String, Bool>,
       ?actuators:Array<AssemblyActuator>,
       ?encoders:Array<AssemblyEncoder>,
@@ -372,26 +421,28 @@ class AssemblyDefinitionFlattener {
         var component = localDefinitions.get(occurrence.definition);
         if (component == null) throw 'Assembly "$path" references a missing component definition';
         if (!emittedDefinitions.exists(component.id)) {
-          var copied:AssemblyComponentDefinition = {id: scoped(prefix, component.id), connectors: component.connectors};
-          if (component.robotFlangeConnector != null) copied.robotFlangeConnector = component.robotFlangeConnector;
-          if (component.collisionHulls
-            != null) copied.collisionHulls = [for (hull in component.collisionHulls) hull.copy()];
+          var copied:AssemblyComponentDefinition = {
+            id: scoped(prefix, component.id),
+            connectors: component.connectors,
+            robotFlangeConnector: component.robotFlangeConnector,
+            collisionHulls: component.collisionHulls == null
+              ? null : [for (hull in component.collisionHulls) hull.copy()]
+          };
           flat.definitions.push(copied);
           emittedDefinitions.set(component.id, true);
         }
         var flatOccurrence:AssemblyComponentOccurrence = {
           id: path,
           definition: scoped(prefix, occurrence.definition),
-          initialPose: worldPose
+          initialPose: worldPose,
+          includePath: occurrence.includePath == null
+            || occurrence.includePath == "" ? prefix : scoped(prefix, occurrence.includePath),
+          groupPath: occurrence.groupPath == null ? null : (occurrence.groupPath == "Ungrouped"
+            && groupPrefix != "" ? groupPrefix : (groupPrefix == "" ? "" : groupPrefix + "/") + occurrence.groupPath),
+          selectionKinds: occurrence.selectionKinds == null ? null : occurrence.selectionKinds.copy(),
+          grounded: occurrence.grounded == true ? true : null,
+          visible: !parentVisible || occurrence.visible == false ? false : null
         };
-        flatOccurrence.includePath = occurrence.includePath == null
-          || occurrence.includePath == "" ? prefix : scoped(prefix,
-          occurrence.includePath);
-        if (occurrence.groupPath != null) flatOccurrence.groupPath = occurrence.groupPath == "Ungrouped"
-          && groupPrefix != "" ? groupPrefix : (groupPrefix == "" ? "" : groupPrefix + "/") + occurrence.groupPath;
-        if (occurrence.selectionKinds != null) flatOccurrence.selectionKinds = occurrence.selectionKinds.copy();
-        if (occurrence.grounded == true) flatOccurrence.grounded = true;
-        if (!parentVisible || occurrence.visible == false) flatOccurrence.visible = false;
         flat.occurrences.push(flatOccurrence);
         for (connector in component.connectors) connectors.set(connector.name,
           {occurrence: path, connector: connector.name});
@@ -411,18 +462,17 @@ class AssemblyDefinitionFlattener {
         childConnector: child.connector,
         axis: joint.axis,
         limits: joint.limits,
-        defaultValue: joint.defaultValue
+        defaultValue: joint.defaultValue,
+        closureTolerance: joint.closureTolerance,
+        driven: joint.driven == true ? true : null,
+        includePath: joint.includePath == null || joint.includePath == "" ? prefix : scoped(prefix, joint.includePath),
+        passive: joint.passive == true ? true : null,
+        stop: joint.stop == null ? null : {
+          timeConstantSec: joint.stop.timeConstantSec,
+          dampingRatio: joint.stop.dampingRatio
+        },
+        biasForce: joint.biasForce
       };
-      if (joint.closureTolerance != null) expanded.closureTolerance = joint.closureTolerance;
-      if (joint.driven == true) expanded.driven = true;
-      expanded.includePath = joint.includePath == null || joint.includePath == "" ? prefix : scoped(prefix,
-        joint.includePath);
-      if (joint.passive == true) expanded.passive = true;
-      if (joint.stop != null) expanded.stop = {
-        timeConstantSec: joint.stop.timeConstantSec,
-        dampingRatio: joint.stop.dampingRatio
-      };
-      if (joint.biasForce != null) expanded.biasForce = joint.biasForce;
       flat.joints.push(expanded);
     }
     if (networks != null) {
@@ -435,35 +485,29 @@ class AssemblyDefinitionFlattener {
     }
 
     if (couplings != null) {
-      var flatCouplings = flat.couplings;
-      if (flatCouplings == null) {
-        flatCouplings = [];
-        flat.couplings = flatCouplings;
-      }
       for (coupling in couplings) {
         var expanded:AssemblyJointCoupling = {
           id: scoped(prefix, coupling.id),
           source: scoped(prefix, coupling.source),
           target: scoped(prefix, coupling.target),
           ratio: coupling.ratio,
-          offset: coupling.offset
+          offset: coupling.offset,
+          efficiency: coupling.efficiency,
+          stiffness: coupling.stiffness,
+          calibration: coupling.calibration == null ? null : BeltCalibration.BeltCalibrations.copy(coupling.calibration,
+            id -> scoped(prefix, id)),
+          stiffnessLaw: coupling.stiffnessLaw == null ? null : copyComplianceLaw(coupling.stiffnessLaw,
+            id -> scoped(prefix, id)),
+          dampingRatio: coupling.dampingRatio,
+          backlash: coupling.backlash,
+          drag: coupling.drag,
+          assumptions: coupling.assumptions == null ? null : [for (value in coupling.assumptions) {
+            quantity: value.quantity, label: value.label
+          }],
+          assumed: coupling.assumed != null && coupling.assumed.length > 0
+            ? [for (label in coupling.assumed) label] : null
         };
-        if (coupling.efficiency != null) expanded.efficiency = coupling.efficiency;
-        if (coupling.stiffness != null) expanded.stiffness = coupling.stiffness;
-        if (coupling.calibration != null) expanded.calibration =
-          BeltCalibration.BeltCalibrations.copy(coupling.calibration,
-          id -> scoped(prefix, id));
-        if (coupling.stiffnessLaw != null) expanded.stiffnessLaw = copyComplianceLaw(coupling.stiffnessLaw,
-          id -> scoped(prefix, id));
-        if (coupling.dampingRatio != null) expanded.dampingRatio = coupling.dampingRatio;
-        if (coupling.backlash != null) expanded.backlash = coupling.backlash;
-        if (coupling.drag != null) expanded.drag = coupling.drag;
-        if (coupling.assumptions != null) expanded.assumptions = [for (value in coupling.assumptions) {
-          quantity: value.quantity, label: value.label
-        }];
-        if (coupling.assumed != null
-          && coupling.assumed.length > 0) expanded.assumed = [for (label in coupling.assumed) label];
-        flatCouplings.push(expanded);
+        flat.couplings.push(expanded);
       }
     }
     if (actuators != null) {
@@ -473,12 +517,12 @@ class AssemblyDefinitionFlattener {
         flat.actuators = flatActuators;
       }
       for (actuator in actuators) {
-        var copy = copyActuator(actuator,
+        var encoder = actuator.encoder == null ? null : scoped(prefix, actuator.encoder);
+        flatActuators.push(copyActuatorWithEncoder(actuator,
           scoped(prefix, actuator.id),
           scoped(prefix, actuator.joint),
-          prefix.length == 0 ? "" : prefix + "/");
-        if (actuator.encoder != null) copy.encoder = scoped(prefix, actuator.encoder);
-        flatActuators.push(copy);
+          prefix.length == 0 ? "" : prefix + "/",
+          encoder));
       }
     }
     if (encoders != null) {
@@ -537,11 +581,15 @@ class AssemblyDefinitionFlattener {
         firstConnector: first.connector,
         second: second.occurrence,
         secondConnector: second.connector,
-        axis: mate.axis
+        axis: mate.axis,
+        value: mate.value
       };
-      if (mate.value != null) expanded.value = mate.value;
-      if (flat.mates == null) flat.mates = [];
-      flat.mates.push(expanded);
+      var flatMates = flat.mates;
+      if (flatMates == null) {
+        flatMates = [];
+        flat.mates = flatMates;
+      }
+      flatMates.push(expanded);
     }
     return members;
   }
@@ -559,7 +607,7 @@ class AssemblyDefinitionFlattener {
 
   /** Builder side records can name concrete paths below a nested occurrence. */
   static function switchEndpoint(members:Map<String, FlatMember>,
-      flat:AssemblyDefinition,
+      flat:FlatBuilder,
       occurrence:String,
       connector:String,
       prefix:String):FlatEndpoint {

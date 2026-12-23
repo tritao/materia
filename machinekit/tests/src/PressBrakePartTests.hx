@@ -35,13 +35,13 @@ class PressBrakePartTests {
     rod.close();
     near(cylinder.connector("extension").frame.z, 230, "Retracted rod-tip datum");
     reject(() -> {
-      var invalid = new HydraulicCylinder(100, 100, 100);
+      new HydraulicCylinder(100, 100, 100);
     });
     reject(() -> {
-      var invalid = new HydraulicCylinder(160, 100, Math.POSITIVE_INFINITY);
+      new HydraulicCylinder(160, 100, Math.POSITIVE_INFINITY);
     });
     reject(() -> {
-      var invalid = cylinder.extendForce(-1);
+      cylinder.extendForce(-1);
     });
     trace("Press brake part tests passed");
   }
@@ -61,28 +61,28 @@ class PressBrakePartTests {
     near(new CylinderPhaseSpeeds(100, 80, 8, 70, 0).extensionTime(0, 100), 12.5, "Entire stroke working");
     near(new CylinderPhaseSpeeds(100, 80, 8, 70, 100).extensionTime(0, 100), 1.25, "Entire stroke approaching");
     reject(() -> {
-      var invalid = new CylinderPhaseSpeeds(100, 80, 0, 70, 68.5);
+      new CylinderPhaseSpeeds(100, 80, 0, 70, 68.5);
     });
     reject(() -> {
-      var invalid = new CylinderPhaseSpeeds(100, 80, 8, 70, 101);
+      new CylinderPhaseSpeeds(100, 80, 8, 70, 101);
     });
     reject(() -> {
-      var invalid = new CylinderPhaseSpeeds(100, 80, 8, 70, -1);
+      new CylinderPhaseSpeeds(100, 80, 8, 70, -1);
     });
     reject(() -> {
-      var invalid = new CylinderPhaseSpeeds(100, Math.POSITIVE_INFINITY, 8, 70, 68.5);
+      new CylinderPhaseSpeeds(100, Math.POSITIVE_INFINITY, 8, 70, 68.5);
     });
     reject(() -> {
-      var invalid = phases.extensionTime(10, 0);
+      phases.extensionTime(10, 0);
     });
     reject(() -> {
-      var invalid = phases.returnTime(0, 10);
+      phases.returnTime(0, 10);
     });
     reject(() -> {
-      var invalid = phases.extensionTime(0, 101);
+      phases.extensionTime(0, 101);
     });
     reject(() -> {
-      var invalid = phases.extensionSpeed(Math.NaN);
+      phases.extensionSpeed(Math.NaN);
     });
   }
   static function near(actual:Float, expected:Float, label:String):Void {

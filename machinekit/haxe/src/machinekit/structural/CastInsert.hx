@@ -140,7 +140,7 @@ class CastInsert extends MachineComponent {
     var stock = switch materia.casting.InsertSpec.InsertBodyCodec.mouth(body) {
       case Box(width, depth, height):
         {width: width, depth: depth, height: height};
-      case Cylinder(diameter, height):
+      case Cylinder(diameter, _):
         {width: diameter, depth: diameter, height: materia.casting.InsertSpec.InsertBodyCodec.height(body)};
     };
     var interfaces =
@@ -214,16 +214,23 @@ class CastInsert extends MachineComponent {
       .snapshot(cadkit.parametric.DocumentCodec.parseJson(result.token("origin")),
       InsertBodyCodec.decode(result.token("body")),
       holes);
-    switch origin {
+    var updatedOrigin = switch origin {
       case Fabricated(manufacturing):
-        manufacturing.holeRoutes = [for (hole in holes) {
-          holeId: hole.id, route: materia.casting.InsertManufacturing.InsertHoleRoute.BeforeCasting
-        }];
+        materia.casting.InsertOrigin.Fabricated({
+          material: manufacturing.material,
+          blank: manufacturing.blank,
+          holeRoutes: [for (hole in holes) {
+            holeId: hole.id, route: materia.casting.InsertManufacturing.InsertHoleRoute.BeforeCasting
+          }],
+          mountingRequirements: manufacturing.mountingRequirements,
+          inspections: manufacturing.inspections,
+          processReference: manufacturing.processReference
+        });
       case Catalogue(_):
         throw "Catalogue holes are supplied by the product, not a made-insert hole route";
-    }
+    };
     return result.setToken("holes", InsertHoles.fromNeutral(holes)).setToken("origin",
-      materia.project.CanonicalJson.write(materia.casting.InsertOrigin.InsertOriginCodec.record(origin)));
+      materia.project.CanonicalJson.write(materia.casting.InsertOrigin.InsertOriginCodec.record(updatedOrigin)));
   }
 
   public function bodySpec():InsertBody return InsertBodyCodec.decode(parameterToken("body"));
@@ -257,12 +264,29 @@ class CastInsert extends MachineComponent {
 
   override function get_bom():BomItem {
     var item = super.get_bom();
-    switch insertSpec().origin {
+    return switch insertSpec().origin {
       case Fabricated(_):
-        item.manufacturingProcess = materia.casting.InsertManufacturing.InsertMakeProcess.MachinedSteel;
+        {
+          partNumber: item.partNumber,
+          description: item.description,
+          quantity: item.quantity,
+          material: item.material,
+          familyId: item.familyId,
+          manufacturingVariant: item.manufacturingVariant,
+          manufacturingProcess: materia.casting.InsertManufacturing.InsertMakeProcess.MachinedSteel,
+          typeId: item.typeId,
+          valuesKey: item.valuesKey,
+          fingerprint: item.fingerprint,
+          procurement: item.procurement,
+          maturity: item.maturity,
+          requirements: item.requirements,
+          properties: item.properties,
+          measure: item.measure,
+          cuts: item.cuts
+        };
       case Catalogue(_):
-    }
-    return item;
+        item;
+    };
   }
 
   static function stockMaterialId(material:materia.casting.InsertMaterial):String {

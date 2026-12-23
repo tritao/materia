@@ -105,8 +105,8 @@ class Sheet {
     if (b.wallA == b.wallB || b.angle == 0) throw new SheetDiagnosis("sheet.bend-edge-mismatch",
       "A bend needs different walls and a nonzero target angle",
       ["bend:" + b.id]);
-    var ownerA = wall(b.wallA);
-    var ownerB = wall(b.wallB);
+    wall(b.wallA);
+    wall(b.wallB);
     var a = b.edgeA.span;
     var c = b.edgeB.span;
     if (!a.isLine() || !c.isLine()
@@ -118,8 +118,8 @@ class Sheet {
     var a = BendSeam.intervals(wall(b.wallA).outline, b.edgeA.span, true);
     var c = BendSeam.intervals(wall(b.wallB).outline, b.edgeB.span, true);
     var bridge = true;
-    var regionA:Array<SeamInterval> = [{first: 0, last: 1}];
-    var regionB:Array<SeamInterval> = [{first: 0, last: 1}];
+    var regionA:Array<SeamInterval> = [new SeamInterval(0, 1)];
+    var regionB:Array<SeamInterval> = [new SeamInterval(0, 1)];
     if (b.hasCuts()) {
       bridge = false;
       regionA = [];
@@ -325,9 +325,9 @@ class Sheet {
       "Choose a K table before evaluating a sheet", [material.id]);
     if (wallData.length == 0) throw new SheetDiagnosis("sheet.empty", "A sheet needs a root wall");
     if (root == 0) root = wallData[0].id;
-    var rootWall = wall(root);
+    wall(root);
     for (id in state.ids()) {
-      var known = bend(id);
+      bend(id);
     }
     for (b in bendData) {
       validateBend(b);

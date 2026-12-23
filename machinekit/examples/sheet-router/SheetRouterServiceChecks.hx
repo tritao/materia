@@ -217,7 +217,9 @@ class SheetRouterServiceChecks {
       state.forwardKinematics();
       for (id in ["beam",
         "beamFootLeft", "beamFootRight", "xCarriage", "zCarriage", "spindleMount", "spindle", "shoe"]) {
-        var placed = PosedParts.moved(moving.get(id), state.worldPose(id));
+        var part = moving.get(id);
+        if (part == null) throw 'Missing moving geometry for $id';
+        var placed = PosedParts.moved(part, state.worldPose(id));
         clear(id + " at " + x + "/" + y + "/" + z, placed, probes);
         placed.close();
       }

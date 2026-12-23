@@ -37,7 +37,7 @@ class BendRegistrationChecks {
     var part = new SheetBuilder(stock), sheet = part.sheet;
     var base = part.wall(WallOutline.rectangle(60, 120));
     var child = part.wall(outline);
-    var bend = part.bend(base.id, new WallEdge(1), child.id, new WallEdge(3), Math.PI / 2,
+    part.bend(base.id, new WallEdge(1), child.id, new WallEdge(3), Math.PI / 2,
       stock.defaultRadius(Math.PI / 2));
     return sheet;
   }
@@ -75,15 +75,15 @@ class BendRegistrationChecks {
     near(later.x, expected + 20, "Later bend equals first setting plus outside flange difference");
     near(later.r, 40, "Lift follows the folded flange's outside height");
     diagnosis("press.gauge-edge-miss", () -> {
-      var result = BendRegistration.plan(sheet, initial, edge, PressGeometry.of(new PressBrake()));
+      BendRegistration.plan(sheet, initial, edge, PressGeometry.of(new PressBrake()));
     });
     diagnosis("press.gauge-edge-miss", () -> {
-      var result = BendRegistration.plan(sheet, initial, new GaugeEdge(first.wallA, new WallEdge(0)), geometry);
+      BendRegistration.plan(sheet, initial, new GaugeEdge(first.wallA, new WallEdge(0)), geometry);
     });
     var wrongEnd = PressSheetPose.at(sheet, sheet.flat(), first.id, firstProcess, tooling, geometry.station(station.id),
       reverse);
     diagnosis("press.gauge-travel", () -> {
-      var result = BendRegistration.plan(sheet, wrongEnd, edge, geometry);
+      BendRegistration.plan(sheet, wrongEnd, edge, geometry);
     });
     var tapered = shaped(stock,
       WallOutline.polygon([new Vec2(0, 0), new Vec2(40, 0), new Vec2(60, 120), new Vec2(0, 120)]));
@@ -92,7 +92,7 @@ class BendRegistrationChecks {
     var taperedPose = PressSheetPose.at(tapered, tapered.flat(), taperedBend.id, taperedProcess, tooling,
       geometry.station(station.id), forward);
     diagnosis("press.gauge-incompatible", () -> {
-      var result = BendRegistration.plan(tapered, taperedPose, new GaugeEdge(taperedBend.wallB, new WallEdge(1)),
+      BendRegistration.plan(tapered, taperedPose, new GaugeEdge(taperedBend.wallB, new WallEdge(1)),
         geometry);
     });
     var rounded = shaped(stock, new WallOutline([
@@ -111,7 +111,7 @@ class BendRegistrationChecks {
     // A downturned hat lip presents face A toward the rear gauge even though the active root faces up.
     var hat = new BendingPartPlan(4), formed = hat.sheet.flat();
     for (id in [2, 4]) {
-      var applied = formed.set(id, hat.sheet.bend(id).angle);
+      formed.set(id, hat.sheet.bend(id).angle);
     }
     var installed = PressGeometry.of(hat.press), hatStation = installed.installedTools.stations()[0];
     var setup = new machinekit.pressbrake.planning.BendSetup(installed).plan(hat.sheet, formed, 1, hatStation,

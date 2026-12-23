@@ -19,10 +19,45 @@ class StraightPlanningWindow {
       var range:Array<Float> = id == "j3" ? config.limitsDeg.j3 : config.limitsDeg.j4;
       if (range.length != 2 || !Math.isFinite(range[0]) || !Math.isFinite(range[1]) || range[0] >= 0
         || range[1] <= 0 || range[0] < -180 || range[1] > 180) throw "Invalid simulation planning restriction";
-      var joints = [for (j in definition.joints) if (j.id == id && j.type == "revolute") j];
-      if (joints.length != 1) throw "Missing restricted joint: " + id;
-      joints[0].limits.lower = range[0] * Math.PI / 180;
-      joints[0].limits.upper = range[1] * Math.PI / 180;
+      var matched = 0;
+      for (j in 0...definition.joints.length) {
+        var joint = definition.joints[j];
+        if (joint.id == id && joint.type == "revolute") {
+          var l = joint.limits;
+          definition.joints[j] = {
+            id: joint.id,
+            type: joint.type,
+            role: joint.role,
+            parent: joint.parent,
+            parentConnector: joint.parentConnector,
+            child: joint.child,
+            childConnector: joint.childConnector,
+            axis: joint.axis,
+            limits: {
+              lower: range[0] * Math.PI / 180,
+              upper: range[1] * Math.PI / 180,
+              velocity: l.velocity,
+              effort: l.effort,
+              overtravel: l.overtravel,
+              acceleration: l.acceleration,
+              jerk: l.jerk,
+              rackingTolerance: l.rackingTolerance,
+              assumptions: l.assumptions,
+              detents: l.detents,
+              rest: l.rest
+            },
+            defaultValue: joint.defaultValue,
+            closureTolerance: joint.closureTolerance,
+            driven: joint.driven,
+            includePath: joint.includePath,
+            passive: joint.passive,
+            stop: joint.stop,
+            biasForce: joint.biasForce
+          };
+          matched++;
+        }
+      }
+      if (matched != 1) throw "Missing restricted joint: " + id;
     }
     return std.crypto.Sha256.digest(std.bytes.Bytes.ofString(text)).toHex();
   }

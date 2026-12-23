@@ -48,17 +48,34 @@ class HarnessPlanningTests {
     }
     for (c in product.connections) plan.qualify(c.id, target, parts, plan.referenceKit(c.id));
     var first = product.connections[0], observation = plan.referenceKit(first.id);
-    observation.present = false;
-    refuses(() -> plan.qualify(first.id, target, parts, observation));
-    observation.present = true;
-    observation.to.part = "drive-z";
-    refuses(() -> plan.qualify(first.id, target, parts, observation));
-    observation = plan.referenceKit(first.id);
-    observation.from.connector = "other";
-    refuses(() -> plan.qualify(first.id, target, parts, observation));
-    observation = plan.referenceKit(first.id);
-    observation.harness = "wrong-harness";
-    refuses(() -> plan.qualify(first.id, target, parts, observation));
+    var missingObs:CabinetHarnessPlan.CabinetHarnessObservation = {
+      harness: observation.harness,
+      present: false,
+      from: observation.from,
+      to: observation.to
+    };
+    refuses(() -> plan.qualify(first.id, target, parts, missingObs));
+    var wrongTo:CabinetHarnessPlan.CabinetHarnessObservation = {
+      harness: observation.harness,
+      present: true,
+      from: observation.from,
+      to: {part: "drive-z", connector: observation.to.connector}
+    };
+    refuses(() -> plan.qualify(first.id, target, parts, wrongTo));
+    var wrongFrom:CabinetHarnessPlan.CabinetHarnessObservation = {
+      harness: observation.harness,
+      present: observation.present,
+      from: {part: observation.from.part, connector: "other"},
+      to: observation.to
+    };
+    refuses(() -> plan.qualify(first.id, target, parts, wrongFrom));
+    var wrongHarness:CabinetHarnessPlan.CabinetHarnessObservation = {
+      harness: "wrong-harness",
+      present: observation.present,
+      from: observation.from,
+      to: observation.to
+    };
+    refuses(() -> plan.qualify(first.id, target, parts, wrongHarness));
     observation = plan.referenceKit(first.id);
     refuses(() -> plan.qualify(first.id,
       Transform3.from(target.translation().add(new Vec3(0.001, 0, 0)), Quat.identity()), parts, observation));

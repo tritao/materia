@@ -237,9 +237,25 @@ class MateSolverSmoke {
     }
     copy.joints.push(conversion.joint);
     var mates = copy.mates == null ? [] : copy.mates;
-    copy.mates = [for (mate in mates) if (conversion.mates.indexOf(mate.id) < 0) mate];
-    AssemblyDefinitionCodec.validate(copy);
-    return copy;
+    var updated:AssemblyDefinition = {
+      schemaVersion: copy.schemaVersion,
+      id: copy.id,
+      lengthUnit: copy.lengthUnit,
+      definitions: copy.definitions,
+      occurrences: copy.occurrences,
+      joints: copy.joints,
+      couplings: copy.couplings,
+      assemblies: copy.assemblies,
+      exposedConnectors: copy.exposedConnectors,
+      mates: [for (mate in mates) if (conversion.mates.indexOf(mate.id) < 0) mate],
+      actuators: copy.actuators,
+      encoders: copy.encoders,
+      elasticNetworks: copy.elasticNetworks,
+      sensors: copy.sensors,
+      switches: copy.switches
+    };
+    AssemblyDefinitionCodec.validate(updated);
+    return updated;
   }
 
   /** Mates and grounded occurrences survive assembly documents and a document save and reload. */
@@ -261,17 +277,16 @@ class MateSolverSmoke {
   }
 
   static function mate(id:String, kind:AssemblyMateKind, ?first:String, ?second:String, ?value:Float):AssemblyMate {
-    var result:AssemblyMate = {
+    return {
       id: id,
       kind: kind,
       first: "bracket",
       firstConnector: first == null ? "face" : first,
       second: "motor",
       secondConnector: second == null ? "flange" : second,
-      axis: {x: 0, y: 0, z: 1}
+      axis: {x: 0, y: 0, z: 1},
+      value: value
     };
-    if (value != null) result.value = value;
-    return result;
   }
 
   /** A grounded bracket with a face at z = 100 and a bore along z through (40, -20); a free motor placed far off. */

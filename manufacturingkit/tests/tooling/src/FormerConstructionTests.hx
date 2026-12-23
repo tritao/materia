@@ -24,8 +24,32 @@ class FormerConstructionTests {
     check(ToolingCodec.canonical(FormerConstruction.solidStock(reversed, 20, 100, 100))
       == ToolingCodec.canonical(faced),
       "stock declaration order cannot select a different former blank");
-    var shellRecipe = ToolingCodec.copyRecipe(recipe);
-    shellRecipe.minimumLigament = 2;
+    var copiedRecipe = ToolingCodec.copyRecipe(recipe);
+    var shellRecipe:ToolingRecipe = {
+      former: copiedRecipe.former,
+      featureRules: copiedRecipe.featureRules,
+      designReview: copiedRecipe.designReview,
+      id: copiedRecipe.id,
+      revision: copiedRecipe.revision,
+      panel: copiedRecipe.panel,
+      core: copiedRecipe.core,
+      jointClearance: copiedRecipe.jointClearance,
+      jointLiningAllowance: copiedRecipe.jointLiningAllowance,
+      jointMachiningAllowance: copiedRecipe.jointMachiningAllowance,
+      hardware: copiedRecipe.hardware,
+      coreWireAxis: copiedRecipe.coreWireAxis,
+      adhesiveLineThickness: copiedRecipe.adhesiveLineThickness,
+      mixDensityKgM3: copiedRecipe.mixDensityKgM3,
+      steelDensityKgM3: copiedRecipe.steelDensityKgM3,
+      handlingLoadFactor: copiedRecipe.handlingLoadFactor,
+      linerThickness: copiedRecipe.linerThickness,
+      routerDiameter: copiedRecipe.routerDiameter,
+      minimumLigament: 2,
+      resinSpec: copiedRecipe.resinSpec,
+      releaseSystem: copiedRecipe.releaseSystem,
+      adhesiveSpec: copiedRecipe.adhesiveSpec,
+      processEvidence: copiedRecipe.processEvidence
+    };
     var shell = MoldPanels.formerBox("former-test", 111, 110, 120, shellRecipe);
     check(shell.members.length == 5 && shell.joints.length == 6,
       "hollow former has one cap and four repairable rabbeted walls");

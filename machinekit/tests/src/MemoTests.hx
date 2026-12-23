@@ -125,7 +125,7 @@ class MemoTests {
     // Native work on every thread: copies of one kept solid, cut and measured concurrently.
     var volumes = Parallel.all([for (t in 0...8)() -> {
       var total = 0.0;
-      for (i in 0...20) {
+      for (_ in 0...20) {
         var block = solids.get("block", () -> Part.box(40, 40, 40));
         var hole = Part.cylinderSpan(5 + t, -1, 41);
         var cut = block.subtract(hole);

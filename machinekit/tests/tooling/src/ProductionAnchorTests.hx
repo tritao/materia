@@ -9,11 +9,23 @@ class ProductionAnchorTests {
   }
 
   static function checkMold(frame:BenchMillFrame, foundation:machinekit.structural.MineralFoundation):Void {
-    var document = MillMoldSetup.document(frame);
-    document.input = machinekit.tooling.FoundationToolingAdapter.snapshot(foundation,
-      document.input.id,
-      document.input.revision);
-    document.setup.sourceFingerprint = materia.tooling.ToolingCodec.inputFingerprint(document.input);
+    var baseDocument = MillMoldSetup.document(frame);
+    var snapshot = machinekit.tooling.FoundationToolingAdapter.snapshot(foundation,
+      baseDocument.input.id,
+      baseDocument.input.revision);
+    var ds = baseDocument.setup;
+    var document:materia.tooling.ToolingDocument = {
+      input: snapshot,
+      setup: {
+        id: ds.id,
+        revision: ds.revision,
+        sourceFingerprint: materia.tooling.ToolingCodec.inputFingerprint(snapshot),
+        sourceToMold: ds.sourceToMold,
+        fillHeightMm: ds.fillHeightMm,
+        freeboardMm: ds.freeboardMm
+      },
+      recipe: baseDocument.recipe
+    };
     var plan = machinekit.tooling.CastingMoldCad.plan(document, MillMoldSetup.options(frame));
     var interference = machinekit.tooling.InsertAnchorGeometry.reviewMold(plan);
     check(interference.length > 0, "production mold checks every derived anchor");
@@ -47,7 +59,7 @@ class ProductionAnchorTests {
     for (cavity in foundation.body.finishedCavities()) {
       var feature = features.filter(f -> f.id == cavity.featureId)[0];
       if (feature.owner == row.id) continue;
-      var other = machinekit.structural.CastingCavityCad.part(cavity), common:cadkit.modeling.Part = null;
+      var other = machinekit.structural.CastingCavityCad.part(cavity), common:Null<cadkit.modeling.Part> = null;
       try {
         common = placed.intersect(other);
         var volume = common.volume(), distance = placed.shape.distance(other.shape);
@@ -64,7 +76,7 @@ class ProductionAnchorTests {
         other.close();
         throw error;
       }
-      common.close();
+      if (common != null) common.close();
       other.close();
     }
     check(overlap < 1e-6,
@@ -153,12 +165,25 @@ class ProductionAnchorTests {
     }, "the enlarged hatch control carries its M4 service preload through two policy-compliant M5 anchors");
     var longHoles:Array<materia.casting.InsertHole> = [];
     for (y in [-442.5, -295.0]) {
-      var hole =
+      var baseHole =
         machinekit.structural.InsertHoles.records(machinekit.structural.InsertHoles.tappedBlind(machinekit.structural
         .InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(5).mating()),
         20))[0];
-      hole.id = "service-" + longHoles.length;
-      hole.frame.y = y;
+      var bf = baseHole.frame;
+      var hole:materia.casting.InsertHole = {
+        id: "service-" + longHoles.length,
+        frame: {x: bf.x, y: y, z: bf.z, qx: bf.qx, qy: bf.qy, qz: bf.qz, qw: bf.qw},
+        diameter: baseHole.diameter,
+        depth: baseHole.depth,
+        extent: baseHole.extent,
+        thread: baseHole.thread,
+        tapDrill: baseHole.tapDrill,
+        threadDepth: baseHole.threadDepth,
+        clearanceDiameter: baseHole.clearanceDiameter,
+        counterbore: baseHole.counterbore,
+        relief: baseHole.relief,
+        limits: baseHole.limits
+      };
       longHoles.push(hole);
     }
     var longSeat = new CastInsert(CastInsert.precastHoles(CastInsert.boxValues(40, 900, 20),
@@ -182,8 +207,29 @@ class ProductionAnchorTests {
         machinekit.structural.InsertHoles.records(machinekit.structural.InsertHoles.tappedBlind(machinekit.structural
         .InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(12).mating()),
         30));
-      holes[0].frame.x = width / 2 + 4.0 - 22;
-      holes[0].frame.y = 45.0 / 2 + 4.5 - 27;
+      var h0 = holes[0], hf = h0.frame;
+      holes[0] = {
+        id: h0.id,
+        frame: {
+          x: width / 2 + 4.0 - 22,
+          y: 45.0 / 2 + 4.5 - 27,
+          z: hf.z,
+          qx: hf.qx,
+          qy: hf.qy,
+          qz: hf.qz,
+          qw: hf.qw
+        },
+        diameter: h0.diameter,
+        depth: h0.depth,
+        extent: h0.extent,
+        thread: h0.thread,
+        tapDrill: h0.tapDrill,
+        threadDepth: h0.threadDepth,
+        clearanceDiameter: h0.clearanceDiameter,
+        counterbore: h0.counterbore,
+        relief: h0.relief,
+        limits: h0.limits
+      };
       var compact = new CastInsert(CastInsert.precastHoles(CastInsert.boxValues(width, 45, 30),
         machinekit.structural.InsertHoles.fromNeutral(holes)).setToken("role",
         materia.casting.InsertSpec.InsertRole.LiftingMount));
@@ -221,7 +267,7 @@ class ProductionAnchorTests {
           case Resolved(value):
             value;
           case Invalid(reason), Unsupported(reason):
-            throw reason;
+            throw new Exception(reason.map(item -> item.message).join("; "));
         };
         var stock = materia.casting.InsertFinishing.box(raw);
         if (stock == null) throw "Production source insert must have rectangular stock: " + row.id;

@@ -431,138 +431,130 @@ class MaterialLibrary {
       high:Float):MaterialDef {
     var spec = id == "mdf" ? "MDF" : id == "plywood-birch" ? "birch plywood" : "PMMA acrylic";
     var friction = id == "acrylic" ? 0.35 : 0.45;
-    var result = material(id, name, [0.70, 0.55, 0.34], 0, 0.72, density, spec, friction, false);
-    result.routerCutting = {
-      assumed: true,
-      specificEnergyJPerMm3: energy,
-      chipLoads: [
-        {minDiameterMm: 3, maxDiameterMm: 6, minChipMm: low, nominalChipMm: nominal, maxChipMm: high},
-        {
-          minDiameterMm: 6.000001,
-          maxDiameterMm: 12,
-          minChipMm: low * 1.5,
-          nominalChipMm: nominal * 1.5,
-          maxChipMm: high * 1.5
-        }
-      ]
+    return {
+      id: id,
+      name: name,
+      visual: {baseColor: [0.70, 0.55, 0.34], metallic: 0, roughness: 0.72},
+      physical: {density: density, spec: spec, friction: friction, conductive: false},
+      routerCutting: {
+        assumed: true,
+        specificEnergyJPerMm3: energy,
+        chipLoads: [
+          {minDiameterMm: 3, maxDiameterMm: 6, minChipMm: low, nominalChipMm: nominal, maxChipMm: high},
+          {
+            minDiameterMm: 6.000001,
+            maxDiameterMm: 12,
+            minChipMm: low * 1.5,
+            nominalChipMm: nominal * 1.5,
+            maxChipMm: high * 1.5
+          }
+        ]
+      }
     };
-    return result;
   }
 
   /** Clear viewing sheet; visual opacity does not change physical material properties. */
-  static function polycarbonate():MaterialDef {
-    var result = material("polycarbonate", "Polycarbonate", [0.58, 0.74, 0.79], 0, 0.2, 1200, "polycarbonate", 0.35,
-      false);
-    result.visual.alpha = 0.18;
-    return result;
-  }
+  static function polycarbonate():MaterialDef return {
+    id: "polycarbonate",
+    name: "Polycarbonate",
+    visual: {baseColor: [0.58, 0.74, 0.79], metallic: 0, roughness: 0.2, alpha: 0.18},
+    physical: {density: 1200, spec: "polycarbonate", friction: 0.35, conductive: false}
+  };
 
   /** Its cutting force is assumed at the high end of published 600-800 N/mm² values for 6061-T6. */
-  static function aluminium6061():MaterialDef {
-    var result = material("aluminium",
-      "Anodized aluminium 6061",
-      [0.86, 0.87, 0.88],
-      1.0,
-      0.42,
-      2700,
-      "aluminium 6061",
-      0.6,
-      true);
-    result.machining = {specificCuttingForce: 800};
-    return result;
-  }
+  static function aluminium6061():MaterialDef return {
+    id: "aluminium",
+    name: "Anodized aluminium 6061",
+    visual: {baseColor: [0.86, 0.87, 0.88], metallic: 1.0, roughness: 0.42},
+    physical: {density: 2700, spec: "aluminium 6061", friction: 0.6, conductive: true},
+    machining: {specificCuttingForce: 800}
+  };
 
   /** Planning densities only. IDs imply no chemical, fire or impact qualification. */
-  static function enclosureMaterial(id:String, name:String, density:Float, conductive:Bool):MaterialDef {
-    var result = material(id, name + " (assumed)", [0.65, 0.68, 0.70], 0, 0.6, density, name, 0.5, conductive);
-    result.physical.propertiesAssumed = true;
-    return result;
-  }
+  static function enclosureMaterial(id:String, name:String, density:Float, conductive:Bool):MaterialDef return {
+    id: id,
+    name: name + " (assumed)",
+    visual: {baseColor: [0.65, 0.68, 0.70], metallic: 0, roughness: 0.6},
+    physical: {density: density, spec: name, friction: 0.5, conductive: conductive, propertiesAssumed: true}
+  };
 
   /** Display/BOM assumptions only; supplier lot data belongs in tooling stock records. */
-  static function toolingEPS():MaterialDef {
-    var result = material("tooling-eps", "EPS tooling (nominal)", [0.93, 0.94, 0.95], 0, 0.95, 20, "EPS tooling", 0.5,
-      false);
-    result.physical.propertiesAssumed = true;
-    return result;
-  }
-  static function toolingBoard():MaterialDef {
-    var result = material("tooling-coated-board",
-      "Coated particleboard (nominal)",
-      [0.85, 0.83, 0.73],
-      0,
-      0.65,
-      650,
-      "coated particleboard",
-      0.5,
-      false);
-    result.physical.propertiesAssumed = true;
-    return result;
-  }
+  static function toolingEPS():MaterialDef return {
+    id: "tooling-eps",
+    name: "EPS tooling (nominal)",
+    visual: {baseColor: [0.93, 0.94, 0.95], metallic: 0, roughness: 0.95},
+    physical: {density: 20, spec: "EPS tooling", friction: 0.5, conductive: false, propertiesAssumed: true}
+  };
+  static function toolingBoard():MaterialDef return {
+    id: "tooling-coated-board",
+    name: "Coated particleboard (nominal)",
+    visual: {baseColor: [0.85, 0.83, 0.73], metallic: 0, roughness: 0.65},
+    physical: {density: 650, spec: "coated particleboard", friction: 0.5, conductive: false, propertiesAssumed: true}
+  };
 
   /** Sensitivity input only, not a selected product or qualified creep limit. */
-  static function assumedReplication():MaterialDef {
-    var result = material("replication-compound-assumed",
-      "Replication compound (assumed)",
-      [0.45, 0.47, 0.39],
-      0.0,
-      0.9,
-      1800,
-      "replication compound (assumed)",
-      0.5,
-      false);
-    result.physical.youngsModulusPa = 4e9;
-    result.physical.propertiesAssumed = true;
-    return result;
-  }
+  static function assumedReplication():MaterialDef return {
+    id: "replication-compound-assumed",
+    name: "Replication compound (assumed)",
+    visual: {baseColor: [0.45, 0.47, 0.39], metallic: 0.0, roughness: 0.9},
+    physical: {
+      density: 1800,
+      spec: "replication compound (assumed)",
+      friction: 0.5,
+      conductive: false,
+      youngsModulusPa: 4e9,
+      propertiesAssumed: true
+    }
+  };
 
   /** Assumed epoxy-granite bulk inputs, for checks that explicitly consume them.
       eta=0.02 uses an assumed cast-iron reference eta=0.0025 (8x); not a modal result. */
-  static function mineralCast():MaterialDef {
-    var result = material("mineral-cast", "Mineral cast", [0.16, 0.17, 0.18], 0.0, 0.95, 2400, "mineral cast", 0.5,
-      false);
-    result.physical.youngsModulusPa = 35e9;
-    result.physical.dampingLossFactor = 0.02;
-    result.physical.thermalExpansionPerK = 14e-6;
-    result.physical.thermalConductivityWPerMK = 2;
-    result.physical.propertiesAssumed = true;
-    return result;
-  }
+  static function mineralCast():MaterialDef return {
+    id: "mineral-cast",
+    name: "Mineral cast",
+    visual: {baseColor: [0.16, 0.17, 0.18], metallic: 0.0, roughness: 0.95},
+    physical: {
+      density: 2400,
+      spec: "mineral cast",
+      friction: 0.5,
+      conductive: false,
+      youngsModulusPa: 35e9,
+      dampingLossFactor: 0.02,
+      thermalExpansionPerK: 14e-6,
+      thermalConductivityWPerMK: 2,
+      propertiesAssumed: true
+    }
+  };
 
   /** Plan material A. Mechanical values and development defaults are assumed, not lot certificates. */
-  static function sheetSteel():MaterialDef {
-    var result = material("mild-steel", "Mild steel sheet", [0.77, 0.78, 0.79], 1.0, 0.34, 7850, "mild steel sheet",
-      0.6, true);
-    result.mechanical = {uts: 400, yield: 250, youngs: 205000};
-    result.sheet = {
+  static function sheetSteel():MaterialDef return {
+    id: "mild-steel",
+    name: "Mild steel sheet",
+    visual: {baseColor: [0.77, 0.78, 0.79], metallic: 1.0, roughness: 0.34},
+    physical: {density: 7850, spec: "mild steel sheet", friction: 0.6, conductive: true},
+    mechanical: {uts: 400, yield: 250, youngs: 205000},
+    sheet: {
       kFactorTable: [{ratio: 0, k: 0.30}, {ratio: 1, k: 0.38}, {ratio: 3, k: 0.45}],
       defaultRadiusRatio: 1,
       minRadiusRatio: 0.5,
       grain: true
-    };
-    return result;
-  }
+    }
+  };
 
   /** Plan material B. Mechanical values and development defaults are assumed, not lot certificates. */
-  static function sheetAluminium():MaterialDef {
-    var result = material("aluminium-5052-h32",
-      "5052-H32 aluminium sheet",
-      [0.88, 0.89, 0.90],
-      1.0,
-      0.38,
-      2680,
-      "aluminium 5052-H32 sheet",
-      0.6,
-      true);
-    result.mechanical = {uts: 228, yield: 193, youngs: 70000};
-    result.sheet = {
+  static function sheetAluminium():MaterialDef return {
+    id: "aluminium-5052-h32",
+    name: "5052-H32 aluminium sheet",
+    visual: {baseColor: [0.88, 0.89, 0.90], metallic: 1.0, roughness: 0.38},
+    physical: {density: 2680, spec: "aluminium 5052-H32 sheet", friction: 0.6, conductive: true},
+    mechanical: {uts: 228, yield: 193, youngs: 70000},
+    sheet: {
       kFactorTable: [{ratio: 0, k: 0.33}, {ratio: 1, k: 0.40}, {ratio: 3, k: 0.45}],
       defaultRadiusRatio: 1,
       minRadiusRatio: 1,
       grain: true
-    };
-    return result;
-  }
+    }
+  };
 
   public static function sheetMaterials():Array<MaterialDef> {
     return [for (item in all()) if (item.sheet != null) item];

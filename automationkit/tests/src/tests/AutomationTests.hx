@@ -251,7 +251,7 @@ class AutomationTests {
         robot.id()),
         "individual resource locks reject acquisition that violates global deadlock order");
 
-      for (index in 0...4) mission.completeCurrentTask();
+      for (_ in 0...4) mission.completeCurrentTask();
       check(switch mission.status {
         case Succeeded:
           true;

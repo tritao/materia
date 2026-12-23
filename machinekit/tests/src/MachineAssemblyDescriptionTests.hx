@@ -155,8 +155,19 @@ class MachineAssemblyDescriptionTests {
       != 1) throw "Identical recipe parts should share a mechanical definition";
     var detached = assembly.describe();
     var editableCopy = detached.mechanical;
-    editableCopy.occurrences[0].initialPose.x = 42;
-    if (assembly.describe().mechanical.occurrences[0].initialPose.x
+    var firstOcc = editableCopy.occurrences[0];
+    var fp = firstOcc.initialPose;
+    editableCopy.occurrences[0] = {
+      id: firstOcc.id,
+      definition: firstOcc.definition,
+      initialPose: {x: 42, y: fp.y, z: fp.z, qx: fp.qx, qy: fp.qy, qz: fp.qz, qw: fp.qw},
+      assembly: firstOcc.assembly,
+      grounded: firstOcc.grounded,
+      includePath: firstOcc.includePath,
+      visible: firstOcc.visible
+    };
+    if (editableCopy.occurrences[0].initialPose.x != 42
+      || assembly.describe().mechanical.occurrences[0].initialPose.x
       == 42) throw "Description retained a mutable connector or pose from the builder";
     var encoded = assembly.encode();
     var rebuilt = MachineAssembly.decode(encoded);
@@ -219,10 +230,16 @@ class MachineAssemblyDescriptionTests {
     var axis = AssemblyFrames.transformVector(state.worldConnector("base", "face"), 1, 0, 0);
     var contact = new machinekit.motion.LimitSwitch();
     var trip = contact.connector("trip").frame;
-    var pose = AssemblyFrames.identity();
-    pose.x = trigger.x - axis.x - trip.x;
-    pose.y = trigger.y - axis.y - trip.y;
-    pose.z = trigger.z - axis.z - trip.z;
+    var basePose = AssemblyFrames.identity();
+    var pose = {
+      x: trigger.x - axis.x - trip.x,
+      y: trigger.y - axis.y - trip.y,
+      z: trigger.z - axis.z - trip.z,
+      qx: basePose.qx,
+      qy: basePose.qy,
+      qz: basePose.qz,
+      qw: basePose.qw
+    };
     inner.addComponent("switch", contact, pose);
     inner.addTripSwitch("home", "slide", "switch", {instanceId: "slider", connectorName: "face"}, -1);
     inner.addSwitch("in-window", "slide", {lower: 0, upper: 1, velocity: null, effort: null});
@@ -270,10 +287,10 @@ class MachineAssemblyDescriptionTests {
       > 1e-9) throw "Rectifier reconstruction lost the explicit AC-to-DC conversion";
     var wrongMains = false;
     try {
-      var wrong = new machinekit.power.ThreePhaseRectifier(new machinekit.power.AcMains(SinglePhase,
+      new machinekit.power.ThreePhaseRectifier(new machinekit.power.AcMains(SinglePhase,
         new machinekit.power.AcRmsVoltage(230), 50),
         new machinekit.power.DcCurrent(20));
-    } catch (error:Exception) {
+    } catch (_:Exception) {
       wrongMains = true;
     }
     if (!wrongMains) throw "A three-phase rectifier accepted single-phase mains";
@@ -286,7 +303,7 @@ class MachineAssemblyDescriptionTests {
     MotorDriver.validateVoltage(highDriver.rating, dc.voltage);
     var wrongBus = false;
     try MotorDriver.validateVoltage(highDriver.rating, new machinekit.power.DcVoltage(310));
-    catch (error:Exception) {
+    catch (_:Exception) {
       wrongBus = true;
     }
     if (!wrongBus) throw "A 400 V class amplifier accepted a 200 V class DC bus";
@@ -308,7 +325,7 @@ class MachineAssemblyDescriptionTests {
       lowLoad.check(new MotorDriver("GENERIC-LV-SERVO-AMP", new machinekit.power.PhaseRmsCurrent(5)),
         new machinekit.power.DcVoltage(48),
         "lv");
-    } catch (e:Exception) {
+    } catch (_:Exception) {
       lowRejected = true;
     }
     if (!lowRejected || lowLoad.peakPower > 800 || lowLoad.regenerativePower
@@ -343,8 +360,8 @@ class MachineAssemblyDescriptionTests {
     for (bad in [{current: 6.0, regeneration: 3000.0}, {current: 12.0, regeneration: 0.0}]) {
       var rejected = false;
       try {
-        var invalid = definition(bank(bad.current, bad.regeneration));
-      } catch (e:Exception) {
+        definition(bank(bad.current, bad.regeneration));
+      } catch (_:Exception) {
         rejected = true;
       }
       if (!rejected) throw "A shared supply accepted excessive servo power or regeneration";
@@ -359,21 +376,21 @@ class MachineAssemblyDescriptionTests {
     var undercurrent = false, undervoltage = false;
     try {
       load.check(driver, new machinekit.power.DcVoltage(310), "z");
-    } catch (e:Exception) {
+    } catch (_:Exception) {
       undercurrent = true;
     }
     try {
       load.check(new MotorDriver("GENERIC-AC-SERVO-AMP", new machinekit.power.PhaseRmsCurrent(20)),
         new machinekit.power.DcVoltage(48),
         "z");
-    } catch (e:Exception) {
+    } catch (_:Exception) {
       undervoltage = true;
     }
     if (!undercurrent || !undervoltage) throw "Servo winding current and back-EMF constraints were not enforced";
     var noRoot = false;
     try {
-      var invalid = new machinekit.motion.LeadScrewThread(Ball, 16, 5);
-    } catch (e:Exception) {
+      new machinekit.motion.LeadScrewThread(Ball, 16, 5);
+    } catch (_:Exception) {
       noRoot = true;
     }
     if (!noRoot) throw "An unspecified ball race root was silently guessed";
@@ -499,7 +516,7 @@ class MachineAssemblyDescriptionTests {
     var restored = MachineAssemblyDocuments.rebuildAssembly(reopened.element(root.id));
     if (JsonWire.encode(outer.describe()) != JsonWire.encode(restored.describe()))
       throw "Nested MachineKit assembly changed after document round trip";
-    var nestedInstance:InstanceElement = null;
+    var nestedInstance:Null<InstanceElement> = null;
     for (element in reopened.allElements()) if (element.kind == "instance") {
       var instance:InstanceElement = cast element;
       if (reopened.definition(instance.definitionId).recipe == cadkit.parametric.AssemblyMemberEvaluator.NESTED_RECIPE
@@ -595,7 +612,9 @@ class MachineAssemblyDescriptionTests {
     near(belt, -Math.PI / 20, "a 20-tooth GT2 pulley (40 mm round) turns 1 / pitch radius per mm");
     near(mesh, -0.5, "a 20-tooth gear turns a 40-tooth one back at half speed");
     function ratio(machine:MachineAssembly, id:String):{ratio:Float, offset:Float} {
-      for (coupling in machine.describe().mechanical.couplings) if (coupling.id == id) return {
+      var couplings = machine.describe().mechanical.couplings;
+      if (couplings == null) throw "Missing couplings";
+      for (coupling in couplings) if (coupling.id == id) return {
         ratio: coupling.ratio,
         offset: coupling.offset
       };
@@ -614,9 +633,13 @@ class MachineAssemblyDescriptionTests {
       default:
         false;
     }) throw "The lead screw drive names its screw";
-    var edited:MachineAssemblyDescription =
+    var baseEdited:MachineAssemblyDescription =
       std.wire.JsonWire.decode<MachineAssemblyDescription>(std.wire.JsonWire.encode(description)).unwrap();
-    edited.machine.members = [for (member in edited.machine.members)(member.occurrence != "screw"
+    var em = baseEdited.machine;
+    var edited:MachineAssemblyDescription = {schemaVersion: baseEdited.schemaVersion,
+      mechanical: baseEdited.mechanical,
+      subassemblies: baseEdited.subassemblies,
+      machine: {members: [for (member in em.members)(member.occurrence != "screw"
       && member.occurrence != "nut") ? member : {occurrence: member.occurrence, source: switch member.source {
         case Typed(id, values):
           Typed(id,
@@ -624,7 +647,22 @@ class MachineAssemblyDescriptionTests {
         case other:
           other;
       }
-    }];
+    }],
+      memberConnectors: em.memberConnectors,
+      connectorExposures: em.connectorExposures,
+      portConnections: em.portConnections,
+      portExposures: em.portExposures,
+      transmissions: em.transmissions,
+      beltPaths: em.beltPaths,
+      motors: em.motors,
+      encoders: em.encoders,
+      bomExtras: em.bomExtras,
+      cylinders: em.cylinders,
+      sensors: em.sensors,
+      switches: em.switches,
+      designRequirements: em.designRequirements,
+      counterbalances: em.counterbalances,
+      switchSources: em.switchSources}};
     var rebuilt = MachineAssembly.fromDescription(edited);
     near(ratio(rebuilt, "lead").ratio, -Math.PI / 2, "a rebuilt drive takes its ratio from the edited screw");
     near(ratio(rebuilt, "lead").offset, 10 * Math.PI / 2, "and keeps the screw at zero at 10 mm");
@@ -632,7 +670,7 @@ class MachineAssemblyDescriptionTests {
     // Through a CadKit document, as the editor would change it.
     var document = new Document();
     var root = MachineAssemblyDocuments.defineAssembly(document, assembly);
-    var screwInstance:InstanceElement = null;
+    var screwInstance:Null<InstanceElement> = null;
     for (element in document.allElements()) {
       var id = element.property("cadkit.assembly.id");
       if (id != null && id.value == "nut")(cast element:InstanceElement).setOverride("pitch", 4);
@@ -692,7 +730,7 @@ class MachineAssemblyDescriptionTests {
       1e-3);
     near(long.criticalSpeed(Fixed, Free, 300) * rpm, 4 * 706.1, "as does a support halfway", 1e-3);
     var caught = false;
-    try long.criticalSpeed(Free, Free) catch (error:Exception) caught = true;
+    try long.criticalSpeed(Free, Free) catch (_:Exception) caught = true;
     if (!caught) throw "A screw with both ends free has nothing to hold it";
 
     var assembly = new MachineAssembly();
@@ -719,7 +757,9 @@ class MachineAssemblyDescriptionTests {
       return model.definition("allowances");
     }
     function term(machine:MachineAssembly, id:String):materia.assembly.AssemblyDefinition.AssemblyJointCoupling {
-      for (coupling in definition(machine).couplings) if (coupling.id == id) return coupling;
+      var couplings = definition(machine).couplings;
+      if (couplings == null) throw "Missing couplings";
+      for (coupling in couplings) if (coupling.id == id) return coupling;
       throw 'Missing coupling "$id"';
     }
     function turnLimit(built:materia.assembly.AssemblyDefinition):Float {
@@ -747,7 +787,9 @@ class MachineAssemblyDescriptionTests {
       };
     if (basis != restoredBasis) throw "The value basis lost its wire identity";
 
-    var coupling = built.couplings[0];
+    var builtCouplings = built.couplings;
+    if (builtCouplings == null) throw "Missing couplings";
+    var coupling = builtCouplings[0];
     var backlash = coupling.backlash, drag = coupling.drag, stiffness = coupling.stiffness;
     near(backlash == null ? 0 : backlash,
       new LeadScrewNut(thread).backlash(),
@@ -762,8 +804,22 @@ class MachineAssemblyDescriptionTests {
     var transmissions = description.machine.transmissions;
     if (transmissions == null || transmissions.length != 1) throw "Rebuilt screw transmission disappeared";
     var unsupported = transmissions[0];
-    unsupported.near = null;
-    unsupported.far = null;
+    transmissions[0] = {
+      coupling: unsupported.coupling,
+      source: unsupported.source,
+      sense: unsupported.sense,
+      leaderZero: unsupported.leaderZero,
+      stiffness: unsupported.stiffness,
+      backlash: unsupported.backlash,
+      drag: unsupported.drag,
+      near: null,
+      far: null,
+      unsupported: unsupported.unsupported,
+      dampingRatio: unsupported.dampingRatio,
+      calibration: unsupported.calibration,
+      rackReducer: unsupported.rackReducer,
+      rackPreload: unsupported.rackPreload
+    };
     var withoutSupport = MachineAssembly.fromDescription(description);
     var reset = definition(withoutSupport), resetLimit:Null<Float> = null;
     for (joint in reset.joints) if (joint.id == "turn") resetLimit = joint.limits.velocity;
@@ -772,7 +828,7 @@ class MachineAssemblyDescriptionTests {
     if (driveRecord == null
       || driveRecord.near != Fixed || driveRecord.far != Free) throw "The drive records how its screw is held";
     caught = false;
-    try assembly.supportScrew("lead", Free, Free) catch (error:Exception) caught = true;
+    try assembly.supportScrew("lead", Free, Free) catch (_:Exception) caught = true;
     if (!caught) throw "Two free ends are refused";
 
     // A GT2 belt's stiffness: EA from its width, over the strand and the rest of the loop.
@@ -808,23 +864,44 @@ class MachineAssemblyDescriptionTests {
     var a = delta - belt.length * Math.floor(delta / belt.length);
     var attachedStiffness = 2500 * 6 * (1 / a + 1 / (belt.length - a));
     var withBelt = definition(assembly);
-    var beltCoupling = withBelt.couplings[1];
+    var beltCouplings = withBelt.couplings;
+    if (beltCouplings == null) throw "Missing couplings";
+    var beltCoupling = beltCouplings[1];
     var beltStiffness = beltCoupling.stiffness, beltDrag = beltCoupling.drag, beltBacklash = beltCoupling.backlash;
     near(beltStiffness == null ? 0 : beltStiffness, attachedStiffness, "the belt's stiffness reaches its coupling");
     near(beltDrag == null ? 0 : beltDrag, TimingBelt.DEFAULT_DRAG, "with a belt's drag");
     if (beltBacklash != null) throw "A belt has no backlash";
 
     function changed(memberId:String, field:String, value:SavedValue):MachineAssembly {
-      var description:MachineAssemblyDescription =
+      var baseDescription:MachineAssemblyDescription =
         std.wire.JsonWire.decode<MachineAssemblyDescription>(std.wire.JsonWire.encode(assembly.describe())).unwrap();
-      description.machine.members = [for (member in description.machine.members) member.occurrence
+      var dm = baseDescription.machine;
+      var description:MachineAssemblyDescription = {schemaVersion: baseDescription.schemaVersion,
+        mechanical: baseDescription.mechanical,
+        subassemblies: baseDescription.subassemblies,
+        machine: {members: [for (member in dm.members) member.occurrence
         != memberId ? member : {occurrence: member.occurrence, source: switch member.source {
           case Typed(id, values):
             Typed(id, [for (entry in values) entry.name != field ? entry : {name: field, value: value}]);
           case other:
             other;
         }
-      }];
+      }],
+        memberConnectors: dm.memberConnectors,
+        connectorExposures: dm.connectorExposures,
+        portConnections: dm.portConnections,
+        portExposures: dm.portExposures,
+        transmissions: dm.transmissions,
+        beltPaths: dm.beltPaths,
+        motors: dm.motors,
+        encoders: dm.encoders,
+        bomExtras: dm.bomExtras,
+        cylinders: dm.cylinders,
+        sensors: dm.sensors,
+        switches: dm.switches,
+        designRequirements: dm.designRequirements,
+        counterbalances: dm.counterbalances,
+        switchSources: dm.switchSources}};
       return MachineAssembly.fromDescription(description);
     }
     var incompatible = changed("nut", "pitch", SavedValue.Number(3));
@@ -905,9 +982,27 @@ class MachineAssemblyDescriptionTests {
     assembly.addCoupling("plain", "turn", "pulley-turn", 2, 0, 0.8, 1000, 0.03, 0.001, ["plain compliance"]);
     assembly.addComponent("chain-sprocket", machinekit.transmission.Sprocket.forChain("ANSI40", 20, 6, 5));
     var chainDescription = assembly.describe();
-    for (record in chainDescription.machine.transmissions) if (record.coupling
-      == "belt") record.source = Transmission.RollerChain("nut",
-      "chain-sprocket");
+    for (i in 0...chainDescription.machine.transmissions.length) {
+      var record = chainDescription.machine.transmissions[i];
+      if (record.coupling == "belt") {
+        chainDescription.machine.transmissions[i] = {
+          coupling: record.coupling,
+          source: Transmission.RollerChain("nut", "chain-sprocket"),
+          sense: record.sense,
+          leaderZero: record.leaderZero,
+          stiffness: record.stiffness,
+          backlash: record.backlash,
+          drag: record.drag,
+          near: record.near,
+          far: record.far,
+          unsupported: record.unsupported,
+          dampingRatio: record.dampingRatio,
+          calibration: record.calibration,
+          rackReducer: record.rackReducer,
+          rackPreload: record.rackPreload
+        };
+      }
+    }
     var badChain = MachineAssembly.fromDescription(chainDescription);
     var chainErrors = [for (item in badChain.check().items) if (item.code == "transmission.parts") item.message];
     if (chainErrors.length != 1 || chainErrors[0].indexOf("not a roller chain")
@@ -1006,9 +1101,13 @@ class MachineAssemblyDescriptionTests {
     if (actuators[0].microsteps != 16
       || actuators[0].maxStepRate != 200000) throw "The actuator must carry its driver setting and step-input ceiling";
     function driverChanged(current:Float, voltage:Float, microsteps:Int):MachineAssembly {
-      var description:MachineAssemblyDescription =
+      var baseDescription:MachineAssemblyDescription =
         std.wire.JsonWire.decode<MachineAssemblyDescription>(std.wire.JsonWire.encode(assembly.describe())).unwrap();
-      description.machine.members = [for (member in description.machine.members) member.occurrence
+      var dm = baseDescription.machine;
+      var description:MachineAssemblyDescription = {schemaVersion: baseDescription.schemaVersion,
+        mechanical: baseDescription.mechanical,
+        subassemblies: baseDescription.subassemblies,
+        machine: {members: [for (member in dm.members) member.occurrence
         != "driver" ? member : {occurrence: member.occurrence, source: switch member.source {
           case Typed(id, values):
             Typed(id, [for (entry in values) {name: entry.name, value: switch entry.name {
@@ -1025,7 +1124,22 @@ class MachineAssemblyDescriptionTests {
           case other:
             other;
         }
-      }];
+      }],
+        memberConnectors: dm.memberConnectors,
+        connectorExposures: dm.connectorExposures,
+        portConnections: dm.portConnections,
+        portExposures: dm.portExposures,
+        transmissions: dm.transmissions,
+        beltPaths: dm.beltPaths,
+        motors: dm.motors,
+        encoders: dm.encoders,
+        bomExtras: dm.bomExtras,
+        cylinders: dm.cylinders,
+        sensors: dm.sensors,
+        switches: dm.switches,
+        designRequirements: dm.designRequirements,
+        counterbalances: dm.counterbalances,
+        switchSources: dm.switchSources}};
       return MachineAssembly.fromDescription(description);
     }
     var derated = actuatorsOf(definition(driverChanged(1.4, 24, 32)))[0];
@@ -1036,7 +1150,9 @@ class MachineAssemblyDescriptionTests {
     var higherVoltage = actuatorsOf(definition(driverChanged(2.8, 48, 16)))[0];
     near(higherVoltage.maxRate, 4 * corner, "driver voltage rebuilds the torque-speed curve");
     near(higherVoltage.maxEffort, 0.63, "voltage does not change holding torque");
-    var changedCurve = robotkit.model.TorqueSpeedCurve.unflatten(derated.torqueSpeed);
+    var deratedTorqueSpeed = derated.torqueSpeed;
+    if (deratedTorqueSpeed == null) throw "Missing torque-speed curve";
+    var changedCurve = robotkit.model.TorqueSpeedCurve.unflatten(deratedTorqueSpeed);
     near(changedCurve.torqueAt(0), 0.63, "the derated curve scales its holding torque");
     near(changedCurve.torqueAt(4 * corner), 0.315, "the curve and planning limits agree after derating");
     var prefixed = new MachineAssembly();
@@ -1185,30 +1301,55 @@ class MachineAssemblyDescriptionTests {
     try railed.addEncoder("bad", "slide", "base") catch (_:Exception) rejected = true;
     if (!rejected) throw "A part that is not an encoder cannot read a joint";
     // Rebuilt with the NEMA 17 in the motor's place, the actuator follows the motor.
-    var description:MachineAssemblyDescription =
+    var baseDescription:MachineAssemblyDescription =
       std.wire.JsonWire.decode<MachineAssemblyDescription>(std.wire.JsonWire.encode(assembly.describe())).unwrap();
-    description.machine.members = [for (member in description.machine.members) member.occurrence
-      != "motor" ? member : {occurrence: member.occurrence, source: switch member.source {
-        case Typed(id, values):
-          Typed(id,
-            [for (value in values) value.name != "model" ? value : {
-              name: "model",
-              value: SavedValue.Token("17HS19-1684S1")
-            }]);
-        case other:
-          other;
-      }
-    }];
-    description.machine.members = [for (member in description.machine.members) member.occurrence
-      != "driver" ? member : {occurrence: member.occurrence, source: switch member.source {
-        case Typed(id, values):
-          Typed(id,
-            [for (entry in values) entry.name != "current" ? entry : {name: "current",
-            value: SavedValue.Number(1.68)}]);
-        case other:
-          other;
-      }
-    }];
+    var dm = baseDescription.machine;
+    var description:MachineAssemblyDescription = {schemaVersion: baseDescription.schemaVersion,
+      mechanical: baseDescription.mechanical,
+      subassemblies: baseDescription.subassemblies,
+      machine: {members: [for (member in dm.members) switch member.occurrence {
+        case "motor":
+          {occurrence: member.occurrence, source: switch member.source {
+            case Typed(id, values):
+              Typed(id,
+                [for (value in values) value.name != "model" ? value : {
+                  name: "model",
+                  value: SavedValue.Token("17HS19-1684S1")
+                }]);
+            case other:
+              other;
+          }
+          };
+        case "driver":
+          {occurrence: member.occurrence, source: switch member.source {
+            case Typed(id, values):
+              Typed(id,
+                [for (entry in values) entry.name != "current" ? entry : {
+                  name: "current",
+                  value: SavedValue.Number(1.68)
+                }]);
+            case other:
+              other;
+          }
+          };
+        case _:
+          member;
+      }],
+        memberConnectors: dm.memberConnectors,
+        connectorExposures: dm.connectorExposures,
+        portConnections: dm.portConnections,
+        portExposures: dm.portExposures,
+        transmissions: dm.transmissions,
+        beltPaths: dm.beltPaths,
+        motors: dm.motors,
+        encoders: dm.encoders,
+        bomExtras: dm.bomExtras,
+        cylinders: dm.cylinders,
+        sensors: dm.sensors,
+        switches: dm.switches,
+        designRequirements: dm.designRequirements,
+        counterbalances: dm.counterbalances,
+        switchSources: dm.switchSources}};
     var rebuilt = definition(MachineAssembly.fromDescription(description));
     var rebuiltSteps = actuatorsOf(rebuilt)[0].fullStepsPerRevolution;
     near(rebuiltSteps == null ? 0 : rebuiltSteps, 200, "a rebuilt motor keeps its steps");
@@ -1273,7 +1414,7 @@ class MachineAssemblyDescriptionTests {
     var description = MachineAssemblyDocuments.describeAssembly(document.element(root.id));
     var upper = description.assembly.mechanical.joints[0].limits.upper;
     if (upper == null || upper != 12.0) throw "Typed joint limit edit was lost";
-    var victim:InstanceElement = null;
+    var victim:Null<InstanceElement> = null;
     for (element in document.allElements()) {
       var id = element.property("cadkit.assembly.id");
       if (id != null && id.value == "slider") victim = cast element;
@@ -1394,8 +1535,10 @@ class MachineAssemblyDescriptionTests {
     assembly.addMateOnAxis("first", "prismatic", "a", "face", "b", "face", {x: 0, y: 1, z: 0});
     assembly.addCoupling("linked", "first", "second", 2);
     var definition = assembly.describe().mechanical;
-    if (definition.joints.length != 2 || definition.joints[0].id != "first" || definition.joints[1].id != "second"
-      || definition.couplings[0].id != "linked") throw "Builder did not retain authored mechanical records";
+    var defCouplings = definition.couplings;
+    if (defCouplings == null || definition.joints.length != 2 || definition.joints[0].id != "first"
+      || definition.joints[1].id != "second"
+      || defCouplings[0].id != "linked") throw "Builder did not retain authored mechanical records";
     var model = new AssemblyModel();
     assembly.addTo(model, "");
     var modelState = model.initialState(), savedState = new AssemblyState(definition);
@@ -1469,10 +1612,10 @@ class MachineAssemblyDescriptionTests {
       belt.clampDistance(0, middleX, middleY),
       "clamp span follows the physical connector");
     var wrapRejected = false;
-    try belt.clampDistanceAt(run.startX, run.startY) catch (error:Exception) wrapRejected = true;
+    try belt.clampDistanceAt(run.startX, run.startY) catch (_:Exception) wrapRejected = true;
     if (!wrapRejected) throw "A clamp on a pulley wrap must be rejected";
     var missingRejected = false;
-    try belt.clampDistanceAt(middleX, middleY + 3) catch (error:Exception) missingRejected = true;
+    try belt.clampDistanceAt(middleX, middleY + 3) catch (_:Exception) missingRejected = true;
     if (!missingRejected) throw "A clamp outside straight spans must be rejected";
     var assembly = new MachineAssembly();
     assembly.addComponent("base", new RobotFlange(50));
@@ -1507,7 +1650,7 @@ class MachineAssemblyDescriptionTests {
       "driven",
       assembly.definition(),
       TimingBelt.reduction(belt, new TimingPulley(GT2, 20, 8, 6), new TimingPulley(GT2, 40, 8, 6), -1))
-    catch (error:machinekit.transmission.TransmissionDesignError) wrongSense = true;
+    catch (_:machinekit.transmission.TransmissionDesignError) wrongSense = true;
     if (!wrongSense) throw "Opposite Sense on a plain loop must be rejected";
     var serpentine = new TimingBelt(GT2,
       6,
@@ -1515,7 +1658,9 @@ class MachineAssemblyDescriptionTests {
     if (machinekit.transmission.BeltStretch.contactDirection(serpentine,
       0, 1) != -1) throw "Back-side serpentine contact must reverse pulley direction";
     var definition = assembly.definition();
-    var relation = definition.couplings[0], spring = relation.stiffness;
+    var defCouplings = definition.couplings;
+    if (defCouplings == null) throw "Missing couplings";
+    var relation = defCouplings[0], spring = relation.stiffness;
     if (definition.elasticNetworks == null
       || definition.elasticNetworks.length != 1 || definition.elasticNetworks[0].couplings.length != 1
       || definition.elasticNetworks[0].spans.length != 2) throw "A shaft belt must compile to one two-span network";
@@ -1530,18 +1675,24 @@ class MachineAssemblyDescriptionTests {
     assembly.addComponent("amplifier", driver);
     assembly.addMotor("motor-drive", "input", "motor", "amplifier");
     if (assembly.check().hasErrors()) throw "Normal NEMA 23 usable torque must fit a 20-tooth GT2-6 belt";
-    var maximum = driver.rating.maximumVoltage;
-    driver.rating.maximumVoltage = 20;
-    var faults = assembly.check();
+    var overvoltage = MachineAssembly.decode(assembly.encode());
+    overvoltage.replaceComponent("amplifier", new machinekit.motion.MotorDriver("GENERIC-DM542",
+      new machinekit.power.PhaseRmsCurrent(2.8),
+      16));
+    overvoltage.addComponent("overSupply",
+      new machinekit.motion.PowerSupply(new machinekit.power.DcVoltage(60), new machinekit.power.DcCurrent(10)));
+    overvoltage.connectPorts("overPower", "overSupply", "power1", "amplifier", "power");
+    var faults = overvoltage.check();
     if (!faults.hasErrors()) throw "An overvoltage belt motor must report a design error";
-    var savedFault = assembly.describe();
-    driver.rating.maximumVoltage = maximum;
+    overvoltage.describe();
     if (assembly.check().hasErrors()) throw "A repaired belt motor must clear its design error";
-    var family = driver.rating.family;
-    driver.rating.family = machinekit.motion.MotorDriver.MotorDriverFamily.Servo;
-    if (!assembly.check().hasErrors()) throw "A mismatched belt motor and driver must report a design error";
-    var mismatchedSaved = assembly.describe();
-    driver.rating.family = family;
+    var mismatched = MachineAssembly.decode(assembly.encode());
+    mismatched.replaceComponent("amplifier", new machinekit.motion.MotorDriver("GENERIC-SERVO-AMP",
+      new machinekit.power.PhaseRmsCurrent(2.8),
+      1,
+      new machinekit.power.DcVoltage(24)));
+    if (!mismatched.check().hasErrors()) throw "A mismatched belt motor and driver must report a design error";
+    mismatched.describe();
     assembly.addComponent("unrelatedMotor", NemaStepper.frame(17));
     var unrelated = new machinekit.motion.MotorDriver("GENERIC-TMC2209",
       new machinekit.power.PhaseRmsCurrent(1.0),
@@ -1558,13 +1709,17 @@ class MachineAssemblyDescriptionTests {
       "shaftAxis",
       {x: 0, y: 0, z: 1});
     assembly.addMotor("unrelated-drive", "unrelated-turn", "unrelatedMotor", "unrelatedDriver");
-    var unrelatedMaximum = unrelated.rating.maximumVoltage;
-    unrelated.rating.maximumVoltage = 20;
-    var unrelatedCheck = assembly.check();
-    var unrelatedNetworks = assembly.definition().elasticNetworks;
+    var faultyUnrelated = MachineAssembly.decode(assembly.encode());
+    faultyUnrelated.replaceComponent("unrelatedDriver", new machinekit.motion.MotorDriver("GENERIC-TMC2209",
+      new machinekit.power.PhaseRmsCurrent(1.0),
+      16));
+    faultyUnrelated.addComponent("unrelatedOverSupply",
+      new machinekit.motion.PowerSupply(new machinekit.power.DcVoltage(60), new machinekit.power.DcCurrent(10)));
+    faultyUnrelated.connectPorts("unrelatedOverPower", "unrelatedOverSupply", "power1", "unrelatedDriver", "power");
+    faultyUnrelated.check();
+    var unrelatedNetworks = faultyUnrelated.definition().elasticNetworks;
     if (unrelatedNetworks == null
       || unrelatedNetworks.length != 1) throw "An unrelated faulty motor must leave the belt network available";
-    unrelated.rating.maximumVoltage = unrelatedMaximum;
 
     var paths = belt.freePaths(0, 1), radius = belt.wraps()[0].radius;
     if (spring == null) throw "Belt reduction did not resolve its spring";
@@ -1582,20 +1737,22 @@ class MachineAssemblyDescriptionTests {
       || prefixed[0].couplings[0] != "stage/reduction" || prefixed[0].spans[0].terms[0].joint
       != "stage/input") throw "Included belt network did not namespace every physical and joint reference";
     assembly.setTransmissionOverrides("reduction", State(12), State(0.002), State(0.003));
-    var stated = assembly.definition().couplings[0];
+    var statedCouplings = assembly.definition().couplings;
+    if (statedCouplings == null) throw "Missing couplings";
+    var stated = statedCouplings[0];
     var statedSpring = stated.stiffness;
     if (statedSpring == null) throw "Stated reduction spring disappeared";
     close(statedSpring, 12, "reduction honors stated stiffness");
     var wrong = false;
     try TimingBelt.reduction(belt,
-      new TimingPulley(HTD5M, 20, 8, 6), new TimingPulley(GT2, 40, 8, 6), 1) catch (error:Exception) wrong = true;
+      new TimingPulley(HTD5M, 20, 8, 6), new TimingPulley(GT2, 40, 8, 6), 1) catch (_:Exception) wrong = true;
     if (!wrong) throw "Belt reduction accepted different tooth profiles";
     assembly.addComponent("disconnected-terminal", new TestPowerPass());
     assembly.connectPorts("disconnected-feed", "disconnected-terminal", "output", "amplifier", "power");
     var missingSupply = [for (item in assembly.check().items) if (item.code == "transmission.parts"
       && item.message.indexOf("not supplied") >= 0) item];
     if (missingSupply.length != 1) throw "A disconnected belt supply must be a transmission design diagnostic";
-    var disconnectedSaved = assembly.describe();
+    assembly.describe();
   }
 
 }

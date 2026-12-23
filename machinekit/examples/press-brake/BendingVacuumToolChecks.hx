@@ -19,7 +19,7 @@ class BendingVacuumToolChecks {
     for (invalidRotation in [Math.NaN, Math.POSITIVE_INFINITY, Math.NEGATIVE_INFINITY]) {
       var refused = false;
       try {
-        var invalid = new machinekit.pressbrake.planning.SheetGrip(wall.id, center, true, invalidRotation);
+        new machinekit.pressbrake.planning.SheetGrip(wall.id, center, true, invalidRotation);
       } catch (failure:cadkit.sheetmetal.SheetDiagnosis) {
         if (failure.code != "press.grip-rotation") throw failure;
         refused = true;
@@ -59,7 +59,28 @@ class BendingVacuumToolChecks {
     assembly.connectPorts("arm-air", "air", "air", "arm", "compressedAir");
     assembly.exposePort("vacuumControl", "arm/tool/valve", "control");
     var scene = machinekit.assembly.AssemblyPreview.scene(assembly, "bending-tool-check");
-    scene.robotTools = records;
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: records,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     var restored = materia.project.SceneArtifact.decode(materia.project.SceneArtifact.encode(scene));
     if (restored.robotTools == null || restored.robotTools.length != 1)
       throw "The saved scene must retain the single multi-cup working contact";
@@ -69,7 +90,7 @@ class BendingVacuumToolChecks {
     unnamed.exposePort("vacuumControl", "unit/valve", "control");
     var rejected = false;
     try {
-      var invalid = machinekit.robot.RobotScene.robotTools(unnamed, "arm/tool");
+      machinekit.robot.RobotScene.robotTools(unnamed, "arm/tool");
     } catch (error:Exception) {
       if ('$error' != "A multi-cup suction tool needs an explicit primary working frame") throw error;
       rejected = true;

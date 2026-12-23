@@ -2,6 +2,12 @@ import hobber.*;
 import hobber.HobberDrives;
 import materia.assembly.AssemblyFrames as F;
 class FlexsplineHobberLayoutReport {
+  static function requirePose(poses:Map<String, materia.assembly.AssemblyRecord.AssemblyFrame>,
+      id:String):materia.assembly.AssemblyRecord.AssemblyFrame {
+    var pose = poses.get(id);
+    if (pose == null) throw "Missing pose for " + id;
+    return pose;
+  }
   public static function sceneBounds(path:String):Dynamic {
     var data = materia.project.SceneArtifact.decode(std.fs.Files.read(path).unwrap());
     var definition = data.assemblyDefinition;
@@ -35,7 +41,7 @@ class FlexsplineHobberLayoutReport {
   public static function writeSection(machine:FlexsplineHobber, path:String):Void {
     var poses = machine.solvedPoses(), cache = new machinekit.assembly.PosedParts();
     var work = F.inverse(hobber.HobberSkeleton.reference().workFrame());
-    var hob = F.compose(work, F.compose(poses.get("hob"), machine.hob.connector("centre").frame));
+    var hob = F.compose(work, F.compose(requirePose(poses, "hob"), machine.hob.connector("centre").frame));
     var lines = [
       '<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="900" viewBox="0 0 1120 900">',
       '<rect width="1120" height="900" fill="white"/><g font-family="sans-serif" font-size="14" stroke-width="1.2">',
@@ -70,7 +76,7 @@ class FlexsplineHobberLayoutReport {
       defer cache.close();
       for (id in ids) {
         var member = machine.components().filter(m -> m.id == id)[0];
-        var pose = F.compose(work, poses.get(id)), b = cache.box(member.component, pose);
+        var pose = F.compose(work, requirePose(poses, id)), b = cache.box(member.component, pose);
         var x0 = b.minX - hob.x, x1 = b.maxX - hob.x, z0 = b.minZ - hob.z, z1 = b.maxZ - hob.z;
         var fill = id == "hob" ? "#e4a33a" : id.indexOf("swivel") >= 0 ? "#85b9de" : "#c5ccd0";
         // Show the central load path, rather than an off-axis nut carrier's enclosing box.
@@ -134,13 +140,13 @@ class FlexsplineHobberLayoutReport {
       masses.set(m.id, mass);
       total += mass;
     }
-    var tool:materia.assembly.AssemblyRecord.AssemblyFrame = F.compose(poses.get("hob"),
+    var tool:materia.assembly.AssemblyRecord.AssemblyFrame = F.compose(requirePose(poses, "hob"),
       machine.hob.connector("centre").frame),
       offsets:Map<String, Float> = [];
     for (axis in ["X", "Y", "Z"]) {
       var rail = members.filter(m -> (m.component is machinekit.motion.LinearRail)
         && m.id == HobberDrives.railMember(axis, "Left"))[0];
-      var frame:materia.assembly.AssemblyRecord.AssemblyFrame = poses.get(rail.id);
+      var frame:materia.assembly.AssemblyRecord.AssemblyFrame = requirePose(poses, rail.id);
       var normal = F.transformVector(frame, 0, 1, 0);
       offsets.set(axis,
         Math.abs((tool.x - frame.x) * normal.x + (tool.y - frame.y) * normal.y + (tool.z - frame.z)
@@ -195,7 +201,7 @@ class FlexsplineHobberLayoutReport {
     {
       defer cache.close();
       for (m in members) {
-        var b = cache.box(m.component, F.compose(canonical, poses.get(m.id)));
+        var b = cache.box(m.component, F.compose(canonical, requirePose(poses, m.id)));
         loX = Math.min(loX, b.minX);
         hiX = Math.max(hiX, b.maxX);
         loY = Math.min(loY, b.minY);

@@ -1,44 +1,89 @@
+import cadkit.Shape;
+import machinekit.catalog.SupplierLibraries;
 import machinekit.component.ComponentDetail.*;
 import machinekit.component.MachineComponent;
 import machinekit.component.SupplierCadComponent;
 import machinekit.milling.ZppComponent;
 import machinekit.motion.ScrewSupportUnit;
+import machinekit.motion.VallderSupportData;
+import std.text.StringBuilder;
 
 /** Purchased bearings and hardware remain distinct in Preview, with one conservative Envelope. */
 class SupplierEnvelopeTests {
   public static function main():Void run();
 
   public static function run():Void {
-    var imported = new SupplierCadComponent(ZppComponent.directory() + "/CV15075.stp",
-      ZppComponent.hash("CV15075"),
-      "CV15075-SUPPLIER-CAD",
-      "ZPP CV15075 complete supplier STEP");
-    {
-      defer imported.close();
-      var components:Array<MachineComponent> = [
-        ScrewSupportUnit.model("BK12", "vallder"),
-        ScrewSupportUnit.model("BF12", "vallder"),
-        new ZppComponent("body"),
-        new ZppComponent("positive-jaw"),
-        imported
-      ];
-      for (component in components) {
-        var preview = component.geometry(Preview);
-        defer preview.close();
-        var envelope = component.geometry(Envelope);
-        defer envelope.close();
-        check(preview.valid() && preview.solidCount() > 1,
-          component.designation + " preserves supplier assembly solids");
-        check(envelope.valid() && envelope.solidCount() == 1, component.designation + " has one envelope solid");
-        var actual = preview.shape.bounds(), outer = envelope.shape.bounds();
-        var lo = actual.get_min(), hi = actual.get_max(), lower = outer.get_min(), upper = outer.get_max();
-        check(lower.get_x() <= lo.get_x() + 1e-6 && lower.get_y() <= lo.get_y() + 1e-6
-          && lower.get_z() <= lo.get_z() + 1e-6 && upper.get_x() >= hi.get_x() - 1e-6
-          && upper.get_y() >= hi.get_y() - 1e-6 && upper.get_z() >= hi.get_z() - 1e-6,
-          component.designation + " envelope contains the complete supplier assembly");
-      }
+    // Always verify multi-solid Preview vs single-solid Envelope hermetically using a generated STEP assembly.
+    var directory =
+      std.fs.Path.of(std.process.Environment.variable("TMPDIR") ?? "/tmp").join("materia-supplier-envelope-"
+      + std.random.Random.fromEntropy().int(1000000000)).toString();
+    std.fs.Files.createDirectory(directory).unwrap();
+    defer {
+      for (entry in [for (e in std.fs.Files.list(directory).unwrap()) e.name])
+        std.fs.Files.delete(std.fs.Path.of(directory).join(entry).toString()).unwrap();
+      std.fs.Files.delete(directory).unwrap();
     }
-    println("Supplier envelope checks passed");
+    var syntheticPath = std.fs.Path.of(directory).join("synthetic-assembly.step").toString();
+    var body = Shape.box(40, 30, 20),
+      bearing = Shape.box(12, 12, 8),
+      bearingPlaced = bearing.translate(new cadkit.modeling.Vector(55, 5, 4).native()),
+      compound = Shape.compound([body, bearingPlaced]);
+    compound.exportStep(syntheticPath);
+    for (shape in [body, bearing, bearingPlaced, compound]) shape.close();
+    var synthetic = new SupplierCadComponent(syntheticPath,
+      sha256(syntheticPath),
+      "SYNTHETIC-SUPPLIER-CAD",
+      "Synthetic multi-solid supplier STEP fixture");
+    defer synthetic.close();
+    verify(synthetic);
+
+    // Additionally check optional external supplier STEP models when prepared in the local supplier library.
+    var components:Array<MachineComponent> = [];
+    for (model in ["BK12", "BF12"]) {
+      var assetPath = SupplierLibraries.asset(SupplierLibraries.vallder(), VallderSupportData.get(model).sha256);
+      if (std.fs.Files.metadata(assetPath).isOk()) components.push(ScrewSupportUnit.model(model, "vallder"));
+      else println('Supplier envelope: $model (vallder) skipped, $assetPath is not in the supplier library');
+    }
+    var zppPath = ZppComponent.directory() + "/CV15075.stp";
+    var imported:Null<SupplierCadComponent> = null;
+    defer {
+      if (imported != null) imported.close();
+    }
+    if (std.fs.Files.metadata(zppPath).isOk()) {
+      imported = new SupplierCadComponent(zppPath,
+        ZppComponent.hash("CV15075"),
+        "CV15075-SUPPLIER-CAD",
+        "ZPP CV15075 complete supplier STEP");
+      components.push(new ZppComponent("body"));
+      components.push(new ZppComponent("positive-jaw"));
+      components.push(imported);
+    } else {
+      println('Supplier envelope: ZPP CV15075 skipped, $zppPath is not in the supplier library (python3 tools/suppliers/zppcnc.py --prepare)');
+    }
+    for (component in components) verify(component);
+    println('Supplier envelope checks passed (${components.length + 1} assemblies verified)');
+  }
+
+  static function verify(component:MachineComponent):Void {
+    var preview = component.geometry(Preview);
+    defer preview.close();
+    var envelope = component.geometry(Envelope);
+    defer envelope.close();
+    check(preview.valid() && preview.solidCount() > 1,
+      component.designation + " preserves supplier assembly solids");
+    check(envelope.valid() && envelope.solidCount() == 1, component.designation + " has one envelope solid");
+    var actual = preview.shape.bounds(), outer = envelope.shape.bounds();
+    var lo = actual.get_min(), hi = actual.get_max(), lower = outer.get_min(), upper = outer.get_max();
+    check(lower.get_x() <= lo.get_x() + 1e-6 && lower.get_y() <= lo.get_y() + 1e-6
+      && lower.get_z() <= lo.get_z() + 1e-6 && upper.get_x() >= hi.get_x() - 1e-6
+      && upper.get_y() >= hi.get_y() - 1e-6 && upper.get_z() >= hi.get_z() - 1e-6,
+      component.designation + " envelope contains the complete supplier assembly");
+  }
+
+  static function sha256(path:String):String {
+    var bytes = std.crypto.Sha256.digest(std.fs.Files.read(path).unwrap()), hex = new StringBuilder();
+    for (i in 0...bytes.length) hex.append(std.text.Format.hex(bytes.get(i), 2));
+    return hex.toString();
   }
 
   static function check(ok:Bool, message:String):Void {

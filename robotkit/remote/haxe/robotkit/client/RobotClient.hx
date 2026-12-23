@@ -37,7 +37,7 @@ import haxeon.platform.interop.TransportInterop;
  * The client owns only transport and protocol state. RobotRuntime state remains
  * authoritative in robotd and is delivered as immutable message values.
  */
-class RobotClient {
+class RobotClient implements std.Disposable {
   public final clientName:String;
   public final requestedRole:String;
   final credentials:Null<robotkit.auth.ClientCredentials>;
@@ -329,6 +329,10 @@ class RobotClient {
     nativeRuntime = null;
     eventPump = null;
     if (runtime != null) runtime.dispose();
+  }
+
+  public function dispose():Void {
+    close();
   }
 
   function onEvent(value:PlatformEvent):Void {

@@ -8,6 +8,7 @@
 #include "brake_release_interlock.hpp"
 
 #include <array>
+#include <atomic>
 #include <chrono>
 #include <condition_variable>
 #include <cstdint>
@@ -307,6 +308,13 @@ public:
     rk_result poll_events(rk_event_record_batch &out_batch);
     /** The current output value of a declared process channel. */
     rk_result channel_value(const char *channel, rk_event_value &out_value) const;
+    /** Snapshot of all declared process channel outputs and current safety under one lock. */
+    struct ProcessSnapshot {
+        rk_event_value values[RK_MAX_PROCESS_CHANNELS]{};
+        uint32_t count = 0;
+        rk_safety_state safety = RK_SAFETY_READY;
+    };
+    void read_process_snapshot(ProcessSnapshot &out) const;
     /** Set a declared process output from controller logic. */
     rk_result write_output(const char *channel, const rk_event_value &value);
     /** Reports whether the endpoint accepts buffered trajectory chunks. */
@@ -431,6 +439,8 @@ private:
         bool stop_ramp_hits_limit = false;
         /** Preserve the interrupted homing bounds after its queue is cleared. */
         bool stop_ramp_homing = false;
+        void reset() noexcept;
+        void copy_active_from(const ControlState &src, uint32_t joint_count, uint32_t channel_count);
     };
 
     struct QueuedCommand {
@@ -507,16 +517,20 @@ private:
     int32_t update_brake_interlocks(uint64_t owner_ns, internal::BrakePowerMode mode, const rk_robot_state &sample);
     std::condition_variable queue_condition_;
     std::deque<QueuedCommand> commands_;
+    std::atomic<bool> commands_pending_{false};
     std::thread worker_;
     bool running_ = false;
     bool stopping_ = false;
     bool externally_driven_ = false;
     uint64_t last_command_sequence_ = 0;
     rk_robot_state state_backup_{};
-    // apply_pending_commands' working copies, kept off the stack (about 17 KiB each); guarded by owner_mutex_.
-    rk_robot_state owner_state_{};
-    rk_robot_state owner_target_state_{};
+    // publish_sample_impl's working copy, kept off the stack (about 17-20 KiB); guarded by owner_mutex_.
+    rk_robot_state owner_sample_state_{};
     rk_robot_command owner_output_{};
+    rk_robot_command owner_endpoint_output_{};
+    rk_robot_command owner_scratch_command_{};
+    uint32_t owner_output_dirty_targets_ = 0;
+    uint32_t owner_endpoint_output_dirty_targets_ = 0;
     ControlState control_{};
     std::deque<rk_event_record> event_records_;
     bool event_records_overflow_ = false;

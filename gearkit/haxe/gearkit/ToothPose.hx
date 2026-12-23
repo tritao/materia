@@ -5,7 +5,7 @@ import spatialkit.Vec2;
 /** Rigid planar placement of a flexspline tooth: rotate by `angle` (counter-clockwise) about the
     origin, then translate by (tx, ty). Maps tooth coordinates (tooth centred on +Y) into the
     circular-spline frame. */
-class ToothPose {
+struct ToothPose implements Hashable {
   public final angle:Float;
   public final tx:Float;
   public final ty:Float;

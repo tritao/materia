@@ -59,7 +59,9 @@ class BendingMission {
       var step = steps[index], grip = step.grip, checked = factory.strokeFor(step);
       var before = part.sheet.evaluate(released);
       var clampEntry = step.regrip && previous != null ? transfers.clampEntry(part.sheet, previous, step) : null;
-      var entryGrip = index == 0 && clampPickup != null ? clampPickup : clampEntry != null ? previous : grip;
+      var entryGrip:machinekit.pressbrake.planning.SheetGrip = if (index == 0 && clampPickup != null) clampPickup
+        else if (clampEntry != null && previous != null) previous
+        else grip;
       var entryJoints = clampEntry == null ? null : clampEntry.entry;
       if (entryJoints == null) {
         var witness = entryGrip == grip ? checked : factory.checkedGrip(part.sheet, step, entryGrip);
@@ -175,7 +177,7 @@ class BendingMission {
           clampEntry == null ? null : clampEntry.approach,
           cell.baseFromPress.rotation().rotate(new Vec3(nextNormal.x, nextNormal.y, nextNormal.z)));
       }
-      var applied = released.set(step.setup.bend, step.setup.process.targetAngle);
+      released.set(step.setup.bend, step.setup.process.targetAngle);
       previous = grip;
       var lastPose = step.setup.stroke()[step.setup.stroke().length - 1];
       var last = PressBendFollowTarget.atPose(part.sheet, lastPose, grip, cell.baseFromPress,

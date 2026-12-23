@@ -29,14 +29,34 @@ class SheetRouter extends Gantry {
     var chosen = layout == null ? new SheetRouterSpec() : layout;
     super(chosen.gantry(), "SRT");
     routerSpec = chosen;
+    spindle = new AtcSpindle();
+    var reach = spindle.n("diameter") / 2 + 18;
+    gaugeZero = F.translation(flangeZero.x, flangeZero.y - reach, flangeZero.z - 240);
+    boardTop = gaugeZero.z - chosen.travelZ - chosen.longestTool;
+    workOrigin = F.translation(0, gaugeZero.y, boardTop);
+    table = new SheetRouterServiceTable(new ComponentValues().setNumber("width", chosen.workX).setNumber("length",
+      chosen.workY));
+    var board = new Spoilboard(new ComponentValues().setNumber("width",
+      chosen.workX).setNumber("length", chosen.workY));
+    var bedBottom = boardTop - board.n("thickness") - table.n("height");
+    var left = requiredPose(zeroPoses, "frameLeft").x, right = requiredPose(zeroPoses, "frameRight").x;
+    var front = requiredPose(zeroPoses, "frameFront").y, back = requiredPose(zeroPoses, "frameBack").y;
+    base = buildBase(left, right, front, back, requiredPose(zeroPoses, "frameFront").z - 50, bedBottom,
+      workOrigin.y, routerSpec.workY);
+    rack = new ToolRack(new ComponentValues().setNumber("pitch", 220).setNumber("forkHeight",
+      160).setNumber("coverStroke",
+      600));
+    rackPose = F.translation(chosen.workX / 2, gaugeZero.y + chosen.workY + 280, boardTop - 20);
+    shoe = new DustShoe(new ComponentValues().setNumber("diameter", 150).setNumber("brushLength",
+      40).setNumber("hoseRise",
+      20).setNumber("hoseOffset",
+      120).setNumber("hoseAngle",
+      3 * Math.PI / 2));
     homeAfter("y", ["z", "x"]);
     bindMotorBrake("motorZ", "motorZ", "sheet-router/z-brake.release", "sheet-router/z-brake.released", 250, 100);
     // Raise the complete Z pattern, table and rack together: keep 149 mm below the ram
     // and recover 60 mm of beam-to-tip lever without shortening rail/block coverage.
     // The spindle stands upright, ahead of the slide; gauge is below its body.
-    spindle = new AtcSpindle();
-    var reach = spindle.n("diameter") / 2 + 18;
-    gaugeZero = F.translation(flangeZero.x, flangeZero.y - reach, flangeZero.z - 240);
     attach("spindleMount", new SheetSpindleSaddle("SRT-SPINDLE-SADDLE", spindle.n("diameter"), reach), gaugeZero,
       "zCarriage");
     attach("spindle", spindle, gaugeZero, "spindleMount");
@@ -54,16 +74,6 @@ class SheetRouter extends Gantry {
       F.compose(gaugeZero, F.translation(0, 0, -holder.n("gaugeLength"))),
       "holder");
     exposeConnector("toolTip", "longestTool", "tip");
-    boardTop = gaugeZero.z - chosen.travelZ - chosen.longestTool;
-    workOrigin = F.translation(0, gaugeZero.y, boardTop);
-    table = new SheetRouterServiceTable(new ComponentValues().setNumber("width", chosen.workX).setNumber("length",
-      chosen.workY));
-    var board = new Spoilboard(new ComponentValues().setNumber("width",
-      chosen.workX).setNumber("length", chosen.workY));
-    var bedBottom = boardTop - board.n("thickness") - table.n("height");
-    var left = zeroPose("frameLeft").x, right = zeroPose("frameRight").x;
-    var front = zeroPose("frameFront").y, back = zeroPose("frameBack").y;
-    base = buildBase(left, right, front, back, zeroPose("frameFront").z - 50, bedBottom);
     attach("base", base, F.identity(), "frameFront");
     buildChainSupports();
     var foot = new LevelingFoot();
@@ -107,10 +117,6 @@ class SheetRouter extends Gantry {
       connectPorts('vacuumRightBranch$row', "vacuumHeader", 'out${4-row}', 'zoneValve${row*2+2}', "inlet");
     }
     // Forks open towards -Y, so their approach remains inside the extra Y travel.
-    rack = new ToolRack(new ComponentValues().setNumber("pitch", 220).setNumber("forkHeight",
-      160).setNumber("coverStroke",
-      600));
-    rackPose = F.translation(chosen.workX / 2, gaugeZero.y + chosen.workY + 280, boardTop - 20);
     attach("toolRack", rack, rackPose, "base");
     // Retain the 880 mm plinth. The closed rack case supports the outer
     // pockets' 330 mm overhang; do not widen the solid plinth.
@@ -144,11 +150,6 @@ class SheetRouter extends Gantry {
     attach("airSupply", new AirSupply(), F.translation(right + 300, front, 100), "base");
     attach("airManifold", new FluidManifold(Pneumatic, 2), F.translation(right + 300, front, 230), "base");
     connectPorts("airFeed", "airSupply", "air", "airManifold", "input");
-    shoe = new DustShoe(new ComponentValues().setNumber("diameter", 150).setNumber("brushLength",
-      40).setNumber("hoseRise",
-      20).setNumber("hoseOffset",
-      120).setNumber("hoseAngle",
-      3 * Math.PI / 2));
     var shoeZero = F.compose(gaugeZero, F.translation(0, 0, 40));
     lift("shoeLift", "shoe", shoe, shoeZero, "spindle", shoe.liftCylinder(), shoe.n("liftStroke"), 0);
     var coverZ = Math.max(rackPose.z + rack.n("forkHeight") + 60,
@@ -324,7 +325,13 @@ class SheetRouter extends Gantry {
       }
     }
   }
-  function buildBase(left:Float, right:Float, front:Float, back:Float, top:Float, bed:Float):WeldedFrame {
+  static function requiredPose(poses:Map<String, AssemblyFrame>, id:String):AssemblyFrame {
+    var pose = poses.get(id);
+    if (pose == null) throw 'Missing zero pose for $id';
+    return pose;
+  }
+  static function buildBase(left:Float, right:Float, front:Float, back:Float, top:Float, bed:Float,
+      workOriginY:Float, workY:Float):WeldedFrame {
     var frame = new FrameAssembly(), ids:Array<String> = [], welds:Array<FrameWeld> = [];
     var tube = new RectTube(100, 100, 6), cross = new RectTube(100, 80, 4);
     function member(id:String, a:Array<Float>, b:Array<Float>, profile:RectTube):Void {
@@ -343,14 +350,14 @@ class SheetRouter extends Gantry {
       }
     }
     for (i in 0...7) {
-      var y = workOrigin.y + routerSpec.workY * i / 6;
+      var y = workOriginY + workY * i / 6;
       member('tableCross$i', [left, y, bed - 40], [right, y, bed - 40], cross);
       // Side stringers meet every table crossmember.
       for (side in 0...2) welds.push({a: 'tableSide$side', b: 'tableCross$i', legSize: 5});
     }
     member("rackCross",
-      [left, workOrigin.y + routerSpec.workY + 260, bed - 40],
-      [right, workOrigin.y + routerSpec.workY + 260, bed - 40],
+      [left, workOriginY + workY + 260, bed - 40],
+      [right, workOriginY + workY + 260, bed - 40],
       cross);
     for (side in 0...2) {
       welds.push({a: 'tableSide$side', b: "rackCross", legSize: 5});
@@ -397,8 +404,8 @@ class SheetRouter extends Gantry {
         legSize: 5
       });
     }
-    return new WeldedFrame("SRT-BASE-FRAME", 'sheet-router-${routerSpec.workY}', frame, ids, [], welds,
-      [left, right, front, back, top, bed, workOrigin.y, routerSpec.workY], 1);
+    return new WeldedFrame("SRT-BASE-FRAME", 'sheet-router-$workY', frame, ids, [], welds,
+      [left, right, front, back, top, bed, workOriginY, workY], 1);
   }
   /** Axis coordinate needed to bring the spindle gauge to a world position. */
   public function gaugeCoordinates(world:AssemblyFrame):Array<Float> return [
@@ -412,16 +419,32 @@ class SheetRouterTool extends MachineComponent {
   public final length:Float;
   public function new(length:Float) {
     super('REFERENCE-ROUTER-TOOL-$length', 'Longest assumed router tool envelope', 'steel', true);
+    this.length = length;
     addFacet(new ProcurementIntent(NotSupplied));
     addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
       "").setToken("ratingsBasis", "Stated")));
-    this.length = length;
     addConnector("tip", Axis, F.translation(0, 0, -length));
   }
   override function get_bom():BomItem {
     var item = super.get_bom();
-    item.partNumber = "REFERENCE-ROUTER-TOOL-" + Dimension.format(length);
-    return item;
+    return {
+      partNumber: "REFERENCE-ROUTER-TOOL-" + Dimension.format(length),
+      description: item.description,
+      quantity: item.quantity,
+      material: item.material,
+      familyId: item.familyId,
+      manufacturingVariant: item.manufacturingVariant,
+      manufacturingProcess: item.manufacturingProcess,
+      typeId: item.typeId,
+      valuesKey: item.valuesKey,
+      fingerprint: item.fingerprint,
+      procurement: item.procurement,
+      maturity: item.maturity,
+      requirements: item.requirements,
+      properties: item.properties,
+      measure: item.measure,
+      cuts: item.cuts
+    };
   }
   override public function revisionFingerprint():Null<String> {
     var number = machinekit.component.ComponentNumberKey.encode;
@@ -464,12 +487,12 @@ class SheetSpindleSaddle extends MachineComponent {
   public final reach:Float;
   public function new(drawing:String, diameter:Float, reach:Float) {
     super('SHEET-SPINDLE-SADDLE-$diameter-$reach', "Two-level spindle clamp saddle", "aluminium 6061", true);
+    this.diameter = diameter;
+    this.reach = reach;
     declareDrawingNumber(drawing);
     addFacet(new ProcurementIntent(Make("machining")));
     addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
       "").setToken("ratingsBasis", "Stated")));
-    this.diameter = diameter;
-    this.reach = reach;
     for (x in [-50.0, 50.0]) for (z in [110.0, 230.0]) addConnector('mount$x-$z', Mount, F.translation(x, reach, z));
   }
   override public function revisionFingerprint():Null<String> {
@@ -507,12 +530,12 @@ class SheetVacuumHeader extends MachineComponent {
   public final outletXs:Array<Float>;
   public function new(drawing:String, branches:Int = 6) {
     super('SHEET-VACUUM-HEADER-$branches', '$branches-branch vacuum distribution header', "aluminium 6061", true);
+    outletXs = branches == 4 ? [-200.0,
+      -100.0, 50.0, 200.0] : [for (i in 0...branches) -200.0 + 400.0 * i / (branches - 1)];
     declareDrawingNumber(drawing);
     addFacet(new ProcurementIntent(Make("machining")));
     addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
       "").setToken("ratingsBasis", "Stated")));
-    outletXs = branches == 4 ? [-200.0,
-      -100.0, 50.0, 200.0] : [for (i in 0...branches) -200.0 + 400.0 * i / (branches - 1)];
     addConnector("input", Mount, F.translation(250, 0, 50));
     addPort({name: "input", kind: Vacuum, role: Consumer, iface: Thread("G2"), required: true, connector: "input"});
     for (i in 1...branches + 1) {
@@ -576,12 +599,12 @@ class SheetChainSupport extends MachineComponent {
   public function new(drawing:String, id:String, boxes:Array<SheetChainBox>, end:AssemblyFrame,
       ?cuts:Array<SheetChainBox>) {
     super("SHEET-" + id, "Cable-chain support " + id, "steel", true);
+    this.boxes = boxes;
+    this.cuts = cuts == null ? [] : cuts;
     declareDrawingNumber(drawing);
     addFacet(new ProcurementIntent(Make("welding and machining")));
     addFacet(new EngineeringMetadata(new ComponentValues().setToken("errorsBasis", "Assumed").setToken("source",
       "").setToken("ratingsBasis", "Stated")));
-    this.boxes = boxes;
-    this.cuts = cuts == null ? [] : cuts;
     for (box in boxes) if (box.w <= 0 || box.d <= 0 || box.h <= 0) throw "Invalid chain support dimensions";
     addConnector("chain", Mount, end);
   }

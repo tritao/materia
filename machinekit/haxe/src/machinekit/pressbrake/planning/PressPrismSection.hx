@@ -31,7 +31,8 @@ class PressPrismSection {
     var lower:Array<Vec2> = [], upper:Array<Vec2> = [];
     for (point in unique) append(lower, point);
     for (i in 0...unique.length) append(upper, unique[unique.length - 1 - i]);
-    var removedLower = lower.pop(), removedUpper = upper.pop();
+    lower.pop();
+    upper.pop();
     for (point in upper) lower.push(point);
     if (lower.length < 3) return null;
     return outline(lower);
@@ -101,7 +102,7 @@ class PressPrismSection {
     while (hull.length >= 2) {
       var a = hull[hull.length - 2], b = hull[hull.length - 1];
       if ((b.x - a.x) * (point.y - b.y) - (b.y - a.y) * (point.x - b.x) > 0) break;
-      var removed = hull.pop();
+      hull.pop();
     }
     hull.push(point);
   }

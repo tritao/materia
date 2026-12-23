@@ -57,7 +57,22 @@ class FoundationRelationshipTests {
       case InterfaceAlignment(id, relationship):
         check(id == "plane-instance" && relationship.id == "pair-plane",
           "assembly occurrence and source definition IDs remain distinct");
-        relationship.metrology.uncertaintyMm = materia.casting.CastingInput.Known(1);
+        var mutatedRel:InterfaceRelationship = {
+          id: relationship.id,
+          kind: relationship.kind,
+          members: relationship.members,
+          tolerance: relationship.tolerance,
+          metrology: {
+            method: relationship.metrology.method,
+            instrumentReference: relationship.metrology.instrumentReference,
+            uncertaintyMm: materia.casting.CastingInput.Known(1)
+          }
+        };
+        check(switch mutatedRel.metrology.uncertaintyMm {
+          case Known(v): v == 1;
+          default: false;
+        },
+          "defensive copy can be replaced independently");
       default:
         throw "Expected relationship requirement";
     }
@@ -85,8 +100,18 @@ class FoundationRelationshipTests {
     check(!diagnostics.hasErrors(), "nested source references resolve independently of shared part definitions");
     check(diagnostics.items.filter(item -> item.code == "design.interface.qualification").length == 2,
       "resolved metadata does not qualify actual alignment or replication jigs");
-    var excessive = relationship();
-    excessive.metrology.uncertaintyMm = materia.casting.CastingInput.Known(0.006);
+    var baseExcessive = relationship();
+    var excessive:InterfaceRelationship = {
+      id: baseExcessive.id,
+      kind: baseExcessive.kind,
+      members: baseExcessive.members,
+      tolerance: baseExcessive.tolerance,
+      metrology: {
+        method: baseExcessive.metrology.method,
+        instrumentReference: baseExcessive.metrology.instrumentReference,
+        uncertaintyMm: materia.casting.CastingInput.Known(0.006)
+      }
+    };
     diagnostics = AssemblyDesignChecks.check(fixture(excessive));
     check(diagnostics.items.filter(item -> item.code == "design.interface.metrology").length == 1,
       "uncertainty above tolerance remains a metrology warning");
@@ -99,10 +124,16 @@ class FoundationRelationshipTests {
       "missing precision source interface is a design error");
     check(diagnostics.items.filter(item -> item.code == "design.interface.relationship-reference").length == 1,
       "source interface cannot reference a relationship it does not participate in");
-    var axis = relationship();
-    axis.kind = Parallel;
-    axis.tolerance = PerLength(0.005, 300);
-    axis.members.push(MachineAxis("C"));
+    var baseAxis = relationship();
+    var axisMembers = baseAxis.members.copy();
+    axisMembers.push(MachineAxis("C"));
+    var axis:InterfaceRelationship = {
+      id: baseAxis.id,
+      kind: Parallel,
+      members: axisMembers,
+      tolerance: PerLength(0.005, 300),
+      metrology: baseAxis.metrology
+    };
     diagnostics = AssemblyDesignChecks.check(fixture(axis));
     check(diagnostics.hasErrors()
       && diagnostics.items.filter(item -> item.message.indexOf("Unknown relationship machine axis: C")
@@ -128,8 +159,13 @@ class FoundationRelationshipTests {
     check(diagnostics.hasErrors()
       && diagnostics.items.filter(item -> item.message.indexOf("single directed joint") >= 0).length == 1,
       "fixed connections do not become machine axes");
-    var version = source.describe();
-    version.schemaVersion = 21;
+    var baseVersion = source.describe();
+    var version:machinekit.assembly.MachineAssemblyDescription = {
+      schemaVersion: 21,
+      mechanical: baseVersion.mechanical,
+      machine: baseVersion.machine,
+      subassemblies: baseVersion.subassemblies
+    };
     var rejected = false;
     try MachineAssembly.fromDescription(version) catch (error:Exception) rejected =
       '$error'.indexOf("unsupported") >= 0;

@@ -47,9 +47,9 @@ class SwitchSourceChecks {
 
   static function owner(scene:SceneArtifactData):Void {
     var controllers = scene.controllers;
-    check(controllers != null && controllers.length == 1
-      && controllers[0].kind == materia.project.CabinetKind.PressBrake,
-      "A passive switch needs its declared press cabinet");
+    if (controllers == null || controllers.length != 1
+      || controllers[0].kind != materia.project.CabinetKind.PressBrake)
+      throw "A passive switch needs its declared press cabinet";
     check(controllers[0].joints.length == 1 && controllers[0].joints[0] == "module/hinge"
       && controllers[0].sensors.length == 1 && controllers[0].sensors[0] == "module/contact",
       "The physical source wire owns the observed passive hinge and measured switch");
@@ -95,7 +95,7 @@ class SwitchSourceChecks {
     check(rebuilt.encode() == assembly.encode(), "The current source/wire format round trips exactly");
     owner(SceneArtifact.decode(SceneArtifact.encode(AssemblyPreview.scene(rebuilt, "switch-source"))));
     rejected(() -> {
-      var scene = AssemblyPreview.scene(cell(false), "unwired-switch");
+      AssemblyPreview.scene(cell(false), "unwired-switch");
     }, "no controller input wire");
     var duplicate = finger();
     rejected(() -> duplicate.bindSwitchSource("contact", "finger", "contact"), "multiple physical sources");
@@ -104,7 +104,7 @@ class SwitchSourceChecks {
     ambiguous.addComponent("other", new PressBrakeController(0, 1, 0, 0), AssemblyFrames.translation(1200, 0, 0));
     ambiguous.connectPorts("other-contact-input", "module/finger", "contact", "other", "input1");
     rejected(() -> {
-      var scene = AssemblyPreview.scene(ambiguous, "ambiguous-switch");
+      AssemblyPreview.scene(ambiguous, "ambiguous-switch");
     }, "uses a port more than once");
     installedPress(false);
     installedPress(true);

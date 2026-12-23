@@ -29,9 +29,9 @@ class SheetFeatureStagingSmoke {
     near(source.sheet().wall(2).outline.area(), 3750, "initial source graph");
     near(consumer.sheet().wall(2).outline.area(), 3750, "initial downstream graph");
     var external = source.sheet();
-    var externalEdit = external.updateWall(2, WallOutline.rectangle(99, 100));
+    external.updateWall(2, WallOutline.rectangle(99, 100));
     near(source.sheet().wall(2).outline.area(), 3750, "committed graph cannot be mutated by a caller");
-    var extra = external.addWall(3, WallOutline.rectangle(1, 1));
+    external.addWall(3, WallOutline.rectangle(1, 1));
     near(source.sheet().walls().length, 2, "a wall added to a copy does not alter the source graph");
     var transaction = document.beginTransaction();
     source.length.set(42);
@@ -78,7 +78,7 @@ private class SheetStagingSource extends SheetFeature implements SheetGraphEvalu
   }
   public function buildSheet(context:EvaluationContext):Sheet {
     var graph = SheetDemoParts.p1();
-    var wall = graph.updateWall(2, WallOutline.rectangle(length.value, 100));
+    graph.updateWall(2, WallOutline.rectangle(length.value, 100));
     return graph;
   }
 }

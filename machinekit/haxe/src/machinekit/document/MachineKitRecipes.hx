@@ -69,16 +69,20 @@ class MachineKitRecipes {
   }
 
   static function setOptional(values:ComponentValues, name:String, inner:ComponentParameterType, text:String):Void {
-    var decoded:Dynamic = DocumentCodec.parseJson(text);
-    if (decoded == null) {
+    var decoded = std.json.Json.parse(text).unwrap();
+    if (decoded == Null) {
       values.setUnset(name);
       return;
     }
     switch inner {
       case Scalar | Length | Angle:
-        values.setNumber(name, cast decoded);
+        var num = decoded.asNumber();
+        if (num == null) throw 'Expected numeric optional recipe input "$name"';
+        values.setNumber(name, num);
       case Text | Choice(_) | CatalogDesignation(_):
-        values.setToken(name, cast decoded);
+        var str = decoded.asText();
+        if (str == null) throw 'Expected text optional recipe input "$name"';
+        values.setToken(name, str);
       case _:
         throw 'Unsupported optional recipe input "$name"';
     }
@@ -269,8 +273,7 @@ class MachineKitRecipes {
           }
           var value = input.isNumeric() ? UnitConversion.fromCanonical(oldInput.defaultValue,
             input.kind, input.unit) : oldInput.defaultValue;
-          var normalized:Dynamic;
-          try normalized = input.normalize(value, input.unit) catch (error:Exception) {
+          try input.normalize(value, input.unit) catch (error:Exception) {
             diagnostics.push('Saved input "${input.name}" on "${entry.id}" is no longer valid: ${error}');
             continue;
           }

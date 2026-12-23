@@ -438,13 +438,21 @@ class MillCasting extends MachineComponent {
   override public function componentType():Null<ComponentType> return recipeType();
   static function bossesOf(text:Null<String>):Array<ColumnBoss> {
     if (text == null) return [];
-    var raw:Array<Dynamic> = cadkit.parametric.DocumentCodec.parseJson(text);
-    return [for (b in raw) {
-      y: (b.y: Float),
-      z: (b.z: Float),
-      width: (b.width: Float),
-      length: (b.length: Float),
-      back: (b.back: Float)
+    var raw = std.json.Json.parse(text).unwrap().asList();
+    if (raw == null) throw "Expected column bosses array";
+    return [for (entry in raw) {
+      var b = entry.asObject();
+      if (b == null) throw "Expected column boss object";
+      var y = b.number("y"),
+        z = b.number("z"),
+        width = b.number("width"),
+        length = b.number("length"),
+        back = b.number("back");
+      if (y == null || z == null || width == null || length == null || back == null)
+        throw "Invalid column boss dimensions";
+      {
+        y:y, z:z, width:width, length:length, back:back
+      };
     }];
   }
 

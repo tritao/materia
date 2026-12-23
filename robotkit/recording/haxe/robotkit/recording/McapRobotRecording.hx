@@ -19,7 +19,7 @@ import robotkit.recording.RecordingChannels.RegisteredChannel;
 import std.Int64;
 
 /** File-backed recording facade. MCAP types and threading stay below this boundary. */
-class McapRobotRecording implements RobotRecordingSink {
+class McapRobotRecording implements RobotRecordingSink implements std.Disposable {
   /** Null when file-only recording was requested. */
   public final memory:Null<RobotRecording>;
   final staging:RobotRecording;
@@ -130,6 +130,10 @@ class McapRobotRecording implements RobotRecordingSink {
     if (result != RobotKitRuntimeConstants.RK_OK || Int64.compare(finalStatus.dropped,
       Int64.ofInt(0)) != 0 || finalStatus.error.length
       != 0) throw 'Recording did not finish cleanly: dropped=${Int64.toStr(finalStatus.dropped)} ${finalStatus.error}';
+  }
+
+  public function dispose():Void {
+    close();
   }
 
   function flushLast():Void {

@@ -24,6 +24,109 @@ void project_commanded_couplings(const rk_robot_runtime_blueprint &blueprint, do
         positions[followers[index]] = internal::coupled_follower_value(blueprint.couplings,
             blueprint.coupling_count, followers[index], positions, true);
 }
+
+void copy_robot_state_active(rk_robot_state &dst, const rk_robot_state &src) noexcept {
+    if (&dst == &src) return;
+    if (src.joint_count > RK_MAX_JOINTS || src.sensor_count > RK_MAX_SENSORS) {
+        dst = src;
+        return;
+    }
+    dst.struct_size = src.struct_size;
+    dst.sequence = src.sequence;
+    dst.source_timestamp_ns = src.source_timestamp_ns;
+    dst.mode = src.mode;
+    dst.safety = src.safety;
+    dst.joint_count = src.joint_count;
+    dst.reserved0 = src.reserved0;
+    if (src.joint_count > 0) {
+        std::memcpy(dst.position, src.position, src.joint_count * sizeof(double));
+        std::memcpy(dst.velocity, src.velocity, src.joint_count * sizeof(double));
+        std::memcpy(dst.effort, src.effort, src.joint_count * sizeof(double));
+    }
+    dst.received_timestamp_ns = src.received_timestamp_ns;
+    dst.trajectory_queue_depth = src.trajectory_queue_depth;
+    dst.trajectory_active = src.trajectory_active;
+    dst.trajectory_time_ns = src.trajectory_time_ns;
+    dst.trajectory_duration_ns = src.trajectory_duration_ns;
+    dst.sensor_count = src.sensor_count;
+    if (src.sensor_count > 0) {
+        std::memcpy(dst.sensors, src.sensors, src.sensor_count * sizeof(rk_sensor_sample));
+        uint32_t value_end = 0;
+        for (uint32_t i = 0; i < src.sensor_count; ++i) {
+            const uint32_t off = src.sensors[i].value_offset;
+            const uint32_t cnt = src.sensors[i].value_count;
+            if (off <= RK_SENSOR_VALUE_POOL && cnt <= RK_SENSOR_VALUE_POOL - off)
+                value_end = std::max(value_end, off + cnt);
+            else {
+                value_end = RK_SENSOR_VALUE_POOL;
+                break;
+            }
+        }
+        if (value_end > 0)
+            std::memcpy(dst.sensor_values, src.sensor_values, value_end * sizeof(double));
+    }
+    dst.trajectory_tag = src.trajectory_tag;
+    dst.trajectory_tag_time_ns = src.trajectory_tag_time_ns;
+    dst.session_state = src.session_state;
+    dst.active_plan_id = src.active_plan_id;
+    dst.committed_until_ns = src.committed_until_ns;
+    dst.queue_end_time_ns = src.queue_end_time_ns;
+}
+
+void reset_robot_command(rk_robot_command &cmd, uint32_t prev_targets) noexcept {
+    cmd.struct_size = sizeof(cmd);
+    cmd.sequence = 0;
+    cmd.timestamp_ns = 0;
+    cmd.kind = RK_COMMAND_NONE;
+    cmd.target_count = 0;
+    cmd.expires_at_ns = 0;
+    cmd.reference_duration = 0.0;
+    cmd.feed_scale = 0.0;
+    if (prev_targets > 0) {
+        const uint32_t t = std::min<uint32_t>(prev_targets, RK_MAX_JOINTS);
+        std::memset(cmd.targets, 0, t * sizeof(cmd.targets[0]));
+        const uint32_t s = std::min<uint32_t>(t, RK_MAX_SERVO_JOINTS);
+        std::memset(cmd.servos, 0, s * sizeof(cmd.servos[0]));
+        std::memset(cmd.reference_end_position, 0, s * sizeof(cmd.reference_end_position[0]));
+        std::memset(cmd.reference_end_velocity, 0, s * sizeof(cmd.reference_end_velocity[0]));
+    }
+}
+
+void copy_robot_command_active(rk_robot_command &dst, const rk_robot_command &src,
+                               uint32_t prev_dst_targets) noexcept {
+    reset_robot_command(dst, prev_dst_targets);
+    dst.struct_size = src.struct_size;
+    dst.sequence = src.sequence;
+    dst.timestamp_ns = src.timestamp_ns;
+    dst.kind = src.kind;
+    dst.target_count = src.target_count;
+    dst.expires_at_ns = src.expires_at_ns;
+    dst.reference_duration = src.reference_duration;
+    dst.feed_scale = src.feed_scale;
+    const uint32_t t = std::min<uint32_t>(src.target_count, RK_MAX_JOINTS);
+    if (t > 0) {
+        std::memcpy(dst.targets, src.targets, t * sizeof(dst.targets[0]));
+        const uint32_t s = std::min<uint32_t>(t, RK_MAX_SERVO_JOINTS);
+        std::memcpy(dst.servos, src.servos, s * sizeof(dst.servos[0]));
+        std::memcpy(dst.reference_end_position, src.reference_end_position,
+                    s * sizeof(dst.reference_end_position[0]));
+        std::memcpy(dst.reference_end_velocity, src.reference_end_velocity,
+                    s * sizeof(dst.reference_end_velocity[0]));
+    }
+}
+
+struct ClockPreviewSnapshot {
+    uint64_t trajectory_time_ns = 0;
+    long double trajectory_time_remainder_ns = 0.0;
+    double trajectory_rate = 1.0;
+    uint64_t device_queue_end_ns = 0;
+    uint64_t stop_ramp_time_ns = 0;
+    bool plan_just_submitted = false;
+    bool hold_requested = false;
+    bool resume_requested = false;
+    uint32_t stop_accel_count = 0;
+    double stop_path_accelerations[RK_MAX_TRAJECTORY_JOINTS]{};
+};
 }
 
 rk_result RobotRuntime::poll_events(rk_event_record_batch &out_batch) {
@@ -48,6 +151,15 @@ rk_result RobotRuntime::channel_value(const char *channel, rk_event_value &out_v
         return RK_OK;
     }
     return RK_ERROR_INVALID_ARGUMENT;
+}
+
+void RobotRuntime::read_process_snapshot(ProcessSnapshot &out) const {
+    std::lock_guard owner_lock(owner_mutex_);
+    const uint32_t count = std::min<uint32_t>(blueprint_.channel_count, RK_MAX_PROCESS_CHANNELS);
+    out.count = count;
+    out.safety = state_.safety;
+    if (count > 0)
+        std::copy_n(channel_outputs_, count, out.values);
 }
 
 rk_result RobotRuntime::write_output(const char *channel, const rk_event_value &value) {
@@ -563,7 +675,7 @@ RobotRuntime::RobotRuntime(const rk_robot_runtime_blueprint &blueprint,
             blueprint_.brakes[i].feedback_max_age_ns);
     state_.struct_size = sizeof(state_);
     state_.joint_count = blueprint_.joint_count;
-    state_.safety = endpoint_ ? endpoint_->initial_safety_state() : RK_SAFETY_READY;
+    state_.safety = endpoint_ ? endpoint_->initial_safety_state() : static_cast<rk_safety_state>(RK_SAFETY_READY);
     state_.mode = state_.safety == RK_SAFETY_EMERGENCY_STOP ||
         state_.safety == RK_SAFETY_FAULT ? RK_ROBOT_MODE_FAULT : RK_ROBOT_MODE_IDLE;
 }
@@ -685,6 +797,7 @@ rk_result RobotRuntime::submit(const rk_robot_command &command) {
         QueuedCommand queued;
         queued.command = command;
         commands_.push_back(std::move(queued));
+        commands_pending_.store(true, std::memory_order_release);
         queue_condition_.notify_all();
         return RK_OK;
     } catch (const std::bad_alloc &) {
@@ -725,6 +838,7 @@ rk_result RobotRuntime::submit_segments(const rk_robot_command &command, Segment
         queued.command = command;
         queued.segments = std::move(payload);
         commands_.push_back(std::move(queued));
+        commands_pending_.store(true, std::memory_order_release);
         queue_condition_.notify_all();
         return RK_OK;
     } catch (const std::bad_alloc &) {
@@ -888,6 +1002,7 @@ rk_result RobotRuntime::limit_input(uint32_t joint, bool active) {
     limit_inputs_[joint] = active;
     if (active) {
         commands_.clear();
+        commands_pending_.store(false, std::memory_order_release);
         latch_fault(true, RK_FAULT_LIMIT_SWITCH);
     }
     return RK_OK;
@@ -901,7 +1016,7 @@ rk_result RobotRuntime::submit_plan(const PlanRequest &incoming) {
         const bool device=endpoint_->executes_trajectory_queue();
         if(device && incoming.path_clock.restart_from_held) {
             if(!pending_device_restart_ || pending_device_restart_->source->sequence!=incoming.sequence) {
-                pending_device_restart_.emplace(PendingDeviceRestart{std::make_shared<const PlanRequest>(incoming),{}});
+                pending_device_restart_.emplace(PendingDeviceRestart{std::make_shared<const PlanRequest>(incoming), {}, {}, false});
             }
         } else pending_device_restart_.reset();
         if(pending_device_restart_ && pending_device_restart_->source->plan_id!=incoming.plan_id)
@@ -1396,10 +1511,9 @@ rk_result RobotRuntime::snapshot(rk_robot_state &out_state) const {
 }
 
 rk_result RobotRuntime::snapshot_full(rk_robot_snapshot &out_snapshot, bool endpoint_coordinates) const {
-    // The diagnostic lives with owner-controlled execution state. Serialize
-    // with the owner before reading it alongside the published sample.
+    // The diagnostic lives with owner-controlled execution state. Every writer
+    // to state_ holds owner_mutex_, so owner_lock alone yields a consistent view.
     std::lock_guard owner_lock(owner_mutex_);
-    std::lock_guard lock(state_mutex_);
     out_snapshot = {};
     out_snapshot.struct_size = sizeof(out_snapshot);
     out_snapshot.revision = blueprint_.revision;
@@ -1411,10 +1525,12 @@ rk_result RobotRuntime::snapshot_full(rk_robot_snapshot &out_snapshot, bool endp
     out_snapshot.endpoint = state_.safety == RK_SAFETY_FAULT
         ? RK_ENDPOINT_FAULT : RK_ENDPOINT_CONNECTED;
     out_snapshot.joint_count = state_.joint_count;
-    for (uint32_t index = 0; index < state_.joint_count; ++index) {
-        out_snapshot.position[index] = state_.position[index];
-        out_snapshot.velocity[index] = state_.velocity[index];
-        out_snapshot.effort[index] = state_.effort[index];
+    if (state_.joint_count > 0 && state_.joint_count <= RK_MAX_JOINTS) {
+        std::memcpy(out_snapshot.position, state_.position, state_.joint_count * sizeof(double));
+        std::memcpy(out_snapshot.velocity, state_.velocity, state_.joint_count * sizeof(double));
+        std::memcpy(out_snapshot.effort, state_.effort, state_.joint_count * sizeof(double));
+        std::memcpy(out_snapshot.setpoint_position, commanded_position_,
+                    state_.joint_count * sizeof(double));
     }
     out_snapshot.fault_code = state_.safety == RK_SAFETY_FAULT ? latched_fault_code_ :
         control_.diagnostic_code;
@@ -1430,9 +1546,24 @@ rk_result RobotRuntime::snapshot_full(rk_robot_snapshot &out_snapshot, bool endp
     out_snapshot.committed_until_ns = state_.committed_until_ns;
     out_snapshot.queue_end_time_ns = state_.queue_end_time_ns;
     out_snapshot.sensor_count = state_.sensor_count;
-    std::copy_n(state_.sensors, state_.sensor_count, out_snapshot.sensors);
-    std::copy_n(state_.sensor_values, RK_SENSOR_VALUE_POOL, out_snapshot.sensor_values);
-    std::copy_n(commanded_position_, state_.joint_count, out_snapshot.setpoint_position);
+    if (state_.sensor_count > 0 && state_.sensor_count <= RK_MAX_SENSORS) {
+        std::memcpy(out_snapshot.sensors, state_.sensors,
+                    state_.sensor_count * sizeof(rk_sensor_sample));
+        uint32_t value_end = 0;
+        for (uint32_t i = 0; i < state_.sensor_count; ++i) {
+            const uint32_t off = state_.sensors[i].value_offset;
+            const uint32_t cnt = state_.sensors[i].value_count;
+            if (off <= RK_SENSOR_VALUE_POOL && cnt <= RK_SENSOR_VALUE_POOL - off)
+                value_end = std::max(value_end, off + cnt);
+            else {
+                value_end = RK_SENSOR_VALUE_POOL;
+                break;
+            }
+        }
+        if (value_end > 0)
+            std::memcpy(out_snapshot.sensor_values, state_.sensor_values,
+                        value_end * sizeof(double));
+    }
     if (endpoint_coordinates)
         for (uint32_t joint = 0; joint < state_.joint_count; ++joint) {
             out_snapshot.position[joint] = endpoint_->physical_observation(joint,
@@ -1505,62 +1636,50 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
     // A braked axis cannot establish a hold pose until its first real sample.
     // Keep normal commands queued while the owner publishes that sample;
     // emergency stop must still reach the endpoint immediately.
-    if (blueprint_.brake_count) {
-        bool sampled;
-        {
-            std::lock_guard state_lock(state_mutex_);
-            sampled = state_.sequence != 0;
-        }
-        if (!sampled) {
-            std::lock_guard queue_lock(queue_mutex_);
-            const bool emergency = std::any_of(commands_.begin(), commands_.end(),
-                [](const QueuedCommand &queued) {
-                    return queued.command.kind == RK_COMMAND_EMERGENCY_STOP;
-                });
-            if (!emergency) return RK_OK;
-        }
+    // Every writer to state_ holds owner_mutex_, so reading state_ here needs no state_mutex_.
+    if (blueprint_.brake_count && state_.sequence == 0) {
+        if (!commands_pending_.load(std::memory_order_acquire)) return RK_OK;
+        std::lock_guard queue_lock(queue_mutex_);
+        const bool emergency = std::any_of(commands_.begin(), commands_.end(),
+            [](const QueuedCommand &queued) {
+                return queued.command.kind == RK_COMMAND_EMERGENCY_STOP;
+            });
+        if (!emergency) return RK_OK;
     }
     std::deque<QueuedCommand> commands;
-    {
+    if (commands_pending_.load(std::memory_order_acquire)) {
         std::lock_guard queue_lock(queue_mutex_);
         commands.swap(commands_);
+        commands_pending_.store(false, std::memory_order_release);
     }
-    bool device_running = false;
-    uint64_t device_path_time_ns = 0;
-    {
-        std::lock_guard state_lock(state_mutex_);
-        state_backup_ = state_;
-        state_backup_valid_ = true;
-        // A device that executes the queue reports its own path clock.
-        device_running = endpoint_->executes_trajectory_queue() && device_queue_active_;
-        device_path_time_ns = state_.trajectory_time_ns;
-    }
-    control_backup_ = control_;
+    copy_robot_state_active(state_backup_, state_);
+    state_backup_valid_ = true;
+    // A device that executes the queue reports its own path clock.
+    const bool device_running = endpoint_->executes_trajectory_queue() && device_queue_active_;
+    const uint64_t device_path_time_ns = state_.trajectory_time_ns;
+    rk_safety_state safety = state_.safety;
+    control_backup_.copy_active_from(control_, blueprint_.joint_count, blueprint_.channel_count);
     path_clock_tick_backup_.reset();
     if(control_.path_clock)path_clock_tick_backup_=control_.path_clock->checkpoint();
-    brake_backup_.interlocks = brake_interlocks_;
-    std::copy_n(brake_sample_sequences_, RK_MAX_JOINTS, brake_backup_.sample_sequences);
-    std::copy_n(brake_sample_owner_ns_, RK_MAX_JOINTS, brake_backup_.sample_owner_ns);
-    std::copy_n(brake_hold_positions_, RK_MAX_JOINTS, brake_backup_.hold_positions);
-    std::copy_n(brake_powered_, RK_MAX_JOINTS, brake_backup_.powered);
-    brake_backup_.motion_ready = brakes_motion_ready_;
-    brake_backup_.hold_active = brake_hold_active_;
+    if (blueprint_.brake_count > 0) {
+        brake_backup_.interlocks = brake_interlocks_;
+        std::copy_n(brake_sample_sequences_, blueprint_.brake_count, brake_backup_.sample_sequences);
+        std::copy_n(brake_sample_owner_ns_, blueprint_.brake_count, brake_backup_.sample_owner_ns);
+        std::copy_n(brake_hold_positions_, blueprint_.joint_count, brake_backup_.hold_positions);
+        std::copy_n(brake_powered_, blueprint_.brake_count, brake_backup_.powered);
+        brake_backup_.motion_ready = brakes_motion_ready_;
+        brake_backup_.hold_active = brake_hold_active_;
+    }
     trajectory_.begin_tick();
-    std::copy_n(channel_outputs_, RK_MAX_PROCESS_CHANNELS, channel_outputs_backup_);
-    std::copy_n(commanded_position_, RK_MAX_JOINTS, commanded_position_backup_);
-    std::copy_n(velocity_anchor_pending_, RK_MAX_JOINTS,
+    std::copy_n(channel_outputs_, blueprint_.channel_count, channel_outputs_backup_);
+    std::copy_n(commanded_position_, blueprint_.joint_count, commanded_position_backup_);
+    std::copy_n(velocity_anchor_pending_, blueprint_.joint_count,
         velocity_anchor_pending_backup_);
 
     const bool has_command = !commands.empty();
     rk_command_kind final_kind = RK_COMMAND_NONE;
     uint64_t final_timestamp_ns = 0;
-    rk_safety_state safety = RK_SAFETY_READY;
-    rk_robot_state &current = owner_state_;
-    {
-        std::lock_guard state_lock(state_mutex_);
-        current = state_;
-        safety = state_.safety;
-    }
+    const rk_robot_state &current = state_backup_;
     if (owner_time_ns == UINT64_MAX)
         owner_time_ns = current.source_timestamp_ns +
             static_cast<uint64_t>(std::max<int64_t>(0, period_.count()));
@@ -1937,6 +2056,7 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
             static_cast<uint64_t>(std::ceil(duration_seconds * 1'000'000'000.0)), ramp_hits_limit};
     };
     auto has_gears = [&]() {
+        if (!control_.gears.touched) return false;
         return std::any_of(control_.gears.relations.begin(), control_.gears.relations.end(),
             [](const auto &relation) { return relation.active; });
     };
@@ -2111,7 +2231,7 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
                     // Keep Held restart ownership separate: HOLD retains its
                     // exact continuous source reference instead.
                     if(!pending_device_stop_source_) {
-                        std::lock_guard state_lock(state_mutex_);
+                        std::lock_guard queue_lock(queue_mutex_);
                         pending_device_stop_source_=state_.source_timestamp_ns;
                     }
                 }
@@ -2130,7 +2250,7 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
                     // ramp is never sent to a queue-executing endpoint.
                     reset_control();
                     if (!pending_device_stop_source_) {
-                        std::lock_guard state_lock(state_mutex_);
+                        std::lock_guard queue_lock(queue_mutex_);
                         pending_device_stop_source_ = state_.source_timestamp_ns;
                     }
                     controlled_stop = false;
@@ -2508,12 +2628,11 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
     const bool device_plan_cycle = endpoint_->executes_trajectory_queue() &&
         (!trajectory_.empty() || control_.trajectory_active || control_.stop_ramp_active);
     rk_robot_command &output = owner_output_;
-    std::memset(&output, 0, sizeof(output));
-    output.struct_size = sizeof(output);
+    reset_robot_command(output, owner_output_dirty_targets_);
     output.timestamp_ns = has_command ? final_timestamp_ns : 0;
     if (lifecycle_command && !controlled_stop && final_kind != RK_COMMAND_HOLD &&
         final_kind != RK_COMMAND_RESUME) {
-        output.kind = final_kind == RK_COMMAND_ABORT ? RK_COMMAND_STOP : final_kind;
+        output.kind = final_kind == RK_COMMAND_ABORT ? static_cast<rk_command_kind>(RK_COMMAND_STOP) : final_kind;
         output.target_count = 0;
     } else if (!trajectory_.empty()) {
         while (trajectory_.size() > 1 &&
@@ -2529,15 +2648,29 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
         output.reference_duration = std::chrono::duration<double>(period_).count();
         // Predict with the same clock integration the next cycle will use. Holding and
         // resuming therefore use the next command's state, including its path clock rate.
-        const auto saved_control = control_;
+        ClockPreviewSnapshot saved_control{};
+        saved_control.trajectory_time_ns = control_.trajectory_time_ns;
+        saved_control.trajectory_time_remainder_ns = control_.trajectory_time_remainder_ns;
+        saved_control.trajectory_rate = control_.trajectory_rate;
+        saved_control.device_queue_end_ns = control_.device_queue_end_ns;
+        saved_control.stop_ramp_time_ns = control_.stop_ramp_time_ns;
+        saved_control.plan_just_submitted = control_.plan_just_submitted;
+        saved_control.hold_requested = control_.hold_requested;
+        saved_control.resume_requested = control_.resume_requested;
+        saved_control.stop_accel_count = std::min<uint32_t>(
+            blueprint_.joint_count, RK_MAX_TRAJECTORY_JOINTS);
+        std::copy_n(control_.stop_path_accelerations, saved_control.stop_accel_count,
+            saved_control.stop_path_accelerations);
         std::optional<motionkit::PathClockRateFilter::Checkpoint> saved_clock;
         if(control_.path_clock)saved_clock=control_.path_clock->checkpoint();
         const bool saved_crossed = stop_crossed_queue_end;
         const double saved_crossing_rate = stop_crossing_rate;
         const double saved_after_crossing = stop_after_crossing_seconds;
         const bool saved_completed = trajectory_stop_completed;
-        double saved_stop_velocities[RK_MAX_JOINTS]{};
-        std::copy_n(stop_path_velocities, blueprint_.joint_count, saved_stop_velocities);
+        double saved_stop_velocities[RK_MAX_TRAJECTORY_JOINTS]{};
+        const uint32_t saved_vel_count = std::min<uint32_t>(
+            blueprint_.joint_count, RK_MAX_TRAJECTORY_JOINTS);
+        std::copy_n(stop_path_velocities, saved_vel_count, saved_stop_velocities);
         preview_clock=true;
         advance_reference_clock();
         preview_clock=false;
@@ -2588,9 +2721,18 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
             end_rate = 1.0;
         }
         if(saved_clock && !control_.path_clock->restore(*saved_clock))return RK_ERROR_INVALID_STATE;
-        control_ = saved_control;
+        control_.trajectory_time_ns = saved_control.trajectory_time_ns;
+        control_.trajectory_time_remainder_ns = saved_control.trajectory_time_remainder_ns;
+        control_.trajectory_rate = saved_control.trajectory_rate;
+        control_.device_queue_end_ns = saved_control.device_queue_end_ns;
+        control_.stop_ramp_time_ns = saved_control.stop_ramp_time_ns;
+        control_.plan_just_submitted = saved_control.plan_just_submitted;
+        control_.hold_requested = saved_control.hold_requested;
+        control_.resume_requested = saved_control.resume_requested;
+        std::copy_n(saved_control.stop_path_accelerations, saved_control.stop_accel_count,
+            control_.stop_path_accelerations);
         if(path_clock_failed)return RK_ERROR_LIMIT;
-        std::copy_n(saved_stop_velocities, blueprint_.joint_count, stop_path_velocities);
+        std::copy_n(saved_stop_velocities, saved_vel_count, stop_path_velocities);
         stop_crossed_queue_end = saved_crossed;
         stop_crossing_rate = saved_crossing_rate;
         stop_after_crossing_seconds = saved_after_crossing;
@@ -2672,7 +2814,9 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
                     trajectory_.back().ends_at_rest && trajectory_.back().plan_id != 0);
                 if(clock_discard_rest) {
                     if(endpoint_->executes_trajectory_queue()) {
-                        rk_robot_command stop{};stop.struct_size=sizeof(stop);stop.kind=RK_COMMAND_STOP;
+                        rk_robot_command &stop = owner_scratch_command_;
+                        reset_robot_command(stop, 0);
+                        stop.kind=RK_COMMAND_STOP;
                         const auto applied=apply_intermediate_lifecycle(stop);
                         if(applied!=RK_OK)return applied;
                     }
@@ -2696,11 +2840,7 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
         output.kind = RK_COMMAND_JOINT_TARGETS;
         const auto period_seconds = std::chrono::duration<double>(period_).count();
         uint32_t active_count = 0;
-        rk_robot_state &current = owner_target_state_;
-        {
-            std::lock_guard state_lock(state_mutex_);
-            current = state_;
-        }
+        const rk_robot_state &current = state_backup_;
         for (uint32_t joint = 0; joint < blueprint_.joint_count; ++joint) {
             if (!control_.active[joint]) {
                 // A process master keeps turning across program barriers and drained chunks.
@@ -2799,8 +2939,8 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
                 // Stop the endpoint's motion first, while keeping its position
                 // loop enabled. Host-owned joints then hold the measured pose;
                 // a queued device retains its own stopped position reference.
-                rk_robot_command stopped{};
-                stopped.struct_size = sizeof(stopped);
+                rk_robot_command &stopped = owner_scratch_command_;
+                reset_robot_command(stopped, 0);
                 stopped.kind = RK_COMMAND_STOP;
                 stopped.sequence = ++endpoint_command_sequence_;
                 const auto result = endpoint_->apply(stopped);
@@ -2823,7 +2963,7 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
         output.kind = RK_COMMAND_JOINT_TARGETS;
         output.target_count = 0;
     }
-    if ((servo_enabled || stop_holding && !endpoint_->executes_trajectory_queue()) &&
+    if ((servo_enabled || (stop_holding && !endpoint_->executes_trajectory_queue())) &&
         output.kind == RK_COMMAND_JOINT_TARGETS) {
         for (uint32_t i = 0; i < blueprint_.brake_count; ++i) {
             const auto joint = blueprint_.brakes[i].joint;
@@ -2902,19 +3042,36 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
         }
     }
     output.sequence = ++endpoint_command_sequence_;
-    const bool device_executes = (device_plan_cycle || stop_holding && endpoint_->executes_trajectory_queue()) &&
+    owner_output_dirty_targets_ = std::max(owner_output_dirty_targets_, output.target_count);
+    const bool device_executes = (device_plan_cycle || (stop_holding && endpoint_->executes_trajectory_queue())) &&
         output.kind == RK_COMMAND_JOINT_TARGETS;
-    auto endpoint_output = output;
-    if (endpoint_output.kind == RK_COMMAND_JOINT_TARGETS)
-        for (uint32_t index = 0; index < endpoint_output.target_count; ++index) {
-            auto &target = endpoint_output.targets[index];
-            if (target.mode == RK_TARGET_POSITION || target.mode == RK_TARGET_SERVO) {
-                target.target -= coordinate_offsets_[target.joint];
-                if (index < RK_MAX_SERVO_JOINTS && endpoint_output.reference_duration > 0.0)
-                    endpoint_output.reference_end_position[index] -= coordinate_offsets_[target.joint];
+    const rk_robot_command *to_apply = &output;
+    if (!device_executes && output.kind == RK_COMMAND_JOINT_TARGETS) {
+        bool has_offset = false;
+        for (uint32_t index = 0; index < output.target_count; ++index) {
+            const auto &target = output.targets[index];
+            if ((target.mode == RK_TARGET_POSITION || target.mode == RK_TARGET_SERVO) &&
+                coordinate_offsets_[target.joint] != 0.0) {
+                has_offset = true;
+                break;
             }
         }
-    const auto result = device_executes ? RK_OK : endpoint_->apply(endpoint_output);
+        if (has_offset) {
+            copy_robot_command_active(owner_endpoint_output_, output,
+                                      owner_endpoint_output_dirty_targets_);
+            owner_endpoint_output_dirty_targets_ = output.target_count;
+            for (uint32_t index = 0; index < owner_endpoint_output_.target_count; ++index) {
+                auto &target = owner_endpoint_output_.targets[index];
+                if (target.mode == RK_TARGET_POSITION || target.mode == RK_TARGET_SERVO) {
+                    target.target -= coordinate_offsets_[target.joint];
+                    if (index < RK_MAX_SERVO_JOINTS && owner_endpoint_output_.reference_duration > 0.0)
+                        owner_endpoint_output_.reference_end_position[index] -= coordinate_offsets_[target.joint];
+                }
+            }
+            to_apply = &owner_endpoint_output_;
+        }
+    }
+    const auto result = device_executes ? RK_OK : endpoint_->apply(*to_apply);
     if (result != RK_OK) {
         latch_fault();
         return result;
@@ -3016,27 +3173,31 @@ rk_result RobotRuntime::publish_sample_impl(uint64_t timestamp_ns,
                                             rk_result sample_result) {
     std::lock_guard owner_lock(owner_mutex_);
     last_owner_timestamp_ns_ = timestamp_ns;
-    rk_robot_state next;
-    {
-        std::lock_guard state_lock(state_mutex_);
-        next = state_;
+    // Every writer to state_ holds owner_mutex_, so reading state_ needs no state_mutex_.
+    const auto runtime_mode = state_.mode;
+    const auto runtime_safety = state_.safety;
+    const auto trajectory_queue_depth = state_.trajectory_queue_depth;
+    const auto trajectory_active = state_.trajectory_active;
+    const auto trajectory_time_ns = state_.trajectory_time_ns;
+    const auto trajectory_duration_ns = state_.trajectory_duration_ns;
+    const auto trajectory_tag = state_.trajectory_tag;
+    const auto trajectory_tag_time_ns = state_.trajectory_tag_time_ns;
+    const auto session_state = state_.session_state;
+    const auto active_plan_id = state_.active_plan_id;
+    const auto committed_until_ns = state_.committed_until_ns;
+    const auto queue_end_time_ns = state_.queue_end_time_ns;
+    rk_robot_state &next = owner_sample_state_;
+    rk_result result;
+    if (sample) {
+        copy_robot_state_active(next, *sample);
+        result = sample_result;
+    } else {
+        copy_robot_state_active(next, state_);
+        next.source_timestamp_ns = 0;
+        next.received_timestamp_ns = 0;
+        next.sensor_count = 0;
+        result = endpoint_->sample(timestamp_ns, next);
     }
-    const auto runtime_mode = next.mode;
-    const auto runtime_safety = next.safety;
-    const auto trajectory_queue_depth = next.trajectory_queue_depth;
-    const auto trajectory_active = next.trajectory_active;
-    const auto trajectory_time_ns = next.trajectory_time_ns;
-    const auto trajectory_duration_ns = next.trajectory_duration_ns;
-    const auto trajectory_tag = next.trajectory_tag;
-    const auto trajectory_tag_time_ns = next.trajectory_tag_time_ns;
-    const auto session_state = next.session_state;
-    const auto active_plan_id = next.active_plan_id;
-    const auto committed_until_ns = next.committed_until_ns;
-    const auto queue_end_time_ns = next.queue_end_time_ns;
-    next.source_timestamp_ns = 0;
-    next.received_timestamp_ns = 0;
-    next.sensor_count = 0;
-    const auto result = sample ? (next = *sample, sample_result) : endpoint_->sample(timestamp_ns, next);
     if (result == RK_OK && next.joint_count == blueprint_.joint_count)
         for (uint32_t joint = 0; joint < next.joint_count; ++joint)
             next.position[joint] += coordinate_offsets_[joint];
@@ -3095,7 +3256,17 @@ rk_result RobotRuntime::publish_sample_impl(uint64_t timestamp_ns,
         }
     }
     {
-        std::lock_guard queue_lock(queue_mutex_);
+        const bool had_device_stop = pending_device_stop_source_.has_value();
+        const bool clear_device_stop = had_device_stop &&
+            next.source_timestamp_ns > *pending_device_stop_source_ &&
+            next.trajectory_active == 0 && next.trajectory_queue_depth == 0 &&
+            next.safety != RK_SAFETY_FAULT && next.safety != RK_SAFETY_EMERGENCY_STOP &&
+            std::all_of(next.velocity, next.velocity + blueprint_.joint_count,
+                [](double velocity) { return std::abs(velocity) <= 1e-6; });
+        if (clear_device_stop) {
+            std::lock_guard queue_lock(queue_mutex_);
+            pending_device_stop_source_.reset();
+        }
         std::lock_guard state_lock(state_mutex_);
         // The first accepted observation establishes the held origin for untouched joints.
         // Explicit commands and plans already own their anchors, even before that observation.
@@ -3127,23 +3298,17 @@ rk_result RobotRuntime::publish_sample_impl(uint64_t timestamp_ns,
             }
         }
         next.struct_size = sizeof(next);
-        if (pending_device_stop_source_ &&
-            next.source_timestamp_ns > *pending_device_stop_source_ &&
-            next.trajectory_active == 0 && next.trajectory_queue_depth == 0 &&
-            next.safety != RK_SAFETY_FAULT && next.safety != RK_SAFETY_EMERGENCY_STOP &&
-            std::all_of(next.velocity, next.velocity + blueprint_.joint_count,
-                [](double velocity) { return std::abs(velocity) <= 1e-6; })) {
+        if (clear_device_stop) {
             std::copy_n(next.position, blueprint_.joint_count, commanded_position_);
             project_commanded_couplings(blueprint_, commanded_position_);
-            pending_device_stop_source_.reset();
         }
-        if (pending_device_stop_source_ && next.safety != RK_SAFETY_FAULT &&
+        if (had_device_stop && !clear_device_stop && next.safety != RK_SAFETY_FAULT &&
             next.safety != RK_SAFETY_EMERGENCY_STOP) {
             next.mode = RK_ROBOT_MODE_STOPPING;
             next.session_state = RK_SESSION_STOPPING;
             next.trajectory_active = 1;
         }
-        state_ = next;
+        copy_robot_state_active(state_, next);
         if (endpoint_->executes_trajectory_queue() && !device_anchor_initialized_ &&
             next.source_timestamp_ns != 0 && result == RK_OK &&
             !control_.trajectory_active && trajectory_.empty() && !control_.stop_ramp_active) {
@@ -3230,9 +3395,155 @@ void RobotRuntime::TrajectoryQueue::reset() {
     begin_tick();
 }
 
+void RobotRuntime::ControlState::copy_active_from(
+    const ControlState &src, uint32_t joint_count, uint32_t channel_count) {
+    if (this == &src) return;
+    const uint32_t joints = std::min<uint32_t>(joint_count, RK_MAX_JOINTS);
+    const uint32_t servo_joints = std::min<uint32_t>(joint_count, RK_MAX_SERVO_JOINTS);
+    const uint32_t traj_joints = std::min<uint32_t>(joint_count, RK_MAX_TRAJECTORY_JOINTS);
+    const uint32_t channels = std::min<uint32_t>(channel_count, RK_MAX_PROCESS_CHANNELS);
+
+    const bool had_gears = gears.touched;
+    gears.copy_from(src.gears);
+    if (servo_joints > 0 && (had_gears || src.gears.touched)) {
+        if (src.gears.touched)
+            std::copy_n(src.gear_additive_position, servo_joints, gear_additive_position);
+        else
+            std::fill_n(gear_additive_position, servo_joints, 0.0);
+    }
+    gear_invalid = src.gear_invalid;
+    if (joints > 0) {
+        std::copy_n(src.targets, joints, targets);
+        std::copy_n(src.position_reference, joints, position_reference);
+        std::copy_n(src.active, joints, active);
+        std::copy_n(src.reference_initialized, joints, reference_initialized);
+        std::copy_n(src.velocity_expiry_ns, joints, velocity_expiry_ns);
+        std::copy_n(src.stop_ramp_positions, joints, stop_ramp_positions);
+        std::copy_n(src.stop_ramp_velocities, joints, stop_ramp_velocities);
+    }
+    if (servo_joints > 0)
+        std::copy_n(src.servos, servo_joints, servos);
+    if (traj_joints > 0) {
+        std::copy_n(src.control_acceleration, traj_joints, control_acceleration);
+        std::copy_n(src.stop_path_accelerations, traj_joints, stop_path_accelerations);
+    }
+    if (!src.events.empty() || !events.empty())
+        events = src.events;
+    device_queue_end_ns = src.device_queue_end_ns;
+    if (channels > 0) {
+        std::copy_n(src.channel_values, channels, channel_values);
+        std::copy_n(src.last_fired_values, channels, last_fired_values);
+        std::copy_n(src.channel_hold_policies, channels, channel_hold_policies);
+        std::copy_n(src.channel_has_fired, channels, channel_has_fired);
+    }
+    if (src.trajectory_history_valid) {
+        trajectory_history.point.time_from_start_ns = src.trajectory_history.point.time_from_start_ns;
+        trajectory_history.point.joint_count = src.trajectory_history.point.joint_count;
+        trajectory_history.point.positions = src.trajectory_history.point.positions;
+        trajectory_history.segment = src.trajectory_history.segment;
+        trajectory_history.has_segment = src.trajectory_history.has_segment;
+        trajectory_history.chunk_base_time_ns = src.trajectory_history.chunk_base_time_ns;
+        trajectory_history.tag = src.trajectory_history.tag;
+        trajectory_history.plan_id = src.trajectory_history.plan_id;
+        trajectory_history.plan_flags = src.trajectory_history.plan_flags;
+        trajectory_history.clock_primary_end_ns = src.trajectory_history.clock_primary_end_ns;
+        trajectory_history.ends_at_rest = src.trajectory_history.ends_at_rest;
+        if (traj_joints > 0)
+            std::copy_n(src.trajectory_history.control_acceleration, traj_joints,
+                trajectory_history.control_acceleration);
+    } else if (trajectory_history_valid) {
+        trajectory_history.point.positions.clear();
+        trajectory_history.segment.coefficients.clear();
+        trajectory_history.has_segment = false;
+    }
+    trajectory_history_valid = src.trajectory_history_valid;
+    trajectory_time_ns = src.trajectory_time_ns;
+    trajectory_active = src.trajectory_active;
+    idle_plan_rest = src.idle_plan_rest;
+    plan_just_submitted = src.plan_just_submitted;
+    trajectory_tag = src.trajectory_tag;
+    trajectory_tag_time_ns = src.trajectory_tag_time_ns;
+    active_plan_id = src.active_plan_id;
+    trajectory_rate = src.trajectory_rate;
+    requested_feed_scale = src.requested_feed_scale;
+    if (path_clock != src.path_clock)
+        path_clock = src.path_clock;
+    path_clock_width_periods = src.path_clock_width_periods;
+    path_clock_rest_hold = src.path_clock_rest_hold;
+    path_clock_discard_at_rest = src.path_clock_discard_at_rest;
+    resume_restore_pending = src.resume_restore_pending;
+    trajectory_time_remainder_ns = src.trajectory_time_remainder_ns;
+    stop_ramp_time_ns = src.stop_ramp_time_ns;
+    stop_ramp_duration_ns = src.stop_ramp_duration_ns;
+    stop_ramp_active = src.stop_ramp_active;
+    hold_requested = src.hold_requested;
+    resume_requested = src.resume_requested;
+    diagnostic_code = src.diagnostic_code;
+    stop_ramp_hits_limit = src.stop_ramp_hits_limit;
+    stop_ramp_homing = src.stop_ramp_homing;
+}
+
+void RobotRuntime::ControlState::reset() noexcept {
+    gears.reset();
+    std::fill_n(gear_additive_position, RK_MAX_SERVO_JOINTS, 0.0);
+    gear_invalid = false;
+    std::memset(targets, 0, sizeof(targets));
+    std::memset(servos, 0, sizeof(servos));
+    std::fill_n(position_reference, RK_MAX_JOINTS, 0.0);
+    std::fill_n(active, RK_MAX_JOINTS, false);
+    std::fill_n(reference_initialized, RK_MAX_JOINTS, false);
+    std::fill_n(velocity_expiry_ns, RK_MAX_JOINTS, uint64_t{0});
+    events.clear();
+    device_queue_end_ns = 0;
+    std::memset(channel_values, 0, sizeof(channel_values));
+    std::memset(last_fired_values, 0, sizeof(last_fired_values));
+    std::memset(channel_hold_policies, 0, sizeof(channel_hold_policies));
+    std::fill_n(channel_has_fired, RK_MAX_PROCESS_CHANNELS, false);
+    trajectory_history.point.time_from_start_ns = 0;
+    trajectory_history.point.joint_count = 0;
+    trajectory_history.point.positions.clear();
+    trajectory_history.segment = {};
+    trajectory_history.has_segment = false;
+    trajectory_history.chunk_base_time_ns = 0;
+    trajectory_history.tag = 0;
+    trajectory_history.plan_id = 0;
+    trajectory_history.plan_flags = 0;
+    trajectory_history.clock_primary_end_ns = 0;
+    trajectory_history.ends_at_rest = true;
+    std::fill_n(trajectory_history.control_acceleration, RK_MAX_TRAJECTORY_JOINTS, 0.0);
+    trajectory_history_valid = false;
+    trajectory_time_ns = 0;
+    trajectory_active = false;
+    idle_plan_rest = false;
+    plan_just_submitted = false;
+    trajectory_tag = 0;
+    trajectory_tag_time_ns = 0;
+    active_plan_id = 0;
+    trajectory_rate = 1.0;
+    requested_feed_scale = 1.0;
+    path_clock.reset();
+    path_clock_width_periods = 0;
+    path_clock_rest_hold = false;
+    path_clock_discard_at_rest = false;
+    resume_restore_pending = false;
+    std::fill_n(control_acceleration, RK_MAX_TRAJECTORY_JOINTS, 0.0);
+    trajectory_time_remainder_ns = 0.0;
+    stop_ramp_time_ns = 0;
+    stop_ramp_duration_ns = 0;
+    std::fill_n(stop_ramp_positions, RK_MAX_JOINTS, 0.0);
+    std::fill_n(stop_ramp_velocities, RK_MAX_JOINTS, 0.0);
+    std::fill_n(stop_path_accelerations, RK_MAX_TRAJECTORY_JOINTS, 0.0);
+    stop_ramp_active = false;
+    hold_requested = false;
+    resume_requested = false;
+    diagnostic_code = 0;
+    stop_ramp_hits_limit = false;
+    stop_ramp_homing = false;
+}
+
 void RobotRuntime::reset_control() {
     trajectory_.clear();
-    control_ = {};
+    control_.reset();
 }
 
 void RobotRuntime::discard_pending_commands() noexcept {
@@ -3244,21 +3555,23 @@ void RobotRuntime::discard_pending_commands_locked() noexcept {
     endpoint_->discard_pending();
     std::lock_guard state_lock(state_mutex_);
     if (state_backup_valid_) {
-        state_ = state_backup_;
+        copy_robot_state_active(state_, state_backup_);
         trajectory_.undo_tick();
-        control_ = control_backup_;
+        control_.copy_active_from(control_backup_, blueprint_.joint_count, blueprint_.channel_count);
         if(path_clock_tick_backup_ && control_.path_clock &&
                 !control_.path_clock->restore(*path_clock_tick_backup_))std::terminate();
-        brake_interlocks_ = brake_backup_.interlocks;
-        std::copy_n(brake_backup_.sample_sequences, RK_MAX_JOINTS, brake_sample_sequences_);
-        std::copy_n(brake_backup_.sample_owner_ns, RK_MAX_JOINTS, brake_sample_owner_ns_);
-        std::copy_n(brake_backup_.hold_positions, RK_MAX_JOINTS, brake_hold_positions_);
-        std::copy_n(brake_backup_.powered, RK_MAX_JOINTS, brake_powered_);
-        brakes_motion_ready_ = brake_backup_.motion_ready;
-        brake_hold_active_ = brake_backup_.hold_active;
-        std::copy_n(channel_outputs_backup_, RK_MAX_PROCESS_CHANNELS, channel_outputs_);
-        std::copy_n(commanded_position_backup_, RK_MAX_JOINTS, commanded_position_);
-        std::copy_n(velocity_anchor_pending_backup_, RK_MAX_JOINTS,
+        if (blueprint_.brake_count > 0) {
+            brake_interlocks_ = brake_backup_.interlocks;
+            std::copy_n(brake_backup_.sample_sequences, blueprint_.brake_count, brake_sample_sequences_);
+            std::copy_n(brake_backup_.sample_owner_ns, blueprint_.brake_count, brake_sample_owner_ns_);
+            std::copy_n(brake_backup_.hold_positions, blueprint_.joint_count, brake_hold_positions_);
+            std::copy_n(brake_backup_.powered, blueprint_.brake_count, brake_powered_);
+            brakes_motion_ready_ = brake_backup_.motion_ready;
+            brake_hold_active_ = brake_backup_.hold_active;
+        }
+        std::copy_n(channel_outputs_backup_, blueprint_.channel_count, channel_outputs_);
+        std::copy_n(commanded_position_backup_, blueprint_.joint_count, commanded_position_);
+        std::copy_n(velocity_anchor_pending_backup_, blueprint_.joint_count,
             velocity_anchor_pending_);
         state_backup_valid_ = false;
     }
@@ -3281,16 +3594,17 @@ void RobotRuntime::reset_state() noexcept {
     {
         std::lock_guard queue_lock(queue_mutex_);
         commands_.clear();
+        commands_pending_.store(false, std::memory_order_release);
         last_command_sequence_ = 0;
     }
     std::lock_guard state_lock(state_mutex_);
-    state_ = {};
+    std::memset(&state_, 0, sizeof(state_));
     state_.struct_size = sizeof(state_);
     state_.joint_count = blueprint_.joint_count;
-    state_.safety = endpoint_ ? endpoint_->initial_safety_state() : RK_SAFETY_READY;
+    state_.safety = endpoint_ ? endpoint_->initial_safety_state() : static_cast<rk_safety_state>(RK_SAFETY_READY);
     state_.mode = state_.safety == RK_SAFETY_EMERGENCY_STOP ||
         state_.safety == RK_SAFETY_FAULT ? RK_ROBOT_MODE_FAULT : RK_ROBOT_MODE_IDLE;
-    control_ = {};
+    control_.reset();
     coordinate_offsets_.fill(0.0);
     reference_latched_.fill(false);
     limit_inputs_.fill(false);
@@ -3304,7 +3618,7 @@ void RobotRuntime::reset_state() noexcept {
     std::fill_n(commanded_position_backup_, RK_MAX_JOINTS, 0.0);
     std::fill_n(velocity_anchor_pending_, RK_MAX_JOINTS, false);
     std::fill_n(velocity_anchor_pending_backup_, RK_MAX_JOINTS, false);
-    control_backup_ = {};
+    control_backup_.reset();
     for (auto &brake : brake_interlocks_) brake.reset();
     brakes_motion_ready_ = true;
     brake_hold_active_ = false;
@@ -3335,7 +3649,9 @@ rk_result RobotRuntime::device_homing_control(const rk_device_homing_control &co
         const auto result = endpoint_ ? endpoint_->device_homing_control(control) : RK_ERROR_BACKEND;
         std::lock_guard state_lock(state_mutex_);
         safe_channels(current_owner_time_ns_, RK_EVENT_STOP_SAFE);
-        commands_.clear(); reset_control(); pending_homing_stop_.reset();
+        commands_.clear();
+        commands_pending_.store(false, std::memory_order_release);
+        reset_control(); pending_homing_stop_.reset();
         state_.mode = RK_ROBOT_MODE_FAULT; state_.safety = RK_SAFETY_EMERGENCY_STOP;
         state_backup_valid_ = false;
         // A counter batch may already have applied: retain uncertain calibration.
@@ -3356,6 +3672,7 @@ rk_result RobotRuntime::device_homing_status(uint64_t sequence) {
             std::lock_guard state_lock(state_mutex_);
             safe_channels(current_owner_time_ns_, RK_EVENT_STOP_SAFE, false, true);
             commands_.clear();
+            commands_pending_.store(false, std::memory_order_release);
             reset_control();
             device_queue_active_ = false;
             state_.trajectory_active = 0; state_.trajectory_queue_depth = 0;

@@ -16,7 +16,7 @@ class StepNamesSmoke {
   static function plate(extra:Int):{names:Array<String>, top:String, saved:String} {
     var top = "";
     var document = DocumentBuilder.build(b -> {
-      for (k in 0...extra) b.boxBetween(100, 101, 0, 1, 0, 1);
+      for (_ in 0...extra) b.boxBetween(100, 101, 0, 1, 0, 1);
       var section = new Outline(0, 0).line(20, 0).to("top", 20, 5).line(0, 5).close();
       var body:Null<Feature> = null;
       b.group("Frame", () -> body = b.label(section.extruded(b, new Plane(new Vector(0, 0, 0), Vector.X(), Vector.Z()),
@@ -69,7 +69,7 @@ class StepNamesSmoke {
       var refused = try {
         b.label(profile, "Late profile");
         false;
-      } catch (error:Exception) true;
+      } catch (_:Exception) true;
       check(refused, "a step whose faces were already named cannot be named after them");
       b.output(b.unionAll([a, c, d]));
     });

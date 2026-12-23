@@ -891,7 +891,7 @@ class MobileDriveAndNavigationTests {
 
     function observe(tick:Int):PerceptionSnapshot {
       simulationHarness.step(Int64.ofInt(tick));
-      var snapshot = robot.snapshot();
+      robot.snapshot();
       return framedPerception.observe(robot.streams().latestFrames());
     }
     var clear = observe(1);

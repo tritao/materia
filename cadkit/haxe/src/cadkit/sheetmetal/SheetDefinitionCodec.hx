@@ -43,17 +43,17 @@ class SheetDefinitionCodec {
     SheetDefinitions.validateVersion(record);
     var sheet = new Sheet(SheetStockCodec.restore(record.material, record.thickness), location(record.placement));
     for (wall in record.walls) {
-      var inserted = sheet.addWall(wall.id, restoreOutline(wall.outline));
+      sheet.addWall(wall.id, restoreOutline(wall.outline));
     }
     for (bend in record.bends) {
       var cuts = [for (cut in bend.cuts) new BendCut(restoreOutline(cut.region), cut.owner, cut.origin)];
-      var inserted = sheet.insertConnection(new Bend(bend.id, bend.wallA, restoreAttachment(bend.edgeA),
+      sheet.insertConnection(new Bend(bend.id, bend.wallA, restoreAttachment(bend.edgeA),
         bend.wallB, restoreAttachment(bend.edgeB), bend.angle, bend.radius, cuts));
     }
     for (rip in record.rips) {
-      var inserted = sheet.rip(rip);
+      sheet.rip(rip);
     }
-    var checked = sheet.evaluate(sheet.flat());
+    sheet.evaluate(sheet.flat());
     return sheet;
   }
 

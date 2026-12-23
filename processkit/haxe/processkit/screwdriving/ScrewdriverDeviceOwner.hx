@@ -14,7 +14,7 @@ private enum ScrewdriverRequest {
 
 /** One controller owner keeps acquisition and watchdog polling independent of planning.
     A stop discards pending drive requests. Faults require a new owner, never replay. */
-class ScrewdriverDeviceOwner implements ScrewdriverOutputs implements ScrewdriverFeedback implements ScrewdriverDeviceControl implements ScrewdriverAcquisitionSource {
+class ScrewdriverDeviceOwner implements ScrewdriverOutputs implements ScrewdriverFeedback implements ScrewdriverDeviceControl implements ScrewdriverAcquisitionSource implements std.Disposable {
   final device:PolledScrewdriverDevice;
   final clock:Void->Float;
   final period:Float;
@@ -120,6 +120,10 @@ class ScrewdriverDeviceOwner implements ScrewdriverOutputs implements Screwdrive
     inhibit();
     mutex.release();
     ended.acquire();
+  }
+
+  public function dispose():Void {
+    close();
   }
   function run():Void {
     var previous = -1.0;

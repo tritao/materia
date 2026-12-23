@@ -7,7 +7,7 @@ import cadkit.Shape;
 /** Owns its shape and optional last operation. Inputs to modeling methods are borrowed.
  * Returned models are independent owners and must be closed, or owned by a Scope.
  */
-class Model {
+class Model implements std.Disposable {
   public final shape:Shape;
   public final operation:Null<Operation>;
 
@@ -19,6 +19,10 @@ class Model {
   public function close():Void {
     shape.close();
     if (operation != null) operation.close();
+  }
+
+  public function dispose():Void {
+    close();
   }
 
   public function valid():Bool {

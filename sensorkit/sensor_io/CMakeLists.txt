@@ -6,6 +6,9 @@ add_library(nativekit_sensor_io ${NK_LIBRARY_TYPE}
 add_library(NativeKit::sensor_io ALIAS nativekit_sensor_io)
 
 target_compile_features(nativekit_sensor_io PRIVATE cxx_std_20)
+if(NOT MSVC)
+    target_compile_options(nativekit_sensor_io PRIVATE -Wall -Wextra)
+endif()
 target_compile_definitions(nativekit_sensor_io PRIVATE
     NKSENSOR_WIRE_BUILDING_LIBRARY
     NKSENSOR_STREAM_BUILDING_LIBRARY)

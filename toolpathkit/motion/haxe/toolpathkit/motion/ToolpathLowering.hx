@@ -149,7 +149,7 @@ class ToolpathLowering {
           flush();
           drainQueued();
           add(MotionOp.WaitInput(channel, InputPredicate.Equals(EventValue.Digital(expected)), timeout), span);
-        case FeedPerRevolution(master, axis, distance, span):
+        case FeedPerRevolution(master, axis, distance, _):
           flush();
           drainQueued();
           if (axis != machine.xAxisId

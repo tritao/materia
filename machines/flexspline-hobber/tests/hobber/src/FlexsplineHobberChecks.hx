@@ -106,7 +106,7 @@ class FlexsplineHobberChecks {
 
     check(machine.checkGroups().items.length == 0, "every hobber member has authored functional ownership");
     var ownership = machine.functionalGroups(), count = 0;
-    for (id in ownership.keys()) count++;
+    for (_ in ownership.keys()) count++;
     check(count == machine.components().length, "hobber ownership is total and single-valued");
     for (id in [
       "railXLeft",
@@ -118,8 +118,10 @@ class FlexsplineHobberChecks {
       "Xscale",
       "XscaleHead",
       "Xskirt"
-    ])
-      check(ownership.get(id).startsWith("X axis"), "X function includes fixed and moving " + id);
+    ]) {
+      var group = ownership.get(id);
+      check(group != null && group.startsWith("X axis"), "X function includes fixed and moving " + id);
+    }
     var selections = machine.sets();
     var movesX = selections.filter(s -> s.id == "moves:X")[0].members;
     check(movesX.indexOf("Xbridge") >= 0 && movesX.indexOf("column/casting") >= 0
@@ -274,9 +276,11 @@ class FlexsplineHobberChecks {
       var joint = model.definition("hobber").joints;
       check(joint.filter(j -> j.id == FlexsplineHobber.C).length == 1, "independent table C joint");
       var definition = model.definition("hobber");
-      check(definition.couplings.filter(k -> (k.source == FlexsplineHobber.B && k.target == FlexsplineHobber.C)
+      var couplings = definition.couplings;
+      if (couplings == null) throw "missing couplings";
+      check(couplings.filter(k -> (k.source == FlexsplineHobber.B && k.target == FlexsplineHobber.C)
         || (k.source == FlexsplineHobber.C && k.target == FlexsplineHobber.B)).length == 0
-        && definition.couplings.filter(k -> k.source == FlexsplineHobber.B).length == 1,
+        && couplings.filter(k -> k.source == FlexsplineHobber.B).length == 1,
         "B/C have no mechanical gear coupling (B's only coupling is the belt to its servo)");
       for (axis in ["X", "Y", "Z"]) {
         var matching = joint.filter(k -> k.id == hobber.HobberDrives.jointId(axis));
@@ -289,7 +293,7 @@ class FlexsplineHobberChecks {
         [for (mount in machine.precisionMounts) mount.name => mount.name]).hasErrors(),
         "foundation precision mounts all land on inserts");
       for (axis in ["X", "Y", "Z"]) {
-        var matching = definition.couplings.filter(k -> k.id == hobber.HobberDrives.member(axis, "lead"));
+        var matching = couplings.filter(k -> k.id == hobber.HobberDrives.member(axis, "lead"));
         check(matching.length == 1, "one physical screw coupling for " + axis);
         var coupling = matching[0];
         near(Math.abs(coupling.ratio), 2 * Math.PI / 5, 1e-12, "ball screw derives rad/mm coupling");

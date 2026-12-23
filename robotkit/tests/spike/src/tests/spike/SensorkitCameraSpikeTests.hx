@@ -39,9 +39,11 @@ class SensorkitCameraSpikeTests {
       Int64.fromFloat(1250000000.0)) == 0 && Int64.compare(frame.receivedTimestampNs,
       Int64.fromFloat(1375000000.0)) == 0,
       "simulation timestamps or clocks were mixed");
-    check(frame.image != null && frame.image.width == 16 && frame.image.height == 16 && frame.image.encoding == "rgb8",
+    var image = frame.image;
+    check(image != null && image.width == 16 && image.height == 16 && image.encoding == "rgb8",
       "rendered RGBA camera conversion failed");
-    var rgb = frame.image.bytes();
+    if (image == null) throw "rendered RGBA camera image missing";
+    var rgb = image.bytes();
     var center = (8 * 16 + 8) * 3;
     check(rgb.get(center) > 200 && rgb.get(center + 1) < 40 && rgb.get(center + 2) < 40,
       "rendered triangle did not survive wire conversion");

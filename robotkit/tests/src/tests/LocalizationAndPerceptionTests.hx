@@ -817,7 +817,7 @@ class LocalizationAndPerceptionTests {
       && Math.abs(inMap[0].detection.pose.y - 3.0) < 0.01 && Math.abs(Math.sin(inMap[0].detection.pose.yaw)) < 0.01,
       "a segment is carried into the map frame with its length and heading");
     // A corner is two segments.
-    var corner = [for (ray in 0...360) 10.0];
+    var corner = [for (_ in 0...360) 10.0];
     for (ray in 0...360) {
       var angle = ray * Math.PI / 180.0, c = Math.cos(angle), s = Math.sin(angle);
       var near = 10.0;

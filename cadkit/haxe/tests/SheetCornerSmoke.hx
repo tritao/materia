@@ -79,7 +79,7 @@ class SheetCornerSmoke {
         near(flat.area(), area, "closed corner develops without overlapping material");
         check(flat.regions().length == 1, "closed corner remains one blank");
         var partial = closed.folded();
-        var changedAngle = partial.set(1, Math.PI / 4);
+        partial.set(1, Math.PI / 4);
         for (state in [closed.folded(), closed.flat(), partial]) {
           var solid = SheetSolid.build(closed, state);
           defer solid.close();
@@ -91,9 +91,9 @@ class SheetCornerSmoke {
     var trimmed = SheetCorner.apply(graph, first, second, Gap, 4, 0, Round, 20, "trimmed-corner");
     check(trimmed.wall(2).outline.area() < graph.wall(2).outline.area(), "large gap trims the first flange");
     check(trimmed.wall(3).outline.area() < graph.wall(3).outline.area(), "large gap trims the second flange");
-    var verified = trimmed.evaluate(trimmed.folded());
+    trimmed.evaluate(trimmed.folded());
     diagnosis("sheet.edge-selection", () -> {
-      var invalid = SheetCorner.apply(graph,
+      SheetCorner.apply(graph,
         new SheetEdgeReference(2, "removed"),
         second,
         Gap,
@@ -104,13 +104,13 @@ class SheetCornerSmoke {
         "invalid");
     });
     diagnosis("sheet.corner-adjacency", () -> {
-      var invalid = SheetCorner.apply(graph, first, first, Gap, 0.5, 0, Round, 8, "invalid");
+      SheetCorner.apply(graph, first, first, Gap, 0.5, 0, Round, 8, "invalid");
     });
     diagnosis("sheet.cut-seam-mismatch", () -> {
-      var invalid = SheetCorner.apply(graph, first, second, Gap, 5, 0, Round, 8, "insufficient-relief");
+      SheetCorner.apply(graph, first, second, Gap, 5, 0, Round, 8, "insufficient-relief");
     });
     diagnosis("sheet.duplicate-contour-edit", () -> {
-      var invalid = SheetCutGeometry.applyEdits(graph,
+      SheetCutGeometry.applyEdits(graph,
         [new SheetContourEdit(2, graph.wall(2).outline), new SheetContourEdit(2, graph.wall(2).outline)],
         []);
     });

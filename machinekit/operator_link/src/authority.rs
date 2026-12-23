@@ -116,7 +116,7 @@ impl<'a> Authority<'a> {
     pub fn holds_authority(&self, now_us: u64) -> bool {
         self.alive
             && now_us.saturating_sub(self.last_seen) <= self.cfg.timeout_us
-            && self.previous.map_or(false, |p| p.position != 0)
+            && self.previous.is_some_and(|p| p.position != 0)
     }
 
     /// What the controller tells the pendant about its lease: none before the first frame, granted while frames keep coming (whatever
@@ -182,7 +182,7 @@ impl<'a> Authority<'a> {
                 refusal = Refusal::NoAxis;
             } else if let Some(rule) = self.cfg.rules.iter().find(|r| r.axis == axis && active & (1 << r.condition) != 0) {
                 refusal = Refusal::Rule(rule.reason);
-            } else if wheel_enable && before.map_or(false, |b| b.flags & FLAG_WHEEL_ENABLE != 0) && s.wheel_delta != 0 {
+            } else if wheel_enable && before.is_some_and(|b| b.flags & FLAG_WHEEL_ENABLE != 0) && s.wheel_delta != 0 {
                 let clamped_delta = i32::from(s.wheel_delta.clamp(-MAX_WHEEL_DELTA_PER_FRAME, MAX_WHEEL_DELTA_PER_FRAME));
                 let distance = clamped_delta.saturating_mul(self.cfg.step_units[s.step as usize]);
                 movement = Some(Move { axis, distance });

@@ -31,7 +31,7 @@ class OutboundSchedulerIntegration {
       }
     });
     var client = TransportInterop.connect("127.0.0.1", port + 1);
-    var failure:Dynamic = null;
+    var failure:Null<Exception> = null;
     try {
       var deadline = std.time.Clock.unixTime() + 5.0;
       while (accepted == null && std.time.Clock.unixTime() < deadline) {

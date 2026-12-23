@@ -60,7 +60,9 @@ class GripperIntegrityTests {
       var poses = effector.solvedPoses();
       PosedParts.scope(posed -> {
         for (entry in effector.components()) {
-          var box = posed.box(entry.component, poses.get(entry.id));
+          var pose = poses.get(entry.id);
+          if (pose == null) throw 'Missing pose for ${entry.id}';
+          var box = posed.box(entry.component, pose);
           minX = Math.min(minX, box.minX);
           minY = Math.min(minY, box.minY);
           maxX = Math.max(maxX, box.maxX);
@@ -84,13 +86,17 @@ class GripperIntegrityTests {
       for (atEnd in [false, true]) {
         var index = atEnd ? hose.route.length - 1 : 0;
         var point = hose.route[index], neighbour = hose.route[atEnd ? index - 1 : index + 1];
-        var world = AssemblyFrames.transformPoint(poses.get(entry.id), point.x, point.y, point.z);
+        var hosePose = poses.get(entry.id);
+        if (hosePose == null) throw 'Missing pose for ${entry.id}';
+        var world = AssemblyFrames.transformPoint(hosePose, point.x, point.y, point.z);
         var member = atEnd ? gripper + "/cylinder" : valve;
-        var port = AssemblyFrames.compose(poses.get(member), effector.memberConnectorFrame(member, "port" + outlet));
+        var memberPose = poses.get(member);
+        if (memberPose == null) throw 'Missing pose for $member';
+        var port = AssemblyFrames.compose(memberPose, effector.memberConnectorFrame(member, "port" + outlet));
         if (new Vector(world.x - port.x,
           world.y - port.y, world.z - port.z).length() > 1e-6) throw '$label: ${entry.id} misses its port';
         var tangent = neighbour.subtract(point).normalized();
-        var direction = AssemblyFrames.transformVector(poses.get(entry.id), tangent.x, tangent.y, tangent.z);
+        var direction = AssemblyFrames.transformVector(hosePose, tangent.x, tangent.y, tangent.z);
         var normal = AssemblyFrames.transformVector(port, 0, 1, 0);
         if (direction.x * normal.x + direction.y * normal.y + direction.z * normal.z
           < 0.999999) throw '$label: ${entry.id} enters its port obliquely';

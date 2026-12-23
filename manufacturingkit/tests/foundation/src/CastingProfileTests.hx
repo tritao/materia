@@ -1,4 +1,6 @@
 import materia.casting.CastingFeature;
+import materia.casting.CastingFeature.CastingFeatureKind;
+import materia.casting.CastingFeature.CastingGeometrySolid;
 import materia.casting.CastingFeatureCodec;
 import materia.casting.CastingPatterns;
 import materia.casting.CastingProfile;
@@ -7,6 +9,27 @@ import materia.casting.CastingProfiles as P;
 
 class CastingProfileTests {
   static var assertions = 0;
+  static function withSegment(segment:CastingSegment,
+      ?start:{x:Float, y:Float},
+      ?sweep:Float):CastingSegment return {
+        kind: segment.kind,
+        start: start == null ? segment.start : start,
+        end: segment.end,
+        center: segment.center,
+        sweep: sweep == null ? segment.sweep : sweep
+      };
+  static function withCut(feature:CastingFeature,
+      ?kind:CastingFeatureKind,
+      ?solid:CastingGeometrySolid):CastingFeature return {
+        id: feature.id,
+        kind: kind == null ? feature.kind : kind,
+        geometry: solid == null ? feature.geometry : {solid: solid, pose: feature.geometry.pose},
+        openings: feature.openings,
+        draft: feature.draft,
+        cornerRadius: feature.cornerRadius,
+        owner: feature.owner,
+        adjustable: feature.adjustable
+      };
   static function check(value:Bool, message:String):Void {
     assertions++;
     if (!value) throw message;
@@ -57,11 +80,11 @@ class CastingProfileTests {
     rejects(() -> P.roundedPolygon([{x: 0, y: 0}, {x: 40, y: 0}, {x: 40, y: 30}, {x: 0, y: 30}], 16),
       "Corner radius does not fit polygon");
     var copy = CastingProfileCodec.snapshot(profile);
-    copy[0].start.x += 1;
+    copy[0] = withSegment(copy[0], {x: copy[0].start.x + 1, y: copy[0].start.y});
     check(copy[0].start.x != profile[0].start.x, "profile codec owns its points");
     var broken = CastingProfileCodec.snapshot(profile);
     // Keep the loop endpoints intact; only the arc description is inconsistent.
-    broken[1].sweep += 0.1;
+    broken[1] = withSegment(broken[1], null, broken[1].sweep + 0.1);
     rejects(() -> G.validate(broken), "Invalid profile arc");
     var raw:Array<Dynamic> =
       cast materia.casting.CastingRecordCodec.parseJson(materia.project.CanonicalJson.write(profile));
@@ -76,7 +99,7 @@ class CastingProfileTests {
       40,
       30,
       20);
-    cut.geometry.solid = Prism(profile, 20);
+    cut = withCut(cut, null, Prism(profile, 20));
     var encoded = CastingFeatureCodec.encode([cut]), decoded = CastingFeatureCodec.decode(encoded)[0];
     check(CastingFeatureCodec.encode([decoded]) == encoded, "profile feature has one strict canonical encoding");
     check(switch decoded.geometry.solid {
@@ -106,10 +129,9 @@ class CastingProfileTests {
     previous.version = 3;
     rejects(() -> CastingFeatureCodec.decode(materia.project.CanonicalJson.write(previous)),
       "Unsupported casting feature schema");
-    cut.geometry.solid = Prism(profile, 0);
+    cut = withCut(cut, null, Prism(profile, 0));
     rejects(() -> CastingFeatureCodec.encode([cut]), "height");
-    cut.geometry.solid = Prism(profile, 20);
-    cut.kind = InsertRecess;
+    cut = withCut(cut, InsertRecess, Prism(profile, 20));
     rejects(() -> CastingFeatureCodec.encode([cut]), "Insert recess requires source insert geometry");
     println('CastingProfileTests: $assertions assertions passed');
   }

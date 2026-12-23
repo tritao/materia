@@ -414,7 +414,7 @@ class ConstrainedSketchSmoke {
     document.recompute();
     check(feature.sketch().constraints().length == baseConstraintCount, "constraint removal redone");
     failed = false;
-    try feature.removePoint("p0") catch (error:Exception) failed = true;
+    try feature.removePoint("p0") catch (_:Exception) failed = true;
     check(failed && feature.sketch().points().length == 4, "referenced point removal is rejected atomically");
     var widthIdentity = feature.dimension("width");
     width.set(12);
@@ -434,13 +434,13 @@ class ConstrainedSketchSmoke {
     feature.removeConstraint("width");
     document.recompute();
     failed = false;
-    try widthIdentity.set(13) catch (error:Exception) failed = true;
+    try widthIdentity.set(13) catch (_:Exception) failed = true;
     check(failed, "removed dimension parameters cannot be edited through stale handles");
     var removedDimensionReload = DocumentCodec.decode(DocumentCodec.encode(document), false, false);
     var removedDimensionFeature:ConstrainedSketchFeature = cast removedDimensionReload.featureAt(0);
     var removedNamedWidth = removedDimensionReload.parameter("width");
     failed = false;
-    try removedDimensionFeature.dimension("width") catch (error:Exception) failed = true;
+    try removedDimensionFeature.dimension("width") catch (_:Exception) failed = true;
     check(failed && removedNamedWidth.bindings().length == 0 && removedNamedWidth.value == 12,
       "removed dimensions and their bindings do not persist as stale parameters");
     removedDimensionReload.close();
@@ -517,7 +517,7 @@ class ConstrainedSketchSmoke {
     var committedShape = failureDocument.result();
     lockedFeature.dimension("locked.width").set(12);
     failed = false;
-    try failureDocument.recompute() catch (error:Exception) failed = true;
+    try failureDocument.recompute() catch (_:Exception) failed = true;
     check(failed && failureDocument.result() == committedShape && lockedFeature.lastDiagnostic != null
       && lockedFeature.lastAttemptDiagnostic != null && lockedFeature.lastAttemptDiagnostic.status == "conflicting",
       "failed attempt diagnostics are separate from committed geometry");
@@ -534,7 +534,7 @@ class ConstrainedSketchSmoke {
     stagedSketch.dimension("width").set(16);
     stagedExtrude.z.set(0);
     failed = false;
-    try stagedDocument.recompute() catch (error:Exception) failed = true;
+    try stagedDocument.recompute() catch (_:Exception) failed = true;
     check(failed && stagedDocument.result() == committedSolid
       && stagedSketch.solvedSketch() == committedSolution && stagedSketch.lastDiagnostic == committedDiagnostic,
       "downstream failure rolls back staged solver state with geometry");
@@ -550,7 +550,7 @@ class ConstrainedSketchSmoke {
     observerBox.x.set(12);
     observerDocument.afterRecompute = failObserver;
     failed = false;
-    try observerDocument.recompute() catch (error:Exception) failed = true;
+    try observerDocument.recompute() catch (_:Exception) failed = true;
     check(failed, "post-recompute observer failures are reported");
     near(observerDocument.result().volume(), 192);
     var publishedShape = observerBox.currentShape();
@@ -644,7 +644,7 @@ class ConstrainedSketchSmoke {
       Vector.X()));
     ambiguousDocument.setOutput(ambiguousAttached);
     failed = false;
-    try ambiguousDocument.recompute() catch (error:Exception) failed = true;
+    try ambiguousDocument.recompute() catch (_:Exception) failed = true;
     check(failed, "ambiguous attached face selection is rejected");
     ambiguousDocument.close();
 
@@ -727,7 +727,7 @@ class ConstrainedSketchSmoke {
     var committedPocket = selectionFailureDocument.result();
     movingCutter.x.set(9);
     failed = false;
-    try selectionFailureDocument.recompute() catch (error:Exception) failed = true;
+    try selectionFailureDocument.recompute() catch (_:Exception) failed = true;
     check(failed && selectionFailureDocument.result() == committedPocket,
       "failed attached face selection preserves committed pocket geometry");
     selectionFailureDocument.close();
@@ -746,7 +746,7 @@ class ConstrainedSketchSmoke {
     saved.close();
     var previous = plate.finish.currentShape();
     failed = false;
-    try plate.resize(20, 20, 9, 3) catch (error:Exception) failed = true;
+    try plate.resize(20, 20, 9, 3) catch (_:Exception) failed = true;
     check(failed && previous == plate.finish.currentShape(), "contradictory plate edit preserves solid");
     plate.close();
 

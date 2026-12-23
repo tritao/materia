@@ -18,7 +18,7 @@ import spatialkit.Transform3;
  * implements it. Without a backend nothing does: callers report collision
  * as unchecked, never as passed.
  */
-interface CollisionWorld {
+interface CollisionWorld extends std.Disposable {
   /** Adds a body in `group` (CL-D4's pair classes, from 0), at the identity and not static; returns its number. */
   function addBody(group:Int):Int;
   function bodyCount():Int;
@@ -81,5 +81,4 @@ interface CollisionWorld {
       margins:CollisionMargins, ?inflation:Array<Float>):Null<CollisionViolation>;
   /** As `firstViolation`, but for every set: true where the set has a violation (a planner's edge checks, CL-D7). */
   function violations(poses:Array<Float>, margins:CollisionMargins, ?inflation:Array<Float>):Array<Bool>;
-  function dispose():Void;
 }

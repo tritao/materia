@@ -17,7 +17,7 @@ class PressCarrier {
       throw new SheetDiagnosis("press.carrier", "A press carrier needs its session and a live native body");
     this.session = session;
     this.body = body;
-    var measured = session.bodyPose(body);
+    session.bodyPose(body);
   }
 
   /** The body of one of the session's own objects. */

@@ -13,14 +13,43 @@ class MillProject {
   public static function columnMold():Bytes return moldScene(Column);
   static function moldScene(casting:MillMoldSetup.MillMoldCasting):Bytes {
     var data = SceneArtifact.decode(MillMoldPreview.scene(smallFrame(), casting));
-    var project:materia.project.SceneArtifact.SceneArtifactProject = cast data.project;
-    project.navigation = [{
-      occurrence: machinekit.tooling.CastingMoldView.REFERENCE_ID,
-      label: "Back to Small",
-      variant: "small",
-      target: casting == Base ? "frame/base/casting" : "frame/column/casting"
-    }];
-    return SceneArtifact.encode(data);
+    var baseProject = data.project;
+    if (baseProject == null) throw "Mold scene missing project metadata";
+    var updatedData:SceneArtifact.SceneArtifactData = {
+      sheets: data.sheets,
+      lengthUnit: data.lengthUnit,
+      metresPerUnit: data.metresPerUnit,
+      parts: data.parts,
+      assemblyDefinition: data.assemblyDefinition,
+      assemblyState: data.assemblyState,
+      presentation: data.presentation,
+      recipeDocument: data.recipeDocument,
+      recipeDiagnostics: data.recipeDiagnostics,
+      machining: data.machining,
+      mobileBase: data.mobileBase,
+      missions: data.missions,
+      robotTools: data.robotTools,
+      robotSensors: data.robotSensors,
+      machineMotion: data.machineMotion,
+      controllers: data.controllers,
+      signals: data.signals,
+      project: {
+        sources: baseProject.sources,
+        histories: baseProject.histories,
+        navigation: [{
+          occurrence: machinekit.tooling.CastingMoldView.REFERENCE_ID,
+          label: "Back to Small",
+          variant: "small",
+          target: casting == Base ? "frame/base/casting" : "frame/column/casting"
+        }],
+        variant: baseProject.variant,
+        dynamicParts: baseProject.dynamicParts,
+        motions: baseProject.motions
+      },
+      printing: data.printing,
+      wireCutting: data.wireCutting
+    };
+    return SceneArtifact.encode(updatedData);
   }
 
   public static function smallFrame(?casting:MillCastingDetails):BenchMillFrame {
@@ -49,23 +78,52 @@ class MillProject {
       xy.tableTop).scene("mill-small",
       ["250 x 160 x 250 mm mechanical mill with shared bearing-block mission."]);
     var data = SceneArtifact.decode(bytes);
-    if (data.project == null) data.project = {dynamicParts: [], motions: []};
-    var project:materia.project.SceneArtifact.SceneArtifactProject = cast data.project;
-    project.navigation = [
-      {
-        occurrence: "frame/base/casting",
-        label: "Open mold",
-        variant: "small-base-mold",
-        target: machinekit.tooling.CastingMoldView.REFERENCE_ID
+    var baseProject:materia.project.SceneArtifact.SceneArtifactProject = data.project == null ? {
+      dynamicParts: [], motions: []
+    } : data.project;
+    var updatedData:SceneArtifact.SceneArtifactData = {
+      sheets: data.sheets,
+      lengthUnit: data.lengthUnit,
+      metresPerUnit: data.metresPerUnit,
+      parts: data.parts,
+      assemblyDefinition: data.assemblyDefinition,
+      assemblyState: data.assemblyState,
+      presentation: data.presentation,
+      recipeDocument: data.recipeDocument,
+      recipeDiagnostics: data.recipeDiagnostics,
+      machining: data.machining,
+      mobileBase: data.mobileBase,
+      missions: data.missions,
+      robotTools: data.robotTools,
+      robotSensors: data.robotSensors,
+      machineMotion: data.machineMotion,
+      controllers: data.controllers,
+      signals: data.signals,
+      project: {
+        sources: baseProject.sources,
+        histories: baseProject.histories,
+        navigation: [
+          {
+            occurrence: "frame/base/casting",
+            label: "Open mold",
+            variant: "small-base-mold",
+            target: machinekit.tooling.CastingMoldView.REFERENCE_ID
+          },
+          {
+            occurrence: "frame/column/casting",
+            label: "Open mold",
+            variant: "small-column-mold",
+            target: machinekit.tooling.CastingMoldView.REFERENCE_ID
+          }
+        ],
+        variant: baseProject.variant,
+        dynamicParts: baseProject.dynamicParts,
+        motions: baseProject.motions
       },
-      {
-        occurrence: "frame/column/casting",
-        label: "Open mold",
-        variant: "small-column-mold",
-        target: machinekit.tooling.CastingMoldView.REFERENCE_ID
-      }
-    ];
-    return SceneArtifact.encode(data);
+      printing: data.printing,
+      wireCutting: data.wireCutting
+    };
+    return SceneArtifact.encode(updatedData);
   }
   public static function large():Bytes {
     var layout = new MillCapacityLayout();
@@ -81,9 +139,29 @@ class MillProject {
   */
   public static function scene(assembly:MachineAssembly, id:String, diagnostics:Array<String>):Bytes {
     var data = AssemblyPreview.scene(assembly, id, 0, displayMass);
-    data.recipeDiagnostics =
-      diagnostics.concat(["Imported bearing masses use display-only steel-volume estimates; not engineering sizing inputs."]);
-    return SceneArtifact.encode(data);
+    var updatedData:SceneArtifact.SceneArtifactData = {
+      sheets: data.sheets,
+      lengthUnit: data.lengthUnit,
+      metresPerUnit: data.metresPerUnit,
+      parts: data.parts,
+      assemblyDefinition: data.assemblyDefinition,
+      assemblyState: data.assemblyState,
+      presentation: data.presentation,
+      recipeDocument: data.recipeDocument,
+      recipeDiagnostics: diagnostics.concat(["Imported bearing masses use display-only steel-volume estimates; not engineering sizing inputs."]),
+      machining: data.machining,
+      mobileBase: data.mobileBase,
+      missions: data.missions,
+      robotTools: data.robotTools,
+      robotSensors: data.robotSensors,
+      machineMotion: data.machineMotion,
+      controllers: data.controllers,
+      signals: data.signals,
+      project: data.project,
+      printing: data.printing,
+      wireCutting: data.wireCutting
+    };
+    return SceneArtifact.encode(updatedData);
   }
 
   /** A motor mount without a published weight shows its drawing's steel volume; every other part its own mass. */

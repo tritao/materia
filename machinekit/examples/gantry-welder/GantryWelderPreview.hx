@@ -46,7 +46,9 @@ class GantryWelderPreview {
 
 function main():Void {
   var scene = SceneArtifact.decode(GantryWelderPreview.cell());
-  var mission:materia.project.SceneArtifact.SceneArtifactMission = cast scene.missions[0];
+  var missions = scene.missions;
+  if (missions == null || missions.length == 0) throw "Gantry welder preview lost its mission";
+  var mission:materia.project.SceneArtifact.SceneArtifactMission = missions[0];
   var seams = 0;
   for (step in mission.steps) {
     var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast step.weld;

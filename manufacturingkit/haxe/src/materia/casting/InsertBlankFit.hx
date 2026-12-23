@@ -21,13 +21,13 @@ class InsertBlankFit {
     var selected = switch blank {
       case InsertBlank.Unselected:
         return InsertBlankFitResult.Unselected;
-      case Stock(reference, solid, frame):
+      case Stock(_, solid, frame):
         {solid: solid, frame: frame};
     };
     CastingSolid.CastingSolidCodec.validate(selected.solid);
     materia.assembly.AssemblyCodec.validateFrame(selected.frame);
     // Use the same normalized rigid rotation as the native frame realization.
-    selected.frame = F.fromRotationMatrix(selected.frame.x,
+    var frame = F.fromRotationMatrix(selected.frame.x,
       selected.frame.y,
       selected.frame.z,
       F.toRotationMatrix(selected.frame));
@@ -42,15 +42,15 @@ class InsertBlankFit {
       case Box(width, depth, height):
         for (x in [-width / 2,
           width / 2]) for (y in [-depth / 2, depth / 2]) for (z in [0.0, height])
-          points.push(F.transformPoint(selected.frame,
+          points.push(F.transformPoint(frame,
           x,
           y,
           z));
       case Cylinder(diameter, height):
-        var axis = F.transformVector(selected.frame,
+        var axis = F.transformVector(frame,
           0, 0, 1),
-          start = F.transformPoint(selected.frame, 0, 0, 0),
-          end = F.transformPoint(selected.frame,
+          start = F.transformPoint(frame, 0, 0, 0),
+          end = F.transformPoint(frame,
             0,
             0,
             height),

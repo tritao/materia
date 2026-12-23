@@ -1,7 +1,7 @@
 package cadkit;
 
 /** Immutable index-stream range belonging to one CAD face. */
-class MeshFaceRange {
+struct MeshFaceRange implements Hashable {
   public final faceIndex:Int;
   public final firstIndex:Int;
   public final indexCount:Int;

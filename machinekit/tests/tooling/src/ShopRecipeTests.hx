@@ -29,15 +29,55 @@ class ShopRecipeTests {
     var base = CastingShopRecipe.tooling("mill-base-panel-eps-review");
     for (name in ["base", "column"]) {
       var expected:Dynamic = name == "base" ? reference.baseRecipe : reference.columnRecipe;
-      var recipe = CastingShopRecipe.tooling(expected.id);
+      var expectedId:Null<String> = expected.id;
+      if (expectedId == null) throw name + " recipe missing id";
+      var recipe = CastingShopRecipe.tooling(expectedId);
       // These allocation/axis choices belong to the casting, rather than the shop.
-      var rules:Array<Dynamic> = expected.featureRules;
-      for (rule in recipe.featureRules) for (source in rules) if (rule.kind == source.kind
-        && rule.opening == source.opening) {
-        rule.priority = source.priority;
-        rule.preferredAxis = source.preferredAxis;
-      }
-      recipe.coreWireAxis = expected.coreWireAxis;
+      var rules:Null<Array<Dynamic>> = expected.featureRules;
+      if (rules == null) throw name + " recipe missing featureRules";
+      var updatedRules = [for (rule in recipe.featureRules) {
+        var next = rule;
+        for (source in rules) if (rule.kind == source.kind && rule.opening == source.opening) {
+          var preferredAxis:Null<materia.tooling.casting.CastingStrategies.WithdrawalAxis> = source.preferredAxis;
+          if (preferredAxis == null) throw name + " feature rule missing preferredAxis";
+          next = {
+            kind: rule.kind,
+            opening: rule.opening,
+            strategy: rule.strategy,
+            priority: source.priority,
+            preferredAxis: preferredAxis,
+            useEPSAboveBoardThickness: rule.useEPSAboveBoardThickness
+          };
+        }
+        next;
+      }];
+      var coreWireAxis:Null<materia.tooling.ToolingRecipe.CoreWireAxis> = expected.coreWireAxis;
+      if (coreWireAxis == null) throw name + " recipe missing coreWireAxis";
+      recipe = {
+        former: recipe.former,
+        featureRules: updatedRules,
+        designReview: recipe.designReview,
+        id: recipe.id,
+        revision: recipe.revision,
+        panel: recipe.panel,
+        core: recipe.core,
+        jointClearance: recipe.jointClearance,
+        jointLiningAllowance: recipe.jointLiningAllowance,
+        jointMachiningAllowance: recipe.jointMachiningAllowance,
+        hardware: recipe.hardware,
+        coreWireAxis: coreWireAxis,
+        adhesiveLineThickness: recipe.adhesiveLineThickness,
+        mixDensityKgM3: recipe.mixDensityKgM3,
+        steelDensityKgM3: recipe.steelDensityKgM3,
+        handlingLoadFactor: recipe.handlingLoadFactor,
+        linerThickness: recipe.linerThickness,
+        routerDiameter: recipe.routerDiameter,
+        minimumLigament: recipe.minimumLigament,
+        resinSpec: recipe.resinSpec,
+        releaseSystem: recipe.releaseSystem,
+        adhesiveSpec: recipe.adhesiveSpec,
+        processEvidence: recipe.processEvidence
+      };
       same(ToolingCodec.recipeRecord(ToolingCodec.copyRecipe(recipe)), expected, name + " recipe");
       if (name == "base") base = recipe;
     }
@@ -54,10 +94,23 @@ class ShopRecipeTests {
       10,
       "separate steel spacing minimum");
     var expectedCam:Dynamic = reference.cam;
-    var diameters:Array<Float> = reference.panelToolDiametersMm;
+    var diameters:Null<Array<Float>> = reference.panelToolDiametersMm;
+    if (diameters == null) throw "Shop reference missing panelToolDiametersMm";
     var panels = [for (index in 0...diameters.length) {
       var panel = PanelJoints.blank("shop-test-" + index, 100, 100, base.panel);
-      panel.operations[0].toolDiameter = diameters[index];
+      var op0 = panel.operations[0];
+      panel.operations[0] = {
+        id: op0.id,
+        kind: op0.kind,
+        contour: op0.contour,
+        side: op0.side,
+        setupId: op0.setupId,
+        depth: op0.depth,
+        through: op0.through,
+        toolDiameter: diameters[index],
+        reliefToolDiameter: op0.reliefToolDiameter,
+        accessVia: op0.accessVia
+      };
       panel;
     }];
     var settings = CastingShopRecipe.cam(panels);
@@ -77,8 +130,42 @@ class ShopRecipeTests {
       lower: {x: settings.travel.lower.x, y: settings.travel.lower.y, z: settings.travel.lower.z},
       upper: {x: settings.travel.upper.x, y: settings.travel.upper.y, z: settings.travel.upper.z}
     }, expectedCam.travel, "CAM travel");
-    var other = CastingShopRecipe.tooling("independent-casting");
-    base.panel.materialSpec = "changed only in this test";
+    var other = CastingShopRecipe.tooling("independent-casting"), bp = base.panel;
+    base = {
+      former: base.former,
+      featureRules: base.featureRules,
+      designReview: base.designReview,
+      id: base.id,
+      revision: base.revision,
+      panel: {
+        materialSpec: "changed only in this test",
+        nominalThickness: bp.nominalThickness,
+        measuredThickness: bp.measuredThickness,
+        thicknessVariation: bp.thicknessVariation,
+        width: bp.width,
+        height: bp.height,
+        coatedFace: bp.coatedFace,
+        allowedRotations: bp.allowedRotations,
+        directionConstraint: bp.directionConstraint
+      },
+      core: base.core,
+      jointClearance: base.jointClearance,
+      jointLiningAllowance: base.jointLiningAllowance,
+      jointMachiningAllowance: base.jointMachiningAllowance,
+      hardware: base.hardware,
+      coreWireAxis: base.coreWireAxis,
+      adhesiveLineThickness: base.adhesiveLineThickness,
+      mixDensityKgM3: base.mixDensityKgM3,
+      steelDensityKgM3: base.steelDensityKgM3,
+      handlingLoadFactor: base.handlingLoadFactor,
+      linerThickness: base.linerThickness,
+      routerDiameter: base.routerDiameter,
+      minimumLigament: base.minimumLigament,
+      resinSpec: base.resinSpec,
+      releaseSystem: base.releaseSystem,
+      adhesiveSpec: base.adhesiveSpec,
+      processEvidence: base.processEvidence
+    };
     same(other.panel.materialSpec, "coated particleboard", "independent recipe stock");
     println("Shared shop recipe: " + assertions + " assertions passed");
   }

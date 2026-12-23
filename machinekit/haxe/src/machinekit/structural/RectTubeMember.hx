@@ -30,7 +30,7 @@ class RectTubeMember extends MachineComponent {
       .setToken("ratingsBasis", "Stated").setToken("errorsBasis", "Assumed").setToken("source", "")));
     for (hole in drilling) {
       var axis = materia.assembly.AssemblyFrames.transformVector(hole.frame, 0, 0, 1);
-      var normal = [axis.x, axis.y, axis.z], position = [hole.frame.x, hole.frame.y, hole.frame.z];
+      var normal = [axis.x, axis.y, axis.z];
       var index = Math.abs(axis.x) > 0.9 ? 0 : Math.abs(axis.y) > 0.9 ? 1 : 2;
       if (index == 2) throw "Longitudinal tube drilling needs an explicit end detail";
       var low = [-width / 2, -depth / 2, 0.0], size = [width, depth, length];

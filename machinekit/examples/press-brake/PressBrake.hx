@@ -48,6 +48,9 @@ class PressBlock extends MachineComponent {
       throw "Invalid press block dimensions";
     super('$name-${Dimension.format(width)}x${Dimension.format(depth)}x${Dimension.format(height)}', name, "steel",
       true);
+    this.width = width;
+    this.depth = depth;
+    this.height = height;
     declareDrawingNumber(drawing);
     addFacet(new ProcurementIntent(Make("steel fabrication and machining"), [
       ProcurementCodec.requirement("width", "mm", null, null, width),
@@ -55,9 +58,6 @@ class PressBlock extends MachineComponent {
       ProcurementCodec.requirement("height", "mm", null, null, height)
     ]));
     addFacet(EngineeringMetadata.assumed(""));
-    this.width = width;
-    this.depth = depth;
-    this.height = height;
     addConnector("mount", Mount, AssemblyFrames.axial(0, 0, 0));
   }
 
@@ -301,7 +301,6 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
   public function new(withR:Bool = true, ?layout:ToolLayout, ?phases:CylinderPhaseSpeeds,
       fingerHalfSpacing:Float = 300, installedTooling:Bool = true, gaugeDownTravel:Float = 0) {
     super();
-    group("Frame");
     this.withR = withR;
     if (!Math.isFinite(fingerHalfSpacing) || fingerHalfSpacing <= GaugeFinger.WIDTH_MM / 2
       || fingerHalfSpacing > (gaugeWidth - GaugeFinger.WIDTH_MM) / 2)
@@ -325,6 +324,7 @@ class PressBrake extends MachineAssembly implements PressGeometrySource {
     if (!Math.isFinite(gaugeDownTravel) || gaugeDownTravel < 0 || gaugeDownTravel > minimumDie)
       throw "Downward gauge travel must keep the finger contact at or above the bed";
     gaugeBaseHeight = bedHeight + minimumDie;
+    group("Frame");
     var frame = new PressFrame();
     place("bed", frame, at(0, 0, 0));
     for (side in [-1, 1]) {

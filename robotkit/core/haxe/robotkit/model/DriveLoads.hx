@@ -238,7 +238,7 @@ class DriveLoads {
       var elastic = new DriveCompliance(result, model, null, stiffness);
       if (axisIds != null) {
         var selected = [for (load in result) if (axisIds.indexOf(load.axis) >= 0) load];
-        var projected = DriveCompliance.project(elastic, result, selected);
+        DriveCompliance.project(elastic, result, selected);
         return selected;
       }
     }

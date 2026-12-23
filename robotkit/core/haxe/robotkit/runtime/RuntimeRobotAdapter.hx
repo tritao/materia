@@ -21,7 +21,7 @@ import robotkit.runtime.RobotRuntime;
 import std.Int64;
 
 /** Shared RobotWorld adapter for runtimes owned either by simulation or a device. */
-class RuntimeRobotAdapter implements Robot {
+class RuntimeRobotAdapter implements Robot implements std.Disposable {
   public final logicalId:RobotId;
 
   final runtime:RobotRuntime;
@@ -271,26 +271,47 @@ class RuntimeRobotAdapter implements Robot {
     if (ownsRuntime) runtime.dispose();
   }
 
+  public function dispose():Void {
+    close();
+  }
+
   function sensorFrames(value:robotkit.runtime.RobotSnapshot):Array<SensorFrame> {
     // Externally published sensors (cameras, GNSS) update without a native
     // state change, so compare the sensor frames as well as the sequence.
     var sensors = RobotSensorFrames.fromRuntimeSnapshot(value);
     // Native slots are sampled by the endpoint on its joint clock. External frames retain
     // their publisher's domain; an unspecified external clock must remain unresolved.
-    sensors = [for (frame in sensors) if (frame.sourceClockId == "unspecified"
-      && RobotRuntimeSensorBlueprint.isNativeKind(frame.kind)) new SensorFrame(frame.sensorId,
-      frame.kind,
-      frame.frameId,
-      frame.sequence,
-      frame.sourceTimestampNs,
-      frame.values.toArray(),
-      frame.receivedTimestampNs,
-      frame.linkId,
-      frame.mountPosition.toArray(),
-      frame.mountRotation.toArray(),
-      runtime.endpoint.sourceClockId(),
-      frame.receivedClockId,
-      frame.image) else frame];
+    var needsRewrite = false;
+    for (frame in sensors) {
+      if (frame.sourceClockId == "unspecified" && RobotRuntimeSensorBlueprint.isNativeKind(frame.kind)) {
+        needsRewrite = true;
+        break;
+      }
+    }
+    if (!needsRewrite) return sensors;
+    var clockId = runtime.endpoint.sourceClockId();
+    for (i in 0...sensors.length) {
+      var frame = sensors[i];
+      if (frame.sourceClockId == "unspecified" && RobotRuntimeSensorBlueprint.isNativeKind(frame.kind)) {
+        sensors[i] = new SensorFrame(frame.sensorId,
+          frame.kind,
+          frame.frameId,
+          frame.sequence,
+          frame.sourceTimestampNs,
+          [],
+          frame.receivedTimestampNs,
+          frame.linkId,
+          null,
+          null,
+          clockId,
+          frame.receivedClockId,
+          frame.image,
+          null,
+          frame.values,
+          frame.mountPosition,
+          frame.mountRotation);
+      }
+    }
     return sensors;
   }
 

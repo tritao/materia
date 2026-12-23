@@ -15,17 +15,18 @@ class ClockedTighteningTests {
     check(refused, message);
   }
 
-  static function sample(mode:String):TighteningInput return {
-    screwPresent: true,
-    vacuum: true,
-    start: false,
-    angle: 0,
-    strokeMm: mode == "unseated" ? 0.0 : 2.0,
-    radialErrorMm: 0,
-    axialErrorMm: 0,
-    axisAngle: 0,
-    damagedLeadIn: mode == "damaged"
-  };
+  static function sample(mode:String, start:Bool = false, radialErrorMm:Float = 0.0,
+      angle:Float = 0.0):TighteningInput return {
+        screwPresent: true,
+        vacuum: true,
+        start: start,
+        angle: angle,
+        strokeMm: mode == "unseated" ? 0.0 : 2.0,
+        radialErrorMm: radialErrorMm,
+        axialErrorMm: 0,
+        axisAngle: 0,
+        damagedLeadIn: mode == "damaged"
+      };
 
   public static function run():Void {
     for (mode in ["nominal", "damaged", "angle", "stripped", "unseated"]) {
@@ -113,16 +114,13 @@ class ClockedTighteningTests {
       stiffnessNmPerRad: 1.0,
       stripTorque: 1.0
     };
-    var badSample = sample("nominal");
-    badSample.start = true;
+    var badSample = sample("nominal", start: true);
     rejects(() -> new ClockedTighteningProcess(new TighteningModel(program, joint), 1, badSample, () -> {}),
       "Handoff requires a stopped engagement sample");
-    var nanSample = sample("nominal");
-    nanSample.radialErrorMm = Math.NaN;
+    var nanSample = sample("nominal", radialErrorMm: Math.NaN);
     rejects(() -> new ClockedTighteningProcess(new TighteningModel(program, joint), 1, nanSample, () -> {}),
       "Handoff rejects nonfinite geometry");
-    var mismatchSample = sample("nominal");
-    mismatchSample.angle = 0.5;
+    var mismatchSample = sample("nominal", angle: 0.5);
     rejects(() -> new ClockedTighteningProcess(new TighteningModel(program, joint), 1, mismatchSample, () -> {}),
       "Handoff rejects mismatched model angle");
 

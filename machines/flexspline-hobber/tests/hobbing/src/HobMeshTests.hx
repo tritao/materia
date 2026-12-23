@@ -48,8 +48,10 @@ class HobMeshTests {
         var lo = Math.min(pair[0], pair[1]).toInt(), hi = Math.max(pair[0], pair[1]).toInt(), key = lo + ":" + hi;
         if (!edges.exists(key)) edges.set(key, {count: 0, balance: 0});
         var edge = edges.get(key);
-        edge.count++;
-        edge.balance += pair[0] == lo ? 1 : -1;
+        edges.set(key, {
+          count: edge.count + 1,
+          balance: edge.balance + (pair[0] == lo ? 1 : -1)
+        });
         if (!neighbours.exists(pair[0])) neighbours.set(pair[0], []);
         neighbours.get(pair[0]).push(pair[1]);
       }
@@ -62,9 +64,10 @@ class HobMeshTests {
     var seen:Map<Int, Bool> = [], stack = [0];
     while (stack.length > 0) {
       var v = stack.pop();
-      if (seen.exists(v)) continue;
+      if (v == null || seen.exists(v)) continue;
       seen.set(v, true);
-      for (n in neighbours.get(v)) if (!seen.exists(n)) stack.push(n);
+      var adj = neighbours.get(v);
+      if (adj != null) for (n in adj) if (!seen.exists(n)) stack.push(n);
     }
     check(seen.keys().hasNext() && [for (k in seen.keys()) k].length == next, "disconnected mesh shells");
     check(next - [for (k in edges.keys()) k].length + [for (k in faces.keys()) k].length == 0,

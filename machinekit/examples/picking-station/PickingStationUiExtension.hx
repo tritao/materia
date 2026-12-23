@@ -2,19 +2,48 @@ import pickingstation.PickingScenario;
 import pickingstation.PickingScenario.PickingActionResult;
 import pickingstation.PickingScenario.PickingScenarioStatus;
 
+import std.json.JsonObject;
+import std.json.JsonValue;
+
 /** Project-owned implementation of Materia's project-ui v1 action protocol. */
 class PickingStationUiExtension {
-  public static function render(request:Dynamic):Dynamic {
-    if (request == null || request.protocol != "materia.project-ui.v1") throw "Unsupported project UI request";
+  public static function render(request:JsonObject):{
+    protocol:String,
+    panel:{
+      title:String,
+      rows:Array<{key:String, text:String}>,
+      actionAfter:Int,
+      actions:Array<{id:String, label:String, enabled:Bool}>
+    },
+    colours:Array<{id:String, r:Float, g:Float, b:Float}>,
+    selectScene:Null<String>
+  } {
+    var protocol = switch request.field("protocol") {
+      case Text(v): v;
+      case _: throw "Unsupported project UI request";
+    };
+    if (protocol != "materia.project-ui.v1") throw "Unsupported project UI request";
     var scenario = new PickingScenario();
-    var events:Array<Dynamic> = request.actions;
-    if (events == null) throw "Project UI request needs actions";
+    var events:Array<JsonValue> = switch request.field("actions") {
+      case List(items): items;
+      case _: throw "Project UI request needs actions";
+    };
     var requestedSelection:Null<String> = null;
-    for (event in events) {
-      var kind:String = event.kind;
-      var id:String = event.id;
+    for (entry in events) {
+      var event = entry.asObject();
+      if (event == null) throw "Project UI event must be an object";
+      var kind = switch event.field("kind") {
+        case Text(v): v;
+        case _: throw "Project UI event needs a string kind";
+      };
+      var id:Null<String> = switch event.field("id") {
+        case Text(v): v;
+        case null | Null: null;
+        case _: throw "Project UI event id must be a string";
+      };
       switch (kind) {
         case "action":
+          if (id == null) throw "Project UI action needs an id";
           var result:PickingActionResult = switch (id) {
             case "start-order":
               scenario.start();
@@ -42,7 +71,7 @@ class PickingStationUiExtension {
       }
     }
     var state = scenario.state();
-    var rows:Array<Dynamic> = [
+    var rows:Array<{key:String, text:String}> = [
       {key: "status", text: "Status: " + '${state.status}'},
       {key: "sku", text: state.currentSku == null ? "No active pick" : 'SKU: ${state.currentSku}'},
       {key: "quantity", text: state.currentSku == null ? "" : 'Pick quantity: ${state.requestedQuantity}'},
@@ -63,7 +92,7 @@ class PickingStationUiExtension {
       text: '${compactPosition(position.id)} · ${scenario.skuAt(position.id)} · ${scenario.quantityAt(position.id)} available'
     });
     rows.push({key: "manufacturing", text: "Cut planning below: sheet blanks and plan."});
-    var colours:Array<Dynamic> = [];
+    var colours:Array<{id:String, r:Float, g:Float, b:Float}> = [];
     var target = scenario.highlightedPositionId(), shortage = scenario.status == Shortage;
     for (position in scenario.station.storagePositions()) {
       var active = position.id == target;

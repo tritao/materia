@@ -10,9 +10,29 @@ class PickPlaceFastenPreview {
   public static function scene():SceneArtifactData {
     var cell = new PickPlaceFastenCell();
     var scene = AssemblyPreview.scene(cell, "pick-place-fasten");
-    scene.assemblyState = ScrewdrivingPreview.state(cell, "pick-place-fasten").record();
-    scene.robotTools = RobotScene.robotTools(cell.arm.tool, "arm/tool").concat(RobotScene.robotTools(cell.handling.tool,
-      "handling/tool"));
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: ScrewdrivingPreview.state(cell, "pick-place-fasten").record(),
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: RobotScene.robotTools(cell.arm.tool, "arm/tool").concat(RobotScene.robotTools(cell.handling.tool,
+        "handling/tool")),
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     SceneArtifact.assignToolControllers(scene);
     return scene;
   }
@@ -22,43 +42,107 @@ class PickPlaceFastenPreview {
   public static function cycleScene(housingOnly:Bool = false):SceneArtifactData {
     var equipment = new PickPlaceFastenCell();
     var scene = ScrewdrivingAssemblyPreview.scene(false, false, false, false, false, equipment);
-    scene.robotTools = scene.robotTools.concat(RobotScene.robotTools(equipment.handling.tool, "handling/tool"));
-    SceneArtifact.assignToolControllers(scene);
-    var definition:materia.assembly.AssemblyDefinition = cast scene.assemblyDefinition;
-    if (definition == null || scene.missions == null
-      || scene.missions.length != 1) throw "Assembly cycle lost its fastening program or CAD definition";
-    var state = new AssemblyState(definition, scene.assemblyState);
-    var fastening = scene.missions[0];
-    // A free plate must receive thread reactions through the physical screw joint.
-    // These are the SD13 simulation commissioning limits, not a hardware clamp recipe.
-    fastening.screwEngagement = {
-      mode: materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalThread,
-      maximumAxialForceN: 200,
-      threadStiffnessNPerM: 1.0e7
+    var robotTools = scene.robotTools;
+    if (robotTools == null) throw "Assembly cycle lost its robot tools";
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: robotTools.concat(RobotScene.robotTools(equipment.handling.tool, "handling/tool")),
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
     };
-    for (step in fastening.steps) if (step.screw != null) switch step.screw {
-      case Single(job):
-        step.screw = materia.project.SceneScrewInvocation.ScrewInvocation.Required(job);
-      case _:
-        throw "Assembly cycle expects independently qualified single-pass fastenings";
+    SceneArtifact.assignToolControllers(scene);
+    var definition = scene.assemblyDefinition;
+    var missions = scene.missions;
+    if (definition == null || missions == null
+      || missions.length != 1) throw "Assembly cycle lost its fastening program or CAD definition";
+    var state = new AssemblyState(definition, scene.assemblyState);
+    var fastening = missions[0];
+    var steps = fastening.steps;
+    for (i in 0...steps.length) {
+      var step = steps[i];
+      if (step.screw != null) switch step.screw {
+        case Single(job):
+          steps[i] = {
+            kind: step.kind,
+            configuration: step.configuration,
+            pose: step.pose,
+            at: step.at,
+            yaw: step.yaw,
+            toolYaw: step.toolYaw,
+            grasp: step.grasp,
+            weld: step.weld,
+            screw: materia.project.SceneScrewInvocation.ScrewInvocation.Required(job),
+            joints: step.joints,
+            contactWork: step.contactWork,
+            signal: step.signal,
+            waitFor: step.waitFor,
+            poses: step.poses,
+            timeoutSeconds: step.timeoutSeconds,
+            approachDistance: step.approachDistance,
+            tool: step.tool,
+            targetToolId: step.targetToolId,
+            look: step.look,
+            toolRotation: step.toolRotation,
+            approachAxis: step.approachAxis,
+            bend: step.bend,
+            regrip: step.regrip
+          };
+        case _:
+          throw "Assembly cycle expects independently qualified single-pass fastenings";
+      }
     }
     var screwPark = [for (i in 1...7) {
       joint: 'arm/j$i', position: state.joint('arm/j$i')
     }];
-    fastening.steps.insert(0,
+    steps.insert(0,
       {kind: "waitFor", waitFor: {name: PickPlaceFastenCell.PART_READY, value: true, timeout: 180}});
     // Park the six arm axes independently of the tool's passive feed and process spindle.
-    fastening.steps.push({
+    steps.push({
       kind: "moveJoints",
       at: {occurrence: "arm/toolFlange", connector: "face"},
       joints: screwPark,
       timeoutSeconds: 60
     });
-    fastening.steps.push({kind: "signal", signal: {name: PickPlaceFastenCell.FASTENED, value: true}});
-    fastening.steps.push({kind: "waitFor",
+    steps.push({kind: "signal", signal: {name: PickPlaceFastenCell.FASTENED, value: true}});
+    steps.push({kind: "waitFor",
       waitFor: {name: PickPlaceFastenCell.PART_READY, value: false, timeout: 180}});
-    fastening.steps.push({kind: "signal", signal: {name: PickPlaceFastenCell.FASTENED, value: false}});
-    scene.missions.push({
+    steps.push({kind: "signal", signal: {name: PickPlaceFastenCell.FASTENED, value: false}});
+    // A free plate must receive thread reactions through the physical screw joint.
+    // These are the SD13 simulation commissioning limits, not a hardware clamp recipe.
+    missions[0] = {
+      screwFeeders: fastening.screwFeeders,
+      blowFeeds: fastening.blowFeeds,
+      screwEngagement: {
+        mode: materia.project.SceneArtifact.SceneArtifactScrewEngagementMode.PhysicalThread,
+        maximumAxialForceN: 200,
+        threadStiffnessNPerM: 1.0e7
+      },
+      toolChanger: fastening.toolChanger,
+      screwEntrySearch: fastening.screwEntrySearch,
+      steps: steps,
+      loop: fastening.loop,
+      powerUpOffsets: fastening.powerUpOffsets,
+      powerUpSideOffsets: fastening.powerUpSideOffsets,
+      controllerId: fastening.controllerId,
+      expectedDurationSeconds: fastening.expectedDurationSeconds
+    };
+    missions.push({
       controllerId: PickPlaceFastenCell.HANDLING_CONTROLLER,
       loop: false,
       steps: PickPlaceFastenMission.handling(equipment, housingOnly)
@@ -69,12 +153,43 @@ class PickPlaceFastenPreview {
       "work/flange/housing" => state.worldConnector("housingTray/seat-r0-c0-x-1-y-1", "seat"),
       "work/plate" => state.worldConnector("plateTray/seat-r0-c0-x-1-y-1", "seat")
     ];
-    definition.joints = [for (joint in definition.joints) if (freed.indexOf(joint.parent) < 0
-      && freed.indexOf(joint.child) < 0) joint];
-    if (definition.mates != null) definition.mates = [for (mate in definition.mates) if (freed.indexOf(mate.first) < 0
-      && freed.indexOf(mate.second) < 0) mate];
-    for (occurrence in definition.occurrences) if (freed.indexOf(occurrence.id)
-      >= 0) occurrence.initialPose = poses.get(occurrence.id);
+    var updatedOccurrences = [for (occurrence in definition.occurrences) {
+      if (freed.indexOf(occurrence.id) >= 0) {
+        var pose = poses.get(occurrence.id);
+        if (pose == null) throw 'Missing initial pose for "${occurrence.id}"';
+        {
+          id:occurrence.id,
+            definition:occurrence.definition,
+            initialPose:pose,
+            assembly:occurrence.assembly,
+            grounded:occurrence.grounded,
+            includePath:occurrence.includePath,
+            visible:occurrence.visible,
+            groupPath:occurrence.groupPath,
+            selectionKinds:occurrence.selectionKinds,
+            includeFolder:occurrence.includeFolder
+        };
+      } else occurrence;
+    }];
+    definition = {
+      schemaVersion: definition.schemaVersion,
+      id: definition.id,
+      lengthUnit: definition.lengthUnit,
+      definitions: definition.definitions,
+      occurrences: updatedOccurrences,
+      joints: [for (joint in definition.joints) if (freed.indexOf(joint.parent) < 0
+        && freed.indexOf(joint.child) < 0) joint],
+      couplings: definition.couplings,
+      assemblies: definition.assemblies,
+      exposedConnectors: definition.exposedConnectors,
+      mates: definition.mates == null ? null : [for (mate in definition.mates) if (freed.indexOf(mate.first) < 0
+        && freed.indexOf(mate.second) < 0) mate],
+      actuators: definition.actuators,
+      encoders: definition.encoders,
+      elasticNetworks: definition.elasticNetworks,
+      sensors: definition.sensors,
+      switches: definition.switches
+    };
     var previous = state.record();
     var execution = new AssemblyState(definition,
       {
@@ -83,7 +198,28 @@ class PickPlaceFastenPreview {
         jointCoordinates: previous.jointCoordinates,
         rootPoses: [for (root in previous.rootPoses) if (freed.indexOf(root.occurrence) < 0) root]
       });
-    scene.assemblyState = execution.record();
+    scene = {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: definition,
+      assemblyState: execution.record(),
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
     return scene;
   }
   public static function cycle():Bytes return SceneArtifact.encode(cycleScene());

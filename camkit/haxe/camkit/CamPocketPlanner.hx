@@ -2,7 +2,17 @@ package camkit;
 
 import spatialkit.Vec3;
 
-typedef CamPocketPass = {y:Float, left:Float, right:Float};
+struct CamPocketPass implements Hashable {
+  public final y:Float;
+  public final left:Float;
+  public final right:Float;
+
+  public function new(y:Float, left:Float, right:Float) {
+    this.y = y;
+    this.left = left;
+    this.right = right;
+  }
+}
 
 /** Horizontal cutter-centre passes inside a face eroded by a disk. */
 class CamPocketPlanner {
@@ -43,7 +53,7 @@ class CamPocketPlanner {
       }
       for (interval in intervals) if (interval.right - interval.left > 1e-8) {
         if (passes.length >= 100000) throw "CAM pocket exceeds 100000 clearing passes";
-        passes.push({y: row, left: interval.left, right: interval.right});
+        passes.push(new CamPocketPass(row, interval.left, interval.right));
       }
     }
     if (passes.length == 0) throw "Tool does not fit inside CAM pocket";
@@ -72,11 +82,8 @@ class CamPocketPlanner {
       if (islands != null) for (island in islands) for (blocked in interiorIntervals(island, y)) intervals =
         subtract(intervals,
         blocked);
-      for (interval in intervals) if (interval.right - interval.left > 1e-8) passes.push({
-        y: y,
-        left: interval.left,
-        right: interval.right
-      });
+      for (interval in intervals) if (interval.right - interval.left > 1e-8)
+        passes.push(new CamPocketPass(y, interval.left, interval.right));
       row += 1;
     }
     return passes;

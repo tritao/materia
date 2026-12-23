@@ -15,6 +15,10 @@ import cadkit.parametric.features.SweepFeature;
 import cadkit.parametric.features.WireFeature;
 import cadkit.threads.ThreadSpec;
 import materia.project.ThreadSpecData;
+import std.Int64;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 import std.wire.JsonWire;
 
 /** Codecs for CadKit's wire, sweep, loft, offset, shell, projection, pattern and hole features. */
@@ -41,9 +45,11 @@ private class ModelingCodec implements FeatureCodec {
 
   public function type():String throw new ParametricError("codec without a type");
 
-  public function encode(feature:Feature, context:FeatureCodecContext):Dynamic throw new ParametricError("unsupported");
+  public function encode(feature:Feature, context:FeatureCodecContext):JsonObject
+    throw new ParametricError("unsupported");
 
-  public function decode(data:Dynamic, context:FeatureCodecContext):Feature throw new ParametricError("unsupported");
+  public function decode(data:JsonObject, context:FeatureCodecContext):Feature
+    throw new ParametricError("unsupported");
 
   public function ownedReferences(feature:Feature):Array<TopologyReference> return [];
 
@@ -55,10 +61,12 @@ private class WireCodec extends ModelingCodec {
 
   override public function type():String return "wire";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic
-    return {source: context.featureId((cast feature: WireFeature).source)};
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject
+    return JsonObject.of([
+      new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId((cast feature:WireFeature).source))))
+    ]);
 
-  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
+  override public function decode(data:JsonObject, context:FeatureCodecContext):Feature
     return new WireFeature(context.feature(context.integer(data, "source")));
 }
 
@@ -67,12 +75,16 @@ private class PolylineCodec extends ModelingCodec {
 
   override public function type():String return "polyline";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var value:PolylineFeature = cast feature;
-    return {points: [for (point in value.points()) context.encodeVector(point)], closed: value.closed};
+    return JsonObject.of([
+      new JsonField("points", JsonValue.List([for (point in value.points())
+        JsonValue.Object(context.encodeVector(point))])),
+      new JsonField("closed", JsonValue.Bool(value.closed))
+    ]);
   }
 
-  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
+  override public function decode(data:JsonObject, context:FeatureCodecContext):Feature
     return new PolylineFeature([for (point in context.array(data, "points")) context.decodeVector(point)],
       context.boolean(data, "closed"));
 }
@@ -82,13 +94,18 @@ private class LoftCodec extends ModelingCodec {
 
   override public function type():String return "loft";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var value:LoftFeature = cast feature;
-    return {sections: [for (section in value.dependencyFeatures()) context.featureId(section)], ruled: value.ruled};
+    return JsonObject.of([
+      new JsonField("sections", JsonValue.List([for (section in value.dependencyFeatures())
+        JsonValue.Integer(Int64.ofInt(context.featureId(section)))])),
+      new JsonField("ruled", JsonValue.Bool(value.ruled))
+    ]);
   }
 
-  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
-    return new LoftFeature([for (id in context.array(data, "sections")) context.feature((cast id:Float).toInt())],
+  override public function decode(data:JsonObject, context:FeatureCodecContext):Feature
+    return new LoftFeature([for (id in context.array(data, "sections"))
+      context.feature(context.integerValue(id, "sections"))],
       context.boolean(data, "ruled"));
 }
 
@@ -97,13 +114,16 @@ private class SweepCodec extends ModelingCodec {
 
   override public function type():String return "sweep";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var value:SweepFeature = cast feature;
-    return {profile: context.featureId(value.profile), path: context.featureId(value.path),
-      pathEdge: context.encodeSelection(value.pathEdge)};
+    return JsonObject.of([
+      new JsonField("profile", JsonValue.Integer(Int64.ofInt(context.featureId(value.profile)))),
+      new JsonField("path", JsonValue.Integer(Int64.ofInt(context.featureId(value.path)))),
+      new JsonField("pathEdge", context.encodeSelection(value.pathEdge))
+    ]);
   }
 
-  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
+  override public function decode(data:JsonObject, context:FeatureCodecContext):Feature
     return new SweepFeature(context.feature(context.integer(data, "profile")),
       context.feature(context.integer(data, "path")),
       context.optionalField(data, "pathEdge") == null ? null : context.decodeSelection(context.field(data, "pathEdge")));
@@ -114,12 +134,15 @@ private class OffsetCodec extends ModelingCodec {
 
   override public function type():String return "offset";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var value:OffsetFeature = cast feature;
-    return {source: context.featureId(value.source), distance: value.distance.value};
+    return JsonObject.of([
+      new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(value.source)))),
+      new JsonField("distance", JsonValue.Number(value.distance.value))
+    ]);
   }
 
-  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
+  override public function decode(data:JsonObject, context:FeatureCodecContext):Feature
     return new OffsetFeature(context.feature(context.integer(data, "source")), context.number(data, "distance"));
 }
 
@@ -128,18 +151,18 @@ private class DraftCodec extends ModelingCodec {
 
   override public function type():String return "draft";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     final value:DraftFeature = cast feature;
-    return {
-      source: context.featureId(value.source),
-      selection: context.encodeSelection(value.selection),
-      pull: context.encodeVector(value.pull),
-      offset: value.offset.value,
-      angle: value.angle.value
-    };
+    return JsonObject.of([
+      new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(value.source)))),
+      new JsonField("selection", context.encodeSelection(value.selection)),
+      new JsonField("pull", JsonValue.Object(context.encodeVector(value.pull))),
+      new JsonField("offset", JsonValue.Number(value.offset.value)),
+      new JsonField("angle", JsonValue.Number(value.angle.value))
+    ]);
   }
 
-  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
+  override public function decode(data:JsonObject, context:FeatureCodecContext):Feature
     return new DraftFeature(context.feature(context.integer(data, "source")), context.decodeSelection(context.field(data, "selection")),
       context.decodeVector(context.field(data, "pull")), context.number(data, "offset"), context.number(data, "angle"));
 }
@@ -149,16 +172,16 @@ private class ShellCodec extends ModelingCodec {
 
   override public function type():String return "shell";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var value:ShellFeature = cast feature;
-    return {
-      source: context.featureId(value.source),
-      thickness: value.thickness.value,
-      selection: context.encodeSelection(value.selection)
-    };
+    return JsonObject.of([
+      new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(value.source)))),
+      new JsonField("thickness", JsonValue.Number(value.thickness.value)),
+      new JsonField("selection", context.encodeSelection(value.selection))
+    ]);
   }
 
-  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
+  override public function decode(data:JsonObject, context:FeatureCodecContext):Feature
     return new ShellFeature(context.feature(context.integer(data, "source")), context.number(data, "thickness"),
       context.decodeSelection(context.field(data, "selection")));
 }
@@ -168,16 +191,17 @@ private class ProjectCodec extends ModelingCodec {
 
   override public function type():String return "project";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var value:ProjectFeature = cast feature;
-    return {
-      source: context.featureId(value.source),
-      target: context.featureId(value.target),
-      direction: context.encodeVector(new Vector(value.x.value, value.y.value, value.z.value))
-    };
+    return JsonObject.of([
+      new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(value.source)))),
+      new JsonField("target", JsonValue.Integer(Int64.ofInt(context.featureId(value.target)))),
+      new JsonField("direction",
+        JsonValue.Object(context.encodeVector(new Vector(value.x.value, value.y.value, value.z.value))))
+    ]);
   }
 
-  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
+  override public function decode(data:JsonObject, context:FeatureCodecContext):Feature
     return new ProjectFeature(context.feature(context.integer(data, "source")),
       context.feature(context.integer(data, "target")),
       context.decodeVector(context.field(data, "direction")));
@@ -188,18 +212,18 @@ private class GridCodec extends ModelingCodec {
 
   override public function type():String return "grid";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var value:GridFeature = cast feature;
-    return {
-      source: context.featureId(value.source),
-      columns: value.columns,
-      rows: value.rows,
-      spacingX: value.spacingX.value,
-      spacingY: value.spacingY.value
-    };
+    return JsonObject.of([
+      new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(value.source)))),
+      new JsonField("columns", JsonValue.Integer(Int64.ofInt(value.columns))),
+      new JsonField("rows", JsonValue.Integer(Int64.ofInt(value.rows))),
+      new JsonField("spacingX", JsonValue.Number(value.spacingX.value)),
+      new JsonField("spacingY", JsonValue.Number(value.spacingY.value))
+    ]);
   }
 
-  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
+  override public function decode(data:JsonObject, context:FeatureCodecContext):Feature
     return new GridFeature(context.feature(context.integer(data, "source")), context.integer(data, "columns"),
       context.integer(data, "rows"),
       context.number(data, "spacingX"), context.number(data, "spacingY"));
@@ -210,20 +234,21 @@ private class LinearPatternCodec extends ModelingCodec {
 
   override public function type():String return "linear-pattern";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var value:LinearPatternFeature = cast feature;
-    return {
-      source: context.featureId(value.source),
-      count: value.count.value,
-      spacing: value.spacing.value,
-      direction: context.encodeVector(value.direction),
-      secondCount: value.secondCount.value,
-      secondSpacing: value.secondSpacing.value,
-      secondDirection: value.secondDirection == null ? null : context.encodeVector(value.secondDirection)
-    };
+    return JsonObject.of([
+      new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(value.source)))),
+      new JsonField("count", JsonValue.Number(value.count.value)),
+      new JsonField("spacing", JsonValue.Number(value.spacing.value)),
+      new JsonField("direction", JsonValue.Object(context.encodeVector(value.direction))),
+      new JsonField("secondCount", JsonValue.Number(value.secondCount.value)),
+      new JsonField("secondSpacing", JsonValue.Number(value.secondSpacing.value)),
+      new JsonField("secondDirection", value.secondDirection == null ? JsonValue.Null
+        : JsonValue.Object(context.encodeVector(value.secondDirection)))
+    ]);
   }
 
-  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature {
+  override public function decode(data:JsonObject, context:FeatureCodecContext):Feature {
     var second = context.optionalField(data, "secondDirection");
     return new LinearPatternFeature(context.feature(context.integer(data, "source")), context.number(data, "count"),
       context.number(data, "spacing"), context.decodeVector(context.field(data, "direction")),
@@ -237,22 +262,22 @@ private class PolarPatternCodec extends ModelingCodec {
 
   override public function type():String return "polar-pattern";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var value:PolarPatternFeature = cast feature;
-    return {
-      source: context.featureId(value.source),
-      count: value.count.value,
-      radius: value.radius.value,
-      startAngle: value.startAngle.value,
-      angularSpan: value.angularSpan.value,
-      axisOrigin: context.encodeVector(value.axisOrigin),
-      axisDirection: context.encodeVector(value.axisDirection),
-      radialDirection: context.encodeVector(value.radialDirection),
-      orientInstances: value.orientInstances
-    };
+    return JsonObject.of([
+      new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(value.source)))),
+      new JsonField("count", JsonValue.Number(value.count.value)),
+      new JsonField("radius", JsonValue.Number(value.radius.value)),
+      new JsonField("startAngle", JsonValue.Number(value.startAngle.value)),
+      new JsonField("angularSpan", JsonValue.Number(value.angularSpan.value)),
+      new JsonField("axisOrigin", JsonValue.Object(context.encodeVector(value.axisOrigin))),
+      new JsonField("axisDirection", JsonValue.Object(context.encodeVector(value.axisDirection))),
+      new JsonField("radialDirection", JsonValue.Object(context.encodeVector(value.radialDirection))),
+      new JsonField("orientInstances", JsonValue.Bool(value.orientInstances))
+    ]);
   }
 
-  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
+  override public function decode(data:JsonObject, context:FeatureCodecContext):Feature
     return new PolarPatternFeature(context.feature(context.integer(data, "source")), context.number(data, "count"),
       context.number(data, "radius"), context.number(data, "angularSpan"),
       context.decodeVector(context.field(data, "axisOrigin")),
@@ -266,22 +291,30 @@ private class HoleCodec extends ModelingCodec {
 
   override public function type():String return "hole";
 
-  override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
+  override public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
     var value:HoleFeature = cast feature;
-    return {
-      target: context.featureId(value.target), selection: context.encodeSelection(value.selection),
-      xDirection: context.encodeVector(value.xDirection), offset: value.offset, flipped: value.flipped,
-      style: value.style,
-      mode: value.mode, x: value.x.value, y: value.y.value, diameter: value.diameter.value, depth: value.depth.value,
-      recessDiameter: value.recessDiameter.value, recessDepth: value.recessDepth.value,
-      includedAngle: value.includedAngle.value,
-      thread: value.thread == null ? null
-        : DocumentCodec.parseJson(JsonWire.encode((cast value.thread: ThreadSpec).data())),
-      threadDepth: value.threadDepth.value
-    };
+    return JsonObject.of([
+      new JsonField("target", JsonValue.Integer(Int64.ofInt(context.featureId(value.target)))),
+      new JsonField("selection", context.encodeSelection(value.selection)),
+      new JsonField("xDirection", JsonValue.Object(context.encodeVector(value.xDirection))),
+      new JsonField("offset", JsonValue.Number(value.offset)),
+      new JsonField("flipped", JsonValue.Bool(value.flipped)),
+      new JsonField("style", JsonValue.Text(value.style)),
+      new JsonField("mode", JsonValue.Text(value.mode)),
+      new JsonField("x", JsonValue.Number(value.x.value)),
+      new JsonField("y", JsonValue.Number(value.y.value)),
+      new JsonField("diameter", JsonValue.Number(value.diameter.value)),
+      new JsonField("depth", JsonValue.Number(value.depth.value)),
+      new JsonField("recessDiameter", JsonValue.Number(value.recessDiameter.value)),
+      new JsonField("recessDepth", JsonValue.Number(value.recessDepth.value)),
+      new JsonField("includedAngle", JsonValue.Number(value.includedAngle.value)),
+      new JsonField("thread", value.thread == null ? JsonValue.Null
+        : DocumentCodec.parseJsonValue(JsonWire.encode((cast value.thread:ThreadSpec).data()))),
+      new JsonField("threadDepth", JsonValue.Number(value.threadDepth.value))
+    ]);
   }
 
-  override public function decode(data:Dynamic, context:FeatureCodecContext):Feature {
+  override public function decode(data:JsonObject, context:FeatureCodecContext):Feature {
     if (!context.has(data, "thread")) throw new ParametricError("document field is missing: thread");
     var rawThread = context.optionalField(data, "thread");
     var thread:Null<ThreadSpecData> = rawThread == null
@@ -297,7 +330,7 @@ private class HoleCodec extends ModelingCodec {
       context.number(data, "depth"),
       context.number(data, "recessDiameter"), context.number(data, "recessDepth"), context.number(data, "offset"),
       context.boolean(data, "flipped"), context.number(data, "includedAngle"),
-      thread == null ? null : ThreadSpec.fromData(cast thread),
+      thread == null ? null : ThreadSpec.fromData(thread),
       context.number(data, "threadDepth"));
   }
 }

@@ -57,21 +57,28 @@ class SheetBlankSmoke {
       null,
       Math.PI / 4));
     var grained = grainedPart.sheet;
-    var wall = grainedPart.wall(WallOutline.rectangle(20, 10));
+    grainedPart.wall(WallOutline.rectangle(20, 10));
     var requirement = SheetBlank.requirement(FlatPattern.of(grained), order("grain-stock"));
     near(requirement.blankWidth, 30 / Math.sqrt(2), "arbitrary grain stock width");
     near(requirement.blankHeight, 30 / Math.sqrt(2), "arbitrary grain stock height");
     check(requirement.allowedRotations.length == 1
       && requirement.allowedRotations[0] == 0 && requirement.directionConstraint == "width-aligned",
       "exported grain axis is preserved on stock X");
-    var project = SheetProjectCodec.empty();
-    project.requirements.push(requirement);
-    project.customMaterials = [{
-      id: "blank-fixture",
-      name: "Assumed blank integration fixture",
-      visual: {baseColor: [0.7, 0.7, 0.7], metallic: 0.5, roughness: 0.5},
-      physical: {density: 7850, spec: "assumed reference steel", friction: 0.6}
-    }];
+    var base = SheetProjectCodec.empty();
+    var project:materia.sheet.SheetProjectRecord = {
+      schemaVersion: base.schemaVersion,
+      stockSpecs: base.stockSpecs,
+      requirements: [requirement],
+      plans: base.plans,
+      stockPieces: base.stockPieces,
+      executions: base.executions,
+      customMaterials: [{
+        id: "blank-fixture",
+        name: "Assumed blank integration fixture",
+        visual: {baseColor: [0.7, 0.7, 0.7], metallic: 0.5, roughness: 0.5},
+        physical: {density: 7850, spec: "assumed reference steel", friction: 0.6}
+      }]
+    };
     var restored = SheetProjectCodec.decode(SheetProjectCodec.encode(project)).requirements[0];
     check(restored.id == requirement.id && restored.partRevision == 3 && restored.materialId == "blank-fixture",
       "ManufacturingKit codec accepts derived requirements");
@@ -82,7 +89,7 @@ class SheetBlankSmoke {
     var bad = order(" ");
     var refused = false;
     try {
-      var invalid = SheetBlank.requirement(FlatPattern.of(grained), bad);
+      SheetBlank.requirement(FlatPattern.of(grained), bad);
     } catch (error:SheetDiagnosis) {
       refused = error.code == "sheet.blank-order";
     }
@@ -99,14 +106,14 @@ class SheetBlankSmoke {
     };
     refused = false;
     try {
-      var invalid = SheetBlank.requirement(FlatPattern.of(grained), tooLoose);
+      SheetBlank.requirement(FlatPattern.of(grained), tooLoose);
     } catch (error:SheetDiagnosis) {
       refused = error.code == "sheet.blank-tolerance";
     }
     check(refused, "lower tolerance cannot consume nominal stock thickness");
     refused = false;
     try {
-      var invalid = SheetBlank.requirement(FlatPattern.of(grained), order("empty-job", 0));
+      SheetBlank.requirement(FlatPattern.of(grained), order("empty-job", 0));
     } catch (error:SheetDiagnosis) {
       refused = error.code == "sheet.blank-order";
     }

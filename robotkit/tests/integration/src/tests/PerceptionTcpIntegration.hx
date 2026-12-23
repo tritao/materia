@@ -30,7 +30,7 @@ class PerceptionTcpIntegration {
     var remote = worldHost.addRemoteRobot("tcp-perception", false, null, IntegrationCredentials.controller());
     remote.enableCamera();
     remote.enableObservations();
-    var failure:Dynamic = null;
+    var failure:Null<Exception> = null;
     try {
       remote.connect(host, port, runtime.events);
       var recording = new RobotRecording();

@@ -45,7 +45,7 @@ class PendantRecipeTests {
   public static function main():Void {
     var scene = PendantScene.build();
     var text = scene.recipeDocument;
-    check(text != null, "The scene carries its recipe");
+    if (text == null) throw "The scene carries its recipe";
     var recipe = DocumentCodec.decode(text);
     var instance = instanceOf(recipe);
     check(instance.resolved("width") == 114 && instance.resolved("height") == 210 && instance.resolved("thickness") == 3
@@ -67,7 +67,9 @@ class PendantRecipeTests {
     var plateHistory = DocumentCodec.decode(histories[0].document);
     check(plateHistory.parameter("width").value == 120, "The plate's recorded history is the edited one");
     plateHistory.close();
-    var again = DocumentCodec.decode(wider.recipeDocument);
+    var againText = wider.recipeDocument;
+    if (againText == null) throw "The edited scene carries its recipe";
+    var again = DocumentCodec.decode(againText);
     check(instanceOf(again).resolved("width") == 120, "The edit survives into the next saved recipe");
     again.close();
 
@@ -76,7 +78,7 @@ class PendantRecipeTests {
 
     // A case too small for its controls is refused, so the editor keeps the scene it has.
     var refused = false;
-    try PendantScene.build(editedRecipe(scene, "width", 60)) catch (error:Exception) refused = true;
+    try PendantScene.build(editedRecipe(scene, "width", 60)) catch (_:Exception) refused = true;
     check(refused, "A case too narrow for its controls is rejected");
     println("Pendant recipe: ok");
   }

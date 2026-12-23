@@ -35,7 +35,7 @@ class WallOutline {
         seen.set(id, true);
       }
       segmentIds.push(ids);
-      var roles:Array<BoundaryOrigin> = origins == null ? [for (segment in boundaries[i]) Authored] : origins[i].copy();
+      var roles:Array<BoundaryOrigin> = origins == null ? [for (_ in boundaries[i]) Authored] : origins[i].copy();
       if (roles.length != boundaries[i].length) throw new SheetDiagnosis("sheet.invalid-boundary-origin",
         "Boundary origins must cover every segment");
       for (role in roles) switch (role) {
@@ -86,7 +86,7 @@ class WallOutline {
   }
   /** Authored identity for naming; it need not equal the segment's current contour index. */
   public function identity(loop:Int, index:Int):String {
-    var checked = segment(loop, index);
+    segment(loop, index);
     return segmentIds[loop][index];
   }
   public function identities():Array<Array<String>> {
@@ -94,7 +94,7 @@ class WallOutline {
   }
   /** Typed purpose survives splitting, contour mapping and naming independently. */
   public function origin(loop:Int, index:Int):BoundaryOrigin {
-    var checked = segment(loop, index);
+    segment(loop, index);
     return boundaryOrigins[loop][index];
   }
   public function origins():Array<Array<BoundaryOrigin>> {
@@ -117,7 +117,7 @@ class WallOutline {
     var ids = identities();
     ids.push([for (j in 0...hole.length) boundaries.length + ":" + j]);
     var roles = origins();
-    roles.push([for (segment in hole) Authored]);
+    roles.push([for (_ in hole) Authored]);
     return new WallOutline(boundaries[0], holes, ids, roles);
   }
 }

@@ -17,7 +17,12 @@ typedef TurretSignals = {
 }
 
 /** One interlock: the condition a step needs, the signal values that satisfy it and a change that breaks it. */
-typedef TurretInterlock = {name:String, ok:TurretSignals->Bool, holds:TurretSignals->Void, breaks:TurretSignals->Void};
+typedef TurretInterlock = {
+  name:String,
+  ok:TurretSignals->Bool,
+  holds:TurretSignals->TurretSignals,
+  breaks:TurretSignals->TurretSignals
+};
 
 /** One exchange step: the joint targets it commands (Z, swing, index in the turret's joint units; drawbar release
  * true/false) and how long it takes. */
@@ -73,9 +78,37 @@ class DrillTapAtc {
     return d <= ramp ? 2 * Math.sqrt(d / acceleration) : d / speed + speed / acceleration;
   }
 
-  static function require(name:String, ok:TurretSignals->Bool, holds:TurretSignals->Void,
-      breaks:TurretSignals->Void):TurretInterlock
+  static function require(name:String, ok:TurretSignals->Bool, holds:TurretSignals->TurretSignals,
+      breaks:TurretSignals->TurretSignals):TurretInterlock
     return {name: name, ok: ok, holds: holds, breaks: breaks};
+
+  static function withSignals(s:TurretSignals,
+      ?spindleStopped:Bool,
+      ?oriented:Bool,
+      ?airPa:Float,
+      ?clamped:Bool,
+      ?released:Bool,
+      ?toolPresent:Bool,
+      ?swungIn:Bool,
+      ?parked:Bool,
+      ?indexed:Bool,
+      ?zAtTarget:Bool,
+      ?doorClosed:Bool,
+      ?pocketOccupied:Array<Bool>):TurretSignals
+    return {
+      spindleStopped: spindleStopped == null ? s.spindleStopped : spindleStopped,
+      oriented: oriented == null ? s.oriented : oriented,
+      airPa: airPa == null ? s.airPa : airPa,
+      clamped: clamped == null ? s.clamped : clamped,
+      released: released == null ? s.released : released,
+      toolPresent: toolPresent == null ? s.toolPresent : toolPresent,
+      swungIn: swungIn == null ? s.swungIn : swungIn,
+      parked: parked == null ? s.parked : parked,
+      indexed: indexed == null ? s.indexed : indexed,
+      zAtTarget: zAtTarget == null ? s.zAtTarget : zAtTarget,
+      doorClosed: doorClosed == null ? s.doorClosed : doorClosed,
+      pocketOccupied: pocketOccupied == null ? s.pocketOccupied : pocketOccupied
+    };
 
   /** Steps from the loaded tool to `next`. */
   public function plan(next:String):Array<TurretStep> {
@@ -84,74 +117,53 @@ class DrillTapAtc {
     var home = pocket(loaded), target = pocket(next), n = turret.pockets;
     var steps = (target - home + n) % n, pocketsTurned:Float = Math.min(steps, n - steps);
     var index = turret.indexFor(target), pullOut = -exchangeZ;
-    var door = require("door open", s -> s.doorClosed, s -> {
-      s.doorClosed = true;
-    }, s -> {
-      s.doorClosed = false;
-    });
-    var stopped = require("spindle turning", s -> s.spindleStopped, s -> {
-      s.spindleStopped = true;
-    }, s -> {
-      s.spindleStopped = false;
-    });
-    var oriented = require("spindle not oriented", s -> s.oriented, s -> {
-      s.oriented = true;
-    }, s -> {
-      s.oriented = false;
-    });
-    var air = require("air pressure low", s -> s.airPa >= MIN_AIR, s -> {
-      s.airPa = MIN_AIR + 100000;
-    }, s -> {
-      s.airPa = MIN_AIR - 100000;
-    });
-    var atZ = require("Z not at target", s -> s.zAtTarget, s -> {
-      s.zAtTarget = true;
-    }, s -> {
-      s.zAtTarget = false;
-    });
+    var door = require("door open", s -> s.doorClosed, s -> withSignals(s, null, null, null, null, null, null, null,
+      null, null, null, true), s -> withSignals(s, null, null, null, null, null, null, null, null, null, null, false));
+    var stopped = require("spindle turning", s -> s.spindleStopped, s -> withSignals(s, true),
+      s -> withSignals(s, false));
+    var oriented = require("spindle not oriented", s -> s.oriented, s -> withSignals(s, null, true),
+      s -> withSignals(s, null, false));
+    var air = require("air pressure low", s -> s.airPa >= MIN_AIR, s -> withSignals(s, null, null, MIN_AIR + 100000),
+      s -> withSignals(s, null, null, MIN_AIR - 100000));
+    var atZ = require("Z not at target", s -> s.zAtTarget, s -> withSignals(s, null, null, null, null, null, null, null,
+      null, null, true), s -> withSignals(s, null, null, null, null, null, null, null, null, null, false));
     var homeFree = require("home pocket occupied", s -> !s.pocketOccupied[home], s -> {
-      s.pocketOccupied[home] = false;
+      var occ = s.pocketOccupied.copy();
+      occ[home] = false;
+      return withSignals(s, null, null, null, null, null, null, null, null, null, null, null, occ);
     }, s -> {
-      s.pocketOccupied[home] = true;
+      var occ = s.pocketOccupied.copy();
+      occ[home] = true;
+      return withSignals(s, null, null, null, null, null, null, null, null, null, null, null, occ);
     });
-    var swungIn = require("turret not swung in", s -> s.swungIn, s -> {
-      s.swungIn = true;
-    }, s -> {
-      s.swungIn = false;
-    });
-    var released = require("drawbar not released", s -> s.released && !s.clamped, s -> {
-      s.released = true;
-      s.clamped = false;
-    }, s -> {
-      s.released = false;
-    });
+    var swungIn = require("turret not swung in", s -> s.swungIn, s -> withSignals(s, null, null, null, null, null, null,
+      true), s -> withSignals(s, null, null, null, null, null, null, false));
+    var released = require("drawbar not released", s -> s.released && !s.clamped,
+      s -> withSignals(s, null, null, null, false, true), s -> withSignals(s, null, null, null, null, false));
     var returned = require("returned tool not in its pocket", s -> s.pocketOccupied[home], s -> {
-      s.pocketOccupied[home] = true;
+      var occ = s.pocketOccupied.copy();
+      occ[home] = true;
+      return withSignals(s, null, null, null, null, null, null, null, null, null, null, null, occ);
     }, s -> {
-      s.pocketOccupied[home] = false;
+      var occ = s.pocketOccupied.copy();
+      occ[home] = false;
+      return withSignals(s, null, null, null, null, null, null, null, null, null, null, null, occ);
     });
     var waiting = require("next tool missing", s -> s.pocketOccupied[target], s -> {
-      s.pocketOccupied[target] = true;
+      var occ = s.pocketOccupied.copy();
+      occ[target] = true;
+      return withSignals(s, null, null, null, null, null, null, null, null, null, null, null, occ);
     }, s -> {
-      s.pocketOccupied[target] = false;
+      var occ = s.pocketOccupied.copy();
+      occ[target] = false;
+      return withSignals(s, null, null, null, null, null, null, null, null, null, null, null, occ);
     });
-    var indexed = require("turret not indexed", s -> s.indexed, s -> {
-      s.indexed = true;
-    }, s -> {
-      s.indexed = false;
-    });
-    var clamped = require("tool not clamped", s -> s.clamped && !s.released && s.toolPresent, s -> {
-      s.clamped = true;
-      s.released = false;
-      s.toolPresent = true;
-    }, s -> {
-      s.clamped = false;
-    });
-    var parked = require("turret not parked", s -> s.parked, s -> {
-      s.parked = true;
-    }, s -> {
-      s.parked = false;
-    });
+    var indexed = require("turret not indexed", s -> s.indexed, s -> withSignals(s, null, null, null, null, null, null,
+      null, null, true), s -> withSignals(s, null, null, null, null, null, null, null, null, false));
+    var clamped = require("tool not clamped", s -> s.clamped && !s.released && s.toolPresent,
+      s -> withSignals(s, null, null, null, true, false, true), s -> withSignals(s, null, null, null, false));
+    var parked = require("turret not parked", s -> s.parked, s -> withSignals(s, null, null, null, null, null, null,
+      null, true), s -> withSignals(s, null, null, null, null, null, null, null, false));
     return [
       {
         name: "stop and orient spindle",

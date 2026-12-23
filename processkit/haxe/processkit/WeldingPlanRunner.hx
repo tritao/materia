@@ -63,6 +63,22 @@ private class LatestReading implements WelderFeedback {
   public function reading():WeldReading return value;
 }
 
+private class RankedWeldDirection {
+  public final problem:WeldPathProblem;
+  public final index:Int;
+  public var cost:Float;
+  public var resolution:Float;
+  public var settled:Bool;
+
+  public function new(problem:WeldPathProblem, index:Int) {
+    this.problem = problem;
+    this.index = index;
+    this.cost = Math.POSITIVE_INFINITY;
+    this.resolution = 0.0;
+    this.settled = false;
+  }
+}
+
 /** Complete welding motion checks shared by CAD station planning and runtime execution. */
 class WeldPlanning {
   public final compiler:ProgramCompiler;
@@ -220,7 +236,6 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
 
   public static function planningWithLimits(manipulator:KinematicGroup,
       planning:PlanningLimits, ?clearance:ClearanceWorld):WeldPlanning {
-    var count = manipulator.group.count();
     planning.requireGroup(manipulator);
     var limits = planning.validation();
     var solver = new ManipulatorKinematics(manipulator, 1e-8);
@@ -374,20 +389,18 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       .variable("PROCESS_PATH_VERIFY_DIRECTIONS") #end) == "1";
     for (clearanceDistance in alternatives) {
       var directions = [problem, problem.reversed()];
-      var ranked:Array<{problem:WeldPathProblem, index:Int, cost:Float, resolution:Float, settled:Bool}> = [];
+      var ranked:Array<RankedWeldDirection> = [];
       for (index in 0...directions.length) try {
         var alternative = clearanceDistance
           == 0 ? directions[index] : directions[index].withAirClearance(clearanceDistance);
-        ranked.push({problem: alternative, index: index, cost: Math.POSITIVE_INFINITY, resolution: 0.0,
-          settled: false});
+        ranked.push(new RankedWeldDirection(alternative, index));
       } catch (error:Exception) reasons.push('$error');
       if (ranked.length == 0) continue;
       // Keep the physical jump limit. Each direction densifies on its own,
       // and only while a jump or sweep disconnects its sparse ladder: a
       // feasible ranking is kept, and a point of the path that no candidate
       // reaches stays unreachable at every spacing.
-      function rank(direction:{problem:WeldPathProblem, index:Int, cost:Float, resolution:Float, settled:Bool},
-          resolution:Float):Void {
+      function rank(direction:RankedWeldDirection, resolution:Float):Void {
         try {
           var coarse = coarseCost(compiler, clearance, direction.problem, start, configuration, resolution);
           direction.cost = coarse.cost;

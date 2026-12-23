@@ -18,6 +18,24 @@ public:
     struct Term { unsigned master{}; double ratio{}, latency{}, quantum{}; bool predict{}; };
     struct Relation { bool active{}, staging{}; unsigned count{}; uint64_t time{}; double loop_hz{}; std::array<Term, max_terms> terms{}; };
     std::array<Relation, RK_MAX_SERVO_JOINTS> relations{}, staged{};
+    bool touched = false;
+    void reset() noexcept {
+        if (!touched) return;
+        for (auto &rel : relations) rel = {};
+        for (auto &rel : staged) rel = {};
+        touched = false;
+    }
+    void copy_from(const ElectronicGear &other) noexcept {
+        if (this == &other) return;
+        if (!other.touched && !touched) return;
+        if (!other.touched) {
+            reset();
+            return;
+        }
+        relations = other.relations;
+        staged = other.staged;
+        touched = true;
+    }
     static int follower(const char *channel) {
         unsigned index; int end = 0;
         if (std::sscanf(channel, "motion.gear/%u%n", &index, &end) != 1 || !end || channel[end]) return -1;
@@ -25,6 +43,7 @@ public:
     }
     bool event(unsigned joint, const rk_event_value &value, unsigned joints, uint64_t time = 0) {
         if (joint >= joints || joint >= relations.size() || value.kind != RK_EVENT_PROCESS) return false;
+        touched = true;
         auto &draft = staged[joint];
         if (!std::strcmp(value.command, "gear.release")) { relations[joint] = {}; draft = {}; return true; }
         if (!std::strcmp(value.command, "gear.begin")) { draft = {}; draft.staging = true; draft.time = time; return true; }

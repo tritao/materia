@@ -33,7 +33,6 @@ class BearingBlock extends MachineComponent {
       "608 bearing block, single-tool pocket exercise",
       "aluminium 6061",
       true);
-    addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
     this.width = width;
     this.depth = depth;
     this.height = height;
@@ -43,6 +42,7 @@ class BearingBlock extends MachineComponent {
     pocketDepth = depth / 5;
     pocketY = -depth / 2 + MIN_WALL + pocketDepth / 2;
     seatY = 0;
+    addFacet(new machinekit.component.ProcurementIntent(NotSupplied));
     if (seatY - SEAT_DIAMETER / 2 - pocketY - pocketDepth / 2
       < MIN_WALL) throw "Bearing-block depth cannot leave its required recess walls";
   }

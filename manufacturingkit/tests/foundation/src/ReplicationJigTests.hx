@@ -90,95 +90,202 @@ class ReplicationJigTests {
       inspectionReference: null
     }]
   };
+  static function withFrame(f:materia.assembly.AssemblyRecord.AssemblyFrame, ?x:Float, ?y:Float,
+      ?z:Float):materia.assembly.AssemblyRecord.AssemblyFrame return {
+        x: x != null ? x : f.x,
+        y: y != null ? y : f.y,
+        z: z != null ? z : f.z,
+        qx: f.qx,
+        qy: f.qy,
+        qz: f.qz,
+        qw: f.qw
+      };
+  static function withJig(j:ReplicationJig, ?id:String, ?pose:materia.assembly.AssemblyRecord.AssemblyFrame,
+      ?masters:Array<ReplicationMaster>):ReplicationJig return {
+        id: id != null ? id : j.id,
+        datumSchemeId: j.datumSchemeId,
+        frameReference: j.frameReference,
+        pose: pose != null ? pose : j.pose,
+        masters: masters != null ? masters : j.masters
+      };
+  static function withMaster(m:ReplicationMaster, ?id:String, ?kind:ReplicationMasterKind, ?body:CastingSolid,
+      ?pose:materia.assembly.AssemblyRecord.AssemblyFrame, ?reference:materia.assembly.AssemblyRecord.AssemblyFrame,
+      ?members:Array<InterfaceMember>, ?finish:InterfaceFinish,
+      ?jacks:Array<ReplicationJack>):ReplicationMaster return {
+        id: id != null ? id : m.id,
+        kind: kind != null ? kind : m.kind,
+        body: body != null ? body : m.body,
+        pose: pose != null ? pose : m.pose,
+        reference: reference != null ? reference : m.reference,
+        members: members != null ? members : m.members,
+        finish: finish != null ? finish : m.finish,
+        jacks: jacks != null ? jacks : m.jacks,
+        releaseSpec: m.releaseSpec,
+        flatnessMm: m.flatnessMm,
+        inspectionReference: m.inspectionReference
+      };
+  static function withJack(k:ReplicationJack, ?position:{x:Float, y:Float, z:Float},
+      ?lockReference:Null<String>, ?setLock:Bool):ReplicationJack return {
+        id: k.id,
+        position: position != null ? position : k.position,
+        lockReference: setLock == true ? lockReference : k.lockReference
+      };
+  static function withReq(r:InterfaceRequirement, ?geometry:PrecisionGeometry, ?route:InterfaceRoute,
+      ?allowanceMm:Float, ?permittedFinishes:Array<InterfaceFinish>):InterfaceRequirement return {
+        id: r.id,
+        geometry: geometry != null ? geometry : r.geometry,
+        route: route != null ? route : r.route,
+        allowanceMm: allowanceMm != null ? allowanceMm : r.allowanceMm,
+        finishingProcessErrorMm: r.finishingProcessErrorMm,
+        permittedFinishes: permittedFinishes != null ? permittedFinishes : r.permittedFinishes,
+        positionToleranceMm: r.positionToleranceMm,
+        datumReference: r.datumReference,
+        relationshipIds: r.relationshipIds
+      };
+  static function withRel(r:InterfaceRelationship, ?kind:InterfaceRelationshipKind,
+      ?members:Array<InterfaceMember>, ?tolerance:RelationshipTolerance):InterfaceRelationship return {
+        id: r.id,
+        kind: kind != null ? kind : r.kind,
+        members: members != null ? members : r.members,
+        tolerance: tolerance != null ? tolerance : r.tolerance,
+        metrology: r.metrology
+      };
+  static function withContext(c:CastingInterfaceContext,
+      ?relationships:Array<{id:String, relationship:InterfaceRelationship}>,
+      ?sources:Array<InterfaceContextSource>):CastingInterfaceContext return {
+        bodyMember: c.bodyMember,
+        inserts: c.inserts,
+        relationships: relationships != null ? relationships : c.relationships,
+        sources: sources != null ? sources : c.sources,
+        foundationJoints: c.foundationJoints,
+        jointSources: c.jointSources
+      };
+  static function withInput(i:CastingToolingInput,
+      ?interfaceContext:Null<CastingInterfaceContext>, ?setContext:Bool,
+      ?interfaces:Array<InterfaceRequirement>,
+      ?inserts:Array<materia.tooling.casting.CastingToolingInput.CastingToolingInsert>):CastingToolingInput return {
+        id: i.id,
+        revision: i.revision,
+        lengthUnit: i.lengthUnit,
+        datumScheme: i.datumScheme,
+        interfaceContext: setContext == true ? interfaceContext : i.interfaceContext,
+        interfaces: interfaces != null ? interfaces : i.interfaces,
+        envelope: i.envelope,
+        features: i.features,
+        postCureInserts: i.postCureInserts,
+        inserts: inserts != null ? inserts : i.inserts,
+        liftingPoints: i.liftingPoints
+      };
+  static function withPrecision(p:materia.tooling.casting.CastingMoldPlan.PrecisionInterface,
+      jigReference:Null<String>):materia.tooling.casting.CastingMoldPlan.PrecisionInterface return {
+        insertId: p.insertId,
+        jigReference: jigReference,
+        masterReference: p.masterReference,
+        masterFlatnessMm: p.masterFlatnessMm,
+        releaseSpec: p.releaseSpec,
+        holeProtectionReference: p.holeProtectionReference,
+        evidence: p.evidence
+      };
   static function status(checks:Array<materia.tooling.ToolingValidation>,
       suffix:String, value:ToolingCheckStatus):Bool return checks.filter(check -> check.rule.endsWith(suffix)
     && check.status == value).length == 1;
   static function placement():Void {
     var source = input(), j = jig(), rawContext = source.interfaceContext;
     if (rawContext == null) throw "Expected source context";
-    final context = rawContext;
+    var context = rawContext;
     var target = context.sources[0];
     function measure():materia.tooling.ToolingValidation return materia.tooling.casting.ReplicationPlacement.check(j,
       j.masters[0],
       target,
       context);
     check(measure().status == ToolingCheckStatus.Pass, "nominal master plane matches the source plane");
-    j.pose.z = 0.02;
+    j = withJig(j, null, withFrame(j.pose, null, null, 0.02));
     check(measure().status == ToolingCheckStatus.Fail, "normal translation exceeds the source position tolerance");
-    j.pose.z = 0;
-    j.pose.x = 100;
+    j = withJig(j, null, withFrame(j.pose, 100, null, 0));
     check(measure().status == ToolingCheckStatus.Pass,
       "tangential plane placement is separate from finite contact coverage");
     j = jig();
-    j.masters[0].pose = F.compose(F.translation(0, 0, 20), F.turnY(0.001));
+    j.masters[0] = withMaster(j.masters[0], null, null, null, F.compose(F.translation(0, 0, 20), F.turnY(0.001)));
     check(measure().status == ToolingCheckStatus.Fail, "angular error is bounded over the finite master stock");
-    j.masters[0].pose = F.compose(F.translation(0, 0, 20), F.turnY(0.00001));
+    j.masters[0] = withMaster(j.masters[0], null, null, null, F.compose(F.translation(0, 0, 20), F.turnY(0.00001)));
     check(measure().status == ToolingCheckStatus.Pass, "source tolerance accepts a smaller nominal angular bound");
     j = jig();
-    j.masters[0].reference = F.translation(0, 0, 10);
-    j.masters[0].pose = F.translation(0, 0, 10);
+    j.masters[0] = withMaster(j.masters[0], null, null, null, F.translation(0, 0, 10), F.translation(0, 0, 10));
     check(measure().status == ToolingCheckStatus.Pass,
       "contact-reference placement is composed with the blank placement");
     j = jig();
     var common = F.compose(F.translation(100, -200, 300), F.turnY(0.4));
-    j.pose = common;
+    j = withJig(j, null, common);
     target = Precision("external", requirement("a", -10), common);
     check(measure().status == ToolingCheckStatus.Pass,
       "nominal plane checks are invariant under a common rigid transform");
     j = jig();
-    var edge = requirement("edge", 0);
-    edge.geometry = Line(F.translation(0, 0, 20));
-    edge.route = InterfaceRoute.AdjustedAtAssembly;
-    edge.allowanceMm = 0;
-    edge.permittedFinishes = [InterfaceFinish.PushScrews];
+    var edge = withReq(requirement("edge", 0),
+      Line(F.translation(0, 0, 20)),
+      InterfaceRoute.AdjustedAtAssembly,
+      0,
+      [InterfaceFinish.PushScrews]);
     target = Precision("external", edge, F.identity());
     check(measure().status == ToolingCheckStatus.Pass, "line references use their declared positive-X direction");
-    j.pose.x = 100;
+    j = withJig(j, null, withFrame(j.pose, 100));
     check(measure().status == ToolingCheckStatus.Pass,
       "nominal line placement permits translation along the reference edge");
-    j.pose.x = 0;
-    j.pose.y = 0.02;
+    j = withJig(j, null, withFrame(j.pose, 0, 0.02));
     check(measure().status == ToolingCheckStatus.Fail,
       "line lateral placement is checked against its source tolerance");
     j = jig();
-    j.masters[0].pose = F.fromRotationMatrix(0,
+    j.masters[0] = withMaster(j.masters[0], null, null, null, F.fromRotationMatrix(0,
       0,
       20,
-      [Math.cos(0.001), -Math.sin(0.001), 0, Math.sin(0.001), Math.cos(0.001), 0, 0, 0, 1]);
+      [Math.cos(0.001), -Math.sin(0.001), 0, Math.sin(0.001), Math.cos(0.001), 0, 0, 0, 1]));
     check(measure().status == ToolingCheckStatus.Fail,
       "reference-edge angular error is not mistaken for its plane normal");
     var r = materia.tooling.casting.ReplicationPlacement.stockRadius(Cylinder(10, 80), F.translation(3, 4, 0));
     check(Math.abs(r - Math.sqrt(6500)) < 1e-10, "cylinder stock radius uses exact radial support and cap height");
-    context.relationships[0].relationship.members = [ComponentInterface("casting", "a"), MachineAxis("Z")];
-    context.relationships[0].relationship.kind = Parallel;
-    context.relationships[0].relationship.tolerance = PerLength(0.01, 100);
+    context.relationships[0] = {
+      id: context.relationships[0].id,
+      relationship: withRel(context.relationships[0].relationship,
+        Parallel,
+        [ComponentInterface("casting", "a"), MachineAxis("Z")],
+        PerLength(0.01, 100))
+    };
     j = jig();
-    j.masters[0].kind = ReplicationMasterKind.AxisMaster;
-    j.masters[0].body = Cylinder(10, 80);
-    j.masters[0].pose = F.translation(0, 0, 50);
+    j.masters[0] = withMaster(j.masters[0], null, ReplicationMasterKind.AxisMaster, Cylinder(10, 80),
+      F.translation(0, 0, 50));
     target = Axis("Z", F.identity(), {x: 0, y: 0, z: 1});
     check(measure().status == ToolingCheckStatus.Pass, "axis placement permits translation along the same line");
-    j.masters[0].pose.x = 0.02;
+    j.masters[0] = withMaster(j.masters[0], null, null, null, withFrame(j.masters[0].pose, 0.02));
     check(measure().status == ToolingCheckStatus.Fail, "axis lateral displacement violates nominal coaxiality");
-    j.masters[0].pose = F.turnY(0.001);
+    j.masters[0] = withMaster(j.masters[0], null, null, null, F.turnY(0.001));
     check(measure().status == ToolingCheckStatus.Fail, "axis angular error uses the declared relationship span");
-    context.relationships[0].relationship.tolerance = PerLength(1, 100);
+    context.relationships[0] = {
+      id: context.relationships[0].id,
+      relationship: withRel(context.relationships[0].relationship, null, null, PerLength(1, 100))
+    };
     check(measure().status == ToolingCheckStatus.Pass, "axis acceptance changes with the declared source tolerance");
-    j.masters[0].pose = F.compose(F.translation(0, 0, 50), F.turnY(0.00005));
-    j.masters[0].body = Cylinder(10, 1000);
-    context.relationships[0].relationship.tolerance = PerLength(0.01, 100);
+    j.masters[0] = withMaster(j.masters[0], null, null, Cylinder(10, 1000),
+      F.compose(F.translation(0, 0, 50), F.turnY(0.00005)));
+    context.relationships[0] = {
+      id: context.relationships[0].id,
+      relationship: withRel(context.relationships[0].relationship, null, null, PerLength(0.01, 100))
+    };
     check(measure().status == ToolingCheckStatus.Pass,
       "axis angular budget retains its declared span for longer stock");
-    j.masters[0].pose = F.turnY(Math.PI / 4);
-    context.relationships[0].relationship.tolerance = PerLength(80, 100);
+    j.masters[0] = withMaster(j.masters[0], null, null, null, F.turnY(Math.PI / 4));
+    context.relationships[0] = {
+      id: context.relationships[0].id,
+      relationship: withRel(context.relationships[0].relationship, null, null, PerLength(80, 100))
+    };
     check(measure().status == ToolingCheckStatus.Fail,
       "axis angular rise uses the source reference span rather than the tilted length");
-    j.masters[0].pose = F.identity();
-    context.relationships[0].relationship.kind = Distance(0);
-    context.relationships[0].relationship.tolerance = Linear(0.01);
+    j.masters[0] = withMaster(j.masters[0], null, null, null, F.identity());
+    context.relationships[0] = {
+      id: context.relationships[0].id,
+      relationship: withRel(context.relationships[0].relationship, Distance(0), null, Linear(0.01))
+    };
     check(measure().status == ToolingCheckStatus.Unsupported,
       "a linear distance tolerance supplies no angular manufacturing budget");
-    context.relationships = [];
+    context = withContext(context, []);
     check(measure().status == ToolingCheckStatus.Unsupported, "axis placement invents no missing design limit");
   }
 
@@ -188,29 +295,31 @@ class ReplicationJigTests {
       ".support-contact",
       value);
     check(contact(ToolingCheckStatus.Pass), "box underside contacts lie on the actual master boundary");
-    j.masters[0].jacks[0].position.x = 31;
+    var p0 = j.masters[0].jacks[0].position;
+    j.masters[0].jacks[0] = withJack(j.masters[0].jacks[0], {x: 31, y: p0.y, z: p0.z});
     check(contact(ToolingCheckStatus.Fail), "a coplanar point outside box stock is not a support contact");
     j = jig();
-    j.masters[0].jacks[0].position.z = 1;
+    p0 = j.masters[0].jacks[0].position;
+    j.masters[0].jacks[0] = withJack(j.masters[0].jacks[0], {x: p0.x, y: p0.y, z: 1});
     check(contact(ToolingCheckStatus.Fail), "a jack point buried in solid stock fails");
     j = jig();
-    j.masters[0].jacks[0].position = {x: 30, y: 0, z: 5};
+    j.masters[0].jacks[0] = withJack(j.masters[0].jacks[0], {x: 30, y: 0, z: 5});
     check(contact(ToolingCheckStatus.Pass),
       "a declared side contact may locate the master without claiming a support force direction");
-    j.pose = F.compose(F.translation(120, -40, 200), F.turnY(0.7));
-    j.masters[0].pose = F.turnY(-0.2);
+    j = withJig(j, null, F.compose(F.translation(120, -40, 200), F.turnY(0.7)));
+    j.masters[0] = withMaster(j.masters[0], null, null, null, F.turnY(-0.2));
     check(contact(ToolingCheckStatus.Pass), "contact membership is unchanged by arbitrary jig and master placement");
     j = jig();
-    j.masters[0].body = Cylinder(10, 20);
-    j.masters[0].jacks[0].position = {x: 3, y: 4, z: 10};
-    j.masters[0].jacks[1].position = {x: 0, y: 0, z: 0};
-    j.masters[0].jacks[2].position = {x: 0, y: 0, z: 20};
+    j.masters[0] = withMaster(j.masters[0], null, null, Cylinder(10, 20));
+    j.masters[0].jacks[0] = withJack(j.masters[0].jacks[0], {x: 3, y: 4, z: 10});
+    j.masters[0].jacks[1] = withJack(j.masters[0].jacks[1], {x: 0, y: 0, z: 0});
+    j.masters[0].jacks[2] = withJack(j.masters[0].jacks[2], {x: 0, y: 0, z: 20});
     check(contact(ToolingCheckStatus.Pass), "round master caps and curved boundary are exact contact candidates");
-    j.masters[0].jacks[0].position = {x: 4, y: 4, z: 0};
+    j.masters[0].jacks[0] = withJack(j.masters[0].jacks[0], {x: 4, y: 4, z: 0});
     check(contact(ToolingCheckStatus.Fail), "a point inside the cylinder bounding box but outside the circle fails");
-    j.masters[0].jacks[0].position = {x: 0, y: 0, z: 10};
+    j.masters[0].jacks[0] = withJack(j.masters[0].jacks[0], {x: 0, y: 0, z: 10});
     check(contact(ToolingCheckStatus.Fail), "an internal cylinder point is not a boundary contact");
-    j.masters[0].jacks = [];
+    j.masters[0] = withMaster(j.masters[0], null, null, null, null, null, null, null, []);
     check(contact(ToolingCheckStatus.Pending), "no contacts cannot vacuously pass stock contact qualification");
   }
 
@@ -218,15 +327,6 @@ class ReplicationJigTests {
     var source = input(),
       material = materia.casting.InsertMaterial.InsertMaterials.specification(materia.casting.InsertMaterial.C45Bright);
     var a = source.interfaces[0], b = source.interfaces[1];
-    source.interfaces = [];
-    source.inserts = [for (r in [a, b]) {
-      id: r.id, body: materia.casting.InsertSpec.InsertBody.Primitive(Box(40,
-        30, 20)), holes: new Array<materia.casting.InsertHole>(),
-      interfaces: [r], anchorage: materia.casting.InsertAnchorage.Undeclared, origin: materia.casting.InsertOrigin
-        .Fabricated(materia.casting.InsertManufacturing.InsertManufacturingCodec.draft(material)), material: material,
-      pose: F.identity(), role: materia.casting.InsertSpec.InsertRole.GuideSeat, label: "synthetic jig selection",
-      positionTolerance: 0.01, finish: materia.casting.InsertSpec.InsertFinish.ReplicatedAfterCasting
-    }];
     var relation:InterfaceRelationship = {
       id: "rail-planes",
       kind: Coplanar,
@@ -238,18 +338,28 @@ class ReplicationJigTests {
         uncertaintyMm: materia.casting.CastingInput.Unresolved("Measurement uncertainty")
       }
     };
-    source.interfaceContext = CastingInterfaceContexts.copy({
-      foundationJoints: new Array<materia.casting.FoundationJointSources.FoundationJointOccurrence>(),
-      jointSources: materia.casting.FoundationJointSources.FoundationJointSourceCodec.empty(),
-      bodyMember: "casting",
-      inserts: [{id: "a", member: "left"}, {id: "b", member: "right"}],
-      relationships: [{id: "rail-planes", relationship: relation}],
-      sources: [Precision("left", a, F.identity()), Precision("right", b, F.identity())]
-    });
+    source = withInput(source,
+      CastingInterfaceContexts.copy({
+        foundationJoints: new Array<materia.casting.FoundationJointSources.FoundationJointOccurrence>(),
+        jointSources: materia.casting.FoundationJointSources.FoundationJointSourceCodec.empty(),
+        bodyMember: "casting",
+        inserts: [{id: "a", member: "left"}, {id: "b", member: "right"}],
+        relationships: [{id: "rail-planes", relationship: relation}],
+        sources: [Precision("left", a, F.identity()), Precision("right", b, F.identity())]
+      }), true, [], [for (r in [
+        a,
+        b
+      ]) {
+        id: r.id, body: materia.casting.InsertSpec.InsertBody.Primitive(Box(40,
+          30, 20)), holes: new Array<materia.casting.InsertHole>(),
+        interfaces: [r], anchorage: materia.casting.InsertAnchorage.Undeclared, origin: materia.casting.InsertOrigin
+          .Fabricated(materia.casting.InsertManufacturing.InsertManufacturingCodec.draft(material)), material: material,
+        pose: F.identity(), role: materia.casting.InsertSpec.InsertRole.GuideSeat, label: "synthetic jig selection",
+        positionTolerance: 0.01, finish: materia.casting.InsertSpec.InsertFinish.ReplicatedAfterCasting
+      }]);
     var common = jig();
-    common.masters[0].members = relation.members.copy();
-    var independent = Codec.copy([common])[0];
-    independent.id = "other-frame";
+    common.masters[0] = withMaster(common.masters[0], null, null, null, null, null, relation.members.copy());
+    var independent = withJig(Codec.copy([common])[0], "other-frame");
     var process:Array<materia.tooling.casting.CastingMoldPlan.PrecisionInterface> = [for (r in [a, b]) {
       insertId: r.id, masterReference: null,
       jigReference: "common-frame", masterFlatnessMm: null, releaseSpec: null, holeProtectionReference: null,
@@ -258,11 +368,11 @@ class ReplicationJigTests {
     check(ReplicationJigs.analyze(source, [common, independent], process).filter(c -> c.rule
       .startsWith("tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pass).length == 1,
       "both inserts select their common jig frame");
-    process[1].jigReference = "other-frame";
+    process[1] = withPrecision(process[1], "other-frame");
     check(ReplicationJigs.analyze(source, [common, independent], process).filter(c -> c.rule
       .startsWith("tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pending).length == 1,
       "unused complete inventory cannot hide inserts selecting different frames");
-    process[1].jigReference = null;
+    process[1] = withPrecision(process[1], null);
     check(ReplicationJigs.analyze(source, [common, independent], process).filter(c -> c.rule
       .startsWith("tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pending).length == 1,
       "unselected jig does not establish the relationship frame");
@@ -277,7 +387,8 @@ class ReplicationJigTests {
     j.masters[0].jacks.reverse();
     check(ToolingCodec.canonical(Codec.records([j])) == encoded, "member and jack order does not change jig encoding");
     var copy = Codec.copy([j]);
-    copy[0].masters[0].pose.z = 999;
+    copy[0].masters[0] = withMaster(copy[0].masters[0], null, null, null,
+      withFrame(copy[0].masters[0].pose, null, null, 999));
     check(j.masters[0].pose.z == 20, "jig poses are defensive copies");
     rejects(() -> Codec.copy([j, j]), "Duplicate replication jig");
     var rawList = materia.casting.CastingRecordCodec.asList(materia.casting.CastingRecordCodec.parseJsonValue(encoded));
@@ -290,10 +401,10 @@ class ReplicationJigTests {
     var badJig = materia.casting.CastingRecordCodec.withField(rawList[0], "masters", updatedMasters);
     rejects(() -> Codec.snapshot([badJig]), "Unknown replication master kind");
     j = jig();
-    j.masters[0].finish = InterfaceFinish.SelfLevelled;
+    j.masters[0] = withMaster(j.masters[0], null, null, null, null, null, null, InterfaceFinish.SelfLevelled);
     rejects(() -> Codec.copy([j]), "physical master finish");
     j = jig();
-    j.masters[0].kind = ReplicationMasterKind.Rail;
+    j.masters[0] = withMaster(j.masters[0], null, ReplicationMasterKind.Rail);
     rejects(() -> Codec.copy([j]), "kind conflicts with its finish");
     j = jig();
     var checks = ReplicationJigs.analyze(source, [j], []);
@@ -314,11 +425,11 @@ class ReplicationJigTests {
     ReplicationJigs.validate(source, [j], [], checks);
     checks = checks.filter(c -> !c.rule.endsWith(".contact-geometry"));
     rejects(() -> ReplicationJigs.validate(source, [j], [], checks), "Replication jig validation differs");
-    j.masters[0].jacks[2].position = {x: 0, y: -5, z: 0};
+    j.masters[0].jacks[2] = withJack(j.masters[0].jacks[2], {x: 0, y: -5, z: 0});
     check(status(ReplicationJigs.analyze(source, [j], []), ".supports", ToolingCheckStatus.Fail),
       "collinear jack contacts fail");
     j = jig();
-    j.masters[0].jacks[0].lockReference = null;
+    j.masters[0].jacks[0] = withJack(j.masters[0].jacks[0], null, null, true);
     check(status(ReplicationJigs.analyze(source, [j], []), ".supports", ToolingCheckStatus.Pending),
       "missing lock identification stays pending");
     j = jig();
@@ -326,7 +437,7 @@ class ReplicationJigTests {
     check(status(ReplicationJigs.analyze(source, [j], []), ".supports", ToolingCheckStatus.Fail),
       "two contacts fail the three-point support contract");
     j = jig();
-    source.interfaces[0].permittedFinishes = [InterfaceFinish.RailMaster];
+    source.interfaces[0] = withReq(source.interfaces[0], null, null, null, [InterfaceFinish.RailMaster]);
     var permittedContext = source.interfaceContext;
     if (permittedContext == null) throw "Expected fixture context";
     permittedContext.sources[0] = Precision("casting", source.interfaces[0], F.identity());
@@ -334,10 +445,9 @@ class ReplicationJigTests {
       "master finishing method must be permitted by the source interface");
     source = input();
     j = jig();
-    j.masters[0].members = [ComponentInterface("casting", "a")];
-    var other = jig();
-    other.id = "independent-frame";
-    other.masters[0].members = [ComponentInterface("casting", "b")];
+    j.masters[0] = withMaster(j.masters[0], null, null, null, null, null, [ComponentInterface("casting", "a")]);
+    var other = withJig(jig(), "independent-frame");
+    other.masters[0] = withMaster(other.masters[0], null, null, null, null, null, [ComponentInterface("casting", "b")]);
     check(ReplicationJigs.analyze(source, [j, other], []).filter(c -> c.rule
       .startsWith("tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pending).length == 1,
       "two unrelated frames do not establish a shared relationship");
@@ -346,33 +456,34 @@ class ReplicationJigTests {
     check(status(ReplicationJigs.analyze(source, [j], []), ".source-members", ToolingCheckStatus.Fail),
       "unknown source interfaces fail explicitly");
     j = jig();
-    source.interfaceContext = null;
+    source = withInput(source, null, true);
     check(status(ReplicationJigs.analyze(source, [j], []), ".source-members", ToolingCheckStatus.Pending),
       "missing assembly context never infers master source members");
     source = input();
     var context = source.interfaceContext;
     if (context == null) throw "Expected fixture context";
-    context.sources = [
-      Precision("casting", source.interfaces[0], F.identity()),
-      Axis("Z", F.identity(), {x: 0, y: 0, z: 1})
-    ];
-    source.interfaces = [source.interfaces[0]];
-    context.relationships[0].relationship.members = [ComponentInterface("casting", "a"), MachineAxis("Z")];
-    context.relationships[0].relationship.kind = Parallel;
-    context.relationships[0].relationship.tolerance = PerLength(0.01, 100);
-    source.interfaceContext = CastingInterfaceContexts.copy(context);
+    context = withContext(context,
+      [{
+        id: context.relationships[0].id,
+        relationship: withRel(context.relationships[0].relationship,
+          Parallel,
+          [ComponentInterface("casting", "a"), MachineAxis("Z")],
+          PerLength(0.01, 100))
+      }],
+      [
+        Precision("casting", source.interfaces[0], F.identity()),
+        Axis("Z", F.identity(), {x: 0, y: 0, z: 1})
+      ]);
+    source = withInput(source, CastingInterfaceContexts.copy(context), true, [source.interfaces[0]]);
     j = jig();
-    j.masters[0].members = [ComponentInterface("casting", "a")];
-    var axis = jig().masters[0];
-    axis.id = "axis-master";
-    axis.kind = ReplicationMasterKind.AxisMaster;
-    axis.body = Cylinder(10, 80);
-    axis.members = [MachineAxis("Z")];
+    j.masters[0] = withMaster(j.masters[0], null, null, null, null, null, [ComponentInterface("casting", "a")]);
+    var axis = withMaster(jig().masters[0], "axis-master", ReplicationMasterKind.AxisMaster, Cylinder(10, 80),
+      null, null, [MachineAxis("Z")]);
     j.masters.push(axis);
     check(ReplicationJigs.analyze(source, [j], []).filter(c -> c.rule
       .startsWith("tooling.replication.relationship-frame.") && c.status == ToolingCheckStatus.Pass).length == 1,
       "axis master and replicated plane share the declared frame");
-    axis.kind = ReplicationMasterKind.GroundBar;
+    j.masters[1] = withMaster(axis, null, ReplicationMasterKind.GroundBar);
     check(status(ReplicationJigs.analyze(source, [j], []), ".source-members", ToolingCheckStatus.Fail),
       "machine axis cannot silently use a plane master");
     placement();

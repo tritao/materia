@@ -172,30 +172,24 @@ class ToolingLoads {
       var isWall = walls.indexOf(m) >= 0;
       if (!isWall) pressure = 0;
       var design = (pressure + (isWall ? extra : 0)) * s.loadFactor;
-      var demand:LoadEstimate = {
-        id: m.panel.id,
-        kind: PanelPeakBound,
-        pressurePa: design,
-        forceN: design * b.width * b.height * 1e-6,
-        displacedVolumeMm3: 0,
-        deflectionMm: null,
-        stressPa: null
-      };
+      var demandKind:LoadEstimateKind = PanelPeakBound;
+      var demandForceN = design * b.width * b.height * 1e-6;
+      var demandPressurePa = design;
       if (!isWall) {
-        demand.kind = SupportUplift;
+        demandKind = SupportUplift;
         for (c in cores) if (c.support.kind
           == materia.tooling.casting.CoreSupport.CoreSupportKind.Bridge) if (MoldCores.bridgeId(c) == m.panel.id
-          || MoldCores.carrierId(c) == m.panel.id) demand.forceN += value(coreForces,
+          || MoldCores.carrierId(c) == m.panel.id) demandForceN += value(coreForces,
           c.id);
-        demand.pressurePa = demand.forceN / (b.width * b.height * 1e-6);
+        demandPressurePa = demandForceN / (b.width * b.height * 1e-6);
         r.validation.push(check("fabrication.support-loadpath." + m.panel.id,
           [m.panel.id],
           Pending,
           "Core forces reach the carrier/bridge as local loads. Rail reactions, adhesive distribution and connections need a qualified load-path model.",
           []));
       }
-      demands.set(demand.id, demand);
-      r.estimates.push(demand);
+      var deflectionMm:Null<Float> = null;
+      var stressPa:Null<Float> = null;
       var outline = PanelContours.outside(m.panel);
       var plain = m.panel.operations.length == 1 && outline.length == 4
         && outline.filter(e -> e.center != null).length == 0 && outline.filter(e -> Math.abs(e.end.x - e.start.x) > 1e-7
@@ -211,35 +205,46 @@ class ToolingLoads {
           ? "Hollow-former wall: finished clipping and coupled corner loads are outside the rectangular plate model; no capacity is credited."
           : "This panel has rebates/holes/tabs, a nonrectangular boundary or local support loads. No structural model for its actual geometry is implemented; rectangular plate capacity is not credited.",
           []));
-        continue;
+      } else {
+        var supports = s.plates.filter(v -> v.panelId == m.panel.id);
+        if (supports.length == 0) {
+          r.validation.push(check("fabrication.plate." + m.panel.id,
+            [m.panel.id],
+            Pending,
+            "Panel support spans, isotropic material properties and deflection/stress limits are not qualified.",
+            []));
+        } else {
+          if (supports.length != 1) throw "Duplicate plate support";
+          var v = supports[0];
+          for (n in [v.spanXmm, v.spanYmm, v.youngPa, v.allowableStressPa, v.maximumDeflectionMm]) positive(n);
+          if (v.spanXmm > b.width || v.spanYmm > b.height) throw "Plate span exceeds panel blank";
+          var a = plate(design,
+            v.spanXmm * 0.001,
+            v.spanYmm * 0.001,
+            m.panel.stock.measuredThickness * 0.001,
+            v.youngPa,
+            v.poisson);
+          deflectionMm = a.deflectionMm;
+          stressPa = a.stressPa;
+          var over = a.stressPa > v.allowableStressPa || a.deflectionMm > v.maximumDeflectionMm;
+          r.validation.push(check("fabrication.plate." + m.panel.id,
+            [m.panel.id],
+            over ? Fail : compact && v.evidence.length > 0 ? Pass : Pending,
+            "Uniform peak-pressure isotropic simply-supported rectangular plate; support/material evidence is required.",
+            v.evidence));
+        }
       }
-      var supports = s.plates.filter(v -> v.panelId == m.panel.id);
-      if (supports.length == 0) {
-        r.validation.push(check("fabrication.plate." + m.panel.id,
-          [m.panel.id],
-          Pending,
-          "Panel support spans, isotropic material properties and deflection/stress limits are not qualified.",
-          []));
-        continue;
-      }
-      if (supports.length != 1) throw "Duplicate plate support";
-      var v = supports[0];
-      for (n in [v.spanXmm, v.spanYmm, v.youngPa, v.allowableStressPa, v.maximumDeflectionMm]) positive(n);
-      if (v.spanXmm > b.width || v.spanYmm > b.height) throw "Plate span exceeds panel blank";
-      var a = plate(design,
-        v.spanXmm * 0.001,
-        v.spanYmm * 0.001,
-        m.panel.stock.measuredThickness * 0.001,
-        v.youngPa,
-        v.poisson);
-      demand.deflectionMm = a.deflectionMm;
-      demand.stressPa = a.stressPa;
-      var over = a.stressPa > v.allowableStressPa || a.deflectionMm > v.maximumDeflectionMm;
-      r.validation.push(check("fabrication.plate." + m.panel.id,
-        [m.panel.id],
-        over ? Fail : compact && v.evidence.length > 0 ? Pass : Pending,
-        "Uniform peak-pressure isotropic simply-supported rectangular plate; support/material evidence is required.",
-        v.evidence));
+      var demand:LoadEstimate = {
+        id: m.panel.id,
+        kind: demandKind,
+        pressurePa: demandPressurePa,
+        forceN: demandForceN,
+        displacedVolumeMm3: 0,
+        deflectionMm: deflectionMm,
+        stressPa: stressPa
+      };
+      demands.set(demand.id, demand);
+      r.estimates.push(demand);
     }
     for (c in cores) {
       var volume = value(coreVolumes, c.id), design = value(coreForces, c.id);
@@ -280,8 +285,15 @@ class ToolingLoads {
       for (box in materia.tooling.casting.MoldVolumeBounds.pieces(member)) {
         var wet = BoxAlgebra.intersection(box, p.envelope);
         if (wet != null) {
-          wet.height = Math.min(wet.height, p.document.setup.fillHeightMm - wet.z);
-          if (wet.height > 1e-7) clipped.push(wet);
+          var height = Math.min(wet.height, p.document.setup.fillHeightMm - wet.z);
+          if (height > 1e-7) clipped.push({
+            x: wet.x,
+            y: wet.y,
+            z: wet.z,
+            width: wet.width,
+            depth: wet.depth,
+            height: height
+          });
         }
       }
       var volume = BoxAlgebra.volume(clipped), zmin = p.document.setup.fillHeightMm;

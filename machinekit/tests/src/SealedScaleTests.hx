@@ -145,7 +145,9 @@ class SealedScaleTests {
       "10 nm");
     var head:EncoderPart = part("JFT-40", 120, "head");
     near(head.encoder("x", "X").counts, 200000, "head reads the same");
-    var errors = PrecisionErrors.of(h).all();
+    var precisionErrors = PrecisionErrors.of(h);
+    if (precisionErrors == null) throw "missing precision errors";
+    var errors = precisionErrors.all();
     check(errors[0].quantity == "scaleAccuracy" && errors[0].bound == 3 && errors[0].unit == "um", "accuracy +-3 um");
     near(errors[1].bound, 8, "glass expansion 8e-6/K");
     near(part("JFT-40", 120, "housing", true).thermalExpansion(), 9e-6, "with plate 9e-6/K");
@@ -238,7 +240,9 @@ class SealedScaleTests {
   static function recipes():Void {
     var h = part("JFT-40", 270);
     check(h.designation == "JFT-40-ML270-A3-R5-BISSC", "designation " + h.designation);
-    var rebuilt:SealedScalePart = cast h.componentType().create(h.values());
+    var scaleType = h.componentType();
+    if (scaleType == null) throw "missing component type";
+    var rebuilt:SealedScalePart = cast scaleType.create(h.values());
     check(rebuilt.designation == h.designation && rebuilt.measuringLength == 270, "recipe rebuilds");
     check(h.bom.procurement != null, "bought");
     var tag = part("JFT-40", 270, "head").designation;

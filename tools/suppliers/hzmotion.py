@@ -61,10 +61,24 @@ def render(data):
     verified = [{'model': a['model'], 'sha256': a['sha256'], 'translation': a['normalization']['translationMm'],
                  'rotation': a['normalization'].get('rotation', [1,0,0,0,1,0,0,0,1]), **({'interfaces': a['interfaces']} if 'interfaces' in a else {})}
                 for a in cad['assets'] if a['interfaceReview']['status'] == 'verified-reference']
-    legacy = ' public static function legacyParts():Array<HzMotionSpec> {var rows=parts();for(p in rows){p.drawingRevision=' + literal(data['legacyRevision']) + ';'
-    for model, fields in data['legacyOverrides'].items():
-        legacy += 'if(p.model==' + literal(model) + '){' + ''.join('p.' + key + '=' + literal(value) + ';' for key, value in fields.items()) + '}'
-    legacy += '}return rows;}\n'
+    overrides = data['legacyOverrides']
+    field_exprs = []
+    for key in RUNTIME_FIELDS:
+        if key == 'drawingRevision':
+            expr = literal(data['legacyRevision'])
+        else:
+            expr = 'p.' + key
+            for model, fields in reversed(list(overrides.items())):
+                if key in fields:
+                    expr = 'p.model==' + literal(model) + '?' + literal(fields[key]) + ':' + expr
+        field_exprs.append(key + ':' + expr)
+    legacy = (
+        ' public static function legacyParts():Array<HzMotionSpec> {'
+        'var rows=parts();'
+        'for(i in 0...rows.length){var p=rows[i];rows[i]={'
+        + ','.join(field_exprs)
+        + '};}return rows;}\n'
+    )
     return ('package machinekit.assembly;\n\n'
             'import machinekit.assembly.HzMotionCatalog.HzMotionSpec;\n'
             'import machinekit.assembly.HzMotionCatalog.HzMotionCoverage;\n'

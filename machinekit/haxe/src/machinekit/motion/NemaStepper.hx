@@ -450,20 +450,26 @@ class NemaStepper extends MachineComponent implements MotorDrive {
 
   /** The NEMA flange: tapped motor holes on the bolt square, or clearance holes where this variant has them. */
   public function flange():MotorFlange {
-    var flange:MotorFlange = {
+    var holeDiameter:Float = variant.tappedMount ? 0.0 : (variant.mountHoleDiameter ?? 0.0);
+    return variant.tappedMount ? {
       face: spec.face,
       flangeThickness: variant.mountHoleDepth,
       pilotDiameter: spec.pilotDiameter,
       pilotHeight: variant.pilotHeight,
-      holeDiameter: variant.tappedMount ? 0 : (variant.mountHoleDiameter ?? 0),
+      holeDiameter: holeDiameter,
+      holes: boltPattern(),
+      screw: variant.mountScrew,
+      thread: variant.mountScrew,
+      threadDepth: variant.mountHoleDepth
+    } : {
+      face: spec.face,
+      flangeThickness: variant.mountHoleDepth,
+      pilotDiameter: spec.pilotDiameter,
+      pilotHeight: variant.pilotHeight,
+      holeDiameter: holeDiameter,
       holes: boltPattern(),
       screw: variant.mountScrew
     };
-    if (variant.tappedMount) {
-      flange.thread = variant.mountScrew;
-      flange.threadDepth = variant.mountHoleDepth;
-    }
-    return flange;
   }
 
   override public function axisMotor():Null<AxisMotor> return new AxisMotor(this,

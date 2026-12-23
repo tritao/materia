@@ -59,33 +59,49 @@ class SceneGroupTests {
       "flat export agrees with include as group");
     expect(hostFlat.occurrences.filter(o -> o.id == "shell/nut")[0].groupPath == "Shell",
       "flat export gives ungrouped members the include's group");
-    var definition = restored.definition();
-    definition.joints = [
-      {
-        id: "X",
-        type: "prismatic",
-        role: "tree",
-        parent: "base",
-        parentConnector: "front",
-        child: "fixed",
-        childConnector: "front",
-        axis: {x: 1.0, y: 0.0, z: 0.0},
-        limits: {lower: null, upper: null, velocity: null, effort: null},
-        defaultValue: 0
-      },
-      {
-        id: "mount",
-        type: "fixed",
-        role: "tree",
-        parent: "fixed",
-        parentConnector: "front",
-        child: "unit/nut",
-        childConnector: "front",
-        axis: {x: 1.0, y: 0.0, z: 0.0},
-        limits: {lower: null, upper: null, velocity: null, effort: null},
-        defaultValue: 0
-      }
-    ];
+    var baseDefinition = restored.definition();
+    var definition:materia.assembly.AssemblyDefinition = {
+      schemaVersion: baseDefinition.schemaVersion,
+      id: baseDefinition.id,
+      lengthUnit: baseDefinition.lengthUnit,
+      definitions: baseDefinition.definitions,
+      occurrences: baseDefinition.occurrences,
+      joints: [
+        {
+          id: "X",
+          type: "prismatic",
+          role: "tree",
+          parent: "base",
+          parentConnector: "front",
+          child: "fixed",
+          childConnector: "front",
+          axis: {x: 1.0, y: 0.0, z: 0.0},
+          limits: {lower: null, upper: null, velocity: null, effort: null},
+          defaultValue: 0
+        },
+        {
+          id: "mount",
+          type: "fixed",
+          role: "tree",
+          parent: "fixed",
+          parentConnector: "front",
+          child: "unit/nut",
+          childConnector: "front",
+          axis: {x: 1.0, y: 0.0, z: 0.0},
+          limits: {lower: null, upper: null, velocity: null, effort: null},
+          defaultValue: 0
+        }
+      ],
+      couplings: baseDefinition.couplings,
+      assemblies: baseDefinition.assemblies,
+      exposedConnectors: baseDefinition.exposedConnectors,
+      mates: baseDefinition.mates,
+      actuators: baseDefinition.actuators,
+      encoders: baseDefinition.encoders,
+      elasticNetworks: baseDefinition.elasticNetworks,
+      sensors: baseDefinition.sensors,
+      switches: baseDefinition.switches
+    };
     var sets = AssemblySets.derive(definition);
     var moving = sets.filter(s -> s.id == "moves:X")[0].members;
     expect(moving.length == 2 && moving.indexOf("fixed") >= 0 && moving.indexOf("unit/nut") >= 0,
@@ -122,8 +138,13 @@ class SceneGroupTests {
     try plain.group("bad//path") catch (_:Exception) rejected = true;
     expect(rejected, "invalid paths rejected");
     rejected = false;
-    var old = parent.describe();
-    old.schemaVersion--;
+    var baseOld = parent.describe();
+    var old = {
+      schemaVersion: baseOld.schemaVersion - 1,
+      mechanical: baseOld.mechanical,
+      machine: baseOld.machine,
+      subassemblies: baseOld.subassemblies
+    };
     try MachineAssembly.fromDescription(old) catch (_:Exception) rejected = true;
     expect(rejected, "old schema rejected");
     println("Scene group library tests passed (22 checks)");

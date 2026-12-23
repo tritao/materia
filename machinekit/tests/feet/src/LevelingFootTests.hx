@@ -76,7 +76,8 @@ class LevelingFootTests {
     var feet = frame.components().filter(row -> row.id.startsWith("levelingFoot"));
     check(feet.length == 4, "mill installs four shared feet");
     for (row in feet) {
-      var pose:materia.assembly.AssemblyRecord.AssemblyFrame = poses.get(row.id);
+      var pose = poses.get(row.id);
+      if (pose == null) throw 'Missing pose for ${row.id}';
       var floor = materia.assembly.AssemblyFrames.compose(pose, row.component.connector("floor").frame);
       var mount = materia.assembly.AssemblyFrames.compose(pose, row.component.connector("mount").frame);
       check(Math.abs(floor.z + 50) < 1e-6, "installed mill floor remains -50 mm");

@@ -17,7 +17,7 @@ class SheetCutGeometry {
         "One material transaction cannot replace a wall twice",
         ["wall:" + edit.wall]);
       seen.set(edit.wall, true);
-      var changed = result.updateWallMaterial(edit.wall, edit.outline);
+      result.updateWallMaterial(edit.wall, edit.outline);
     }
     for (cut in cuts) {
       var plane = developed.wall(cut.wall).plane;
@@ -31,7 +31,7 @@ class SheetCutGeometry {
           "Cut splits a wall into separate regions",
           ["wall:" + target.id]);
         if (regions[0].area() < target.outline.area() - 1e-9) {
-          var changed = result.updateWallMaterial(target.id, regions[0]);
+          result.updateWallMaterial(target.id, regions[0]);
         }
       }
       for (bend in result.bends()) {
@@ -45,11 +45,11 @@ class SheetCutGeometry {
           for (part in OutlineBoolean.regions(region, local, cut.owner, cut.origin)) remaining += part.area();
         }
         if (remaining < area - 1e-9) {
-          var changed = result.cutBend(bend.id, local, cut.owner, cut.origin);
+          result.cutBend(bend.id, local, cut.owner, cut.origin);
         }
       }
     }
-    var verified = result.evaluate(result.folded());
+    result.evaluate(result.folded());
     return result;
   }
 }

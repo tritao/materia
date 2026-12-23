@@ -17,6 +17,14 @@ option(MK_BUILD_SHARED "Build MotionKit as a shared library" ${RK_BUILD_SHARED})
 if(NOT TARGET trajectory_core)
     set(TC_BUILD_SHARED ${MK_BUILD_SHARED} CACHE BOOL "Build the shared trajectory core" FORCE)
     add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../trajectorykit/native" trajectory)
+    # Keep embedded trajectory_core out of motionkit's HAXEON_NATIVE_OUTPUT_DIR (and override any
+    # CMAKE_LIBRARY_OUTPUT_DIRECTORY set by Haxeon) so only trajectorykit publishes libtrajectory_core.
+    if(DEFINED HAXEON_NATIVE_OUTPUT_DIR AND CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+        set_target_properties(trajectory_core PROPERTIES
+            LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/trajectory"
+            RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/trajectory"
+            ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/trajectory")
+    endif()
 endif()
 
 # Only Ruckig's offline Community calculator is linked. Its upstream defaults
@@ -126,7 +134,7 @@ if(MK_BUILD_EAIK_SPIKE)
     # The standard native EAIK test supplies self-contained fixture coverage.
 endif()
 
-add_library(motionkit_core ${MK_LIBRARY_TYPE} src/generator.cpp src/eaik.cpp src/path.cpp src/quintic_geometry.cpp src/analytic_cartesian.cpp src/orientation_lattice.cpp src/joint_lifts.cpp src/external_lattice.cpp src/candidate_sampling.cpp src/structured_ladder.cpp src/path_differential.cpp src/redundancy_qp.cpp)
+add_library(motionkit_core ${MK_LIBRARY_TYPE} src/generator.cpp src/eaik.cpp src/path_core.cpp src/path_lower.cpp src/path_toppra.cpp src/path_affine.cpp src/path_stream.cpp src/path_postprocess.cpp src/quintic_geometry.cpp src/analytic_cartesian.cpp src/orientation_lattice.cpp src/joint_lifts.cpp src/external_lattice.cpp src/candidate_sampling.cpp src/structured_ladder.cpp src/path_differential.cpp src/redundancy_qp.cpp)
 target_compile_features(motionkit_core PUBLIC cxx_std_17)
 # Reuse the pinned ProxQP headers; no additional vendor or optional dependencies.
 set(MK_PROXSUITE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../kinematicskit/native/vendor/proxsuite")
@@ -145,6 +153,9 @@ if(EMSCRIPTEN)
     target_link_options(motionkit_core PUBLIC ${MK_WASM_EXCEPTION_FLAG})
 endif()
 target_compile_definitions(motionkit_core PRIVATE MK_BUILDING_LIBRARY)
+if(NOT MSVC)
+    target_compile_options(motionkit_core PRIVATE -Wall -Wextra)
+endif()
 if(NOT MK_BUILD_SHARED)
     target_compile_definitions(motionkit_core PUBLIC MK_STATIC)
 endif()
@@ -273,7 +284,8 @@ if(BUILD_TESTING)
     endforeach()
 endif()
 
-if(DEFINED HAXEON_NATIVE_OUTPUT_DIR)
+# Only redirect output when configured as a top-level package; omnibus graphs (e.g. app) manage their own outputs.
+if(DEFINED HAXEON_NATIVE_OUTPUT_DIR AND CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     set_target_properties(motionkit_core PROPERTIES
         LIBRARY_OUTPUT_DIRECTORY "${HAXEON_NATIVE_OUTPUT_DIR}"
         RUNTIME_OUTPUT_DIRECTORY "${HAXEON_NATIVE_OUTPUT_DIR}"

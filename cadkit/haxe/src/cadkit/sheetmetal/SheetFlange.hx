@@ -66,9 +66,9 @@ class SheetFlange {
       extend1 + relief,
       extend2 + relief);
     var result = source.copy();
-    var parent = result.updateWall(wall, span.outline);
+    result.updateWall(wall, span.outline);
     var child = result.addWall(wallId, flange.outline);
-    var bend = result.addBend(bendId, wall, span.edge, child.id, flange.edge, angle, radius);
+    result.addBend(bendId, wall, span.edge, child.id, flange.edge, angle, radius);
     return result;
   }
 }

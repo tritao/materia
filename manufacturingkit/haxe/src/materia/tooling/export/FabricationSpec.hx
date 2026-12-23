@@ -214,7 +214,7 @@ class FabricationSpecs {
     if (materia.project.MaterialLibrary.get(sheetMaterialId) == null) throw "Unknown sheet material reference";
     var result:FabricationSpec = {
       revision: v.revision,
-      sheetMaterialId: v.sheetMaterialId,
+      sheetMaterialId: sheetMaterialId,
       solvent: cast v.solvent,
       adhesiveContainsEPS: v.adhesiveContainsEPS,
       resinReference: cast v.resinReference,

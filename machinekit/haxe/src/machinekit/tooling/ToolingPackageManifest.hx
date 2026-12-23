@@ -97,7 +97,7 @@ class ToolingPackageManifest {
       records.push({path: name, bytes: bytes.length, sha256: digest(bytes)});
     }
     records.sort((a, b) -> std.Comparison.compare(a.path, b.path));
-    var manifest:ToolingManifest = {
+    var draft:ToolingManifest = {
       format: "materia.tooling-manifest",
       version: 16,
       phase: 5,
@@ -110,7 +110,19 @@ class ToolingPackageManifest {
       validation: "fabrication-validation.json",
       replacementGroups: f.replacementGroups
     };
-    manifest.packageFingerprint = fingerprint(manifest);
+    var manifest:ToolingManifest = {
+      format: draft.format,
+      version: draft.version,
+      phase: draft.phase,
+      lengthUnit: draft.lengthUnit,
+      sourceFingerprint: draft.sourceFingerprint,
+      fabricationFingerprint: draft.fabricationFingerprint,
+      packageFingerprint: fingerprint(draft),
+      files: draft.files,
+      fabrication: draft.fabrication,
+      validation: draft.validation,
+      replacementGroups: draft.replacementGroups
+    };
     std.fs.Files.writeText(dir + "/manifest.json", ToolingCodec.canonical(manifest) + "\n").unwrap();
   }
 
@@ -450,8 +462,8 @@ class ToolingPackageManifest {
   }
 
   public static function verify(dir:String):Void {
-    var manifest:Dynamic =
-      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(dir + "/manifest.json").unwrap());
+    var manifestValue = std.json.Json.parse(std.fs.Files.readText(dir + "/manifest.json").unwrap()).unwrap();
+    var manifestObj = manifestValue.asObject();
     var keys = [
       "format",
       "version",
@@ -465,16 +477,21 @@ class ToolingPackageManifest {
       "validation",
       "replacementGroups"
     ];
-    var manifestObj = materia.casting.CastingRecordCodec.asObject(manifest);
     if (manifestObj == null) throw "Unsupported tooling manifest";
     for (entry in manifestObj) if (keys.indexOf(entry.name) < 0) throw "Unknown tooling manifest field";
     for (key in keys) if (!manifestObj.has(key)) throw "Missing tooling manifest field";
-    if (manifest.format != "materia.tooling-manifest" || manifest.version != 16) throw "Unsupported tooling manifest";
-    if (!(manifest.files is Array)) throw "Invalid tooling manifest files";
-    var files:Array<Dynamic> = cast manifest.files, previous = "";
-    for (file in files) {
-      var name:String = file.path;
-      if (name == null || name.length == 0 || name.indexOf("\\") >= 0 || name == "manifest.json"
+    if (manifestObj.string("format") != "materia.tooling-manifest" || manifestObj.int("version") != 16)
+      throw "Unsupported tooling manifest";
+    var files = manifestObj.array("files");
+    if (files == null) throw "Invalid tooling manifest files";
+    var previous = "";
+    var validationName = manifestObj.string("validation");
+    var validationCount = 0;
+    for (entry in files) {
+      var file = entry.asObject();
+      var name = file == null ? null : file.string("path");
+      if (file == null || name == null) throw "Invalid tooling manifest path/order";
+      if (name.length == 0 || name.indexOf("\\") >= 0 || name == "manifest.json"
         || std.Comparison.compare(previous,
         name) >= 0) throw "Invalid tooling manifest path/order";
       for (part in name.split("/")) if (part == ""
@@ -486,13 +503,14 @@ class ToolingPackageManifest {
         case Err(_): false;
       })) throw "Missing tooling artifact: " + name;
       var bytes = std.fs.Files.read(path).unwrap();
-      if (bytes.length != file.bytes || digest(bytes) != file.sha256) throw "Tooling artifact hash differs: " + name;
+      if (bytes.length != file.int("bytes") || digest(bytes) != file.string("sha256"))
+        throw "Tooling artifact hash differs: " + name;
+      if (name == validationName) validationCount++;
     }
-    if (manifest.validation != "fabrication-validation.json" || files.filter(file -> file.path
-      == manifest.validation).length != 1) throw "Missing hashed fabrication validation report";
-    readValidation(cadkit.parametric.DocumentCodec
-      .parseJson(std.fs.Files.readText(dir + "/" + manifest.validation).unwrap()));
-    var expected = fingerprint(manifest);
-    if (expected != manifest.packageFingerprint) throw "Tooling package fingerprint differs";
+    if (validationName != "fabrication-validation.json" || validationCount != 1)
+      throw "Missing hashed fabrication validation report";
+    readValidation(std.json.Json.parse(std.fs.Files.readText(dir + "/" + validationName).unwrap()).unwrap());
+    var expected = fingerprint(cadkit.parametric.DocumentCodec.fromJson(manifestValue));
+    if (expected != manifestObj.string("packageFingerprint")) throw "Tooling package fingerprint differs";
   }
 }

@@ -98,7 +98,7 @@ class HxdReferenceRepair {
               }];
               default: [0.0, 0.0, 1.0];
             };
-            HxdFaceSupport.recipe(DocumentHxd.resolveVector(axis, target.id), name, "all", false);
+            HxdFaceSupport.recipe(DocumentHxdCompiler.resolveVector(axis, target.id), name, "all", false);
           };
           for (shape in recipe.resolve(support.result())) shape.close();
         } catch (_:Exception) issues.push(target);
