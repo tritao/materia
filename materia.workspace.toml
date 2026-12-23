@@ -17,6 +17,7 @@ bimkit = { path = "aec/bimkit" }
 "bimkit.geometry" = { path = "aec/bimkit/geometry" }
 cabinetrykit = { path = "aec/cabinetrykit" }
 cadbridge = { path = "manufacturing/machinekit/cadbridge" }
+cadbridge-bim = { path = "manufacturing/machinekit/cadbridge/bim" }
 cadbridge-process = { path = "manufacturing/machinekit/cadbridge/process" }
 cadkit = { path = "core/cadkit" }
 camkit = { path = "manufacturing/camkit" }
@@ -118,7 +119,7 @@ layers = [
   ["archkit-ifc", "robotkit-sim", "materia-automation", "motionkit-robot", "machinekit-robot", "machinekit-pendant-native", "machinekit.authoring"],
   ["robotkit-inference", "processkit", "humankit-facility", "cadbridge"],
   ["processkit-session", "cadbridge-process", "machinekit-motion"],
-  ["humankit-sim", "machinekit-process", "toolpathkit-motion"],
+  ["humankit-sim", "machinekit-process", "toolpathkit-motion", "cadbridge-bim"],
   ["flexspline-hobber-session"],
 ]
 applicationOnly = ["robotkit"]

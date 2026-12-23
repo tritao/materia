@@ -1,8 +1,8 @@
-package cadbridge.process;
+package cadbridge.bim;
 
 import CadKit;
 import bimkit.BimDocument;
-import cadbridge.*;
+import cadbridge.process.FaceBridge;
 import cadkit.Face;
 import cadkit.parametric.ElementId;
 import processkit.work.Provenance;

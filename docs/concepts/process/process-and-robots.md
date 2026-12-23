@@ -130,7 +130,7 @@ moving an external axis. The planner never imports ProcessKit.
 | Work geometry | `processkit.work`: `WorkSurface`, `SourceKind`, `CoverageMap`, `DeviationMap`, `HeightMap`, `EarthworkRegion`, `RasterToolpathGenerator`, `DigCyclePlanner` |
 | Process paths | `processkit.path`: `Toolpath`, `ToolpathPoint`; `processkit.motion.ToolpathPosePath` lowers them to a MotionKit `PosePath` with events |
 | Placement and reach | `processkit.manipulation`: `WorkPatchPlanner`, `WorkPatch`, `ReachabilityChecker` |
-| CAD and BIM to surfaces | `cadbridge.process` (`manufacturing/machinekit/cadbridge/process`): `FaceBridge`, `WallBridge` |
+| CAD and BIM to surfaces | `cadbridge.process` (`manufacturing/machinekit/cadbridge/process`): `FaceBridge`; `cadbridge.bim` (`manufacturing/machinekit/cadbridge/bim`): `WallBridge` |
 | Registration | `processkit.perception`: `SurfaceRegistration`, `ContactRegistration`, `SimulatedSurfaceScanner` |
 | Skills | `processkit.skill`; plan runners behind interfaces (`SurfacePlanRunner`, `ToolpathPlanRunner`, `WeldRunner`) implemented in `processkit.motion` and `WeldingPlanRunner` |
 | Process runs | `ProcessRun`, `ProcessRecipe`, `ProcessEngagement`, `ProcessRunState`, `ProcessPathSlice` |

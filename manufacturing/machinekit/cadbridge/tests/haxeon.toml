@@ -11,6 +11,7 @@ name = "cadbridge-tests"
 [dependencies]
 bimkit = { workspace = true }
 cadbridge = { workspace = true }
+cadbridge-bim = { workspace = true }
 cadbridge-process = { workspace = true }
 cadkit = { workspace = true }
 camkit = { workspace = true }

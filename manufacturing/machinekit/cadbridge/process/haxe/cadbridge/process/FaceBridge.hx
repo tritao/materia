@@ -1,7 +1,6 @@
 package cadbridge.process;
 
 import CadKit;
-import cadbridge.*;
 import cadkit.Face;
 import cadkit.Shape;
 import processkit.work.Polygon2;

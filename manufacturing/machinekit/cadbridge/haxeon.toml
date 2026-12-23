@@ -6,7 +6,6 @@ nullSafety = "strict"
 name = "cadbridge"
 
 [dependencies]
-bimkit = { workspace = true }
 cadkit = { workspace = true }
 collisionkit = { workspace = true }
 haxeon-platform = { workspace = true }

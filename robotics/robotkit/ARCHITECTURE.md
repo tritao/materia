@@ -1292,10 +1292,11 @@ excluded region, not of the raster's ordinary edge margin.
 ## CAD/BIM bridge (`machinekit/cadbridge`, separate project)
 
 `machinekit/cadbridge` is its own haxeon project (`machinekit/cadbridge/haxeon.toml`),
-depending on `robotkit`, `cadkit`, and `bimkit`. Generic assembly and frame
-conversion remain here. The CAD face and BIM wall bridges that produce ProcessKit
-work surfaces are the separate unit `machinekit/cadbridge/process` (package
-`cadbridge.process`), so the generic CAD bridge does not depend on ProcessKit.
+depending on `robotkit` and `cadkit`. Generic assembly and frame conversion
+remain here. The CAD face bridge that produces ProcessKit work surfaces is the
+separate unit `machinekit/cadbridge/process` (package `cadbridge.process`), and
+the BIM bridges are `machinekit/cadbridge/bim` (package `cadbridge.bim`), so the
+generic CAD bridge depends on neither ProcessKit nor BimKit.
 RobotKit's core model and runtime remain independent of CAD/BIM.
 
 `cadbridge.process.FaceBridge.toWorkSurface(face, id, frameId, ?provenance,
@@ -1317,7 +1318,7 @@ rotation's columns `(basisU, basisV, normal)` make the surface's local +Z
 exactly the face's outward normal. `scale` converts the shape's own linear
 units into meters; CadKit itself is unit-agnostic.
 
-`cadbridge.process.WallBridge.wallToWorkSurface(bim, wallId, id, frameId,
+`cadbridge.bim.WallBridge.wallToWorkSurface(bim, wallId, id, frameId,
 ?sideNormal)` finds a `BimSchema.Wall` element's side face (the planar face
 whose normal is closest to `sideNormal`, default `+Y`) on its *cut* shape —
 `bimkit.BimDocument.rebuildWall` already boolean-cuts a wall's body with
@@ -1327,7 +1328,7 @@ Provenance references the wall's BIM element id (`SourceKind.Design`).
 BimKit's own convention is millimeter dimensions (`bimkit.BimSchema`
 quantities), so `WallBridge` calls `FaceBridge` with `scale = 0.001`.
 
-`cadbridge.BimFrameBridge.registerHierarchy(bim, tree)` walks a BIM
+`cadbridge.bim.BimFrameBridge.registerHierarchy(bim, tree)` walks a BIM
 document's spatial aggregation edges (`BimSchema.Aggregates`: project ->
 site -> building -> storey) and adds one `FrameTree3` edge per relationship,
 named `"bim:" + elementId.value`. Project/site/building objects are generic
