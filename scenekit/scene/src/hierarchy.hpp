@@ -92,8 +92,11 @@ public:
         if (handle.slot >= entries_.size())
             entries_.resize(static_cast<std::size_t>(handle.slot) + 1);
         auto &entry = entries_[handle.slot];
-        if (entry.generation != handle.generation)
-            entry = Entry{handle.generation};
+        if (entry.generation != handle.generation) {
+            Entry next{};
+            next.generation = handle.generation;
+            entry = next;
+        }
     }
 
     void add(NodeId id) { add(nodes_->resolve(id)); }

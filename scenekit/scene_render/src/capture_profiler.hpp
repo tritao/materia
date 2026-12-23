@@ -248,9 +248,12 @@ private:
         for(const auto &[name,ms]:passes){if(!first)line<<",";first=false;line<<"\""<<name<<"\":";if(valid)line<<ms;else line<<"null";}
         line << "},\"passWork\":{";
         first=true;
-        for(const auto &[name,count]:sample.pass_triangles) {
-            if(!first)line<<",";first=false;
-            line<<"\""<<name<<"\":{\"triangles\":"<<count<<",\"drawCalls\":"<<sample.pass_draws.at(name)<<"}";
+        for (const auto &[name, count] : sample.pass_triangles) {
+            if (!first)
+                line << ",";
+            first = false;
+            line << "\"" << name << "\":{\"triangles\":" << count
+                 << ",\"drawCalls\":" << sample.pass_draws.at(name) << "}";
         }
         line << "},\"clipPlaneCount\":"<<sample.clip_plane_count<<",\"viewProjection\":[";
         for(std::size_t i=0;i<sample.view_projection.size();++i){if(i)line<<",";line<<sample.view_projection[i];}

@@ -282,7 +282,8 @@ MaterialState prepare_material_data(const nkscene_material_data &data) {
     std::copy(std::begin(data.emissive), std::end(data.emissive), material.emissive.begin());
     material.alpha_cutoff = data.alpha_cutoff;
     material.alpha_mode = static_cast<AlphaMode>(
-        data.alpha_mode == 0 ? NKS_MATERIAL_ALPHA_OPAQUE : data.alpha_mode);
+        data.alpha_mode == 0 ? static_cast<std::uint32_t>(NKS_MATERIAL_ALPHA_OPAQUE)
+                             : data.alpha_mode);
     material.base_color_texture = {data.base_color_texture.value};
     material.metallic_roughness_texture = {data.metallic_roughness_texture.value};
     material.normal_texture = {data.normal_texture.value};
@@ -496,7 +497,8 @@ nkscene_result NKS_CALL nkscene_material_set_data(nkscene_scene scene, nkscene_m
               material_state.emissive.begin());
     material_state.alpha_cutoff = data->alpha_cutoff;
     material_state.alpha_mode = static_cast<nkscene::AlphaMode>(
-        data->alpha_mode == 0 ? NKS_MATERIAL_ALPHA_OPAQUE : data->alpha_mode);
+        data->alpha_mode == 0 ? static_cast<std::uint32_t>(NKS_MATERIAL_ALPHA_OPAQUE)
+                              : data->alpha_mode);
     material_state.base_color_texture = {data->base_color_texture.value};
     material_state.metallic_roughness_texture = {data->metallic_roughness_texture.value};
     material_state.normal_texture = {data->normal_texture.value};

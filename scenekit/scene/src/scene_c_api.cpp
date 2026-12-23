@@ -20,11 +20,6 @@ RuntimeRegistry &registry() {
 
 namespace {
 
-
-std::shared_ptr<Scene> resolve_scene(nkscene_scene handle) {
-    return registry().scenes.get(unpack_handle(handle));
-}
-
 std::shared_ptr<Transaction> resolve_transaction(nkscene_transaction handle) {
     return registry().transactions.get(unpack_handle(handle));
 }

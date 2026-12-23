@@ -21,7 +21,8 @@ public:
             mutation_state->mark(id);
             return found->second;
         }
-        GeometryResource resource{id};
+        GeometryResource resource{};
+        resource.id = id;
         resource.mutation_state = mutation_state;
         auto [inserted, unused] = resources.emplace(id, std::move(resource));
         mutation_state->mark(id);
@@ -78,7 +79,8 @@ public:
             mutation_state->mark(id);
             return found->second;
         }
-        MaterialResource resource{id};
+        MaterialResource resource{};
+        resource.id = id;
         resource.mutation_state = mutation_state;
         auto [inserted, unused] = resources.emplace(id, std::move(resource));
         mutation_state->mark(id);
@@ -129,7 +131,9 @@ template<class Resource, class Id>
 class ResourceStore {
 public:
     Resource &create(Id id) {
-        auto [found, inserted] = resources.emplace(id, Resource{id});
+        Resource initial{};
+        initial.id = id;
+        auto [found, inserted] = resources.emplace(id, std::move(initial));
         if (!inserted)
             ++found->second.revision;
         ++store_revision;

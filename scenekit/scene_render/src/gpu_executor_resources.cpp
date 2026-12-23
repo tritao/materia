@@ -179,7 +179,8 @@ void append_instances(DesiredBatch &desired, const RenderPlan &plan, const Insta
 
 DesiredBatch desired_batch(const RenderPlan &plan, BatchKey key,
                            const render_internal::BatchMaterials &materials) {
-    DesiredBatch desired{key};
+    DesiredBatch desired{};
+    desired.key = key;
     for (const auto index : plan.batches_for_geometry(key.geometry)) {
         const auto &batch = plan.batches()[index];
         if (materials.canonical(batch.material) == key.material)
@@ -196,7 +197,11 @@ std::vector<DesiredBatch> desired_batches(const RenderPlan &plan,
     for (const auto &batch : plan.batches()) {
         const BatchKey key{batch.geometry, materials.canonical(batch.material)};
         const auto [found, inserted] = groups.try_emplace(key, result.size());
-        if (inserted) result.push_back(DesiredBatch{key});
+        if (inserted) {
+            DesiredBatch initial{};
+            initial.key = key;
+            result.push_back(std::move(initial));
+        }
         append_instances(result[found->second], plan, batch);
     }
     std::erase_if(result, [](const auto &batch) { return batch.instances.empty(); });

@@ -42,6 +42,9 @@ add_library(nativekit_scene_render ${NK_LIBRARY_TYPE}
     src/spatial_index.cpp)
 add_library(NativeKit::scene_render ALIAS nativekit_scene_render)
 target_compile_features(nativekit_scene_render PRIVATE cxx_std_20)
+if(NOT MSVC)
+    target_compile_options(nativekit_scene_render PRIVATE -Wall -Wextra)
+endif()
 target_compile_definitions(nativekit_scene_render PRIVATE NKSRENDER_BUILDING_LIBRARY)
 target_include_directories(nativekit_scene_render
     PUBLIC

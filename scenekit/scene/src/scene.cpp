@@ -411,7 +411,7 @@ void Scene::publish_state(const ChangeSet *changes,
         }
     };
     if (!previous) {
-        nodes.for_each([&](NodeId id, NodeHandle handle) {
+        nodes.for_each([&](NodeId, NodeHandle handle) {
             changed_slots.insert(handle.slot);
             active_handles[handle.slot] = handle;
         });

@@ -17,7 +17,7 @@ add_library(nativekit_sim_core ${NK_LIBRARY_TYPE}
     src/session.cpp)
 # Large structs belong on the heap: worker threads may have only 512 KiB of stack (macOS) and the browser 1 MiB.
 if(NOT MSVC)
-    target_compile_options(nativekit_sim_core PRIVATE -Wframe-larger-than=65536)
+    target_compile_options(nativekit_sim_core PRIVATE -Wall -Wextra -Wframe-larger-than=65536)
 endif()
 add_library(NativeKit::sim_core ALIAS nativekit_sim_core)
 
