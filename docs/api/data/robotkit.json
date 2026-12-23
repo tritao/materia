@@ -21569,6 +21569,12 @@
        "doc": "Publish and return the exact frame retained by the runtime snapshot."
       },
       {
+       "name": "publishSensorFrameImmutable",
+       "kind": "method",
+       "signature": "(sensorId:String, values:Array<Float>, immutableValues:ImmutableFloatArray, sequence:std.Int64, sourceTimestampNs:std.Int64, sourceClockId:String, ?image:CameraImage):SensorFrame",
+       "doc": "Publish and return a sensor frame reusing a caller-supplied immutable values snapshot."
+      },
+      {
        "name": "publishCameraFrame",
        "kind": "method",
        "signature": "(sensorId:String, image:CameraImage, sequence:std.Int64, sourceTimestampNs:std.Int64, sourceClockId:String = \"unspecified\"):Void",

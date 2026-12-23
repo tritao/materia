@@ -1329,7 +1329,7 @@
      "implements": [
       "Disposable"
      ],
-     "doc": "A `StockPreview` contoured on a worker thread, so cutting never waits for\nmeshing. `refresh` hands the worker a snapshot of `source`, which costs a\npointer per tile since tiles are shared until the next cut changes them;\nthe worker restores it into a stock of its own, contours the chunks that\nchanged and posts their meshes, which `take` returns on the caller's\nthread. Only the caller's thread touches `source`.",
+     "doc": "A `StockPreview` contoured on a worker thread, so cutting never waits for\nmeshing. `refresh` hands the worker a snapshot of `source`, which costs a\npointer per tile since tiles are shared until the next cut changes them;\nthe worker restores it into a stock of its own, contours the chunks that\nchanged and posts their meshes, which `take` returns on the caller's\nthread. Only the caller's thread touches `source`. In the browser, which has no\nworker thread, `refresh` contours before it returns.",
      "fields": [
       {
        "name": "source",
@@ -2939,7 +2939,7 @@
      "implements": [
       "Disposable"
      ],
-     "doc": "Single-flight, bounded snapshot preview. Worker owns its contour stock and only transfers buffers.",
+     "doc": "Single-flight, bounded snapshot preview. Worker owns its contour stock and only transfers buffers. In the browser,\nwhich has no worker thread, `refresh` contours before it returns.",
      "fields": [
       {
        "name": "new",

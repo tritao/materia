@@ -15307,6 +15307,12 @@
        "doc": "Pressure advance with the true continuous-motion origin and end flag.\nThe caller retains filter context and crops artificial context edges."
       },
       {
+       "name": "evaluatePositionsInto",
+       "kind": "method",
+       "signature": "(timeSeconds:Float, positions:Array<Float>):Void",
+       "doc": "Evaluates the same native state while copying only joint positions into caller-owned storage."
+      },
+      {
        "name": "evaluatePositions",
        "kind": "method",
        "signature": "(timeSeconds:Float):Array<Float>",
