@@ -132,47 +132,68 @@ class PlanCheckOptions {
     }
   }
 
+  static final EMPTY_GEAR_MAP:Map<Int, Float> = new Map();
+  static final EMPTY_GEAR_CONTRIBUTIONS:{velocity:Map<Int, Float>, acceleration:Map<Int, Float>} = {
+    velocity: EMPTY_GEAR_MAP,
+    acceleration: EMPTY_GEAR_MAP
+  };
+
+  function resolveMasterMotion(segments:StreamSegments,
+      segment:Int,
+      degree:Int,
+      tau:Float,
+      joint:Int,
+      masterCache:Map<Int, {velocity:Float, acceleration:Float}>):{
+        velocity:Float,
+        acceleration:Float
+      } {
+    var cached = masterCache.get(joint);
+    if (cached != null) return cached;
+    var v = 0.0, a = 0.0;
+    var process = gears.processVelocity(joint);
+    if (process != null) {
+      var id = model.joints[joint].id, alpha = options.processAccelerations.get(id);
+      if (alpha == null
+        || !Math.isFinite(alpha)) throw 'Electronic gear master $id needs a declared process acceleration';
+      v = process;
+      a = alpha;
+    } else {
+      var master = jointIds.indexOf(model.joints[joint].id);
+      if (master < 0) throw 'Electronic gear master ${model.joints[joint].id} is absent from the plan';
+      for (power in 1...degree + 1) {
+        var coefficient = segments.coefficient(segment, master, power);
+        v += power * coefficient * Math.pow(tau, power - 1);
+        if (power >= 2) a += power * (power - 1) * coefficient * Math.pow(tau, power - 2);
+      }
+    }
+    var terms = gears.active.get(joint);
+    if (terms != null) for (term in terms) {
+      var motion = resolveMasterMotion(segments, segment, degree, tau, term.master, masterCache);
+      v += term.ratio * motion.velocity;
+      a += term.ratio * motion.acceleration;
+    }
+    var result = {velocity: v, acceleration: a};
+    masterCache.set(joint, result);
+    return result;
+  }
+
   function gearContributions(segments:StreamSegments, segment:Int, tau:Float):{
     velocity:Map<Int, Float>,
     acceleration:Map<Int, Float>
   } {
+    var hasActive = false;
+    for (_ in gears.active.keys()) {
+      hasActive = true;
+      break;
+    }
+    if (!hasActive) return EMPTY_GEAR_CONTRIBUTIONS;
     var degree = segments.degree(segment);
     var gearV:Map<Int, Float> = new Map(), gearA:Map<Int, Float> = new Map();
     var masterCache:Map<Int, {velocity:Float, acceleration:Float}> = new Map();
-    function masterMotion(joint:Int):{velocity:Float, acceleration:Float} {
-      var cached = masterCache.get(joint);
-      if (cached != null) return cached;
-      var v = 0.0, a = 0.0;
-      var process = gears.processVelocity(joint);
-      if (process != null) {
-        var id = model.joints[joint].id, alpha = options.processAccelerations.get(id);
-        if (alpha == null
-          || !Math.isFinite(alpha)) throw 'Electronic gear master $id needs a declared process acceleration';
-        v = process;
-        a = alpha;
-      } else {
-        var master = jointIds.indexOf(model.joints[joint].id);
-        if (master < 0) throw 'Electronic gear master ${model.joints[joint].id} is absent from the plan';
-        for (power in 1...degree + 1) {
-          var coefficient = segments.coefficient(segment, master, power);
-          v += power * coefficient * Math.pow(tau, power - 1);
-          if (power >= 2) a += power * (power - 1) * coefficient * Math.pow(tau, power - 2);
-        }
-      }
-      var terms = gears.active.get(joint);
-      if (terms != null) for (term in terms) {
-        var motion = masterMotion(term.master);
-        v += term.ratio * motion.velocity;
-        a += term.ratio * motion.acceleration;
-      }
-      var result = {velocity: v, acceleration: a};
-      masterCache.set(joint, result);
-      return result;
-    }
     for (follower => terms in gears.active) {
       var v = 0.0, a = 0.0;
       for (term in terms) {
-        var motion = masterMotion(term.master);
+        var motion = resolveMasterMotion(segments, segment, degree, tau, term.master, masterCache);
         v += term.ratio * motion.velocity;
         a += term.ratio * motion.acceleration;
       }

@@ -3,6 +3,7 @@ package robotkit.runtime;
 import RobotKitRuntime;
 import TrajectoryCore;
 import nativekit.ffi.NativeKit;
+import robotkit.core.ImmutableFloatArray;
 import robotkit.core.RobotStatus;
 import robotkit.core.SensorFrame;
 import robotkit.execution.ExecutionPlanSubmission;
@@ -65,6 +66,7 @@ class RobotRuntime implements std.Disposable {
   static final eventBatchScratch = new rk_event_record_batch();
   static final planHeaderScratch = new rk_plan_header();
   static final jointMapScratch = new NativeArena(256);
+  static final EMPTY_FLOATS:Array<Float> = [];
   var disposed:Bool = false;
 
   private function new(endpoint:RuntimeEndpoint, blueprint:RobotRuntimeBlueprint) {
@@ -782,12 +784,36 @@ class RobotRuntime implements std.Disposable {
       sourceTimestampNs:Int64,
       sourceClockId:String,
       ?image:CameraImage):SensorFrame {
+    return publishSensorFrameImpl(sensorId, values, null, sequence, sourceTimestampNs, sourceClockId, image);
+  }
+
+  /** Publish and return a sensor frame reusing a caller-supplied immutable values snapshot. */
+  public function publishSensorFrameImmutable(sensorId:String,
+      values:Array<Float>,
+      immutableValues:ImmutableFloatArray,
+      sequence:Int64,
+      sourceTimestampNs:Int64,
+      sourceClockId:String,
+      ?image:CameraImage):SensorFrame {
+    if (immutableValues == null || values == null || immutableValues.length != values.length)
+      throw "Sensor publication immutable values must match values length";
+    return publishSensorFrameImpl(sensorId, values, immutableValues, sequence, sourceTimestampNs, sourceClockId, image);
+  }
+
+  function publishSensorFrameImpl(sensorId:String,
+      values:Array<Float>,
+      valuesOwned:Null<ImmutableFloatArray>,
+      sequence:Int64,
+      sourceTimestampNs:Int64,
+      sourceClockId:String,
+      ?image:CameraImage):SensorFrame {
     ensureLive();
     if (sensorId == null || sensorId.length == 0 || values == null || sequence == null || Int64.compare(sequence,
       Int64.ofInt(0)) <= 0 || sourceTimestampNs == null || Int64.compare(sourceTimestampNs,
       Int64.ofInt(0)) < 0 || sourceClockId == null || sourceClockId.length
       == 0) throw "Sensor publication requires a sensor ID, values, positive sequence, and source clock";
-    for (value in values) if (!Math.isFinite(value)) throw 'Sensor "$sensorId" publication has a non-finite value';
+    for (value in values)
+      if (!Math.isFinite(value)) throw 'Sensor "$sensorId" publication has a non-finite value';
     var config:Null<RobotRuntimeSensorBlueprint> = null;
     for (candidate in externalSensorLayout) if (candidate.id == sensorId) {
       config = candidate;
@@ -835,12 +861,17 @@ class RobotRuntime implements std.Disposable {
           throw 'Heater sensor "$sensorId" publication requires temperature, target, duty, at-target and fault values';
       case _:
     }
+    var resolvedValues = valuesOwned != null ? valuesOwned
+      : (values.length == 0 ? ImmutableFloatArray.EMPTY
+      : (values.length == 1 && values[0] == 0.0 ? ImmutableFloatArray.DIGITAL_ZERO
+      : (values.length == 1 && values[0] == 1.0 ? ImmutableFloatArray.DIGITAL_ONE
+      : null)));
     var frame = new SensorFrame(config.id,
       config.kind,
       config.frameId,
       sequence,
       sourceTimestampNs,
-      values,
+      resolvedValues != null ? EMPTY_FLOATS : values,
       NativeKit.nk_time_now_ns(),
       config.linkId,
       null,
@@ -848,7 +879,8 @@ class RobotRuntime implements std.Disposable {
       sourceClockId,
       "robotkit.monotonic",
       image,
-      config.mount);
+      config.mount,
+      resolvedValues);
     externalMutex.acquire();
     var previous = externalFrames.get(sensorId);
     if (previous != null && Int64.compare(sequence, previous.sequence) <= 0) {

@@ -238,15 +238,21 @@ import std.Int64;
     ensureLive();
     var count = TrajectoryCore.mk_trajectory_segment_count(owner.borrow());
     check(count.status, "trajectory.segmentCount");
-    var result = [];
+    var segmentCount = count.out_segment_count;
+    var result:Array<{timeFromStartNs:Int64, durationNs:Int64, coefficients:Array<Array<Float>>}> = [];
     var native = new mk_segment();
     native.set_struct_size(mk_segment.byteSize());
-    for (index in 0...count.out_segment_count) {
+    for (index in 0...segmentCount) {
       check(TrajectoryCore.mk_trajectory_get_segment(owner.borrow(), index, native), "trajectory.segment");
+      var joints = native.get_joint_count();
+      var degreeCount = native.get_degree() + 1;
       var coefficients:Array<Array<Float>> = [];
-      for (joint in 0...native.get_joint_count()) {
+      for (joint in 0...joints) {
         var source = native.get_coefficients(joint);
-        coefficients.push([for (degree in 0...(native.get_degree() + 1)) source.get_value(degree)]);
+        var row:Array<Float> = [];
+        row.resize(degreeCount);
+        for (degree in 0...degreeCount) row[degree] = source.get_value(degree);
+        coefficients.push(row);
       }
       result.push({
         timeFromStartNs: native.get_t0_ns(),
@@ -392,14 +398,20 @@ import std.Int64;
     return new Trajectory(created.out_trajectory);
   }
 
-  /** Evaluates the same native state while copying only joint positions. */
-  public function evaluatePositions(timeSeconds:Float):Array<Float> {
+  /** Evaluates the same native state while copying only joint positions into caller-owned storage. */
+  public function evaluatePositionsInto(timeSeconds:Float, positions:Array<Float>):Void {
     ensureLive();
     var state = TrajectoryStateBuffer.acquire();
     defer TrajectoryStateBuffer.release();
     check(TrajectoryCore.mk_trajectory_evaluate(owner.borrow(), nanoseconds(timeSeconds), state),
       "trajectory.evaluate");
-    var result = TrajectoryStateBuffer.copyPositions();
+    TrajectoryStateBuffer.copyPositionsInto(positions);
+  }
+
+  /** Evaluates the same native state while copying only joint positions. */
+  public function evaluatePositions(timeSeconds:Float):Array<Float> {
+    var result:Array<Float> = [];
+    evaluatePositionsInto(timeSeconds, result);
     return result;
   }
 
@@ -465,6 +477,8 @@ import std.Int64;
     owner.close();
   }
 
+  static final NANOS_PER_SECOND:Int64 = Int64.ofInt(1000000000);
+
   public static function nanoseconds(seconds:Float):Int64 {
     if (!Math.isFinite(seconds)
       || seconds < 0.0 || seconds > 2e9) throw "Trajectory time must be finite and non-negative";
@@ -477,9 +491,7 @@ import std.Int64;
       whole++;
       fraction = 0;
     }
-    var digits = '$fraction';
-    while (digits.length < 9) digits = "0" + digits;
-    return Int64.parseString('$whole' + digits);
+    return Int64.add(Int64.mul(Int64.ofInt(whole), NANOS_PER_SECOND), Int64.ofInt(fraction));
   }
 
   static function check(status:Int, operation:String):Void {

@@ -28,6 +28,7 @@ class SensorStreams {
         previous.receivedTimestampNs) > 0)
     ) return;
     latest.set(sample.streamId, sample);
+    if (listeners.length == 0) return;
     for (value in listeners.copy()) if (listeners.contains(value)
       && (value.id == "*" || value.id == sample.streamId)) value.receive(sample);
   }

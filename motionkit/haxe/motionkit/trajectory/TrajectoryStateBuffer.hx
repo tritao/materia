@@ -57,15 +57,20 @@ class TrajectoryStateBuffer {
 
   /** Copies the joint values the last native call wrote. Call between `acquire` and `release`. */
   public static function copyOut():TrajectoryState {
+    var count = state.get_joint_count();
     var positions:Array<Float> = [];
     var velocities:Array<Float> = [];
     var accelerations:Array<Float> = [];
     var jerks:Array<Float> = [];
-    for (joint in 0...state.get_joint_count()) {
-      positions.push(state.get_position(joint));
-      velocities.push(state.get_velocity(joint));
-      accelerations.push(state.get_acceleration(joint));
-      jerks.push(state.get_jerk(joint));
+    positions.resize(count);
+    velocities.resize(count);
+    accelerations.resize(count);
+    jerks.resize(count);
+    for (joint in 0...count) {
+      positions[joint] = state.get_position(joint);
+      velocities[joint] = state.get_velocity(joint);
+      accelerations[joint] = state.get_acceleration(joint);
+      jerks[joint] = state.get_jerk(joint);
     }
     return new TrajectoryState(positions, velocities, accelerations, jerks);
   }

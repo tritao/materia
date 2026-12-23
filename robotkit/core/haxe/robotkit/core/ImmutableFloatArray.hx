@@ -14,7 +14,14 @@ class ImmutableFloatArray {
 
   /** Shared empty immutable float sequence. */
   @:allow(robotkit.runtime.RobotSnapshot,
+    robotkit.runtime.RobotRuntime,
     robotkit.core.SensorFrame) static final EMPTY:ImmutableFloatArray = new ImmutableFloatArray([],
+    false);
+
+  /** Shared single-element immutable digital sequences for switch and contact sensor frames. */
+  @:allow(robotkit.runtime.RobotRuntime) static final DIGITAL_ZERO:ImmutableFloatArray = new ImmutableFloatArray([0.0],
+    false);
+  @:allow(robotkit.runtime.RobotRuntime) static final DIGITAL_ONE:ImmutableFloatArray = new ImmutableFloatArray([1.0],
     false);
 
   /** Internal zero-copy wrapper for freshly allocated arrays that are never mutated again. */

@@ -8,6 +8,7 @@ import robotkit.model.CollisionShape;
 import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.VirtualDeviceOptions;
 import std.Int64;
+import std.thread.Mutex;
 
 /**
  * Builds native `rk_simulation_robot_desc` descriptors, overflow convex hulls,
@@ -17,6 +18,74 @@ import std.Int64;
 @:allow(robotkit.simulation.SimulationDriveControl)
 @:allow(robotkit.simulation.SimulationAttachments)
 class SimulationRobotDescBuilder {
+  /**
+   * `rk_simulation_robot_desc` is >1 MB because of inline link-shape/hull/exclude
+   * tables, and `rk_simulation_add_robot_with_hulls` only reads it synchronously.
+   * Reuse one zero-initialized scratch struct under `descMutex`, resetting every
+   * count/header field and clearing any array slots dirtied by the prior call.
+   */
+  static final descMutex = new Mutex();
+  static final descScratch = new rk_simulation_robot_desc();
+  static final zeroPose = createZeroPose();
+  static var prevVirtualDevice:Bool = false;
+  static var prevCollisionBoxLinks:Int = 0;
+
+  static function createZeroPose():rk_simulation_pose {
+    var pose = new rk_simulation_pose();
+    // Leave struct_size == 0 so native code keeps default placement when no pose is supplied.
+    pose.set_struct_size(0);
+    return pose;
+  }
+
+  static function resetScratch(desc:rk_simulation_robot_desc):Void {
+    desc.set_struct_size(rk_simulation_robot_desc.byteSize());
+    desc.set_flags(0);
+    desc.set_initial_pose(zeroPose);
+    desc.set_rest_contact_group(Int64.ofInt(0));
+    desc.set_virtual_device_enabled(0);
+    desc.set_virtual_device_profile(0);
+    desc.set_virtual_device_actuator_count(0);
+    desc.set_virtual_device_input_count(0);
+    desc.set_virtual_device_feedback_count(0);
+    desc.set_virtual_peripheral_kind(0);
+    desc.set_virtual_peripheral_parameter_count(0);
+    desc.set_virtual_external_sensor_mask(0);
+    desc.set_closure_count(0);
+    desc.set_tool_link_index(0);
+    desc.set_tool_margin(0.0);
+    desc.set_tool_shape_count(0);
+    desc.set_link_shape_count(0);
+    desc.set_contact_pair_count(0);
+    desc.set_link_hull_count(0);
+    desc.set_cylinder_drive_count(0);
+    desc.set_velocity_drive_count(0);
+    desc.set_brake_count(0);
+    desc.set_link_exclude_count(0);
+    if (prevVirtualDevice) {
+      for (i in 0...16) desc.set_virtual_device_controller(i, 0);
+      for (i in 0...64) {
+        desc.set_virtual_device_steps_per_unit(i, 0.0);
+        desc.set_virtual_device_actuator_hold_stiffness(i, 0.0);
+        desc.set_virtual_device_actuator_hold_damping(i, 0.0);
+      }
+      prevVirtualDevice = false;
+    }
+    if (prevCollisionBoxLinks > 0) {
+      for (i in 0...(prevCollisionBoxLinks * 3)) desc.set_collision_half_extents(i, 0.0);
+      prevCollisionBoxLinks = 0;
+    }
+  }
+
+  static function acquireScratch():rk_simulation_robot_desc {
+    descMutex.acquire();
+    resetScratch(descScratch);
+    return descScratch;
+  }
+
+  static function releaseScratch():Void {
+    descMutex.release();
+  }
+
   static function build(blueprint:RobotRuntimeBlueprint,
       initialPose:Null<rk_simulation_pose>,
       virtualDevice:Null<VirtualDeviceOptions>,
@@ -37,13 +106,15 @@ class SimulationRobotDescBuilder {
     if (initialPose != null
       || virtualDevice != null || blueprint.cylinderDrives.length > 0 || blueprint.velocityDrives.length > 0
       || blueprint.brakePhysics.length > 0 || restContactGroup != null || linkExcludes != null || interpolatePosition) {
-      robotDesc = new rk_simulation_robot_desc();
-      robotDesc.set_struct_size(rk_simulation_robot_desc.byteSize());
+      robotDesc = ensureDescription(null);
       if (interpolatePosition)
         robotDesc.set_flags(robotDesc.get_flags() | RobotKitSimKitConstants.RK_SIMULATION_ROBOT_INTERPOLATE_POSITION);
       if (restContactGroup != null) robotDesc.set_rest_contact_group(restContactGroup);
       robotDesc.set_initial_pose(initialPose == null ? makePose([0.0, 0.0, 0.0], [0.0, 0.0, 0.0, 1.0]) : initialPose);
-      if (virtualDevice != null) fillVirtualDevice(robotDesc, blueprint, virtualDevice);
+      if (virtualDevice != null) {
+        prevVirtualDevice = true;
+        fillVirtualDevice(robotDesc, blueprint, virtualDevice);
+      }
     }
     if (blueprint.cylinderDrives.length > 0) fillCylinderDrives(requireRobotDescription(robotDesc), blueprint);
     if (blueprint.velocityDrives.length > 0) fillVelocityDrives(requireRobotDescription(robotDesc), blueprint);
@@ -52,6 +123,7 @@ class SimulationRobotDescBuilder {
     if (blueprint.brakePhysics.length > 0) fillBrakes(requireRobotDescription(robotDesc), blueprint);
     if (linkCollisionBoxes != null) {
       robotDesc = ensureDescription(robotDesc);
+      prevCollisionBoxLinks = linkCollisionBoxes.length;
       fillCollisionBoxes(robotDesc, blueprint, linkCollisionBoxes);
     }
     if (closures != null && closures.length > 0) {
@@ -84,9 +156,7 @@ class SimulationRobotDescBuilder {
 
   static function ensureDescription(existing:Null<rk_simulation_robot_desc>):rk_simulation_robot_desc {
     if (existing != null) return existing;
-    var desc = new rk_simulation_robot_desc();
-    desc.set_struct_size(rk_simulation_robot_desc.byteSize());
-    return desc;
+    return descScratch;
   }
 
   static function requireRobotDescription(value:Null<rk_simulation_robot_desc>):rk_simulation_robot_desc {
@@ -154,6 +224,7 @@ class SimulationRobotDescBuilder {
       robotDesc.set_virtual_device_input_threshold_steps(i, input.thresholdSteps);
       for (byte in 0...input.switchId.length) robotDesc.set_virtual_device_input_switch_ids(i * 64 + byte,
         input.switchId.charCodeAt(byte));
+      if (input.switchId.length < 64) robotDesc.set_virtual_device_input_switch_ids(i * 64 + input.switchId.length, 0);
     }
     robotDesc.set_virtual_device_actuator_count(virtualDevice.actuators.length);
     robotDesc.set_virtual_device_feedback_count(virtualDevice.actuators.length);
@@ -175,6 +246,7 @@ class SimulationRobotDescBuilder {
       robotDesc.set_virtual_device_actuator_hold_damping(i, actuator.holdDamping());
       for (byte in 0...actuator.id.length) robotDesc.set_virtual_device_actuator_ids(i * 64 + byte,
         actuator.id.charCodeAt(byte));
+      if (actuator.id.length < 64) robotDesc.set_virtual_device_actuator_ids(i * 64 + actuator.id.length, 0);
     }
   }
 

@@ -168,24 +168,31 @@ class Simulation implements std.Disposable {
     }
     var interpolatePosition = currentSpace != null && currentSpace.backend == SimulationSpace.MUJOCO
       && virtualDevice == null;
-    var built = SimulationRobotDescBuilder.build(blueprint,
-      initialPose,
-      virtualDevice,
-      linkCollisionBoxes,
-      closures,
-      tool,
-      toolLink,
-      toolMargin,
-      toolGap,
-      holdAtRest,
-      linkExcludes,
-      restContactGroup,
-      interpolatePosition);
     SimulationRobotDescBuilder.validateCouplingLaws(blueprint);
-    var result = RobotKitSimKit.rk_simulation_add_robot_with_hulls(owner.borrow(),
-      blueprint.nativeValue(),
-      built.desc,
-      built.extraHulls);
+    SimulationRobotDescBuilder.acquireScratch();
+    var result = try {
+      var built = SimulationRobotDescBuilder.build(blueprint,
+        initialPose,
+        virtualDevice,
+        linkCollisionBoxes,
+        closures,
+        tool,
+        toolLink,
+        toolMargin,
+        toolGap,
+        holdAtRest,
+        linkExcludes,
+        restContactGroup,
+        interpolatePosition);
+      RobotKitSimKit.rk_simulation_add_robot_with_hulls(owner.borrow(),
+        blueprint.nativeValue(),
+        built.desc,
+        built.extraHulls);
+    } catch (error:Exception) {
+      SimulationRobotDescBuilder.releaseScratch();
+      throw error;
+    }
+    SimulationRobotDescBuilder.releaseScratch();
     check(result.status, "simulation.addRobot");
     SimulationRobotDescBuilder.applyCouplingLaws(owner, robots.length, blueprint);
     var runtime:Null<RobotRuntime> = null;

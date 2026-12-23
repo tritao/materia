@@ -1,5 +1,6 @@
 package robotkit.simulation;
 
+import robotkit.core.ImmutableFloatArray;
 import robotkit.model.SwitchReading;
 import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.RobotRuntimeBlueprint;
@@ -19,6 +20,11 @@ class SimulatedSwitchSensorAdapter implements SimulationStepObserver {
   final drives:Array<SwitchDriveBinding> = [];
   final capturedCounters:Array<Null<Float>> = [];
   final capturedEdges:Array<Int> = [];
+  final cachedValues:Array<Null<ImmutableFloatArray>> = [];
+  final cachedActive:Array<Float> = [];
+  final cachedHasEdge:Array<Float> = [];
+  final cachedEdge:Array<Float> = [];
+  final cachedCount:Array<Float> = [];
   final jointCount:Int;
   var sequence:Int64 = Int64.ofInt(0);
 
@@ -37,6 +43,11 @@ class SimulatedSwitchSensorAdapter implements SimulationStepObserver {
       drives.push(SwitchDriveBinding.resolve(blueprint, contact));
       capturedCounters.push(null);
       capturedEdges.push(0);
+      cachedValues.push(null);
+      cachedActive.push(-1.0);
+      cachedHasEdge.push(-1.0);
+      cachedEdge.push(0.0);
+      cachedCount.push(-1.0);
     }
   }
 
@@ -66,6 +77,11 @@ class SimulatedSwitchSensorAdapter implements SimulationStepObserver {
       readings[i] = new SwitchReading(readings[i].source);
       capturedCounters[i] = null;
       capturedEdges[i] = 0;
+      cachedValues[i] = null;
+      cachedActive[i] = -1.0;
+      cachedHasEdge[i] = -1.0;
+      cachedEdge[i] = 0.0;
+      cachedCount[i] = -1.0;
     }
   }
 
@@ -79,6 +95,7 @@ class SimulatedSwitchSensorAdapter implements SimulationStepObserver {
     // Use the joint sample's source time, avoiding rounding differences between
     // the session's floating-point clock and the observer's integer tick clock.
     var sourceTime = runtime.copyJointObservationInto(counters);
+    var clockId = runtime.endpoint.sourceClockId();
     sequence = Int64.add(sequence, Int64.ofInt(1));
     for (i in 0...readings.length) {
       var value = readings[i];
@@ -92,11 +109,27 @@ class SimulatedSwitchSensorAdapter implements SimulationStepObserver {
         capturedEdges[i] = value.closingEdges;
       }
       var edge = capturedCounters[i];
-      values[0] = active ? 1.0 : 0.0;
-      values[1] = edge == null ? 0.0 : 1.0;
-      values[2] = edge == null ? 0.0 : edge;
-      values[3] = value.closingEdges;
-      runtime.publishSensorFrame(value.source.id, values, sequence, sourceTime, runtime.endpoint.sourceClockId(), null);
+      var v0 = active ? 1.0 : 0.0;
+      var v1 = edge == null ? 0.0 : 1.0;
+      var v2 = edge == null ? 0.0 : edge;
+      var v3:Float = value.closingEdges;
+      values[0] = v0;
+      values[1] = v1;
+      values[2] = v2;
+      values[3] = v3;
+      var owned = cachedValues[i];
+      if (owned == null || cachedActive[i] != v0 || cachedHasEdge[i] != v1 || cachedEdge[i] != v2
+        || cachedCount[i] != v3) {
+        if (!Math.isFinite(v0) || !Math.isFinite(v1) || !Math.isFinite(v2) || !Math.isFinite(v3))
+          throw 'Sensor "${value.source.id}" publication has a non-finite value';
+        owned = new ImmutableFloatArray([v0, v1, v2, v3], false);
+        cachedValues[i] = owned;
+        cachedActive[i] = v0;
+        cachedHasEdge[i] = v1;
+        cachedEdge[i] = v2;
+        cachedCount[i] = v3;
+      }
+      runtime.publishSensorFrameImmutable(value.source.id, values, owned, sequence, sourceTime, clockId, null);
     }
   }
 }

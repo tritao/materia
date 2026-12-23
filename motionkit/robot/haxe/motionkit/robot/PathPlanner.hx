@@ -110,22 +110,29 @@ class PathPlanner {
     var yAxis = requireAxis("y");
     var zAxis = requireAxis("z");
     var first = path.primitives[0].pointAt(0.0);
-    var starts = [xAxis.logicalPosition(start), yAxis.logicalPosition(start), zAxis.logicalPosition(start)];
-    var startCoordinates = [first.x, first.y, first.z];
-    for (i in 0...3) {
-      var tolerance = startPositionTolerances.get(["x", "y", "z"][i]);
-      if (Math.abs(starts[i] - startCoordinates[i]) > (tolerance == null ? 1e-8
-        : tolerance))
-        throw 'Cartesian path starts at ${startCoordinates[i]} but axis ${["x", "y", "z"][i]} is at ${starts[i]}';
-    }
+    checkStartCoordinate(xAxis, "x", start, first.x);
+    checkStartCoordinate(yAxis, "y", start, first.y);
+    checkStartCoordinate(zAxis, "z", start, first.z);
 
-    validatePathLimits(planningPath, [xAxis, yAxis, zAxis]);
-    var maxVelocity = [for (_ in start) 1e8];
-    var maxAcceleration = [for (_ in start) 1e8];
-    var jointUnits = [for (_ in start) 1.0];
+    var jointCount = start.length;
+    var directAxes = [xAxis, yAxis, zAxis];
+    validatePathLimits(planningPath, directAxes);
+    var maxVelocity:Array<Float> = [];
+    var maxAcceleration:Array<Float> = [];
+    var jointUnits:Array<Float> = [];
+    maxVelocity.resize(jointCount);
+    maxAcceleration.resize(jointCount);
+    jointUnits.resize(jointCount);
+    for (joint in 0...jointCount) {
+      maxVelocity[joint] = 1e8;
+      maxAcceleration[joint] = 1e8;
+      jointUnits[joint] = 1.0;
+    }
     var requested = motionOptions == null ? new MotionOptions() : motionOptions;
-    for (direct in [xAxis, yAxis, zAxis]) {
-      var unit = [for (_ in start) 0.0];
+    var unit:Array<Float> = [];
+    unit.resize(jointCount);
+    for (direct in directAxes) {
+      for (joint in 0...jointCount) unit[joint] = 0.0;
       direct.writeLogicalDelta(unit, 1.0);
       for (joint in direct.jointIndices) {
         var scale = Math.abs(unit[joint]);
@@ -153,6 +160,27 @@ class PathPlanner {
     var previousEnd:Null<PathPoint> = null;
     var worstTaskDeviation = 0.0;
     var worstTaskTime = 0.0;
+    var q:Array<Float> = [];
+    var qPrime:Array<Float> = [];
+    var qDoublePrime:Array<Float> = [];
+    var scratchActual:Array<Float> = [];
+    var scratchValues:Array<Float> = [];
+    q.resize(jointCount);
+    qPrime.resize(jointCount);
+    qDoublePrime.resize(jointCount);
+    scratchActual.resize(jointCount);
+    scratchValues.resize(jointCount);
+    var invJointUnits:Array<Float> = [];
+    invJointUnits.resize(jointCount);
+    for (joint in 0...jointCount) invJointUnits[joint] = 1.0 / jointUnits[joint];
+    var limitVelocity:Array<Float> = [];
+    var limitAcceleration:Array<Float> = [];
+    limitVelocity.resize(jointCount);
+    limitAcceleration.resize(jointCount);
+    for (joint in 0...jointCount) {
+      limitVelocity[joint] = maxVelocity[joint] * invJointUnits[joint] * 0.999;
+      limitAcceleration[joint] = maxAcceleration[joint] * invJointUnits[joint] * 0.999;
+    }
     for (section in sections) {
       var distances:Array<Float> = [];
       var positions:Array<Array<Float>> = [];
@@ -165,69 +193,95 @@ class PathPlanner {
         if (previousEnd != null
           && previousEnd.distanceTo(primitiveStart) > 1e-8) throw "Path primitives must form a connected path";
         previousEnd = primitive.pointAt(length);
+        var kind = primitive.kind();
         var count = 1;
-        if (primitive.kind() == PathPrimitiveKind.Arc) {
+        if (kind == PathPrimitiveKind.Arc) {
           var arc = cast(primitive, ArcSegment);
           count = Math.ceil(Math.abs(arc.sweepAngle) * 16.0);
-        }
-        if (primitive.kind() == PathPrimitiveKind.Circular) {
+        } else if (kind == PathPrimitiveKind.Circular) {
           var circular = cast(primitive, motionkit.path.CircularSegment);
           count = Math.ceil(Math.abs(circular.sweepAngle) * 16.0);
+        } else if (kind == PathPrimitiveKind.Blend) {
+          count = 32;
         }
-        if (primitive.kind() == PathPrimitiveKind.Blend) count = 32;
+        var circularPrimitive = kind == PathPrimitiveKind.Circular ? cast(primitive,
+          motionkit.path.CircularSegment) : null;
         for (index in (distances.length == 0 ? 0 : 1)...(count + 1)) {
           var distance = index == count ? length : length * index / count;
           var point = primitive.pointAt(distance);
           var tangent = primitive.tangentAt(distance);
           var curvature = primitive.curvatureAt(distance);
-          var secondDerivative = primitive.kind() == PathPrimitiveKind.Circular
-            ? (cast primitive:motionkit.path.CircularSegment).secondDerivativeAt(distance) : [
-              -tangent[1] * curvature,
-              tangent[0] * curvature,
-              0.0
-            ];
-          var q = start.copy();
-          var qPrime = [for (_ in start) 0.0];
-          var qDoublePrime = [for (_ in start) 0.0];
-          for (entry in [
-            {axis: xAxis, position: point.x, prime: tangent[0], second: secondDerivative[0]},
-            {axis: yAxis, position: point.y, prime: tangent[1], second: secondDerivative[1]},
-            {axis: zAxis, position: point.z, prime: tangent[2], second: secondDerivative[2]}
-          ]) {
-            entry.axis.writeLogicalPosition(q, entry.position);
-            entry.axis.writeLogicalDelta(qPrime, entry.prime);
-            entry.axis.writeLogicalDelta(qDoublePrime, entry.second);
+          var s0:Float;
+          var s1:Float;
+          var s2:Float;
+          if (circularPrimitive != null) {
+            var secondDerivative = circularPrimitive.secondDerivativeAt(distance);
+            s0 = secondDerivative[0];
+            s1 = secondDerivative[1];
+            s2 = secondDerivative[2];
+          } else {
+            s0 = -tangent[1] * curvature;
+            s1 = tangent[0] * curvature;
+            s2 = 0.0;
           }
+          for (joint in 0...jointCount) {
+            q[joint] = start[joint];
+            qPrime[joint] = 0.0;
+            qDoublePrime[joint] = 0.0;
+          }
+          xAxis.writeLogicalPosition(q, point.x);
+          xAxis.writeLogicalDelta(qPrime, tangent[0]);
+          xAxis.writeLogicalDelta(qDoublePrime, s0);
+          yAxis.writeLogicalPosition(q, point.y);
+          yAxis.writeLogicalDelta(qPrime, tangent[1]);
+          yAxis.writeLogicalDelta(qDoublePrime, s1);
+          zAxis.writeLogicalPosition(q, point.z);
+          zAxis.writeLogicalDelta(qPrime, tangent[2]);
+          zAxis.writeLogicalDelta(qDoublePrime, s2);
           distances.push(sectionDistance + distance);
           // The lowering tolerance is a Cartesian distance. Retiming and
           // Hermite fitting use equivalent carriage units for every shaft too.
-          positions.push([for (joint in 0...start.length) q[joint] / jointUnits[joint]]);
-          firstDerivatives.push([for (joint in 0...start.length) qPrime[joint] / jointUnits[joint]]);
-          second.push([for (joint in 0...start.length) qDoublePrime[joint] / jointUnits[joint]]);
+          var posRow:Array<Float> = [];
+          var firstRow:Array<Float> = [];
+          var secondRow:Array<Float> = [];
+          posRow.resize(jointCount);
+          firstRow.resize(jointCount);
+          secondRow.resize(jointCount);
+          for (joint in 0...jointCount) {
+            var invScale = invJointUnits[joint];
+            posRow[joint] = q[joint] * invScale;
+            firstRow[joint] = qPrime[joint] * invScale;
+            secondRow[joint] = qDoublePrime[joint] * invScale;
+          }
+          positions.push(posRow);
+          firstDerivatives.push(firstRow);
+          second.push(secondRow);
         }
         sectionDistance += length;
       }
       var jointPath = new JointPathSamples(distances, positions, firstDerivatives, second);
-      var speedCaps = requested.maxVelocity > 0.0 ? [for (_ in 1...distances.length) requested.maxVelocity] : [];
+      var speedCaps:Array<Float> = [];
+      if (requested.maxVelocity > 0.0) {
+        var capCount = distances.length - 1;
+        if (capCount > 0) {
+          speedCaps.resize(capCount);
+          for (i in 0...capCount) speedCaps[i] = requested.maxVelocity;
+        }
+      }
       // Leave room for nanosecond stage rounding and Hermite coefficient
       // roundoff before the runtime validates exact polynomial extrema.
-      var limits =
-        new PathTimingLimits([for (joint in 0...start.length) maxVelocity[joint] / jointUnits[joint] * 0.999],
-        [for (joint in 0...start.length) maxAcceleration[joint] / jointUnits[joint] * 0.999],
-        speedCaps,
-        0.0,
-        0.0);
+      var limits = new PathTimingLimits(limitVelocity, limitAcceleration, speedCaps, 0.0, 0.0);
       var loweringTolerance = options.exactStop ? 1e-6 : Math.min(1e-6, options.blendTolerance * 0.01);
       var timed = new ToppraPathTiming(loweringTolerance).time(jointPath, limits);
       var pieceDuration = timed.trajectory.durationSeconds();
       var sampleCount = Math.ceil(pieceDuration / 0.001);
       for (sampleIndex in 0...(sampleCount + 1)) {
         var localTime = pieceDuration * sampleIndex / sampleCount;
-        var normalizedActual = timed.trajectory.evaluate(localTime).positions;
-        var actual = [for (joint in 0...start.length) normalizedActual[joint] * jointUnits[joint]];
-        var tool = new PathPoint(xAxis.logicalPosition(actual),
-          yAxis.logicalPosition(actual),
-          zAxis.logicalPosition(actual));
+        timed.trajectory.evaluatePositionsInto(localTime, scratchActual);
+        for (joint in 0...jointCount) scratchActual[joint] *= jointUnits[joint];
+        var tool = new PathPoint(xAxis.logicalPosition(scratchActual),
+          yAxis.logicalPosition(scratchActual),
+          zAxis.logicalPosition(scratchActual));
         var deviation = distanceToAuthoredPath(tool, path);
         if (deviation > worstTaskDeviation) {
           worstTaskDeviation = deviation;
@@ -238,17 +292,26 @@ class PathPlanner {
       for (segment in pieceSegments) {
         // Fit each independent coordinate once. Followers come from the axis mapping,
         // rather than independent Hermite fits whose large coefficients can drift apart.
-        var coefficients = [for (joint in 0...start.length)[for (value in segment.coefficients[joint]) value
-          * jointUnits[joint]]];
-        for (power in 0...coefficients[0].length) {
-          var values = [for (joint in 0...start.length) coefficients[joint][power]];
-          for (direct in [xAxis, yAxis, zAxis]) {
+        var powerCount = segment.coefficients[0].length;
+        var coefficients:Array<Array<Float>> = [];
+        for (joint in 0...jointCount) {
+          var srcRow = segment.coefficients[joint];
+          var dstRow:Array<Float> = [];
+          dstRow.resize(powerCount);
+          var scale = jointUnits[joint];
+          for (power in 0...powerCount) dstRow[power] = srcRow[power] * scale;
+          coefficients.push(dstRow);
+        }
+        for (power in 0...powerCount) {
+          for (joint in 0...jointCount) scratchValues[joint] = coefficients[joint][power];
+          for (direct in directAxes) {
             var logical = power
-              == 0 ? direct.logicalPosition(values) : values[direct.jointIndices[0]] / direct.jointScale(0);
-            if (power == 0) direct.writeLogicalPosition(values, logical);
-            else direct.writeLogicalDelta(values, logical);
+              == 0 ? direct.logicalPosition(scratchValues) : scratchValues[direct.jointIndices[0]]
+              / direct.jointScale(0);
+            if (power == 0) direct.writeLogicalPosition(scratchValues, logical);
+            else direct.writeLogicalDelta(scratchValues, logical);
           }
-          for (joint in 0...start.length) coefficients[joint][power] = values[joint];
+          for (joint in 0...jointCount) coefficients[joint][power] = scratchValues[joint];
         }
         segments.push({
           timeFromStartNs: Int64.add(offset, segment.timeFromStartNs),
@@ -330,9 +393,11 @@ class PathPlanner {
           closest = Math.min(closest, point.distanceTo(line.start));
           continue;
         }
-        var direction = line.tangentAt(0.0);
+        var directionX = (line.end.x - line.start.x) / length;
+        var directionY = (line.end.y - line.start.y) / length;
+        var directionZ = (line.end.z - line.start.z) / length;
         var projection = (point.x - line.start.x)
-          * direction[0] + (point.y - line.start.y) * direction[1] + (point.z - line.start.z) * direction[2];
+          * directionX + (point.y - line.start.y) * directionY + (point.z - line.start.z) * directionZ;
         closest = Math.min(closest, point.distanceTo(line.pointAt(Math.max(0.0, Math.min(length, projection)))));
       } else if (primitive.kind() == PathPrimitiveKind.Arc) {
         var arc = cast(primitive, ArcSegment);
@@ -371,6 +436,13 @@ class PathPlanner {
     var roundoff = 1e-12 * Math.max(1.0, axis.upperLimit - axis.lowerLimit);
     if (value < axis.lowerLimit - roundoff || value > axis.upperLimit + roundoff)
       throw 'Axis "$name" path point $value is outside its limits';
+  }
+
+  function checkStartCoordinate(axis:MotionAxis, name:String, start:Array<Float>, expected:Float):Void {
+    var actual = axis.logicalPosition(start);
+    var tolerance = startPositionTolerances.get(name);
+    if (Math.abs(actual - expected) > (tolerance == null ? 1e-8 : tolerance))
+      throw 'Cartesian path starts at $expected but axis $name is at $actual';
   }
 
   function requireAxis(id:String):MotionAxis {
