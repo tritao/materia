@@ -19,7 +19,7 @@ private class Command {
     This is a commissioned single-station profile, not automatic revision negotiation.
     For example MTFocus6000 requires communication-start revision 6, outside this profile.
     Enable only unlocks the tool; start/reverse belong to commissioned machine I/O. */
-class OpenProtocolClient {
+class OpenProtocolClient implements std.Disposable {
   final transport:OpenProtocolTransport;
   final timeout:Float;
   final stream = new OpenProtocolStream();
@@ -135,6 +135,10 @@ class OpenProtocolClient {
     pending = null;
     queue.splice(0, queue.length);
     transport.close();
+  }
+
+  public function dispose():Void {
+    close();
   }
   function send(frame:OpenProtocolFrame, now:Float):Void {
     transport.send(frame.bytes);

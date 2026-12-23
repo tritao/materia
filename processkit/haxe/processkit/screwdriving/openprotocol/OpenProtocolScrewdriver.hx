@@ -6,7 +6,7 @@ import processkit.screwdriving.ScrewdriverAcquisitionSource.ScrewdriverAcquisiti
 /** Network program acknowledgement and enable with independently measured machine I/O.
     Commissioned program codes identify the same parameter sets on both interfaces.
     MID 0061 remains a controller report; it never replaces cumulative spindle feedback. */
-class OpenProtocolScrewdriver implements PolledScrewdriverDevice implements ScrewdriverOutputs implements ScrewdriverFeedback implements ScrewdriverDeviceControl {
+class OpenProtocolScrewdriver implements PolledScrewdriverDevice implements ScrewdriverOutputs implements ScrewdriverFeedback implements ScrewdriverDeviceControl implements std.Disposable {
   final client:OpenProtocolClient;
   final machine:DiscreteScrewdriver;
   final profile:ScrewdriverIoProfile;
@@ -74,6 +74,10 @@ class OpenProtocolScrewdriver implements PolledScrewdriverDevice implements Scre
     try safe() catch (error:Exception) failure = '$error';
     closed = true;
     client.close();
+  }
+
+  public function dispose():Void {
+    close();
   }
   public function poll(now:Float):Void {
     if (closed || failure != null) return;

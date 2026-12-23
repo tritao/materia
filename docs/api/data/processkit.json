@@ -2782,7 +2782,8 @@
      "file": "processkit/haxe/processkit/WelderDeviceOwner.hx",
      "implements": [
       "WelderOutputs",
-      "WelderFeedback"
+      "WelderFeedback",
+      "Disposable"
      ],
      "doc": "One transport owner, independent of planning. Its mailbox holds only the latest desired state.",
      "fields": [
@@ -2839,6 +2840,12 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Wait for acknowledged off, or close the link after a bounded shutdown attempt."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -4830,6 +4837,9 @@
      "name": "ModbusTcpClient",
      "kind": "class",
      "file": "processkit/haxe/processkit/modbus/ModbusTcpClient.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Nonblocking, single-transaction Modbus TCP client, polled by the process owner.",
      "fields": [
       {
@@ -4902,6 +4912,12 @@
        "signature": "():Void"
       },
       {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
        "name": "tryPoll",
        "kind": "method",
        "signature": "(now:Float):Result<Bool, ModbusError>"
@@ -4920,7 +4936,8 @@
      "implements": [
       "WelderOutputs",
       "WelderFeedback",
-      "PolledWelderDevice"
+      "PolledWelderDevice",
+      "Disposable"
      ],
      "doc": "Async supply adapter. The process owner polls it even while awaiting engagement or stopping.",
      "fields": [
@@ -4980,6 +4997,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "faultDetail",
@@ -5258,6 +5281,9 @@
      "name": "MoonrakerClient",
      "kind": "class",
      "file": "processkit/haxe/processkit/moonraker/MoonrakerClient.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "A nonblocking Moonraker client over NativeKit's HTTP backend, polled by whoever owns the clock (the application's\nframe, a test's loop). One request is in flight at a time; the rest wait their\nturn. A transport failure, a reply that does not come within `timeout` seconds, an error status or a body that is\nnot what the request asked for is the client's `fault`, and ends it: a machine that answers wrongly is to be\nreconnected to, not argued with.",
      "fields": [
       {
@@ -5410,6 +5436,12 @@
        "signature": "():Void"
       },
       {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
        "name": "tryPoll",
        "kind": "method",
        "signature": "(now:Float):Result<Bool, MoonrakerError>",
@@ -5507,6 +5539,9 @@
      "name": "MoonrakerSocket",
      "kind": "class",
      "file": "processkit/haxe/processkit/moonraker/MoonrakerSocket.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Moonraker's JSON-RPC WebSocket, on NativeKit's message transport and polled by whoever owns the clock. After the opening\nhandshake it subscribes (`printer.objects.subscribe`) to the objects `MoonrakerStatus` reads: Moonraker answers with\ntheir state and then pushes `notify_status_update` with the fields that changed, each of which is merged into the state\nkept here, so a twin is told the moment the machine reports instead of when it next asks. A handshake or a call that is\nnot answered within `timeout` seconds, a malformed frame or a close from the server is the socket's `fault`, and ends it.",
      "fields": [
       {
@@ -5581,6 +5616,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "poll",
@@ -7714,7 +7755,8 @@
       "ScrewdriverOutputs",
       "ScrewdriverFeedback",
       "ScrewdriverDeviceControl",
-      "PolledScrewdriverDevice"
+      "PolledScrewdriverDevice",
+      "Disposable"
      ],
      "doc": "Discrete controller outputs with fresh measured feedback and explicit readiness.\nA latched link/acquisition fault requires a new device owner; it cannot restart itself.",
      "fields": [
@@ -7752,6 +7794,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "faultDetail",
@@ -8969,7 +9017,8 @@
       "ScrewdriverOutputs",
       "ScrewdriverFeedback",
       "ScrewdriverDeviceControl",
-      "ScrewdriverAcquisitionSource"
+      "ScrewdriverAcquisitionSource",
+      "Disposable"
      ],
      "doc": "One controller owner keeps acquisition and watchdog polling independent of planning.\nA stop discards pending drive requests. Faults require a new owner, never replay.",
      "fields": [
@@ -9028,6 +9077,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -9380,7 +9435,8 @@
      "kind": "class",
      "file": "processkit/haxe/processkit/screwdriving/ScrewdriverRuntimeBinding.hx",
      "implements": [
-      "ProcessDevice"
+      "ProcessDevice",
+      "Disposable"
      ],
      "doc": "Binds commissioned controller channels and measured frames to the existing mission runtime.\nThe owner publishes acquisitions independently of planning, without synthesizing sensor time.",
      "fields": [
@@ -9431,6 +9487,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -9933,6 +9995,9 @@
      "name": "OpenProtocolClient",
      "kind": "class",
      "file": "processkit/haxe/processkit/screwdriving/openprotocol/OpenProtocolClient.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Polled revision-1 client with one acknowledged command in flight.\nSpecification 2.16.0: 5.2 (0001/0002, 0004/0005), 5.3.9 (0018),\n5.6 (0042/0043), 5.8 (0060/0061/0062), 5.28.1 (9999).\nhttps://asutp.org/Atlas_Copco/OpenProtocol_Specification_R_2.16.0.pdf\nThis is a commissioned single-station profile, not automatic revision negotiation.\nFor example MTFocus6000 requires communication-start revision 6, outside this profile.\nEnable only unlocks the tool; start/reverse belong to commissioned machine I/O.",
      "fields": [
       {
@@ -10027,6 +10092,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "tryPoll",
@@ -10219,7 +10290,8 @@
       "PolledScrewdriverDevice",
       "ScrewdriverOutputs",
       "ScrewdriverFeedback",
-      "ScrewdriverDeviceControl"
+      "ScrewdriverDeviceControl",
+      "Disposable"
      ],
      "doc": "Network program acknowledgement and enable with independently measured machine I/O.\nCommissioned program codes identify the same parameter sets on both interfaces.\nMID 0061 remains a controller report; it never replaces cumulative spindle feedback.",
      "fields": [
@@ -10300,6 +10372,12 @@
        "signature": "():Void"
       },
       {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
        "name": "poll",
        "kind": "method",
        "signature": "(now:Float):Void"
@@ -10334,7 +10412,8 @@
      "kind": "class",
      "file": "processkit/haxe/processkit/screwdriving/openprotocol/OpenProtocolTcp.hx",
      "implements": [
-      "OpenProtocolTransport"
+      "OpenProtocolTransport",
+      "Disposable"
      ],
      "doc": "NativeKit's asynchronous TCP transport; the process owner services the client.",
      "fields": [
@@ -10357,6 +10436,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },

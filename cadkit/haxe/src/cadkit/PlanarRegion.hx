@@ -112,7 +112,7 @@ class PlanarLoop {
  * A planar region: a planar face, or several, with holes. Slicing works on these: a section of a
  * solid, its offsets, and booleans between regions all give regions. Owns its shape.
  */
-class PlanarRegion {
+class PlanarRegion implements std.Disposable {
   public final shape:Shape;
 
   public function new(shape:Shape) {
@@ -191,4 +191,8 @@ class PlanarRegion {
   }
 
   public function close():Void shape.close();
+
+  public function dispose():Void {
+    close();
+  }
 }

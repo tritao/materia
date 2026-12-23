@@ -21,7 +21,7 @@ import robotkit.runtime.RobotRuntime;
 import std.Int64;
 
 /** Shared RobotWorld adapter for runtimes owned either by simulation or a device. */
-class RuntimeRobotAdapter implements Robot {
+class RuntimeRobotAdapter implements Robot implements std.Disposable {
   public final logicalId:RobotId;
 
   final runtime:RobotRuntime;
@@ -269,6 +269,10 @@ class RuntimeRobotAdapter implements Robot {
     closed = true;
     changeListener = null;
     if (ownsRuntime) runtime.dispose();
+  }
+
+  public function dispose():Void {
+    close();
   }
 
   function sensorFrames(value:robotkit.runtime.RobotSnapshot):Array<SensorFrame> {

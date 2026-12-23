@@ -6,7 +6,7 @@ import cadkit.threads.ThreadedFace;
 import cadkit.threads.Threads;
 
 /** Owning, headless CAD shape façade for Haxeon applications. */
-class Shape {
+class Shape implements std.Disposable {
   @:allow(cadkit.modeling.Part) private var threadAttributes:Array<ThreadedFace>;
   /** Hash of the exact bytes of `threadAttributes` ("" when there are none): the part of the key that names the attributes. */
   private var attributeDigest:String;
@@ -865,6 +865,10 @@ class Shape {
   public function close():Bool {
     meshCache.truncate(0);
     return native.close();
+  }
+
+  public function dispose():Void {
+    close();
   }
 
   public function isClosed():Bool {

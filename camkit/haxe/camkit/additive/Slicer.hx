@@ -65,7 +65,7 @@ class Slicer {
 }
 
 /** One slice in progress: owns the regions it makes and closes them. */
-private class SliceRun {
+private class SliceRun implements std.Disposable {
   public final report:SliceReport = new SliceReport();
   final part:Part;
   final settings:SlicerSettings;
@@ -101,6 +101,10 @@ private class SliceRun {
     regions.truncate(0);
     if (placed != null) placed.close();
     placed = null;
+  }
+
+  public function dispose():Void {
+    close();
   }
 
   function keep(region:PlanarRegion):PlanarRegion {

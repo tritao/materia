@@ -8,7 +8,7 @@ import std.Int64;
 
 /** Binds commissioned controller channels and measured frames to the existing mission runtime.
     The owner publishes acquisitions independently of planning, without synthesizing sensor time. */
-class ScrewdriverRuntimeBinding implements processkit.ProcessDevice {
+class ScrewdriverRuntimeBinding implements processkit.ProcessDevice implements std.Disposable {
   public final owner:ScrewdriverDeviceOwner;
   public final device:ScrewdriverProcessDevice;
   final runtime:RobotRuntime;
@@ -64,6 +64,10 @@ class ScrewdriverRuntimeBinding implements processkit.ProcessDevice {
       || record.channel == channels.program || record.channel == channels.vacuum) record]);
   }
   public function close():Void owner.close();
+
+  public function dispose():Void {
+    close();
+  }
   function publish(acquired:ScrewdriverAcquisition):Void {
     if (Int64.compare(acquired.sequence,
       sequence) < 0) throw 'Screwdriver sensor "$sensor" acquisition sequence regressed';

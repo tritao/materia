@@ -22,7 +22,7 @@ import std.schema.Schema;
  * Literal parameter edits use `Binding.editProjected` and `Evaluator.evaluatedKeys()` to
  * update only dirty CAD features in place and keep clean upstream/sibling OCCT shapes cached.
  */
-class DocumentHxd {
+class DocumentHxd implements std.Disposable {
   public final hxd:HxdDocument<HxdPart>;
   public final document:Document;
   public final lastEvaluatedKeys:Array<String>;
@@ -196,6 +196,10 @@ class DocumentHxd {
   /** Release the underlying `cadkit.parametric.Document` native OCCT resources (idempotent). */
   public function close():Void {
     if (!document.isClosed()) document.close();
+  }
+
+  public function dispose():Void {
+    close();
   }
 
   function applyIncrementalRecompute(nextHxd:HxdDocument<HxdPart>,

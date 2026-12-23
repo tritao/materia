@@ -13,7 +13,7 @@ import machinekit.structural.MineralFoundation.CastInsertPlacement;
  * is built the first time a candidate comes near it, then kept. The solids are native and belong to this object: close
  * it when the loop is done.
  */
-class SourceSteel {
+class SourceSteel implements std.Disposable {
   public final rows:Array<CastInsertPlacement> = [];
   final solids:Array<Null<Part>> = [];
   final bounds:Array<PartBox> = [];
@@ -87,5 +87,9 @@ class SourceSteel {
     for (part in solids) if (part != null) part.close();
     solids.truncate(0);
     screws.close();
+  }
+
+  public function dispose():Void {
+    close();
   }
 }

@@ -21,7 +21,7 @@ import std.thread.Mutex;
  * command routing, lifecycle, and change notifications without the world
  * knowing which transport or physics backend supplies them.
  */
-class RobotWorld {
+class RobotWorld implements std.Disposable {
   final ownerThread:RobotThreadToken;
   final robotMap:Map<RobotId, Robot>;
   final pendingEvents:Array<RobotWorldEvent> = [];
@@ -245,6 +245,10 @@ class RobotWorld {
     }
     for (id in robotIds()) robotMap.remove(id);
     observers.truncate(0);
+  }
+
+  public function dispose():Void {
+    close();
   }
 
   function onRobotChanged(id:RobotId):Void {

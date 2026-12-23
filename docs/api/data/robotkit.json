@@ -1532,6 +1532,9 @@
      "name": "RobotClient",
      "kind": "class",
      "file": "robotkit/remote/haxe/robotkit/client/RobotClient.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Typed editor/CLI client for the RobotKit process boundary.\n\nThe client owns only transport and protocol state. RobotRuntime state remains\nauthoritative in robotd and is delivered as immutable message values.",
      "fields": [
       {
@@ -1733,6 +1736,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     }
@@ -14341,6 +14350,9 @@
      "name": "PerceptionPipeline",
      "kind": "interface",
      "file": "robotkit/autonomy/haxe/robotkit/perception/PerceptionPipeline.hx",
+     "extends": [
+      "Disposable"
+     ],
      "fields": [
       {
        "name": "id",
@@ -14361,11 +14373,6 @@
        "name": "poll",
        "kind": "method",
        "signature": "():Array<ImageDetectionObservation>"
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void"
       }
      ]
     },
@@ -19245,6 +19252,9 @@
      "name": "McapRecordingReader",
      "kind": "class",
      "file": "robotkit/recording/haxe/robotkit/recording/McapRecordingReader.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Incremental v9 MCAP cursor. Unknown channels can be skipped or rejected.",
      "fields": [
       {
@@ -19278,6 +19288,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "load",
@@ -19353,7 +19369,8 @@
      "kind": "class",
      "file": "robotkit/recording/haxe/robotkit/recording/McapRobotRecording.hx",
      "implements": [
-      "RobotRecordingSink"
+      "RobotRecordingSink",
+      "Disposable"
      ],
      "doc": "File-backed recording facade. MCAP types and threading stay below this boundary.",
      "fields": [
@@ -19435,6 +19452,12 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Drains the queue and writes the MCAP footer. Failure is always surfaced."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -19584,7 +19607,8 @@
      "kind": "class",
      "file": "robotkit/recording/haxe/robotkit/recording/RecordingRobot.hx",
      "implements": [
-      "Robot"
+      "Robot",
+      "Disposable"
      ],
      "doc": "Decorates any Robot and records its accepted target batches and observations.",
      "fields": [
@@ -19676,6 +19700,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -19737,7 +19767,8 @@
      "kind": "class",
      "file": "robotkit/recording/haxe/robotkit/recording/ReplayRobot.hx",
      "implements": [
-      "Robot"
+      "Robot",
+      "Disposable"
      ],
      "doc": "Robot adapter that deterministically replays one recorded robot.\n\nReplayRobot observes commands but does not execute them. Its default\ncapabilities intentionally do not claim queue or plan support. A caller\nreplaying a plan-based controller must pass capabilities with both\nexecution.plans enabled.",
      "fields": [
@@ -19830,6 +19861,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -20214,7 +20251,8 @@
      "kind": "class",
      "file": "robotkit/remote/haxe/robotkit/remote/RemoteRobot.hx",
      "implements": [
-      "Robot"
+      "Robot",
+      "Disposable"
      ],
      "doc": "Live robot adapter reached through RobotClient/RobotProtocol.",
      "fields": [
@@ -20328,6 +20366,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     }
@@ -20876,7 +20920,8 @@
      "kind": "class",
      "file": "robotkit/core/haxe/robotkit/runtime/NativeRuntimeEndpoint.hx",
      "implements": [
-      "RuntimeEndpoint"
+      "RuntimeEndpoint",
+      "Disposable"
      ],
      "doc": "Owns the native endpoint handle. In-memory, serial and simulation factories share its ABI.",
      "fields": [
@@ -21009,6 +21054,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -23258,7 +23309,8 @@
      "kind": "class",
      "file": "robotkit/core/haxe/robotkit/runtime/RuntimeRobotAdapter.hx",
      "implements": [
-      "Robot"
+      "Robot",
+      "Disposable"
      ],
      "doc": "Shared RobotWorld adapter for runtimes owned either by simulation or a device.",
      "fields": [
@@ -23343,6 +23395,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -23979,7 +24037,8 @@
      "kind": "class",
      "file": "robotkit/serial/haxe/robotkit/serial/SerialRobot.hx",
      "implements": [
-      "Robot"
+      "Robot",
+      "Disposable"
      ],
      "doc": "RobotWorld adapter that owns and starts a serial runtime for one board, wired to the model's\nactuators by a device layout.",
      "fields": [
@@ -24053,6 +24112,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -29278,6 +29343,9 @@
      "name": "RobotWorld",
      "kind": "class",
      "file": "robotkit/core/haxe/robotkit/world/RobotWorld.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owns the logical robot composition for one Materia world.\n\nThe world deliberately stores only the `Robot` boundary. A remote\nrobot and a simulated robot therefore participate in the same snapshots,\ncommand routing, lifecycle, and change notifications without the world\nknowing which transport or physics backend supplies them.",
      "fields": [
       {
@@ -29383,6 +29451,12 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Closes adapters while leaving externally owned Simulation objects alive."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },

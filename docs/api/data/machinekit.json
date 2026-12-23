@@ -7712,6 +7712,9 @@
      "name": "PosedParts",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/assembly/PosedParts.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Parts of an assembly placed at poses for clearance checks, which pose the same part again and again (against each of\nseveral others, at each position of a sweep).\n\nA component's geometry is built once per `geometryKey` and kept, with its box; each pose is a new part made by moving it, so\nthe expensive solid construction is not repeated. Pair checks (`overlap`, `volume`, `checkClear`) first compare the posed\nboxes (`box`, the kept box carried to the pose) and move geometry only for pairs that may touch: moving a solid copies it\nand measuring its tight box afterwards is an optimisation over its surfaces, and most posed pairs are far apart. The kept\nshapes are native and belong to this object: close it when the check is done. Poses it returned are the caller's to close\nand stay valid after it is closed.",
      "fields": [
       {
@@ -7788,6 +7791,12 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Closes the geometry this object keeps."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "boxOf",
@@ -14565,6 +14574,9 @@
      "extends": [
       "MachineComponent"
      ],
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Local, hash-pinned supplier geometry. Has no inferred mounting connectors or mechanical ratings.\nPrefer an existing parametric recipe when one describes the required part.\nCaller owns this import and must close it; each geometry() result is independently owned.",
      "fields": [
       {
@@ -14599,6 +14611,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -15334,7 +15352,8 @@
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/control/erob/ERobDriveStub.hx",
      "implements": [
-      "ERobDriveInterface"
+      "ERobDriveInterface",
+      "Disposable"
      ],
      "doc": "Deterministic command-loop stub. Never opens a NIC or enables a physical brake/drive.",
      "fields": [
@@ -15378,6 +15397,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     }
@@ -46170,7 +46195,8 @@
      "kind": "class",
      "file": "machinekit/pendant_virtual/haxe/machinekit/pendant/device/PendantDisplayDriver.hx",
      "implements": [
-      "LiveDisplaySource"
+      "LiveDisplaySource",
+      "Disposable"
      ],
      "doc": "Fills a pendant's OLED with what the pendant firmware's own core draws. The pendant itself is a `PendantDevice`, shared with the\nother outputs of the same pendant; this is the view of its screen.",
      "fields": [
@@ -46209,6 +46235,12 @@
        "doc": "The display is gone from the scene; the source gives up what it shares with others. Called once."
       },
       {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
        "name": "advance",
        "kind": "method",
        "signature": "(nowMs:Int, inputs:LiveInputs):Null<Bytes>",
@@ -46221,7 +46253,8 @@
      "kind": "class",
      "file": "machinekit/pendant_virtual/haxe/machinekit/pendant/device/PendantLedDriver.hx",
      "implements": [
-      "LiveDisplaySource"
+      "LiveDisplaySource",
+      "Disposable"
      ],
      "doc": "Lights a key's cap: the picture is one colour, the key's own, bright while the pendant's core says the key's LED is on and\ndim (the cap's colour showing through) while it is off. A view of the shared `PendantDevice`, like the OLED.",
      "fields": [
@@ -46260,6 +46293,12 @@
        "doc": "The display is gone from the scene; the source gives up what it shares with others. Called once."
       },
       {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
        "name": "advance",
        "kind": "method",
        "signature": "(nowMs:Int, inputs:LiveInputs):Null<Bytes>",
@@ -46271,6 +46310,9 @@
      "name": "VirtualPendant",
      "kind": "class",
      "file": "machinekit/pendant_virtual/haxe/machinekit/pendant/device/VirtualPendant.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "The pendant firmware's own core (machinekit/pendant_core), running in the simulator: feed it the controls and the\ncontroller's frames, and read back the frames it would send, its LEDs and the OLED. Time is the caller's millisecond\nclock.",
      "fields": [
       {
@@ -46369,6 +46411,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     }
@@ -61103,6 +61151,9 @@
      "extends": [
       "MachineAssembly"
      ],
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Mechanically articulated supplier reference, not a commissioned robot.\nCAD, placements and exterior rotor groups are pinned by the example's layout.\nNo motor ratings, vendor command signs or hardware limits are invented.\nThe owner must call close() after producing a scene or finishing CAD checks.",
      "fields": [
       {
@@ -61144,6 +61195,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     }
@@ -70618,6 +70675,9 @@
      "name": "CastingFillGeometry",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/tooling/CastingFillGeometry.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Native geometry backend for the existing critical-level fill analysis.\nBounds size the clipping tools only. Every returned region, section and volume\nis an exact BREP Boolean; neither voxels nor sampled levels are introduced.\nThe caller owns returned parts and closes this backend independently.",
      "fields": [
       {
@@ -70692,6 +70752,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -72249,6 +72315,9 @@
      "name": "SourceSteel",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/tooling/SourceSteel.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "The placed source steel a candidate insert is checked against (`InsertAnchorGeometry.checkSourceClearance`): each\nneighbouring insert's blank fused with its anchor hardware, at its pose, with its bounds. A sizing loop tries many\ncandidates against the same neighbours, and most are settled by the bounds alone: each neighbour's bounds are taken\nwhen it is added (its blank's and its screws' boxes carried to the pose, which contain the fused solid), and its solid\nis built the first time a candidate comes near it, then kept. The solids are native and belong to this object: close\nit when the loop is done.",
      "fields": [
       {
@@ -72284,6 +72353,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },

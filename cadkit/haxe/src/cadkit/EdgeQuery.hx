@@ -7,7 +7,7 @@ import cadkit.SelectionErrorKind;
 import cadkit.Shape;
 
 /** Deterministic, lazy edge selector. Returned edges are caller-owned. */
-class EdgeQuery {
+class EdgeQuery implements std.Disposable {
   private final owner:Shape;
   private var hasCurve:Bool;
   private var wantedCurve:CadKit.CurveKind;
@@ -55,6 +55,10 @@ class EdgeQuery {
   /** Release the query owner without evaluating it. */
   public function close():Bool {
     return owner.close();
+  }
+
+  public function dispose():Void {
+    close();
   }
 
   public function curve(kind:CadKit.CurveKind):EdgeQuery {

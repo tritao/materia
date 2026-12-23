@@ -8,7 +8,7 @@ import std.bytes.Bytes;
  * Fills a pendant's OLED with what the pendant firmware's own core draws. The pendant itself is a `PendantDevice`, shared with the
  * other outputs of the same pendant; this is the view of its screen.
  */
-class PendantDisplayDriver implements LiveDisplaySource {
+class PendantDisplayDriver implements LiveDisplaySource implements std.Disposable {
   /** The module's colour: lit pixels in a cool white, scaled down when the core dims the display. */
   static inline var RED:Int = 200;
   static inline var GREEN:Int = 230;
@@ -39,6 +39,10 @@ class PendantDisplayDriver implements LiveDisplaySource {
     if (released) return;
     released = true;
     device.release();
+  }
+
+  public function dispose():Void {
+    release();
   }
 
   public function advance(nowMs:Int, inputs:LiveInputs):Null<Bytes> {

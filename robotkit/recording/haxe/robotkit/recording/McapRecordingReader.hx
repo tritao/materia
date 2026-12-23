@@ -6,7 +6,7 @@ import RobotKitRuntime;
 import std.Int64;
 
 /** Incremental v9 MCAP cursor. Unknown channels can be skipped or rejected. */
-class McapRecordingReader {
+class McapRecordingReader implements std.Disposable {
   final owner:Ownedrk_recording_reader_handle;
   public final channels:RecordingChannels;
   public final strict:Bool;
@@ -106,6 +106,10 @@ class McapRecordingReader {
       owner.close();
       closed = true;
     }
+  }
+
+  public function dispose():Void {
+    close();
   }
 
   public static function load(path:String, ?channels:RecordingChannels, ?strict:Bool = false):RobotRecording {

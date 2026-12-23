@@ -3,7 +3,7 @@ package cadkit;
 import CadKit;
 
 /** Semantic wrapper around an owning face subshape handle. */
-class Face {
+class Face implements std.Disposable {
   private final shape:Shape;
   public final index:Int;
 
@@ -38,5 +38,9 @@ class Face {
 
   public function close():Bool {
     return shape.close();
+  }
+
+  public function dispose():Void {
+    close();
   }
 }

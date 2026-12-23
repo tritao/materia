@@ -16,7 +16,7 @@ private class Request {
 }
 
 /** Nonblocking, single-transaction Modbus TCP client, polled by the process owner. */
-class ModbusTcpClient {
+class ModbusTcpClient implements std.Disposable {
   final transport:OwnedTransportHandle;
   public final unit:Int;
   public final timeout:Float;
@@ -86,6 +86,10 @@ class ModbusTcpClient {
     queue.splice(0, queue.length);
     pending = null;
     transport.close();
+  }
+
+  public function dispose():Void {
+    close();
   }
   function fail(error:ModbusError):std.Result<Bool, ModbusError> {
     faultError = error;

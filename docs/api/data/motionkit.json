@@ -9813,7 +9813,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -11746,6 +11747,9 @@
      "name": "ProgramPlanningWork",
      "kind": "interface",
      "file": "motionkit/robot/haxe/motionkit/robot/ProgramPlanningWork.hx",
+     "extends": [
+      "Disposable"
+     ],
      "doc": "Worker-owned compilation advanced by the threaded and cooperative planners.",
      "fields": [
       {
@@ -11757,11 +11761,6 @@
        "name": "step",
        "kind": "method",
        "signature": "():Bool"
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void"
       }
      ]
     },
@@ -14624,17 +14623,15 @@
      "name": "ExecutionPlanContext",
      "kind": "interface",
      "file": "motionkit/haxe/motionkit/trajectory/ExecutionPlanContext.hx",
+     "extends": [
+      "Disposable"
+     ],
      "doc": "Independently owned provenance captured by certification. The pure plan\nowns its context without depending on RobotKit or worker-layer classes.",
      "fields": [
       {
        "name": "retain",
        "kind": "method",
        "signature": "():ExecutionPlanContext"
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void"
       }
      ]
     },

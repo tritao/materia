@@ -24,7 +24,7 @@ import robotkit.core.TimingCapabilities;
  * replaying a plan-based controller must pass capabilities with both
  * execution.plans enabled.
  */
-class ReplayRobot implements Robot {
+class ReplayRobot implements Robot implements std.Disposable {
   public final logicalId:RobotId;
   /** Commands produced while replaying; never written into the source recording. */
   public final generatedCommands:RobotRecording;
@@ -107,6 +107,10 @@ class ReplayRobot implements Robot {
   public function close():Void {
     closed = true;
     listener = null;
+  }
+
+  public function dispose():Void {
+    close();
   }
 
   function restoreStreamEvent(event:RobotEvent):Void {

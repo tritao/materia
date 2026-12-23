@@ -9,7 +9,7 @@ import std.text.StringBuilder;
  * Prefer an existing parametric recipe when one describes the required part.
  * Caller owns this import and must close it; each geometry() result is independently owned.
  */
-class SupplierCadComponent extends MachineComponent {
+class SupplierCadComponent extends MachineComponent implements std.Disposable {
   final source:Shape;
   var closed = false;
   public final sha256:String;
@@ -66,5 +66,9 @@ class SupplierCadComponent extends MachineComponent {
       closed = true;
       source.close();
     }
+  }
+
+  public function dispose():Void {
+    close();
   }
 }

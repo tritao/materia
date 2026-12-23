@@ -25,7 +25,7 @@ import nativekit.sim.SimShape;
 import spatialkit.Transform3;
 
 /** A job-driven animated worker and its physical capsule actor. */
-class HumanWorker {
+class HumanWorker implements std.Disposable {
   /** The tick about to run completes one step ahead of the session clock. */
   static inline var LEAD_TICKS:Int = 1;
   /** Pin a part where it rests: a reach toward it has started, or the hand has just opened on it. */

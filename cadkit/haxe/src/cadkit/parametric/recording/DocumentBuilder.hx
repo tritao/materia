@@ -74,7 +74,7 @@ import cadkit.sheetmetal.SheetSide;
 /** Explicit recorder for the serializable document feature set.
  * Methods borrow features and dimensions and return document-owned features.
  */
-class DocumentBuilder {
+class DocumentBuilder implements std.Disposable {
   private final document:Document;
   private var finished:Bool;
   private final declaredDatums:Array<ReferencePlaneElement> = [];
@@ -1065,6 +1065,10 @@ class DocumentBuilder {
     if (finished) return;
     finished = true;
     document.close();
+  }
+
+  public function dispose():Void {
+    close();
   }
 
   public static function build(callback:DocumentBuilder->Void):Document {

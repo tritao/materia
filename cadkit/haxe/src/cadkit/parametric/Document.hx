@@ -32,7 +32,7 @@ import cadkit.parametric.Transaction;
 import spatialkit.LengthUnit;
 
 /** Haxeon-owned parametric feature document. */
-@:allow(cadkit.parametric) class Document implements Observable {
+@:allow(cadkit.parametric) class Document implements Observable implements std.Disposable {
   private static var nextToken:Int = 1;
 
   private var nextId:Int;
@@ -771,6 +771,10 @@ import spatialkit.LengthUnit;
     afterRecompute = null;
     selectedOutput = null;
     closed = true;
+  }
+
+  public function dispose():Void {
+    close();
   }
 
   private static function copyStringMap<V>(source:Map<String, V>):Map<String, V> {

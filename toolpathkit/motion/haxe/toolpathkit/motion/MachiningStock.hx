@@ -25,7 +25,7 @@ import toolpathkit.tool.Tool;
  * stock turns under the spindle (an indexed rotary axis), each segment is cut in the spindle's frame as
  * the stock sees it then.
  */
-class MachiningStock {
+class MachiningStock implements std.Disposable {
   /** Grey of stock the tool has not touched, and of cut surfaces, as RGBA. */
   static inline final UNTOUCHED = 0xB4B9BFFF;
   static inline final CUT = 0xE3E6EAFF;

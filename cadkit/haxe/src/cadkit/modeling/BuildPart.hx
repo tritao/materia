@@ -3,7 +3,7 @@ package cadkit.modeling;
 import CadKit;
 import cadkit.Shape;
 
-class BuildPart {
+class BuildPart implements std.Disposable {
   private var current:Null<Part>;
   private var closed:Bool;
 
@@ -102,6 +102,10 @@ class BuildPart {
     closed = true;
     if (current != null) current.close();
     current = null;
+  }
+
+  public function dispose():Void {
+    close();
   }
 
   public static function build(callback:BuildPart->Void):Part {

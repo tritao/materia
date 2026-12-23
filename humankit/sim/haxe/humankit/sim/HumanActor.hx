@@ -14,7 +14,7 @@ import spatialkit.Transform3;
  * pushes them back. Poses are keyframes in simulation time: a writer pushes
  * one per tick, for the tick about to complete.
  */
-class HumanActor {
+class HumanActor implements std.Disposable {
   public final actor:SimActor;
   public final proxy:HumanBodyProxy;
 

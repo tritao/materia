@@ -8,7 +8,7 @@ import CadKit;
 	geometry never changes; a changed sketch is uploaded again. Construction entities are included and
 	answer like any other.
 */
-class SketchGeometry {
+class SketchGeometry implements std.Disposable {
   private static final CONSTRUCTION = 1;
   private static final CLOCKWISE = 2;
   private static final BYTES_PER_HIT = 48;
@@ -243,5 +243,9 @@ class SketchGeometry {
 
   public function close():Void {
     native.close();
+  }
+
+  public function dispose():Void {
+    close();
   }
 }

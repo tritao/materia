@@ -789,6 +789,9 @@
      "name": "CollisionWorld",
      "kind": "interface",
      "file": "collisionkit/haxe/collisionkit/CollisionWorld.hx",
+     "extends": [
+      "Disposable"
+     ],
      "doc": "Collision objects attached to bodies the caller registers and poses\n(COLLISION.md CL-D1, CL-D2). The world knows bodies, not models: one\nworld holds a whole cell (several robots and mechanisms, each the\ncaller's own model, and the environment). Body -1 is the world itself.\nBodies are numbered from 0 in the order they are added; object ids are\nnever reused.\n\nOnly `Checked` pairs are queried (`CollisionPairStatus` says why others\nare not). A checked pair whose shapes cannot be compared makes queries\nthrow: a check is never silently skipped.\n\n`collisionkit.native.NativeCollisionWorld` (collisionkit-native, on coal)\nimplements it. Without a backend nothing does: callers report collision\nas unchecked, never as passed.",
      "fields": [
       {
@@ -923,11 +926,6 @@
        "kind": "method",
        "signature": "(poses:Array<Float>, margins:CollisionMargins, ?inflation:Array<Float>):Array<Bool>",
        "doc": "As `firstViolation`, but for every set: true where the set has a violation (a planner's edge checks, CL-D7)."
-      },
-      {
-       "name": "dispose",
-       "kind": "method",
-       "signature": "():Void"
       }
      ]
     },
@@ -1520,7 +1518,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },

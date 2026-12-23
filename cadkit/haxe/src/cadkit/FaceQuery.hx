@@ -7,7 +7,7 @@ import cadkit.SelectionErrorKind;
 import cadkit.Shape;
 
 /** Deterministic, lazy face selector. Returned faces are caller-owned. */
-class FaceQuery {
+class FaceQuery implements std.Disposable {
   private final owner:Shape;
   private var hasSurface:Bool;
   private var wantedSurface:CadKit.SurfaceKind;
@@ -55,6 +55,10 @@ class FaceQuery {
   /** Release the query owner without evaluating it. */
   public function close():Bool {
     return owner.close();
+  }
+
+  public function dispose():Void {
+    close();
   }
 
   public function surface(kind:CadKit.SurfaceKind):FaceQuery {

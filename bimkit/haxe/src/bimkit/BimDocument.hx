@@ -31,7 +31,7 @@ import cadkit.parametric.features.LevelBoxFeature;
 import cadkit.parametric.features.ToolCollectionFeature;
 
 /** BIM roles and hosting relationships layered over an ordinary CadKit document. */
-class BimDocument implements Observable {
+class BimDocument implements Observable implements std.Disposable {
   public final cad:Document;
 
   private var beforeHookId:Int = 0;
@@ -879,5 +879,9 @@ class BimDocument implements Observable {
     cad.removeBeforeRecomputeHook(beforeHookId);
     cad.removeAfterRecomputeHook(afterHookId);
     cad.close();
+  }
+
+  public function dispose():Void {
+    close();
   }
 }

@@ -41,7 +41,8 @@
      "kind": "class",
      "file": "bimkit/haxe/src/bimkit/BimDocument.hx",
      "implements": [
-      "Observable"
+      "Observable",
+      "Disposable"
      ],
      "doc": "BIM roles and hosting relationships layered over an ordinary CadKit document.",
      "fields": [
@@ -268,6 +269,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -304,6 +311,9 @@
      "name": "BimHxdDocument",
      "kind": "class",
      "file": "bimkit/haxe/src/bimkit/BimHxdDocument.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Bound HXD BIM facility compiled to a live BimDocument with lossless editing and round-trip support.",
      "fields": [
       {
@@ -437,6 +447,12 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Release the underlying CadKit/BIM document resources."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },

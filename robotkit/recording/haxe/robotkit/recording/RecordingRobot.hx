@@ -13,7 +13,7 @@ import robotkit.core.RobotStatus;
 import robotkit.core.StopMode;
 
 /** Decorates any Robot and records its accepted target batches and observations. */
-class RecordingRobot implements Robot {
+class RecordingRobot implements Robot implements std.Disposable {
   public final source:Robot;
   public final recording:RobotRecordingSink;
   /** First logging failure; robot operations continue and callers can inspect this value. */
@@ -91,6 +91,10 @@ class RecordingRobot implements Robot {
     streamRecording.cancel();
     source.setChangeListener(null);
     source.close();
+  }
+
+  public function dispose():Void {
+    close();
   }
 
   function record(action:Void->Void):Void {

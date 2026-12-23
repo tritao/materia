@@ -40,7 +40,7 @@ struct PartBox implements Hashable {
  * shapes are native and belong to this object: close it when the check is done. Poses it returned are the caller's to close
  * and stay valid after it is closed.
  */
-class PosedParts {
+class PosedParts implements std.Disposable {
   /** Parts whose boxes are further apart than this (mm) are not tested with a boolean. */
   public static inline final APART_MARGIN = 1.0;
 
@@ -140,8 +140,8 @@ class PosedParts {
       }
       return part;
     }
-    function dispose():Void for (part in placed) if (part != null) part.close();
-    defer dispose();
+    function closePlaced():Void for (part in placed) if (part != null) part.close();
+    defer closePlaced();
     for (a in 0...moving.length) for (b in moving.length...ids.length) {
       if (apart(boxes[a], boxes[b])) continue;
       var shared = sharedVolume(at(a), at(b));
@@ -166,6 +166,10 @@ class PosedParts {
     for (part in locals) part.close();
     locals.clear();
     localBoxes.clear();
+  }
+
+  public function dispose():Void {
+    close();
   }
 
   public static function boxOf(part:Part):PartBox {

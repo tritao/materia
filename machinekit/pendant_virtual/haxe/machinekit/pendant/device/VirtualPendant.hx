@@ -7,7 +7,7 @@ import std.bytes.Bytes;
 	controller's frames, and read back the frames it would send, its LEDs and the OLED. Time is the caller's millisecond
 	clock.
 **/
-class VirtualPendant {
+class VirtualPendant implements std.Disposable {
   public static inline var WIDTH = 128;
   public static inline var HEIGHT = 64;
   public static inline var POWER_ON = 0;
@@ -118,6 +118,10 @@ class VirtualPendant {
 
   public function close():Void {
     owner.close();
+  }
+
+  public function dispose():Void {
+    close();
   }
 
   static function check(status:Int, what:String):Void {

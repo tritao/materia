@@ -14,7 +14,7 @@ import std.Int64;
 
 /** Headless composition of the existing RobotWorld and a shared Simulation
  * this host owns end to end (through a SimulationHarness). */
-class WorldHost {
+class WorldHost implements std.Disposable {
   public final world:RobotWorld;
   public final simulation:SimulationHarness;
   var closed:Bool = false;
@@ -106,6 +106,10 @@ class WorldHost {
     for (host in perceptionHosts) host.dispose();
     world.close();
     simulation.dispose();
+  }
+
+  public function dispose():Void {
+    close();
   }
 
   function ensureOpen():Void if (closed) throw "WorldHost has been closed";

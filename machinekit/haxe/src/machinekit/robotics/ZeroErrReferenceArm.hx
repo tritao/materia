@@ -49,7 +49,7 @@ typedef ZeroErrLayout = {
  * No motor ratings, vendor command signs or hardware limits are invented.
  * The owner must call close() after producing a scene or finishing CAD checks.
  */
-class ZeroErrReferenceArm extends MachineAssembly {
+class ZeroErrReferenceArm extends MachineAssembly implements std.Disposable {
   public final layout:ZeroErrLayout;
   public final referencePoses:Map<String, AssemblyFrame> = [];
   public final modulePoses:Map<String, AssemblyFrame> = [];
@@ -377,6 +377,10 @@ class ZeroErrReferenceArm extends MachineAssembly {
     closed = true;
     for (shape in shapes) shape.close();
     for (shape in sourceShapes) shape.close();
+  }
+
+  public function dispose():Void {
+    close();
   }
 }
 

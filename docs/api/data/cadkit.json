@@ -106,6 +106,9 @@
      "name": "Edge",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/Edge.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Semantic wrapper around an owning edge subshape handle.",
      "fields": [
       {
@@ -153,6 +156,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Bool"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -203,6 +212,9 @@
      "name": "EdgeQuery",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/EdgeQuery.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Deterministic, lazy edge selector. Returned edges are caller-owned.",
      "fields": [
       {
@@ -216,6 +228,12 @@
        "kind": "method",
        "signature": "():Bool",
        "doc": "Release the query owner without evaluating it."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "curve",
@@ -360,6 +378,9 @@
      "name": "Face",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/Face.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Semantic wrapper around an owning face subshape handle.",
      "fields": [
       {
@@ -407,6 +428,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Bool"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -457,6 +484,9 @@
      "name": "FaceQuery",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/FaceQuery.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Deterministic, lazy face selector. Returned faces are caller-owned.",
      "fields": [
       {
@@ -470,6 +500,12 @@
        "kind": "method",
        "signature": "():Bool",
        "doc": "Release the query owner without evaluating it."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "surface",
@@ -788,6 +824,9 @@
      "name": "Operation",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/Operation.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owning result and topology history for one modeling operation.",
      "fields": [
       {
@@ -825,6 +864,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Bool"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "isClosed",
@@ -989,6 +1034,9 @@
      "name": "PlanarRegion",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/PlanarRegion.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "A planar region: a planar face, or several, with holes. Slicing works on these: a section of a\nsolid, its offsets, and booleans between regions all give regions. Owns its shape.",
      "fields": [
       {
@@ -1055,6 +1103,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -1203,6 +1257,9 @@
      "name": "Shape",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/Shape.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owning, headless CAD shape façade for Haxeon applications.",
      "fields": [
       {
@@ -1728,6 +1785,12 @@
        "signature": "():Bool"
       },
       {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
        "name": "isClosed",
        "kind": "method",
        "signature": "():Bool"
@@ -1857,6 +1920,9 @@
      "name": "Vertex",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/Vertex.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Semantic wrapper around an owning vertex subshape handle.",
      "fields": [
       {
@@ -1883,6 +1949,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Bool"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -1933,6 +2005,9 @@
      "name": "VertexQuery",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/VertexQuery.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Deterministic, lazy vertex selector. Returned vertices are caller-owned.",
      "fields": [
       {
@@ -1946,6 +2021,12 @@
        "kind": "method",
        "signature": "():Bool",
        "doc": "Release the query owner without evaluating it."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "near",
@@ -4077,6 +4158,9 @@
      "name": "BuildLine",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/modeling/BuildLine.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Explicit callback builder. Points are local to the workplane.",
      "fields": [
       {
@@ -4121,6 +4205,12 @@
        "signature": "():Void"
       },
       {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
        "name": "build",
        "kind": "method",
        "signature": "(callback:(BuildLine) -> Void, ?plane:Plane):Curve",
@@ -4132,6 +4222,9 @@
      "name": "BuildPart",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/modeling/BuildPart.hx",
+     "implements": [
+      "Disposable"
+     ],
      "fields": [
       {
        "name": "new",
@@ -4194,6 +4287,12 @@
        "signature": "():Void"
       },
       {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
        "name": "build",
        "kind": "method",
        "signature": "(callback:(BuildPart) -> Void):Part",
@@ -4205,6 +4304,9 @@
      "name": "BuildSketch",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/modeling/BuildSketch.hx",
+     "implements": [
+      "Disposable"
+     ],
      "fields": [
       {
        "name": "plane",
@@ -4252,6 +4354,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "build",
@@ -4607,6 +4715,9 @@
      "name": "Model",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/modeling/Model.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owns its shape and optional last operation. Inputs to modeling methods are borrowed.\nReturned models are independent owners and must be closed, or owned by a Scope.",
      "fields": [
       {
@@ -4630,6 +4741,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "valid",
@@ -5021,6 +5138,9 @@
      "name": "Scope",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/modeling/Scope.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Explicit resource scope for fluent modeling. own() registers a model; release() transfers it out.",
      "fields": [
       {
@@ -5044,6 +5164,12 @@
        "signature": "():Void"
       },
       {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
        "name": "run",
        "kind": "method",
        "signature": "<T>(callback:(Scope) -> T):T",
@@ -5055,6 +5181,9 @@
      "name": "Selection",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/modeling/Selection.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Owns its topology handles. Refinements mutate this selection and release rejects.\nTerminal values are independent owners. Close selections even after unique()/all().",
      "fields": [
       {
@@ -5078,6 +5207,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "count",
@@ -6304,7 +6439,8 @@
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/parametric/Document.hx",
      "implements": [
-      "Observable"
+      "Observable",
+      "Disposable"
      ],
      "doc": "Haxeon-owned parametric feature document.",
      "fields": [
@@ -7044,6 +7180,12 @@
        "signature": "():Void"
       },
       {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
        "name": "recordParameterChange",
        "kind": "method",
        "signature": "(parameter:Parameter, oldValue:Float):Void"
@@ -7628,6 +7770,9 @@
      "name": "DocumentHxd",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/parametric/DocumentHxd.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Bound `.part.hxd` parametric CAD document backed by a live `cadkit.parametric.Document`.\n\nLiteral parameter edits use `Binding.editProjected` and `Evaluator.evaluatedKeys()` to\nupdate only dirty CAD features in place and keep clean upstream/sibling OCCT shapes cached.",
      "fields": [
       {
@@ -7797,6 +7942,12 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Release the underlying `cadkit.parametric.Document` native OCCT resources (idempotent)."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -8702,6 +8853,9 @@
      "name": "Feature",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/parametric/Feature.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Base class for a document DAG node.",
      "fields": [
       {
@@ -8909,6 +9063,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "onClose",
@@ -12126,6 +12286,9 @@
      "name": "TopologyReference",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/parametric/TopologyReference.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "A document-owned topology selection that can be remapped after recompute.",
      "fields": [
       {
@@ -12268,6 +12431,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -16231,6 +16400,9 @@
      "name": "DocumentBuilder",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/parametric/recording/DocumentBuilder.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "Explicit recorder for the serializable document feature set.\nMethods borrow features and dimensions and return document-owned features.",
      "fields": [
       {
@@ -16699,6 +16871,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "build",
@@ -22212,6 +22390,9 @@
      "name": "SketchGeometry",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sketch/SketchGeometry.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "The solved curves of one sketch, held natively. Upload once after a\nsolve and ask many times: intersections, the nearest entity to a point, display polylines. The\ngeometry never changes; a changed sketch is uploaded again. Construction entities are included and\nanswer like any other.",
      "fields": [
       {
@@ -22283,6 +22464,12 @@
        "name": "close",
        "kind": "method",
        "signature": "():Void"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -25616,6 +25803,9 @@
      "name": "SketchEditor",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sketch/edit/SketchEditor.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "The editing state of one sketch draft, with no window or renderer in it: the\ndraft and its solution, the selection, the active tool, and an undo history of its own. Applying the draft to\nthe document stays one undoable step there; undo here only walks the draft's own edits. Events go in\n(`pointerDown`, `keyDown`, …), edits and a preview come out.",
      "fields": [
       {
@@ -25689,6 +25879,12 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Frees the native geometry the picker holds."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       },
       {
        "name": "sketch",

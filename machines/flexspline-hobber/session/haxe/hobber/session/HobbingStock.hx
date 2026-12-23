@@ -12,7 +12,7 @@ import stockkit.hobbing.forces.*;
 import stockkit.ring.*;
 
 /** Actual measured six-axis stock removal, with a worker-owned display snapshot. */
-class HobbingStock {
+class HobbingStock implements std.Disposable {
   public final spec:GearSpec;
   public final hob:HobDesign;
   public final stock:RingStock;

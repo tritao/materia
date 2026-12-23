@@ -15,7 +15,7 @@ import cadkit.sketch.SolvedSketch;
 	the document stays one undoable step there; undo here only walks the draft's own edits. Events go in
 	(`pointerDown`, `keyDown`, …), edits and a preview come out.
 */
-class SketchEditor {
+class SketchEditor implements std.Disposable {
   public final selection:SketchSelection = new SketchSelection();
   /** What the last copy took (see `SketchTransforms.copy`); a paste puts it down again. */
   public var clipboard:Null<SketchClip> = null;
@@ -48,6 +48,10 @@ class SketchEditor {
   /** Frees the native geometry the picker holds. */
   public function close():Void
     dropGeometry();
+
+  public function dispose():Void {
+    close();
+  }
 
   // ---- The draft ------------------------------------------------------------------------------------------
 

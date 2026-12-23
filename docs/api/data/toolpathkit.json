@@ -1211,6 +1211,9 @@
      "name": "MachiningStock",
      "kind": "class",
      "file": "toolpathkit/motion/haxe/toolpathkit/motion/MachiningStock.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "The stock on a simulated machine, cut by the tool as the machine actually moves. Each call to\n`follow` reads where the tool tip is now and cuts the straight segment from where it was, so the\nstock records the motion the simulation produced, following error included, not the program.\n\nCoordinates are metres in the stock part's frame shifted to its preview centre, the frame its scene\ngeometry uses, so meshes go to the scene unchanged. The spindle part's origin is the gauge line and\nits +Z runs up the spindle axis; the loaded tool's tip hangs its length below the gauge line. When the\nstock turns under the spindle (an indexed rotary axis), each segment is cut in the spindle's frame as\nthe stock sees it then.",
      "fields": [
       {
@@ -1320,7 +1323,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -1762,6 +1766,9 @@
      "name": "PrintingStock",
      "kind": "class",
      "file": "toolpathkit/motion/haxe/toolpathkit/motion/PrintingStock.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "The material a printer has laid, built up as its nozzle actually moves. Each call to `follow` reads where the nozzle\ntip is now and how much filament the extruder has fed, and lays the stretch from where the tip was: a bead whose\nsection is the filament that was fed over the distance the tip travelled, as a flat-sided rectangle of the layer's height\nwith the width that holds that volume (`section`). Slip, a flow the hotend cannot melt and the pressure-advance\nlead therefore show in what is deposited, not in what was programmed. Filament pulled back (a retraction) is owed\nbefore more is laid.\n\nCoordinates are metres in the frame of the part that shows the print, shifted to its preview centre, the frame its\nscene geometry uses. The nozzle's axis stays along the stock's +Z.",
      "fields": [
       {
@@ -1864,7 +1871,8 @@
       {
        "name": "dispose",
        "kind": "method",
-       "signature": "():Void"
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
       }
      ]
     },
@@ -2034,6 +2042,9 @@
      "name": "StockMeshes",
      "kind": "class",
      "file": "toolpathkit/motion/haxe/toolpathkit/motion/StockMeshes.hx",
+     "implements": [
+      "Disposable"
+     ],
      "doc": "A simulated stock shown in the scene: contoured on its own thread from snapshots as it changes, in chunks, so only\nthe chunks that changed are meshed again and handed over. What `MachiningStock` (material cut away) and\n`PrintingStock` (material laid down) share; the stock itself belongs to them.",
      "fields": [
       {

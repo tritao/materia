@@ -8,7 +8,7 @@ import processkit.tool.WeldSensor.WeldReading;
 import processkit.tool.WeldFault;
 
 /** One transport owner, independent of planning. Its mailbox holds only the latest desired state. */
-class WelderDeviceOwner implements WelderOutputs implements WelderFeedback {
+class WelderDeviceOwner implements WelderOutputs implements WelderFeedback implements std.Disposable {
   final device:PolledWelderDevice;
   final clock:Void->Float;
   final period:Float;
@@ -123,6 +123,10 @@ class WelderDeviceOwner implements WelderOutputs implements WelderFeedback {
     inhibit();
     mutex.release();
     ended.acquire();
+  }
+
+  public function dispose():Void {
+    close();
   }
   function inhibit():Void {
     inhibited = true;

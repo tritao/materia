@@ -13,7 +13,7 @@ import cadkit.modeling.Vector;
  * is an exact BREP Boolean; neither voxels nor sampled levels are introduced.
  * The caller owns returned parts and closes this backend independently.
  */
-class CastingFillGeometry {
+class CastingFillGeometry implements std.Disposable {
   public final sourceId:String;
   final source:Part;
   final low:Vector;
@@ -287,5 +287,9 @@ class CastingFillGeometry {
       closed = true;
       source.close();
     }
+  }
+
+  public function dispose():Void {
+    close();
   }
 }

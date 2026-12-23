@@ -1,7 +1,7 @@
 package cadkit.modeling;
 
 /** Explicit callback builder. Points are local to the workplane. */
-class BuildLine {
+class BuildLine implements std.Disposable {
   public final plane:Plane;
 
   private final curves:Array<Curve>;
@@ -45,6 +45,10 @@ class BuildLine {
     closed = true;
     for (curve in curves) curve.close();
     curves.truncate(0);
+  }
+
+  public function dispose():Void {
+    close();
   }
 
   public static function build(callback:BuildLine->Void, ?plane:Plane):Curve {

@@ -32,7 +32,7 @@ import nativekit.scene.SceneView;
  * Renders only when the source, camera or size changes, using Haxeon's shared `ViewportLook` and light grid lines
  * over a dark studio backdrop.
  */
-class SceneViewport implements View {
+class SceneViewport implements View implements std.Disposable {
   public static final Kind = new StyleType("scene-viewport");
   public final key:String;
   public final camera:PerspectiveCamera = new PerspectiveCamera();

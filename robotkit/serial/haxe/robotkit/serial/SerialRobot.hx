@@ -23,7 +23,7 @@ import robotkit.runtime.RobotRuntimeCompiler;
  * RobotWorld adapter that owns and starts a serial runtime for one board, wired to the model's
  * actuators by a device layout.
  */
-class SerialRobot implements Robot {
+class SerialRobot implements Robot implements std.Disposable {
   final adapter:RuntimeRobotAdapter;
 
   public function new(id:RobotId,
@@ -80,4 +80,8 @@ class SerialRobot implements Robot {
   public function resetSafety():Void adapter.resetSafety();
   public function setChangeListener(listener:Null<RobotId->Void>):Void adapter.setChangeListener(listener);
   public function close():Void adapter.close();
+
+  public function dispose():Void {
+    close();
+  }
 }
