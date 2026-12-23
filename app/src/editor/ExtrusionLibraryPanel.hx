@@ -42,8 +42,9 @@ import materia.project.AtomicWrite;
       onClick:Void->Void,
       enabled:Bool = true,
       variant:ButtonVariant = ButtonVariant.Secondary,
-      selected:Bool = false):Button {
-    return new Button(label, stretchStyle(), onClick, enabled, variant, selected);
+      selected:Bool = false,
+      ?accessibilityLabel:String):Button {
+    return new Button(label, stretchStyle(), onClick, enabled, variant, selected, accessibilityLabel:);
   }
 
   /** A full-width action that `reason`, when there is one, keeps off and explains on hover and keyboard focus. */
@@ -123,19 +124,19 @@ import materia.project.AtomicWrite;
     browseStyle.padding = new Insets(10, 10, 10, 10);
     browseStyle.childGap = 7;
     var rows:Array<Keyed> = [new Keyed("heading", app.sectionHeading("EXTRUSION LIBRARY"))];
-    rows.push(new Keyed("motedis", actionButton("Motedis product catalog…", () -> {
+    rows.push(new Keyed("motedis", actionButton("Motedis catalog…", () -> {
       browser.motedisEnabled = true;
       browser.motedisError = null;
       browser.error = null;
       app.invalidateView();
-    })));
-    rows.push(new Keyed("frame", actionButton("Build rectangular frame…", () -> {
+    }, accessibilityLabel: "Motedis product catalog…")));
+    rows.push(new Keyed("frame", actionButton("Build frame…", () -> {
       var current = app.session.extrusionFrameSettings();
       if (current != null) browser.loadFrame(current);
       browser.frameEnabled = true;
       browser.error = null;
       app.invalidateView();
-    })));
+    }, accessibilityLabel: "Build rectangular frame…")));
     rows.push(new Keyed("schedule", actionButton("Cut list & BOM…", () -> {
       browser.scheduleEnabled = true;
       browser.error = null;

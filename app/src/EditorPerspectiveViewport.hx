@@ -732,8 +732,13 @@ class EditorPerspectiveViewport implements View implements Observable {
     host.requestFrame();
   }
 
-  public function new(key:String, scene:EditorScene, host:UiHostContext, ?style:LayoutStyle) {
+  final accessibleName:String;
+
+  /** `accessibleName` tells a second 3D view apart from the main one. */
+  public function new(key:String, scene:EditorScene, host:UiHostContext, ?style:LayoutStyle,
+      accessibleName:String = "Scene perspective GPU view") {
     this.key = key;
+    this.accessibleName = accessibleName;
     this.scene = scene;
     this.host = host;
     this.style = style == null ? defaultStyle() : style;
@@ -827,7 +832,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     });
     node.hitTestSelf = true;
     node.focusable = true;
-    node.semantics = new Semantics(AccessibilityRole.Image, "Scene perspective GPU view");
+    node.semantics = new Semantics(AccessibilityRole.Image, accessibleName);
     // The owner reconciles paint every frame before building; reading the key here would rebuild the panel holding the
     // viewport for every camera move, hover or collision change.
     submittedPaintKey = std.reactive.ReactiveRuntime.withoutTracking(paintKey);

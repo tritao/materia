@@ -67,6 +67,7 @@ import app.editor.ReadScope;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.Shortcut;
 import haxeon.ui.core.UiContext;
+import haxeon.ui.core.RootModifier;
 import haxeon.ui.core.UiEvent;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.core.UiEvent.UiModifier;
@@ -3248,14 +3249,17 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     }
     var compact = availableWidth > 0.0 && availableWidth < toolbarWidth(false);
     var tiny = compact && availableWidth < toolbarWidth(true);
-    var triggerWidth = compact ? toolWidth("", 12.0, 2) : visibilityWidth;
+    // The tiny bar with "View" and both menu arrows needs 303 px; under that they go, so nothing is cut off.
+    var cramped = tiny && availableWidth < 310.0;
+    var triggerWidth = compact ? toolWidth("", 12.0, cramped ? 1 : 2) : visibilityWidth;
     if (labelLayout != null) labelLayout.dispose();
     var toolStyle = new LayoutStyle();
     toolStyle.padding = new Insets(padding, 5.0, padding, 5.0);
     toolStyle.childGap = buttonGap;
 
-    var options = new Button(optionsLabel(compact), toolStyle, null, null, ButtonVariant.Navigation,
-      viewportOptionsVisible, [EditorStyles.ToolbarButton], null, IconName.ChevronDown, null, null, null, null,
+    var options = new Button(cramped ? "" : optionsLabel(compact), toolStyle, null, null, ButtonVariant.Navigation,
+      viewportOptionsVisible, [EditorStyles.ToolbarButton], cramped ? IconName.Sliders : null,
+      cramped ? null : IconName.ChevronDown, null, null, null, null,
       Length.px(12.0),
       "View options, grid spacing " + spacing + " m", event -> {
         if (viewportOptionsVisible) {
@@ -3301,8 +3305,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var visibilityStyle = toolStyle;
     visibilityStyle.width = LayoutAxis.fixed(triggerWidth);
     var visibility = new Button(visibilityLabel, visibilityStyle, null, null, ButtonVariant.Navigation,
-      visibilityPopupVisible, [EditorStyles.ToolbarButton], IconName.Hierarchy, IconName.ChevronDown, null, null, null,
-      null, Length.px(12.0), "Component visibility", event -> {
+      visibilityPopupVisible, [EditorStyles.ToolbarButton], IconName.Hierarchy,
+      cramped ? null : IconName.ChevronDown, null, null, null, null, Length.px(12.0), "Component visibility", event -> {
         var bounds = menuTriggerBounds(event);
         visibilityPopupX = bounds.x;
         visibilityPopupY = bounds.y + bounds.height;
@@ -3412,13 +3416,20 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       false));
     if (mode == EditorMode.Simulate && inspectionCamera.overlay) {
       var cameraWidth = Math.min(480.0, Math.max(260.0, availableWidth > 0 ? availableWidth * 0.4 : 360));
+      // The layer is as high as the 3D view, so the picture shrinks to end inside it. Around the picture the pointer
+      // reaches the view.
+      var cameraLayer = fillStyle();
+      cameraLayer.padding = new Insets(0, 54, 0, 10);
+      var passThrough = new RootModifier();
+      passThrough.hitTestSelf = false;
       layers.push(new StackChild("inspection-camera-overlay",
-        inspectionCamera.build(this, true),
+        passThrough.modify(new Column([new Keyed("camera", new SizedBox(inspectionCamera.build(this, true),
+        LayoutAxis.grow(), LayoutAxis.grow(0, 320)))], cameraLayer)),
         Math.max(10, (availableWidth > 0 ? availableWidth : 400) - cameraWidth - 10),
-        54,
+        0,
         3,
         LayoutAxis.fixed(cameraWidth),
-        LayoutAxis.fixed(320)));
+        LayoutAxis.grow()));
     }
     var canvas:View = new Stack(layers);
     var hobberControls = app.editor.HobberScenePanel.build(this, availableWidth);

@@ -129,11 +129,13 @@ import std.Int64;
     }
     for (index in 0...sensors.model.sensors.length) {
       var sensor = sensors.model.sensors[index];
-      var button = new Button(sensor.name + " · " + sensor.kind
-        + (SensorConfiguration.isMountOnly(sensor) ? " (mount only)" : ""), null, () -> {
-          sensors.select(index);
-          app.invalidateView();
-        }, null, null, index == sensors.selectedIndex);
+      // A narrow dock has no room for the kind as well, and only cameras are mount only.
+      var mountOnly = SensorConfiguration.isMountOnly(sensor);
+      var fullLabel = sensor.name + " · " + sensor.kind + (mountOnly ? " (mount only)" : "");
+      var button = new Button(mountOnly ? sensor.name + " · mount" : fullLabel, null, () -> {
+        sensors.select(index);
+        app.invalidateView();
+      }, null, null, index == sensors.selectedIndex, accessibilityLabel: fullLabel);
       rows.push(new Keyed("sensor:" + sensor.id, button));
       var robotId = sensors.robotId;
       if (simulating && !SensorConfiguration.isMountOnly(sensor)) rows.push(live(robotId + "/" + sensor.id,

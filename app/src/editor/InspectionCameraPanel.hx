@@ -21,6 +21,7 @@ import haxeon.ui.widgets.controls.Select.SelectOption;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.layout.SizedBox;
+import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 
 /** One independent presentation cursor, hosted either in a dock or a picture-in-picture layer. */
@@ -29,6 +30,8 @@ import haxeon.ui.widgets.text.Text;
   static inline final NEAREST = 0.2;
   static inline final FARTHEST = 8.0;
   static inline final ZOOM_STEP = 1.4;
+  /** The docked picture is at least this high; a dock without the room scrolls. */
+  static inline final PICTURE_MINIMUM = 160.0;
 
   public var overlay(default, null) = false;
   var viewport:Null<EditorPerspectiveViewport>;
@@ -65,7 +68,8 @@ import haxeon.ui.widgets.text.Text;
     if (presentation == null || app.hostContext == null) return;
     var viewport = this.viewport;
     if (viewport == null) {
-      viewport = new EditorPerspectiveViewport("inspection-camera-view", app.scene, app.hostContext);
+      viewport = new EditorPerspectiveViewport("inspection-camera-view", app.scene, app.hostContext,
+        accessibleName: "Inspection camera GPU view");
       viewport.setPlacementOptions(false, 0, false);
       viewport.setSimulationOverlays(false);
       viewport.setCosmeticThreads(false);
@@ -222,11 +226,7 @@ import haxeon.ui.widgets.text.Text;
     if (currentViewport == null) return new Text("Inspection camera is not ready.");
     final activeViewport = currentViewport;
     if (inOverlay) return buildOverlay(app, activeViewport);
-    // The shared controls lock while a simulation or preview is active, as explode and procedures move parts; a view
-    // only looks.
-    rows.push(new Keyed("views",
-      activeViewport.presentationControlsEnabled() ? PresentationControls.build(activeViewport,
-      () -> app.invalidateView()) : liveViews(activeViewport, () -> app.invalidateView())));
+    // The picture and the way out to picture in picture come first, so a short dock shows both without scrolling.
     var tools = zoomTools(app, activeViewport);
     tools.push(new Keyed("presentation", new Button("Picture in picture", null, () -> {
       setOverlay(true);
@@ -236,8 +236,15 @@ import haxeon.ui.widgets.text.Text;
     })));
     rows.push(new Keyed("tools", new Row(tools, toolRowStyle())));
     rows.push(new Keyed("camera",
-      new SizedBox(activeViewport, LayoutAxis.grow(), LayoutAxis.grow())));
+      new SizedBox(activeViewport, LayoutAxis.grow(), LayoutAxis.grow(PICTURE_MINIMUM))));
+    // The shared controls lock while a simulation or preview is active, as explode and procedures move parts; a view
+    // only looks.
+    rows.push(new Keyed("views",
+      activeViewport.presentationControlsEnabled() ? PresentationControls.build(activeViewport,
+      () -> app.invalidateView()) : liveViews(activeViewport, () -> app.invalidateView())));
     rows.push(new Keyed("caption", new Text("Orbit / pan / wheel zoom · independent view")));
-    return new Column(rows, style);
+    // The picture takes the room a tall dock has left, and a short dock scrolls to the rest.
+    return new ScrollView(new Column(rows, style), ReferenceEditorApp.fillStyle(), label: "Inspection camera controls",
+      fillViewport: true);
   }
 }

@@ -454,10 +454,10 @@ private class SheetDrawing implements Stateful<SheetDrawingState> {
       var executions = inventory.record.executions;
       var lastCut = executions.length == 0 ? null : executions[executions.length - 1];
       operationsChildren.push(new Keyed("confirm-actions",
-        new Row([new Keyed("confirm", HierarchyPanel.explained(new Button("Confirm completed cutting…", null, () -> {
+        new Row([new Keyed("confirm", HierarchyPanel.explained(new Button("Confirm cut…", null, () -> {
           state.clear();
           state.confirming = {planId: selectedPlanId, pieceId: selectedPieceId};
-        }, enabled: allocatedReason == null), allocatedReason)),
+        }, enabled: allocatedReason == null, accessibilityLabel: "Confirm completed cutting…"), allocatedReason)),
           new Keyed("revert-cut", button(app, state, Operations, "Revert last cut", () -> {
         var reverted = inventory.revertLastExecution();
         return "Reverted " + reverted.id + ": " + reverted.consumedPieceId + " is allocated to " + reverted.planId
@@ -841,25 +841,39 @@ private class SheetDrawing implements Stateful<SheetDrawingState> {
   static function historyActions(app:ReferenceEditorApp, state:SheetWorkflowState):Row {
     var undoLabel = state.inventory.undoLabel(), redoLabel = state.inventory.redoLabel();
     return new Row([
-      new Keyed("undo", button(app, state, Planning, undoLabel == null ? "Undo" : "Undo: " + undoLabel,
-        () -> undo(state.inventory), undoLabel == null ? "Nothing to undo in the cutting plan." : null)),
-      new Keyed("redo", button(app, state, Planning, redoLabel == null ? "Redo" : "Redo: " + redoLabel,
-        () -> redo(state.inventory), redoLabel == null ? "Nothing to redo in the cutting plan." : null))
+      new Keyed("undo", historyButton(app, state, "Undo", undoLabel, () -> undo(state.inventory))),
+      new Keyed("redo", historyButton(app, state, "Redo", redoLabel, () -> redo(state.inventory)))
     ], ReferenceEditorApp.actionRowStyle());
   }
+
+  /** Undo or Redo with a step name short enough for a narrow dock. The full label, IDs included, shows on hover. */
+  static function historyButton(app:ReferenceEditorApp,
+      state:SheetWorkflowState, verb:String, step:Null<String>, action:Void->String):View {
+    if (step == null) return button(app, state, Planning, verb, action,
+      "Nothing to " + verb.toLowerCase() + " in the cutting plan.");
+    var name = stepName(step), short = isCutStep(step) ? name : step.split(" ")[0];
+    return HierarchyPanel.explained(new Button(verb + ": " + short, null,
+      () -> attempt(app, state, Planning, action), accessibilityLabel: verb + ": " + name), verb + ": " + step);
+  }
+
+  /** A history step as people name it. A recorded cut's ID is generated from the time, so it is left out. */
+  static function stepName(step:String):String
+    return isCutStep(step) ? step.split(" ")[0] + " cut" : step;
+
+  static function isCutStep(step:String):Bool return step.startsWith("Record ") || step.startsWith("Revert ");
 
   static function undo(inventory:SheetInventory):String {
     var label = inventory.undoLabel();
     if (label == null) return "Nothing to undo in the cutting plan";
     inventory.undo();
-    return "Undid: " + label;
+    return "Undid: " + stepName(label);
   }
 
   static function redo(inventory:SheetInventory):String {
     var label = inventory.redoLabel();
     if (label == null) return "Nothing to redo in the cutting plan";
     inventory.redo();
-    return "Redid: " + label;
+    return "Redid: " + stepName(label);
   }
 
   /** Inside the panel the undo keys belong to the cutting plan. They would otherwise change the open document. */

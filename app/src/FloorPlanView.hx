@@ -22,6 +22,8 @@ import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.core.ViewRoot;
+import haxeon.ui.semantics.Semantics;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.style.StyleType;
 import haxeon.ui.theme.ThemeTokens;
 import std.Observable;
@@ -252,6 +254,7 @@ class FloorPlanView implements Stateful<FloorPlanState> {
     style.height = LayoutAxis.grow();
     final node = context.createNode(context.rootId("plan"), LayoutVisualKind.Custom, style);
     node.focusable = true;
+    node.semantics = new Semantics(AccessibilityRole.Image, "2D floor plan");
     final gesture = state.drag;
     node.cursor = gesture == null ? (editor.tool == "Select" ? state.cursor : null) : switch gesture.feature {
       case PolygonCorner(_): CursorShape.Move;

@@ -87,17 +87,6 @@ class UsabilitySuite {
 
   /** The building the Code, Materials and extrusion lock steps work on, always as a copy. */
   static inline var BUILDING = "aec/archkit/examples/apartment.hxd";
-  /**
-   * The window sizes the building, extrusion library and cutting plan screens are audited at. Live defects keep them from
-   * `PART_WINDOWS`: at 900 wide the 3D view's toolbar beside a building cuts off "View" and "CAD display", the library
-   * cuts off "Motedis product catalog…" and "Build rectangular frame…", and the cutting plan cuts off "Confirm completed
-   * cutting…".
-   */
-  static final ROOMY_WINDOWS = [[1600.0, 1000.0], [1200.0, 800.0]];
-  /** The window sizes the inspection camera's picture in picture is audited at. */
-  static final CAMERA_WINDOWS = [[1600.0, 1000.0], [900.0, 800.0]];
-  /** Live defect: the inspection camera's picture is named like the main 3D view, so the two cannot be told apart. */
-  static final CAMERA_REPEATS = ['image "Scene perspective GPU view"'];
   /** The cutting plan of the picking station example, always read from a copy beside a temporary project. */
   static inline var CUTTING_PLAN = "manufacturing/machinekit/examples/picking-station/materia.project.hxd.sheet.json";
 
@@ -1279,9 +1268,7 @@ class UsabilitySuite {
       editLidar(editor, at);
       refuseDuplicateName(editor, at);
       changeMountOwnership(editor, at);
-      // Live defect: at 900 wide the Sensors panel cuts "camera 3 · camera (mount only)" off, and with it the very words
-      // that say the camera gives no image, so the camera is added in the wide window only.
-      if (size == PART_WINDOWS[0]) addCameraMount(editor, at);
+      addCameraMount(editor, at);
     }
     repairDuplicateNames();
     closeEditor();
@@ -1383,29 +1370,22 @@ class UsabilitySuite {
     step("machine sensors" + at);
   }
 
-  /**
-   * The camera docks, moves over the 3D view, and closes by its button and by Escape, in the wide window and after it
-   * was made narrow. Live defects keep some screens out:
-   * - at 1200x800 and smaller the docked panel does not scroll, so "Picture in picture" is cut off or out of reach and
-   *   the picture has no height: the camera is docked in the wide window only;
-   * - at 900x720 the bottom of the picture in picture is cut off, so the narrow window is 800 high.
-   */
+  /** The camera docks, moves over the 3D view, and closes by its button and by Escape, at wide and narrow sizes. */
   function lookThroughInspectionCamera(editor:UiDriver):Void {
     resizePart(editor, PART_WINDOWS[0]);
     editor.click("Simulate", AccessibilityRole.Button);
     // The scene card has a view picker of its own, named like the camera's.
     editor.click("Collapse scene controls", AccessibilityRole.Button);
-    for (size in CAMERA_WINDOWS) for (escape in [false, true]) {
-      resizePart(editor, PART_WINDOWS[0]);
-      editor.click("Open inspection camera", AccessibilityRole.Button);
-      check(editor.visible("Inspection camera", AccessibilityRole.Tab), "Camera opens its panel");
-      step("inspection camera docked", CAMERA_REPEATS);
-      editor.click("Picture in picture", AccessibilityRole.Button);
+    for (size in PART_WINDOWS) for (escape in [false, true]) {
       var at = resizePart(editor, size);
+      editor.click("Open inspection camera", AccessibilityRole.Button);
+      check(editor.visible("Inspection camera", AccessibilityRole.Tab), "Camera opens its panel" + at);
+      step("inspection camera docked" + at);
+      press(editor, "Picture in picture");
       check(!editor.visible("Inspection camera", AccessibilityRole.Tab)
         && editor.visible("Close inspection camera", AccessibilityRole.Button),
         "the camera moves from its panel to the 3D view" + at);
-      step("picture in picture" + at, CAMERA_REPEATS);
+      step("picture in picture" + at);
       if (escape) {
         // Escape is the camera's while the focus is inside it.
         editor.click("Zoom +", AccessibilityRole.Button);
@@ -1428,7 +1408,6 @@ class UsabilitySuite {
    * Breaks and repairs a building's Code, edits a material, and tells tabs apart and closes them all.
    *
    * The demo's building is a BIM model, which has no Code or materials, so this opens a project of two HXD buildings.
-   * Code stays in front of the 2D Plan, whose drawing is a control without a name (live defect).
    */
   function codeTabsAndMaterials():Void {
     var folder = newFolder(), project = folder + "/homes.project.hxd", source = readRepository(BUILDING);
@@ -1446,12 +1425,12 @@ class UsabilitySuite {
     ].join("\n")).unwrap();
     var editor = launchDocument(folder, project);
     editor.click("Code", AccessibilityRole.Tab);
-    for (size in ROOMY_WINDOWS) {
+    for (size in PART_WINDOWS) {
       var at = resizePart(editor, size);
       repairCode(editor, at);
       editMaterial(editor, at);
     }
-    resizePart(editor, ROOMY_WINDOWS[0]);
+    resizePart(editor, PART_WINDOWS[0]);
     closeEveryTab(editor, folder);
   }
 
@@ -1545,8 +1524,7 @@ class UsabilitySuite {
     check(editor.visible(north, AccessibilityRole.Button) && editor.visible(south, AccessibilityRole.Button),
       "two files of one name show their folders");
     editor.click("Code", AccessibilityRole.Tab);
-    // Live defect: the Inspector of the room under Code's caret names its floor, skirting and ceiling lists alike.
-    step("second building", ['combo box "Assembly"']);
+    step("second building");
     editor.click(app.editor.DocumentTabBar.compactPath(folder + "/north/home.hxd"), AccessibilityRole.Button);
     check(editor.isOn("Code", AccessibilityRole.Tab) && editor.visible(north, AccessibilityRole.Button),
       "the first building is still open");
@@ -1563,7 +1541,7 @@ class UsabilitySuite {
 
   /** Inserts extrusions, meets the locks of a part and a building, and takes a sheet through its cutting plan. */
   function extrusionsAndCuttingPlan():Void {
-    for (size in ROOMY_WINDOWS) {
+    for (size in PART_WINDOWS) {
       closeEditor();
       var editor = launch(UiHostContext.detached(fonts, events));
       insertExtrusions(editor, resizePart(editor, size));
@@ -1580,7 +1558,7 @@ class UsabilitySuite {
     building.click("Code", AccessibilityRole.Tab);
     checkExtrusionLock(building, "This document is a building. Extrusions can be added to scene documents.");
 
-    for (size in ROOMY_WINDOWS) {
+    for (size in PART_WINDOWS) {
       closeEditor();
       // The panel reads the plan beside the project, so the shipped one is never written to.
       var folder = newFolder(), path = folder + "/mill.mtrg";
@@ -1636,7 +1614,7 @@ class UsabilitySuite {
   /** A document that takes no extrusion says which kind it is, and offers a new scene instead. */
   function checkExtrusionLock(editor:UiDriver, reason:String, ?repeats:Array<String>):Void {
     runFromPalette(editor, "Extrusion library");
-    for (size in ROOMY_WINDOWS) {
+    for (size in PART_WINDOWS) {
       var at = resizePart(editor, size);
       check(editor.visible(reason, AccessibilityRole.Text), 'the library says "$reason"' + at);
       check(!editor.enabled("Insert part", AccessibilityRole.Button)
@@ -1681,8 +1659,7 @@ class UsabilitySuite {
     press(editor, "Record cut");
     check(isEnabledAfterReveal(editor, "Revert last cut") && !isEnabledAfterReveal(editor, confirm),
       "a recorded cut can be reverted, and not recorded again" + at);
-    // Live defect, so this screen is not audited: the plan's Undo is now named after the cut's internal ID, such as
-    // "Undo: Record cut-station-default-sheet-1-1798052732580.981", and reaches past the Inspector even at 1600 wide.
+    step("cut recorded" + at, ['button "Redo"']);
   }
 
   // Checks of the audit itself

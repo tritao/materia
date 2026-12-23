@@ -523,7 +523,9 @@ class ArchitectureInspector {
         };
       };
       final current = assigned?.id ?? "none";
-      result.push(new PropertyDescriptor(key, "Assembly", PropertyType.Enum,
+      // A room shows all three pickers at once, so each says which surface it sets.
+      final label = skirting ? "Skirting assembly" : ceiling ? "Ceiling assembly" : "Floor assembly";
+      result.push(new PropertyDescriptor(key, label, PropertyType.Enum,
         () -> PropertyValue.Enum(current), (_, _) -> {}, options));
       if (assigned != null && parts != null) {
         var volume = 0.0;

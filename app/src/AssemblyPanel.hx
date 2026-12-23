@@ -6,6 +6,7 @@ import std.Observable;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.core.View;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.TextStyle.TextWrap;
@@ -73,9 +74,17 @@ class AssemblyPanel implements Observable {
     }
   }
 
+  /** What a layer's buttons call it: its name, with its number when it has none or shares it with another layer. */
+  static function layerName(labels:Array<String>, index:Int):String {
+    final label = labels[index].trim();
+    if (label == "") return "layer " + (index + 1);
+    return labels.filter(other -> other.trim() == label).length > 1 ? label + " (layer " + (index + 1) + ")" : label;
+  }
+
+  /** A field up to `width` wide, and narrower in a narrow panel: a fixed one would widen every row past its edge. */
   static function field(width:Int):LayoutStyle {
     final style = new LayoutStyle();
-    style.width = LayoutAxis.fixed(width);
+    style.width = LayoutAxis.grow(0, width);
     style.height = LayoutAxis.fixed(30);
     return style;
   }
@@ -87,8 +96,12 @@ class AssemblyPanel implements Observable {
     final stack = new LayoutStyle();
     stack.padding = new Insets(10, 10, 10, 10);
     stack.childGap = 8;
+    stack.width = LayoutAxis.grow();
     final bar = new LayoutStyle();
     bar.childGap = 6;
+    bar.rowGap = 6;
+    bar.width = LayoutAxis.grow();
+    bar.wrapMode = LayoutWrapMode.Wrap;
     function row(key:String, children:Array<Keyed>):Void rows.push(new Keyed(key, new Row(children, bar)));
     function text(key:String, label:String):Void
       rows.push(new Keyed(key, new Text(label, null, null, TextStyleOverride.paragraph(TextWrap.Word))));
@@ -175,10 +188,12 @@ class AssemblyPanel implements Observable {
           : "Wall · toward the owning room";
         text("order",
           custom ? "Each face runs from the core outwards. Fill and opening liners add no wall thickness." : order);
+        final names = [for (part in current.layer) part.header.labels[0] ?? ""];
         for (i in 0...current.layer.length) {
           final part = current.layer[i];
           final key = part.header.id ?? "";
-          final label = part.header.labels[0];
+          final label = names[i];
+          final spoken = layerName(names, i);
           final mm = '${part.thickness.amount}';
           final linked = part.material;
           final ref = archkit.MaterialLibrary.reference(plan, linked);
@@ -188,11 +203,14 @@ class AssemblyPanel implements Observable {
           final title = finish == "" ? label : label + " · " + finish;
           text("title-" + key, (i + 1) + ". " + (custom ? part.face + " · " : "") + title + " · " + mm + " mm");
           row("layer-" + key, [
-            new Keyed("edit", new Button("Edit", null, () -> start(plan, "edit", key, label, mm, part.face))),
-            new Keyed("link", new Button("Material", null, () -> library.show(key, ref.id, ref.origin == Catalog))),
-            new Keyed("up", new Button("Up", null, () -> editor.create(AssemblyEdit.move(plan, id, key, -1)), i > 0)),
+            new Keyed("edit", new Button("Edit", null, () -> start(plan, "edit", key, label, mm, part.face),
+              accessibilityLabel: "Edit " + spoken)),
+            new Keyed("link", new Button("Material", null, () -> library.show(key, ref.id, ref.origin == Catalog),
+              accessibilityLabel: "Material for " + spoken)),
+            new Keyed("up", new Button("Up", null, () -> editor.create(AssemblyEdit.move(plan, id, key, -1)), i > 0,
+              accessibilityLabel: "Move " + spoken + " up")),
             new Keyed("down", new Button("Down", null, () -> editor.create(AssemblyEdit.move(plan, id, key, 1)),
-              i + 1 < current.layer.length))
+              i + 1 < current.layer.length, accessibilityLabel: "Move " + spoken + " down"))
           ]);
         }
       }
