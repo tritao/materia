@@ -45,10 +45,11 @@ import std.test.Expect;
   final plan = Plan.load(Embed.text("../../examples/housing-t2-r3.hxd")).unwrap();
   final unit = new ResolvedFraming(plan.building).cassettes[0];
   final layout = new RoofPanelLayout(RoofPanelLayout.catalog()[1]);
-  Expect.that(layout.add(unit, 5000, 300).isErr());
-  Expect.that(layout.add(unit, 250, 150).isErr());
+  final rows = RoofPanelLayout.supports(unit);
+  Expect.that(layout.add(unit, rows, 5000, 300).isErr());
+  Expect.that(layout.add(unit, rows, 250, 150).isErr());
   Expect.equal(layout.pieces.length, 0);
-  Expect.that(layout.add(unit, 6000, 150).unwrap());
+  Expect.that(layout.add(unit, rows, 6000, 150).unwrap());
   Expect.equal(layout.pieces.length, 24);
   for (cut in layout.pieces) {
     Expect.that(cut.orderLength <= 6000);

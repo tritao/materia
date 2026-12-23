@@ -12,6 +12,7 @@ import cadkit.parametric.features.ExtrudeFeature;
 import cadkit.parametric.features.FilletFeature;
 import cadkit.parametric.features.HoleFeature;
 import cadkit.parametric.features.SketchFeature;
+import projectkit.authoring.DocumentVariant;
 import std.document.StructureEdit;
 import std.expression.Units;
 import std.schema.HxdPath;
@@ -276,6 +277,17 @@ part "Turned Bushing" #b001 {
     near(driven.result().volume(), (60 * 40 + Math.PI * (200 - 100)) * 12, "formula-driven pin");
   }
 
+  /** The shared composer serves machined parts as well as houses. */
+  static function variantPart():Void {
+    final base = Embed.text("../../examples/lug.part.hxd");
+    final longer = DocumentVariant.compose('variant "Long" { base = "lug.part.hxd" set "41" { length = 75mm } }', base)
+      .unwrap();
+    final part = DocumentHxd.parse(longer).unwrap();
+    defer part.close();
+    near(part.result().bounds().get_min().get_x(), -75, "variant reach");
+    near(part.result().volume(), (75 * 40 + Math.PI * (200 - 64)) * 12, "variant keeps the pin and thickness");
+  }
+
   static function faceFinishes():Void {
     final source = Embed.text("../../examples/drafted-tray.part.hxd");
     function broken(text:String):String
@@ -440,6 +452,7 @@ part "Turned Bushing" #b001 {
     profileOperations();
     patternedSolids();
     faceFinishes();
+    variantPart();
     constrainedProfile();
     occtSolidParityAndIncrementalEdit();
     setFieldRenameAndMove();

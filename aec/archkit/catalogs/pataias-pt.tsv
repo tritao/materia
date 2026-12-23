@@ -2,6 +2,9 @@ id	package	scope	unit	measure	factor	gross_eur	basis
 PT01	01	Kit engineering and shop drawings	lot	fixed	1	1250	Allowance
 PT02	01	Wall channels	kg	wall_kg	1	3.96	steel
 PT03	01	Roof channels and formed specials	kg	roof_kg	1	4.25	Allowance
+PT75	01	Z purlins supplied and fitted	kg	purlin_kg	1	6.26	CYPE EAT010 plus 25%
+PT76	01	Roof beams and posts supplied and fitted	kg	roof_beam_kg	1	3.77	CYPE EAV010 plus 25%
+PT77	01	Ceiling carriers and hangers fitted	m	ceiling_carrier_m	1	12	Allowance
 PT04	01	Extra steel for stock loss	kg	steel_kg	0.05	4.1	Allowance
 PT05	01	Fixings, spares and anchors	lot	fixed	1	1150	Allowance
 PT06	01	Packing, transport and unloading	lot	fixed	1	1200	Allowance

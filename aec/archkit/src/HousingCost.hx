@@ -101,6 +101,9 @@ class HousingCost {
     }
     totals.set("roof_package", packageCost([
       "PT03",
+      "PT75",
+      "PT76",
+      "PT77",
       "PT19",
       "PT20",
       "PT21",

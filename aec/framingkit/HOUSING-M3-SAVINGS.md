@@ -1,6 +1,6 @@
 # Casa Pátio · Getting to €110,000
 
-[Quantities and costs](examples/housing-m3-h01-costs.csv) · [Review package](HOUSING-M3-PACKAGE.md)
+[Quantities and costs](examples/housing-m3-h01-costs.csv) · [Review package](HOUSING-M3-PACKAGE.md) · [Z purlin roof option](HOUSING-M3-Z-ROOF.md)
 
 **Buy the work as construction contracts at 6% VAT, then leave out the fitted wardrobes and the appliances.** On the current rates the house falls from €128,723 to about €109,100 with no loss to its structure, insulation or weather protection. With appliances it stays about €2,100 over the target. The tax treatment must be confirmed for the owner before any contract is signed.
 

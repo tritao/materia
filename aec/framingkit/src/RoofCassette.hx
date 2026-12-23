@@ -1,7 +1,6 @@
 package framingkit;
 
 import bimkit.core.Roof;
-import bimkit.core.RoofSurface.RoofVertex;
 import framingkit.FramingMachining.MemberSchedule;
 import std.text.StringBuilder;
 
@@ -19,20 +18,11 @@ struct InsulationPanel {
 }
 
 /** One right-handed frame, with its datum at the outer eave and Y running up the slope. */
-class RoofCassette {
-  public final roof:Roof;
-  public final index:Int;
-  public final id:String;
+class RoofCassette extends RoofFace {
   public final neighbor:Int;
-  public private(set) var origin:RoofVertex;
   public final bearings:Array<EaveBearing> = [];
   public final rivets:Array<ConnectionPattern.Rivet> = [];
   public private(set) var lift:Float = 0;
-  public final x:RoofVertex;
-  public final y:RoofVertex;
-  public final normal:RoofVertex;
-  public final length:Float;
-  public final width:Float;
   public final schedule:Array<MemberSchedule> = [];
   public final joint:RidgeJoint;
   public final cuts:Array<CassetteOpening> = [];
@@ -41,14 +31,6 @@ class RoofCassette {
 
   public function supported():Bool return bearings.exists(b -> !b.high)
     && (neighbor != 0 || bearings.exists(b -> b.high));
-
-  // Preserve face winding while rotating the low edge to the start.
-  static function corners(roof:Roof, face:Array<Int>):Array<RoofVertex> {
-    final v = [for (i in face) roof.surface.vertices[i]];
-    for (i in 0...4) if (v[i].z == v[(i + 1) % 4].z && v[i].z < v[(i + 3) % 4].z)
-      return [for (j in 0...4) v[(i + j) % 4]];
-    return v;
-  }
 
   public static function problem(roof:Roof):Null<String> {
     final s = roof.spec;
@@ -68,20 +50,15 @@ class RoofCassette {
       setback = joint.setback;
     }
     for (face in roof.surface.faces) {
-      final v = corners(roof, face);
+      final v = RoofFace.corners(roof, face);
       final a = v[0], b = v[1], c = v[2], d = v[3];
       if (a.z != b.z || c.z != d.z || d.z <= a.z || a.x + c.x != b.x + d.x || a.y + c.y != b.y + d.y
         || (b.x - a.x) * (d.x - a.x) + (b.y - a.y) * (d.y - a.y) != 0)
         return 'Unsupported cassette face on #${s.id}';
-      if (distance(a, b) < 2 * system.flange || distance(a, d) - setback < 2 * system.web)
+      if (RoofFace.distance(a, b) < 2 * system.flange || RoofFace.distance(a, d) - setback < 2 * system.web)
         return 'Roof #${s.id} is too small for lattice joists';
     }
     return null;
-  }
-
-  static function distance(a:RoofVertex, b:RoofVertex):Float {
-    final dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z;
-    return Math.sqrt(dx * dx + dy * dy + dz * dz);
   }
 
   public static function resolve(roof:Roof, ?building:bimkit.core.Building):Array<RoofCassette> {
@@ -112,18 +89,9 @@ class RoofCassette {
   }
 
   function new(roof:Roof, index:Int) {
-    this.roof = roof;
-    this.index = index;
+    super(roof, index, roof.spec.id + "/cassette/" + index);
     neighbor = roof.spec.form == "mono" ? 0 : 3 - index;
-    id = roof.spec.id + "/cassette/" + index;
-    final v = corners(roof, roof.surface.faces[index - 1]);
-    final a = v[0], b = v[1], d = v[3];
-    length = distance(a, b);
-    width = distance(a, d);
-    x = {x: (b.x - a.x) / length, y: (b.y - a.y) / length, z: 0.0};
-    y = {x: (d.x - a.x) / width, y: (d.y - a.y) / width, z: (d.z - a.z) / width};
-    normal = {x: x.y * y.z, y: -x.x * y.z, z: x.x * y.y - x.y * y.x};
-    origin = {x: a.x, y: a.y, z: a.z + roof.spec.thickness};
+    origin = {x: origin.x, y: origin.y, z: origin.z + roof.spec.thickness};
     joint = new RidgeJoint(Math.abs(roof.spec.pitch).toInt(), roof.spec.thickness, SteelPreset.DEFAULT);
   }
 
@@ -218,10 +186,4 @@ class RoofCassette {
     }
     return csv.toString();
   }
-
-  public function point(u:Float, v:Float, w:Float):RoofVertex return {
-    x: origin.x + x.x * u + y.x * v + normal.x * w,
-    y: origin.y + x.y * u + y.y * v + normal.y * w,
-    z: origin.z + y.z * v + normal.z * w
-  };
 }

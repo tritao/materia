@@ -38,15 +38,38 @@ def bounds(model, parts=None):
                 for item in rep.Items:
                     if item.is_a("IfcTriangulatedFaceSet"):
                         xyz = np.asarray(item.Coordinates.CoordList) @ mat[:3, :3].T + mat[:3, 3]
+                        faces = np.asarray(item.CoordIndex)-1
                     else:
                         shape = ifc.geom.create_shape(settings, part)
                         xyz = ifc.util.shape.get_vertices(shape.geometry)
+                        faces = ifc.util.shape.get_faces(shape.geometry)
                     if not len(xyz):
                         raise ValueError(f"Empty geometry on {tag}")
-                    if parts is not None:
-                        parts.append((kind, part.GlobalId, part.Tag or tag))
-                    boxes.append((tag, review, xyz.min(axis=0)*1000, xyz.max(axis=0)*1000))
+                    spans = strips(xyz, faces) if kind == "IfcRoof" else [(xyz.min(axis=0), xyz.max(axis=0))]
+                    for low, high in spans:
+                        if parts is not None:
+                            parts.append((kind, part.GlobalId, part.Tag or tag))
+                        boxes.append((tag, review, low*1000, high*1000))
     return boxes
+
+
+def strips(xyz, faces, width=.1):
+    """Boxes that follow a sloping solid. One box over a pitched panel would fill the loft below it."""
+    tri = xyz[faces]
+    y0, y1 = xyz[:, 1].min(), xyz[:, 1].max()
+    edges = np.linspace(y0, y1, max(1, int(np.ceil((y1-y0)/width)))+1)
+    for south, north in zip(edges, edges[1:]):
+        points = []
+        for start, end in ((0, 1), (1, 2), (2, 0)):
+            a, b = tri[:, start], tri[:, end]
+            points.append(a[(a[:, 1] >= south) & (a[:, 1] <= north)])
+            for at in (south, north):
+                cut = (a[:, 1]-at)*(b[:, 1]-at) < 0
+                p, q = a[cut], b[cut]
+                points.append(p+(q-p)*((at-p[:, 1])/(q[:, 1]-p[:, 1]))[:, None])
+        found = np.concatenate(points)
+        if len(found):
+            yield found.min(axis=0), found.max(axis=0)
 
 
 def read_runs(path):
@@ -82,7 +105,7 @@ def screen(runs, boxes, report=None):
                 contacts.setdefault((tag, review), []).append((i,t0,t1))
             if review:
                 hosts.setdefault(tag, []).extend([t0,t1])
-            else:
+            elif (label, tag) not in clashes:
                 clashes.append((label, tag))
         if report is not None:
             report.record(n, contacts)

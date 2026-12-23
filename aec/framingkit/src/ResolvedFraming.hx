@@ -39,7 +39,8 @@ class ResolvedFraming {
   public static function requiresValidation(building:Building):Bool
     return building.storeys.exists(l -> l.walls.exists(w -> w.bracing?.active() == true
       || w.openings.exists(o -> o.steelReinforced)))
-      || LatticeJoist.present(building) || BaseAnchor.present(building)
+      || building.roofs.exists(r -> r.spec.purlins != null) || LatticeJoist.present(building)
+      || BaseAnchor.present(building)
       || building.storeys.exists(l -> l.frameFixings.length > 0 || l.ceilings.length > 1
       || l.slabs.exists(p -> p.floorFoundation > 0 || p.subdivided));
 
@@ -49,6 +50,7 @@ class ResolvedFraming {
 
   public final floors:Array<ResolvedFloorFraming>;
   public final cassettes:Array<RoofCassette>;
+  public final purlins:Array<PurlinRoof>;
 
   public static function resolveCassettes(building:Building):Array<RoofCassette>
     return [for (roof in building.roofs) for (unit in RoofCassette.resolve(roof, building)) unit];
@@ -70,6 +72,7 @@ class ResolvedFraming {
     dowels = ConcreteJoint.layout(building);
     floors = resolveFloors(building);
     cassettes = resolveCassettes(building);
+    purlins = PurlinRoof.resolve(building);
     for (storey in building.storeys) {
       final walls = storey.walls.filter(wall -> wall.assembly.wallContribution == SteelFraming.ID);
       if (walls.length == 0) continue;

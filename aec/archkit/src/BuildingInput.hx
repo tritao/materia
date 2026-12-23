@@ -514,7 +514,26 @@ struct SkylightInput {
   public final glassMaterial:String;
 }
 
+struct GirderInput {
+  public final header:BlockHeader;
+  public final profile:String;
+  public final at:Quantity;
+  public final start:Quantity;
+  public final end:Quantity;
+}
+
+struct PurlinsInput {
+  public final header:BlockHeader;
+  public final profile:String;
+  public final lines:Int;
+  public final walls:Array<String>;
+  public final carrierSpacing:Quantity;
+  public final carrierRise:Quantity;
+  public final girder:Array<GirderInput>;
+}
+
 struct RoofInput {
+  public final purlins:Array<PurlinsInput>;
   public final penetration:Array<PenetrationInput>;
   public final dormer:Array<DormerInput>;
   public final skylight:Array<SkylightInput>;

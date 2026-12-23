@@ -60,6 +60,31 @@ final removed = ProjectFiles.edit(path, named.source, RemoveLink(id)).unwrap();
 
 Adding an existing file assigns a fresh ID and infers its kind from the HXD root. Renaming preserves the ID. Use `SetStartup(id)` before removing the current startup link. Reuse the returned snapshot for the next operation so stale edits are rejected.
 
+## Document variants
+
+A variant is a small HXD file that starts from a complete document and changes blocks by ID. It works for buildings, assemblies and parts, because it only knows the file format.
+
+```hcl
+variant "Long arm" {
+  base = "lug.part.hxd"
+  set "41" { length = 75mm }
+  replace { extrude "Body" #b1 { source = "a1" amount = 16mm } }
+  add "a1" { point #15 { x = 5mm y = 5mm } }
+  remove "42" {}
+}
+```
+
+| Change | Effect |
+| --- | --- |
+| `set "id" { … }` | Assign one or more values. Other values and child blocks stay. |
+| `replace { … }` | Swap whole blocks of the same kind and ID, keeping their place. |
+| `add "id" { … }` | Append blocks inside the named block. |
+| `remove "id" {}` | Delete the block and everything inside it. |
+
+Changes apply in file order. A change stops with an error if its target is not in the base, so an edited base cannot silently drop part of a variant. Setting the same value twice is also an error. The base must be a complete document, given relative to the variant file. There are no conditions, formulas across files or variants of variants.
+
+`DocumentVariant.open(path)` returns the text of either kind of file. `DocumentVariant.compose(variant, base)` does the same from text. The result is an ordinary document whose title carries both names. Pass it to the kit's own parser, which checks it like any other design. See the [Z purlin roof](../../../aec/framingkit/examples/housing-t2-m3-z-roof.hxd) for a house. The app cannot open variants yet. The `variant` blocks of a generator project below are unrelated. They pass options to code.
+
 ## Generator projects
 
 A generator declares how to build a scene. See the [linear module](../../../manufacturing/machinekit/examples/linear-module/materia.project.hxd) for variants and the [picking station](../../../manufacturing/machinekit/examples/picking-station/materia.project.hxd) for a UI extension. Rendering the linear module requires the [HG rail reference and HZMotion support models](../../../tools/suppliers/README.md#hzmotion-motor-mounts-and-screw-supports). You can inspect its manifest without downloading supplier models.
