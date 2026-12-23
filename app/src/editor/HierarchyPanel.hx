@@ -22,12 +22,16 @@ import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
+import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 
 /** Hierarchy dock panel. */
 @:access(app.Main.ReferenceEditorApp) class HierarchyPanel {
   public static inline var SIMULATION_LOCK_HINT:String = "Simulation active. Press Stop to edit.";
+
+  /** The least height the tree keeps above a part's tools: three rows. */
+  static inline var PART_TREE_MIN_HEIGHT:Float = 84.0;
 
   /** The lock hint with the Stop it names beside it, for every panel a simulation locks. */
   public static function simulationLockHint(app:ReferenceEditorApp, context:BuildContext):View {
@@ -98,6 +102,7 @@ import haxeon.ui.widgets.text.TextField;
     treeStyle.background = app.appearance.theme.tokens.surface;
     treeStyle.childGap = 6.0;
     var treeViewport = ReferenceEditorApp.fillStyle();
+    if (app.scene.part != null) treeViewport.height = LayoutAxis.grow(PART_TREE_MIN_HEIGHT);
     // A search shows its own selection and expansion, as a tree of its own.
     var filtered = search != "";
     var treeController = filtered ? app.treeModel.filteredTreeController : app.treeModel.treeController;
@@ -123,7 +128,8 @@ import haxeon.ui.widgets.text.TextField;
     app.treeModel.onVisibilityChanged = app.invalidateView;
     final part = app.scene.part;
     if (part != null) {
-      final rows = [new Keyed("heading", app.sectionHeading("PART"))];
+      // The tools, shown below the tree.
+      final rows = [new Keyed("tools-heading", app.sectionHeading("PART TOOLS"))];
       final selectedSketch = part.activeSketch;
       final enabled = !app.documents.blocked() && !app.simulation.isActive();
       final focus = part.focusedStep;
@@ -151,6 +157,13 @@ import haxeon.ui.widgets.text.TextField;
           ? "Replace " + target.label : (owner?.label ?? target.owner) + " • " + target.label;
         rows.push(new Keyed("replace-" + target.id, new Button(title, null, () -> {
           project.beginReferenceRepair(target.id);
+          app.invalidateView();
+        }, enabled)));
+      }
+      if (part.failedStep != null && !part.editingFeature) {
+        final project:app.HxdPartProject = part;
+        rows.push(new Keyed("discard-failure", new Button("Discard failed edit", null, () -> {
+          project.discardFailure();
           app.invalidateView();
         }, enabled)));
       }
@@ -354,7 +367,8 @@ import haxeon.ui.widgets.text.TextField;
           part.beginSketch();
           app.invalidateView();
         }, enabled, ButtonVariant.Primary)));
-        else rows.push(new Keyed("draft", new Text(app.scene.sketchEditingDimension() != null
+        else rows.push(new Keyed("draft", new Text(part.editingOnlyDimension
+          ? "Enter to apply · Esc to cancel" : app.scene.sketchEditingDimension() != null
           ? "Enter to preview · Esc to stop typing" : "Apply to update the solid")));
       }
       if (!part.editingSketch && selectedSketch != null && selectedSketch.onOutput) {
@@ -408,14 +422,25 @@ import haxeon.ui.widgets.text.TextField;
         }, enabled && ready && app.scene.pickedFace?.pointMm != null)));
         if (!ready) rows.push(new Keyed("pick-face", new Text("Select a flat face for more tools")));
       }
+      final panel = [new Keyed("heading", app.sectionHeading("PART")), new Keyed("tree", tree)];
+      // Outside the scrolled tools, so that a refused edit is never out of sight.
       if (part.sketchMessage != "") {
         final guidance = (part.recovering && trial == null)
           || (trial?.replacement?.picking == false && trial?.validSource == null);
-        rows.push(new Keyed("dimension-error", guidance ? new Text(part.sketchMessage)
+        panel.push(new Keyed("dimension-error", guidance ? new Text(part.sketchMessage)
           : new Text(part.sketchMessage, null, context.theme.tokens.danger)));
       }
-      rows.push(new Keyed("tree", tree));
-      return new Column(rows, treeStyle);
+      final toolsStyle = new LayoutStyle();
+      toolsStyle.width = LayoutAxis.stretch();
+      toolsStyle.childGap = 6.0;
+      // Keeps the controls clear of the scrollbar.
+      toolsStyle.padding = new Insets(0.0, 0.0, 12.0, 0.0);
+      // As tall as the tools, and scrolled only when the panel is too short for them and the tree.
+      final toolsViewport = new LayoutStyle();
+      toolsViewport.width = LayoutAxis.grow();
+      toolsViewport.height = LayoutAxis.fit();
+      panel.push(new Keyed("tools", new ScrollView(new Column(rows, toolsStyle), toolsViewport, label: "Part tools")));
+      return new Column(panel, treeStyle);
     }
     var rows:Array<Keyed> = [new Keyed("heading", app.sectionHeading("SCENE"))];
     if (app.simulation.isActive()) rows.push(new Keyed("simulation-hint",

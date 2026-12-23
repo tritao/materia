@@ -264,6 +264,11 @@ import materia.assembly.AssemblyDefinition;
     }
     return displayLabel(key);
   }
+  /** The name a row shows, without its visibility, motion or occurrence-count decorations. */
+  public function accessibleLabel(key:String):Null<String> {
+    syncProvider();
+    return !groups.exists(key) && scene.object(key) != null ? displayLabel(key) : itemName(key);
+  }
   /** Object names are resolved when project overrides are materialized, never in the tree. */
   function displayLabel(key:String):String {
     var source = sourceFeature(key);

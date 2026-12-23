@@ -43,6 +43,10 @@ The whole row is tinted while a simulation exists. See
 While a project or a simulation is being prepared, the bottom row is replaced
 by a progress line with a spinner, the phase, the elapsed time and **Cancel**.
 
+When a project cannot be loaded, the row becomes a red banner with the start of
+the message. **Details** opens the Console at the full message, **Copy** copies
+the full message to the clipboard, and the close icon dismisses the banner.
+
 On a narrow window the buttons lose their labels (below about 940 pixels); hover
 over one to see its name and shortcut. Below about 630 pixels Undo and Redo are
 only in **More**.
@@ -91,21 +95,25 @@ has movable joints, otherwise Mission, otherwise Sensors.
   a tab, onto an edge to split, or between tabs to reorder.
 - Drag the divider between two panels to resize them.
 - When a tab group is too narrow, tabs other than the active one show only
-  their icon.
+  their icon. Machine has a gear and Inspector has sliders.
 - **Reset workspace** (in **More** or the palette) restores the current mode's
   default layout.
 
 ### Closing and reopening panels
 
-To close a panel, click its tab and run **Close panel** from the command palette.
-Hierarchy, BIM, 3D, Inspector and Sensors cannot be closed.
+To close a panel, click the close button in its tab, which appears when you point
+at the tab or move the keyboard focus to it. You can also middle-click the tab,
+or run **Close panel** from the command palette to close the active panel.
+Hierarchy, BIM, 3D, Inspector and Sensors cannot be closed, so their tabs have no
+close button.
 
 To bring a panel back, choose it under **Panels** in **More**: Hierarchy,
 Inspector, Sensors, Machine, Console or Telemetry. A check mark shows which are
 open. The panel returns beside the panels it usually sits with and the rest of
 the layout stays as it is; choosing one that is already open brings it to the
 front. The palette has the same commands as **Show Console**, **Show Machine**
-and so on.
+and so on. Mission and CNC are not in the list; if you close one, **Reset
+workspace** brings it back.
 
 Each mode remembers its layout for the rest of the session. Only the Design
 layout is saved, to `workspace.json` in your
@@ -150,6 +158,12 @@ The scene tree, under the heading **SCENE**.
 With the tree focused: Up and Down move the selection, Left and Right collapse
 and expand, Home, End, Page Up and Page Down jump, F2 renames, and Space shows
 or hides the selected row.
+
+**In a part document** (`.part.hxd`) the panel is headed **PART** and starts with
+the tree of the part's features. The modelling tools for the current sketch or
+face are below it, under **PART TOOLS**. In a short panel the tools scroll and the
+tree keeps at least three rows. Messages about a sketch or a refused edit appear
+between the two.
 
 While a simulation exists the panel says "Simulation active. Press Stop to
 edit." with a **Stop** button beside it, and editing commands are disabled;
@@ -221,16 +235,23 @@ door preview controls here, and in Simulate the guard's state. See
 
 ### Sensors
 
-The robots and sensors in the document, and the simulation controls.
+The robots and sensors in the document, and the simulation's configuration.
 
 - **ROBOTS** lists the configured robots; click one to select it.
 - **SENSORS** lists its sensors. **LiDAR**, **IMU** and **Camera** add one;
   **Remove** removes the selected one. The selected sensor's settings appear
   below.
-- **SIMULATION** shows the mode and whether changes are pending, with
-  **Apply** (or **Rebuild**), **Undo**, **Redo**, **Run**, **Pause**, **Step**,
-  **Reset** and **Stop**, and a choice of **Test backend** or **MuJoCo**.
-- For a script-owned setup: **Reload script**, **Enable overrides** or
+- **PHYSICS** names the backend, with a choice of **Test backend** or **MuJoCo**.
+- **PREVIEW FIDELITY** sets what **Preview** in the toolbar runs.
+- **SIMULATION** has **Apply**, or **Rebuild** once a simulation has been built.
+  It is the filled button only while a simulation exists and has changes waiting;
+  the top of the panel then says "Pending changes · rebuild required". Without a
+  simulation there is no need to press it, because Play builds the current
+  configuration. Use the toolbar to play, pause, step, reset and stop, and to undo
+  and redo.
+- For a script-owned setup, **SIMULATION** also has **Undo**, **Redo**, **Run**,
+  **Pause**, **Step**, **Reset** and **Stop**, and the panel adds
+  **Reload script**, **Enable overrides** or
   **Disable overrides**, **Revert simulation**, **Remove stale**, and per-sensor
   rate and revert buttons. Each value is marked as coming from the script or an
   override.

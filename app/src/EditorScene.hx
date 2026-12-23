@@ -325,6 +325,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   public var selectionRevision(get, never):Int;
   function get_selectionRevision():Int return selection.revision;
   public var onSelectionChanged:Null<Void->Void> = null;
+  /** Told why a part refused to apply its sketch draft. */
+  public var onSketchRefused:Null<String->Void> = null;
   /** Optional hierarchy selection, including members of a selected assembly group. */
   public var sourceMap:Null<materia.project.SceneSourceMap> = null;
   /** Recorded histories of generated parts; rolling one back swaps that part's geometry and step rows. */
@@ -841,6 +843,18 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   /** A key for the sketch scope (a tool letter, Escape, Enter, Delete, ctrl+z, ...); true when something used it. */
   public function sketchKey(name:String):Bool return sketchController.key(name);
+
+  /**
+   * A key pressed while sketching. When a double click on a dimension opened the draft, Enter also applies it and Escape
+   * also closes it. Every other key goes to `sketchKey`.
+   */
+  public function sketchInput(name:String):Bool {
+    final project = part;
+    if (project == null || !project.editingOnlyDimension || (name != "Enter" && name != "Escape"))
+      return sketchKey(name);
+    project.finishDimension(name == "Enter");
+    return true;
+  }
 
   public function previewPattern(group:String, command:String, key:String, text:Null<String>):Void
     sketchController.previewPattern(group, command, key, text);
@@ -4048,7 +4062,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   public function hasUnsavedSketchDraftChanges():Bool {
-    if (part?.featureDraft != null || part?.editingSketch == true) return true;
+    if (part?.hasDraftChanges == true) return true;
     var present = activeSketchEdit != null;
     return present != savedSketchDraftPresent || (present && sketchDraftRevision != savedSketchDraftRevision);
   }

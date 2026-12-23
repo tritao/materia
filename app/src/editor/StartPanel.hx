@@ -78,14 +78,7 @@ import haxeon.ui.widgets.text.Text;
     var recentCards:Array<Keyed> = [];
     var recent = recentFiles(app);
     for (path in recent) {
-      var target = path;
-      recentCards.push(new Keyed("recent:" + path,
-        card(app, std.fs.Path.of(path).name(), IconName.NewFile, [shorten(({var _p = std.fs.Path.of(path).parent();
-      _p == null ? "" : _p.toString();
-      }),
-        34)], null, interactive, () -> {
-        app.requestOpenPath(target);
-      })));
+      recentCards.push(new Keyed("recent:" + path, recentCard(app, path, interactive)));
     }
     rows.push(new Keyed("recent",
       recentCards.length == 0 ? new Text("Files you open or save appear here.",
@@ -203,10 +196,6 @@ import haxeon.ui.widgets.text.Text;
       enabled:Bool):View {
     var tokens = app.appearance.theme.tokens;
     var title = variant ? ExampleBrowser.variantTitle(entry) : entry.title;
-    var detailsStyle = new LayoutStyle();
-    detailsStyle.childGap = 4.0;
-    detailsStyle.padding = new Insets(10.0, 10.0, 10.0, 10.0);
-    detailsStyle.width = LayoutAxis.grow();
     var details = [new Keyed("title",
       new Text(title, null, tokens.textPrimary, TextStyleOverride.text(Length.px(14.0))))];
     details = details.concat(description(app, entry.description, exampleBadge(entry)));
@@ -225,6 +214,46 @@ import haxeon.ui.widgets.text.Text;
         new Keyed("icon", new Icon(IconName.ArrowRight, Length.px(12.0), tokens.accent))
       ],
       actionStyle)));
+    return pictureCard(title,
+      StartExamplePreview.build(family, entry, tokens.accent, tokens.border, width, app.thumbnails),
+      details,
+      width,
+      enabled,
+      () -> app.requestExample(entry),
+      "Open " + entry.title);
+  }
+
+  /** A recent file: with its picture when saving it left one, otherwise a plain card. */
+  static function recentCard(app:ReferenceEditorApp, path:String, enabled:Bool):View {
+    var name = std.fs.Path.of(path).name(), parent = std.fs.Path.of(path).parent();
+    var lines = [shorten(parent == null ? "" : parent.toString(), 34)];
+    var open = () -> app.requestOpenPath(path);
+    var image = app.thumbnails.load(path);
+    if (image == null) return card(app, name, IconName.NewFile, lines, null, enabled, open);
+    var tokens = app.appearance.theme.tokens, title = shorten(name, 28);
+    var details = [new Keyed("title",
+      new Text(title, null, tokens.textPrimary, TextStyleOverride.text(Length.px(14.0))))];
+    return pictureCard(title,
+      StartExamplePreview.framed(image, tokens.border, CARD_WIDTH),
+      details.concat(description(app, lines, null)),
+      CARD_WIDTH,
+      enabled,
+      open,
+      "Open " + name);
+  }
+
+  /** One button with `preview` above its padded `details`; `accessibleName` says what it opens. */
+  static function pictureCard(title:String,
+      preview:View,
+      details:Array<Keyed>,
+      width:Float,
+      enabled:Bool,
+      onClick:Void->Void,
+      accessibleName:String):View {
+    var detailsStyle = new LayoutStyle();
+    detailsStyle.childGap = 4.0;
+    detailsStyle.padding = new Insets(10.0, 10.0, 10.0, 10.0);
+    detailsStyle.width = LayoutAxis.grow();
     var labelStyle = new LayoutStyle();
     labelStyle.width = LayoutAxis.grow();
     labelStyle.height = LayoutAxis.fit();
@@ -232,12 +261,12 @@ import haxeon.ui.widgets.text.Text;
     style.width = LayoutAxis.fixed(width);
     style.height = LayoutAxis.fit();
     style.padding = new Insets(0, 0, 0, 0);
-    var button = new Button(title, style, () -> app.requestExample(entry), enabled, ButtonVariant.Secondary, null,
+    var button = new Button(title, style, onClick, enabled, ButtonVariant.Secondary, null,
       null, null, null, null, null, new Column([
-        new Keyed("preview", StartExamplePreview.build(family, tokens.accent, Math.max(1.0, width - 24.0))),
+        new Keyed("preview", preview),
         new Keyed("details", new Column(details, detailsStyle))
       ],
-      labelStyle), null, null, "Open " + entry.title);
+      labelStyle), null, null, accessibleName);
     return button;
   }
 

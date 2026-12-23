@@ -1638,7 +1638,9 @@ class ProjectDocumentSession implements Observable {
       if (!absolute.endsWith(".part.hxd")) throw "Save a part with the .part.hxd extension";
       if (part.recovering)
         throw new Exception("Repair the unresolved references and apply the rebuilt part before saving");
-      if (part.editingFeature) throw new Exception("Apply or cancel feature edits before saving");
+      if (part.hasDraftChanges) throw new Exception("Apply or cancel feature edits before saving");
+      // A draft that changed nothing has nothing to lose.
+      if (part.editingFeature) part.cancelFeature();
       AtomicWrite.text(absolute, part.current.source);
       path = absolute;
       document.markSaved();

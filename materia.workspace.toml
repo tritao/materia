@@ -325,6 +325,11 @@ tags = ["cadkit"]
 shards = 4
 
 [[projects]]
+path = "app/tests/usability/haxeon.toml"
+name = "app-usability"
+tags = ["cadkit"]
+
+[[projects]]
 path = "core/kinematicskit/tests/haxeon.toml"
 name = "kinematicskit"
 

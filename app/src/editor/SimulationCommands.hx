@@ -126,7 +126,7 @@ import haxeon.ui.core.UiKey;
     app.commands.register(new Command("sim.stop",
       "Simulation: Stop and return to Design",
       transport(() -> app.stopSimulation()),
-      null,
+      new Shortcut(UiKey.F8),
       () -> available() && (simulation.isActive() || app.kinematicPreview != null)));
     app.commands.register(new Command("sim.rebuild",
       "Simulation: Apply / Rebuild",

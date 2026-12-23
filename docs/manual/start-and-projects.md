@@ -33,7 +33,8 @@ artifact. The window appears first, then the project builds in the
 background. While it builds, the lower toolbar row shows a spinner, the
 project's name, the current phase and the elapsed seconds, with a **Cancel**
 button. The rest of the editor stays usable. If the build fails, the same row
-shows the error with **Dismiss**, and the message is also in the Console.
+shows the start of the error, with **Details** to open the Console at the full
+message, **Copy** to copy it, and a close icon to dismiss it.
 
 The first open of a project compiles its code, which can take a while. Later
 opens reuse the cached build and, for most examples, the cached geometry. What
@@ -159,15 +160,20 @@ scene that has never been saved.
 - an HXD design (`.hxd`), such as a part or a building;
 - a `.mtrg` scene artifact, which opens in the background like a project.
 
-A project manifest opened with Open loads without progress or **Cancel**, and the
-window does not respond until it is done. For a project that takes long to build,
-use `--project`.
+Once you accept the prompt, a project manifest builds in the background like
+`--project`: the lower toolbar row shows the phase, the elapsed time and
+**Cancel**, and the window stays responsive. A saved `.materia` document that
+belongs to a project still rebuilds it without progress or **Cancel**, and the
+window does not respond until it is done.
 
 ### Document tabs
 
 Each document has its own tab, so opening one never replaces another. New, Open,
 recent files and examples use the current tab only if it is empty and untitled;
 otherwise they add one. Opening a file that is already open switches to its tab.
+Open adds the tab only when the document is ready: declining the **Run project
+code?** prompt, cancelling the build, or a file that fails to open leaves your
+tabs as they were.
 
 | Action | Shortcut |
 |---|---|
@@ -190,7 +196,9 @@ names the code; choose **Run code and open** or **Cancel**. A document that
 refers to a prebuilt `.mtrg` opens without asking.
 
 **Errors.** A file that cannot be read or saved shows a **Scene document
-error** dialog; **Close** dismisses it and the previous document stays open.
+error** dialog; **Close** dismisses it and the previous document stays open. A
+project that fails while building in the background shows its error in the lower
+toolbar row instead, with **Details** and **Copy**.
 
 ## What a saved document holds
 

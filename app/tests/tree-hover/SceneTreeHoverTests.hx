@@ -131,10 +131,13 @@ class SceneTreeHoverTests {
     var root = submit();
     if (expansionOnly && host != null) {
       var key = host.treeModel.assemblyKey();
+      var rowLabel = host.treeModel.accessibleLabel(key);
+      if (rowLabel == null) rowLabel = key;
       for (cycle in 0...12) {
         var target:Null<RenderNode> = null;
         root.walk(row -> {
-          if (row.semantics != null && row.semantics.role == AccessibilityRole.TreeItem && row.semantics.label == key)
+          if (row.semantics != null && row.semantics.role == AccessibilityRole.TreeItem
+            && row.semantics.label == rowLabel)
             row.walk(node -> {
               if (node.semantics != null && node.semantics.role == AccessibilityRole.Button
                 && (node.semantics.label == "Expand" || node.semantics.label == "Collapse")) target = node;

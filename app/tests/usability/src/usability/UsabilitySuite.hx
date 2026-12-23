@@ -46,8 +46,14 @@ class UsabilitySuite {
     {name: "responsiveShellWidths", run: suite -> suite.responsiveShellWidths()},
     {name: "reopenClosedPanels", run: suite -> suite.reopenClosedPanels()},
     {name: "tabUnification", run: suite -> suite.tabUnification()},
-    {name: "errorStatusBar", run: suite -> suite.errorStatusBar()}
+    {name: "errorStatusBar", run: suite -> suite.errorStatusBar()},
+    {name: "sketchPreservation", run: suite -> suite.sketchPreservation()},
+    {name: "keyboardAndEscape", run: suite -> suite.keyboardAndEscape()},
+    {name: "minimalWidth600", run: suite -> suite.minimalWidth600()}
   ];
+
+  /** The accessible name of the open command palette. */
+  static inline var PALETTE = "Command palette";
 
   final fonts:FontCollection;
   final directory:String;
@@ -167,9 +173,7 @@ class UsabilitySuite {
 
     editor.clickNode(editor.requireRow("Rectangle"));
     check(editor.visible("Position X (m)", AccessibilityRole.TextField), "the Inspector shows the selected object");
-    observe(accessibleName(editor, "Rectangle") == "Rectangle",
-      'the hierarchy row shown as "Rectangle" is announced as "'
-      + accessibleName(editor, "Rectangle") + '", its internal id');
+    checkRowName(editor, "Rectangle");
 
     editor.doubleClick("Rectangle", AccessibilityRole.Text);
     check(editor.fieldValue("Console output").indexOf("Framed") >= 0, "double-clicking a row frames its object");
@@ -189,6 +193,7 @@ class UsabilitySuite {
     editor.replaceText("Name", "Table");
     editor.pressKey(UiKey.Enter);
     check(editor.row("Table") != null && editor.row("Rectangle") == null, "renaming updates the hierarchy");
+    checkRowName(editor, "Table");
     // With the focus on the tree, the shortcut is the editor's and not a text field's own.
     editor.clickNode(editor.requireRow("Table"));
     editor.pressKey(UiKey.Z, UiModifier.Control);
@@ -386,6 +391,142 @@ class UsabilitySuite {
     step("failure in console");
   }
 
+  /** Draws in a sketch, leaves for another tab and comes back to it, and steps through the sketch's own history. */
+  function sketchPreservation():Void {
+    var editor = launch();
+    editor.click("Add", AccessibilityRole.Button);
+    editor.click("Empty part", AccessibilityRole.MenuItem);
+    editor.requireRow("Part");
+    editor.clickNode(editor.reveal("Create sketch", AccessibilityRole.Button));
+    check(editor.visible("Sketch", AccessibilityRole.Tab), "starting a sketch opens its panel");
+    // The Sketch panel has an Undo of its own; with the Inspector in front, the only one in sight is the toolbar's.
+    editor.click("Inspector", AccessibilityRole.Tab);
+    check(editor.shows("Sketch is empty"), "a new sketch says that it is empty");
+    editor.clickNode(editor.reveal("Add rectangle", AccessibilityRole.Button));
+    var drawn = sketchStatus(editor);
+    check(drawn != null, "the sketch says how far its rectangle is defined");
+    step("rectangle drawn");
+
+    openNewTab(editor);
+    check(editor.row("Part") == null, "the new tab starts empty");
+    check(!editor.visible("Sketch", AccessibilityRole.Tab), "the sketch stays with its own tab");
+    step("other tab");
+    editor.click("Untitled (unsaved)", AccessibilityRole.Button);
+    editor.requireRow("Part");
+    check(editor.visible("Sketch", AccessibilityRole.Tab), "the sketch is still open after switching tabs");
+    editor.click("Inspector", AccessibilityRole.Tab);
+    check(sketchStatus(editor) == drawn, "the rectangle is still in the sketch after switching tabs");
+    step("back in the sketch");
+
+    editor.click("Undo", AccessibilityRole.Button);
+    checkEmptySketch(editor, "Undo");
+    editor.click("Redo", AccessibilityRole.Button);
+    check(sketchStatus(editor) == drawn, "Redo brings the rectangle back");
+    editor.pressKey(UiKey.Z, UiModifier.Control);
+    checkEmptySketch(editor, "Ctrl+Z");
+    // With nothing left to undo in the sketch, the shortcut must not reach the document, which would drop the sketch.
+    editor.pressKey(UiKey.Z, UiModifier.Control);
+    checkEmptySketch(editor, "Ctrl+Z in an empty sketch");
+    editor.pressKey(UiKey.Z, UiModifier.Control | UiModifier.Shift);
+    check(sketchStatus(editor) == drawn, "Ctrl+Shift+Z brings the rectangle back");
+    step("sketch history");
+
+    editor.clickNode(editor.reveal("Apply sketch", AccessibilityRole.Button));
+    check(!editor.visible("Sketch", AccessibilityRole.Tab), "the sketch that was kept can still be applied");
+    editor.requireRow("Part");
+    step("sketch applied");
+  }
+
+  /** Deletes with the key, edits text with the same key, and leaves menus and the command palette with Escape. */
+  function keyboardAndEscape():Void {
+    var editor = launch();
+    addObject(editor, "Rectangle");
+    editor.clickNode(editor.requireRow("Rectangle"));
+    editor.pressKey(UiKey.Delete);
+    check(editor.row("Rectangle") == null, "Delete removes the selected object");
+    step("deleted by key");
+    editor.pressKey(UiKey.Z, UiModifier.Control);
+    check(editor.row("Rectangle") != null, "Ctrl+Z brings it back");
+
+    editor.clickNode(editor.requireRow("Rectangle"));
+    editor.clickNode(editor.reveal("Name", AccessibilityRole.TextField));
+    editor.pressKey(UiKey.Home);
+    editor.pressKey(UiKey.Delete);
+    check(editor.fieldValue("Name") == "ectangle",
+      "Delete removes the character after the caret, got " + editor.fieldValue("Name"));
+    check(editor.row("Rectangle") != null, "Delete in a text field keeps the selected object");
+    // At the end of the text there is nothing to remove, and the key must still not reach the object.
+    editor.pressKey(UiKey.End);
+    editor.pressKey(UiKey.Delete);
+    check(editor.fieldValue("Name") == "ectangle" && editor.row("Rectangle") != null,
+      "Delete at the end of the text does nothing");
+    step("delete in a field");
+    editor.pressKey(UiKey.Enter);
+    check(editor.row("ectangle") != null, "Enter commits the edited name");
+    editor.replaceText("Name", "Rectangle");
+    editor.pressKey(UiKey.Enter);
+
+    editor.click("More editor actions");
+    escapeMenu(editor, "Show Start page", "the More menu");
+    editor.click("Add", AccessibilityRole.Button);
+    escapeMenu(editor, "Mounting plate", "the Add menu");
+    editor.rightClickNode(editor.requireRow("Rectangle"));
+    escapeMenu(editor, "Isolate selected", "the row's menu");
+
+    editor.clickNode(editor.requireRow("Rectangle"));
+    editor.pressKey(UiKey.K, UiModifier.Control);
+    check(editor.visible(PALETTE), "Ctrl+K opens the command palette");
+    step("palette");
+    editor.typeText("Delete");
+    editor.pressKey(UiKey.Escape);
+    check(!editor.visible(PALETTE), "Escape closes the command palette");
+    check(editor.row("Rectangle") != null, "leaving the palette runs nothing");
+    check(editor.enabled("Delete", AccessibilityRole.Button), "leaving the palette keeps the selection");
+    editor.pressKey(UiKey.K, UiModifier.Control);
+    check(editor.visible(PALETTE), "the palette opens again after Escape");
+    editor.pressKey(UiKey.Escape);
+    check(!editor.visible(PALETTE), "Escape closes it again");
+    step("palette closed");
+  }
+
+  /** Builds, undoes and simulates in a 600 pixel wide window, where the toolbar is at its smallest. */
+  function minimalWidth600():Void {
+    var editor = launch();
+    addObject(editor, "Rectangle");
+    var at = " at 600x500";
+    editor.resize(600.0, 500.0);
+    var design = named(editor, ["Design", "Design mode"], at),
+      simulate = named(editor, ["Simulate", "Simulate mode"], at),
+      play = named(editor, ["Play", "Simulation: Play"], at);
+    checkUsable(editor, ["New", "Open", "Save", "More editor actions", "Add", design, simulate, play], at);
+    step("design" + at);
+
+    addObject(editor, "Mounting plate");
+    step("object added" + at);
+    // Undo and Redo may have no room in the toolbar; the More menu always has them.
+    fromMore(editor, "Undo");
+    check(editor.row("Mounting plate") == null, "More > Undo removes the object" + at);
+    fromMore(editor, "Redo");
+    check(editor.row("Mounting plate") != null, "More > Redo brings it back" + at);
+
+    editor.click(simulate, AccessibilityRole.Button);
+    checkUsable(editor, ["More editor actions", design, simulate, play], at);
+    step("simulate" + at);
+    editor.click(design, AccessibilityRole.Button);
+    editor.click(play, AccessibilityRole.Button);
+    var pauses = ["Pause", "Simulation: Pause"];
+    editor.waitFor("the simulation to run" + at,
+      _ -> [for (name in pauses) if (editor.visible(name, AccessibilityRole.Button)) name].length > 0);
+    var stop = named(editor, ["Stop", "Simulation: Stop and return to Design"], at);
+    checkUsable(editor, ["More editor actions", named(editor, pauses, at), stop], at);
+    step("running" + at);
+    editor.click(stop, AccessibilityRole.Button);
+    editor.waitFor("the return to Design" + at,
+      _ -> editor.visible(play, AccessibilityRole.Button) && editor.row("Rectangle") != null);
+    checkUsable(editor, ["Add", design, play], at);
+    step("back to design" + at);
+  }
+
   // Checks of the audit itself
 
   /** Each rule reports the mistake it is for, and a correct screen reports nothing. */
@@ -470,6 +611,68 @@ class UsabilitySuite {
     var semantics = editor.requireRow(row).semantics;
     var label = semantics == null ? null : semantics.label;
     return label == null ? "" : label;
+  }
+
+  /**
+   * The row showing `label` has an accessible name, which should be the one a user reads. A row still announced by its
+   * internal ID is reported without failing the journey.
+   */
+  function checkRowName(editor:UiDriver, label:String):Void {
+    var name = accessibleName(editor, label);
+    check(name.trim() != "", 'the hierarchy row "$label" has an accessible name');
+    observe(name.indexOf(label) >= 0,
+      'the hierarchy row shown as "$label" is announced as "$name", which is not its readable name');
+  }
+
+  /** Clicks the tab strip's New tab, whose name ends in the shortcut it has now. */
+  static function openNewTab(editor:UiDriver):Void {
+    var names = [for (label in editor.labels(AccessibilityRole.Button)) if (label.startsWith("New tab")) label];
+    check(names.length == 1, "the tab strip offers one New tab");
+    editor.click(names[0], AccessibilityRole.Button);
+  }
+
+  /** What the Inspector says of a sketch with something in it; null when the sketch is empty or none is open. */
+  static function sketchStatus(editor:UiDriver):Null<String> {
+    for (label in editor.labels(AccessibilityRole.Text))
+      if (label.indexOf("degrees of freedom") >= 0) return label;
+    return null;
+  }
+
+  static function checkEmptySketch(editor:UiDriver, action:String):Void {
+    check(editor.visible("Sketch", AccessibilityRole.Tab), action + " keeps the sketch open");
+    check(editor.shows("Sketch is empty"), action + " leaves the sketch without its rectangle");
+    check(editor.row("Part") != null, action + " keeps the part");
+  }
+
+  /** The open menu offering `item` closes on Escape, and nothing else happens to the scene. */
+  function escapeMenu(editor:UiDriver, item:String, menu:String):Void {
+    check(editor.visible(item, AccessibilityRole.MenuItem), menu + " opens");
+    step(menu);
+    editor.pressKey(UiKey.Escape);
+    check(editor.labels(AccessibilityRole.MenuItem).length == 0, "Escape closes " + menu);
+    check(editor.row("Rectangle") != null, "Escape from " + menu + " keeps the object");
+  }
+
+  /** Runs an item of the More menu, scrolling the menu to it as a small window needs. */
+  static function fromMore(editor:UiDriver, item:String):Void {
+    editor.click("More editor actions");
+    editor.clickNode(editor.reveal(item, AccessibilityRole.MenuItem));
+  }
+
+  /** Each named button can be seen and used, and the audit finds nothing flat, cut off or overflowing in it. */
+  function checkUsable(editor:UiDriver, names:Array<String>, at:String):Void {
+    var findings = UiAudit.inspect(editor.tree(), editor.frame, fonts).findings;
+    for (name in names) {
+      check(editor.visible(name, AccessibilityRole.Button) && editor.enabled(name, AccessibilityRole.Button),
+        '"$name" is usable' + at);
+      var button = UiDriver.describe(editor.require(name, AccessibilityRole.Button));
+      for (finding in findings) {
+        if (finding.rule != ZeroSizeControl && finding.rule != OffscreenControl && finding.rule != TextOverflow)
+          continue;
+        // The finding is about the button itself, or about the text inside it.
+        check(finding.subject != button && finding.place.indexOf(button) < 0, finding.toString() + at);
+      }
+    }
   }
 
   static function examplesShown(editor:UiDriver):Int {

@@ -128,8 +128,8 @@ import haxeon.ui.core.UiKey;
     }, null, () -> app.perspectiveViewport != null && app.perspectiveViewport.isSliced());
     simple("sketch.copy", "Copy", "copy");
     simple("sketch.paste", "Paste", "paste");
-    add("sketch.escape", "Cancel the gesture, then the tool, then the selection", () -> app.scene.sketchKey("Escape"),
+    add("sketch.escape", "Cancel the gesture, then the tool, then the selection", () -> app.scene.sketchInput("Escape"),
       shared);
-    add("sketch.enter", "Finish the gesture", () -> app.scene.sketchKey("Enter"), shared);
+    add("sketch.enter", "Finish the gesture", () -> app.scene.sketchInput("Enter"), shared);
   }
 }

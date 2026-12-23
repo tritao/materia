@@ -32,8 +32,8 @@ A simulation exists from the first Play or Step until Stop. While it exists:
 
 ## The transport controls
 
-The transport buttons are in the middle of the lower toolbar row. The Sensors
-panel has the same controls.
+The transport buttons are in the middle of the lower toolbar row. In a
+scene owned by a setup script, the Sensors panel has them too, except Preview.
 
 | Button | Shortcut | What it does |
 |---|---|---|
@@ -42,7 +42,7 @@ panel has the same controls.
 | **Preview** | none | Runs at the fidelity chosen under **PREVIEW FIDELITY** in the Sensors panel. Kinematic moves the geometry only, without physics. |
 | **Step** | F10 | Builds the simulation if needed and advances it by one step. Disabled while running. |
 | **Reset** | Shift+F5 | Returns the simulation to its starting state and stays in Simulate. |
-| **Stop** | none | Discards the simulation, returns the scene to its design pose, and switches back to the mode you were in before Play. |
+| **Stop** | F8 | Discards the simulation, returns the scene to its design pose, and switches back to the mode you were in before Play. |
 
 The button tooltips show the current shortcuts, including any you changed.
 

@@ -46,11 +46,11 @@ import haxeon.ui.widgets.text.TextField;
       leadingIcon: IconName.Close);
     var style = ReferenceEditorApp.actionRowStyle();
     style.childGap = 6.0;
-    return new Row([
-      new Keyed("label", new Text(label)),
-      new Keyed("apply", apply),
-      new Keyed("cancel", cancel)
-    ], style);
+    final items = [new Keyed("label", new Text(label)), new Keyed("apply", apply), new Keyed("cancel", cancel)];
+    final problem = scene.part?.sketchMessage ?? "";
+    if (problem != "")
+      items.push(new Keyed("problem", new Text(problem, null, app.appearance.theme.tokens.danger)));
+    return new Row(items, style);
   }
 
   /** The sketch dock panel's rows, in sections that can be folded away (folded state is the app's, per section name). */
@@ -153,6 +153,7 @@ import haxeon.ui.widgets.text.TextField;
       : diagnostic.status + " · " + diagnostic.degreesOfFreedom + " degrees of freedom";
     result.push(new Keyed("sketch-status", new Text(status)));
     var message = scene.sketchMessage();
+    if (message == "") message = scene.part?.sketchMessage ?? "";
     if (message != "") result.push(new Keyed("sketch-message", new Text(message)));
     var repairs:Array<Keyed> = [];
     if (scene.sketchSupportsCommand("fully-define"))

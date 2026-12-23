@@ -448,7 +448,7 @@ private typedef InputProbe = {
     editor.workspace.setRoot(DockNode.Panel("bim"));
     showPanel(editor, frame, frames, "bim");
     for (cycle in 0...cycles) {
-      select(app.BimSpatialTree.ElementPrefix + project.id.value);
+      select(project.name);
       step("bim-select-project", cycle);
       if (value("Name") != project.name) throw "BIM spatial selection did not open the inspector: "
         + value("Name") + " expected " + project.name;
@@ -481,7 +481,7 @@ private typedef InputProbe = {
         throw "BIM inspector did not observe the replacement property schema";
       click(editor, Target.button(["Types"]));
       step("bim-types", cycle);
-      select(app.BimTypeTree.DefinitionPrefix + definition.id.value);
+      select(definition.name);
       step("bim-select-type", cycle);
       var previousRevision = definition.revision;
       definition.setDefault("width", 1100 + cycle);
@@ -491,7 +491,7 @@ private typedef InputProbe = {
       step("bim-type-restore", cycle);
       if (number("width (mm)") != 1000)
         throw "BIM metadata revision repeated after restoring a definition revision";
-      select(app.BimTypeTree.InstancePrefix + instance.id.value);
+      select(instance.name);
       step("bim-select-instance", cycle);
       instance.setOverride("width", 900 + cycle);
       step("bim-instance-override", cycle);

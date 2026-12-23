@@ -13,6 +13,24 @@ import nativekit.scene.GeometryData;
 import std.expression.Value;
 import cadkit.parametric.HxdSketchPatch;
 
+/** A refused edit, kept until it is repaired, replaced or discarded. */
+private class PartFailure {
+  public final step:String;
+  public final reason:String;
+  public final source:Null<String>;
+  public final picks:Array<HxdPickTarget>;
+  public final affected:Array<String>;
+
+  public function new(step:String, reason:String, source:Null<String>, picks:Array<HxdPickTarget>,
+      affected:Array<String>) {
+    this.step = step;
+    this.reason = reason;
+    this.source = source;
+    this.picks = picks;
+    this.affected = affected;
+  }
+}
+
 /** Source snapshots belong to the desktop undo stack. A projection owns only the live CAD resources. */
 class HxdPartProject implements std.Observable {
   public final scene:EditorScene;
@@ -44,7 +62,6 @@ class HxdPartProject implements std.Observable {
     final step = id == null ? null : timeline.find(item -> id == item.id);
     if (step == focusedStep) return false;
     focusedStep = step;
-    clearFailure();
     return true;
   }
 
@@ -53,7 +70,6 @@ class HxdPartProject implements std.Observable {
     final step = index < 0 ? null : timeline[index];
     if (!rolledBack && step != null && step.active && step.kind == "constrained"
       && !activateSketch(step.id)) return false;
-    clearFailure();
     focusedStep = step;
     scene.partFocusChanged();
     return true;
@@ -82,7 +98,6 @@ class HxdPartProject implements std.Observable {
       report(failure.message);
       return false;
     }
-    clearFailure();
     shownIndex = index;
     focusedStep = end ? null : timeline[index];
     scene.partFocusChanged();
@@ -109,7 +124,10 @@ class HxdPartProject implements std.Observable {
   var feedback:String = "";
   var feedbackRevision:Int = -1;
   public var sketchMessage(get, never):String;
-  function get_sketchMessage():String return feedbackRevision == scene.sketchRevision() ? feedback : "";
+  function get_sketchMessage():String {
+    final latest = feedbackRevision == scene.sketchRevision() ? feedback : "";
+    return latest == "" ? failureReason : latest;
+  }
 
   public function report(message:String):Void {
     feedbackRevision = scene.sketchRevision();
@@ -286,6 +304,10 @@ class HxdPartProject implements std.Observable {
   public var affected(default, null):Array<String> = [];
   var previewSerial:Int = 0;
   var failedSource:Null<String>;
+  /** Why the committed part refused its last edit. Shown whenever there is no newer message. */
+  var failureReason:String = "";
+  /** The failure set aside while a draft is open. Cancelling the draft brings it back. */
+  var heldFailure:Null<PartFailure>;
   public var pickingReference(get, never):Bool;
   function get_pickingReference():Bool return featureDraft?.replacement?.picking == true;
 
@@ -308,6 +330,7 @@ class HxdPartProject implements std.Observable {
     brokenPicks = input.before;
     failedStep = brokenPicks.length == 0 ? null : input.id;
     failedSource = null;
+    failureReason = "";
     report("");
   }
 
@@ -321,12 +344,14 @@ class HxdPartProject implements std.Observable {
         return false;
     };
     final input = new PartReferenceDraft(repair, brokenPicks);
+    final kept = featureDraft == null ? currentFailure() : heldFailure;
     try showReferenceSource(input) catch (problem:Exception) {
       repair.close();
       report(problem.message);
       return false;
     }
     releaseDraft();
+    heldFailure = kept;
     historyStep = timeline.find(step -> step.id == target.owner);
     focusedStep = historyStep;
     featureDraft = new PartFeatureDraft(input);
@@ -365,19 +390,52 @@ class HxdPartProject implements std.Observable {
     brokenPicks = [];
     failedSource = null;
     failedStep = null;
+    failureReason = "";
     affected = [];
     report("");
   }
 
+  function currentFailure():Null<PartFailure> {
+    final step = failedStep;
+    return step == null ? null : new PartFailure(step, failureReason, failedSource, brokenPicks, affected);
+  }
+
+  /** A draft reports its own failures. Set the committed part's aside until the draft ends. */
+  function holdFailure():Void {
+    if (heldFailure == null) heldFailure = currentFailure();
+    clearFailure();
+  }
+
+  function restoreFailure():Void {
+    final held = heldFailure;
+    if (held == null) return;
+    heldFailure = null;
+    failedStep = held.step;
+    failureReason = held.reason;
+    failedSource = held.source;
+    brokenPicks = held.picks;
+    affected = held.affected;
+  }
+
+  /** Drops a refused edit and its repairs. The committed part never contained it. */
+  public function discardFailure():Void {
+    if (!editingFeature) clearFailure();
+  }
+
   function markFailure(id:String):Void {
     failedStep = id;
+    failureReason = "";
     affected = current.partDocument?.affectedSteps(id) ?? [];
   }
 
   function failEdit(id:String, reason:String):Void {
     if (failedStep == null) markFailure(id);
+    report(describeFailure(reason));
+  }
+
+  function describeFailure(reason:String):String {
     final failed = timeline.find(step -> failedStep == step.id);
-    report(failed == null ? reason : failed.label + " • " + reason);
+    return failed == null ? reason : failed.label + " • " + reason;
   }
 
   /** Only the mesh is temporary. Keep the live CAD document and undo stack at the committed tip. */
@@ -397,7 +455,7 @@ class HxdPartProject implements std.Observable {
     if (editingFeature || rolledBack || index < 0 || index >= timeline.length || current.isDisposed) return false;
     final step = timeline[index];
     if (!canEditFeature(step) || !focusStep(index)) return false;
-    clearFailure();
+    holdFailure();
     try {
       if (step.kind == "constrained") {
         showFeature(current, step.id);
@@ -418,6 +476,7 @@ class HxdPartProject implements std.Observable {
       return true;
     } catch (failure:Exception) {
       if (historyStep != null) cancelFeature();
+      restoreFailure();
       report(failure.message);
       return false;
     }
@@ -515,6 +574,41 @@ class HxdPartProject implements std.Observable {
     historyStep = null;
     releaseDraft();
     clearFailure();
+    restoreFailure();
+  }
+
+  /** Whether the open draft holds work that closing it would lose. */
+  public var hasDraftChanges(get, never):Bool;
+  function get_hasDraftChanges():Bool {
+    final feature = featureDraft;
+    if (feature != null) return feature.pending || feature.validSource != current.source;
+    if (!editingSketch) return false;
+    // The sketch editor changes in place. Subscribe views to its revision.
+    final _ = scene.sketchRevision();
+    return scene.sketchEditor()?.canUndo() == true
+      || (scene.sketchEditingDimension() != null && scene.sketchDimensionText() != typedFrom);
+  }
+
+  /** What the open draft edits, for prompts. Null when no draft is open. */
+  public function draftLabel():Null<String> {
+    final sketch = binding;
+    final feature = featureDraft;
+    if (sketch == null && feature == null) return null;
+    final step = sketch == null ? historyStep : timeline.find(item -> item.id == sketch.view.id);
+    if (step != null) return step.label;
+    return feature == null ? "new sketch" : "new " + feature.input.kind;
+  }
+
+  /** Publishes the open draft, including a dimension that is still being typed. */
+  public function applyDraft():Result<Bool, String> {
+    if (editingSketch) {
+      if (!commitDimension()) return Err(scene.sketchDimensionError());
+      return applySketch();
+    }
+    return switch applyFeature() {
+      case Err(""): Err("Finish or cancel this edit first");
+      case result: result;
+    };
   }
 
   public function cancelFeature():Void {
@@ -573,6 +667,7 @@ class HxdPartProject implements std.Observable {
   }
 
   function openDraft(next:HxdSketchDraft):Bool {
+    holdFailure();
     if (scene.partEdgeSegments != null) scene.partFocusChanged();
     final space = next.view.space;
     scene.sketchController.open(next.draft, () -> space);
@@ -580,6 +675,14 @@ class HxdPartProject implements std.Observable {
     report("");
     return true;
   }
+
+  /** The text a dimension showed when typing began. */
+  @:unobservable var typedFrom:String = "";
+  /** The draft was opened only to type over one dimension, so finishing the number finishes the draft. */
+  var dimensionOnly:Bool = false;
+  public var editingOnlyDimension(get, never):Bool;
+  function get_editingOnlyDimension():Bool
+    return editingSketch && dimensionOnly && scene.sketchEditingDimension() != null;
 
   public function beginDimension(id:String):Bool {
     final view = activeSketch;
@@ -598,15 +701,40 @@ class HxdPartProject implements std.Observable {
       }
     } else if (binding == null) return false;
     report("");
-    return beginSketch() && scene.sketchController.beginDimensionEdit(id);
+    final idle = binding == null;
+    if (!beginSketch()) return false;
+    if (!scene.sketchController.beginDimensionEdit(id)) {
+      if (idle) cancelSketch();
+      return false;
+    }
+    dimensionOnly = idle;
+    typedFrom = scene.sketchDimensionText();
+    return true;
+  }
+
+  /** Enters the number being typed, if any. False leaves it open with the reason in `sketchDimensionError`. */
+  function commitDimension():Bool {
+    if (scene.sketchEditingDimension() == null) return true;
+    if (scene.sketchDimensionText() == typedFrom) scene.sketchKey("Escape");
+    else scene.sketchKey("Enter");
+    return scene.sketchEditingDimension() == null;
+  }
+
+  /** Ends a draft opened to type over one dimension. A refused number or rebuild keeps it open. */
+  public function finishDimension(apply:Bool):Void {
+    if (!editingOnlyDimension) return;
+    if (!apply) cancelSketch();
+    else if (commitDimension()) _ = applySketch();
   }
 
   public function cancelSketch():Void {
     if (binding == null) return;
     scene.sketchController.close();
     binding = null;
-    restoreOutput();
+    dimensionOnly = false;
     clearFailure();
+    restoreOutput();
+    restoreFailure();
   }
 
   public function applySketch():Result<Bool, String> {
@@ -621,6 +749,8 @@ class HxdPartProject implements std.Observable {
     switch result {
       case Ok(_): cancelSketch();
       case Err(reason): failEdit(pending.view.id, reason);
+        final refused = scene.onSketchRefused;
+        if (refused != null) refused(sketchMessage);
     }
     return result;
   }
@@ -725,6 +855,7 @@ class HxdPartProject implements std.Observable {
         return appendOutput(original, id, block);
       }, Math.round(local.x * mm * 1000) / 1000, Math.round(local.y * mm * 1000) / 1000);
       focusStep(-1);
+      holdFailure();
       featureDraft = new PartFeatureDraft(hole);
       previewFeature();
       return true;
@@ -777,6 +908,7 @@ class HxdPartProject implements std.Observable {
       final input = new PartSolidDraft(current, timeline, id, kind, fields -> appendOutput(doc, id,
         '$kind "$label $number" #$id { $attachment$fields }'), preferred, support, edgeSource);
       focusStep(-1);
+      holdFailure();
       featureDraft = new PartFeatureDraft(input);
       previewFeature();
       return true;
@@ -837,6 +969,7 @@ class HxdPartProject implements std.Observable {
         return appendOutput(original, id, block);
       }, picks);
       focusStep(-1);
+      holdFailure();
       featureDraft = new PartFeatureDraft(draft);
       previewFeature();
       return true;
@@ -891,6 +1024,8 @@ class HxdPartProject implements std.Observable {
         (before.length + after.length) * 2);
       return accepted ? Ok(true) : Err("Part edit exceeds the undo history budget");
     } catch (failure:Exception) {
+      if (!editingFeature && failedStep != null && failureReason == "")
+        failureReason = describeFailure(failure.message);
       return Err(failure.message);
     }
   }
@@ -928,6 +1063,7 @@ class HxdPartProject implements std.Observable {
       faces = nextFaces;
       historyStep = null;
       releaseDraft();
+      heldFailure = null;
       clearFailure();
       timeline = steps;
       shownIndex = steps.length - 1;

@@ -129,18 +129,26 @@ import haxeon.ui.widgets.text.Text;
         placement: TooltipPlacement.Below);
     }
     var applied = simulation.appliedRevision != 0;
-    var runtimeControls = new Column([
-      new Keyed("configuration", new Row([
+    // Before a build and after Stop nothing runs an old configuration: Play builds the current one by itself.
+    var outdated = pending && simulation.isActive();
+    var apply = new Keyed("apply",
+      commandAction("sim.rebuild", applied ? "Rebuild" : "Apply",
+      applied ? "Rebuild the simulation with the current configuration"
+      : "Build the simulation with the current configuration",
+      outdated ? ButtonVariant.Primary : ButtonVariant.Secondary));
+    var runtimeRows:Array<Keyed> = [];
+    // The toolbar has Undo, Redo and the transport for every document; only a scripted setup, which is run and
+    // overridden from this panel, repeats them here.
+    if (ownership == null) runtimeRows.push(new Keyed("configuration", new Row([apply], actionRowStyle())));
+    else {
+      runtimeRows.push(new Keyed("configuration", new Row([
         new Keyed("undo",
           commandAction("editor.undo", "Undo", "Undo" + app.shortcutHint("editor.undo") + ": revert the last edit")),
         new Keyed("redo",
           commandAction("editor.redo", "Redo", "Redo" + app.shortcutHint("editor.redo") + ": repeat the undone edit")),
-        new Keyed("apply",
-          commandAction("sim.rebuild", applied ? "Rebuild" : "Apply",
-          applied ? "Rebuild the simulation with the current configuration"
-          : "Build the simulation with the current configuration", ButtonVariant.Primary))
-      ], actionRowStyle())),
-      new Keyed("playback", new Row([
+        apply
+      ], actionRowStyle())));
+      runtimeRows.push(new Keyed("playback", new Row([
         new Keyed("run",
           commandAction("sim.play", "Run",
           "Run" + app.shortcutHint("sim.toggle") + ": start or resume the simulation")),
@@ -156,9 +164,10 @@ import haxeon.ui.widgets.text.Text;
         new Keyed("design",
           commandAction("sim.stop", "Stop",
           "Stop" + app.shortcutHint("sim.stop") + ": discard the simulation and return to editing"))
-      ], actionRowStyle()))
-    ], actionColumnStyle());
-    // The toolbar has buttons of the same names: the group says which these are.
+      ], actionRowStyle())));
+    }
+    var runtimeControls = new Column(runtimeRows, actionColumnStyle());
+    // The group says which simulation controls these are, apart from the toolbar's.
     var runtimeGroup = new RootModifier();
     runtimeGroup.semantics = new Semantics(AccessibilityRole.Group, "Sensors simulation controls");
     var runtimeActions = runtimeGroup.modify(runtimeControls);
@@ -183,7 +192,8 @@ import haxeon.ui.widgets.text.Text;
     var content:Array<Keyed> = [
       new Keyed("heading", sectionHeading("SENSORS")),
       new Keyed("apply-state",
-        new Text(pending ? "Pending changes · rebuild required" : "Configuration applied",
+        new Text(outdated ? "Pending changes · rebuild required"
+        : simulation.isActive() ? "Configuration applied" : "No active simulation · Play builds one",
         null,
         appearance.theme.tokens.textSecondary,
         TextStyleOverride.text(Length.px(12.0)))),

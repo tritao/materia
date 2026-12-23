@@ -644,7 +644,7 @@ import haxeon.ui.core.NodeId;
       var row = findNode(root,
         node -> node.semantics != null
         && node.semantics.role == haxeon.ui.semantics.Semantics.AccessibilityRole.TreeItem
-        && node.semantics.label == "project:cover");
+        && node.semantics.label == "cover");
       if (row == null) throw "Missing cover row";
       bounds = row.globalBounds();
       ui.pointerDown(bounds.x + 80, bounds.y + bounds.height / 2, 0);

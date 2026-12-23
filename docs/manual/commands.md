@@ -33,8 +33,8 @@ Defined in `app/src/editor/EditorDocumentCommands.hx`.
 | `editor.open` | Open | Ctrl+O | Toolbar; Start page **Open file...** |
 | `editor.save` | Save | Ctrl+S | Toolbar |
 | `editor.save-as` | Save As | Ctrl+Shift+S | **More** |
-| `editor.undo` | Undo | Ctrl+Z | Toolbar; **More**; Sensors panel |
-| `editor.redo` | Redo | Ctrl+Shift+Z | Toolbar; **More**; Sensors panel |
+| `editor.undo` | Undo | Ctrl+Z | Toolbar; **More**; Sensors panel (scripted setups) |
+| `editor.redo` | Redo | Ctrl+Shift+Z | Toolbar; **More**; Sensors panel (scripted setups) |
 | `editor.discard-stale-edits` | Discard stale edits | | Console, when there are stale edits |
 
 New and Open use the current tab only when it is empty and untitled; otherwise
@@ -68,8 +68,8 @@ and `workspace.reset`, which come from `DockWorkspaceCommands` in
 | `workspace.show.machine` | Show Machine | | **More > Panels** |
 | `workspace.show.console` | Show Console | | **More > Panels** |
 | `workspace.show.telemetry` | Show Telemetry | | **More > Panels** |
-| `workspace.reset` | Reset workspace | | **More**; viewport context menu |
-| `workspace.close` | Close panel | | Palette only |
+| `workspace.reset` | Reset workspace | | **More** |
+| `workspace.close` | Close panel | | Palette. A closable panel's tab has its own close button |
 
 ## Simulation
 
@@ -77,16 +77,21 @@ Defined in `app/src/editor/SimulationCommands.hx`. See [Simulating](simulate.md)
 
 | ID | Label | Shortcut | Where |
 |---|---|---|---|
-| `sim.toggle` | Simulation: Play / Pause | F5 | Palette (the toolbar shows Play or Pause) |
-| `sim.play` | Simulation: Play | | Toolbar **Play**; Sensors **Run** |
-| `sim.pause` | Simulation: Pause | | Toolbar **Pause**; Sensors **Pause** |
+| `sim.toggle` | Simulation: Play / Pause | F5 | Toolbar **Play** or **Pause** |
+| `sim.play` | Simulation: Play | | Palette; Sensors **Run** (scripted setups) |
+| `sim.pause` | Simulation: Pause | | Palette; Sensors **Pause** (scripted setups) |
 | `sim.preview` | Simulation: Preview selected fidelity | | Toolbar **Preview** |
-| `sim.step` | Simulation: Step | F10 | Toolbar; Sensors panel |
-| `sim.reset` | Simulation: Reset | Shift+F5 | Toolbar; Sensors panel |
-| `sim.stop` | Simulation: Stop and return to Design | | Toolbar **Stop**; Sensors **Stop**; the **Stop** beside the simulation hint |
+| `sim.step` | Simulation: Step | F10 | Toolbar; Sensors panel (scripted setups) |
+| `sim.reset` | Simulation: Reset | Shift+F5 | Toolbar; Sensors panel (scripted setups) |
+| `sim.stop` | Simulation: Stop and return to Design | F8 | Toolbar **Stop**; Sensors **Stop** (scripted setups); the **Stop** beside the simulation hint |
 | `sim.rebuild` | Simulation: Apply / Rebuild | | Sensors **Apply** or **Rebuild** |
 | `sim.emergency-stop` | Simulation: Emergency Stop | | Palette only |
 | `sim.retry-mission` | Simulation: Reset Fault and Retry Mission | | Palette only |
+
+The toolbar's **Play** and **Pause** are one button that runs `sim.toggle`, so
+rebinding **Simulation: Play / Pause** changes its key and its tooltip together.
+`sim.play` and `sim.pause` remain as separate commands for a key that only starts
+or only pauses.
 
 ## View
 
@@ -95,15 +100,15 @@ Defined in `app/src/editor/SceneViewCommands.hx`. See [The 3D viewport](viewport
 | ID | Label | Shortcut | Where |
 |---|---|---|---|
 | `scene.frame-selected` | Frame selected | F | Toolbar **Frame**; viewport **Frame**; **More**; Hierarchy row menu; viewport context menu |
-| `scene.fit-all` | Fit all | Home | Viewport **Fit**; **More** |
+| `scene.fit-all` | Fit all | Home | Viewport **Fit**; **More**; viewport context menu |
 | `scene.reset-perspective` | Reset perspective view | | Viewport **Reset**; **More** |
 | `scene.toggle-orthographic` | Toggle orthographic view | | Viewport **Ortho** |
 | `scene.copy-view-state` | Copy view state | | Palette only |
-| `scene.toggle-grid` | Toggle grid | | Viewport **Grid**; **More**; viewport context menu |
-| `scene.toggle-grid-snap` | Toggle grid snapping | | Viewport **Snap**; viewport context menu |
-| `scene.grid-spacing-0.1` | Grid spacing: 0.1 m | | Viewport **View** menu; viewport context menu |
-| `scene.grid-spacing-0.2` | Grid spacing: 0.2 m | | Viewport **View** menu; viewport context menu |
-| `scene.grid-spacing-0.5` | Grid spacing: 0.5 m | | Viewport **View** menu; viewport context menu |
+| `scene.toggle-grid` | Toggle grid | | Viewport **Grid**; **More** |
+| `scene.toggle-grid-snap` | Toggle grid snapping | | Viewport **Snap** |
+| `scene.grid-spacing-0.1` | Grid spacing: 0.1 m | | Viewport **View** menu |
+| `scene.grid-spacing-0.2` | Grid spacing: 0.2 m | | Viewport **View** menu |
+| `scene.grid-spacing-0.5` | Grid spacing: 0.5 m | | Viewport **View** menu |
 | `scene.lighting-studio` | Lighting: Studio | | Viewport **View** menu; **More** |
 | `scene.lighting-soft` | Lighting: Soft | | Viewport **View** menu; **More** |
 | `scene.lighting-contrast` | Lighting: Contrast | | Viewport **View** menu; **More** |
@@ -112,7 +117,7 @@ Defined in `app/src/editor/SceneViewCommands.hx`. See [The 3D viewport](viewport
 | `scene.antialiasing-4x` | Anti-aliasing: 4x | | Viewport **View** menu |
 | `scene.toggle-collisions` | Toggle collisions | | Viewport **View** menu |
 | `scene.toggle-cosmetic-threads` | Cosmetic Threads | | Viewport **View** menu |
-| `scene.toggle-simulation-overlays` | Viewport overlays | | Viewport **View** menu; **More**; viewport context menu |
+| `scene.toggle-simulation-overlays` | Viewport overlays | | Viewport **View** menu; **More** |
 | `scene.toggle-sensors` | Sensors | | Viewport **View** menu |
 | `scene.toggle-sensor-readings` | Sensor readings | | Viewport **View** menu |
 | `scene.toggle-link-frames` | Link frames | | Viewport **View** menu |
@@ -128,6 +133,16 @@ Defined in `app/src/editor/SceneViewCommands.hx`. See [The 3D viewport](viewport
 | `scene.nudge-down-large` | Nudge down (large) | Shift+Down | Keyboard only |
 | `scene.cancel-drag` | Cancel object drag | Escape | Keyboard only |
 
+The **View** menu groups its commands under three headings: **Grid** (the
+spacings), **Lighting**, and **Display** (anti-aliasing, collisions, threads,
+overlays and annotations).
+
+The viewport context menu has **Frame selected**, **Fit all**, **Show / hide**,
+**Isolate selected**, **Show all**, **Duplicate**, **Delete**, **Add hole on
+selected face** and the assembly commands. Show / hide, Isolate selected and Show
+all are menu items without a command ID. See
+[The context menu](viewport.md#the-context-menu).
+
 Nudges move the selected object by 0.1 m, or 1 m with Shift.
 
 ## Objects and CAD
@@ -142,9 +157,9 @@ are not listed here.
 
 | ID | Label | Shortcut | Where |
 |---|---|---|---|
-| `scene.create` | Add rectangle | | Hierarchy **Add**; viewport context menu |
+| `scene.create` | Add rectangle | | Hierarchy **Add** |
 | `scene.create-part` | Add empty CAD part | | Hierarchy **Add** |
-| `scene.create-plate` | Add mounting plate | | Hierarchy **Add**; viewport context menu |
+| `scene.create-plate` | Add mounting plate | | Hierarchy **Add** |
 | `scene.create-bracket` | Add L bracket | | Hierarchy **Add** |
 | `scene.create-stock-simulation` | Add stock simulation | | Hierarchy **Add** |
 | `scene.create-worker` | Add worker | | Hierarchy **Add** |
@@ -233,16 +248,8 @@ be rebound.
 | Hierarchy | Left, Right | Collapse, expand | same |
 | Hierarchy | Menu, Shift+F10, right-click | Row menu | same |
 | Hierarchy | Double-click | Frame the row | `app/src/editor/HierarchyPanel.hx` |
+| Panel tab | Middle-click | Close the panel, if it can be closed | `haxeon/packages/ui/src/widgets/controls/Tabs.hx` |
 | Command palette | Up, Down | Move between enabled commands | `haxeon/packages/ui/src/widgets/commands/CommandPalette.hx` |
 | Console | Ctrl+C | Copy the selected text | the Console's text area |
 | Machine panel | Shift while dragging | One-tenth sensitivity | `app/src/editor/MachineControlPanel.hx` |
 | Shortcuts tab | Escape while recording | Cancel recording | `haxeon/packages/ui/src/settings/ShortcutsPanel.hx` |
-
-## Open questions
-
-- **Two Play commands.** F5 is bound to `sim.toggle`, while the toolbar's Play
-  and Pause buttons run `sim.play` and `sim.pause`, which have no shortcut
-  (`app/src/editor/SimulationCommands.hx`). The buttons' tooltips show the
-  shortcut of `sim.toggle`, so rebind **Simulation: Play / Pause** to change F5;
-  rebinding **Simulation: Play** adds a second key that the tooltips do not
-  show.

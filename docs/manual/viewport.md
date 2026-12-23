@@ -57,11 +57,16 @@ Right-click without moving the mouse to select what is under the cursor and open
 a menu for it. Moving the mouse or pressing a fly key while the button is held
 flies the camera instead, and no menu opens.
 
-The menu has **Add rectangle**, **Add mounting plate**, **Add hole on selected
-face**, **Duplicate**, **Delete**, **Frame selected**, the four **Mate faces**
-commands, **Make the mates a joint**, the grid, snapping, grid spacing and
-overlay options, and **Reset workspace**. Commands that do not apply are greyed.
-Escape or a click outside closes it.
+The menu has, from the top:
+
+- **Frame selected** and **Fit all**;
+- **Show / hide**, **Isolate selected** and **Show all**;
+- **Duplicate**, **Delete** and **Add hole on selected face**;
+
+followed by the four **Mate faces** commands and **Make the mates a joint**.
+Commands that do not apply are greyed, and shortcuts are shown beside the items
+that have one. Escape or a click outside closes it. To add objects use **Add** in
+the Hierarchy; grid and overlay options are in the viewport toolbar.
 
 In a part document (`.part.hxd`) the right click leaves the selection as it is.
 The menu does not open while you edit a sketch or pick a face for a mate.
@@ -111,8 +116,9 @@ its name and shortcut):
 - **Grid**: show or hide the floor grid.
 - **Snap**: snap dragged and placed objects to the grid.
 - **View** (labelled with the grid spacing, for example "View · 0.2 m"): a menu
-  with grid spacing 0.1, 0.2 and 0.5 m; lighting Studio, Soft and Contrast;
-  anti-aliasing Off, 2x and 4x (options the graphics card cannot do are greyed);
+  with three headings. **Grid** has spacing 0.1, 0.2 and 0.5 m. **Lighting** has
+  Studio, Soft and Contrast. **Display** has anti-aliasing Off, 2x and 4x (options
+  the graphics card cannot do are greyed);
   **Toggle collisions**; **Cosmetic Threads**; and **Viewport overlays** with the
   annotations it controls: **Sensors**, **Sensor readings**, **Link frames**,
   **Collision details** and **Show annotations through geometry**. Check marks

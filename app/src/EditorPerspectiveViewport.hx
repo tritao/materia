@@ -1954,6 +1954,9 @@ class EditorPerspectiveViewport implements View implements Observable {
     return result;
   }
 
+  /** Whether this viewport has shown a rendered scene: false without a GPU, and before its first frame. */
+  public function hasRenderedImage():Bool return renderer != null && surface != null;
+
   /**
    * The displayed frame as RGBA8 from this camera at `width` x `height`, with the
    * viewport's own lighting, edges and sample count; an empty background is transparent.
@@ -1972,6 +1975,9 @@ class EditorPerspectiveViewport implements View implements Observable {
       fitCameraClipRange();
       var view = prepareRenderView(camera.viewProjection(aspect(), -1, -1, readOnly ? fov : 0));
       pixels = target.captureRgba8(scene.renderSnapshot(), view, width, height, 0.0, 0.0, 0.0, 0.0);
+      // The capture brought the render plan up to this snapshot, so the next live frame must not apply its changes again.
+      var changes = scene.takeRenderChanges();
+      if (changes != null) changes.dispose();
     } catch (error:Exception) {
       updateViewportSize(shownWidth, shownHeight);
       fitCameraClipRange();
@@ -3145,7 +3151,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       if (flyKey(event, true)) return;
       if (editingEnabled() && scene.hasActiveSketchEdit()) {
         var name = app.editor.SketchViewportInput.keyName(event.key, event.modifiers);
-        if (name != null && scene.sketchKey(name)) {
+        if (name != null && scene.sketchInput(name)) {
           if (name == "Escape" && sketchGesture) {
             sketchGesture = false;
             navigationPointer = null;

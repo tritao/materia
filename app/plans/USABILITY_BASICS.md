@@ -13,20 +13,24 @@ means `haxeon/packages/ui/src/`.
 `git show e461e12cb:app/src/Main.hx`). Descriptions of a problem say how the code
 was at that commit.
 
-**Status updated 2026-12-23**, after improvement waves 1 to 3. **Done** means the
-fix was read in the working tree, on top of `ba98444d1`. The fixes were not
-committed at that point, and this update did not build them, run tests or go
-through the "Done when" checks. See [Not verified](#not-verified).
+**Status updated 2026-12-23**, after improvement waves 1 to 4. Waves 1 to 3 are in
+`241cc5e44`; wave 4 was read in the working tree on top of it, not yet committed.
+**Done** means the fix was read in the code. The "Done when" checks were not all
+gone through; see [Not verified](#not-verified).
+
+**UsabilitySuite passes 12/12**: the 11 journeys in `app/tests/usability` and the
+check of the audit's own rules. Across 68 audited frames it reports 0 UiAudit
+findings and 0 observations.
 
 ## Summary
 
 | ID | Problem | Status |
 |---|---|---|
-| P0-1 | New, Open, Close, tab switches and Save silently drop an open sketch | Done; tests missing |
+| P0-1 | New, Open, Close, tab switches and Save silently drop an open sketch | Done; tests cover only part |
 | P0-2 | "Empty scene" on the Start page appears to do nothing | Done |
 | P0-3 | The simulation hint names a button that does not unlock editing | Done |
 | P0-4 | Delete does not delete | Done |
-| P0-5 | The viewport context menu is built but can never open | Done; list still too long |
+| P0-5 | The viewport context menu is built but can never open | Done |
 | P0-6 | A closed panel can only come back by resetting the whole layout | Done; Project panel still unreachable |
 | P0-7 | New replaces the document, while Open adds a tab | Done |
 | P1-1 | Errors go only to the Console | Done; a few messages left |
@@ -34,21 +38,24 @@ through the "Done when" checks. See [Not verified](#not-verified).
 | P1-3 | Menus and the palette hide shortcuts | Done; two menus left |
 | P1-4 | Icon-only toolbar buttons have no tooltip | Done |
 | P1-5 | Different actions share an icon | Done |
-| P1-6 | Global settings hide behind a grid-spacing button | Partly: label done, headings open |
-| P1-7 | A new object can be invisible or overlap the last one | Open |
-| P1-8 | The two Play commands have separate bindings | Partly: tooltips done |
+| P1-6 | Global settings hide behind a grid-spacing button | Done |
+| P1-7 | A new object can be invisible or overlap the last one | Done |
+| P1-8 | The two Play commands have separate bindings | Done |
 | P1-9 | Switching tabs discards a running simulation without saying so | Partly: logged to the Console only |
-| P1-10 | Opening a manifest through Open blocks the window | Open |
-| P1-11 | Long load failures are cut off | Open |
+| P1-10 | Opening a manifest through Open blocks the window | Done; saved project documents still block |
+| P1-11 | Long load failures are cut off | Done |
 | P1-12 | Save suggests an extension the docs do not use | Done |
 
 Also done, though not in the audit: the Inspector now starts with **Object**
 (Name), then Transform, Geometry, Rendering and Physics; Save is the filled
 button only while there are unsaved changes; and a Hierarchy search says when
-nothing matches.
+nothing matches. In wave 4 the Machine tab got its own gear icon, and the Sensors
+panel stopped repeating the toolbar's Undo, Redo and transport buttons, except for
+scripted setups. Its Apply or Rebuild button is filled only while an active
+simulation has pending changes.
 
 Suggested order: run the scenarios in section 4 against the finished items, then
-P1-10 and P1-7, then the follow-ups in section 3.
+the leftovers in P1-10, P1-9 and F-4, then F-1.
 
 ## 1. P0: broken or contradictory basics
 
@@ -77,8 +84,9 @@ Applies to sketches in scene documents, not `.part.hxd` parts.
 
 **Status: Done.** `cancelActiveDrag` leaves an open sketch alone, and the
 unsaved-changes check runs before any cancellation. In a sketch, Undo and Redo
-step through the sketch's own history. Remaining: no test for the cases below was
-found.
+step through the sketch's own history. The `sketchPreservation` journey covers a tab
+switch and the sketch's Undo and Redo. Remaining: tests for New, Open, close, Save,
+Save As and a cancelled Save dialog.
 
 **Fix.** Separate "cancel the pointer gesture" from "discard the sketch". Only
 an explicit Cancel, or Discard in the prompt, may discard a sketch. Run the
@@ -157,9 +165,10 @@ Show/hide, Isolate, Duplicate, Delete and mates. Drop grid spacing and Reset
 workspace.
 
 **Status: Done.** A right click that neither drags nor flies selects the object and
-opens the menu; in a part document it leaves the selection alone. Remaining: the
-18-command list is unchanged. It still has grid spacing and Reset workspace, and
-has no Show/hide or Isolate.
+opens the menu; in a part document it leaves the selection alone. The list is now
+Frame, Fit all, Show / hide, Isolate, Show all, Duplicate, Delete, Add hole on
+selected face, the four mates and Make the mates a joint. Adding objects, grid,
+snapping, overlays and Reset workspace are gone from it.
 
 **Done when.** Right-click opens the menu, right-drag still flies, and Escape
 closes the menu.
@@ -181,7 +190,8 @@ with check marks. Remaining:
 - The Project panel is still registered, and nothing opens it.
 - Mission and CNC are not in the list. A closed CNC panel returns only through
   Reset workspace, or **Open CNC program** in a mission.
-- Dock tabs have no close button, so a panel can be closed only from the palette.
+
+Closable dock tabs now have a close button, and a middle-click closes them too.
 
 **Fix.** Register a `workspace.show.<panel>` command for each general panel, with
 a check mark when open, and list them under **Panels** in More. Remove the
@@ -203,8 +213,8 @@ and the rest of the layout does not move.
 **Status: Done.** New, Open, recent files, examples and new buildings reuse an
 empty untitled tab and otherwise add one. An example gets its tab only once it is
 ready, so cancelling leaves the tabs as they were. Ctrl+T remains a separate
-command. Remaining: Open adds its tab before the trust prompt, so cancelling the
-prompt, or a file that fails to open, leaves an empty tab in front.
+command. Open does the same: its tab is added only once the document has loaded, so a
+declined prompt, a cancelled build or a failed file leaves no empty tab.
 
 **Done when.** No New, Open or example action replaces a document that has
 content.
@@ -255,24 +265,29 @@ disappear. *Fix:* one distinct icon per action. *Done.*
 **P1-6. Global settings hide behind a grid-spacing button.** The button labelled
 "0.2 m" also holds lighting, anti-aliasing, collisions and overlays
 (`Main.hx:1648-1670`, `2912-2926`). *Fix:* label it **View options**, and group
-its items under headings. *Partly:* the button reads "View · 0.2 m" ("View" when
-narrow) and the menu has check marks. The list, now 17 items, has no headings.
+its items under headings. *Done:* the button reads "View · 0.2 m" ("View" when
+narrow), and the menu has check marks and the headings Grid, Lighting and Display.
 
 **P1-7. A new object can be invisible or overlap the last one.** The basic kinds
 are created at the origin (`editor/ObjectKindRegistry.hx:96-120`). A rectangle is
 1.6 m wide and a mounting plate 0.08 m (lines 79 and 86), so a plate can sit
 inside the rectangle. Creation selects the object but does not frame it
 (`model/SceneModel.hx:43-49`). *Fix:* place new objects at the view centre on the
-ground, offset until clear, and frame them when they are tiny or off screen. *Open.*
+ground, offset until clear, and frame them when they are tiny or off screen. *Done*, except
+that placement starts at the origin, not at the view centre. A new object moves
+right along X until its box is clear of the others with a 5 cm gap
+(`model/SceneModel.hx`, `clearX`), and is framed when it is partly outside the view
+or would look smaller than 48 pixels (`Main.hx`, `revealCreated`).
 
 **P1-8. The two Play commands have separate bindings.** The toolbar runs
 `sim.play` and `sim.pause`; F5 belongs to `sim.toggle`
 (`editor/SimulationCommands.hx:72-87`). Rebinding "Simulation: Play" leaves F5
 unchanged, and the tooltips hard-code "F5" (`Main.hx:2421`, `2426`). Stop has no
 shortcut (`editor/SimulationCommands.hx:122-126`). *Fix:* have the toolbar run
-`sim.toggle`, build tooltips from bindings, and give Stop a shortcut. *Partly:*
-tooltips follow the bindings; the separate commands and the missing Stop shortcut
-remain.
+`sim.toggle`, build tooltips from bindings, and give Stop a shortcut. *Done:*
+the toolbar's one Play / Pause button runs `sim.toggle`, tooltips follow the
+bindings, and Stop is F8. `sim.play` and `sim.pause` stay registered for the
+palette and the scripted Sensors controls.
 
 **P1-9. Switching tabs discards a running simulation without saying so.**
 `activateTab` calls `simulation.clear()` (`Main.hx:921`) but does not leave
@@ -284,12 +299,17 @@ but only in the Console.
 trust prompt, a `.toml` project loads synchronously
 (`SceneDocumentController.hx:81-91`, `121-133`), with no progress or Cancel.
 Examples and `.mtrg` files load in the background with both (`Main.hx:870`,
-`1946-1955`). *Fix:* use the background path after trust is granted. *Open.*
+`1946-1955`). *Fix:* use the background path after trust is granted. *Done*
+for manifests: once trusted, a `.project.hxd` builds in the background with
+progress and Cancel, and the reviewed manifest is checked again before its code
+runs. Remaining: a saved `.materia` document that belongs to a source project still
+loads in place (`SceneDocumentController.openAccepted`).
 
 **P1-11. Long load failures are cut off.** The alert row shortens the message to
 at most 100 characters and has no tooltip (`Main.hx:2333-2340`). The status bar
 says only "Project could not be opened" (`Main.hx:2581`). *Fix:* add **Details**,
-which opens the Console at the full message, and **Copy**. *Open.*
+which opens the Console at the full message, and **Copy**. *Done:* the banner has
+both, beside the close icon.
 
 **P1-12. Save suggests an extension the docs do not use.** Save suggests
 `Untitled.materia.json` (`SceneFileDialogs.hx:55`), while examples and concept
@@ -336,7 +356,9 @@ in a small window. *Fix:* move the modelling tools to their own place, such as a
 toolbar over the 3D view or a collapsible section, and keep the tree at the top of
 the panel.
 *Done when:* the tree is the first thing in the Hierarchy in every document type,
-and every modelling tool is still one click away.
+and every modelling tool is still one click away. **Status: Done.** The tree comes
+first and keeps at least three rows. The tools follow under **PART TOOLS**, and
+scroll when the panel is too short for both.
 
 **F-3. Tree rows are announced by their internal ID.** `TreeView` uses the item's
 key as its accessible name (UI library `widgets/collections/TreeView.hx`,
@@ -344,12 +366,21 @@ key as its accessible name (UI library `widgets/collections/TreeView.hx`,
 ID such as `rectangle-1` instead of "Rectangle". *Fix:* let the tree model supply
 a readable name, with the key as the fallback, and use it in the Hierarchy, BIM
 and Visibility trees. *Done when:* the `basicSceneEditing` journey in
-`app/tests/usability` no longer reports this observation.
+`app/tests/usability` no longer reports this observation. **Status: Done** for the
+Hierarchy and BIM trees, through `TreeViewModel.accessibleLabel`; the journey
+reports nothing. Remaining: `editor/VisibilityPanel.hx` does not supply a name, so
+rows of the Visibility tree still announce the key, although the checkbox in each
+row has a readable name.
 
-**F-4. Leftovers of finished items.** Shorten the viewport context menu (P0-5),
-remove the Project panel and add close buttons to dock tabs (P0-6), remove the
-empty tab after a cancelled Open (P0-7), and show shortcuts in the Hierarchy row
-menu and the Add menu (P1-3).
+**F-4. Leftovers of finished items.** **Status: Partly.** Done: the viewport context
+menu is shorter (P0-5), dock tabs have close buttons (P0-6), and a cancelled Open
+leaves no empty tab (P0-7). Open:
+
+- Remove the Project panel, which is still registered and which nothing opens
+  (P0-6).
+- Show current shortcuts in the Hierarchy row menu and the Add menu (P1-3). The row
+  menu writes "(Space)" and "(F2)" into its labels and shows none for Duplicate,
+  Delete and Frame.
 
 ## 4. Canonical scenarios
 
@@ -491,11 +522,13 @@ Covers P0-6, P1-1.
 
 ## Not verified
 
-- The fixes marked Done were read, not run, for this update. Run S1, S4, S5, S6
-  and S7 first, and add the P0-1 sketch tests.
-- `app/tests/usability` drives several of these flows without a window (Start
-  page, editing, search, simulate, widths, reopening panels, tabs, errors). It was
-  not run for this update.
-- Of the widths, only 900 px was looked at, in one capture of the demo scene.
-  600 px was not.
+- The scenarios in section 4 were not gone through by hand. Run S1, S4, S5, S6 and
+  S7 first, and add the missing P0-1 sketch tests.
+- `app/tests/usability` drives the real editor code without a window, so it does not
+  check rendering, native dialogs or focus between windows. It has no journey for
+  the trust prompt, a background build and its Cancel, the failure banner's Details
+  and Copy, middle-clicking a tab, or the viewport context menu.
+- The `minimalWidth600` journey covers the toolbar, Add, undo and Play at 600 px.
+  The other scenarios were not checked at that width.
+- The storyboard captures are from before wave 4 and need to be taken again.
 - Screen reader behaviour and the browser build were not checked.

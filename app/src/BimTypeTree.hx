@@ -60,6 +60,13 @@ class BimTypeTree implements TreeViewModel {
     return label(key, instance == null ? key : instance.name);
   }
 
+  public function accessibleLabel(key:String):Null<String> {
+    var definition = definitionForKey(key);
+    if (definition != null) return definition.name;
+    var instance = instanceForKey(key);
+    return instance == null ? null : instance.name;
+  }
+
   private function label(key:String, value:String):View {
     var text = new MiddleEllipsisText(value, false);
     var tooltip = new Tooltip(text, new Text(value), fillAnchor: true, onlyWhenTruncated: true);
