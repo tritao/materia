@@ -1,6 +1,6 @@
 version = 1
 entry = "HobberTools"
-sourceRoots = ["src", "../machine", "../scenes", "../checks", "../studies", "../fem", "../supplier-packages", "../supplier-packages/casting", "../supplier-packages/machined", "../supplier-packages/spindle", "../../casting-shop", "../tests/hobber/src"]
+sourceRoots = ["src", "../machine", "../scenes", "../checks", "../studies", "../fem", "../supplier-packages", "../supplier-packages/casting", "../supplier-packages/machined", "../supplier-packages/spindle", "${workspace}/machines/casting-shop", "../tests/hobber/src"]
 target = "host"
 nullSafety = "strict"
 outputDir = "build"

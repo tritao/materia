@@ -92,7 +92,7 @@ if(RK_BUILD_TESTS)
         add_test(NAME robotkit_device_wire6_codegen
             COMMAND ${Python3_EXECUTABLE} -B -m tools.wire check --config robotics/robotkit/wire6.json)
         set_tests_properties(robotkit_device_wire6_codegen PROPERTIES
-            WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/../../..
+            WORKING_DIRECTORY ${MATERIA_ROOT}
             LABELS "robot;wire;codegen" TIMEOUT 30)
     endif()
     find_program(RK_CARGO_EXECUTABLE cargo)

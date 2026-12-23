@@ -1,6 +1,6 @@
 version = 1
 entry = "HaxeonSmoke"
-sourceRoots = [".", "dxf-import", "../../examples/modeling", "../../../../aec/bimkit/haxe/tests", "../../../../aec/bimkit/examples"]
+sourceRoots = [".", "dxf-import", "../../examples/modeling", "${workspace}/aec/bimkit/haxe/tests", "${workspace}/aec/bimkit/examples"]
 target = "host"
 nullSafety = "strict"
 outputDir = "build/smoke"

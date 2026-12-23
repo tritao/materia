@@ -33,6 +33,27 @@ def load_manifest(directory: str) -> dict:
         return json.load(handle)
 
 
+def find_workspace_root(start_dir: str) -> str | None:
+    """The nearest directory at or above `start_dir` that holds materia.workspace.toml."""
+    current = os.path.abspath(start_dir)
+    while not os.path.isfile(os.path.join(current, "materia.workspace.toml")):
+        parent = os.path.dirname(current)
+        if parent == current:
+            return None
+        current = parent
+    return current
+
+
+def manifest_path(directory: str, path: str) -> str:
+    """A path of the manifest in `directory`: relative to it, or to the workspace when it starts with `${workspace}`."""
+    if path != "${workspace}" and not path.startswith("${workspace}/"):
+        return os.path.join(directory, path)
+    root = find_workspace_root(directory)
+    if root is None:
+        sys.exit(f"guest-arguments: {directory} uses {path}, but no materia.workspace.toml encloses it")
+    return os.path.normpath(root + path[len("${workspace}"):])
+
+
 def own_paths(files: list[str]) -> list[str]:
     """The dot paths that reach only these files' modules, as `haxeon build` finds them: each file that declares no
     package as a module, and for each top-level package the longest package all its files share. The declarations
@@ -62,7 +83,7 @@ def generate(directory: str, package: str, entry: dict, output: str) -> tuple[st
     root = os.path.join(base, "src")
     module = os.path.join(root, *entry["package"].split("."), entry["name"] + ".hx")
     os.makedirs(os.path.dirname(module), exist_ok=True)
-    command = [haxeon, "__generate", entry["kind"], os.path.join(directory, entry["input"]), entry["package"],
+    command = [haxeon, "__generate", entry["kind"], manifest_path(directory, entry["input"]), entry["package"],
                entry["name"], module, os.path.join(base, "generated.sources")]
     if "prefix" in entry:
         command.append(entry["prefix"])
@@ -72,21 +93,16 @@ def generate(directory: str, package: str, entry: dict, output: str) -> tuple[st
 
 
 def load_workspace_deps(start_dir: str) -> dict[str, str]:
-    cur = os.path.abspath(start_dir)
-    while True:
-        candidate = os.path.join(cur, "materia.workspace.toml")
-        if os.path.isfile(candidate):
-            with open(candidate, "rb") as handle:
-                ws = tomllib.load(handle)
-            return {
-                name: os.path.normpath(os.path.join(cur, entry["path"]))
-                for name, entry in ws.get("dependencies", {}).items()
-                if isinstance(entry, dict) and "path" in entry
-            }
-        parent = os.path.dirname(cur)
-        if parent == cur:
-            return {}
-        cur = parent
+    root = find_workspace_root(start_dir)
+    if root is None:
+        return {}
+    with open(os.path.join(root, "materia.workspace.toml"), "rb") as handle:
+        ws = tomllib.load(handle)
+    return {
+        name: os.path.normpath(os.path.join(root, entry["path"]))
+        for name, entry in ws.get("dependencies", {}).items()
+        if isinstance(entry, dict) and "path" in entry
+    }
 
 
 def main() -> int:
@@ -97,8 +113,8 @@ def main() -> int:
     if len(positional) != 1 or len(generated) != 1 or len(omitted) + 1 != len(options):
         print("usage: guest-arguments.py APP_MANIFEST --generated=DIR [--omit=PACKAGE ...]", file=sys.stderr)
         return 2
-    manifest_path = os.path.abspath(positional[0])
-    workspace_deps = load_workspace_deps(os.path.dirname(manifest_path))
+    app_directory = os.path.dirname(os.path.abspath(positional[0]))
+    workspace_deps = load_workspace_deps(app_directory)
     unused_omissions = set(omitted)
     arguments: list[str] = []
     sources: list[str] = []
@@ -118,24 +134,23 @@ def main() -> int:
             return
         if "haxe" in manifest.get("compat", []):
             compat_haxe = True
-        raw_roots = manifest.get("sourceRoots", ["src"])
-        unscoped = set(manifest.get("unscopedSourceRoots", []))
-        roots = [os.path.join(directory, root) for root in raw_roots]
+        roots = [manifest_path(directory, root) for root in manifest.get("sourceRoots", ["src"])]
+        unscoped = {manifest_path(directory, root) for root in manifest.get("unscopedSourceRoots", [])}
         arguments.extend("--root=" + root for root in roots)
         # Like the package resolver: every .hx file below the roots, unless the manifest lists sources.
         below = [os.path.join(parent, file) for root in roots for parent, _, files in os.walk(root)
                  for file in files if file.endswith(".hx")]
         listed = manifest.get("sources")
-        sources.extend([os.path.join(directory, source) for source in listed] if listed else below)
+        sources.extend([manifest_path(directory, source) for source in listed] if listed else below)
         root_package = manifest.get("rootPackage")
         scoped = manifest.get("scopeSourceRoots", True)
         if root_package:
-            for raw_root, root in zip(raw_roots, roots):
-                if raw_root not in unscoped:
+            for root in roots:
+                if root not in unscoped:
                     arguments.append(f"--package-root={root_package}={root}")
         elif scoped:
-            for raw_root, root in zip(raw_roots, roots):
-                if raw_root not in unscoped:
+            for root in roots:
+                if root not in unscoped:
                     arguments.append(f"--package-root={name}={root}")
         # Like the build's package rules: the package's null-safety mode on its own modules (strict, the
         # compiler's default, needs none) and escaping closure parameters unless it borrows them.
@@ -151,14 +166,14 @@ def main() -> int:
         ffi = manifest.get("ffi", {})
         skipped: set[str] = set()
         for entry in ffi.get("interfaces", []):
-            path = os.path.join(directory, entry if isinstance(entry, str) else entry["path"])
+            path = manifest_path(directory, entry if isinstance(entry, str) else entry["path"])
             if isinstance(entry, dict) and "web" not in entry.get("platforms", ["web"]):
                 with open(path, encoding="utf-8") as handle:
                     skipped.add(re.search(r"^interface\s+(\w+)", handle.read(), re.MULTILINE).group(1))
                 continue
             arguments.append("--ffi-interface=" + path)
         for projection in ffi.get("projections", []):
-            path = os.path.join(directory, projection)
+            path = manifest_path(directory, projection)
             with open(path, encoding="utf-8") as handle:
                 if json.load(handle).get("interface") in skipped:
                     continue
@@ -179,7 +194,7 @@ def main() -> int:
                 print(f"guest-arguments: {name} has a non-path dependency", file=sys.stderr)
                 sys.exit(1)
 
-    visit(os.path.dirname(manifest_path))
+    visit(app_directory)
     if unused_omissions:
         print(f"guest-arguments: --omit names packages outside the graph: {', '.join(sorted(unused_omissions))}",
               file=sys.stderr)

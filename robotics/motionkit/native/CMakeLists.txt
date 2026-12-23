@@ -1,6 +1,11 @@
 cmake_minimum_required(VERSION 3.21)
 project(motionkit_core VERSION 0.1.0 LANGUAGES C CXX)
 
+# The repository root; a parent project may have set it.
+if(NOT DEFINED MATERIA_ROOT)
+    get_filename_component(MATERIA_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../.." ABSOLUTE)
+endif()
+
 include(CTest)
 # Embedded browser hosts may select native Wasm exceptions globally. Match that
 # model for MotionKit and EAIK rather than overriding it with JS exceptions.
@@ -16,7 +21,7 @@ endif()
 option(MK_BUILD_SHARED "Build MotionKit as a shared library" ${RK_BUILD_SHARED})
 if(NOT TARGET trajectory_core)
     set(TC_BUILD_SHARED ${MK_BUILD_SHARED} CACHE BOOL "Build the shared trajectory core" FORCE)
-    add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../trajectorykit/native" trajectory)
+    add_subdirectory("${MATERIA_ROOT}/robotics/trajectorykit/native" trajectory)
     # Keep embedded trajectory_core out of motionkit's HAXEON_NATIVE_OUTPUT_DIR (and override any
     # CMAKE_LIBRARY_OUTPUT_DIRECTORY set by Haxeon) so only trajectorykit publishes libtrajectory_core.
     if(DEFINED HAXEON_NATIVE_OUTPUT_DIR AND CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
@@ -137,13 +142,13 @@ endif()
 add_library(motionkit_core ${MK_LIBRARY_TYPE} src/generator.cpp src/eaik.cpp src/path_core.cpp src/path_lower.cpp src/path_toppra.cpp src/path_affine.cpp src/path_stream.cpp src/path_postprocess.cpp src/quintic_geometry.cpp src/analytic_cartesian.cpp src/orientation_lattice.cpp src/joint_lifts.cpp src/external_lattice.cpp src/candidate_sampling.cpp src/structured_ladder.cpp src/path_differential.cpp src/redundancy_qp.cpp)
 target_compile_features(motionkit_core PUBLIC cxx_std_17)
 # Reuse the pinned ProxQP headers; no additional vendor or optional dependencies.
-set(MK_PROXSUITE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../core/kinematicskit/native/vendor/proxsuite")
+set(MK_PROXSUITE_DIR "${MATERIA_ROOT}/core/kinematicskit/native/vendor/proxsuite")
 if(NOT EXISTS "${MK_PROXSUITE_DIR}/include/proxsuite/proxqp/sparse/sparse.hpp")
     message(FATAL_ERROR "Initialize kinematicskit/native/vendor/proxsuite submodule")
 endif()
 target_include_directories(motionkit_core SYSTEM PRIVATE
     "${MK_PROXSUITE_DIR}/include"
-    "${CMAKE_CURRENT_SOURCE_DIR}/../../../core/kinematicskit/native/src/proxsuite_config")
+    "${MATERIA_ROOT}/core/kinematicskit/native/src/proxsuite_config")
 target_link_libraries(motionkit_core PUBLIC trajectory_core PRIVATE EAIK ruckig::ruckig toppra Eigen3::Eigen Threads::Threads)
 target_include_directories(motionkit_core PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -168,7 +173,7 @@ set_target_properties(motionkit_core PROPERTIES
 if(BUILD_TESTING)
     add_executable(motionkit_path_clock_filter_tests tests/path_clock_filter.cpp)
     target_compile_features(motionkit_path_clock_filter_tests PRIVATE cxx_std_17)
-    target_include_directories(motionkit_path_clock_filter_tests PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../../trajectorykit/native/include")
+    target_include_directories(motionkit_path_clock_filter_tests PRIVATE "${MATERIA_ROOT}/robotics/trajectorykit/native/include")
     add_test(NAME motionkit_path_clock_filter COMMAND motionkit_path_clock_filter_tests)
     add_executable(motionkit_path_timing_shaper_tests tests/path_timing_shaper.cpp)
     target_compile_features(motionkit_path_timing_shaper_tests PRIVATE cxx_std_17)
@@ -201,10 +206,10 @@ if(BUILD_TESTING)
     target_link_libraries(motionkit_path_differential_tests PRIVATE motionkit_core)
     add_test(NAME motionkit_path_differential COMMAND motionkit_path_differential_tests)
     add_executable(motionkit_structured_ladder_benchmark tools/benchmark-structured-ladder.cpp)
-    target_include_directories(motionkit_structured_ladder_benchmark PRIVATE include "${CMAKE_CURRENT_SOURCE_DIR}/../../trajectorykit/native/include")
+    target_include_directories(motionkit_structured_ladder_benchmark PRIVATE include "${MATERIA_ROOT}/robotics/trajectorykit/native/include")
     target_compile_features(motionkit_structured_ladder_benchmark PRIVATE cxx_std_17)
     add_executable(motionkit_structured_ladder_tests tests/structured_ladder.cpp)
-    target_include_directories(motionkit_structured_ladder_tests PRIVATE include "${CMAKE_CURRENT_SOURCE_DIR}/../../trajectorykit/native/include")
+    target_include_directories(motionkit_structured_ladder_tests PRIVATE include "${MATERIA_ROOT}/robotics/trajectorykit/native/include")
     target_compile_features(motionkit_structured_ladder_tests PRIVATE cxx_std_17)
     target_link_libraries(motionkit_structured_ladder_tests PRIVATE motionkit_core)
     if(EMSCRIPTEN)

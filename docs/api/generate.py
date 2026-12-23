@@ -94,10 +94,17 @@ def kit_of(directory, manifest):
     return relative[0]
 
 
+def manifest_path(directory, path):
+    """A path of the manifest in `directory`: relative to it, or to SOURCE when it starts with `${workspace}`."""
+    if path == "${workspace}" or path.startswith("${workspace}/"):
+        return os.path.normpath(SOURCE + path[len("${workspace}"):])
+    return os.path.join(directory, path)
+
+
 def has_sources(directory, manifest):
     """Whether a package has Haxe sources (haxeon-nativekit is native code alone)."""
     for root in manifest.get("sourceRoots", ["src"]):
-        for _, _, files in os.walk(os.path.join(directory, root)):
+        for _, _, files in os.walk(manifest_path(directory, root)):
             if any(name.endswith(".hx") for name in files):
                 return True
     return False
