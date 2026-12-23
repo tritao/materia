@@ -1,5 +1,6 @@
 package app;
 
+import app.editor.ObjectKindRegistry;
 import app.workbench.ArchitectureWorkbenchAdapter;
 import app.workbench.BuiltinWorkbenches;
 import app.workbench.Workbench.WorkbenchContext;
@@ -472,6 +473,7 @@ class ArchitectureSession implements Observable {
 
   public function registerWorkbench(plugin:ArchitectureWorkbench):Void {
     workbenches.register(new ArchitectureWorkbenchAdapter(plugin, this));
+    ObjectKindRegistry.contribute(plugin.objectKindProviders());
   }
 
   public function currentScene():EditorScene return session.scene;

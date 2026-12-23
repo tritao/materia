@@ -4,6 +4,7 @@ import app.GeneratedAssemblyScene;
 import app.ProjectSceneRecord.ProjectFieldOverride;
 import app.ProjectSceneRecord.ProjectSceneInstance;
 import app.ScriptOwnership.ScriptMaterialization;
+import app.editor.ObjectKindRegistry;
 import app.workbench.BuiltinWorkbenches;
 import app.workbench.Workbench.WorkbenchContext;
 import app.workbench.WorkbenchRegistry;
@@ -181,6 +182,7 @@ class ProjectDocumentSession implements Observable {
     this.demoContent = demoContent;
     document = createDocument();
     edits = new ProjectEditCoordinator(document);
+    ObjectKindRegistry.contribute(standardWorkbenches.collectObjectKindProviders());
     scene = new EditorScene(demoContent ? null : [], document);
     sensors = new SensorConfiguration(null, document);
     bim = initialBim == null ? new BimDocument() : initialBim;

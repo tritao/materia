@@ -41,7 +41,12 @@ class WorkbenchRegistry {
   public function activeForDomain(domain:WorkbenchDomain):Array<Workbench>
     return workbenches.filter(w -> w.active() && w.matchesDocument(domain));
 
-  public function registerCommands(commands:CommandRegistry):Void for (w in workbenches) w.registerCommands(commands);
+  /** Registers the commands of every workbench, and returns the ids of the new ones for the caller to take back. */
+  public function registerCommands(commands:CommandRegistry):Array<String> {
+    final before = [for (id in commands.ids()) id => true];
+    for (w in workbenches) w.registerCommands(commands);
+    return commands.ids().filter(id -> !before.exists(id));
+  }
 
   public function collectRibbonTabs(context:WorkbenchContext):Array<RibbonTab>
     return [for (w in forDomain(context.documentDomain)) for (tab in w.ribbonTabs(context)) tab];
