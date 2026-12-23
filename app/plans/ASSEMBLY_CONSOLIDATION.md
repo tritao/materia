@@ -100,7 +100,7 @@ No directed relation is routed through CadKit, and CadKit gained no extension: e
 
 ### 5. Expand authoring after convergence
 
-Expose fastener placement and explicit joint conversion first. A first fastener slice exists: [motor mounting screws](../README.md#placing-motor-mounting-screws). Joint conversion has not started. Follow with occurrence patterns and nested assembly links once identity, suppression and purchase ownership are tested across repeated paths. Keep generated and linked references resolvable through save, rename and reopen. Remove a compatibility reader only after its supported files have a tested, lossless upgrade path.
+Expose fastener placement and explicit joint conversion first. A first fastener slice exists: [motor mounting screws](../README.md#placing-motor-mounting-screws). A first joint slice exists: [a concentric slide as a prismatic joint](../README.md#making-a-concentric-mate-a-prismatic-joint). The mate stays as the directed placement and a source declaration adds the motion, published through ProjectKit and `AssemblyMateJoints.convert`. Revolute conversion, limits, joint removal in the UI and structural or face-mate conversion remain. Follow with occurrence patterns and nested assembly links once identity, suppression and purchase ownership are tested across repeated paths. Keep generated and linked references resolvable through save, rename and reopen. Remove a compatibility reader only after its supported files have a tested, lossless upgrade path.
 
 ## Regression suites to extend
 

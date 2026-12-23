@@ -23,6 +23,7 @@ import std.expression.Evaluator;
 class RecipeAssembly {
   internal final mates:Array<FaceMate> = [];
   internal final coaxial:Array<CoaxialMate> = [];
+  internal final prismatic:Array<PrismaticJoint> = [];
   var drivers:Array<AxisDriver> = [];
   internal final machine = new MachineAssembly();
   internal final linked:Array<{id:String, label:String, key:String, text:String, pose:AssemblyFrame}> = [];
@@ -123,6 +124,20 @@ class RecipeAssembly {
       }
     }
     result.drivers = AxisDriver.ordered(result.drivers);
+    for (block in blocks) if (block.kind == "prismaticJoint") {
+      final id = block.id ?? throw new Exception("Missing joint ID");
+      final key = text(block, "mate");
+      final mate = result.coaxial.find(candidate -> candidate.id == key);
+      if (mate == null) throw new RecipeFailure("assembly.joint", id,
+        'Prismatic joint #$id needs concentric mate #$key. Remove the joint in HXD first.');
+      if (result.prismatic.exists(other -> other.mate.child == mate.child))
+        throw new RecipeFailure("assembly.joint", id, '#${mate.child} already has a prismatic joint');
+      final refusal = PrismaticJoint.refusal(mate, result.mates, result.coaxial);
+      if (refusal != null) throw new RecipeFailure("assembly.joint", id, 'Prismatic joint #$id: $refusal');
+      final position = number(block, "position");
+      if (!Math.isFinite(position)) throw new RecipeFailure("assembly.joint", id, "Position must be finite");
+      result.prismatic.push(new PrismaticJoint(id, mate, position));
+    }
     final driven = new Map<String, Bool>();
     for (block in blocks) if (block.kind == "fixedMate") {
       final child = member(block, "child");
@@ -179,7 +194,7 @@ class RecipeAssembly {
       final instance = cad.createInstance(part.label, definition, PlacementFrames.fromAssemblyFrame(part.pose));
       instance.setProperty(TypedProperty.text(RecipeDocument.occurrenceProperty, part.id));
     }
-    AxisDriver.solve(cad, projection.drivers, projection.coaxial);
+    AxisDriver.solve(cad, projection.drivers, projection.coaxial, projection.prismatic);
   }
 
   static function writeMachine(cad:Document, assembly:MachineAssembly):Void {

@@ -23,7 +23,7 @@ class AssemblyViewTests {
   }
 
   /** Every published world frame, rebuilt from definition and state, matches its accepted CAD instance. */
-  static function verify(view:RecipeProjection):Void {
+  public static function verify(view:RecipeProjection):Void {
     final published = view.assembly ?? throw new Exception("Missing assembly view");
     final state = new AssemblyState(published.definition(), published.state());
     for (entry in published.occurrences()) {

@@ -34,7 +34,15 @@ class AssemblyContract {
     "coupling",
     "state"
   ];
-  static final recipeBlocks = ["recipe", "linkedPart", "placement", "fixedMate", "faceMate", "coaxialMate"];
+  static final recipeBlocks = [
+    "recipe",
+    "linkedPart",
+    "placement",
+    "fixedMate",
+    "faceMate",
+    "coaxialMate",
+    "prismaticJoint"
+  ];
 
   /** Accepts `assembly` and `components` roots. The error names the source line that decided it. */
   public static function resolve(document:Document):Result<AssemblyContractKind, String> {

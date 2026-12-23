@@ -201,6 +201,24 @@ Limitations:
 - One screw at a time, with no property class choice. To remove or change a saved screw, undo or edit the HXD.
 - Assemblies opened outside a design project, and generated scenes, do not offer the action.
 
+### Making a concentric mate a prismatic joint
+
+In a linked assembly opened from a design project, a concentric mate with a **Twist** and no **Offset** leaves its part one motion: sliding along the hole. Select the part and choose **Make Prismatic joint** (command `assembly.convert-to-joint`). Nothing moves. The editor adds one declaration to the HXD source, as one undoable edit:
+
+```hxd
+prismaticJoint #e2 { mate = "e1" }
+```
+
+The concentric mate stays. It still places the part, follows geometry changes and defines the axis. The inspector's **Position** field adds `position = 12mm`: the distance along the hole line from where the source places the part, positive toward the positive travel coordinate. Undo, redo and **Save** work as for other source edits. The published assembly has a prismatic joint from the mate's parent to the part.
+
+Limits:
+
+- Only this slide is converted. Turning (offset set, twist free), face mates and fully constrained parts are not offered.
+- The part's placement is now the joint's zero, so it cannot be dragged or typed. Its travel coordinate keeps its value or formula. That coordinate is a world position: moving the parent along the hole does not carry the part with it.
+- Nothing else may be measured from the jointed part, and a face mate must not drive its travel coordinate.
+- The joint has no travel limits or collision stop, and the recipe editor does not simulate or drag it.
+- There is no button to remove a saved joint. Undo, or delete the line in HXD.
+
 ### Persistent face mates
 
 Inside an assembly, this constraint keeps the bottom of linked occurrence `c1` 2.5 mm above the top of `c2` when either part changes.

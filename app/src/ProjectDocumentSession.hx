@@ -335,6 +335,24 @@ class ProjectDocumentSession implements Observable {
       && path != null;
   }
 
+  /** The concentric mate of part `sceneId` that can be made a prismatic joint, or null. */
+  public function prismaticCandidate(sceneId:String):Null<machinekit.authoring.CoaxialMate> {
+    final project = mechanical;
+    if (project == null || !canSaveAssembly()) return null;
+    final source = project.current.source;
+    final member = project.current.memberOf(sceneId);
+    return source.coaxialMates().find(mate -> mate.child == member && source.prismaticRefusal(mate) == null);
+  }
+
+  /** Make the mate chosen on revision `base` a prismatic joint, as one undoable source edit. */
+  public function makePrismatic(base:machinekit.authoring.RecipeDocument,
+      mate:machinekit.authoring.CoaxialMate):Result<Bool, String> {
+    final project = mechanical;
+    if (project == null || !canSaveAssembly()) return Err("Joints can be made only in a project-linked assembly");
+    if (project.current.source != base) return Err("Stale joint conversion");
+    return project.apply(base, base.makePrismatic(mate));
+  }
+
   /** Choices held by the screw inspector between rebuilds. */
   public var screwSeatChoice:Null<String>;
   public var screwLengthChoice:Null<Float>;

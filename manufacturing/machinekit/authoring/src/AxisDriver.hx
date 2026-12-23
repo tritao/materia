@@ -80,7 +80,8 @@ internal class AxisDriver {
     return [for (key in queue) driver(key)];
   }
 
-  internal static function solve(cad:Document, mates:Array<AxisDriver>, cylinders:Array<CoaxialMate>):Void {
+  internal static function solve(cad:Document, mates:Array<AxisDriver>, cylinders:Array<CoaxialMate>,
+      joints:Array<PrismaticJoint>):Void {
     if (mates.length == 0) return;
     final instances = new Map<String, InstanceElement>();
     for (element in cad.allElements()) if (element.kind == "instance") {
@@ -109,6 +110,13 @@ internal class AxisDriver {
           if (axis != link.axis && Math.abs(value) > 1e-12) travel.set(link.child + "." + axis, link.axis);
         }
       }
+    }
+    // Slide before translating: the drivers then keep the part, and anything it measures, on its line.
+    for (joint in joints) {
+      final child = instance(joint.mate.child);
+      final step = joint.mate.travelDirection(instance(joint.mate.parent).shape()).scale(joint.position);
+      child.setPlacement(PlacementFrames.fromAssemblyFrame(AssemblyFrames.translation(step.x, step.y,
+        step.z)).compose(child.localPlacement));
     }
     final translations = cylinders.length == 0 ? mates : ordered(mates, travel);
     for (mate in translations) {

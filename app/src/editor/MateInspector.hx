@@ -12,6 +12,7 @@ import machinekit.authoring.CoaxialMate;
 import machinekit.authoring.CoaxialMate.Insertion;
 import machinekit.authoring.FaceMate;
 import machinekit.authoring.FaceMate.FaceMateEdit;
+import machinekit.authoring.PrismaticJoint;
 
 /** Bind each control to the exact projection used to display its starting value. */
 class MateInspector {
@@ -81,6 +82,32 @@ class MateInspector {
     rows.push(new Keyed(prefix + "release",
       new Button("Release concentric mate", null,
       () -> commit(() -> source.releaseCoaxial(mate, view.placementPose(mate.child))), available())));
+  }
+
+  public static function appendPrismatic(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
+      joint:PrismaticJoint, blocked:Void->Bool):Void {
+    final view = project.current;
+    final source = view.source;
+    final prefix = "joint-" + joint.id + "-";
+    function available():Bool return !blocked() && session.canSaveAssembly() && session.mechanical == project
+      && project.current == view && session.scene.selectedId == RecipeScene.objectId(joint.mate.child);
+    final editable = source.editableJointPosition(joint);
+    rows.push(new Keyed(prefix + "heading", new Text('Prismatic joint #${joint.id} · mate #${joint.mate.id}')));
+    rows.push(new Keyed(prefix + "title",
+      new Text(editable ? "Position (mm) · Enter to apply" : "Position (mm) · Driven by HXD")));
+    final input = new LayoutStyle();
+    input.width = LayoutAxis.grow();
+    input.height = LayoutAxis.fixed(32);
+    rows.push(new Keyed(prefix + "position-" + session.scene.contentRevision + "-" + session.mateRejectionRevision,
+      new TextField("" + joint.position, null, input, "Position in millimetres", enabled: available(),
+      readOnly: !editable, onSubmit: text -> {
+        if (!editable || !available()) return;
+        switch project.apply(source,
+          source.setJointPosition(joint, Float.parse(text.trim().replace(",", ".")).unwrapOr(Math.NaN))) {
+          case Ok(_): session.placementError = null;
+          case Err(reason): session.rejectMateEdit(joint.mate.id, reason);
+        }
+      })));
   }
 
   public static function append(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,

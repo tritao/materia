@@ -97,6 +97,16 @@ class CoaxialMate {
   function resolve(shape:Shape, member:String, name:String):CadKit.GeometricAxis
     return cylinder(shape, faceIndex(shape, member, name));
 
+  /** Unit direction of the parent's cylinder, oriented toward the positive travel coordinate. */
+  internal function travelDirection(fixed:Shape):Vector {
+    final direction = Vector.fromNative(resolve(fixed, parent, parentFace).get_direction()).normalized();
+    return component(direction, ["x", "y", "z"].indexOf(axis)) < 0 ? direction.scale(-1) : direction;
+  }
+
+  /** A point on the parent's cylinder line. */
+  internal function linePoint(fixed:Shape):Vector
+    return Vector.fromNative(resolve(fixed, parent, parentFace).get_origin());
+
   static function component(v:Vector, index:Int):Float return index == 0 ? v.x : index == 1 ? v.y : v.z;
 
   /** Local X projected into the bore section. Use local Y for a bore along local X. */

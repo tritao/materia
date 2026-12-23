@@ -104,6 +104,18 @@ import spatialkit.Radians;
       for (mate in mechanical.current.source.coaxialMates()) if (scene.selectedId == RecipeScene.objectId(mate.child))
         MateInspector.appendConcentric(rows, session, mechanical, mate,
         () -> app.session != session || app.documents.blocked());
+      for (mate in mechanical.current.source.coaxialMates()) if (scene.selectedId == RecipeScene.objectId(mate.child)) {
+        final joint = mechanical.current.source.prismaticJoints().find(other -> other.mate.id == mate.id);
+        if (joint != null) MateInspector.appendPrismatic(rows, session, mechanical, joint,
+          () -> app.session != session || app.documents.blocked());
+        else if (session.prismaticCandidate(RecipeScene.objectId(mate.child))?.id == mate.id)
+          rows.push(new Keyed("convert-mates-to-joint",
+            sceneAction("assembly.convert-to-joint",
+            "Make Prismatic joint",
+            IconName.Plus)));
+        else if (session.canSaveAssembly() && mate.twist == null && mate.offset == null)
+          rows.push(new Keyed("prismatic-hint", new Text("Set a twist to allow a prismatic joint")));
+      }
       for (mate in mechanical.current.source.faceMates()) if (scene.selectedId == RecipeScene.objectId(mate.child))
         MateInspector.append(rows, session, mechanical, mate, () -> app.session != session || app.documents.blocked());
       FastenerInspector.append(rows, session, mechanical, () -> app.session != session || app.documents.blocked());

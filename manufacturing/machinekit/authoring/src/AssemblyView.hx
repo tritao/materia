@@ -1,13 +1,17 @@
 package machinekit.authoring;
 
+import cadkit.modeling.AssemblyMateJoints;
+import cadkit.modeling.AssemblyMateJoints.AssemblyMateJoint;
 import cadkit.modeling.AssemblyState;
 import cadkit.parametric.Document;
 import cadkit.parametric.InstanceElement;
 import cadkit.parametric.PlacementFrames;
 import machinekit.assembly.PairAllowances;
 import materia.assembly.AssemblyDefinition;
+import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinitionCodec;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** A directed source relation that evaluated part of a placement. It is not an editable constraint of the view. */
 typedef DirectedPlacement = {
@@ -35,8 +39,8 @@ typedef AssemblyViewOccurrence = {
 }
 
 /**
- * A read-only evaluation of one recipe assembly as ProjectKit data. Linked parts are roots
- * whose solved frames are root poses of the transient state. Their directed relations stay in the
+ * A read-only evaluation of one recipe assembly as ProjectKit data. A part with an explicit
+ * prismatic joint hangs from its parent. Other linked parts are roots whose solved frames are root poses of the transient state. Their directed relations stay in the
  * HXD source, so this snapshot is not a lossless structural assembly: do not save or export it,
  * or simulate the linked roots as if they were unconstrained.
  */
@@ -100,7 +104,7 @@ class AssemblyView {
   internal static function publish(source:RecipeDocument, assembly:RecipeAssembly, cad:Document):AssemblyView {
     final machine = assembly.machine;
     final generated = machine.components().length == 0 ? null : machine.definition();
-    final definition:AssemblyDefinition = generated ?? {
+    var definition:AssemblyDefinition = generated ?? {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       id: "recipe-assembly",
       lengthUnit: "mm",
@@ -126,10 +130,41 @@ class AssemblyView {
         ?? throw new Exception("Missing occurrence");
       instances.set(cast(property.value, String), cast(element, InstanceElement));
     }
-    final state = new AssemblyState(definition);
-    for (part in assembly.linked) {
-      final instance = instances.get(part.id) ?? throw new Exception("Missing instance for #" + part.id);
-      state.setRootPose(part.id, PlacementFrames.toAssemblyFrame(cad.worldPlacement(instance)));
+    function instance(id:String):InstanceElement return instances.get(id)
+      ?? throw new Exception("Missing instance for #" + id);
+    var state = new AssemblyState(definition);
+    for (part in assembly.linked) state.setRootPose(part.id,
+      PlacementFrames.toAssemblyFrame(cad.worldPlacement(instance(part.id))));
+    if (assembly.prismatic.length > 0) {
+      // Joint zero is the placement before travel. The added connectors must not reach the machine's records.
+      definition = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(definition));
+      for (joint in assembly.prismatic) {
+        final mate = joint.mate;
+        final parent = instance(mate.parent).shape();
+        final direction = mate.travelDirection(parent);
+        final rest = state.worldPose(mate.child);
+        state.setRootPose(mate.child, new AssemblyFrame(rest.x - direction.x * joint.position,
+          rest.y - direction.y * joint.position, rest.z - direction.z * joint.position, rest.qx, rest.qy, rest.qz,
+          rest.qw));
+      }
+      final rest = state.record();
+      for (joint in assembly.prismatic) {
+        final mate = joint.mate;
+        final parent = instance(mate.parent).shape();
+        final point = mate.linePoint(parent), direction = mate.travelDirection(parent);
+        final conversion = AssemblyMateJoints.convert(definition, rest,
+          new AssemblyMateJoint(AssemblyJointType.Prismatic, "", mate.parent, mate.child, [mate.id],
+          [point.x, point.y, point.z], [direction.x, direction.y, direction.z]), joint.id);
+        for (component in definition.definitions) {
+          if (component.id == conversion.parentComponent) component.connectors.push(conversion.parentConnector);
+          if (component.id == conversion.childComponent) component.connectors.push(conversion.childConnector);
+        }
+        definition.joints.push(conversion.joint);
+      }
+      state = new AssemblyState(definition);
+      for (part in assembly.linked) if (!assembly.prismatic.exists(joint -> joint.mate.child == part.id))
+        state.setRootPose(part.id, PlacementFrames.toAssemblyFrame(cad.worldPlacement(instance(part.id))));
+      for (joint in assembly.prismatic) state.setJoint(joint.id, joint.position);
     }
 
     final entries:Array<AssemblyViewOccurrence> = [];

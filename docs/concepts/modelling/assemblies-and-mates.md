@@ -138,6 +138,12 @@ machine is physically put together:
 - sampled motion sweeps stay clear;
 - screw, rack and gear geometry agree with their coupling ratios.
 
+A linked HXD assembly is evaluated by directed rules, not by the mate solver, so
+it converts only what it states: a concentric mate with a set twist and no offset
+can be declared a `prismaticJoint`. The mate remains as the joint's placement and
+axis, and the joint adds a travel position. See
+[the usage notes](../../../app/README.md#making-a-concentric-mate-a-prismatic-joint).
+
 In the editor, the Inspector lists each movable joint's coordinate and each
 part's mates. Parts with mates can be dragged under their mates; other parts
 are dragged by solving the joints that move them. Mates added in the editor are

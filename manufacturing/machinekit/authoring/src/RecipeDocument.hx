@@ -336,6 +336,51 @@ class RecipeDocument {
     return Ok(free);
   }
 
+  var joints:Array<PrismaticJoint> = [];
+  public function prismaticJoints():Array<PrismaticJoint> return joints.copy();
+
+  /** Why `mate` cannot become a prismatic joint, or null when `makePrismatic` supports it. */
+  public function prismaticRefusal(mate:CoaxialMate):Null<String> {
+    if (!coaxial.contains(mate)) return "Stale concentric mate";
+    if (joints.exists(joint -> joint.mate.child == mate.child)) return '#${mate.child} already has a prismatic joint';
+    return PrismaticJoint.refusal(mate, mates, coaxial);
+  }
+
+  /** Declare that the child of `mate` slides along it. Adds one block; no other source text or pose changes. */
+  public function makePrismatic(mate:CoaxialMate):Result<RecipeDocument, String> {
+    final refusal = prismaticRefusal(mate);
+    if (refusal != null) return Err(refusal);
+    var index = 1;
+    while (document.byId("e" + index) != null) index++;
+    final line = 'prismaticJoint #e$index { mate = ${Json.print(Text(mate.id))} }';
+    return switch document.restructure([Insert(document.roots[0], line)], ComponentContract.path) {
+      case Ok(next): validate(binding, next);
+      case Err(problem): Err(problem.describe(document.source));
+    };
+  }
+
+  public function editableJointPosition(joint:PrismaticJoint):Bool {
+    if (!joints.contains(joint)) return false;
+    final field = document.byId(joint.id)?.field("position");
+    if (field == null) return true;
+    return switch field.expression {
+      case Decimal(_, _) | Negative(Decimal(_, _)): true;
+      default: false;
+    };
+  }
+
+  public function setJointPosition(joint:PrismaticJoint, mm:Float):Result<RecipeDocument, String> {
+    final block = document.byId(joint.id);
+    if (block == null || !joints.contains(joint)) return Err("Stale prismatic joint");
+    if (!editableJointPosition(joint)) return Err("Edit the position expression in HXD.");
+    if (!Math.isFinite(mm)) return Err("Enter a finite position.");
+    if (mm == joint.position) return Ok(this);
+    return switch document.setField(block, "position", mm + "mm") {
+      case Ok(next): validate(binding, next);
+      case Err(problem): Err(problem.describe(document.source));
+    };
+  }
+
   var mates:Array<FaceMate> = [];
   public function faceMates():Array<FaceMate> return mates.copy();
 
@@ -430,6 +475,8 @@ class RecipeDocument {
   /** Only literal placement fields on project occurrences are directly manipulable. */
   public function placementValue(id:String, axis:String):Null<Float> {
     if (document.byId(id)?.kind != "linkedPart" || !["x", "y", "z", "yaw", "pitch", "roll"].contains(axis)) return null;
+    // The placement of a jointed part is its joint zero; its position is what moves it.
+    if (joints.exists(joint -> joint.mate.child == id)) return null;
     if (["yaw", "pitch", "roll"].contains(axis) && coaxial.exists(m -> m.child == id && m.twist != null)) return null;
     if (mates.exists(mate -> mate.child == id && mate.axis == axis)) return null;
     if (["x", "y", "z"].contains(axis) && coaxial.exists(mate -> mate.child == id && mate.drives(axis))) return null;
@@ -500,6 +547,7 @@ class RecipeDocument {
         _ = try assembly.validate(binding.validation, issues);
         snapshot.mates = assembly.mates;
         snapshot.coaxial = assembly.coaxial;
+        snapshot.joints = assembly.prismatic;
         snapshot.pendingAssembly = assembly;
       }
     } catch (failure:RecipeFailure) {

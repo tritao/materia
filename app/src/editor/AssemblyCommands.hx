@@ -20,6 +20,21 @@ import materia.assembly.AssemblyDefinition.AssemblyMateKind;
     app.commands.register(new Command("assembly.convert-to-joint", "Make the mates a joint", () -> {
       var id = app.scene.selectedId;
       if (id == null) return;
+      final project = app.session.mechanical;
+      if (project != null) {
+        final mate = app.session.prismaticCandidate(id);
+        if (mate == null) return;
+        switch app.session.makePrismatic(project.current.source, mate) {
+          case Ok(_):
+            app.session.placementError = null;
+            app.log("Made a prismatic joint from mate " + mate.id);
+          case Err(reason):
+            app.session.rejectMateEdit(mate.id, reason);
+            app.log("Could not make a joint: " + reason);
+        }
+        app.invalidateView();
+        return;
+      }
       try {
         var joint = app.session.convertMatesToJoint(id);
         app.log("Mates replaced by joint " + joint);
@@ -29,7 +44,10 @@ import materia.assembly.AssemblyDefinition.AssemblyMateKind;
       app.documentChanged();
     }, null, () -> {
       var id = app.scene.selectedId;
-      if (id == null || !app.canEditObjects()) return false;
+      if (id == null) return false;
+      if (app.session.mechanical != null) return !app.documents.blocked()
+        && app.session.prismaticCandidate(id) != null;
+      if (!app.canEditObjects()) return false;
       var joint = app.session.assemblyMateJoint(id);
       return joint != null && joint.type != null;
     }));
