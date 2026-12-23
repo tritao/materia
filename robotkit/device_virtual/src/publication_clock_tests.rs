@@ -248,8 +248,8 @@ fn commit_restart_source(device:&mut VirtualDevice,request:HeldRestart6) {
         duration_ticks:1_000_000,degree:3,actuator_count:2,ends_at_rest:0,purpose:0};
     let mut body=vec![0;Segment6Header::SIZE+2*Segment6Coefficients::SIZE];
     header.encode(&mut body[..Segment6Header::SIZE]).unwrap();
-    for a in 0..2 {
-        let row=Segment6Coefficients {actuator:a as u8,base_steps:0,c0:frozen[a] as f32,
+    for (a, &pos) in frozen.iter().enumerate().take(2) {
+        let row=Segment6Coefficients {actuator:a as u8,base_steps:0,c0:pos as f32,
             c1:0.0,c2:0.0,c3:0.01,c4:0.0,c5:0.0};
         let start=Segment6Header::SIZE+a*Segment6Coefficients::SIZE;
         row.encode(&mut body[start..start+Segment6Coefficients::SIZE]).unwrap();

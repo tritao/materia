@@ -310,7 +310,7 @@ mod tests {
         let mut one = [0u8; 10];
         assert_eq!(unsafe { pendant_virtual_pixels(p, 0, one.as_mut_ptr(), &mut small) }, OK);
         assert_eq!(small as usize, PIXELS, "too little capacity reports the size needed");
-        assert!(pixels(p, 0).iter().any(|&b| b == 255), "NO LINK is drawn");
+        assert!(pixels(p, 0).contains(&255), "NO LINK is drawn");
         let mut power = 9u8;
         unsafe { pendant_virtual_display_power(p, 0, &mut power) };
         assert_eq!(power, 0);
@@ -448,7 +448,7 @@ mod tests {
         }
         let mut now = 0u32;
         while now < 2_000 {
-            unsafe { pendant_virtual_tick(p, now, 0, 0, 0, 0, 1, 1) };
+            pendant_virtual_tick(p, now, 0, 0, 0, 0, 1, 1);
             now += 16;
         }
         let sum = |now| {
@@ -458,7 +458,7 @@ mod tests {
         };
         let before = sum(now);
         // The simulated switches do not bounce, so there is no settling time before a change counts.
-        unsafe { pendant_virtual_tick(p, now, 0, 3, 0, 0, 1, 1) };
+        pendant_virtual_tick(p, now, 0, 3, 0, 0, 1, 1);
         assert_ne!(sum(now), before);
         pendant_virtual_destroy(p);
     }
@@ -478,13 +478,13 @@ mod tests {
         // An axis selected and the wheel enabled, held for four seconds of editor frames.
         let mut now = 0u32;
         while now < 4_000 {
-            unsafe { pendant_virtual_tick(p, now, 0, 5, 0, 0, 1, 1) };
+            pendant_virtual_tick(p, now, 0, 5, 0, 0, 1, 1);
             now += 16;
         }
         let steady = sum(now);
         // The editor then draws nothing for three seconds: the pendant kept sending its heartbeat meanwhile.
         now += 3_000;
-        unsafe { pendant_virtual_tick(p, now, 0, 5, 0, 0, 1, 1) };
+        pendant_virtual_tick(p, now, 0, 5, 0, 0, 1, 1);
         assert_eq!(sum(now), steady, "no LEASE LOST");
         pendant_virtual_destroy(p);
     }

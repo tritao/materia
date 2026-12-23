@@ -253,7 +253,7 @@ impl Heater {
 
 /// Natural logarithm for positive finite `x`: range reduction to [1, 2) and an atanh series.
 fn libm_ln(x: f32) -> f32 {
-    if !(x > 0.0) || !x.is_finite() { return f32::NAN; }
+    if !x.is_finite() || x <= 0.0 { return f32::NAN; }
     let mut m = x; let mut e = 0i32;
     while m >= 2.0 { m *= 0.5; e += 1; }
     while m < 1.0 { m *= 2.0; e -= 1; }

@@ -99,7 +99,7 @@ fn validate_payload(kind: u8, bytes: &[u8]) -> Result<(), Frame6Error> {
             if !limit.is_finite() || limit <= 0.0 || limit > head.max_acceleration ||
                !head.actuator_max_velocity[a].is_finite() || head.actuator_max_velocity[a] <= 0.0 ||
                !head.actuator_lower_limit[a].is_finite() || !head.actuator_upper_limit[a].is_finite() ||
-               !(head.actuator_lower_limit[a] < head.actuator_upper_limit[a]) ||
+               head.actuator_lower_limit[a] >= head.actuator_upper_limit[a] ||
                !head.actuator_overtravel[a].is_finite() || head.actuator_overtravel[a] < 0.0 ||
                !head.steps_per_unit[a].is_finite() || head.steps_per_unit[a] <= 0.0 ||
                head.min_step_ticks[a] == 0 ||
@@ -150,7 +150,7 @@ fn validate_payload(kind: u8, bytes: &[u8]) -> Result<(), Frame6Error> {
             bytes.len() != Sensor6Header::SIZE + header.value_count as usize * Sensor6Value::SIZE {
             return Err(Frame6Error::BadPayload);
         }
-        for chunk in bytes[Sensor6Header::SIZE..].chunks_exact(Sensor6Value::SIZE) {
+        for chunk in bytes[Sensor6Header::SIZE..].as_chunks::<{ Sensor6Value::SIZE }>().0 {
             if !Sensor6Value::decode(chunk).map_err(|_| Frame6Error::BadPayload)?.value.is_finite() {
                 return Err(Frame6Error::BadPayload);
             }

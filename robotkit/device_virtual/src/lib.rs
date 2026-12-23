@@ -56,6 +56,7 @@ pub struct VirtualDevice {
 }
 
 impl VirtualDevice {
+    #[allow(clippy::too_many_arguments)]
     pub fn new(
         tick_hz: u64,
         step_tick_hz: u32,
@@ -215,11 +216,11 @@ impl VirtualDevice {
             let target = h.wiring.target_channel;
             // The target keeps its value through a commanded stop (a pause does not cool the hotend) and is zero
             // when the outputs are made safe: a fault or an emergency stop switches the heater off.
-            let fan_ok = h.wiring.fan_channel.map_or(true, |f| f < begin.channel_count as usize && begin.channel_kind[f] == 2
+            let fan_ok = h.wiring.fan_channel.is_none_or(|f| f < begin.channel_count as usize && begin.channel_kind[f] == 2
                 && begin.safe_analog[f] == 0.0);
             target < begin.channel_count as usize && begin.channel_kind[target] == 2 && begin.safe_analog[target] == 0.0
                 && begin.channel_stop_policy[target] == u8::from(h.keeps_on_stop()) && fan_ok
-                && h.wiring.extruder.map_or(true, |e| e.actuator < begin.actuator_count as usize)
+                && h.wiring.extruder.is_none_or(|e| e.actuator < begin.actuator_count as usize)
         })
     }
 
@@ -370,12 +371,11 @@ impl VirtualDevice {
                             if begin.actuator_joint[i] == begin.actuator_joint[j] {
                                 let bound = begin.dual_drive_skew_bound[i]
                                     .max(begin.dual_drive_skew_bound[j]) as f64;
-                                if bound > 0.0 {
-                                    if !generator.set_skew_group(SkewGroup { first: i, second: j,
+                                if bound > 0.0
+                                    && !generator.set_skew_group(SkewGroup { first: i, second: j,
                                         first_ratio: begin.actuator_ratio[i],
                                         second_ratio: begin.actuator_ratio[j], bound }) {
-                                        return false;
-                                    }
+                                    return false;
                                 }
                             }
                         }
@@ -915,6 +915,8 @@ impl VirtualDevice {
     pub fn take_frame(&mut self) -> Option<Vec<u8>> { self.outbox.pop_front() }
 }
 
+/// # Safety
+/// `steps_per_unit` must be valid for reads of `actuator_count` elements and `controller` for 16 bytes.
 #[no_mangle]
 pub unsafe extern "C" fn rkd_virtual_create(
     tick_hz: u64,
@@ -950,6 +952,8 @@ pub unsafe extern "C" fn rkd_virtual_create(
 }
 
 // Profile 1 is the board's welding simulator, 2 its heaters, 3 its nutrunner, 4 heaters with explicit outputs. Host transport treats its parameters as opaque data.
+/// # Safety
+/// `device` must be null or a live pointer from `rkd_virtual_create`; `parameters` must be valid for reads of `count` elements.
 #[no_mangle]
 pub unsafe extern "C" fn rkd_virtual_configure_peripheral(
     device: *mut VirtualDevice, kind: u32, parameters: *const f64, count: usize,
@@ -981,6 +985,8 @@ pub unsafe extern "C" fn rkd_virtual_configure_peripheral(
             ignition_seconds: p[4], no_arc_seconds: p[5], efficiency: p[6] as f32 }) as i32
     }
 }
+/// # Safety
+/// `device` must be null or a live pointer from `rkd_virtual_create`.
 #[no_mangle]
 pub unsafe extern "C" fn rkd_virtual_set_peripheral_input(
     device: *mut VirtualDevice, kind: u32, input: u32, value: f64,
@@ -990,6 +996,9 @@ pub unsafe extern "C" fn rkd_virtual_set_peripheral_input(
 }
 
 /// Install the simulated physical pose before opening the deployment session.
+///
+/// # Safety
+/// `device` must be null or a live pointer from `rkd_virtual_create`; `positions` must be valid for reads of `count` elements.
 #[no_mangle]
 pub unsafe extern "C" fn rkd_virtual_initialize_positions(
     device: *mut VirtualDevice, positions: *const f64, count: usize,
@@ -1002,6 +1011,9 @@ pub unsafe extern "C" fn rkd_virtual_initialize_positions(
 }
 
 /// The motors' step counts at power-on (where the machine stands), before the deployment session opens.
+///
+/// # Safety
+/// `device` must be null or a live pointer from `rkd_virtual_create`.
 #[no_mangle]
 pub unsafe extern "C" fn rkd_virtual_power_on_at(device: *mut VirtualDevice, actuator: u32, steps: i64) -> i32 {
     let Some(device) = device.as_mut() else { return 0; };
@@ -1010,6 +1022,9 @@ pub unsafe extern "C" fn rkd_virtual_power_on_at(device: *mut VirtualDevice, act
 }
 
 /// Install physical switch geometry before opening the deployment session.
+///
+/// # Safety
+/// `device` must be null or a live pointer from `rkd_virtual_create`.
 #[no_mangle]
 pub unsafe extern "C" fn rkd_virtual_configure_switch(
     device: *mut VirtualDevice, channel: u32, actuator: u32,
@@ -1023,11 +1038,15 @@ pub unsafe extern "C" fn rkd_virtual_configure_switch(
     }) as i32
 }
 
+/// # Safety
+/// `device` must be null or a live pointer from `rkd_virtual_create`.
 #[no_mangle]
 pub unsafe extern "C" fn rkd_virtual_acknowledge_emergency_stop(device: *mut VirtualDevice) -> i32 {
     device.as_mut().map_or(0, |d| d.acknowledge_emergency_stop() as i32)
 }
 
+/// # Safety
+/// `device` must be null or a live pointer from `rkd_virtual_create`, called at most once per instance.
 #[no_mangle]
 pub unsafe extern "C" fn rkd_virtual_destroy(device: *mut VirtualDevice) {
     if !device.is_null() {
@@ -1035,6 +1054,8 @@ pub unsafe extern "C" fn rkd_virtual_destroy(device: *mut VirtualDevice) {
     }
 }
 
+/// # Safety
+/// `device` must be null or a live pointer from `rkd_virtual_create`.
 #[no_mangle]
 pub unsafe extern "C" fn rkd_virtual_step(device: *mut VirtualDevice, host_ns: u64) -> i32 {
     if let Some(device) = device.as_mut() {
@@ -1044,6 +1065,8 @@ pub unsafe extern "C" fn rkd_virtual_step(device: *mut VirtualDevice, host_ns: u
     }
 }
 
+/// # Safety
+/// `device` must be null or a live pointer from `rkd_virtual_create`.
 #[no_mangle]
 pub unsafe extern "C" fn rkd_virtual_miss_next_steps(
     device: *mut VirtualDevice, actuator: u32, count: u32,
@@ -1051,6 +1074,8 @@ pub unsafe extern "C" fn rkd_virtual_miss_next_steps(
     device.as_mut().is_some_and(|v| v.board.miss_next_steps(actuator as usize, count)) as i32
 }
 
+/// # Safety
+/// `device` must be null or a live pointer from `rkd_virtual_create`; `bytes` must be valid for reads of `length` bytes.
 #[no_mangle]
 pub unsafe extern "C" fn rkd_virtual_link_host_to_device(
     device: *mut VirtualDevice,
@@ -1064,6 +1089,8 @@ pub unsafe extern "C" fn rkd_virtual_link_host_to_device(
     }
 }
 
+/// # Safety
+/// `device` must be null or a live pointer from `rkd_virtual_create`; `bytes` must be valid for writes of `capacity` bytes.
 #[no_mangle]
 pub unsafe extern "C" fn rkd_virtual_link_device_to_host(
     device: *mut VirtualDevice,
@@ -1086,6 +1113,8 @@ pub unsafe extern "C" fn rkd_virtual_link_device_to_host(
     }
 }
 
+/// # Safety
+/// `device` must be null or a live pointer from `rkd_virtual_create`; `positions` must be valid for writes of `capacity` elements.
 #[no_mangle]
 pub unsafe extern "C" fn rkd_virtual_actuator_positions(
     device: *const VirtualDevice,
@@ -1100,7 +1129,7 @@ pub unsafe extern "C" fn rkd_virtual_actuator_positions(
         let targets = device.board.position_targets();
         if device.profile == 2 {
             for (i, value) in targets.iter().enumerate().take(device.count) {
-                *positions.add(i) = *value as f64;
+                *positions.add(i) = *value;
             }
             return device.count;
         }
@@ -1112,6 +1141,9 @@ pub unsafe extern "C" fn rkd_virtual_actuator_positions(
 }
 
 /// Read-only simulation instrumentation; does not step or alter the core.
+///
+/// # Safety
+/// `device` must be null or a live pointer from `rkd_virtual_create`; `revision` must be null or valid for writes.
 #[no_mangle]
 pub unsafe extern "C" fn rkd_virtual_control_revision(
     device: *const VirtualDevice, revision: *mut u64,
@@ -1123,6 +1155,9 @@ pub unsafe extern "C" fn rkd_virtual_control_revision(
 }
 
 /// Read-only simulation instrumentation; does not step or alter the core.
+///
+/// # Safety
+/// `device` must be null or a live pointer from `rkd_virtual_create`; `values` must be valid for writes of `capacity` elements.
 #[no_mangle]
 pub unsafe extern "C" fn rkd_virtual_clock_rate(
     device: *const VirtualDevice, values: *mut f64, capacity: usize,
@@ -1136,6 +1171,8 @@ pub unsafe extern "C" fn rkd_virtual_clock_rate(
     1
 }
 
+/// # Safety
+/// `device` must be null or a live pointer from `rkd_virtual_create`; `values` must be valid for writes of `capacity` elements.
 #[no_mangle]
 pub unsafe extern "C" fn rkd_virtual_channel_values(
     device: *const VirtualDevice,
@@ -1182,6 +1219,8 @@ pub struct EventRecord {
     pub reserved: [u8; 2],
 }
 
+/// # Safety
+/// `device` must be null or a live pointer from `rkd_virtual_create`; `records` must be valid for writes of `capacity` elements.
 #[no_mangle]
 pub unsafe extern "C" fn rkd_virtual_event_log(
     device: *const VirtualDevice, records: *mut EventRecord, capacity: usize,
@@ -1199,6 +1238,8 @@ pub unsafe extern "C" fn rkd_virtual_event_log(
     rows.len()
 }
 
+/// # Safety
+/// `device` must be null or a live pointer from `rkd_virtual_create`; `records` must be valid for writes of `capacity` elements.
 #[no_mangle]
 pub unsafe extern "C" fn rkd_virtual_step_log(
     device: *const VirtualDevice,
@@ -2016,7 +2057,7 @@ mod tests {
     fn a_heater_fault_stops_the_device_and_switches_every_target_off() {
         let mut d = heating_device(true, 0.0, 200).unwrap();
         assert!(d.advance(70_000_000_000));
-        assert!(d.set_peripheral_input(2, heaters::input::COUNT * 0 + heaters::input::SENSOR_OPEN, 1.0));
+        assert!(d.set_peripheral_input(2, heaters::input::SENSOR_OPEN, 1.0));
         assert!(d.advance(70_200_000_000));
         assert_eq!(d.heater_values(0).unwrap()[4], robotkit_device_protocol::heater::fault::SENSOR_OPEN as f32);
         assert_eq!(d.core.as_ref().unwrap().stop_reason(), Some(StopReason::ProcessFault));

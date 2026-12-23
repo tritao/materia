@@ -69,7 +69,7 @@ impl<'a> Loop<'a> {
         for _ in 0..ms {
             let now_us = self.ms as u64 * 1000;
             // The host: an allowing state every 100 ms.
-            if self.ms % 100 == 0 {
+            if self.ms.is_multiple_of(100) {
                 self.host_sequence += 1;
                 let mut payload = [0u8; OperatorState::SIZE];
                 OperatorState { sequence: self.host_sequence, jog_allowed: 1, reserved: 0 }.encode(&mut payload).unwrap();
@@ -78,7 +78,7 @@ impl<'a> Loop<'a> {
             // The pendant: its heartbeat reaches the controller if the cable is there.
             if let Some(frame) = self.core.tick(self.ms, &self.inputs) {
                 if self.cable {
-                    assert!(STATE_ID != 0);
+                    const { assert!(STATE_ID != 0); }
                     if let Some(event) = self.service.on_pendant_frame(&frame, now_us, self.active).unwrap() { self.events.push(event); }
                 }
             }

@@ -40,6 +40,17 @@ jobs:
           cargo test --offline --manifest-path machinekit/pendant_core/Cargo.toml
           cargo test --offline --manifest-path machinekit/cabinet_node/Cargo.toml
           cargo test --offline --manifest-path machinekit/pendant_virtual/Cargo.toml
+      - name: Clippy host Rust crates
+        run: |
+          set -euo pipefail
+          cargo clippy --version >/dev/null 2>&1 || rustup component add clippy
+          # robotkit/device_protocol still has 8 lints in scheduled_core.rs and step_generator.rs (pending follow-up).
+          # cargo fmt --check is not gated yet because the crates have no rustfmt.toml and pre-existing style drift.
+          cargo clippy --offline --all-targets --manifest-path robotkit/device_virtual/Cargo.toml -- -D warnings
+          cargo clippy --offline --all-targets --manifest-path machinekit/operator_link/Cargo.toml -- -D warnings
+          cargo clippy --offline --all-targets --manifest-path machinekit/pendant_core/Cargo.toml -- -D warnings
+          cargo clippy --offline --all-targets --manifest-path machinekit/cabinet_node/Cargo.toml -- -D warnings
+          cargo clippy --offline --all-targets --manifest-path machinekit/pendant_virtual/Cargo.toml -- -D warnings
 
   native-ctest:
     name: Fast native C++ CTest suites

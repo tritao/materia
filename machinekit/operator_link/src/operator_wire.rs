@@ -168,14 +168,14 @@ impl PendantConfig {
         bytes.copy_from_slice(&input[offset..offset + 1]);
         let index = u8::from_le_bytes(bytes);
         offset += 1;
-        let mut text = [0 as u8; 12];
+        let mut text = [0_u8; 12];
         for item in &mut text {
             let mut bytes = [0u8; 1];
             bytes.copy_from_slice(&input[offset..offset + 1]);
             *item = u8::from_le_bytes(bytes);
             offset += 1;
         }
-        let mut reserved = [0 as u8; 2];
+        let mut reserved = [0_u8; 2];
         for item in &mut reserved {
             let mut bytes = [0u8; 1];
             bytes.copy_from_slice(&input[offset..offset + 1]);
@@ -192,7 +192,8 @@ impl PendantConfig {
     pub fn check(&self) -> Result<(), Error> {
         if !matches!(self.kind, 0 | 1) { return Err(Error::Constraint("PendantConfig.kind")); }
         if !(0..=11).contains(&self.index) { return Err(Error::Constraint("PendantConfig.index")); }
-        if { let end = self.text.iter().position(|&b| b == 0).unwrap_or(self.text.len()); self.text[..end].iter().any(|&b| !(32..=126).contains(&b)) || self.text[end..].iter().any(|&b| b != 0) } { return Err(Error::Constraint("PendantConfig.text")); }
+        let end = self.text.iter().position(|&b| b == 0).unwrap_or(self.text.len());
+        if self.text[..end].iter().any(|&b| !(32..=126).contains(&b)) || self.text[end..].iter().any(|&b| b != 0) { return Err(Error::Constraint("PendantConfig.text")); }
         if self.reserved.iter().any(|&v| v != 0) { return Err(Error::Constraint("PendantConfig.reserved")); }
         Ok(())
     }
@@ -237,7 +238,7 @@ impl PendantOutput {
         bytes.copy_from_slice(&input[offset..offset + 1]);
         let lease = u8::from_le_bytes(bytes);
         offset += 1;
-        let mut text = [0 as u8; 21];
+        let mut text = [0_u8; 21];
         for item in &mut text {
             let mut bytes = [0u8; 1];
             bytes.copy_from_slice(&input[offset..offset + 1]);
@@ -257,8 +258,9 @@ impl PendantOutput {
     /// Constraints declared in the schema; checked on encode and decode.
     pub fn check(&self) -> Result<(), Error> {
         if self.leds & !63u8 != 0 { return Err(Error::Constraint("PendantOutput.leds")); }
-        if !matches!(self.lease, 0 | 1 | 2) { return Err(Error::Constraint("PendantOutput.lease")); }
-        if { let end = self.text.iter().position(|&b| b == 0).unwrap_or(self.text.len()); self.text[..end].iter().any(|&b| !(32..=126).contains(&b)) || self.text[end..].iter().any(|&b| b != 0) } { return Err(Error::Constraint("PendantOutput.text")); }
+        if !matches!(self.lease, 0..=2) { return Err(Error::Constraint("PendantOutput.lease")); }
+        let end = self.text.iter().position(|&b| b == 0).unwrap_or(self.text.len());
+        if self.text[..end].iter().any(|&b| !(32..=126).contains(&b)) || self.text[end..].iter().any(|&b| b != 0) { return Err(Error::Constraint("PendantOutput.text")); }
         if self.reserved != 0 { return Err(Error::Constraint("PendantOutput.reserved")); }
         Ok(())
     }
@@ -321,7 +323,7 @@ impl PendantProfile {
     pub fn decode(input: &[u8]) -> Result<Self, Error> {
         if input.len() != Self::SIZE { return Err(Error::WrongLength); }
         let mut offset = 0usize;
-        let mut axes = [0 as u8; 11];
+        let mut axes = [0_u8; 11];
         for item in &mut axes {
             let mut bytes = [0u8; 1];
             bytes.copy_from_slice(&input[offset..offset + 1]);
@@ -332,21 +334,21 @@ impl PendantProfile {
         bytes.copy_from_slice(&input[offset..offset + 1]);
         let rule_count = u8::from_le_bytes(bytes);
         offset += 1;
-        let mut rule_axis = [0 as u8; 8];
+        let mut rule_axis = [0_u8; 8];
         for item in &mut rule_axis {
             let mut bytes = [0u8; 1];
             bytes.copy_from_slice(&input[offset..offset + 1]);
             *item = u8::from_le_bytes(bytes);
             offset += 1;
         }
-        let mut rule_condition = [0 as u8; 8];
+        let mut rule_condition = [0_u8; 8];
         for item in &mut rule_condition {
             let mut bytes = [0u8; 1];
             bytes.copy_from_slice(&input[offset..offset + 1]);
             *item = u8::from_le_bytes(bytes);
             offset += 1;
         }
-        let mut rule_reason = [0 as u8; 8];
+        let mut rule_reason = [0_u8; 8];
         for item in &mut rule_reason {
             let mut bytes = [0u8; 1];
             bytes.copy_from_slice(&input[offset..offset + 1]);
@@ -361,7 +363,7 @@ impl PendantProfile {
         bytes.copy_from_slice(&input[offset..offset + 1]);
         let spindle_key = u8::from_le_bytes(bytes);
         offset += 1;
-        let mut step_units = [0 as i32; 3];
+        let mut step_units = [0_i32; 3];
         for item in &mut step_units {
             let mut bytes = [0u8; 4];
             bytes.copy_from_slice(&input[offset..offset + 4]);
@@ -428,14 +430,14 @@ impl PendantReasonText {
         bytes.copy_from_slice(&input[offset..offset + 1]);
         let index = u8::from_le_bytes(bytes);
         offset += 1;
-        let mut text = [0 as u8; 21];
+        let mut text = [0_u8; 21];
         for item in &mut text {
             let mut bytes = [0u8; 1];
             bytes.copy_from_slice(&input[offset..offset + 1]);
             *item = u8::from_le_bytes(bytes);
             offset += 1;
         }
-        let mut reserved = [0 as u8; 2];
+        let mut reserved = [0_u8; 2];
         for item in &mut reserved {
             let mut bytes = [0u8; 1];
             bytes.copy_from_slice(&input[offset..offset + 1]);
@@ -451,7 +453,8 @@ impl PendantReasonText {
     /// Constraints declared in the schema; checked on encode and decode.
     pub fn check(&self) -> Result<(), Error> {
         if !(0..=7).contains(&self.index) { return Err(Error::Constraint("PendantReasonText.index")); }
-        if { let end = self.text.iter().position(|&b| b == 0).unwrap_or(self.text.len()); self.text[..end].iter().any(|&b| !(32..=126).contains(&b)) || self.text[end..].iter().any(|&b| b != 0) } { return Err(Error::Constraint("PendantReasonText.text")); }
+        let end = self.text.iter().position(|&b| b == 0).unwrap_or(self.text.len());
+        if self.text[..end].iter().any(|&b| !(32..=126).contains(&b)) || self.text[end..].iter().any(|&b| b != 0) { return Err(Error::Constraint("PendantReasonText.text")); }
         if self.reserved.iter().any(|&v| v != 0) { return Err(Error::Constraint("PendantReasonText.reserved")); }
         Ok(())
     }
@@ -592,7 +595,7 @@ impl PendantEvent {
     pub fn check(&self) -> Result<(), Error> {
         if self.flags & !3u8 != 0 { return Err(Error::Constraint("PendantEvent.flags")); }
         if self.pressed & !63u8 != 0 { return Err(Error::Constraint("PendantEvent.pressed")); }
-        if !matches!(self.refusal, 0 | 1 | 2 | 3 | 4 | 5 | 6) { return Err(Error::Constraint("PendantEvent.refusal")); }
+        if !matches!(self.refusal, 0..=6) { return Err(Error::Constraint("PendantEvent.refusal")); }
         if !(0..=7).contains(&self.reason) { return Err(Error::Constraint("PendantEvent.reason")); }
         if self.reserved != 0 { return Err(Error::Constraint("PendantEvent.reserved")); }
         Ok(())

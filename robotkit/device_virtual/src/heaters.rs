@@ -104,8 +104,8 @@ impl VirtualHeater {
     pub fn with_output(wiring: Wiring, config: HeaterConfig, plant: Plant, output: HeaterOutput) -> Option<Self> {
         if matches!(output, HeaterOutput::OpenLoop { .. }) && wiring.extruder.is_some() { return None; }
         if wiring.sensor_slot >= 8 || wiring.target_channel >= 32 || !plant.valid() { return None; }
-        if wiring.fan_channel.map_or(false, |c| c >= 32 || c == wiring.target_channel) { return None; }
-        if wiring.extruder.map_or(false, |e| e.feed != 1 && e.feed != -1) { return None; }
+        if wiring.fan_channel.is_some_and(|c| c >= 32 || c == wiring.target_channel) { return None; }
+        if wiring.extruder.is_some_and(|e| e.feed != 1 && e.feed != -1) { return None; }
         let heater = Heater::with_output(config, output)?;
         Some(Self { wiring, plant, heater,
             rig: Rig { config, celsius: plant.ambient, attached: true, ambient: plant.ambient, open: false, short: false, duty: 0.0 },
@@ -157,7 +157,7 @@ impl VirtualHeater {
             self.extruding = false;
             // The block, in a few steps of the period.
             let p = &self.plant;
-            let loss = p.loss + p.fan_loss * fan.max(0.0).min(1.0) + self.blast;
+            let loss = p.loss + p.fan_loss * fan.clamp(0.0, 1.0) + self.blast;
             let power = if self.element { p.power * self.rig.duty } else { 0.0 };
             let step = (CONTROL_PERIOD / 5.0) as f32;
             for _ in 0..5 {
@@ -176,7 +176,7 @@ pub struct VirtualHeaters {
 impl VirtualHeaters {
     pub fn set_input(&mut self, input: u32, value: f64) -> bool {
         let (heater, kind) = ((input / self::input::COUNT) as usize, input % self::input::COUNT);
-        self.heaters.get_mut(heater).map_or(false, |h| h.set_input(kind, value))
+        self.heaters.get_mut(heater).is_some_and(|h| h.set_input(kind, value))
     }
 }
 
@@ -218,7 +218,7 @@ pub fn from_parameters_with_output(p: &[f64], extended: bool) -> Option<VirtualH
         };
         if q[0] < 0.0 || q[0].fract() != 0.0 || q[1] < 0.0 || q[1].fract() != 0.0 { return None; }
         let extruder = match (index(q[3])?, q[4]) {
-            (None, feed) if feed == 0.0 => None,
+            (None, 0.0) => None,
             (Some(actuator), feed) if feed == 1.0 || feed == -1.0 => Some(ExtruderWiring { actuator, feed: feed as i8 }),
             _ => return None,
         };

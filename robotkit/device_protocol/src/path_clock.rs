@@ -46,8 +46,8 @@ impl RateCurve {
         let mut first = [0.0; 3];
         let mut second = [0.0; 2];
         let mut integral = [0.0; 5];
-        for i in 0..3 {
-            first[i] = 3.0 * (self.rate[i + 1] - self.rate[i]) / seconds;
+        for (i, slot) in first.iter_mut().enumerate() {
+            *slot = 3.0 * (self.rate[i + 1] - self.rate[i]) / seconds;
         }
         for i in 0..2 {
             second[i] = 2.0 * (first[i + 1] - first[i]) / seconds;
@@ -384,7 +384,7 @@ impl<const MAX: usize> OwnerClock<MAX> {
             return None;
         }
         let numerator = period_ticks as u128 * 1_000_000_000u128;
-        if numerator % tick_hz as u128 != 0 {
+        if !numerator.is_multiple_of(tick_hz as u128) {
             return None;
         }
         let period_ns = numerator / tick_hz as u128;
