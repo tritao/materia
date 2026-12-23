@@ -510,43 +510,9 @@ jobs:
           done
       - name: Compile app bytecode
         run: haxeon/scripts/haxeon build --project app --compiler-only && rm -rf app/build
+      # Every workspace project without a tag: a tag names what a project needs beyond Haxeon itself (native is a C++ build),
+      # so a new pure-Haxe suite runs here as soon as materia.workspace.toml lists it.
       - name: Run pure-Haxe test suites
-        run: |
-          set -euo pipefail
-          suites=(
-            core/spatialkit/tests/haxeon.toml
-            robotics/sensorkit/tests/haxeon.toml
-            core/projectkit/tests/haxeon.toml
-            core/kinematicskit/tests/haxeon.toml
-            manufacturing/gearkit/tests/haxeon.toml
-            manufacturing/toolpathkit/tests/haxeon.toml
-            manufacturing/manufacturingkit/tests/haxeon.toml
-            core/scenekit/scene_interaction/tests/gizmo/haxeon.toml
-            manufacturing/machinekit/tests/enclosure/haxeon.toml
-            manufacturing/machinekit/tests/actuator/haxeon.toml
-          )
-          for suite in "${suites[@]}"; do
-            echo "::group::$suite"
-            haxeon/scripts/haxeon run --project="$suite"
-            rm -rf "$(dirname "$suite")/build"
-            echo "::endgroup::"
-          done
-      - name: Run pure-Haxe discovery test suites
-        run: |
-          set -euo pipefail
-          suites=(
-            core/materialkit/tests/haxeon.toml
-            aec/steelkit/tests/haxeon.toml
-            core/componentkit/tests/haxeon.toml
-            aec/bimkit/core/tests/haxeon.toml
-            core/projectkit/authoring/tests/haxeon.toml
-            aec/cabinetrykit/tests/haxeon.toml
-            aec/framingkit/tests/haxeon.toml
-            aec/archkit/tests/haxeon.toml
-          )
-          for suite in "${suites[@]}"; do
-            echo "::group::$suite"
-            haxeon/scripts/haxeon test --project "$suite"
-            rm -rf "$(dirname "$suite")/build"
-            echo "::endgroup::"
-          done
+        run: >-
+          haxeon/scripts/haxeon workspace test --workspace materia.workspace.toml
+          --exclude-tag native,cadkit,mujoco,opencv,peer --jobs 4
