@@ -5,6 +5,7 @@ import componentkit.ComponentContract;
 import componentkit.ComponentContract.ParameterState;
 import componentkit.ComponentDiagnostic;
 import machinekit.authoring.CoaxialMate.CylinderPick;
+import machinekit.authoring.CoaxialMate.Insertion;
 import machinekit.authoring.FaceMate.FaceMateEdit;
 import machinekit.authoring.RecipeContract.RecipeFamily;
 import machinekit.component.ComponentType;
@@ -142,6 +143,28 @@ class RecipeDocument {
     return switch field.expression {
       case Decimal(_, _) | Negative(Decimal(_, _)): true;
       default: false;
+    };
+  }
+
+  public function editableInsertion(mate:CoaxialMate, key:String):Bool {
+    if (!coaxial.contains(mate) || Insertion.options(key).length == 0) return false;
+    final field = document.byId(mate.id)?.field(key);
+    if (field == null) return true;
+    return switch field.expression {
+      case Text(_): true;
+      default: false;
+    };
+  }
+
+  public function setInsertion(mate:CoaxialMate, key:String, value:String):Result<RecipeDocument, String> {
+    final block = document.byId(mate.id);
+    if (block == null || !coaxial.contains(mate)) return Err("Stale concentric mate");
+    if (!Insertion.options(key).contains(value)) return Err("Invalid insertion choice for " + key);
+    if (!editableInsertion(mate, key)) return Err('Edit the $key expression in HXD.');
+    if (mate.insertion.value(key) == value) return Ok(this);
+    return switch document.setField(block, key, Json.print(Text(value))) {
+      case Ok(doc): validate(binding, doc);
+      case Err(problem): Err(problem.describe(document.source));
     };
   }
 

@@ -9,6 +9,7 @@ import haxeon.ui.widgets.controls.Select.SelectOption;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 import machinekit.authoring.CoaxialMate;
+import machinekit.authoring.CoaxialMate.Insertion;
 import machinekit.authoring.FaceMate;
 import machinekit.authoring.FaceMate.FaceMateEdit;
 
@@ -52,10 +53,31 @@ class MateInspector {
       if (value != null && editable) rows.push(new Keyed(id + "unlock",
         new Button(unlock, null, () -> commit(() -> edit(null)), available())));
     }
+    function choice(key:String, title:String, first:String, second:String):Void {
+      final values = Insertion.options(key);
+      final options = [
+        new SelectOption(values[0], title + " · " + first, values[0]),
+        new SelectOption(values[1], title + " · " + second, values[1])
+      ];
+      final style = new LayoutStyle();
+      style.width = LayoutAxis.grow();
+      final editable = source.editableInsertion(mate, key);
+      rows.push(new Keyed(prefix + key + "-" + session.mateRejectionRevision,
+        new Select<String>(options, mate.insertion.value(key),
+        value -> commit(() -> source.setInsertion(mate, key, value)),
+        style, available() && editable, title)));
+      if (!editable) rows.push(new Keyed(prefix + key + "-fx", new Text(title + " is driven by HXD")));
+    }
+    final axis = mate.axis.toUpperCase();
+    choice("entrySide", "Enter from", "+" + axis, "−" + axis);
     quantity("twist", "Twist (°)", mate.twist, source.editableTwist(mate), "Free twist",
       value -> source.setTwist(mate, value));
     quantity("offset", "Axial offset (mm)", mate.offset, source.editableOffset(mate), "Free travel",
       value -> source.setOffset(mate, value, view.placementPose(mate.child)));
+    if (mate.offset != null) {
+      choice("parentEnd", "Parent end", "Entry", "Exit");
+      choice("childEnd", "Child end", "Leading", "Trailing");
+    }
     rows.push(new Keyed(prefix + "release",
       new Button("Release concentric mate", null,
       () -> commit(() -> source.releaseCoaxial(mate, view.placementPose(mate.child))), available())));

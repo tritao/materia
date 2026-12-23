@@ -208,9 +208,20 @@ The `placement` angles are applied as roll about X, pitch about Y, then yaw abou
 
 #### Setting insertion depth
 
-Select the moving part and enter a signed distance in **Axial offset (mm)**. Press **Enter** to apply it. A positive offset separates the cylinder ends, zero brings them together, and a negative offset inserts the moving part. For example, `offset = -4mm` in a `coaxialMate` block gives 4 mm of insertion along the bore even if it is inclined. This measures the selected cylindrical faces only. Other surfaces may still intersect.
+Select the moving part. **Enter from** chooses the side of the bore using the travel axis sign. For example, on a tilted Z bore, **+Z** means the end with the higher Z coordinate. Switching to **−Z** turns the moving part end-for-end about its transverse reference, preserving the twist angle. With travel free, the part origin keeps its travel coordinate. Set **Axial offset (mm)** and press **Enter** to position it relative to the selected ends.
 
-The positive direction along the bore points toward the positive travel coordinate. The solver measures from the parent's furthest end in that direction to the child's nearest end, using the axial extents of the trimmed faces. Resizing either face recomputes these limits. An offset replaces the child's literal travel coordinate. A face mate or expression already driving travel must be released or edited first. **Free travel** removes the offset and restores a literal coordinate at the current position. It keeps concentric alignment and any twist lock.
+By default, the parent **Entry** is the opening on the selected side and the child **Leading** end is the tip facing into the bore. Zero brings these ends together. Positive values leave a gap and negative values insert the tip. Use parent **Exit** to measure from the opposite opening, or child **Trailing** to measure to the back of the selected cylinder. The solver measures the trimmed cylindrical faces along the bore and recomputes their limits after resizing. Changing the reference ends can make the solids overlap even with a positive offset. The mate does not check for collisions.
+
+For example, these fields inside a `coaxialMate` place the tip 4 mm beyond the opposite opening when inserting from the negative side.
+
+```hxd
+entrySide = "negative"
+parentEnd = "exit"
+childEnd = "leading"
+offset = -4mm
+```
+
+Omitting the three choices gives `"positive"`, `"entry"` and `"leading"`. An offset replaces the child's literal travel coordinate. A face mate or expression already driving travel must be released or edited first. **Free travel** removes the offset and restores a literal coordinate at the current position. It keeps concentric alignment, insertion choices and any twist lock.
 
 #### Locking twist
 

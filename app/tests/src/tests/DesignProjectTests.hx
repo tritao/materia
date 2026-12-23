@@ -41,6 +41,47 @@ class DesignProjectTests {
     change(2);
     distance(project.current, 14);
     final locked = project.current.source;
+    function choose(key:String, value:String):Void {
+      final doc = project.current.source;
+      check(project.apply(doc, doc.setInsertion(doc.coaxialMates()[0], key, value)).unwrap(), "Failed to edit " + key);
+    }
+    choose("entrySide", "negative");
+    distance(project.current, -2);
+    check(project.current.placementPose("c1").location.plane.normal
+      .dot(project.current.placementPose("c2").location.plane.normal) < -0.999999, "Fastener did not reverse");
+    project.document.undo();
+    distance(project.current, 14);
+    project.document.redo();
+    distance(project.current, -2);
+    change(-4);
+    distance(project.current, 4);
+    change(2);
+    choose("parentEnd", "exit");
+    distance(project.current, 10);
+    choose("childEnd", "trailing");
+    distance(project.current, 22);
+    final reversed = project.current.source;
+    final parsed = machinekit.authoring.RecipeDocument.loadRegistered(std.document.Document
+      .parse(reversed.document.source).unwrap(), ["b1" => lug.replace("amount = 12mm", "amount = 24mm")]).unwrap();
+    final restored = new app.RecipeProject("opposite", parsed);
+    defer restored.close();
+    distance(restored.current, 46);
+    final freed = reversed.releaseCoaxial(reversed.coaxialMates()[0], project.current.placementPose("c1")).unwrap();
+    final loose = new app.RecipeProject("reverse-release", freed);
+    defer loose.close();
+    distance(loose.current, 22);
+    check(loose.current.placementPose("c1").location.plane.normal
+      .dot(project.current.placementPose("c1").location.plane.normal) > 0.999999, "Release flipped fastener");
+    choose("entrySide", "positive");
+    distance(project.current, -10);
+    choose("parentEnd", "entry");
+    distance(project.current, 2);
+    choose("childEnd", "leading");
+    distance(project.current, 14);
+    switch locked.setInsertion(locked.coaxialMates()[0], "parentEnd", "leading") {
+      case Ok(_): throw new Exception("Invalid parent end accepted");
+      case Err(_):
+    }
     final formula = machinekit.authoring.RecipeDocument.loadRegistered(std.document.Document
       .parse(locked.document.source.replace("offset = 2mm", "offset = 1mm + 1mm")).unwrap(),
       ["b1" => lug.replace("amount = 12mm", "amount = 24mm")]).unwrap();

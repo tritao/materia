@@ -10,6 +10,7 @@ import componentkit.ComponentContract;
 import componentkit.ComponentDiagnostic;
 import machinekit.assembly.AssemblyValidation;
 import machinekit.assembly.MachineAssembly;
+import machinekit.authoring.CoaxialMate.Insertion;
 import machinekit.document.MachineAssemblyDocuments;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
@@ -111,8 +112,9 @@ class RecipeAssembly {
       final offset:Null<Float> = block.field("offset") == null ? null : number(block, "offset");
       if (offset != null && !Math.isFinite(offset)) throw new RecipeFailure("assembly.offset", id,
         "Offset must be finite");
+      final insertion = new Insertion(id, text(block, "entrySide"), text(block, "parentEnd"), text(block, "childEnd"));
       final mate = new CoaxialMate(id, parent, child, axis, text(block, "parentFace"), text(block, "childFace"), twist,
-        offset);
+        offset, insertion);
       result.coaxial.push(mate);
       for (driver in mate.drivers()) {
         if (source.placement(child)?.field(driver.axis) != null)

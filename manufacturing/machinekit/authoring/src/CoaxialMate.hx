@@ -10,6 +10,35 @@ import cadkit.parametric.TopologyResolver;
 
 typedef CylinderPick = {member:String, name:String, axis:String}
 
+/** End names follow the insertion direction when the entry side changes. */
+class Insertion {
+  public final entrySide:String;
+  public final parentEnd:String;
+  public final childEnd:String;
+
+  public static function options(key:String):Array<String> return switch key {
+    case "entrySide": ["positive", "negative"];
+    case "parentEnd": ["entry", "exit"];
+    case "childEnd": ["leading", "trailing"];
+    default: [];
+  };
+
+  public function new(id:String, entrySide:String, parentEnd:String, childEnd:String) {
+    this.entrySide = entrySide;
+    this.parentEnd = parentEnd;
+    this.childEnd = childEnd;
+    for (key in ["entrySide", "parentEnd", "childEnd"]) if (!options(key).contains(value(key)))
+      throw new RecipeFailure("assembly.insertion", id, "Expected " + key + " to be " + options(key).join(" or "));
+  }
+
+  public function value(key:String):String return switch key {
+    case "entrySide": entrySide;
+    case "parentEnd": parentEnd;
+    case "childEnd": childEnd;
+    default: throw new Exception("Unknown insertion field " + key);
+  };
+}
+
 /** The stored axis is the independent world coordinate along the line of travel. */
 class CoaxialMate {
   public final id:String;
@@ -20,9 +49,10 @@ class CoaxialMate {
   public final childFace:String;
   public final twist:Null<Float>;
   public final offset:Null<Float>;
+  public final insertion:Insertion;
 
   internal function new(id:String, parent:String, child:String, axis:String, parentFace:String, childFace:String,
-      twist:Null<Float>, offset:Null<Float>) {
+      twist:Null<Float>, offset:Null<Float>, insertion:Insertion) {
     this.id = id;
     this.parent = parent;
     this.child = child;
@@ -31,6 +61,7 @@ class CoaxialMate {
     this.childFace = childFace;
     this.twist = twist;
     this.offset = offset;
+    this.insertion = insertion;
   }
 
   static function cylinder(shape:Shape, index:Int):CadKit.GeometricAxis {
@@ -84,7 +115,8 @@ class CoaxialMate {
     final dot = source.dot(target);
     final cross = source.cross(dot < 0 ? target.scale(-1) : target);
     final degrees = twist;
-    if (cross.length() < 1e-12 && degrees == null) return target;
+    final reverse = insertion.entrySide == "negative";
+    if (cross.length() < 1e-12 && degrees == null && !reverse) return target;
     // Shortest rotation between unit vectors, in Rodrigues form.
     function rotate(v:Vector):Vector {
       final turn = cross.cross(v);
@@ -92,6 +124,12 @@ class CoaxialMate {
     }
     final plane = moving.localPlacement.location.plane;
     var aligned = new Plane(plane.origin, rotate(plane.xDirection), rotate(plane.normal));
+    if (reverse) {
+      // A half turn around the child's transverse reference reverses its shaft without changing twist.
+      final pivot = reference(aligned, target);
+      function flip(v:Vector):Vector return pivot.scale(2 * pivot.dot(v)).subtract(v);
+      aligned = new Plane(plane.origin, flip(aligned.xDirection), flip(aligned.normal));
+    }
     if (degrees != null) {
       // Positive angles follow the positive travel coordinate, independent of CAD face winding.
       final normal = component(target, ["x", "y", "z"].indexOf(axis)) < 0 ? target.scale(-1) : target;
@@ -127,9 +165,11 @@ class CoaxialMate {
     final independent = ["x", "y", "z"].indexOf(axis);
     if (distance != null && index == independent) {
       final direction = Vector.fromNative(line.get_direction()).normalized();
-      final normal = component(direction, index) < 0 ? direction.scale(-1) : direction;
-      final start = endPoint(fixed, parent, parentFace, normal, true);
-      final end = endPoint(moving, child, childFace, normal, false);
+      // Outward points from the parent toward the selected entry side.
+      final reverse = insertion.entrySide == "negative";
+      final normal = (component(direction, index) < 0) != reverse ? direction.scale(-1) : direction;
+      final start = endPoint(fixed, parent, parentFace, normal, insertion.parentEnd == "entry");
+      final end = endPoint(moving, child, childFace, normal, insertion.childEnd == "trailing");
       return component(start.add(normal.scale(distance)).subtract(end), index);
     }
     final other = resolve(moving, child, childFace);

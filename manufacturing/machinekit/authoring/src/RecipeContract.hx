@@ -156,6 +156,9 @@ class RecipeContract {
           field "axis" { type = "String" }
           field "parentFace" { type = "String" }
           field "childFace" { type = "String" }
+          field "entrySide" { type = "String" default = "positive" }
+          field "parentEnd" { type = "String" default = "entry" }
+          field "childEnd" { type = "String" default = "leading" }
           field "offset" { type = "quantity:length" required = false }
           field "twist" { type = "quantity:angle" required = false }
         }');
