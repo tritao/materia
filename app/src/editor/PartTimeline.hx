@@ -150,7 +150,7 @@ private class FeatureStrip implements Stateful<StripDrag> {
       var glyph = step.active ? icon(step.kind) : IconName.Pause;
       if (dragging && index != state.from) glyph = state.targets[index] == null ? IconName.Check : IconName.ErrorCircle;
       final style = new LayoutStyle();
-      if (part.failedStep == step.id) {
+      if (part.failedStep == step.id || part.brokenPicks.find(pick -> pick.owner == step.id) != null) {
         style.background = context.theme.tokens.danger;
         glyph = IconName.ErrorCircle;
       } else if (part.affected.contains(step.id)) glyph = IconName.AlertTriangle;

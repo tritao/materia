@@ -4013,7 +4013,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   public function hasUnsavedSketchDraftChanges():Bool {
-    if (part?.editingFeature == true) return true;
+    if (part?.featureDraft != null || part?.editingSketch == true) return true;
     var present = activeSketchEdit != null;
     return present != savedSketchDraftPresent || (present && sketchDraftRevision != savedSketchDraftRevision);
   }

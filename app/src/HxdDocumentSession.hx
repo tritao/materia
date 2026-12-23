@@ -270,6 +270,11 @@ class HxdDocumentSession {
   /** Open a `.part.hxd` parametric CAD document from source text. */
   public static function openPart(source:String, ?path:String, ?onFailure:String->Void):Result<HxdDocumentSession, String> {
     final initial = try DocumentHxd.parse(source, onFailure: onFailure);
+    return Ok(adoptPart(initial, path));
+  }
+
+  @:allow(app.HxdPartProject)
+  static function adoptPart(initial:DocumentHxd, ?path:String):HxdDocumentSession {
     final state = new PartState(initial);
     final hooks:HxdSessionHooks<HxdPart> = {onEditField: (current: HxdDocument<HxdPart>, blockId: String,
       fieldName: String, value: Value) -> {
@@ -307,7 +312,7 @@ class HxdDocumentSession {
     },
       onDispose: (_: HxdDocument<HxdPart>) -> state.dispose()};
     final session = new HxdSession<HxdPart>(initial.hxd, path, hooks, DEFAULT_MAX_HISTORY);
-    return Ok(new HxdDocumentSession(HxdDocumentKind.Part, SessionBackend.Part(session, state)));
+    return new HxdDocumentSession(HxdDocumentKind.Part, SessionBackend.Part(session, state));
   }
 
   /** Open an `.assembly.hxd` kinematic assembly document from source text. */

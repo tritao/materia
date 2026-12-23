@@ -1,6 +1,7 @@
 package app;
 
 import cadkit.parametric.DocumentHxd;
+import cadkit.parametric.HxdReferenceRepair.HxdPickTarget;
 import cadkit.parametric.HxdReferenceRepair;
 
 /** The producer mesh is the only shape on which a replacement index is meaningful. */
@@ -11,7 +12,10 @@ class PartReferenceDraft implements std.Observable implements app.PartFeatureDra
   public var picking:Bool = true;
   public var index:Int = -1;
 
-  public function new(repair:HxdReferenceRepair) {
+  public final before:Array<HxdPickTarget>;
+
+  public function new(repair:HxdReferenceRepair, before:Array<HxdPickTarget>) {
+    this.before = before;
     this.repair = repair;
     id = repair.target.owner;
   }

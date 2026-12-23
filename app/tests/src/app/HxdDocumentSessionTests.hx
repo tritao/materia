@@ -913,6 +913,19 @@ part "Mini Block" #c001 {
       check(reopened.previewEdges() && reopened.previewLength("1", false) && reopened.applyFeature().unwrap(),
         "change selection and size together " + reopened.sketchMessage);
       check(reopened.current.source.contains("expected_count = 2") && reopened.current.source.contains("edge #e1"), "keep first edge on addition");
+
+      Files.writeText(path, saved.replace("hxd-b1:box.", "hxd-dead:box.")).unwrap();
+      session.open(path);
+      final damaged = session.scene.part ?? throw new Exception("Missing edge recovery");
+      check(damaged.recovering && damaged.brokenPicks.length == 2, "identify both members of one set");
+      check(damaged.beginReferenceRepair("e0"), "choose first member");
+      session.scene.showPartEdges(damaged.objectId, [0]);
+      check(damaged.previewReplacement() && damaged.brokenPicks.length == 1 && damaged.applyFeature().isErr(),
+        "one broken member still blocks the entire feature");
+      check(damaged.beginReferenceRepair("e1"), "choose second member");
+      session.scene.showPartEdges(damaged.objectId, [4]);
+      check(damaged.previewReplacement() && damaged.applyFeature().unwrap() && damaged.current.source == saved,
+        "regenerate after replacing both members");
     }
   }
 
@@ -1036,6 +1049,72 @@ part "Mini Block" #c001 {
     near(volume(reopened), 40 * Math.PI, "edge sweep reopened");
     check(reopened.edit("b1", "z", Units.lengthMm(14), reopened.revision).unwrap(), "lengthen path");
     near(volume(reopened), 56 * Math.PI, "named path rebuild");
+  }
+
+  @:access(app.EditorScene)
+  @:access(app.HxdPartProject)
+  static function recoverElbow(root:String):Void {
+    final path = std.process.Environment.temporaryDirectory().join("recover-elbow-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final source = Files.readText(root + "/cadkit/examples/tube-elbow.part.hxd").unwrap();
+    final broken = source.replace("hxd-b1:side", "hxd-dead:side");
+    Files.writeText(path, broken).unwrap();
+    defer Files.delete(path).unwrap();
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    session.open(path);
+    final part = session.scene.part ?? throw new Exception("Recovery scene missing");
+    function blocked():Void {
+      var refused = false;
+      try session.save() catch (_:Exception) refused = true;
+      check(refused && Files.readText(path).unwrap() == broken, "never save a support or partial repair");
+    }
+    function pick(id:String):Void {
+      check(part.beginReferenceRepair(id), "open repair " + id + " " + part.sketchMessage);
+      final input = part.featureDraft?.replacement ?? throw new Exception("Missing reference draft");
+      final guide = input.repair.support.result();
+      var index = -1;
+      for (i in 0...guide.subshapeCount(CadKit.ShapeKind.Edge)) {
+        final edge = guide.subshape(CadKit.ShapeKind.Edge, i);
+        defer edge.close();
+        if (edge.curveKind() == CadKit.CurveKind.Circle && source.contains(edge.elementName(CadKit.ShapeKind.Edge, 0))) index = i;
+      }
+      check(index >= 0, "find the original arc");
+      session.scene.showPartEdges(part.objectId, [index]);
+      check(part.previewReplacement() && !part.pickingReference, "stage pick " + id + " " + part.sketchMessage);
+    }
+    check(part.recovering && !session.isDirty() && part.timeline.length == 7 && part.referenceTargets().length == 2,
+      "open broken elbow on support");
+    blocked();
+    pick("b3");
+    check(part.referenceTargets().length == 1 && part.applyFeature().isErr(), "partial preview in reverse order");
+    blocked();
+    part.cancelFeature();
+    check(part.recovering && part.referenceTargets().length == 2 && !session.isDirty(), "cancel back to recovery");
+    pick("b2");
+    part.repickReference();
+    check(part.pickingReference && part.applyFeature().isErr(), "repick clears the staged trial");
+    part.cancelFeature();
+    pick("b2");
+    pick("b3");
+    check(part.featureDraft?.validSource == source && part.current.source == broken, "complete preview stays unpublished");
+    check(part.applyFeature().unwrap() && !part.recovering && part.current.source == source, "commit both picks");
+    check(session.document.undo() && !session.document.canUndo && part.recovering && part.current.source == broken,
+      "undo restores the recoverable original");
+    check(session.document.redo() && !part.recovering && part.current.source == source, "redo complete repair");
+    session.save();
+    check(Files.readText(path).unwrap() == source, "save only after full rebuild");
+
+    // A failed change to an already open model retains its output and the unpublished upstream dimension.
+    final edited = broken.replace("30mm", "40mm");
+    final before = part.current;
+    check(part.publish("Change guide", edited).isErr() && part.current == before && part.referenceTargets().length == 2,
+      "failed upstream edit preserves the last good model");
+    pick("b2");
+    pick("b3");
+    check(part.applyFeature().unwrap() && part.current.source == source.replace("30mm", "40mm"), "keep the upstream edit");
+    check(session.document.undo() && part.current.source == source && !part.recovering, "one undo restores the good model");
+    session.open(path);
+    check(session.scene.part?.recovering == false, "saved document opens normally");
   }
 
   static function tubeElbow(root:String):Void {
@@ -2708,6 +2787,7 @@ part "Mini Block" #c001 {
     solidFeatures(root);
     profileOperations(root);
     tubeElbow(root);
+    recoverElbow(root);
     solidPatterns(root);
     faceFinishes();
     holeFeatures();

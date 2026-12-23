@@ -89,9 +89,14 @@ import haxeon.ui.widgets.text.TextField;
           new Keyed("chamfer", new Button("Chamfer", null, () -> dress("chamfer"), enabled))
         ])));
       }
+      if (part.recovering) rows.push(new Keyed("recovery", app.sectionHeading("RECOVERY • ORIGINAL PRESERVED")));
+      if (part.brokenPicks.length > 0)
+        rows.push(new Keyed("broken", new Text("Unresolved picks • " + part.brokenPicks.length)));
       for (target in part.referenceTargets()) {
         final project:app.HxdPartProject = part;
-        rows.push(new Keyed("replace-" + target.id, new Button((part.failedStep == null ? "Replace " : "Repair ") + target.label, null, () -> {
+        final owner = project.timeline.find(step -> step.id == target.owner);
+        final title = part.failedStep == null ? "Replace " + target.label : (owner?.label ?? target.owner) + " • " + target.label;
+        rows.push(new Keyed("replace-" + target.id, new Button(title, null, () -> {
           project.beginReferenceRepair(target.id);
           app.invalidateView();
         }, enabled)));
@@ -116,10 +121,13 @@ import haxeon.ui.widgets.text.TextField;
               project.previewReplacement();
               app.invalidateView();
             }, enabled && (edge ? app.scene.selectedCadEdgeIndex >= 0 : app.scene.pickedFace != null))));
-          } else rows.push(new Keyed("repair-again", new Button("Pick again", null, () -> {
-            project.repickReference();
-            app.invalidateView();
-          }, enabled)));
+          } else {
+            if (state.validSource == null) rows.push(new Keyed("staged", new Text("Staged • choose next repair above")));
+            rows.push(new Keyed("repair-again", new Button("Pick again", null, () -> {
+              project.repickReference();
+              app.invalidateView();
+            }, enabled)));
+          }
         }
         final size = state.length;
         final picks = size?.picks;
@@ -332,7 +340,11 @@ import haxeon.ui.widgets.text.TextField;
         }, enabled && ready && app.scene.pickedFace?.pointMm != null)));
         if (!ready) rows.push(new Keyed("pick-face", new Text("Select a flat face for more tools")));
       }
-      if (part.sketchMessage != "") rows.push(new Keyed("dimension-error", new Text(part.sketchMessage, null, context.theme.tokens.danger)));
+      if (part.sketchMessage != "") {
+        final guidance = (part.recovering && trial == null) || (trial?.replacement?.picking == false && trial?.validSource == null);
+        rows.push(new Keyed("dimension-error", guidance ? new Text(part.sketchMessage)
+          : new Text(part.sketchMessage, null, context.theme.tokens.danger)));
+      }
       rows.push(new Keyed("tree", tree));
       return new Column(rows, treeStyle);
     }

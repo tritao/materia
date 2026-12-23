@@ -128,16 +128,64 @@ class HxdPartProject implements std.Observable {
   }
 
   public static function open(source:String, owner:EditorDocument):HxdPartProject {
-    final session = loadPart(source);
+    var failed:Null<String> = null;
+    var recovery:Array<HxdPickTarget> = [];
+    final session = switch HxdDocumentSession.openPart(source, onFailure: id -> failed = id) {
+      case Ok(value): value;
+      case Err(reason):
+        if (failed == null) throw new Exception(reason);
+        recovery = HxdReferenceRepair.broken(source);
+        if (recovery.find(target -> target.owner == failed) == null) throw new Exception(reason);
+        openSupport(source, recovery);
+    };
     try {
-      final preview = project(session, 0);
+      final preview = project(session, 0, null, recovery.length == 0);
       final faces = (session.partDocument ?? throw new Exception("Missing part")).faceIndex();
       final scene = new EditorScene([preview.item], owner, null, preview.meshes);
-      return new HxdPartProject(owner, session, scene, preview.activeSketch, preview.item.id, faces);
+      final part = new HxdPartProject(owner, session, scene, preview.activeSketch, preview.item.id, faces);
+      if (recovery.length > 0) part.enterRecovery(recovery);
+      return part;
     } catch (failure:Exception) {
       session.dispose();
       throw failure;
     }
+  }
+
+  static function openSupport(source:String, issues:Array<HxdPickTarget>):HxdDocumentSession {
+    final support = HxdReferenceRepair.preview(source, issues[0].producer).unwrap();
+    return HxdDocumentSession.adoptPart(support);
+  }
+
+  // A recoverable file has an authored history but no valid output. Only its support is evaluated.
+  var recovery:Array<HxdPickTarget> = [];
+  public var recovering(get, never):Bool;
+  function get_recovering():Bool return recovery.length > 0;
+  public var brokenPicks(default, null):Array<HxdPickTarget> = [];
+
+  function enterRecovery(issues:Array<HxdPickTarget>):Void {
+    recovery = issues;
+    final doc = current.partDocument ?? throw new Exception("Missing support");
+    final steps:Array<HxdTimelineStep> = [];
+    function add(block:std.document.Block):Void {
+      final id = block.id ?? doc.hxd.blockPath(block);
+      final active = block.field("active") == null || !doc.hxd.model.resolve(doc.hxd.blockPath(block) + ".active").match(Ok(Boolean(false)));
+      steps.push({id:id, label:block.labels[0] ?? id, kind:block.kind, active:active, nativeIndex:-1});
+    }
+    for (block in doc.hxd.binding.document.roots[0].children) {
+      if (block.kind == "body") for (child in block.children) add(child);
+      else if (block.kind != "param") add(block);
+    }
+    timeline = steps;
+    shownIndex = steps.length - 1;
+    resetRecovery();
+  }
+
+  function resetRecovery():Void {
+    focusedStep = null;
+    brokenPicks = recovery.copy();
+    failedSource = current.source;
+    failedStep = recovery[0].owner;
+    report("Repair named references to restore the part");
   }
 
   static function solvedFeature(session:HxdDocumentSession, id:String):Null<ConstrainedSketchFeature> {
@@ -218,7 +266,7 @@ class HxdPartProject implements std.Observable {
   public var lengthDraft(get, never):Null<PartLengthDraft>;
   function get_lengthDraft():Null<PartLengthDraft> return featureDraft?.length;
   public var editingFeature(get, never):Bool;
-  function get_editingFeature():Bool return editingSketch || featureDraft != null;
+  function get_editingFeature():Bool return recovering || editingSketch || featureDraft != null;
   public var failedStep(default, null):Null<String>;
   public var affected(default, null):Array<String> = [];
   var previewSerial:Int = 0;
@@ -227,7 +275,9 @@ class HxdPartProject implements std.Observable {
   function get_pickingReference():Bool return featureDraft?.replacement?.picking == true;
 
   public function referenceTargets():Array<HxdPickTarget> {
-    if (rolledBack || editingSketch || featureDraft?.pending == true || featureDraft?.replacement != null) return [];
+    if (rolledBack || editingSketch || featureDraft?.pending == true || pickingReference) return [];
+    if (brokenPicks.length > 0) return brokenPicks;
+    if (featureDraft?.replacement != null) return [];
     final id = failedSource != null ? failedStep : (editingFeature ? null : focusedStep?.id);
     final doc = current.partDocument;
     if (doc == null || id == null) return [];
@@ -240,7 +290,10 @@ class HxdPartProject implements std.Observable {
     scene.replacePartGeometry(preview.item, preview.meshes);
     input.index = -1;
     input.picking = true;
-    clearFailure();
+    brokenPicks = input.before;
+    failedStep = brokenPicks.length == 0 ? null : input.id;
+    failedSource = null;
+    report("");
   }
 
   /** Retain the failed upstream edit in the replacement trial. Apply publishes both together. */
@@ -251,12 +304,13 @@ class HxdPartProject implements std.Observable {
       case Ok(value): value;
       case Err(reason): report(reason); return false;
     };
-    final input = new PartReferenceDraft(repair);
+    final input = new PartReferenceDraft(repair, brokenPicks);
     try showReferenceSource(input) catch (problem:Exception) {
       repair.close();
       report(problem.message);
       return false;
     }
+    releaseDraft();
     historyStep = timeline.find(step -> step.id == target.owner);
     focusedStep = historyStep;
     featureDraft = new PartFeatureDraft(input);
@@ -286,7 +340,13 @@ class HxdPartProject implements std.Observable {
     featureDraft = null;
   }
 
+  function rememberFailure(source:String):Void {
+    failedSource = source;
+    brokenPicks = HxdReferenceRepair.broken(source);
+  }
+
   function clearFailure():Void {
+    brokenPicks = [];
     failedSource = null;
     failedStep = null;
     affected = [];
@@ -360,7 +420,10 @@ class HxdPartProject implements std.Observable {
     clearFailure();
     final source = switch draft.candidate(doc) {
       case Ok(value): value;
-      case Err(reason): failEdit(draft.input.id, reason); return false;
+      case Err(reason):
+        brokenPicks = draft.replacement?.before ?? [];
+        failEdit(draft.input.id, reason);
+        return false;
     };
     try {
       final trial = loadPart(source, markFailure);
@@ -377,10 +440,37 @@ class HxdPartProject implements std.Observable {
       draft.validSource = source;
       return true;
     } catch (failure:Exception) {
-      if (failedStep != null && draft.replacement == null) failedSource = source;
+      final replacement = draft.replacement;
+      if (failedStep != null && replacement == null) rememberFailure(source);
+      if (replacement != null) {
+        final remaining = HxdReferenceRepair.broken(source);
+        if (remaining.find(t -> t.owner == failedStep) != null && remaining.find(t -> t.id == replacement.repair.target.id) == null) {
+          // Other picks on this same feature can still prevent even a partial preview.
+          final shown = showRepairedFeature(source, replacement.id);
+          brokenPicks = remaining;
+          failedSource = source;
+          replacement.picking = false;
+          report((shown ? "Feature preview" : "Showing support") + " • " + remaining.length + " remaining");
+          return true;
+        }
+        brokenPicks = replacement.before;
+      }
       failEdit(draft.input.id, failure.message);
       return false;
     }
+  }
+
+  function showRepairedFeature(source:String, id:String):Bool {
+    final part = switch HxdReferenceRepair.preview(source, id) {
+      case Ok(value): value;
+      case Err(_): return false;
+    };
+    defer part.close();
+    try {
+      final preview = project(current, revision, null, false, null, ++previewSerial, part);
+      scene.replacePartGeometry(preview.item, preview.meshes);
+      return true;
+    } catch (_:Exception) return false;
   }
 
   public function applyFeature():Result<Bool, String> {
@@ -411,6 +501,7 @@ class HxdPartProject implements std.Observable {
   public function cancelFeature():Void {
     if (editingSketch) cancelSketch();
     else restoreOutput();
+    if (recovering) resetRecovery();
   }
 
   public function beginFaceSketch(index:Int):Bool {
@@ -732,6 +823,7 @@ class HxdPartProject implements std.Observable {
     final before = current.source;
     if (before == after) return Ok(false);
     try {
+      final beforeIssues = recovery.copy();
       final beforeId = selectedSketch?.id;
       final preferred = activeSketch?.id ?? beforeId;
       final afterId = preferred == focus && focus != null && order == null ? null : preferred;
@@ -742,7 +834,7 @@ class HxdPartProject implements std.Observable {
         order = null;
         preview = null; // Undo history retains source snapshots only.
       }, () -> {
-        install(before, beforeId);
+        install(before, beforeId, null, null, beforeIssues);
         scene.partFocusChanged();
       },
         (before.length + after.length) * 2);
@@ -752,10 +844,11 @@ class HxdPartProject implements std.Observable {
     }
   }
 
-  function install(source:String, preferred:Null<String>, ?patch:HxdSketchPatch, ?order:Array<String>):Void {
-    final next = loadPart(source, id -> {
+  function install(source:String, preferred:Null<String>, ?patch:HxdSketchPatch, ?order:Array<String>, ?issues:Array<HxdPickTarget>):Void {
+    final partial = issues != null && issues.length > 0;
+    final next = issues != null && partial ? openSupport(source, issues) : loadPart(source, id -> {
       markFailure(id);
-      if (patch == null && order == null && featureDraft?.replacement == null) failedSource = source;
+      if (patch == null && order == null && featureDraft?.replacement == null) rememberFailure(source);
     });
     try {
       if (patch != null) {
@@ -763,7 +856,7 @@ class HxdPartProject implements std.Observable {
         final actual = solvedFeature(next, view.id)?.solvedSketch();
         if (actual == null || !patch.matches(actual)) throw new Exception("The saved sketch would differ from the preview");
       }
-      final preview = project(next, revision + 1, preferred);
+      final preview = project(next, revision + 1, preferred, !partial);
       final candidate = next.partDocument ?? throw new Exception("Missing part");
       final steps = candidate.timeline();
       if (order != null) {
@@ -792,6 +885,8 @@ class HxdPartProject implements std.Observable {
     }
     final previous = current;
     current = next;
+    recovery = [];
+    if (issues != null && partial) enterRecovery(issues);
     revision++;
     previous.dispose();
   }

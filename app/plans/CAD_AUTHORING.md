@@ -35,7 +35,7 @@ must still refer to the intended geometry.
   stepped and recessed surfaces. Reject ambiguous picks and preserve legacy queries.
 - [x] Replace a single named reference in an open part. Pick on the input
   solid and preview the rebuilt part. Commit both edits in one undo step.
-- [ ] Recover files that fail on open and repair several broken picks together.
+- [x] Open recoverable parts on a supporting solid and repair several named picks together.
 - [x] Extend named picks to edge treatments and projections, retaining
   geometric queries for intentional sets of edges.
 - [x] Edit and preview explicit fillet and chamfer sets with individual named picks.
@@ -55,11 +55,12 @@ must still refer to the intended geometry.
 
 ## 3. Regeneration and repair
 
-First, stage multiple repairs in a trial document. Use the
-[tube elbow](../../cadkit/examples/tube-elbow.part.hxd) as the acceptance case.
-Breaking the shared guide invalidates both sweeps. The user should be able
-to fix both, cancel without changing the saved file, or apply both in a
-single undo step. Keep a failed open recoverable without a valid output mesh.
+The [tube elbow](../../cadkit/examples/tube-elbow.part.hxd) exercises two
+sweeps with a shared guide. Opening the broken file, cancelling, staging
+both picks, undoing, redoing and saving are covered by `recoverElbow`.
+A blocked consumer is checked again after its producer is repaired.
+Further work includes diagnosing missing producers and showing the
+dependency chain for blocked operations.
 
 Apply [topological naming](../../cadkit/plans/TOPOLOGICAL_NAMING.md) as each new
 operation lands. Test upstream edits that split, remove or move a referenced face.

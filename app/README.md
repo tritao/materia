@@ -215,8 +215,9 @@ along the same quarter-circle edge. A Boolean cut removes the bore.
 Change **Bend radius** to move both profiles and the guide together.
 **Wall** changes the bore while keeping the outside diameter fixed.
 The two sweep features retain separate references to the same edge.
-If both references break, the desktop editor cannot yet repair them
-together. Keep the last valid file and correct both references in HXD.
+If both references break, repair the outer and inner bend separately.
+The original file remains unchanged until the full elbow rebuilds and
+you apply and save the repair.
 
 For extrusions, type a depth in the hierarchy. Bare numbers use the part's
 length unit. **Reverse direction** is available for one-sided standalone
@@ -522,18 +523,32 @@ For example, the plate top in the stepped example is `hxd-b1:box.+z` even
 though the current solid is `b5`. Treat the name as opaque. A missing,
 ambiguous or reversed support stops regeneration.
 
-To change a named pick, select its feature at the end of the timeline and
-choose **Replace** for the face, edge or projection. When an upstream dimension
-edit breaks a named pick in an open part, choose **Repair** on the failed
-feature. The viewport shows the original input solid with the proposed edit.
-Pick a planar face or an edge of the original curve type, then choose
-**Preview replacement** to rebuild the whole part. **Pick again** returns to
-the input solid. **Apply** commits the upstream edit and replacement together.
-**Cancel** restores the last committed part.
+### Repairing named references
 
-The editor replaces one literal reference at a time. If the file already
-fails to open, several references must change together, or a formula controls
-the reference, edit the HXD source.
+To change an intact pick, select its feature at the end of the timeline
+and choose **Replace** for the face, edge or projection. If an upstream
+edit breaks named picks, the timeline marks the failed features in red.
+The hierarchy lists each unresolved pick whose input can be evaluated.
+Downstream picks are checked again as their inputs become available.
+
+1. Choose a pick in the hierarchy. The viewport shows the supporting solid
+   with the proposed upstream edit.
+2. Select a planar face or an edge of the original curve type. Choose
+   **Preview replacement**. If other picks still need work, the viewport
+   shows the repaired feature when possible, or keeps the supporting solid.
+3. Choose **Pick again** to revise the latest pick or select the next
+   unresolved pick. The editor keeps earlier replacements in a trial copy.
+4. Once the full model rebuilds, **Apply** commits all replacements and
+   the upstream edit as one undo step. **Cancel** discards the entire trial.
+
+If a saved part fails to open because of a missing, ambiguous or incompatible
+literal named pick, Materia opens in **Recovery** when a supporting solid
+can still be evaluated. Only the support is visible at first. Saving is
+blocked until you apply a complete repair. Cancel or undo returns to the
+original recovery view. Save explicitly to write a repaired file.
+
+Malformed HXD, references driven by formulas and missing producers without
+a usable support still require a source edit.
 
 Existing files with `face_axis` and no `face_name` retain their geometric
 selection and current-face centre. Use `face_position` for a geometric

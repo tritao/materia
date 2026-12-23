@@ -37,12 +37,13 @@ both names prevents evaluation. Replacing just one still fails. CadKit can
 evaluate the supporting solid independently, repair each reference in a
 temporary HXD source and reproduce the original document exactly.
 
-The desktop editor requires a successful full rebuild after one replacement.
-It also needs a valid document to open. Prioritize a repair session that
-keeps the original source and last valid display, accumulates replacements
-on a trial source, and commits one undo step after a successful rebuild.
-Keep the picked indices local to each support mesh. Let users confirm each
-replacement because two operations can intentionally diverge.
+The desktop editor now opens the broken elbow on its guide. Both sweep
+steps carry error markers. Each replacement uses a pick on its own input
+mesh and updates a trial copy. The first replacement can preview one
+sweep. Only the complete hollow elbow can be applied. Undo returns to
+the saved recovery state, and redo rebuilds both sweeps. The same flow
+handles a failed edit in an open part while retaining the last good model.
+Picks that depend on a broken producer are checked after it rebuilds.
 
 ## Code ownership
 
@@ -58,4 +59,4 @@ replacement because two operations can intentionally diverge.
 
 Regression coverage lives in
 [HxdDocumentSessionTests](../tests/src/app/HxdDocumentSessionTests.hx)
-under `profileOperations`, `tubeElbow` and `referenceRepairs`.
+under `profileOperations`, `tubeElbow`, `recoverElbow`, `edgeSets` and `referenceRepairs`.
