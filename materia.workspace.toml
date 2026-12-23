@@ -218,6 +218,11 @@ path = "aec/bimkit/core/tests/haxeon.toml"
 name = "bimkit-core"
 
 [[projects]]
+path = "aec/bimkit/tests/haxeon.toml"
+name = "bimkit"
+tags = ["cadkit"]
+
+[[projects]]
 path = "aec/bimkit/geometry/tests/haxeon.toml"
 name = "bimkit-geometry"
 tags = ["cadkit"]
@@ -375,6 +380,16 @@ tags = ["native"]
 [[projects]]
 path = "robotics/robotkit/tests/haxeon.toml"
 name = "robotkit"
+tags = ["native"]
+
+[[projects]]
+path = "robotics/robotkit/recording/tests/haxeon.toml"
+name = "robotkit-recording"
+tags = ["native"]
+
+[[projects]]
+path = "robotics/robotkit/serial/tests/haxeon.toml"
+name = "robotkit-serial"
 tags = ["native"]
 
 [[projects]]
