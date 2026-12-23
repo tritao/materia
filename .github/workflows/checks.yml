@@ -89,7 +89,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-release-${{ hashFiles('.github/workflows/checks.yml', 'trajectorykit/native/**', 'stockkit/native/**', 'collisionkit/native/CMakeLists.txt', 'collisionkit/native/src/**', 'collisionkit/native/include/**', 'collisionkit/native/tests/**', 'robotkit/CMakeLists.txt', 'robotkit/runtime/**', 'motionkit/native/CMakeLists.txt', 'motionkit/native/src/**', 'motionkit/native/include/**', 'motionkit/native/tests/**', 'motionkit/native/tools/**', 'kinematicskit/native/src/proxsuite_config/**', 'scenekit/**', 'simkit/CMakeLists.txt', 'simkit/sim_core/**', 'simkit/sim_mujoco/**', 'sensorkit/**') }}
+          key: ccache-${{ runner.os }}-release-${{ hashFiles('.github/workflows/checks.yml', 'trajectorykit/native/**', 'stockkit/native/**', 'collisionkit/native/CMakeLists.txt', 'collisionkit/native/src/**', 'collisionkit/native/include/**', 'collisionkit/native/tests/**', 'robotkit/CMakeLists.txt', 'robotkit/runtime/**', 'motionkit/native/CMakeLists.txt', 'motionkit/native/src/**', 'motionkit/native/include/**', 'motionkit/native/tests/**', 'motionkit/native/tools/**', 'kinematicskit/native/CMakeLists.txt', 'kinematicskit/native/src/**', 'kinematicskit/native/include/**', 'kinematicskit/native/tests/**', 'scenekit/**', 'simkit/CMakeLists.txt', 'simkit/sim_core/**', 'simkit/sim_mujoco/**', 'sensorkit/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-release-
       - name: Check out lightweight native submodules
@@ -152,6 +152,12 @@ jobs:
             -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
           cmake --build build/ci/motionkit --parallel "$(nproc)"
           ctest --test-dir build/ci/motionkit --output-on-failure --parallel "$(nproc)"
+      - name: Build and test kinematicskit
+        run: |
+          cmake -S kinematicskit/native -B build/ci/kinematicskit -G Ninja -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build build/ci/kinematicskit --parallel "$(nproc)"
+          ctest --test-dir build/ci/kinematicskit --output-on-failure --parallel "$(nproc)"
       - name: Build and test scenekit/scene, scene_interaction, and simkit/sim_core
         run: |
           cmake -S simkit -B build/ci/simkit -G Ninja -DCMAKE_BUILD_TYPE=Release \
@@ -225,7 +231,7 @@ jobs:
               robotkit/vendor/mcap
               robotkit/vendor/lz4
           - shard: motion
-            apt_packages: ninja-build ccache libboost-dev
+            apt_packages: ninja-build ccache libboost-dev libeigen3-dev
             submodules: >-
               motionkit/native/vendor/ruckig
               motionkit/native/vendor/eigen
@@ -273,7 +279,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-asan-motion-${{ hashFiles('.github/workflows/checks.yml', 'trajectorykit/native/**', 'motionkit/native/CMakeLists.txt', 'motionkit/native/src/**', 'motionkit/native/include/**', 'motionkit/native/tests/**', 'motionkit/native/tools/**', 'kinematicskit/native/src/proxsuite_config/**') }}
+          key: ccache-${{ runner.os }}-asan-motion-${{ hashFiles('.github/workflows/checks.yml', 'trajectorykit/native/**', 'motionkit/native/CMakeLists.txt', 'motionkit/native/src/**', 'motionkit/native/include/**', 'motionkit/native/tests/**', 'motionkit/native/tools/**', 'kinematicskit/native/CMakeLists.txt', 'kinematicskit/native/src/**', 'kinematicskit/native/include/**', 'kinematicskit/native/tests/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-asan-motion-
       - name: Cache ccache (ASan+UBSan, scene-sim-sensor)
@@ -372,6 +378,18 @@ jobs:
             -DBUILD_TESTING=ON
           cmake --build build/ci-asan/motionkit --parallel "$(nproc)"
           ctest --test-dir build/ci-asan/motionkit --output-on-failure --parallel "$(nproc)"
+      - name: Build and test kinematicskit (ASan+UBSan)
+        if: matrix.shard == 'motion'
+        run: |
+          cmake -S kinematicskit/native -B build/ci-asan/kinematicskit -G Ninja \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
+            -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
+            -DCMAKE_SHARED_LINKER_FLAGS="$SAN_LINK_FLAGS" \
+            -DBUILD_TESTING=ON
+          cmake --build build/ci-asan/kinematicskit --parallel "$(nproc)"
+          ctest --test-dir build/ci-asan/kinematicskit --output-on-failure --parallel "$(nproc)"
       - name: Build and test scenekit/scene, scene_interaction, and simkit/sim_core (ASan+UBSan)
         if: matrix.shard == 'scene-sim-sensor'
         run: |

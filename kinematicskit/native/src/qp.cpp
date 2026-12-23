@@ -11,6 +11,16 @@ namespace kk {
 namespace dense = proxsuite::proxqp::dense;
 using proxsuite::proxqp::QPSolverOutput;
 
+namespace {
+// ProxSuite v0.7.3 resizes these bool vectors without initializing them, then reads
+// them in global_dual_residual on the first solve (UBSan: load of invalid bool value).
+void clear_active_sets(dense::QP<double> &qp) {
+    qp.work.active_set_up.setZero();
+    qp.work.active_set_low.setZero();
+    qp.work.active_inequalities.setZero();
+}
+} // namespace
+
 struct QpStep::Impl {
     dense::QP<double> qp;
     Eigen::MatrixXd hessian;
@@ -22,6 +32,7 @@ struct QpStep::Impl {
         : qp(Eigen::Index(width), 0, 0, true, proxsuite::proxqp::HessianType::Dense,
              proxsuite::proxqp::DenseBackend::PrimalDualLDLT),
           hessian(width, width), gradient(width), lower(width), upper(width) {
+        clear_active_sets(qp);
         qp.settings.verbose = false;
         // Feasibility and stationarity alone do not establish complementarity.
         qp.settings.check_duality_gap = true;
@@ -43,6 +54,7 @@ struct QpStep::Rows {
         rows = m;
         qp = std::make_unique<dense::QP<double>>(n, 0, m, true, proxsuite::proxqp::HessianType::Dense,
                                                   proxsuite::proxqp::DenseBackend::PrimalDualLDLT);
+        clear_active_sets(*qp);
         qp->settings.verbose = false;
         // Avoid accepting interior steps whose active-bound multipliers remain nonzero.
         qp->settings.check_duality_gap = true;
@@ -86,6 +98,12 @@ QpStep::~QpStep() = default;
 QpStep::Outcome QpStep::solve(const double *jacobian, uint32_t rows, const double *residual, const double *lower,
                               const double *upper, double damping, double tolerance, uint32_t max_iterations,
                               double *out_step) {
+    for (uint32_t i = 0; i < width_; ++i) {
+        if (lower[i] > upper[i]) {
+            std::fill_n(out_step, width_, 0.0);
+            return {KK_QP_INFEASIBLE, 0};
+        }
+    }
     Impl &s = *impl_;
     const Eigen::Index n = Eigen::Index(width_);
     Eigen::Map<const Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>> J(jacobian, rows, n);
@@ -137,6 +155,13 @@ QpStep::Outcome QpStep::solve_rows(const double *jacobian, uint32_t rows, const 
                                    uint32_t constraint_rows, const double *row_lower, const double *row_upper,
                                    double damping, double tolerance, uint32_t max_iterations, double *out_step,
                                    int32_t *out_relaxed) {
+    for (uint32_t i = 0; i < constraint_rows; ++i) out_relaxed[i] = 0;
+    for (uint32_t i = 0; i < width_; ++i) {
+        if (lower[i] > upper[i]) {
+            std::fill_n(out_step, width_, 0.0);
+            return {KK_QP_INFEASIBLE, 0};
+        }
+    }
     const Eigen::Index n = Eigen::Index(width_), m = Eigen::Index(constraint_rows);
     Eigen::Map<const Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>> J(jacobian, rows, n);
     Eigen::Map<const Eigen::Matrix<double, Eigen::Dynamic, Eigen::Dynamic, Eigen::RowMajor>> C(constraint, m, n);
@@ -168,6 +193,9 @@ QpStep::Outcome QpStep::solve_rows(const double *jacobian, uint32_t rows, const 
         // Relax every row by a slack s >= 0 (C*D + s >= l, C*D - s <= u), penalized far above the task.
         if (!soft_) soft_ = std::make_unique<Rows>();
         soft_->shape(n + m, 2 * m);
+        // The 1e6 slack penalty scales the objective far past 1e-12 absolute duality gap;
+        // keeping check_duality_gap enabled here drives ProxQP's LDLT step to NaN.
+        soft_->qp->settings.check_duality_gap = false;
         const double penalty = 1e6 * std::max(1.0, h.diagonal().maxCoeff());
         Eigen::MatrixXd hs = Eigen::MatrixXd::Zero(n + m, n + m);
         hs.topLeftCorner(n, n) = h;

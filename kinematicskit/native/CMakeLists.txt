@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.21)
 project(kinematicskit_core VERSION 0.1.0 LANGUAGES C CXX)
 
+# Tests build only when KinematicsKit core is the top-level project.
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    include(CTest)
+endif()
 option(KK_BUILD_SHARED "Build KinematicsKit core as a shared library" ON)
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR AND NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release)
@@ -47,6 +51,18 @@ if(MSVC)
 else()
     # No fused multiply-add contraction: the native arithmetic must match the
     # Haxe kit operation for operation.
-    target_compile_options(kinematicskit_core PRIVATE -Wall -Wextra -ffp-contract=off)
+    target_compile_options(kinematicskit_core PRIVATE -Wall -Wextra -Wframe-larger-than=32768 -ffp-contract=off)
 endif()
 add_library(kinematicskit::core ALIAS kinematicskit_core)
+
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR AND BUILD_TESTING)
+    add_executable(kinematicskit_qp_ik_tests tests/qp_ik_tests.cpp)
+    target_compile_features(kinematicskit_qp_ik_tests PRIVATE cxx_std_17)
+    target_link_libraries(kinematicskit_qp_ik_tests PRIVATE kinematicskit_core Eigen3::Eigen)
+    if(MSVC)
+        target_compile_options(kinematicskit_qp_ik_tests PRIVATE /W4 /UNDEBUG)
+    else()
+        target_compile_options(kinematicskit_qp_ik_tests PRIVATE -Wall -Wextra -Wframe-larger-than=32768 -UNDEBUG)
+    endif()
+    add_test(NAME kinematicskit_qp_ik COMMAND kinematicskit_qp_ik_tests)
+endif()
