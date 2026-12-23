@@ -77,7 +77,7 @@ struct SceneTreeRow implements Component implements Equatable {
     return buildRow(context, context.rootId("row"));
   function buildRow(context:BuildContext, rowId:NodeId):RenderNode {
     var color = visible ? context.theme.tokens.textPrimary : context.theme.tokens.textSecondary;
-    var text = new MiddleEllipsisText(label, true, TextStyleOverride.foreground(color));
+    var text = new MiddleEllipsisText(label, false, TextStyleOverride.foreground(color));
     var tooltip = new Tooltip(text, new Text(detail == null ? label : detail), placement: TooltipPlacement.Right,
       fillAnchor: true, onlyWhenTruncated: detail == null);
     var style = new LayoutStyle();

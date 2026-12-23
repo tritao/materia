@@ -258,13 +258,13 @@ def documents(editor):
         page.command("Page.setDownloadBehavior", {"behavior": "allow", "downloadPath": downloads})
         saved = editor.report()["objects"]
         editor.click(role="button", label="Save")
-        target = os.path.join(downloads, "Untitled.materia.json")
+        target = os.path.join(downloads, "Untitled.materia")
         wait_for(editor, lambda: os.path.exists(target) and os.path.getsize(target) > 0, "the download")
         with open(target, encoding="utf-8") as handle:
             document = json.load(handle)
         check(document.get("format") == "materia.scene", "Save downloads the scene as a Materia document")
         check(len(document.get("objects", [])) == len(saved), f"with its {len(saved)} objects")
-        check("/files/Untitled.materia.json" in editor.report()["files"], "and keeps it in the editor's storage")
+        check("/files/Untitled.materia" in editor.report()["files"], "and keeps it in the editor's storage")
 
         editor.click(role="button", label="New")
         wait_for(editor, lambda: len(editor.report()["objects"]) == 0, "an empty scene")

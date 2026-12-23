@@ -56,7 +56,7 @@ line and exits with status 2. The parser is `Main.main` and
 |---|---|
 | `--project=PATH` | Open a project manifest or `.mtrg` artifact in the background. Cannot be combined with `--setup-script`. |
 | `--setup-script=REFERENCE` | Open a registered setup script, such as `materia.examples.two-robot`. |
-| `--demo` | Start with the demo scene: two starter boxes, the BIM example and sample telemetry. New restores the starter objects. |
+| `--demo` | Start with the demo scene: two starter boxes, the BIM example and sample telemetry. |
 | `--worker-demo=rack-to-table` | Open the saved worker document and start its simulation. |
 | `--worker-demo=gallery` | Open the six-worker gallery and start its simulation. |
 | `--project-action=ID` | Send an initial action to the project's UI extension (only projects that have one, such as the picking station). |
@@ -123,11 +123,14 @@ The Start page is a tab beside the 3D view. It has four parts, top to bottom:
 4. **Show this page at startup**: untick it to stop the page opening at
    launch.
 
-Click anywhere on an example card to open it. If the current document has
-unsaved changes you are asked first. A project example builds in the
+Click anywhere on an example card to open it. A project example builds in the
 background exactly like `--project`: the Start page shows a spinner, the phase
-and the elapsed time with **Cancel**. When it finishes the editor shows the 3D
-view, framed on the whole model.
+and the elapsed time with **Cancel**. When it finishes the example opens in its
+own tab and the editor shows the 3D view, framed on the whole model. Cancelling,
+or a build that fails, leaves your open documents as they were.
+
+**Empty scene**, **Open file...** and recent files also bring the document to the
+front when they finish.
 
 The Start page is not part of any saved layout. To bring it back, run **Show
 Start page** from the **More** menu or the command palette.
@@ -145,25 +148,44 @@ Projects cannot add themselves to it; open any other project with `--project`.
 | Save under a new name | Save As | Ctrl+Shift+S |
 
 New, Open and Save are on the left of the top toolbar; Save As is in **More**.
-Open and Save use the system file chooser. Save suggests `Untitled.materia.json`
-for a document that has never been saved.
+Open and Save use the system file chooser. Save suggests `Untitled.materia` for a
+scene that has never been saved.
 
 **Open** accepts:
 
 - a `.materia` scene document saved by the editor;
+- a project manifest (`materia.project.hxd`), after the prompt described under
+  **Running project code** below;
+- an HXD design (`.hxd`), such as a part or a building;
 - a `.mtrg` scene artifact, which opens in the background like a project.
 
-A project manifest (`materia.project.hxd`) is not a document: open it with
-`--project` or from the Start page. Opening it with Open reports
-"Unsupported scene document".
+A project manifest opened with Open loads without progress or **Cancel**, and the
+window does not respond until it is done. For a project that takes long to build,
+use `--project`.
 
-**Unsaved changes.** The toolbar shows the document's path, with `*` when it
-has unsaved changes. New, Open, opening an example and closing the window ask
-**Save**, **Discard** or **Cancel** first. Cancelling the chooser, or a save
-that fails, keeps the current document open.
+### Document tabs
 
-**Running project code.** Opening a saved document that belongs to a project
-or a setup script runs that code. The editor asks **Run project code?** and
+Each document has its own tab, so opening one never replaces another. New, Open,
+recent files and examples use the current tab only if it is empty and untitled;
+otherwise they add one. Opening a file that is already open switches to its tab.
+
+| Action | Shortcut |
+|---|---|
+| New tab | Ctrl+T, or **+** in the toolbar |
+| Close the tab | Ctrl+W, or the tab's close button |
+| Next or previous tab | Ctrl+Tab, Ctrl+Shift+Tab |
+
+The last tab cannot be closed. Switching tabs keeps an open sketch, but stops a
+running simulation.
+
+**Unsaved changes.** With one document open the toolbar shows its path, with `*`
+when it has unsaved changes; with several, a tab with unsaved changes has a dot.
+Closing such a tab or the window asks **Save**, **Discard** or **Cancel** first.
+Changes to an open sketch count. Cancelling the prompt or the chooser, or a save
+that fails, keeps the document and any open sketch as they were.
+
+**Running project code.** Opening a project manifest, or a saved document that
+belongs to a project or a setup script, runs that code. The editor asks **Run project code?** and
 names the code; choose **Run code and open** or **Cancel**. A document that
 refers to a prebuilt `.mtrg` opens without asking.
 
@@ -208,19 +230,3 @@ follows `XDG_CACHE_HOME` when it is set.
   project, an artifact and the caches are
 - [The workspace](workspace.md)
 - [Simulating](simulate.md)
-
-## Open questions
-
-- **Settings file name.** `app/README.md:292-293` and `app/README.md:671-672`
-  say the Start page choice, recent files and anti-aliasing are stored in
-  `preferences.json`. The code stores them in `settings.json` beside the
-  workspace file and only imports an existing `preferences.json` once
-  (`app/src/AppPreferences.hx:39-42`).
-- **Opening a project manifest with Open.** `app/README.md:154` says to "Open
-  the source `.project.hxd`" to choose variants. File > Open parses every
-  non-`.mtrg` file as a scene document and rejects a manifest
-  (`app/src/SceneDocumentController.hx:56-79`, `app/src/SceneCodec.hx:77-81`);
-  manifests open only through `--project` or the Start page.
-- **Document extension.** Example documents and the concept pages use
-  `.materia`, but Save suggests `Untitled.materia.json`
-  (`app/src/SceneFileDialogs.hx:24`).

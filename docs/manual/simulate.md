@@ -17,15 +17,16 @@ driving it. What gets built, and at which fidelity, is explained in
 
 The editor has two modes, **Design** (Ctrl+1) and **Simulate** (Ctrl+2). They
 are layouts, not states: you can look at the Simulate layout without a
-simulation, and switching back to Design does not stop one. See
-[The workspace](workspace.md#modes).
+simulation, and switching back to Design does not stop one. To edit again, press
+**Stop**. See [The workspace](workspace.md#modes).
 
 A simulation exists from the first Play or Step until Stop. While it exists:
 
 - the lower toolbar row is tinted and the 3D view shows the simulated
   positions;
 - adding, deleting, moving and renaming objects, Machine panel positions and
-  variant selection are disabled;
+  variant selection are disabled. The Hierarchy and Inspector say "Simulation
+  active. Press Stop to edit." with a **Stop** button beside it;
 - visibility, the camera and every view option still work;
 - saving writes the design state, never the simulated poses.
 
@@ -38,17 +39,25 @@ panel has the same controls.
 |---|---|---|
 | **Play** | F5 | Builds the simulation if needed, runs it, and switches to Simulate. |
 | **Pause** | F5 | Freezes time and keeps the simulation. Shown in place of Play while running. |
+| **Preview** | none | Runs at the fidelity chosen under **PREVIEW FIDELITY** in the Sensors panel. Kinematic moves the geometry only, without physics. |
 | **Step** | F10 | Builds the simulation if needed and advances it by one step. Disabled while running. |
 | **Reset** | Shift+F5 | Returns the simulation to its starting state and stays in Simulate. |
 | **Stop** | none | Discards the simulation, returns the scene to its design pose, and switches back to the mode you were in before Play. |
 
+The button tooltips show the current shortcuts, including any you changed.
+
 **Building.** The first Play or Step builds the simulation in the background.
 The transport area shows a spinner, the current phase and **Cancel**; the rest
-of the editor stays responsive. If the build fails, the reason appears in the
-Console and in red on the status bar, and nothing is replaced.
+of the editor stays responsive. If the build fails or Play is refused, the reason
+appears in the Console and in red on the status bar, and nothing is replaced.
+Click the status bar message to open the Console.
 
 **Stopping** also takes a moment: the transport area shows "Stopping
 simulation…" until it is done.
+
+Switching to another document tab, or opening a document in a new one, also
+discards the simulation and returns to Design. The Console logs "Simulation
+stopped".
 
 **Rebuild pending.** If the configuration changes while a simulation exists
 (for example a sensor setting), the state chip and status bar add "rebuild
@@ -76,8 +85,8 @@ instead, such as "Step 3 / 12 · pick", "Homing X", "Mission complete" or
 "Mission failed", with a red dot for a failure.
 
 The **status bar** shows, on the left, the same mission state in more detail
-(for example "Homing X · finding switch", or the failure message) or a
-simulation error in red. On the right it shows Design, Paused or Running, the
+(for example "Homing X · finding switch", or the failure message), a simulation
+error in red, or the reason the last command was refused. On the right it shows Design, Paused or Running, the
 backend, and the robot world's state. See
 [The workspace](workspace.md#the-status-bar).
 
@@ -137,8 +146,8 @@ the Console.
 
 ## Project variants
 
-Some projects offer alternative scenes: machine **configurations**, design
-**studies**, or **scene presets**. When a project has them, the card in the 3D
+Some projects offer alternative scenes: machine **configurations** or design
+**studies**. When a project has them, the card in the 3D
 view shows one drop-down per kind. Choose an entry to rebuild the scene with
 it. Only one variant is installed at a time; picking a study does not keep the
 chosen configuration.
@@ -189,14 +198,7 @@ simulation: there is no simulation playback or export in the editor.
 
 ## Open questions
 
-- **No Demo selector.** `app/README.md:152,171` describes a third variant
-  kind, `demo`, with its own **Demo** selector. The card shows only
-  Configuration, Study and Scene preset (`app/src/editor/ProjectVariantView.hx:24-26`);
-  `demo` variants appear under Configuration.
-- **No Simulation panel.** `app/README.md:491,497` refers to diagnostics in "the
-  Simulation panel". No such panel is registered (`makeWorkspace` in
+- **No Simulation panel.** `app/README.md:1090,1096` refers to diagnostics in
+  "the Simulation panel". No such panel is registered (`createWorkspaceModel` in
   `app/src/Main.hx`); simulation errors appear on the status bar and in the
   Console.
-- **"Press Design to edit."** The Hierarchy's hint during simulation names the
-  Design button (`app/src/editor/HierarchyPanel.hx:21`), but editing stays
-  disabled until Stop (`canEditObjects` in `app/src/Main.hx`).

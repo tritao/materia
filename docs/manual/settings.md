@@ -22,13 +22,14 @@ yet). Settings that need a restart are marked with
 |---|---|---|---|
 | Interface › Start Page | Show at Startup | On | Open the Start page when the editor starts without a file to open. Same as the checkbox on the Start page. |
 | Interface › Theme | Color Scheme | Light | Light or Dark. **Toggle dark theme** changes it too. `--dark` overrides it for one run. |
-| Editors › 3D | Anti-Aliasing Samples | 4 | Samples per pixel for edges in the 3D view, 1 to 16; 1 turns anti-aliasing off. The viewport menu's Off, 2x and 4x change it too. `--msaa` overrides it for one run. |
+| Editors › 3D | Anti-Aliasing Samples | 4 | Samples per pixel for edges in the 3D view, 1 to 16; 1 turns anti-aliasing off. Off, 2x and 4x in the viewport's **View** menu change it too. `--msaa` overrides it for one run. |
 | Editors › 3D | Lighting | Studio | Studio, Soft or Contrast. |
 | Editors › 3D | Show Cosmetic Threads | On | Draw nominal threads on named bore and shank faces. |
 | Editors › 3D › Grid | Show Grid | On | The floor grid; same as **Grid** in the viewport. |
 | Editors › 3D › Grid | Snap to Grid | Off | Round dragged and placed objects to the grid spacing; same as **Snap**. |
-| Editors › 3D › Grid | Spacing | 0.2 m | Grid line spacing and snapping step, 0.01 to 10 m. |
-| Editors › 3D › Simulation | Show Simulation Overlays | On | Draw LiDAR rays and a mission's route, costmap, sensed obstacles and odometry while a simulation runs. |
+| Editors › 3D › Grid | Spacing | 0.2 m | Grid line spacing and snapping step, 0.01 to 10 m. The viewport's **View** button shows it, and its menu offers 0.1, 0.2 and 0.5 m. |
+| Editors › 3D › Annotations | Collision details, Sensors, Sensor readings, Link frames, Show annotations through geometry | Off | Extra inspection aids in the 3D view; same as the items in the **View** menu. |
+| Editors › 3D › Simulation | Show Viewport Overlays | On | Show the enabled annotations and, while a simulation runs, a mission's route, costmap, sensed obstacles and odometry. |
 | Editors › 3D › Collision | Show Collisions | On | While editing, tint colliding objects red and near ones amber, and join their closest points. |
 | Editors › 3D › Collision | Near Distance | 10 mm | How close two objects must be to count as near, 0 to 1000 mm. |
 | Machine › Printer | Moonraker Address | empty | `host` or `host:port` (port 7125 unless given) of the Klipper printer that the Printer commands talk to. |
@@ -55,6 +56,10 @@ current shortcuts. **Filter by name or shortcut** narrows the list.
 - **Reset** (the arrow icon) restores the command's default shortcut, and warns
   if another command now has the same chord.
 - **Remove** (the cross icon) leaves the command without a shortcut.
+
+Menus, the command palette and button tooltips show the new shortcut at once. The
+toolbar's Play and Pause follow **Simulation: Play / Pause**, not **Simulation:
+Play**.
 
 Only shortcuts that differ from the defaults are saved. The default for every
 command is in [Commands and shortcuts](commands.md). Keys handled by a panel
@@ -102,10 +107,5 @@ caches under `~/.cache/materia` are separate again; see
 
 ## Open questions
 
-- **Settings file name.** `app/README.md:292-293` and `app/README.md:671-672`
-  name `preferences.json` as the store for the Start page choice, recent files
-  and anti-aliasing. The code writes `settings.json` and reads
-  `preferences.json` only as a one-time import
-  (`app/src/AppPreferences.hx:13-19,39-42`).
-- **Where the README says settings live.** `app/README.md` does not mention the
-  Editor Settings dialog, the Shortcuts tab or the printer settings at all.
+- **The README does not cover this dialog.** `app/README.md` does not mention the
+  Editor Settings dialog, the Shortcuts tab or the printer settings.

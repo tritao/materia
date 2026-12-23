@@ -155,10 +155,7 @@ import spatialkit.Radians;
     app.sceneInspector = inspector;
     var rows:Array<Keyed> = [new Keyed("heading", new ObservableInspectorHeading(app, selected))];
     if (simulation.isActive()) rows.push(new Keyed("simulation-hint",
-      new Text(HierarchyPanel.SIMULATION_LOCK_HINT,
-      null,
-      appearance.theme.tokens.textSecondary,
-      TextStyleOverride.text(Length.px(12.0)))));
+      HierarchyPanel.simulationLockHint(app, context)));
     var assembly = session.projectAssemblyDefinition;
     if (assembly != null && selected.id.startsWith("project:")) {
       var instanceId = selected.id.substr(8);

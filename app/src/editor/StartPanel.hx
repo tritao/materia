@@ -66,7 +66,7 @@ import haxeon.ui.widgets.text.Text;
     for (name in ["Empty", "House", "Apartment"]) {
       final template = name;
       templates.push(new Keyed(template, card(app, template, IconName.NewFile,
-        ["New HXD building"], null, interactive, () -> app.documents.requestRun(() -> {
+        ["New HXD building"], null, interactive, () -> app.requestRunInTab(() -> {
           app.session.newBuilding(template);
           app.workspace.close("start");
         }))));

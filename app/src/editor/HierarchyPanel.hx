@@ -4,7 +4,9 @@ import app.Main.ReferenceEditorApp;
 import app.PartSolidDraft;
 import haxeon.ui.Length;
 import haxeon.ui.Insets;
+import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.LayoutStyle.LayoutAlignmentY;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
@@ -18,12 +20,60 @@ import haxeon.ui.widgets.controls.Select;
 import haxeon.ui.widgets.controls.Select.SelectOption;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
+import haxeon.ui.widgets.overlays.Tooltip;
+import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 
 /** Hierarchy dock panel. */
 @:access(app.Main.ReferenceEditorApp) class HierarchyPanel {
-  public static inline var SIMULATION_LOCK_HINT:String = "Simulation active. Press Design to edit.";
+  public static inline var SIMULATION_LOCK_HINT:String = "Simulation active. Press Stop to edit.";
+
+  /** The lock hint with the Stop it names beside it, for every panel a simulation locks. */
+  public static function simulationLockHint(app:ReferenceEditorApp, context:BuildContext):View {
+    final rowStyle = new LayoutStyle();
+    rowStyle.width = LayoutAxis.stretch();
+    rowStyle.childGap = 8.0;
+    rowStyle.childAlignY = LayoutAlignmentY.Center;
+    final textStyle = new LayoutStyle();
+    textStyle.width = LayoutAxis.grow();
+    // Its accessible name tells it from the toolbar's Stop, which is on screen at the same time.
+    final stop = new Button("Stop", null, () -> _ = app.commands.execute("sim.stop"),
+      (context.commandFlags(app.commands, "sim.stop") & 1) != 0, leadingIcon: IconName.Stop,
+      accessibilityLabel: "Stop simulation");
+    return new Row([
+      new Keyed("hint", new Text(SIMULATION_LOCK_HINT, textStyle, app.appearance.theme.tokens.textSecondary,
+        TextStyleOverride.text(Length.px(12.0)))),
+      new Keyed("stop", stop)
+    ], rowStyle);
+  }
+
+  /** An icon-only scene action, explained on hover and keyboard focus with the key that runs it now. */
+  static function iconAction(app:ReferenceEditorApp, commandId:String, icon:IconName, explanation:String):View {
+    return new Tooltip(app.sceneAction(commandId, "", icon, [app.EditorStyles.ToolbarButton]),
+      new Text(explanation + app.shortcutHint(commandId)), placement: TooltipPlacement.Below);
+  }
+
+  /**
+   * Whether the row `key` or anything under it answers the search `text`, which is trimmed and in lower case. It reads
+   * what the tree's own filter reads, except that the filter also keeps the selected row whatever it says.
+   */
+  static function matchesSearch(app:ReferenceEditorApp, key:String, text:String):Bool {
+    final scene = app.scene;
+    final tree = app.treeModel;
+    function has(value:String):Bool return value.toLowerCase().indexOf(text) >= 0;
+    if (has(tree.itemName(key))) return true;
+    final item = scene.object(key);
+    if (item != null) {
+      if (has(tree.visibilityLabel(key)) || has(item.kind) || has(scene.objectDetail(key))) return true;
+      for (index in 0...scene.cadFeatureCount(key)) if (has(scene.cadFeatureNameAt(key, index))) return true;
+      final map = scene.sourceMap;
+      if (map != null) for (feature in map.features)
+        if ("project:" + feature.occurrence == key && has(feature.label)) return true;
+    }
+    for (child in tree.visibilityChildren(key)) if (matchesSearch(app, child, text)) return true;
+    return false;
+  }
 
   /** Retained by the observable scene and search fields; the tree tracks model fields for its own rows. */
   public static function build(app:ReferenceEditorApp, context:BuildContext):View {
@@ -369,24 +419,45 @@ import haxeon.ui.widgets.text.TextField;
     }
     var rows:Array<Keyed> = [new Keyed("heading", app.sectionHeading("SCENE"))];
     if (app.simulation.isActive()) rows.push(new Keyed("simulation-hint",
-      new Text(SIMULATION_LOCK_HINT, null, app.appearance.theme.tokens.textSecondary,
-      TextStyleOverride.text(Length.px(12.0)))));
-    return new Column(rows.concat([new Keyed("actions",
-      new Row([
-        new Keyed("add", addButton),
-        new Keyed("duplicate", app.sceneAction("scene.duplicate", "", IconName.Copy, [app.EditorStyles.ToolbarButton])),
-        new Keyed("delete", app.sceneAction("scene.delete", "", IconName.Trash, [app.EditorStyles.ToolbarButton]))
-      ],
-      ReferenceEditorApp.actionRowStyle())), new Keyed("search", new SearchField(search, value -> {
-        app.hierarchySearch = value;
-        app.treeModel.setFilter(value);
-        app.invalidateView();
-      }, null, "Search objects...")),
-        new Keyed(filtered ? "filtered-tree" : "tree", new HierarchyTreeView(tree, () -> {
+      simulationLockHint(app, context)));
+    function setSearch(value:String):Void {
+      app.hierarchySearch = value;
+      app.treeModel.setFilter(value);
+      app.invalidateView();
+    }
+    rows.push(new Keyed("actions", new Row([
+      new Keyed("add", addButton),
+      new Keyed("duplicate", iconAction(app, "scene.duplicate", IconName.Copy, "Duplicate the selected object")),
+      new Keyed("delete", iconAction(app, "scene.delete", IconName.Trash, "Delete the selected object"))
+    ], ReferenceEditorApp.actionRowStyle())));
+    rows.push(new Keyed("search", new SearchField(search, setSearch, null, "Search objects...")));
+    final searchText = search.trim().toLowerCase();
+    if (searchText != "") {
+      final tokens = app.appearance.theme.tokens;
+      var found = false;
+      for (key in app.treeModel.visibilityChildren("scene")) if (matchesSearch(app, key, searchText)) {
+        found = true;
+        break;
+      }
+      // The tree would still list the selected row here, as if it had been found.
+      if (!found) {
+        rows.push(new Keyed("no-matches", new Text("No matching objects", null, tokens.textSecondary)));
+        // The field's own clear button is already named "Clear search".
+        rows.push(new Keyed("clear-search", new Button("Clear search", null, () -> setSearch(""),
+          accessibilityLabel: "Clear search and show all objects")));
+        return new Column(rows, treeStyle);
+      }
+      final selected = app.treeModel.selectionKey();
+      if (selected != "scene" && !matchesSearch(app, selected, searchText)) rows.push(new Keyed("selection-note",
+        new Text("The selected row is also listed, but does not match.", null, tokens.textSecondary,
+        TextStyleOverride.text(Length.px(12.0)))));
+    }
+    rows.push(new Keyed(filtered ? "filtered-tree" : "tree", new HierarchyTreeView(tree, () -> {
       // The scene's selection, which the tree follows: a click has already moved it before the tree builds again.
       var selected = app.treeModel.selectionKey();
       if (selected != "scene" && !app.documents.blocked()) app.treeModel.toggleVisibility(selected);
-    }))]), treeStyle);
+    })));
+    return new Column(rows, treeStyle);
   }
 
 }

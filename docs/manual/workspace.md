@@ -12,39 +12,55 @@ and between them a dock of panels that you can rearrange.
 ## The toolbar
 
 **Top row (file).** From left to right: **New**, **Open**, **Save**, **Undo**,
-**Redo**, the document path, and **More**.
+**Redo**, the open documents, and **More**. **Save** is filled while the document
+has unsaved changes.
 
-- The document path shows the open file, or the project manifest for a
+- With one document open, the bar shows its path, or the project manifest for a
   generated scene, with `*` when there are unsaved changes. A path too long for
   the bar is shortened from the left; hover over it to see all of it.
+- With several open, each has a tab with its file name, a dot when it has
+  unsaved changes, and a close button. The **+** button (Ctrl+T) adds an empty
+  tab. See [Document tabs](start-and-projects.md#document-tabs).
 - **More** opens a menu with Save As, Export STEP, Undo, Redo, Frame selected,
   Fit all, Reset perspective view, the three lighting presets, Toggle grid,
-  Toggle simulation overlays, Toggle dark theme, Show Start page, Open command
-  palette, Editor Settings..., and Reset workspace.
+  Viewport overlays, Toggle dark theme, Show Start page, Open command palette,
+  Editor Settings..., a **Panels** section, and Reset workspace. See
+  [Closing and reopening panels](#closing-and-reopening-panels).
+
+Menus that list commands show each command's current shortcut and a check mark
+beside options that are on.
 
 **Bottom row (mode and simulation).** From left to right: the **Design** and
 **Simulate** mode buttons, the transport controls (**Play** or **Pause**,
-**Step**, **Reset**, **Stop**), a state chip, and **Frame**. Hover over a
-transport button to see what it does and its shortcut. The chip reads
-**Design**, **Paused** or **Running**, or the mission's state while one runs,
-with "rebuild pending" when the scene changed since the simulation was built.
+**Preview**, **Step**, **Reset**, **Stop**), a state chip, and **Frame**. Hover
+over a transport button to see what it does and its shortcut, if it has one. The
+chip reads **Design**, **Paused** or **Running**, or the mission's state while
+one runs, with "rebuild pending" when the scene changed since the simulation was
+built.
 The whole row is tinted while a simulation exists. See
 [Simulating](simulate.md).
 
 While a project or a simulation is being prepared, the bottom row is replaced
 by a progress line with a spinner, the phase, the elapsed time and **Cancel**.
 
-On a narrow window the buttons lose their labels (below about 940 pixels) and
-then Undo and Redo move into **More** (below about 630 pixels).
+On a narrow window the buttons lose their labels (below about 940 pixels); hover
+over one to see its name and shortcut. Below about 630 pixels Undo and Redo are
+only in **More**.
 
 ## The status bar
 
 From left to right:
 
 - **Selection or problem.** The selected object ("Gantry carriage selected"),
-  or "Ready". It shows instead, in this order of priority: the number of stale
-  project edits, the running mission's step, a simulation error (in red), or
-  the project being opened.
+  or "Ready". Click the selected object's name to copy a reference to it. It
+  shows instead, in this order of priority: the project being opened, the last
+  failure (in red), the number of stale project edits, the running mission's
+  step, or a simulation error (in red).
+
+  A **failure** is an edit, import, export or simulation start that was refused,
+  with the reason. Click it to open the Console, which has the full message. It
+  goes away after the next edit that succeeds, or when you select something
+  else.
 - **Mates**, when the open assembly has mates: whether they are satisfied,
   in red when they conflict.
 - **Grid and snap**, on wide windows: "Grid 0.2 m · Snap Off".
@@ -76,13 +92,24 @@ has movable joints, otherwise Mission, otherwise Sensors.
 - Drag the divider between two panels to resize them.
 - When a tab group is too narrow, tabs other than the active one show only
   their icon.
-- **Close panel** in the command palette closes the active panel, if it can be
-  closed.
 - **Reset workspace** (in **More** or the palette) restores the current mode's
   default layout.
 
+### Closing and reopening panels
+
+To close a panel, click its tab and run **Close panel** from the command palette.
+Hierarchy, BIM, 3D, Inspector and Sensors cannot be closed.
+
+To bring a panel back, choose it under **Panels** in **More**: Hierarchy,
+Inspector, Sensors, Machine, Console or Telemetry. A check mark shows which are
+open. The panel returns beside the panels it usually sits with and the rest of
+the layout stays as it is; choosing one that is already open brings it to the
+front. The palette has the same commands as **Show Console**, **Show Machine**
+and so on.
+
 Each mode remembers its layout for the rest of the session. Only the Design
-layout is saved, to `build/reference-editor-workspace.json`, a moment after
+layout is saved, to `workspace.json` in your
+[configuration directory](settings.md#where-settings-are-stored), a moment after
 each change and when the editor closes; **Save workspace** in the palette
 writes it at once. The Start page and the inspection camera are never saved in
 a layout.
@@ -98,14 +125,16 @@ The Start page: new file, recent files, and the example catalog. See
 
 The scene tree, under the heading **SCENE**.
 
-- **Add** opens a menu of things to add, in sections: Primitive (rectangle),
-  CAD (empty CAD part, mounting plate, L bracket), Machining (stock
-  simulation), People (worker), Feature (sketches, extrusion, sheet base and
-  flange, hole, pocket, vertical fillet) and Import (STEP part). Items that do
-  not apply to the current selection are greyed.
-- **Duplicate** and **Delete** act on the selected object.
+- **Add** opens a menu of things to add: a rectangle, an empty part, a mounting
+  plate, an L bracket, the extrusion library, a stock simulation, a worker, or
+  an imported STEP part. Items that cannot be added now are greyed. CAD features
+  such as sketches and extrusions are in the Inspector.
+- The **Duplicate** (Ctrl+D) and **Delete** (Delete) buttons act on the selected
+  object. Hover over one to see its name and shortcut.
 - **Search objects...** filters the tree by name or type, including CAD
-  features. The selected row stays visible while filtering.
+  features. The selected row stays visible while filtering, with a note when it
+  does not match. When nothing matches, the panel says "No matching objects" and
+  offers **Clear search**.
 - Generated machines are grouped by their subassemblies. Each part appears
   once, under the assembly that owns it, and an assembly row shows its part
   count.
@@ -114,16 +143,17 @@ The scene tree, under the heading **SCENE**.
   visible but a parent hides it; a dash in a group's eye means some children
   are hidden.
 - Click a row to select it; double-click to frame it in the 3D view.
-- Right-click a row (or press Menu or Shift+F10) for **Show / hide (Space)**,
-  **Isolate selected**, **Show all**, **Rename (F2)**, **Duplicate**,
-  **Delete** and **Frame selected**.
+- Right-click a row (or press Menu or Shift+F10) for **Copy reference**, **Copy
+  name**, **Show / hide (Space)**, **Isolate selected**, **Show all**, **Rename
+  (F2)**, **Reset name**, **Duplicate**, **Delete** and **Frame selected**.
 
 With the tree focused: Up and Down move the selection, Left and Right collapse
 and expand, Home, End, Page Up and Page Down jump, F2 renames, and Space shows
 or hides the selected row.
 
-While a simulation exists the panel says "Simulation active" and editing
-commands are disabled; visibility still works.
+While a simulation exists the panel says "Simulation active. Press Stop to
+edit." with a **Stop** button beside it, and editing commands are disabled;
+visibility still works. The Inspector shows the same hint and button.
 
 ### BIM
 
@@ -140,10 +170,11 @@ The viewport. See [The 3D viewport](viewport.md).
 The selected object's properties. With nothing selected it says "Select an
 object to edit its properties."
 
-- **Scene objects** have Object (Name), Geometry (Position X and Y, Width,
-  Height and Depth in metres, for objects that have them), Rendering (Visible,
-  Colour as `#RRGGBB`, Finish, Metallic, Roughness) and Physics (Collision,
-  Dynamic body, Mass in kg) sections. Edits are undoable.
+- **Scene objects** have these sections, from the top: Object (Name), Transform
+  (Position X and Y), Geometry (Width, Height and Depth in metres), Rendering
+  (Visible, Colour as `#RRGGBB`, Finish, Metallic, Roughness) and Physics
+  (Collision, Dynamic body, Mass in kg). Sections that do not apply to an object
+  are left out, and some kinds add their own. Edits are undoable.
 - **Assemblies** selected in the tree show their part count and path, with
   **Frame assembly**, **Hide assembly** or **Show assembly**, and **Isolate
   assembly**.
@@ -244,26 +275,19 @@ its distance from each robot. The plot has data only in the `--demo` scene.
 
 ## Open questions
 
-- **The viewport context menu cannot be opened.** `app/README.md:13-14` lists
-  right-click viewport context actions. `Main.hx` still builds a
-  `scene-context-menu` (`app/src/Main.hx:883-904`) but nothing sets
-  `contextMenuVisible` to true, and the right mouse button now flies the camera
-  (`app/src/EditorPerspectiveViewport.hx:1160`).
 - **No shortcut for Reset workspace.** `app/README.md:13-14` lists a keyboard
   shortcut for workspace reset; `workspace.reset` is registered without one
-  (`haxeon/packages/ui/haxe/haxeon/ui/docking/DockWorkspaceCommands.hx:26`).
+  (`DockWorkspaceCommands` in
+  `haxeon/packages/ui/src/docking/DockWorkspaceModel.hx`).
 - **The Project panel is unreachable.** A `project` panel is registered
-  (`app/src/Main.hx:1830`) but is in neither default layout
-  (`app/src/EditorWorkspaceLayout.hx`) and nothing opens it; variants are
-  reachable only from the card in the 3D view. `app/README.md:152-153` says
-  the selectors are in "the viewport card or Project panel".
-- **The simulation hint names the wrong button.** The Hierarchy shows
-  "Simulation active. Press Design to edit." (`app/src/editor/HierarchyPanel.hx:21`),
-  but switching to Design does not end the simulation; editing needs Stop
-  (`canEditObjects` in `app/src/Main.hx`).
-- **Add menu labels.** `app/README.md:191` says **Add → People → Worker**; the
-  menu item is labelled **Add worker** (the command label,
-  `app/src/editor/SceneObjectCommands.hx`).
+  (`createWorkspaceModel` in `app/src/Main.hx`) but is in neither default layout
+  nor the **Panels** menu (`app/src/EditorWorkspaceLayout.hx`), and nothing
+  opens it; variants are reachable only from the card in the 3D view.
+  `app/README.md:731` says the selectors are in "the viewport card or Project
+  panel".
+- **Add menu sections.** `app/README.md:774` says **Add → People → Worker**; the
+  menu has no People section, and **Worker** is directly in it
+  (`app/src/editor/SceneAddMenu.hx`).
 - **Telemetry plot.** The frame-time plot is filled only with generated sample
-  data in demo mode (`app/src/editor/TelemetryPanel.hx:26-32`); otherwise it
+  data in demo mode (`app/src/editor/TelemetryPanel.hx`); otherwise it
   stays empty.

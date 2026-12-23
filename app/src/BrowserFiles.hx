@@ -26,7 +26,7 @@ internal class BrowserFiles implements MemoryFileSystemObserver {
   /** Where a chosen file named `name` lives: its file name only, in the chooser's directory. */
   public static function pathFor(name:Null<String>):String {
     var file = name == null ? "" : name.split("/").join("_").split("\\").join("_");
-    if (file == "" || file == "." || file == "..") file = "Untitled.materia.json";
+    if (file == "" || file == "." || file == "..") file = "Untitled.materia";
     return DIRECTORY + "/" + file;
   }
 

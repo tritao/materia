@@ -1,0 +1,14 @@
+version = 1
+entry = "usability.UsabilitySuite"
+sourceRoots = ["src"]
+scopeSourceRoots = false
+target = "host"
+nullSafety = "strict"
+warningsAsErrors = false
+outputDir = "build"
+
+[package]
+name = "app-usability-tests"
+
+[dependencies]
+app = { workspace = true }

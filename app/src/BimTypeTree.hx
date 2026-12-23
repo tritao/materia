@@ -61,7 +61,7 @@ class BimTypeTree implements TreeViewModel {
   }
 
   private function label(key:String, value:String):View {
-    var text = new MiddleEllipsisText(value);
+    var text = new MiddleEllipsisText(value, false);
     var tooltip = new Tooltip(text, new Text(value), fillAnchor: true, onlyWhenTruncated: true);
     return tooltip;
   }

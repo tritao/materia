@@ -23,24 +23,13 @@ import haxeon.ui.properties.PropertyValue;
     return provider == null ? common(scene, id, prefix, []) : provider.properties(scene, id, prefix);
   }
 
-  /** Shared fields stay ordered around the kind-specific fields supplied by each provider. */
+  /**
+   * Shared fields stay ordered around the kind-specific fields supplied by each provider. The inspector shows a section
+   * per category in the order they first appear here: Object, Transform, Geometry, Rendering, then Physics.
+   */
   public static function common(scene:EditorScene,
       id:String, prefix:String, kindProperties:Array<PropertyDescriptor>):Array<PropertyDescriptor> {
     var result:Array<PropertyDescriptor> = [];
-    if (!scene.kinematicOccurrences.exists(id) && !scene.extrusionPlacement.isMounted(id))
-      for (axis in 0...2) result.push(scene.positionProperty(id, axis, prefix));
-    var visibility = new PropertyDescriptorOptions();
-    visibility.category = "Rendering";
-    result.push(new PropertyDescriptor(prefix + "visible",
-      "Visible", PropertyType.Bool, () -> PropertyValue.Bool(scene.requiredObject(id).visible), (_,
-      value) -> {
-        switch (value) {
-          case PropertyValue.Bool(next):
-            scene.setVisible(id, next);
-          default:
-            throw "Visibility requires a boolean";
-        }
-      }, visibility));
     var name = new PropertyDescriptorOptions();
     name.category = "Object";
     name.validator = (_, value) -> switch (value) {
@@ -62,6 +51,8 @@ import haxeon.ui.properties.PropertyValue;
           throw "Name requires text";
       }
     }, name));
+    if (!scene.kinematicOccurrences.exists(id) && !scene.extrusionPlacement.isMounted(id))
+      for (axis in 0...2) result.push(scene.positionProperty(id, axis, prefix));
     var partNumber = scene.partNumbers.get(id);
     if (partNumber != null) {
       for (field in [
@@ -101,10 +92,35 @@ import haxeon.ui.properties.PropertyValue;
         }
       }
     }
-    if (!importedShape && !genericPart) {
-      result.push(scene.dimensionProperty(id, 0, prefix));
-      result.push(scene.dimensionProperty(id, 1, prefix));
+    if (!importedShape && !genericPart)
+      for (axis in 0...3) result.push(scene.dimensionProperty(id, axis, prefix));
+    for (property in kindProperties) result.push(property);
+    scene.appendSheetProperties(result, id, prefix);
+    var selectedFeature = scene.selectedCadFeature(id);
+    if (selectedFeature != null && selectedFeature.active && (selectedFeature is ExtrudeFeature)) {
+      var extrusion:ExtrudeFeature = cast selectedFeature;
+      if (extrusion.amount != null) result.push(scene.extrusionDepthProperty(id, extrusion.id.toInt(), prefix));
     }
+    if (selectedFeature != null && selectedFeature.active
+      && (selectedFeature is FilletFeature)) result.push(scene.filletRadiusProperty(id,
+      selectedFeature.id.toInt(),
+      prefix));
+    var sketchEdit = scene.activeSketchEdit;
+    if (sketchEdit != null && scene.activeSketchObjectId == id) scene.appendSketchDraftProperties(result,
+      sketchEdit,
+      prefix);
+    var visibility = new PropertyDescriptorOptions();
+    visibility.category = "Rendering";
+    result.push(new PropertyDescriptor(prefix + "visible",
+      "Visible", PropertyType.Bool, () -> PropertyValue.Bool(scene.requiredObject(id).visible), (_,
+      value) -> {
+        switch (value) {
+          case PropertyValue.Bool(next):
+            scene.setVisible(id, next);
+          default:
+            throw "Visibility requires a boolean";
+        }
+      }, visibility));
     var colour = new PropertyDescriptorOptions();
     colour.category = "Rendering";
     colour.validator = (_, value) -> switch (value) {
@@ -217,22 +233,6 @@ import haxeon.ui.properties.PropertyValue;
           });
       }, settings));
     }
-    if (!importedShape && !genericPart) result.push(scene.dimensionProperty(id, 2, prefix));
-    for (property in kindProperties) result.push(property);
-    scene.appendSheetProperties(result, id, prefix);
-    var selectedFeature = scene.selectedCadFeature(id);
-    if (selectedFeature != null && selectedFeature.active && (selectedFeature is ExtrudeFeature)) {
-      var extrusion:ExtrudeFeature = cast selectedFeature;
-      if (extrusion.amount != null) result.push(scene.extrusionDepthProperty(id, extrusion.id.toInt(), prefix));
-    }
-    if (selectedFeature != null && selectedFeature.active
-      && (selectedFeature is FilletFeature)) result.push(scene.filletRadiusProperty(id,
-      selectedFeature.id.toInt(),
-      prefix));
-    var sketchEdit = scene.activeSketchEdit;
-    if (sketchEdit != null && scene.activeSketchObjectId == id) scene.appendSketchDraftProperties(result,
-      sketchEdit,
-      prefix);
     var assemblyProperties = scene.assemblyPropertyProvider;
     if (assemblyProperties != null) for (property in assemblyProperties(id)) result.push(property);
     result.push(scene.boolProperty(id,

@@ -635,6 +635,8 @@ class EditorPerspectiveViewport implements View implements Observable {
   /** When the last touchpad orbit scroll arrived, in platform seconds; a longer pause starts a new gesture. */
   var touchpadOrbitAt = Math.NEGATIVE_INFINITY;
   static inline final TOUCHPAD_GESTURE_PAUSE = 0.25;
+  /** Called with window coordinates when a right click (a press that neither dragged nor flew) asks for the context menu. */
+  public var onContextMenu:Null<(Float, Float) -> Void> = null;
   final flyKeys:Map<Int, Bool> = new Map();
   var flyFast:Bool = false;
   var sketchDragRevision:Int = 0;
@@ -1007,6 +1009,8 @@ class EditorPerspectiveViewport implements View implements Observable {
       || key == UiKey.E;
     if (!movement && !shift) return false;
     if (movement) {
+      // Flying without moving the pointer is still a gesture, not a click.
+      if (down) pointerMoved = true;
       if (down) flyKeys.set(key.rawValue, true);
       else flyKeys.remove(key.rawValue);
     }
@@ -1706,6 +1710,11 @@ class EditorPerspectiveViewport implements View implements Observable {
       * offset.directionX + center.directionY * offset.directionY + center.directionZ * offset.directionZ;
     return Math.acos(Math.max(-1.0, Math.min(1.0, dot)));
   }
+
+  /** Whether a right click may open the context menu: not while a sketch or a modal pick owns the viewport. */
+  function contextMenuAvailable():Bool return !readOnly && matePick == null
+    && extrusionPick == null && offsetOriginal == null && scene.part?.overlaySketch == null
+    && !scene.hasActiveSketchEdit();
 
   /** Only completed clicks on the same displayed face can open a feature draft. */
   function clickAt(x:Float, y:Float, toggle:Bool = false):Void {
@@ -3011,6 +3020,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     var finish = (event:UiEvent) -> {
       if (navigationPointer == null || event.pointerId != navigationPointer) return;
       var wasOrbiting = orbiting();
+      var contextClick = event.kind == UiEventKind.PointerUp && flying() && !pointerMoved && contextMenuAvailable();
       if (navigationMode == PARAMETER_DRAG) {
         final tool = parameters;
         final accept = event.kind == UiEventKind.PointerUp && editingEnabled();
@@ -3052,6 +3062,13 @@ class EditorPerspectiveViewport implements View implements Observable {
       event.releasePointer();
       event.preventDefault();
       event.stopPropagation();
+      var openMenu = onContextMenu;
+      if (contextClick && openMenu != null) {
+        // The menu's commands act on the selected object, so the click selects what is under it first. In a part
+        // document a pick can feed the feature being edited, so there the selection stays.
+        if (scene.part == null) selectAt(event.localX, event.localY);
+        openMenu(event.x, event.y);
+      }
     };
     node.on(UiEventKind.PointerUp, finish);
     node.on(UiEventKind.PointerCancel, finish);

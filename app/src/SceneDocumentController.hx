@@ -8,6 +8,7 @@ class SceneDocumentController implements Observable {
   final choosePath:Bool->Null<String>-> (Null<String> -> Null<String> -> Void) -> Void;
   final changed:Void->Void;
   final commitPendingEdit:Void->Void;
+  /** Abandons a pointer gesture in progress. It must not discard anything `isDirty` counts, such as an open sketch. */
   final cancelPendingEdit:Void->Void;
   var pending:Null<Void->Void> = null;
   var nativeConfirmation = false;
@@ -22,6 +23,8 @@ class SceneDocumentController implements Observable {
   /** Hosted artifact opening can report progress before replacing the current document. */
   public var openArtifact:Null<String->Void> = null;
   public var openDesignProject:Null<DesignProject.DesignSelection->Void> = null;
+  /** Called after New or Open has installed its document, but not when it was cancelled or failed. */
+  public var opened:Null<Void->Void> = null;
 
   public function new(session:ProjectDocumentSession,
       choosePath:Bool->Null<String>-> (Null<String> -> Null<String> -> Void) -> Void,
@@ -47,7 +50,7 @@ class SceneDocumentController implements Observable {
       fail(failure);
       return;
     }
-    changed();
+    installed();
   });
 
   public function requestOpen():Void interrupt(() -> {
@@ -87,13 +90,17 @@ class SceneDocumentController implements Observable {
       if (tryOpenProject(path)) return;
       if (path.endsWith(".hxd") && !path.endsWith(".project.hxd")) {
         session.open(path);
-        changed();
+        installed();
         return;
       }
       if (ProjectSourceLoader.isPrebuilt(path)) {
-        if (openArtifact != null) openArtifact(path);
-        else session.open(path);
-        changed();
+        if (openArtifact != null) {
+          openArtifact(path);
+          changed();
+        } else {
+          session.open(path);
+          installed();
+        }
         return;
       }
       if (path.endsWith(".project.hxd")) {
@@ -133,7 +140,12 @@ class SceneDocumentController implements Observable {
       fail(failure);
       return;
     }
+    installed();
+  }
+
+  function installed():Void {
     changed();
+    if (opened != null) opened();
   }
 
   public function resolveTrust(allow:Bool):Void {
@@ -141,13 +153,15 @@ class SceneDocumentController implements Observable {
     if (launch == null) return;
     trustedOpen = null;
     trustReference = null;
-    if (allow) {
-      try launch() catch (failure:Exception) {
-        fail(failure);
-        return;
-      }
+    if (!allow) {
+      changed();
+      return;
     }
-    changed();
+    try launch() catch (failure:Exception) {
+      fail(failure);
+      return;
+    }
+    installed();
   }
 
   public function requestClose(close:Void->Void):Void interrupt(close);
@@ -180,9 +194,8 @@ class SceneDocumentController implements Observable {
     changed();
   }
 
-  function protect(action:Void->Void):Void {
-    if (blocked()) return;
-    if (session.isDirty()) {
+  function protect(action:Void->Void, dirty:Bool):Void {
+    if (dirty) {
       pending = action;
       var confirm = confirmUnsaved;
       if (confirm != null) {
@@ -200,8 +213,10 @@ class SceneDocumentController implements Observable {
 
   function interrupt(action:Void->Void):Void {
     if (blocked()) return;
+    // Asked first, so that nothing the cancellation does can hide unsaved work from the prompt.
+    final dirty = session.isDirty();
     cancelPendingEdit();
-    protect(action);
+    protect(action, dirty);
   }
 
   function saveThen(as:Bool, after:Null<Void->Void>):Void {

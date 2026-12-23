@@ -51,8 +51,8 @@ class SceneFileDialogs {
       return;
     }
     final part = current != null && current.endsWith(".part.hxd");
-    chooseResource(save, save ? (part ? "Save part" : "Save scene") : "Open scene or HXD design",
-      save ? (part ? "Untitled.part.hxd" : "Untitled.materia.json") : null, current, complete);
+    chooseResource(save, save ? (part ? "Save part" : "Save scene") : "Open scene, project or HXD design",
+      save ? (part ? "Untitled.part.hxd" : "Untitled.materia") : null, current, complete);
   }
 
   public function chooseExport(title:String,

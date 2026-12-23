@@ -24,10 +24,11 @@ import haxeon.ui.core.UiKey;
       simulation.setFidelity(nativekit.sim.SimulationFidelity.Physical);
       ensureBuilt(() -> try {
         simulation.start();
+        app.lastFailure = null;
         app.log("Simulation running");
         app.enterSimulationMode();
       } catch (error:Exception) {
-        app.log("Run rejected: " + '$error');
+        app.reportFailure("Run rejected: " + '$error');
       });
     }
     function pause():Void {
@@ -52,6 +53,7 @@ import haxeon.ui.core.UiKey;
             var preview = app.kinematicPreview;
             if (preview == null) app.openGeometryPreview();
             else preview.cursor.resume();
+            app.lastFailure = null;
             app.log("Kinematic geometry preview; no forces, devices or contact observations");
           } else {
             app.closeGeometryPreview();
@@ -60,10 +62,11 @@ import haxeon.ui.core.UiKey;
             simulation.setFidelity(app.previewFidelity);
             ensureBuilt(() -> {
               simulation.start();
+              app.lastFailure = null;
               app.enterSimulationMode();
             });
           }
-        } catch (error:Exception) app.log("Preview rejected: " + '$error');
+        } catch (error:Exception) app.reportFailure("Preview rejected: " + '$error');
       }),
         null,
         () -> available() && !simulation.isRunning()
@@ -84,7 +87,7 @@ import haxeon.ui.core.UiKey;
       transport(() -> if (simulation.isRunning() || app.geometryPlaying()) pause() else play()),
       new Shortcut(UiKey.F5),
       available,
-      () -> simulation.isRunning()));
+      () -> simulation.isRunning() || app.geometryPlaying()));
     app.commands.register(new Command("sim.step", "Simulation: Step", transport(() -> {
       var preview = app.kinematicPreview;
       if (preview != null) {
@@ -93,9 +96,10 @@ import haxeon.ui.core.UiKey;
       }
       ensureBuilt(() -> try {
         simulation.step();
+        app.lastFailure = null;
         app.enterSimulationMode();
       } catch (error:Exception) {
-        app.log("Step rejected: " + '$error');
+        app.reportFailure("Step rejected: " + '$error');
       });
     }), new Shortcut(UiKey.F10), () -> available() && !simulation.isRunning()));
     app.commands.register(new Command("sim.reset", "Simulation: Reset", transport(() -> {

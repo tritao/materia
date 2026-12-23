@@ -45,12 +45,14 @@ import haxeon.ui.core.UiKey;
           if (chooser == null) return;
           chooser.chooseExport("Export flat pattern", "Flat pattern." + extension, (path, error) -> {
             if (error != null) {
-              app.log(error);
+              app.reportFailure(error);
               return;
             }
             if (path == null) return;
-            try app.scene.exportSelectedSheet(path,
-              extension == "svg") catch (failure:Exception) app.log("Flat export failed: " + '$failure');
+            try {
+              app.scene.exportSelectedSheet(path, extension == "svg");
+              app.lastFailure = null;
+            } catch (failure:Exception) app.reportFailure("Flat export failed: " + '$failure');
           });
         }, null, () -> app.files != null && app.scene.selectedSheetFeature() != null));
     }
@@ -114,10 +116,7 @@ import haxeon.ui.core.UiKey;
       app.runSceneEdit("Could not add L bracket", () -> app.scene.createBracket());
     }, null, () -> app.canEditObjects() && app.scene.canCreate()));
     app.commands.register(new Command("scene.edit-sketch", "Edit selected sketch", () -> {
-      try {
-        app.scene.beginSelectedSketchEdit();
-      } catch (error:Exception) app.log("Could not edit sketch: " + '$error');
-
+      app.runSceneEdit("Could not edit sketch", () -> app.scene.beginSelectedSketchEdit());
     }, null, () -> app.canEditObjects() && app.scene.canBeginSelectedSketchEdit()));
     app.commands.register(new Command("scene.repair-sketch-support-face",
       "Repair selected sketch support face", () -> {
@@ -148,14 +147,15 @@ import haxeon.ui.core.UiKey;
       if (chooser == null) return;
       chooser.chooseImport("Import STEP part", (path, error) -> {
         if (error != null) {
-          app.log(error);
+          app.reportFailure(error);
           return;
         }
         if (path == null) return;
         try {
           app.scene.importStep(path);
+          app.lastFailure = null;
           app.log("Imported STEP part: " + path);
-        } catch (failure:Exception) app.log("STEP import failed: " + '$failure');
+        } catch (failure:Exception) app.reportFailure("STEP import failed: " + '$failure');
 
       });
     }, null, () -> app.canEditObjects() && app.files != null && app.scene.canCreate()));
@@ -167,14 +167,15 @@ import haxeon.ui.core.UiKey;
       if (chooser == null) return;
       chooser.chooseExport("Export selected CAD part", "CAD part.step", (path, error) -> {
         if (error != null) {
-          app.log(error);
+          app.reportFailure(error);
           return;
         }
         if (path == null) return;
         try {
           app.scene.exportSelectedCad(path);
+          app.lastFailure = null;
           app.log("Exported STEP: " + path);
-        } catch (failure:Exception) app.log("STEP export failed: " + '$failure');
+        } catch (failure:Exception) app.reportFailure("STEP export failed: " + '$failure');
 
       });
     }, null, () -> {
@@ -185,8 +186,10 @@ import haxeon.ui.core.UiKey;
       app.runSceneEdit("Could not duplicate object", () -> app.scene.duplicateSelected());
     }, new Shortcut(UiKey.D, UiModifier.Control), () -> app.canEditObjects()
       && app.scene.canCreate() && app.scene.object(app.scene.selectedId) != null));
+    // Off while a sketch is edited: Delete with nothing selected in the sketch would otherwise reach the whole object.
     app.commands.register(new Command("scene.delete", "Delete", () -> {
       app.runSceneEdit("Could not delete object", () -> app.scene.deleteSelected());
-    }, null, () -> app.canEditObjects() && app.scene.object(app.scene.selectedId) != null));
+    }, new Shortcut(UiKey.Delete), () -> app.canEditObjects()
+      && !app.scene.hasActiveSketchEdit() && app.scene.object(app.scene.selectedId) != null));
   }
 }

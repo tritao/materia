@@ -8,15 +8,21 @@ import app.ScriptOwnership;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.core.RootModifier;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.icons.IconName;
+import haxeon.ui.semantics.Semantics;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.widgets.Keyed;
+import haxeon.ui.widgets.commands.CommandButton;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.properties.PropertyInspector;
+import haxeon.ui.widgets.overlays.Tooltip;
+import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 
@@ -116,22 +122,46 @@ import haxeon.ui.widgets.text.Text;
       new Keyed("remove", removeSensor)
     ],
       actionRowStyle());
-    var applySimulation = new Button(simulation.appliedRevision == 0 ? "Apply" : "Rebuild", null,
-      () -> commands.execute("sim.rebuild"), null, ButtonVariant.Primary);
-    var runtimeActions = new Column([new Keyed("configuration",
-      new Row([new Keyed("undo", new Button("Undo", null, () -> {
-        commands.execute("editor.undo");
-      })), new Keyed("redo", new Button("Redo", null, () -> {
-      commands.execute("editor.redo");
-    })), new Keyed("apply", applySimulation)], actionRowStyle())), new Keyed("playback",
-      new Row([
-        new Keyed("run", new Button("Run", null, () -> commands.execute("sim.play"))),
-        new Keyed("pause", new Button("Pause", null, () -> commands.execute("sim.pause"))),
-        new Keyed("step", new Button("Step", null, () -> commands.execute("sim.step"))),
-        new Keyed("reset", new Button("Reset", null, () -> commands.execute("sim.reset"))),
-        new Keyed("design", new Button("Stop", null, () -> commands.execute("sim.stop")))
-      ],
-      actionRowStyle()))], actionColumnStyle());
+    // The command owns each action's enabled state, so nothing here can be pressed that the toolbar refuses.
+    function commandAction(commandId:String, label:String, explanation:String,
+        variant:ButtonVariant = ButtonVariant.Secondary):View {
+      return new Tooltip(new CommandButton(commandId, commands, variant:, displayLabel: label), new Text(explanation),
+        placement: TooltipPlacement.Below);
+    }
+    var applied = simulation.appliedRevision != 0;
+    var runtimeControls = new Column([
+      new Keyed("configuration", new Row([
+        new Keyed("undo",
+          commandAction("editor.undo", "Undo", "Undo" + app.shortcutHint("editor.undo") + ": revert the last edit")),
+        new Keyed("redo",
+          commandAction("editor.redo", "Redo", "Redo" + app.shortcutHint("editor.redo") + ": repeat the undone edit")),
+        new Keyed("apply",
+          commandAction("sim.rebuild", applied ? "Rebuild" : "Apply",
+          applied ? "Rebuild the simulation with the current configuration"
+          : "Build the simulation with the current configuration", ButtonVariant.Primary))
+      ], actionRowStyle())),
+      new Keyed("playback", new Row([
+        new Keyed("run",
+          commandAction("sim.play", "Run",
+          "Run" + app.shortcutHint("sim.toggle") + ": start or resume the simulation")),
+        new Keyed("pause",
+          commandAction("sim.pause", "Pause",
+          "Pause" + app.shortcutHint("sim.toggle") + ": freeze time, keeping the simulation")),
+        new Keyed("step",
+          commandAction("sim.step", "Step",
+          "Step" + app.shortcutHint("sim.step") + ": advance the simulation by one step")),
+        new Keyed("reset",
+          commandAction("sim.reset", "Reset",
+          "Reset" + app.shortcutHint("sim.reset") + ": return to the starting state and stay in Simulate")),
+        new Keyed("design",
+          commandAction("sim.stop", "Stop",
+          "Stop" + app.shortcutHint("sim.stop") + ": discard the simulation and return to editing"))
+      ], actionRowStyle()))
+    ], actionColumnStyle());
+    // The toolbar has buttons of the same names: the group says which these are.
+    var runtimeGroup = new RootModifier();
+    runtimeGroup.semantics = new Semantics(AccessibilityRole.Group, "Sensors simulation controls");
+    var runtimeActions = runtimeGroup.modify(runtimeControls);
     var backendActions = new Row([new Keyed("deterministic", new Button("Test backend", null, () -> {
       if (ownership == null) simulation.setBackend(ApplicationSimulation.DETERMINISTIC);
       else try {

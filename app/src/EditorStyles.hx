@@ -20,7 +20,7 @@ class EditorStyles {
    */
   public static final ToolbarButton = new StyleClass("toolbar-button");
 
-  /** The toolbar's one filled action (Save): the theme's primary button at a toolbar button's height. */
+  /** A toolbar's filled action (Play, or Save with unsaved changes): the theme's primary button at a toolbar button's height. */
   public static final ToolbarPrimary = new StyleClass("toolbar-primary");
 
   /** The console's log: a sunken text area that the panel around it already frames, so it draws no outline. */

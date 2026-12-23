@@ -39,7 +39,8 @@ class DocumentTabBar {
       tokens:ThemeTokens,
       onSelect:Int->Void,
       onClose:Int->Void,
-      onNew:Void->Void):View {
+      onNew:Void->Void,
+      newTabHint:String):View {
     var stripStyle = new LayoutStyle();
     stripStyle.width = LayoutAxis.grow();
     stripStyle.direction = LayoutDirection.LeftToRight;
@@ -125,9 +126,9 @@ class DocumentTabBar {
     addStyle.padding = new Insets(5.0, 4.0, 5.0, 4.0);
     var addBtn = new Button("", addStyle, onNew, null, ButtonVariant.Navigation, null,
       [app.EditorStyles.ToolbarButton], IconName.Plus, null, null, null, null, null, haxeon.ui.Length.px(13.0),
-      "New tab (Ctrl+T)");
+      newTabHint);
     items.push(new Keyed("add-doc", new Tooltip(addBtn,
-      new Text("New tab (Ctrl+T)", null, tokens.textPrimary, TextStyleOverride.text(haxeon.ui.Length.px(11.5))),
+      new Text(newTabHint, null, tokens.textPrimary, TextStyleOverride.text(haxeon.ui.Length.px(11.5))),
       placement: TooltipPlacement.Below)));
     if (tabs.length > 1) items.push(new Keyed("grow", new Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1.0))));
     return new Row(items, stripStyle);

@@ -152,8 +152,8 @@ import materia.project.AtomicWrite;
         ButtonVariant.Secondary))
     ], listStyle)));
     if (!editable) rows.push(new Keyed("locked",
-      new Text(app.simulation.isActive() ? HierarchyPanel.SIMULATION_LOCK_HINT
-      : "Finish the current operation to insert parts.", null, tokens.textSecondary)));
+      app.simulation.isActive() ? HierarchyPanel.simulationLockHint(app, context)
+      : new Text("Finish the current operation to insert parts.", null, tokens.textSecondary)));
     var sourced = selected != null && selected.kind == "profile"
       && machinekit.extrusion.SupplierExtrusions.has(selected.values.token("profile"));
     rows.push(new Keyed("accuracy", new Text(sourced
