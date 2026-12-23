@@ -5,6 +5,13 @@ integration layers above `cadkit-core`; they are not core dependencies.
 
 ## HXD parts
 
+The [reducer](examples/transition.part.hxd) lofts ordered sections.
+The [ring](examples/swept-ring.part.hxd) sweeps a section around a guide.
+Both use existing sketch or profile IDs directly. Each loft section and
+each closed guide must have one boundary. For a picked path, `path` names
+the supporting solid and `edge_name` identifies the edge, with optional
+`edge_geometry` for a geometry check. Both operations produce one solid.
+
 Open the [mounting plate](examples/mounting-plate.part.hxd) or [pivot lug](examples/lug.part.hxd) with
 `cadkit.parametric.DocumentHxd.parse(source)`. Both use the [generated part contract](schemas/parametric.schema.hxd).
 The lug uses a `constrained` feature. Points, entities and constraints carry persistent IDs.

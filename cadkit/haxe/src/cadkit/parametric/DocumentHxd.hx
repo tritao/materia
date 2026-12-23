@@ -35,6 +35,10 @@ import cadkit.parametric.features.PolarPatternFeature;
 import cadkit.parametric.features.MirrorFeature;
 import cadkit.parametric.features.ShellFeature;
 import cadkit.parametric.features.DraftFeature;
+import cadkit.parametric.features.SweepFeature;
+import cadkit.parametric.features.LoftFeature;
+import cadkit.parametric.DocumentHxdSchema.HxdPartSweep;
+import cadkit.parametric.DocumentHxdSchema.HxdPartLoft;
 import cadkit.parametric.DocumentHxdSchema.HxdPartShell;
 import cadkit.parametric.DocumentHxdSchema.HxdPartDraft;
 import cadkit.parametric.DocumentHxdSchema.HxdPartLinearPattern;
@@ -702,7 +706,7 @@ class DocumentHxd {
         [for (h in prev.hole) projectHole(h, evaluator, dirty)],
         [for (f in prev.fillet) projectFillet(f, evaluator, dirty)],
         [for (c in prev.chamfer) projectChamfer(c, evaluator, dirty)],
-        prev.boolean, prev.linearPattern, prev.circularPattern, prev.mirror, prev.shell, prev.draft);
+        prev.boolean, prev.linearPattern, prev.circularPattern, prev.mirror, prev.shell, prev.draft, prev.sweep, prev.loft);
     } catch (_:Exception) {
       return null;
     }
@@ -724,7 +728,7 @@ class DocumentHxd {
       [for (h in prev.hole) projectHole(h, evaluator, dirty)],
       [for (f in prev.fillet) projectFillet(f, evaluator, dirty)],
       [for (c in prev.chamfer) projectChamfer(c, evaluator, dirty)],
-      prev.boolean, prev.linearPattern, prev.circularPattern, prev.mirror, prev.shell, prev.draft);
+      prev.boolean, prev.linearPattern, prev.circularPattern, prev.mirror, prev.shell, prev.draft, prev.sweep, prev.loft);
   }
 
   static function projectParam(prev:HxdPartParam,
@@ -900,6 +904,8 @@ class DocumentHxd {
     final mirrors = new Map<String, HxdPartMirror>();
     final shells = new Map<String, HxdPartShell>();
     final drafts = new Map<String, HxdPartDraft>();
+    final sweeps = new Map<String, HxdPartSweep>();
+    final lofts = new Map<String, HxdPartLoft>();
     final bodies = new Map<String, HxdPartBody>();
 
     function indexFeatures(s:Array<HxdPartSketch>,
@@ -914,7 +920,10 @@ class DocumentHxd {
         ch:Array<HxdPartChamfer>,
         bo:Array<HxdPartBoolean>, linear:Array<HxdPartLinearPattern>,
         circular:Array<HxdPartCircularPattern>, reflected:Array<HxdPartMirror>,
-        shell:Array<HxdPartShell>, draft:Array<HxdPartDraft>):Void {
+        shell:Array<HxdPartShell>, draft:Array<HxdPartDraft>,
+        sweep:Array<HxdPartSweep>, loft:Array<HxdPartLoft>):Void {
+      for (item in sweep) sweeps.set(headerPath(item.header), item);
+      for (item in loft) lofts.set(headerPath(item.header), item);
       for (item in shell) shells.set(headerPath(item.header), item);
       for (item in draft) drafts.set(headerPath(item.header), item);
       for (item in linear) lines.set(headerPath(item.header), item);
@@ -943,7 +952,7 @@ class DocumentHxd {
       part.hole,
       part.fillet,
       part.chamfer,
-      part.boolean, part.linearPattern, part.circularPattern, part.mirror, part.shell, part.draft);
+      part.boolean, part.linearPattern, part.circularPattern, part.mirror, part.shell, part.draft, part.sweep, part.loft);
     for (body in part.body) {
       bodies.set(headerPath(body.header), body);
       indexFeatures(body.sketch,
@@ -956,7 +965,7 @@ class DocumentHxd {
         body.hole,
         body.fillet,
         body.chamfer,
-        body.boolean, body.linearPattern, body.circularPattern, body.mirror, body.shell, body.draft);
+        body.boolean, body.linearPattern, body.circularPattern, body.mirror, body.shell, body.draft, body.sweep, body.loft);
     }
 
     final cadDoc = new Document(null, true, part.length_unit);
@@ -1017,6 +1026,13 @@ class DocumentHxd {
         if (targetRec == null) throw new ParametricError('Unknown feature reference "$key" in $owner');
         compileRecord(targetRec);
         return resolveFeature(featureLookup, key, owner);
+      }
+
+      function profileInput(key:String, owner:String):Feature {
+        final source = compileByRef(key, owner);
+        if (!(source is SketchFeature || source is ConstrainedSketchFeature || source is ProfileFeature))
+          throw new ParametricError('$owner requires a sketch or profile');
+        return source;
       }
 
       function solidInput(key:String, owner:String):Feature {
@@ -1256,6 +1272,25 @@ class DocumentHxd {
             final feat = cadDoc.add(new PolarPatternFeature(source, data.count, data.radius.value / mmPerUnit,
               data.span.value, new Vector(), axis, radial, data.orient, data.start.value));
             {header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true};
+          case "sweep":
+            final data = sweeps.get(path) ?? throw new ParametricError('Missing sweep at $path');
+            final profile = profileInput(data.profile, path);
+            final edge = data.edge_name == null ? null : HxdEdgeSelector.recipe(data.edge_name, data.edge_geometry ?? "any");
+            if (edge == null && data.edge_geometry != null) throw new ParametricError("Choose a named path edge");
+            final spine = edge == null ? profileInput(data.path, path) : solidInput(data.path, path);
+            if (profile == spine) throw new ParametricError("Choose a different path and profile");
+            final feat = cadDoc.add(new SweepFeature(profile, spine, edge));
+            {header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true};
+          case "loft":
+            final data = lofts.get(path) ?? throw new ParametricError('Missing loft at $path');
+            final sections:Array<Feature> = [];
+            for (key in data.sections) {
+              final section = profileInput(key, path);
+              if (sections.contains(section)) throw new ParametricError("Each loft section must be distinct");
+              sections.push(section);
+            }
+            final feat = cadDoc.add(new LoftFeature(sections, data.ruled));
+            {header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true};
           case "shell":
             final data = shells.get(path) ?? throw new ParametricError('Missing shell at $path');
             final source = solidInput(data.source, path);
@@ -1404,6 +1439,12 @@ class DocumentHxd {
   static function checkSolidOperations(entries:Map<String, FeatureEntry>, ?checking:String->Void):Void {
     for (entry in entries) {
       final feature = entry.outputFeature;
+      if (feature.active && (entry.kind == "loft" || entry.kind == "sweep")) {
+        if (checking != null) checking(entry.blockId ?? entry.path);
+        final result = feature.currentShape() ?? throw new ParametricError("Missing profile operation result");
+        if (result.subshapeCount(CadKit.ShapeKind.Solid) != 1 || !(result.volume() > 0))
+          throw new ParametricError("Profiles must produce one solid");
+      }
       final hole = entry.kind == "hole";
       if ((!hole && entry.kind != "extrude") || !feature.active) continue;
       final pocket = feature is PocketFeature;

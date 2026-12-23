@@ -1,6 +1,7 @@
 package cadkit.parametric.features;
 
 import CadKit;
+import cadkit.Shape;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
@@ -28,10 +29,13 @@ class WireFeature extends Feature {
     return [source];
   }
 
-  override public function evaluate(context:EvaluationContext):EvaluationResult {
-    var shape = context.shape(source);
-    if (shape.subshapeCount(CadKit.ShapeKind.Wire)
-      != 1) throw new ParametricError("wire feature requires exactly one wire");
-    return EvaluationResult.fromShape(shape.subshape(CadKit.ShapeKind.Wire, 0));
+  /** Return an owned wire, rejecting ambiguous sections rather than discarding holes. */
+  public static function singleWire(shape:Shape):Shape {
+    if (shape.subshapeCount(CadKit.ShapeKind.Wire) != 1)
+      throw new ParametricError("Choose a profile with one boundary and no holes");
+    return shape.subshape(CadKit.ShapeKind.Wire, 0);
   }
+
+  override public function evaluate(context:EvaluationContext):EvaluationResult
+    return EvaluationResult.fromShape(singleWire(context.shape(source)));
 }

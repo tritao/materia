@@ -99,12 +99,14 @@ private class SweepCodec extends ModelingCodec {
 
   override public function encode(feature:Feature, context:FeatureCodecContext):Dynamic {
     var value:SweepFeature = cast feature;
-    return {profile: context.featureId(value.profile), path: context.featureId(value.path)};
+    return {profile: context.featureId(value.profile), path: context.featureId(value.path),
+      pathEdge: context.encodeSelection(value.pathEdge)};
   }
 
   override public function decode(data:Dynamic, context:FeatureCodecContext):Feature
     return new SweepFeature(context.feature(context.integer(data, "profile")),
-      context.feature(context.integer(data, "path")));
+      context.feature(context.integer(data, "path")),
+      context.optionalField(data, "pathEdge") == null ? null : context.decodeSelection(context.field(data, "pathEdge")));
 }
 
 private class OffsetCodec extends ModelingCodec {

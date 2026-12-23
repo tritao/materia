@@ -989,9 +989,9 @@ class DocumentBuilder {
     return document.add(new LoftFeature(sections, ruled));
   }
 
-  public function sweep(profile:Feature, path:Feature):SweepFeature {
+  public function sweep(profile:Feature, path:Feature, ?pathEdge:SelectionRecipe):SweepFeature {
     check();
-    return document.add(new SweepFeature(profile, path));
+    return document.add(new SweepFeature(profile, path, pathEdge));
   }
 
   public function offset(source:Feature, distance:Dimension):OffsetFeature {

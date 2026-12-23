@@ -23,7 +23,9 @@ schema "part" {
       "circularPattern",
       "mirror",
       "shell",
-      "draft"
+      "draft",
+      "sweep",
+      "loft"
     ]
     field "length_unit" { type = "String" default = "mm" }
     field "output" { type = "String" required = false }
@@ -58,7 +60,9 @@ schema "part" {
       "circularPattern",
       "mirror",
       "shell",
-      "draft"
+      "draft",
+      "sweep",
+      "loft"
     ]
     field "output" { type = "String" required = false }
     field "active" { type = "Bool" default = true }
@@ -407,6 +411,22 @@ schema "part" {
     field "start" { type = "quantity:angle" default = 0deg }
     field "span" { type = "quantity:angle" default = 360deg }
     field "orient" { type = "Bool" default = true }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "sweep" {
+    labels = 1
+    field "profile" { type = "String" }
+    field "path" { type = "String" }
+    field "edge_name" { type = "String" required = false }
+    field "edge_geometry" { type = "String" required = false }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "loft" {
+    labels = 1
+    field "sections" { type = "List<String>" }
+    field "ruled" { type = "Bool" default = false }
     field "active" { type = "Bool" default = true }
   }
 

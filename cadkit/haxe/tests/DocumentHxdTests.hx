@@ -329,7 +329,37 @@ part "Turned Bushing" #b001 {
     check(changed.source.contains("spacing = param.pitch.value"), "retain spacing expression");
   }
 
+  static function profileOperations():Void {
+    final profiles = 'part "Transition" #aa { output = "b1"
+      sketch "Base" #a1 { profile = "circle" width = 8mm }
+      sketch "Top" #a2 { profile = "circle" width = 4mm z = 12mm }
+    ';
+    final reducer = profiles + 'loft "Reducer" #b1 { sections = ["a1", "a2"] ruled = true } }';
+    final rod = 'part "Rod" #aa { output = "b2"
+      sketch "Section" #a1 { profile = "circle" width = 2mm x = -20mm y = -10mm }
+      block "Base" #b1 { x = 40mm y = 20mm z = 10mm }
+      sweep "Rod" #b2 { profile = "a1" path = "b1" ';
+    final seed = DocumentHxd.parse(rod.split('sweep "Rod"')[0].replace('"b2"', '"b1"') + '}').unwrap();
+    defer seed.close();
+    final edge = seed.result().subshape(CadKit.ShapeKind.Edge, 0);
+    defer edge.close();
+    final picked = rod + cadkit.parametric.HxdEdgeSelector.fields(seed.result(), edge) + ' } }';
+    for (source in [reducer, picked]) {
+      final doc = DocumentHxd.parse(source).unwrap();
+      defer doc.close();
+      near(doc.result().volume(), Math.PI * (source == reducer ? 448 : 40), "section operation volume");
+      final copy = cadkit.parametric.DocumentCodec.decodeBytes(cadkit.parametric.DocumentCodec.encodeBytes(doc.document));
+      defer copy.close();
+      near(copy.result().volume(), doc.result().volume(), "section operation codec");
+    }
+    for (invalid in ['loft "Bad" #b1 { sections = ["a1"] }',
+        'loft "Bad" #b1 { sections = ["a1", "a1"] }',
+        'sweep "Bad" #b1 { profile = "a2" path = "a2" }'])
+      check(DocumentHxd.parse(profiles + invalid + '}').isErr(), "reject invalid sections");
+  }
+
   public static function run():Void {
+    profileOperations();
     patternedSolids();
     faceFinishes();
     constrainedProfile();

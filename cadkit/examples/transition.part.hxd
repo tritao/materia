@@ -1,0 +1,8 @@
+part "Reducer" #aa11 {
+  output = "b1"
+
+  sketch "Inlet" #a1 { profile = "circle" width = 25mm }
+  sketch "Shoulder" #a2 { profile = "circle" width = 21mm z = 14mm }
+  sketch "Outlet" #a3 { profile = "circle" width = 12mm z = 50mm }
+  loft "Transition" #b1 { sections = ["a1", "a2", "a3"] ruled = false }
+}

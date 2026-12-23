@@ -17,7 +17,7 @@ class LoftFeature extends Feature {
 
   public function new(sections:Array<Feature>, ruled:Bool = false) {
     super();
-    if (sections.length < 2) throw new ParametricError("loft requires two or more wire features");
+    if (sections.length < 2) throw new ParametricError("loft requires two or more sections");
     this.sections = sections.copy();
     this.ruled = ruled;
   }
@@ -38,7 +38,8 @@ class LoftFeature extends Feature {
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
     var shapes:Array<Shape> = [];
-    for (section in sections) shapes.push(context.shape(section));
+    defer { for (shape in shapes) shape.close(); }
+    for (section in sections) shapes.push(WireFeature.singleWire(context.shape(section)));
     return EvaluationResult.fromOperation(new Operation(CadKit.loftOperationChecked(Model.refs(shapes), 1,
       ruled ? 1 : 0),
       shapes));
