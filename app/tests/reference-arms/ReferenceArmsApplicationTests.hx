@@ -162,9 +162,11 @@ class ReferenceArmsApplicationTests {
       var generated = ProjectSourceLoader.load(root + "/materia.project.hxd", null, null, id);
       var manifest:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files
         .readText(root + "/build/" + id + "/manifest.json").unwrap());
-      var links:Array<Dynamic> = manifest.links, expectedVisuals = 0, expectedMass = 0.0;
+      var manifestLinks:Null<Array<Dynamic>> = manifest.links;
+      var links = manifestLinks ?? throw 'Manifest of $id has no links', expectedVisuals = 0, expectedMass = 0.0;
       for (link in links) {
-        var visuals:Array<Dynamic> = link.visuals;
+        var linkVisuals:Null<Array<Dynamic>> = link.visuals;
+        var visuals = linkVisuals ?? throw 'Manifest of $id has a link without visuals';
         expectedVisuals += visuals.length;
         if (visuals.length > 0) expectedMass += link.massKg;
       }
@@ -253,7 +255,7 @@ class ReferenceArmsApplicationTests {
         check(Math.abs(lower - range[0] * Math.PI / 180) < 1e-12 && Math.abs(upper - range[1] * Math.PI / 180) < 1e-12,
           "Comparison must preserve reviewed planning window");
         var state = new cadkit.modeling.AssemblyState(definition), rejected = false;
-        try state.setJoint(restricted[0].id, upper + 1e-4) catch (error:Exception) rejected = true;
+        try state.setJoint(restricted[0].id, upper + 1e-4) catch (_:Exception) rejected = true;
         check(rejected, "Imported prototype must reject coordinates beyond the planning window");
       }
       comparisonMountings.push(mounting);

@@ -31,7 +31,7 @@ class UiRenderProfileHost {
   var waitSeconds = 0.0;
   var pending:Null<UiContext> = null;
   var completed = false;
-  var failure:Dynamic = null;
+  var failure:Null<Exception> = null;
 
   function new(runtime:Runtime, surface:Surface, renderer:Renderer, width:Int, height:Int,
       framebufferWidth:Int, framebufferHeight:Int, pixelScale:Float) {

@@ -307,7 +307,8 @@ class CastingPackageExport {
     if (kind == "bed") {
       for (z in [150.0, 400.0, 700.0]) sections.push(section(asCast, 'cut-z-$z', "z", z));
       for (y in [0.0, 220.0, 330.0]) sections.push(section(asCast, 'cut-y-$y', "y", y));
-      var tablePosition:Array<Float> = table[0].position;
+      var insertPosition:Null<Array<Float>> = table[0].position;
+      var tablePosition = insertPosition ?? throw "The table plate insert has no position";
       sections.push(section(asCast, "cut-x-table", "x", tablePosition[0]));
     } else {
       for (z in [100.0, 250.0]) sections.push(section(asCast, 'cut-z-$z', "z", z));

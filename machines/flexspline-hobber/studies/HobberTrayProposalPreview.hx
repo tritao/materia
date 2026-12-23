@@ -47,8 +47,10 @@ class HobberTrayProposalPreview {
     var folder = root + "/machines/flexspline-hobber",
       p:Dynamic = cadkit.parametric.DocumentCodec
         .parseJson(std.fs.Files.readText(folder + "/studies/data/tray-mounting-proposal.json").unwrap());
-    var loops:Array<Array<Array<Float>>> = p.tray.outlineLoopsMm,
-      points:Array<Array<Float>> = p.sockets.positionsMm;
+    var outlineLoopsMm:Null<Array<Array<Array<Float>>>> = p.tray.outlineLoopsMm,
+      positionsMm:Null<Array<Array<Float>>> = p.sockets.positionsMm;
+    var loops = outlineLoopsMm ?? throw "Tray proposal has no outline",
+      points = positionsMm ?? throw "Tray proposal has no socket positions";
     var outer = [for (l in loops) if (area(l) > 0) l][0], inner = [for (l in loops) if (area(l) < 0) l][0];
     var parts:Array<SceneArtifactPart> = [];
     function add(id:String, name:String, body:Part, color:Array<Float>):Void {

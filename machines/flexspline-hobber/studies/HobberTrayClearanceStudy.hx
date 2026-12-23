@@ -19,7 +19,9 @@ class HobberTrayClearanceStudy {
     var folder = root + "/machines/flexspline-hobber",
       p:Dynamic = cadkit.parametric.DocumentCodec
         .parseJson(std.fs.Files.readText(folder + "/studies/data/tray-mounting-proposal.json").unwrap());
-    var blank:Array<Float> = p.tray.blankMm, opening:Array<Float> = p.tray.openingBoundsMm;
+    var blankMm:Null<Array<Float>> = p.tray.blankMm, openingBoundsMm:Null<Array<Float>> = p.tray.openingBoundsMm;
+    var blank = blankMm ?? throw "Tray proposal has no blank size",
+      opening = openingBoundsMm ?? throw "Tray proposal has no opening bounds";
     var z = hobber.HobberSkeleton.reference().foundationDimensions("bed")[2];
     var raw = Part.box(blank[0], blank[1], blank[2]),
       sheet = raw.translated(new Vector(0,

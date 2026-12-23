@@ -9,6 +9,12 @@ class HobberTrayBom {
     var s = value == null ? "" : '$value';
     return '"' + s.split('"').join('""') + '"';
   }
+  static function rows(value:Null<Array<Dynamic>>, what:String):Array<Dynamic>
+    return value ?? throw 'Tray sourcing data has no $what';
+
+  static function text(value:Null<String>, what:String):String
+    return value ?? throw 'Tray sourcing data has no $what';
+
   public static function main():Void {
     var root = std.fs.Files.workingDirectory().toString();
     while (!std.fs.Files.metadata(root + "/machines/flexspline-hobber/studies/data/tray-bom.json").isOk()) {
@@ -28,7 +34,7 @@ class HobberTrayBom {
       cadkit.parametric.DocumentCodec
       .parseJson(std.fs.Files.readText(folder + "/studies/data/tray-mounting-proposal.json").unwrap());
     if (data.revision != proposal.revision) throw "Stale tray BOM revision";
-    var items:Array<Dynamic> = data.items,
+    var items = rows(data.items, "items"),
       bom = new Bom(),
       assembly = new machinekit.assembly.MachineAssembly(),
       ids:Map<String, Bool> = [];
@@ -36,8 +42,8 @@ class HobberTrayBom {
     var materials:Map<String, Null<String>> = [];
     for (raw in items) {
       var baseItem:BomItem = {
-        partNumber: raw.partNumber,
-        description: raw.description,
+        partNumber: text(raw.partNumber, "partNumber"),
+        description: text(raw.description, "description"),
         quantity: raw.quantity,
         material: raw.material
       };
@@ -64,7 +70,7 @@ class HobberTrayBom {
     }
     var count:Int = proposal.sockets.count;
     for (number in [
-      sources.requirement.partNumber,
+      text(sources.requirement.partNumber, "requirement part number"),
       "HOBBER-TRAY-SCREW-ISO4762-M6X25",
       "HOBBER-TRAY-WASHER-14X6.6X1",
       "HOBBER-TRAY-COMPRESSION-SLEEVE-PROPOSAL"
@@ -74,29 +80,31 @@ class HobberTrayBom {
     var view =
       machinekit.component.BomJson.parse(materia.project.CanonicalJson.write(assembly.bomDocument("tray-proposal",
       "proposal", "2026-01-01T00:00:00Z"))).procurement;
-    var plan = new SourcingPlan(), offers:Array<Dynamic> = sources.offers;
+    var plan = new SourcingPlan(), offers = rows(sources.offers, "offers");
     for (raw in offers) {
       var offer:SupplierOffer = {
-        id: raw.id,
-        partNumber: raw.partNumber,
-        supplierId: raw.supplierId,
-        supplierSku: raw.supplierSku,
-        productUrl: raw.productUrl,
-        observedAt: raw.observedAt,
-        currency: raw.currency,
+        id: text(raw.id, "id"),
+        partNumber: text(raw.partNumber, "partNumber"),
+        supplierId: text(raw.supplierId, "supplierId"),
+        supplierSku: text(raw.supplierSku, "supplierSku"),
+        productUrl: text(raw.productUrl, "productUrl"),
+        observedAt: text(raw.observedAt, "observedAt"),
+        currency: text(raw.currency, "currency"),
         unitPriceMinor: raw.unitPriceMinor,
         currencyMinorUnit: raw.currencyMinorUnit,
-        taxBasis: raw.taxBasis,
+        taxBasis: text(raw.taxBasis, "taxBasis"),
         inStock: raw.inStock,
         compatibilityVerified: raw.compatibilityVerified
       };
       if (!ids.exists(offer.partNumber)) throw 'Unmapped supplier reference ${offer.id}';
       plan.add(offer, SourcingPlan.find(view, offer.partNumber));
     }
-    var selections:Array<Dynamic> = sources.selections;
-    for (selection in selections) plan.select(SourcingPlan.find(view, selection.partNumber), selection.offerId);
-    var rows = plan.lines(view),
-      sleeve = [for (r in rows) if (r.requirement.partNumber == "HOBBER-TRAY-COMPRESSION-SLEEVE-PROPOSAL") r][0];
+    var selections = rows(sources.selections, "selections");
+    for (selection in selections) plan.select(SourcingPlan.find(view,
+      text(selection.partNumber, "selected part number")),
+      text(selection.offerId, "selected offer"));
+    var lines = plan.lines(view),
+      sleeve = [for (r in lines) if (r.requirement.partNumber == "HOBBER-TRAY-COMPRESSION-SLEEVE-PROPOSAL") r][0];
     if (sleeve.offers.length != 1 || sleeve.offers[0].supplierSku != "007.66.089" || sleeve.offers[0]
       .compatibilityVerified) throw "Spacer candidate must retain its SKU and unverified compatibility";
     var out = folder + "/build/tray-mounting";
@@ -106,7 +114,7 @@ class HobberTrayBom {
         scope: data.scope,
         revision: data.revision,
         status: data.status,
-        lines: rows,
+        lines: lines,
         lineNotes: data.lineNotes,
         offerNotes: sources.offerNotes,
         supplierLeads: sources.supplierLeads,
@@ -116,7 +124,7 @@ class HobberTrayBom {
       "  ")).unwrap();
     var table =
       ["part_number,description,quantity,unit,material,sourcing_status,supplier_references,source_urls,review_status"];
-    for (row in rows) {
+    for (row in lines) {
       var item = row.requirement, notes = materia.casting.CastingRecordCodec.field(data.lineNotes, item.partNumber);
       table.push([for (v in [
         item.partNumber,
@@ -131,6 +139,6 @@ class HobberTrayBom {
       ]) csv(v)].join(","));
     }
     std.fs.Files.writeText(out + "/tray-bom.csv", table.join("\n") + "\n").unwrap();
-    println('Tray BOM: ${rows.length} requirements, ${offers.length} supplier candidates; hardware quantities, units and unverified spacer mapping checked.');
+    println('Tray BOM: ${lines.length} requirements, ${offers.length} supplier candidates; hardware quantities, units and unverified spacer mapping checked.');
   }
 }
