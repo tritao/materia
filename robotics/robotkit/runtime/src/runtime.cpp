@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <limits>
+#include <memory>
 #include <new>
 #include <utility>
 
@@ -395,6 +396,10 @@ rk_result validate_appended_path(
             ? validate_appended_path(queued, added, blueprint, homing, start_tolerance, true)
             : incoming;
     }
+    const auto limits_storage = std::make_unique<mk_limits>();
+    const auto report_storage = std::make_unique<mk_validation_report>();
+    auto &limits = *limits_storage;
+    auto &report = *report_storage;
     mk_trajectory_handle handle{};
     if (mk_trajectory_create(blueprint.joint_count, &handle) != MK_OK)
         return RK_ERROR_OUT_OF_MEMORY;
@@ -429,7 +434,6 @@ rk_result validate_appended_path(
         mk_trajectory_destroy(handle);
         return RK_OK;
     }
-    mk_limits limits{};
     limits.struct_size = sizeof(limits);
     limits.joint_count = blueprint.joint_count;
     limits.executor_time_resolution_ns=1;
@@ -467,7 +471,6 @@ rk_result validate_appended_path(
         if(jerk_unchecked)
             limits.derivative_claimed[joint] = (limits.derivative_claimed[joint]&~4u) | MK_DERIVATIVE_JERK_SUMMARY_ONLY;
     }
-    mk_validation_report report{};
     report.struct_size = sizeof(report);
     const auto result = mk_validate(handle, &limits, &report);
     mk_trajectory_destroy(handle);

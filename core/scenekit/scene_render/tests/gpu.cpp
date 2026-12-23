@@ -11,6 +11,7 @@
 #include <cmath>
 #include <cstring>
 #include <cstdlib>
+#include <deque>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
@@ -1429,6 +1430,11 @@ int main() {
         assert(executor.execute(plan, scene->snapshot()).result == NKGPU_OK);
 
         // View lighting changes the image without changing scene resources or picking.
+        // Plans are about 2 kB each; the views below keep theirs off the stack frame.
+        std::deque<nkscene::RenderPlan> view_plans;
+        const auto compile_view = [&](const nkscene::SceneView &source) -> nkscene::RenderPlan & {
+            return view_plans.emplace_back(nkscene::compile(scene->snapshot(), source));
+        };
         nkscene::SceneView studio_view = view;
         studio_view.studio_lighting.enabled = true;
         studio_view.studio_lighting.directions = {{{0.0f, 0.0f, 1.0f, 0.0f},
@@ -1436,7 +1442,7 @@ int main() {
                                                    {0.0f, 1.0f, 0.0f, 0.0f}}};
         studio_view.studio_lighting.ambient_sky = {0.9f, 0.9f, 0.9f, 0.0f};
         studio_view.studio_lighting.ambient_ground = {0.9f, 0.9f, 0.9f, 0.0f};
-        auto studio_plan = nkscene::compile(scene->snapshot(), studio_view);
+        auto &studio_plan = compile_view(studio_view);
         assert(studio_plan.view_signature() != plan.view_signature());
         std::vector<std::uint8_t> studio_pixels;
         assert(executor.capture_rgba8(studio_plan, scene->snapshot(), options.width,
@@ -1459,7 +1465,7 @@ int main() {
         pbr_view.camera.view_direction = {0.0f, 0.0f, 1.0f};
         pbr_view.studio_lighting.ambient_sky = {0.0f, 0.0f, 0.0f, 0.0f};
         pbr_view.studio_lighting.ambient_ground = {0.0f, 0.0f, 0.0f, 0.0f};
-        const auto pbr_plan = nkscene::compile(scene->snapshot(), pbr_view);
+        const auto &pbr_plan = compile_view(pbr_view);
         const auto capture_pbr = [&] {
             std::vector<std::uint8_t> pixels;
             assert(executor.capture_rgba8(pbr_plan, scene->snapshot(), options.width,
@@ -1471,7 +1477,7 @@ int main() {
         const auto smooth_pixels = capture_pbr();
         auto shifted_view = pbr_view;
         shifted_view.camera.position[0] = 1.0f;
-        const auto shifted_plan = nkscene::compile(scene->snapshot(), shifted_view);
+        const auto &shifted_plan = compile_view(shifted_view);
         assert(shifted_plan.view_signature() != pbr_plan.view_signature());
         std::vector<std::uint8_t> shifted_pixels;
         assert(executor.capture_rgba8(shifted_plan, scene->snapshot(), options.width,
@@ -1479,12 +1485,12 @@ int main() {
         assert(shifted_pixels != smooth_pixels);
         auto orthographic_view = pbr_view;
         orthographic_view.camera.orthographic = true;
-        const auto ortho_plan = nkscene::compile(scene->snapshot(), orthographic_view);
+        const auto &ortho_plan = compile_view(orthographic_view);
         std::vector<std::uint8_t> ortho_pixels;
         assert(executor.capture_rgba8(ortho_plan, scene->snapshot(), options.width,
                    options.height, {0.0f, 0.0f, 0.0f, 1.0f}, ortho_pixels) == NKGPU_OK);
         orthographic_view.camera.position[0] = 1.0f;
-        const auto shifted_ortho_plan = nkscene::compile(scene->snapshot(), orthographic_view);
+        const auto &shifted_ortho_plan = compile_view(orthographic_view);
         std::vector<std::uint8_t> shifted_ortho_pixels;
         assert(executor.capture_rgba8(shifted_ortho_plan, scene->snapshot(), options.width,
                    options.height, {0.0f, 0.0f, 0.0f, 1.0f}, shifted_ortho_pixels) == NKGPU_OK);
@@ -1504,7 +1510,7 @@ int main() {
         reflection_view.studio_lighting.directions[2][3] = 0.0f;
         reflection_view.studio_lighting.ambient_sky = {0.4f, 0.4f, 0.4f, 0.0f};
         reflection_view.studio_lighting.ambient_ground = {0.05f, 0.05f, 0.05f, 0.0f};
-        const auto reflection_plan = nkscene::compile(scene->snapshot(), reflection_view);
+        const auto &reflection_plan = compile_view(reflection_view);
         material_resource.edit_state().metallic = 1.0f;
         material_resource.edit_state().roughness = 0.2f;
         scene->publish();
@@ -1535,21 +1541,21 @@ int main() {
         panel_view.studio_lighting.directions[0] = {0.0f, 0.0f, 1.0f, 0.8f};
         panel_view.studio_lighting.environment = true;
         panel_view.studio_lighting.light_radii = {0.5f, 0.0f, 0.0f};
-        const auto panel_plan = nkscene::compile(scene->snapshot(), panel_view);
+        const auto &panel_plan = compile_view(panel_view);
         assert(panel_plan.view_signature() != reflection_plan.view_signature());
         std::vector<std::uint8_t> panel_pixels;
         assert(executor.capture_rgba8(panel_plan, scene->snapshot(), options.width,
                    options.height, {0.0f, 0.0f, 0.0f, 1.0f}, panel_pixels) == NKGPU_OK);
         auto point_view = panel_view;
         point_view.studio_lighting.light_radii = {0.0f, 0.0f, 0.0f};
-        const auto point_plan = nkscene::compile(scene->snapshot(), point_view);
+        const auto &point_plan = compile_view(point_view);
         std::vector<std::uint8_t> point_pixels;
         assert(executor.capture_rgba8(point_plan, scene->snapshot(), options.width,
                    options.height, {0.0f, 0.0f, 0.0f, 1.0f}, point_pixels) == NKGPU_OK);
         assert(brightness(panel_pixels) > brightness(point_pixels));
         auto exposed_view = panel_view;
         exposed_view.studio_lighting.exposure = 0.5f;
-        const auto exposed_plan = nkscene::compile(scene->snapshot(), exposed_view);
+        const auto &exposed_plan = compile_view(exposed_view);
         assert(exposed_plan.view_signature() != panel_plan.view_signature());
         std::vector<std::uint8_t> exposed_pixels;
         assert(executor.capture_rgba8(exposed_plan, scene->snapshot(), options.width,
@@ -1611,7 +1617,7 @@ int main() {
         auto dark_view = reflection_view;
         dark_view.studio_lighting.ambient_sky = {0.0f, 0.0f, 0.0f, 0.0f};
         dark_view.studio_lighting.ambient_ground = {0.0f, 0.0f, 0.0f, 0.0f};
-        const auto dark_plan = nkscene::compile(scene->snapshot(), dark_view);
+        const auto &dark_plan = compile_view(dark_view);
         material_resource.edit_state().base_color = {0.0f, 0.0f, 0.0f, 1.0f};
         material_resource.edit_state().emissive = {0.5f, 0.0f, 0.0f};
         material_resource.edit_state().emissive_texture = half_red_map;
@@ -1896,7 +1902,7 @@ int main() {
         assert(executor.capture_rgba8(recompiled_plan, unchanged_snapshot,
                                      options.width, options.height,
                                      {0.0f, 0.0f, 0.0f, 1.0f}, cached_pixels) == NKGPU_OK);
-        assert(cached_pixels.size() == options.width * options.height * 4);
+        assert(cached_pixels.size() == static_cast<std::size_t>(options.width) * options.height * 4);
         nkscene::PickResult cached_pick;
         assert(executor.pick_pixel(recompiled_plan, unchanged_snapshot,
                                    options.width, options.height, 80, options.height / 2,

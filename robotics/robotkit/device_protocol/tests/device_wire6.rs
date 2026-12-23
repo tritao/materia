@@ -128,7 +128,7 @@ fn shared_frame_vectors() {
     let vectors = include_str!("../../schema/device_frame6_vectors.tsv");
     for line in vectors.lines() {
         let (name, hex) = line.split_once('\t').unwrap();
-        let bytes: Vec<u8> = hex.as_bytes().chunks_exact(2)
+        let bytes: Vec<u8> = hex.as_bytes().as_chunks::<2>().0.iter()
             .map(|pair| u8::from_str_radix(core::str::from_utf8(pair).unwrap(), 16).unwrap())
             .collect();
         let (kind, payload) = decode_frame6(&bytes).unwrap();

@@ -420,9 +420,9 @@ rk_result Simulation::set_power_up_offsets(uint32_t robot_index, const double *o
         if (terms != 1) return RK_ERROR_INVALID_ARGUMENT;
         independent_sides[joint] = true;
     }
-    rk_robot_state observed{};
-    runtimes_[robot_index]->snapshot(observed);
-    if (observed.sequence != 0) return RK_ERROR_INVALID_STATE;
+    const auto observed = std::make_unique<rk_robot_state>();
+    runtimes_[robot_index]->snapshot(*observed);
+    if (observed->sequence != 0) return RK_ERROR_INVALID_STATE;
     std::array<nksim_joint_state, RK_MAX_JOINTS> before{};
     for (uint32_t joint = 0; joint < count; ++joint) {
         if (!std::isfinite(offsets[joint]) || binding->counter_origin_[joint] != 0.0 ||

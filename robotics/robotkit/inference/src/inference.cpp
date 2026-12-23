@@ -333,13 +333,15 @@ rk_result rk_inference_model_sha256(const char* path, char* digest, uint32_t* si
   if (!path || !size) return RK_ERROR_INVALID_ARGUMENT;
   if (!digest || *size < 65) { *size = 65; return RK_ERROR_LIMIT; }
   std::ifstream file(path, std::ios::binary); if (!file) return RK_ERROR_BACKEND;
+  constexpr size_t bufferBytes = 65536;
+  const std::unique_ptr<char[]> buffer(new (std::nothrow) char[bufferBytes]);
+  if (!buffer) return RK_ERROR_OUT_OF_MEMORY;
   auto* context = EVP_MD_CTX_new(); if (!context) return RK_ERROR_OUT_OF_MEMORY;
   bool ok = EVP_DigestInit_ex(context, EVP_sha256(), nullptr) == 1;
-  char buffer[65536];
   while (ok && file) {
-    file.read(buffer, sizeof(buffer));
+    file.read(buffer.get(), bufferBytes);
     auto count = file.gcount();
-    if (count > 0) ok = EVP_DigestUpdate(context, buffer, count) == 1;
+    if (count > 0) ok = EVP_DigestUpdate(context, buffer.get(), count) == 1;
   }
   unsigned char raw[32]{}; unsigned int length = 0;
   ok = ok && !file.bad() && EVP_DigestFinal_ex(context, raw, &length) == 1 && length == 32;

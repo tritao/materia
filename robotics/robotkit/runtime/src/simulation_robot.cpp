@@ -531,7 +531,7 @@ rk_result SimulationRobot::apply_brake_coils(const RobotRuntime &runtime,
         static_cast<uint32_t>(brakes_.size())) == NKSIM_OK ? RK_OK : RK_ERROR_BACKEND;
 }
 
-rk_result SimulationRobot::sample(uint64_t timestamp_ns, rk_robot_state &state) {
+rk_result SimulationRobot::sample(uint64_t, rk_robot_state &state) {
     const auto snapshot = nksim_session_latest_snapshot(simulation_.session_);
     nksim_session_status status{};
     status.struct_size = sizeof(status);

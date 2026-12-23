@@ -44,6 +44,7 @@ rk_robot_runtime_blueprint blueprint(uint64_t revision) {
     }
     value.joints[0] = {
         0, RK_RUNTIME_JOINT_REVOLUTE, 0, 1, -3.14, 3.14, 100.0,
+        {}, {}, {}, {}, {}, 0, 0, 0, 0,
     };
     value.joints[0].limit_flags |= RK_LIMIT_EFFORT;
     value.joints[0].parent_frame_rotation[3] = 1.0;
@@ -579,7 +580,7 @@ rk_robot_runtime_blueprint wheeled_blueprint() {
     }
     for (uint32_t joint = 0; joint < value.joint_count; ++joint) {
         value.joints[joint] = {joint, RK_RUNTIME_JOINT_REVOLUTE, 0, joint + 1,
-                               -1000.0, 1000.0, 100.0};
+                               -1000.0, 1000.0, 100.0, {}, {}, {}, {}, {}, 0, 0, 0, 0};
     value.joints[joint].limit_flags |= RK_LIMIT_EFFORT;
         value.joints[joint].parent_frame_rotation[3] = 1.0;
         value.joints[joint].child_frame_rotation[3] = 1.0;
@@ -1250,9 +1251,9 @@ void shape_descriptor_without_pose_keeps_default_placement() {
     robot_desc.struct_size = sizeof(robot_desc);
     robot_desc.link_shape_count = 2;
     robot_desc.link_shapes[0] = {1, RK_LINK_SHAPE_CYLINDER, {0.05, 0.2, 0.0}, {0.0, 0.0, 0.1},
-                                 {0.0, 0.0, 0.0, 1.0}};
+                                 {0.0, 0.0, 0.0, 1.0}, {}, 0.0, 0.0, 0, 0, 0, {}};
     robot_desc.link_shapes[1] = {1, RK_LINK_SHAPE_BOX, {0.1, 0.1, 0.1}, {0.0, 0.3, 0.0},
-                                 {0.0, 0.0, 0.0, 1.0}};
+                                 {0.0, 0.0, 0.0, 1.0}, {}, 0.0, 0.0, 0, 0, 0, {}};
     assert(rk_simulation_add_robot(simulation, &model, &robot_desc, &second) == RK_OK);
     robot_desc.initial_pose.struct_size = 4; // Neither absent nor a full pose.
     rk_robot_runtime invalid = 0;

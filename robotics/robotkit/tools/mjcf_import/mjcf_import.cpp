@@ -96,12 +96,6 @@ std::string array(const std::array<double, N> &values) {
     return out + "]";
 }
 
-std::string array(const std::vector<double> &values) {
-    std::string out = "[";
-    for (std::size_t i = 0; i < values.size(); ++i) out += (i ? ", " : "") + number(values[i]);
-    return out + "]";
-}
-
 std::string name_of(const mjModel *m, mjtObj type, int id, const char *fallback) {
     const char *name = mj_id2name(m, type, id);
     return name && *name ? name : std::string(fallback) + std::to_string(id);

@@ -19,7 +19,7 @@ void robot_mount_with_only_parent_displaced() {
         link->inertia_tensor[0] = link->inertia_tensor[4] = link->inertia_tensor[8] = 1.0;
     }
     auto &joint = arm->joints[0];
-    joint = {0, RK_RUNTIME_JOINT_PRISMATIC, 0, 1, -1.0, 1.0, 100.0};
+    joint = {0, RK_RUNTIME_JOINT_PRISMATIC, 0, 1, -1.0, 1.0, 100.0, {}, {}, {}, {}, {}, 0, 0, 0, 0};
     joint.limit_flags |= RK_LIMIT_EFFORT;
     joint.axis[0] = 1.0;
     joint.parent_frame_rotation[3] = joint.child_frame_rotation[3] = 1.0;
@@ -30,7 +30,8 @@ void robot_mount_with_only_parent_displaced() {
     tool->joints[0].type = RK_RUNTIME_JOINT_REVOLUTE;
     tool->joints[0].axis[0] = 0.0;
     tool->joints[0].axis[2] = 1.0;
-    rk_simulation_robot_desc placed{};
+    const auto placed_storage = std::make_unique<rk_simulation_robot_desc>();
+    auto &placed = *placed_storage;
     placed.struct_size = sizeof(placed);
     placed.initial_pose.struct_size = sizeof(placed.initial_pose);
     placed.initial_pose.position[0] = 0.5;

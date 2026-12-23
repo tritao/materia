@@ -159,6 +159,9 @@ if(RK_BUILD_SIMKIT)
         add_executable(robotkit_mjcf_reference tools/mjcf_import/mjcf_reference.cpp)
         foreach(tool robotkit_mjcf_import robotkit_mjcf_reference)
             target_compile_features(${tool} PRIVATE cxx_std_17)
+            if(NOT MSVC)
+                target_compile_options(${tool} PRIVATE -Wall -Wextra -Wframe-larger-than=32768)
+            endif()
             # Mesh decoders (STL, OBJ) register themselves from static
             # constructors that nothing references, so a static MuJoCo must
             # link whole.
@@ -189,7 +192,8 @@ foreach(_assert_test_target IN LISTS _assert_test_targets)
         if(MSVC)
             target_compile_options(${_assert_test_target} PRIVATE /UNDEBUG)
         else()
-            target_compile_options(${_assert_test_target} PRIVATE -UNDEBUG)
+            # Fixtures keep whole blueprints and snapshots (~400 kB each) on the main thread's stack, so no frame limit.
+            target_compile_options(${_assert_test_target} PRIVATE -UNDEBUG -Wall -Wextra)
         endif()
     endif()
 endforeach()

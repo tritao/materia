@@ -54,9 +54,9 @@ if(NK_BUILD_TESTS)
             WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/../../..
             LABELS "sensor;wire;codegen" TIMEOUT 30)
         add_test(NAME sensor_wire_schema_tests
-            COMMAND ${Python3_EXECUTABLE} -B -m unittest sensorkit.tests.test_wire_schema)
+            COMMAND ${Python3_EXECUTABLE} -B -m unittest robotics/sensorkit/tests/test_wire_schema.py)
         set_tests_properties(sensor_wire_schema_tests PROPERTIES
-            WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/../..
+            WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/../../..
             LABELS "sensor;wire;codegen" TIMEOUT 30)
     endif()
     if(TARGET sensor_wire_haxe_vectors)

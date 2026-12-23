@@ -51,11 +51,11 @@ std::unique_ptr<rk_robot_runtime_blueprint> blueprint() {
         value->links[i].mass = 1.0;
         value->links[i].inertia_tensor[0] = value->links[i].inertia_tensor[4] = value->links[i].inertia_tensor[8] = 1.0;
     }
-    value->joints[0] = {0, RK_RUNTIME_JOINT_REVOLUTE, 0, 1, -2.0, 2.0, 10.0};
+    value->joints[0] = {0, RK_RUNTIME_JOINT_REVOLUTE, 0, 1, -2.0, 2.0, 10.0, {}, {}, {}, {}, {}, 0, 0, 0, 0};
     value->joints[0].axis[2] = 1.0;
     value->joints[0].limit_flags |= RK_LIMIT_EFFORT;
     value->joints[0].parent_frame_rotation[3] = value->joints[0].child_frame_rotation[3] = 1.0;
-    value->joint_servo[0] = {100.0, 10.0};
+    value->joint_servo[0] = {100.0, 10.0, 0.0};
     value->channel_count = 1;
     std::strcpy(value->channels[0].id, "z.brake.release");
     value->channels[0].kind = value->channels[0].safe_value.kind = RK_EVENT_DIGITAL;

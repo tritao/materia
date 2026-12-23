@@ -417,7 +417,7 @@ void drive_reference_timing_is_per_coupled_group(const rk_robot_runtime_blueprin
         // The blueprint is ~300 kB: copies live on the heap, not in the (8 MB) stack frame.
         auto mixed_storage = std::make_unique<rk_robot_runtime_blueprint>(blueprint);
         auto &mixed = *mixed_storage;
-        mixed.joint_servo[0] = {200.0, 10.0};
+        mixed.joint_servo[0] = {200.0, 10.0, 0.0};
         if (coupled) {
             mixed.coupling_count = 1;
             mixed.couplings[0] = {0, 1, -1.0, 0.0};
@@ -3247,9 +3247,9 @@ int main() {
         blueprint.links[i].mass = 1.0;
         blueprint.links[i].inertia_tensor[0] = blueprint.links[i].inertia_tensor[4] = blueprint.links[i].inertia_tensor[8] = 1.0;
     }
-    blueprint.joints[0] = {0, RK_RUNTIME_JOINT_REVOLUTE, 0, 1, -1.0, 1.0, 3.0};
+    blueprint.joints[0] = {0, RK_RUNTIME_JOINT_REVOLUTE, 0, 1, -1.0, 1.0, 3.0, {}, {}, {}, {}, {}, 0, 0, 0, 0};
     blueprint.joints[0].limit_flags |= RK_LIMIT_EFFORT;
-    blueprint.joints[1] = {1, RK_RUNTIME_JOINT_REVOLUTE, 1, 2, -1.0, 1.0, 3.0};
+    blueprint.joints[1] = {1, RK_RUNTIME_JOINT_REVOLUTE, 1, 2, -1.0, 1.0, 3.0, {}, {}, {}, {}, {}, 0, 0, 0, 0};
     blueprint.joints[1].limit_flags |= RK_LIMIT_EFFORT;
     for (auto &joint : blueprint.joints) {
         joint.parent_frame_rotation[3] = joint.child_frame_rotation[3] = 1.0;
@@ -3399,7 +3399,7 @@ int main() {
     auto &mixed_blueprint = *mixed_blueprint_storage;
     mixed_blueprint.joint_count = 3;
     mixed_blueprint.link_count = 4;
-    mixed_blueprint.joints[2] = {2, RK_RUNTIME_JOINT_REVOLUTE, 2, 3, -1.0, 1.0, 3.0};
+    mixed_blueprint.joints[2] = {2, RK_RUNTIME_JOINT_REVOLUTE, 2, 3, -1.0, 1.0, 3.0, {}, {}, {}, {}, {}, 0, 0, 0, 0};
     mixed_blueprint.joints[2].limit_flags |= RK_LIMIT_EFFORT;
     mixed_blueprint.joints[2].parent_frame_rotation[3] = 1.0;
     mixed_blueprint.joints[2].child_frame_rotation[3] = 1.0;

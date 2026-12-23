@@ -53,7 +53,7 @@ foreach(test_target IN ITEMS nativekit_sensor_core_tests nativekit_sensor_wire_t
         if(MSVC)
             target_compile_options(${test_target} PRIVATE /UNDEBUG)
         else()
-            target_compile_options(${test_target} PRIVATE -UNDEBUG)
+            target_compile_options(${test_target} PRIVATE -UNDEBUG -Wall -Wextra -Wframe-larger-than=32768)
         endif()
     endif()
 endforeach()

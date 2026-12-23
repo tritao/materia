@@ -108,7 +108,7 @@ private:
 
     void remove_dense_slot(std::uint32_t slot) noexcept {
         const auto position = dense_positions_[slot];
-        if (position == invalid_dense_position)
+        if (position == invalid_dense_position || dense_slots_.empty())
             return;
         const auto last = dense_slots_.back();
         dense_slots_[position] = last;

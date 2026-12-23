@@ -68,8 +68,8 @@ jobs:
         run: |
           set -euo pipefail
           cargo clippy --version >/dev/null 2>&1 || rustup component add clippy
-          # robotics/robotkit/device_protocol still has 8 lints in scheduled_core.rs and step_generator.rs (pending follow-up).
           # cargo fmt --check is not gated yet because the crates have no rustfmt.toml and pre-existing style drift.
+          cargo clippy --offline --all-targets --manifest-path robotics/robotkit/device_protocol/Cargo.toml --features std -- -D warnings
           cargo clippy --offline --all-targets --manifest-path robotics/robotkit/device_virtual/Cargo.toml -- -D warnings
           cargo clippy --offline --all-targets --manifest-path manufacturing/machinekit/operator_link/Cargo.toml -- -D warnings
           cargo clippy --offline --all-targets --manifest-path manufacturing/machinekit/pendant_core/Cargo.toml -- -D warnings

@@ -22,7 +22,7 @@ void mounted_tool_mass_loads_arm() {
             link->inertia_tensor[0] = link->inertia_tensor[4] = link->inertia_tensor[8] = 1.0;
         }
         auto &joint = arm->joints[0];
-        joint = {0, RK_RUNTIME_JOINT_PRISMATIC, 0, 1, -10.0, 10.0, 100.0};
+        joint = {0, RK_RUNTIME_JOINT_PRISMATIC, 0, 1, -10.0, 10.0, 100.0, {}, {}, {}, {}, {}, 0, 0, 0, 0};
         joint.limit_flags |= RK_LIMIT_EFFORT;
         joint.axis[2] = 1.0;
         joint.parent_frame_rotation[3] = joint.child_frame_rotation[3] = 1.0;
