@@ -1,4 +1,7 @@
 #include "gpu_executor_internal.hpp"
+#if NKSCENE_REPEAT_BENCHMARK
+#include "../bench/repeat_scene.hpp"
+#endif
 #include "scene_shader_sources.hpp"
 #include "section_contours.hpp"
 #include "surface_lod.hpp"
@@ -294,6 +297,10 @@ nkgpu_result NativeKitGpuExecutor::capture_rgba8(const RenderPlan &plan,
                                                  std::vector<std::uint8_t> &out_pixels,
                                                  RgbaPostProcess post_process,
                                                  nk_graphics_image *out_image) {
+#if NKSCENE_REPEAT_BENCHMARK
+    if (out_image && state_->renderer.id)
+        bench::repeat_scene(state_->renderer, plan, snapshot);
+#endif
     out_pixels.clear();
     if (out_image)
         *out_image = {};

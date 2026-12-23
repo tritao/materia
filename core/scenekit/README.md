@@ -61,6 +61,43 @@ The Haxeon end-to-end smoke test uses the SceneKit build directory:
 NATIVEKIT_BUILD="$PWD/build" scene_render/tools/test-haxeon.sh
 ```
 
+## GPU buffer budgets
+
+Use the [repeated scene benchmark](scene_render/bench/REPEAT.md) to compare one, ten and one hundred copies of a loaded model.
+
+SceneKit stores vertex, index, pick, section contour and instance data in separate
+sets of GPU pages. Each draw binds a byte range. Identical immutable payloads
+share ranges after a byte comparison. Picking and material overrides still use
+the original node and geometry ids. This saves buffer handles even for meshes
+that require distinct draw calls.
+
+NativeKit uploads a complete persistent buffer on update. The executor stages
+edits on the CPU and uploads a dirty page once per synchronization or auxiliary
+pass. Small instance pages limit the cost of transform edits. Keep this CPU
+memory and upload cost in mind when tuning page sizes. The instance buffer
+counters in execution stats count logical ranges.
+
+For an end-to-end check, run the built desktop editor from the Materia root
+with a new capture directory. The NativeKit build must include buffer tracing.
+
+```sh
+out=$(mktemp -d)
+NKGPU_TRACE_BUFFERS=1 app/run-built.sh --frames=8 --capture-dir="$out" \
+  --project="$PWD/framingkit/examples/housing-t2-m3.hxd"
+```
+
+Check the process peak printed at renderer teardown and inspect `frame.png`.
+The peak counts occupied slots, including resources retained by queued work.
+It does not measure video memory. Use a separate build with the NativeKit CMake
+option `-DNKGPU_BUFFER_CAPACITY=128` to exercise the editor warning on this
+house. Keep 4096 for normal builds. When a page allocation runs out of slots
+the executor releases resident pages and keeps the CPU data for retry. The
+editor suppresses a stale 3D image and retries when the scene or view changes.
+
+The `scene_render_gpu` test covers page reuse, coalesced edits, eviction and
+re-upload, and independent picking of 2,048 mesh ids. The section tests exercise
+offsets in stencil, contour and picking passes.
+
 ## Interaction appearance
 
 Selection and hover use the highlight material's RGB as a display tint. They

@@ -40,6 +40,10 @@ add_library(nativekit_scene_render ${NK_LIBRARY_TYPE}
     src/render_plan.cpp
     src/resource_cache.cpp
     src/spatial_index.cpp)
+option(NKSCENE_REPEAT_BENCHMARK "Benchmark repeated copies of the first loaded desktop scene" OFF)
+if(NKSCENE_REPEAT_BENCHMARK)
+    target_compile_definitions(nativekit_scene_render PRIVATE NKSCENE_REPEAT_BENCHMARK=1)
+endif()
 add_library(NativeKit::scene_render ALIAS nativekit_scene_render)
 target_compile_features(nativekit_scene_render PRIVATE cxx_std_20)
 if(NOT MSVC)

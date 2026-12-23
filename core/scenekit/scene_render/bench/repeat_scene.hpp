@@ -1,0 +1,174 @@
+#pragma once
+
+// Optional desktop benchmark. Only reads the published source snapshot.
+// Captures read pixels back synchronously so the timer includes GPU completion.
+#include "scene_internal.hpp"
+#include <atomic>
+#include <chrono>
+#include <cstdio>
+#include <filesystem>
+#include <fstream>
+#include <iomanip>
+
+namespace nkscene::bench {
+using Clock = std::chrono::steady_clock;
+constexpr unsigned width = 960, height = 720;
+inline double ms(Clock::time_point start) {
+    return std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+}
+
+inline bool run(nkgpu_renderer renderer, const RenderPlan &source, const SceneSnapshot &snapshot,
+                int copies, const std::filesystem::path &directory, std::ofstream &csv) {
+    const auto stats = [renderer] {
+        nkgpu_renderer_stats s{};
+        s.struct_size = sizeof(s);
+        if (nkgpu_renderer_get_stats(renderer, &s) != NKGPU_OK) s.failed_allocations = UINT64_MAX;
+        return s;
+    };
+    const auto baseline = stats();
+    if (baseline.failed_allocations == UINT64_MAX) return false;
+    auto start = Clock::now();
+    auto scene = std::make_shared<Scene>();
+    // Keep source resource ids, sharing immutable geometry across all placements.
+    for (const auto &g : snapshot.geometries()) {
+        auto &copy = scene->geometry_store().create(g.id);
+        copy.bounds = g.bounds;
+        copy.payload = g.payload;
+        copy.subelements = g.subelements;
+    }
+    for (const auto &m : snapshot.materials())
+        scene->material_store().create(m.id).state = m.state;
+    for (const auto &i : snapshot.images()) scene->image_store().create(i.id) = i;
+    for (const auto &t : snapshot.textures()) scene->texture_store().create(t.id) = t;
+    for (const auto &s : snapshot.samplers()) scene->sampler_store().create(s.id) = s;
+
+    std::vector<RenderItem> parts;
+    Bounds bounds{};
+    std::uint64_t triangles = 0;
+    for (const auto &item : source.items()) {
+        if (has_render_flag(item.flags, RenderFlags::Hidden)) continue;
+        const auto *mesh = snapshot.find_geometry(item.geometry);
+        if (!mesh || !mesh->payload->element_count()) continue;
+        const auto box = render_internal::transformed_bounds(
+            mesh->bounds, source.transforms()[item.transformIndex].transform);
+        if (!box.valid) return false;
+        if (!bounds.valid) bounds = box;
+        for (int axis = 0; axis < 3; ++axis) {
+            bounds.minimum[axis] = std::min(bounds.minimum[axis], box.minimum[axis]);
+            bounds.maximum[axis] = std::max(bounds.maximum[axis], box.maximum[axis]);
+        }
+        triangles += mesh->payload->element_count() / 3;
+        parts.push_back(item);
+    }
+    if (parts.empty()) return false;
+    const int columns = copies == 10 ? 5 : copies == 100 ? 10 : 1;
+    const int rows = copies / columns;
+    const float dx = (bounds.maximum[0] - bounds.minimum[0]) * 1.25f;
+    const float dy = (bounds.maximum[1] - bounds.minimum[1]) * 1.25f;
+    const float dz = bounds.maximum[2] - bounds.minimum[2];
+    if (!(dx > 0 && dy > 0)) return false;
+    std::fprintf(stderr, "Repeat %d: %zu parts, %llu triangles per copy, pitch %.3f x %.3f, height %.3f\n",
+                 copies, parts.size(), (unsigned long long)triangles, dx, dy, dz);
+    NodeId edited;
+    LocalTransform rest;
+    ChangeSet changes;
+    {
+        Transaction create(scene);
+        for (int i = 0; i < copies; ++i) {
+            for (const auto &item : parts) {
+                auto pose = source.transforms()[item.transformIndex].transform;
+                for (int axis = 0; axis < 3; ++axis)
+                    pose.matrix[12 + axis] -= (bounds.maximum[axis] + bounds.minimum[axis]) * .5f;
+                pose.matrix[12] += (i % columns - .5f * (columns - 1)) * dx;
+                pose.matrix[13] += (i / columns - .5f * (rows - 1)) * dy;
+                auto node = scene->reserve_node_id();
+                create.add_create(node);
+                create.add_geometry(node, item.geometry);
+                create.add_material(node, item.material);
+                create.add_transform(node, pose);
+                if (!edited.valid()) { edited = node; rest = pose; }
+            }
+        }
+        if (scene->commit(create, changes) != NKS_OK) return false;
+        create.close();
+    }
+
+    // Orthographic, Z up. Fit the full site, preserving scale on both axes.
+    SceneView view;
+    auto &camera = view.camera;
+    camera.enabled = camera.orthographic = camera.has_view_pose = true;
+    camera.view_direction = {0, -.6f, .8f};
+    const float span = std::max(columns * dx, (rows * dy * .8f + dz * .6f) * width / height);
+    const float x = 1.90f / span, y = x * width / height, z = 1.f / (rows * dy + dz);
+    camera.position = {0, -span, span * 4 / 3};
+    camera.view_projection = {x,0,0,0, 0,.8f*y,.6f*z,0, 0,.6f*y,-.8f*z,0, 0,0,0,1};
+    auto published = scene->snapshot();
+    auto plan = compile(published, view);
+    if (plan.visible_items() != parts.size() * copies) return false;
+    const double setup = ms(start);
+    NativeKitGpuExecutor executor(renderer);
+    executor.set_sample_count(1);
+    std::vector<std::uint8_t> pixels;
+    for (int frame = 0; frame < 13; ++frame) {
+        const auto before = stats();
+        start = Clock::now();
+        const bool edit = frame >= 2 && frame % 2 == 0;
+        if (edit) {
+            auto pose = rest;
+            if (frame % 4 == 2) pose.matrix[12] += dx * .01f;
+            Transaction move(scene);
+            move.add_transform(edited, pose);
+            if (scene->commit(move, changes) != NKS_OK) return false;
+            move.close();
+            published = scene->snapshot();
+            const auto update_stats = update(plan, published, changes, view);
+            if (update_stats.patched_instances != 1 || update_stats.plan_rebuilt) return false;
+        }
+        const double edit_ms = edit ? ms(start) : 0;
+        start = Clock::now();
+        const auto result = executor.capture_rgba8(plan, published, width, height,
+                                                    {.9f,.93f,.96f,1}, pixels);
+        const auto render_ms = ms(start);
+        const auto after = stats();
+        if (render_ms > 2000)
+            std::fprintf(stderr, "Repeat %d frame %d: %.1f ms including readback\n", copies, frame, render_ms);
+        if (result != NKGPU_OK)
+            std::fprintf(stderr, "Repeat frame %d failed with GPU result %d after %.1f ms\n",
+                         frame, int(result), render_ms);
+        if (result != NKGPU_OK || pixels.size() != width * height * 4 ||
+            after.failed_allocations != baseline.failed_allocations || after.failed_allocations == UINT64_MAX)
+            return false;
+        if (!frame) {
+            std::ofstream image(directory / (std::to_string(copies) + ".ppm"), std::ios::binary);
+            image << "P6\n" << width << " " << height << "\n255\n";
+            for (std::size_t p = 0; p < pixels.size(); p += 4)
+                image.write(reinterpret_cast<const char *>(pixels.data() + p), 3);
+            if (!image) return false;
+        }
+        csv << copies << ',' << plan.visible_items() << ',' << triangles * copies << ',' << frame << ','
+            << (frame == 0 ? "cold" : edit ? "edit" : "redraw") << ',' << setup << ',' << edit_ms << ','
+            << render_ms << ',' << after.draw_calls - before.draw_calls << ','
+            << after.buffers_live - baseline.buffers_live << ',' << after.buffer_bytes - baseline.buffer_bytes
+            << ',' << after.image_bytes - baseline.image_bytes << ',' << after.upload_bytes - before.upload_bytes
+            << std::endl;
+        if (!csv) return false;
+    }
+    return true;
+}
+
+inline void repeat_scene(nkgpu_renderer renderer, const RenderPlan &source, const SceneSnapshot &snapshot) {
+    static std::atomic_flag started{};
+    const auto path = std::getenv("NKSCENE_REPEAT_DIR");
+    if (!path || !*path || source.visible_items() < 100 || started.test_and_set()) return;
+    std::ofstream csv(std::filesystem::path(path) / "frames.csv");
+    csv << "copies,items,source_triangles,frame,phase,setup_ms,edit_ms,render_ms,draws,buffers,buffer_bytes,image_bytes,upload_bytes\n"
+        << std::fixed << std::setprecision(4);
+    for (int copies : {1, 10, 100}) {
+        if (!csv || !run(renderer, source, snapshot, copies, path, csv)) {
+            std::fprintf(stderr, "Repeat benchmark failed at %d: %s\n", copies, nkgpu_last_error());
+            return;
+        }
+    }
+    std::fprintf(stderr, "Repeat benchmark complete\n");
+}
+} // namespace nkscene::bench

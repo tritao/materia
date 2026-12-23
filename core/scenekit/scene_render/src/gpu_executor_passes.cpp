@@ -514,7 +514,12 @@ nkgpu_result wait_for_readback(nkgpu_renderer renderer, nkgpu_readback readback,
     if (result != NKGPU_OK || info.state != NKGPU_READBACK_PENDING)
         return result;
 
-    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(2);
+    // A full-site benchmark can take longer than the interactive readback budget.
+    int timeout_seconds = 2;
+#if NKSCENE_REPEAT_BENCHMARK
+    if (std::getenv("NKSCENE_REPEAT_DIR")) timeout_seconds = 30;
+#endif
+    const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(timeout_seconds);
     for (int attempt = 0; std::chrono::steady_clock::now() < deadline; ++attempt) {
         if (attempt < 32) {
             std::this_thread::yield();
