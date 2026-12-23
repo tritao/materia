@@ -34,9 +34,7 @@ class StepLimits {
 
   /** Velocity limits per column (and a configuration-limit gain): mink's differential-IK limits. */
   public static function ofVelocity(?velocity:Array<Float>, ?limitGain:Float = 1.0):StepLimits {
-    var result = new StepLimits();
-    result.velocity = velocity == null ? null : velocity.copy();
-    result.limitGain = limitGain;
+    var result = new StepLimits {velocity = velocity == null ? null : velocity.copy(), limitGain};
     return result;
   }
 

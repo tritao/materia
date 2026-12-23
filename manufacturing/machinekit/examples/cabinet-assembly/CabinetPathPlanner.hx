@@ -91,9 +91,10 @@ class CabinetPathPlanner {
     var frame = AssemblyFrames.compose(part.offset,
       new AssemblyFrame(face.frame.x * scene.metresPerUnit, face.frame.y * scene.metresPerUnit,
       face.frame.z * scene.metresPerUnit, face.frame.qx, face.frame.qy, face.frame.qz, face.frame.qw));
-    var flange = new Frame("cabinet planning flange", converted.model.links[part.link], "cabinet-planning-flange");
-    flange.position = [frame.x, frame.y, frame.z];
-    flange.rotation = [frame.qx, frame.qy, frame.qz, frame.qw];
+    var flange = new Frame("cabinet planning flange", converted.model.links[part.link], "cabinet-planning-flange") {
+      position = [frame.x, frame.y, frame.z],
+      rotation = [frame.qx, frame.qy, frame.qz, frame.qw]
+    };
     converted.model.addFrame(flange);
     arm = new Manipulator(converted.model, converted.model.links[0].id, flange.id);
     if (arm.dofCount() != 6) throw "Cabinet planning must select exactly the six arm joints";
@@ -466,11 +467,12 @@ class CabinetPathPlanner {
     if (!bounded(from) || !bounded(to)) throw "Cabinet route needs finite in-bounds endpoints";
     return withCollisionChecks(() -> {
       var current = collisionSpace(from, activeScrew);
-      var search = new motionkit.planner.RrtConnect(current.space, 7);
-      search.maxIterations = 1000;
-      search.step = 0.4;
-      search.shortcutRounds = 16;
-      search.visibilityCheckLimit = 64;
+      var search = new motionkit.planner.RrtConnect(current.space, 7) {
+        maxIterations = 1000,
+        step = 0.4,
+        shortcutRounds = 16,
+        visibilityCheckLimit = 64
+      };
       var result = search.plan([for (i in 0...6) from[i] - initial[i]], [for (i in 0...6) to[i] - initial[i]]);
       var path = result.waypoints;
       if (path == null) throw 'Cabinet free-space route refused: ${result.failure}';

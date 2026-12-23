@@ -62,11 +62,12 @@ class CollisionSceneBuilder {
         != arm.model.dofId(dof)) throw "Observed state uses a different DOF ordering";
     }
     var state = arm.stateOf(reference, observed == null ? null : observed.q);
-    var options = new RobotCollisionOptions(owner);
-    options.reference = state.q;
-    options.linkGroup = CollisionMarginClass.Installed;
-    options.referenceName = "cell snapshot";
-    options.declareArticulation = false;
+    var options = new RobotCollisionOptions(owner) {
+      reference = state.q,
+      linkGroup = CollisionMarginClass.Installed,
+      referenceName = "cell snapshot",
+      declareArticulation = false
+    };
     if (hulls != null) options.linkShapes = hulls;
     var converted = RobotCollision.describe(description, arm.robot, options);
     bodies = converted.bodies;

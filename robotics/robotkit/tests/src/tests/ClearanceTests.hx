@@ -48,9 +48,10 @@ class ClearanceTests {
     slide.limits.upper = 0.1;
     var frame = model.addFrame(new Frame("tip", tool));
     var arm = new Manipulator(model, base.id, frame.id);
-    var shape = new robotkit.model.CollisionShape(collisionkit.CollisionGeometry.Box(0.01, 0.01, 0.01));
-    shape.name = "tool skin";
-    shape.inflation = 0.002;
+    var shape = new robotkit.model.CollisionShape(collisionkit.CollisionGeometry.Box(0.01, 0.01, 0.01)) {
+      name = "tool skin",
+      inflation = 0.002
+    };
     var scene = CollisionClearance.shapes(tool.id, [shape], true);
     var wall = scene.addFixed("wall",
       Transform3.fromTranslation(0.03, 0, 0),

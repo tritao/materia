@@ -173,14 +173,15 @@ class PublishedPathRestart {
         first.blendTolerance,
         [positions[0], positions[positions.length - 1]],
         positions,
-        times);
-      pending.startVelocity = start.velocities;
-      pending.startAcceleration = start.accelerations;
-      pending.continues = !endsAtRest;
-      pending.filtered = true;
-      pending.filteredShaped = first.shaped;
-      pending.feed = first.feed;
-      pending.distanceOffset = first.distanceOffset;
+        times) {
+          startVelocity = start.velocities,
+          startAcceleration = start.accelerations,
+          continues = !endsAtRest,
+          filtered = true,
+          filteredShaped = first.shaped,
+          feed = first.feed,
+          distanceOffset = first.distanceOffset
+        };
       // Recheck actual materialized geometry rather than inheriting a producer's
       // clearance certificate or the history of an unexecuted nominal clock.
       pending.geometryCurve = first.curve;

@@ -569,10 +569,11 @@ class WallFinishingScenarioTests {
     var wheelIds:Array<String> = [];
     for (i in 0...3) {
       var wheel = model.addLink(new Link('wheel$i', 'link/wheel$i'));
-      var joint = new Joint('wheel$i-joint', JointType.Continuous, base, wheel, 'joint/wheel$i');
-      joint.limits = new JointLimits(-1000.0, 1000.0, 20.0, 1000.0, 1.0);
-      joint.parentFramePosition = [baseRadius * Math.cos(wheelAngles[i]), baseRadius * Math.sin(wheelAngles[i]), 0.0];
-      joint.axis = [0.0, 1.0, 0.0];
+      var joint = new Joint('wheel$i-joint', JointType.Continuous, base, wheel, 'joint/wheel$i') {
+        limits = new JointLimits(-1000.0, 1000.0, 20.0, 1000.0, 1.0),
+        parentFramePosition = [baseRadius * Math.cos(wheelAngles[i]), baseRadius * Math.sin(wheelAngles[i]), 0.0],
+        axis = [0.0, 1.0, 0.0]
+      };
       model.addJoint(joint);
       wheelIds.push(joint.id);
     }

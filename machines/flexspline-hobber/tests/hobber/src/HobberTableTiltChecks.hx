@@ -29,10 +29,7 @@ class HobberTableTiltChecks {
         ideal = axes.poseValues();
       for (i in 0...12) near(zero[i], ideal[i], 0);
     }
-    var tilt = new HobbingPoseOffset();
-    tilt.workTiltX = 0.00002;
-    tilt.workTiltY = -0.00003;
-    tilt.workPivotZ = -depth;
+    var tilt = new HobbingPoseOffset {workTiltX = 0.00002, workTiltY = -0.00003, workPivotZ = -depth};
     var start = new HobbingAxes(45, 0, 4, 0, 0, 0, tilt), finish = new HobbingAxes(45, 0, 4, 0, 1, 0, tilt.copy());
     var motion = new HobbingMotion([new HobbingKeyframe(0, start), new HobbingKeyframe(1, finish)]);
     var midpoint = motion.at(0.5),

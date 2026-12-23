@@ -114,9 +114,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
     centerMetres = c == null ? [0.0, 0, 0] : [for (value in c) value * project.assemblyUnitMetres()];
     var spec = new GearSpec(config.module, config.teeth, config.width, new Involute(config.pressureAngle));
     var hob = new HobDesign(ConjugateRack.of(spec.profile()), config.starts, config.outside, config.gashes);
-    var settings = new HobbingSettings();
-    settings.feedPerRevolution = config.feed;
-    settings.cuttingSpeed = config.cuttingSpeed;
+    var settings = new HobbingSettings {feedPerRevolution = config.feed, cuttingSpeed = config.cuttingSpeed};
     if (config.tolerance >= 0.001) settings.infeed = 5; // coarse smoke: faster below-face air approach, mm/s
     settings.xAxis = config.axes[0];
     settings.yAxis = config.axes[1];

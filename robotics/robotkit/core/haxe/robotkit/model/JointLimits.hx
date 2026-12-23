@@ -34,13 +34,14 @@ class JointLimits {
   }
 
   public function copy():JointLimits {
-    var result = new JointLimits(lower, upper, velocity, effort, maxAcceleration);
-    result.assumptions = [for (value in assumptions) {
-      quantity: value.quantity, label: value.label
-    }];
-    result.overtravel = overtravel;
-    result.rackingTolerance = rackingTolerance;
-    result.velocityLimiter = velocityLimiter;
+    var result = new JointLimits(lower, upper, velocity, effort, maxAcceleration) {
+      assumptions = [for (value in assumptions) {
+        quantity: value.quantity, label: value.label
+      }],
+      overtravel,
+      rackingTolerance,
+      velocityLimiter
+    };
     if (maxJerk != null) result.setJerk(maxJerk, jerkSource);
     return result;
   }

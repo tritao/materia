@@ -30,10 +30,7 @@ class NativeStepLimitTests {
     var problem = new KinematicProblem(model).setLimits(0, -0.1, 0.1).add(task);
     var qp = new NativeQpStep(1);
     for (ramped in [false, true]) for (mode in 0...4) {
-      var limits = new StepLimits();
-      limits.ramped = ramped;
-      limits.velocity = [0.1];
-      limits.previousVelocity = [0.0];
+      var limits = new StepLimits {ramped, velocity = [0.1], previousVelocity = [0.0]};
       if (mode > 0) limits.acceleration = [mode == 1 ? 0.0 : mode == 2 ? Math.POSITIVE_INFINITY : 1.0];
       task.setTwist([0.0, 0.0, -0.005, 0.0, 0.0, 0.0], 0.01);
       var step = DifferentialIk.step(problem, new KinematicState(model, [0.0]), 0.01, qp, limits);

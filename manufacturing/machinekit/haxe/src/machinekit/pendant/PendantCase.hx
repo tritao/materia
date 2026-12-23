@@ -641,18 +641,19 @@ class PendantCase {
 	 */
   public function boardEnvelope(revision:String):machinekit.electrical.BoardEnvelope.BoardEnvelopeSpec {
     var source = "https://github.com/tritao/materia/blob/main/machinekit/haxe/src/machinekit/";
-    var spec = new machinekit.electrical.BoardEnvelope.BoardEnvelopeSpec();
-    spec.board = "pendant";
-    spec.productName = "jog pendant";
-    spec.model = "machinekit.pendant.ReferencePendant";
-    spec.revision = revision;
-    spec.member = "case/board";
-    spec.topUp = false;
-    spec.topFaces = "the back wall, where the board's parts stand";
-    spec.bottomFaces = "the face plate and the controls' rear bodies";
-    spec.thicknessSource = EnvelopeSource.document(source + "pendant/PendantCase.hx", "PendantCase.BOARD_THICKNESS");
-    spec.geometrySource =
-      EnvelopeSource.assumed("the pendant case model: its controls, receptacle and enabling switch are assumed parts until measured");
+    var spec = new machinekit.electrical.BoardEnvelope.BoardEnvelopeSpec {
+      board = "pendant",
+      productName = "jog pendant",
+      model = "machinekit.pendant.ReferencePendant",
+      revision,
+      member = "case/board",
+      topUp = false,
+      topFaces = "the back wall, where the board's parts stand",
+      bottomFaces = "the face plate and the controls' rear bodies",
+      thicknessSource = EnvelopeSource.document(source + "pendant/PendantCase.hx", "PendantCase.BOARD_THICKNESS"),
+      geometrySource =
+        EnvelopeSource.assumed("the pendant case model: its controls, receptacle and enabling switch are assumed parts until measured")
+    };
     var screw = ButtonHeadScrew.m2_5(4.0), standoff = HexStandoff.m2_5(standoffLength);
     var screwSource = EnvelopeSource.document(source + "hmi/ButtonHeadScrew.hx",
       "ButtonHeadScrew.m2_5: head diameter and height, 0.5 mm clearance around");

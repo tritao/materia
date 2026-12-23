@@ -416,9 +416,10 @@ class DrillTapHousingProgram {
       'Op 1 has ${gap} mm between drum and bar end for the Ø${rougher} rougher');
     var programs = [for (setup in ["op1", "op2"]) build(l, plan.ops, setup, plan.roughingCm3PerMin, tips)];
     var controller = controllerFor(l, library);
-    var binding = new MachineBinding("drill-tap", "xyStage/x", "xyStage/y", "zAxis/z", 0.5, new ToolpathChannels(""));
-    binding.gearJointIds = ["xyStage/x", "xyStage/y", "zAxis/z", A_JOINT];
-    binding.auxiliaryJoints = [A_JOINT];
+    var binding = new MachineBinding("drill-tap", "xyStage/x", "xyStage/y", "zAxis/z", 0.5, new ToolpathChannels("")) {
+      gearJointIds = ["xyStage/x", "xyStage/y", "zAxis/z", A_JOINT],
+      auxiliaryJoints = [A_JOINT]
+    };
     binding.setTravel(travel(l));
     var dir = std.process.Environment.variable("MATERIA_ROOT")
       + "/manufacturing/machinekit/examples/bench-mill/build/drill-tap";

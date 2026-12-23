@@ -25,11 +25,12 @@ class SimulationIntegrationLevelTests {
     var load = model.addLink(new Link("load"));
     var joint = model.addJoint(new Joint("joint", JointType.Revolute, base, load));
     joint.armature = 0.001;
-    var actuator = new Actuator("servo", 10.0, 100.0, SimpleTransmission("joint", 1.0, 0.0));
-    actuator.drive = new ServoDrive(5.0, 10.0, 50.0, 100.0, 0.001, 4096);
-    actuator.servoStiffness = 10000.0;
-    actuator.servoDamping = 200.0;
-    actuator.positionLoopRate = 4000.0;
+    var actuator = new Actuator("servo", 10.0, 100.0, SimpleTransmission("joint", 1.0, 0.0)) {
+      drive = new ServoDrive(5.0, 10.0, 50.0, 100.0, 0.001, 4096),
+      servoStiffness = 10000.0,
+      servoDamping = 200.0,
+      positionLoopRate = 4000.0
+    };
     model.addActuator(actuator);
     checkLevels(RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile()), includeMujoco, 3);
     var piston = model.addLink(new Link("piston"));

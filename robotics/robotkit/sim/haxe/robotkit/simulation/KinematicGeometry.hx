@@ -38,9 +38,10 @@ class KinematicGeometry implements std.Disposable {
     var ids = [for (joint in robot.joints) joint.id];
     slots = [for (dof in 0...reference.dofCount()) ids.indexOf(reference.dofId(dof))];
     for (value in initialPositions) if (!Math.isFinite(value)) throw "Non-finite kinematic geometry start";
-    var options = new RobotCollisionOptions(robot.name);
-    options.reference = [for (slot in slots) initialPositions[slot]];
-    options.rootPose = rootPose;
+    var options = new RobotCollisionOptions(robot.name) {
+      reference = [for (slot in slots) initialPositions[slot]],
+      rootPose
+    };
     description = new CollisionDescription(0.0);
     converted = RobotCollision.describe(description, robot, options);
     state = converted.bodies.reference.copy();

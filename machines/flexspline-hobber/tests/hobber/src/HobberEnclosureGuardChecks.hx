@@ -20,12 +20,13 @@ class HobberEnclosureGuardChecks {
       cutEnabled = o.allowCut;
       stop = o.stop;
     });
-    var input = new GuardInput();
-    input.safetyReady = true;
-    input.boundaryClear = true;
-    input.spindleStandstill = true;
-    input.axesStandstill = true;
-    input.locked = true;
+    var input = new GuardInput {
+      safetyReady = true,
+      boundaryClear = true,
+      spindleStandstill = true,
+      axesStandstill = true,
+      locked = true
+    };
     var dt = 0.01;
     function tick():GuardOutput {
       input.locked = locked;

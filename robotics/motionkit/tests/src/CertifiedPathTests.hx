@@ -108,9 +108,10 @@ class CertifiedPathTests extends MotionKitTestSupport {
         null,
         [for (scale in scales) 0.5 * scale],
         ids,
-        blueprint.model.couplings);
-      compiler.publicationClock = new motionkit.robot.PublishedPathClockSettings(0.001, 60, 0.001);
-      compiler.maximumPathPlanSeconds = 0.25;
+        blueprint.model.couplings) {
+          publicationClock = new motionkit.robot.PublishedPathClockSettings(0.001, 60, 0.001),
+          maximumPathPlanSeconds = 0.25
+        };
       if (mode >= 6) compiler.shapeJoints([for (_ in ids) motionkit.trajectory.InputShaper.named("zv", 25, 0.01)]);
       compiler.planCheck = new motionkit.robot.PlanCheck(blueprint.model, ids);
       check(compiler.planCheck.checks(), "compiler stop fixture has active machine drive checks");

@@ -120,9 +120,10 @@ class RobotModelCodec {
 
   static function fromWire(wire:RobotModelWire):RobotModel {
     requireText(wire.name, "name");
-    var model = new RobotModel(wire.name);
-    model.collisionApproximation = readCollision(wire.collisionApproximation);
-    model.floatingBase = wire.floatingBase;
+    var model = new RobotModel(wire.name) {
+      collisionApproximation = readCollision(wire.collisionApproximation),
+      floatingBase = wire.floatingBase
+    };
 
     var links = new Map<String, Link>();
     for (rec in wire.links) {
@@ -520,9 +521,10 @@ class RobotModelCodec {
     };
     var shape = new CollisionShape(geometry,
       copyVector(wire.position, 3, "shape position"),
-      copyVector(wire.rotation, 4, "shape rotation"));
-    shape.inflation = finite(wire.inflation, "shape inflation");
-    shape.name = wire.name;
+      copyVector(wire.rotation, 4, "shape rotation")) {
+        inflation = finite(wire.inflation, "shape inflation"),
+        name = wire.name
+      };
     if (wire.surface != null) shape.surface = ContactSurface.fromSpec(wire.surface);
     shape.contact = wire.contact;
     return shape;
@@ -590,19 +592,20 @@ class RobotModelCodec {
     var transmission:Transmission = switch rec.transmission {
       case Simple(jointId, ratio, offset): SimpleTransmission(jointId, ratio, offset);
     };
-    var actuator = new Actuator(rec.id, rec.maxEffort, rec.maxRate, transmission);
-    actuator.positionLoopRate = rec.positionLoopRate == null
-      ? 0.0
-      : nonNegative(rec.positionLoopRate, "actuator positionLoopRate");
-    actuator.speedLimiter = rec.speedLimiter == null ? "" : requireText(rec.speedLimiter, "actuator speedLimiter");
-    actuator.servoStiffness = nonNegative(rec.servoStiffness, "actuator servoStiffness");
-    actuator.servoDamping = nonNegative(rec.servoDamping, "actuator servoDamping");
-    actuator.servoBandwidthHz = rec.servoBandwidthHz == null
-      ? 0.0
-      : nonNegative(rec.servoBandwidthHz, "actuator servoBandwidthHz");
-    actuator.servoDampingRatio = rec.servoDampingRatio == null
-      ? 0.0
-      : nonNegative(rec.servoDampingRatio, "actuator servoDampingRatio");
+    var actuator = new Actuator(rec.id, rec.maxEffort, rec.maxRate, transmission) {
+      positionLoopRate = rec.positionLoopRate == null
+        ? 0.0
+        : nonNegative(rec.positionLoopRate, "actuator positionLoopRate"),
+      speedLimiter = rec.speedLimiter == null ? "" : requireText(rec.speedLimiter, "actuator speedLimiter"),
+      servoStiffness = nonNegative(rec.servoStiffness, "actuator servoStiffness"),
+      servoDamping = nonNegative(rec.servoDamping, "actuator servoDamping"),
+      servoBandwidthHz = rec.servoBandwidthHz == null
+        ? 0.0
+        : nonNegative(rec.servoBandwidthHz, "actuator servoBandwidthHz"),
+      servoDampingRatio = rec.servoDampingRatio == null
+        ? 0.0
+        : nonNegative(rec.servoDampingRatio, "actuator servoDampingRatio")
+    };
     if (rec.servoEncoderPlacement != null) actuator.servoEncoderPlacement = rec.servoEncoderPlacement;
     actuator.transmissionStiffness = rec.transmissionStiffness == null
       ? 0.0

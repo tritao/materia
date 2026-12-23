@@ -122,25 +122,27 @@ class SheetRouterSizingChecks {
       var actuator = new Actuator(rating.designation + "-" + side,
         null,
         null,
-        Transmission.SimpleTransmission(shaft.id, 5, 0));
-      actuator.drive = new ServoDrive(rating.ratedTorque,
-        rating.peakTorque,
-        rating.ratedSpeed,
-        rating.maxSpeed,
-        rating.rotorInertia,
-        131072);
-      actuator.efficiency = 0.95;
+        Transmission.SimpleTransmission(shaft.id, 5, 0)) {
+          drive = new ServoDrive(rating.ratedTorque,
+            rating.peakTorque,
+            rating.ratedSpeed,
+            rating.maxSpeed,
+            rating.rotorInertia,
+            131072),
+          efficiency = 0.95
+        };
       model.addActuator(actuator);
     }
     return model;
   }
   static function planner(machine:SheetRouter, row:RouterAxisSizing):Void {
-    var options = new PlanCheckOptions();
-    options.margin = 1 / SheetRouterSizing.RESERVE;
-    options.steady = new SteadyLoads(SheetRouterSizing.DRAG_N);
-    options.cuttingForce = SheetRouterSizing.CUTTING_N;
-    options.cuttingFeedLimit = 1;
-    options.tolerance = 0.0002;
+    var options = new PlanCheckOptions {
+      margin = 1 / SheetRouterSizing.RESERVE,
+      steady = new SteadyLoads(SheetRouterSizing.DRAG_N),
+      cuttingForce = SheetRouterSizing.CUTTING_N,
+      cuttingFeedLimit = 1,
+      tolerance = 0.0002
+    };
     var selected = model(machine,
       row, false),
       checker = new PlanCheck(selected, ["y"], options),

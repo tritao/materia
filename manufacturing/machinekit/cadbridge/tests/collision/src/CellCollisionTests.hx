@@ -191,12 +191,13 @@ class CellCollisionTests {
   }
 
   static function armOptions(name:String):RobotCollisionOptions {
-    var options = new RobotCollisionOptions(name);
-    options.tool = new Tool("probe",
-      "probe",
-      Transform3.from(new Vec3(0.1, 0, 0), new Quat(0, 0, 0, 1)),
-      ToolGeometry.box(new Vec3(0.05, 0.05, 0.05), new Vec3(0.05, 0, 0)));
-    options.toolFrame = "flange";
+    var options = new RobotCollisionOptions(name) {
+      tool = new Tool("probe",
+        "probe",
+        Transform3.from(new Vec3(0.1, 0, 0), new Quat(0, 0, 0, 1)),
+        ToolGeometry.box(new Vec3(0.05, 0.05, 0.05), new Vec3(0.05, 0, 0))),
+      toolFrame = "flange"
+    };
     return options;
   }
 
@@ -247,9 +248,10 @@ class CellCollisionTests {
   static function testRobotMechanismAndTerrain():Void {
     var description = new CollisionDescription();
     var robot = RobotCollision.describe(description, arm(), armOptions("arm"));
-    var mechanismOptions = new RobotCollisionOptions("slider");
-    mechanismOptions.linkGroup = 2;
-    mechanismOptions.rootPose = Transform3.from(new Vec3(0, 3, 0), new Quat(0, 0, 0, 1));
+    var mechanismOptions = new RobotCollisionOptions("slider") {
+      linkGroup = 2,
+      rootPose = Transform3.from(new Vec3(0, 3, 0), new Quat(0, 0, 0, 1))
+    };
     var mechanism = CadCollision.describeMechanism(description, slider(), mechanismOptions);
     var map = new HeightMap("cell", -2, -2, 0.5, 9, 9);
     var terrain = HeightMapCollision.describe(description,
@@ -333,9 +335,10 @@ class CellCollisionTests {
       'the pads are measured (${pads.length})');
     var ignored = description.assumptions.filter(a -> a.indexOf("simulation-only") >= 0);
     check(ignored.length == 2, 'the ignored settings are recorded (${ignored.length})');
-    var flagged = new RobotCollisionOptions("arm-2");
-    flagged.selfCollision = false;
-    flagged.rootPose = Transform3.from(new Vec3(0, -5, 0), new Quat(0, 0, 0, 1));
+    var flagged = new RobotCollisionOptions("arm-2") {
+      selfCollision = false,
+      rootPose = Transform3.from(new Vec3(0, -5, 0), new Quat(0, 0, 0, 1))
+    };
     RobotCollision.describe(description, arm(), flagged);
     check(description.assumptions.filter(a -> a.indexOf("self-collision") >= 0).length == 1,
       "the self-collision opt-out is recorded as ignored");

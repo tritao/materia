@@ -75,19 +75,20 @@ class FasteningAcceptance {
    */
   public function retention():FasteningAcceptance {
     if (phase != Complete) throw "Retention needs accepted tightening and retained drive stop";
-    var result = new FasteningAcceptance(policy, fastenerId);
-    result.phase = Stopping;
-    result.observations = observations;
-    result.clock = clock;
-    result.start = start;
-    result.previousTime = previousTime;
-    result.angle0 = angle0;
-    result.depth0 = depth0;
-    result.maximumAngle = maximumAngle;
-    result.peakTorqueNm = peakTorqueNm;
-    result.advanceM = advanceM;
-    result.turns = turns;
-    result.tighteningStableSeconds = tighteningStableSeconds;
+    var result = new FasteningAcceptance(policy, fastenerId) {
+      phase = Stopping,
+      observations,
+      clock,
+      start,
+      previousTime,
+      angle0,
+      depth0,
+      maximumAngle,
+      peakTorqueNm,
+      advanceM,
+      turns,
+      tighteningStableSeconds
+    };
     return result;
   }
 

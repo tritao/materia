@@ -50,11 +50,12 @@ class JointTarget {
       feedforward:Float):JointTarget {
     if (!Math.isFinite(velocity) || !Math.isFinite(stiffness) || !Math.isFinite(damping) || !Math.isFinite(feedforward)
       || stiffness < 0.0 || damping < 0.0) throw "Servo terms must be finite, with non-negative stiffness and damping";
-    var result = new JointTarget(joint, JointTargetMode.Servo, position);
-    result.servoVelocity = velocity;
-    result.stiffness = stiffness;
-    result.damping = damping;
-    result.feedforward = feedforward;
+    var result = new JointTarget(joint, JointTargetMode.Servo, position) {
+      servoVelocity = velocity,
+      stiffness,
+      damping,
+      feedforward
+    };
     return result;
   }
 

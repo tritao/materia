@@ -51,9 +51,10 @@ class ToolpathPlanRunner implements processkit.skill.ToolpathPlanRunner {
       maxJointJump,
       positionTolerance,
       orientationTolerance,
-      new IkTolerance(positionTolerance, orientationTolerance, ikMaxIterations, ikDamping));
-    compiler.planningAssumptions = planning.assumptions.copy();
-    compiler.planCheck = planning.check();
+      new IkTolerance(positionTolerance, orientationTolerance, ikMaxIterations, ikDamping)) {
+        planningAssumptions = planning.assumptions.copy(),
+        planCheck = planning.check()
+      };
     var indices = [for (target in manipulator.toJointTargets([for (_ in 0...count) 0.0])) target.joint];
     var motion = new ManipulatorMotion(robot,
       compiler,

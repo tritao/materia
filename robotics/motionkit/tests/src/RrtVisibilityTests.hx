@@ -131,13 +131,9 @@ class RrtVisibilityTests extends MotionKitTestSupport {
       for (i in 0...path.length - 2) for (j in i + 2...path.length) check(!space.edgesClear(path[i].concat(path[j]),
         1)[0],
         "no unnecessary intermediate stop remains");
-      var rawPlanner = new RrtConnect(space, seed);
-      rawPlanner.step = 0.2;
-      rawPlanner.visibilityCheckLimit = 0;
+      var rawPlanner = new RrtConnect(space, seed) {step = 0.2, visibilityCheckLimit = 0};
       var raw = rawPlanner.plan(start, goal);
-      var boundedPlanner = new RrtConnect(space, seed);
-      boundedPlanner.step = 0.2;
-      boundedPlanner.visibilityCheckLimit = 1;
+      var boundedPlanner = new RrtConnect(space, seed) {step = 0.2, visibilityCheckLimit = 1};
       var bounded = boundedPlanner.plan(start, goal), boundedPath = bounded.waypoints;
       if (boundedPath == null) throw "Bounded simplification lost its valid path";
       check(bounded.edgeChecks - raw.edgeChecks <= 1, "visibility work respects its collision-check budget");

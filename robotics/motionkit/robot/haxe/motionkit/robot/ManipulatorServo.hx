@@ -106,13 +106,11 @@ class ManipulatorServo implements std.Disposable {
     if (q == null || q.length != n) throw 'Servo requires $n joint values';
     if (twist == null) throw "Servo requires a tool twist";
     if (!(dt > 0.0) || !Math.isFinite(dt)) throw "Servo period must be positive and finite";
-    var limits = new StepLimits();
-    limits.limitGain = limitGain;
-    limits.ramped = ramped;
-    limits.velocity = velocityLimits != null ? velocityLimits.copy() : [for (joint in 0...n) {
-      var speed = manipulator.group.limitsOf(joint).velocity;
-      speed != null ? speed : Math.POSITIVE_INFINITY;
-    }];
+    var limits = new StepLimits {limitGain, ramped,
+      velocity = velocityLimits != null ? velocityLimits.copy() : [for (joint in 0...n) {
+        var speed = manipulator.group.limitsOf(joint).velocity;
+        speed != null ? speed : Math.POSITIVE_INFINITY;
+      }]};
     if (previousVelocity != null) {
       limits.previousVelocity = previousVelocity.copy();
       limits.acceleration = accelerationLimits != null ? accelerationLimits.copy() : [for (joint in 0...n) {

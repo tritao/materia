@@ -83,10 +83,7 @@ class HobbingCamTests {
     var reverse = new HobbingJob(spec, hob, 40, s);
     near(reverse.passes[0].zStart, pass.zEnd, 1e-12, "conventional feed reverses Z");
     near(reverse.cuttingSeconds, job.cuttingSeconds, 1e-12, "cut direction preserves work revolutions");
-    var multi = new HobbingSettings();
-    multi.depths = [job.fullDepth / 2, job.fullDepth];
-    multi.shifts = [-5, 5];
-    multi.crown = 0.02;
+    var multi = new HobbingSettings {depths = [job.fullDepth / 2, job.fullDepth], shifts = [-5, 5], crown = 0.02};
     var crowned = new HobbingJob(spec, hob, 40, multi);
     check(crowned.passes.length == 2, "rough and finish passes");
     check(crowned.passes[0].centreDistance > crowned.passes[1].centreDistance, "infeed increases to finish");
@@ -140,10 +137,11 @@ class HobbingCamTests {
     rejects(() -> {
       new HobbingLimits(new Vec3(0, -20, -20), new Vec3(100, 20, 60), -1, 1, 2000, 120).check(job);
     }, "Hob spindle overspeed");
-    var binding = new MachineBinding("hobber-axes", "X", "Y", "Z", 0.02, new ToolpathChannels("", "hob"));
-    binding.spindleJointId = "spindle/B";
-    binding.gearJointIds = ["X", "Y", "Z", "swivel/A", "spindle/B", "table/C"];
-    binding.gearFollowers = ["table/C"];
+    var binding = new MachineBinding("hobber-axes", "X", "Y", "Z", 0.02, new ToolpathChannels("", "hob")) {
+      spindleJointId = "spindle/B",
+      gearJointIds = ["X", "Y", "Z", "swivel/A", "spindle/B", "table/C"],
+      gearFollowers = ["table/C"]
+    };
     for (id in ["spindle/B", "table/C"]) binding.gearEncoders.set(id,
       {latencyNs: 1000000, quantum: 2 * Math.PI / 8388608, loopHz: 4000});
     var lowered = new ToolpathLowering(binding).lower(job.program.ops), program = lowered.program;

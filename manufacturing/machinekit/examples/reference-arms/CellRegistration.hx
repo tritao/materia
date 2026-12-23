@@ -775,10 +775,11 @@ class CellRegistration {
               var review = curveReview(checks, routePath);
               proof = json(review);
               if (!review.clear) {
-                var search = new motionkit.planner.RrtConnect(space, 20261016 + routes.length);
-                search.maxIterations = 256;
-                search.shortcutRounds = 16;
-                search.visibilityCheckLimit = 128;
+                var search = new motionkit.planner.RrtConnect(space, 20261016 + routes.length) {
+                  maxIterations = 256,
+                  shortcutRounds = 16,
+                  visibilityCheckLimit = 128
+                };
                 var result = search.plan(start, end);
                 planner = StudyReport.row([
                   "iterations" => result.iterations,

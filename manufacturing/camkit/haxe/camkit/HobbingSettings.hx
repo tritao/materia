@@ -29,28 +29,29 @@ class HobbingSettings {
   public var stoppedSignal:String = "hob.stopped";
   public function new() {}
   public function copy():HobbingSettings {
-    var r = new HobbingSettings();
-    r.cuttingSpeed = cuttingSpeed;
-    r.feedPerRevolution = feedPerRevolution;
-    r.climb = climb;
-    r.depths = depths.copy();
-    r.shifts = shifts.copy();
-    r.blankOuterRadius = blankOuterRadius;
-    r.faceBottom = faceBottom;
-    r.clearance = clearance;
-    r.crown = crown;
-    r.crownChordTolerance = crownChordTolerance;
-    r.rapidFeed = rapidFeed;
-    r.infeed = infeed;
-    r.signalTimeout = signalTimeout;
-    r.xAxis = xAxis;
-    r.yAxis = yAxis;
-    r.zAxis = zAxis;
-    r.tiltJoint = tiltJoint;
-    r.hobJoint = hobJoint;
-    r.tableJoint = tableJoint;
-    r.readySignal = readySignal;
-    r.stoppedSignal = stoppedSignal;
+    var r = new HobbingSettings {
+      cuttingSpeed,
+      feedPerRevolution,
+      climb,
+      depths = depths.copy(),
+      shifts = shifts.copy(),
+      blankOuterRadius,
+      faceBottom,
+      clearance,
+      crown,
+      crownChordTolerance,
+      rapidFeed,
+      infeed,
+      signalTimeout,
+      xAxis,
+      yAxis,
+      zAxis,
+      tiltJoint,
+      hobJoint,
+      tableJoint,
+      readySignal,
+      stoppedSignal
+    };
     return r;
   }
 }

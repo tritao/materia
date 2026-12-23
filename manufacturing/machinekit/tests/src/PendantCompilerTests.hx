@@ -49,13 +49,7 @@ class PendantCompilerTests {
 
   public static function run():Void {
     // The generated wire class pins the same bytes as the Rust codec test.
-    var s = new PendantState();
-    s.sequence = 0x1234;
-    s.wheel_delta = -2;
-    s.position = 11;
-    s.step = 2;
-    s.buttons = 0x2A;
-    s.flags = 1;
+    var s = new PendantState {sequence = 0x1234, wheel_delta = -2, position = 11, step = 2, buttons = 0x2A, flags = 1};
     var b = s.encode(), expected = [0x34, 0x12, 0xFE, 0xFF, 0x0B, 0x02, 0x2A, 0x01];
     for (i in 0...8) if (b.get(i) != expected[i]) throw 'State byte $i is ${b.get(i)}';
     var back = PendantState.decode(b);
@@ -69,11 +63,12 @@ class PendantCompilerTests {
     var config = new PendantConfig();
     config.kind = 2;
     rejects("unknown config kind", () -> config.encode());
-    var negative = new PendantProfile();
-    negative.axes = [for (_ in 0...11) 255];
-    negative.timeout_ms = 50;
-    negative.host_timeout_ms = 250;
-    negative.step_units = [-1, 10, 100];
+    var negative = new PendantProfile {
+      axes = [for (_ in 0...11) 255],
+      timeout_ms = 50,
+      host_timeout_ms = 250,
+      step_units = [-1, 10, 100]
+    };
     var decoded = PendantProfile.decode(negative.encode());
     if (decoded.step_units[0] != -1 || decoded.step_units[2] != 100) throw "Signed 32-bit round trip";
 
@@ -105,9 +100,7 @@ class PendantCompilerTests {
     rejects("timeout", () -> PendantCompiler.compile(ReferenceOperatorProfiles.hobber(), [1, 10, 100], 0, 250));
 
     // Operator frames: layout, CRC and damage detection.
-    var state = new OperatorState();
-    state.sequence = 7;
-    state.jog_allowed = 1;
+    var state = new OperatorState {sequence = 7, jog_allowed = 1};
     var framed = new OperatorFrame(OperatorFrame.STATE, state.encode()).encode();
     if (framed.length != 16 || framed.get(0) != 0x4F || framed.get(4) != 4 || framed.get(6) != 4) throw "Frame layout";
     if (OperatorFrame.crc32(Bytes.ofString("123456789"), 9) != -873187034) throw "CRC check value"; // 0xCBF43926
@@ -127,14 +120,15 @@ class PendantCompilerTests {
       line("hobber", ReferenceOperatorProfiles.hobber())
     ].join("\n") + "\n";
     var h = PendantCompiler.compile(ReferenceOperatorProfiles.hobber(), [1, 10, 100], 50, 250);
-    var event = new PendantEvent();
-    event.sequence = 9;
-    event.axis = 2;
-    event.flags = 1;
-    event.distance = -50;
-    event.pressed = 8;
-    event.refusal = 6;
-    event.reason = 0;
+    var event = new PendantEvent {
+      sequence = 9,
+      axis = 2,
+      flags = 1,
+      distance = -50,
+      pressed = 8,
+      refusal = 6,
+      reason = 0
+    };
     var frames = [
       "state-allowed " + hex(framed),
       "event-move " + hex(new OperatorFrame(OperatorFrame.EVENT, event.encode()).encode()),

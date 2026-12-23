@@ -61,9 +61,10 @@ class TrackedWeldingGpuTests {
     var axes = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
     for (i in 0...3) {
       var child = model.addLink(new Link('axis$i'));
-      var joint = new Joint('q$i', JointType.Prismatic, parent, child);
-      joint.axis = axes[i];
-      joint.limits = new JointLimits(-0.1, 0.1, 0.1, 100, 1.0);
+      var joint = new Joint('q$i', JointType.Prismatic, parent, child) {
+        axis = axes[i],
+        limits = new JointLimits(-0.1, 0.1, 0.1, 100, 1.0)
+      };
       if (i == 0) joint.parentFramePosition = [0.2, 0, 0];
       model.addJoint(joint);
       parent = child;

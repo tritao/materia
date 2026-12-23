@@ -100,10 +100,11 @@ class HandlingPlanRunner implements robotkit.autonomy.skill.HandlingRunner {
       0.002,
       0.02,
       ikTolerance == null ? new IkTolerance(2e-3, 5e-3, 300, 0.03) : ikTolerance,
-      pathPlanner);
-    compiler.planningAssumptions = planning.assumptions.copy();
-    compiler.angularResolution = ANGULAR_RESOLUTION;
-    compiler.planCheck = planning.check();
+      pathPlanner) {
+        planningAssumptions = planning.assumptions.copy(),
+        angularResolution = ANGULAR_RESOLUTION,
+        planCheck = planning.check()
+      };
     var motion = new ManipulatorMotion(robot, compiler, _ -> null, eventSource, indices);
     // Arm joint values are relative to the robot's starting pose.
     return new HandlingPlanRunner(motion,

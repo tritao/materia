@@ -66,16 +66,12 @@ class PendantCompiler {
     }
     var labels:Array<Bytes> = [];
     for (position in 1...OperatorProfile.PENDANT_POSITIONS + 1) {
-      var entry = new PendantConfig();
-      entry.kind = ConfigKind.axis;
-      entry.index = position;
+      var entry = new PendantConfig {kind = ConfigKind.axis, index = position};
       fill(entry.text, p.pendantLabel(position));
       labels.push(entry.encode());
     }
     for (i in 0...OperatorProfile.KEYS) {
-      var entry = new PendantConfig();
-      entry.kind = ConfigKind.key;
-      entry.index = i;
+      var entry = new PendantConfig {kind = ConfigKind.key, index = i};
       fill(entry.text, p.keys[i].label);
       labels.push(entry.encode());
     }

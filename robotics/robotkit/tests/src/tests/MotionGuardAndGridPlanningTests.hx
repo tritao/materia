@@ -50,13 +50,15 @@ class MotionGuardAndGridPlanningTests {
     var baseLink = model.addLink(new Link("base", "base"));
     var leftLink = model.addLink(new Link("left wheel", "left-wheel"));
     var rightLink = model.addLink(new Link("right wheel", "right-wheel"));
-    var left = new Joint("left wheel", JointType.Continuous, baseLink, leftLink, "joint/left-wheel");
-    left.axis = [0.0, 1.0, 0.0];
-    left.limits = new JointLimits(-100.0, 100.0, 20.0, 100.0);
+    var left = new Joint("left wheel", JointType.Continuous, baseLink, leftLink, "joint/left-wheel") {
+      axis = [0.0, 1.0, 0.0],
+      limits = new JointLimits(-100.0, 100.0, 20.0, 100.0)
+    };
     model.addJoint(left);
-    var right = new Joint("right wheel", JointType.Continuous, baseLink, rightLink, "joint/right-wheel");
-    right.axis = [0.0, 1.0, 0.0];
-    right.limits = new JointLimits(-100.0, 100.0, 20.0, 100.0);
+    var right = new Joint("right wheel", JointType.Continuous, baseLink, rightLink, "joint/right-wheel") {
+      axis = [0.0, 1.0, 0.0],
+      limits = new JointLimits(-100.0, 100.0, 20.0, 100.0)
+    };
     model.addJoint(right);
     profile.mobileBase = new RobotMobileConfiguration(RobotDriveConfiguration.Differential("joint/left-wheel",
       "joint/right-wheel", 0.1, 0.5),
