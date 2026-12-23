@@ -1,5 +1,6 @@
 version = 1
 sourceRoots = ["haxe"]
+rootPackage = "stockkit"
 
 [package]
 name = "stockkit"

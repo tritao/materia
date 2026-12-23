@@ -1,5 +1,6 @@
 version = 1
 sourceRoots = ["haxe"]
+rootPackage = "kinematicskit.native"
 [package]
 name = "kinematicskit-native"
 

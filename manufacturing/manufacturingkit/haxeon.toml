@@ -1,5 +1,6 @@
 version = 1
 sourceRoots = ["haxe/src"]
+rootPackage = "materia"
 [package]
 name = "manufacturingkit"
 

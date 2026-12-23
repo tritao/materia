@@ -1,3 +1,4 @@
 version = 1
+rootPackage = "steelkit"
 [package]
 name = "steelkit"

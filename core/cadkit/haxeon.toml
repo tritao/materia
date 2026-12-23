@@ -1,5 +1,6 @@
 version = 1
 sourceRoots = ["haxe/src"]
+rootPackage = "cadkit"
 [package]
 name = "cadkit"
 

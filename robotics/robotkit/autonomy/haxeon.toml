@@ -1,5 +1,6 @@
 version = 1
 sourceRoots = ["haxe"]
+rootPackage = "robotkit"
 [package]
 name = "robotkit-autonomy"
 

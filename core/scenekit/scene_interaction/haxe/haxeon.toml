@@ -1,5 +1,6 @@
 version = 1
 sourceRoots = ["src"]
+rootPackage = "nativekit.scene.gizmo"
 
 [package]
 name = "scenekit-gizmo"

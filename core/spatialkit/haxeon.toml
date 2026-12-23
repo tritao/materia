@@ -1,5 +1,6 @@
 version = 1
 sourceRoots = ["haxe"]
+rootPackage = "spatialkit"
 [package]
 name = "spatialkit"
 

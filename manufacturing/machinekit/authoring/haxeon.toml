@@ -1,5 +1,6 @@
 version = 1
 sourceRoots = ["src"]
+rootPackage = "machinekit.authoring"
 
 [package]
 name = "machinekit.authoring"

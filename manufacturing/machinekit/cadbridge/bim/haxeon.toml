@@ -1,5 +1,6 @@
 version = 1
 sourceRoots = ["haxe"]
+rootPackage = "cadbridge.bim"
 [package]
 name = "cadbridge-bim"
 
