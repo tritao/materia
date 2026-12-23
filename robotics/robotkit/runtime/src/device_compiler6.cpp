@@ -609,8 +609,12 @@ CompiledDevicePlan6 compile_once(
                     const double actual[]{c.c0,c.c1,c.c2,c.c3,c.c4,c.c5};
                     std::array<long double,3> derivatives{};
                     if(!motionkit::bound_polynomial_derivatives(actual,wire_degree,device_duration_seconds,derivatives) ||
-                        derivatives[0]*layout[actuator].steps_per_unit*layout[actuator].min_step_ticks>step_tick_hz)
+                        derivatives[0]*layout[actuator].steps_per_unit*layout[actuator].min_step_ticks>step_tick_hz) {
+                        // Like a jerk excess, this comes from fitting the phase to the tick grid: a source that itself
+                        // keeps the rate may still be refitted across a moved phase boundary.
+                        if(clock_refit)*clock_refit=true;
                         return reject(DeviceCompileFailure6::StepRate,"clock-grid C2 fit exceeds actuator step rate");
+                    }
                 }
             }
             wire.coefficients.push_back(c);
