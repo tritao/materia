@@ -21,6 +21,8 @@ import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiEvent.UiModifier;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.core.ViewRoot;
+import haxeon.ui.semantics.Semantics;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.style.StyleType;
 import std.Observable;
 
@@ -80,6 +82,7 @@ class SheetView implements Stateful<SheetState> {
     style.height = LayoutAxis.grow();
     final node = context.createNode(context.rootId("sheet"), LayoutVisualKind.Custom, style);
     node.focusable = true;
+    node.semantics = new Semantics(AccessibilityRole.Image, "Drawing sheet view");
     final t = context.theme.tokens;
     final fonts = context.fonts;
     final plan = editor.plan;

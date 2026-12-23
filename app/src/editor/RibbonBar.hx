@@ -97,7 +97,7 @@ class RibbonModel implements Observable {
  * Tabs sit inline inside the main File bar (2 bars total, 1 bar when collapsed).
  */
 class RibbonBar {
-  /** Inline ribbon tab buttons for the main header bar. */
+  /** Inline ribbon tab buttons for the main header bar, on further rows where one is too narrow for them. */
   public static function tabsView(model:RibbonModel,
       tabs:Array<RibbonTab>,
       invalidate:Void->Void):View {
@@ -116,7 +116,9 @@ class RibbonBar {
         null, selected ? "Click to collapse ribbon" : "Show " + tab.label + " tools")));
     }
     var rowStyle = new LayoutStyle();
+    rowStyle.width = LayoutAxis.grow();
     rowStyle.direction = LayoutDirection.LeftToRight;
+    rowStyle.wrapMode = LayoutWrapMode.Wrap;
     rowStyle.childAlignY = LayoutAlignmentY.Center;
     rowStyle.childGap = 2.0;
     return new Row(items, rowStyle);

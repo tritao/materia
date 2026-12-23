@@ -266,14 +266,13 @@ class ArchKitPanel {
       tokens:ThemeTokens):View {
     var style = new LayoutStyle();
     style.width = LayoutAxis.grow();
-    style.height = LayoutAxis.fixed(28.0);
+    style.height = LayoutAxis.fit(28.0);
     style.direction = LayoutDirection.LeftToRight;
     style.childAlignY = LayoutAlignmentY.Center;
     style.padding = new Insets(8.0, 2.0, 8.0, 2.0);
     style.background = tokens.surface;
     return new Row([
       new Keyed("tabs", app.editor.RibbonBar.tabsView(state.ribbon, tabs, () -> {})),
-      new Keyed("spacer", new Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1.0))),
       new Keyed("collapse", app.editor.RibbonBar.collapseButton(state.ribbon, () -> {}))
     ], style);
   }
@@ -759,10 +758,12 @@ class ArchKitPanel {
           accessibilityLabel: "Saved elevations")),
         new Keyed("elevationName", new TextField(view.name, value -> view.name = value,
           floors, "Elevation name", placeholder: "Elevation name")),
-        new Keyed("saveElevation", new Button(view.active == null ? "Save" : "Update", null, () -> view.save(state)))
+        new Keyed("saveElevation", new Button(view.active == null ? "Save" : "Update", null, () -> view.save(state),
+          accessibilityLabel: view.active == null ? "Save elevation" : "Update elevation"))
       ];
       if (view.active != null)
-        library.push(new Keyed("removeElevation", new Button("Delete", null, () -> view.remove(state))));
+        library.push(new Keyed("removeElevation", new Button("Delete", null, () -> view.remove(state),
+          accessibilityLabel: "Delete elevation")));
       return new Column([
         new Keyed("toolbar", new Row(topControls, drawingBarStyle(tokens))),
         new Keyed("divider", dividerH(tokens)),
@@ -810,9 +811,10 @@ class ArchKitPanel {
         library.push(new Keyed("sectionName", new TextField(cut.name, value -> cut.name = value,
           floors, "Section name", placeholder: "Section name")));
         library.push(new Keyed("saveSection", new Button(cut.active == null ? "Save" : "Update", null,
-          () -> cut.save(state))));
+          () -> cut.save(state), accessibilityLabel: cut.active == null ? "Save section" : "Update section")));
         if (cut.active != null)
-          library.push(new Keyed("removeSection", new Button("Delete", null, () -> cut.remove(state))));
+          library.push(new Keyed("removeSection", new Button("Delete", null, () -> cut.remove(state),
+            accessibilityLabel: "Delete section")));
         terrainKey(state, library, tokens, true);
       }
       return new Column([
@@ -1492,13 +1494,12 @@ class ArchKitPanel {
     style.width = LayoutAxis.grow();
     style.height = LayoutAxis.grow();
 
-    // 38px header bar aligned with the 2D Plan and 3D Viewport toolbars.
+    // 38px header bar aligned with the 2D Plan and 3D Viewport toolbars. The title takes the room the buttons leave.
     final title = selected == null ? "Building" : selected.label;
     final headerItems:Array<Keyed> = [
-      new Keyed("title", new haxeon.ui.widgets.text.MiddleEllipsisText(title, false,
+      new Keyed("title", new SizedBox(new haxeon.ui.widgets.text.MiddleEllipsisText(title, false,
         TextStyleOverride.combine(TextStyleOverride.text(haxeon.ui.Length.px(12.0)),
-        TextStyleOverride.foreground(tokens.textPrimary)))),
-      new Keyed("spacer", new Spacer(LayoutAxis.grow(), LayoutAxis.fixed(1.0))),
+        TextStyleOverride.foreground(tokens.textPrimary))), LayoutAxis.grow(48.0, 0.0, 1.0, 0.0), LayoutAxis.fit())),
       new Keyed("assemblies", toolbarButton("", IconName.Hierarchy, "Assemblies",
         () -> state.assemblies.show(state.plan, scene.selectedId))),
       new Keyed("types", toolbarButton("", IconName.FolderOpen, "Opening types",
@@ -1519,7 +1520,7 @@ class ArchKitPanel {
       headerItems.push(new Keyed("code", toolbarButton("", IconName.Terminal, "Open HXD code", openCode)));
 
     final rows:Array<Keyed> = [
-      new Keyed("header", new Row(headerItems, primaryBarStyle(tokens))),
+      new Keyed("header", new Row(headerItems, drawingBarStyle(tokens))),
       new Keyed("divider", dividerH(tokens))
     ];
 

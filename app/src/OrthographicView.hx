@@ -21,6 +21,8 @@ import haxeon.ui.core.Stateful;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.core.ViewRoot;
+import haxeon.ui.semantics.Semantics;
+import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.style.StyleType;
 import haxeon.ui.theme.ThemeTokens;
 
@@ -98,6 +100,8 @@ class OrthographicView implements Stateful<OrthographicState> {
     style.height = LayoutAxis.grow();
     final node = context.createNode(context.rootId("section"), LayoutVisualKind.Custom, style);
     node.focusable = true;
+    node.semantics = new Semantics(AccessibilityRole.Image,
+      exterior ? archkit.NamedElevation.title(editor.elevation.side) + " elevation" : "Section view");
     final tokens = context.theme.tokens;
     final fonts = context.fonts;
     node.onPaint((canvas, bounds) -> paint(state, canvas, fonts, tokens, bounds.width, bounds.height));

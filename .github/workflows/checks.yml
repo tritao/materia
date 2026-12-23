@@ -604,3 +604,93 @@ jobs:
         run: >-
           haxeon/scripts/haxeon workspace test --workspace materia.workspace.toml
           --exclude-tag native,cadkit,mujoco,opencv,peer,web --jobs 4
+
+  # The editor with all its native libraries, driven without a window or display.
+  app-usability:
+    name: App usability journeys (strict)
+    runs-on: ubuntu-latest
+    # Compiling OCCT takes most of the time, and only happens when its cache is empty.
+    timeout-minutes: 180
+    env:
+      CCACHE_COMPRESS: "true"
+      CCACHE_MAXSIZE: "1G"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-haxeon
+      # Every submodule but Haxeon, checked out above, and pcbkit, a private repository the editor builds without.
+      - name: Check out the native kits' submodules
+        run: |
+          set -euo pipefail
+          paths=$(git config -f .gitmodules --get-regexp '\.path$' | cut -d' ' -f2 | grep -vE '^haxeon$|(^|/)pcbkit$')
+          git submodule update --init --depth 1 --jobs 8 $paths
+          git -C "$(grep '/eaik$' <<< "$paths")" submodule update --init --depth 1 CPP/external/ik-geo
+          git -C haxeon submodule update --init --depth 1 packages/animation/native/vendor/{cgltf,ozz-animation,stb}
+          git -C haxeon/vendor/nativekit submodule update --init --depth 1 vendor/sokol \
+            modules/canvas/vendor/{budouxc,harfbuzz,libunibreak,nanovg,sheenbidi,skribidi}
+      # The audit measures text with the system's fonts, so the runner gets the ones the layouts are checked with.
+      - name: Install native dependencies and fonts
+        run: |
+          sudo apt-get install -y ccache pkg-config libgtk-3-dev libgl-dev libfontconfig-dev libcurl4-openssl-dev \
+            libeigen3-dev libboost-dev zlib1g-dev fonts-noto-core fonts-noto-color-emoji fonts-dejavu-core fonts-dejavu-mono
+          fc-match sans-serif
+          fc-match monospace
+      - name: Locate the prebuilt libraries
+        id: native
+        run: |
+          set -euo pipefail
+          export MATERIA_CACHE_DIR="$RUNNER_TEMP/materia-cache"
+          occt=$(core/cadkit/scripts/build-occt-prefix.sh --print-prefix)
+          sources=$(git ls-files --stage -- haxeon '*/vendor/*' '*CMakeLists.txt' '*.cmake' '*.c' '*.cpp' '*.h' '*.hpp' \
+            ':(exclude)core/cadkit/third_party' | git hash-object --stdin)
+          echo "occt=$occt" >> "$GITHUB_OUTPUT"
+          echo "sources=$sources" >> "$GITHUB_OUTPUT"
+          {
+            echo "MATERIA_CACHE_DIR=$MATERIA_CACHE_DIR"
+            echo "CADKIT_OCCT_DIR=$occt"
+            echo "VISIONKIT_OPENCV_DIR=$RUNNER_TEMP/visionkit-opencv"
+            echo "CCACHE_DIR=$RUNNER_TEMP/ccache"
+          } >> "$GITHUB_ENV"
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-${{ runner.os }}-app-${{ steps.native.outputs.sources }}
+          restore-keys: |
+            ccache-${{ runner.os }}-app-
+      # Saved as soon as it is built, so that a failing journey does not make the next run compile OCCT again.
+      - name: Restore CadKit's OCCT
+        id: cadkit-occt
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ steps.native.outputs.occt }}
+          key: cadkit-occt-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('core/cadkit/scripts/build-occt-prefix.sh') }}-${{ steps.native.outputs.occt }}
+      - name: Build CadKit's OCCT
+        if: steps.cadkit-occt.outputs.cache-hit != 'true'
+        run: core/cadkit/scripts/build-occt-prefix.sh
+      - name: Save CadKit's OCCT
+        if: steps.cadkit-occt.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ steps.native.outputs.occt }}
+          key: ${{ steps.cadkit-occt.outputs.cache-primary-key }}
+      # VisionKit accepts only its own trimmed build of the OpenCV version it pins, so no Ubuntu package will do.
+      - name: Cache VisionKit's OpenCV
+        id: visionkit-opencv
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/visionkit-opencv
+          key: visionkit-opencv-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('robotics/visionkit/native/cmake/OpenCV.cmake') }}
+      - name: Build VisionKit's OpenCV
+        if: steps.visionkit-opencv.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          env -u VISIONKIT_OPENCV_DIR cmake -S robotics/visionkit/native -B build/ci/visionkit-opencv -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release -DVK_BUILD_TESTS=OFF -DVK_BUILD_CALIBRATE=OFF
+          cmake --build build/ci/visionkit-opencv --target vk_opencv_build
+          mv build/ci/visionkit-opencv/opencv-install "$RUNNER_TEMP/visionkit-opencv"
+      # --strict also fails on the audit's findings and observations, not only on a journey a user could not finish.
+      - name: Run the usability journeys
+        run: haxeon/scripts/haxeon run --project app/tests/usability/haxeon.toml -- --strict
+      - name: Show ccache statistics
+        if: always()
+        run: ccache --show-stats

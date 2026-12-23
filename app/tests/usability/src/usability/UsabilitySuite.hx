@@ -1392,8 +1392,8 @@ class UsabilitySuite {
         "the camera moves from its panel to the 3D view" + at);
       step("picture in picture" + at);
       if (escape) {
-        // Escape is the camera's while the focus is inside it.
-        editor.click("Zoom +", AccessibilityRole.Button);
+        zoomToLimit(editor, size == PART_WINDOWS[0], at);
+        // Escape is the camera's while the focus is inside it, also when the button that had it is now disabled.
         editor.pressKey(UiKey.Escape);
       } else editor.click("Close inspection camera", AccessibilityRole.Button);
       check(editor.find("Close inspection camera") == null
@@ -1401,6 +1401,17 @@ class UsabilitySuite {
         (escape ? "Escape" : "Close") + " closes the camera without docking it" + at);
       step("inspection camera closed" + at);
     }
+  }
+
+  /** Zooms in with the button, or out with the button and then the wheel, until that button is disabled. */
+  static function zoomToLimit(editor:UiDriver, closer:Bool, at:String):Void {
+    var button = closer ? "Zoom +" : "Zoom -";
+    editor.click(button, AccessibilityRole.Button);
+    if (closer) {
+      for (_ in 0...20) if (editor.enabled(button, AccessibilityRole.Button)) editor.click(button,
+        AccessibilityRole.Button);
+    } else editor.scroll("Inspection camera GPU view", 4000.0, AccessibilityRole.Image);
+    check(!editor.enabled(button, AccessibilityRole.Button), '"$button" stops at its limit' + at);
   }
 
   /** Types `text` over the field `label` and presses Enter. */
@@ -1434,6 +1445,7 @@ class UsabilitySuite {
       var at = resizePart(editor, size);
       repairCode(editor, at);
       editMaterial(editor, at);
+      lookThroughDrawings(editor, at);
     }
     resizePart(editor, PART_WINDOWS[0]);
     closeEveryTab(editor, folder);
@@ -1516,6 +1528,34 @@ class UsabilitySuite {
     check(editor.find(name, AccessibilityRole.TextField) == null, "Discard ends the form" + at);
     press(editor, "Properties");
     step("back to properties" + at);
+  }
+
+  /** Every plan ribbon tab, the Inspector of a picked element, and each drawing view fit the window. */
+  function lookThroughDrawings(editor:UiDriver, at:String):Void {
+    editor.click("2D Plan", AccessibilityRole.Tab);
+    // The ribbon opens on Model, and clicking the tab in front would collapse it.
+    for (tab in ["Structure", "Modify", "Views", "LGS", "Model"]) {
+      editor.click('Show $tab tools', AccessibilityRole.Button);
+      step("plan ribbon " + tab + at);
+    }
+    editor.click("2D floor plan", AccessibilityRole.Image);
+    check(editor.visible("Delete selected element", AccessibilityRole.Button), "a click on the plan picks a room" + at);
+    step("picked on the plan" + at);
+
+    choose(editor, "Document view", "Elevation");
+    check(editor.visible("South elevation", AccessibilityRole.Image), "the elevation says which side it shows" + at);
+    step("elevation" + at);
+    choose(editor, "Document view", "Section");
+    editor.click("Apply section offset", AccessibilityRole.Button);
+    check(editor.visible("Section view", AccessibilityRole.Image), "the section has a name" + at);
+    step("section" + at);
+    choose(editor, "Document view", "Sheet");
+    editor.click("New drawing sheet", AccessibilityRole.Button);
+    check(editor.visible("Drawing sheet view", AccessibilityRole.Image), "the sheet has a name" + at);
+    step("sheet" + at);
+    editor.click("Undo", AccessibilityRole.Button);
+    choose(editor, "Document view", "Plan");
+    editor.click("Code", AccessibilityRole.Tab);
   }
 
   /** Two files of one name show their folders, and closing the last tab leads to the Start page. */

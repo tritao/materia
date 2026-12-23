@@ -8,6 +8,7 @@ import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
+import haxeon.ui.core.NodeId;
 import haxeon.ui.core.RootModifier;
 import haxeon.ui.core.UiEvent;
 import haxeon.ui.core.UiKey;
@@ -40,6 +41,8 @@ import haxeon.ui.widgets.text.Text;
   var simulationRevision = -1;
   var simulationActive = false;
   var shownPreview:Null<app.ProjectKinematicPreview> = null;
+  @:unobservable var zoomInId:Null<NodeId> = null;
+  @:unobservable var zoomOutId:Null<NodeId> = null;
   public function new() {}
   public function showDocked():Void setOverlay(false);
   function setOverlay(value:Bool):Void {
@@ -75,6 +78,7 @@ import haxeon.ui.widgets.text.Text;
       viewport.setCosmeticThreads(false);
       viewport.onInspectionZoom = next -> {
         zoom = next;
+        keepZoomFocus(app);
         app.invalidateView();
       };
       this.viewport = viewport;
@@ -102,9 +106,20 @@ import haxeon.ui.widgets.text.Text;
   public function requestPaintPatch():Bool {
     return viewport == null || viewport.updateRetainedPaint();
   }
-  function zoomTo(viewport:EditorPerspectiveViewport, scale:Float):Void {
+  function zoomTo(app:ReferenceEditorApp, viewport:EditorPerspectiveViewport, scale:Float):Void {
     zoom = Math.max(NEAREST, Math.min(FARTHEST, scale));
     viewport.setPresentationZoom(zoom);
+    keepZoomFocus(app);
+    app.invalidateView();
+  }
+
+  /** A zoom button at its limit is disabled and would drop the focus, and Escape with it, so the other one takes it. */
+  function keepZoomFocus(app:ReferenceEditorApp):Void {
+    var focused = app.ui.focus.focusedId;
+    var ending = zoom <= NEAREST ? zoomInId : zoom >= FARTHEST ? zoomOutId : null;
+    if (focused == null || ending == null || !focused.equals(ending)) return;
+    var other = zoom <= NEAREST ? zoomOutId : zoomInId;
+    if (other != null) _ = app.ui.focusWidget(other);
   }
 
   /** Picks the assembly view, or null without a presentation. */
@@ -192,15 +207,15 @@ import haxeon.ui.widgets.text.Text;
     // The viewport reports a wheel zoom through `zoom`, which this read follows.
     var _ = zoom;
     var scale = viewport.presentationZoom();
-    return [new Keyed("zoom-in", new Button("Zoom +", null, () -> {
-      zoomTo(viewport, viewport.presentationZoom() / ZOOM_STEP);
-      app.invalidateView();
-    }, scale > NEAREST)),
+    var closer = new Button("Zoom +", null, () -> zoomTo(app, viewport, viewport.presentationZoom() / ZOOM_STEP),
+      scale > NEAREST);
+    var farther = new Button("Zoom -", null, () -> zoomTo(app, viewport, viewport.presentationZoom() * ZOOM_STEP),
+      scale < FARTHEST);
+    return [
+      new Keyed("zoom-in", new RootModifier().onRoot(root -> zoomInId = root.id).modify(closer)),
       new Keyed("zoom-level", new Text('${Math.round(100 / scale)}%')),
-      new Keyed("zoom-out", new Button("Zoom -", null, () -> {
-      zoomTo(viewport, viewport.presentationZoom() * ZOOM_STEP);
-      app.invalidateView();
-    }, scale < FARTHEST))];
+      new Keyed("zoom-out", new RootModifier().onRoot(root -> zoomOutId = root.id).modify(farther))
+    ];
   }
 
   public function build(app:ReferenceEditorApp, inOverlay:Bool = false):View {
