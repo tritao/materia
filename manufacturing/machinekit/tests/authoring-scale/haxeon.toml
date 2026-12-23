@@ -10,3 +10,6 @@ name = "machinekit-authoring-scale"
 [dependencies]
 "machinekit" = { workspace = true }
 "machinekit.authoring" = { workspace = true }
+
+[lint]
+disable = ["no-unsafe-cast"]

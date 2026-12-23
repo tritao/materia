@@ -13,6 +13,3 @@ robotkit-remote = { workspace = true }
 robotkit-serial = { workspace = true }
 spatialkit = { workspace = true }
 visionkit = { workspace = true }
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

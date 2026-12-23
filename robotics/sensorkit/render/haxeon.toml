@@ -8,6 +8,3 @@ name = "sensorkit-render"
 [dependencies]
 scenekit = { workspace = true }
 sensorkit-laser = { workspace = true }
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

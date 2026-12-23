@@ -15,6 +15,3 @@ motionkit-robot = { workspace = true }
 projectkit = { workspace = true }
 robotkit-core = { workspace = true }
 robotkit-serial = { workspace = true }
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

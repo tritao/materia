@@ -15,6 +15,3 @@ robotkit-sim = { workspace = true }
 scenekit = { workspace = true }
 simkit = { workspace = true }
 spatialkit = { workspace = true }
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

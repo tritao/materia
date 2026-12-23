@@ -20,6 +20,3 @@ simkit = { workspace = true }
 spatialkit = { workspace = true }
 stockkit = { workspace = true }
 toolpathkit = { workspace = true }
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

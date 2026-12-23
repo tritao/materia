@@ -4,6 +4,9 @@ buildDir = "build/workspace"
 [defaults]
 warningsAsErrors = true
 
+[defaults.lint]
+enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]
+
 [dependencies]
 animkit = { path = "sim/animkit" }
 app = { path = "app" }

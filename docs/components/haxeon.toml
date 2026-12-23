@@ -14,3 +14,6 @@ machinekit = { workspace = true }
 indent = "spaces"
 indentWidth = 2
 lineWidth = 120
+
+[lint]
+disable = ["no-dynamic"]

@@ -67,4 +67,4 @@ indentWidth = 2
 lineWidth = 120
 
 [lint]
-enable = ["no-unsafe-cast", "no-untyped"]
+disable = ["no-dynamic"]

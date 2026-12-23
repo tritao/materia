@@ -17,3 +17,6 @@ manufacturingkit = { workspace = true }
 projectkit = { workspace = true }
 robotkit-autonomy = { workspace = true }
 toolpathkit = { workspace = true }
+
+[lint]
+disable = ["no-unsafe-cast", "no-dynamic"]

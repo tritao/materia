@@ -9,6 +9,3 @@ name = "bimkit.geometry"
 "bimkit.core" = { workspace = true }
 "bimkit" = { workspace = true }
 "cadkit" = { workspace = true }
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

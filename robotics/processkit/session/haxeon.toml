@@ -23,6 +23,3 @@ sensorkit-laser = { workspace = true }
 simkit = { workspace = true }
 spatialkit = { workspace = true }
 visionkit = { workspace = true }
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

@@ -13,6 +13,3 @@ haxeon-platform = { workspace = true }
 processkit = { workspace = true }
 robotkit-core = { workspace = true }
 spatialkit = { workspace = true }
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

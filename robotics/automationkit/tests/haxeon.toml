@@ -16,3 +16,6 @@ robotkit-sim = { workspace = true }
 
 [native]
 cmake = { target = "robotd_native", inputs = ["${workspace}/robotics/robotkit/robotd/native/CMakeLists.txt", "${workspace}/robotics/robotkit/CMakeLists.txt", "${workspace}/robotics/robotkit/runtime/CMakeLists.txt", "${workspace}/robotics/robotkit/runtime/include/robotkit_runtime.h", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt", "${workspace}/sim/simkit/CMakeLists.txt"], libraries = ["nativekit", "nativekit_scene", "nativekit_sim_core", "trajectory_core", "robotkit_runtime", "robotkit_inference"], source = "${workspace}/robotics/robotkit/robotd/native" }
+
+[lint]
+disable = ["no-unsafe-cast", "no-dynamic"]

@@ -9,6 +9,3 @@ name = "robotkit-remote"
 haxeon-platform = { workspace = true }
 robotkit-core = { workspace = true }
 trajectorykit = { workspace = true }
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

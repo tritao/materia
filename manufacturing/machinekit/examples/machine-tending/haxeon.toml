@@ -21,3 +21,6 @@ processkit = { workspace = true }
 projectkit = { workspace = true }
 robotkit = { workspace = true }
 toolpathkit = { workspace = true }
+
+[lint]
+disable = ["no-unsafe-cast", "no-dynamic"]

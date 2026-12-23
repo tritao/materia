@@ -3,6 +3,3 @@ sourceRoots = ["src"]
 nullSafety = "strict"
 [package]
 name = "materialkit"
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

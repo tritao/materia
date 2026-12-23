@@ -12,3 +12,6 @@ name = "machinekit-supplier-fasteners"
 cadkit = { workspace = true }
 machinekit = { workspace = true }
 materia-sourcing = { workspace = true }
+
+[lint]
+disable = ["no-unsafe-cast", "no-dynamic"]

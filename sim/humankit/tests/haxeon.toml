@@ -18,3 +18,6 @@ scenekit = { workspace = true }
 
 [native]
 cmake = { target = "animkit_tests_native", inputs = ["${workspace}/sim/animkit/tests/native/CMakeLists.txt", "${workspace}/haxeon/packages/animation/native/CMakeLists.txt", "${workspace}/haxeon/packages/animation/native/include/animkit.h", "${workspace}/haxeon/packages/animation/native/src/api.cpp", "${workspace}/haxeon/packages/animation/native/src/import.cpp", "${workspace}/haxeon/packages/animation/native/src/runtime.cpp", "${workspace}/haxeon/packages/animation/native/src/vendor.cpp", "${workspace}/core/scenekit/scene", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt"], libraries = ["nativekit", "nativekit_gpu", "nativekit_scene", "nativekit_scene_render", "animkit_core"], source = "${workspace}/sim/animkit/tests/native" }
+
+[lint]
+disable = ["no-unsafe-cast"]
