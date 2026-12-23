@@ -195,6 +195,7 @@ class RecipeContract {
       block "$root" {
         labels = 1
         children = [$allowed]
+        field "contract" { type = "String" required = false }
         field "version" { type = "Int" }
       }
       block "placement" {

@@ -1,6 +1,6 @@
 # Mechanical component authoring prototype
 
-This optional package binds MachineKit recipes to HXD types and occurrences. Use this package for generated hardware, inherited recipe parameters and fixed mates. ProjectKit’s [structural assembly contract](../../../core/projectkit/schemas/assembly.schema.hxd) also uses `.assembly.hxd`. The two contracts have different loaders. See the [assembly consolidation plan](../../../app/plans/ASSEMBLY_CONSOLIDATION.md). The desktop loader accepts registered recipes and project-scoped part references. The [example](../tests/authoring/motor-plates.hxd) is a test fixture for the [component authoring decision](../../../core/componentkit/ADR-001-component-authoring.md).
+This optional package binds MachineKit recipes to HXD types and occurrences. Use this package for generated hardware, inherited recipe parameters and fixed mates. ProjectKit’s [structural assembly contract](../../../core/projectkit/schemas/assembly.schema.hxd) also uses `.assembly.hxd`. The two contracts have different loaders, chosen by their [content](../../../core/projectkit/README.md#assembly-authoring-contracts). See the [assembly consolidation plan](../../../app/plans/ASSEMBLY_CONSOLIDATION.md). The desktop loader accepts registered recipes and project-scoped part references. The [example](../tests/authoring/motor-plates.hxd) is a test fixture for the [component authoring decision](../../../core/componentkit/ADR-001-component-authoring.md).
 
 ```haxe
 final binding = RecipeContract.compile(MotorPlate.recipeType()).unwrap();
@@ -74,6 +74,21 @@ The example rule applies to the motor mount fixture. A host can also run `valida
 [MotorMountChecks](../haxe/src/machinekit/assembly/MotorMountChecks.hx) runs on the solved assembly before an HXD candidate can be published. Direct MachineKit callers can use `MotorMountChecks.check(assembly)` to obtain the same diagnostics. The checks apply to a motor mounted directly on a MotorPlate and screws seated on that plate's motor bolt holes. They accept either mate direction and allow empty holes during construction.
 
 The checker compares the motor's mounting pattern and pilot against the plate. It checks seat occupancy, head placement, thread compatibility, shank clearance, minimum engagement and remaining tip clearance. It rejects a direct screw into a drilled flange. Through bolts with nuts, spacers, rail mounts, collision analysis and strength qualification are outside this check.
+
+## Structural copy (prototype)
+
+[RecipeStructureCopy](src/RecipeStructureCopy.hx) maps an accepted recipe assembly to ProjectKit's definition and state plus domain bindings. Call it explicitly. It reads the document and writes nothing.
+
+```haxe
+final copy = RecipeStructureCopy.of(recipeDocument).unwrap();
+for (check in copy.report) if (!check.ok) trace(check.name + ": " + check.detail);
+```
+
+- `header` and `blocks` keep aliases, type references, explicit overrides, link IDs and mates, with formulas as source text. An absent field is still inherited.
+- `references` maps each block ID and authored reference to an occurrence, component, joint, binding or project document.
+- `report` rebuilds the recipe from the bindings and compares blocks, resolved parameters, definition, evaluated poses and purchase quantities. Check `equivalent()` before relying on a copy.
+
+The copy has no file format or version. Face and concentric mates have no structural equivalent, so `definition` alone is an evaluated snapshot. Comments and layout stay only in the original, which remains the editable owner.
 
 ## Diagnostics
 

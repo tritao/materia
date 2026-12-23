@@ -5,6 +5,8 @@ schema "assembly" {
   block "assembly" {
     labels = 1
     children = ["param", "component", "group", "occurrence", "mate", "joint", "coupling", "state"]
+    // Optional explicit authoring contract, read by `AssemblyContract`.
+    field "contract" { type = "String" required = false }
     field "version" { type = "Int" default = 13 }
     field "length_unit" { type = "String" default = "mm" }
     field "description" { type = "String" required = false }

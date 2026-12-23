@@ -6,6 +6,7 @@ import cadkit.parametric.DocumentHxd;
 import cadkit.parametric.DocumentHxdSchema.HxdPart;
 import cadkit.parametric.ParameterKind;
 import cadkit.sketch.edit.DimensionInput;
+import materia.hxd.AssemblyContract;
 import materia.hxd.AssemblyHxd;
 import materia.hxd.AssemblyHxdSchema.HxdAssembly;
 import std.document.Document;
@@ -318,6 +319,15 @@ class HxdDocumentSession {
 
   /** Open an `.assembly.hxd` kinematic assembly document from source text. */
   public static function openAssembly(source:String, ?path:String):Result<HxdDocumentSession, String> {
+    // Both contracts use `.assembly.hxd`, so decide from the content before compiling.
+    final parsed = switch Document.parse(source) {
+      case Ok(value): value;
+      case Err(problem): return Err(problem.describe(source));
+    };
+    switch try AssemblyContract.resolve(parsed) {
+      case Structural:
+      case Recipe: return Err("This is a recipe assembly. Open it through its project, not the structural editor.");
+    }
     final initial = try AssemblyHxd.parse(source);
     final state = new AssemblyState(initial);
     final hooks:HxdSessionHooks<HxdAssembly> = {onValidate: (_: HxdDocument<HxdAssembly>,

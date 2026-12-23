@@ -338,6 +338,12 @@ class ProjectDocumentSession implements Observable {
 
   function openMechanical(absolute:Null<String>, parsed:std.document.Document, parts:Null<Map<String, String>>,
       background:Bool = false):Void {
+    // Open, reopen and refresh all decide the contract here, before any generator can run.
+    switch materia.hxd.AssemblyContract.resolve(parsed) {
+      case Ok(Recipe):
+      case Ok(Structural): throw new Exception(structuralCapability(parsed));
+      case Err(reason): throw new Exception(reason);
+    }
     final recipe = switch machinekit.authoring.RecipeDocument.loadRegistered(parsed, parts) {
       case Ok(value): value;
       case Err(reason): throw new Exception(reason);
@@ -382,6 +388,17 @@ class ProjectDocumentSession implements Observable {
       project.close();
       throw error;
     }
+  }
+
+  /** The structural compiler reports the document's own errors first. A valid one still has no solids. */
+  static function structuralCapability(parsed:std.document.Document):String {
+    final compiled = switch materia.hxd.AssemblyHxd.parse(parsed.source) {
+      case Ok(value): value;
+      case Err(reason): return "Structural assembly: " + reason;
+    };
+    return 'Structural assembly "${compiled.definition.id}" (${materia.hxd.AssemblyContract.STRUCTURAL}) has no '
+      + "geometry the project viewport can build: it describes components, connectors and joints, and part_source "
+      + "links are not loaded. The file was not changed. Edit it as HXD source.";
   }
 
   function openPart(absolute:Null<String>, source:String):Void {

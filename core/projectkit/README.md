@@ -30,6 +30,28 @@ portable assembly record; Materia evaluates tree-joint coordinates into preview
 poses. Generated project documents can persist an `AssemblyStateRecord` override
 separately from the source assembly definition.
 
+## Assembly authoring contracts
+
+Structural and recipe assemblies both use an `assembly` root and `.assembly.hxd`.
+[`AssemblyContract`](src/materia/hxd/AssemblyContract.hx) picks the compiler from
+the content, never from the file name, before anything compiles or generates.
+
+| Contract | Recognized blocks | Version |
+| --- | --- | --- |
+| `projectkit.structure` | `param`, `component`, `group`, `occurrence`, `mate`, `joint`, `coupling`, `state` | 13, or omitted |
+| `machinekit.recipe` | `recipe`, `linkedPart`, `placement`, `fixedMate`, `faceMate`, `coaxialMate` | 1, required |
+
+A `components` root is always a recipe. A new document with no recognized blocks
+should say which it is, for example `contract = "projectkit.structure"`. Without
+that field, only `version = 13` identifies it. Mixed blocks, a field that
+contradicts the blocks, unknown values and other versions are rejected with the
+source line. A failure in the chosen compiler is final.
+
+The desktop project view builds recipe assemblies only. A valid structural
+assembly has no solids there, so opening, reopening or refreshing it reports that
+and leaves the file and the open document alone. `HxdDocumentSession` edits
+structural assemblies and refuses recipes.
+
 ## Kinematic definitions
 
 `AssemblyDefinition` is the versioned kinematic model alongside the legacy

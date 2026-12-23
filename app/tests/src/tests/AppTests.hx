@@ -39,6 +39,7 @@ class AppTests {
       },
       {name: "DesignHostTests", run: DesignHostTests.run},
       {name: "DesignProjectTests", run: DesignProjectTests.run},
+      {name: "AssemblyContractTests", run: AssemblyContractTests.run},
       {name: "ProjectUiFrameTests", run: ProjectUiFrameTests.run},
       {name: "SceneAtomicityTests", run: () -> checkExit("SceneAtomicityTests", SceneAtomicityTests.main)},
       {name: "ProjectDocumentTests", run: () -> checkExit("ProjectDocumentTests", ProjectDocumentTests.main)},
