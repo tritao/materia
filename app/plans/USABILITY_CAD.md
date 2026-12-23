@@ -11,12 +11,13 @@ were run. Every finding was checked against the code it cites. Findings marked
 Of the cited files, `HierarchyPanel.hx`, `Main.hx` and `SceneDocumentController.hx`
 had uncommitted changes, so their line numbers may move.
 
-**Status updated 2026-12-23**, after wave 7 in `18d99ddb99`. Every P0 is **Done**: P0-1,
-P0-2, P0-3 and P0-7 in `44179b120` (wave 6D), P0-4, P0-5 and P0-6 in `18d99ddb99`. The
-fixes were read in the code. `UsabilitySuite --strict` passes 15 of 15 checks, three of
-them CAD journeys, with 0 findings across 84 frames. The journeys do not exercise P0-4,
-P0-5 or P0-6, and the "Done when" checks and scenarios C1 to C6 were not gone through in
-full. The P1 items were not rechecked.
+**Status updated 2026-12-23**, after waves 8 and 9. Every P0 is **Done**: P0-1, P0-2, P0-3
+and P0-7 in `44179b120` (wave 6D), P0-4, P0-5 and P0-6 in `18d99ddb99` (wave 7). Of the P1
+items, nine are **Done** and four **Partly done**, in `9fcec4b622` (wave 8: P1-1 to P1-6
+and P1-13) and `f060289d36` (wave 9: P1-7 to P1-12 and feature Rename). The fixes were read
+in the code. `UsabilitySuite` has five CAD journeys, and the wave 10 run of the whole suite
+passed `--strict` with 0 findings; it was not run again for this update. The "Done when"
+checks and scenarios C1 to C6 were not gone through in full.
 
 Wave 7 also fixed seven Start page examples: flexspline hobber, machine tending, machine
 tending controllers, mill, press brake, robot screwdriver and sheet router. Their
@@ -48,22 +49,22 @@ CAD dimension typing is in sketch core `SketchEditor.hx:331-395`.
 | P0-5 | A feature cannot be deleted | Done |
 | P0-6 | A part cannot be created in the editor | Done |
 | P0-7 | A failed sketch Apply shows nothing where the user clicked | Done |
-| P1-1 | "Edit sketch" and "Edit feature" open the same sketch in different modes | Not rechecked |
-| P1-2 | Look at sketch does not work in parts | Not rechecked |
-| P1-3 | Tool hints are computed but never drawn | Not rechecked |
-| P1-4 | Sketch status and constraints are hard to read | Not rechecked |
-| P1-5 | Dimension typing ignores the numeric keypad and cannot take units | Not rechecked |
-| P1-6 | Enter and Escape do nothing in feature forms | Not rechecked |
-| P1-7 | Pad and Pocket skip the preview every other feature has | Not rechecked |
-| P1-8 | The timeline shows numbers, not names or reasons | Not rechecked |
-| P1-9 | Refused double-clicks are silent | Not rechecked |
-| P1-10 | Suppress and move offer actions that will be refused | Not rechecked |
-| P1-11 | Face tools are at the bottom, and enabled for faces they reject | Not rechecked |
-| P1-12 | Recovery does not say what was lost, and repeats identical picks | Not rechecked |
-| P1-13 | The sketch toolbar lists every tool at once | Not rechecked |
+| P1-1 | "Edit sketch" and "Edit feature" open the same sketch in different modes | Done |
+| P1-2 | Look at sketch does not work in parts | Done |
+| P1-3 | Tool hints are computed but never drawn | Done |
+| P1-4 | Sketch status and constraints are hard to read | Done |
+| P1-5 | Dimension typing ignores the numeric keypad and cannot take units | Partly done |
+| P1-6 | Enter and Escape do nothing in feature forms | Done |
+| P1-7 | Pad and Pocket skip the preview every other feature has | Done |
+| P1-8 | The timeline shows numbers, not names or reasons | Partly done |
+| P1-9 | Refused double-clicks are silent | Done |
+| P1-10 | Suppress and move offer actions that will be refused | Partly done |
+| P1-11 | Face tools are at the bottom, and enabled for faces they reject | Done |
+| P1-12 | Recovery does not say what was lost, and repeats identical picks | Partly done |
+| P1-13 | The sketch toolbar lists every tool at once | Done |
 
-Suggested order: journeys for P0-4 to P0-6, then P1-1 and P1-6 (one consistent way in
-and out of an edit, following P0-3).
+Next: the rest of P1-12 (recovery), P1-10 (Suppress), P1-5 (units) and P1-8 (names), and a
+journey for P0-4.
 
 ## 1. P0: broken or confusing basics
 
@@ -206,7 +207,13 @@ one by naming its dependents.
 publishes it as one undo step, and `DocumentHxd.deleteSource` refuses a used step by name:
 "Delete Drill first • it depends on Drill pattern". Suppressed dependents count too.
 Deleting the output moves `output` to the solid the step modified; an output written as an
-expression is refused. Remaining: Rename was not added.
+expression is refused.
+
+**Rename: Done** in `f060289d36`. **Rename** beside Suppress opens a name field: Enter or
+**Rename** applies it as one undo step, Escape or **Cancel** leaves it. `DocumentHxd.renameSource`
+updates formulas that read the name, and points fields that named the feature at its ID. An
+empty, duplicate or too similar name is refused with the reason, and the field stays open. A
+feature without an ID or a name in the source must get one there first.
 
 ### P0-6. A part cannot be created in the editor
 
@@ -273,6 +280,9 @@ disappears (`HxdPartProject.hx:396-408`, `568-573`; `Main.hx:3285`).
 *Fix:* one action, always at the sketch's own step, with the timeline visible but
 disabled.
 
+**Status: Done.** A sketch step has only **Edit sketch**, which opens it at its own step
+(`HxdPartProject.editActiveSketch`) with the timeline visible but disabled.
+
 **P1-2. No Look at sketch in parts.** The automatic turn to face the sketch is
 skipped (`Main.hx:1850`), the button is hidden (`editor/SketchPanel.hx:173-177`), and
 the command is disabled, because it uses `canEditObjects`, which is false for any
@@ -281,12 +291,18 @@ fault. Drawing on a side face starts from whatever angle the camera had.
 *Fix:* give both commands the `shared` condition used by the tools, show the
 buttons, and turn the view when a face sketch starts.
 
+**Status: Done.** Look at and Slice use the `shared` condition and show for parts. Starting a
+sketch on a face turns the view to it and keeps the zoom (`Main.hx`).
+
 **P1-3. Hints are computed but not drawn.** Tools set texts such as "click the
 opposite corner" (sketch core `RectangleTool.hx:129`) and "click what to dimension,
 then empty space to place it" (`DimensionTool.hx:72`). In `app/src` the hint is read
 only to detect a change (`editor/SketchEditController.hx:532`). Neither the viewport
 nor `SketchAnnotationPainter` draws it.
 *Fix:* draw the hint near the cursor or beside the tool name.
+
+**Status: Done.** The hint shows in the viewport corner, after Apply and Cancel
+(`SketchPanel.corner`).
 
 **P1-4. Constraint feedback.**
 - The viewport label drops the solver status for parts and shows only the tool name
@@ -304,6 +320,11 @@ nor `SketchAnnotationPainter` draws it.
 *Fix:* show "Fully defined", "3 degrees of freedom" or "Conflict" beside Apply, draw
 conflicts in red, use authored names, let the list scroll, and show the field.
 
+**Status: Done.** The status shows beside Apply in words, in red for a conflict. Conflicting
+curves and points are drawn red (`EditorPerspectiveViewport.conflictingGeometry`). The list
+uses authored names and has no limit. A selected dimension has a value field in parts too,
+unless a formula sets it.
+
 **P1-5. Typing a dimension.** `keyName` recognises only main-row digits, `.` and `-`
 (`editor/SketchViewportInput.hx:60-78`), so keypad digits do nothing, while the
 floor-plan editor handles them (`DimensionEdit.hx:117-137`). `isNumberKey` admits no
@@ -313,6 +334,11 @@ forms accept units. The Inspector always shows millimetres
 *Fix:* map keypad and comma keys, accept text through the same parser as the forms,
 and use the part's unit in both places.
 
+**Status: Partly done.** Keypad digits, minus, decimal point and Enter work, and a comma is a
+decimal point (`SketchViewportInput.keyName`). Remaining: units cannot be typed over the
+sketch, because `SketchEditor.isNumberKey` still admits no letters, and the Inspector still
+always shows millimetres.
+
 **P1-13. Too many equal buttons.** The strip over the viewport lists every supported
 tool as a text button, in one ungrouped wrapping row
 (`editor/SketchPanel.hx:282-294`), and the Sketch panel repeats them all
@@ -320,6 +346,9 @@ tool as a text button, in one ungrouped wrapping row
 (sketch core `SketchKeymap.hx:9-40`).
 *Fix:* keep Select, Line, Rectangle, Circle, Arc, Trim and Dimension in the strip,
 leave the rest to the panel, and add tooltips with the key.
+
+**Status: Done.** The strip has the seven tools above; the panel keeps the full set, in
+groups. Both show the name and key on hover (`SketchPanel.toolButton`).
 
 ### Features and faces
 
@@ -329,6 +358,10 @@ Escape to Cancel, so only the buttons work. Undo is disabled for the whole draft
 without saying why (`editor/EditorDocumentCommands.hx:31`).
 *Fix:* Enter applies a valid preview, Escape cancels, and the Undo tooltip explains.
 
+**Status: Done.** In a form's text fields, Enter applies and Escape cancels
+(`HierarchyPanel.submitField`); a refused value keeps the form open. The Undo and Redo
+tooltips name the feature to apply or cancel first (`EditorDocumentCommands.historyBlock`).
+
 **P1-7. Pad and Pocket commit at once.** Every other feature opens a draft with a
 preview, Apply and Cancel. Pad and Pocket publish directly from a depth field
 (`editor/HierarchyPanel.hx:373-380`, `HxdPartProject.hx:661-685`). The buttons
@@ -336,6 +369,10 @@ appear only when the sketch sits on the current output (`HierarchyPanel.hx:366`,
 `PartSketch.hx:25-26`), and vanish without a reason otherwise.
 *Fix:* open a `PartFeatureDraft` like the others. When unavailable, show the buttons
 disabled with the reason.
+
+**Status: Done.** Both open a draft with a preview, starting at 5 mm
+(`HxdPartProject.beginExtrusion`). When unavailable they stay visible, disabled, with the
+reason on hover (`extrusionBlock`).
 
 **P1-11. Face tools.** **Sketch on face** and **Hole** are the last rows of a
 scrolling list, below every other tool and three Path buttons
@@ -345,6 +382,10 @@ face" hint, and then fails (rejection covered at
 `app/tests/src/app/HxdDocumentSessionTests.hx:1846`).
 *Fix:* after a face pick, show the face tools first, and check for a flat face
 before enabling them, as scene parts do (`EditorScene.hx:926`).
+
+**Status: Done.** With a flat face picked, **Sketch on face** and **Hole** come before the
+solid tools. A curved face leaves them disabled, with "The picked face is not flat"
+(`HxdPartProject.flatFacePicked`).
 
 ### Timeline
 
@@ -357,11 +398,19 @@ step" (`154-157`). Being rolled back is stated only in the Hierarchy
 *Fix:* show names when there is room, put the reason in the tooltip, and show
 "Viewing step 2 of 5 · read only · Return to end" on the viewport.
 
+**Status: Partly done.** A red step's tooltip gives the reason, a warning triangle says
+"Depends on the failed feature", and a rolled back timeline says "Viewing *step* • read only"
+beside its position and **End** button. Remaining: steps still show numbers, with the name in
+the tooltip and caption.
+
 **P1-9. Silent double-clicks.** When rolled back, a second click on a step just
 deselects it (`editor/PartTimeline.hx:141-142`). On a suppressed or unsupported
 step, `beginFeature` returns false with no message (`HxdPartProject.hx:396-399`). The
 viewport double-click ignores both cases too (`EditorPerspectiveViewport.hx:1730`).
 *Fix:* say why: "Return to the end to edit", "Restore this feature to edit it".
+
+**Status: Done.** A double-click in the timeline or viewport reports why the step cannot be
+edited: return to the end, restore it, or use the Inspector (`HxdPartProject.editingBlock`).
 
 **P1-10. Actions that will be refused.** Suppress, Earlier and Later are enabled
 without checking dependencies (`editor/HierarchyPanel.hx:331-338`), and the reason
@@ -370,6 +419,10 @@ and why (`editor/PartTimeline.hx:152`, `170-173`). A chain must be suppressed on
 step at a time, last first (`DocumentHxd.hx:158-165`).
 *Fix:* reuse `moveTargets` for the buttons and explain the block in a tooltip. Offer
 "Suppress with 2 dependents" as one undo step.
+
+**Status: Partly done.** **Earlier** and **Later** are disabled when the move is blocked, with
+the reason on hover (`HxdPartProject.moveBlock`). Remaining: Suppress is still refused only
+after the click, and there is no "Suppress with dependents".
 
 ### Recovery
 
@@ -392,6 +445,11 @@ step at a time, last first (`DocumentHxd.hx:158-165`).
 circular edge of Bend guide". Offer the same pick to other references with the same
 producer and lost name. Show "1 of 2 repaired", and separate "Undo last pick" from
 "Discard all repairs".
+
+**Status: Partly done.** Picking now says what it is for, such as "Pick an edge for Outer bend
+• path edge", and a red step's tooltip lists its lost references. Remaining: why a reference
+was lost and the curve type needed, reusing one pick for several references, repair progress,
+and separating "Undo last pick" from discarding every repair.
 
 ## What already works
 
@@ -416,14 +474,19 @@ These journeys check that a person can find the controls and understand the resu
 
 **Partly done in `18d99ddb99`.** `UiDriver.openPart` opens a copy of an example part under
 a detached host, which covers items 1 and 2: the toolbar and timeline are laid out, but no
-model is drawn. For item 4, `partSource` reads the source. Item 3 is open, so no journey
-clicks in the model yet. Three journeys use this, each at 1600 x 1000 and 900 x 720:
+model is drawn. For item 4, `partSource` reads the source. Item 3 is partly done in
+`f060289d36`: `clickSketch` clicks a point of the open sketch, but no journey can click a face,
+edge or dimension yet. Five journeys use this, each at 1600 x 1000 and 900 x 720:
 
 - `cadPartInspectAndEdit`: Inspector edits, undo, redo and save. Covers C1 step 7.
 - `cadPartHistoryAndRecovery`: rollback, a refused Suppress, Suppress and Restore. Covers
   parts of C4.
 - `cadPartBrokenReference`: the repairs on offer and the refused save. Covers C5 steps 1
   and 2, without the **(new)** check.
+- `cadNewPartAndDeleteFeature` (`9fcec4b622`): New part and its first sketch, then a refused
+  Delete, Delete and Undo. Covers P0-5 and the start of P0-6, but draws no profile.
+- `cadSketchAndFeatureKeyboard` (`f060289d36`): the sketch tools, status, hints and constraint
+  list, then Escape and Enter in a feature form. Covers parts of C3, P1-3, P1-4, P1-6 and P1-13.
 
 At the audit, the suite could not reach these screens:
 

@@ -3,7 +3,7 @@ package app;
 import std.Observable;
 
 /** Document workflow shared by commands, native close requests and confirmation UI. */
-class SceneDocumentController implements Observable {
+@:access(app.ArchitectureSession) class SceneDocumentController implements Observable {
   public final session:ProjectDocumentSession;
   final choosePath:Bool->Null<String>-> (Null<String> -> Null<String> -> Void) -> Void;
   final changed:Void->Void;
@@ -14,6 +14,8 @@ class SceneDocumentController implements Observable {
   var nativeConfirmation = false;
   /** The save that prompted, when the prompt is about an unfinished part edit rather than leaving the document. */
   var pendingSaveAs:Null<Bool> = null;
+  /** While prompting: why the building's Code text cannot be saved, so that only its last valid version can. */
+  public var codeProblem(default, null):Null<String> = null;
   /** A null result falls back to the in-app prompt when native dialogs are unavailable. */
   public var confirmUnsaved:Null<String-> (Null<String> -> Void) -> Void> = null;
   /** Opens the file under review once its code is trusted, and reports it as installed unless it loads in the background. */
@@ -198,7 +200,8 @@ class SceneDocumentController implements Observable {
   public function save(as:Bool = false):Void {
     if (blocked()) return;
     commitPendingEdit();
-    if (unfinishedEdit() == null) {
+    codeProblem = invalidCode();
+    if (unfinishedEdit() == null && codeProblem == null) {
       saveThen(as, null);
       return;
     }
@@ -211,6 +214,31 @@ class SceneDocumentController implements Observable {
   public function unfinishedEdit():Null<String> {
     final part = session.scene.part;
     return part != null && part.hasDraftChanges ? part.draftLabel() : null;
+  }
+
+  /** Why saving would refuse the unapplied Code text of a building, or null when it can be saved. */
+  function invalidCode():Null<String> {
+    final editing = session.architecture;
+    if (editing == null || editing.draft == editing.accepted) return null;
+    return switch editing.resolveDraft() {
+      case Err(problem): problem;
+      // Text that parses can still have failed to build. Restored text only waits for Apply, which saving does.
+      case Ok(_): editing.restored || editing.draftError == "" ? null : editing.draftError;
+    };
+  }
+
+  /** Writes the accepted building to `path`. The unapplied Code text stays open, in case the document does too. */
+  function saveLastValid(path:String):Void {
+    final editing = session.architecture;
+    if (editing == null || editing.draft == editing.accepted) {
+      session.save(path);
+      return;
+    }
+    final undone = editing.revertDraft();
+    var failure:Null<Exception> = null;
+    try session.save(path) catch (error:Exception) failure = error;
+    _ = undone ? session.document.redo() : session.document.undo();
+    if (failure != null) throw failure;
   }
 
   /** The prompt came from Save, so there is nothing to continue to without saving. */
@@ -235,12 +263,15 @@ class SceneDocumentController implements Observable {
     nativeConfirmation = false;
     pending = null;
     pendingSaveAs = null;
+    codeProblem = null;
     changed();
     switch (choice) {
       case "discard":
         action();
       case "save":
         if (applyUnfinishedEdit()) saveThen(as, action);
+      case "save-valid":
+        saveThen(as, action, true);
       case "discard-edit":
         session.scene.part?.cancelFeature();
         saveThen(as, action);
@@ -257,8 +288,9 @@ class SceneDocumentController implements Observable {
   function protect(action:Void->Void, dirty:Bool):Void {
     if (dirty) {
       pending = action;
-      // The native prompt has no room for the choices an unfinished edit needs.
-      var confirm = unfinishedEdit() == null ? confirmUnsaved : null;
+      codeProblem = invalidCode();
+      // The native prompt has no room for the choices an unfinished edit or invalid code needs.
+      var confirm = unfinishedEdit() == null && codeProblem == null ? confirmUnsaved : null;
       if (confirm != null) {
         nativeConfirmation = true;
         try confirm(session.label(), choice -> {
@@ -280,10 +312,13 @@ class SceneDocumentController implements Observable {
     protect(action, dirty);
   }
 
-  function saveThen(as:Bool, after:Null<Void->Void>):Void {
+  function saveThen(as:Bool, after:Null<Void->Void>, lastValid:Bool = false):Void {
     final afterSave = after;
     var write = (path:String) -> {
-      try session.save(path) catch (failure:Exception) {
+      try {
+        if (lastValid) saveLastValid(path);
+        else session.save(path);
+      } catch (failure:Exception) {
         fail(failure);
         return;
       }

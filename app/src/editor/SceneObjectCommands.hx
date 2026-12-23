@@ -14,6 +14,25 @@ import haxeon.ui.core.UiKey;
     return key != null && key.startsWith("source:") ? key.substr("source:".length) : null;
   }
 
+  /** Whether Delete applies to a building element. ArchitectureSession decides, and explains a refusal. */
+  static function canDeleteBuildingElement(app:ReferenceEditorApp):Bool {
+    final editing = app.session.architecture, viewport = app.perspectiveViewport;
+    if (editing == null || app.documents.blocked() || (viewport != null && viewport.dragging())) return false;
+    final key = app.scene.treeSelectionKey();
+    return key.startsWith("hxd:") || key.startsWith("arch:space:") || editing.code.localRoom != "";
+  }
+
+  /** Deletes the selected building element, as the Inspector's Delete button does. */
+  static function deleteBuildingElement(app:ReferenceEditorApp, editing:ArchitectureSession):Bool {
+    final before = editing.plan;
+    if (editing.tool != "Select") editing.setTool("Select");
+    editing.deleteSelected();
+    if (editing.plan != before) return true;
+    // The plan that shows the refusal may be closed.
+    if (editing.status != "") app.reportFailure(editing.status);
+    return false;
+  }
+
   public static function install(app:ReferenceEditorApp):Void {
     app.commands.register(new Command("scene.create", "Add rectangle", () -> {
       app.scene.createRectangle();
@@ -188,8 +207,11 @@ import haxeon.ui.core.UiKey;
       && app.scene.canCreate() && app.scene.object(app.scene.selectedId) != null));
     // Off while a sketch is edited: Delete with nothing selected in the sketch would otherwise reach the whole object.
     app.commands.register(new Command("scene.delete", "Delete", () -> {
-      app.runSceneEdit("Could not delete object", () -> app.scene.deleteSelected());
-    }, new Shortcut(UiKey.Delete), () -> app.canEditObjects()
-      && !app.scene.hasActiveSketchEdit() && app.scene.object(app.scene.selectedId) != null));
+      app.runSceneEdit("Could not delete object", () -> {
+        final editing = app.session.architecture;
+        return editing != null ? deleteBuildingElement(app, editing) : app.scene.deleteSelected();
+      });
+    }, new Shortcut(UiKey.Delete), () -> canDeleteBuildingElement(app) || (app.canEditObjects()
+      && !app.scene.hasActiveSketchEdit() && app.scene.object(app.scene.selectedId) != null)));
   }
 }

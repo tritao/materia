@@ -10,39 +10,44 @@ built, and neither the editor nor any test was run. Every finding was checked ag
 the code it cites. Findings marked *trace* depend on a sequence of calls, or on how
 something is drawn, and should be reproduced before being fixed.
 
+**Status updated 2026-12-23**, after wave 10 in `620eff8ca2`. P0-1 to P0-9 and P0-11 are
+**Done**; P0-10 is **Partly done**. The fixes were read in the code, not tried in the editor.
+P0-1 is also covered by `MachineControlTests`; the scenarios in section 3 are not written yet.
+The three corrections to `docs/manual/simulate.md` are Done. Descriptions of a problem, their
+line numbers and the "Today" predictions say how the code was at the audit.
+
 Paths are relative to `app/src/editor/`, except `Main.hx` and other files marked
 `src/`, which are in `app/src/`. "Manual" is `docs/manual/simulate.md`.
 
 ## Summary
 
-| ID | Problem | Area |
-|---|---|---|
-| P0-1 | **Inspect** changes the document, and can overwrite a saved view | Machine |
-| P0-2 | **Preview** defaults to a level that only works for print jobs | Fidelity |
-| P0-3 | Play after pausing a geometry preview discards it and starts physics | Fidelity |
-| P0-4 | Scrubbing backward replays from zero and forgets assumed inputs | Fidelity |
-| P0-5 | Machine controls stay live during a geometry preview, and close it | Machine |
-| P0-6 | On a joint with detents, the dial shows a position the joint is not in | Machine |
-| P0-7 | Machine errors appear only below the last axis | Machine |
-| P0-8 | The inspection camera cannot change view during a simulation | Camera |
-| P0-9 | Telemetry shows an empty plot and a caption that stays wrong | Telemetry |
-| P0-10 | A failed mission offers no recovery, and a failed job is not red | Mission |
-| P0-11 | **Restart at line** can do nothing without saying so | CNC |
-| P1-1 | Slider and dial ergonomics | Machine |
-| P1-2 | Axis rows are long, and named and labelled inconsistently | Machine |
-| P1-3 | Locked states do not offer the way out | Several |
-| P1-4 | The machine panel shows no live positions while running | Machine |
-| P1-5 | The CNC listing pulls the user back to the current line | CNC |
-| P1-6 | The speed override has no visible label, and the manual has the wrong range | CNC |
-| P1-7 | Rows of buttons do not wrap in narrow panels | Several |
-| P1-8 | The scene card hides mission status when Play starts | Scene card |
-| P1-9 | View controls are hidden behind an unrelated label | Scene card |
-| P1-10 | Variant switching gives little context | Variants |
-| P1-11 | Mission details are raw numbers, and program markers may not draw | Mission |
-| P1-12 | Hobber scenarios reset a paused run without asking | Hobber |
+| ID | Problem | Area | Status |
+|---|---|---|---|
+| P0-1 | **Inspect** changes the document, and can overwrite a saved view | Machine | Done |
+| P0-2 | **Preview** defaults to a level that only works for print jobs | Fidelity | Done |
+| P0-3 | Play after pausing a geometry preview discards it and starts physics | Fidelity | Done |
+| P0-4 | Scrubbing backward replays from zero and forgets assumed inputs | Fidelity | Done |
+| P0-5 | Machine controls stay live during a geometry preview, and close it | Machine | Done |
+| P0-6 | On a joint with detents, the dial shows a position the joint is not in | Machine | Done |
+| P0-7 | Machine errors appear only below the last axis | Machine | Done |
+| P0-8 | The inspection camera cannot change view during a simulation | Camera | Done |
+| P0-9 | Telemetry shows an empty plot and a caption that stays wrong | Telemetry | Done |
+| P0-10 | A failed mission offers no recovery, and a failed job is not red | Mission | Partly done |
+| P0-11 | **Restart at line** can do nothing without saying so | CNC | Done |
+| P1-1 | Slider and dial ergonomics | Machine | Open |
+| P1-2 | Axis rows are long, and named and labelled inconsistently | Machine | Open |
+| P1-3 | Locked states do not offer the way out | Several | Partly done |
+| P1-4 | The machine panel shows no live positions while running | Machine | Open |
+| P1-5 | The CNC listing pulls the user back to the current line | CNC | Open |
+| P1-6 | The speed override has no visible label, and the manual has the wrong range | CNC | Partly done |
+| P1-7 | Rows of buttons do not wrap in narrow panels | Several | Open |
+| P1-8 | The scene card hides mission status when Play starts | Scene card | Open |
+| P1-9 | View controls are hidden behind an unrelated label | Scene card | Open |
+| P1-10 | Variant switching gives little context | Variants | Open |
+| P1-11 | Mission details are raw numbers, and program markers may not draw | Mission | Open |
+| P1-12 | Hobber scenarios reset a paused run without asking | Hobber | Open |
 
-Suggested order: P0-1 (it loses user work), then P0-2 to P0-5 as one fidelity pass,
-then P0-6 and P0-7. P0-8 to P0-11 are small and independent.
+Next: finish P0-10, then the P1 items. Leftovers of the finished items are listed under each.
 
 ## 1. P0: broken or confusing basics
 
@@ -70,6 +75,10 @@ store it. Rename the button **Section view**, or make Inspect only select and fr
 **Done when.** Inspect, Flip and Close leave the document unmodified, the view list
 unchanged, and the camera where it was.
 
+**Status: Done.** The section is temporary state in `PresentationController.showInspection`.
+**Close section** restores the camera and view, and neither it nor **Flip side** edits the
+document. Leftover: the button is still called **Inspect**.
+
 ### P0-2. Preview defaults to a level that only works for print jobs
 
 `previewFidelity` starts as Kinematic (`src/Main.hx:813`), and **Preview** is always in the
@@ -87,6 +96,10 @@ the first level the project supports. Put the level beside Preview in the toolba
 
 **Done when.** Preview is never enabled for a level the project cannot run.
 
+**Status: Done.** `ApplicationSimulation.previewBlock` gives the reason. Preview starts at the
+first supported level, unsupported levels are disabled with the reason below them, and the
+Preview tooltip names the level. Leftover: the level is still chosen in Sensors.
+
 ### P0-3. Play after pausing a geometry preview discards it
 
 `sim.toggle` pauses while the geometry plays, and otherwise calls `play()`
@@ -99,6 +112,9 @@ toolbar's Play runs the same command (`src/Main.hx:2653-2656`). Only **Preview**
 there should be a separate, named action.
 
 **Done when.** F5 twice returns to the same preview, still playing from the same time.
+
+**Status: Done.** F5 pauses and resumes the open preview. Physics starts from **Close preview
+and start physics** in the Sensors panel, or the Play command.
 
 ### P0-4. Scrubbing backward replays from zero and forgets assumed inputs (*trace*)
 
@@ -121,6 +137,12 @@ computed range.
 **Done when.** Dragging back and forth over an assumed wait lands on the requested time,
 and the thumb stays under the pointer.
 
+**Status: Done.** `GeometryPreviewTransport` (`FidelityPanel.hx`) holds the thumb at the
+requested time, shows "Computing…" and repeats inputs already assumed. A backward drag seeks
+once, when the slider rests. Leftovers: going back still replays from zero, so the model jumps
+to the start first, and the slider still ends at the furthest computed time, now stated as
+"computed through".
+
 ### P0-5. Machine controls stay live during a geometry preview
 
 The panel locks only for `simulation.isActive()`, script ownership or a blocked document
@@ -138,6 +160,10 @@ Variant switching has the same gap (`src/ProjectVariantController.hx:91`).
 **Fix.** Use one shared "design is editable" check that includes `kinematicPreview`.
 
 **Done when.** During a preview the axis controls are locked, with a reason and Stop.
+
+**Status: Done.** During a preview the panel shows only the reason and **Stop**
+(`Main.machinePreviewLock`), and variant switching is blocked. When something else closes the
+preview, the Console says why.
 
 ### P0-6. With detents, the dial shows a position the joint is not in (*trace*)
 
@@ -160,6 +186,10 @@ arrow keys from detent to detent. Name the two actual neighbours in the caption.
 
 **Done when.** After any drag, key or refusal, the needle, readout and joint agree.
 
+**Status: Done.** The dial and strip show the value the joint accepted, arrow keys step between
+detents, and the caption names the two neighbours. Leftover: linear joints with detents use the
+shared slider, which was not changed.
+
 ### P0-7. Machine errors appear only below the last axis
 
 Every failure sets `error`, which becomes the last row of a scrolling panel, in normal text
@@ -171,6 +201,9 @@ appears to do nothing.
 call `reportFailure`.
 
 **Done when.** An out-of-range entry on the first axis shows its reason without scrolling.
+
+**Status: Done.** The error is red and fixed above the scrolling axes, and the typed text stays.
+Leftovers: it is not beside its axis, and is not sent to the status bar.
 
 ### P0-8. The inspection camera cannot change view during a simulation
 
@@ -190,6 +223,10 @@ which move parts. Lock only the second group, with a reason. Then correct the ma
 
 **Done when.** The camera's view can be changed while running, without affecting the main view.
 
+**Status: Done.** While a simulation is active, the camera shows its own view list and **Reset
+view**, and says that explode and procedures need Stop (`InspectionCameraPanel.liveViews`).
+Leftover: the manual still says the list and Reset view are locked; see Manual corrections.
+
 ### P0-9. Telemetry shows an empty plot and a caption that stays wrong
 
 Points are added only in demo mode (`TelemetryPanel.hx:35-38`), and nothing else in
@@ -203,6 +240,10 @@ time, step and workers.
 
 **Done when.** The panel never shows an empty plot or claims that no runtime is active
 while one is.
+
+**Status: Done.** The plot shows real frame times, and appears once there are samples. Before
+that the caption says "Press Play to record live frame times.", then "Recording frame times…".
+Leftover: there is no Play button in the panel.
 
 ### P0-10. A failed mission offers no recovery, and a failed job is not red
 
@@ -221,6 +262,12 @@ in the transport area while a simulation is active.
 **Done when.** A failed mission can be retried from its panel, and both kinds of failure
 are red.
 
+**Status: Partly done.** After a failure the Mission panel offers **Retry step** and **Restart
+mission**, and says why a retry is refused. A failed CNC job offers only **Restart mission**,
+and its status line there is red. Remaining: `MissionStatusView` still tests for `"Failed"`, so
+a failed CNC job is not red in the scene card or the panel's top line, and Emergency Stop is
+still only in the command palette.
+
 ### P0-11. Restart at line can do nothing without saying so
 
 `restartToolpath` returns false if the job cannot restart, the robot's safety cannot be
@@ -235,6 +282,10 @@ the restart uses a later line, also without saying so. Print jobs never support 
 after line 40". Hide the button for programs that never support it.
 
 **Done when.** Every press either restarts and names the line, or gives a reason.
+
+**Status: Done.** The result names the line where motion starts, or says that it could not
+restart. A line with no motion after it, or a machine that is not ready, disables the button and
+shows the reason. Leftover: print programs still show the button, disabled with a reason.
 
 ## 2. P1: friction and discoverability
 
@@ -283,6 +334,9 @@ with the rest on expand. Highlight the axis of the selected part, and list linke
 
 **Fix.** Reuse the Hierarchy's lock hint with its Stop button, and give the true reason.
 
+**Status: Partly done.** The geometry preview lock has a **Stop** button, and unsupported
+fidelity levels give a reason. The other cases are open.
+
 ### P1-4. No live positions while running
 
 During a simulation the panel shows locked *design* positions
@@ -311,6 +365,8 @@ caps at 100% (`ToolpathPlayer.hx:317`), but the manual says 200% (line 130).
 
 **Fix.** Add "Speed override · 60%" and a 100% reset button. Correct the manual. The
 geometry-time slider needs a label too; its time is two rows above it.
+
+**Status: Partly done.** The manual now says 5% to 100%. The label and reset button are open.
 
 ### P1-7. Narrow widths
 
@@ -503,11 +559,17 @@ Today: 1, 2 and the lock in 3 should pass, as should docking in 5 and the first 
 
 ## Manual corrections
 
-Apply these with the matching fixes, in `docs/manual/simulate.md`:
+**Status: Done** in `620eff8ca2`, all three, in `docs/manual/simulate.md`:
 
 - Line 42: Kinematic preview currently supports single-machine print jobs only.
 - Line 130: speed override runs from 5% to 100%.
 - Lines 163-173: the camera uses assembly views; there is no **Selected part** or **Reset**.
+
+The same commit's fixes left two statements there to update:
+
+- Kinematic is called "the default". Preview now starts at the first level the project supports.
+- The camera's view list and **Reset view** are called locked while a simulation exists. Since
+  P0-8 they are not; only explode and procedures are.
 
 ## Not covered
 

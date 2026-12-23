@@ -2958,7 +2958,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       appearance.theme.tokens.surface,
       appearance.theme.tokens.textSecondary,
       simulation)), DockPanelContent.observing("project",
-      context -> app.editor.ProjectVariantView.build(projectVariants, appearance.theme.tokens)),
+      context -> app.editor.ProjectVariantView.build(projectVariants, appearance.theme.tokens,
+      kinematicPreview != null)),
       DockPanelContent.observing("mission",
       _ -> missionPanel.build(missionController, appearance.theme.tokens, () -> {
         workspace.open("cnc", "inspector");
@@ -3328,7 +3329,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         () -> editPresentationOffset(controlsViewport))));
     }
     if (variantState.variants.length > 0 || variantState.error != null) sceneControls.push(new Keyed("project",
-      app.editor.ProjectVariantView.build(projectVariants, appearance.theme.tokens)));
+      app.editor.ProjectVariantView.build(projectVariants, appearance.theme.tokens, kinematicPreview != null)));
     if (missionController.hasWork()) sceneControls.push(new Keyed("mission",
       app.editor.MissionStatusView.build(missionController, appearance.theme.tokens, () -> {
         workspace.open("mission", workspace.isOpen("sensors") ? "sensors" : "inspector");
@@ -3914,18 +3915,26 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       dismiss = documents.dismissError;
       buttons.push(new Keyed("close", new Button("Close", null, documents.dismissError)));
     } else {
-      final unfinished = documents.unfinishedEdit();
+      final unfinished = documents.unfinishedEdit(), codeProblem = documents.codeProblem;
       if (unfinished != null) {
         title = "Unfinished edit";
         message = 'The edit to "$unfinished" is not applied. Apply it before saving ' + session.label() + "?";
+      } else if (codeProblem != null) {
+        title = "Code has an error";
+        message = 'The text in Code cannot be saved: $codeProblem\n\nThe last valid version of ' + session.label()
+          + " can be saved without that text.";
       }
-      var save = new Button(unfinished == null ? "Save" : "Apply and save", null, () -> documents.resolve("save"), null,
+      var save = codeProblem != null
+        ? new Button("Save last valid version", null, () -> documents.resolve("save-valid"), null,
+        ButtonVariant.Primary)
+        : new Button(unfinished == null ? "Save" : "Apply and save", null, () -> documents.resolve("save"), null,
         ButtonVariant.Primary);
       buttons.push(new Keyed("save", save));
       if (unfinished != null) buttons.push(new Keyed("discard-edit",
         new Button("Discard edit and save", null, () -> documents.resolve("discard-edit"))));
       if (!documents.confirmingSave()) buttons.push(new Keyed("discard",
-        new Button(unfinished == null ? "Discard" : "Don't save", null, () -> documents.resolve("discard"))));
+        new Button(unfinished == null && codeProblem == null ? "Discard" : "Don't save", null,
+        () -> documents.resolve("discard"))));
       buttons.push(new Keyed("cancel", new Button("Cancel", null, dismiss)));
     }
     var content = new Column([new Keyed("message", new Text(message)), new Keyed("buttons", new Row(buttons))],

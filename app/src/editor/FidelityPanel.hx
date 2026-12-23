@@ -2,7 +2,9 @@ package app.editor;
 
 import app.KinematicPreview;
 import app.Main.ReferenceEditorApp;
+import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
@@ -50,9 +52,14 @@ class FidelityPanel {
     var start = new CommandButton("sim.preview",
       app.commands,
       displayLabel: "Preview " + SimulationCheck.label(app.previewFidelity));
+    var levelsStyle = new LayoutStyle();
+    levelsStyle.width = LayoutAxis.stretch();
+    levelsStyle.wrapMode = LayoutWrapMode.Wrap;
+    levelsStyle.childGap = 6.0;
+    levelsStyle.rowGap = 4.0;
     var rows:Array<Keyed> = [
       new Keyed("actual", new Text("Active: " + actual)),
-      new Keyed("levels", new Row(buttons, style)),
+      new Keyed("levels", new Row(buttons, levelsStyle)),
       new Keyed("reasons", new Column(reasons, style)),
       new Keyed("preview", start),
       new Keyed("contract",

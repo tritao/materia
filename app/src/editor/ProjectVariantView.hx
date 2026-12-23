@@ -19,7 +19,8 @@ import haxeon.ui.widgets.text.Text;
 
 /** Project scene selection; this view has no mission progress or playback controls. */
 class ProjectVariantView {
-  public static function build(controller:ProjectVariantController, tokens:ThemeTokens):View {
+  /** `previewing` is set while a geometry preview is open, which locks the selection like a simulation does. */
+  public static function build(controller:ProjectVariantController, tokens:ThemeTokens, previewing:Bool = false):View {
     var state = controller.snapshot(), rows:Array<Keyed> = [];
     for (group in ["configuration", "study"]) {
       var variants = state.variants.filter(v -> v.kind == group);
@@ -48,6 +49,8 @@ class ProjectVariantView {
       new Text(state.summary, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
     if (state.simulationActive) rows.push(new Keyed("locked",
       new Text("Stop simulation to change the project selection.", null, tokens.textSecondary)));
+    else if (previewing && state.variants.length > 0) rows.push(new Keyed("locked",
+      new Text("Stop preview to switch variants.", null, tokens.textSecondary)));
     if (state.loading) {
       var progressStyle = new LayoutStyle();
       progressStyle.width = LayoutAxis.grow();

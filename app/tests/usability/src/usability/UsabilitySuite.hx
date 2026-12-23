@@ -57,7 +57,8 @@ class UsabilitySuite {
     {name: "cadPartBrokenReference", run: suite -> suite.cadPartBrokenReference()},
     {name: "cadNewPartAndDeleteFeature", run: suite -> suite.cadNewPartAndDeleteFeature()},
     {name: "cadSketchAndFeatureKeyboard", run: suite -> suite.cadSketchAndFeatureKeyboard()},
-    {name: "bimAndTelemetryBasics", run: suite -> suite.bimAndTelemetryBasics()}
+    {name: "bimAndTelemetryBasics", run: suite -> suite.bimAndTelemetryBasics()},
+    {name: "previewAvailabilityAndTelemetry", run: suite -> suite.previewAvailabilityAndTelemetry()}
   ];
 
   /** The accessible name of the open command palette. */
@@ -882,6 +883,58 @@ class UsabilitySuite {
   static function checkField(editor:UiDriver, label:String, expected:String, at:String):Void {
     var value = editor.fieldValue(label);
     check(value == expected, '"$label" is "$expected"' + at + ', got "$value"');
+  }
+
+  /**
+   * In an empty scene, which has no print job to replay, Preview never offers a level that would be refused, and
+   * Telemetry says how to get data instead of showing an empty plot.
+   */
+  function previewAvailabilityAndTelemetry():Void {
+    var editor = launch();
+    for (size in PART_WINDOWS) {
+      var at = resizePart(editor, size);
+      checkIdleTelemetry(editor, at);
+      editor.click(named(editor, ["Simulate", "Simulate mode"], at), AccessibilityRole.Button);
+      editor.click("Sensors", AccessibilityRole.Tab);
+      checkPreviewLevels(editor, at);
+      editor.click(named(editor, ["Design", "Design mode"], at), AccessibilityRole.Button);
+    }
+  }
+
+  /** Before Play, Telemetry has no plot, neither an empty one nor the demo's, and says what fills it. */
+  function checkIdleTelemetry(editor:UiDriver, at:String):Void {
+    editor.click("Telemetry", AccessibilityRole.Tab);
+    check(editor.find("Frame telemetry") == null, "idle Telemetry shows no plot" + at);
+    check(!editor.shows("Demo frame time"), "Telemetry outside the demo shows no demo data" + at);
+    check(editor.visible("Press Play to record live frame times.", AccessibilityRole.Text),
+      "idle Telemetry says how to get data" + at);
+    step("idle telemetry" + at);
+    editor.click("Console", AccessibilityRole.Tab);
+  }
+
+  /**
+   * Kinematic is disabled with its reason. MuJoCo can still preview the scene at Ideal, so Preview falls back to that;
+   * the Test backend supports no level, so both Preview buttons are disabled until MuJoCo is chosen again.
+   */
+  function checkPreviewLevels(editor:UiDriver, at:String):Void {
+    var preview = named(editor, ["Preview", "Simulation: Preview selected fidelity"], at);
+    check(!isEnabledAfterReveal(editor, "Kinematic"), "Kinematic cannot be chosen without a print job" + at);
+    editor.reveal("Kinematic is unavailable: it needs a project with a generated print job", AccessibilityRole.Text);
+    check(editor.isOn("Ideal", AccessibilityRole.Button) && isEnabledAfterReveal(editor, "Preview Ideal")
+      && editor.enabled(preview, AccessibilityRole.Button), "Preview falls back to Ideal" + at);
+    step("preview at ideal" + at);
+
+    editor.clickNode(editor.reveal("Test backend", AccessibilityRole.Button));
+    for (level in ["Kinematic", "Ideal", "Physical"])
+      check(!isEnabledAfterReveal(editor, level), '"$level" cannot be chosen on the Test backend' + at);
+    editor.reveal("Ideal is unavailable: it needs the MuJoCo backend; the Test backend is only diagnostic",
+      AccessibilityRole.Text);
+    check(!editor.enabled(preview, AccessibilityRole.Button), "the toolbar's Preview is disabled" + at);
+    check(!isEnabledAfterReveal(editor, "Preview Kinematic"), "the Sensors panel's Preview is disabled" + at);
+    step("preview unavailable" + at);
+
+    editor.clickNode(editor.reveal("MuJoCo", AccessibilityRole.Button));
+    check(editor.enabled(preview, AccessibilityRole.Button), "choosing MuJoCo makes Preview available again" + at);
   }
 
   // Checks of the audit itself

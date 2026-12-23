@@ -1,5 +1,6 @@
 package app.editor;
 
+import app.CncSessionProvider;
 import app.MissionController;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -16,7 +17,7 @@ import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.text.Text;
 
 /** Runtime mission status in a dock panel or viewport card. */
-class MissionStatusView {
+@:access(app.MissionController) class MissionStatusView {
   public static function build(controller:MissionController,
       tokens:ThemeTokens, ?showSteps:Void->Void):View {
     return new MissionStatusContent(controller, tokens, showSteps);
@@ -24,12 +25,15 @@ class MissionStatusView {
 
   static function describe(controller:MissionController, tokens:ThemeTokens, showSteps:Null<Void->Void>):View {
     var state = controller.snapshot();
+    var stepFailed = state.progress != null && state.progress.phase == "failed";
+    var machiningFailed = state.machining != null && CncSessionProvider.failure(controller.simulation) != null;
+    // Without a mission, the status line is the machining job's.
+    var statusFailed = stepFailed || (state.mission == null && machiningFailed);
     var rows:Array<Keyed> = [];
     rows.push(new Keyed("status",
       new Text(state.status,
       null,
-      (state.progress != null && state.progress.phase == "failed")
-      || state.machiningStatus.startsWith("Failed") ? tokens.danger : tokens.textPrimary,
+      statusFailed ? tokens.danger : tokens.textPrimary,
       TextStyleOverride.paragraph(TextWrap.WordCharacter))));
     if (state.machiningPreview) rows.push(new Keyed("preview",
       new Text("Kinematic preview · motor loads are not qualified.",
@@ -37,7 +41,9 @@ class MissionStatusView {
       tokens.textSecondary,
       TextStyleOverride.paragraph(TextWrap.WordCharacter))));
     if (state.mission != null && state.machining != null) rows.push(new Keyed("machining",
-      new Text(state.machining.label + " · " + state.machiningStatus)));
+      new Text(state.machining.label + " · " + state.machiningStatus,
+      null,
+      machiningFailed ? tokens.danger : tokens.textPrimary)));
     if (showSteps != null) rows.push(new Keyed("steps",
       new Button(state.mission == null ? "Show mission" : "Show steps", null, showSteps)));
     var style = new LayoutStyle();

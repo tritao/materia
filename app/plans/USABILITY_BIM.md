@@ -9,6 +9,15 @@ run, nothing was built and no tests were run. Line numbers refer to that commit.
 Findings marked *trace* depend on a sequence of calls or on layout, so reproduce them
 before fixing. Paths are relative to `app/src/` unless they start with `haxeon/` or `aec/`.
 
+**Status updated 2026-12-23**, after wave 10 in `620eff8ca2`. P0-1, P0-2, P0-4, P0-6 and P0-7
+are **Done**; P0-3 and P0-5 are **Partly done**. The fixes were read in the code, not tried in
+the editor. The commit also made the `BimModelEditor` toolbar wrap and its tree and inspector
+stretch to a narrow pane. The new `bimAndTelemetryBasics` journey covers the Spatial and Types
+trees and Telemetry. The wave 10 run of the whole suite passed `--strict` with 0 findings across
+116 frames; it was not run again for this update. No journey covers the plan or Code yet, so the
+P0-1 to P0-6 fixes have none. Descriptions, line numbers and "Today" predictions say how the
+code was at the audit.
+
 **Two different things are called BIM:**
 
 | Open document | What the BIM panel shows | Source of truth |
@@ -22,29 +31,29 @@ building's live model is a `BimDocument` (`ProjectDocumentSession.hx:237`).
 
 ## Summary
 
-| ID | Problem |
-|---|---|
-| P0-1 | Undo or redo outside Code silently destroys an unapplied draft |
-| P0-2 | Clicking in the plan replaces or erases the Code error |
-| P0-3 | Invalid code cannot be saved, and the prompt offers a Save that must fail |
-| P0-4 | Ctrl+Z in Code and Ctrl+Z elsewhere are two histories that work against each other |
-| P0-5 | Delete does nothing to a selected building element |
-| P0-6 | A typed plan dimension is lost on click-away, and `m` breaks it |
-| P0-7 | The BIM inspector lets the user type over `bim.class`, which can empty the tree |
-| P1-1 | BIM trees have no empty state and no way to create anything |
-| P1-2 | BIM selection is isolated from 3D, and switching trees loses it |
-| P1-3 | BIM Undo and Redo are mislabelled and always look enabled |
-| P1-4 | BIM properties show raw schema; types cannot be renamed; overrides cannot be reset |
-| P1-5 | Four plan inputs parse numbers in different ways |
-| P1-6 | The 100 mm snap button turns off all snapping, and most snaps say "Align" |
-| P1-7 | Tools do not say when they cannot work |
-| P1-8 | Room size fields stay set and affect later drags |
-| P1-9 | Section, Elevation, Sheet and Quantities hide the plan's navigation |
-| P1-10 | Toolbars and split panes are tight at narrow widths |
-| P1-11 | Code errors are plain text, and every edit is called "Edit HXD" |
-| P1-12 | Library panels and the Display popover stay open over the user's work |
-| P1-13 | Levels cannot be renamed outside Code |
-| P1-14 | `ARCHKIT.md` names controls that no longer exist |
+| ID | Problem | Status |
+|---|---|---|
+| P0-1 | Undo or redo outside Code silently destroys an unapplied draft | Done |
+| P0-2 | Clicking in the plan replaces or erases the Code error | Done |
+| P0-3 | Invalid code cannot be saved, and the prompt offers a Save that must fail | Partly done |
+| P0-4 | Ctrl+Z in Code and Ctrl+Z elsewhere are two histories that work against each other | Done |
+| P0-5 | Delete does nothing to a selected building element | Partly done |
+| P0-6 | A typed plan dimension is lost on click-away, and `m` breaks it | Done |
+| P0-7 | The BIM inspector lets the user type over `bim.class`, which can empty the tree | Done |
+| P1-1 | BIM trees have no empty state and no way to create anything | Open |
+| P1-2 | BIM selection is isolated from 3D, and switching trees loses it | Open |
+| P1-3 | BIM Undo and Redo are mislabelled and always look enabled | Open |
+| P1-4 | BIM properties show raw schema; types cannot be renamed; overrides cannot be reset | Open |
+| P1-5 | Four plan inputs parse numbers in different ways | Partly done |
+| P1-6 | The 100 mm snap button turns off all snapping, and most snaps say "Align" | Open |
+| P1-7 | Tools do not say when they cannot work | Open |
+| P1-8 | Room size fields stay set and affect later drags | Open |
+| P1-9 | Section, Elevation, Sheet and Quantities hide the plan's navigation | Open |
+| P1-10 | Toolbars and split panes are tight at narrow widths | Partly done |
+| P1-11 | Code errors are plain text, and every edit is called "Edit HXD" | Open |
+| P1-12 | Library panels and the Display popover stay open over the user's work | Open |
+| P1-13 | Levels cannot be renamed outside Code | Open |
+| P1-14 | `ARCHKIT.md` names controls that no longer exist | Open |
 
 ## 1. P0: broken or confusing basics
 
@@ -61,6 +70,10 @@ building's live model is a `BimDocument` (`ProjectDocumentSession.hx:237`).
   for Redo. At minimum, block document undo and explain why.
 - **Done when:** no document-level command can discard draft text without a way back.
 
+**Status: Done.** Unapplied text is one entry in the document history
+(`ArchitectureSession.input`). The first Undo reverts only the draft, and Redo brings it back.
+Restored text is checked, but waits for **Apply**.
+
 ### P0-2. Clicking in the plan replaces or erases the Code error
 
 - **Now:** parse errors, tool errors and status all share `ArchitectureSession.message` (`:18`).
@@ -73,6 +86,9 @@ building's live model is a `BimDocument` (`ProjectDocumentSession.hx:237`).
   shows advice instead of the error. Only Apply or more typing brings the reason back.
 - **Fix:** store `draftError` separately. Code always shows it; tool messages never touch it.
 - **Done when:** the original error stays in Code until the draft changes.
+
+**Status: Done.** `draftError` is separate from the tools' `status`, and Code shows it first. It
+clears only when the draft changes.
 
 ### P0-3. Invalid code cannot be saved, and Save is offered anyway
 
@@ -87,6 +103,11 @@ building's live model is a `BimDocument` (`ProjectDocumentSession.hx:237`).
   valid version** and **Discard**. The second must say that the draft text will be dropped.
 - **Done when:** every choice offered can succeed, and valid work can be kept.
 
+**Status: Partly done.** Code offers **Save last valid version** while the draft has an error
+and the building has a file. It saves the accepted building and keeps the text open. Remaining:
+`unfinishedEdit()` still checks parts only, so Save and the closing prompt still fail on an
+invalid draft; the error now points to Code and Revert.
+
 ### P0-4. Code has a second undo history (*trace*)
 
 - **Now:** the Code field handles Ctrl+Z itself (`haxeon/packages/ui/src/widgets/text/TextField.hx:904-912`),
@@ -100,6 +121,9 @@ building's live model is a `BimDocument` (`ProjectDocumentSession.hx:237`).
   accepted source, pass Ctrl+Z to the document.
 - **Done when:** the same number of undos gives the same building from either panel.
 
+**Status: Done.** Code undoes its own typing only while the draft is unapplied. Otherwise
+Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y act on the document (`ArchKitPanel.codeKeys`).
+
 ### P0-5. Delete does nothing to a selected element
 
 - **Now:** the Delete command requires `canEditObjects()` (`editor/SceneObjectCommands.hx:191-192`),
@@ -111,6 +135,12 @@ building's live model is a `BimDocument` (`ProjectDocumentSession.hx:237`).
 - **Fix:** for a selected HXD element, Delete calls `Authoring.remove` through `create`. Add
   Delete to the Inspector and context menu. Report refusals in the plan.
 - **Done when:** select, Delete, Undo works in the plan, 3D and Hierarchy.
+
+**Status: Partly done.** Delete works in the plan, and the Inspector has a **Delete selected
+element** button (`ArchitectureSession.deleteSelected`). It is one undo step, and refusals give
+a reason: a level, a generated part, or a wall that belongs to a room. Remaining: `scene.delete`
+is still off for buildings, so the key does nothing in 3D or the Hierarchy, and the context menu
+has no Delete.
 
 ### P0-6. A typed plan dimension is lost on click-away, and `m` breaks it
 
@@ -124,6 +154,10 @@ building's live model is a `BimDocument` (`ProjectDocumentSession.hx:237`).
   Accept `mm` and `m` as units, and move centring to a labelled button or another key.
 - **Done when:** no typed value disappears silently, and `2.5m` means 2500 mm everywhere.
 
+**Status: Done.** Clicking away or losing focus applies a valid value and keeps an invalid one
+open with its reason (`ArchitectureSession.settleDimension`); Escape drops it. After a number,
+`m` and `mm` are units. `M` centres an opening only when nothing is typed.
+
 ### P0-7. The BIM inspector lets the user type over `bim.class`
 
 - **Now:** every token property is an editable text field
@@ -134,6 +168,10 @@ building's live model is a `BimDocument` (`ProjectDocumentSession.hx:237`).
   (`BimTypeTree.hx:86-95`). Undo recovers it, but nothing suggests that.
 - **Fix:** make `bim.*` class tokens read-only. Give other known domains a list of choices.
 - **Done when:** no single text edit in this inspector can hide an element from both trees.
+
+**Status: Done.** `bim.class` and the other tokens that classify an object are read-only, with
+the reason (`BimInspectorDescriptors.classifies`). Leftover: other token fields are still free
+text.
 
 ## 2. P1: friction and discoverability
 
@@ -173,6 +211,9 @@ renaming, and add an "Overridden" mark with **Reset to type**.
 Polygon corner drags accept no typing at all (`FloorPlanEdit.hx:293-297`). *Fix:* one parser for
 all four, with the parsed value echoed in mm.
 
+**Status: Partly done.** Clicked dimensions now take `m` and `mm` (P0-6). The other three inputs
+are unchanged.
+
 **P1-6. Snapping says one thing and does another.** The tooltip says "Disable 100 mm snap"
 (`ArchKitPanel.hx:737`), but turning it off also removes endpoint, midpoint, wall and guide
 snapping (`FloorPlanEdit.hx:234`, `PlanCreation.hx:98-101`). Alt bypasses snapping only in
@@ -204,6 +245,10 @@ Ribbon and context rows do wrap (`editor/RibbonBar.hx:148`, `ArchKitPanel.hx:113
 and Terrain can then take height from the drawing. Below 620 px the BIM inspector is fixed at
 220 px (`BimModelEditor.hx:49`, `132`), leaving little for the tree in a short dock. Check at 360,
 480 and 620 px. *Fix:* an overflow menu, a height cap for context rows, and a movable divider.
+
+**Status: Partly done.** The BIM toolbar wraps, and below 620 px the tree and inspector fill the
+width, with narrower labels and one scroll area. The inspector is still 220 px high there, and
+the plan's primary bar is unchanged.
 
 **P1-11. Code feedback.** The error is plain text with no click-to-locate
 (`HxdCodePanel.hx:162-165`) and no mark in the source. Every change, from any panel, is recorded
@@ -243,11 +288,14 @@ prediction from the code, not a test result.
    converted with the plan's own `PlanFrame`. They must send ordinary pointer events and never
    call `ArchitectureSession` directly.
 3. **Read the result.** Add read-only `buildingSource()`, `draftSource()` and `undoDepth()`.
-4. **Open the BIM sample.** Let `UiDriver` pass the app's `demo` flag.
+4. **Open the BIM sample.** Done in `620eff8ca2`: `UiDriver` takes the app's `demo` flag.
 5. **Read painted text.** Plan captions are drawn on the canvas, not exposed as controls. Expose
    the caption to accessibility, which screen readers need too.
 
 Run B1 to B4 at 1600 x 1000 and 900 x 720. Audit each marked step with `step(name)`.
+
+`bimAndTelemetryBasics` already covers part of B5: it finds **North Window 01** in the Spatial
+tree and **Standard Window** in Types, and reads their values, at both sizes.
 
 ### B1. `bimNewBuilding`: draw a first room and door
 
@@ -307,6 +355,9 @@ Run B1 to B4 at 1600 x 1000 and 900 x 720. Audit each marked step with `step(nam
 untested (P1-10).
 
 ## Suggested order
+
+Wave 10 did most of 1, the P0 items in 2, and P0-7. Next: the closing prompt (P0-3) and Delete in
+3D and the Hierarchy (P0-5), with B3 and B1.
 
 1. **Protect work:** P0-1, P0-2, P0-3 and P0-4 together, since all four concern the draft and its
    history. Encode B3 first.
