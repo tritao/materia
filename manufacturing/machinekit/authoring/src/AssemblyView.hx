@@ -110,6 +110,15 @@ class AssemblyView {
     }]
   };
 
+  /** Put authored limits on a published joint. The default must lie inside them. */
+  static function bound(joint:materia.assembly.AssemblyDefinition.KinematicJoint, value:Float, lower:Null<Float>,
+      upper:Null<Float>, scale:Float):Void {
+    if (lower == null && upper == null) return;
+    joint.limits.lower = lower == null ? null : lower * scale;
+    joint.limits.upper = upper == null ? null : upper * scale;
+    joint.defaultValue = value;
+  }
+
   /** Read the accepted CAD placements. Nothing here writes to the CAD document or the source. */
   internal static function publish(source:RecipeDocument, assembly:RecipeAssembly, cad:Document):AssemblyView {
     final machine = assembly.machine;
@@ -152,7 +161,8 @@ class AssemblyView {
       id: joint.id,
       mate: joint.mate,
       type: AssemblyJointType.Revolute,
-      value: (joint.angle % 360) * Math.PI / 180
+      // A bounded joint keeps accumulated turns, so its coordinate stays inside the authored range.
+      value: (joint.lower == null && joint.upper == null ? joint.angle % 360 : joint.angle) * Math.PI / 180
     });
     if (motions.length > 0) {
       // Joint zero is the placement before motion. The added connectors must not reach the machine's records.
@@ -189,6 +199,13 @@ class AssemblyView {
           if (component.id == conversion.childComponent) component.connectors.push(conversion.childConnector);
         }
         definition.joints.push(conversion.joint);
+      }
+      // After every conversion: earlier joints stay at coordinate zero while later ones are derived.
+      for (joint in definition.joints) {
+        for (slide in assembly.prismatic) if (slide.id == joint.id) bound(joint, slide.position, slide.lower,
+          slide.upper, 1);
+        for (turn in assembly.revolute) if (turn.id == joint.id) bound(joint,
+          turn.angle * Math.PI / 180, turn.lower, turn.upper, Math.PI / 180);
       }
       state = new AssemblyState(definition);
       for (part in assembly.linked) if (!motions.exists(motion -> motion.mate.child == part.id))

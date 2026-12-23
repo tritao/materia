@@ -200,7 +200,7 @@ Only directly linked parts can be seeds, so recipe members such as screws cannot
 
 Select a linked part and choose **Add linear pattern** or **Add circular pattern**. To edit a pattern, select its seed, one of its copies or its group in the hierarchy, then choose **Edit pattern**. Set the count, step or axis, centre and angle, and suppress or restore individual slots. A group stays in the hierarchy when all of its copies are suppressed.
 
-Orange outlines show where the copies will go while you type. **Apply pattern** writes the changed fields as one undo step; **Cancel pattern** discards them. Selecting something else or changing the assembly, including undo and redo, also discards them.
+Orange outlines show where the copies will go while you type. **Apply pattern** writes the changed fields as one undo step. **Cancel pattern** discards them. Selecting something else or changing the assembly, including undo and redo, also discards them.
 
 - The outlines are the seed's bounding box in each slot. The solid copies do not move until Apply.
 - The preview checks only the pattern's own rules. Other errors are reported on Apply.
@@ -234,9 +234,9 @@ Open an assembly from its project, for example `nested-parts.project.hxd`.
 - Select a nested part, or its group in the hierarchy, to edit the top-level link that places it. **Reference** points the link at another assembly and keeps its placement.
 - **X**, **Y**, **Z** (mm) and **Roll**, **Pitch**, **Yaw** (°) write its `placement`. Press Enter to apply.
 
-Each change is one undo step, and only Save writes it to the file. Inserting or changing a reference reads every linked document of the assembly as it is saved on disk, so later saved changes to other links appear then too. Cycles, missing or unsupported documents and a changed project manifest are refused with the reason, and the assembly stays as it was. If several links name one broken document, no single change can repoint them; repair that file or edit HXD.
+Each change is one undo step, and only Save writes it to the file. Inserting or changing a reference reads every linked document of the assembly as it is saved on disk, so later saved changes to other links appear then too. Cycles, missing or unsupported documents and a changed project manifest are refused with the reason, and the assembly stays as it was. If several links name one broken document, repair that file or edit HXD before repointing the links.
 
-Limitations: there is no removal, renaming or drag handle for links. Values written as HXD formulas are read-only. Deeper links are edited in their own file. Only documents already in the project can be linked. All assembly documents are listed, including ones that will be refused. A save of a linked file does not refresh an assembly with unsaved changes; reopen it after saving.
+Use HXD to remove or rename links. Links have no drag handle. Values written as HXD formulas are read-only. Deeper links are edited in their own file. Only documents already in the project can be linked. All assembly documents are listed, including ones that will be refused. A save of a linked file does not refresh an assembly with unsaved changes; reopen it after saving.
 
 ### Checking interference
 
@@ -263,23 +263,23 @@ Limitations:
 
 ### Placing through bolts on a drilled motor flange
 
-Select a motor plate that is mated to a motor with a drilled flange, such as a Leadshine servo. The inspector shows **Through bolt and nut**. Choose a free seat, then choose **Place bolt stack**. [servo-mount.hxd](../manufacturing/machinekit/tests/authoring/servo-mount.hxd) is a working assembly to try it on: use it as the entry document of a design project.
+Select a motor plate that is mated to a motor with a drilled flange, such as a Leadshine servo. The inspector shows **Through bolt and nut**. Choose a free seat, then choose **Place bolt stack**. [servo-mount.hxd](../manufacturing/machinekit/tests/authoring/servo-mount.hxd) works as the entry document of a design project.
 
 The stack is an ISO 4762 screw (12.9) with its head on the plate, an ISO 7089 washer under the head, a second washer behind the flange and an ISO 4032 nut. There is nothing to choose:
 
 - **Size** is the screw the flange names, otherwise the largest whose medium clearance hole fits the flange hole. A 6.5 mm hole therefore takes M5.
 - **Length** is the shortest ISO 4762 preferred length that passes the plate, flange, both washers and the nut with two pitches to spare, without the unthreaded shank reaching the nut. `JointFasteners` selects it.
 
-One placement adds the four parts and their fixed mates as one undoable edit, and each joins the purchase BOM once. Recipe declarations and types are reused or added as for screws. The washers seat on the plate's `bolt1`… and `nutSeat1`… connectors. A later edit that leaves the screw too short is refused; undo the stack first.
+One placement adds the four parts and their fixed mates as one undoable edit, and each joins the purchase BOM once. Recipe declarations and types are reused or added as for screws. The washers seat on the plate's `bolt1`… and `nutSeat1`… connectors. A later edit that leaves the screw too short is refused. Undo the stack first.
 
-The action is refused, with the reason, when:
+The inspector explains why placement failed in these cases.
 
-- the flange does not state its hole diameter or thickness, or declares both a thread and a hole;
-- the hole is too small for the screw the flange names (the 5.1 mm holes of the drilled NEMA 23 steppers against M5);
-- no standard length or catalogue washer and nut fits;
-- the plate edge is too close to a hole for the washer, or the hole already holds hardware.
+- The flange does not state its hole diameter or thickness, or declares both a thread and a hole.
+- The hole is too small for the screw the flange names (the 5.1 mm holes of the drilled NEMA 23 steppers against M5).
+- No compatible length, washer or nut is available.
+- The plate edge is too close to a hole for the washer, or the hole already holds hardware.
 
-Limitations: driver and wrench access, clearance to other parts behind the flange, preload and nut strength class are not checked (run **Check interference** for overlaps). Washers and nuts cannot be chosen, and a stack is removed by undo or by editing the HXD.
+Run **Check interference** for overlaps. Automatic selection checks geometric fit only. It does not verify tool access, clearance behind the flange, preload or nut strength compatibility. Washers and nuts cannot be chosen, and a stack is removed by undo or by editing the HXD.
 
 ### Making a concentric mate a prismatic joint
 
@@ -296,8 +296,7 @@ Limits:
 - A concentric mate that can only turn converts to a [revolute joint](#making-a-concentric-mate-a-revolute-joint) instead. Face mates and fully constrained parts are not offered.
 - The part's placement is now the joint's zero, so it cannot be dragged or typed. Its travel coordinate keeps its value or formula. That coordinate is a world position: moving the parent along the hole does not carry the part with it.
 - Nothing else may be measured from the jointed part, and a face mate must not drive its travel coordinate.
-- The joint has no travel limits or collision stop, and the recipe editor does not simulate or drag it.
-- There is no button to remove a saved joint. Undo, or delete the line in HXD.
+- See [joint limits, removal and dragging](#joint-limits-removal-and-dragging).
 
 ### Making a concentric mate a revolute joint
 
@@ -311,8 +310,24 @@ The inspector's **Angle** field sets the turn about the hole line from the orien
 
 - The part's placement and the mate define the joint's zero, so the placement cannot be dragged or typed.
 - Nothing else may be measured from the jointed part.
-- The joint has no angle limits or collision stop, and the recipe editor does not simulate or drag it.
-- There is no button to remove a saved joint. Undo, or delete the line in HXD.
+- See [joint limits, removal and dragging](#joint-limits-removal-and-dragging).
+
+### Joint limits, removal and dragging
+
+Use millimetres for slide limits and degrees for rotation limits.
+
+    prismaticJoint #e2 { mate = "e1" position = 10mm lower = 0mm upper = 40mm }
+    revoluteJoint #e3 { mate = "e4" lower = -90deg upper = 90deg }
+
+Edit them in the inspector's **Lower limit** and **Upper limit** fields. Clear a field to remove that limit. The lower limit must be below the upper one, and the current coordinate must lie between them. An edit that breaks either rule is refused, so setting a limit never moves a part. The published assembly joint carries the limits. A bounded revolute joint keeps accumulated turns (400° stays 400°).
+
+Select the jointed part and drag the orange arrow along its line, or the orange ring around it. The part previews during the drag and stops at the limits. Release writes the coordinate as one undoable edit and **Escape** cancels. Type a number during the drag and press **Enter** for an exact value; a value outside the limits is not accepted. With grid snapping on, slides snap to the grid spacing and turns to 15°. An edit or undo during a drag drops it.
+
+**Remove joint, keep pose** deletes the declaration and keeps the mate. It writes the position into the part's travel coordinate, or the turned orientation into its roll, pitch and yaw. When an expression drives a value that would have to change, the removal is refused. **Remove joint and reset to zero** returns the part to where the mate alone puts it and leaves the placement as written. Removal also drops the joint's limits, including any limit formulas.
+
+- A coordinate written as an expression has no drag handle and its joint cannot be removed from the inspector. Edit it in HXD.
+- Limits are not collision stops. Nothing checks interference during a drag, and only the jointed part moves.
+- There is no handle when its line is seen end-on (slide) or its ring edge-on (turn). Joint drags have no face or edge snapping.
 
 ### Persistent face mates
 

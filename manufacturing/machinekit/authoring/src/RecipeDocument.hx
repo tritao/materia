@@ -310,6 +310,12 @@ class RecipeDocument {
     final plane = pose.location.plane;
     final origin = [plane.origin.x, plane.origin.y, plane.origin.z];
     for (i => axis in ["x", "y", "z"]) if (mate.drives(axis)) free = try free.setPlacement(mate.child, axis, origin[i]);
+    return free.withOrientation(mate.child, plane);
+  }
+
+  /** Author the roll, pitch and yaw that reproduce `plane`. A formula that would have to change is refused. */
+  function withOrientation(id:String, plane:cadkit.modeling.Plane):Result<RecipeDocument, String> {
+    var free = this;
     // Decompose Rz(yaw) Ry(pitch) Rx(roll). At either pole choose zero roll.
     final x = plane.xDirection, y = plane.yDirection, z = plane.normal;
     final horizontal = Math.sqrt(x.x * x.x + x.y * x.y);
@@ -320,13 +326,13 @@ class RecipeDocument {
     ];
     for (i => key in ["roll", "pitch", "yaw"]) {
       final value = angles[i] * 180 / Math.PI;
-      final block = free.placement(mate.child);
+      final block = free.placement(id);
       final previous = block == null
         ? 0.0 : switch free.model.resolve(ComponentContract.path(block) + "." + key).unwrap() {
           case Number(n, _): n;
           default: return Err("Invalid placement angle");
         };
-      if (Math.abs(value - previous) > 1e-9) free = try free.setPlacement(mate.child, key, value);
+      if (Math.abs(value - previous) > 1e-9) free = try free.setPlacement(id, key, value);
     }
     return Ok(free);
   }

@@ -104,7 +104,9 @@ The editor supports [motor mounting screws](../README.md#placing-motor-mounting-
 
 [Linked-part patterns](../README.md#patterning-a-linked-part) and [nested assemblies](../README.md#linking-a-whole-assembly) share occurrence paths. Selection identifies an individual leaf, the first path segment owns its declaration, and the part document ID groups quantities across paths. Suppressed slots and assembly containers contribute no parts. Linked geometry contributes no purchased hardware.
 
-Next, add inspector controls for authoring patterns and assembly links. Extend nested content beyond placements only after testing how repeated paths affect motion, suppression and purchase ownership. Joint limits, removal in the UI and structural or face-mate conversion remain open. Verify references through save, rename and reopen before retiring compatibility readers.
+The inspector now supports [pattern previews and edits](../README.md#editing-patterns-in-the-inspector), [subassembly insertion and placement](../README.md#editing-links-in-the-inspector), [joint limits, dragging and removal](../README.md#joint-limits-removal-and-dragging), and [through bolts on drilled flanges](../README.md#placing-through-bolts-on-a-drilled-motor-flange). Pattern drafts and joint drags use the accepted assembly revision. A stale preview cannot overwrite a change to a linked assembly. The combined regression lives in `SubassemblyEditorTests.patternAndLink`.
+
+Remaining work includes pattern and link removal, structural and face-mate conversion, and motion-aware clearance checks. Extend nested content beyond placements only after testing how repeated paths affect motion, suppression and purchase ownership. Verify references through save, rename and reopen before retiring compatibility readers.
 
 ## Regression suites to extend
 

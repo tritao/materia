@@ -195,11 +195,15 @@ class RecipeContract {
           labels = 0
           field "mate" { type = "String" }
           field "angle" { type = "quantity:angle" default = 0deg }
+          field "lower" { type = "quantity:angle" required = false }
+          field "upper" { type = "quantity:angle" required = false }
         }');
         rules.push('block "prismaticJoint" {
           labels = 0
           field "mate" { type = "String" }
           field "position" { type = "quantity:length" default = 0mm }
+          field "lower" { type = "quantity:length" required = false }
+          field "upper" { type = "quantity:length" required = false }
         }');
         rules.push('block "coaxialMate" {
           labels = 0

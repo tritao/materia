@@ -12,6 +12,7 @@ import machinekit.authoring.CoaxialMate;
 import machinekit.authoring.CoaxialMate.Insertion;
 import machinekit.authoring.FaceMate;
 import machinekit.authoring.FaceMate.FaceMateEdit;
+import machinekit.authoring.JointControls;
 import machinekit.authoring.PrismaticJoint;
 import machinekit.authoring.RevoluteJoint;
 
@@ -86,42 +87,64 @@ class MateInspector {
   }
 
   public static function appendPrismatic(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
-      joint:PrismaticJoint, blocked:Void->Bool):Void {
-    final source = project.current.source;
-    appendJoint(rows, session, project, joint.mate, joint.id, "Prismatic", "Position", "mm", "millimetres",
-      joint.position, source.editableJointPosition(joint), value -> source.setJointPosition(joint, value), blocked);
-  }
+      joint:PrismaticJoint, blocked:Void->Bool):Void
+    appendJoint(rows, session, project, joint.mate, "Prismatic", "Position", "mm", "millimetres", blocked);
 
   public static function appendRevolute(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
-      joint:RevoluteJoint, blocked:Void->Bool):Void {
-    final source = project.current.source;
-    appendJoint(rows, session, project, joint.mate, joint.id, "Revolute", "Angle", "°", "degrees", joint.angle,
-      source.editableJointAngle(joint), value -> source.setJointAngle(joint, value), blocked);
-  }
+      joint:RevoluteJoint, blocked:Void->Bool):Void
+    appendJoint(rows, session, project, joint.mate, "Revolute", "Angle", "°", "degrees", blocked);
 
   static function appendJoint(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
-      mate:CoaxialMate, id:String, kind:String, title:String, unit:String, units:String, value:Float, editable:Bool,
-      edit:Float->Result<machinekit.authoring.RecipeDocument, String>, blocked:Void->Bool):Void {
+      mate:CoaxialMate, kind:String, title:String, unit:String, units:String, blocked:Void->Bool):Void {
     final view = project.current;
-    final prefix = "joint-" + id + "-";
+    final source = view.source;
+    final joint = JointControls.forMate(source, mate.id);
+    if (joint == null) return;
+    final prefix = "joint-" + joint.id + "-";
     function available():Bool return !blocked() && session.canSaveAssembly() && session.mechanical == project
       && project.current == view && session.scene.selectedId == RecipeScene.objectId(mate.child);
-    rows.push(new Keyed(prefix + "heading", new Text('$kind joint #$id · mate #${mate.id}')));
+    function commit(edit:Void->Result<machinekit.authoring.RecipeDocument, String>):Void {
+      if (!available()) return;
+      switch project.apply(source, edit()) {
+        case Ok(_): session.placementError = null;
+        case Err(reason): session.rejectMateEdit(mate.id, reason);
+      }
+    }
+    function number(text:String):Float return Float.parse(text.trim().replace(",", ".")).unwrapOr(Math.NaN);
+    function field(key:String, value:String, placeholder:String, editable:Bool, submit:String->Void):Void {
+      final input = new LayoutStyle();
+      input.width = LayoutAxis.grow();
+      input.height = LayoutAxis.fixed(32);
+      rows.push(new Keyed(prefix + key + "-" + session.scene.contentRevision + "-" + session.mateRejectionRevision,
+        new TextField(value, null, input, placeholder, enabled: available(), readOnly: !editable,
+        onSubmit: text -> {
+          if (editable && available()) submit(text);
+        })));
+    }
+    rows.push(new Keyed(prefix + "heading", new Text('$kind joint #${joint.id} · mate #${mate.id}')));
+    final editable = JointControls.editableValue(source, joint);
     rows.push(new Keyed(prefix + "title",
       new Text('$title ($unit) · ' + (editable ? "Enter to apply" : "Driven by HXD"))));
-    final input = new LayoutStyle();
-    input.width = LayoutAxis.grow();
-    input.height = LayoutAxis.fixed(32);
-    rows.push(new Keyed(prefix + title.toLowerCase() + "-" + session.scene.contentRevision + "-"
-      + session.mateRejectionRevision,
-      new TextField("" + value, null, input, '$title in $units', enabled: available(), readOnly: !editable,
-      onSubmit: text -> {
-        if (!editable || !available()) return;
-        switch project.apply(view.source, edit(Float.parse(text.trim().replace(",", ".")).unwrapOr(Math.NaN))) {
-          case Ok(_): session.placementError = null;
-          case Err(reason): session.rejectMateEdit(mate.id, reason);
-        }
-      })));
+    field(title.toLowerCase(), "" + joint.value, '$title in $units', editable,
+      text -> commit(() -> JointControls.setValue(source, joint, number(text))));
+    for (limit in [
+      {key: "lower", label: "Lower limit", value: joint.lower},
+      {key: "upper", label: "Upper limit", value: joint.upper}
+    ]) {
+      final open = JointControls.editableLimit(source, joint, limit.key);
+      rows.push(new Keyed(prefix + limit.key + "-title",
+        new Text('${limit.label} ($unit) · ' + (open ? "Blank for none" : "Driven by HXD"))));
+      final value = limit.value;
+      field(limit.key, value == null ? "" : "" + value, '${limit.label} in $units', open,
+        text -> commit(() -> JointControls.setLimit(source, joint, limit.key,
+        text.trim() == "" ? null : number(text))));
+    }
+    function remove(reset:Bool):Void
+      commit(() -> JointControls.remove(source, joint, view.placementPose(mate.child), reset));
+    rows.push(new Keyed(prefix + "remove", new Button("Remove joint, keep pose", null, () -> remove(false),
+      available() && editable)));
+    if (joint.value != 0) rows.push(new Keyed(prefix + "reset",
+      new Button("Remove joint and reset to zero", null, () -> remove(true), available() && editable)));
   }
 
   public static function append(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,

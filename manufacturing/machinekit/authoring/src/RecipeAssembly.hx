@@ -138,7 +138,8 @@ class RecipeAssembly {
       if (refusal != null) throw new RecipeFailure("assembly.joint", id, 'Prismatic joint #$id: $refusal');
       final position = number(block, "position");
       if (!Math.isFinite(position)) throw new RecipeFailure("assembly.joint", id, "Position must be finite");
-      result.prismatic.push(new PrismaticJoint(id, mate, position));
+      final limits = JointControls.limits(block, id, position, "mm", key -> number(block, key));
+      result.prismatic.push(new PrismaticJoint(id, mate, position, limits.lower, limits.upper));
     }
     for (block in blocks) if (block.kind == "revoluteJoint") {
       final id = block.id ?? throw new Exception("Missing joint ID");
@@ -152,7 +153,8 @@ class RecipeAssembly {
       if (refusal != null) throw new RecipeFailure("assembly.joint", id, 'Revolute joint #$id: $refusal');
       final angle = number(block, "angle");
       if (!Math.isFinite(angle)) throw new RecipeFailure("assembly.joint", id, "Angle must be finite");
-      result.revolute.push(new RevoluteJoint(id, mate, angle));
+      final limits = JointControls.limits(block, id, angle, "deg", key -> number(block, key));
+      result.revolute.push(new RevoluteJoint(id, mate, angle, limits.lower, limits.upper));
     }
     // Copies join the linked parts after every authored one. Nothing can name their generated IDs.
     for (block in blocks) if (OccurrencePattern.isPattern(block.kind)) {

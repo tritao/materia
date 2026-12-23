@@ -23,18 +23,21 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
   final preview:Null<SimulationPoseVisual>->Void;
   final surface = new DrawingSurface();
   var drag:Null<PlacementDrag>;
+  /** Jointed parts have one authored coordinate instead of a free placement. */
+  final joints:JointHandles;
 
   public function new(session:ProjectDocumentSession, project:RecipeProject, preview:Null<SimulationPoseVisual>->Void) {
     this.session = session;
     this.project = project;
     this.preview = preview;
     scene = session.scene;
+    joints = new JointHandles(session, project, preview);
   }
 
   public function key():String return scene.selectedId + ":" + scene.contentRevision + ":" + drag?.value + ":"
     + drag?.input + ":" + drag?.step + ":" + drag?.target?.x + ":" + drag?.target?.y + ":" + drag?.aligned + ":"
     + (drag?.alignment != null) + ":" + session.patternDraft?.revision + ":"
-    + (session.patternDraft?.live(session) == true);
+    + (session.patternDraft?.live(session) == true) + ":" + joints.key();
 
   function selected():Null<String> {
     if (!session.canSaveAssembly() || session.mechanical != project || !scene.isVisible(scene.selectedId)) return null;
@@ -53,6 +56,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
 
   public function paint(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
       height:Float):Void {
+    joints.paint(canvas, fonts, camera, width, height);
     surface.beginPaint();
     PatternGhosts.paint(canvas, session, camera, width, height);
     final id = selected();
@@ -61,6 +65,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
   }
 
   public function begin(camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool {
+    if (drag == null && joints.begin(camera, width, height, x, y)) return true;
     final id = selected();
     final item = scene.object(scene.selectedId);
     if (id == null || item == null || drag != null) return false;
@@ -89,6 +94,10 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
   }
 
   public function move(dx:Float, dy:Float):Void {
+    if (joints.dragging()) {
+      joints.move(dx, dy);
+      return;
+    }
     final active = drag;
     if (active == null) return;
     if (selected() != active.id || active.base != project.current.source) {
@@ -107,6 +116,10 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
   }
 
   public function snapTo(stepMetres:Float, geometry:Bool = false):Void {
+    if (joints.dragging()) {
+      joints.snapTo(stepMetres);
+      return;
+    }
     final active = drag;
     if (active == null) return;
     final step = stepMetres <= 0 ? 0.0 : active.axis == 3 ? 15.0 : stepMetres * 1000;
@@ -117,6 +130,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
   }
 
   public function typeValue(key:UiKey):Bool {
+    if (joints.dragging()) return joints.typeValue(key);
     final active = drag;
     if (active == null) return false;
     if ((key == UiKey.G || key == UiKey.P) && active.axis < 3) {
@@ -138,6 +152,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
   static function typed(text:String):Float return text.endsWith(".") ? Math.NaN : Float.parse(text).unwrapOr(Math.NaN);
 
   public function canAccept():Bool {
+    if (joints.dragging()) return joints.canAccept();
     final active = drag;
     return active != null && (active.alignment == null || active.aligned)
       && (active.input == "" || Math.isFinite(typed(active.input)));
@@ -181,6 +196,10 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
   }
 
   public function finish(commit:Bool):Void {
+    if (joints.dragging()) {
+      joints.finish(commit);
+      return;
+    }
     final active = drag;
     final valid = canAccept();
     drag = null;
@@ -201,6 +220,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
 
   public function dispose():Void {
     finish(false);
+    joints.dispose();
     surface.dispose();
   }
 }

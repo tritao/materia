@@ -46,6 +46,7 @@ class AppTests {
       {name: "FastenerStackTests", run: FastenerStackTests.run},
       {name: "PrismaticJointTests", run: PrismaticJointTests.run},
       {name: "RevoluteJointTests", run: RevoluteJointTests.run},
+      {name: "JointControlTests", run: JointControlTests.run},
       {name: "AssemblyConvergenceTests", run: AssemblyConvergenceTests.run},
       {
         name: "MatesAndPressBrakeProjectTests",

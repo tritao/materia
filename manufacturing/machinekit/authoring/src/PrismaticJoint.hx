@@ -11,7 +11,13 @@ class PrismaticJoint {
   /** Millimetres along the mate's line, positive toward its positive travel coordinate. */
   public final position:Float;
 
-  internal function new(id:String, mate:CoaxialMate, position:Float) {
+  /** Optional travel limits in the units of `position`. Null is unbounded. */
+  public final lower:Null<Float>;
+  public final upper:Null<Float>;
+
+  internal function new(id:String, mate:CoaxialMate, position:Float, ?lower:Float, ?upper:Float) {
+    this.lower = lower;
+    this.upper = upper;
     this.id = id;
     this.mate = mate;
     this.position = position;

@@ -11,7 +11,13 @@ class RevoluteJoint {
   /** Degrees about the mate's line, positive about its positive travel coordinate. */
   public final angle:Float;
 
-  internal function new(id:String, mate:CoaxialMate, angle:Float) {
+  /** Optional travel limits in the units of `angle`. Null is unbounded. */
+  public final lower:Null<Float>;
+  public final upper:Null<Float>;
+
+  internal function new(id:String, mate:CoaxialMate, angle:Float, ?lower:Float, ?upper:Float) {
+    this.lower = lower;
+    this.upper = upper;
     this.id = id;
     this.mate = mate;
     this.angle = angle;
