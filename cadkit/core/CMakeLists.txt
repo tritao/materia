@@ -29,7 +29,7 @@ set_target_properties(cadkit-core PROPERTIES
 
 target_compile_features(cadkit-core PUBLIC c_std_11 PRIVATE cxx_std_17)
 if(NOT MSVC)
-    target_compile_options(cadkit-core PRIVATE -Wall -Wextra)
+    target_compile_options(cadkit-core PRIVATE -Wall -Wextra -Wframe-larger-than=32768)
 endif()
 
 target_include_directories(cadkit-core

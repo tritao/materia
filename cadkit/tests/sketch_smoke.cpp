@@ -14,11 +14,11 @@ namespace {
 constexpr double kPi = 3.14159265358979323846;
 
 cad_sketch_curve line(double x0, double y0, double x1, double y1, std::uint32_t flags = 0) {
-    return {CAD_SKETCH_LINE, flags, x0, y0, x1, y1, 0};
+    return {CAD_SKETCH_LINE, flags, x0, y0, x1, y1, 0, 0, 0};
 }
-cad_sketch_curve circle(double x, double y, double r) { return {CAD_SKETCH_CIRCLE, 0, x, y, r, 0, 0}; }
+cad_sketch_curve circle(double x, double y, double r) { return {CAD_SKETCH_CIRCLE, 0, x, y, r, 0, 0, 0, 0}; }
 cad_sketch_curve arc(double x, double y, double r, double start, double end, bool clockwise = false) {
-    return {CAD_SKETCH_ARC, clockwise ? CAD_SKETCH_CLOCKWISE : 0u, x, y, r, start, end};
+    return {CAD_SKETCH_ARC, clockwise ? CAD_SKETCH_CLOCKWISE : 0u, x, y, r, start, end, 0, 0};
 }
 
 cad_sketch_curve ellipse(double x, double y, double along, double across, double rotation) {
@@ -63,7 +63,7 @@ void validation() {
     assert(cad_sketch_create(nullptr, 0, 0, nullptr) == CAD_ERROR_INVALID_ARGUMENT);
     const std::vector<std::vector<cad_sketch_curve>> bad = {
         {line(1, 1, 1, 1)}, {circle(0, 0, 0)}, {circle(0, 0, -1)}, {arc(0, 0, 1, 1, 1)},
-        {line(0, 0, NAN, 1)}, {cad_sketch_curve{99, 0, 0, 0, 1, 0, 0}},
+        {line(0, 0, NAN, 1)}, {cad_sketch_curve{99, 0, 0, 0, 1, 0, 0, 0, 0}},
     };
     for (const auto& curves : bad) {
         sketch = 123;

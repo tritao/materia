@@ -2,7 +2,7 @@
 if(MSVC)
     add_compile_options(/UNDEBUG)
 else()
-    add_compile_options(-UNDEBUG)
+    add_compile_options(-UNDEBUG -Wall -Wextra -Wframe-larger-than=32768)
 endif()
 
 add_library(cadkit-c-header-compile OBJECT
