@@ -263,7 +263,7 @@ its distance from each robot. The plot has data only in the `--demo` scene.
   (`canEditObjects` in `app/src/Main.hx`).
 - **Add menu labels.** `app/README.md:191` says **Add → People → Worker**; the
   menu item is labelled **Add worker** (the command label,
-  `app/src/editor/SceneObjectCommands.hx`).
+  `app/src/editor/SimulationCommands.hx`).
 - **Telemetry plot.** The frame-time plot is filled only with generated sample
   data in demo mode (`app/src/editor/TelemetryPanel.hx:26-32`); otherwise it
   stays empty.

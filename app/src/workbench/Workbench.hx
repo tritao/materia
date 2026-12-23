@@ -1,15 +1,25 @@
 package app.workbench;
 
+import app.AppPreferences;
+import app.ApplicationSimulation;
 import app.ArchitectureSession;
+import app.EditorPerspectiveViewport;
 import app.EditorScene;
+import app.PrinterLink;
+import app.ProjectDocumentSession;
+import app.ProjectKinematicPreview;
+import app.SceneDocumentController;
 import app.SceneFileDialogs;
 import app.ViewportParameters;
+import app.editor.ExtrusionBrowser;
 import app.editor.ObjectKindProvider;
 import app.editor.RibbonBar.RibbonTab;
 import app.workbench.WorkbenchDescriptor.WorkbenchDomain;
 import haxeon.ui.core.CommandRegistry;
+import haxeon.ui.docking.DockWorkspaceModel;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.widgets.Keyed;
+import nativekit.sim.SimulationFidelity;
 import processkit.session.SessionProvider;
 
 /** The document a workbench contributes to, and the services the editor offers it there. */
@@ -29,6 +39,60 @@ class WorkbenchContext {
 }
 
 /**
+ * The editor as the commands of its workbenches see it. They read it each time they run, as the document, the scene and the
+ * viewport change while the commands stay registered.
+ */
+interface WorkbenchHost {
+  public var session(default, never):ProjectDocumentSession;
+  public var scene(get, never):EditorScene;
+  public var documents(default, never):SceneDocumentController;
+  public var workspace(default, never):DockWorkspaceModel;
+  public var preferences(default, never):AppPreferences;
+  /** Null without a window. */
+  public var files(default, never):Null<SceneFileDialogs>;
+  /** Null without a window. */
+  public var perspectiveViewport(default, never):Null<EditorPerspectiveViewport>;
+  public var extrusionBrowser(default, never):ExtrusionBrowser;
+  public var simulation(default, never):ApplicationSimulation;
+  public var previewFidelity(default, never):SimulationFidelity;
+  public var kinematicPreview(default, never):Null<ProjectKinematicPreview>;
+  public var printerLink(default, never):PrinterLink;
+  /** Whether the project's printer model follows the machine `printerLink` is connected to. */
+  public var mirrorPrinter:Bool;
+
+  /** The key of the row selected in the scene tree, or null when there is none. */
+  public function selectedTreeKey():Null<String>;
+
+  /** Whether objects of the scene may be edited now. */
+  public function canEditObjects():Bool;
+
+  /** Whether the simulation may be started, stopped or stepped now. */
+  public function canSimulate():Bool;
+
+  /** Runs an edit that may fail on its CAD document. A failure is logged after `label`, and the edit dropped. */
+  public function runSceneEdit(label:String, action:Void->Bool):Void;
+
+  /** Brings the editor up to date after a change to the document itself. */
+  public function documentChanged():Void;
+
+  /** Builds the simulation without blocking the editor, and runs `after` once it is ready. */
+  public function prepareSimulation(?after:Void->Void):Void;
+
+  public function enterSimulationMode():Void;
+
+  /** Ends the simulation or the preview and returns to where it was started from. */
+  public function stopSimulation():Void;
+
+  public function openGeometryPreview():Void;
+  public function closeGeometryPreview():Void;
+
+  /** Adds a line to the console. */
+  public function log(message:String):Void;
+
+  public function invalidateView():Void;
+}
+
+/**
  * A task-focused extension of the editor. Only the descriptor and the active state are required; every hook
  * contributes nothing by default.
  *
@@ -44,8 +108,11 @@ interface Workbench {
 
   public function matchesDocument(kind:WorkbenchDomain):Bool return descriptor().matches(kind);
 
-  /** Registers the commands this workbench owns; commands the editor installs itself are only named in the descriptor. */
-  public function registerCommands(commands:CommandRegistry):Void {}
+  /**
+   * Registers the commands this workbench owns, which are those its descriptor names. They stay registered while it is
+   * inactive, and are registered again, on the same host, for each document that has workbenches of its own.
+   */
+  public function registerCommands(commands:CommandRegistry, host:WorkbenchHost):Void {}
 
   public function ribbonTabs(context:WorkbenchContext):Array<RibbonTab> return [];
 

@@ -8,12 +8,18 @@ import app.SheetStockSessionProvider;
 import app.StockSimulationSession;
 import app.WireCutSessionProvider;
 import app.WorkforceSessionProvider;
+import app.editor.AssemblyCommands;
+import app.editor.CadCommands;
 import app.editor.ExtrusionObjectKind;
 import app.editor.HumanWorkerKind;
+import app.editor.MachiningCommands;
 import app.editor.ObjectKindProvider;
 import app.editor.ObjectKindRegistry;
+import app.editor.SimulationCommands;
 import app.editor.SketchCommands;
+import app.workbench.Workbench.WorkbenchHost;
 import cadkit.sketch.edit.SketchConstrainer;
+import haxeon.ui.core.CommandRegistry;
 import hobber.session.HobbingSessionProvider;
 import machinekit.process.guard.EnclosureGuardSessionProvider;
 import machinekit.process.pressbrake.PressBrakeSessionProvider;
@@ -28,7 +34,7 @@ import std.Observable;
 /** The workbenches the editor ships with, the same on the desktop and in the browser. */
 class BuiltinWorkbenches {
   /**
-   * The workbenches every document has. The editor itself installs their commands and panels. A simulation asks the session
+   * The workbenches every document has. The editor itself lays out their panels. A simulation asks the session
    * providers in the order they have here, and some use what an earlier one shared: the sheets come before the tools that
    * hold them, and the machines before the missions that tend them.
    */
@@ -41,6 +47,7 @@ class BuiltinWorkbenches {
         "scene.import-step",
         "scene.export-step",
         "scene.add-face-hole",
+        "scene.create-extrusion",
         "scene.create-pocket",
         "scene.create-vertical-fillet",
         "scene.create-sheet-base",
@@ -49,7 +56,7 @@ class BuiltinWorkbenches {
         "scene.export-sheet-svg",
         "scene.roll-back-to-feature",
         "scene.roll-forward"
-      ]), [
+      ]), CadCommands.register, [
         "cad-part",
         "cad-plate",
         "cad-bracket",
@@ -57,7 +64,7 @@ class BuiltinWorkbenches {
         "cad-preview"
       ]));
     registry.register(new BuiltinWorkbench(new WorkbenchDescriptor("sketch", "Sketch", Sketch,
-      "Draw and constrain the profiles of part features", true, sketchCommands())));
+      "Draw and constrain the profiles of part features", true, sketchCommands()), SketchCommands.register));
     registry.register(new BuiltinWorkbench(new WorkbenchDescriptor("assembly", "Assembly", Assembly,
       "Join parts and mount extrusion accessories", true, [
         "assembly.mate-planar",
@@ -65,13 +72,12 @@ class BuiltinWorkbenches {
         "assembly.mate-parallel",
         "assembly.mate-perpendicular",
         "assembly.convert-to-joint",
-        "scene.create-extrusion",
         "extrusion.browse",
         "extrusion.frame-edit",
         "extrusion.mount-selected",
         "extrusion.detach",
         "motedis.browse"
-      ]), [ExtrusionObjectKind.KIND]));
+      ]), AssemblyCommands.register, [ExtrusionObjectKind.KIND]));
     registry.register(new BuiltinWorkbench(new WorkbenchDescriptor("cnc", "CNC", Machining,
       "Run machining programs and prints, and cut stock", true, [
         "scene.create-stock-simulation",
@@ -86,7 +92,7 @@ class BuiltinWorkbenches {
       ], [
         Cad,
         Assembly
-      ]), [StockSimulationSession.KIND], [
+      ]), MachiningCommands.register, [StockSimulationSession.KIND], [
         new SheetStockSessionProvider(),
         new CncSessionProvider(),
         new PressBrakeSessionProvider(),
@@ -117,7 +123,7 @@ class BuiltinWorkbenches {
       ], [
         Cad,
         Assembly
-      ]), [HumanWorkerKind.KIND], [
+      ]), SimulationCommands.register, [HumanWorkerKind.KIND], [
         new RobotMotionSessionProvider(),
         new SimulatedToolsSessionProvider(),
         new MissionSessionProvider(),
@@ -169,17 +175,21 @@ class BuiltinWorkbenches {
 }
 
 /**
- * A workbench whose interface and commands the editor provides: beside its descriptor and active state, it brings the object
- * kinds of the editor it is about and what builds its part of a simulation.
+ * A workbench whose panels the editor provides: beside its descriptor, active state and commands, it brings the object kinds
+ * of the editor it is about and what builds its part of a simulation.
  */
 private class BuiltinWorkbench implements Workbench implements Observable {
   final description:WorkbenchDescriptor;
+  final register:(CommandRegistry, WorkbenchHost) -> Void;
   final kinds:Array<String>;
   final providers:Array<SessionProvider>;
   var enabled:Bool;
 
-  public function new(description:WorkbenchDescriptor, ?kinds:Array<String>, ?providers:Array<SessionProvider>) {
+  public function new(description:WorkbenchDescriptor, register:(CommandRegistry, WorkbenchHost) -> Void,
+      ?kinds:Array<String>,
+      ?providers:Array<SessionProvider>) {
     this.description = description;
+    this.register = register;
     this.kinds = kinds ?? [];
     this.providers = providers ?? [];
     enabled = description.defaultEnabled;
@@ -188,6 +198,7 @@ private class BuiltinWorkbench implements Workbench implements Observable {
   public function descriptor():WorkbenchDescriptor return description;
   public function active():Bool return enabled;
   public function setActive(enabled:Bool):Void this.enabled = enabled;
+  public function registerCommands(commands:CommandRegistry, host:WorkbenchHost):Void register(commands, host);
   public function sessionProviders():Array<SessionProvider> return providers.copy();
   public function objectKindProviders():Array<ObjectKindProvider> return kinds.map(ObjectKindRegistry.require);
 }

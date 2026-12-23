@@ -69,6 +69,11 @@ Defined in `app/src/editor/SimulationCommands.hx`. See [Simulating](simulate.md)
 | `sim.rebuild` | Simulation: Apply / Rebuild | | Sensors **Apply** or **Rebuild** |
 | `sim.emergency-stop` | Simulation: Emergency Stop | | Palette only |
 | `sim.retry-mission` | Simulation: Reset Fault and Retry Mission | | Palette only |
+| `scene.create-worker` | Add worker | | Add > People |
+| `scene.worker-add-step` | Add job step | | Inspector, for a worker |
+| `scene.worker-remove-step` | Remove job step | | Inspector, for a worker |
+| `scene.worker-step-up` | Move job step up | | Inspector, for a worker |
+| `scene.worker-step-down` | Move job step down | | Inspector, for a worker |
 
 ## View
 
@@ -105,27 +110,34 @@ Defined in `app/src/editor/SceneViewCommands.hx`. See [The 3D viewport](viewport
 
 Nudges move the selected object by 0.1 m, or 1 m with Shift.
 
-## Objects and CAD
+## Objects
 
-Defined in `app/src/editor/SceneObjectCommands.hx`. The Add menu sections come
-from `app/src/editor/ObjectKindRegistry.hx` and the `Feature` list in
-`ReferenceEditorApp.view` (`app/src/Main.hx`); the Inspector buttons from
-`app/src/editor/InspectorPanel.hx`.
+Defined in `app/src/editor/SceneObjectCommands.hx`. The Add menu sections of
+this and the following tables come from `app/src/editor/ObjectKindRegistry.hx`
+and the `Feature` list in `ReferenceEditorApp.view` (`app/src/Main.hx`); the
+Inspector buttons from `app/src/editor/InspectorPanel.hx`.
 
 | ID | Label | Shortcut | Where |
 |---|---|---|---|
 | `scene.create` | Add rectangle | | Add > Primitive |
+| `scene.duplicate` | Duplicate | Ctrl+D | Hierarchy; Hierarchy row menu |
+| `scene.delete` | Delete | | Hierarchy; Hierarchy row menu |
+
+The commands of the sections below, and those of Simulation above, belong to
+workbenches (`app/src/workbench/BuiltinWorkbenches.hx`). They stay when their
+workbench is turned off, as the document may still hold what they act on.
+
+## Part design
+
+Defined in `app/src/editor/CadCommands.hx`.
+
+| ID | Label | Shortcut | Where |
+|---|---|---|---|
 | `scene.create-part` | Add empty CAD part | | Add > CAD |
 | `scene.create-plate` | Add mounting plate | | Add > CAD |
 | `scene.create-bracket` | Add L bracket | | Add > CAD |
-| `scene.create-stock-simulation` | Add stock simulation | | Add > Machining |
-| `scene.create-worker` | Add worker | | Add > People |
 | `scene.import-step` | Import STEP part | | Add > Import |
 | `scene.export-step` | Export STEP | | **More** |
-| `scene.duplicate` | Duplicate | Ctrl+D | Hierarchy; Hierarchy row menu |
-| `scene.delete` | Delete | | Hierarchy; Hierarchy row menu |
-| `scene.create-sketch` | Create constrained sketch | | Add > Feature; Inspector **Create sketch** |
-| `scene.create-face-sketch` | Sketch on selected face | | Add > Feature; Inspector **Sketch on face** |
 | `scene.create-extrusion` | Extrude selected sketch | | Add > Feature; Inspector **Extrude** |
 | `scene.create-sheet-base` | Create sheet base | | Add > Feature; Inspector |
 | `scene.create-sheet-flange` | Create edge flange | | Add > Feature; Inspector |
@@ -134,16 +146,21 @@ from `app/src/editor/ObjectKindRegistry.hx` and the `Feature` list in
 | `scene.create-vertical-fillet` | Fillet vertical edges | | Add > Feature; Inspector |
 | `scene.export-sheet-dxf` | Export flat DXF | | Inspector, for a sheet part |
 | `scene.export-sheet-svg` | Export flat SVG | | Inspector, for a sheet part |
+
+## Sketching
+
+Defined in `app/src/editor/SketchCommands.hx`.
+
+| ID | Label | Shortcut | Where |
+|---|---|---|---|
+| `scene.create-sketch` | Create constrained sketch | | Add > Feature; Inspector **Create sketch** |
+| `scene.create-face-sketch` | Sketch on selected face | | Add > Feature; Inspector **Sketch on face** |
 | `scene.edit-sketch` | Edit selected sketch | | Inspector **Edit sketch** |
 | `scene.add-sketch-rectangle` | Add starter rectangle to sketch | | Inspector **Add rectangle** |
 | `scene.clear-sketch-draft` | Clear sketch geometry | | Inspector **Clear sketch** |
 | `scene.apply-sketch` | Apply sketch draft | | Inspector **Apply sketch** |
 | `scene.cancel-sketch` | Cancel sketch draft | | Inspector **Cancel** |
 | `scene.repair-sketch-support-face` | Repair selected sketch support face | | Inspector **Repair support face** |
-| `scene.worker-add-step` | Add job step | | Inspector, for a worker |
-| `scene.worker-remove-step` | Remove job step | | Inspector, for a worker |
-| `scene.worker-step-up` | Move job step up | | Inspector, for a worker |
-| `scene.worker-step-down` | Move job step down | | Inspector, for a worker |
 
 ## Assembly
 
@@ -158,13 +175,14 @@ Defined in `app/src/editor/AssemblyCommands.hx`. See
 | `assembly.mate-perpendicular` | Mate faces: Perpendicular | | Palette only |
 | `assembly.convert-to-joint` | Make the mates a joint | | Inspector **Make ... joint** |
 
-## Printer
+## Machining and printing
 
-Defined in `app/src/editor/PrinterCommands.hx`. See
+Defined in `app/src/editor/MachiningCommands.hx`. See
 [A real printer](simulate.md#a-real-printer).
 
 | ID | Label | Shortcut | Where |
 |---|---|---|---|
+| `scene.create-stock-simulation` | Add stock simulation | | Add > Machining |
 | `printer.connect` | Printer: Connect | | Palette only |
 | `printer.disconnect` | Printer: Disconnect | | Palette only |
 | `printer.send` | Printer: Send to printer | | Palette only |

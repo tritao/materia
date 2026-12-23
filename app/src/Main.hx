@@ -20,10 +20,7 @@ import app.editor.InspectorPanel;
 import app.editor.ProjectUiExtension;
 import app.editor.EditorDocumentCommands;
 import app.editor.SceneObjectCommands;
-import app.editor.AssemblyCommands;
 import app.editor.SceneViewCommands;
-import app.editor.PrinterCommands;
-import app.editor.SimulationCommands;
 import app.editor.ExampleCatalog;
 import app.editor.ExampleCatalog.ExampleEntry;
 import app.ProjectLoadJob;
@@ -64,6 +61,7 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.core.RenderNode;
 import app.editor.ReadScope;
+import app.workbench.Workbench.WorkbenchHost;
 import app.workbench.WorkbenchRegistry;
 import haxeon.ui.core.Shortcut;
 import haxeon.ui.core.UiContext;
@@ -734,7 +732,6 @@ private class ReferenceEditorLaunchOptions {
 @:allow(app.CoreProjectSourceTests)
 @:allow(app.MachineTendingProjectTests)
 @:allow(app.MachiningProjectTests)
-@:allow(app.editor.AssemblyCommands)
 @:allow(app.editor.EditorDocumentCommands)
 @:allow(app.editor.ExampleCatalog)
 @:allow(app.editor.ExtrusionLibraryPanel)
@@ -745,13 +742,10 @@ private class ReferenceEditorLaunchOptions {
 @:allow(app.editor.InspectorPanel)
 @:allow(app.editor.MachineControlPanel)
 @:allow(app.editor.ObservableInspectorHeading)
-@:allow(app.editor.PrinterCommands)
 @:allow(app.editor.SceneObjectCommands)
 @:allow(app.editor.SceneViewCommands)
 @:allow(app.editor.SensorPanel)
 @:allow(app.editor.SheetWorkflowPanel)
-@:allow(app.editor.SimulationCommands)
-@:allow(app.editor.SketchCommands)
 @:allow(app.editor.SketchPanel)
 @:allow(app.editor.StartPanel)
 @:allow(tests.DepthCapture)
@@ -779,7 +773,7 @@ private class ReferenceEditorLaunchOptions {
 @:allow(tests.MachineControlRetention)
 @:allow(tests.CncRetention)
 @:allow(app.PrinterPreviewAcceptanceTests)
-class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvider implements Observable {
+class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvider implements WorkbenchHost implements Observable {
   static final NoCollisionPairs:Array<SceneCollision.SceneCollisionPair> = [];
   public static inline var WORKSPACE_KEY:String = "reference-editor";
   static inline var FILE_BAR_HEIGHT:Float = 38.0;
@@ -819,6 +813,10 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var preview = kinematicPreview;
     return preview != null && preview.cursor.playing;
   }
+
+  /** Whether the transport may act: nothing is being built or stopped, and the open document can be simulated. */
+  public function canSimulate():Bool return activeDomain()?.supportsSimulation() != false && !documents.blocked()
+    && simulationBuild == null && simulationStop == null;
 
   public function closeGeometryPreview():Void {
     var old = kinematicPreview;
@@ -1129,15 +1127,10 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public var mirrorPrinter:Bool = false;
   var reportedPrinterSummary:String = "";
 
-  /** The name a print goes to the printer under: the printer assembly's own. */
-  @:allow(app.editor.PrinterCommands) function printFileName():String {
-    var definition = session.projectAssemblyDefinition;
-    return (definition == null ? "materia" : definition.id) + ".gcode";
-  }
   public var documents(default, null):SceneDocumentController;
   public var scene(get, never):EditorScene;
   function get_scene():EditorScene return session.scene;
-  @:allow(app.editor.SceneObjectCommands) final files:Null<SceneFileDialogs>;
+  public final files:Null<SceneFileDialogs>;
   var sceneGeneration:Int = 0;
   @:allow(InspectorResizeTests) @:allow(SceneTreeHoverTests) @:allow(app.editor.HierarchyPanel) @:allow(app.editor
     .SceneObjectCommands) var treeModel:EditorSceneTree;
@@ -1207,9 +1200,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   var contextMenuVisible:Bool = false;
   @:allow(SceneAddMenuDiagnostics) @:allow(app.editor.HierarchyPanel) var hierarchyAddVisible:Bool = false;
   @:allow(app.editor.HierarchyPanel) var hierarchySearch:String = "";
-  @:allow(app.editor.ExtrusionLibraryPanel) @:allow(app.editor.MotedisCatalogPanel) @:allow(app.editor
-    .SceneViewCommands) @:allow(tests.ExtrusionLibraryTests) @:allow(tests.SupplierHardwareEditorTests) final extrusionBrowser
-    = new app.editor.ExtrusionBrowser();
+  public final extrusionBrowser = new app.editor.ExtrusionBrowser();
   var hierarchyMenuVisible:Bool = false;
   var hierarchyMenuX:Float = 0.0;
   var hierarchyMenuY:Float = 0.0;
@@ -1230,10 +1221,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   var contextMenuY:Float = 0.0;
   var componentLab:Null<ComponentLab> = null;
   var characterPreview:Null<CharacterPreview> = null;
-  @:allow(app.editor.MachineControlPanel) @:allow(app.editor.InspectorPanel) @:allow(app.Main) @:allow(app.editor
-    .AssemblyCommands) @:allow(app.editor.ExampleCatalog) @:allow(app.editor
-    .SceneViewCommands) @:allow(tests.ExtrusionLibraryTests) var perspectiveViewport:Null<EditorPerspectiveViewport> =
-    null;
+  public var perspectiveViewport(default, null):Null<EditorPerspectiveViewport> = null;
   @:allow(app.editor.InspectionCameraPanel) final hostContext:Null<UiHostContext>;
   /**
    * The editor's root, one description submitted every frame: a component over the editor's observed state, so a frame in
@@ -1499,6 +1487,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       activeDomain()?.onDocumentLoaded(session, workspace, initialViewport);
     }
     workspace.listen(queueWorkspaceSave);
+    printerLink.onStatus = followPrinter;
     installCommands();
     shortcutBindings = new ShortcutBindings(commands, preferences.store);
   }
@@ -2175,11 +2164,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     openPathInNewTab(path);
   }
 
-  @:allow(app.editor.FidelityPanel) @:allow(app.editor.SimulationCommands) @:allow(app.editor
-    .PrinterCommands) @:allow(app.editor
-    .HobberScenePanel) @:allow(app.editor.EditorDocumentCommands) @:allow(app.editor
-    .InspectionCameraPanel) @:allow(app.editor
-    .MachineControlPanel) @:allow(tests.CncRetention) @:allow(tests.ExtrusionLibraryTests) @:allow(tests.HeadlessEditorProfile) @:allow(tests.MachineControlRetention) @:allow(tests.MissionRetention) @:allow(tests.SupplierHardwareEditorTests) function invalidateView():Void {
+  public function invalidateView():Void {
     if (hostContext != null) hostContext.requestFrame();
   }
 
@@ -3445,7 +3430,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
    * Runs an edit that may fail on its CAD document: a rejected parameter, a feature that does not recompute, or
    * a kernel error (in the browser, also a kit with no web build). The failure is logged and the edit dropped.
    */
-  @:allow(app.editor.EditorDocumentCommands) @:allow(app.editor.SceneObjectCommands) function runSceneEdit(label:String,
+  public function runSceneEdit(label:String,
       action:Void->Bool):Void {
     try {
       action();
@@ -3459,51 +3444,22 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   }
 
+  public function selectedTreeKey():Null<String> return treeModel == null ? null : treeModel.selectionKey();
+
+  /** The twin follows the machine: each state the machine reports moves the printer in the model there. */
+  function followPrinter(status:processkit.moonraker.MoonrakerStatus):Void {
+    if (!mirrorPrinter || session.printJob == null) return;
+    try PrinterMirror.follow(session, status) catch (error:Exception) {
+      mirrorPrinter = false;
+      log("Printer mirror stopped: " + '$error');
+    }
+    invalidateView();
+  }
+
+  /** Registers the commands of the editor itself, then those of the open document's workbenches. */
   function installCommands():Void {
-    commands.register(new Command("extrusion.mount-selected", "Mount selected extrusion accessory…", () -> {
-      try {
-        extrusionBrowser.useExisting(scene, scene.selectedId);
-        extrusionBrowser.motedisEnabled = false;
-        extrusionBrowser.scheduleEnabled = false;
-        extrusionBrowser.frameEnabled = false;
-        workspace.open("extrusions", "hierarchy");
-        workspace.activate("extrusions");
-        invalidateView();
-      } catch (failure:Exception) log('$failure');
-    }, null, () -> {
-      if (!canEditObjects()) return false;
-      var model = scene.extrusionPlacement.model(scene.selectedId);
-      return model != null && (model.component() is machinekit.extrusion.ExtrusionAccessory);
-    }));
-    commands.register(new Command("extrusion.frame-edit", "Edit current extrusion frame…", () -> {
-      var frame = session.extrusionFrameSettings();
-      if (frame == null) return;
-      extrusionBrowser.loadFrame(frame);
-      extrusionBrowser.frameEnabled = true;
-      extrusionBrowser.motedisEnabled = false;
-      extrusionBrowser.scheduleEnabled = false;
-      extrusionBrowser.mountEnabled = false;
-      workspace.open("extrusions", "hierarchy");
-      workspace.activate("extrusions");
-      invalidateView();
-    }, null, () -> canEditObjects() && session.extrusionFrameSettings() != null));
-    commands.register(new Command("motedis.browse", "Motedis product catalog…", () -> {
-      extrusionBrowser.motedisEnabled = true;
-      workspace.open("extrusions", "hierarchy");
-      workspace.activate("extrusions");
-      invalidateView();
-    }));
-    commands.register(new Command("extrusion.detach", "Detach from slot", () -> {
-      runSceneEdit("Could not detach accessory", () -> scene.detachExtrusion(scene.selectedId));
-    }, null, () -> canEditObjects() && scene.extrusionPlacement.isMounted(scene.selectedId)));
-    commands.register(new Command("extrusion.browse", "Extrusion library…", () -> {
-      workspace.open("extrusions", "hierarchy");
-      workspace.activate("extrusions");
-      invalidateView();
-    }));
     DockWorkspaceCommands.install(workspace, commands, "workspace");
     SceneObjectCommands.install(this);
-    app.editor.SketchCommands.install(this);
     EditorDocumentCommands.install(this);
     commands.register(new Command("workspace.save", "Save workspace", () -> {
       saveWorkspace();
@@ -3528,9 +3484,6 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       new Shortcut(UiKey.Comma, UiModifier.Control),
       () -> !documents.blocked()));
     SceneViewCommands.install(this);
-    AssemblyCommands.install(this);
-    SimulationCommands.install(this);
-    PrinterCommands.install(this);
     commands.register(new Command("editor.new-tab", "New document tab", openNewTab,
       new Shortcut(UiKey.T, UiModifier.Control), () -> !documents.blocked()));
     commands.register(new Command("editor.close-tab", "Close document tab", () -> closeTab(activeTabIndex),
@@ -3568,12 +3521,10 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     for (id in workbenchCommandIds) _ = commands.unregister(id);
     workbenchCommandIds = [];
     commandWorkbenches = current;
-    workbenchCommandIds = current.registerCommands(commands);
+    workbenchCommandIds = current.registerCommands(commands, this);
   }
 
-  @:allow(app.PrinterPreviewAcceptanceTests) @:allow(app.editor.MachineControlPanel) @:allow(app.editor
-    .AssemblyCommands) @:allow(app.editor
-    .ExampleCatalog) @:allow(tests.CncRetention) @:allow(tests.ExtrusionLibraryTests) @:allow(tests.MachineControlRetention) @:allow(tests.MissionRetention) @:allow(tests.SupplierHardwareEditorTests) @:allow(tests.WorkbenchRegistryTests) function documentChanged():Void {
+  public function documentChanged():Void {
     startFailure = null;
     closeGeometryPreview();
     syncWorkbenchCommands();
@@ -3660,9 +3611,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   }
 
-  @:allow(app.editor.AssemblyCommands) @:allow(app.editor.SceneObjectCommands) @:allow(app.editor
-    .SceneViewCommands) @:allow(app.editor.SketchCommands) function canEditObjects():Bool return activeDomain()
-    ?.allowsGenericObjectEdits(session) != false && scene.part == null && session.scriptOwnership
+  public function canEditObjects():Bool return activeDomain()?.allowsGenericObjectEdits(session) != false
+    && scene.part == null && session.scriptOwnership
     == null && !documents.blocked()
     && !simulation.isActive() && kinematicPreview == null
     && (perspectiveViewport == null || !perspectiveViewport.dragging());
@@ -3907,10 +3857,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     catch (error:Exception) log("Workspace save failed: " + '$error');
   }
 
-  @:allow(app.editor.ExampleCatalog) @:allow(app.editor.AssemblyCommands) @:allow(app.editor
-    .FidelityPanel) @:allow(app.editor
-    .PrinterCommands) @:allow(app.editor.SceneViewCommands) @:allow(app.editor.SheetWorkflowPanel) @:allow(app.editor
-    .SimulationCommands) function log(message:String):Void {
+  public function log(message:String):Void {
     if (logLines == null) return;
     logLines.push(message);
     var before = consoleDocument.codepointCount;

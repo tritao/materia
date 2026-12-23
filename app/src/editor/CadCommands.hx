@@ -1,0 +1,115 @@
+package app.editor;
+
+import app.workbench.Workbench.WorkbenchHost;
+import haxeon.ui.core.Command;
+import haxeon.ui.core.CommandRegistry;
+
+/** The CAD workbench's commands: parts, features on the selected one, sheet metal and STEP files. */
+class CadCommands {
+  /** The step row selected in the tree (`occurrence#featureId`), or null when something else is. */
+  static function selectedStep(host:WorkbenchHost):Null<String> {
+    final key = host.selectedTreeKey();
+    return key != null && key.startsWith("source:") ? key.substr("source:".length) : null;
+  }
+
+  public static function register(commands:CommandRegistry, host:WorkbenchHost):Void {
+    commands.register(new Command("scene.create-part", "Add empty CAD part", () -> {
+      host.runSceneEdit("Could not add CAD part", () -> host.scene.createCadPart());
+    }, null, () -> host.canEditObjects() && host.scene.canCreate()));
+    commands.register(new Command("scene.create-plate", "Add mounting plate", () -> {
+      host.runSceneEdit("Could not add mounting plate", () -> host.scene.createMountingPlate());
+    }, null, () -> host.canEditObjects() && host.scene.canCreate()));
+    commands.register(new Command("scene.create-bracket", "Add L bracket", () -> {
+      host.runSceneEdit("Could not add L bracket", () -> host.scene.createBracket());
+    }, null, () -> host.canEditObjects() && host.scene.canCreate()));
+    commands.register(new Command("scene.import-step", "Import STEP part", () -> {
+      var chooser = host.files;
+      if (chooser == null) return;
+      chooser.chooseImport("Import STEP part", (path, error) -> {
+        if (error != null) {
+          host.log(error);
+          return;
+        }
+        if (path == null) return;
+        try {
+          host.scene.importStep(path);
+          host.log("Imported STEP part: " + path);
+        } catch (failure:Exception) host.log("STEP import failed: " + '$failure');
+
+      });
+    }, null, () -> host.canEditObjects() && host.files != null && host.scene.canCreate()));
+    commands.register(new Command("scene.export-step", "Export STEP", () -> {
+      var chooser = host.files;
+      if (chooser == null) return;
+      chooser.chooseExport("Export selected CAD part", "CAD part.step", (path, error) -> {
+        if (error != null) {
+          host.log(error);
+          return;
+        }
+        if (path == null) return;
+        try {
+          host.scene.exportSelectedCad(path);
+          host.log("Exported STEP: " + path);
+        } catch (failure:Exception) host.log("STEP export failed: " + '$failure');
+
+      });
+    }, null, () -> {
+      var selected = host.scene.object(host.scene.selectedId);
+      return !host.documents.blocked() && host.files != null && selected != null && host.scene.isCadPart(selected.id);
+    }));
+    commands.register(new Command("scene.create-extrusion", "Extrude selected sketch", () -> {
+      host.runSceneEdit("Could not create extrusion", () -> host.scene.createExtrusion());
+    }, null, () -> host.canEditObjects() && host.scene.canCreateExtrusion()));
+    commands.register(new Command("scene.add-face-hole", "Add hole on selected face", () -> {
+      host.runSceneEdit("Could not add hole", () -> host.scene.addHoleOnSelectedFace());
+    }, null, () -> host.canEditObjects() && host.scene.canAddHoleOnSelectedFace()));
+    commands.register(new Command("scene.create-pocket", "Pocket selected face sketch", () -> {
+      host.runSceneEdit("Could not create pocket", () -> host.scene.createPocket());
+    }, null, () -> host.canEditObjects() && host.scene.canCreatePocket()));
+    commands.register(new Command("scene.create-vertical-fillet", "Fillet vertical edges", () -> {
+      host.runSceneEdit("Could not fillet vertical edges", () -> host.scene.createVerticalFillet());
+    }, null, () -> host.canEditObjects() && host.scene.canCreateVerticalFillet()));
+    commands.register(new Command("scene.create-sheet-base", "Create sheet base", () -> {
+      host.runSceneEdit("Could not create sheet base",
+        () -> host.scene.createSheetBase(host.scene.sheetAuthoring.stock(host.session.customMaterials)));
+    }, null, () -> host.canEditObjects() && host.scene.canCreateExtrusion()));
+    commands.register(new Command("scene.create-sheet-flange", "Create edge flange", () -> {
+      var input = host.scene.sheetAuthoring;
+      host.runSceneEdit("Could not create sheet flange",
+        () -> host.scene.createSheetFlange(input.flangeLength(), input.flangeAngle(), input.flangeRadius()));
+    }, null, () -> host.canEditObjects() && host.scene.canCreateSheetFlange()));
+    for (format in ["dxf", "svg"]) {
+      var extension = format;
+      commands.register(new Command("scene.export-sheet-" + extension,
+        "Export flat " + extension.toUpperCase(), () -> {
+          var chooser = host.files;
+          if (chooser == null) return;
+          chooser.chooseExport("Export flat pattern", "Flat pattern." + extension, (path, error) -> {
+            if (error != null) {
+              host.log(error);
+              return;
+            }
+            if (path == null) return;
+            try host.scene.exportSelectedSheet(path,
+              extension == "svg") catch (failure:Exception) host.log("Flat export failed: " + '$failure');
+          });
+        }, null, () -> host.files != null && host.scene.selectedSheetFeature() != null));
+    }
+    commands.register(new Command("scene.roll-back-to-feature", "Roll back to selected feature", () -> {
+      final step = selectedStep(host);
+      host.runSceneEdit("Could not roll back", () -> {
+        var currentStep = step;
+        return currentStep != null
+          && host.scene.canRollBackToStep(currentStep) ? host.scene.rollBackToStep(currentStep)
+          : host.scene.rollBackToSelectedFeature();
+      });
+    }, null, () -> {
+      var step = selectedStep(host);
+      return (step != null && host.scene.canRollBackToStep(step)) || host.scene.canRollBackToSelectedFeature();
+    }));
+    commands.register(new Command("scene.roll-forward", "Roll forward to the end", () -> {
+      host.runSceneEdit("Could not roll forward", () -> host.scene.isHistoryRolledBack(host.scene.selectedId)
+        ? host.scene.rollHistoryForward(host.scene.selectedId) : host.scene.rollForward());
+    }, null, () -> host.scene.isHistoryRolledBack(host.scene.selectedId) || host.scene.canRollForward()));
+  }
+}
