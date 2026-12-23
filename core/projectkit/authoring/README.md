@@ -82,10 +82,6 @@ project "Machine" {
 
 Caching defaults to off. Enable it for deterministic generators. The runner records file reads automatically. Set `documentInput = true` for generators that accept recipe text. Only these entrypoints may set `reconcilesSavedRecipe = true`.
 
-## Migrating older projects
-
-Run `python3 tools/migrate-projects.py path/to/materia.project.toml` with Python 3.11 or newer. It creates a sibling `.project.hxd` file, leaves the input intact and refuses to overwrite an existing output. Review it, update stored project paths and remove the old project file. Legacy demo variants become configurations. Manual cache input lists are dropped with a warning. Keep Haxeon build manifests in TOML.
-
 ## Verification
 
 Run the portable suite from the repository root.
