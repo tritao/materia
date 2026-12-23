@@ -6,15 +6,12 @@ import cadkit.modeling.Vector;
 import cadkit.parametric.DocumentHxdSchema.HxdPart;
 import cadkit.parametric.DocumentHxdSchema.HxdPartBlock;
 import cadkit.parametric.DocumentHxdSchema.HxdPartBody;
-import cadkit.parametric.DocumentHxdSchema.HxdPartBoolean;
 import cadkit.parametric.DocumentHxdSchema.HxdPartChamfer;
-import cadkit.parametric.DocumentHxdSchema.HxdPartConstrained;
 import cadkit.parametric.DocumentHxdSchema.HxdPartCylinder;
 import cadkit.parametric.DocumentHxdSchema.HxdPartExtrude;
 import cadkit.parametric.DocumentHxdSchema.HxdPartFillet;
 import cadkit.parametric.DocumentHxdSchema.HxdPartHole;
 import cadkit.parametric.DocumentHxdSchema.HxdPartParam;
-import cadkit.parametric.DocumentHxdSchema.HxdPartProfile;
 import cadkit.parametric.DocumentHxdSchema.HxdPartRevolve;
 import cadkit.parametric.DocumentHxdSchema.HxdPartSketch;
 import cadkit.parametric.features.BlockFeature;
@@ -37,13 +34,6 @@ import cadkit.parametric.features.ShellFeature;
 import cadkit.parametric.features.DraftFeature;
 import cadkit.parametric.features.SweepFeature;
 import cadkit.parametric.features.LoftFeature;
-import cadkit.parametric.DocumentHxdSchema.HxdPartSweep;
-import cadkit.parametric.DocumentHxdSchema.HxdPartLoft;
-import cadkit.parametric.DocumentHxdSchema.HxdPartShell;
-import cadkit.parametric.DocumentHxdSchema.HxdPartDraft;
-import cadkit.parametric.DocumentHxdSchema.HxdPartLinearPattern;
-import cadkit.parametric.DocumentHxdSchema.HxdPartCircularPattern;
-import cadkit.parametric.DocumentHxdSchema.HxdPartMirror;
 import cadkit.parametric.features.SketchFeature;
 import spatialkit.LengthUnit;
 import spatialkit.Millimetres;
@@ -886,87 +876,27 @@ class DocumentHxd {
     };
     final mmPerUnit = metresPerUnit * 1000.0;
 
-    // Index all typed feature structs by their 2-segment block path so we can compile
-    // in exact source authoring order (walking binding.document.roots[0].children).
-    final sketches = new Map<String, HxdPartSketch>();
-    final constrained = new Map<String, HxdPartConstrained>();
-    final profiles = new Map<String, HxdPartProfile>();
-    final blocks = new Map<String, HxdPartBlock>();
-    final cylinders = new Map<String, HxdPartCylinder>();
-    final extrudes = new Map<String, HxdPartExtrude>();
-    final revolves = new Map<String, HxdPartRevolve>();
-    final holes = new Map<String, HxdPartHole>();
-    final fillets = new Map<String, HxdPartFillet>();
-    final chamfers = new Map<String, HxdPartChamfer>();
-    final booleans = new Map<String, HxdPartBoolean>();
-    final lines = new Map<String, HxdPartLinearPattern>();
-    final circles = new Map<String, HxdPartCircularPattern>();
-    final mirrors = new Map<String, HxdPartMirror>();
-    final shells = new Map<String, HxdPartShell>();
-    final drafts = new Map<String, HxdPartDraft>();
-    final sweeps = new Map<String, HxdPartSweep>();
-    final lofts = new Map<String, HxdPartLoft>();
+    // Resolve typed bindings independently of the source order used for history.
+    final sketches = featureIndex(part.sketch, part.body, body -> body.sketch, item -> item.header);
+    final constrained = featureIndex(part.constrained, part.body, body -> body.constrained, item -> item.header);
+    final profiles = featureIndex(part.profile, part.body, body -> body.profile, item -> item.header);
+    final blocks = featureIndex(part.block, part.body, body -> body.block, item -> item.header);
+    final cylinders = featureIndex(part.cylinder, part.body, body -> body.cylinder, item -> item.header);
+    final extrudes = featureIndex(part.extrude, part.body, body -> body.extrude, item -> item.header);
+    final revolves = featureIndex(part.revolve, part.body, body -> body.revolve, item -> item.header);
+    final holes = featureIndex(part.hole, part.body, body -> body.hole, item -> item.header);
+    final fillets = featureIndex(part.fillet, part.body, body -> body.fillet, item -> item.header);
+    final chamfers = featureIndex(part.chamfer, part.body, body -> body.chamfer, item -> item.header);
+    final booleans = featureIndex(part.boolean, part.body, body -> body.boolean, item -> item.header);
+    final lines = featureIndex(part.linearPattern, part.body, body -> body.linearPattern, item -> item.header);
+    final circles = featureIndex(part.circularPattern, part.body, body -> body.circularPattern, item -> item.header);
+    final mirrors = featureIndex(part.mirror, part.body, body -> body.mirror, item -> item.header);
+    final shells = featureIndex(part.shell, part.body, body -> body.shell, item -> item.header);
+    final drafts = featureIndex(part.draft, part.body, body -> body.draft, item -> item.header);
+    final sweeps = featureIndex(part.sweep, part.body, body -> body.sweep, item -> item.header);
+    final lofts = featureIndex(part.loft, part.body, body -> body.loft, item -> item.header);
     final bodies = new Map<String, HxdPartBody>();
-
-    function indexFeatures(s:Array<HxdPartSketch>,
-        cs:Array<HxdPartConstrained>,
-        p:Array<HxdPartProfile>,
-        b:Array<HxdPartBlock>,
-        c:Array<HxdPartCylinder>,
-        e:Array<HxdPartExtrude>,
-        r:Array<HxdPartRevolve>,
-        h:Array<HxdPartHole>,
-        f:Array<HxdPartFillet>,
-        ch:Array<HxdPartChamfer>,
-        bo:Array<HxdPartBoolean>, linear:Array<HxdPartLinearPattern>,
-        circular:Array<HxdPartCircularPattern>, reflected:Array<HxdPartMirror>,
-        shell:Array<HxdPartShell>, draft:Array<HxdPartDraft>,
-        sweep:Array<HxdPartSweep>, loft:Array<HxdPartLoft>):Void {
-      for (item in sweep) sweeps.set(headerPath(item.header), item);
-      for (item in loft) lofts.set(headerPath(item.header), item);
-      for (item in shell) shells.set(headerPath(item.header), item);
-      for (item in draft) drafts.set(headerPath(item.header), item);
-      for (item in linear) lines.set(headerPath(item.header), item);
-      for (item in circular) circles.set(headerPath(item.header), item);
-      for (item in reflected) mirrors.set(headerPath(item.header), item);
-      for (item in s) sketches.set(headerPath(item.header), item);
-      for (item in cs) constrained.set(headerPath(item.header), item);
-      for (item in p) profiles.set(headerPath(item.header), item);
-      for (item in b) blocks.set(headerPath(item.header), item);
-      for (item in c) cylinders.set(headerPath(item.header), item);
-      for (item in e) extrudes.set(headerPath(item.header), item);
-      for (item in r) revolves.set(headerPath(item.header), item);
-      for (item in h) holes.set(headerPath(item.header), item);
-      for (item in f) fillets.set(headerPath(item.header), item);
-      for (item in ch) chamfers.set(headerPath(item.header), item);
-      for (item in bo) booleans.set(headerPath(item.header), item);
-    }
-
-    indexFeatures(part.sketch,
-      part.constrained,
-      part.profile,
-      part.block,
-      part.cylinder,
-      part.extrude,
-      part.revolve,
-      part.hole,
-      part.fillet,
-      part.chamfer,
-      part.boolean, part.linearPattern, part.circularPattern, part.mirror, part.shell, part.draft, part.sweep, part.loft);
-    for (body in part.body) {
-      bodies.set(headerPath(body.header), body);
-      indexFeatures(body.sketch,
-        body.constrained,
-        body.profile,
-        body.block,
-        body.cylinder,
-        body.extrude,
-        body.revolve,
-        body.hole,
-        body.fillet,
-        body.chamfer,
-        body.boolean, body.linearPattern, body.circularPattern, body.mirror, body.shell, body.draft, body.sweep, body.loft);
-    }
+    for (body in part.body) bodies.set(headerPath(body.header), body);
 
     final cadDoc = new Document(null, true, part.length_unit);
     final entriesByPath = new Map<String, FeatureEntry>();
@@ -1603,6 +1533,17 @@ class DocumentHxd {
     if (q.dimension != Units.ANGLE)
       throw new ParametricError('Expected angle quantity for $key, got ${q.dimension}');
     return q.amount;
+  }
+
+  static function featureIndex<T>(root:Array<T>, bodies:Array<HxdPartBody>,
+      children:HxdPartBody->Array<T>, header:T->BlockHeader):Map<String, T> {
+    final result = new Map<String, T>();
+    function add(items:Array<T>):Void {
+      for (item in items) result.set(headerPath(header(item)), item);
+    }
+    add(root);
+    for (body in bodies) add(children(body));
+    return result;
   }
 
   static function headerPath(header:BlockHeader):String {
