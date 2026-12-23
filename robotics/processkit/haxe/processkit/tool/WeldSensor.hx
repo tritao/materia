@@ -3,20 +3,20 @@ package processkit.tool;
 import robotkit.tool.*;
 
 /** One reading of a welder: what a `tool_weld` sensor frame carries. */
-typedef WeldReading = {
+struct WeldReading {
   /** The arc is established. */
-  var arc:Bool;
+  public final arc:Bool;
   /** Welding current, in amperes. */
-  var currentA:Float;
+  public final currentA:Float;
   /** Voltage across the arc, in volts: the arc voltage while it burns, the sensing voltage while it is off (it collapses on touch). */
-  var voltageV:Float;
+  public final voltageV:Float;
   /** The wire touches the work with the arc off. */
-  var touch:Bool;
+  public final touch:Bool;
   /** A `WeldFault` code; 0 is none. */
-  var fault:Int;
+  public final fault:Int;
   /** Power the supply draws from the mains, in watts. */
-  var powerW:Float;
-};
+  public final powerW:Float;
+}
 
 /**
  * The `tool_weld` sensor: one frame of six values in a fixed order, so a reading is a consistent snapshot of
@@ -32,6 +32,10 @@ class WeldSensor {
   public static inline var FAULT:Int = WeldContract.FAULT;
   public static inline var POWER:Int = WeldContract.POWER;
   public static inline var COUNT:Int = WeldContract.SENSOR_COUNT;
+
+  /** A supply with no arc, no current and no touch, reporting `fault`. */
+  public static function idle(fault:Int = WeldFault.None):WeldReading return new WeldReading(arc: false,
+    currentA: 0, voltageV: 0, touch: false, fault:, powerW: 0);
 
   public static function values(reading:WeldReading):Array<Float> return [
     reading.arc ? 1.0 : 0.0,
@@ -60,14 +64,12 @@ class WeldSensor {
 
   public static function reading(values:Array<Float>):WeldReading {
     if (values == null || values.length != COUNT) throw 'A tool_weld frame has $COUNT values';
-    return {
-      arc: values[ARC] != 0.0,
+    return new WeldReading(arc: values[ARC] != 0.0,
       currentA: values[CURRENT],
       voltageV: values[VOLTAGE],
       touch: values[TOUCH] != 0.0,
       fault: values[FAULT].toInt(),
-      powerW: values[POWER]
-    };
+      powerW: values[POWER]);
   }
 
   /** Whether `values` is a well-formed frame: six finite values, flags 0 or 1, a known fault code, no negative current or power. */

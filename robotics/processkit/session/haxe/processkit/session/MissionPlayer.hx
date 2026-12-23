@@ -53,6 +53,7 @@ import spatialkit.Pose2;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.Observable;
+import std.collections.ReadonlyArray;
 
 /** A box held where it stands: centre, half extents and heading, in metres and radians. */
 typedef FloorObstacle = robotkit.navigation.FloorMap.FloorBox;
@@ -65,7 +66,7 @@ typedef FloorObstacle = robotkit.navigation.FloorMap.FloorBox;
 typedef MissionOverlay = {
   var route:Array<Pose2>;
   var costmap:Null<Costmap2>;
-  var obstacles:Array<Obstacle>;
+  var obstacles:ReadonlyArray<Obstacle>;
   /** Where wheel odometry puts the robot, and the outline of its footprint, counter-clockwise. */
   var odometry:Null<Pose2>;
   var outline:Array<Pose2>;

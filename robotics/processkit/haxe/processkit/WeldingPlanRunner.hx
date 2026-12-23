@@ -34,6 +34,7 @@ import robotkit.manipulation.KinematicGroup;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 
 private enum WeldingPhase {
   Idle;
@@ -49,14 +50,7 @@ private enum WeldingPhase {
 
 /** The welder's latest reading, which the device and the program's input wait both read. */
 private class LatestReading implements WelderFeedback {
-  public var value:WeldReading = {
-    arc: false,
-    currentA: 0.0,
-    voltageV: 0.0,
-    touch: false,
-    fault: WeldFault.None,
-    powerW: 0.0
-  };
+  public var value:WeldReading = WeldSensor.idle();
 
   public function new() {}
 
@@ -266,7 +260,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
       wristSpeed = Math.min(wristSpeed, planning.velocity[joint]);
       wristAcceleration = Math.min(wristAcceleration, planning.acceleration[joint]);
     }
-    var wrist:WristLimits = {angularSpeed: wristSpeed, angularAcceleration: wristAcceleration};
+    var wrist = new WristLimits(wristSpeed, wristAcceleration);
     var planner = new WeldPathPlanner(compiler.solver,
       compiler.ikTolerance,
       compiler.maxVelocity,
@@ -894,7 +888,7 @@ class WeldingPlanRunner implements processkit.skill.WeldRunner {
    * limits (`WeldCorner`), and a corner takes at most `WeldCorner.SHARE` of a segment.
    */
   public static function pathOf(plan:WeldPlan,
-      travel:Float, wrist:WristLimits, styles:Array<Int>,
+      travel:Float, wrist:WristLimits, styles:ReadonlyArray<Int>,
       ?orientationPolicy:OrientationPolicy):Array<PosePrimitive> {
     var segments = plan.segments;
     var policy = orientationPolicy == null ? OrientationPolicy.FreeAboutTool : orientationPolicy;

@@ -19,6 +19,7 @@ import robotkit.model.CollisionShape;
 import robotkit.model.LinkId;
 import robotkit.tool.ConvexSolid;
 import spatialkit.Transform3;
+import std.collections.ReadonlyArray;
 
 private typedef ClearanceWindow = {
   var aName:String;
@@ -558,7 +559,7 @@ class CollisionClearance implements ClearanceWorld implements ClearanceScene {
     return built;
   }
 
-  public static function placed(points:Array<Float>, pose:Transform3):Array<Float> {
+  public static function placed(points:ReadonlyArray<Float>, pose:Transform3):Array<Float> {
     var out:Array<Float> = [];
     for (i in 0...(points.length / 3).toInt()) {
       var p = pose.transformPointVec(new spatialkit.Vec3(points[3 * i], points[3 * i + 1], points[3 * i + 2]));

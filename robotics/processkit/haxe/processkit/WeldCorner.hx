@@ -5,9 +5,9 @@ import spatialkit.Vec3;
 
 
 /** What the arm's wrist can do, in radians per second and per second squared: the limits of the torch's turn. */
-typedef WristLimits = {
-  var angularSpeed:Float;
-  var angularAcceleration:Float;
+struct WristLimits {
+  public final angularSpeed:Float;
+  public final angularAcceleration:Float;
 }
 
 /**

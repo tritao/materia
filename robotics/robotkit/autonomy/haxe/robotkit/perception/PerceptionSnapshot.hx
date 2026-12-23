@@ -1,5 +1,7 @@
 package robotkit.perception;
 
+import std.collections.ReadonlyArray;
+
 
 
 /** Immutable semantic values produced from a batch of sensor frames. */
@@ -10,10 +12,10 @@ class PerceptionSnapshot {
   final dockingValues:Array<DockingTarget>;
   final free:Null<FreeSpaceView>;
 
-  public function new(?detections:Array<Detection>,
-      ?obstacles:Array<Obstacle>,
-      ?pallets:Array<Pallet>,
-      ?dockingTargets:Array<DockingTarget>,
+  public function new(?detections:ReadonlyArray<Detection>,
+      ?obstacles:ReadonlyArray<Obstacle>,
+      ?pallets:ReadonlyArray<Pallet>,
+      ?dockingTargets:ReadonlyArray<DockingTarget>,
       ?freeSpace:FreeSpaceView) {
     free = freeSpace;
     detectionValues = detections == null ? [] : detections.copy();
@@ -28,8 +30,8 @@ class PerceptionSnapshot {
 
   /** The places the sensors see through, when they report it; null when they do not. */
   public function freeSpace():Null<FreeSpaceView> return free;
-  public function detections():Array<Detection> return detectionValues.copy();
-  public function obstacles():Array<Obstacle> return obstacleValues.copy();
-  public function pallets():Array<Pallet> return palletValues.copy();
-  public function dockingTargets():Array<DockingTarget> return dockingValues.copy();
+  public function detections():ReadonlyArray<Detection> return detectionValues;
+  public function obstacles():ReadonlyArray<Obstacle> return obstacleValues;
+  public function pallets():ReadonlyArray<Pallet> return palletValues;
+  public function dockingTargets():ReadonlyArray<DockingTarget> return dockingValues;
 }

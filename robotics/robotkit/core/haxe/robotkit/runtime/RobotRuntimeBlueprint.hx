@@ -5,6 +5,7 @@ import robotkit.execution.ProcessChannelDeclaration;
 import robotkit.execution.ProcessEventCodec;
 import robotkit.execution.ProcessEventValue;
 import robotkit.tool.ToolChannels;
+import std.collections.ReadonlyArray;
 
 /**
  * Immutable-at-execution compiled robot description consumed by RobotRuntime.
@@ -162,8 +163,8 @@ class RobotRuntimeBlueprint {
   /** Compiled user-layer roles; null for manually assembled native blueprints. */
   public final configuration:Null<RobotRuntimeConfiguration>;
 
-  public function sensorLayout():Array<RobotRuntimeSensorBlueprint> {
-    if (sensors.length > 0) return sensors.copy();
+  public function sensorLayout():ReadonlyArray<RobotRuntimeSensorBlueprint> {
+    if (sensors.length > 0) return sensors;
     var children = [for (joint in joints) joint.childLink];
     var root = 0;
     for (i in 0...linkCount) if (children.indexOf(i) < 0) {

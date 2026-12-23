@@ -4,6 +4,7 @@ import materia.automation.facility.Facility;
 import materia.automation.facility.FacilityRoute;
 import materia.automation.facility.FacilityRouteLeg;
 import materia.automation.facility.FacilityRouter;
+import std.collections.ReadonlyArray;
 
 /** Priority reservations for facility lanes and route intersections. */
 class TrafficManager {
@@ -245,7 +246,7 @@ class TrafficManager {
     return true;
   }
 
-  function resourcesForRoute(legs:Array<FacilityRouteLeg>):Array<String> {
+  function resourcesForRoute(legs:ReadonlyArray<FacilityRouteLeg>):Array<String> {
     var resources:Array<String> = [];
     for (index in 0...legs.length) {
       resources.push(laneKey(legs[index].lane.id));
@@ -339,7 +340,7 @@ class TrafficManager {
   static function laneKey(laneId:String):String return 'lane:$laneId';
   static function intersectionKey(stationId:String):String return 'intersection:$stationId';
 
-  static function routeSignature(route:FacilityRoute, legs:Array<FacilityRouteLeg>):String {
+  static function routeSignature(route:FacilityRoute, legs:ReadonlyArray<FacilityRouteLeg>):String {
     var segments = [for (leg in legs) '${leg.lane.id}:${leg.reversed ? "reverse" : "forward"}'];
     return '${route.facilityId}|${route.fromStationId}|${route.toStationId}|${segments.join(",")}';
   }

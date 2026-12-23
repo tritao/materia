@@ -676,18 +676,25 @@ class Simulation implements std.Disposable {
 }
 
 /** Omni-wheel plant state; see Simulation.omniDriveState. */
-typedef SimulationOmniDriveState = {enabled:Bool, x:Float, y:Float, yaw:Float, height:Float, wheelRates:Array<Float>};
+struct SimulationOmniDriveState {
+  public final enabled:Bool;
+  public final x:Float;
+  public final y:Float;
+  public final yaw:Float;
+  public final height:Float;
+  public final wheelRates:Array<Float>;
+}
 
 /** Differential-drive plant state; see Simulation.differentialDriveState. */
-typedef SimulationDifferentialDriveState = {
-  enabled:Bool,
-  x:Float,
-  y:Float,
-  yaw:Float,
-  height:Float,
-  leftWheelRate:Float,
-  rightWheelRate:Float
-};
+struct SimulationDifferentialDriveState {
+  public final enabled:Bool;
+  public final x:Float;
+  public final y:Float;
+  public final yaw:Float;
+  public final height:Float;
+  public final leftWheelRate:Float;
+  public final rightWheelRate:Float;
+}
 
 /**
  * Solver choices for a session's world (SimWorldOptions.integrator and

@@ -833,7 +833,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(navigation:Navigation, path:Path, ?goal:NavigationGoal, ?speedLimits:Array<PathSpeedLimit>)"
+       "signature": "(navigation:Navigation, path:Path, ?goal:NavigationGoal, ?speedLimits:ReadonlyArray<PathSpeedLimit>)"
       },
       {
        "name": "start",
@@ -1947,7 +1947,7 @@
       {
        "name": "placed",
        "kind": "method",
-       "signature": "(points:Array<Float>, pose:Transform3):Array<Float>",
+       "signature": "(points:ReadonlyArray<Float>, pose:Transform3):Array<Float>",
        "static": true
       }
      ]
@@ -3034,7 +3034,7 @@
       {
        "name": "controlModes",
        "kind": "var",
-       "signature": "(get, never):Array<JointTargetMode>"
+       "signature": "(get, never):ReadonlyArray<JointTargetMode>"
       },
       {
        "name": "execution",
@@ -3051,12 +3051,12 @@
       {
        "name": "streams",
        "kind": "var",
-       "signature": "(get, never):Array<String>"
+       "signature": "(get, never):ReadonlyArray<String>"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:RobotId, jointCount:Int, controlModes:Array<JointTargetMode>, execution:ExecutionCapabilities, timing:TimingCapabilities, ?streams:Array<String>)"
+       "signature": "(id:RobotId, jointCount:Int, controlModes:ReadonlyArray<JointTargetMode>, execution:ExecutionCapabilities, timing:TimingCapabilities, ?streams:ReadonlyArray<String>)"
       },
       {
        "name": "accepts",
@@ -3388,7 +3388,7 @@
       {
        "name": "streamSequences",
        "kind": "var",
-       "signature": "(get, never):Array<StreamSequence>"
+       "signature": "(get, never):ReadonlyArray<StreamSequence>"
       },
       {
        "name": "mode",
@@ -3485,7 +3485,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:RobotId, sourceSequence:std.Int64, sourceTimestampNs:std.Int64, positions:Array<Float>, velocities:Array<Float>, efforts:Array<Float>, mode:Int, faultCode:Int, ?receivedTimestampNs:std.Int64, ?sensors:Array<SensorFrame>, sourceClockId:String = \"unspecified\", receivedClockId:String = \"robotkit.monotonic\", safety:Int = 0, trajectoryQueueDepth:Int = 0, trajectoryActive:Bool = false, ?trajectoryTimeNs:std.Int64, ?trajectoryDurationNs:std.Int64, ?trajectoryTag:std.Int64, ?trajectoryTagTimeNs:std.Int64, sessionState:Int = 0, ?activePlanId:std.Int64, ?committedUntilNs:std.Int64, ?queueEndTimeNs:std.Int64, ?setpointPositions:Array<Float>, ?streamSequences:Array<StreamSequence>, ?positionsOwned:ImmutableFloatArray, ?velocitiesOwned:ImmutableFloatArray, ?effortsOwned:ImmutableFloatArray, ?setpointOwned:ImmutableFloatArray)"
+       "signature": "(id:RobotId, sourceSequence:std.Int64, sourceTimestampNs:std.Int64, positions:Array<Float>, velocities:Array<Float>, efforts:Array<Float>, mode:Int, faultCode:Int, ?receivedTimestampNs:std.Int64, ?sensors:Array<SensorFrame>, sourceClockId:String = \"unspecified\", receivedClockId:String = \"robotkit.monotonic\", safety:Int = 0, trajectoryQueueDepth:Int = 0, trajectoryActive:Bool = false, ?trajectoryTimeNs:std.Int64, ?trajectoryDurationNs:std.Int64, ?trajectoryTag:std.Int64, ?trajectoryTagTimeNs:std.Int64, sessionState:Int = 0, ?activePlanId:std.Int64, ?committedUntilNs:std.Int64, ?queueEndTimeNs:std.Int64, ?setpointPositions:Array<Float>, ?streamSequences:ReadonlyArray<StreamSequence>, ?positionsOwned:ImmutableFloatArray, ?velocitiesOwned:ImmutableFloatArray, ?effortsOwned:ImmutableFloatArray, ?setpointOwned:ImmutableFloatArray)"
       }
      ]
     },
@@ -4612,31 +4612,42 @@
     },
     {
      "name": "DeviceTransmissionMapping",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/robotkit/serial/haxe/robotkit/device/DeviceTransmission.hx",
+     "doc": "Actuator = ratio * (independent joint - offset), in SI coordinates.",
      "fields": [
       {
        "name": "jointIndex",
        "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "offset",
-       "kind": "var",
-       "signature": ":Float"
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "ratio",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "singleLeader",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Bool",
+       "final": true,
+       "doc": "False when a shaft follows a sum of independent coordinates."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(jointIndex:Int, ratio:Float, offset:Float, singleLeader:Bool)",
+       "doc": "Actuator = ratio * (independent joint - offset), in SI coordinates."
       }
-     ],
-     "doc": "Actuator = ratio * (independent joint - offset), in SI coordinates."
+     ]
     }
    ]
   },
@@ -7038,36 +7049,49 @@
     },
     {
      "name": "GraspFrame",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/robotkit/autonomy/haxe/robotkit/manipulation/Grasp.hx",
+     "doc": "A face-derived parallel-jaw grasp, in the part's local frame.",
      "fields": [
-      {
-       "name": "approachAxis",
-       "kind": "var",
-       "signature": ":Vec3"
-      },
       {
        "name": "contact",
        "kind": "var",
-       "signature": ":Vec3"
-      },
-      {
-       "name": "toolRotation",
-       "kind": "var",
-       "signature": ":Quat"
+       "signature": ":Vec3",
+       "final": true
       },
       {
        "name": "widthAxis",
        "kind": "var",
-       "signature": ":Vec3"
+       "signature": ":Vec3",
+       "final": true
+      },
+      {
+       "name": "approachAxis",
+       "kind": "var",
+       "signature": ":Vec3",
+       "final": true,
+       "doc": "Outward from the part, toward the robot on the approach side."
       },
       {
        "name": "widthMm",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "toolRotation",
+       "kind": "var",
+       "signature": ":Quat",
+       "final": true,
+       "doc": "Tool TCP orientation relative to the part: jaw axis on +X, fingers point along +Z."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(contact:Vec3, widthAxis:Vec3, approachAxis:Vec3, widthMm:Float, toolRotation:Quat)",
+       "doc": "A face-derived parallel-jaw grasp, in the part's local frame."
       }
-     ],
-     "doc": "A face-derived parallel-jaw grasp, in the part's local frame."
+     ]
     },
     {
      "name": "GraspPlane",
@@ -7535,7 +7559,7 @@
       {
        "name": "jointIds",
        "kind": "method",
-       "signature": "():Array<JointId>"
+       "signature": "():ReadonlyArray<JointId>"
       },
       {
        "name": "jointIndices",
@@ -7546,7 +7570,7 @@
       {
        "name": "pathJoints",
        "kind": "method",
-       "signature": "():Array<Joint>",
+       "signature": "():ReadonlyArray<Joint>",
        "doc": "Every joint from the root link to the flange link (fixed ones included), root first."
       },
       {
@@ -12395,13 +12419,13 @@
       {
        "name": "setDynamicObstacles",
        "kind": "method",
-       "signature": "(obstacles:Array<Obstacle>):Void",
+       "signature": "(obstacles:ReadonlyArray<Obstacle>):Void",
        "doc": "Replaces the dynamic obstacle layer and refreshes costs. An unchanged set (a sensor that has not\nscanned since) costs nothing; a changed one redraws only the disks, not the grid."
       },
       {
        "name": "senseObstacles",
        "kind": "method",
-       "signature": "(seen:Array<Obstacle>, ?view:FreeSpaceView, elapsedSeconds:Float = 0.0):Void",
+       "signature": "(seen:ReadonlyArray<Obstacle>, ?view:FreeSpaceView, elapsedSeconds:Float = 0.0):Void",
        "doc": "Takes one observation's obstacles into the dynamic layer, `elapsedSeconds` after the last. With a memory,\nan obstacle that is no longer seen stays until the memory runs out, unless `view` shows free space where\nit stood; one seen again (overlapping its disk) is replaced by the new sighting. Time is the sum of\nthe elapsed durations, so it follows the caller's (simulation) clock."
       },
       {
@@ -12412,7 +12436,7 @@
       {
        "name": "dynamicLayer",
        "kind": "method",
-       "signature": "():Array<Obstacle>",
+       "signature": "():ReadonlyArray<Obstacle>",
        "doc": "The dynamic obstacles now in the layer."
       },
       {
@@ -12750,7 +12774,7 @@
       {
        "name": "follow",
        "kind": "method",
-       "signature": "(path:Path, ?goal:NavigationGoal, ?speedLimits:Array<PathSpeedLimit>, ?startDistance:Float):Void",
+       "signature": "(path:Path, ?goal:NavigationGoal, ?speedLimits:ReadonlyArray<PathSpeedLimit>, ?startDistance:Float):Void",
        "doc": "Starts following a framed polyline; the final waypoint supplies the\ndefault goal. Use startDistance to resume on a path after its first pose."
       },
       {
@@ -13344,51 +13368,65 @@
    "types": [
     {
      "name": "BoxTop",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/robotkit/autonomy/haxe/robotkit/perception/BoxTopMeasurement.hx",
+     "doc": "A box's top face measured in a region's frame: centre and yaw about the region's +Z, height and support.",
      "fields": [
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "length",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "planeRms",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "points",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Float"
-      },
       {
        "name": "x",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "y",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "yaw",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "points",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "planeRms",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, yaw:Float, height:Float, points:Int, planeRms:Float, length:Float, width:Float)",
+       "doc": "A box's top face measured in a region's frame: centre and yaw about the region's +Z, height and support."
       }
-     ],
-     "doc": "A box's top face measured in a region's frame: centre and yaw about the region's +Z, height and support."
+     ]
     },
     {
      "name": "BoxTopMeasurement",
@@ -14411,7 +14449,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(?detections:Array<Detection>, ?obstacles:Array<Obstacle>, ?pallets:Array<Pallet>, ?dockingTargets:Array<DockingTarget>, ?freeSpace:FreeSpaceView)"
+       "signature": "(?detections:ReadonlyArray<Detection>, ?obstacles:ReadonlyArray<Obstacle>, ?pallets:ReadonlyArray<Pallet>, ?dockingTargets:ReadonlyArray<DockingTarget>, ?freeSpace:FreeSpaceView)"
       },
       {
        "name": "freeSpace",
@@ -14422,22 +14460,22 @@
       {
        "name": "detections",
        "kind": "method",
-       "signature": "():Array<Detection>"
+       "signature": "():ReadonlyArray<Detection>"
       },
       {
        "name": "obstacles",
        "kind": "method",
-       "signature": "():Array<Obstacle>"
+       "signature": "():ReadonlyArray<Obstacle>"
       },
       {
        "name": "pallets",
        "kind": "method",
-       "signature": "():Array<Pallet>"
+       "signature": "():ReadonlyArray<Pallet>"
       },
       {
        "name": "dockingTargets",
        "kind": "method",
-       "signature": "():Array<DockingTarget>"
+       "signature": "():ReadonlyArray<DockingTarget>"
       }
      ]
     },
@@ -15236,7 +15274,7 @@
       {
        "name": "estimatedDown",
        "kind": "method",
-       "signature": "():Array<Float>",
+       "signature": "():ReadonlyArray<Float>",
        "doc": "The estimator's current down vector in the base frame."
       },
       {
@@ -19592,7 +19630,7 @@
       {
        "name": "channels",
        "kind": "method",
-       "signature": "():Array<RegisteredChannel>"
+       "signature": "():ReadonlyArray<RegisteredChannel>"
       },
       {
        "name": "nameOf",
@@ -21821,7 +21859,7 @@
       {
        "name": "sensorLayout",
        "kind": "method",
-       "signature": "():Array<RobotRuntimeSensorBlueprint>"
+       "signature": "():ReadonlyArray<RobotRuntimeSensorBlueprint>"
       },
       {
        "name": "nativeSensorLayout",
@@ -23992,7 +24030,7 @@
       {
        "name": "restrictions",
        "kind": "method",
-       "signature": "():Array<SafetyRestriction>"
+       "signature": "():ReadonlyArray<SafetyRestriction>"
       }
      ]
     },
@@ -25614,46 +25652,59 @@
     },
     {
      "name": "SimulationDifferentialDriveState",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/robotkit/sim/haxe/robotkit/simulation/Simulation.hx",
+     "doc": "Differential-drive plant state; see Simulation.differentialDriveState.",
      "fields": [
       {
        "name": "enabled",
        "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "leftWheelRate",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "rightWheelRate",
-       "kind": "var",
-       "signature": ":Float"
+       "signature": ":Bool",
+       "final": true
       },
       {
        "name": "x",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "y",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "yaw",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "leftWheelRate",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "rightWheelRate",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(enabled:Bool, x:Float, y:Float, yaw:Float, height:Float, leftWheelRate:Float, rightWheelRate:Float)",
+       "doc": "Differential-drive plant state; see Simulation.differentialDriveState."
       }
-     ],
-     "doc": "Differential-drive plant state; see Simulation.differentialDriveState."
+     ]
     },
     {
      "name": "SimulationDriveControl",
@@ -25824,41 +25875,53 @@
     },
     {
      "name": "SimulationOmniDriveState",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/robotkit/sim/haxe/robotkit/simulation/Simulation.hx",
+     "doc": "Omni-wheel plant state; see Simulation.omniDriveState.",
      "fields": [
       {
        "name": "enabled",
        "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "height",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "wheelRates",
-       "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": ":Bool",
+       "final": true
       },
       {
        "name": "x",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "y",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "yaw",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "wheelRates",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(enabled:Bool, x:Float, y:Float, yaw:Float, height:Float, wheelRates:Array<Float>)",
+       "doc": "Omni-wheel plant state; see Simulation.omniDriveState."
       }
-     ],
-     "doc": "Omni-wheel plant state; see Simulation.omniDriveState."
+     ]
     },
     {
      "name": "SimulationPresentationPose",
@@ -26952,7 +27015,7 @@
       {
        "name": "detections",
        "kind": "var",
-       "signature": "(get, never):Array<ImageDetection>"
+       "signature": "(get, never):ReadonlyArray<ImageDetection>"
       },
       {
        "name": "new",
@@ -27550,7 +27613,7 @@
       {
        "name": "cornerPoints",
        "kind": "method",
-       "signature": "():Array<Float>",
+       "signature": "():ReadonlyArray<Float>",
        "doc": "The solid's corners, as x, y, z triples in its own frame."
       },
       {
@@ -27744,36 +27807,52 @@
     },
     {
      "name": "HeaterReading",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/robotkit/core/haxe/robotkit/tool/HeaterSensor.hx",
+     "doc": "One reading of a heater: what a `tool_heater` sensor frame carries.",
      "fields": [
-      {
-       "name": "atTarget",
-       "kind": "var",
-       "signature": ":Bool"
-      },
       {
        "name": "celsius",
        "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "duty",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "fault",
-       "kind": "var",
-       "signature": ":Int"
+       "signature": ":Float",
+       "final": true,
+       "doc": "The thermistor's temperature in degrees Celsius; 0 when it cannot be read (a fault says why)."
       },
       {
        "name": "targetCelsius",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true,
+       "doc": "Temperature target, 0 when off. For a sensorless virtual output this\nlegacy field carries the command in output units; celsius is zero and\natTarget is false. The wire plant owns its true temperature."
+      },
+      {
+       "name": "duty",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The fraction of the supply applied, 0 to 1."
+      },
+      {
+       "name": "atTarget",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "The temperature is within the controller's band of a target above zero."
+      },
+      {
+       "name": "fault",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "A `HeaterSensor.faultMessage` code; 0 is none."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(celsius:Float, targetCelsius:Float, duty:Float, atTarget:Bool, fault:Int)",
+       "doc": "One reading of a heater: what a `tool_heater` sensor frame carries."
       }
-     ],
-     "doc": "One reading of a heater: what a `tool_heater` sensor frame carries."
+     ]
     },
     {
      "name": "HeaterSensor",
@@ -27865,6 +27944,13 @@
        "kind": "var",
        "signature": ":Int",
        "static": true
+      },
+      {
+       "name": "off",
+       "kind": "method",
+       "signature": "():HeaterReading",
+       "static": true,
+       "doc": "A heater that is off and has reported nothing yet."
       },
       {
        "name": "values",
@@ -29141,7 +29227,7 @@
       {
        "name": "channelDeclarations",
        "kind": "method",
-       "signature": "():Array<ProcessChannelDeclaration>"
+       "signature": "():ReadonlyArray<ProcessChannelDeclaration>"
       }
      ]
     },

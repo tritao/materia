@@ -1,5 +1,13 @@
 package gearkit;
 
+import std.collections.ReadonlyArray;
+
+/** An angle folded into [0, pi/2], and the sign its derivative takes under that fold. */
+private struct FoldedAngle {
+  public final x:Float;
+  public final sign:Float;
+}
+
 /** A cam given by a physical polar profile `rho(phi)` (ellipse, four-arc oval). The neutral line
     follows the profile minus its mean radius (the ring keeps its length), scaled so that
     `w(0) = w0` exactly. Subclasses supply `rho` and `drho` on [0, pi/2]. */
@@ -28,9 +36,9 @@ class ShapedCam implements Cam {
   function drho(phi:Float):Float throw "drho is supplied by the cam";
 
   /** Fold any angle into [0, pi/2]; sign is the derivative's sign under that fold. */
-  static function fold(phi:Float):{x:Float, sign:Float} {
+  static function fold(phi:Float):FoldedAngle {
     var x = phi - Math.PI * Math.floor(phi / Math.PI);
-    return x <= Math.PI / 2 ? {x: x, sign: 1.0} : {x: Math.PI - x, sign: -1.0};
+    return x <= Math.PI / 2 ? new FoldedAngle(x, 1.0) : new FoldedAngle(Math.PI - x, -1.0);
   }
 
   public function name():String return label;
@@ -40,7 +48,7 @@ class ShapedCam implements Cam {
     var f = fold(phi);
     return f.sign * scale * drho(f.x);
   }
-  public function breakpoints():Array<Float> return joins.copy();
+  public function breakpoints():ReadonlyArray<Float> return joins;
   /** Mean radius removed from the physical profile, mm. */
   public function meanRadius():Float return mean;
 }

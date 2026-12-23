@@ -157,8 +157,8 @@ class DepthCameraObstaclePerception implements Perception {
         frame.sourceClockId,
         frame.receivedClockId);
       var result = pointCloudPerception.observe([bodyCloud]);
-      detections = detections.concat(result.detections());
-      obstacles = obstacles.concat(result.obstacles());
+      for (detection in result.detections()) detections.push(detection);
+      for (obstacle in result.obstacles()) obstacles.push(obstacle);
     }
     return new PerceptionSnapshot(detections, obstacles);
   }

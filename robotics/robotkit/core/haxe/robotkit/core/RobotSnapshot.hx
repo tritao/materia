@@ -3,6 +3,7 @@ package robotkit.core;
 
 
 import std.Int64;
+import std.collections.ReadonlyArray;
 /** Transport-independent immutable observation of one logical robot. */
 class RobotSnapshot {
   public final id:RobotId;
@@ -16,7 +17,7 @@ class RobotSnapshot {
   public final efforts:ImmutableFloatArray;
   public final sensors:ImmutableSensorArray;
   final sequences:Array<robotkit.streams.StreamSequence>;
-  public var streamSequences(get, never):Array<robotkit.streams.StreamSequence>;
+  public var streamSequences(get, never):ReadonlyArray<robotkit.streams.StreamSequence>;
   public final mode:Int;
   public final faultCode:Int;
   /** Current runtime safety state: ready, stopping, emergency-stop, or fault. */
@@ -69,7 +70,7 @@ class RobotSnapshot {
       ?committedUntilNs:Int64,
       ?queueEndTimeNs:Int64,
       ?setpointPositions:Array<Float>,
-      ?streamSequences:Array<robotkit.streams.StreamSequence>,
+      ?streamSequences:ReadonlyArray<robotkit.streams.StreamSequence>,
       ?positionsOwned:ImmutableFloatArray,
       ?velocitiesOwned:ImmutableFloatArray,
       ?effortsOwned:ImmutableFloatArray,
@@ -107,5 +108,5 @@ class RobotSnapshot {
       : new ImmutableFloatArray(setpointPositions == null ? positions : setpointPositions);
   }
 
-  function get_streamSequences():Array<robotkit.streams.StreamSequence> return sequences.copy();
+  function get_streamSequences():ReadonlyArray<robotkit.streams.StreamSequence> return sequences;
 }

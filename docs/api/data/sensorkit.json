@@ -401,12 +401,12 @@
       {
        "name": "points",
        "kind": "var",
-       "signature": "(get, never):Array<LaserPoint>"
+       "signature": "(get, never):ReadonlyArray<LaserPoint>"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(frame:String, sequence:Int, captureTime:Float, deliveryTime:Float, clock:String, points:Array<LaserPoint>)"
+       "signature": "(frame:String, sequence:Int, captureTime:Float, deliveryTime:Float, clock:String, points:ReadonlyArray<LaserPoint>)"
       }
      ]
     }

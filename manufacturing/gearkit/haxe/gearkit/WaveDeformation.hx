@@ -1,5 +1,7 @@
 package gearkit;
 
+import std.collections.ReadonlyArray;
+
 /** Inextensible-ring deformation of the flexspline neutral line (TOOTH_DESIGN_PLAN.md TD-D1),
     for a two-lobe cam. With `delta` the section angle from the major axis:
     radial `w`, tangential `v` with `w + dv/d(delta) = 0`, section tilt `mu = (v - dw/d(delta)) / rn`.
@@ -12,7 +14,7 @@ class WaveDeformation {
   public final neutralRadius:Float;
   final nodes:Array<Float> = [];
   final step:Float;
-  final breaks:Array<Float>;
+  final breaks:ReadonlyArray<Float>;
 
   public function new(cam:Cam, neutralRadius:Float) {
     if (!Math.isFinite(neutralRadius)

@@ -26,7 +26,7 @@ class WelderDeviceOwner implements WelderOutputs implements WelderFeedback imple
   var changed = true;
   var initialized = false;
   var failure:Null<String> = null;
-  var latest:WeldReading = {arc: false, currentA: 0.0, voltageV: 0.0, touch: false, fault: 0, powerW: 0.0};
+  var latest:WeldReading = WeldSensor.idle();
 
   public function new(device:PolledWelderDevice, clock:Void->Float, period:Float = 0.005) {
     if (device == null || clock == null || !Math.isFinite(period) || period <= 0.0
@@ -55,15 +55,8 @@ class WelderDeviceOwner implements WelderOutputs implements WelderFeedback imple
   }
   public function reading():WeldReading {
     mutex.acquire();
-    var value = copy(latest);
-    if (failure != null && value.fault == WeldFault.None) value = {
-      arc: value.arc,
-      currentA: value.currentA,
-      voltageV: value.voltageV,
-      touch: value.touch,
-      fault: WeldFault.ArcLost,
-      powerW: value.powerW
-    };
+    var value = latest;
+    if (failure != null && value.fault == WeldFault.None) value = value with {fault: WeldFault.ArcLost};
     mutex.release();
     return value;
   }
@@ -162,7 +155,7 @@ class WelderDeviceOwner implements WelderOutputs implements WelderFeedback imple
             changed = false;
           }
           device.poll(now);
-          latest = copy(device.feedback().reading());
+          latest = device.feedback().reading();
           if (!WeldSensor.valid(WeldSensor.values(latest))) throw "Welder owner received malformed feedback";
           initialized = device.ready();
           var detail = device.faultDetail();
@@ -185,7 +178,7 @@ class WelderDeviceOwner implements WelderOutputs implements WelderFeedback imple
       mutex.acquire();
       failure = '$error';
       inhibit();
-      latest = {arc: false, currentA: 0.0, voltageV: 0.0, touch: false, fault: WeldFault.ArcLost, powerW: 0.0};
+      latest = WeldSensor.idle(WeldFault.ArcLost);
       mutex.release();
       try device.safe() catch (safeError:Exception) {
         var safeDetail = 'safe failed: ${safeError}';
@@ -202,7 +195,7 @@ class WelderDeviceOwner implements WelderOutputs implements WelderFeedback imple
       failure = failure == null ? closeDetail : '$failure ($closeDetail)';
       inhibit();
       if (latest.fault == WeldFault.None) {
-        latest = {arc: false, currentA: 0.0, voltageV: 0.0, touch: false, fault: WeldFault.ArcLost, powerW: 0.0};
+        latest = WeldSensor.idle(WeldFault.ArcLost);
       }
       mutex.release();
     }
@@ -211,12 +204,4 @@ class WelderDeviceOwner implements WelderOutputs implements WelderFeedback imple
     mutex.release();
     ended.release();
   }
-  static function copy(value:WeldReading):WeldReading return {
-    arc: value.arc,
-    currentA: value.currentA,
-    voltageV: value.voltageV,
-    touch: value.touch,
-    fault: value.fault,
-    powerW: value.powerW
-  };
 }

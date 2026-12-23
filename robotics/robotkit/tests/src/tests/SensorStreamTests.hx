@@ -43,9 +43,6 @@ class SensorStreamTests {
     var world = new robotkit.world.WorldSnapshot(1, 1, Int64.ofInt(10), ["robot" => snapshot]);
     var published:RobotSnapshot = world.robot("robot") ?? throw new Exception("Missing published snapshot");
     check(published.streamSequences.length == 3);
-    var copy = snapshot.streamSequences;
-    copy.truncate(0);
-    check(snapshot.streamSequences.length == 3);
     var streams = new SensorStreams();
     var received = 0;
     var subscription = streams.subscribe("camera", value -> {

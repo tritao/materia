@@ -12,6 +12,7 @@ import gearkit.StrainWaveInput;
 import gearkit.StrainWavePair;
 import gearkit.ToothProfile;
 import spatialkit.Vec2;
+import std.collections.ReadonlyArray;
 
 /** The D1 (involute 20 deg) against D3 (involute 30 deg, kappa 0.8 to 1.2) and D2 (double-circular-arc)
     comparison, with the cam comparison and the hob implications of D2. A study, not a test: run on its own
@@ -31,7 +32,7 @@ class ToothStudy {
     var lo = 0.0, hi = 0.99 * module;
     for (_ in 0...40) {
       var mid = (lo + hi) / 2, ok = true;
-      try make(mid) catch (e:Exception) ok = false;
+      try make(mid) catch (_:Exception) ok = false;
       if (ok) lo = mid;
       else hi = mid;
     }
@@ -63,7 +64,7 @@ class ToothStudy {
 
 
   /** Chebyshev (minimax) deviation of the rack flank x(y) from a straight line of the given slope, best offset. */
-  static function lineDeviation(pts:Array<Vec2>, slope:Float):Float {
+  static function lineDeviation(pts:ReadonlyArray<Vec2>, slope:Float):Float {
     var lo = Math.POSITIVE_INFINITY, hi = Math.NEGATIVE_INFINITY;
     for (p in pts) {
       var v = p.x - slope * p.y;
@@ -74,7 +75,7 @@ class ToothStudy {
   }
 
   /** Offset x at y = 0 of the best-offset straight line of the given slope. */
-  static function lineOffset(pts:Array<Vec2>, slope:Float):Float {
+  static function lineOffset(pts:ReadonlyArray<Vec2>, slope:Float):Float {
     var lo = Math.POSITIVE_INFINITY, hi = Math.NEGATIVE_INFINITY;
     for (p in pts) {
       var v = p.x - slope * p.y;
@@ -85,7 +86,7 @@ class ToothStudy {
   }
 
   /** Slope dx/dy of the best straight line (minimax), by ternary search (the deviation is convex in the slope). */
-  static function bestSlope(pts:Array<Vec2>):Float {
+  static function bestSlope(pts:ReadonlyArray<Vec2>):Float {
     var a = -2.0, b = 2.0;
     for (_ in 0...80) {
       var m1 = a + (b - a) / 3, m2 = b - (b - a) / 3;
@@ -96,7 +97,7 @@ class ToothStudy {
   }
 
   /** Curvature radius at interior samples of a polyline (three-point circle), mm; skips near-collinear triples. */
-  static function curvatureRadii(pts:Array<Vec2>):Array<Float> {
+  static function curvatureRadii(pts:ReadonlyArray<Vec2>):Array<Float> {
     var out:Array<Float> = [];
     for (i in 1...pts.length - 1) {
       var a = pts[i - 1], b = pts[i], c = pts[i + 1];
@@ -108,7 +109,7 @@ class ToothStudy {
     return out;
   }
 
-  static function reversals(pts:Array<Vec2>):Int {
+  static function reversals(pts:ReadonlyArray<Vec2>):Int {
     var n = 0, last = 0.0;
     for (i in 1...pts.length) {
       var d = pts[i].x - pts[i - 1].x;

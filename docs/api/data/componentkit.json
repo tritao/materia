@@ -25,7 +25,7 @@
       {
        "name": "parameters",
        "kind": "var",
-       "signature": ":Array<ParameterSpec>",
+       "signature": ":ReadonlyArray<ParameterSpec>",
        "final": true
       },
       {
@@ -314,7 +314,7 @@
       {
        "name": "users",
        "kind": "var",
-       "signature": ":Array<Block>",
+       "signature": ":ReadonlyArray<Block>",
        "final": true
       }
      ]

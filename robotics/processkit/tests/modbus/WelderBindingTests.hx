@@ -1,6 +1,7 @@
 import processkit.WelderChannelBinding;
 import processkit.WelderFeedback;
 import processkit.WelderOutputs;
+import processkit.tool.WeldSensor;
 import processkit.tool.WeldSensor.WeldReading;
 import robotkit.execution.ProcessEventValue;
 
@@ -14,14 +15,7 @@ private class Supply implements WelderOutputs implements WelderFeedback {
   public function setArc(v:Bool):Void arcs.push(v);
   public function setWireSpeed(v:Float):Void wires.push(v);
   public function setVoltage(v:Float):Void voltages.push(v);
-  public function reading():WeldReading return {
-    arc: false,
-    currentA: 0.0,
-    voltageV: 0.0,
-    touch: false,
-    fault: fault,
-    powerW: 0.0
-  };
+  public function reading():WeldReading return WeldSensor.idle(fault);
   public function poll(_:Float):Void polls++;
 }
 class WelderBindingTests {

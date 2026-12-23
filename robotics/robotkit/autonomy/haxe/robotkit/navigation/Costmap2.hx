@@ -2,6 +2,7 @@ package robotkit.navigation;
 
 import robotkit.perception.FreeSpaceView;
 import robotkit.perception.Obstacle;
+import std.collections.ReadonlyArray;
 
 /**
  * Traversability and inflation costs over an OccupancyGrid2. Occupied cells,
@@ -119,7 +120,7 @@ class Costmap2 {
    * Replaces the dynamic obstacle layer and refreshes costs. An unchanged set (a sensor that has not
    * scanned since) costs nothing; a changed one redraws only the disks, not the grid.
    */
-  public function setDynamicObstacles(obstacles:Array<Obstacle>):Void {
+  public function setDynamicObstacles(obstacles:ReadonlyArray<Obstacle>):Void {
     if (obstacles == null) throw "Costmap2 obstacles cannot be null";
     for (obstacle in obstacles) {
       if (obstacle == null) throw "Costmap2 obstacles cannot contain null";
@@ -137,7 +138,7 @@ class Costmap2 {
    * it stood; one seen again (overlapping its disk) is replaced by the new sighting. Time is the sum of
    * the elapsed durations, so it follows the caller's (simulation) clock.
    */
-  public function senseObstacles(seen:Array<Obstacle>, ?view:FreeSpaceView, ?elapsedSeconds:Float = 0.0):Void {
+  public function senseObstacles(seen:ReadonlyArray<Obstacle>, ?view:FreeSpaceView, ?elapsedSeconds:Float = 0.0):Void {
     if (!Math.isFinite(elapsedSeconds)
       || elapsedSeconds < 0.0) throw "Costmap2 elapsed time must be finite and nonnegative";
     clockSeconds += elapsedSeconds;
@@ -174,9 +175,9 @@ class Costmap2 {
   }
 
   /** The dynamic obstacles now in the layer. */
-  public function dynamicLayer():Array<Obstacle> return dynamicObstacles.copy();
+  public function dynamicLayer():ReadonlyArray<Obstacle> return dynamicObstacles;
 
-  function sameObstacles(next:Array<Obstacle>):Bool {
+  function sameObstacles(next:ReadonlyArray<Obstacle>):Bool {
     if (next.length != dynamicObstacles.length) return false;
     for (index in 0...next.length) {
       var a = next[index], b = dynamicObstacles[index];

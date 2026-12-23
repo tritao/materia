@@ -2,6 +2,7 @@ package materia.automation.facility;
 
 import robotkit.navigation.Path;
 import robotkit.navigation.PathSpeedLimit;
+import std.collections.ReadonlyArray;
 
 /** Shortest-time lane sequence and composed path through one facility frame. */
 class FacilityRoute {
@@ -51,6 +52,6 @@ class FacilityRoute {
     this.maximumSpeedMetersPerSecond = maximumSpeedMetersPerSecond;
   }
 
-  public function legs():Array<FacilityRouteLeg> return legValues.copy();
-  public function speedLimits():Array<PathSpeedLimit> return speedLimitValues.copy();
+  public function legs():ReadonlyArray<FacilityRouteLeg> return legValues;
+  public function speedLimits():ReadonlyArray<PathSpeedLimit> return speedLimitValues;
 }

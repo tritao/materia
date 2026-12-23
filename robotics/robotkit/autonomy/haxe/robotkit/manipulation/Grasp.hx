@@ -11,14 +11,14 @@ typedef GraspPlane = {
 }
 
 /** A face-derived parallel-jaw grasp, in the part's local frame. */
-typedef GraspFrame = {
-  var contact:Vec3;
-  var widthAxis:Vec3;
+struct GraspFrame {
+  public final contact:Vec3;
+  public final widthAxis:Vec3;
   /** Outward from the part, toward the robot on the approach side. */
-  var approachAxis:Vec3;
-  var widthMm:Float;
+  public final approachAxis:Vec3;
+  public final widthMm:Float;
   /** Tool TCP orientation relative to the part: jaw axis on +X, fingers point along +Z. */
-  var toolRotation:Quat;
+  public final toolRotation:Quat;
 }
 
 /** Selects a width-compatible pinch between opposite planar faces. */
@@ -112,7 +112,7 @@ class Grasp {
         toolZ.y,
         toolZ.z
       ]);
-      selected = {contact: contact, widthAxis: axis, approachAxis: normal, widthMm: widthMm, toolRotation: rotation};
+      selected = new GraspFrame(contact:, widthAxis: axis, approachAxis: normal, widthMm:, toolRotation: rotation);
       selectedScore = score;
       selectedAlignment = alignment;
     }

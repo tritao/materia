@@ -1,11 +1,11 @@
-import robotkit.testing.CollisionFixture;
 import motionkit.kinematics.IkTolerance;
 import motionkit.robot.ManipulatorKinematics;
-import processkit.WeldCorner.WristLimits;
 import processkit.WeldCorner;
+import processkit.WeldCorner.WristLimits;
 import processkit.WeldPathPlanner;
-import processkit.skill.WeldPlan.WeldParameters;
 import processkit.skill.WeldPlan;
+import processkit.skill.WeldPlan.WeldParameters;
+import processkit.tool.WeldSensor.WeldReading;
 import robotkit.collision.CollisionClearance;
 import robotkit.manipulation.Manipulator;
 import robotkit.model.Frame;
@@ -15,6 +15,7 @@ import robotkit.model.Link;
 import robotkit.model.RobotModel;
 import robotkit.testing.ArmFixture.arm;
 import robotkit.testing.ArmFixture.box;
+import robotkit.testing.CollisionFixture;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
@@ -26,7 +27,7 @@ import spatialkit.Vec3;
  */
 class WeldPlanningTests {
   static var assertions = 0;
-  static final WRIST:WristLimits = {angularSpeed: 3.0, angularAcceleration: 2.0};
+  static final WRIST = new WristLimits(3.0, 2.0);
   static final PARAMETERS:WeldParameters = {
     wireSpeed: 8.0,
     voltage: 24.0,
@@ -504,14 +505,12 @@ class WeldPlanningTests {
       runner.run(requested);
       for (_ in 0...4000) {
         runner.update(0.01,
-          {
-            arc: arc,
-            currentA: arc ? 200.0 : 0.0,
-            voltageV: 24.0,
-            touch: false,
-            fault: processkit.tool.WeldFault.None,
-            powerW: arc ? 4800.0 : 0.0
-          });
+          new WeldReading(arc:,
+          currentA: arc ? 200.0 : 0.0,
+          voltageV: 24.0,
+          touch: false,
+          fault: processkit.tool.WeldFault.None,
+          powerW: arc ? 4800.0 : 0.0));
         harness.step(std.Int64.ofInt(++tick));
         if (runner.completed() || runner.failure() != null) break;
       }
@@ -532,14 +531,12 @@ class WeldPlanningTests {
         var inject = !interrupted && arc && cursor.pathDistance > 0.04;
         if (inject) interrupted = true;
         runner.update(0.01,
-          {
-            arc: arc && !inject,
-            currentA: arc ? 200.0 : 0.0,
-            voltageV: 24.0,
-            touch: false,
-            fault: inject ? processkit.tool.WeldFault.ArcLost : processkit.tool.WeldFault.None,
-            powerW: arc ? 4800.0 : 0.0
-          });
+          new WeldReading(arc: arc && !inject,
+          currentA: arc ? 200.0 : 0.0,
+          voltageV: 24.0,
+          touch: false,
+          fault: inject ? processkit.tool.WeldFault.ArcLost : processkit.tool.WeldFault.None,
+          powerW: arc ? 4800.0 : 0.0));
         harness.step(std.Int64.ofInt(++tick));
         if (runner.completed() || runner.failure() != null) break;
       }
@@ -762,7 +759,7 @@ class WeldPlanningTests {
       1e-9,
       "the tip travels at its speed while the torch turns, half on each side");
     // A stronger wrist turns faster, so the stretch is shorter; a faster weld needs more of it.
-    var strong = WeldCorner.turnLength(Math.PI / 2, travel, {angularSpeed: 6.0, angularAcceleration: 8.0});
+    var strong = WeldCorner.turnLength(Math.PI / 2, travel, new WristLimits(6.0, 8.0));
     check(strong < quarter, "a stronger wrist needs less path to turn");
     check(WeldCorner.turnLength(Math.PI / 2, travel * 1.5, WRIST) > quarter, "a faster weld needs more path to turn");
     // A turn at speed w' over a long way reaches the speed limit: a - w'^2 / alpha' > 0.

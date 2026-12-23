@@ -5759,28 +5759,37 @@
     },
     {
      "name": "SheetBounds2",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPolygon.hx",
      "fields": [
       {
-       "name": "maxX",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxY",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "minX",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "minY",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(minX:Float, minY:Float, maxX:Float, maxY:Float)"
       }
      ]
     },
