@@ -1,10 +1,12 @@
-import materia.casting.CastingProfiles as Profiles;
+import manufacturingkit.testing.SpecFixtures;
+import manufacturingkit.testing.ToolingTestRules;
 import materia.casting.CastingFeature.CastingGeometrySolid;
+import materia.casting.CastingProfiles as Profiles;
 import materia.tooling.ToolingCodec;
 import materia.tooling.casting.CastingMoldPlan;
 import materia.tooling.casting.CastingMoldPlan.MoldBox;
-import materia.tooling.process.CastingProcessSpec;
 import materia.tooling.process.CastabilityAnalysis;
+import materia.tooling.process.CastingProcessSpec;
 import materia.tooling.process.CastingProcessSpec.ProcessSpecs;
 import materia.tooling.process.FillAnalysis;
 import materia.tooling.process.OrthogonalSections;
@@ -255,7 +257,7 @@ class CastabilityTests {
     document.input.features[pocketIdx] = withFeature(document.input.features[pocketIdx], null, 4);
     document = withDoc(document, null, withSetup(document.setup, ToolingCodec.inputFingerprint(document.input)));
     var before = ToolingCodec.canonical(document);
-    var spec = ProcessTests.spec();
+    var spec = SpecFixtures.process();
     spec = withSpec(spec,
       ToolingCodec.recipeFingerprint(document.recipe),
       null, false, null, false,
@@ -426,7 +428,7 @@ class CastabilityTests {
       {diameterToleranceMm: 1e-8, maximumCells: 20}));
     FillAnalysis.analyze(d.input.id, source, "process", cross, [], [], 4, 2400, 10, null, null);
     var interval = crossSections.junction;
-    var fabrication = FabricationTests.spec();
+    var fabrication = SpecFixtures.fabrication();
     s = withSpec(s, null, null, false,
       {
         reference: "interval fixture",

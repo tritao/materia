@@ -1,3 +1,5 @@
+import manufacturingkit.testing.SpecFixtures;
+import manufacturingkit.testing.TestInsertHoles;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingRecordCodec;
@@ -727,7 +729,7 @@ class BoxPlannerTests {
     check(Math.abs(MoldCores.singleBox(core.foamEnvelope, core.id).z - bed.cavity.z) < 1e-7
       && foot.foam.z < bed.cavity.z,
       "main core height preserved and foot buried");
-    var effort = materia.tooling.export.ToolingFabrication.effort(bed, FabricationTests.spec());
+    var effort = materia.tooling.export.ToolingFabrication.effort(bed, SpecFixtures.fabrication());
     var mainBlank = core.layers[0].block, footBlank = foot.cutting.block;
     check(Math.abs(effort.sacrificialEPSVolumeMm3 - mainBlank.width
       * mainBlank.depth * mainBlank.height - footBlank.width * footBlank.depth * footBlank.height) < 1e-7,

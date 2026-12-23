@@ -172,7 +172,7 @@ class PolicyRuntimeTests {
     var down = estimator.update([0.0, 0.0, 0.0], [0.0, 0.0, g], 0.0);
     if (!near(down[2], -1.0, 1e-12)) throw "at rest the down vector is -z";
     var angle = 0.0, dt = 0.02, worst = 0.0;
-    for (step in 0...100) {
+    for (_ in 0...100) {
       angle += 0.5 * dt;
       // Body tilted by `angle` about x: world down (0,0,-1) in the body frame is (0, -sin, -cos)
       // (R^T applied to it), and the specific force is its negative times g.
@@ -198,7 +198,7 @@ class PolicyRuntimeTests {
       0.0, 0.0], [0.0, g * Math.sin(0.3), g * Math.cos(0.3)], 0.0); // moving: not trusted, starts upright
     var leaning = [0.0, g * Math.sin(0.3), g * Math.cos(0.3)];
     var found = [0.0, 0.0, -1.0];
-    for (step in 0...200) found = still.update([0.0, 0.0, 0.0], leaning, 0.002 * 5.0);
+    for (_ in 0...200) found = still.update([0.0, 0.0, 0.0], leaning, 0.002 * 5.0);
     if (!near(found[1], -Math.sin(0.3), 0.01)) throw 'a still robot was not found leaning: ${found[1]}';
     var moving = new GravityEstimator();
     moving.update([0.0, 0.5, 0.0], [0.0, g * Math.sin(0.3), g * Math.cos(0.3)], 0.0);

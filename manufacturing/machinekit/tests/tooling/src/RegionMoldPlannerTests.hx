@@ -1,3 +1,5 @@
+import manufacturingkit.testing.SpecFixtures;
+import manufacturingkit.testing.ToolingTestRules;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.tooling.casting.CastingMoldPlanner as P;
 
@@ -303,7 +305,7 @@ class RegionMoldPlannerTests {
         check(review.validation.filter(record -> record.rule == "tooling.cad." + name
           && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass).length == 1,
           "drafted mold passes exact " + name);
-      var baseProcessSpec = ProcessTests.spec();
+      var baseProcessSpec = SpecFixtures.process();
       var processSpec:materia.tooling.process.CastingProcessSpec = {
         id: baseProcessSpec.id,
         revision: baseProcessSpec.revision,

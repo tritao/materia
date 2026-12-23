@@ -1,3 +1,4 @@
+import manufacturingkit.testing.SpecFixtures;
 import materia.casting.CastingRegion;
 import materia.tooling.ToolingCodec;
 import materia.tooling.ToolingDiagnostic.ToolingCheckStatus as Status;
@@ -149,7 +150,7 @@ class DraftedCorePlannerTests {
     for (rule in ["coverage", "assembly-graph", "demolding-graph"])
       check(review.validation.filter(row -> row.rule == "tooling.cad." + rule && row.status == Status.Pass).length == 1,
         "drafted EPS passes complete " + rule);
-    var baseSpec = ProcessTests.spec();
+    var baseSpec = SpecFixtures.process();
     var processSpec:materia.tooling.process.CastingProcessSpec = {
       id: baseSpec.id,
       revision: baseSpec.revision,
@@ -171,7 +172,7 @@ class DraftedCorePlannerTests {
     if (fill == null) throw "Missing drafted EPS fill report";
     var uplift = fill.levels[fill.levels.length - 1].cores.filter(row -> row.id == core.id)[0];
     near(uplift.submergedVolumeMm3, expected, "drafted gross uplift uses the exact cavity volume");
-    var effort = materia.tooling.export.ToolingFabrication.effort(plan, FabricationTests.spec());
+    var effort = materia.tooling.export.ToolingFabrication.effort(plan, SpecFixtures.fabrication());
     near(effort.mixMassKg,
       (240 * 180 * 100 - expected) * document.recipe.mixDensityKgM3 * 1e-9,
       "drafted orientation effort uses exact resin geometry");

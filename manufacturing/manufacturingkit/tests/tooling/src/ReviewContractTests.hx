@@ -1,3 +1,5 @@
+import manufacturingkit.testing.SpecFixtures;
+import manufacturingkit.testing.ToolingTestRules;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.Box3;
 import materia.casting.CastingFeature.CastingFeature;
@@ -372,7 +374,7 @@ class ReviewContractTests {
     }
     rounded = withRefreshedFingerprint(withRecipeLimits(rounded, withLimits(rounded.recipe.designReview, 2)));
     sourceFinding(CastabilityAnalysis.sourceReview(rounded), "corner-radius.pocket", "pocket", "pass");
-    var s = withSpec(FabricationTests.spec(), null, null, [{
+    var s = withSpec(SpecFixtures.fabrication(), null, null, [{
       panelId: p.panels.members[0].panel.id,
       spanXmm: 100,
       spanYmm: 100,
@@ -423,7 +425,7 @@ class ReviewContractTests {
         {x: 0, y: 0, z: 1});
     }
     var noCore = CastingMoldPlanner.plan(rigid, p.options);
-    s = withSpec(FabricationTests.spec(), StyreneBearing, ["test resin"]);
+    s = withSpec(SpecFixtures.fabrication(), StyreneBearing, ["test resin"]);
     check(noCore.cores.length == 0 && ToolingFabrication.plan(noCore,
       s).validation.filter(v -> v.rule == "fabrication.materials.compatibility" && v.status == "fail").length == 1,
       "unknown adhesive plus styrene fails without cores");

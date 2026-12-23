@@ -41,7 +41,7 @@ sources = [
   "../src/TestSlab.hx",
   "../src/WayCoverTests.hx",
 ]
-sourceRoots = ["src", "../src", "../belt-mesh", "../casting/src", "../enclosure/src", "../extrusion/src", "../feet/src", "../linear-module/src", "../mounting/src", "../power/src", "../tooling/src", "../welding-recipe/src", "../../examples/box-mold", "../../examples/enclosure-kit", "../../examples/extrusion-frame", "${workspace}/manufacturing/manufacturingkit/tests/tooling/src"]
+sourceRoots = ["src", "../src", "../belt-mesh", "../casting/src", "../enclosure/src", "../extrusion/src", "../feet/src", "../linear-module/src", "../mounting/src", "../power/src", "../tooling/src", "../welding-recipe/src", "../../examples/box-mold", "../../examples/enclosure-kit", "../../examples/extrusion-frame"]
 outputDir = "build"
 
 [package]
@@ -64,6 +64,7 @@ machinekit-process = { workspace = true }
 machinekit-robot-arm-example = { workspace = true }
 machinekit-xyz-stage-example = { workspace = true }
 manufacturingkit = { workspace = true }
+manufacturingkit-testing = { workspace = true }
 projectkit = { workspace = true }
 robotkit-autonomy = { workspace = true }
 toolpathkit = { workspace = true }

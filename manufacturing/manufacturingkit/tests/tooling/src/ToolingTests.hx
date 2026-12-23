@@ -1,3 +1,6 @@
+import manufacturingkit.testing.SpecFixtures;
+import manufacturingkit.testing.TestInsertHoles;
+import manufacturingkit.testing.ToolingTestRules;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingFeature;
@@ -1246,7 +1249,7 @@ class ToolingTests {
       var baseDoc = fixture();
       var document = withDoc(baseDoc, null, null, withRecipe(baseDoc.recipe, null, null, null, null, null, 2)); // Same mold fixture as CastingMoldTests.run.
       var plan = materia.tooling.casting.CastingMoldPlanner.plan(document, CastingMoldTests.options(document));
-      CastabilityTests.run(plan, ProcessTests.spec());
+      CastabilityTests.run(plan, SpecFixtures.process());
       return;
     }
     withdrawalTie();

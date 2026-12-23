@@ -77,6 +77,7 @@ machinekit-track-arm-example = { path = "manufacturing/machinekit/examples/track
 machinekit-xyz-stage-example = { path = "manufacturing/machinekit/examples/xyz-stage" }
 "machinekit.authoring" = { path = "manufacturing/machinekit/authoring" }
 manufacturingkit = { path = "manufacturing/manufacturingkit" }
+manufacturingkit-testing = { path = "manufacturing/manufacturingkit/tests/support" }
 materia-automation = { path = "robotics/automationkit" }
 materia-mcp = { path = "tools/mcp" }
 materia-sourcing = { path = "tools/suppliers" }
@@ -135,7 +136,7 @@ layers = [
   ["robotkit-inference", "processkit", "humankit-facility", "cadbridge"],
   ["processkit-session", "cadbridge-process", "machinekit-motion"],
   ["humankit-sim", "machinekit-process", "toolpathkit-motion", "cadbridge-bim"],
-  ["flexspline-hobber-session", "motionkit-testing", "processkit-testing", "robotkit-testing"],
+  ["flexspline-hobber-session", "manufacturingkit-testing", "motionkit-testing", "processkit-testing", "robotkit-testing"],
 ]
 applicationOnly = ["robotkit"]
 

@@ -1,17 +1,18 @@
+import manufacturingkit.testing.TestInsertHoles;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
-import materia.casting.CastingFeature.CastingDimension;
-import materia.casting.CastingFeature;
-import materia.casting.CastingPatterns as P;
-import materia.casting.CastingEnvelope;
-import materia.casting.CastingCavities;
 import materia.casting.BoxAlgebra;
+import materia.casting.CastingCavities;
+import materia.casting.CastingEnvelope;
+import materia.casting.CastingFeature;
+import materia.casting.CastingFeature.CastingDimension;
 import materia.casting.CastingFeatureCodec;
-import materia.casting.CastingSolid.CastingSolidCodec;
+import materia.casting.CastingPatterns as P;
 import materia.casting.CastingSolid;
-import materia.casting.InsertSpec.InsertBody;
-import materia.casting.InsertSpec.InsertBodyCodec;
+import materia.casting.CastingSolid.CastingSolidCodec;
 import materia.casting.InsertOrigin;
 import materia.casting.InsertOrigin.InsertOriginCodec;
+import materia.casting.InsertSpec.InsertBody;
+import materia.casting.InsertSpec.InsertBodyCodec;
 
 class FoundationModelTests {
   static var assertions = 0;

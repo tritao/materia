@@ -1,3 +1,4 @@
+import manufacturingkit.testing.SpecFixtures;
 import materia.tooling.ToolingCodec;
 import materia.tooling.casting.CastingMoldPlan;
 import materia.tooling.casting.CastingMoldPlan.MoldBox;
@@ -69,29 +70,6 @@ class ProcessTests {
         compoundReference: compoundReference,
         ingredients: m.ingredients
       };
-
-  public static function spec():CastingProcessSpec return {
-    id: "process-test",
-    revision: 1,
-    recipeFingerprint: std.crypto.Sha256.digest(std.bytes.Bytes.ofString("test-recipe")).toHex(),
-    pourRateMm3PerSecond: null,
-    maximumAirEscapeWidthMm: null,
-    mixComposition: null,
-    mixer: null,
-    castability: {
-      maximumAggregateSizeMm: null,
-      minimumPassageAggregateRatio: null,
-      minimumWallAggregateRatio: 5,
-      steelAggregateMarginMm: 5,
-      steelSpacingAggregateRatio: 4.0 / 3.0,
-      evidence: []
-    },
-    compound: {
-      reference: materia.casting.CastingInput.CastingTextInput.Unresolved("Production compound and datasheet"),
-      thickness: CompoundThicknessLimit.Unresolved("Compound section/layer thickness"),
-      maximumMassPerLiftKg: materia.casting.CastingInput.Unresolved("Compound mass per lift")
-    }
-  };
 
   /** Independent dense-height reference: explicit face graph, no event-plane
 	 * solver or BoxAlgebra.groups. Its first sampled trapped volume approaches
@@ -300,7 +278,7 @@ class ProcessTests {
       12,
       1e-10,
       "overlapping core displacement counted once");
-    var s = withSpec(spec(), ToolingCodec.recipeFingerprint(p.document.recipe));
+    var s = withSpec(SpecFixtures.process(), ToolingCodec.recipeFingerprint(p.document.recipe));
     check(ToolingCodec.canonical(ProcessSpecs.fromRecord(materia.casting.CastingRecordCodec
       .parseJsonValue(ToolingCodec.canonical(s))))
       == ToolingCodec.canonical(s),
@@ -328,7 +306,7 @@ class ProcessTests {
     check(integrated.validation.filter(v -> v.rule == "process.pour.batch-schedule" && v.status == "pending").length
       == 1,
       "missing mixer data remains pending");
-    var fabrication = FabricationTests.spec();
+    var fabrication = SpecFixtures.fabrication();
     var mass = integratedPour.totalMixMassKg;
     var mixComposition:materia.tooling.process.PourPlanning.MixComposition = {
       reference: "synthetic mix",
@@ -423,8 +401,8 @@ class ProcessTests {
     s = withSpec(s, std.crypto.Sha256.digest(std.bytes.Bytes.ofString("stale")).toHex());
     rejects(() -> CastingProcessAnalysis.analyze(p, s, 9.80665), "Stale process recipe");
     JunctionTests.run();
-    CastabilityTests.run(p, spec());
-    SectionTests.run(p, spec());
+    CastabilityTests.run(p, SpecFixtures.process());
+    SectionTests.run(p, SpecFixtures.process());
     println('ProcessTests: $assertions assertions passed');
   }
 }

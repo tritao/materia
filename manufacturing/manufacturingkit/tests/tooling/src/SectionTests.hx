@@ -1,3 +1,4 @@
+import manufacturingkit.testing.SpecFixtures;
 import materia.casting.CastingFeature.CastingDimension;
 import materia.tooling.ToolingCodec;
 import materia.tooling.casting.CastingMoldPlan;
@@ -52,7 +53,7 @@ class SectionTests {
       [box],
       [{id: "core", box: {x: 0, y: 0, z: 20, width: 100, depth: 60, height: 20}}]);
     check(owners.spans.filter(x -> x.axis == Z)[0].upperSourceIds[0] == "core", "opposing face preserves feature ID");
-    var effort = materia.tooling.export.ToolingFabrication.effort(p, FabricationTests.spec());
+    var effort = materia.tooling.export.ToolingFabrication.effort(p, SpecFixtures.fabrication());
     check(effort.panels == p.panels.members.length + p.supportPanels.length,
       "effort counts the production mold panels");
     check(effort.epsCores == p.cores.length, "effort counts source EPS cores");

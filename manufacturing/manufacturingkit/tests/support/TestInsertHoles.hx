@@ -1,3 +1,5 @@
+package manufacturingkit.testing;
+
 import materia.casting.InsertHole;
 class TestInsertHoles {
   public static function beforeCasting(insert:materia.tooling.casting.CastingToolingInput.CastingToolingInsert):Void {

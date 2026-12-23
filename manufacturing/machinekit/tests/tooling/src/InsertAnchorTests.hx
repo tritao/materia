@@ -1,6 +1,7 @@
 import machinekit.structural.CastInsert;
 import machinekit.structural.InsertHoles;
 import machinekit.tooling.InsertAnchorGeometry;
+import manufacturingkit.testing.SpecFixtures;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.InsertAnchorage;
@@ -322,7 +323,7 @@ class InsertAnchorTests {
     check(interference.length == 2 && interference.filter(record -> record.status
       == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail).length == 0,
       "source anchor pairs clear every actual mold member");
-    var baseProcessSpec = ProcessTests.spec();
+    var baseProcessSpec = SpecFixtures.process();
     var processSpec:materia.tooling.process.CastingProcessSpec = {
       id: baseProcessSpec.id,
       revision: baseProcessSpec.revision,
@@ -491,7 +492,7 @@ class InsertAnchorTests {
     owned.push(resin);
     check(Math.abs(materia.tooling.casting.CastHandling.resinVolume(mold.document) - resin.volume()) < 1e-6,
       "effort resin volume subtracts real exposed anchors from the shared source cavities");
-    var effort = materia.tooling.export.ToolingFabrication.effort(mold, FabricationTests.spec());
+    var effort = materia.tooling.export.ToolingFabrication.effort(mold, SpecFixtures.fabrication());
     check(Math.abs(effort.mixMassKg - resin.volume() * mold.document.recipe.mixDensityKgM3 * 1e-9) < 1e-6,
       "anchored orientation mix mass agrees with actual foundation CAD");
     var reconstructed = machinekit.tooling.CastingMoldCad.reconstructed(mold);
