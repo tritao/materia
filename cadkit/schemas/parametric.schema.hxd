@@ -90,6 +90,7 @@ schema "part" {
       "horizontalDistance", "verticalDistance", "lineDistance", "diameter", "arcLength",
       "angle", "collinear", "concentric", "symmetric", "pointSymmetric", "translated", "rotated", "pattern"
     ]
+    field "open_path" { type = "Bool" default = false }
     field "support" { type = "String" required = false }
     field "face_axis" { type = "List<Float>" required = false }
     field "face_position" { type = "String" default = "max" }

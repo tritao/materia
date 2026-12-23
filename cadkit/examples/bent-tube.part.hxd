@@ -1,0 +1,38 @@
+part "Bent tube" #aa14 {
+  output = "b1"
+
+  constrained "Tube section" #a1 {
+    plane = "YZ"
+    point #10 { x = 0mm y = 0mm }
+    fixed #11 { point = "10" }
+    circle #12 { center = "10" radius = 6mm }
+    circle #13 { center = "10" radius = 4mm }
+    radius "Outside" #14 { entity = "12" length = 6mm }
+    radius "Bore" #15 { entity = "13" length = 4mm }
+  }
+
+  constrained "Centreline" #a2 {
+    open_path = true
+    point #20 { x = 0mm y = 0mm }
+    point #21 { x = 40mm y = 0mm }
+    point #22 { x = 40mm y = 30mm }
+    point #23 { x = 70mm y = 30mm }
+    point #24 { x = 70mm y = 80mm }
+    line #30 { start = "20" end = "21" }
+    arc #31 { center = "22" start = "21" end = "23" }
+    line #32 { start = "23" end = "24" }
+    // Perpendicular radii keep both ends tangent as the bend changes.
+    line #33 { start = "21" end = "22" construction = true }
+    line #34 { start = "22" end = "23" construction = true }
+    fixed #40 { point = "20" }
+    horizontal #41 { line = "30" }
+    vertical #42 { line = "33" }
+    horizontal #43 { line = "34" }
+    distance "Inlet" #46 { start = "20" end = "21" length = 40mm }
+    radius "Bend" #47 { entity = "31" length = 30mm }
+    vertical #44 { line = "32" }
+    distance "Outlet" #45 { start = "23" end = "24" length = 50mm }
+  }
+
+  sweep "Form tube" #b1 { profile = "a1" path = "a2" }
+}

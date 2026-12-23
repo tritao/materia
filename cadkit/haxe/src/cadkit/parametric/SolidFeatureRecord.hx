@@ -233,4 +233,5 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
   @:id(13) var regions:Null<Array<String>>;
   @:id(14) var externals:Null<Array<SketchExternalRecord>>;
   @:id(15) var patterns:Null<Array<SketchPatternRecord>>;
+  @:id(16) var openPath:Null<Bool>;
 }

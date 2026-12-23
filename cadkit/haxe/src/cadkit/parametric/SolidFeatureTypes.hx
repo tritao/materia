@@ -664,6 +664,7 @@ private class ConstrainedSketchCodec extends SolidCodec {
       supportXDirection: value.supportXDirection == null ? null : SolidFeatureTypes.toVector(value.supportXDirection),
       supportOffset: value.supportOffset,
       supportFlipped: value.supportFlipped,
+      openPath: value.openPath ? true : null,
       regions: regions == null ? null : regions.copy(),
       patterns: [for (p in sketch.patterns()) {id:p.id, count:p.count, members:p.members, links:p.links, helpers:p.helpers}],
       externals: externalRecords
@@ -703,7 +704,7 @@ private class ConstrainedSketchCodec extends SolidCodec {
       sketch.addPattern(new cadkit.sketch.SketchPattern(p.id, p.count, p.members, p.links, p.helpers));
     var feature:ConstrainedSketchFeature;
     if (data.support == null) {
-      feature = new ConstrainedSketchFeature(sketch);
+      feature = new ConstrainedSketchFeature(sketch, openPath:data.openPath == true);
     } else {
       var xDir = data.supportXDirection;
       if (xDir == null) throw new ParametricError("document field is missing: supportXDirection");
@@ -711,7 +712,7 @@ private class ConstrainedSketchCodec extends SolidCodec {
         SolidFeatureTypes.fromSelection(data.supportSelection), SolidFeatureTypes.fromVector(xDir),
         data.supportOffset, data.supportFlipped, null,
         data.supportFaceFingerprint == null ? null
-        : DocumentCodec.fromFingerprintRecord(data.supportFaceFingerprint, CadKit.ShapeKind.Face));
+        : DocumentCodec.fromFingerprintRecord(data.supportFaceFingerprint, CadKit.ShapeKind.Face), data.openPath == true);
     }
     if (data.regions != null) feature.restoreRegionSelection(data.regions);
     if (data.externals != null) {

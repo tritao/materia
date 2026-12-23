@@ -12,6 +12,15 @@ each closed guide must have one boundary. For a picked path, `path` names
 the supporting solid and `edge_name` identifies the edge, with optional
 `edge_geometry` for a geometry check. Both operations produce one solid.
 
+The [bent tube](examples/bent-tube.part.hxd) uses a single annular section
+and a planar line–arc–line guide. Set `open_path = true` on a `constrained`
+sketch to produce a wire. The default remains a closed profile. A path
+must have two distinct ends, no branches and no disconnected components
+or crossings. Construction entities are ignored. Travel follows the first
+defining entity's direction. Connected entities may be authored out of
+order or reversed. Each guide edge retains its sketch entity ID for face
+naming. A sweep requires tangent joins along an open path.
+
 Open the [mounting plate](examples/mounting-plate.part.hxd) or [pivot lug](examples/lug.part.hxd) with
 `cadkit.parametric.DocumentHxd.parse(source)`. Both use the [generated part contract](schemas/parametric.schema.hxd).
 The lug uses a `constrained` feature. Points, entities and constraints carry persistent IDs.

@@ -4,6 +4,7 @@ import CadKit;
 import cadkit.Operation;
 import cadkit.Shape;
 import cadkit.modeling.Model;
+import cadkit.modeling.Vector;
 import cadkit.parametric.ParametricError;
 import cadkit.parametric.SelectionRecipe;
 import cadkit.parametric.EvaluationContext;
@@ -43,8 +44,22 @@ class SweepFeature extends Feature {
     final spine = context.shape(path);
     final wire = pathWire(spine);
     defer wire.close();
+    if (path is ConstrainedSketchFeature && cast(path, ConstrainedSketchFeature).openPath)
+      checkTangents(wire);
     return EvaluationResult.fromOperation(new Operation(CadKit.sweepOperationChecked(section.borrowHandle(),
       wire.borrowHandle()), [section, spine]));
+  }
+
+  // MakePipe needs continuous tangents. Keep sharp corners editable in the sketch.
+  static function checkTangents(wire:Shape):Void {
+    var previous:Null<Vector> = null;
+    for (i in 0...wire.subshapeCount(CadKit.ShapeKind.Edge)) {
+      final edge = wire.subshape(CadKit.ShapeKind.Edge, i);
+      defer edge.close();
+      if (previous != null && previous.dot(Vector.fromNative(edge.tangentAt(0)).normalized()) < 1 - 1e-8)
+        throw new ParametricError("Sweep path has a sharp corner. Join the segments with a tangent arc");
+      previous = Vector.fromNative(edge.tangentAt(1)).normalized();
+    }
   }
 
   function pathWire(shape:Shape):Shape {

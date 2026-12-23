@@ -35,6 +35,7 @@ import spatialkit.LengthUnit;
 
 /** Serializable document feature backed by an authored constrained sketch. */
 class ConstrainedSketchFeature extends Feature {
+  public final openPath:Bool;
   private var authored:ConstrainedSketch;
   private final dimensionSlots:Map<String, Parameter>;
   private final dimensionKinds:Map<String, String>;
@@ -66,8 +67,9 @@ class ConstrainedSketchFeature extends Feature {
   public function new(authored:ConstrainedSketch, ?support:Feature, ?supportSelection:SelectionRecipe,
       ?supportXDirection:Vector,
       supportOffset:Float = 0, supportFlipped:Bool = false, ?supportFace:Shape,
-      ?savedSupportFaceFingerprint:TopologyFingerprint) {
+      ?savedSupportFaceFingerprint:TopologyFingerprint, openPath:Bool = false) {
     super();
+    this.openPath = openPath;
     this.authored = authored.copy();
     dimensionSlots = new Map();
     dimensionKinds = new Map();
@@ -126,6 +128,7 @@ class ConstrainedSketchFeature extends Feature {
   }
 
   public function restoreRegionSelection(names:Null<Array<String>>):Void {
+    if (openPath && names != null) throw new ParametricError("An open path has no selectable regions");
     regionNames = names == null ? null : names.copy();
     markDirty();
   }
@@ -136,6 +139,7 @@ class ConstrainedSketchFeature extends Feature {
 		anything has been chosen (or evaluated). Empty when the sketch does not solve.
 	*/
   public function availableRegions():Array<SketchRegion> {
+    if (openPath) return [];
     var solved = committedSolution;
     var solvedFrom = authored;
     if (solved == null) {
@@ -646,10 +650,12 @@ class ConstrainedSketchFeature extends Feature {
     context.recordSketchSolve(lastSolveSeconds);
     context.checkCancelled();
     var profileStarted = std.time.Clock.unixTime();
-    var profile:cadkit.modeling.Sketch;
+    var profile:cadkit.modeling.Model;
     var geometry:Null<ProfileGeometry> = null;
     try {
-      if (regionNames != null) {
+      if (openPath) {
+        profile = SketchProfile.openPath(candidate, solved);
+      } else if (regionNames != null) {
         profile = regionProfile(candidate, solved, regionNames);
       } else {
         var hasHigherCurve = false;

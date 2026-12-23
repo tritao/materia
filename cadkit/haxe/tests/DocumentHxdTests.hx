@@ -337,6 +337,60 @@ part "Turned Bushing" #b001 {
     check(changed.source.contains("spacing = param.pitch.value"), "retain spacing expression");
   }
 
+  static function openPaths():Void {
+    final source = Embed.text("../../examples/bent-tube.part.hxd");
+    final tube = DocumentHxd.parse(source).unwrap();
+    defer tube.close();
+    final expected = 20 * Math.PI * (90 + 15 * Math.PI);
+    near(tube.result().volume(), expected, "annular sweep with a tangent quarter bend");
+    final names = tube.result().elementNames(CadKit.ShapeKind.Face);
+    for (id in ["30","31","32"])
+      check(names.find(n -> n.contains("hxd-a2:e." + id)) != null, "stable face from guide segment " + id);
+    final copy = cadkit.parametric.DocumentCodec.decodeBytes(cadkit.parametric.DocumentCodec.encodeBytes(tube.document));
+    defer copy.close();
+    near(copy.result().volume(), expected, "open guide survives graph round trip");
+    final reversed = source.replace('start = "21" end = "23"', 'start = "23" end = "21" clockwise = true')
+      .replace('line #32 { start = "23" end = "24"', 'line #32 { start = "24" end = "23"');
+    final mixed = DocumentHxd.parse(reversed).unwrap();
+    defer mixed.close();
+    near(mixed.result().volume(), expected, "orient reversed path entities");
+    final arcFirst = source.replace('line #30 { start = "20" end = "21" }', '')
+      .replace('line #32', 'line #30 { start = "21" end = "20" } line #32');
+    final shuffled = DocumentHxd.parse(arcFirst).unwrap();
+    defer shuffled.close();
+    near(shuffled.result().volume(), expected, "guide direction follows first authored arc");
+    final spine = shuffled.featureByBlockId("a2")?.currentShape() ?? throw new Exception("Missing guide");
+    check(spine.elementName(CadKit.ShapeKind.Edge, 0).contains("e.30"), "start at the inlet even with a reversed line");
+    final wider = DocumentHxd.parse(source.replace("length = 30mm", "length = 55mm")).unwrap();
+    defer wider.close();
+    near(wider.result().volume(), 20 * Math.PI * (90 + 27.5 * Math.PI), "tangencies follow a new bend radius");
+    final edited = tube.editField("45", "length", Units.lengthMm(70)).unwrap();
+    defer edited.close();
+    near(edited.result().volume(), expected + 400 * Math.PI, "guide dimension rebuild");
+    check(DocumentHxd.parse(source.replace("open_path = true", "")).isErr(), "keep closed profile validation");
+    check(DocumentHxd.parse(source.replace('profile = "a1"', 'profile = "a2"')).isErr(), "guide cannot be a section");
+    final extra = 'point #50 { x = 20mm y = 10mm } point #51 { x = 11mm y = 12mm } ';
+    for (start in ["21", "51"]) {
+      final link = extra + 'line #52 { start = "$start" end = "50" }';
+      check(DocumentHxd.parse(source.replace("open_path = true", "open_path = true " + link)).isErr(),
+        "reject branching or disconnected guide");
+    }
+    final corner = source.split("    fixed #40")[0].replace('arc #31 { center = "22"', 'line #31 {')
+      + '  } sweep "Corner" #b1 { profile = "a1" path = "a2" } }';
+    final polyline = corner.split('sweep "Corner"')[0].replace('output = "b1"', 'output = "a2"') + '}';
+    final guide = DocumentHxd.parse(polyline).unwrap();
+    defer guide.close();
+    check(guide.result().subshapeCount(CadKit.ShapeKind.Edge) == 3, "sharp guide remains editable");
+    switch DocumentHxd.parse(corner) {
+      case Err(reason): check(reason.contains("tangent arc"), "explain how to fix sharp corners");
+      case Ok(bad): bad.close(); throw new Exception("Sweep accepted a sharp corner");
+    }
+    check(DocumentHxd.parse(polyline.replace('x = 70mm y = 80mm', 'x = -20mm y = -30mm')).isErr(),
+      "reject crossing between first and last segments");
+    check(DocumentHxd.parse(polyline.replace('x = 70mm y = 80mm', 'x = 0mm y = 0mm')).isErr(),
+      "reject a closed path in open mode");
+  }
+
   static function profileOperations():Void {
     final profiles = 'part "Transition" #aa { output = "b1"
       sketch "Base" #a1 { profile = "circle" width = 8mm }
@@ -371,6 +425,7 @@ part "Turned Bushing" #b001 {
   }
 
   public static function run():Void {
+    openPaths();
     profileOperations();
     patternedSolids();
     faceFinishes();

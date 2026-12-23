@@ -18,6 +18,8 @@ private class ProfileSegment {
     this.end = end;
     this.reversed = reversed;
   }
+
+  public function flip():ProfileSegment return new ProfileSegment(entity, end, start, !reversed);
 }
 
 private class ProfileBoundary {
@@ -76,6 +78,34 @@ class SketchProfile {
 
   /** Validate once and expose exact, canonical regions without recognising a native face. */
   public static function geometry(authored:ConstrainedSketch, solved:SolvedSketch):ProfileGeometry {
+    final data = collect(authored, solved);
+    final canonical = data.canonical, tolerance = data.tolerance;
+    final segments = data.segments, circles = data.circles;
+    var boundaries:Array<ProfileBoundary> = [];
+    for (loop in connectedChains(segments, tolerance))
+      boundaries.push(chainBoundary(loop, canonical, tolerance));
+    for (circle in circles)
+      boundaries.push(circleBoundary(circle, canonical, tolerance));
+    validateIntersections(boundaries, tolerance);
+    classifyNesting(boundaries, tolerance);
+    var regions:Array<ProfileRegion> = [];
+    for (index in 0...boundaries.length) {
+      if (boundaries[index].depth % 2 != 0)
+        continue;
+      var holes:Array<Array<ProfileCurve>> = [];
+      for (candidate in 0...boundaries.length)
+        if (boundaries[candidate].parent == index && boundaries[candidate].depth % 2 == 1)
+          holes.push(curveData(boundaries[candidate], canonical));
+      var ids = boundaries[index].entityIds.copy();
+      std.Comparison.sort(ids);
+      regions.push(new ProfileRegion("r." + ids.join("+"), curveData(boundaries[index], canonical), holes));
+    }
+    return new ProfileGeometry(authored.plane, regions);
+  }
+
+  private static function collect(authored:ConstrainedSketch, solved:SolvedSketch):{
+    canonical:SolvedSketch, tolerance:Float, segments:Array<ProfileSegment>, circles:Array<SketchEntity>
+  } {
     var factor = LengthUnit.tryMillimetresPerUnit(authored.units);
     if (factor == null)
       throw new ProfileError("invalid", [], "unsupported sketch length unit: " + authored.units);
@@ -101,31 +131,54 @@ class SketchProfile {
         if (second == null || third == null)
           throw new ProfileError("invalid", [entity.id], "arc is missing an end point");
         segments.push(new ProfileSegment(entity, canonical.point(second), canonical.point(third)));
-      }
+      } else throw new ProfileError("invalid", [entity.id], "paths require lines and circular arcs");
     }
     if (segments.length == 0 && circles.length == 0)
       throw new ProfileError("empty", [], "sketch has no profile geometry");
 
-    var boundaries:Array<ProfileBoundary> = [];
-    for (loop in connectedLoops(segments, tolerance))
-      boundaries.push(loopBoundary(loop, canonical, tolerance));
-    for (circle in circles)
-      boundaries.push(circleBoundary(circle, canonical, tolerance));
-    validateIntersections(boundaries, tolerance);
-    classifyNesting(boundaries, tolerance);
-    var regions:Array<ProfileRegion> = [];
-    for (index in 0...boundaries.length) {
-      if (boundaries[index].depth % 2 != 0)
-        continue;
-      var holes:Array<Array<ProfileCurve>> = [];
-      for (candidate in 0...boundaries.length)
-        if (boundaries[candidate].parent == index && boundaries[candidate].depth % 2 == 1)
-          holes.push(curveData(boundaries[candidate], canonical));
-      var ids = boundaries[index].entityIds.copy();
-      std.Comparison.sort(ids);
-      regions.push(new ProfileRegion("r." + ids.join("+"), curveData(boundaries[index], canonical), holes));
+    return {canonical:canonical, tolerance:tolerance, segments:segments, circles:circles};
+  }
+
+  /** Traverse one open chain from an endpoint. The first authored segment sets travel direction. */
+  public static function openPath(authored:ConstrainedSketch, solved:SolvedSketch):Curve {
+    final data = collect(authored, solved);
+    final segments = data.segments;
+    final tolerance = data.tolerance;
+    if (data.circles.length > 0) throw new ProfileError("closed", [], "An open path cannot contain circles");
+    final first = segments[0];
+    var start = -1;
+    var reverse = false;
+    var ends = 0;
+    for (i => segment in segments) {
+      if (near(segment.start, segment.end, tolerance))
+        throw new ProfileError("invalid", [segment.entity.id], "Zero-length path segment");
+      for (point in [segment.start, segment.end]) {
+        var degree = 0;
+        for (other in segments) {
+          if (near(point, other.start, tolerance)) degree++;
+          if (near(point, other.end, tolerance)) degree++;
+        }
+        if (degree > 2) throw new ProfileError("branching", [segment.entity.id], "A path cannot branch");
+        if (degree == 1) {
+          if (ends == 0) {
+            start = i;
+            reverse = point == segment.end;
+          }
+          ends++;
+        }
+      }
     }
-    return new ProfileGeometry(authored.plane, regions);
+    if (ends != 2) throw new ProfileError("invalid", ids(segments), "Draw one connected path with two open ends");
+    final seed = segments[start];
+    segments[start] = first;
+    segments[0] = reverse ? seed.flip() : seed;
+    final chain = connectedChains(segments, tolerance, true)[0];
+    if (chain.find(s -> s.entity == first.entity && s.reversed) != null) {
+      chain.reverse();
+      for (i => segment in chain) chain[i] = segment.flip();
+    }
+    final boundary = chainBoundary(chain, data.canonical, tolerance, false);
+    return makeCurve(boundary, authored.plane, data.canonical);
   }
 
   private static function curveData(boundary:ProfileBoundary, solved:SolvedSketch):Array<ProfileCurve> {
@@ -339,8 +392,8 @@ class SketchProfile {
     return new SolvedSketch(coordinates, radii, solved.diagnostic);
   }
 
-  private static function loopBoundary(loop:Array<ProfileSegment>, solved:SolvedSketch,
-      tolerance:Float):ProfileBoundary {
+  private static function chainBoundary(loop:Array<ProfileSegment>, solved:SolvedSketch,
+      tolerance:Float, closed:Bool = true):ProfileBoundary {
     var polyline:Array<Array<Float>> = [];
     var signedArea = 0.0;
     for (segment in loop) {
@@ -366,7 +419,7 @@ class SketchProfile {
     }
     appendPoint(polyline, loop[loop.length - 1].end, tolerance);
     var entityIds = ids(loop);
-    rejectSelfIntersection(polyline, entityIds, tolerance);
+    rejectSelfIntersection(polyline, entityIds, tolerance, closed);
     return new ProfileBoundary(loop, null, polyline, Math.abs(signedArea), entityIds);
   }
 
@@ -503,7 +556,7 @@ class SketchProfile {
     }
   }
 
-  private static function connectedLoops(segments:Array<ProfileSegment>, tolerance:Float):Array<Array<ProfileSegment>> {
+  private static function connectedChains(segments:Array<ProfileSegment>, tolerance:Float, open:Bool = false):Array<Array<ProfileSegment>> {
     var loops:Array<Array<ProfileSegment>> = [];
     var used:Array<Bool> = [];
     for (_ in segments)
@@ -536,16 +589,17 @@ class SketchProfile {
             count++;
           }
         }
+        if (count == 0 && open) {
+          if (loop.length != segments.length) throw new ProfileError("disconnected", ids(loop), "Path has disconnected geometry");
+          break;
+        }
         if (count == 0)
           throw new ProfileError("open", ids(loop), "open boundary near entity " + segments[current].entity.id);
         if (count > 1)
           throw new ProfileError("branching", ids(loop),
             "branching boundary near entity " + segments[current].entity.id);
         current = found;
-        if (reversed) {
-          var old = segments[current];
-          segments[current] = new ProfileSegment(old.entity, old.end, old.start, !old.reversed);
-        }
+        if (reversed) segments[current] = segments[current].flip();
         end = segments[current].end;
       }
       loops.push(loop);
@@ -554,11 +608,11 @@ class SketchProfile {
   }
 
   private static function rejectSelfIntersection(polyline:Array<Array<Float>>, entityIds:Array<String>,
-      tolerance:Float):Void {
+      tolerance:Float, closed:Bool = true):Void {
     var count = polyline.length - 1;
     for (first in 0...count) {
       for (second in (first + 1)...count) {
-        if (second == first + 1 || (first == 0 && second == count - 1))
+        if (second == first + 1 || (closed && first == 0 && second == count - 1))
           continue;
         if (segmentsIntersect(polyline[first], polyline[first + 1], polyline[second], polyline[second + 1], tolerance))
           throw new ProfileError("self-intersecting", entityIds, "self-intersecting profile boundary");

@@ -27,7 +27,7 @@ class HxdSketch {
 
   public static function build(data:HxdPartConstrained, plane:Plane, units:String,
       projections:Array<{key:String, source:Feature, recipe:SelectionRecipe}>,
-      ?attachment:{source:Feature, recipe:SelectionRecipe, x:cadkit.modeling.Vector}):ConstrainedSketchFeature {
+      ?attachment:{source:Feature, recipe:SelectionRecipe, x:cadkit.modeling.Vector}, ?owner:std.document.Block):ConstrainedSketchFeature {
     final mmPerUnit = spatialkit.LengthUnit.millimetresPerUnit(units);
     // SketchProfile scales its local coordinates to mm. DocumentHxd already
     // normalizes all geometry (including the plane and extrusion) to model
@@ -47,12 +47,25 @@ class HxdSketch {
     }
     for (p in data.point)
       sketch.addPoint(new SketchPoint(id(p.header), p.x.value / mmPerUnit, p.y.value / mmPerUnit));
+    // Generated bindings group children by kind. Path direction depends on the first defining entity.
+    final ordered = data.open_path && owner != null;
+    final curves = new Map<String, SketchEntity>();
+    function add(entity:SketchEntity):Void {
+      if (ordered) curves.set(entity.id, entity);
+      else sketch.addEntity(entity);
+    }
     for (l in data.line)
-      sketch.addEntity(SketchEntity.line(id(l.header), l.start, l.end, l.construction));
+      add(SketchEntity.line(id(l.header), l.start, l.end, l.construction));
     for (a in data.arc)
-      sketch.addEntity(SketchEntity.arc(id(a.header), a.center, a.start, a.end, a.clockwise, a.construction));
+      add(SketchEntity.arc(id(a.header), a.center, a.start, a.end, a.clockwise, a.construction));
     for (c in data.circle)
-      sketch.addEntity(SketchEntity.circle(id(c.header), c.center, c.radius.value / mmPerUnit, c.construction));
+      add(SketchEntity.circle(id(c.header), c.center, c.radius.value / mmPerUnit, c.construction));
+    if (ordered && owner != null) for (child in owner.children) {
+      final key = child.id;
+      if (key == null) continue;
+      final curve = curves.get(key);
+      if (curve != null) sketch.addEntity(curve);
+    }
 
     for (c in data.midpoint) sketch.addConstraint(SketchConstraint.midpoint(id(c.header), c.point, c.line));
     for (c in data.pointOn) sketch.addConstraint(SketchConstraint.pointOn(id(c.header), c.point, c.entity));
@@ -95,8 +108,8 @@ class HxdSketch {
     for (c in data.coincident) sketch.addConstraint(SketchConstraint.coincident(id(c.header), c.first, c.second));
     for (p in data.pattern)
       sketch.addPattern(new cadkit.sketch.SketchPattern(id(p.header), p.count, p.members, p.links, p.helpers));
-    final feature = attachment == null ? new ConstrainedSketchFeature(sketch)
-      : new ConstrainedSketchFeature(sketch, attachment.source, attachment.recipe, attachment.x);
+    final feature = attachment == null ? new ConstrainedSketchFeature(sketch, openPath:data.open_path)
+      : new ConstrainedSketchFeature(sketch, attachment.source, attachment.recipe, attachment.x, openPath:data.open_path);
     if (externals.length > 0) feature.restoreExternals(externals);
     return feature;
   }

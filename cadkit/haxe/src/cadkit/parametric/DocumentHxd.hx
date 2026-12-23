@@ -958,8 +958,10 @@ class DocumentHxd {
         return resolveFeature(featureLookup, key, owner);
       }
 
-      function profileInput(key:String, owner:String):Feature {
+      function profileInput(key:String, owner:String, allowPath:Bool = false):Feature {
         final source = compileByRef(key, owner);
+        if (!allowPath && source is ConstrainedSketchFeature && cast(source, ConstrainedSketchFeature).openPath)
+          throw new ParametricError("This operation requires a closed section");
         if (!(source is SketchFeature || source is ConstrainedSketchFeature || source is ProfileFeature))
           throw new ParametricError('$owner requires a sketch or profile');
         return source;
@@ -1029,7 +1031,7 @@ class DocumentHxd {
               ? resolvePlane(data.plane, data.x.value / mmPerUnit, data.y.value / mmPerUnit, data.z.value / mmPerUnit)
               : cadkit.sketch.FaceWorkplane.resolve(attachment.source.currentShape()
                   ?? throw new ParametricError("Sketch support has no solid"), attachment.recipe, attachment.x, 0, false, new EvaluationContext(cadDoc));
-            final feat = cadDoc.add(HxdSketch.build(data, plane, part.length_unit, projections, attachment));
+            final feat = cadDoc.add(HxdSketch.build(data, plane, part.length_unit, projections, attachment, node));
             if (projections.length > 0) projectedSketches.push(feat);
             {
               header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:false
@@ -1082,7 +1084,7 @@ class DocumentHxd {
           case "extrude":
             final data = extrudes.get(path);
             if (data == null) throw new ParametricError('Missing bound extrude at $path');
-            final src = compileByRef(data.source, 'extrude "${labelOf(data.header)}" source');
+            final src = profileInput(data.source, 'extrude "${labelOf(data.header)}" source');
             final amount = data.amount.value / mmPerUnit;
             final extrusion:{editable:Feature, output:Feature} = switch data.operation {
               case "new":
@@ -1111,7 +1113,7 @@ class DocumentHxd {
           case "revolve":
             final data = revolves.get(path);
             if (data == null) throw new ParametricError('Missing bound revolve at $path');
-            final src = compileByRef(data.source, 'revolve "${labelOf(data.header)}" source');
+            final src = profileInput(data.source, 'revolve "${labelOf(data.header)}" source');
             final axis = resolveVector(data.axis, 'revolve "${labelOf(data.header)}" axis');
             final feat = cadDoc.add(new RevolveFeature(src,
               data.origin_x.value / mmPerUnit,
@@ -1207,7 +1209,7 @@ class DocumentHxd {
             final profile = profileInput(data.profile, path);
             final edge = data.edge_name == null ? null : HxdEdgeSelector.recipe(data.edge_name, data.edge_geometry ?? "any");
             if (edge == null && data.edge_geometry != null) throw new ParametricError("Choose a named path edge");
-            final spine = edge == null ? profileInput(data.path, path) : solidInput(data.path, path);
+            final spine = edge == null ? profileInput(data.path, path, true) : solidInput(data.path, path);
             if (profile == spine) throw new ParametricError("Choose a different path and profile");
             final feat = cadDoc.add(new SweepFeature(profile, spine, edge));
             {header:data.header, outputFeature:feat, editableFeature:feat, isActive:data.active, isSolid:true};
