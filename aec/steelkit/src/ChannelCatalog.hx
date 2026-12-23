@@ -1,5 +1,7 @@
 package steelkit;
 
+import std.collections.ReadonlyArray;
+
 /** An isolated set of products. Names are unique within each catalog. */
 class ChannelCatalog {
   final entries:Array<Channel>;
@@ -13,7 +15,7 @@ class ChannelCatalog {
     }
   }
 
-  public function all():Array<Channel> return entries.copy();
+  public function all():ReadonlyArray<Channel> return entries;
   public function find(name:String):Null<Channel> return index.get(name);
 
   /** FERMAC Light Steel Framing catalog p. 3, https://fermac.pt/download/Catalogo.pdf.

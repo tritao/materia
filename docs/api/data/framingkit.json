@@ -2137,43 +2137,55 @@
     },
     {
      "name": "RimContact",
-     "kind": "typedef",
+     "kind": "class",
      "file": "aec/framingkit/src/RimLayout.hx",
      "fields": [
       {
-       "name": "across",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "rail",
-       "kind": "var",
-       "signature": ":Null<MemberSchedule>"
-      },
-      {
-       "name": "station",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "target",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
        "name": "u",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "x",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "y",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "rail",
+       "kind": "var",
+       "signature": ":Null<MemberSchedule>",
+       "final": true
+      },
+      {
+       "name": "station",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "across",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(u:Float, x:Float, y:Float, target:String, rail:Null<MemberSchedule>, station:Float, across:Float)"
       }
      ]
     },
@@ -2311,33 +2323,43 @@
     },
     {
      "name": "RimSupport",
-     "kind": "typedef",
+     "kind": "class",
      "file": "aec/framingkit/src/RimLayout.hx",
      "fields": [
       {
-       "name": "hi",
+       "name": "target",
        "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "lo",
-       "kind": "var",
-       "signature": ":Float"
+       "signature": ":String",
+       "final": true
       },
       {
        "name": "mode",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":String",
+       "final": true
       },
       {
-       "name": "target",
+       "name": "lo",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "hi",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "wall",
        "kind": "var",
-       "signature": ":Null<ResolvedWallFraming>"
+       "signature": ":Null<ResolvedWallFraming>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(target:String, mode:String, lo:Float, hi:Float, wall:Null<ResolvedWallFraming>)"
       }
      ]
     },
@@ -2788,18 +2810,25 @@
     },
     {
      "name": "SectionPoint",
-     "kind": "typedef",
+     "kind": "class",
      "file": "aec/framingkit/src/SheetPiece.hx",
      "fields": [
       {
        "name": "y",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "z",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(y:Float, z:Float)"
       }
      ]
     },
@@ -3237,23 +3266,31 @@
     },
     {
      "name": "SupportStep",
-     "kind": "typedef",
+     "kind": "class",
      "file": "aec/framingkit/src/ConnectionAudit.hx",
      "fields": [
       {
-       "name": "fastener",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
        "name": "from",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "fastener",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
       },
       {
        "name": "to",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(from:String, fastener:String, to:String)"
       }
      ]
     },

@@ -3,6 +3,7 @@ package motionkit.robot;
 import motionkit.event.TimedEvent;
 import motionkit.trajectory.ExecutionPlan;
 import std.Int64;
+import std.collections.ReadonlyArray;
 
 /** Immutable after certification. Stores direction changes, rather than one
  * checker per sampling point, and no native plan/trajectory ownership.
@@ -16,7 +17,7 @@ import std.Int64;
   final trajectoryRevision:Int64;
   final duration:Float;
   final endNs:Int64;
-  final events:Array<TimedEvent>;
+  final events:ReadonlyArray<TimedEvent>;
   final changes:Array<Array<{time:Float, direction:Float}>>;
 
   function new(initial:PlanCheck, plan:ExecutionPlan) {

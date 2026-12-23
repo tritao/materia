@@ -1,8 +1,8 @@
 package toolpathkit.path;
 
 /** Material laid on one layer, in m^3. */
-typedef LayerVolume = {
-  var index:Int;
-  var z:Float;
-  var volume:Float;
+struct LayerVolume {
+  public final index:Int;
+  public final z:Float;
+  public final volume:Float;
 }

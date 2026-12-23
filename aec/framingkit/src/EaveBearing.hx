@@ -4,6 +4,7 @@ import bimkit.core.Wall;
 import bimkit.core.WallContribution.WallComponent;
 import bimkit.core.WallContribution.WallSection;
 import framingkit.FramingMachining.MemberSchedule;
+import framingkit.SheetPiece.SectionPoint;
 import framingkit.SteelFraming.CutMember;
 
 /** Section in horizontal uphill distance and height above the wall top track. */
@@ -51,15 +52,16 @@ class EaveBearing {
     if (run > 130 || h <= t + t / c) throw new Exception('Increase roof overhang for bearing on #${wall.id}');
     final top = h + run * s / c;
     final points = [
-      {y: foot, z: 0.0}, {y: foot + 40, z: 0.0}, {y: foot + 40, z: t}, {y: foot + t, z: t},
-      {y: foot + t, z: h + t * s / c - t / c}, {y: foot + run + t * s, z: top - t * c},
-      {y: foot + run, z: top}, {y: foot, z: h}
+      new SectionPoint(foot, 0.0), new SectionPoint(foot + 40, 0.0), new SectionPoint(foot + 40, t),
+      new SectionPoint(foot + t, t),
+      new SectionPoint(foot + t, h + t * s / c - t / c), new SectionPoint(foot + run + t * s, top - t * c),
+      new SectionPoint(foot + run, top), new SectionPoint(foot, h)
     ];
     // Inverse rotation into cassette coordinates relative to the underside datum.
     final z0 = rise(0);
-    function local(v:SheetPiece.SectionPoint):SheetPiece.SectionPoint {
+    function local(v:SectionPoint):SectionPoint {
       final dx = v.y - d * s, dz = v.z - z0 - d * s * s / c;
-      return {y: c * dx + s * dz, z: c * dz - s * dx};
+      return new SectionPoint(c * dx + s * dz, c * dz - s * dx);
     }
     section = new SheetPiece(points.map(local), 0, 40 + h + run / c - t - t * (1 - s) / c);
     // The vertical leg wraps the exterior flange of the wall top track.
@@ -67,9 +69,9 @@ class EaveBearing {
     final out = center - dir * SteelFraming.track(wall).web / 2;
     final tip = (row + (high ? SteelPreset.DEFAULT.web - 40 : 40)) * c + d * s;
     tie = new SheetPiece([
-      local({y: out - dir * t, z: -drop}), local({y: out, z: -drop}),
-      local({y: out, z: rise(out) - t / c}), local({y: tip + t * s, z: rise(tip) - t * c}),
-      local({y: tip, z: rise(tip)}), local({y: out - dir * t, z: rise(out - dir * t)})
+      local(new SectionPoint(out - dir * t, -drop)), local(new SectionPoint(out, -drop)),
+      local(new SectionPoint(out, rise(out) - t / c)), local(new SectionPoint(tip + t * s, rise(tip) - t * c)),
+      local(new SectionPoint(tip, rise(tip))), local(new SectionPoint(out - dir * t, rise(out - dir * t)))
     ], 0, 0, 90 + dir * unit.joint.angle, t);
   }
 

@@ -1171,26 +1171,35 @@
     },
     {
      "name": "RollPitchYaw",
-     "kind": "typedef",
+     "kind": "class",
      "file": "core/spatialkit/haxe/spatialkit/Quat.hx",
+     "doc": "Pure roll/pitch/yaw angles in radians, ZYX intrinsic order (R = Rz * Ry * Rx).",
      "fields": [
-      {
-       "name": "pitch",
-       "kind": "var",
-       "signature": ":Float"
-      },
       {
        "name": "roll",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "pitch",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "yaw",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(roll:Float, pitch:Float, yaw:Float)",
+       "doc": "Pure roll/pitch/yaw angles in radians, ZYX intrinsic order (R = Rz * Ry * Rx)."
       }
-     ],
-     "doc": "Pure roll/pitch/yaw angles in radians, ZYX intrinsic order (R = Rz * Ry * Rx)."
+     ]
     },
     {
      "name": "Transform3",

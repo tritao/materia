@@ -3,6 +3,7 @@ package motionkit.robot;
 import RobotKitRuntime;
 
 import std.Int64;
+import std.collections.ReadonlyArray;
 import motionkit.event.TimedEvent;
 import motionkit.trajectory.ExecutionPlan;
 import robotkit.execution.ExecutionPlanSubmission;
@@ -102,7 +103,7 @@ class PlanExecutor {
   public var planIndex(default, null):Int = 0;
   /** The active plan's segments, read in place over the robot's joints. */
   var planArrays:Null<SegmentArrays> = null;
-  var planEvents:Array<TimedEvent> = [];
+  var planEvents:ReadonlyArray<TimedEvent> = [];
   var fixedPositions:Array<Float> = [];
   var stream:TrajectoryStream;
   var endsAtRest:Bool = true;
@@ -618,7 +619,8 @@ class PlanExecutor {
     endNs,
     finalChunk);
 
-  function eventsFor(source:Array<TimedEvent>, startNs:Int64, endNs:Int64, finalChunk:Bool):Array<ProcessTimedEvent> {
+  function eventsFor(source:ReadonlyArray<TimedEvent>, startNs:Int64, endNs:Int64,
+      finalChunk:Bool):Array<ProcessTimedEvent> {
     var events:Array<ProcessTimedEvent> = [];
     for (event in source) if (Int64.compare(event.timeNs,
       startNs) >= 0 && (Int64.compare(event.timeNs, endNs) < 0 || (finalChunk && Int64.compare(event.timeNs,

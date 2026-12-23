@@ -53,7 +53,11 @@ struct Rivet {
     && spacer == 0 ? "/flush" : "") + (jointOffset == 0 ? "" : "/joint/" + jointOffset + "/" + junctionShim);
 }
 
-private typedef EaveFixing = {support:MemberSchedule, along:Float, x:Float}
+private struct EaveFixing {
+  public final support:MemberSchedule;
+  public final along:Float;
+  public final x:Float;
+}
 
 class ConnectionPattern {
   /** Nearest first, including both exact limits even for a fractional bay. */
@@ -147,7 +151,7 @@ class ConnectionPattern {
           if (support == null) continue;
           if (run.schedule.exists(e -> e.member.role == "stud" && Math.abs(along - e.member.component.along
             - (e.member.flipped ? e.member.component.width : 0)) < 7)) continue;
-          return {support: support, along: along, x: x + shift};
+          return new EaveFixing(support, along, x + shift);
         }
         return null;
       }
@@ -177,7 +181,7 @@ class ConnectionPattern {
             && along <= e.member.component.along + e.member.component.width + 7)) continue;
           if (support.operations.exists(op -> op.kind == FlangeDimple
             && Math.abs(along - support.member.component.along - op.station) < 10)) continue;
-          ties.push({support: support, along: along, x: x});
+          ties.push(new EaveFixing(support, along, x));
         }
         // Try the existing seat first. Include exact seat/tie contact limits
         // so rounding to the search grid cannot lose a close-fitting pair.

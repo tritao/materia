@@ -2553,7 +2553,33 @@
       {
        "name": "constrain",
        "kind": "method",
-       "signature": "(linear:Float, angular:Float):{angular:Float, linear:Float}"
+       "signature": "(linear:Float, angular:Float):UnicycleVelocity"
+      }
+     ]
+    },
+    {
+     "name": "UnicycleVelocity",
+     "kind": "class",
+     "file": "core/kinematicskit/haxe/kinematicskit/UnicycleEnvelope.hx",
+     "doc": "Forward speed (m/s) and yaw rate (rad/s) of a unicycle drive.",
+     "fields": [
+      {
+       "name": "linear",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "angular",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(linear:Float, angular:Float)",
+       "doc": "Forward speed (m/s) and yaw rate (rad/s) of a unicycle drive."
       }
      ]
     }

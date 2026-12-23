@@ -1,19 +1,19 @@
 package toolpathkit.foam;
 
-typedef WireKerfSample = {
-  final position:Array<Float>;
-  final velocity:Array<Float>;
-  final normalSpeed:Float;
-  final tilt:Float;
-  final kerf:Float;
-  final powered:Bool;
+struct WireKerfSample {
+  public final position:Array<Float>;
+  public final velocity:Array<Float>;
+  public final normalSpeed:Float;
+  public final tilt:Float;
+  public final kerf:Float;
+  public final powered:Bool;
 }
 
-typedef WireKerfRange = {
-  final minNormalSpeed:Float;
-  final maxNormalSpeed:Float;
-  final minKerf:Float;
-  final maxKerf:Float;
+struct WireKerfRange {
+  public final minNormalSpeed:Float;
+  public final maxNormalSpeed:Float;
+  public final minKerf:Float;
+  public final maxKerf:Float;
 }
 
 /** Shared instantaneous kerf query for planned or simulated motion.
@@ -60,14 +60,12 @@ class WireKerf {
     var velocity = [for (i in 0...3)(1 - fraction) * velocities[i] + fraction * velocities[i + 3]];
     var normal = norm(cross(velocity, [for (value in direction) value / length]));
     if (!Math.isFinite(normal)) throw "Wire normal cutting speed overflow";
-    return {
-      position: point,
-      velocity: velocity,
+    return new WireKerfSample(position: point,
+      velocity:,
       normalSpeed: normal,
-      tilt: tilt,
+      tilt:,
       kerf: Math.max(wireDiameter, material.kerf(powerPerLength, normal, tilt)),
-      powered: powerPerLength > 0
-    };
+      powered: powerPerLength > 0);
   }
 
   /** At one instant, projected velocity is affine along the wire. Its norm
@@ -94,12 +92,10 @@ class WireKerf {
     var roundoff = 128 * 2.220446049250313e-16 * Math.max(1e-12, maximum);
     minimum = Math.max(0, Math.min(minimum, maximum) - roundoff);
     maximum += roundoff;
-    return {
-      minNormalSpeed: minimum,
+    return new WireKerfRange(minNormalSpeed: minimum,
       maxNormalSpeed: maximum,
       minKerf: Math.max(wireDiameter, material.kerf(powerPerLength, maximum, tilt)),
-      maxKerf: Math.max(wireDiameter, material.kerf(powerPerLength, minimum, tilt))
-    };
+      maxKerf: Math.max(wireDiameter, material.kerf(powerPerLength, minimum, tilt)));
   }
 
   static function norm(v:Array<Float>):Float return Math.sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]);

@@ -6,6 +6,7 @@ import cadkit.modeling.Vector;
 import camkit.foam.RuledProfiles.ProfileSync;
 import camkit.foam.Ruledness.RulednessReport;
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 import toolpathkit.geometry.GeometryOffset;
 import toolpathkit.geometry.GeometryTools;
 import toolpathkit.geometry.PathGeometry;
@@ -36,7 +37,7 @@ class FoamJob {
   final stock:SetupStock;
   final frame:WireFrame;
   final block:Fixture;
-  final offsets:Array<Vec3>;
+  final offsets:ReadonlyArray<Vec3>;
   final protectedParts:Array<Array<Fixture>>;
   var current:StationPoints;
   var ops:Array<ToolpathOp> = [];

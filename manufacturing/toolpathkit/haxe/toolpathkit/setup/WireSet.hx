@@ -1,6 +1,7 @@
 package toolpathkit.setup;
 
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 
 /**
   Installed wires as fixed translations of the commanded base wire, in
@@ -9,7 +10,7 @@ import spatialkit.Vec3;
 class WireSet {
   final values:Array<Vec3>;
   public var count(get, never):Int;
-  public var offsets(get, never):Array<Vec3>;
+  public var offsets(get, never):ReadonlyArray<Vec3>;
 
   public function new(offsets:Array<Vec3>) {
     if (offsets.length == 0) throw "Wire set needs a base wire";
@@ -28,5 +29,5 @@ class WireSet {
 
   function get_count():Int return values.length;
 
-  function get_offsets():Array<Vec3> return values.copy();
+  function get_offsets():ReadonlyArray<Vec3> return values;
 }
