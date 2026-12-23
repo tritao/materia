@@ -57,6 +57,7 @@ class MissionPanel implements Observable {
       followed = active;
     }
     lastOffset = scroll.offsetY;
+    model.show(mission, controller.snapshot().progress);
   }
 
   public function build(controller:MissionController, tokens:ThemeTokens, ?showProgram:Void->Void):View {
@@ -90,7 +91,6 @@ class MissionPanel implements Observable {
       if (!state.hasWork) items.push(new Keyed("empty", new Text("This project has no mission.")));
       return new Column(items, style);
     }
-    var progress = state.progress;
     var active = controller.activeStep();
     if (!following) items.push(new Keyed("follow", new Button("Follow current step", null, () -> {
       following = true;
@@ -100,7 +100,6 @@ class MissionPanel implements Observable {
       lastOffset = scroll.offsetY;
       controller.requestRefresh();
     })));
-    model.show(mission, progress, tokens);
     var listStyle = fill();
     listStyle.clipVertical = true;
     var list = new ListView(model, listStyle, scroll, 300.0, selected, index -> {
@@ -137,22 +136,29 @@ class MissionPanel implements Observable {
   }
 }
 
-private class MissionListModel implements ListViewModel {
+/**
+ * The mission's steps, each with how far it got. Observable, so the list, which keeps its rows while nothing they read
+ * changed, follows the run. `MissionPanel.update` writes it between builds.
+ */
+private class MissionListModel implements ListViewModel implements Observable {
   var mission:Null<SceneArtifactMission> = null;
-  var progress:Null<processkit.session.MissionPlayer.MissionProgress> = null;
-  var tokens:Null<ThemeTokens> = null;
-  var stateKey = "";
+  /** The run's phase and place in the loop; an empty phase before it starts. */
+  var phase = "";
+  var stepIndex = -1;
+  var completedInLoop = 0;
+
   public function new() {}
-  public function show(mission:SceneArtifactMission,
-      progress:Null<processkit.session.MissionPlayer.MissionProgress>,
-      tokens:ThemeTokens):Void {
-    var nextKey = progress
-      == null ? "ready" : progress.phase + ":" + progress.stepIndex + ":" + progress.completedInLoop;
-    stateKey = nextKey;
-    this.mission = mission;
-    this.progress = progress;
-    this.tokens = tokens;
+
+  public function show(mission:Null<SceneArtifactMission>,
+      progress:Null<processkit.session.MissionPlayer.MissionProgress>):Void {
+    var nextPhase = progress == null ? "" : progress.phase, nextStep = progress == null ? -1 : progress.stepIndex;
+    var nextCompleted = progress == null ? 0 : progress.completedInLoop;
+    if (this.mission != mission) this.mission = mission;
+    if (phase != nextPhase) phase = nextPhase;
+    if (stepIndex != nextStep) stepIndex = nextStep;
+    if (completedInLoop != nextCompleted) completedInLoop = nextCompleted;
   }
+
   public function count():Int return mission == null ? 0 : mission.steps.length;
   public function keyAt(index:Int):String return 'step-$index';
   public function estimatedExtent():Float return MissionPanel.ROW_HEIGHT;
@@ -160,22 +166,36 @@ private class MissionListModel implements ListViewModel {
   public function extentAt(index:Int):Float return MissionPanel.ROW_HEIGHT;
   public function extentRevisionAt(index:Int):Int return 0;
   public function totalExtent():Null<Float> return count() * MissionPanel.ROW_HEIGHT;
+
   public function buildItem(index:Int):View {
     var currentMission = mission;
-    var currentTokens = tokens;
-    if (currentMission == null || currentTokens == null) return new Text("");
-    var state = progress == null ? "" : index < progress.completedInLoop ? "Done" : index == progress.stepIndex
-      && progress.phase == "failed" ? "Failed" : index == progress.stepIndex
-      && progress.phase == "executing" ? "Current" : "";
-    var style = new LayoutStyle();
+    if (currentMission == null) return new Text("");
+    var state = index < completedInLoop ? "Done" : index != stepIndex ? "" : phase == "failed"
+      ? "Failed" : phase == "executing" ? "Current" : "";
+    return new MissionStepRow((index + 1) + "  " + MissionStepPresentation.label(currentMission.steps[index])
+      + (state == "" ? "" : " · " + state), state == "Current", state == "Failed");
+  }
+}
+
+/** One numbered step of the mission. */
+private class MissionStepRow implements View {
+  final label:String;
+  final current:Bool;
+  final failed:Bool;
+
+  public function new(label:String, current:Bool, failed:Bool) {
+    this.label = label;
+    this.current = current;
+    this.failed = failed;
+  }
+
+  public function build(context:BuildContext):ViewRoot {
+    var tokens = context.theme.tokens, style = new LayoutStyle();
     style.width = LayoutAxis.grow();
     style.height = LayoutAxis.fixed(MissionPanel.ROW_HEIGHT);
     style.padding = new Insets(6.0, 6.0, 6.0, 6.0);
-    if (state == "Current" || state == "Failed") style.background = currentTokens.surfaceSunken;
-    return new Text((index + 1) + "  " + MissionStepPresentation.label(currentMission.steps[index])
-      + (state == "" ? "" : " · " + state),
-      style,
-      state == "Failed" ? currentTokens.danger : currentTokens.textPrimary);
+    if (current || failed) style.background = tokens.surfaceSunken;
+    return new Text(label, style, failed ? tokens.danger : tokens.textPrimary).build(context);
   }
 }
 

@@ -4,7 +4,6 @@ import app.ApplicationSimulation;
 import app.CncSessionProvider;
 import app.ProgramErrorMessage;
 import app.ProjectDocumentSession;
-import haxeon.ui.Color;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
@@ -50,7 +49,6 @@ class CncPanel implements Observable {
   var headingState = new CncHeading(false, false, null);
   var statusState = new CncStatus();
   var controlState = new CncControls();
-  var liveLine = 0;
   var liveSpeed = 1.0;
   var displayedFailure:Null<String>;
   final report = new HobbingReportData();
@@ -86,6 +84,7 @@ class CncPanel implements Observable {
       followedLine = nextPlayer.currentLine;
       scroll.jumpTo(scroll.offsetX, Math.max(0.0, (followedLine - 4) * ROW_HEIGHT));
     }
+    model.show(text, nextPlayer == null ? 0 : nextPlayer.currentLine);
     nextPresentation.source = text;
     nextPresentation.generation = nextGeneration;
     nextPresentation.print = print != null;
@@ -107,7 +106,6 @@ class CncPanel implements Observable {
       if (statusState != nextStatus) statusState = nextStatus;
       var nextControls = CncControls.fromPresentation(nextPresentation);
       if (controlState != nextControls) controlState = nextControls;
-      if (liveLine != nextPresentation.line) liveLine = nextPresentation.line;
       if (liveSpeed != nextPresentation.speed) liveSpeed = nextPresentation.speed;
       if (displayedFailure != nextPresentation.failure) displayedFailure = nextPresentation.failure;
     }
@@ -159,12 +157,8 @@ class CncPanel implements Observable {
       if (linked) items.push(link);
       if (text == null) items.push(new Keyed("empty", new Text("This project has no machining or print program.")));
       else {
-        final previewText = text;
         items.push(new Keyed("status", new Text("Ready · Play to start")));
-        items.push(new Keyed("gcode", new TrackedScope("preview-list", () -> {
-          model.show(previewText, 0, tokens.surfaceSunken);
-          return programList();
-        }, fill())));
+        items.push(new Keyed("gcode", new TrackedScope("preview-list", programList, fill())));
       }
       return new Column(items, style);
     }
@@ -194,10 +188,7 @@ class CncPanel implements Observable {
     var speedRow = new Keyed("speed", new TrackedScope("speed", () -> new Slider("Speed override", liveSpeed, 0.05, 1.0,
       0.05, value -> simulation.control(() -> activePlayer.setSpeedOverride(value)), null, speedReason == null),
       wide()));
-    var gcode = new Keyed("gcode", new TrackedScope("live-list", () -> {
-      model.show(text ?? "", liveLine, tokens.surfaceSunken);
-      return programList();
-    }, fill()));
+    var gcode = new Keyed("gcode", new TrackedScope("live-list", programList, fill()));
     var items:Array<Keyed> = [heading, state];
     if (speedReason != null) items.push(new Keyed("cnc-speed-reason", new Text(speedReason)));
     if (problem != null) {
@@ -277,20 +268,24 @@ class CncPanel implements Observable {
   }
 }
 
-/** A program's G-code lines, numbered, with the executing line tinted. */
-private class GcodeListModel implements ListViewModel {
+/**
+ * A program's G-code lines, numbered, with the executing line tinted. Observable, so the list, which keeps its rows
+ * while nothing they read changed, shows a replaced program and follows the executing line. `CncPanel.update` writes it
+ * between builds.
+ */
+private class GcodeListModel implements ListViewModel implements Observable {
   var lines:Array<String> = [];
   var source:Null<String>;
   var running = 0;
-  var tint:Null<Color> = null;
 
   public function new() {}
 
-  public function show(source:String, running:Int, tint:Color):Void {
-    if (source != this.source) this.lines = source.split("\n");
-    this.source = source;
-    this.running = running;
-    this.tint = tint;
+  public function show(source:Null<String>, running:Int):Void {
+    if (source != this.source) {
+      this.source = source;
+      lines = source == null ? [] : source.split("\n");
+    }
+    if (running != this.running) this.running = running;
   }
 
   public function count():Int return lines.length;
@@ -301,17 +296,29 @@ private class GcodeListModel implements ListViewModel {
   public function extentRevisionAt(index:Int):Int return 0;
   public function totalExtent():Null<Float> return lines.length * CncPanel.ROW_HEIGHT;
 
-  public function buildItem(index:Int):View {
+  public function buildItem(index:Int):View
+    return new GcodeRow('${index + 1}'.padStart(5, " ") + "  " + lines[index], index + 1 == running);
+}
+
+/** One numbered line of the program. */
+private class GcodeRow implements View {
+  final label:String;
+  final executing:Bool;
+
+  public function new(label:String, executing:Bool) {
+    this.label = label;
+    this.executing = executing;
+  }
+
+  public function build(context:BuildContext):ViewRoot {
     var style = new LayoutStyle();
     style.width = LayoutAxis.grow();
     style.height = LayoutAxis.fixed(CncPanel.ROW_HEIGHT);
     style.padding = new Insets(6.0, 2.0, 6.0, 2.0);
-    if (index + 1 == running && tint != null) style.background = tint;
-    return new Text('${index + 1}'.padStart(5, " ") + "  " + lines[index], style);
+    if (executing) style.background = context.theme.tokens.surfaceSunken;
+    return new Text(label, style).build(context);
   }
 }
-
-
 
 private struct CncPresentation implements Equatable implements Diffable {
   public var source:Null<String>;
