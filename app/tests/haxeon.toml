@@ -1,8 +1,6 @@
 version = 1
 entry = "tests.AppTests"
-sourceRoots = ["src", "../cad-tests/src", "add-menu", "belt-display", "insets-escape", "machine-groups", "project-loading", "scenario-selector", "selection-reference", "sheet-machining", "tree-hover", "tree-reference", "viewport-annotations", "${workspace}/robotics/processkit/tests/modbus", "${workspace}/robotics/processkit/tests/moonraker", "${workspace}/machines/flexspline-hobber/machine", "${workspace}/machines/flexspline-hobber/scenes", "${workspace}/machines/flexspline-hobber/checks", "${workspace}/machines/flexspline-hobber/studies", "${workspace}/manufacturing/machinekit/examples/bench-mill", "${workspace}/manufacturing/machinekit/examples/machine-tending", "${workspace}/manufacturing/machinekit/examples/press-brake", "${workspace}/machines/casting-shop"]
-target = "host"
-nullSafety = "strict"
+sourceRoots = ["src", "../cad-tests/src", "add-menu", "belt-display", "insets-escape", "machine-groups", "project-loading", "scenario-selector", "selection-reference", "sheet-machining", "tree-hover", "tree-reference", "viewport-annotations", "${workspace}/robotics/processkit/tests/modbus", "${workspace}/robotics/processkit/tests/moonraker"]
 outputDir = "build"
 
 [package]
@@ -10,7 +8,12 @@ name = "app-tests"
 
 [dependencies]
 app = { workspace = true }
+casting-shop = { workspace = true }
+flexspline-hobber = { workspace = true }
+machinekit-bench-mill-example = { workspace = true }
 machinekit-cnc-router-example = { workspace = true }
+machinekit-machine-tending-example = { workspace = true }
+machinekit-press-brake-example = { workspace = true }
 machinekit-robot-arm-example = { workspace = true }
 processkit = { workspace = true }
 robotkit-autonomy = { workspace = true }

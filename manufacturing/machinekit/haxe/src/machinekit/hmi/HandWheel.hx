@@ -146,7 +146,7 @@ class HandWheel extends HmiPart {
   function studPositions():Array<{x:Float, y:Float}> return [for (i in 0...count("studCount")) {
     var angle = Math.PI / 2 + i * 2 * Math.PI / count("studCount");
     {
-      x:n("studCircleDiameter") / 2 * Math.cos(angle), y:n("studCircleDiameter") / 2 * Math.sin(angle)
+      x: n("studCircleDiameter") / 2 * Math.cos(angle), y: n("studCircleDiameter") / 2 * Math.sin(angle)
     };
   }];
 

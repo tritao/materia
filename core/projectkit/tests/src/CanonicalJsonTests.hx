@@ -33,7 +33,8 @@ class CanonicalJsonTests {
   static function values():Void {
     // The same value built in two field orders, one spelling an absent field as null.
     var first = std.json.Json.parse('{"b":1,"a":{"y":null,"x":[1,null,2.5]}}').unwrap();
-    var second:Dynamic = {a: {x: ([1.0, null, 2.5]: Array<Dynamic>)}, b: 1.0};
+    var numbers:Array<Null<Float>> = [1.0, null, 2.5];
+    var second = {a: {x: numbers}, b: 1.0};
     check(CanonicalJson.encode(first) == '{"a":{"x":[1,null,2.5]},"b":1}',
       "keys sorted, a null field left out, an array's null kept");
     check(CanonicalJson.encode(first) == CanonicalJson.encode(second)

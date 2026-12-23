@@ -401,10 +401,10 @@ class SteppedShaft extends MachineComponent {
       var row = item.asObject();
       if (row == null) throw "Expected shoulder object in SteppedShaft recipe";
       {
-        z:requireNumber(row, "z"),
-          fillet:requireNumber(row, "fillet"),
-          reliefWidth:requireNumber(row, "reliefWidth"),
-          reliefDiameter:requireNumber(row, "reliefDiameter")
+        z: requireNumber(row, "z"),
+        fillet: requireNumber(row, "fillet"),
+        reliefWidth: requireNumber(row, "reliefWidth"),
+        reliefDiameter: requireNumber(row, "reliefDiameter")
       };
     }];
     var inputRaw = raw == null ? null : raw.object("inputThread"),

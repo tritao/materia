@@ -79,9 +79,9 @@ class CabinetPoseInput {
       return [for (member in members) {
         var bias = biasFn == null ? Transform3.identity() : biasFn(member);
         {
-          member:member, frame:frame, frameTmember:camera.inverse().compose(truth(member)).compose(bias),
-            confidence:1.0, positionErrorM:Math.max(0.000005, bias.translation().norm()),
-            angleErrorRad:Math.max(0.000005, bias.rotation().angularDistance(Quat.identity()))
+          member: member, frame: frame, frameTmember: camera.inverse().compose(truth(member)).compose(bias),
+          confidence: 1.0, positionErrorM: Math.max(0.000005, bias.translation().norm()),
+          angleErrorRad: Math.max(0.000005, bias.rotation().angularDistance(Quat.identity()))
         };
       }];
     });

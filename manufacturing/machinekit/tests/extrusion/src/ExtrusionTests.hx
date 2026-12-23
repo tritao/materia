@@ -1,4 +1,5 @@
 import CadKit;
+import cadkit.ElementNames;
 import cadkit.modeling.Location;
 import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
@@ -35,6 +36,15 @@ class ExtrusionTests {
     check(CadKit.shapeValidChecked(p.shape.borrowHandle()) != 0, "Valid OCCT solid");
     check(p.volume() > 0, "Positive volume");
     check(p.shape.subshapeCount(CadKit.ShapeKind.Solid) == 1, "One connected solid");
+  }
+
+  /** A mate or a selection finds a face again by its name, so no two may share one and none may be weak. */
+  static function facesNamed(p:Part, id:String):Void {
+    var seen:Map<String, Bool> = [];
+    for (name in p.shape.elementNames(CadKit.ShapeKind.Face)) {
+      check(ElementNames.isStrong(name) && !seen.exists(name), '$id has a weak or repeated face name: $name');
+      seen.set(name, true);
+    }
   }
 
   static function placed(p:Part, frame:AssemblyFrame):Part {
@@ -165,6 +175,7 @@ class ExtrusionTests {
       var profile = new ExtrusionProfile(id);
       var body = profile.geometry(30);
       valid(body);
+      facesNamed(body, id);
       var cap = ExtrusionAccessory.cap(id), cover = cap.geometry();
       valid(cover);
       noOverlap(body, cover, id + " end cap clearance");

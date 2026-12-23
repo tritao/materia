@@ -149,7 +149,7 @@ class SheetNestingChecks {
     var restored = SheetProjectCodec.decode(SheetProjectCodec.encode(encoded));
     check(restored.plans[0].schemaVersion == 2 && SheetFreeLayout.placements(restored.plans[0]).length == 2,
       "free-form plan codec preserves placements");
-    var angles:Array<Float> = cast restored.requirements[0].allowedAngles;
+    var angles:Array<Float> = restored.requirements[0].allowedAngles ?? throw new Exception("Missing angles");
     check(restored.requirements[0].shape != null && angles.length == 4, "codec preserves polygon and angle snapshots");
     var checked = SheetPlanValidator.validate(restored.plans[0], s, restored.requirements);
     check(checked.valid, "independent free-form validation after round trip");

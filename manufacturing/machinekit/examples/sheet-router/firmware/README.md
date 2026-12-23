@@ -109,7 +109,7 @@ are dormant in the minimal bench image until explicit carrier bring-up.
 
 ## Validation boundary
 
-16 focused host tests cover pulse width/rate, direction reversal, rejected-pair
+18 focused host tests cover pulse width/rate, direction reversal, rejected-pair
 atomicity, counter wrap/horizon/overflow, encoder extension, following-error signs
 and boundary, alarm/not-ready, feedback age/lease, watchdog latch, reset and bad
 clock/configuration. Six pin-map negative fixtures reject collisions, wrong AF,

@@ -28,7 +28,7 @@ class PassiveDynamicsReview {
       {id: "zero_joint_losses_half_ms", damping: 0.0, dt: 0.0005}
     ]) {
       var scene = SceneArtifact.decode(std.fs.Files.read(path).unwrap());
-      var converted = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
+      var converted = AssemblySimulationBridge.toRobotModel(SceneDefinitions.of(scene),
         AssemblyPhysicalPartView.fromSceneArtifact(scene),
         scene.assemblyState);
       var moving = [for (j in converted.model.joints) if (j.type != JointType.Fixed) j];

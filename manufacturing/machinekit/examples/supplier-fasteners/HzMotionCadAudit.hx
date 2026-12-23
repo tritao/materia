@@ -1,5 +1,20 @@
 import cadkit.Shape;
 import std.text.StringBuilder;
+
+private typedef StepSolid = {index:Int, volume:Float, min:Array<Float>, max:Array<Float>};
+private typedef StepPlane = {area:Float, center:Array<Float>, normal:Array<Float>};
+private typedef StepCylinder = {r:Float, o:Array<Float>, d:Array<Float>, min:Array<Float>, max:Array<Float>};
+private typedef StepAudit = {
+  solids:Array<StepSolid>,
+  planes:Array<StepPlane>,
+  cylinders:Array<StepCylinder>,
+  model:String,
+  sha256:String,
+  volumeMm3:Float,
+  min:Array<Float>,
+  max:Array<Float>
+};
+
 class HzMotionCadAudit {
   static function machinePlacement(p:cadkit.modeling.Part,
       x:Float, y:Float, z:Float, r:Array<Float>):cadkit.modeling.Part {
@@ -10,18 +25,17 @@ class HzMotionCadAudit {
   public static function main() {
     var root = std.process.Environment.variable("MATERIA_ROOT");
     if (root == null) throw "Set MATERIA_ROOT to repository root";
-    var records:Array<Dynamic> =
-      cadkit.parametric.DocumentCodec
-      .parseJson(std.fs.Files.readText(root + "/tools/suppliers/hzmotion-cad.json").unwrap()).assets;
-    var out:Array<Dynamic> = [];
+    var records = SupplierJson.rows(SupplierJson.read(root + "/tools/suppliers/hzmotion-cad.json"), "assets");
+    var out:Array<StepAudit> = [];
     for (r in records) {
-      var path = root + "/build/suppliers/hzmotion/cad/assets/" + '${r.sha256}' + ".step";
+      var model = SupplierJson.text(r, "model"), sha256 = SupplierJson.text(r, "sha256");
+      var path = root + "/build/suppliers/hzmotion/cad/assets/" + sha256 + ".step";
       var digest = std.crypto.Sha256.digest(std.fs.Files.read(path).unwrap()), hex = new StringBuilder();
       for (i in 0...digest.length) hex.append(std.text.Format.hex(digest.get(i), 2));
-      if (hex.toString() != r.sha256) throw "Pinned STEP hash mismatch";
+      if (hex.toString() != sha256) throw "Pinned STEP hash mismatch";
       var s = Shape.importStep(path);
       var b = s.bounds(), lo = b.get_min(), hi = b.get_max();
-      var circles:Array<Dynamic> = [], planes:Array<Dynamic> = [], solids:Array<Dynamic> = [];
+      var circles:Array<StepCylinder> = [], planes:Array<StepPlane> = [], solids:Array<StepSolid> = [];
       for (i in 0...s.subshapeCount(CadKit.ShapeKind.Solid)) {
         var solid = s.subshape(CadKit.ShapeKind.Solid, i), sb = solid.bounds(), slo = sb.get_min(), shi = sb.get_max();
         solids.push({
@@ -63,21 +77,23 @@ class HzMotionCadAudit {
         solids: solids,
         planes: planes,
         cylinders: circles,
-        model: r.model,
-        sha256: r.sha256,
+        model: model,
+        sha256: sha256,
         volumeMm3: s.volume(),
         min: [lo.get_x(), lo.get_y(), lo.get_z()],
         max: [hi.get_x(), hi.get_y(), hi.get_z()]
       });
-      if (r.model == "M60D-BK12-C") {
+      if (model == "M60D-BK12-C") {
         var motor = false, base = false, pilot = false;
         for (p in planes) {
-          var n:Array<Float> = p.normal, c:Array<Float> = p.center;
+          var n = p.normal,
+            c = p.center;
           if (Math.abs(n[2] - 1) < 0.001 && Math.abs(c[2] - 84.5) < 0.001 && p.area > 1000) motor = true;
           if (Math.abs(n[1] + 1) < 0.001 && Math.abs(c[1] + 25) < 0.001 && p.area > 2000) base = true;
         }
         for (c in circles) {
-          var mn:Array<Float> = c.min, mx:Array<Float> = c.max;
+          var mn = c.min,
+            mx = c.max;
           if (Math.abs(c.r - 25) < 0.001
             && Math.abs(mn[2] - 78.5) < 0.001 && Math.abs(mx[2] - 84) < 0.001) pilot = true;
         }
@@ -88,22 +104,24 @@ class HzMotionCadAudit {
         ]) {
           var found = false;
           for (c in circles) {
-            var o:Array<Float> = c.o, d:Array<Float> = c.d;
+            var o = c.o, d = c.d;
             if (Math.abs(c.r - hole.r) < 0.001 && Math.abs(o[0] - side * hole.x) < 0.001
               && Math.abs(o[2] - hole.z) < 0.001 && Math.abs(d[1]) > 0.999) found = true;
           }
           if (!found) throw "BK12 base mounting hole differs from PDF p12 P/P1/E/C1/C2";
         }
       }
-      if (r.model == "M80E-BK15-C") {
+      if (model == "M80E-BK15-C") {
         var motor = false, base = false, pilot = false, bearing = false;
         for (p in planes) {
-          var n:Array<Float> = p.normal, c:Array<Float> = p.center;
+          var n = p.normal,
+            c = p.center;
           if (Math.abs(n[2] - 1) < 0.001 && Math.abs(c[2] - 109) < 0.001 && p.area > 3000) motor = true;
           if (Math.abs(n[1] + 1) < 0.001 && Math.abs(c[1] + 28) < 0.001 && p.area > 2000) base = true;
         }
         for (c in circles) {
-          var mn:Array<Float> = c.min, mx:Array<Float> = c.max;
+          var mn = c.min,
+            mx = c.max;
           if (Math.abs(c.r - 35) < 0.001
             && Math.abs(mn[2] - 103) < 0.001 && Math.abs(mx[2] - 108.5) < 0.001) pilot = true;
           if (Math.abs(c.r - 7.5) < 0.001
@@ -128,7 +146,7 @@ class HzMotionCadAudit {
         ]) {
           var found = false;
           for (c in circles) {
-            var o:Array<Float> = c.o, d:Array<Float> = c.d;
+            var o = c.o, d = c.d;
             if (Math.abs(c.r - 2.5) < 0.001
               && Math.abs(o[0] - x) < 0.001 && Math.abs(o[1] - y) < 0.001 && Math.abs(d[2]) > 0.999) found = true;
           }
@@ -137,19 +155,19 @@ class HzMotionCadAudit {
         for (hole in [{x: 29.0, z: 67.0}, {x: 27.0, z: 22.0}, {x: 27.0, z: 7.0}]) for (side in [-1, 1]) {
           var found = false;
           for (c in circles) {
-            var o:Array<Float> = c.o, d:Array<Float> = c.d;
+            var o = c.o, d = c.d;
             if (Math.abs(c.r - 3.3) < 0.001 && Math.abs(o[0] - side * hole.x) < 0.001
               && Math.abs(o[2] - hole.z) < 0.001 && Math.abs(d[1]) > 0.999) found = true;
           }
           if (!found) throw "BK15 measured base-hole pattern changed";
         }
       }
-      if (r.model == "BF12" || r.model == "BF15") {
-        var h = r.model == "BF12" ? 25.0 : 28.0, z = r.model == "BF12" ? -10.0 : 10.0;
-        var x = r.model == "BF12" ? 23.0 : 27.0, bore = r.model == "BF12" ? 5.0 : 7.5;
+      if (model == "BF12" || model == "BF15") {
+        var h = model == "BF12" ? 25.0 : 28.0, z = model == "BF12" ? -10.0 : 10.0;
+        var x = model == "BF12" ? 23.0 : 27.0, bore = model == "BF12" ? 5.0 : 7.5;
         function has(radius:Float, px:Float, pz:Float, vertical:Bool):Bool {
           for (c in circles) {
-            var o:Array<Float> = c.o, d:Array<Float> = c.d;
+            var o = c.o, d = c.d;
             if (Math.abs(c.r - radius) < 0.001 && (vertical ? Math.abs(d[1]) > 0.999
               && Math.abs(o[0] - px) < 0.001 && Math.abs(o[2] - pz) < 0.001 : Math.abs(d[2]) > 0.999
               && Math.abs(o[0]) < 0.001 && Math.abs(o[1]) < 0.001)) return true;

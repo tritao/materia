@@ -64,7 +64,8 @@ class DocumentCodec {
   public static function decodeBytes(bytes:Bytes, clone:Bool = false, evaluate:Bool = true):Document
     return unwrapDecode(tryDecodeBytes(bytes, clone, evaluate));
 
-  public static function parseJson(text:String):Dynamic return fromJson(parseJsonValue(text));
+  /** JSON `text` as plain values, for a caller that reads a record of its own shape; prefer `parseJsonValue`. */
+  public static function parseJson(text:String):Null<Any> return fromJson(parseJsonValue(text));
 
   public static function parseJsonValue(text:String):JsonValue return switch Json.parse(text) {
     case Ok(value): value;
@@ -83,7 +84,7 @@ class DocumentCodec {
   /** Serialize a decoded JSON wire object directly via `Json.print`. */
   public static function wireObjectText(raw:JsonObject):String return Json.print(JsonValue.Object(raw));
 
-  public static function toJsonValue(value:Dynamic):JsonValue
+  public static function toJsonValue(value:Null<Any>):JsonValue
     return orderWireEnvelopes(materia.project.CanonicalJson.toJsonValue(value));
 
   static function orderWireEnvelopes(value:JsonValue):JsonValue return switch value {
@@ -105,7 +106,7 @@ class DocumentCodec {
       value;
   };
 
-  public static function fromJson(value:JsonValue):Dynamic return switch value {
+  public static function fromJson(value:JsonValue):Null<Any> return switch value {
     case Null:
       null;
     case Bool(b):
@@ -119,7 +120,7 @@ class DocumentCodec {
     case List(items):
       [for (item in items) fromJson(item)];
     case Object(obj):
-      var result:Dynamic = {};
+      var result:Any = {};
       for (entry in obj) runtime.DynamicAccess.setField(result, entry.name, fromJson(entry.value));
       result;
   };
@@ -247,8 +248,7 @@ class DocumentCodec {
         new JsonField("name", JsonValue.Text(input.name)),
         new JsonField("kind", JsonValue.Text(input.kind)),
         new JsonField("unit", JsonValue.Text(input.unit)),
-        new JsonField("value", toJsonValue(input.isNumeric() ? UnitConversion.fromCanonical(input.defaultValue,
-          input.kind, input.unit) : input.defaultValue)),
+        new JsonField("value", toJsonValue(input.authoredValue())),
         new JsonField("allowedValues", input.allowedValues == null ? JsonValue.Null
           : JsonValue.List([for (allowed in input.allowedValues) JsonValue.Text(allowed)])),
         new JsonField("editedByUser", JsonValue.Bool(input.editedByUser))
@@ -466,7 +466,7 @@ class DocumentCodec {
           var inputRecord = inputValue.asObject();
           if (inputRecord == null) throw new ParametricError("document definition input must be an object");
           var kind = stringField(inputRecord, "kind");
-          var value:Dynamic = fromJson(requiredField(inputRecord, "value"));
+          var value = DefinitionValue.fromJson(requiredField(inputRecord, "value"));
           var rawAllowed = inputRecord.field("allowedValues");
           var allowed:Null<Array<String>> = null;
           if (rawAllowed != null && rawAllowed != JsonValue.Null) {
@@ -728,7 +728,7 @@ class DocumentCodec {
     if (!record.has("value")) throw new ParametricError("property record has no value field: " + name);
     var rawValue = record.field("value");
     if (rawValue == null) throw new ParametricError("property record has no value field: " + name);
-    var value:Dynamic = switch type {
+    var value:TypedPropertyValue = switch type {
       case TypedProperty.TypeBoolean:
         var flag = rawValue.asBool();
         if (flag == null) throw new ParametricError("boolean property value is malformed: " + name);
@@ -766,7 +766,7 @@ class DocumentCodec {
       case TypedProperty.TypePlacement:
         decodePlacement(rawValue);
       default:
-        fromJson(rawValue);
+        rawValue;
     };
     return new TypedProperty(name, type, value, unit, tokenDomain, metadata);
   }

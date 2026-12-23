@@ -27,7 +27,7 @@ class StudioEnvironment {
       // Toward the light, in world axes.
       var toward = [for (axis in 0...3) -(d[0] * x[axis] + d[1] * y[axis] + d[2] * z[axis])];
       {
-        toward:toward, light:light
+        toward: toward, light: light
       };
     }];
     var header = Bytes.ofString('#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y $HEIGHT +X $WIDTH\n');

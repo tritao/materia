@@ -107,7 +107,7 @@ class ContactWorkTests {
     var decodedMissions = SceneArtifact.decode(bytes).missions;
     var restored = decodedMissions == null ? null : decodedMissions[0];
     if (restored == null || restored.steps[0].contactWork == null) throw "Contact mission lost its job";
-    var back:SceneContactWork = cast restored.steps[0].contactWork;
+    var back:SceneContactWork = restored.steps[0].contactWork ?? throw new Exception("Missing restored record");
     check(restored.steps[0].kind == "findWork" && back.frame == "plate" && back.nominal.x == 1.7
       && back.nominal.qw == 1,
       "Contact mission preserves nominal assembly/work frame independently of scene millimetres");

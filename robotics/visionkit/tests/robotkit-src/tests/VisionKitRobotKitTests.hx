@@ -58,7 +58,7 @@ class VisionKitRobotKitTests {
     var markers = detector.detect(frame);
     if (markers.length != 1 || markers[0].markerId != 7
       || markers[0].pose3 == null) throw "VisionKit RobotKit adapter did not recover marker 7";
-    var pose:Transform3 = cast markers[0].pose3;
+    var pose:Transform3 = markers[0].pose3 ?? throw new Exception("Missing pose");
     if (pose.x < 0.9 || pose.x > 1.1) throw "Marker metric pose is wrong";
     var perception = new FiducialPerception("cam", [new FiducialTargetConfig(7, "pallet", 1.0, 0.8, 0.15)], 0.2);
     var snapshot = perception.observeCameraFrames([frame], detector);

@@ -146,20 +146,20 @@ class FoamKerfTrace {
       var length = RuledGeometry.sideLength(side);
       if (!(length > 0)) throw "A stationary foam face needs a corner or pivot compensation rule";
       {
-        x:between(a.x + (b.x - a.x) * lo, a.x + (b.x - a.x) * hi),
-          y:between(a.y + (b.y - a.y) * lo, a.y + (b.y - a.y) * hi),
-          tx:interval((b.x - a.x) / length, (b.x - a.x) / length),
-          ty:interval((b.y - a.y) / length, (b.y - a.y) / length)
+        x: between(a.x + (b.x - a.x) * lo, a.x + (b.x - a.x) * hi),
+        y: between(a.y + (b.y - a.y) * lo, a.y + (b.y - a.y) * hi),
+        tx: interval((b.x - a.x) / length, (b.x - a.x) / length),
+        ty: interval((b.y - a.y) / length, (b.y - a.y) / length)
       };
     case Arc(center, radius, start, sweep):
       var cosine = trig(start + sweep * lo, start + sweep * hi, false);
       var sine = trig(start + sweep * lo, start + sweep * hi, true);
       var sign = sweep > 0 ? 1.0 : -1.0;
       {
-        x:interval(center.x + radius * cosine.lo, center.x + radius * cosine.hi),
-          y:interval(center.y + radius * sine.lo, center.y + radius * sine.hi),
-          tx:multiply(interval(-sign, -sign), sine),
-          ty:multiply(interval(sign, sign), cosine)
+        x: interval(center.x + radius * cosine.lo, center.x + radius * cosine.hi),
+        y: interval(center.y + radius * sine.lo, center.y + radius * sine.hi),
+        tx: multiply(interval(-sign, -sign), sine),
+        ty: multiply(interval(sign, sign), cosine)
       };
     case _: throw "Variable foam trace needs local lines and arcs";
   };

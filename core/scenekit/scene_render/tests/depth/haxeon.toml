@@ -1,8 +1,6 @@
 version = 1
 entry = "DepthCaptureTests"
 sourceRoots = ["."]
-target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]
@@ -22,6 +20,3 @@ scenekit = { workspace = true }
 sensorkit-laser = { workspace = true }
 sensorkit-render = { workspace = true }
 spatialkit = { workspace = true }
-
-[lint]
-disable = ["no-unsafe-cast"]

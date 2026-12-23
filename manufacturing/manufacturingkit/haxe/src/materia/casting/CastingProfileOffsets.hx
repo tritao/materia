@@ -122,7 +122,7 @@ class CastingProfileOffsets {
       return [for (sign in [-1.0, 1.0]) {
         var t = (-bb + sign * Math.sqrt(Math.max(0, discriminant))) / (2 * aa);
         {
-          x:line.start.x + t * dx, y:line.start.y + t * dy
+          x: line.start.x + t * dx, y: line.start.y + t * dy
         };
       }];
     }

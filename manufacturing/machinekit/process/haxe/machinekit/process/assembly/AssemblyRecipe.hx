@@ -111,35 +111,33 @@ class AssemblyRecipe {
       connections: strings(root, "connections"),
       operations: [for (item in array(root, "operations")) {
         var op = requireObject(item, "operation");
-        {
-          id:string(op, "id"),
-            label:string(op, "label"),
-            skill:string(op, "skill"),
-            executor:string(op, "executor"),
-            requires:strings(op, "requires"),
-            parts:strings(op, "parts"),
-            tools:strings(op, "tools"),
-            recovery:string(op, "recovery"),
-            pick:frame(op, "pick"),
-            place:frame(op, "place"),
-            approachMm:number(op, "approachMm"),
-            checks:[for (checkItem in array(op, "checks")) {
-              var check = requireObject(checkItem, "check");
-              {
-                id:string(check, "id"),
-                  kind:string(check, "kind"),
-                  subject:string(check, "subject"),
-                  positionToleranceMm:number(check, "positionToleranceMm"),
-                  angleToleranceRad:number(check, "angleToleranceRad"),
-                  fasteningPolicy:fasteningPolicy(check),
-                  fasteningTorqueSource:torqueSource(check),
-                  fasteningScope:fasteningScope(check),
-                  fasteningRetention:retentionPolicy(check),
-                  fasteningLeadInM:number(check, "fasteningLeadInM"),
-                  planningFastening:planningPolicy(check)
-              };
-            }]
-        };
+        {id: string(op, "id"),
+          label: string(op, "label"),
+          skill: string(op, "skill"),
+          executor: string(op, "executor"),
+          requires: strings(op, "requires"),
+          parts: strings(op, "parts"),
+          tools: strings(op, "tools"),
+          recovery: string(op, "recovery"),
+          pick: frame(op, "pick"),
+          place: frame(op, "place"),
+          approachMm: number(op, "approachMm"),
+          checks: [for (checkItem in array(op, "checks")) {
+            var check = requireObject(checkItem, "check");
+            {
+              id: string(check, "id"),
+              kind: string(check, "kind"),
+              subject: string(check, "subject"),
+              positionToleranceMm: number(check, "positionToleranceMm"),
+              angleToleranceRad: number(check, "angleToleranceRad"),
+              fasteningPolicy: fasteningPolicy(check),
+              fasteningTorqueSource: torqueSource(check),
+              fasteningScope: fasteningScope(check),
+              fasteningRetention: retentionPolicy(check),
+              fasteningLeadInM: number(check, "fasteningLeadInM"),
+              planningFastening: planningPolicy(check)
+            };
+          }]};
       }]});
   }
 

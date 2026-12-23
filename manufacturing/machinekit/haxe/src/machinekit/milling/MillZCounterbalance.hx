@@ -1,7 +1,7 @@
 package machinekit.milling;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 
@@ -77,25 +77,27 @@ class MillZCounterbalance extends MachineComponent implements machinekit.fluid.C
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var bore = parameterNumber("bore") / 2, side = parameterNumber("bore") + 2 * WALL;
-    return if (role == "barrel") {
-      var length = barrelLength(), footY = parameterNumber("footY"), footZ = parameterNumber("footZ");
-      Solids.cut(Solids.union([
-        Solids.named(Part.box(side, side, length), "barrel"),
-        Solids.named(Part.box(side, footY - side / 2 + 1, 40).translated(new Vector(0, (footY + side / 2 - 1) / 2,
-          footZ)), "foot")
-      ]), [
-        Solids.named(Part.cylinderSpan(bore, END_CAPS / 2, length - END_CAPS / 2), "bore"),
-        Solids.named(Part.cylinderSpan(parameterNumber("rod") / 2 + 0.5, -1, END_CAPS / 2 + 1), "rod-bore")
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var bore = parameterNumber("bore") / 2, side = bore + WALL, rod = parameterNumber("rod") / 2;
+    if (role == "barrel") {
+      var length = barrelLength(), footZ = parameterNumber("footZ");
+      var body = b.unionAll([
+        b.label(b.boxBetween(-side, side, -side, side, 0, length), "Barrel"),
+        b.label(b.boxBetween(-side, side, side - 1, parameterNumber("footY"), footZ, footZ + 40), "Foot")
       ]);
-    } else {
-      var lugY = parameterNumber("lugY"), length = rodLength(parameterNumber("gap"));
-      Solids.union([
-        Solids.named(Part.box(side, lugY + side / 2, LUG).translated(new Vector(0, (lugY - side / 2) / 2, 0)), "lug"),
-        Solids.named(Part.cylinderSpan(parameterNumber("rod") / 2, LUG, length), "rod"),
-        Solids.named(Part.cylinderSpan(bore - 0.5, length - PISTON, length), "piston")
-      ]);
-    };
+      return b.label(b.cutAll(b.label(body, "Body"), [
+        b.cylinderZ(bore, END_CAPS / 2, length - END_CAPS / 2),
+        b.cylinderZ(rod + 0.5, -1, END_CAPS / 2 + 1)
+      ], [
+        "Bore",
+        "Rod bore"
+      ]), "Bored barrel");
+    }
+    var length = rodLength(parameterNumber("gap"));
+    return b.label(b.unionAll([
+      b.label(b.boxBetween(-side, side, -side, parameterNumber("lugY"), 0, LUG), "Lug"),
+      b.label(b.cylinderZ(rod, LUG, length), "Rod"),
+      b.label(b.cylinderZ(bore - 0.5, length - PISTON, length), "Piston")
+    ]), "Rod and lug");
   }
 }

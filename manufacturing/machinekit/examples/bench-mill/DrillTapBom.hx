@@ -135,18 +135,21 @@ class DrillTapBom {
     }
     check(lines.length > 0, "The drill-tap model has a parts list");
     // The DT3 screens agree with the drives the model places (DT3b).
-    var drives = DrillTapAxisSizing.select(l, a), selected:Array<Dynamic> = [];
+    var drives = DrillTapAxisSizing.select(l, a),
+      selected:Array<{axis:String, screw:String, motor:String, supports:String}> = [];
     for (axis in drives) {
-      check(axis.chosen != null, '${axis.axis}: a DT3 drive is selected');
+      var drive = DrillTapAxisSizing.chosenDrive(axis), label = '${axis.axis}: a DT3 drive is selected';
+      check(drive != null, label);
+      if (drive == null) throw label;
       selected.push({
         axis: axis.axis,
-        screw: axis.chosen.screw,
-        motor: axis.chosen.motor.motor,
+        screw: drive.screw.screw,
+        motor: drive.motor.motor,
         supports: "BK25 / BF25 (Vallder data pinned)"
       });
     }
     var placed = [l.xDrive.motor.designation, l.yDrive.motor.designation, l.capacity.zLayout().motor.designation];
-    for (i in 0...3) check(drives[i].chosen.motor.motor == placed[i],
+    for (i in 0...3) check(selected[i].motor == placed[i],
       'The placed ${drives[i].axis} servo is the screened one');
     var dir = std.process.Environment.variable("MATERIA_ROOT")
       + "/manufacturing/machinekit/examples/bench-mill/build/drill-tap";

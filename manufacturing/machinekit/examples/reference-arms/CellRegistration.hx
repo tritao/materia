@@ -72,45 +72,35 @@ class CellRegistration {
       if (!Math.isFinite(value)) throw "Nonfinite registration frame " + key;
       return value;
     }
-    return {
-      x: n("x", raw.x),
-      y: n("y", raw.y),
-      z: n("z", raw.z),
-      qx: n("qx", raw.qx),
-      qy: n("qy", raw.qy),
-      qz: n("qz", raw.qz),
-      qw: n("qw", raw.qw)
-    };
+    return new AssemblyFrame(n("x", raw.x), n("y", raw.y), n("z", raw.z), n("qx", raw.qx), n("qy", raw.qy),
+      n("qz", raw.qz), n("qw", raw.qw));
   }
   static function digest(bytes:Bytes):String {
     var hash = std.crypto.Sha256.digest(bytes), hex = new StringBuilder();
     for (i in 0...hash.length) hex.append(std.text.Format.hex(hash.get(i), 2));
     return hex.toString();
   }
-  static function scaled(f:AssemblyFrame, s:Float):AssemblyFrame return {
-    x: f.x * s,
-    y: f.y * s,
-    z: f.z * s,
-    qx: f.qx,
-    qy: f.qy,
-    qz: f.qz,
-    qw: f.qw
-  };
+  static function scaled(f:AssemblyFrame, s:Float):AssemblyFrame return new AssemblyFrame(f.x * s, f.y * s, f.z * s,
+    f.qx, f.qy, f.qz, f.qw);
   static function transform(f:AssemblyFrame):Transform3 return Transform3.from(new Vec3(f.x, f.y, f.z),
     new Quat(f.qx, f.qy, f.qz, f.qw));
   static function pose(f:AssemblyFrame):Transform3 return new Transform3(f.x, f.y, f.z, f.qx,
     f.qy, f.qz, f.qw);
   static function pieces(scene:SceneArtifactData, ?overrideDoor:Bool):Array<RegisteredPiece> {
-    var definition:AssemblyDefinition = AssemblyDefinitionFlattener.flatten(scene.assemblyDefinition);
-    var state = new cadkit.modeling.AssemblyState(scene.assemblyDefinition, scene.assemblyState);
+    var definition:AssemblyDefinition = AssemblyDefinitionFlattener.flatten(SceneDefinitions.of(scene));
+    var state = new cadkit.modeling.AssemblyState(SceneDefinitions.of(scene), scene.assemblyState);
     if (overrideDoor != null && !overrideDoor) state.setJoint("door", 0);
     var physical = AssemblyPhysicalPartView.fromSceneArtifact(scene);
     var result:Array<RegisteredPiece> = [];
     for (o in definition.occurrences) {
       var component = [for (d in definition.definitions) if (d.id == o.definition) d][0];
       var part = [for (p in physical.parts) if (p.id == o.definition) p][0];
-      var hulls:Array<Array<Float>> = component.collisionHulls;
-      if (hulls == null || hulls.length == 0) hulls = [part.collisionHull];
+      var hulls = component.collisionHulls;
+      if (hulls == null || hulls.length == 0) {
+        var hull = part.collisionHull;
+        if (hull == null) throw "Registered part has no collision hull: " + part.id;
+        hulls = [hull];
+      }
       for (i in 0...hulls.length) result.push({
         name: o.id + (hulls.length > 1 ? '/piece$i' : ''),
         vertices: [for (value in hulls[i]) value * scene.metresPerUnit],
@@ -136,17 +126,17 @@ class CellRegistration {
   public static function properties():Void {
     var raw = std.fs.Files.readText(ROOT + "/fixtures.json").unwrap(),
       data:Dynamic = cadkit.parametric.DocumentCodec.parseJson(raw);
-    var states:Array<Dynamic> = data.toolStates, output:Array<Dynamic> = [];
+    var states:Array<Dynamic> = StudyInput.rows(data.toolStates, "toolStates"), output:Array<Dynamic> = [];
     for (entry in states) {
       var scene = readScene('${entry.file}', '${entry.sha256}');
       var physical = AssemblyPhysicalPartView.fromSceneArtifact(scene);
-      var state = new cadkit.modeling.AssemblyState(scene.assemblyDefinition, scene.assemblyState);
-      var definition = AssemblyDefinitionFlattener.flatten(scene.assemblyDefinition), rows:Array<Dynamic> = [];
+      var state = new cadkit.modeling.AssemblyState(SceneDefinitions.of(scene), scene.assemblyState);
+      var definition = AssemblyDefinitionFlattener.flatten(SceneDefinitions.of(scene)), rows:Array<Dynamic> = [];
       for (o in definition.occurrences) if (o.id.startsWith("tool/")) {
         var part = [for (p in physical.parts) if (p.id == o.definition) p][0];
         var scale = scene.metresPerUnit, baseMass = part.volume * part.density * Math.pow(scale, 3);
         var mass:Float = part.physicalMassKg == null ? baseMass : part.physicalMassKg;
-        var inertia:Array<Float> = part.physicalInertiaKgM2;
+        var inertia = part.physicalInertiaKgM2;
         if (inertia == null) inertia = [for (v in part.inertia) v * part.density * Math.pow(scale,
           5) * mass / baseMass];
         rows.push({
@@ -164,7 +154,7 @@ class CellRegistration {
     var stock = [for (p in AssemblyPhysicalPartView.fromSceneArtifact(mill).parts) if (p.id == "mill/stock") p][0];
     var unit = mill.metresPerUnit, geometricMass = stock.volume * stock.density * Math.pow(unit, 3);
     var stockMass:Float = stock.physicalMassKg == null ? geometricMass : stock.physicalMassKg;
-    var stockInertia:Array<Float> = stock.physicalInertiaKgM2;
+    var stockInertia = stock.physicalInertiaKgM2;
     if (stockInertia == null) stockInertia = [for (v in stock.inertia) v * stock.density * Math.pow(unit,
       5) * stockMass / geometricMass];
     std.fs.Files.writeText(ROOT + "/tool-properties.json",
@@ -196,16 +186,18 @@ class CellRegistration {
     if ('${report.fixtureSha256}' != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(fixtureText)).toHex()
       || '${report.configSha256}' != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(configText)).toHex())
       throw "Stale registered cell review";
-    var models:Array<Dynamic> = report.models, seats:Array<Dynamic> = data.traySeats;
+    var models:Array<Dynamic> = StudyInput.rows(report.models, "models"),
+      seats:Array<Dynamic> = StudyInput.rows(data.traySeats, "traySeats");
     for (model in models) {
       var id = '${model.model}';
       if ('${model.sourceFingerprint}'
         != ComparisonReview.fingerprint(ComparisonProject.source(id))) throw "Changed registered arm";
-      var candidates:Array<Dynamic> = model.candidates;
-      var candidate = candidates[0], poses:Array<Dynamic> = candidate.poses;
+      var candidates:Array<Dynamic> = StudyInput.rows(model.candidates, "candidates");
+      var candidate = candidates[0], poses:Array<Dynamic> = StudyInput.rows(candidate.poses, "poses");
       var stage = [for (p in poses) if ('${p.name}' == "outside staging"
         && '${p.channel}' == "A" && p.q != null) p];
-      var q:Array<Float> = stage.length > 0 ? stage[0].q : id.startsWith("zeroerr") ? [
+      var staged:Null<Array<Float>> = stage.length > 0 ? stage[0].q : null;
+      var q = staged != null ? staged : id.startsWith("zeroerr") ? [
         0.2,
         -0.8,
         1.0,
@@ -247,7 +239,7 @@ class CellRegistration {
     var knots = [for (i in 0...path.length) i * 1.0], zeros = [for (q in path)[for (_ in q) 0.0]];
     var curve = new motionkit.planner.JointPathSamples(knots, path, zeros, zeros), queries = 0;
     for (index in 0...worlds.length) {
-      var proof:motionkit.robot.JointCurveClearance = null;
+      var proof:Null<motionkit.robot.JointCurveClearance> = null;
       try {
         proof = new motionkit.robot.JointCurveClearance(worlds[index],
           curve,
@@ -337,7 +329,7 @@ class CellRegistration {
     }
     var mill = readScene("mill.mtrg", '${data.millArtifactSha256}');
     var trays = readScene("trays.mtrg", '${data.trayArtifactSha256}');
-    var toolStates:Array<Dynamic> = data.toolStates;
+    var toolStates:Array<Dynamic> = StudyInput.rows(data.toolStates, "toolStates");
     var tools:Map<String, Array<RegisteredPiece>> = [];
     for (entry in toolStates) tools.set('${entry.holding}',
       [for (p in pieces(readScene('${entry.file}', '${entry.sha256}'))) if (p.name.startsWith("tool/"))
@@ -346,11 +338,16 @@ class CellRegistration {
     var inverseMount = AssemblyFrames.inverse(scaled(mount, 0.001));
     var frameA = readFrame(data.frames.toolA), frameB = readFrame(data.frames.toolB);
     var tcp:Map<String, AssemblyFrame> = [];
+    function tcpOf(channel:String):AssemblyFrame {
+      var frame = tcp.get(channel);
+      if (frame == null) throw "No tool centre point for channel " + channel;
+      return frame;
+    }
     tcp.set("A", AssemblyFrames.compose(inverseMount, scaled(frameA, 0.001)));
     tcp.set("B", AssemblyFrames.compose(inverseMount, scaled(frameB, 0.001)));
     var graspLocal = readFrame(data.graspLocal);
     var grasp = scaled(graspLocal, 0.001), inverseGrasp = AssemblyFrames.inverse(grasp);
-    var seats:Array<Dynamic> = data.traySeats;
+    var seats:Array<Dynamic> = StudyInput.rows(data.traySeats, "traySeats");
     var targets:Array<RegisteredTarget> = [];
     for (entry in seats) {
       var seat = readFrame(entry.frame);
@@ -373,21 +370,14 @@ class CellRegistration {
         });
       }
     }
-    var staging:Array<Float> = config.stagingMm;
-    var stageFrame = {
-      x: staging[0] / 1000,
-      y: staging[1] / 1000,
-      z: staging[2] / 1000,
-      qx: grasp.qx,
-      qy: grasp.qy,
-      qz: grasp.qz,
-      qw: grasp.qw
-    };
+    var staging:Array<Float> = StudyInput.numbers(config.stagingMm, "stagingMm");
+    var stageFrame = new AssemblyFrame(staging[0] / 1000, staging[1] / 1000, staging[2] / 1000, grasp.qx, grasp.qy,
+      grasp.qz, grasp.qw);
     targets.push({name: "outside staging", frame: stageFrame});
     var environmentOpen = pieces(mill, true), environmentClosed = pieces(mill, false), trayGeometry = pieces(trays);
     var stockPiece = [for (p in environmentOpen) if (p.name == "mill/stock") p][0];
-    var candidates:Array<Array<Float>> = config.baseCandidatesMm;
-    var transfers:Array<Dynamic> = data.transfers;
+    var candidates:Array<Array<Float>> = StudyInput.table(config.baseCandidatesMm, "baseCandidatesMm");
+    var transfers:Array<Dynamic> = StudyInput.rows(data.transfers, "transfers");
     var reports:Array<Dynamic> = [];
     for (id in (original ? ["zeroerr-original"] : unrestricted ? ["zeroerr-unrestricted"] : [
       "zeroerr",
@@ -399,33 +389,26 @@ class CellRegistration {
         && !refining) std.fs.Files.write(ROOT + "/" + id + "-study-source.mtrg",
         SceneArtifact.encode(source)).unwrap();
       if (selected != null && selected != id) {
-        var oldModels:Array<Dynamic> = reused.models;
+        var oldModels:Array<Dynamic> = StudyInput.rows(reused.models, "models");
         var old = [for (m in oldModels) if ('${m.model}' == id) m];
         if (old.length != 1
           || '${old[0].sourceFingerprint}' != sourceHash) throw "Cannot reuse changed model: " + id;
         reports.push(old[0]);
         continue;
       }
-      var converted = AssemblySimulationBridge.toRobotModel(source.assemblyDefinition,
+      var converted = AssemblySimulationBridge.toRobotModel(SceneDefinitions.of(source),
         AssemblyPhysicalPartView.fromSceneArtifact(source));
       var flange = [for (f in converted.model.frames) if (f.name.endsWith(" robot flange")) f][0];
       for (joint in converted.model.joints) if (joint.limits.lower < -1e8 || joint.limits.upper > 1e8) {
         joint.limits.lower = -Math.PI;
         joint.limits.upper = Math.PI;
       }
-      var flangePose:AssemblyFrame = {
-        x: flange.position[0],
-        y: flange.position[1],
-        z: flange.position[2],
-        qx: flange.rotation[0],
-        qy: flange.rotation[1],
-        qz: flange.rotation[2],
-        qw: flange.rotation[3]
-      };
+      var flangePose:AssemblyFrame = new AssemblyFrame(flange.position[0], flange.position[1], flange.position[2],
+        flange.rotation[0], flange.rotation[1], flange.rotation[2], flange.rotation[3]);
       var arms:Map<String, Manipulator> = [], solvers:Map<String, ReferenceKinematics> = [];
       var numerical:Map<String, motionkit.robot.ManipulatorKinematics> = [];
       for (c in ["A", "B"]) {
-        var arm = new Manipulator(converted.model, converted.model.links[0].id, flange.id, transform(tcp.get(c)));
+        var arm = new Manipulator(converted.model, converted.model.links[0].id, flange.id, transform(tcpOf(c)));
         arms.set(c, arm);
         solvers.set(c, new ReferenceKinematics(arm));
         if (numericOnly) numerical.set(c, new motionkit.robot.ManipulatorKinematics(arm));
@@ -433,14 +416,14 @@ class CellRegistration {
       var modelReports:Array<Dynamic> = [];
       var scanCandidates = candidates;
       if (planning) {
-        var models:Array<Dynamic> = previous.models;
+        var models:Array<Dynamic> = StudyInput.rows(previous.models, "models");
         var model = [for (m in models) if ('${m.model}' == id) m][0];
         if ('${model.sourceFingerprint}' != sourceHash) throw "Changed arm since candidate scan";
-        var choices:Array<Dynamic> = model.candidates;
+        var choices:Array<Dynamic> = StudyInput.rows(model.candidates, "candidates");
         function score(choice:Dynamic):Int {
-          var routes:Array<Dynamic> = choice.routes, clear = 0;
+          var routes:Array<Dynamic> = StudyInput.rows(choice.routes, "routes"), clear = 0;
           for (route in routes) {
-            var states:Array<Dynamic> = route.states;
+            var states:Array<Dynamic> = StudyInput.rows(route.states, "states");
             if (states.length == 4 && [for (s in states) if (s.clear == true) s].length == 4) clear++;
           }
           return clear * 1000 + (cast choice.clearPoses:Float).toInt();
@@ -456,15 +439,8 @@ class CellRegistration {
       var roadmap = new OriginalRouteRefinement();
       for (candidate in scanCandidates) {
         var yaw:Float = config.baseYawRad;
-        var base = {
-          x: candidate[0] / 1000,
-          y: candidate[1] / 1000,
-          z: candidate[2] / 1000,
-          qx: 0.0,
-          qy: 0.0,
-          qz: Math.sin(yaw / 2),
-          qw: Math.cos(yaw / 2)
-        };
+        var base = new AssemblyFrame(candidate[0] / 1000, candidate[1] / 1000, candidate[2] / 1000, 0.0, 0.0,
+          Math.sin(yaw / 2), Math.cos(yaw / 2));
         var baseInverse = AssemblyFrames.inverse(base);
         var reference = id.startsWith("zeroerr") ? [0.2, -0.8, 1.0, 0.1, -0.6, 0.2] : [
           0.0,
@@ -481,11 +457,12 @@ class CellRegistration {
         function world(door:String, holding:String):robotkit.collision.CollisionClearance {
           var key = door + "/" + holding, existing = worlds.get(key);
           if (existing != null) return existing;
-          var arm = arms.get("A"),
-            builder = new CollisionSceneBuilder(arm,
-              reference,
-              id,
-              cast config.collisionMarginMetres);
+          var arm = arms.get("A"), held = tools.get(holding);
+          if (arm == null || held == null) throw "No registered arm or tool state for holding " + holding;
+          var builder = new CollisionSceneBuilder(arm,
+            reference,
+            id,
+            cast config.collisionMarginMetres);
           var geometry = (door == "Open" ? environmentOpen : environmentClosed).concat(trayGeometry);
           for (piece in geometry) if (piece.name != "mill/stock") builder.add("fixture/" + piece.name,
             Fixture,
@@ -495,7 +472,7 @@ class CellRegistration {
             Loose,
             stockPiece.vertices,
             transform(AssemblyFrames.compose(baseInverse, stockPiece.frame)));
-          for (piece in tools.get(holding)) {
+          for (piece in held) {
             var local = AssemblyFrames.compose(flangePose, AssemblyFrames.compose(inverseMount, piece.frame));
             var member = piece.name.indexOf("gripperA/finger")
               >= 0 ? "fingers/A" : piece.name.indexOf("gripperB/finger") >= 0 ? "fingers/B" : "dual-tool";
@@ -507,7 +484,7 @@ class CellRegistration {
               member);
           }
           for (c in ["A", "B"]) if (holding.indexOf(c) >= 0) {
-            var local = AssemblyFrames.compose(flangePose, AssemblyFrames.compose(tcp.get(c), inverseGrasp));
+            var local = AssemblyFrames.compose(flangePose, AssemblyFrames.compose(tcpOf(c), inverseGrasp));
             builder.add("held/" + c,
               Held(id, flange.link.id),
               stockPiece.vertices,
@@ -534,7 +511,7 @@ class CellRegistration {
             Fixture,
             box(width / 1000, width / 1000, candidate[2] / 1000),
             transform(AssemblyFrames.compose(baseInverse,
-            {x: base.x, y: base.y, z: 0.0, qx: 0.0, qy: 0.0, qz: 0.0, qw: 1.0})));
+            new AssemblyFrame(base.x, base.y, 0.0, 0.0, 0.0, 0.0, 1.0))));
           var result = builder.clearance(() -> new collisionkit.native.NativeCollisionWorld());
           for (c in ["A", "B"]) if (holding.indexOf(c) >= 0) {
             var contacts = [for (object in builder.description.objects) if (object.member
@@ -568,12 +545,13 @@ class CellRegistration {
         }
         var baseline:Dynamic = null;
         if (refining) {
-          var oldModels:Array<Dynamic> = previous.models, oldCandidates:Array<Dynamic> = oldModels[0].candidates;
+          var oldModels:Array<Dynamic> = StudyInput.rows(previous.models, "models"),
+            oldCandidates:Array<Dynamic> = StudyInput.rows(oldModels[0].candidates, "candidates");
           baseline = oldCandidates[0];
         }
         var solved:Array<RegisteredPose> = [];
         if (refining) {
-          var oldPoses:Array<Dynamic> = baseline.poses;
+          var oldPoses:Array<Dynamic> = StudyInput.rows(baseline.poses, "poses");
           for (p in oldPoses) solved.push({
             name: '${p.name}',
             channel: '${p.channel}',
@@ -584,39 +562,19 @@ class CellRegistration {
           });
         }
         if (!refining) for (target in targets) for (c in ["A", "B"]) {
-          var available:ReferenceKinematics = solvers.get(c);
-          var solver:motionkit.robot.ManipulatorKinematics = numericOnly ? numerical.get(c) : available;
+          var available = solvers.get(c);
+          if (available == null) throw "No solver for channel " + c;
+          var solver:Null<motionkit.robot.ManipulatorKinematics> = numericOnly ? numerical.get(c) : available;
+          if (solver == null) throw "No numerical solver for channel " + c;
           var exact:Null<motionkit.robot.EaikKinematics> = numericOnly ? null : available.exact;
           var selected:Null<Array<Float>> = null, reason = "unreachable_from_study_seeds", witness:Dynamic = null;
           var selectedYaw = 0.0;
           for (roll in [0.0, Math.PI / 2, Math.PI, 3 * Math.PI / 2]) {
-            var orientation = AssemblyFrames.compose({
-              x: 0.0,
-              y: 0.0,
-              z: 0.0,
-              qx: 0.0,
-              qy: 0.0,
-              qz: Math.sin(roll / 2),
-              qw: Math.cos(roll / 2)
-            },
-              {
-                x: 0.0,
-                y: 0.0,
-                z: 0.0,
-                qx: target.frame.qx,
-                qy: target.frame.qy,
-                qz: target.frame.qz,
-                qw: target.frame.qw
-              });
-            var rolled = {
-              x: target.frame.x,
-              y: target.frame.y,
-              z: target.frame.z,
-              qx: orientation.qx,
-              qy: orientation.qy,
-              qz: orientation.qz,
-              qw: orientation.qw
-            };
+            var orientation = AssemblyFrames.compose(new AssemblyFrame(0.0, 0.0, 0.0, 0.0, 0.0, Math.sin(roll / 2),
+              Math.cos(roll / 2)),
+              new AssemblyFrame(0.0, 0.0, 0.0, target.frame.qx, target.frame.qy, target.frame.qz, target.frame.qw));
+            var rolled = new AssemblyFrame(target.frame.x, target.frame.y, target.frame.z, orientation.qx,
+              orientation.qy, orientation.qz, orientation.qw);
             var wanted = pose(AssemblyFrames.compose(baseInverse, rolled));
             var tolerance = new IkTolerance(1e-6, 1e-6, 400, 0.005);
             var options:Array<Array<Float>> = exact == null ? solver.sampleCandidates(wanted,
@@ -680,11 +638,14 @@ class CellRegistration {
               && p.channel == spec.channel) p][0];
             var lower = [for (p in solved) if (p.name == spec.station + "-approach" && p.channel == spec.channel) p][0];
             var stage = [for (p in solved) if (p.name == "outside staging" && p.channel == spec.from) p][0];
-            var oldUpper = upper.q.copy(), oldLower = lower.q.copy();
-            var selection = OriginalOutfeedBranches.select(solvers.get(spec.channel),
-              stage.q,
-              upper.q,
-              lower.q,
+            var upperQ = upper.q, lowerQ = lower.q, stageQ = stage.q, solver = solvers.get(spec.channel);
+            if (upperQ == null || lowerQ == null || stageQ == null || solver == null)
+              throw "Outfeed refinement needs solved poses for " + spec.station;
+            var oldUpper = upperQ.copy(), oldLower = lowerQ.copy();
+            var selection = OriginalOutfeedBranches.select(solver,
+              stageQ,
+              upperQ,
+              lowerQ,
               [for (holding in ["empty", "A", "B", "AB"]) world("Closed", holding)]);
             if (selection.clearance != null) {
               upper.q = selection.clearance;
@@ -701,22 +662,24 @@ class CellRegistration {
               != null ? "both segments clear" : "unproven"));
             _ = std.io.Stdio.stdout().flush();
           }
-          for (p in solved) if (p.q != null
-            && (p.name.endsWith("-approach") || p.name.endsWith("-clearance") || p.name == "outside staging"))
-            waypointPool.push(p.q);
+          for (p in solved) if (p.name.endsWith("-approach") || p.name.endsWith("-clearance")
+            || p.name == "outside staging") {
+            var q = p.q;
+            if (q != null) waypointPool.push(q);
+          }
           var goals:Map<String, Array<Float>> = [];
           for (p in solved) if (p.name == "vise-approach" && p.q != null) goals.set(p.channel, p.q);
           portal = OriginalPortalWaypoints.generate(solvers,
             goals,
             base,
             [for (holding in ["empty", "A", "B", "AB"]) world("Open", holding)]);
-          var portalPoints:Array<Array<Float>> = portal.points;
+          var portalPoints:Array<Array<Float>> = StudyInput.table(portal.points, "points");
           for (q in portalPoints) waypointPool.push(q);
           println("Original front-entry waypoint IK: " + portalPoints.length + " clear configurations");
           _ = std.io.Stdio.stdout().flush();
-          var oldRoutes:Array<Dynamic> = baseline.routes;
+          var oldRoutes:Array<Dynamic> = StudyInput.rows(baseline.routes, "routes");
           for (r in oldRoutes) if (r.continuous != null && r.continuous.clear == true) {
-            var path:Array<Array<Float>> = r.path;
+            var path:Array<Array<Float>> = StudyInput.table(r.path, "path");
             for (q in path) waypointPool.push(q);
           }
         }
@@ -746,12 +709,13 @@ class CellRegistration {
           }
           var routePath:Null<Array<Array<Float>>> = null, proof:Dynamic = null, planner:Dynamic = null;
           if (refining) {
-            var oldRoutes:Array<Dynamic> = baseline.routes;
+            var oldRoutes:Array<Dynamic> = StudyInput.rows(baseline.routes, "routes");
             var old:Dynamic = oldRoutes[routes.length];
-            states = old.states;
+            states = StudyInput.rows(old.states, "states");
             var checks = [for (holding in ["empty", "A", "B", "AB"]) world('${request.door}', holding)];
             if (old.continuous != null && old.continuous.clear == true) {
-              var oldPath:Array<Array<Float>> = old.path;
+              if (start == null || end == null) throw "Previously clear original route lost an endpoint pose";
+              var oldPath:Array<Array<Float>> = StudyInput.table(old.path, "path");
               routePath = [for (q in oldPath) q.copy()];
               routePath[0] = start;
               routePath[routePath.length - 1] = end;
@@ -776,7 +740,9 @@ class CellRegistration {
           }
           if (planning && !refining && start != null && end != null) {
             var checks = [for (holding in ["empty", "A", "B", "AB"]) world('${request.door}', holding)];
-            var space = new RegisteredRouteSpace(arms.get("A"), checks);
+            var arm = arms.get("A");
+            if (arm == null) throw "No registered arm for channel A";
+            var space = new RegisteredRouteSpace(arm, checks);
             if (space.invalid(start) == null && space.invalid(end) == null) {
               routePath = [start, end];
               proof = curveReview(checks, routePath);
@@ -849,7 +815,7 @@ class CellRegistration {
       var examined:Array<Dynamic> = [];
       if (planning) {
         function continuousCount(candidate:Dynamic):Int {
-          var routes:Array<Dynamic> = candidate.routes;
+          var routes:Array<Dynamic> = StudyInput.rows(candidate.routes, "routes");
           return [for (route in routes) if (route.continuous != null && route.continuous.clear == true) route].length;
         }
         examined = [for (candidate in modelReports) {
@@ -862,7 +828,8 @@ class CellRegistration {
         modelReports = [modelReports[0]];
         var best = modelReports[0], poses:Array<RegisteredPose> = cast best.poses;
         var stage = [for (p in poses) if (p.name == "outside staging" && p.channel == "A" && p.q != null) p];
-        var visible = stage.length > 0 ? stage[0].q : id.startsWith("zeroerr") ? [
+        var staged = stage.length > 0 ? stage[0].q : null;
+        var visible = staged != null ? staged : id.startsWith("zeroerr") ? [
           0.2,
           -0.8,
           1.0,
@@ -885,7 +852,8 @@ class CellRegistration {
           (cast config.pedestalWidthMm:Float) / 1000,
           seats);
       }
-      var selectedSolver:ReferenceKinematics = solvers.get("A");
+      var selectedSolver = solvers.get("A");
+      if (selectedSolver == null) throw "No solver for channel A";
       reports.push({
         model: id,
         sourceFingerprint: sourceHash,

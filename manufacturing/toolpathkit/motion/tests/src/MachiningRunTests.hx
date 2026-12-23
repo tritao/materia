@@ -76,9 +76,9 @@ class MachiningRunTests {
     controlledOps.insert(firstMove + 1, ToolpathOp.Coolant(true, false, Provenance.cam(90)));
     controlledOps.insert(controlledOps.length - 2, ToolpathOp.Coolant(false, false, Provenance.cam(90)));
     var lowered = ToolpathMotion.lower(new ToolpathProgram(controlledOps, cam.tools, cam.setups), binding);
-    var program:MotionProgram = cast lowered.program;
+    var program:MotionProgram = lowered.program ?? throw new Exception("Missing program");
     if (program == null) throw "CAM pocket did not lower";
-    var baselineProgram:MotionProgram = cast baseline.program;
+    var baselineProgram:MotionProgram = baseline.program ?? throw new Exception("Missing baseline program");
     if (program.ops.length != baselineProgram.ops.length) throw "coolant changes added exact stops to the CAM pocket";
     var hasCoolantEvent = false;
     for (op in program.ops) switch op {
@@ -193,7 +193,8 @@ class MachiningRunTests {
       new ToolLibrary(),
       [setup]),
       binding);
-    var faultRun = new MachiningRun(new MachiningRecipe(0.01), cast faultPath.program, motion, binding.channels);
+    var faultRun = new MachiningRun(new MachiningRecipe(0.01),
+      faultPath.program ?? throw new Exception("Missing program"), motion, binding.channels);
     faultRun.start();
     var active = false;
     for (_ in 0...500) {
@@ -283,7 +284,7 @@ class MachiningRunTests {
     var cam = new CamJob(0.014, 12000).pocket(contour, new Tool(3, 0.0, 0.002), 0.009, 0.01,
       0.001).finish(new Setup("1",
       new Vec3(0, 0, 0)));
-    var program:MotionProgram = cast ToolpathMotion.lower(cam, binding).program;
+    var program:MotionProgram = ToolpathMotion.lower(cam, binding).program ?? throw new Exception("Missing program");
     var motion = new ManipulatorMotion(robot,
       new ToolpathMotionBinding(binding,
       blueprint,

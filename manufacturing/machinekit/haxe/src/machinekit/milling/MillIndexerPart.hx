@@ -1,8 +1,9 @@
 package machinekit.milling;
 
 import cadkit.InertiaTensor;
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 import materia.assembly.AssemblyFrames as F;
@@ -136,44 +137,42 @@ class MillIndexerPart extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var h = spec.number("centreHeight"), bore = spec.number("bore") / 2, along = Vector.X();
-    switch role {
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var h = spec.number("centreHeight"), bore = spec.number("bore") / 2;
+    /** A cylinder about A at height `z`, from x0 to x1. */
+    function about(radius:Float, z:Float, x0:Float, x1:Float):Feature
+      return b.cylinderAlong(new Vector(0, 0, z), Vector.X(), radius, x0, x1);
+    return switch role {
       case "body":
-        var t = spec.number("faceThickness"), length = spec.number("bodyLength"), width = spec.number("bodyWidth");
-        var motor = spec.number("motorWidth"), back = -t - length;
-        var envelope = Solids.union([
-          Solids.named(Part.box(length, width, h).translated(new Vector(back + length / 2, 0, 0)), "pedestal"),
-          Solids.named(Part.cylinderAlong(spec.number("housingRadius"), new Vector(back, 0, h), along, length),
-            "housing"),
-          Solids.named(Part.box(length, motor,
-            spec.number("motorHeight")).translated(new Vector(back + length / 2, -width / 2 - motor / 2, 0)),
-            "motor-box")
+        var front = -spec.number("faceThickness"),
+          back = front - spec.number("bodyLength"),
+          side = spec.number("bodyWidth") / 2;
+        var envelope = b.unionAll([
+          b.label(b.boxBetween(back, front, -side, side, 0, h), "Pedestal"),
+          b.label(about(spec.number("housingRadius"), h, back, front), "Housing"),
+          b.label(b.boxBetween(back, front, -side - spec.number("motorWidth"), -side, 0, spec.number("motorHeight")),
+            "Motor box")
         ]);
-        return Solids.cut(envelope,
-          [Solids.named(Part.cylinderAlong(bore, new Vector(back - 1, 0, h), along, length + 2), "bore")]);
+        b.label(b.cutAll(b.label(envelope, "Rotary body"), [about(bore, h, back - 1, front + 1)], ["Bore"]),
+          "Bored body");
       case "faceplate":
-        var t = spec.number("faceThickness");
-        return Solids.cut(Solids.named(Part.cylinderAlong(spec.number("faceDiameter") / 2, new Vector(-t, 0, 0), along,
-          t), "faceplate"),
-          [Solids.named(Part.cylinderAlong(bore, new Vector(-t - 1, 0, 0), along, t + 2), "bore")]);
+        var back = -spec.number("faceThickness");
+        b.label(b.cutAll(b.label(about(spec.number("faceDiameter") / 2, 0, back, 0), "Faceplate"),
+          [about(bore, 0, back - 1, 1)], ["Bore"]), "Bored faceplate");
       case "tailstock":
-        var length = spec.number("tailstockLength"),
-          width = spec.number("tailstockWidth"),
-          q = spec.number("quillDiameter") / 2;
-        return Solids.union([
-          Solids.named(Part.box(length, width, h).translated(new Vector(QUILL_REACH + length / 2, 0, 0)), "body"),
-          Solids.named(Part.cylinderAlong(width / 2 - 10, new Vector(QUILL_REACH, 0, h), along, length), "barrel"),
-          Solids.named(Part.cylinderAlong(q, new Vector(10, 0, h), along, QUILL_REACH - 10), "quill"),
-          Solids.named(Part.cylinderAlong(5, new Vector(0, 0, h), along, 10), "centre")
-        ]);
+        var back = QUILL_REACH + spec.number("tailstockLength"), side = spec.number("tailstockWidth") / 2;
+        b.label(b.unionAll([
+          b.label(b.boxBetween(QUILL_REACH, back, -side, side, 0, h), "Body"),
+          b.label(about(side - 10, h, QUILL_REACH, back), "Barrel"),
+          b.label(about(spec.number("quillDiameter") / 2, h, 10, QUILL_REACH), "Quill"),
+          b.label(about(5, h, 0, 10), "Centre")
+        ]), "Tailstock");
       case "chuck":
-        var body = spec.number("chuckLength") - JAW_LENGTH;
-        return Solids.cut(Solids.named(Part.cylinderAlong(spec.number("chuckDiameter") / 2, new Vector(0, 0, 0), along,
-          body), "chuck"),
-          [Solids.named(Part.cylinderAlong(bore, new Vector(-1, 0, 0), along, body + 2), "bore")]);
+        var front = spec.number("chuckLength") - JAW_LENGTH;
+        b.label(b.cutAll(b.label(about(spec.number("chuckDiameter") / 2, 0, 0, front), "Chuck"),
+          [about(bore, 0, -1, front + 1)], ["Bore"]), "Bored chuck");
       default:
-        return Part.box(JAW_LENGTH, 24, jawSpan(parameterNumber("grip"))).translated(new Vector(JAW_LENGTH / 2, 0, 0));
+        b.label(b.boxBetween(0, JAW_LENGTH, -12, 12, 0, jawSpan(parameterNumber("grip"))), "Jaw");
     }
   }
 }

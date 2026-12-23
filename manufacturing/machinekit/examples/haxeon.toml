@@ -1,9 +1,7 @@
 version = 1
 entry = "MotorShaftBearingsPreview"
 sources = ["MotorShaftBearings.hx", "MotorShaftBearingsPreview.hx"]
-sourceRoots = [".", "${workspace}/machines/flexspline-hobber/machine", "${workspace}/machines/flexspline-hobber/scenes", "${workspace}/machines/flexspline-hobber/checks", "${workspace}/machines/flexspline-hobber/studies"]
-target = "host"
-nullSafety = "strict"
+sourceRoots = ["."]
 outputDir = "build"
 
 [package]
@@ -15,4 +13,4 @@ machinekit = { workspace = true }
 projectkit = { workspace = true }
 
 [lint]
-disable = ["no-unsafe-cast", "no-dynamic"]
+disable = ["no-unsafe-cast"]

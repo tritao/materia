@@ -257,6 +257,14 @@ class FrameAssembly {
     return body;
   }
 
+  /** The members `names` recorded in `b` and joined into one body labelled `label`, each member's steps grouped under its name. */
+  public function recordMembers(b:cadkit.parametric.recording.DocumentBuilder, names:Array<String>,
+      label:String):cadkit.parametric.Feature {
+    var bodies:Array<cadkit.parametric.Feature> = [];
+    for (name in names) b.group(name, () -> bodies.push(b.label(recordMember(b, name), "Member")));
+    return bodies.length == 1 ? bodies[0] : b.label(b.unionAll(bodies), label);
+  }
+
   /** Cut lengths aggregated by profile designation, in first-used order. */
   public function cutList():Array<CutListLine> {
     var byDesignation:Map<String, CutListLine> = new Map();

@@ -172,30 +172,30 @@ class ToolingPresentation {
       case Note:
         if (step.id.startsWith("release-")) {
           {
-            id:step.id,
-              title:"Secure tooling and protection",
-              instruction:"Secure the declared fixings, bonds and threaded protection to the approved process before pouring.",
-              view:step.view,
-              highlight:step.highlight,
-              action:step.action
+            id: step.id,
+            title: "Secure tooling and protection",
+            instruction: "Secure the declared fixings, bonds and threaded protection to the approved process before pouring.",
+            view: step.view,
+            highlight: step.highlight,
+            action: step.action
           };
         } else if (step.id == "flip-to-service") {
           {
-            id:step.id,
-              title:"Set the assembly orientation",
-              instruction:"Set the tooling assembly orientation using the approved handling plan.",
-              view:step.view,
-              highlight:step.highlight,
-              action:step.action
+            id: step.id,
+            title: "Set the assembly orientation",
+            instruction: "Set the tooling assembly orientation using the approved handling plan.",
+            view: step.view,
+            highlight: step.highlight,
+            action: step.action
           };
         } else if (step.id == "withdraw-cured-casting") {
           {
-            id:step.id,
-              title:"Confirm the casting setup",
-              instruction:"Confirm the empty cavity and permanent insert setup before assembling the surrounding tooling.",
-              view:step.view,
-              highlight:step.highlight,
-              action:step.action
+            id: step.id,
+            title: "Confirm the casting setup",
+            instruction: "Confirm the empty cavity and permanent insert setup before assembling the surrounding tooling.",
+            view: step.view,
+            highlight: step.highlight,
+            action: step.action
           };
         } else step;
       case _:

@@ -1,0 +1,14 @@
+version = 1
+sourceRoots = ["."]
+rootPackage = "hobber"
+
+[package]
+name = "flexspline-hobber-parts"
+
+[dependencies]
+cadkit = { workspace = true }
+gearkit = { workspace = true }
+machinekit = { workspace = true }
+manufacturingkit = { workspace = true }
+projectkit = { workspace = true }
+spatialkit = { workspace = true }

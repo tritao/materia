@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Builds and installs the pinned OCCT once into the shared cache that cadkit/CMakeLists.txt searches, so no checkout
+# Builds and installs the pinned OCCT once into the shared cache that core/cadkit/CMakeLists.txt searches, so no checkout
 # has to compile it (about an hour). Does nothing when the prefix already exists.
 #
-#   cadkit/scripts/build-occt-prefix.sh [--jobs N] [--print-prefix]
+#   core/cadkit/scripts/build-occt-prefix.sh [--jobs N] [--print-prefix]
 #
 # The prefix is <checkout>/../materia-cache/occt-<revision>-release, where <revision> is the last commit that touched
 # core/cadkit/third_party/occt. Set MATERIA_CACHE_DIR to use another cache directory.
@@ -51,7 +51,7 @@ build="$cache/build-occt-$revision-release"
 mkdir -p "$cache"
 echo "Building OCCT $revision into $prefix (build tree: $build)"
 
-# The same toolkit selection as cadkit/CMakeLists.txt uses when it compiles OCCT itself.
+# The same toolkit selection as core/cadkit/CMakeLists.txt uses when it compiles OCCT itself.
 cmake -S "$repo_root/core/cadkit/third_party/occt" -B "$build" -G Ninja \
 	-DCMAKE_BUILD_TYPE=Release \
 	-DCMAKE_INSTALL_PREFIX="$prefix" \

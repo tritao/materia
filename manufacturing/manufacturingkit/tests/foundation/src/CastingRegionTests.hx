@@ -54,7 +54,7 @@ class CastingRegionTests {
     rejects(() -> C.snapshot(raw), "Unexpected casting record fields");
     rejects(() -> C.snapshot(materia.project.CanonicalJson.toJsonValue({kind: "bounds", box: {}})),
       "Unknown casting region kind");
-    rejects(() -> C.snapshot(materia.project.CanonicalJson.toJsonValue({kind: "union", regions: new Array<Dynamic>()})),
+    rejects(() -> C.snapshot(materia.project.CanonicalJson.toJsonValue({kind: "union", regions: new Array<Any>()})),
       "Invalid casting region operand count");
     rejects(() -> C.copy(CastingRegion.Drafted("bad-former",
       materia.casting.CastingProfiles.roundedRectangle(-20, -15, 40, 30, 1),

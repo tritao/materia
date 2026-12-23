@@ -14,14 +14,13 @@ class ComparisonProject {
   static function scaled(frame:AssemblyFrame, factor:Float):AssemblyFrame return new AssemblyFrame(frame.x * factor,
     frame.y * factor, frame.z * factor, frame.qx, frame.qy, frame.qz, frame.qw);
   static function streamScaled(bytes:Bytes, factor:Float):Bytes {
-    if (bytes == null) return null;
     var output = Bytes.alloc(bytes.length);
     for (i in 0...(bytes.length / 8).toInt()) output.setDouble(i * 8, bytes.getDouble(i * 8) * factor);
     return output;
   }
   public static function source(id:String):SceneArtifactData {
     if (id == "zeroerr-unrestricted") {
-      var scene = source("zeroerr"), definition:AssemblyDefinition = scene.assemblyDefinition;
+      var scene = source("zeroerr"), definition:AssemblyDefinition = SceneDefinitions.of(scene);
       for (j in definition.joints) if (j.type == "revolute") {
         j.limits.lower = null;
         j.limits.upper = null;
@@ -82,7 +81,7 @@ class ComparisonProject {
   public static function taskSamples(id:String):Array<Array<Float>> {
     var raw:Dynamic = cadkit.parametric.DocumentCodec
       .parseJson(std.fs.Files.readText(ROOT + "/comparison/" + id + "-task.json").unwrap());
-    var rows:Array<Array<Float>> = raw.samples;
+    var rows:Array<Array<Float>> = StudyInput.table(raw.samples, "samples");
     if (rows == null || rows.length != 21) throw "Comparison task requires 21 samples";
     for (row in rows) {
       if (row.length != 6) throw "Comparison task requires six coordinates";
@@ -202,19 +201,23 @@ class ComparisonProject {
     };
   }
   public static function withTool(scene:SceneArtifactData):SceneArtifactData {
-    var definition:AssemblyDefinition = scene.assemblyDefinition;
+    var definition:AssemblyDefinition = SceneDefinitions.of(scene);
     var terminal = [for (occurrence in definition.occurrences) for (component in definition.definitions)
       if (component.id == occurrence.definition && component.robotFlangeConnector != null) occurrence];
     if (terminal.length != 1) throw "Comparison source needs exactly one flange";
     var flange = terminal[0];
     var component = [for (d in definition.definitions) if (d.id == flange.definition) d][0];
-    var connector = [for (c in component.connectors) if (c.name == component.robotFlangeConnector) c][0];
+    var flangeConnector = component.robotFlangeConnector;
+    if (flangeConnector == null) throw "Comparison source flange has no connector";
+    var connector = [for (c in component.connectors) if (c.name == flangeConnector) c][0];
     var factor = 1 / scene.metresPerUnit;
     var part = tool("comparison-tool");
     part.vertices = streamScaled(part.vertices, factor);
     part.volume = (cast part.volume:Float) * Math.pow(factor, 3);
     part.centerOfMass = [0.0, 0.0, 0.075 * factor];
-    part.inertia = [for (v in part.inertia) v * Math.pow(factor, 5)];
+    var inertia = part.inertia;
+    if (inertia == null) throw "Comparison tool needs a geometric inertia";
+    part.inertia = [for (v in inertia) v * Math.pow(factor, 5)];
     // The physical mass/inertia fields are already SI and remain unchanged.
     scene.parts.push(part);
     definition.definitions.push({
@@ -234,7 +237,7 @@ class ComparisonProject {
       type: "fixed",
       role: "tree",
       parent: flange.id,
-      parentConnector: component.robotFlangeConnector,
+      parentConnector: flangeConnector,
       child: part.id,
       childConnector: "origin",
       axis: new AssemblyVector(0, 0, 1),
@@ -245,8 +248,8 @@ class ComparisonProject {
   }
   public static function append(target:SceneArtifactData,
       source:SceneArtifactData, prefix:String, mount:AssemblyFrame):Void {
-    var definition:AssemblyDefinition = source.assemblyDefinition;
-    var out:AssemblyDefinition = target.assemblyDefinition;
+    var definition:AssemblyDefinition = SceneDefinitions.of(source);
+    var out:AssemblyDefinition = SceneDefinitions.of(target);
     var factor = source.metresPerUnit;
     if (definition.assemblies != null
       && definition.assemblies.length > 0 || definition.couplings != null && definition.couplings.length > 0
@@ -255,7 +258,8 @@ class ComparisonProject {
     for (part in source.parts) {
       part.id = prefix + part.id;
       part.vertices = streamScaled(part.vertices, factor);
-      part.edgeSegments = streamScaled(part.edgeSegments, factor);
+      var edgeSegments = part.edgeSegments;
+      if (edgeSegments != null) part.edgeSegments = streamScaled(edgeSegments, factor);
       if (part.volume != null) part.volume = (cast part.volume:Float) * Math.pow(factor, 3);
       if (part.centerOfMass != null) part.centerOfMass = [for (v in part.centerOfMass) v * factor];
       if (part.inertia != null) part.inertia = [for (v in part.inertia) v * Math.pow(factor, 5)];
@@ -327,11 +331,11 @@ class ComparisonProject {
         rotation.qz, rotation.qw);
       append(target, source, ids[i] + "/", placement);
     }
-    AssemblyDefinitionCodec.validate(target.assemblyDefinition);
-    var state = new cadkit.modeling.AssemblyState(target.assemblyDefinition);
+    AssemblyDefinitionCodec.validate(SceneDefinitions.of(target));
+    var state = new cadkit.modeling.AssemblyState(SceneDefinitions.of(target));
     for (id in ids) {
       var q = taskSamples(id)[0];
-      var merged:AssemblyDefinition = target.assemblyDefinition;
+      var merged:AssemblyDefinition = SceneDefinitions.of(target);
       var moving = [for (j in merged.joints) if (j.id.startsWith(id + "/") && j.type != "fixed") j];
       for (i in 0...moving.length) state.setJoint(moving[i].id, q[i]);
     }

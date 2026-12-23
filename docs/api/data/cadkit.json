@@ -16,8 +16,9 @@
       {
        "name": "status",
        "kind": "var",
-       "signature": ":Dynamic",
-       "final": true
+       "signature": ":Null<Result>",
+       "final": true,
+       "doc": "The native result code; null when the call failed before it reached the kernel (an unreadable file)."
       },
       {
        "name": "operation",
@@ -34,12 +35,12 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(status:Dynamic, operation:String, diagnostic:Null<String>)"
+       "signature": "(status:Null<Result>, operation:String, diagnostic:Null<String>)"
       },
       {
        "name": "failure",
        "kind": "method",
-       "signature": "(status:Dynamic, operation:String, diagnostic:Null<String>):CadKitError",
+       "signature": "(status:Null<Result>, operation:String, diagnostic:Null<String>):CadKitError",
        "static": true,
        "doc": "What a checked CadKit call throws for the failed `status`."
       }
@@ -6036,7 +6037,7 @@
       {
        "name": "setTypedDefault",
        "kind": "method",
-       "signature": "(name:String, value:Dynamic):Void"
+       "signature": "(name:String, value:DefinitionValue):Void"
       },
       {
        "name": "setUserEditedDefault",
@@ -6047,7 +6048,7 @@
       {
        "name": "setUserEditedTypedDefault",
        "kind": "method",
-       "signature": "(name:String, value:Dynamic):Void"
+       "signature": "(name:String, value:DefinitionValue):Void"
       },
       {
        "name": "restoreEditedMarker",
@@ -6057,7 +6058,7 @@
       {
        "name": "restoreDefault",
        "kind": "method",
-       "signature": "(name:String, value:Dynamic, revision:Int, editedByUser:Bool):Void"
+       "signature": "(name:String, value:DefinitionValue, revision:Int, editedByUser:Bool):Void"
       },
       {
        "name": "restoreRevision",
@@ -6120,7 +6121,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(doc:Document, d:Definition, n:String, b:Dynamic, be:Bool, br:Int, a:Dynamic, ae:Bool, ar:Int)"
+       "signature": "(doc:Document, d:Definition, n:String, b:DefinitionValue, be:Bool, br:Int, a:DefinitionValue, ae:Bool, ar:Int)"
       },
       {
        "name": "undo",
@@ -6239,7 +6240,7 @@
       {
        "name": "defaultValue",
        "kind": "var",
-       "signature": "(default, null):Dynamic"
+       "signature": "(default, null):DefinitionValue"
       },
       {
        "name": "editedByUser",
@@ -6250,7 +6251,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(name:String, kind:String, unit:String, defaultValue:Dynamic, ?allowedValues:Array<String>, editedByUser:Bool = false)"
+       "signature": "(name:String, kind:String, unit:String, defaultValue:DefinitionValue, ?allowedValues:Array<String>, editedByUser:Bool = false)"
       },
       {
        "name": "boolean",
@@ -6276,14 +6277,20 @@
        "signature": "():Bool"
       },
       {
+       "name": "authoredValue",
+       "kind": "method",
+       "signature": "():DefinitionValue",
+       "doc": "The default in the input's own unit, as it was authored."
+      },
+      {
        "name": "normalize",
        "kind": "method",
-       "signature": "(value:Dynamic, ?sourceUnit:String):Dynamic"
+       "signature": "(value:DefinitionValue, ?sourceUnit:String):DefinitionValue"
       },
       {
        "name": "restore",
        "kind": "method",
-       "signature": "(value:Dynamic, editedByUser:Bool):Void"
+       "signature": "(value:DefinitionValue, editedByUser:Bool):Void"
       }
      ]
     },
@@ -6426,6 +6433,28 @@
        "name": "outputNames",
        "kind": "method",
        "signature": "():Array<String>"
+      }
+     ]
+    },
+    {
+     "name": "DefinitionValue",
+     "kind": "abstract",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/DefinitionInput.hx",
+     "underlying": "Any",
+     "doc": "What a definition input or an instance override holds: a Bool, an Int, a Float in canonical units, or a text or token String.",
+     "fields": [
+      {
+       "name": "fromJson",
+       "kind": "method",
+       "signature": "(value:JsonValue):DefinitionValue",
+       "static": true,
+       "doc": "The scalar a document's JSON holds; a null, list or object is not an input value."
+      },
+      {
+       "name": "toFloat",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "The number a numeric input holds."
       }
      ]
     },
@@ -6677,7 +6706,7 @@
       {
        "name": "setDefinitionDefaultTyped",
        "kind": "method",
-       "signature": "(definition:Definition, name:String, value:Dynamic):Void"
+       "signature": "(definition:Definition, name:String, value:DefinitionValue):Void"
       },
       {
        "name": "setUserEditedDefinitionDefault",
@@ -6687,12 +6716,12 @@
       {
        "name": "setUserEditedDefinitionDefaultTyped",
        "kind": "method",
-       "signature": "(definition:Definition, name:String, value:Dynamic):Void"
+       "signature": "(definition:Definition, name:String, value:DefinitionValue):Void"
       },
       {
        "name": "restoreDefinitionDefault",
        "kind": "method",
-       "signature": "(definition:Definition, name:String, value:Dynamic, revision:Int, editedByUser:Bool):Void"
+       "signature": "(definition:Definition, name:String, value:DefinitionValue, revision:Int, editedByUser:Bool):Void"
       },
       {
        "name": "setInstanceOverride",
@@ -6702,7 +6731,7 @@
       {
        "name": "setInstanceOverrideTyped",
        "kind": "method",
-       "signature": "(instance:InstanceElement, name:String, value:Dynamic):Void"
+       "signature": "(instance:InstanceElement, name:String, value:DefinitionValue):Void"
       },
       {
        "name": "removeInstanceOverride",
@@ -6712,7 +6741,7 @@
       {
        "name": "restoreInstanceOverride",
        "kind": "method",
-       "signature": "(instance:InstanceElement, name:String, value:Dynamic):Void"
+       "signature": "(instance:InstanceElement, name:String, value:Null<DefinitionValue>):Void"
       },
       {
        "name": "createElement",
@@ -7337,8 +7366,9 @@
       {
        "name": "parseJson",
        "kind": "method",
-       "signature": "(text:String):Dynamic",
-       "static": true
+       "signature": "(text:String):Null<Any>",
+       "static": true,
+       "doc": "JSON `text` as plain values, for a caller that reads a record of its own shape; prefer `parseJsonValue`."
       },
       {
        "name": "parseJsonValue",
@@ -7369,13 +7399,13 @@
       {
        "name": "toJsonValue",
        "kind": "method",
-       "signature": "(value:Dynamic):JsonValue",
+       "signature": "(value:Null<Any>):JsonValue",
        "static": true
       },
       {
        "name": "fromJson",
        "kind": "method",
-       "signature": "(value:JsonValue):Dynamic",
+       "signature": "(value:JsonValue):Null<Any>",
        "static": true
       },
       {
@@ -7584,7 +7614,7 @@
       {
        "name": "setDefinitionDefaultTyped",
        "kind": "method",
-       "signature": "(doc:Document, definition:Definition, name:String, value:Dynamic, userEdited:Bool):Void",
+       "signature": "(doc:Document, definition:Definition, name:String, value:DefinitionValue, userEdited:Bool):Void",
        "static": true
       },
       {
@@ -7596,7 +7626,7 @@
       {
        "name": "setInstanceOverrideTyped",
        "kind": "method",
-       "signature": "(doc:Document, instance:InstanceElement, name:String, value:Dynamic):Void",
+       "signature": "(doc:Document, instance:InstanceElement, name:String, value:DefinitionValue):Void",
        "static": true
       },
       {
@@ -7608,7 +7638,7 @@
       {
        "name": "restoreInstanceOverride",
        "kind": "method",
-       "signature": "(doc:Document, instance:InstanceElement, name:String, value:Dynamic):Void",
+       "signature": "(doc:Document, instance:InstanceElement, name:String, value:Null<DefinitionValue>):Void",
        "static": true
       }
      ]
@@ -10462,7 +10492,7 @@
       {
        "name": "typedOverrideValue",
        "kind": "method",
-       "signature": "(name:String):Dynamic"
+       "signature": "(name:String):Null<DefinitionValue>"
       },
       {
        "name": "overrideNames",
@@ -10477,7 +10507,7 @@
       {
        "name": "resolvedValue",
        "kind": "method",
-       "signature": "(name:String):Dynamic"
+       "signature": "(name:String):DefinitionValue"
       },
       {
        "name": "resolvedBoolean",
@@ -10502,7 +10532,7 @@
       {
        "name": "setTypedOverride",
        "kind": "method",
-       "signature": "(name:String, value:Dynamic):Void"
+       "signature": "(name:String, value:DefinitionValue):Void"
       },
       {
        "name": "connector",
@@ -10528,7 +10558,7 @@
       {
        "name": "restoreOverride",
        "kind": "method",
-       "signature": "(name:String, value:Dynamic):Void"
+       "signature": "(name:String, value:Null<DefinitionValue>):Void"
       },
       {
        "name": "restoreDefinitionId",
@@ -10548,7 +10578,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(d:Document, i:InstanceElement, n:String, b:Dynamic, a:Dynamic)"
+       "signature": "(d:Document, i:InstanceElement, n:String, b:Null<DefinitionValue>, a:Null<DefinitionValue>)"
       },
       {
        "name": "undo",
@@ -13451,13 +13481,14 @@
       {
        "name": "value",
        "kind": "var",
-       "signature": ":Dynamic",
+       "signature": ":TypedPropertyValue",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(name:String, type:String, value:Dynamic, ?unit:String, ?tokenDomain:String, ?metadata:Dynamic)"
+       "signature": "(name:String, type:String, value:Null<Any>, ?unit:String, ?tokenDomain:String, ?metadata:Any)",
+       "doc": "`value` is checked against `type`; for an unknown type it and `metadata` may be any JSON-compatible value."
       },
       {
        "name": "boolean",
@@ -13520,6 +13551,13 @@
        "signature": "(other:Null<TypedProperty>):Bool"
       }
      ]
+    },
+    {
+     "name": "TypedPropertyValue",
+     "kind": "abstract",
+     "file": "core/cadkit/haxe/src/cadkit/parametric/TypedProperty.hx",
+     "underlying": "Any",
+     "doc": "What a property holds, by its type: a Bool, Int, String or Float, a `PersistentReference`, a `Placement`, or for a type\nthis layer does not know the `JsonValue` it was given."
     },
     {
      "name": "UnitConversion",

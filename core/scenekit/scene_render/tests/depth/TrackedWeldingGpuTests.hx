@@ -378,7 +378,7 @@ class TrackedWeldingGpuTests {
       if (mode == "arc-loss") {
         check(injected && trial.completed() && trial.restarts() == 1,
           'Tracked arc loss must complete through exactly one shared recovery: ${trial.failure()}');
-        var process:processkit.ProcessRun = cast trial.current;
+        var process:processkit.ProcessRun = trial.current ?? throw new Exception("Missing process");
         check(Math.abs(process.lastProgramStart - Math.max(0.0, process.interruptedAt - process.recipe.recoveryBackoff))
           < 1e-9, "Tracked recovery must reuse the actual interrupted-distance backoff");
       } else if (mode == "crater-dropout") {

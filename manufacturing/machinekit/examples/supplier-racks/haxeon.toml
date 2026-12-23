@@ -1,8 +1,6 @@
 version = 1
 entry = "GearRackChecks"
-sourceRoots = ["../../tests/src", ".", "../press-brake", "${workspace}/machines/flexspline-hobber/machine", "${workspace}/machines/flexspline-hobber/scenes", "${workspace}/machines/flexspline-hobber/checks", "${workspace}/machines/flexspline-hobber/studies"]
-target = "host"
-nullSafety = "strict"
+sourceRoots = ["../../tests/src", "."]
 outputDir = "../../../../build/sheet-router-work/rack-proposal-build"
 
 [package]
@@ -17,6 +15,7 @@ collisionkit-native = { workspace = true }
 machinekit = { workspace = true }
 machinekit-eoat-example = { workspace = true }
 machinekit-picking-station-example = { workspace = true }
+machinekit-press-brake-example = { workspace = true }
 machinekit-process = { workspace = true }
 machinekit-robot = { workspace = true }
 manufacturingkit = { workspace = true }

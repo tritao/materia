@@ -32,7 +32,7 @@ class SketchCodecSmoke {
     document.add(new ConstrainedSketchFeature(original));
     var text = DocumentCodec.encode(document);
     var reloaded = DocumentCodec.decode(text, false, false);
-    var feature:ConstrainedSketchFeature = cast reloaded.featureAt(0);
+    var feature = cast(reloaded.featureAt(0), ConstrainedSketchFeature);
     var after = dump(feature.sketch());
     if (before != after)
       failures.push('$name: changed in the round trip\n  before: $before\n  after:  $after');

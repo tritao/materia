@@ -2,7 +2,7 @@
 set -euo pipefail
 
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-haxeon_root="${HAXEON_ROOT:-$repo_root/../haxeon}"
+haxeon_root="${HAXEON_ROOT:-$repo_root/../../haxeon}"
 build_root="${CADKIT_BUILD_ROOT:-$repo_root/build/debug}"
 
 haxe="$haxeon_root/.tools/haxe/haxe"
@@ -22,13 +22,13 @@ mkdir -p "$(dirname -- "$output")"
 	"--entry=$entry" \
 	"--root=$repo_root/haxe/src" \
 	"--root=$repo_root/../projectkit/src" \
-	"--root=$repo_root/../manufacturingkit/haxe/src" \
+	"--root=$repo_root/../../manufacturing/manufacturingkit/haxe/src" \
 	"--root=$repo_root/../kinematicskit/haxe" \
 	"--root=$repo_root/haxe/tests" \
 	"--root=$repo_root/examples/modeling" \
-	"--root=$repo_root/../bimkit/haxe/src" \
-	"--root=$repo_root/../bimkit/haxe/tests" \
-	"--root=$repo_root/../bimkit/examples" \
+	"--root=$repo_root/../../aec/bimkit/haxe/src" \
+	"--root=$repo_root/../../aec/bimkit/haxe/tests" \
+	"--root=$repo_root/../../aec/bimkit/examples" \
 	"--ffi-interface=$repo_root/haxe/abi/CadKit.hxi" \
 	"--ffi-projection=$repo_root/haxe/abi/CadKit.hxmap" \
 	"$repo_root/haxe/tests/$entry.hx"

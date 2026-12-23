@@ -631,14 +631,14 @@ class FoundationToolingTests {
     var features = [for (feature in CastingPatterns.decode(values.token("features"))) {
       if (!declarations.exists(feature.id)) throw "Fixture needs explicit opening declarations: " + feature.id;
       {
-        id:feature.id,
-          kind:feature.kind,
-          geometry:feature.geometry,
-          openings:[for (id in declarations.get(feature.id)) CastingPatterns.face(id)],
-          draft:feature.draft,
-          cornerRadius:feature.cornerRadius,
-          owner:feature.owner,
-          adjustable:feature.adjustable
+        id: feature.id,
+        kind: feature.kind,
+        geometry: feature.geometry,
+        openings: [for (id in declarations.get(feature.id)) CastingPatterns.face(id)],
+        draft: feature.draft,
+        cornerRadius: feature.cornerRadius,
+        owner: feature.owner,
+        adjustable: feature.adjustable
       };
     }];
     return values.copy().setToken("features", CastingPatterns.encode(features));

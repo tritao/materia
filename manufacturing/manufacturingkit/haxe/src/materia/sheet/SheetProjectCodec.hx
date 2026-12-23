@@ -129,33 +129,33 @@ class SheetProjectCodec {
     var requirements = [for (itemValue in arrayField(value, "requirements")) {
       var item = asObject(itemValue, "requirements");
       {
-        id:textField(item, "id"),
-          revision:intField(item, "revision"),
-          fingerprint:textField(item, "fingerprint")
+        id: textField(item, "id"),
+        revision: intField(item, "revision"),
+        fingerprint: textField(item, "fingerprint")
       };
     }];
     var placements = [for (itemValue in arrayField(value, "placements")) {
       var item = asObject(itemValue, "placements");
       {
-        id:textField(item, "id"),
-          requirementId:textField(item, "requirementId"),
-          x:numberField(item, "x"),
-          y:numberField(item, "y"),
-          width:numberField(item, "width"),
-          height:numberField(item, "height"),
-          rotation:intField(item, "rotation"),
-          regionId:textField(item, "regionId")
+        id: textField(item, "id"),
+        requirementId: textField(item, "requirementId"),
+        x: numberField(item, "x"),
+        y: numberField(item, "y"),
+        width: numberField(item, "width"),
+        height: numberField(item, "height"),
+        rotation: intField(item, "rotation"),
+        regionId: textField(item, "regionId")
       };
     }];
     var cuts = [for (itemValue in arrayField(value, "cuts")) {
       var item = asObject(itemValue, "cuts");
       {
-        id:textField(item, "id"),
-          regionId:textField(item, "regionId"),
-          axis:textField(item, "axis"),
-          position:numberField(item, "position"),
-          firstRegionId:textField(item, "firstRegionId"),
-          secondRegionId:textField(item, "secondRegionId")
+        id: textField(item, "id"),
+        regionId: textField(item, "regionId"),
+        axis: textField(item, "axis"),
+        position: numberField(item, "position"),
+        firstRegionId: textField(item, "firstRegionId"),
+        secondRegionId: textField(item, "secondRegionId")
       };
     }];
     var retainedRegionIds = [for (item in arrayField(value, "retainedRegionIds")) textValue(item, "retainedRegionIds")];
@@ -180,22 +180,22 @@ class SheetProjectCodec {
         freePlacements: [for (pValue in arrayField(value, "freePlacements")) {
           var p = asObject(pValue, "freePlacements");
           {
-            id:textField(p, "id"),
-              requirementId:textField(p, "requirementId"),
-              x:numberField(p, "x"),
-              y:numberField(p, "y"),
-              angle:numberField(p, "angle"),
-              loops:decodeShape(field(p, "loops"))
+            id: textField(p, "id"),
+            requirementId: textField(p, "requirementId"),
+            x: numberField(p, "x"),
+            y: numberField(p, "y"),
+            angle: numberField(p, "angle"),
+            loops: decodeShape(field(p, "loops"))
           };
         }],
           remnants: [for (rValue in arrayField(value, "remnants")) {
         var r = asObject(rValue, "remnants");
         {
-          id:textField(r, "id"),
-            x:numberField(r, "x"),
-            y:numberField(r, "y"),
-            width:numberField(r, "width"),
-            height:numberField(r, "height")
+          id: textField(r, "id"),
+          x: numberField(r, "x"),
+          y: numberField(r, "y"),
+          width: numberField(r, "width"),
+          height: numberField(r, "height")
         };
       }]};
     }
@@ -228,7 +228,7 @@ class SheetProjectCodec {
     return [for (loop in array(value))[for (pValue in array(loop)) {
       var p = asObject(pValue, "shape point");
       {
-        x:numberField(p, "x"), y:numberField(p, "y")
+        x: numberField(p, "x"), y: numberField(p, "y")
       };
     }]];
   }
@@ -265,15 +265,15 @@ class SheetProjectCodec {
       "blanks")) {
         var item = asObject(itemValue, "blanks");
         {
-          id:textField(item, "id"), placementId:textField(item, "placementId"), requirementId:textField(item,
-            "requirementId"), partId:textField(item,
-            "partId"), partRevision:intField(item,
-            "partRevision"), sourcePieceId:textField(item,
-            "sourcePieceId"), sourceStockSpecId:textField(item,
-            "sourceStockSpecId"), widthMm:numberField(item,
-            "widthMm"), heightMm:numberField(item,
-            "heightMm"), thicknessMm:numberField(item,
-            "thicknessMm"), materialId:textField(item,
+          id: textField(item, "id"), placementId: textField(item, "placementId"), requirementId: textField(item,
+            "requirementId"), partId: textField(item,
+            "partId"), partRevision: intField(item,
+            "partRevision"), sourcePieceId: textField(item,
+            "sourcePieceId"), sourceStockSpecId: textField(item,
+            "sourceStockSpecId"), widthMm: numberField(item,
+            "widthMm"), heightMm: numberField(item,
+            "heightMm"), thicknessMm: numberField(item,
+            "thicknessMm"), materialId: textField(item,
             "materialId")
         };
       }],

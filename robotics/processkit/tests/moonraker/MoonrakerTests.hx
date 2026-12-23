@@ -9,6 +9,7 @@ import processkit.moonraker.MoonrakerStatus;
 import processkit.moonraker.Sha1;
 import processkit.moonraker.WebSocketFrames;
 import processkit.testing.FakeMoonrakerServer;
+import processkit.testing.ResonanceFixture;
 import std.bytes.Bytes;
 import std.json.Json;
 import std.json.JsonField;
@@ -300,8 +301,8 @@ class MoonrakerTests {
     parallel.close();
 
     // Recorded artifacts are explicitly published in a Moonraker root, not read from Klipper's /tmp.
-    fake.configFiles.set("resonances/spectrum.csv", ResonanceTests.spectrum(57));
-    fake.configFiles.set("resonances/decay x.csv", ResonanceTests.decay(57, 0.085));
+    fake.configFiles.set("resonances/spectrum.csv", ResonanceFixture.spectrum(57));
+    fake.configFiles.set("resonances/decay x.csv", ResonanceFixture.decay(57, 0.085));
     var measured:Null<materia.assembly.BeltCalibration.ResonanceMeasurement> = null;
     processkit.moonraker.ResonanceImport.read(client,
       "config",

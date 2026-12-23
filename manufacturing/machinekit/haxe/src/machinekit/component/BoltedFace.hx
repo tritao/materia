@@ -283,7 +283,7 @@ class PinnedFace {
     return new PinnedFace(id, frame, [for (p in points) {
       var at = AssemblyFrames.transformPoint(inverse, p.x, p.y, p.z);
       {
-        x:at.x, y:at.y
+        x: at.x, y: at.y
       };
     }], diameter, depth, through, drawn, fit);
   }

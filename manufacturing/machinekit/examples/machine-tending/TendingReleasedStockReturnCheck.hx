@@ -13,6 +13,22 @@ import nativekit.sim.SimObject;
 import kinematicskit.*;
 import robotkit.simulation.Simulation;
 
+typedef TendingReturnProof = {
+  var passed:Bool;
+  var edgesChecked:Int;
+  var stockPose:Transform3;
+  var pointReserveMm:Float;
+  var maximumCarrierMismatchMm:Float;
+  var continuous:Bool;
+  var scope:String;
+}
+
+typedef TendingReturnQueryControls = {
+  var positiveControl:TendingReturnProof;
+  var negativeControlRejectsOverlap:Bool;
+  var syntheticQueryOnly:Bool;
+}
+
 /** Recheck only the changed released-stock pair set; never waive a live contact. */
 class TendingReleasedStockReturnCheck {
   static final RESERVE = 0.00012;
@@ -27,7 +43,7 @@ class TendingReleasedStockReturnCheck {
       sim:Simulation,
       stock:SimObject,
       carried:Array<SimObject>,
-      edges:Array<Dynamic>):Dynamic return check(scene,
+      edges:Array<{from:Array<Float>, to:Array<Float>}>):TendingReturnProof return check(scene,
     sim,
     stock,
     carried,
@@ -37,8 +53,8 @@ class TendingReleasedStockReturnCheck {
       sim:Simulation,
       stock:SimObject,
       carried:Array<SimObject>,
-      edges:Array<Dynamic>,
-      released:Transform3):Dynamic {
+      edges:Array<{from:Array<Float>, to:Array<Float>}>,
+      released:Transform3):TendingReturnProof {
     var model = scene.arm.model, kinematic = robotkit.kinematics.RobotKinematics.compile(model);
     var identity:RobotRuntimeIdentity = cast scene.blueprint.identity;
     var reference = new KinematicState(kinematic), armDofs = [for (i in 1...7) kinematic.dofIndex("j" + i)];
@@ -143,7 +159,7 @@ class TendingReleasedStockReturnCheck {
       return value;
     }
     for (edge in edges) {
-      var a = full(cast edge.from), b = full(cast edge.to);
+      var a = full(edge.from), b = full(edge.to);
       if (!space.edgesClear(a.concat(b),
         1)[0]) throw "Measured released-stock return edge is blocked or unproven: " + checked;
       checked++;
@@ -160,10 +176,11 @@ class TendingReleasedStockReturnCheck {
     return result;
   }
   /** Positive and deliberately overlapping QUERY controls; never move a physical object. */
-  public static function controls(scene:TendingElectricSimScene, sim:Simulation, stock:SimObject):Dynamic {
+  public static function controls(scene:TendingElectricSimScene, sim:Simulation,
+      stock:SimObject):TendingReturnQueryControls {
     var q = [for (j in scene.armJoints) sim.jointSample(0, j).get_position()], next = q.copy();
     next[0] += 0.01;
-    var edges:Array<Dynamic> = [{from: q, to: next}], positive = run(scene, sim, stock, [], edges);
+    var edges = [{from: q, to: next}], positive = run(scene, sim, stock, [], edges);
     var identity:RobotRuntimeIdentity = cast scene.blueprint.identity;
     var selected = [for (piece in scene.blueprint.linkCollisionShapes) {
       var pieceId = identity.linkId(piece.link);

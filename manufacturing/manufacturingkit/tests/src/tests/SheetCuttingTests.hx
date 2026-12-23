@@ -63,8 +63,8 @@ class SheetCuttingTests {
     for (region in measured.regions) if (region.id == "right") measuredRight = region;
     check(nominalRight != null && measuredRight != null,
       "nominal and measured validation expose the same remnant region identity");
-    var nominalRegion:materia.sheet.SheetCutRegion = cast nominalRight;
-    var measuredRegion:materia.sheet.SheetCutRegion = cast measuredRight;
+    var nominalRegion:materia.sheet.SheetCutRegion = nominalRight ?? throw new Exception("Missing nominal region");
+    var measuredRegion:materia.sheet.SheetCutRegion = measuredRight ?? throw new Exception("Missing measured region");
     near(nominalRegion.widthMm, 58, "nominal remnant geometry follows the stock specification");
     near(measuredRegion.widthMm, 48, "measured remnant geometry follows the physical sheet");
   }
@@ -120,7 +120,7 @@ class SheetCuttingTests {
     var right:Null<materia.sheet.SheetCutRegion> = null;
     for (region in result.regions) if (region.id == "right") right = region;
     check(right != null, "selected stock tail is an explicit reusable remnant");
-    var retainedRight:materia.sheet.SheetCutRegion = cast right;
+    var retainedRight:materia.sheet.SheetCutRegion = right ?? throw new Exception("Missing retained right");
     check(retainedRight.retained, "selected stock tail is an explicit reusable remnant");
     near(retainedRight.widthMm, 58, "first remnant width includes kerf geometry");
     near(retainedRight.heightMm, 90, "first remnant height follows the cut tree");
@@ -160,7 +160,8 @@ class SheetCuttingTests {
       }]
     };
     var customRoundTrip = SheetProjectCodec.decode(SheetProjectCodec.encode(customRecord));
-    var customMaterials:Array<MaterialDef> = cast customRoundTrip.customMaterials;
+    var customMaterials:Array<MaterialDef> = customRoundTrip.customMaterials
+      ?? throw new Exception("Missing custom materials");
     var customResult = SheetPlanValidator.validate(customRoundTrip.plans[0],
       customRoundTrip.stockSpecs[0],
       [customRoundTrip.requirements[0]],
@@ -230,7 +231,7 @@ class SheetCuttingTests {
     var requirement = inventory.requirement("req-a");
     var partRevision = requirement.partRevision, revision = requirement.revision;
     inventory.editRequirement("req-a", item -> {
-      (item:Dynamic).blankWidth = item.blankWidth + 0.1;
+      item.blankWidth += 0.1;
     });
     var edited = inventory.requirement("req-a");
     check(edited.revision == revision + 1, "editing a blank requirement advances the requirement revision");

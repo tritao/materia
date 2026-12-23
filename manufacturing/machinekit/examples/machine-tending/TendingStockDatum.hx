@@ -2,10 +2,9 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Shared bottom-datum convention; pure math keeps the runtime checks headless. */
 class TendingStockDatum {
-  public static function local(reference:Dynamic, profile:String):AssemblyFrame {
-    var g:Array<Float> = cast reference.grasp, o:Array<Float> = cast reference.offset;
-    if (g == null
-      || o == null || g.length != 3 || o.length != 3) throw "Stock datum requires its reviewed reference frame";
+  public static function local(reference:{grasp:Array<Float>, offset:Array<Float>}, profile:String):AssemblyFrame {
+    var g = reference.grasp, o = reference.offset;
+    if (g.length != 3 || o.length != 3) throw "Stock datum requires its reviewed reference frame";
     for (v in g.concat(o)) if (!Math.isFinite(v)) throw "Stock datum must be finite";
     return switch profile {
       case "reference-side-entry":

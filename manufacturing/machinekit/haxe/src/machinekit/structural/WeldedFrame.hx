@@ -104,9 +104,5 @@ class WeldedFrame extends MachineComponent {
   override public function hasGeometry():Bool return true;
 
   override public function record(b:cadkit.parametric.recording.DocumentBuilder,
-      detail:ComponentDetail):Null<cadkit.parametric.Feature> {
-    var bodies:Array<cadkit.parametric.Feature> = [];
-    for (name in members) b.group(name, () -> bodies.push(b.label(frame.recordMember(b, name), "Member")));
-    return bodies.length == 1 ? bodies[0] : b.label(b.unionAll(bodies), "Weldment");
-  }
+      detail:ComponentDetail):Null<cadkit.parametric.Feature> return frame.recordMembers(b, members, "Weldment");
 }

@@ -1,8 +1,5 @@
-import std.Int64;
 import std.bytes.Bytes;
 import std.json.Json;
-import std.json.JsonField;
-import std.json.JsonObject;
 import std.json.JsonValue;
 /**
  * A minimal binary glTF 2.0 writer: one mesh whose primitives are PBR triangles (optionally with texture
@@ -11,11 +8,11 @@ import std.json.JsonValue;
  */
 class Glb {
   final views:Array<{bytes:Bytes, target:Int}> = [];
-  final accessors:Array<Dynamic> = [];
-  final primitives:Array<Dynamic> = [];
-  final materials:Array<Dynamic> = [];
-  final images:Array<Dynamic> = [];
-  final textures:Array<Dynamic> = [];
+  final accessors:Array<JsonValue> = [];
+  final primitives:Array<JsonValue> = [];
+  final materials:Array<JsonValue> = [];
+  final images:Array<JsonValue> = [];
+  final textures:Array<JsonValue> = [];
   final imageIndex:Map<String, Int> = [];
   var unlit = false;
 
@@ -29,22 +26,23 @@ class Glb {
   /** A metallic-roughness material; `color` is linear RGB. Returns its index. */
   public function material(color:Array<Float>,
       metallic:Float, roughness:Float, ?colorImage:String, ?normalImage:String):Int {
-    var pbr:Dynamic = {
-      baseColorFactor: [color[0], color[1], color[2], 1.0],
-      metallicFactor: metallic,
-      roughnessFactor: roughness
-    };
-    if (colorImage != null) pbr.baseColorTexture = {index: texture(colorImage)};
-    var material:Dynamic = {pbrMetallicRoughness: pbr};
-    if (normalImage != null) material.normalTexture = {index: texture(normalImage)};
-    materials.push(material);
+    var pbr = new JsonBuilder().put("baseColorFactor", JsonBuilder.numbers([color[0], color[1], color[2], 1.0]))
+      .number("metallicFactor", metallic)
+      .number("roughnessFactor", roughness);
+    if (colorImage != null) pbr.put("baseColorTexture", textureReference(colorImage));
+    var material = new JsonBuilder().put("pbrMetallicRoughness", pbr.build());
+    if (normalImage != null) material.put("normalTexture", textureReference(normalImage));
+    materials.push(material.build());
     return materials.length - 1;
   }
 
   /** An unlit material of linear RGBA `color`, for lines. */
   public function unlitMaterial(color:Array<Float>):Int {
     unlit = true;
-    materials.push({pbrMetallicRoughness: {baseColorFactor: color}, extensions: {KHR_materials_unlit: {}}});
+    materials.push(new JsonBuilder().put("pbrMetallicRoughness",
+      new JsonBuilder().put("baseColorFactor", JsonBuilder.numbers(color)).build())
+      .put("extensions", new JsonBuilder().put("KHR_materials_unlit", new JsonBuilder().build()).build())
+      .build());
     return materials.length - 1;
   }
 
@@ -55,46 +53,61 @@ class Glb {
       indices:Array<Int>,
       material:Int):Void {
     if (indices.length == 0) return;
-    var attributes:Dynamic = {POSITION: vectors(positions, true), NORMAL: vectors(normals, false)};
-    if (uvs != null) attributes.TEXCOORD_0 = coordinates(uvs);
+    var attributes = new JsonBuilder().number("POSITION", vectors(positions, true))
+      .number("NORMAL", vectors(normals, false));
+    if (uvs != null) attributes.number("TEXCOORD_0", coordinates(uvs));
     var bytes = Bytes.alloc(indices.length * 4);
     for (index in 0...indices.length) bytes.setInt32(index * 4, indices[index]);
-    accessors.push({bufferView: view(bytes, 34963), componentType: 5125, count: indices.length, type: "SCALAR"});
-    primitives.push({attributes: attributes, indices: accessors.length - 1, material: material});
+    accessors.push(accessor(view(bytes, 34963), 5125, indices.length, "SCALAR").build());
+    primitives.push(new JsonBuilder().put("attributes", attributes.build())
+      .number("indices", accessors.length - 1)
+      .number("material", material)
+      .build());
   }
 
   /** Line segments: flat xyz, two points per segment. */
   public function lines(points:Array<Float>, material:Int):Void {
     if (points.length == 0) return;
-    primitives.push({attributes: {POSITION: vectors(points, true)}, mode: 1, material: material});
+    primitives.push(new JsonBuilder().put("attributes",
+      new JsonBuilder().number("POSITION", vectors(points, true)).build())
+      .number("mode", 1)
+      .number("material", material)
+      .build());
   }
 
   public function bytes():Bytes {
     var binaryLength = 0;
-    var bufferViews:Array<Dynamic> = [];
+    var bufferViews:Array<JsonValue> = [];
     for (entry in views) {
-      bufferViews.push({buffer: 0, byteOffset: binaryLength, byteLength: entry.bytes.length, target: entry.target});
+      bufferViews.push(new JsonBuilder().number("buffer", 0)
+        .number("byteOffset", binaryLength)
+        .number("byteLength", entry.bytes.length)
+        .number("target", entry.target)
+        .build());
       binaryLength += entry.bytes.length;
     }
-    var gltf:Dynamic = {
-      asset: {version: "2.0", generator: "Materia docs/components"},
-      scene: 0,
-      scenes: [{nodes: [0]}],
-      nodes: [{mesh: 0}],
-      meshes: [{primitives: primitives}],
-      materials: materials,
-      buffers: [{byteLength: binaryLength}],
-      bufferViews: bufferViews,
-      accessors: accessors
-    };
-    if (unlit) gltf.extensionsUsed = ["KHR_materials_unlit"];
+    var gltf = new JsonBuilder().put("asset",
+      new JsonBuilder().text("version", "2.0").text("generator", "Materia docs/components").build())
+      .number("scene", 0)
+      .put("scenes", JsonValue.List([new JsonBuilder().put("nodes", JsonBuilder.numbers([0])).build()]))
+      .put("nodes", JsonValue.List([new JsonBuilder().number("mesh", 0).build()]))
+      .put("meshes", JsonValue.List([new JsonBuilder().put("primitives", JsonValue.List(primitives)).build()]))
+      .put("materials", JsonValue.List(materials))
+      .put("buffers", JsonValue.List([new JsonBuilder().number("byteLength", binaryLength).build()]))
+      .put("bufferViews", JsonValue.List(bufferViews))
+      .put("accessors", JsonValue.List(accessors));
+    if (unlit) gltf.put("extensionsUsed", JsonBuilder.texts(["KHR_materials_unlit"]));
     if (images.length > 0) {
-      gltf.images = images;
-      gltf.textures = textures;
       // Repeat in both directions with trilinear filtering: thread textures tile along their helix.
-      gltf.samplers = [{magFilter: 9729, minFilter: 9987, wrapS: 10497, wrapT: 10497}];
+      var sampler = new JsonBuilder().number("magFilter", 9729)
+        .number("minFilter", 9987)
+        .number("wrapS", 10497)
+        .number("wrapT", 10497);
+      gltf.put("images", JsonValue.List(images))
+        .put("textures", JsonValue.List(textures))
+        .put("samplers", JsonValue.List([sampler.build()]));
     }
-    var text = Json.print(toJsonValue(gltf));
+    var text = Json.print(gltf.build());
     while (Bytes.ofString(text).length % 4 != 0) text += " ";
     var json = Bytes.ofString(text);
     var total = 12 + 8 + json.length + 8 + binaryLength;
@@ -115,11 +128,13 @@ class Glb {
     return out;
   }
 
+  function textureReference(uri:String):JsonValue return new JsonBuilder().number("index", texture(uri)).build();
+
   function texture(uri:String):Int {
     var image = imageIndex.get(uri);
     if (image == null) {
-      images.push({uri: uri});
-      textures.push({sampler: 0, source: images.length - 1});
+      images.push(new JsonBuilder().text("uri", uri).build());
+      textures.push(new JsonBuilder().number("sampler", 0).number("source", images.length - 1).build());
       image = images.length - 1;
       imageIndex.set(uri, image);
     }
@@ -130,6 +145,13 @@ class Glb {
     views.push({bytes: bytes, target: target});
     return views.length - 1;
   }
+
+  /** An accessor's description so far; the caller may add its bounds. */
+  static function accessor(bufferView:Int, componentType:Int, count:Int, type:String):JsonBuilder
+    return new JsonBuilder().number("bufferView", bufferView)
+      .number("componentType", componentType)
+      .number("count", count)
+      .text("type", type);
 
   function vectors(values:Array<Float>, bounded:Bool):Int {
     var count = (values.length / 3).toInt();
@@ -143,43 +165,22 @@ class Glb {
       if (stored < low[axis]) low[axis] = stored;
       if (stored > high[axis]) high[axis] = stored;
     }
-    var accessor:Dynamic = {bufferView: view(bytes, 34962), componentType: 5126, count: count, type: "VEC3"};
+    var described = accessor(view(bytes, 34962), 5126, count, "VEC3");
     if (bounded) {
-      accessor.min = low;
-      accessor.max = high;
+      described.put("min", JsonBuilder.numbers(low)).put("max", JsonBuilder.numbers(high));
       for (axis in 0...3) {
         if (low[axis] < min[axis]) min[axis] = low[axis];
         if (high[axis] > max[axis]) max[axis] = high[axis];
       }
     }
-    accessors.push(accessor);
+    accessors.push(described.build());
     return accessors.length - 1;
   }
 
   function coordinates(values:Array<Float>):Int {
     var bytes = Bytes.alloc(values.length * 4);
     for (index in 0...values.length) bytes.setFloat(index * 4, values[index]);
-    accessors.push({
-      bufferView: view(bytes, 34962),
-      componentType: 5126,
-      count: (values.length / 2).toInt(),
-      type: "VEC2"
-    });
+    accessors.push(accessor(view(bytes, 34962), 5126, (values.length / 2).toInt(), "VEC2").build());
     return accessors.length - 1;
   }
-
-  public static function toJsonValue(value:Dynamic):JsonValue
-    return normalizeNumbers(materia.project.CanonicalJson.toJsonValue(value));
-
-  static function normalizeNumbers(value:JsonValue):JsonValue return switch value {
-    case Number(number)
-      if (Math.isFinite(number) && number >= -2147483648.0 && number <= 2147483647.0 && number.truncate() == number):
-      JsonValue.Integer(Int64.ofInt(number.toInt()));
-    case List(items):
-      JsonValue.List([for (item in items) normalizeNumbers(item)]);
-    case Object(obj):
-      JsonValue.Object(JsonObject.of([for (entry in obj) new JsonField(entry.name, normalizeNumbers(entry.value))]));
-    case _:
-      value;
-  };
 }

@@ -3,20 +3,21 @@ class StraightPlanningWindow {
   public static function apply(definition:materia.assembly.AssemblyDefinition, layoutPath:String):String {
     var directory = ZeroErrArmPreview.DIRECTORY;
     var path = directory + "/straight-planning-window.json";
-    var text = std.fs.Files.readText(path).unwrap(), config:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
-    if (config.schema != 1 || config.status != "simulation_planning_restriction_only"
-      || config.hardwareQualified != false || config.requiresPoseAndContinuousCollisionChecks != true
-      || '${config.layoutSha256}'
+    var text = std.fs.Files.readText(path).unwrap(), config = cadkit.parametric.DocumentCodec.parseJsonObject(text);
+    if (config.int("schema") != 1 || config.string("status") != "simulation_planning_restriction_only"
+      || config.bool("hardwareQualified") != false || config.bool("requiresPoseAndContinuousCollisionChecks") != true
+      || config.string("layoutSha256")
       != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(layoutPath).unwrap())).toHex()
-      || '${config.reviewConfigSha256}'
+      || config.string("reviewConfigSha256")
       != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory
       + "/clearance-review-config.json").unwrap())).toHex())
       throw "Straight planning restriction needs review for the current geometry";
-    var limitsObj = materia.project.CanonicalJson.toJsonValue(config.limitsDeg).asObject();
-    var ids = limitsObj == null ? [] : [for (entry in limitsObj) entry.name];
-    if (ids.length != 2 || ids.indexOf("j3") < 0 || ids.indexOf("j4") < 0) throw "Expected J3/J4 planning restrictions";
+    var limits = config.object("limitsDeg");
+    var ids = limits == null ? [] : [for (entry in limits) entry.name];
+    if (limits == null || ids.length != 2 || ids.indexOf("j3") < 0
+      || ids.indexOf("j4") < 0) throw "Expected J3/J4 planning restrictions";
     for (id in ids) {
-      var range:Array<Float> = id == "j3" ? config.limitsDeg.j3 : config.limitsDeg.j4;
+      var range = [for (bound in limits.array(id) ?? []) bound.asNumber() ?? Math.NaN];
       if (range.length != 2 || !Math.isFinite(range[0]) || !Math.isFinite(range[1]) || range[0] >= 0
         || range[1] <= 0 || range[0] < -180 || range[1] > 180) throw "Invalid simulation planning restriction";
       var matched = 0;

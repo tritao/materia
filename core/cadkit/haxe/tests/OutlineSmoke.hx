@@ -41,7 +41,7 @@ class OutlineSmoke {
   static function profileOf(swept:Feature):ProfileFeature {
     var source = (swept is RevolveFeature)
       ? (cast swept:RevolveFeature).source : (cast swept:ExtrudeFeature).source;
-    return cast source;
+    return cast(source, ProfileFeature);
   }
 
   /** A stepped shaft's half-section: a journal, a shoulder with a root round, and an optional groove in the larger step. */

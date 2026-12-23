@@ -1,8 +1,6 @@
 version = 1
 entry = "tests.RobotWorldTests"
-sourceRoots = ["src", "clock-observations", "drive-loads", "floor-map", "joint-route", "tool-capabilities/src", "${workspace}/robotics/sensorkit/sensor_io/haxe", "support"]
-target = "host"
-nullSafety = "strict"
+sourceRoots = ["src", "clock-observations", "drive-loads", "floor-map", "joint-route", "tool-capabilities/src"]
 outputDir = "build"
 
 [package]
@@ -15,10 +13,9 @@ motionkit-robot = { workspace = true }
 processkit = { workspace = true }
 robotkit = { workspace = true }
 robotkit-inference = { workspace = true }
+robotkit-testing = { workspace = true }
+sensorkit-wire = { workspace = true }
 spatialkit = { workspace = true }
 
 [native]
 cmake = { target = "robotd_native", inputs = ["../robotd/native/CMakeLists.txt", "../CMakeLists.txt", "../runtime/CMakeLists.txt", "../runtime/include/robotkit_runtime.h", "../runtime/include/robotkit_simkit.h", "${workspace}/robotics/trajectorykit/native/src/trajectory.cpp", "${workspace}/robotics/trajectorykit/native/src/validation.cpp", "${workspace}/robotics/trajectorykit/native/CMakeLists.txt", "${workspace}/robotics/trajectorykit/native/include/trajectory_core.h", "${workspace}/robotics/trajectorykit/native/include/trajectory_core.hpp", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt", "${workspace}/sim/simkit/CMakeLists.txt", "../inference/CMakeLists.txt", "../inference/src/inference.cpp", "../inference/include/robotkit_inference.h", "../policy/CMakeLists.txt", "../policy/src/policy.cpp", "../policy/include/robotkit_policy.h"], libraries = ["nativekit", "nativekit_scene", "nativekit_sim_core", "trajectory_core", "robotkit_runtime", "robotkit_inference"], source = "../robotd/native" }
-
-[lint]
-disable = ["no-unsafe-cast", "no-dynamic"]

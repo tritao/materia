@@ -77,7 +77,7 @@ class CoreXyPrinterPreview {
         upperHz,
         damping);
       {
-        axis:'${load.axis}', kind:"ei", frequency:shaper.frequency, damping:damping
+        axis: '${load.axis}', kind: "ei", frequency: shaper.frequency, damping: damping
       };
     }];
     return SceneArtifact.encode(AssemblyPreview.withWork(scene, printing: withShaping(job, shaping)));

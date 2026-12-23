@@ -4,7 +4,6 @@ import app.EditorPerspectiveViewport;
 import app.Present;
 import app.ProjectArtifactLoader;
 import app.ProjectDocumentSession;
-import cadkit.parametric.DocumentCodec;
 import haxeon.ui.core.Dependencies;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionCodec;
@@ -13,6 +12,7 @@ import materia.presentation.AssemblyPresentation;
 import materia.presentation.PresentationEdits;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
+import std.json.Json;
 import std.reactive.ReactiveRuntime;
 import std.wire.JsonWire;
 
@@ -378,9 +378,11 @@ import std.wire.JsonWire;
     edits.views[0].visibility = [{select: {occurrence: "renamed", subtree: false}, mode: Hidden}];
     check(rejected(() -> PresentationEdits.merge(Present.of(definition), record, edits)),
       "Renamed occurrence fails authored validation");
-    check(rejected(() -> SceneArtifact.decodeProject(DocumentCodec.parseJson('{"dynamicParts":[],"motions":[],"initialView":{"yaw":0,"pitch":0}}'))),
+    check(rejected(() -> SceneArtifact.decodeProject(Json.parse('{"dynamicParts":[],"motions":[],"initialView":{"yaw":0,"pitch":0}}')
+      .unwrap())),
       "Old project camera fields are rejected");
-    check(rejected(() -> SceneArtifact.decodeProject(DocumentCodec.parseJson('{"dynamicParts":[],"motions":[],"inspectionCameras":[]}'))),
+    check(rejected(() -> SceneArtifact.decodeProject(Json.parse('{"dynamicParts":[],"motions":[],"inspectionCameras":[]}')
+      .unwrap())),
       "Old camera arrays are rejected");
     offsetSelectionDismissal(session, host);
     bind(viewport);

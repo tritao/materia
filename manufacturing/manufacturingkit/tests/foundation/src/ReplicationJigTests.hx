@@ -387,15 +387,9 @@ class ReplicationJigTests {
       withFrame(copy[0].masters[0].pose, null, null, 999));
     check(j.masters[0].pose.z == 20, "jig poses are defensive copies");
     rejects(() -> Codec.copy([j, j]), "Duplicate replication jig");
-    var rawList = materia.casting.CastingRecordCodec.asList(materia.casting.CastingRecordCodec.parseJsonValue(encoded));
-    if (rawList == null) throw "Expected jig list";
-    var masters = materia.casting.CastingRecordCodec.array(rawList[0], "masters");
-    var updatedMasters:Array<Dynamic> = [
-      for (i in 0...masters.length) i == 0 ? materia.casting.CastingRecordCodec.withField(masters[i], "kind",
-        "invented-master") : masters[i]
-    ];
-    var badJig = materia.casting.CastingRecordCodec.withField(rawList[0], "masters", updatedMasters);
-    rejects(() -> Codec.snapshot(std.json.JsonValue.List([badJig])), "Unknown replication master kind");
+    var badJigs = JsonEdit.set(materia.casting.CastingRecordCodec.parseJsonValue(encoded), "0.masters.0.kind",
+      "invented-master");
+    rejects(() -> Codec.snapshot(badJigs), "Unknown replication master kind");
     j = jig();
     j.masters[0] = withMaster(j.masters[0], null, null, null, null, null, null, InterfaceFinish.SelfLevelled);
     rejects(() -> Codec.copy([j]), "physical master finish");

@@ -1,3 +1,4 @@
+import TendingElectricRecords;
 import cadkit.modeling.AssemblyState;
 import collisionkit.CollisionMargins;
 import collisionkit.native.NativeCollisionWorld;
@@ -16,7 +17,7 @@ class TendingDoorSweepAudit {
       ts:AssemblyState,
       hulls:Map<String, Array<Array<Float>>>,
       park:Array<Float>,
-      stroke:Float):Dynamic {
+      stroke:Float):TendingDoorSweep {
     var world = new NativeCollisionWorld(),
       fixed = world.addBody(0),
       moving = world.addBody(0),

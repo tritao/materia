@@ -1,15 +1,16 @@
+import manufacturingkit.testing.TestInsertHoles;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingSolid;
-import materia.casting.InsertHole;
-import materia.casting.InsertSpec.InsertBody;
-import materia.casting.InsertManufacturing;
-import materia.casting.InsertManufacturing.InsertManufacturingCodec as Codec;
 import materia.casting.InsertBlankFit;
 import materia.casting.InsertBlankFit.InsertBlankFitResult;
+import materia.casting.InsertHole;
+import materia.casting.InsertManufacturing;
+import materia.casting.InsertManufacturing.InsertManufacturingCodec as Codec;
+import materia.casting.InsertSpec.InsertBody;
+import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 import materia.tooling.casting.CastingToolingInput.CastingToolingInsert;
 import materia.tooling.casting.InsertManufacturingPlan;
-import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 
 class InsertManufacturingTests {
   static var assertions = 0;

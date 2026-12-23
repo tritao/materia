@@ -1,7 +1,6 @@
 version = 1
 sourceRoots = ["haxe/src"]
-target = "host"
-nullSafety = "strict"
+rootPackage = "cadkit"
 [package]
 name = "cadkit"
 
@@ -39,6 +38,3 @@ unitTypes = { length = "spatialkit.Millimetres", angle = "spatialkit.Radians" }
 indent = "spaces"
 indentWidth = 2
 lineWidth = 120
-
-[lint]
-disable = ["no-dynamic"]

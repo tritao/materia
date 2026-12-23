@@ -78,13 +78,6 @@ class TendingElectricAccessSupport {
     throw 'Missing scene mesh $id';
   }
 
-  public static function readNumbers(value:Dynamic):Array<Float> {
-    var values:Array<Dynamic> = cast value;
-    var result = [for (v in values) Float.parse('$v'.trim()).unwrapOr(Float.NaN)];
-    for (v in result) if (!Math.isFinite(v)) throw "Saved route contains a non-finite coordinate";
-    return result;
-  }
-
   public static function copyResult(r:AccessResult):AccessResult return {
     profile: r.profile,
     station: r.station,
@@ -102,11 +95,6 @@ class TendingElectricAccessSupport {
     openingAtSnapshot: r.openingAtSnapshot,
     geometryHits: r.geometryHits
   };
-
-  public static function readFrame(value:Dynamic):AssemblyFrame {
-    function n(v:Dynamic):Float return Float.parse('$v'.trim()).unwrapOr(Float.NaN);
-    return new AssemblyFrame(n(value.x), n(value.y), n(value.z), n(value.qx), n(value.qy), n(value.qz), n(value.qw));
-  }
 
   public static function requirePose(a:AssemblyFrame, b:AssemblyFrame, label:String):Void {
     var dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
@@ -189,26 +177,26 @@ class TendingElectricAccessSupport {
     add(tool, ts, "tool/", wrist);
     var definition:materia.assembly.AssemblyDefinition = {var raw = model.definition("electric-access-static-snapshot");
     {
-      schemaVersion:raw.schemaVersion,
-        id:raw.id,
-        lengthUnit:raw.lengthUnit,
-        definitions:[for (d in raw.definitions) {
-          id: d.id,
-          connectors: d.connectors,
-          robotFlangeConnector: d.robotFlangeConnector,
-          collisionHulls: []
-        }],
-        occurrences:raw.occurrences,
-        joints:raw.joints,
-        couplings:raw.couplings,
-        assemblies:raw.assemblies,
-        exposedConnectors:raw.exposedConnectors,
-        mates:raw.mates,
-        actuators:raw.actuators,
-        encoders:raw.encoders,
-        elasticNetworks:raw.elasticNetworks,
-        sensors:raw.sensors,
-        switches:raw.switches
+      schemaVersion: raw.schemaVersion,
+      id: raw.id,
+      lengthUnit: raw.lengthUnit,
+      definitions: [for (d in raw.definitions) {
+        id: d.id,
+        connectors: d.connectors,
+        robotFlangeConnector: d.robotFlangeConnector,
+        collisionHulls: []
+      }],
+      occurrences: raw.occurrences,
+      joints: raw.joints,
+      couplings: raw.couplings,
+      assemblies: raw.assemblies,
+      exposedConnectors: raw.exposedConnectors,
+      mates: raw.mates,
+      actuators: raw.actuators,
+      encoders: raw.encoders,
+      elasticNetworks: raw.elasticNetworks,
+      sensors: raw.sensors,
+      switches: raw.switches
     };
     };
     std.fs.Files.write(path,

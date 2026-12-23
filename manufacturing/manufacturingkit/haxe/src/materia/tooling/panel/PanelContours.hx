@@ -14,10 +14,10 @@ class PanelContours {
     return [for (s in op.contour) {
       var c = s.center;
       {
-        kind:s.kind, start:{x:s.start.x, y:s.start.y}, end:{x:s.end.x, y:s.end.y}, center:c == null ? null : {
+        kind: s.kind, start: {x: s.start.x, y: s.start.y}, end: {x: s.end.x, y: s.end.y}, center: c == null ? null : {
           x: c.x,
           y: c.y
-        }, sweep:s.sweep
+        }, sweep: s.sweep
       };
     }];
   }

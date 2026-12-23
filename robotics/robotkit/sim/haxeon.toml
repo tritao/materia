@@ -1,7 +1,6 @@
 version = 1
 sourceRoots = ["haxe"]
-target = "host"
-nullSafety = "strict"
+rootPackage = "robotkit.simulation"
 [package]
 name = "robotkit-sim"
 

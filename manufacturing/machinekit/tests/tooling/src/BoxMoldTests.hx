@@ -321,20 +321,20 @@ class BoxMoldTests {
       if (open.operationId == "insert-fixing-fixing" && open.protection != null) {
         var pr = open.protection;
         {
-          panelId:open.panelId,
-            operationId:open.operationId,
-            kind:open.kind,
-            sealingIds:open.sealingIds,
-            sealSpec:open.sealSpec,
-            protection:{
-              kind:pr.kind,
-              insertId:pr.insertId,
-              sourceHoleId:pr.sourceHoleId,
-              coreId:pr.coreId,
-              sealMargin:19,
-              sealingFace:pr.sealingFace,
-              plug:pr.plug
-            }
+          panelId: open.panelId,
+          operationId: open.operationId,
+          kind: open.kind,
+          sealingIds: open.sealingIds,
+          sealSpec: open.sealSpec,
+          protection: {
+            kind: pr.kind,
+            insertId: pr.insertId,
+            sourceHoleId: pr.sourceHoleId,
+            coreId: pr.coreId,
+            sealMargin: 19,
+            sealingFace: pr.sealingFace,
+            plug: pr.plug
+          }
         };
       } else open];
     p = withPlan(p, sealedOpenings);

@@ -277,9 +277,9 @@ class SketchProfile {
         if (result == null) {
           result = face;
         } else {
+          defer face.close();
           var combined = result.combine(face);
           result.close();
-          face.close();
           result = combined;
         }
       }
@@ -535,9 +535,9 @@ class SketchProfile {
         if (result == null) {
           result = face;
         } else {
+          defer face.close();
           var combined = result.combine(face);
           result.close();
-          face.close();
           result = combined;
         }
       }

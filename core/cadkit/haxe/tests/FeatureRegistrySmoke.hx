@@ -67,7 +67,7 @@ class CornerDrillCodec implements FeatureCodec {
   public function type():String return "test-corner-drill";
 
   public function encode(feature:Feature, context:FeatureCodecContext):JsonObject {
-    var drill:CornerDrillFeature = cast feature;
+    var drill = cast(feature, CornerDrillFeature);
     return JsonObject.of([
       new JsonField("source", JsonValue.Integer(Int64.ofInt(context.featureId(drill.source)))),
       new JsonField("radius", JsonValue.Number(drill.radius.value)),

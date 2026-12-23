@@ -13,6 +13,7 @@ import machinekit.standard.HexNut;
 import machinekit.standard.SocketHeadCapScrew;
 import machinekit.tooling.PanelDrawing;
 import machinekit.tooling.PanelKit;
+import machinekit.tooling.SweptRemoval.RemovalReport;
 import machinekit.tooling.ToolingPanel;
 import machinekit.tooling.ToolingPin;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
@@ -24,9 +25,19 @@ import materia.tooling.panel.PanelAssemblyPlan;
 import materia.tooling.panel.PanelCodec;
 import materia.tooling.panel.PanelCoupon;
 import materia.tooling.panel.PanelJoints;
+import materia.tooling.panel.PanelJoints.PanelClosure;
 import materia.tooling.panel.PanelJoints.PanelJointPair;
 import materia.tooling.panel.PanelPlan;
 import spatialkit.Vec2;
+
+/** One joint of `review.json`: its blocking report and the panels it was made from. */
+private typedef PanelPairReport = {
+  id:String,
+  report:RemovalReport,
+  closure:PanelClosure,
+  panelFingerprints:Array<{id:String, sha256:String}>,
+  note:String
+}
 
 /** Generic joinery demonstrator: no mill or casting-specific dependencies. */
 class PanelToolingPreview {
@@ -106,7 +117,8 @@ class PanelToolingPreview {
     },
       true);
     var pairs = [keyed, PanelJoints.rebate("rebate", stock), PanelJoints.pinBolt("pins", stock)];
-    var assembled = new MachineAssembly(), reports:Array<Dynamic> = [];
+    var assembled = new MachineAssembly();
+    var reports:Array<PanelPairReport> = [];
     assembled.group("Panel tooling");
     var offsets = new Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>();
     for (i in 0...pairs.length) {

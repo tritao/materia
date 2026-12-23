@@ -3,6 +3,12 @@ package cadkit.parametric;
 import cadkit.parametric.Placement;
 import std.json.JsonValue;
 
+/**
+ * What a property holds, by its type: a Bool, Int, String or Float, a `PersistentReference`, a `Placement`, or for a type
+ * this layer does not know the `JsonValue` it was given.
+ */
+abstract TypedPropertyValue(Any) from Bool from Int from Float from String from PersistentReference from Placement from JsonValue to Any {}
+
 /** Schema-independent, persistent value attached to an element or definition. */
 class TypedProperty {
   public static inline var TypeBoolean:String = "boolean";
@@ -20,9 +26,10 @@ class TypedProperty {
   public final tokenDomain:Null<String>;
   /** Extra JSON-compatible data is retained even when the property's schema is unknown. */
   public final metadata:Null<JsonValue>;
-  public final value:Dynamic;
+  public final value:TypedPropertyValue;
 
-  public function new(name:String, type:String, value:Dynamic, ?unit:String, ?tokenDomain:String, ?metadata:Dynamic) {
+  /** `value` is checked against `type`; for an unknown type it and `metadata` may be any JSON-compatible value. */
+  public function new(name:String, type:String, value:Null<Any>, ?unit:String, ?tokenDomain:String, ?metadata:Any) {
     if (name == null || name.trim() == "") throw new ParametricError("property name must not be empty");
     if (type == null || type.trim() == "") throw new ParametricError("property type must not be empty");
     if (tokenDomain != null
@@ -32,7 +39,7 @@ class TypedProperty {
     this.unit = unit;
     this.tokenDomain = tokenDomain;
     this.metadata = metadata == null ? null : DocumentCodec.toJsonValue(metadata);
-    this.value = validateAndNormalize(type, value, unit, tokenDomain);
+    this.value = validateAndNormalize(type, value ?? JsonValue.Null, unit, tokenDomain);
   }
 
   public static function boolean(name:String, value:Bool):TypedProperty return new TypedProperty(name,
@@ -85,7 +92,7 @@ class TypedProperty {
     if ((value is PersistentReference)) return cast(value,
       PersistentReference).equals(cast(other.value, PersistentReference));
     if ((value is Placement)) return placementEquals(cast(value, Placement), cast(other.value, Placement));
-    if (value == null || other.value == null || (value is String) || (value is Bool) || (value is Int)
+    if ((value is String) || (value is Bool) || (value is Int)
       || (value is Float)) return value == other.value;
     return jsonEquals(DocumentCodec.toJsonValue(value), DocumentCodec.toJsonValue(other.value));
   }
@@ -149,18 +156,18 @@ class TypedProperty {
       second:cadkit.modeling.Vector):Bool return first.x == second.x && first.y == second.y && first.z == second.z;
 
   private static function validateAndNormalize(type:String,
-      value:Dynamic, unit:Null<String>, tokenDomain:Null<String>):Dynamic {
+      value:Any, unit:Null<String>, tokenDomain:Null<String>):TypedPropertyValue {
     return switch type {
       case TypeBoolean:
         if (!(value is Bool)) throw new ParametricError("boolean property value must be a bool");
-        value;
+        cast(value, Bool);
       case TypeInteger:
         if (!(value is Int)
           || !Math.isFinite((cast value:Int))) throw new ParametricError("integer property value must be an integer");
-        value;
+        cast(value, Int);
       case TypeText, TypeToken:
         if (!(value is String)) throw new ParametricError("text property value must be a string");
-        value;
+        cast(value, String);
       case QuantityKind.Scalar, QuantityKind.Length, QuantityKind.Angle, QuantityKind.Area, QuantityKind.Volume:
         if (!(value is Int) && !(value is Float)) throw new ParametricError("quantity property value must be numeric");
         if (unit == null) throw new ParametricError("quantity property needs a unit");
@@ -176,14 +183,14 @@ class TypedProperty {
         validateReference(value, PersistentReference.FeatureTarget);
       case TypePlacement:
         if (!(value is Placement)) throw new ParametricError("placement property value must be a placement");
-        value;
+        cast(value, Placement);
       default:
         // Unknown types remain inspectable and round-trip without a registered domain schema.
-        value;
+        DocumentCodec.toJsonValue(value);
     };
   }
 
-  private static function validateReference(value:Dynamic, expectedType:String):PersistentReference {
+  private static function validateReference(value:Any, expectedType:String):PersistentReference {
     if (!(value is PersistentReference))
       throw new ParametricError("persistent reference property value must be a typed reference");
     var reference = cast(value, PersistentReference);

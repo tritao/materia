@@ -1,3 +1,4 @@
+import TendingElectricRecords;
 import cadbridge.AssemblySimulationBridge.AssemblySimulationModel;
 import cadkit.modeling.AssemblyState;
 import collisionkit.CollisionDescription;
@@ -27,7 +28,7 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
   final continuous:CollisionPlannerSpace;
   final space:CachedPlannerSpace;
   public final buildSeconds:Float;
-  public final rigidQualifications:Array<{first:String, second:String, gapMm:Float, requiredMm:Float}> = [];
+  public final rigidQualifications:Array<TendingRigidQualification> = [];
 
   static function pose(f:AssemblyFrame, scale:Float):Transform3 return new Transform3(f.x * scale,
     f.y * scale,
@@ -308,7 +309,7 @@ class TendingElectricPlanner implements motionkit.planner.PlannerSpace {
   public function plan(start:Array<Float>,
       goal:Array<Float>,
       other:TendingElectricPlanner,
-      ?proposals:Array<Array<Array<Float>>>):Dynamic {
+      ?proposals:Array<Array<Array<Float>>>):TendingTransferPlan {
     var combined = new ElectricJawStates(space, other.space),
       started = std.time.Clock.unixTime(),
       rejected:Array<String> = [];

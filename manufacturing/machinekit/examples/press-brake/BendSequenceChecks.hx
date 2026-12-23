@@ -147,11 +147,12 @@ class BendSequenceChecks {
     var state = program.finalState();
     for (bend in sheet.bends()) near(state.angle(bend.id), bend.angle,
       "Final program reaches the authored released angle");
-    var evaluated = sheet.evaluate(state);
-    var removed = steps.pop();
+    _ = sheet.evaluate(state);
+    _ = steps.pop();
     if (program.steps().length != sheet.bends().length) throw "Returned steps must not mutate the program";
     if (sheet.bends().length > 0) {
-      var first = sheet.bends()[0], modified = state.set(first.id, 0);
+      var first = sheet.bends()[0];
+      _ = state.set(first.id, 0);
       near(program.finalState().angle(first.id), first.angle, "Final state must be derived afresh");
     }
   }
@@ -253,7 +254,7 @@ class BendSequenceChecks {
     near(timing.minimumFlipTime(true, false, false), 0, "Completed program requires no flip");
     var rejected = false;
     try {
-      var invalid = timing.cycleTime(101);
+      _ = timing.cycleTime(101);
     } catch (failure:SheetDiagnosis) {
       rejected = failure.code == "press.time-model-travel";
     }

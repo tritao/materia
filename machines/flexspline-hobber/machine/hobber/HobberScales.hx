@@ -146,20 +146,20 @@ class HobberScales {
         // The head centre is at x 262 at joint zero; the housing starts so the head's travel sits in the window.
         var at = skeleton.xScaleHeadStation - startFor;
         {
-          toSeat:[0.0, 0, -1], along:[1.0, 0, 0], start:[
+          toSeat: [0.0, 0, -1], along: [1.0, 0, 0], start: [
             at,
             skeleton.nativeXScaleHoleY,
             bedBeamTop(skeleton) + SEAT_BAR
-          ], side:1.0, plate:false, headCentre:startFor, air:"end", bend:"none"
+          ], side: 1.0, plate: false, headCentre: startFor, air: "end", bend: "none"
         };
       case "Z":
         var at = skeleton.nativeHobCentreZ + skeleton.zScaleHeadOffset - startFor, w = zWallSign(skeleton);
         {
-          toSeat:[0.0, w, 0], along:[0.0, 0, 1], start:[
+          toSeat: [0.0, w, 0], along: [0.0, 0, 1], start: [
             skeleton.nativeZScaleHoleX,
             w * (COLUMN_WALL_Y - SEAT_BAR),
             at
-          ], side:w, plate:false, headCentre:startFor, air:"end", bend:"none"
+          ], side: w, plate: false, headCentre: startFor, air: "end", bend: "none"
         };
       default:
         throw 'No scale for axis $id';

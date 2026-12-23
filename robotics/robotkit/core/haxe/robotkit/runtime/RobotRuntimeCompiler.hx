@@ -209,7 +209,7 @@ class RobotRuntimeCompiler {
           for (index in 0...robot.joints.length) if (robot.joints[index].id == coordinate.joint) joint = index;
           if (joint < 0) throw 'Unknown stiffness joint "${coordinate.joint}"';
           {
-            joint:joint, coefficient:coordinate.coefficient * coupling.ratio * coupling.ratio
+            joint: joint, coefficient: coordinate.coefficient * coupling.ratio * coupling.ratio
           };
         }]}];
       result.couplings.push(compiledCoupling);

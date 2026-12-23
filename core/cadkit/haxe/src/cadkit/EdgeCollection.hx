@@ -19,13 +19,13 @@ class EdgeCollection {
   }
 
   public function first(predicate:Edge->Bool):Null<Edge> {
-    var index = 0;
-    var total = count();
-    while (index < total) {
-      var value = at(index);
-      if (predicate(value)) return value;
-      value.close();
-      index++;
+    for (index in 0...count()) {
+      var value = at(index), found = false;
+      defer {
+        if (!found) value.close();
+      }
+      found = predicate(value);
+      if (found) return value;
     }
     return null;
   }

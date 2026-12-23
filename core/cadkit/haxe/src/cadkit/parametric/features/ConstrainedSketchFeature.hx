@@ -238,10 +238,10 @@ class ConstrainedSketchFeature extends Feature {
     if (reference == null)
       throw new ParametricError("constrained sketch has no support-face reference");
     var replacement = resolveSupportFace(fingerprint);
+    defer replacement.close();
     var beforeFingerprint = reference.fingerprintData();
     var beforeState = reference.state;
     var afterFingerprint = TopologyFingerprint.capture(replacement);
-    defer replacement.close();
     reference.rebind(replacement);
     markDirty();
     doc.recordDocumentChange(new ConstrainedSketchSupportFaceChange(this, beforeFingerprint, beforeState,

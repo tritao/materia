@@ -446,8 +446,8 @@ class TSlotTable extends MachineAssembly {
         vertices.push(z);
       }
       {
-        id:collisionPath(b.id),
-          frame:AssemblyFrames.compose(AssemblyFrames.translation(0, 0, 0), b.frame), vertices:vertices
+        id: collisionPath(b.id),
+        frame: AssemblyFrames.compose(AssemblyFrames.translation(0, 0, 0), b.frame), vertices: vertices
       };
     }];
 

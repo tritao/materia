@@ -176,7 +176,8 @@ class SketchConicSmoke {
     var copy = new SketchEditor(quarter());
     copy.selection.addEntity("arc");
     var clip = SketchTransforms.copy(copy);
-    check(clip != null && SketchTransforms.paste(copy, cast clip, 0, 10).ok, "paste a conic");
+    check(clip != null && SketchTransforms.paste(copy, clip, 0, 10).ok,
+      "paste a conic");
     check([for (entity in copy.sketch().entities()) if (entity.kind == "conic") entity].length == 2, "two conics");
   }
 
@@ -193,13 +194,14 @@ class SketchConicSmoke {
       if (entity.kind == "conic")
         found = entity;
     check(found != null, "a conic was made");
-    var conic:SketchEntity = cast found;
+    var conic:SketchEntity = found ?? throw new Exception("Missing conic");
     near(conic.radius, 0.41421356, "rho from the shoulder click", 1e-6);
     check(editor.undo() && editor.sketch().entities().length == 0, "it undoes");
     // Enter finishes with a parabola.
     harness.click(0, 0).click(6, 0).click(3, 4);
     check(editor.keyDown("Enter"), "Enter finishes");
-    var parabola:SketchEntity = cast[for (entity in editor.sketch().entities()) if (entity.kind == "conic") entity][0];
+    var parabola:SketchEntity = [for (entity in editor.sketch().entities()) if (entity.kind == "conic") entity][0]
+      ?? throw new Exception("Missing parabola");
     near(parabola.radius, 0.5, "a parabola by default");
   }
 
@@ -209,12 +211,12 @@ class SketchConicSmoke {
     document.add(new ConstrainedSketchFeature(sketch));
     var text = DocumentCodec.encode(document);
     var reloaded = DocumentCodec.decode(text, false, false);
-    var loaded:ConstrainedSketchFeature = cast reloaded.featureAt(0);
+    var loaded = cast(reloaded.featureAt(0), ConstrainedSketchFeature);
     var found:Null<SketchEntity> = null;
     for (entity in loaded.sketch().entities())
       if (entity.id == "arc")
         found = entity;
-    var arc:SketchEntity = cast found;
+    var arc:SketchEntity = found ?? throw new Exception("Missing arc");
     check(arc.kind == "conic" && arc.first == "s" && arc.second == "p" && arc.third == "e" && arc.radius > 0.4,
       "the conic survives a save");
     check(DocumentCodec.encode(reloaded) == text, "re-encoding differs");

@@ -13,8 +13,8 @@ class RegisteredCellPreview {
     f.qx, f.qy, f.qz, f.qw);
   static function frozen(file:String, toolOnly:Bool = false):SceneArtifactData {
     var scene = SceneArtifact.decode(std.fs.Files.read(ROOT + "/" + file).unwrap());
-    var state = new cadkit.modeling.AssemblyState(scene.assemblyDefinition, scene.assemblyState);
-    var flat = AssemblyDefinitionFlattener.flatten(scene.assemblyDefinition);
+    var state = new cadkit.modeling.AssemblyState(SceneDefinitions.of(scene), scene.assemblyState);
+    var flat = AssemblyDefinitionFlattener.flatten(SceneDefinitions.of(scene));
     var definition:AssemblyDefinition = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       id: flat.id + "-snapshot",
@@ -178,7 +178,7 @@ class RegisteredCellPreview {
     ComparisonProject.append(output, frozen("mill.mtrg"), "mill/", AssemblyFrames.identity());
     ComparisonProject.append(output, frozen("trays.mtrg"), "trays/", AssemblyFrames.identity());
     ComparisonProject.append(output, pedestal(pedestalWidth, base.z, base), "stand/", AssemblyFrames.identity());
-    var definition:AssemblyDefinition = output.assemblyDefinition;
+    var definition:AssemblyDefinition = SceneDefinitions.of(output);
     var stock = [for (o in definition.occurrences) if (o.id == "mill/mill/stock") o][0];
     for (seat in seats) definition.occurrences.push({
       id: "inventory/" + '${seat.name}',
@@ -193,8 +193,10 @@ class RegisteredCellPreview {
       && d.robotFlangeConnector != null) o];
     if (terminal.length != 1) throw "Registered preview requires one robot flange";
     var root = terminal[0], component = [for (d in definition.definitions) if (d.id == root.definition) d][0];
-    var connector = [for (c in component.connectors) if (c.name == component.robotFlangeConnector) c][0];
-    var worldFlange = state.worldConnector(root.id, component.robotFlangeConnector);
+    var flangeConnector = component.robotFlangeConnector;
+    if (flangeConnector == null) throw "Registered preview flange has no connector";
+    var connector = [for (c in component.connectors) if (c.name == flangeConnector) c][0];
+    var worldFlange = state.worldConnector(root.id, flangeConnector);
     var tool = frozen("tool-empty.mtrg", true);
     var inverseMount = AssemblyFrames.inverse(scaled(mountZ, 0.001));
     var localPoses = [for (o in (cast tool.assemblyDefinition:AssemblyDefinition).occurrences) {
@@ -221,7 +223,7 @@ class RegisteredCellPreview {
     for (i in 0...moving.length) state.setJoint(moving[i].id, q[i]);
     output.assemblyState = state.record();
     var bytes = SceneArtifact.encode(output), saved = SceneArtifact.decode(bytes);
-    var actual = new cadkit.modeling.AssemblyState(saved.assemblyDefinition, saved.assemblyState);
+    var actual = new cadkit.modeling.AssemblyState(SceneDefinitions.of(saved), saved.assemblyState);
     var expectedTcp = AssemblyFrames.compose(worldFlange, AssemblyFrames.compose(inverseMount, scaled(tcpA, 0.001)));
     var savedTcp = actual.worldConnector("eoat/tool/gripperA/body", "tcp");
     if (Math.abs(expectedTcp.x - savedTcp.x) + Math.abs(expectedTcp.y

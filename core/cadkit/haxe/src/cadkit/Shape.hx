@@ -64,7 +64,7 @@ class Shape implements std.Disposable {
     var content = switch std.fs.Files.read(path) {
       case Ok(bytes): bytes;
       case Err(error):
-        return Err(CadKitError.failure(error, "importStep", 'cannot read $path: $error'));
+        return Err(CadKitError.failure(null, "importStep", 'cannot read $path: $error'));
     };
     try {
       return Ok(primitive(new Shape(CadKit.stepImportChecked(path)), "step", ShapeKey.bytesHash(content)));
@@ -659,7 +659,9 @@ class Shape implements std.Disposable {
     // common operations of a scene are overlap questions with this answer).
     if (key != null && other.key != null && threadAttributes.length == 0 && other.threadAttributes.length == 0
       && apartFrom(other)) {
-      var empty = Shape.compound([]).canonical();
+      var nothing = Shape.compound([]);
+      defer nothing.close();
+      var empty = nothing.canonical();
       empty.key = ShapeKey.op("common", "", [this, other]);
       empty.gap = null;
       return empty;

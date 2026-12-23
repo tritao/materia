@@ -22,7 +22,7 @@ class ComparisonReview {
   static function task(id:String):Void {
     var scene = ComparisonProject.source(id), sourceHash = fingerprint(scene);
     ComparisonProject.withTool(scene);
-    var converted = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
+    var converted = AssemblySimulationBridge.toRobotModel(SceneDefinitions.of(scene),
       AssemblyPhysicalPartView.fromSceneArtifact(scene));
     var frames = [for (frame in converted.model.frames) if (frame.name.endsWith(" robot flange")) frame];
     check(frames.length == 1, "One flange per source arm");
@@ -39,7 +39,7 @@ class ComparisonReview {
     check(arm.group.count() == 6, "Six joints per comparison arm");
     var solver = new ReferenceKinematics(arm), tolerance = new IkTolerance(1e-6, 1e-6, 500, 0.005);
     var target = new Transform3(0.45, 0.15, 0.45, 1, 0, 0, 0);
-    var initial:Array<Float> = null;
+    var initial:Null<Array<Float>> = null;
     for (seed in [
       [0.2, -0.8, 1.0, 0.1, -0.6, 0.2],
       [0.0, -1.0, 1.3, -1.5, -1.0, 0.0],
@@ -49,12 +49,12 @@ class ComparisonReview {
       initial = solver.solvePose(target, seed, tolerance);
       if (initial != null) break;
     }
-    check(initial != null, id + " cannot reach comparison task");
+    if (initial == null) throw id + " cannot reach comparison task";
     var samples:Array<Array<Float>> = [], maxPosition = 0.0, maxAngle = 0.0, maxJump = 0.0;
     for (i in 0...21) {
       var wanted = new Transform3(0.45 + 0.001 * i, 0.15, 0.45, 1, 0, 0, 0);
       var q = solver.solvePose(wanted, i == 0 ? initial : samples[i - 1], tolerance);
-      check(q != null, id + " lost Cartesian sample " + i);
+      if (q == null) throw id + " lost Cartesian sample " + i;
       var actual = solver.forward(q);
       maxPosition = Math.max(maxPosition, PoseMath.distance(wanted, actual));
       maxAngle = Math.max(maxAngle, PoseMath.angle(wanted, actual));
@@ -104,7 +104,7 @@ class ComparisonReview {
       + " common-tool task: " + samples.length + " samples, " + violations.length + " sampled hull violations");
   }
   static function meshExport(scene:SceneArtifactData, stem:String):Void {
-    var state = new cadkit.modeling.AssemblyState(scene.assemblyDefinition, scene.assemblyState);
+    var state = new cadkit.modeling.AssemblyState(SceneDefinitions.of(scene), scene.assemblyState);
     var entries:Array<Dynamic> = [];
     for (part in scene.parts) {
       std.fs.Files.write(stem + "/" + part.id.split("/").join("_") + ".vertices", part.vertices).unwrap();
@@ -125,10 +125,10 @@ class ComparisonReview {
   static function validate(scene:SceneArtifactData, mounting:String):Void {
     // Validate the saved binary, rather than only the in-memory construction.
     var decoded = SceneArtifact.decode(SceneArtifact.encode(scene));
-    var state = new cadkit.modeling.AssemblyState(decoded.assemblyDefinition, decoded.assemblyState);
+    var state = new cadkit.modeling.AssemblyState(SceneDefinitions.of(decoded), decoded.assemblyState);
     for (id in IDS) {
       var source = ComparisonProject.withTool(ComparisonProject.source(id));
-      var original = new cadkit.modeling.AssemblyState(source.assemblyDefinition);
+      var original = new cadkit.modeling.AssemblyState(SceneDefinitions.of(source));
       var moving = [for (j in (cast source.assemblyDefinition:AssemblyDefinition).joints) if (j.type != "fixed") j];
       for (sample in [0, 20]) {
         var q = ComparisonProject.taskSamples(id)[sample];

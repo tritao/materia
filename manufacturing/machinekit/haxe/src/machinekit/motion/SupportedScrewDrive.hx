@@ -261,7 +261,7 @@ class SupportedScrewDrive {
     return [for (pair in [[first, second], [second, first]]) {
       var a = points[pair[0]], b = points[pair[1]], share = inboard / farthest;
       {
-        x:a.x + (b.x - a.x) * share, y:a.y + (b.y - a.y) * share, z:a.z + (b.z - a.z) * share
+        x: a.x + (b.x - a.x) * share, y: a.y + (b.y - a.y) * share, z: a.z + (b.z - a.z) * share
       };
     }];
   }

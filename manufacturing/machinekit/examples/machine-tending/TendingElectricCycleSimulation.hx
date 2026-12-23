@@ -1,18 +1,40 @@
 import TendingCyclePlan.TendingOperation;
+import TendingElectricRecords;
 import cnckit.controller.RobotInterface;
 import cnckit.controller.RobotInterfaceInput;
 import cnckit.controller.RobotInterfaceOutputs;
 import machinekit.robotics.DualArmGripperTool;
+import materia.project.CanonicalJson;
+import std.json.JsonValue;
+
+/** The outcome of one simulated sequence; which fields accompany `passed` depends on whether a fault was injected. */
+typedef TendingCycleSimulationResult = {
+  var passed:Bool;
+  @:optional var injectedGraspFailureStopped:Bool;
+  @:optional var viseRemainsClamped:Bool;
+  @:optional var companionPayloadRetained:Bool;
+  @:optional var injectedFaultStopped:Bool;
+  @:optional var payloadRetained:Bool;
+  @:optional var automaticRetry:Bool;
+  @:optional var machiningCycles:Int;
+  @:optional var deliveredParts:Int;
+  @:optional var operations:Int;
+  @:optional var guardedActions:Int;
+  @:optional var finalRobotParked:Bool;
+  @:optional var plcAlarms:Int;
+  @:optional var events:Array<JsonValue>;
+  @:optional var scope:String;
+}
 
 /** Discrete process simulation consuming geometric certificates and the real CNC PLC. No hardware I/O. */
 class TendingElectricCycleSimulation {
-  final cases:Map<String, Dynamic>;
+  final cases:Map<String, TendingReviewedCase>;
   final held:Map<String, Int> = [];
   final delivered:Map<Int, Bool> = [];
   final finished:Map<Int, Bool> = [];
   final collected:Map<Int, Bool> = [];
   final plc = new RobotInterface();
-  final events:Array<Dynamic> = [];
+  final events:Array<JsonValue> = [];
   var part:Null<Int> = null;
   var doorOpen = false;
   var closing = false;
@@ -23,7 +45,7 @@ class TendingElectricCycleSimulation {
   var cuts = 0;
   var guards = 0;
   var injected = false;
-  public function new(cases:Map<String, Dynamic>, doorCertified:Bool) {
+  public function new(cases:Map<String, TendingReviewedCase>, doorCertified:Bool) {
     if (!doorCertified) throw "Door sweep certificate is required";
     this.cases = cases;
   }
@@ -53,27 +75,30 @@ class TendingElectricCycleSimulation {
     require(output.alarm == 0, 'PLC interlock alarm ${output.alarm}');
     return output;
   }
-  function route(station:String, tool:String):Dynamic {
-    var row:Dynamic = cases.get(station + "/" + side(tool));
-    require(row != null, "Missing route");
-    require(row.transfer.found == true && row.approachStateTransferClear == true, "Uncertified transfer");
-    require(row.constrainedApproachClear == true || row.requiresGuardedContact == true, "Blocked approach");
-    require(row.withdrawal != null && row.withdrawal.freeEdgesClear == true, "Blocked withdrawal");
-    require(row.jawStroke != null && row.jawStroke.clear == true, "Uncertified jaw stroke");
+  function route(station:String, tool:String):TendingReviewedCase {
+    var row = cases.get(station + "/" + side(tool));
+    if (row == null) throw "Missing route";
+    var plan = row.plan, withdrawal = plan.withdrawal;
+    require(plan.transfer.found && plan.approachStateTransferClear, "Uncertified transfer");
+    require(plan.constrainedApproachClear || plan.requiresGuardedContact, "Blocked approach");
+    require(withdrawal != null && withdrawal.freeEdgesClear, "Blocked withdrawal");
+    require(row.jawStrokeClear, "Uncertified jaw stroke");
     return row;
   }
-  function guard(row:Dynamic, separating:Bool, inject:Bool = false):Void {
-    var needed = separating ? row.withdrawal.guardedEdges.length > 0 : row.requiresGuardedContact == true;
+  function guard(row:TendingReviewedCase, separating:Bool, inject:Bool = false):Void {
+    var withdrawal = row.plan.withdrawal;
+    if (withdrawal == null) throw "Blocked withdrawal";
+    var needed = separating ? withdrawal.guardedEdges.length > 0 : row.plan.requiresGuardedContact;
     if (!needed && !inject) return;
-    var limits:Dynamic = separating ? row.guardLimits.withdrawal : row.guardLimits.approach;
-    var expected:Array<String> = cast row.guardLimits.expectedContacts;
+    var limits = row.guardLimits,
+      maxTravelMm = separating ? limits.withdrawal.maxTravelMm : limits.approach.maxTravelMm;
+    var expected = limits.expectedContacts;
     var action = new TendingGuardedAction(expected,
-      Math.max(0.12, limits.maxTravelMm),
+      Math.max(0.12, maxTravelMm),
       90,
       null,
       null,
-      row.guardLimits.approach.requireContactAtArrival == null
-      || row.guardLimits.approach.requireContactAtArrival == true);
+      limits.approach.requireContactAtArrival != false);
     action.observe(0.01,
       0,
       inject ? ["unexpected robot/fixture"] : separating ? [expected[0]] : [],
@@ -81,7 +106,7 @@ class TendingElectricCycleSimulation {
       false,
       separating);
     if (!action.stopped) action.observe(0.01,
-      Math.min(action.maxTravelMm, limits.maxTravelMm),
+      Math.min(action.maxTravelMm, maxTravelMm),
       separating ? [] : [expected[0]],
       0,
       true,
@@ -90,13 +115,13 @@ class TendingElectricCycleSimulation {
     require(action.complete && !action.stopped, 'Guarded action stopped: ${action.failure}');
     guards++;
   }
-  function withdraw(row:Dynamic):Void {
+  function withdraw(row:TendingReviewedCase):Void {
     guard(row, true);
     inside = false;
     parked = true;
     tick();
   }
-  public function run(injectLoadFailure:Bool = false, injectGraspFailure:Bool = false):Dynamic {
+  public function run(injectLoadFailure:Bool = false, injectGraspFailure:Bool = false):TendingCycleSimulationResult {
     var production = TendingCyclePlan.electricBearingBlocks();
     tick();
     try {
@@ -176,7 +201,11 @@ class TendingElectricCycleSimulation {
               injected = true;
               throw "grasp confirmation timeout";
             }
-            events.push({phase: "grasp confirmed before unclamp", slot: slot, tool: side(tool)});
+            events.push(CanonicalJson.toJsonValue({
+              phase: "grasp confirmed before unclamp",
+              slot: slot,
+              tool: side(tool)
+            }));
             tick(4);
             clamped = false;
             tick();
@@ -198,7 +227,7 @@ class TendingElectricCycleSimulation {
           case Calibrate(_) | Reorient(_, _):
             throw 'Unexpected pneumatic camera/reorientation operation in electric tending cycle: $operation';
         }
-        events.push({
+        events.push(CanonicalJson.toJsonValue({
           operation: '$operation',
           parked: parked,
           doorOpen: doorOpen,
@@ -207,7 +236,7 @@ class TendingElectricCycleSimulation {
           heldA: held.get("a"),
           heldB: held.get("b"),
           running: running
-        });
+        }));
       }
     } catch (error:Exception) {
       if (injectGraspFailure && injected) {

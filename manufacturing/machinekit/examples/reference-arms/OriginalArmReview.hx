@@ -10,15 +10,17 @@ class OriginalArmReview {
   public static function run():Void {
     var root = ReferenceAssetLocation.DIRECTORY + "/../../zeroerr-arm";
     var probePath = root + "/build/straight/required-probes.json";
-    var probes:Array<Array<Float>> =
+    var probeData:Dynamic =
       cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(probePath).unwrap());
     var loadProbePath = root + "/build/original-evaluation/load-probes.json";
-    var loadProbes:Array<Array<Float>> =
+    var loadProbeData:Dynamic =
       cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(loadProbePath).unwrap());
+    var probes:Array<Array<Float>> = StudyInput.table(probeData, "probeData"),
+      loadProbes:Array<Array<Float>> = StudyInput.table(loadProbeData, "loadProbeData");
     var reports:Array<Dynamic> = [];
     for (id in ["zeroerr-original", "zeroerr"]) {
       var source = ComparisonProject.source(id), fingerprint = ComparisonReview.fingerprint(source);
-      var definition:AssemblyDefinition = source.assemblyDefinition;
+      var definition:AssemblyDefinition = SceneDefinitions.of(source);
       var moving = [for (j in definition.joints) if (j.type == "revolute") j];
       if (moving.length != 6) throw "Expected six source joints";
       for (j in moving) {

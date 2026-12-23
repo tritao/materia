@@ -48,7 +48,7 @@ class PerceptionTests {
     check(approx(result.rotationCorrectionRadians, injectedYaw, degToRad(0.05)),
       'Registration recovers the injected yaw within 0.05deg (got ${radToDeg(result.rotationCorrectionRadians)}deg)');
     check(result.registered != null, "An accepted registration returns a corrected work surface");
-    var registered:WorkSurface = cast result.registered;
+    var registered:WorkSurface = result.registered ?? throw new Exception("Missing registered surface");
     check(registered.provenance.sourceKind == processkit.work.SourceKind.Work,
       "The registered work surface's provenance is 'work'");
     check(registered.provenance.designElementId == design.provenance.designElementId,

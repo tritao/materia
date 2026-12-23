@@ -1,7 +1,6 @@
 version = 1
 sourceRoots = ["haxe"]
-target = "host"
-nullSafety = "strict"
+rootPackage = "kinematicskit.native"
 [package]
 name = "kinematicskit-native"
 

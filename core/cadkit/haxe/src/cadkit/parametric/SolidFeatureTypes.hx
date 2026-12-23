@@ -638,14 +638,14 @@ private class ConstrainedSketchCodec extends SolidCodec {
         var reference = external.reference;
         var fingerprint = reference == null ? external.fingerprint : reference.fingerprintData();
         {
-          id:external.id,
-            kind:external.kind,
-            shape:external.shape,
-            source:external.source == null ? null : context.featureId(external.source),
-            mode:external.mode,
-            axis:external.axis,
-            fingerprint:DocumentCodec.toFingerprintRecord(fingerprint),
-            group:external.group
+          id: external.id,
+          kind: external.kind,
+          shape: external.shape,
+          source: external.source == null ? null : context.featureId(external.source),
+          mode: external.mode,
+          axis: external.axis,
+          fingerprint: DocumentCodec.toFingerprintRecord(fingerprint),
+          group: external.group
         };
       }];
     var regions = value.selectedRegions();

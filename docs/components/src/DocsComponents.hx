@@ -19,6 +19,7 @@ import materia.image.Png;
 import materia.project.MaterialLibrary;
 import std.bytes.Bytes;
 import std.json.Json;
+import std.json.JsonValue;
 
 /**
  * Exports MachineKit's component library for the docs site's component catalogue: every registered recipe with its
@@ -47,7 +48,7 @@ class DocsComponents {
 
   public static function main():Void {
     var write = std.process.Environment.variable("DOCS_COMPONENTS_WRITE") == "1";
-    var entries:Array<Dynamic> = [], models = new Map<String, Bytes>(), modelCount = 0, failures:Array<String> = [];
+    var entries:Array<JsonValue> = [], models = new Map<String, Bytes>(), modelCount = 0, failures:Array<String> = [];
     var registry = MachineKitComponents.standard();
     var types = registry.all();
     types.sort((a, b) -> std.Comparison.compare(a.id, b.id));
@@ -63,23 +64,20 @@ class DocsComponents {
       } catch (error:Exception) {
         // A recipe whose defaults cannot be built is listed without a part; the catalogue says so.
         failures.push('${type.id}: $error');
-        entries.push({
-          id: type.id,
-          label: type.label(),
-          family: family(type.id),
-          category: registry.category(type.id),
-          kind: registry.kind(type.id),
-          error: '$error'
-        });
+        entries.push(identity(type, registry).text("error", '$error').build());
       }
     }
     for (file => bytes in threadTextures) models.set(file, bytes);
     for (phi in PHIS) models.set('environment/${environmentName(phi)}', StudioEnvironment.hdr(look(), THETA, phi));
     // The viewers' display mapping, from the same look (docs/site/src/model-view.json has the rest).
     var exposure = look().exposure;
-    var display = {exposure: exposure > 0 ? exposure : 1.0, toneMapping: exposure > 0 ? "neutral" : "none"};
-    var text = Json.print(Glb.toJsonValue({display: display,
-      categories: registry.categoryNames(), components: entries}), " ") + "\n";
+    var display = new JsonBuilder().number("exposure", exposure > 0 ? exposure : 1.0)
+      .text("toneMapping", exposure > 0 ? "neutral" : "none");
+    var text = Json.print(new JsonBuilder().put("display", display.build())
+      .put("categories", JsonBuilder.texts(registry.categoryNames()))
+      .put("components", JsonValue.List(entries))
+      .build(),
+      " ") + "\n";
     var stale = 0;
     if (write) {
       if (!std.fs.Files.metadata("data").isOk()) std.fs.Files.createDirectory("data").unwrap();
@@ -112,33 +110,34 @@ class DocsComponents {
     }
   }
 
-  static function export(type:ComponentType, registry:ComponentRegistry):{entry:Dynamic, model:Null<Bytes>} {
+  /** What every entry starts with, whether or not the recipe's defaults build. */
+  static function identity(type:ComponentType, registry:ComponentRegistry):JsonBuilder
+    return new JsonBuilder().text("id", type.id)
+      .text("label", type.label())
+      .text("family", family(type.id))
+      .text("category", registry.category(type.id))
+      .text("kind", registry.kind(type.id));
+
+  static function export(type:ComponentType, registry:ComponentRegistry):{entry:JsonValue, model:Null<Bytes>} {
     var component = type.create();
     var parameters = [for (parameter in type.parameters()) describeParameter(parameter)];
-    var entry:Dynamic = {
-      id: type.id,
-      label: type.label(),
-      family: family(type.id),
-      category: registry.category(type.id),
-      kind: registry.kind(type.id),
-      designation: component.designation,
-      description: component.description,
-      parameters: parameters,
-      connectors: [for (connector in component.connectors()) {
-        name: connector.name, role: '${connector.role}'
-      }],
-      bom: {
-        partNumber: component.bom.partNumber,
-        description: component.bom.description,
-        material: component.bom.material
-      },
-      material: component.materialId
-    };
+    var connectors = [for (connector in component.connectors()) new JsonBuilder().text("name", connector.name)
+      .text("role", '${connector.role}')
+      .build()];
+    var bom = new JsonBuilder().text("partNumber", component.bom.partNumber)
+      .text("description", component.bom.description)
+      .text("material", component.bom.material);
+    var entry = identity(type, registry).text("designation", component.designation)
+      .text("description", component.description)
+      .put("parameters", JsonValue.List(parameters))
+      .put("connectors", JsonValue.List(connectors))
+      .put("bom", bom.build())
+      .text("material", component.materialId);
     var catalogs = catalogRows(type);
-    if (catalogs.length > 0) entry.catalogs = catalogs;
+    if (catalogs.length > 0) entry.put("catalogs", JsonValue.List(catalogs));
     try {
       var mass = component.massProperties();
-      entry.mass = {kg: round(mass.mass), source: '${mass.source}'};
+      entry.put("mass", new JsonBuilder().number("kg", round(mass.mass)).text("source", '${mass.source}').build());
     } catch (_:Exception) {
       // Omit mass properties for components without computable mass or geometry.
     }
@@ -146,30 +145,28 @@ class DocsComponents {
     if (component.hasGeometry()) {
       var exported = glb(component, threadTextures);
       model = exported.bytes();
-      entry.model = modelName(type.id);
-      entry.view = view(exported);
-      entry.fidelity = component.geometryFidelity();
+      entry.text("model", modelName(type.id))
+        .put("view", view(exported))
+        .text("fidelity", component.geometryFidelity());
     }
-    return {entry: entry, model: model};
+    return {entry: entry.build(), model: model};
   }
 
-  static function describeParameter(parameter:ComponentParameter):Dynamic {
-    var described:Dynamic = {
-      name: parameter.name,
-      type: typeName(parameter.type),
-      value: valueText(parameter.defaultValue)
-    };
-    if (parameter.unit != null) described.unit = parameter.unit;
-    if (parameter.minimum != null) described.minimum = parameter.minimum;
-    if (parameter.maximum != null) described.maximum = parameter.maximum;
+  static function describeParameter(parameter:ComponentParameter):JsonValue {
+    var described = new JsonBuilder().text("name", parameter.name)
+      .text("type", typeName(parameter.type))
+      .put("value", valueJson(parameter.defaultValue));
+    if (parameter.unit != null) described.text("unit", parameter.unit);
+    if (parameter.minimum != null) described.number("minimum", parameter.minimum);
+    if (parameter.maximum != null) described.number("maximum", parameter.maximum);
     switch unwrap(parameter.type) {
       case Choice(options):
-        described.options = options;
+        described.put("options", JsonBuilder.texts(options));
       case CatalogDesignation(index):
-        described.options = index.designations();
+        described.put("options", JsonBuilder.texts(index.designations()));
       default:
     }
-    return described;
+    return described.build();
   }
 
   static function unwrap(type:ComponentParameterType):ComponentParameterType return switch type {
@@ -200,36 +197,35 @@ class DocsComponents {
       typeName(inner) + " (optional)";
   };
 
-  static function valueText(value:ComponentValue):Null<Dynamic> return switch value {
+  static function valueJson(value:ComponentValue):JsonValue return switch value {
     case Number(number):
-      round(number);
+      JsonBuilder.numberValue(round(number));
     case Integer(integer):
-      integer;
+      JsonBuilder.numberValue(integer);
     case Boolean(flag):
-      flag;
+      JsonValue.Bool(flag);
     case Token(token):
-      token;
+      JsonValue.Text(token);
     case Unset:
-      null;
+      JsonValue.Null;
   };
 
   /** Every catalogue row a recipe offers, with where its data comes from and how far it was checked. */
-  static function catalogRows(type:ComponentType):Array<Dynamic> {
-    var catalogs:Array<Dynamic> = [];
+  static function catalogRows(type:ComponentType):Array<JsonValue> {
+    var catalogs:Array<JsonValue> = [];
     for (parameter in type.parameters()) switch unwrap(parameter.type) {
       case CatalogDesignation(index):
-        catalogs.push({parameter: parameter.name, rows: [for (designation in index.designations()) {
+        var rows = [for (designation in index.designations()) {
           var metadata:CatalogMetadata = index.metadata(designation);
-          var row:Dynamic = {
-            designation: designation,
-            source: metadata.source,
-            dimensions: '${metadata.dimensionKind}',
-            conformance: '${metadata.conformance}'
-          };
-          if (metadata.standard != null) row.standard = metadata.standard;
-          if (metadata.verifiedFields != null) row.verified = metadata.verifiedFields;
-          row;
-        }]});
+          var row = new JsonBuilder().text("designation", designation)
+            .text("source", metadata.source)
+            .text("dimensions", '${metadata.dimensionKind}')
+            .text("conformance", '${metadata.conformance}');
+          if (metadata.standard != null) row.text("standard", metadata.standard);
+          if (metadata.verifiedFields != null) row.put("verified", JsonBuilder.texts(metadata.verifiedFields));
+          row.build();
+        }];
+        catalogs.push(new JsonBuilder().text("parameter", parameter.name).put("rows", JsonValue.List(rows)).build());
       default:
     }
     return catalogs;
@@ -355,11 +351,14 @@ class DocsComponents {
 	 * the vertical and its angle down from the vertical, in degrees. Flat parts are seen from higher up, so a plate
 	 * shows its face rather than its edge; tall ones from closer to level.
 	 */
-  static function view(model:Glb):{theta:Float, phi:Float, environment:String} {
+  static function view(model:Glb):JsonValue {
     var width = model.max[0] - model.min[0], height = model.max[1] - model.min[1], depth = model.max[2] - model.min[2];
     var footprint = Math.max(width, depth);
     var phi = height < 0.35 * footprint ? PHIS[0] : height > 2.5 * footprint ? PHIS[2] : PHIS[1];
-    return {theta: THETA, phi: phi, environment: '/components/environment/${environmentName(phi)}'};
+    return new JsonBuilder().text("environment", '/components/environment/${environmentName(phi)}')
+      .number("phi", phi)
+      .number("theta", THETA)
+      .build();
   }
 
   static function environmentName(phi:Float):String return 'studio-${phi.toInt()}.hdr';

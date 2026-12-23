@@ -1,6 +1,5 @@
 package tests;
 
-import CollisionFixture;
 import collisionkit.native.NativeCollisionWorld;
 import robotkit.collision.CollisionClearance;
 import robotkit.manipulation.ClearanceChange;
@@ -10,6 +9,7 @@ import robotkit.model.Joint;
 import robotkit.model.JointType;
 import robotkit.model.Link;
 import robotkit.model.RobotModel;
+import robotkit.testing.CollisionFixture;
 import robotkit.tool.ConvexDistance;
 import spatialkit.Transform3;
 import spatialkit.Vec3;

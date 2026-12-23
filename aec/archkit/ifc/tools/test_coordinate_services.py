@@ -1,4 +1,4 @@
-"""Run with python archkit/ifc/tools/test_coordinate_services.py."""
+"""Run with python aec/archkit/ifc/tools/test_coordinate_services.py."""
 import unittest
 
 import numpy as np

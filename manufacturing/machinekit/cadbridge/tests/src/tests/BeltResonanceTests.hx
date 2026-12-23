@@ -1,11 +1,11 @@
 package tests;
 
-import ResonanceTests;
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
 import cadbridge.BeltResonanceCalibration;
 import machinekit.assembly.AssemblyPreview;
 import materia.project.SceneArtifact;
+import processkit.testing.ResonanceFixture;
 import robotkit.model.DriveLoads;
 
 class BeltResonanceTests {
@@ -13,7 +13,6 @@ class BeltResonanceTests {
     if (!ok) throw message;
   }
   public static function main():Void {
-    ResonanceTests.run();
     run();
   }
   public static function run():Void {
@@ -34,7 +33,7 @@ class BeltResonanceTests {
     }
     var before = DriveLoads.atPosition(robot, position, null, ["x"])[0];
     var frequency = Math.sqrt(before.stiffness / before.mass) / (2 * Math.PI) * 1.12;
-    var measurement = ResonanceTests.measurement(frequency, 0.085);
+    var measurement = ResonanceFixture.measurement(frequency, 0.085);
     var partial = false;
     try new BeltResonanceCalibration(assembly, robot, ["beltA"], measurement, pose) catch (_:Exception) partial = true;
     check(partial, "one CoreXY belt cannot be inferred from the common carriage mode");

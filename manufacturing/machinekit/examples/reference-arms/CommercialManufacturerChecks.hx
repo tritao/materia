@@ -13,10 +13,10 @@ class CommercialManufacturerChecks {
     var root = ReferenceAssetLocation.DIRECTORY + "/manufacturer-validation";
     var text = std.fs.Files.readText(root + "/inputs.json").unwrap(),
       input:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
-    var models:Array<Dynamic> = input.models, output:Array<Dynamic> = [];
+    var models:Array<Dynamic> = StudyInput.rows(input.models, "models"), output:Array<Dynamic> = [];
     for (model in models) {
       var source = new ReferenceRobot(ReferenceAssetLocation.DIRECTORY + "/" + model.id);
-      var converted = AssemblySimulationBridge.toRobotModel(source.scene.assemblyDefinition,
+      var converted = AssemblySimulationBridge.toRobotModel(SceneDefinitions.of(source.scene),
         AssemblyPhysicalPartView.fromSceneArtifact(source.scene));
       var frames = [for (f in converted.model.frames) if (f.name.endsWith(" robot flange")) f];
       if (frames.length != 1) throw "Manufacturer oracle needs physical flange";
@@ -24,7 +24,7 @@ class CommercialManufacturerChecks {
         converted.model.links[0].id,
         frames[0].id,
         Transform3.from(new Vec3(0, 0, 0.15), Quat.identity()));
-      var rows:Array<Dynamic> = [], probes:Array<Array<Float>> = model.probes;
+      var rows:Array<Dynamic> = [], probes:Array<Array<Float>> = StudyInput.table(model.probes, "probes");
       var solver = new motionkit.robot.ManipulatorKinematics(arm);
       for (q in probes) {
         var p = solver.forward(q);

@@ -1,6 +1,6 @@
 version = 1
-nullSafety = "strict"
 sourceRoots = ["src"]
+rootPackage = "componentkit"
 
 [package]
 name = "componentkit"

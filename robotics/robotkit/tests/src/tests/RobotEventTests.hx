@@ -117,7 +117,7 @@ private class LocalEventBehavior implements robotkit.behavior.RobotBehavior {
       var decodedEntry = channel.decode(encoded);
       check(decodedEntry.robotId == "robot-events" && switch decodedEntry.event {
         case Channel(_, _, payload):
-          var event:RobotEvent = cast payload;
+          var event = cast(payload, RobotEvent);
           Int64.compare(RobotEventRing.ordinalOf(event), Int64.ofInt(1)) == 0;
         case _:
           false;
@@ -132,7 +132,7 @@ private class LocalEventBehavior implements robotkit.behavior.RobotBehavior {
     check(persisted.entries.length == 2 && switch persisted.entries[1].event {
       case Channel(id, name, payload):
         id == "robot-events" && name == "perception.image_detections"
-          && Int64.compare(RobotEventRing.ordinalOf(cast payload),
+          && Int64.compare(RobotEventRing.ordinalOf(cast(payload, RobotEvent)),
           Int64.ofInt(1)) == 0;
       case _:
         false;

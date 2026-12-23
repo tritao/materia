@@ -161,7 +161,7 @@ class Pedestal extends MachineComponent {
     return [for (i in 0...floorBoltCount) {
       var angle = 2 * Math.PI * i / floorBoltCount;
       {
-        x:r * Math.cos(angle), y:r * Math.sin(angle)
+        x: r * Math.cos(angle), y: r * Math.sin(angle)
       };
     }];
   }

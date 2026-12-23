@@ -47,17 +47,15 @@ class Operation implements std.Disposable {
         var targets:Array<Int> = [];
         for (index in 0...historyCount(CadKit.HistoryRelation.Modified)) {
           var original = historySourceAt(CadKit.HistoryRelation.Modified, index);
-          var same = original.sameAs(source.face);
-          original.close();
-          if (!same) continue;
+          defer original.close();
+          if (!original.sameAs(source.face)) continue;
           var target = historyTargetAt(CadKit.HistoryRelation.Modified, index);
+          defer target.close();
           for (faceIndex in 0...result.subshapeCount(CadKit.ShapeKind.Face)) {
             var face = result.subshape(CadKit.ShapeKind.Face, faceIndex);
-            var found = face.sameAs(target);
-            face.close();
-            if (found && targets.indexOf(faceIndex) < 0) targets.push(faceIndex);
+            defer face.close();
+            if (face.sameAs(target) && targets.indexOf(faceIndex) < 0) targets.push(faceIndex);
           }
-          target.close();
         }
         if (targets.length > 0) {
           for (index in targets) attributes.push(source.attribute.renamed(result.elementName(CadKit.ShapeKind.Face,
@@ -67,8 +65,8 @@ class Operation implements std.Disposable {
         var deleted = false;
         for (index in 0...historyCount(CadKit.HistoryRelation.Deleted)) {
           var original = historySourceAt(CadKit.HistoryRelation.Deleted, index);
+          defer original.close();
           if (original.sameAs(source.face)) deleted = true;
-          original.close();
         }
         if (!deleted) throw 'Thread face ${source.attribute.faceName} lost without proven deletion';
       }

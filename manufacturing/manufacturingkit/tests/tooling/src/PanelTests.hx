@@ -139,7 +139,8 @@ class PanelTests {
     check(coupon.receiver.operations.length == 5, "one outside and four coupon slot operations");
     rejects(() -> PanelCoupon.make(stock, [0.1, 0.1]), "Invalid or duplicate coupon clearance");
     var bad = PanelJoints.blank("bad", 100, 100, stock);
-    bad.operations[0] = withOperation(bad.operations[0], cast "inferred");
+    bad.operations[0] = withOperation(bad.operations[0],
+      cast("inferred", materia.tooling.panel.PanelPlan.PanelOperationKind));
     rejects(() -> PanelCodec.copy(bad), "Unsupported panel operation kind");
     var circle = PanelContours.circle(20, 20, 10);
     CastingProfileGeometry.validate(circle);
@@ -168,7 +169,8 @@ class PanelTests {
     reversed.members[1] = withPlacement(reversed.members[1], F.compose(reversed.members[1].pose, F.turnY(Math.PI)));
     rejects(() -> PanelAssemblyPlan.validate(reversed), "Misaligned or reversed joint");
     var wrongSide = PanelJoints.blank("wrong-side", 100, 100, stock);
-    wrongSide.operations[0] = withOperation(wrongSide.operations[0], null, cast "sideways");
+    wrongSide.operations[0] = withOperation(wrongSide.operations[0], null,
+      cast("sideways", materia.tooling.ToolingEnums.MachiningSide));
     rejects(() -> PanelCodec.encode(wrongSide), "Invalid machining side");
     var skin = withContactFace(PanelJoints.blank("contact", 100, 100, stock), ContactFace.PositiveZ);
     rejects(() -> PanelCodec.encode(skin), "Label zone on contact face");

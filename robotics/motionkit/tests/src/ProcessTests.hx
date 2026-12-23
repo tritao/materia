@@ -1,3 +1,4 @@
+import motionkit.testing.MotionKitTestSupport;
 import RobotKitRuntime;
 import kinematicskit.KinematicSnapshot;
 import kinematicskit.KinematicState;
@@ -187,7 +188,7 @@ class ProcessTests extends MotionKitTestSupport {
     var rejectedForLimit = false;
     try runtime.submitPlan(plan, 1) catch (error:Exception) {
       if ((error is RobotRuntimeError)) {
-        var nativeError:RobotRuntimeError = cast error;
+        var nativeError = cast(error, RobotRuntimeError);
         rejectedForLimit = nativeError.status == RobotKitRuntimeConstants.RK_ERROR_LIMIT;
       }
     }

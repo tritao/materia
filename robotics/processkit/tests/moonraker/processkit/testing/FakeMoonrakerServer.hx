@@ -1,6 +1,7 @@
 package processkit.testing;
 
 import haxeon.platform.app.Runtime;
+import haxeon.platform.event.EventSubscription;
 import haxeon.platform.event.PlatformEvent;
 import haxeon.platform.interop.TransportInterop;
 import nativekit.ffi.NativeKitTypes;
@@ -41,7 +42,7 @@ private class Link {
  */
 class FakeMoonrakerServer {
   final listener:OwnedListenerHandle;
-  final subscription:Dynamic;
+  final subscription:EventSubscription;
   final links:Array<Link> = [];
   /** Uploaded G-code by name, and the config root's files by name. */
   public final files = new Map<String, String>();
@@ -79,7 +80,7 @@ class FakeMoonrakerServer {
   var startupLeft = 0;
   var travelled = 0.0;
 
-  function new(listener:OwnedListenerHandle, subscription:Dynamic) {
+  function new(listener:OwnedListenerHandle, subscription:EventSubscription) {
     this.listener = listener;
     this.subscription = subscription;
   }

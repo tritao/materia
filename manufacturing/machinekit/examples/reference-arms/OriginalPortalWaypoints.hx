@@ -12,7 +12,10 @@ class OriginalPortalWaypoints {
       worlds:Array<robotkit.collision.CollisionClearance>):Dynamic {
     var inverse = AssemblyFrames.inverse(base), points:Array<Array<Float>> = [], targets:Array<Dynamic> = [];
     for (channel in ["A", "B"]) {
-      var solver = solvers.get(channel), q = goals.get(channel), goal = solver.forward(q);
+      var solver = solvers.get(channel), q = goals.get(channel);
+      if (solver == null || q == null) throw "Portal waypoints need a solver and a vise approach for channel "
+        + channel;
+      var goal = solver.forward(q);
       var world = AssemblyFrames.compose(base,
         new AssemblyFrame(goal.x, goal.y, goal.z, goal.qx, goal.qy, goal.qz, goal.qw));
       for (y in [-0.35, -0.5, -0.65]) for (lift in [-0.1, 0.0, 0.1]) {

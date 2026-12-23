@@ -1,11 +1,10 @@
 version = 1
-sourceRoots = ["src", "../src"]
-target = "host"
-nullSafety = "strict"
+sourceRoots = ["src"]
 
 [package]
 name = "materia-mcp-tests"
 
 [dependencies]
 archkit = { workspace = true }
+materia-mcp = { workspace = true }
 projectkit = { workspace = true }

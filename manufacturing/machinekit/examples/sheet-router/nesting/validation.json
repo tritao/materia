@@ -1,15 +1,14 @@
 {
-  "date": "2026-10-21",
+  "date": "2026-12-23",
   "step": "SR12",
   "status": "pass",
   "nesting_assertions": 37,
-  "legacy_assertions": 54,
+  "legacy_assertions": 56,
   "coordinate_grid_mm": 0.001,
   "clearance_tolerance_mm": 1e-07,
-  "legacy_golden_fingerprint": "eafdd1f2dbaa647e64bbe1eb72dddb78b484a629265a51509137c84ebed5c7fc",
-  "native_rebuild": false,
+  "native_rebuild": true,
   "native_provider_sha256": {
-    "machinekit/tests/build/host/native/cadkit/libcadkit-core.so": "95c2755b80f800b4f5579880010255abb6b1e4a0e6e61ad63d5a895826995769"
+    "libcadkit-core.so": "e77d3515c6c085ab13c5a1189a37a44dffed880427d274a50ec92cb44820b979"
   },
   "results": {
     "assertions": 37,
@@ -20,12 +19,12 @@
         "sheets": 1,
         "guillotineSheets": 1,
         "utilisation": 0.7608173076923077,
-        "seconds": 0.04072904586791992,
+        "seconds": 0.044081926345825195,
         "engine": "no-fit",
         "stats": {
+          "pairs": 264,
           "candidates": 15084,
-          "decompositions": 0,
-          "pairs": 264
+          "decompositions": 0
         },
         "plans": [
           {
@@ -382,12 +381,12 @@
             ],
             "requirements": [
               {
-                "fingerprint": "38793d14d3ca939351b0a424a7bfa27f7bd867bb0687730ede7b81d2954d7ff1",
+                "fingerprint": "708b48d8018cf5c5c149b16b471f567f31ad515e8063181568eef551cbf3d295",
                 "id": "panel",
                 "revision": 1
               },
               {
-                "fingerprint": "a708c2b008173ba5bcae306dce547d46403b4091312ac2837033555f9b61500a",
+                "fingerprint": "e5a73d22efdf06ac9a34538731c670701e8d63f57e94cfbc250c0ba78371789f",
                 "id": "small",
                 "revision": 1
               }
@@ -396,7 +395,7 @@
             "revision": 1,
             "schemaVersion": 2,
             "sheetIndex": 0,
-            "stockSpecFingerprint": "ba675d7b3a8bc036a2bdae9a1e64f9ce90223d85ca1d49d983e5b4db35685431",
+            "stockSpecFingerprint": "c2e567c96eef4c183141c0fd4f69f6ff1cf05b54b9555ae3b862fa3d253ddc69",
             "stockSpecId": "stock-1600-2600",
             "stockSpecRevision": 1
           }
@@ -508,12 +507,12 @@
         "sheets": 1,
         "guillotineSheets": 1,
         "utilisation": 0.8363095238095238,
-        "seconds": 0.05353403091430664,
+        "seconds": 0.03607296943664551,
         "engine": "no-fit",
         "stats": {
+          "pairs": 364,
           "candidates": 20954,
-          "decompositions": 0,
-          "pairs": 364
+          "decompositions": 0
         },
         "plans": [
           {
@@ -924,12 +923,12 @@
             ],
             "requirements": [
               {
-                "fingerprint": "b370566ee26addbfdf848efa21fdae7e255638bc01f4e27e2d6462ac51b90648",
+                "fingerprint": "3265f1231db7e045bc145aacd784c765bec0ac78e8789b4035df49c85632a411",
                 "id": "panel",
                 "revision": 1
               },
               {
-                "fingerprint": "a708c2b008173ba5bcae306dce547d46403b4091312ac2837033555f9b61500a",
+                "fingerprint": "e5a73d22efdf06ac9a34538731c670701e8d63f57e94cfbc250c0ba78371789f",
                 "id": "small",
                 "revision": 1
               }
@@ -938,7 +937,7 @@
             "revision": 1,
             "schemaVersion": 2,
             "sheetIndex": 0,
-            "stockSpecFingerprint": "7ae8bd8eb3d3fdddfc5f91809924c10ba2c06b5d0f6351c7d7a826e5f7e1cc02",
+            "stockSpecFingerprint": "e75ad58ff28a2a0736d3f565f065cadc85bd7c81a38e243878821e17312d4502",
             "stockSpecId": "stock-1600-3150",
             "stockSpecRevision": 1
           }
@@ -1047,18 +1046,18 @@
     ]
   },
   "source_sha256": {
-    "camkit/haxe/camkit/CamSheetProfiles.hx": "46ca25cad84101370bd9eef449ae5424ddcf1fd1783f76b79bdb3a3e4c51d496",
-    "camkit/haxe/camkit/CamSheetNfp.hx": "7b9335f63cc6a0ca16a212818b327100bfae656ff53710d98510bc84b4b8f065",
-    "camkit/haxe/camkit/CamSheetNester.hx": "bf4cd9abb2c2cf2235d2e7ed8ada53ba321a5668c9cbf7f1442d570dfcdd8e4a",
-    "manufacturingkit/haxe/src/materia/sheet/SheetCutPlan.hx": "3105b6376546d2084dfb84b280eb5ea1ae42a261088c5de77cc40d4c8d0c15e4",
-    "manufacturingkit/haxe/src/materia/sheet/SheetInventory.hx": "7690b0c6bb2e22af0f0061c8133a4a7d5c9daba3bc6cdb3c7308370b5290a5dc",
-    "manufacturingkit/haxe/src/materia/sheet/SheetPartRequirement.hx": "51dabef9153670f8e11c728332c7196a8ae8dbf9c00d58eb743e87ad4fa6686b",
-    "manufacturingkit/haxe/src/materia/sheet/SheetPlanExporter.hx": "bfa64269842c4b1761af7147e67464ced522a7f3b68f40bf423c8b6f458547ac",
-    "manufacturingkit/haxe/src/materia/sheet/SheetPlanValidator.hx": "d909969e451bc08e1b1b9359ac294e9567af1104eb75bab94bcd2cc4627f6994",
-    "manufacturingkit/haxe/src/materia/sheet/SheetProjectCodec.hx": "c1187cce1eafc63763dd90304d1f05ba5c7f6d0c2db5f6edc176547bbc6e06e0",
-    "manufacturingkit/haxe/src/materia/sheet/SheetFreeLayout.hx": "ad888537e4d263908b2973121c21fc340da943f77e3e8c3ddd0cfb76a9543b3e",
-    "manufacturingkit/haxe/src/materia/sheet/SheetPolygon.hx": "2ab8874c8e72218bfa9ab04a0d51c2d2130073c869d1f7ebc7ffdce0fe042434",
-    "camkit/tests/nesting/haxeon.json": "4fb0c9e482e1fbb9cd6985b099d513238b1b01c41e49d65f2269889f843fd2f7",
-    "camkit/tests/nesting/SheetNestingChecks.hx": "baebe7ba30bc8d8949b1b81cd1c70d3bd2ab5af3a25ecd4cb304703ef9fe600a"
+    "manufacturing/camkit/haxe/camkit/CamSheetProfiles.hx": "7f78172866eebcf327958b8c1e298b81b66eb1f8632b04fcfcef9c3a1a2a9252",
+    "manufacturing/camkit/haxe/camkit/CamSheetNfp.hx": "a21cb13d2d603ae64ad920698c0a25a723503f85ffe3c8c5a21bd453cf8a91b5",
+    "manufacturing/camkit/haxe/camkit/CamSheetNester.hx": "25e306055a4ffe83201f5ec747e8ef7a82a4666cc2aa1007172729c2afc822d5",
+    "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetCutPlan.hx": "df168efa7e0c8c21cf4419b8625c2e47665dcb8b0ca2822b135b60a4e0773cd6",
+    "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetInventory.hx": "800adba0d57187af818806dc3eb7cd83a2f0273e36de10891aef02ef087a85c7",
+    "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPartRequirement.hx": "9103b2b9bc934271cccbb825d5a83dfc9552396961dc0517931b7c95268d9509",
+    "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPlanExporter.hx": "dd88c64aa5cbc7450a07e1d6069540e2d972054cf8570975f87e8374f96a1ccd",
+    "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPlanValidator.hx": "a4da2c509a9e3368f720de3e8d03a0fdd15631bba946379dac9a960d1fd28e25",
+    "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetProjectCodec.hx": "72c8b485c45f86af9c8bb25fba856373edbf25f3fd8b2a33d0a7d9d03893d991",
+    "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetFreeLayout.hx": "f7684e1b61f24ed6949b900ea9ee653669e878106e0e423940bd58a9f2a0b122",
+    "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPolygon.hx": "5b2289a257aef7ce8c8e7363b28880b708e202ef03cabd2ec56b1188d514cdd8",
+    "manufacturing/camkit/tests/haxeon.toml": "c379dcfa4faf292a214a82f0c0197f5fec3e5d86f1b1054c635c808b1fc07468",
+    "manufacturing/camkit/tests/nesting/SheetNestingChecks.hx": "33d0f5f9d2e327ce7ac6a623435b2078e22afdca12a62bd536447f1319d6341e"
   }
 }

@@ -1,8 +1,6 @@
 version = 1
 entry = "MachineTendingChecksRunner"
-sourceRoots = [".", "../bench-mill", "${workspace}/machines/casting-shop", "${workspace}/machines/flexspline-hobber/machine", "${workspace}/machines/flexspline-hobber/scenes", "${workspace}/machines/flexspline-hobber/checks", "${workspace}/machines/flexspline-hobber/studies"]
-target = "host"
-nullSafety = "strict"
+sourceRoots = ["."]
 outputDir = "build/checks"
 
 [package]
@@ -15,6 +13,7 @@ camkit = { workspace = true }
 cnckit = { workspace = true }
 collisionkit-native = { workspace = true }
 machinekit = { workspace = true }
+machinekit-bench-mill-example = { workspace = true }
 machinekit-cnc-router-example = { workspace = true }
 machinekit-dh-gripper-example = { workspace = true }
 motionkit-robot = { workspace = true }

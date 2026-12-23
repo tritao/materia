@@ -2,8 +2,6 @@ version = 1
 entry = "OverheadArmPreview"
 sources = ["OverheadArm.hx", "OverheadArmPreview.hx"]
 sourceRoots = ["."]
-target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]

@@ -104,7 +104,7 @@ class SimShape {
       var extents = [0.0, 0.0, 0.0];
       for (i in 0...vertices.length) extents[i % 3] = Math.max(extents[i % 3], Math.abs(vertices[i]));
       {
-        x:extents[0], y:extents[1], z:extents[2]
+        x: extents[0], y: extents[1], z: extents[2]
       };
     case _:
       null;

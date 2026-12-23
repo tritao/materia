@@ -1,8 +1,6 @@
 version = 1
 entry = "VirtualPendantTests"
 sourceRoots = ["src"]
-target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]
@@ -11,6 +9,3 @@ name = "machinekit-pendant-native-tests"
 [dependencies]
 machinekit = { workspace = true }
 machinekit-pendant-native = { workspace = true }
-
-[lint]
-disable = ["no-unsafe-cast"]

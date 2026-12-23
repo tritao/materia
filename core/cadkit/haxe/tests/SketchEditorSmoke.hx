@@ -130,7 +130,7 @@ class SketchEditorSmoke {
     var eye = target.add(new Vector(0.3, -0.8, 0.5));
     var hit = space.rayToLocal(eye, target.subtract(eye));
     expect(hit != null, "the ray meets the plane");
-    var spot:{x:Float, y:Float} = cast hit;
+    var spot:{x:Float, y:Float} = hit ?? throw new Exception("Missing spot");
     near(spot.x, 12, "ray x", 1e-7);
     near(spot.y, -5, "ray y", 1e-7);
     expect(space.rayToLocal(eye, eye.subtract(target)) == null, "a ray pointing away misses");

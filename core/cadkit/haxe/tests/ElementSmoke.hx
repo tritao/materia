@@ -341,10 +341,10 @@ class ElementSmoke {
       new ElementReference(externalDocument.id, externalLevel.id)));
     externalSketch.restoreActive(false);
     var relativeClone = DocumentCodec.decode(DocumentCodec.encode(relativeDocument), true);
-    var clonedRoot:LevelElement = cast relativeClone.elementAt(0);
-    var clonedRelativeLevel:LevelElement = cast relativeClone.elementAt(1);
-    var clonedSketch:DatumSketchFeature = cast relativeClone.featureAt(0);
-    var clonedExternalSketch:DatumSketchFeature = cast relativeClone.featureAt(externalSketch.id.toInt() - 1);
+    var clonedRoot = cast(relativeClone.elementAt(0), LevelElement);
+    var clonedRelativeLevel = cast(relativeClone.elementAt(1), LevelElement);
+    var clonedSketch = cast(relativeClone.featureAt(0), DatumSketchFeature);
+    var clonedExternalSketch = cast(relativeClone.featureAt(externalSketch.id.toInt() - 1), DatumSketchFeature);
     var clonedRelativeParent = clonedRelativeLevel.relativeTo;
     check(relativeClone.id.value != relativeDocument.id.value
       && clonedSketch.datum.documentId.value == relativeClone.id.value
@@ -502,7 +502,7 @@ class ElementSmoke {
     sharedInstance.setPlacement(new Placement(new Plane(new Vector(100, 0, 0), Vector.X(), Vector.Z())));
     var reopenedReusable = DocumentCodec.decode(DocumentCodec.encode(reusable));
     near(reopenedReusable.elementAt(0).shape().volume(), 8400);
-    var reopenedInstance:cadkit.parametric.InstanceElement = cast reopenedReusable.elementAt(0);
+    var reopenedInstance = cast(reopenedReusable.elementAt(0), cadkit.parametric.InstanceElement);
     near(reopenedReusable.definitionOutput(reopenedInstance, "opening").volume(), Math.PI * 40);
     reopenedReusable.close();
     var sharedDefinitionId = reusableInstance.definitionId.value;
@@ -522,7 +522,7 @@ class ElementSmoke {
     near(reusableInstance.shape().volume(), 9600);
     near(sharedInstance.shape().volume(), 7200);
     var reopenedUnique = DocumentCodec.decode(DocumentCodec.encode(reusable));
-    var reopenedUniqueInstance:cadkit.parametric.InstanceElement = cast reopenedUnique.elementAt(0);
+    var reopenedUniqueInstance = cast(reopenedUnique.elementAt(0), cadkit.parametric.InstanceElement);
     check(reopenedUnique.allDefinitions().length == 2
       && reopenedUniqueInstance.definitionId.value == uniqueDefinition.id.value,
       "unique definition identity and instance assignment survive save and reopen");
@@ -532,11 +532,11 @@ class ElementSmoke {
     check(reusable.undo(), "unique default edit can be undone");
     check(reusable.undo(), "instance override removal can be undone");
     check(reusable.undo(), "make unique can be undone");
-    var restoredInstance:cadkit.parametric.InstanceElement = cast reusable.elementAt(0);
+    var restoredInstance = cast(reusable.elementAt(0), cadkit.parametric.InstanceElement);
     check(restoredInstance.definitionId.value == sharedDefinitionId,
       "undo make unique restores the shared definition reference");
     check(reusable.redo(), "make unique can be redone");
-    var redoneInstance:cadkit.parametric.InstanceElement = cast reusable.elementAt(0);
+    var redoneInstance = cast(reusable.elementAt(0), cadkit.parametric.InstanceElement);
     check(redoneInstance.definitionId.value == uniqueDefinition.id.value,
       "redo make unique restores the unique definition reference");
     reusable.close();
@@ -617,7 +617,7 @@ class ElementSmoke {
     check(savedObject != null && savedObject.int("version") == DocumentCodec.VERSION,
       "typed format version is current");
     var loaded = DocumentCodec.decode(saved);
-    var loadedInstance:cadkit.parametric.InstanceElement = cast loaded.element(instance.id);
+    var loadedInstance = cast(loaded.element(instance.id), cadkit.parametric.InstanceElement);
     check(loadedInstance.resolvedToken("detail") == "envelope"
       && !loadedInstance.resolvedBoolean("enabled") && loadedInstance.resolvedInteger("count") == 3,
       "typed values round-trip");

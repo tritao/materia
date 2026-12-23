@@ -76,7 +76,7 @@ class PathTimingLimits {
         && !(bound.lower == Math.NEGATIVE_INFINITY && bound.upper == Math.POSITIVE_INFINITY)))
         throw "Path timing needs finite ordered position bounds or an unclaimed infinite pair";
       {
-        lower:bound.lower, upper:bound.upper
+        lower: bound.lower, upper: bound.upper
       };
     }];
   }

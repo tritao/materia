@@ -1,8 +1,6 @@
 version = 1
 entry = "CamKitTests"
 sourceRoots = ["src", "hobbing/src", "nesting", "sheets"]
-target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]
@@ -14,6 +12,3 @@ cnckit = { workspace = true }
 stockkit = { workspace = true }
 stockkit-cad = { workspace = true }
 toolpathkit-motion = { workspace = true }
-
-[lint]
-disable = ["no-unsafe-cast"]

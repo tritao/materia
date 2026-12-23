@@ -156,11 +156,11 @@ class MixedScene {
       armRuntime.submitPositions(armTargets(tick), sequence);
       gantryRuntime.submitPositions(gantryTargets(gantryBlueprint, tick), sequence);
       // A policy-like client: a fresh batch every tick, also after the fall.
-      if (g1 != null) try g1.submitPositions(g1Zero, sequence) catch (error:Exception) {
+      if (g1 != null) try g1.submitPositions(g1Zero, sequence) catch (_:Exception) {
         // Post-fault rejections are expected while checking the robot stays faulted.
       }
       sequence++;
-      try harness.step(Int64.ofInt(tick)) catch (error:Exception) failed++;
+      try harness.step(Int64.ofInt(tick)) catch (_:Exception) failed++;
       trace = trace.concat(robotsTrace(simulation, present, counts));
     }
     var result = {
@@ -179,7 +179,6 @@ class MixedScene {
   static function dropOnto(humanoid:RobotModel, name:String, surfaceTop:Float, seconds:Float):Float {
     var harness = new SimulationHarness(TIMESTEP, SUBSTEPS, SimulationSpace.MUJOCO);
     var simulation = harness.simulation;
-    var machine:Null<RobotRuntime> = null;
     var blueprint:RobotRuntimeBlueprint;
     if (name == "gantry bed") {
       blueprint = gantry();
@@ -189,7 +188,7 @@ class MixedScene {
     var boxes:Array<Null<Array<Float>>> = [for (index in 0...blueprint.links.length) index == 0 ? [0.4,
       0.4, 0.05] : null];
     // The bed or base link is centred on the robot's origin, 0.5 m up: top at 0.55.
-    machine = simulation.addRobotAtPose(blueprint, [3.0, 0.0, 0.5], [0.0, 0.0, 0.0, 1.0], null, boxes);
+    simulation.addRobotAtPose(blueprint, [3.0, 0.0, 0.5], [0.0, 0.0, 0.0, 1.0], null, boxes);
     var g1Blueprint = RobotRuntimeCompiler.compile(humanoid, new robotkit.profile.RobotProfile());
     g1Blueprint.observedLimitTolerance = 0.05;
     // G1's authored base height puts its feet on the floor: 0.793 m up.

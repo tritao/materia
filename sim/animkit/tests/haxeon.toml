@@ -1,8 +1,6 @@
 version = 1
 entry = "AnimKitTests"
 sourceRoots = ["src"]
-target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]

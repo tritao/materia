@@ -315,7 +315,7 @@ class ProjectArtifactLoader {
           positions.push(mesh.positions[i * 3 + 2] + entry.position[2]);
         }
         {
-          id:entry.id, stock:entry.stock, positions:positions, indices:mesh.indices
+          id: entry.id, stock: entry.stock, positions: positions, indices: mesh.indices
         };
       }], loop: machining.loop == true, tools: [for (tool in machining.tools) Tool.shaped(tool.number,
         tool.length,

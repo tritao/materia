@@ -2,8 +2,6 @@ version = 1
 entry = "eoat.EndEffectorExampleChecks"
 sourceRoots = ["."]
 rootPackage = "eoat"
-target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]

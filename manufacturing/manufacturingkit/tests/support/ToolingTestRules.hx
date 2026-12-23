@@ -1,3 +1,5 @@
+package manufacturingkit.testing;
+
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.CastingFeature.CastingFeatureKind;
 import materia.tooling.ToolingDocument;

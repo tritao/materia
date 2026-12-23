@@ -1,8 +1,6 @@
 version = 1
 entry = "tests.spike.Main"
-sourceRoots = ["src", "${workspace}/robotics/sensorkit/sensor_io/haxe"]
-target = "host"
-nullSafety = "strict"
+sourceRoots = ["src"]
 outputDir = "build"
 
 [package]
@@ -12,6 +10,7 @@ name = "robotkit-sensorkit-camera-spike"
 haxeon-platform = { workspace = true }
 robotkit = { workspace = true }
 robotkit-inference = { workspace = true }
+sensorkit-wire = { workspace = true }
 
 [native]
 cmake = { target = "robotd_native", inputs = ["../../robotd/native/CMakeLists.txt", "../../CMakeLists.txt", "../../runtime/CMakeLists.txt", "../../inference/CMakeLists.txt", "../../inference/src/inference.cpp", "../../inference/include/robotkit_inference.h", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt", "../../policy/CMakeLists.txt", "../../policy/src/policy.cpp", "../../policy/include/robotkit_policy.h"], libraries = ["nativekit", "nativekit_scene", "nativekit_sim_core", "trajectory_core", "robotkit_runtime", "robotkit_inference"], source = "../../robotd/native" }

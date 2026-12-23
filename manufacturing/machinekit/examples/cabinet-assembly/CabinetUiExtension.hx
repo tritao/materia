@@ -2,6 +2,20 @@ import machinekit.process.assembly.AssemblyRecipe.AssemblyRun;
 import std.json.JsonObject;
 import std.json.JsonValue;
 
+typedef CabinetUiRow = {key:String, text:String}
+
+typedef CabinetUiAction = {id:String, label:String, enabled:Bool}
+
+typedef CabinetUiColour = {id:String, r:Float, g:Float, b:Float}
+
+/** What the editor draws for one request. */
+typedef CabinetUiResponse = {
+  protocol:String,
+  panel:{title:String, actionAfter:Int, rows:Array<CabinetUiRow>, actions:Array<CabinetUiAction>},
+  colours:Array<CabinetUiColour>,
+  selectScene:Null<String>
+}
+
 /** Stateless replay of the editor's action history, confined to the synthetic walkthrough domain. */
 class CabinetUiExtension {
   static function requireObject(value:JsonValue, what:String):JsonObject return switch value {
@@ -27,7 +41,7 @@ class CabinetUiExtension {
     };
   }
 
-  public static function render(request:JsonValue):Dynamic {
+  public static function render(request:JsonValue):CabinetUiResponse {
     var root = requireObject(request, "Cabinet UI request");
     if (requireText(root, "protocol") != "materia.project-ui.v1") throw "Unsupported cabinet UI protocol";
     var events = requireList(root, "actions");
@@ -58,7 +72,7 @@ class CabinetUiExtension {
       }
     }
     var ready = run.ready(), completed = run.completed(), next = ready.length == 0 ? null : ready[0];
-    var rows:Array<Dynamic> = [
+    var rows:Array<CabinetUiRow> = [
       {key: "mode", text: "Process walkthrough · synthetic evidence"},
       {key: "progress", text: '${completed.length}/${recipe.data.operations.length} operations reviewed'},
       {key: "status", text: next == null ? "Recipe review finished" : "Next: " + next.label}
@@ -73,7 +87,7 @@ class CabinetUiExtension {
     rows.push({key: "fidelity", text: "Concept geometry; robot motion, tightening and electrical tests are pending."});
     var active = next == null ? [] : next.parts, installed = new Map<String, Bool>();
     for (id in completed) for (part in recipe.operation(id).parts) installed.set(part, true);
-    var colours:Array<Dynamic> = [for (part in recipe.data.parts) {
+    var colours:Array<CabinetUiColour> = [for (part in recipe.data.parts) {
       id: "project:" + part,
       r: active.indexOf(part) >= 0 ? 1.0 : installed.exists(part) ? 0.25 : 0.55,
       g: active.indexOf(part) >= 0 ? 0.65 : installed.exists(part) ? 0.75 : 0.58,

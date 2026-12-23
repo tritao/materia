@@ -1,5 +1,4 @@
 version = 1
-nullSafety = "strict"
 sourceRoots = ["src"]
 
 [package]
@@ -8,6 +7,3 @@ name = "bimkit-geometry-tests"
 [dependencies]
 "bimkit.geometry" = { workspace = true }
 "cadkit" = { workspace = true }
-
-[lint]
-disable = ["no-unsafe-cast"]

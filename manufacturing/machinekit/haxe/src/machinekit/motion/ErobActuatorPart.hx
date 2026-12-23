@@ -276,7 +276,7 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
       [for (i in 0...D.FIXED_BOLT_COUNT) {
         var p = fixedBolt(i);
         {
-          x:p.x, y:-p.y
+          x: p.x, y: -p.y
         };
       }],
         "M4",
@@ -290,7 +290,7 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
       [for (i in 0...D.OUTPUT_BOLT_COUNT) {
         var p = outputBolt(i);
         {
-          x:p.x, y:-p.y
+          x: p.x, y: -p.y
         };
       }],
         "M4",
@@ -324,13 +324,13 @@ class ErobActuatorPart extends MachineComponent implements MotorDrive implements
     var holes = variant == HOUSING ? MountingHoles.tapped([for (i in 0...D.FIXED_BOLT_COUNT) {
       var p = fixedBolt(i);
       {
-        x:p.x, y:-p.y
+        x: p.x, y: -p.y
       };
     }], "M4",
       D.FIXED_THREAD_DEPTH, false, "fixedBolt") : MountingHoles.tapped([for (i in 0...D.OUTPUT_BOLT_COUNT) {
       var p = outputBolt(i);
       {
-        x:p.x, y:-p.y
+        x: p.x, y: -p.y
       };
     }],
       "M4", D.OUTPUT_THREAD_DEPTH, false, "outputBolt");

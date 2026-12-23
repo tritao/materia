@@ -1,6 +1,25 @@
 import CadKit;
 import cadkit.Shape;
 
+private typedef SolidPlane = {centre:Array<Float>, normal:Array<Float>, area:Float};
+private typedef SolidCylinder = {
+  radius:Float,
+  origin:Array<Float>,
+  direction:Array<Float>,
+  low:Array<Float>,
+  high:Array<Float>
+};
+private typedef SolidGeometry = {
+  index:Int,
+  low:Array<Float>,
+  high:Array<Float>,
+  volumeMm3:Float,
+  planes:Array<SolidPlane>,
+  cylinders:Array<SolidCylinder>
+};
+private typedef FacePlane = {face:Int, centre:Array<Float>, normal:Array<Float>, area:Float};
+private typedef FaceCylinder = {face:Int, radius:Float, origin:Array<Float>, direction:Array<Float>};
+
 /** One pinned STEP per process, so malformed or very large models can be timed out by the caller. */
 class SupplierCadCheck {
   static function vector(v:CadKit.Vec3):Array<Float> return [v.get_x(), v.get_y(), v.get_z()];
@@ -18,12 +37,12 @@ class SupplierCadCheck {
     var faceCount = shape.subshapeCount(CadKit.ShapeKind.Face);
     var valid = CadKit.shapeValidChecked(shape.borrowHandle()) != 0;
     var invalidSolids = 0;
-    var solidGeometry:Array<Dynamic> = [];
+    var solidGeometry:Array<SolidGeometry> = [];
     for (i in 0...solidCount) {
       var solid = shape.subshape(CadKit.ShapeKind.Solid, i);
       if (CadKit.shapeValidChecked(solid.borrowHandle()) == 0) invalidSolids++;
       var box = solid.bounds();
-      var solidPlanes:Array<Dynamic> = [], solidCylinders:Array<Dynamic> = [];
+      var solidPlanes:Array<SolidPlane> = [], solidCylinders:Array<SolidCylinder> = [];
       if (solid.volume() > 10000 && solid.subshapeCount(CadKit.ShapeKind.Face)
         < 8000) for (j in 0...solid.subshapeCount(CadKit.ShapeKind.Face)) {
         var face = solid.subshape(CadKit.ShapeKind.Face, j);
@@ -54,7 +73,7 @@ class SupplierCadCheck {
       });
       solid.close();
     }
-    var cylinders:Array<Dynamic> = [], planes:Array<Dynamic> = [];
+    var cylinders:Array<FaceCylinder> = [], planes:Array<FacePlane> = [];
     // Small models get full analytic-surface evidence. Large assemblies retain bounds/topology.
     if (faceCount <= 2000) for (i in 0...faceCount) {
       var face = shape.subshape(CadKit.ShapeKind.Face, i);
@@ -75,7 +94,7 @@ class SupplierCadCheck {
     var volume = shape.volume();
     var usable = valid && solidCount > 0 && invalidSolids == 0 && volume > 0 && Math.isFinite(volume);
     for (i in 0...3) if (!Math.isFinite(low[i]) || !Math.isFinite(high[i]) || high[i] <= low[i]) usable = false;
-    var result:Dynamic = {
+    var result = {
       status: usable ? "valid_solid_geometry" : "geometry_review_required",
       lengthUnit: "mm",
       low: low,

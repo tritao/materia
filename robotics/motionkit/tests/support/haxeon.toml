@@ -1,0 +1,16 @@
+version = 1
+sourceRoots = ["."]
+rootPackage = "motionkit.testing"
+[package]
+name = "motionkit-testing"
+
+[dependencies]
+machinekit = { workspace = true }
+machinekit-motion = { workspace = true }
+motionkit = { workspace = true }
+motionkit-robot = { workspace = true }
+robotkit-autonomy = { workspace = true }
+robotkit-core = { workspace = true }
+robotkit-recording = { workspace = true }
+robotkit-sim = { workspace = true }
+spatialkit = { workspace = true }

@@ -1,8 +1,6 @@
 version = 1
 entry = "MachineKitScripts"
-sourceRoots = [".", "../tests/src", "../examples/bench-mill", "../examples/press-brake", "${workspace}/machines/flexspline-hobber/machine", "${workspace}/machines/flexspline-hobber/scenes", "${workspace}/machines/flexspline-hobber/checks", "${workspace}/machines/flexspline-hobber/studies", "${workspace}/machines/casting-shop", "../examples/robot-screwdriver", "../examples/sheet-router", "../examples/machine-tending"]
-target = "host"
-nullSafety = "strict"
+sourceRoots = [".", "../tests/src", "../examples/robot-screwdriver", "../examples/sheet-router"]
 outputDir = "build"
 
 [package]
@@ -12,8 +10,11 @@ name = "machinekit-scripts"
 cadbridge = { workspace = true }
 cadkit = { workspace = true }
 camkit = { workspace = true }
+casting-shop = { workspace = true }
 cnckit = { workspace = true }
+flexspline-hobber = { workspace = true }
 machinekit = { workspace = true }
+machinekit-bench-mill-example = { workspace = true }
 machinekit-cnc-router-example = { workspace = true }
 machinekit-cobot-arm-example = { workspace = true }
 machinekit-corexy-plotter-example = { workspace = true }
@@ -21,9 +22,11 @@ machinekit-corexy-printer-example = { workspace = true }
 machinekit-gantry-picker-example = { workspace = true }
 machinekit-gantry-welder-example = { workspace = true }
 machinekit-linear-stage-example = { workspace = true }
+machinekit-machine-tending-example = { workspace = true }
 machinekit-mobile-base-example = { workspace = true }
 machinekit-overhead-arm-example = { workspace = true }
 machinekit-picking-station-example = { workspace = true }
+machinekit-press-brake-example = { workspace = true }
 machinekit-process = { workspace = true }
 machinekit-robot = { workspace = true }
 machinekit-robot-arm-example = { workspace = true }

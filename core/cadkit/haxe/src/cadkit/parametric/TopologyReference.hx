@@ -147,9 +147,10 @@ class TopologyReference implements std.Disposable {
     candidatesValue = capturedCandidates(result, resolution);
     if (resolution.state == ReferenceState.Resolved) return result.subshape(kind, resolution.index);
     if (fallbackSelection != null) {
-      var selected = fallbackSelection.resolve(result)[0];
+      var selected = fallbackSelection.resolve(result);
+      for (index in 1...selected.length) selected[index].close();
       resolvedByValue = ResolutionMethod.Selection;
-      return selected;
+      return selected[0];
     }
     if (fallbackAmbiguous) {
       markAmbiguous();

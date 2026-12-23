@@ -158,16 +158,16 @@ class PickPlaceFastenPreview {
         var pose = poses.get(occurrence.id);
         if (pose == null) throw 'Missing initial pose for "${occurrence.id}"';
         {
-          id:occurrence.id,
-            definition:occurrence.definition,
-            initialPose:pose,
-            assembly:occurrence.assembly,
-            grounded:occurrence.grounded,
-            includePath:occurrence.includePath,
-            visible:occurrence.visible,
-            groupPath:occurrence.groupPath,
-            selectionKinds:occurrence.selectionKinds,
-            includeFolder:occurrence.includeFolder
+          id: occurrence.id,
+          definition: occurrence.definition,
+          initialPose: pose,
+          assembly: occurrence.assembly,
+          grounded: occurrence.grounded,
+          includePath: occurrence.includePath,
+          visible: occurrence.visible,
+          groupPath: occurrence.groupPath,
+          selectionKinds: occurrence.selectionKinds,
+          includeFolder: occurrence.includeFolder
         };
       } else occurrence;
     }];

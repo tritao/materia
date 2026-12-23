@@ -691,12 +691,12 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
     var tripLocal = if (inductive) {
       var spec = cast(sensor, machinekit.motion.ProximitySwitch).spec;
       {
-        x:0.0, z:spec.length + spec.sensingDistance
+        x: 0.0, z: spec.length + spec.sensingDistance
       };
     } else {
       var spec = cast(sensor, machinekit.motion.LimitSwitch).spec;
       {
-        x:spec.width * 0.4, z:spec.depth + spec.rollerDiameter - spec.pretravel
+        x: spec.width * 0.4, z: spec.depth + spec.rollerDiameter - spec.pretravel
       };
     }
     // orient(up = transverse, along = normal): local x is up x along.
@@ -777,12 +777,12 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
     var tripLocal = if (inductive) {
       var spec = cast(sensor, machinekit.motion.ProximitySwitch).spec;
       {
-        x:0.0, z:spec.length + spec.sensingDistance
+        x: 0.0, z: spec.length + spec.sensingDistance
       };
     } else {
       var spec = cast(sensor, machinekit.motion.LimitSwitch).spec;
       {
-        x:spec.width * 0.4, z:spec.depth + spec.rollerDiameter - spec.pretravel
+        x: spec.width * 0.4, z: spec.depth + spec.rollerDiameter - spec.pretravel
       };
     }
     var localX = cross(transverse, normal);

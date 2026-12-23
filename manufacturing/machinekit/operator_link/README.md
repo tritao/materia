@@ -35,8 +35,8 @@ and the cabinet controller about that device. The spec of the pendant itself is
 ## Commands
 
 ```text
-python3 -m tools.wire generate --config machinekit/operator_link.json   # from the repo root
-machinekit/scripts/test-operator-link      # schema check, wire-tool tests, Rust tests, MCU build
+python3 -m tools.wire generate --config manufacturing/machinekit/operator_link.json   # from the repo root
+manufacturing/machinekit/scripts/test-operator-link      # schema check, wire-tool tests, Rust tests, MCU build
 PENDANT_VECTORS=write ...                  # refresh vectors/ after reviewing a compiler change
 ```
 

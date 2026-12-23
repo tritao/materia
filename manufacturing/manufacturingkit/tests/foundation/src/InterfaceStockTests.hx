@@ -1,3 +1,4 @@
+import manufacturingkit.testing.TestInsertHoles;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.InterfaceRequirement;
 import materia.casting.InterfaceStock;

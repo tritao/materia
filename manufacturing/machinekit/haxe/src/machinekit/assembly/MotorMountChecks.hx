@@ -25,11 +25,11 @@ class MotorMountChecks {
       && (plates.exists(joint.parent) || plates.exists(joint.child))) {
         final first = plates.exists(joint.parent);
         {
-          id:joint.id,
-            plate:first ? joint.parent : joint.child,
-            seat:first ? joint.parentConnector : joint.childConnector,
-            member:first ? joint.child : joint.parent,
-            connector:first ? joint.childConnector : joint.parentConnector
+          id: joint.id,
+          plate: first ? joint.parent : joint.child,
+          seat: first ? joint.parentConnector : joint.childConnector,
+          member: first ? joint.child : joint.parent,
+          connector: first ? joint.childConnector : joint.parentConnector
         };
       }];
     for (link in links) {

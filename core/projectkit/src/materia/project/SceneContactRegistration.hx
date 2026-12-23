@@ -67,12 +67,12 @@ class SceneContactRegistration {
       var target = face.bool("target");
       if (target == null) fail();
       {
-        member:text(face.field("member")),
-          face:text(face.field("face")),
-          target:target == true,
-          normal:vector(face.field("normal")),
-          centre:vector(face.field("centre")),
-          chords:[for (edge in array(face.field("chords")))[for (point in array(edge)) vector(point)]]
+        member: text(face.field("member")),
+        face: text(face.field("face")),
+        target: target == true,
+        normal: vector(face.field("normal")),
+        centre: vector(face.field("centre")),
+        chords: [for (edge in array(face.field("chords")))[for (point in array(edge)) vector(point)]]
       };
     }];
     return {

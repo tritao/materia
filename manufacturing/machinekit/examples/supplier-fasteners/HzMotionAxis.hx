@@ -8,6 +8,9 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
 
+/** What the check report says of one catalogue model. */
+typedef HzMotionCatalogNote = {model:String, status:String};
+
 /** Worked Y-drive stack, not installed in the mill. Uses an explicitly ordered
  * HZMotion screw-end profile; the existing Vallder screw is not modified.
  */
@@ -70,10 +73,10 @@ class HzMotionAxis extends MachineAssembly {
   static function assert(ok:Bool, label:String):Void {
     if (!ok) throw label;
   }
-  public static function checkAndWrite(catalogRows:Array<Dynamic>):Void {
+  public static function checkAndWrite(catalogRows:Array<HzMotionCatalogNote>):Void {
     var axis = new HzMotionAxis();
     axis.validate();
-    var report:Array<Dynamic> = [];
+    var report:Array<{a:String, b:String, intersectionMm3:Float}> = [];
     var poses:Map<String, AssemblyFrame> = axis.solvedPoses();
     var cache = new PosedParts();
     var pairs = [

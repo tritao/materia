@@ -31,7 +31,7 @@ class ArmDesignReview {
         path,
         zeros,
         zeros);
-    var review:motionkit.robot.JointCurveClearance = null;
+    var review:Null<motionkit.robot.JointCurveClearance> = null;
     try {
       review = new motionkit.robot.JointCurveClearance(clearance, curve, [for (_ in 0...curve.jointCount) 1e-6], false);
       var clear = review.check();
@@ -51,7 +51,9 @@ class ArmDesignReview {
   public static function run():Void {
     var inputText = std.fs.Files.readText(ROOT + "/inputs.json").unwrap(),
       input:Dynamic = cadkit.parametric.DocumentCodec.parseJson(inputText);
-    var rows:Array<Dynamic> = input.models, targets:Array<Dynamic> = input.targets, tasks:Array<Dynamic> = input.paths;
+    var rows:Array<Dynamic> = StudyInput.rows(input.models, "models"),
+      targets:Array<Dynamic> = StudyInput.rows(input.targets, "targets"),
+      tasks:Array<Dynamic> = StudyInput.rows(input.paths, "paths");
     var moduleHash =
       std.crypto.Sha256.digest(std.fs.Files.read(std.process.Environment.programPath().toString()).unwrap()),
       moduleHex = new StringBuilder();
@@ -64,12 +66,12 @@ class ArmDesignReview {
     for (row in rows) {
       var id = '${row.id}', raw = ComparisonProject.source(id), sourceHash = ComparisonReview.fingerprint(raw);
       if (sourceHash != '${row.sourceFingerprint}') throw "Changed standalone source: " + id;
-      var scene = ComparisonProject.withTool(raw), definition:AssemblyDefinition = scene.assemblyDefinition;
+      var scene = ComparisonProject.withTool(raw), definition:AssemblyDefinition = SceneDefinitions.of(scene);
       var converted = AssemblySimulationBridge.toRobotModel(definition,
         AssemblyPhysicalPartView.fromSceneArtifact(scene));
       var frames = [for (f in converted.model.frames) if (f.name.endsWith(" robot flange")) f];
       if (frames.length != 1) throw "Standalone arm needs one flange";
-      var limits:Array<Array<Float>> = row.limits;
+      var limits:Array<Array<Float>> = StudyInput.table(row.limits, "limits");
       var moving = [for (j in converted.model.joints) if (j.type != robotkit.model.JointType.Fixed) j];
       if (moving.length != 6) throw "Standalone arm needs six joints";
       for (i in 0...6) {
@@ -87,14 +89,14 @@ class ArmDesignReview {
           || q[i] < limits[i][0] - 1e-9 || q[i] > limits[i][1] + 1e-9) return false;
         return true;
       }
-      var probes:Array<Array<Float>> = row.probes;
+      var probes:Array<Array<Float>> = StudyInput.table(row.probes, "probes");
       var builder = new CollisionSceneBuilder(arm, probes[0], id, cast input.collisionMarginMetres);
       var clearance = builder.clearance(() -> new collisionkit.native.NativeCollisionWorld());
       var observations:Array<Dynamic> = [],
         queries:Array<Dynamic> = [],
         paths:Array<Dynamic> = [],
         wraps:Array<Dynamic> = [];
-      var initial:Array<Float> = null;
+      var initial:Null<Array<Float>> = null;
       for (index in 0...probes.length) {
         var q = probes[index];
         if (!bounded(q)) throw "Invalid standalone probe";
@@ -131,7 +133,7 @@ class ArmDesignReview {
         return options;
       }
       for (target in targets) {
-        var goal = wanted(target.pose), selected:Array<Float> = null, witness:Dynamic = null;
+        var goal = wanted(target.pose), selected:Null<Array<Float>> = null, witness:Dynamic = null;
         var options = candidates(goal, null);
         for (q in options) if (bounded(q)) {
           if (PoseMath.distance(solver.forward(q),
@@ -152,7 +154,7 @@ class ArmDesignReview {
         });
       }
       for (task in tasks) {
-        var samples:Array<Dynamic> = task.poses,
+        var samples:Array<Dynamic> = StudyInput.rows(task.poses, "poses"),
           path:Array<Array<Float>> = [],
           failure:Dynamic = null,
           maximumJump = 0.0;
@@ -161,7 +163,7 @@ class ArmDesignReview {
             seed = path.length == 0 ? null : path[path.length - 1],
             options = candidates(goal,
               seed),
-            chosen:Array<Float> = null;
+            chosen:Null<Array<Float>> = null;
           if (seed != null) options.sort((a, b) -> {
             var da = 0.0, db = 0.0;
             for (i in 0...6) {

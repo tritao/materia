@@ -26,7 +26,7 @@ class MillRailPlacement {
   public static function y(l:MillGuidedXYStage.MillGuidedXYLayout):Array<MillPlacedRail> return [for (side in [-1, 1]) {
     var id = side < 0 ? "railYLeft" : "railYRight";
     {
-      memberId:id, insertId:id, rail:l.yRail, pose:AxisBuilder.orient(side * l.yRailSpacing / 2,
+      memberId: id, insertId: id, rail: l.yRail, pose: AxisBuilder.orient(side * l.yRailSpacing / 2,
         l.yRailStart,
         l.yRailPlane + l.block.spec.railHeight,
         [0, 0, 1],
@@ -40,8 +40,8 @@ class MillRailPlacement {
     return [for (side in [-1, 1]) {
       var name = side < 0 ? "Left" : "Right";
       {
-        memberId:'rail$name', insertId:'railZ$name', rail:l.rail,
-          pose:F.compose(F.translation(side * f.zRailSpacing / 2,
+        memberId: 'rail$name', insertId: 'railZ$name', rail: l.rail,
+        pose: F.compose(F.translation(side * f.zRailSpacing / 2,
           f.columnFront - l.block.spec.railHeight,
           f.columnMountPlane + f.zRailStart),
           rotation)

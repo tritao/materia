@@ -1,7 +1,6 @@
 version = 1
 sourceRoots = ["sim_core/bindings/haxe", "sim_mujoco/bindings/haxe"]
-target = "host"
-nullSafety = "strict"
+rootPackage = "nativekit.sim"
 [package]
 name = "simkit"
 
@@ -65,6 +64,3 @@ sourceLabel = "sim_mujoco/bindings/nativekit_sim_mujoco_import.h"
 indent = "spaces"
 indentWidth = 2
 lineWidth = 120
-
-[lint]
-disable = ["no-dynamic"]

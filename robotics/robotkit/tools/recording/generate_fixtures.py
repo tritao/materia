@@ -1,6 +1,6 @@
 """Regenerate intentionally foreign and malformed-schema MCAP reader fixtures.
 
-Run with: uv run --with mcap==1.5.0 python robotkit/tools/recording/generate_fixtures.py
+Run with: uv run --with mcap==1.5.0 python robotics/robotkit/tools/recording/generate_fixtures.py
 The historical recording-v5 fixture stays as an unsupported-version input.
 """
 from pathlib import Path

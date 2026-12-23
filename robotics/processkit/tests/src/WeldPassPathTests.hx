@@ -49,14 +49,16 @@ class WeldPassPathTests {
       burnback: 0.05
     });
     var frame = Transform3.from(new Vec3(0.2, 0.3, 0.4), Quat.fromAxisAngle(new Vec3(0, 0, 1), 0.4));
-    var transformed = plan.transformed(frame), prior:processkit.WeldJointGeometry = cast transformed.segments[0].joint;
-    var original:processkit.WeldJointGeometry = cast segments[0].joint;
+    var transformed = plan.transformed(frame),
+      prior:processkit.WeldJointGeometry = transformed.segments[0].joint ?? throw new Exception("Missing prior joint");
+    var original:processkit.WeldJointGeometry = segments[0].joint ?? throw new Exception("Missing original joint");
     check(prior.start.sub(frame.transformPointVec(original.start)).norm() < 1e-12,
       "frame transforms preserve the root point");
     check(prior.faceA.sub(frame.transformVectorVec(original.faceA)).norm() < 1e-12,
       "frame transforms preserve CAD correspondence normals");
-    var reversed = plan.reversed(), last:processkit.WeldJointGeometry = cast segments[3].joint;
-    var first:processkit.WeldJointGeometry = cast reversed.segments[0].joint;
+    var reversed = plan.reversed(),
+      last:processkit.WeldJointGeometry = segments[3].joint ?? throw new Exception("Missing last joint");
+    var first:processkit.WeldJointGeometry = reversed.segments[0].joint ?? throw new Exception("Missing first joint");
     check(first.start.sub(last.stop).norm() < 1e-12 && first.stop.sub(last.start).norm() < 1e-12,
       "reversed travel reverses the joint prior while preserving face correspondence");
     var savedPass:materia.project.SceneArtifact.SceneArtifactWeldPass = {
@@ -92,7 +94,8 @@ class WeldPassPathTests {
       }]
     };
     var interpreted = processkit.WeldScenePlan.pass(saved, savedPass, frame);
-    var savedPrior:processkit.WeldJointGeometry = cast interpreted.segments[0].joint;
+    var savedPrior:processkit.WeldJointGeometry = interpreted.segments[0].joint
+      ?? throw new Exception("Missing saved prior");
     check(savedPrior.start.sub(frame.transformPointVec(new Vec3(0, 0, 0))).norm() < 1e-12,
       "saved CAD root remains independent of the interpreted pass offset");
     check(savedPrior.faceB.sub(frame.transformVectorVec(new Vec3(0, -1, 0))).norm() < 1e-12,

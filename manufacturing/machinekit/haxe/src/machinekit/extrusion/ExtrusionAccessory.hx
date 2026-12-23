@@ -1,13 +1,13 @@
 package machinekit.extrusion;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.extrusion.ExtrusionCatalog.ExtrusionSeries;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
@@ -112,65 +112,60 @@ class ExtrusionAccessory extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part return Solids.building([], owned -> {
-    var parts:Array<Part> = [];
-    function box(x0:Float, x1:Float, y0:Float, y1:Float, z0:Float, z1:Float):Part {
-      var p = Part.prism([new Vector(x0, y0), new Vector(x1, y0), new Vector(x1, y1), new Vector(x0, y1)], z0, z1);
-      owned.push(p);
-      return p;
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    return switch kind {
+      case "nut": recordNut(b);
+      case "cap": recordCap(b);
+      default: recordBracket(b);
     }
-    if (kind == "nut") {
-      var halfWidth = series.undercut * 0.375, halfLength = series.undercut / 2;
-      parts.push(box(-halfWidth, halfWidth, -series.depth * 0.6, -series.lip - 0.5, -halfLength, halfLength));
-      var neck = (series.opening - 0.6) / 2;
-      parts.push(box(-neck, neck, -series.lip - 0.6, -0.3, -halfLength, halfLength));
-      var body = Solids.union(parts);
-      owned.push(body);
-      var hole = Part.cylinderAlongY(SocketHeadCapScrew.catalog().get(thread).tapDrill / 2, -series.depth - 1, 1);
-      owned.push(hole);
-      return Solids.cut(body, [hole]);
-    }
-    if (kind == "cap") {
-      var section = new ExtrusionProfile(profile);
-      parts.push(box(-section.width / 2, section.width / 2, -section.height / 2, section.height / 2, -2, 0));
-      // Bore pegs also work with closed-face profiles. Radial clearance is 0.2 mm.
-      for (x in 0...section.spec.columns) for (y in 0...section.spec.rows) {
-        var peg = Part.cylinderSpan(series.bore / 2 - 0.2, -0.1, 4,
-          (x + 0.5) * series.grid - section.width / 2, (y + 0.5) * series.grid - section.height / 2);
-        owned.push(peg);
-        parts.push(peg);
-      }
-      return Solids.union(parts);
-    }
-    var t = thickness(), halfSpan = (units * series.grid - 2) / 2, leg = series.grid;
-    var middle = leg * 0.55;
-    parts.push(box(-halfSpan, halfSpan, 0, t, -middle, leg - middle));
-    parts.push(box(-halfSpan, halfSpan, 0, leg, -middle - t, -middle + 0.1));
-    var keyHalf = (series.opening - 0.4) / 2;
+  }
+
+  function recordNut(b:DocumentBuilder):Feature {
+    var halfWidth = series.undercut * 0.375, halfLength = series.undercut / 2, neck = (series.opening - 0.6) / 2;
+    var body = b.unionAll([
+      b.label(b.boxBetween(-halfWidth, halfWidth, -series.depth * 0.6, -series.lip - 0.5, -halfLength, halfLength),
+        "Wings"),
+      b.label(b.boxBetween(-neck, neck, -series.lip - 0.6, -0.3, -halfLength, halfLength), "Neck")
+    ]);
+    var drill = SocketHeadCapScrew.catalog().get(thread).tapDrill / 2;
+    return b.label(b.cutAll(b.label(body, "Nut"),
+      [b.cylinderAlong(new Vector(), Vector.Y(), drill, -series.depth - 1, 1)], ["Tap drill"]), "Drilled nut");
+  }
+
+  function recordCap(b:DocumentBuilder):Feature {
+    var section = new ExtrusionProfile(profile), halfWidth = section.width / 2, halfHeight = section.height / 2;
+    var parts:Array<Feature> = [
+      b.label(b.boxBetween(-halfWidth, halfWidth, -halfHeight, halfHeight, -2, 0), "Cover")
+    ];
+    // Bore pegs also work with closed-face profiles. Radial clearance is 0.2 mm.
+    for (x in 0...section.spec.columns) for (y in 0...section.spec.rows)
+      parts.push(b.label(b.cylinderZ(series.bore / 2 - 0.2, -0.1, 4, (x + 0.5) * series.grid - halfWidth,
+      (y + 0.5) * series.grid - halfHeight), 'Peg ${parts.length}'));
+    return b.label(b.unionAll(parts), "Cap");
+  }
+
+  function recordBracket(b:DocumentBuilder):Feature {
+    var t = thickness(), halfSpan = (units * series.grid - 2) / 2, leg = series.grid, middle = leg * 0.55;
+    var parts:Array<Feature> = [
+      b.label(b.boxBetween(-halfSpan, halfSpan, 0, t, -middle, leg - middle), "Leg"),
+      b.label(b.boxBetween(-halfSpan, halfSpan, 0, leg, -middle - t, -middle + 0.1), "Cross leg")
+    ];
+    // Keys run in the slots, leaving space for the nut's neck at each screw centre.
+    var keyHalf = (series.opening - 0.4) / 2, keyDepth = series.lip * 0.7, relief = series.undercut / 2 + 0.3;
+    var radius = SocketHeadCapScrew.catalog().get(thread).clearanceMedium / 2, holes:Array<Feature> = [];
     for (i in 0...units) {
       var x = (i - (units - 1) / 2) * series.grid;
-      // Leave space for the nut's neck at each screw centre.
-      var relief = series.undercut / 2 + 0.3;
       for (span in [[-middle + 1, -relief], [relief, leg - middle - 1]])
-        parts.push(box(x - keyHalf, x + keyHalf, -series.lip * 0.7, 0.1, span[0], span[1]));
+        parts.push(b.label(b.boxBetween(x - keyHalf, x + keyHalf, -keyDepth, 0.1, span[0], span[1]), "Key"));
       for (span in [[1.0, middle - relief], [middle + relief, leg - 1]])
-        parts.push(box(x - keyHalf, x + keyHalf, span[0], span[1], -middle - t - series.lip * 0.7, -middle - t + 0.1));
+        parts.push(b.label(b.boxBetween(x - keyHalf, x + keyHalf, span[0], span[1], -middle - t - keyDepth,
+          -middle - t + 0.1), "Cross key"));
+      holes.push(b.label(b.cylinderAlong(new Vector(x, 0, 0), Vector.Y(), radius, -series.lip - 1, t + 1),
+        'Screw ${i + 1}'));
+      holes.push(b.label(b.cylinderZ(radius, -middle - t - 1, -middle + 1, x, middle), 'Cross screw ${i + 1}'));
     }
-    var body = Solids.union(parts);
-    owned.push(body);
-    var holes:Array<Part> = [];
-    var radius = SocketHeadCapScrew.catalog().get(thread).clearanceMedium / 2;
-    for (i in 0...units) {
-      var x = (i - (units - 1) / 2) * series.grid;
-      var first = Part.cylinderAlongY(radius, -series.lip - 1, t + 1, x, 0);
-      var second = Part.cylinderSpan(radius, -middle - t - 1, -middle + 1, x, middle);
-      owned.push(first);
-      owned.push(second);
-      holes.push(first);
-      holes.push(second);
-    }
-    return Solids.cut(body, holes);
-  });
+    return b.label(b.cutAll(b.label(b.unionAll(parts), "Bracket"), holes), "Screw holes");
+  }
 
   public static function nutType():ComponentType {
     return nutRecipe.get(() -> new ComponentType("machinekit.extrusion.slot-nut", [

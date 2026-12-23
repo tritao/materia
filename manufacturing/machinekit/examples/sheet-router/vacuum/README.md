@@ -49,7 +49,7 @@ those values.
 
 ## Native regression result
 
-For a 400 x 400 x 18 mm sheet on one zone, at 1 mm dexel spacing, with the
+The required force is twice the 229.2 N SR13 cutting force envelope. For a 400 x 400 x 18 mm sheet on one zone, at 1 mm dexel spacing, with the
 **new 25 mm CAD spoilboard**:
 
 | Bed Y | Active-zone vacuum | All six open | 50 mm freed-part lateral hold |
@@ -57,7 +57,7 @@ For a 400 x 400 x 18 mm sheet on one zone, at 1 mm dexel spacing, with the
 | 2600 mm | 17.07 kPa | 6.25 kPa | 17.06 N |
 | 3150 mm | 15.81 kPa | 5.36 kPa | 15.80 N |
 
-The 50 x 50 mm part fails the 600 N factored requirement and emits
+The 50 x 50 mm part fails the 458.4 N factored requirement and emits
 `freed_part_slipping` at final program line 43. The surrounding matrix holds
 1065.9/987.0 N. A 0.5 mm onion skin remains connected and emits no freed-part
 warning, but is explicitly marked `retainedWebNeedsForceQualification`.
@@ -89,7 +89,7 @@ Program ordering must preserve those connections until the finishing operation.
 
 ## Reproduction
 
-Run `bash machinekit/examples/sheet-router/vacuum/check.sh` from the repository
+Run `bash manufacturing/machinekit/examples/sheet-router/vacuum/check.sh` from the repository
 root. It builds only Haxe code against existing StockKit/CAD native providers,
 then runs the core component tests and both-bed vacuum tests under heavy-run.
 `validation.json` retains the native report. The archive

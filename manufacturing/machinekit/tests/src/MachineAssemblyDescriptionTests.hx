@@ -203,8 +203,8 @@ class MachineAssemblyDescriptionTests {
     mechanicalRecords();
     libraryRoundTrips();
     EndEffectorSetTests.run();
-    MachineKitSmoke.massProperties();
-    MachineKitSmoke.ports();
+    ComponentContractTests.massProperties();
+    ComponentContractTests.ports();
     RecipeContractTests.run();
   }
 

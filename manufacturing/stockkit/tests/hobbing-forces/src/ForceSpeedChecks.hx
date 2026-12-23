@@ -176,7 +176,7 @@ class ForceSpeedChecks {
     var grid = RingStock.fromGearBlank(spec, 0.6, 0.05, 1), virginPasses = virgin.schedule(grid.grid);
     grid.dispose();
     var candidates = [0.0002, 0.0005, 0.001, 0.002];
-    var valid = [for (_ in candidates) true], results:Array<Dynamic> = [];
+    var valid = [for (_ in candidates) true];
     try {
       for (fixture in ["virgin-midface", "common-precut-midface"]) {
         var passes = fixture == "virgin-midface" ? virginPasses : schedule.slice(split),
@@ -220,7 +220,6 @@ class ForceSpeedChecks {
             new JsonField("perPassRmsStepRelativeChange", Number(rmsStep)),
             new JsonField("passesOnePercent", Bool(ok))
           ]));
-          results.push(row);
           println('FORCE_TOLERANCE ' + Json.print(row));
           _ = std.io.Stdio.stdout().flush();
         }

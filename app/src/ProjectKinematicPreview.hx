@@ -170,7 +170,7 @@ class ProjectKinematicPreview implements Observable {
   public function poses():Array<app.ApplicationSimulation.SimulationPoseVisual> return [for (part in parts) {
     var pose = AssemblyRobot.compose(geometry.linkPose(part.link), part.offset);
     {
-      id:part.id, position:pose.position, rotation:pose.rotation
+      id: part.id, position: pose.position, rotation: pose.rotation
     };
   }];
 

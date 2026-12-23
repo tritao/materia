@@ -215,7 +215,7 @@ class PartTray extends MachineAssembly {
         vertices.push(z);
       }
       {
-        id:piece.id, frame:piece.frame, vertices:vertices
+        id: piece.id, frame: piece.frame, vertices: vertices
       };
     }];
 

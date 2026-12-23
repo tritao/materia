@@ -24,7 +24,7 @@ struct RoofOpening {
     if (round) return [for (i in 0...64) {
       final a = i * Math.PI / 32;
       {
-        x:x + width / 2 * Math.cos(a), y:y + width / 2 * Math.sin(a), z:0.0
+        x: x + width / 2 * Math.cos(a), y: y + width / 2 * Math.sin(a), z: 0.0
       };
     }];
     final l = x - width / 2, h = x + width / 2, b = y - depth / 2, n = y + depth / 2;

@@ -170,7 +170,7 @@ class ShaftCoupling extends MachineComponent {
       var obj = row.asObject();
       if (obj == null) throw "Set screw entry must be an object";
       {
-        z:obj.number("z") ?? 0.0, angle:obj.number("angle") ?? 0.0
+        z: obj.number("z") ?? 0.0, angle: obj.number("angle") ?? 0.0
       };
     }];
   }

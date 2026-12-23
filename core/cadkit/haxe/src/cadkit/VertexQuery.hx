@@ -55,29 +55,28 @@ class VertexQuery implements std.Disposable {
   }
 
   public function all():Array<Vertex> {
+    defer owner.close();
     var values:Array<Vertex> = [];
     var collection = owner.vertices();
-    for (index in 0...collection.count()) {
-      var candidate = collection.at(index);
-      if (matches(candidate)) values.push(candidate);
-      else candidate.close();
+    try {
+      for (index in 0...collection.count()) {
+        var candidate = collection.at(index);
+        values.push(candidate);
+        if (!matches(candidate)) {
+          values.pop();
+          candidate.close();
+        }
+      }
+      return values;
+    } catch (error:Exception) {
+      for (value in values) value.close();
+      throw error;
     }
-    owner.close();
-    return values;
   }
 
   public function first():Null<Vertex> {
-    var collection = owner.vertices();
-    for (index in 0...collection.count()) {
-      var candidate = collection.at(index);
-      if (matches(candidate)) {
-        owner.close();
-        return candidate;
-      }
-      candidate.close();
-    }
-    owner.close();
-    return null;
+    defer owner.close();
+    return owner.vertices().first(matches);
   }
 
   public function unique():Vertex {

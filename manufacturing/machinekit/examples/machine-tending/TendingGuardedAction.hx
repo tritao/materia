@@ -1,3 +1,18 @@
+typedef TendingGuardedActionResult = {
+  var complete:Bool;
+  var stopped:Bool;
+  var failure:Null<String>;
+  var stopResponse:String;
+  var hardwareReady:Bool;
+  var hasForceAndSpeedLimits:Bool;
+  var maxTravelMm:Float;
+  var timeoutSeconds:Float;
+  var numericalPenetrationLimitMm:Float;
+  var requireContactAtArrival:Bool;
+  var forceLimitN:Null<Float>;
+  var speedLimitMmPerSecond:Null<Float>;
+}
+
 /** Contact supervisor over an already approved path, with latched stop/hold on failure. */
 class TendingGuardedAction {
   public final expected:Array<String>;
@@ -59,7 +74,7 @@ class TendingGuardedAction {
     stopped = true;
     failure = reason;
   }
-  public function result():Dynamic return {
+  public function result():TendingGuardedActionResult return {
     complete: complete,
     stopped: stopped,
     failure: failure,

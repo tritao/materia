@@ -149,7 +149,7 @@ class CollisionMuJoCoTests {
         var box = -1;
         for (i in 0...objects.length) if (objects[i].handle.rawValue == c.otherObject) box = i;
         {
-          link:c.linkIndex, otherLink:c.otherKind == RobotLink ? c.otherLink : -1, box:box, distance:c.distance
+          link: c.linkIndex, otherLink: c.otherKind == RobotLink ? c.otherLink : -1, box: box, distance: c.distance
         };
       }];
       harness.dispose();

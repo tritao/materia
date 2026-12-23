@@ -274,7 +274,7 @@ class MillFramePreview {
       frame:BenchMillFrame,
       directory:String,
       clearancesVerified:Bool,
-      ?extraPose:{x:Float, y:Float, z:Float}):Dynamic {
+      ?extraPose:{x:Float, y:Float, z:Float}):Void {
     var l = frame.layout;
     var z = frame.zAxis;
     var xy = frame.xyAxis;
@@ -328,7 +328,6 @@ class MillFramePreview {
     };
     std.fs.Files.writeText(directory + "/mill-frame-concept.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
-    return report;
   }
 
   public static function main():Void {

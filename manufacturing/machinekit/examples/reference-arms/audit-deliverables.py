@@ -16,10 +16,10 @@ checked = {}
 
 def digest(path):
     if not path.is_absolute():
-        path = ROOT.parents[2]/path
+        path = ROOT.parents[3]/path
     path = path.resolve()
     value = hashlib.sha256(path.read_bytes()).hexdigest()
-    checked[str(path.relative_to(ROOT.parents[2]))] = value
+    checked[str(path.relative_to(ROOT.parents[3]))] = value
     return value
 
 
@@ -194,7 +194,7 @@ def main():
         for file in directory.iterdir():
             if file.is_file() and file.suffix in ('.hx','.py','.cpp','.json','.sh','.md'):
                 digest(file)
-    digest(ROOT.parents[2]/'app/tests/reference-arms/ReferenceArmsApplicationTests.hx')
+    digest(ROOT.parents[3]/'app/tests/reference-arms/ReferenceArmsApplicationTests.hx')
     result = dict(status='current_artifact_integrity_and_review_coverage_pass',referenceModels=len(models),sourceFkIkConfigurations=round_trips,
                   combinedSceneInstances=comparison['occurrences'],exactCadConfigurations=motion['uniqueObservedPoses'],
                   continuouslyCheckedCandidateTransfers=expected_routes,

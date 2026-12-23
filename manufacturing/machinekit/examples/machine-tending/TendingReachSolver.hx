@@ -482,12 +482,12 @@ class TendingReachSolver {
     var poseResults = [for (index in 0...requests.length) {
       var request = requests[index];
       {
-        pose:request.pose,
-          name:TendingPoses.name(request.pose),
-          tool:request.tool,
-          position:solved[index],
-          target:targets[index],
-          toolYaw:yawsSolved[index]
+        pose: request.pose,
+        name: TendingPoses.name(request.pose),
+        tool: request.tool,
+        position: solved[index],
+        target: targets[index],
+        toolYaw: yawsSolved[index]
       };
     }];
     return {

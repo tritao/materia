@@ -1,3 +1,5 @@
+package motionkit.testing;
+
 import RobotKitRuntime;
 import machinekit.assembly.LinearAxis;
 import machinekit.motionbridge.MachineKitRobotCompiler;
@@ -423,7 +425,7 @@ class MotionKitTestSupport {
   /** Unwraps a move that started at once because the machine was at rest. */
   public function planned(value:Null<Trajectory>):Trajectory {
     if (value == null) throw "Move was deferred behind a stop but was expected to start at once";
-    return cast value;
+    return value;
   }
 
   public function trajectoryStates(value:Trajectory):Array<motionkit.trajectory.TrajectoryState> {

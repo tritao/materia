@@ -51,12 +51,12 @@ class FlexsplineHobberBaseReport {
       [for (cell in R.jsonArray(R.requireFieldObject(raw, "base", "foundation baseline"), "cells")) {
         var row = R.requireObject(cell, "foundation cell");
         {
-          x:R.jsonNumber(row, "x"),
-            y:R.jsonNumber(row, "y"),
-            z:R.jsonNumber(row, "z"),
-            width:R.jsonNumber(row, "width"),
-            depth:R.jsonNumber(row, "depth"),
-            height:R.jsonNumber(row, "height")
+          x: R.jsonNumber(row, "x"),
+          y: R.jsonNumber(row, "y"),
+          z: R.jsonNumber(row, "z"),
+          width: R.jsonNumber(row, "width"),
+          depth: R.jsonNumber(row, "depth"),
+          height: R.jsonNumber(row, "height")
         };
       }];
     var nativeBody = body.geometry();

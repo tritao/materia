@@ -423,7 +423,7 @@ class FillAnalysis {
         }], cores: [for (c in cores) {
           var displacement = submerged(BoxAlgebra.subtract(sorted(coreBoxes(c)), []), h);
           {
-            id:c.id, submergedVolumeMm3:displacement, grossUpliftN:displacement * densityKgM3 * gravityMps2 * 1e-9
+            id: c.id, submergedVolumeMm3: displacement, grossUpliftN: displacement * densityKgM3 * gravityMps2 * 1e-9
           };
         }]});
     }

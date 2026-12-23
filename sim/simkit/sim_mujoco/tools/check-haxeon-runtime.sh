@@ -3,9 +3,9 @@ set -euo pipefail
 
 module_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 simkit_dir=$(dirname "$module_dir")
-materia_dir=$(dirname "$simkit_dir")
-scenekit_dir=${SCENEKIT_DIR:-"$materia_dir/scenekit"}
-spatialkit_dir=${SPATIALKIT_DIR:-"$materia_dir/spatialkit"}
+materia_dir=$(cd "$simkit_dir/../.." && pwd)
+scenekit_dir=${SCENEKIT_DIR:-"$materia_dir/core/scenekit"}
+spatialkit_dir=${SPATIALKIT_DIR:-"$materia_dir/core/spatialkit"}
 haxeon_dir=${HAXEON_DIR:-"$materia_dir/haxeon"}
 haxe_bin=${HAXEON_HAXE_BIN:-"$haxeon_dir/.tools/haxe/haxe"}
 hashlink_bin=${HAXEON_HASHLINK_BIN:-"$haxeon_dir/out/sdk/bin/hl"}

@@ -129,7 +129,7 @@ class CabinetHarnessPlan {
           if ((part.id == first || part.id == second) && part.refine != null && part.capsules == null) {
             refined = true;
             {
-              id:part.id, pose:part.pose, hulls:(cast part.refine:Void->Array<Array<Float>>)(), refine:null
+              id: part.id, pose: part.pose, hulls: (cast part.refine: Void -> Array<Array<Float>>)(), refine: null
             };
           } else part;
         }];

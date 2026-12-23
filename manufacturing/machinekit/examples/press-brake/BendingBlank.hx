@@ -1,7 +1,11 @@
-import cadkit.modeling.Part;
+import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.features.ProfileFeature.ProfileEdge;
+import cadkit.parametric.recording.DocumentBuilder;
+import cadkit.sheetmetal.FlatPattern;
+import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDefinitionCodec;
-import cadkit.sheetmetal.SheetSolid;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.component.PartNumbers;
@@ -20,6 +24,23 @@ class BendingBlank extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part
-    return new Part(SheetSolid.build(sheet, sheet.flat()));
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var pattern = FlatPattern.of(sheet), blanks:Array<Feature> = [], openings:Array<Feature> = [];
+    for (region in pattern.regions()) for (k => loop in region.loops()) {
+      var solid = b.extrude(b.profile([for (segment in loop) edge(segment)], pattern.plane), sheet.thickness(),
+        pattern.plane.normal, true);
+      if (k == 0) blanks.push(b.label(solid, "Outline"));
+      else openings.push(b.label(solid, 'Opening ${openings.length + 1}'));
+    }
+    var blank = b.label(b.unionAll(blanks), "Flat blank");
+    return openings.length == 0 ? blank : b.label(b.cutAll(blank, openings), "Openings");
+  }
+
+  static function edge(segment:Segment):ProfileEdge {
+    if (segment.isLine()) return Straight(new Vector(segment.start.x, segment.start.y),
+      new Vector(segment.end.x, segment.end.y));
+    var centre = segment.arcCenter();
+    return Arc(new Vector(centre.x, centre.y), segment.radius, segment.startAngle, segment.startAngle + segment.sweep,
+      segment.sweep < 0);
+  }
 }

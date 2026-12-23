@@ -193,7 +193,7 @@ class PolicySpec {
       recurrent: recurrent == null ? [] : [for (item in recurrent) {
         var entry = asObject(item, "recurrent item");
         {
-          input:requireString(entry, "input"), output:requireString(entry, "output")
+          input: requireString(entry, "input"), output: requireString(entry, "output")
         };
       }],
         imu: {

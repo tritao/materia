@@ -151,16 +151,15 @@ class CabinetToolExchange implements std.Disposable {
         [for (v in piece) v * scene.metresPerUnit]];
       var mesh = [for (part in scene.parts) if (part.id == o.definition) part][0];
       var exact:Null<Array<Array<Float>>> = definition.collisionHulls == null ? null : hulls;
-      {
-        id:prefix + o.id, pose:metric(state.worldPose(o.id)), hulls:hulls, refine:() -> {
-          var cached = exact;
-          if (cached == null) {
-            cached = [[for (v in cadkit.ConvexHullVertices.safeFromMesh(mesh.vertices, mesh.vertexCount,
-              0.0005 / scene.metresPerUnit).vertices) v * scene.metresPerUnit]];
-            exact = cached;
-          }
-          return cached;
+      {id: prefix + o.id, pose: metric(state.worldPose(o.id)), hulls: hulls, refine: () -> {
+        var cached = exact;
+        if (cached == null) {
+          cached = [[for (v in cadkit.ConvexHullVertices.safeFromMesh(mesh.vertices, mesh.vertexCount,
+            0.0005 / scene.metresPerUnit).vertices) v * scene.metresPerUnit]];
+          exact = cached;
         }
+        return cached;
+      }
       };
     }];
   }
@@ -559,7 +558,7 @@ class CabinetToolExchange implements std.Disposable {
     var updates = [for (part in groupOf(id)) if (part.id != root) {
       var relative = rootInverse.compose(metric(state.worldPose(part.id)));
       {
-        id:part.id, relative:relative, pose:cell.pose(root).compose(relative)
+        id: part.id, relative: relative, pose: cell.pose(root).compose(relative)
       };
     }];
     var previousContact = gripContact;
@@ -704,9 +703,9 @@ class CabinetToolExchange implements std.Disposable {
       var selected = precise != null && precise.indexOf(part.id) >= 0;
       var exact = selected && part.refine != null ? (cast part.refine:Void->Array<Array<Float>>)() : part.hulls;
       {
-        id:part.id, pose:cell.pose(part.id),
-          hulls:selected ? [for (h in exact) h.copy()] : [CabinetCollisionProxies.box(part.hulls)],
-          capsules:part.capsules, refine:part.refine
+        id: part.id, pose: cell.pose(part.id),
+        hulls: selected ? [for (h in exact) h.copy()] : [CabinetCollisionProxies.box(part.hulls)],
+        capsules: part.capsules, refine: part.refine
       };
     }];
     for (id in assets.available) result.push({

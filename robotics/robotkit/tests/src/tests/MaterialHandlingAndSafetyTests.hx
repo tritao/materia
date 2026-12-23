@@ -486,14 +486,14 @@ class MaterialHandlingAndSafetyTests {
         case _:
           false;
       }, "Load safety applies conservative motion limits when load state is unknown");
-    var unknownFootprint:Footprint = cast unknown.footprint;
-    var baseFootprint:Footprint = cast base.footprint;
+    var unknownFootprint:Footprint = unknown.footprint ?? throw new Exception("Missing unknown footprint");
+    var baseFootprint:Footprint = base.footprint ?? throw new Exception("Missing base footprint");
     check(unknownFootprint.radius > baseFootprint.radius,
       "Unknown load state expands the reported footprint by its configured margin");
 
     forks.setLoadState(LoadState.empty());
     var empty = policy.refresh();
-    var emptyLimits:MotionLimits = cast empty.effectiveMotionLimits;
+    var emptyLimits:MotionLimits = empty.effectiveMotionLimits ?? throw new Exception("Missing empty limits");
     check(empty.phase == SafetyPhase.Normal
       && base.motionLimits.maxLinearSpeed == base.nominalMotionLimits.maxLinearSpeed,
       "Confirmed empty forks restore nominal mobile limits");
@@ -503,8 +503,8 @@ class MaterialHandlingAndSafetyTests {
     var payload = new Payload(500.0, 1.2, 0.8, 0.8, 0.6, 0.0, 0.4);
     forks.setLoadState(LoadState.carried(payload));
     var loaded = policy.refresh();
-    var loadedLimits:MotionLimits = cast loaded.effectiveMotionLimits;
-    var loadedFootprint:Footprint = cast loaded.footprint;
+    var loadedLimits:MotionLimits = loaded.effectiveMotionLimits ?? throw new Exception("Missing loaded limits");
+    var loadedFootprint:Footprint = loaded.footprint ?? throw new Exception("Missing loaded footprint");
     var vertices = loadedFootprint.vertices();
     var maxX = vertices[0].x;
     for (point in vertices) maxX = Math.max(maxX, point.x);
@@ -515,7 +515,7 @@ class MaterialHandlingAndSafetyTests {
 
     robot.positions[2] = 1.5;
     var raised = policy.refresh();
-    var raisedLimits:MotionLimits = cast raised.effectiveMotionLimits;
+    var raisedLimits:MotionLimits = raised.effectiveMotionLimits ?? throw new Exception("Missing raised limits");
     var hasHeightRestriction = false;
     for (restriction in raised.restrictions()) {
       if (switch restriction {
@@ -856,7 +856,8 @@ class MaterialHandlingAndSafetyTests {
       "SkillRunner completes FollowPath and retains its terminal result");
     var liveSnapshot = simulatedRobot.snapshot();
     var liveEstimate = localization.state();
-    var liveEstimateValue:robotkit.localization.LocalizationState = cast liveEstimate;
+    var liveEstimateValue:robotkit.localization.LocalizationState = liveEstimate
+      ?? throw new Exception("Missing live estimate");
     var cancelPose = new Pose2(liveEstimateValue.pose.x + 1.0, liveEstimateValue.pose.y, liveEstimateValue.pose.yaw);
     var cancelPath = new Path([liveEstimateValue.pose, cancelPose], "odom");
     var cancelledSkill = new FollowPath(navigation, cancelPath);
@@ -894,7 +895,8 @@ class MaterialHandlingAndSafetyTests {
       return status;
     }
     function livePose():Pose2 {
-      var estimate:robotkit.localization.LocalizationState = cast localization.state();
+      var estimate:robotkit.localization.LocalizationState = localization.state()
+        ?? throw new Exception("Missing estimate");
       return estimate.pose;
     }
     function distance(a:Pose2, b:Pose2):Float return Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
@@ -967,7 +969,8 @@ class MaterialHandlingAndSafetyTests {
       && pick.result() != null, "PickPallet completes only after secured-load confirmation");
 
     var travelStart = localization.state();
-    var travelStartValue:robotkit.localization.LocalizationState = cast travelStart;
+    var travelStartValue:robotkit.localization.LocalizationState = travelStart
+      ?? throw new Exception("Missing travel start");
     var travelPose = new Pose2(travelStartValue.pose.x + 0.12, travelStartValue.pose.y, travelStartValue.pose.yaw);
     var travelPath = new Path([travelStartValue.pose, travelPose], "odom");
     var travel = new FollowPath(navigation, travelPath, new NavigationGoal(travelPose, "odom", 0.02, 0.1));
@@ -1181,7 +1184,8 @@ class MaterialHandlingAndSafetyTests {
       return status;
     }
     function replayPose():Pose2 {
-      var estimate:robotkit.localization.LocalizationState = cast replayLocalization.state();
+      var estimate:robotkit.localization.LocalizationState = replayLocalization.state()
+        ?? throw new Exception("Missing estimate");
       return estimate.pose;
     }
     var replaySnapshot = replay.snapshot();
@@ -1255,7 +1259,8 @@ class MaterialHandlingAndSafetyTests {
     }, "PickPallet confirms the same load during replay");
 
     var replayTravelStart = replayLocalization.state();
-    var replayTravelStartValue:robotkit.localization.LocalizationState = cast replayTravelStart;
+    var replayTravelStartValue:robotkit.localization.LocalizationState = replayTravelStart
+      ?? throw new Exception("Missing replay travel start");
     var replayTravelPose = new Pose2(travelPose.x, travelPose.y, travelPose.yaw);
     var replayTravelPath = new Path([replayTravelStartValue.pose, replayTravelPose], "odom");
     var replayTravel = new FollowPath(replayNavigation,

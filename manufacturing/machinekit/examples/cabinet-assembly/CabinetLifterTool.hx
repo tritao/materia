@@ -1,9 +1,8 @@
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.CollisionHullFacet;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import machinekit.pneumatic.SuctionCup;
 import machinekit.pneumatic.VacuumControlValve;
 import machinekit.pneumatic.VacuumPressureSensor;
@@ -43,9 +42,11 @@ private class CabinetLifterFrame extends MachineComponent {
     addConnector("sensor", Mount, AssemblyFrames.axial(-35, 0, 8));
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part
-    return Solids.union([for (b in boxes) Part.box(b[3] - b[0], b[4] - b[1], b[5] - b[2])
-      .translated(new Vector((b[0] + b[3]) / 2, (b[1] + b[4]) / 2, b[2]))]);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var labels = ["Tool plate", "Stem", "Spreader", "Left arm", "Right arm"], leg = 0;
+    return b.label(b.unionAll([for (k => box in boxes) b.label(b.boxBetween(box[0], box[3], box[1], box[4], box[2],
+      box[5]), k < labels.length ? labels[k] : 'Leg ${++leg}')]), "Frame");
+  }
 }
 
 private class CabinetLifterCup extends SuctionCup {

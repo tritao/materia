@@ -55,7 +55,8 @@ class SketchOperationsSmoke {
     for (entity in editor.sketch().entities()) {
       if (entity.kind != "line")
         continue;
-      var a = solved.viewPoint(entity.first), b = solved.viewPoint(cast entity.second);
+      var a = solved.viewPoint(entity.first),
+        b = solved.viewPoint(entity.second ?? throw new Exception("Missing second point"));
       if (Math.abs(a[1] - b[1]) > 1e-6)
         continue;
       result.push(Math.round(Math.min(a[0], b[0]) * 100) / 100 + "-" + Math.round(Math.max(a[0], b[0]) * 100) / 100);
@@ -104,10 +105,11 @@ class SketchOperationsSmoke {
       if (entity.id == "c")
         arc = entity;
     check(arc != null, "the circle remains");
-    var found:SketchEntity = cast arc;
+    var found:SketchEntity = arc ?? throw new Exception("Missing arc");
     check(found.kind == "arc", "the circle became an arc");
     var s = solvedOf(round);
-    check(s.viewPoint(cast found.second)[1] < 1e-6 && s.viewPoint(cast found.third)[1] < 1e-6,
+    check(s.viewPoint(found.second ?? throw new Exception("Missing second point"))[1] < 1e-6
+      && s.viewPoint(found.third ?? throw new Exception("Missing third point"))[1] < 1e-6,
       "the arc is the lower half");
     check(near(s.radius("c"), 5), "radius kept");
   }
@@ -154,7 +156,7 @@ class SketchOperationsSmoke {
     var end:Array<Float> = [0.0, 0.0];
     for (entity in round.sketch().entities())
       if (entity.id == "arc")
-        end = solved.viewPoint(cast entity.third);
+        end = solved.viewPoint(entity.third ?? throw new Exception("Missing third point"));
     check(near(end[0], -4) && near(end[1], 3), "arc end at (-4,3)");
   }
 
@@ -176,11 +178,12 @@ class SketchOperationsSmoke {
       if (entity.kind == "arc")
         arc = entity;
     check(arc != null, "an arc was made");
-    var made:SketchEntity = cast arc;
+    var made:SketchEntity = arc ?? throw new Exception("Missing arc");
     var centre = solved.viewPoint(made.first);
     check(near(centre[0], 2) && near(centre[1], 2), "centre at (2,2): " + centre);
     check(near(solved.radius(made.id), 2), "radius 2");
-    var s = solved.viewPoint(cast made.second), e = solved.viewPoint(cast made.third);
+    var s = solved.viewPoint(made.second ?? throw new Exception("Missing second point")),
+      e = solved.viewPoint(made.third ?? throw new Exception("Missing third point"));
     check((near(s[0], 2) && near(s[1], 0) && near(e[0], 0) && near(e[1], 2))
       || (near(e[0], 2) && near(e[1], 0) && near(s[0], 0) && near(s[1], 2)), "arc joins the cuts");
     check(made.clockwise == (s[0] > e[0]), "fillet follows the short quarter arc");
@@ -200,7 +203,8 @@ class SketchOperationsSmoke {
     var diagonal = 0;
     for (entity in cut.sketch().entities())
       if (entity.kind == "line" && entity.id != "h" && entity.id != "v") {
-        var a = s2.viewPoint(entity.first), b = s2.viewPoint(cast entity.second);
+        var a = s2.viewPoint(entity.first),
+          b = s2.viewPoint(entity.second ?? throw new Exception("Missing second point"));
         check(near(Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1])), 3 * Math.sqrt(2)),
           "the chamfer cuts 3 each way");
         diagonal++;
@@ -274,8 +278,9 @@ class SketchOperationsSmoke {
         continue;
       if (entity.kind == "line") {
         lines++;
-        check(near(s.x(entity.first), -2) && near(s.y(entity.first), 0) && near(s.x(cast entity.second), -4)
-          && near(s.y(cast entity.second), 1), "the line is reflected");
+        check(near(s.x(entity.first), -2) && near(s.y(entity.first), 0)
+          && near(s.x(entity.second ?? throw new Exception("Missing second point")), -4)
+          && near(s.y(entity.second ?? throw new Exception("Missing second point")), 1), "the line is reflected");
       } else {
         circles++;
         check(near(s.x(entity.first), -6) && near(s.y(entity.first), 2) && near(s.radius(entity.id), 1),
@@ -298,7 +303,7 @@ class SketchOperationsSmoke {
     var source = rectangle();
     var clip = SketchTransforms.copy(source);
     check(clip != null && clip.points.length == 4 && clip.entities.length == 4, "copied the rectangle");
-    check(SketchTransforms.paste(source, cast clip, 10, 0).ok, "paste");
+    check(SketchTransforms.paste(source, clip ?? throw new Exception("Missing clip"), 10, 0).ok, "paste");
     check(source.sketch().entities().length == 8 && source.sketch().points().length == 8, "eight lines and points");
     s = solvedOf(source);
     var rightmost = 0.0;
@@ -466,7 +471,8 @@ class SketchOperationsSmoke {
     var sol = solvedOf(wheel);
     var angles:Array<Float> = [];
     for (entity in turned) {
-      var a = sol.viewPoint(entity.first), b = sol.viewPoint(cast entity.second);
+      var a = sol.viewPoint(entity.first),
+        b = sol.viewPoint(entity.second ?? throw new Exception("Missing second point"));
       check(near(Math.sqrt(a[0] * a[0] + a[1] * a[1]), 3) && near(Math.sqrt(b[0] * b[0] + b[1] * b[1]), 4),
         "each spoke keeps its length and radius");
       angles.push(Math.round(Math.atan2(a[1], a[0]) * 1000) / 1000);

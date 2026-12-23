@@ -135,7 +135,7 @@ class RobotFlange extends MachineComponent {
     return [for (i in 0...boltCount) {
       var angle = 2 * Math.PI * i / boltCount;
       {
-        x:r * Math.cos(angle), y:r * Math.sin(angle)
+        x: r * Math.cos(angle), y: r * Math.sin(angle)
       };
     }];
   }

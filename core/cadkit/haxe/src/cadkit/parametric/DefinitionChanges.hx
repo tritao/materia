@@ -1,5 +1,6 @@
 package cadkit.parametric;
 
+import cadkit.parametric.DefinitionInput;
 import cadkit.parametric.TypedProperty;
 
 class DefinitionCreateChange implements DocumentChange {
@@ -27,14 +28,22 @@ class DefinitionDefaultChange implements DocumentChange {
   final document:Document;
   final definition:Definition;
   final name:String;
-  final before:Dynamic;
+  final before:DefinitionValue;
   final beforeEditedByUser:Bool;
   final beforeRevision:Int;
-  final after:Dynamic;
+  final after:DefinitionValue;
   final afterEditedByUser:Bool;
   final afterRevision:Int;
 
-  public function new(doc:Document, d:Definition, n:String, b:Dynamic, be:Bool, br:Int, a:Dynamic, ae:Bool, ar:Int) {
+  public function new(doc:Document,
+      d:Definition,
+      n:String,
+      b:DefinitionValue,
+      be:Bool,
+      br:Int,
+      a:DefinitionValue,
+      ae:Bool,
+      ar:Int) {
     document = doc;
     definition = d;
     name = n;
@@ -63,10 +72,10 @@ class InstanceOverrideChange implements DocumentChange {
   final document:Document;
   final instance:InstanceElement;
   final name:String;
-  final before:Dynamic;
-  final after:Dynamic;
+  final before:Null<DefinitionValue>;
+  final after:Null<DefinitionValue>;
 
-  public function new(d:Document, i:InstanceElement, n:String, b:Dynamic, a:Dynamic) {
+  public function new(d:Document, i:InstanceElement, n:String, b:Null<DefinitionValue>, a:Null<DefinitionValue>) {
     document = d;
     instance = i;
     name = n;

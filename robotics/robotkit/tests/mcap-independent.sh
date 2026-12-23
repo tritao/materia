@@ -5,7 +5,7 @@ robotkit_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 if [[ -n ${ROBOTKIT_MCAP_FIXTURE:-} ]]; then
   fixture=$ROBOTKIT_MCAP_FIXTURE
 else
-  output=$(ROBOTKIT_KEEP_MCAP=1 "$robotkit_dir/../haxeon/scripts/haxeon" run \
+  output=$(ROBOTKIT_KEEP_MCAP=1 "$robotkit_dir/../../haxeon/scripts/haxeon" run \
     --project "$robotkit_dir/tests/haxeon.toml")
   printf '%s\n' "$output"
   fixture=$(printf '%s\n' "$output" | sed -n 's/^RobotKit MCAP fixture: //p' | tail -1)

@@ -198,7 +198,7 @@ class SketchSplineSmoke {
     // The nearest point agrees with the Haxe evaluation.
     var found = native.nearest(5, 30, 100);
     check(found != null, "a nearest point");
-    var near1:cadkit.sketch.NearestSketchEntity = cast found;
+    var near1:cadkit.sketch.NearestSketchEntity = found ?? throw new Exception("Missing nearest entity");
     var foot = SketchSpline.foot(xs, ys, 3, 5, 30);
     near(near1.t, foot.u, "native and Haxe nearest parameter agree", 1e-6);
     var there = SketchSpline.point(xs, ys, 3, foot.u);
@@ -310,7 +310,8 @@ class SketchSplineSmoke {
     var lookup = new Map<String, cadkit.sketch.CurvatureComb>();
     for (comb in all)
       lookup.set(comb.entityId, comb);
-    var pick = function(id:String):cadkit.sketch.CurvatureComb return cast lookup.get(id);
+    var pick = function(id:String):cadkit.sketch.CurvatureComb return lookup.get(id)
+      ?? throw new Exception('Missing comb for $id');
     for (kappa in pick("round").curvature)
       near(kappa, 0.25, "a circle has curvature 1/r", 1e-12);
     for (kappa in pick("quarter").curvature)
@@ -350,7 +351,7 @@ class SketchSplineSmoke {
     check(made.ok, "blend: " + made.message);
     var spline = splineOf(editor);
     check(spline != null, "a spline was made");
-    var curve:SketchEntity = cast spline;
+    var curve:SketchEntity = spline ?? throw new Exception("Missing curve");
     check(curve.degree == 3 && curve.controls.length == 4 && curve.first == "a1" && curve.second == "b0",
       "a cubic between the two ends");
     var s = solvedOf(editor);
@@ -364,7 +365,7 @@ class SketchSplineSmoke {
     // G2 with two lines: the curvature there is zero, so the blend's third control point is along the line as well.
     var smooth = cadkit.sketch.edit.SketchOperations.blend(editor, 4.1, 0.1, 9.9, 3.9, 0.05, "g2");
     check(smooth.ok, "G2 blend: " + smooth.message);
-    var quintic:SketchEntity = cast splineOf(editor);
+    var quintic:SketchEntity = splineOf(editor) ?? throw new Exception("Missing quintic");
     check(quintic.degree == 5 && quintic.controls.length == 6, "a quintic for G2");
     var s2 = solvedOf(editor);
     var qx = [for (id in quintic.controls) s2.x(id)], qy = [for (id in quintic.controls) s2.y(id)];
@@ -387,7 +388,7 @@ class SketchSplineSmoke {
     var arcEditor = new SketchEditor(round);
     var arcBlend = cadkit.sketch.edit.SketchOperations.blend(arcEditor, 0.1, 5.1, -12.1, 9.1, 0.05, "g2");
     check(arcBlend.ok, "blend from an arc: " + arcBlend.message);
-    var joiner:SketchEntity = cast splineOf(arcEditor);
+    var joiner:SketchEntity = splineOf(arcEditor) ?? throw new Exception("Missing joiner");
     var s3 = solvedOf(arcEditor);
     var jx = [for (id in joiner.controls) s3.x(id)], jy = [for (id in joiner.controls) s3.y(id)];
     near(SketchSpline.curvature(jx, jy, joiner.degree, 0), 0.2, "the blend leaves with the arc's curvature", 1e-6);
@@ -413,7 +414,7 @@ class SketchSplineSmoke {
     check(editor.keyDown("Enter"), "Enter finishes");
     var made = splineOf(editor);
     check(made != null, "a spline was made");
-    var spline:SketchEntity = cast made;
+    var spline:SketchEntity = made ?? throw new Exception("Missing spline");
     check(spline.controls.length == 4 && spline.degree == 3, "four control points, cubic");
     var solved = solvedOf(editor);
     near(solved.x(spline.controls[3]), 8, "the last control point is where it was clicked");
@@ -422,7 +423,7 @@ class SketchSplineSmoke {
     harness.click(0, 0).doubleClick(5, 5);
     var short = splineOf(editor);
     check(short != null, "a double click finishes");
-    var line:SketchEntity = cast short;
+    var line:SketchEntity = short ?? throw new Exception("Missing line");
     check(line.controls.length == 2 && line.degree == 1, "two points make a degree 1 spline");
     editor.undo();
     // Fit points: the curve passes through every click, which stay held on it.
@@ -433,7 +434,7 @@ class SketchSplineSmoke {
     check(fit.keyDown("Enter"), "Enter finishes a fit spline");
     var fitted = splineOf(fit);
     check(fitted != null, "a fit spline was made");
-    var curve:SketchEntity = cast fitted;
+    var curve:SketchEntity = fitted ?? throw new Exception("Missing curve");
     var s2 = solvedOf(fit);
     var cx = [for (id in curve.controls) s2.x(id)], cy = [for (id in curve.controls) s2.y(id)];
     for (click in [[2.0, 3.0], [5.0, 4.0], [8.0, 1.0]]) {
@@ -450,7 +451,8 @@ class SketchSplineSmoke {
     var editor = new SketchEditor(fixed());
     editor.selection.addEntity("curve");
     var clip = SketchTransforms.copy(editor);
-    check(clip != null && SketchTransforms.paste(editor, cast clip, 0, 10).ok, "paste a spline");
+    check(clip != null && SketchTransforms.paste(editor, clip, 0, 10).ok,
+      "paste a spline");
     var copies =
       [for (entity in editor.sketch().entities()) if (entity.kind == "spline" && entity.id != "curve") entity];
     check(copies.length == 1 && copies[0].controls.length == 6, "a copy with its own control points");
@@ -466,12 +468,12 @@ class SketchSplineSmoke {
     document.add(new ConstrainedSketchFeature(sketch));
     var text = DocumentCodec.encode(document);
     var reloaded = DocumentCodec.decode(text, false, false);
-    var loaded:ConstrainedSketchFeature = cast reloaded.featureAt(0);
+    var loaded = cast(reloaded.featureAt(0), ConstrainedSketchFeature);
     var found:Null<SketchEntity> = null;
     for (entity in loaded.sketch().entities())
       if (entity.id == "curve")
         found = entity;
-    var spline:SketchEntity = cast found;
+    var spline:SketchEntity = found ?? throw new Exception("Missing spline");
     check(spline.kind == "spline" && spline.degree == 3 && spline.controls.join(",") == "q0,q1,q2,q3,q4,q5",
       "the spline survives a save");
     check(DocumentCodec.encode(reloaded) == text, "re-encoding differs");

@@ -1,0 +1,15 @@
+version = 1
+sourceRoots = ["."]
+
+[package]
+name = "casting-shop"
+
+[dependencies]
+cadkit = { workspace = true }
+camkit = { workspace = true }
+cnckit = { workspace = true }
+machinekit = { workspace = true }
+manufacturingkit = { workspace = true }
+projectkit = { workspace = true }
+spatialkit = { workspace = true }
+toolpathkit = { workspace = true }

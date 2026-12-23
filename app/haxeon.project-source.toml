@@ -1,9 +1,7 @@
 version = 1
 entry = "app.ProjectSourceTests"
-sourceRoots = ["src", "tests/src", "${workspace}/manufacturing/machinekit/examples/bench-mill", "${workspace}/machines/casting-shop", "${workspace}/manufacturing/machinekit/examples/machine-tending", "${workspace}/robotics/processkit/tests/modbus", "${workspace}/manufacturing/machinekit/examples/press-brake", "${workspace}/robotics/processkit/tests/moonraker"]
-unscopedSourceRoots = ["${workspace}/manufacturing/machinekit/examples/bench-mill", "${workspace}/machines/casting-shop", "${workspace}/manufacturing/machinekit/examples/machine-tending", "${workspace}/robotics/processkit/tests/modbus", "${workspace}/manufacturing/machinekit/examples/press-brake", "${workspace}/robotics/processkit/tests/moonraker"]
-target = "host"
-nullSafety = "strict"
+sourceRoots = ["src", "tests/src", "${workspace}/robotics/processkit/tests/moonraker"]
+unscopedSourceRoots = ["${workspace}/robotics/processkit/tests/moonraker"]
 outputDir = "build"
 
 [package]
@@ -18,6 +16,7 @@ bimkit = { workspace = true }
 cadbridge = { workspace = true }
 cadkit = { workspace = true }
 camkit = { workspace = true }
+casting-shop = { workspace = true }
 cnckit = { workspace = true }
 collisionkit-native = { workspace = true }
 flexspline-hobber-session = { workspace = true }
@@ -29,8 +28,11 @@ humankit = { workspace = true }
 humankit-facility = { workspace = true }
 humankit-sim = { workspace = true }
 machinekit = { workspace = true }
+machinekit-bench-mill-example = { workspace = true }
 machinekit-cnc-router-example = { workspace = true }
+machinekit-machine-tending-example = { workspace = true }
 machinekit-pendant-native = { workspace = true }
+machinekit-press-brake-example = { workspace = true }
 machinekit-process = { workspace = true }
 machinekit-robot-arm-example = { workspace = true }
 "machinekit.authoring" = { workspace = true }
@@ -55,6 +57,7 @@ stockkit-cad = { workspace = true }
 toolpathkit = { workspace = true }
 toolpathkit-motion = { workspace = true }
 visionkit = { workspace = true }
+processkit-testing = { workspace = true }
 
 [native]
 cmake = { target = "haxeon_app_native", inputs = ["native/CMakeLists.txt", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt", "${workspace}/haxeon/vendor/nativekit/modules/gpu/CMakeLists.txt", "${workspace}/haxeon/packages/ui/native/CMakeLists.txt", "${workspace}/core/scenekit/scene", "${workspace}/core/scenekit/scene_render", "${workspace}/sim/simkit/sim_core/CMakeLists.txt", "${workspace}/sim/simkit/sim_mujoco/CMakeLists.txt", "${workspace}/robotics/sensorkit/sensor_core/CMakeLists.txt", "${workspace}/robotics/sensorkit/sensor_sim/CMakeLists.txt", "${workspace}/robotics/visionkit/native/CMakeLists.txt", "${workspace}/core/cadkit/CMakeLists.txt", "${workspace}/core/cadkit/core/CMakeLists.txt", "${workspace}/robotics/robotkit/CMakeLists.txt", "${workspace}/robotics/robotkit/runtime/CMakeLists.txt", "${workspace}/robotics/robotkit/runtime/src/runtime.cpp", "${workspace}/robotics/robotkit/runtime/include/robotkit_runtime.hpp", "${workspace}/robotics/robotkit/runtime/include/electronic_gear.hpp", "${workspace}/haxeon/packages/animation/native/CMakeLists.txt", "${workspace}/haxeon/packages/animation/native/include/animkit.h", "${workspace}/haxeon/packages/animation/native/src/api.cpp", "${workspace}/haxeon/packages/animation/native/src/import.cpp", "${workspace}/haxeon/packages/animation/native/src/runtime.cpp"], libraries = ["nativekit", "nativekit_gpu", "nativekit_ui", "nativekit_scene", "nativekit_scene_render", "nativekit_sim_core", "nativekit_sensor_core", "nativekit_sensor_sim", "visionkit_core", "trajectory_core", "motionkit_core", "robotkit_runtime", "animkit_core"], source = "native" }

@@ -1,8 +1,6 @@
 version = 1
 entry = "BoxMoldPreview"
 sourceRoots = ["."]
-target = "host"
-nullSafety = "strict"
 outputDir = "build/runner"
 
 [package]
@@ -10,6 +8,3 @@ name = "machinekit-box-mold-example"
 
 [dependencies]
 machinekit = { workspace = true }
-
-[lint]
-disable = ["no-dynamic"]

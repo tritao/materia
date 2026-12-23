@@ -89,7 +89,7 @@ class TimingPulley extends MachineComponent {
       case Custom(family, pitch, pld):
         if (family != "CUSTOM") throw 'Custom timing belt family must be "CUSTOM"';
         {
-          name:'CUSTOM-${family}-P${Dimension.format(pitch)}-PLD${Dimension.format(pld)}', pitch:pitch, pld:pld
+          name: 'CUSTOM-${family}-P${Dimension.format(pitch)}-PLD${Dimension.format(pld)}', pitch: pitch, pld: pld
         };
     };
 

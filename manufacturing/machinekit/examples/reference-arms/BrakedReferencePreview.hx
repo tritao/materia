@@ -1,6 +1,8 @@
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
 import materia.assembly.AssemblyDefinition;
+import materia.assembly.AssemblyDefinition.AssemblyActuator;
+import materia.assembly.AssemblyDefinition.AssemblySensor;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 
@@ -9,7 +11,7 @@ class BrakedReferencePreview {
   public static function slowMove():Void {
     var root = ReferenceAssetLocation.DIRECTORY + "/arm-design";
     var scene = SceneArtifact.decode(std.fs.Files.read(root + "/zeroerr-braked.mtrg").unwrap());
-    var definition:AssemblyDefinition = scene.assemblyDefinition;
+    var definition:AssemblyDefinition = SceneDefinitions.of(scene);
     var joints = [for (j in definition.joints) if (j.type != "fixed") j];
     var distance = 5 * Math.PI / 180;
     for (j in joints) {
@@ -44,8 +46,8 @@ class BrakedReferencePreview {
       .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(vendor + "/reference-layout.json").unwrap())).toHex()
       != baseline.layoutSha256) throw "Frozen layout changed";
     var scene = SceneArtifact.decode(std.fs.Files.read(root + "/arm-design/zeroerr-original.mtrg").unwrap());
-    var definition:AssemblyDefinition = scene.assemblyDefinition;
-    var occurrences:Array<Dynamic> = layout.occurrences;
+    var definition:AssemblyDefinition = SceneDefinitions.of(scene);
+    var occurrences:Array<Dynamic> = StudyInput.rows(layout.occurrences, "occurrences");
     var densities:Map<String, Float> = [
       "base" => 2810,
       "baseCover" => 2700,
@@ -69,9 +71,10 @@ class BrakedReferencePreview {
           var family = module.asset == "asset2" ? "eRob110T" : "eRob70T";
           var lump:Dynamic = family == "eRob110T" ? baseline.wholeModuleLumps.eRob110T
             : baseline.wholeModuleLumps.eRob70T;
-          var mass:Float = lump.massKg, cog:Array<Float> = lump.cogMm;
-          var rotation:Array<Array<Float>> = lump.manualToAssetRotation;
-          var origin:Array<Float> = lump.outputOriginAssetMm, packed:Array<Float> = lump.inertiaAtOutputGmm2;
+          var mass:Float = lump.massKg, cog:Array<Float> = StudyInput.numbers(lump.cogMm, "cogMm");
+          var rotation:Array<Array<Float>> = StudyInput.table(lump.manualToAssetRotation, "manualToAssetRotation");
+          var origin:Array<Float> = StudyInput.numbers(lump.outputOriginAssetMm, "outputOriginAssetMm"),
+            packed:Array<Float> = StudyInput.numbers(lump.inertiaAtOutputGmm2, "inertiaAtOutputGmm2");
           var tensor = [
             packed[0],
             packed[3],
@@ -100,11 +103,14 @@ class BrakedReferencePreview {
         var density = densities.exists(members[0]) ? densities.get(members[0]) : 2700.0;
         part.physicalMassKg = (cast part.volume:Float) * density * Math.pow(scene.metresPerUnit, 3);
         part.physicalMassDeclared = true;
-        part.physicalInertiaKgM2 = [for (v in part.inertia) v * density * Math.pow(scene.metresPerUnit, 5)];
+        var inertia = part.inertia;
+        if (inertia == null) throw "Reference part has no geometric inertia: " + part.id;
+        part.physicalInertiaKgM2 = [for (v in inertia) v * density * Math.pow(scene.metresPerUnit, 5)];
       }
     }
-    definition.actuators = [];
-    definition.sensors = [];
+    var actuators:Array<AssemblyActuator> = [], sensors:Array<AssemblySensor> = [];
+    definition.actuators = actuators;
+    definition.sensors = sensors;
     var joints = [for (j in definition.joints) if (j.type != "fixed") j];
     if (joints.length != 6) throw "Expected six frozen joints";
     for (i in 0...6) {
@@ -115,7 +121,7 @@ class BrakedReferencePreview {
       // The native runtime owns servo holding and its brake release interlock.
       joint.passive = false;
       var inertia:Float = catalog.motorRotorInertiaGmm2 * 1e-9 * Math.pow(baseline.nominalRatioForDiagnostics + 1, 2);
-      definition.actuators.push({
+      actuators.push({
         id: joint.id + "-module",
         joint: joint.id,
         drive: "servo",
@@ -141,20 +147,21 @@ class BrakedReferencePreview {
           feedbackMaxAgeMs: 100
         }
       });
-      definition.sensors.push({id: joint.id + "-released", kind: "brake_released", joint: joint.id});
+      sensors.push({id: joint.id + "-released", kind: "brake_released", joint: joint.id});
     }
     // Dedicated offline cabinet; native brake interlock, no hardware connection.
     scene.controllers = [{
       id: "zeroerr-inspection",
       kind: "robot",
       joints: [for (j in joints) j.id],
-      sensors: [for (s in definition.sensors) s.id],
-      channels: [for (j in joints) j.id + "-release"]
+      sensors: [for (s in sensors) s.id],
+      channels: [for (j in joints) j.id + "-release"],
+      analogChannels: []
     }];
     scene.project = {dynamicParts: [], motions: []};
     // Round-trip before reporting to exercise the same artifact validation as the app.
     var bytes = SceneArtifact.encode(scene), decoded = SceneArtifact.decode(bytes);
-    var converted = AssemblySimulationBridge.toRobotModel(decoded.assemblyDefinition,
+    var converted = AssemblySimulationBridge.toRobotModel(SceneDefinitions.of(decoded),
       AssemblyPhysicalPartView.fromSceneArtifact(decoded),
       decoded.assemblyState);
     var mass = 0.0;
@@ -167,6 +174,7 @@ class BrakedReferencePreview {
       var part = [for (p in scene.parts) if (p.id == o.definition) p][0];
       if (part.physicalMassKg == 0) continue;
       var pose = zero.worldPose(o.id), c = part.centerOfMass;
+      if (c == null) throw "Reference part has no centre of mass: " + part.id;
       var p = AssemblyFrames.transformPoint(pose, c[0], c[1], c[2]);
       bodies.push({
         id: o.id,

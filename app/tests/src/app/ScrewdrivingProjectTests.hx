@@ -817,8 +817,9 @@ class ScrewdrivingProjectTests {
                 if (object != null && object == attached) attachedName = name;
                 if (object != null && selected != null && object == selected.screw) selectedName = name;
               }
+              var screwing = @:privateAccess mission.screwing;
               println('Force-search observer failure step=${mission.stepIndex} time=${clock.simulationTime()} '
-                + 'active=${mission.screwing == null ? "none" : "" + @:privateAccess mission.screwing.phase} '
+                + 'active=${screwing == null ? "none" : "" + @:privateAccess screwing.phase} '
                 + 'slot=${controls == null ? -1 : controls.program} vacuum=${controls == null ? false : controls.vacuum} '
                 + 'selected=$selectedName attached=$attachedName attachedFlag=${driver.physicalThreadAttached()} error=$error');
               var live:robotkit.simulation.Simulation = Present.of(@:privateAccess simulation.simulation);

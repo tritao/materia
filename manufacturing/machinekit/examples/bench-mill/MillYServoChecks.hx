@@ -71,7 +71,9 @@ class MillYServoChecks {
         l),
       stage = new MillXYStage(l);
     stage.validate();
-    var cache = new PosedParts(), rows:Array<Dynamic> = [], poses:Map<String, AssemblyFrame> = stage.solvedPoses();
+    var cache = new PosedParts(),
+      rows:Array<{pair:String, intersectionMm3:Float}> = [],
+      poses:Map<String, AssemblyFrame> = stage.solvedPoses();
     var framePoses:Map<String, AssemblyFrame> = frame.solvedPoses();
     function requirePose(map:Map<String, AssemblyFrame>, id:String):AssemblyFrame {
       var value = map.get(id);

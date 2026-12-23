@@ -451,7 +451,7 @@ class MillCasting extends MachineComponent {
       if (y == null || z == null || width == null || length == null || back == null)
         throw "Invalid column boss dimensions";
       {
-        y:y, z:z, width:width, length:length, back:back
+        y: y, z: z, width: width, length: length, back: back
       };
     }];
   }

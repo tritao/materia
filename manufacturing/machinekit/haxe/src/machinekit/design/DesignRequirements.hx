@@ -41,7 +41,7 @@ class DesignRequirements {
           var v = materia.assembly.AssemblyFrames.transformVector(frame, step.direction[0], step.direction[1],
             step.direction[2]);
           {
-            direction:[v.x, v.y, v.z], distance:step.distance
+            direction: [v.x, v.y, v.z], distance: step.distance
           };
         }];
         ServiceRemoval(map(id),

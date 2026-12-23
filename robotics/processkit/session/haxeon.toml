@@ -1,8 +1,6 @@
 version = 1
 sourceRoots = ["haxe"]
 rootPackage = "processkit.session"
-target = "host"
-nullSafety = "strict"
 [package]
 name = "processkit-session"
 

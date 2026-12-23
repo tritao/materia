@@ -87,7 +87,8 @@ class SketchExternalsSmoke {
     document.recompute();
     var feature = document.add(new ConstrainedSketchFeature(new ConstrainedSketch()));
     var shape = box.currentShape();
-    var edge = need(edgeBetween(cast shape, [0, 0, 0], [6, 0, 0]), "front bottom edge");
+    var edge = need(edgeBetween(shape ?? throw new Exception("Missing shape"), [0, 0, 0], [6, 0, 0]),
+      "front bottom edge");
     var id = feature.addExternalEdge(box, edge, "reference");
     edge.close();
     expect(id == "x0", "the first external is x0: " + id);
@@ -179,7 +180,7 @@ class SketchExternalsSmoke {
     document.recompute();
     var feature = document.add(new ConstrainedSketchFeature(new ConstrainedSketch()));
     var rim:Null<Shape> = null;
-    var shape:Shape = cast cylinder.currentShape();
+    var shape:Shape = cylinder.currentShape() ?? throw new Exception("Missing shape");
     for (index in 0...shape.subshapeCount(CadKit.ShapeKind.Edge)) {
       var edge = shape.subshape(CadKit.ShapeKind.Edge, index);
       if (edge.curveKind() == CadKit.CurveKind.Circle && Math.abs(edge.positionAt(0).get_z()) < 1e-9 && rim == null)
@@ -206,7 +207,7 @@ class SketchExternalsSmoke {
     near(document.result().area(), Math.PI * 4, "the user's circle is unaffected");
     // A sketch seen edge-on cannot show the circle: it is an ellipse, and the error says so.
     var side = document.add(new ConstrainedSketchFeature(new ConstrainedSketch(Plane.XZ())));
-    var again:Shape = cast cylinder.currentShape();
+    var again:Shape = cylinder.currentShape() ?? throw new Exception("Missing recomputed shape");
     var circle:Null<Shape> = null;
     for (index in 0...again.subshapeCount(CadKit.ShapeKind.Edge)) {
       var edge = again.subshape(CadKit.ShapeKind.Edge, index);
@@ -246,7 +247,7 @@ class SketchExternalsSmoke {
     // Saved and loaded: the link is rebuilt from the saved topology, and still follows the box.
     var text = DocumentCodec.encode(document);
     var reloaded = DocumentCodec.decode(text);
-    var loaded:ConstrainedSketchFeature = cast reloaded.featureAt(1);
+    var loaded = cast(reloaded.featureAt(1), ConstrainedSketchFeature);
     expect(loaded.externals().length == 1 && ext(loaded, "x0").mode == "reference", "the external survives a save");
     near(reloaded.result().area(), heron(8, 5, 6), "and the loaded document has the same triangle", 1e-6);
     reloaded.parameter("w").set(6);
@@ -289,7 +290,8 @@ class SketchExternalsSmoke {
     document.recompute();
     // A second sketch, 3 mm above, with the first one's bottom edge projected into it and a triangle built on that.
     var second = document.add(new ConstrainedSketchFeature(new ConstrainedSketch(Plane.XY().offset(3))));
-    var edge = need(edgeBetween(cast first.currentShape(), [0, 0, 0], [10, 0, 0]), "the first sketch's bottom edge");
+    var edge = need(edgeBetween(first.currentShape() ?? throw new Exception("Missing first box"), [0, 0, 0],
+      [10, 0, 0]), "the first sketch's bottom edge");
     second.addExternalEdge(first, edge, "reference");
     edge.close();
     second.addPoint(new SketchPoint("tip", 5, 8));
@@ -334,7 +336,7 @@ class SketchExternalsSmoke {
     var box = document.add(BlockFeature.corner(6, 6, 4));
     document.setOutput(box);
     document.recompute();
-    var boxShape:Shape = cast box.currentShape();
+    var boxShape:Shape = box.currentShape() ?? throw new Exception("Missing box shape");
     var edge = need(edgeBetween(boxShape, [0, 0, 0], [6, 0, 0]), "front bottom edge");
     var section = document.add(new ConstrainedSketchFeature(new ConstrainedSketch(Plane.normalTo(new Vector(3, 0, 0),
       new Vector(1, 0, 0), new Vector(0, 1, 0)))));
@@ -483,7 +485,7 @@ class SketchExternalsSmoke {
     document.setOutput(box);
     document.recompute();
     var feature = document.add(new ConstrainedSketchFeature(new ConstrainedSketch()));
-    var shape:Shape = cast box.currentShape();
+    var shape:Shape = box.currentShape() ?? throw new Exception("Missing shape");
     // The face on top of the box (z = 4); its four edges project onto the sketch plane.
     var top:Null<Shape> = null;
     for (index in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) {
@@ -521,7 +523,7 @@ class SketchExternalsSmoke {
 
     // It survives a save, and goes in one step.
     var reloaded = DocumentCodec.decode(DocumentCodec.encode(document));
-    var again:ConstrainedSketchFeature = cast reloaded.featureAt(1);
+    var again = cast(reloaded.featureAt(1), ConstrainedSketchFeature);
     expect(again.externals().length == 4 && again.externals()[2].group == "g0", "the group survives a save");
     reloaded.close();
     feature.removeExternal(outline);
@@ -553,7 +555,7 @@ class SketchExternalsSmoke {
     document.recompute();
     near(feature.workplane().origin.z, 0, "detached on the XY plane");
 
-    var shape:Shape = cast box.currentShape();
+    var shape:Shape = box.currentShape() ?? throw new Exception("Missing shape");
     var top:Null<Shape> = null;
     for (index in 0...shape.subshapeCount(CadKit.ShapeKind.Face)) {
       var face = shape.subshape(CadKit.ShapeKind.Face, index);
@@ -577,7 +579,7 @@ class SketchExternalsSmoke {
 
     // A save keeps the placement; undo puts the old one back.
     var reloaded = DocumentCodec.decode(DocumentCodec.encode(document));
-    var loaded:ConstrainedSketchFeature = cast reloaded.featureAt(1);
+    var loaded = cast(reloaded.featureAt(1), ConstrainedSketchFeature);
     reloaded.recompute();
     near(loaded.workplane().origin.z, 7, "the placement survives a save");
     reloaded.close();
@@ -599,7 +601,7 @@ class SketchExternalsSmoke {
     // A face of a later feature cannot be the support.
     var later = document.add(BlockFeature.corner(1, 1, 1));
     document.recompute();
-    var lateShape:Shape = cast later.currentShape();
+    var lateShape:Shape = later.currentShape() ?? throw new Exception("Missing late shape");
     var lateFace = lateShape.subshape(CadKit.ShapeKind.Face, 0);
     var refused = false;
     try feature.reorient(feature, lateFace) catch (_:Exception) refused = true;

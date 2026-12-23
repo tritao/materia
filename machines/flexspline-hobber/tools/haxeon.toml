@@ -1,8 +1,6 @@
 version = 1
 entry = "HobberTools"
-sourceRoots = ["src", "../machine", "../scenes", "../checks", "../studies", "../fem", "../supplier-packages", "../supplier-packages/casting", "../supplier-packages/machined", "../supplier-packages/spindle", "${workspace}/machines/casting-shop", "../tests/hobber/src"]
-target = "host"
-nullSafety = "strict"
+sourceRoots = ["src", "../fem", "../supplier-packages", "../supplier-packages/casting", "../supplier-packages/machined", "../supplier-packages/spindle", "../tests/hobber/src"]
 outputDir = "build"
 
 [package]
@@ -11,7 +9,9 @@ name = "flexspline-hobber-tools"
 [dependencies]
 cadkit = { workspace = true }
 camkit = { workspace = true }
+casting-shop = { workspace = true }
 cnckit = { workspace = true }
+flexspline-hobber = { workspace = true }
 gearkit = { workspace = true }
 machinekit = { workspace = true }
 manufacturingkit = { workspace = true }

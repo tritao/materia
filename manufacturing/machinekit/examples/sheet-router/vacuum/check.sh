@@ -16,7 +16,7 @@ run_heavy() {
     "$@"
   fi
 }
-mkdir -p "$router_output"
+mkdir -p "$router_output" "$router_repo/build/sheet-router-work/sr13"
 export HAXEON_COMPILER_SERVER=0
 run_heavy --mem 6G --need 1G --label stock-components-build haxeon/scripts/haxeon build --compiler-only --project manufacturing/stockkit/tests/core/haxeon.toml --output "$router_output/core.hl"
 run_heavy --mem 6G --need 1G --label router-vacuum-build haxeon/scripts/haxeon build --compiler-only --project manufacturing/machinekit/examples/sheet-router/haxeon.checks.toml --output "$router_output/vacuum.hl"

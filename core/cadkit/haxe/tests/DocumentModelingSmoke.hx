@@ -118,7 +118,7 @@ class DocumentModelingSmoke {
     try {
       document.recompute();
     } catch (error:Exception) {
-      var failure:RecomputeError = cast error;
+      var failure = cast(error, RecomputeError);
       failed = failure.feature.toInt() == offset.id.toInt();
     }
     check(failed && committed == loft.currentShape() && committedDisc == disc.currentShape() && !committed.isClosed(),
@@ -134,7 +134,7 @@ class DocumentModelingSmoke {
       var values = ambiguous.resolve(shapeOf(box));
       for (value in values) value.close();
     } catch (error:Exception) {
-      var failure:ParametricError = cast error;
+      var failure = cast(error, ParametricError);
       reported = failure.referenceState == ReferenceState.Ambiguous;
     }
     check(reported, "ambiguous selector must fail explicitly");
@@ -144,7 +144,7 @@ class DocumentModelingSmoke {
       var values = missing.resolve(shapeOf(box));
       for (value in values) value.close();
     } catch (error:Exception) {
-      var failure:ParametricError = cast error;
+      var failure = cast(error, ParametricError);
       reported = failure.referenceState == ReferenceState.Unresolved;
     }
     check(reported, "missing selector must fail explicitly");
@@ -175,7 +175,7 @@ class DocumentModelingSmoke {
     try {
       splitDocument.recompute();
     } catch (error:Exception) {
-      var failure:RecomputeError = cast error;
+      var failure = cast(error, RecomputeError);
       reported = failure.referenceState == ReferenceState.Ambiguous;
     }
     check(reported && oldFinish == splitFinish.currentShape(),
@@ -190,7 +190,7 @@ class DocumentModelingSmoke {
     try {
       splitDocument.recompute();
     } catch (error:Exception) {
-      var failure:RecomputeError = cast error;
+      var failure = cast(error, RecomputeError);
       reported = failure.referenceState == ReferenceState.Unresolved;
     }
     check(reported, "removed geometry must reject missing selections");
@@ -230,9 +230,9 @@ class DocumentModelingSmoke {
     check(failed && plate.outline.width.value == 100 && oldShape == plate.finish.currentShape(),
       "failed edit rolls back parameters");
     var restored = DocumentCodec.decode(DocumentCodec.encode(plate.document));
-    var restoredOutline:SketchFeature = cast restored.featureAt(0);
-    var restoredGrid:GridFeature = cast restored.featureAt(2);
-    var restoredFinish:FilletFeature = cast restored.featureAt(5);
+    var restoredOutline = cast(restored.featureAt(0), SketchFeature);
+    var restoredGrid = cast(restored.featureAt(2), GridFeature);
+    var restoredFinish = cast(restored.featureAt(5), FilletFeature);
     check(restoredFinish.selection != null && restoredFinish.selection.expectedCount == 4,
       "selection recipe persistence");
     transaction = restored.beginTransaction();

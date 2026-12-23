@@ -9,7 +9,7 @@ class HolePattern {
     return [for (k in 0...count) {
       var angle = startAngle + 2 * Math.PI * k / count;
       {
-        x:diameter / 2 * Math.cos(angle), y:diameter / 2 * Math.sin(angle)
+        x: diameter / 2 * Math.cos(angle), y: diameter / 2 * Math.sin(angle)
       };
     }];
   }

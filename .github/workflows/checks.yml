@@ -49,6 +49,17 @@ jobs:
           python3 -B -c "import sys, unittest; sys.path.insert(0, 'manufacturing/machinekit/examples/bench-mill/fem'); mods = ['test_column_foot_corners', 'test_compliance', 'test_independent_static', 'test_leveling', 'test_mesh_cache', 'test_modal_mass', 'test_modal_motion', 'test_pose_sweep', 'test_resource_guard', 'test_tool_cases']; res = unittest.TextTestRunner(verbosity=1).run(unittest.TestLoader().loadTestsFromNames(mods)); sys.exit(0 if res.wasSuccessful() else 1)"
       - name: Run flexspline-hobber budget resume regression
         run: python3 -B machines/flexspline-hobber/tests/hobber/test_budget_resume.py
+      - name: Check that made parts are recorded
+        run: python3 -B tools/check-made-parts.py
+      - name: Check immediate geometry calls against the baseline
+        run: python3 -B tools/check-immediate-geometry.py
+      # Follows RobotKit's dependencies into haxeon/packages.
+      - name: Check out haxeon
+        run: git submodule update --init --depth 1 haxeon
+      - name: Check RobotKit package boundaries
+        run: python3 -B tools/check-robotkit-packages.py
+      - name: Check project-source dependencies
+        run: python3 -B app/tools/check-project-source-dependencies.py
 
   rust:
     name: Host Rust crates
@@ -59,31 +70,16 @@ jobs:
         run: |
           set -euo pipefail
           cargo fmt --version >/dev/null 2>&1 || rustup component add rustfmt
-          cargo fmt --check --manifest-path robotics/robotkit/device_protocol/Cargo.toml
-          cargo fmt --check --manifest-path robotics/robotkit/device_virtual/Cargo.toml
-          cargo fmt --check --manifest-path manufacturing/machinekit/operator_link/Cargo.toml
-          cargo fmt --check --manifest-path manufacturing/machinekit/pendant_core/Cargo.toml
-          cargo fmt --check --manifest-path manufacturing/machinekit/cabinet_node/Cargo.toml
-          cargo fmt --check --manifest-path manufacturing/machinekit/pendant_virtual/Cargo.toml
+          cargo fmt --all -- --check
       - name: Test host Rust crates
-        run: |
-          set -euo pipefail
-          cargo test --offline --manifest-path robotics/robotkit/device_protocol/Cargo.toml --features std
-          cargo test --offline --manifest-path robotics/robotkit/device_virtual/Cargo.toml
-          cargo test --offline --manifest-path manufacturing/machinekit/operator_link/Cargo.toml
-          cargo test --offline --manifest-path manufacturing/machinekit/pendant_core/Cargo.toml
-          cargo test --offline --manifest-path manufacturing/machinekit/cabinet_node/Cargo.toml
-          cargo test --offline --manifest-path manufacturing/machinekit/pendant_virtual/Cargo.toml
+        run: cargo test --locked --workspace
       - name: Clippy host Rust crates
         run: |
           set -euo pipefail
           cargo clippy --version >/dev/null 2>&1 || rustup component add clippy
-          cargo clippy --offline --all-targets --manifest-path robotics/robotkit/device_protocol/Cargo.toml --features std -- -D warnings
-          cargo clippy --offline --all-targets --manifest-path robotics/robotkit/device_virtual/Cargo.toml -- -D warnings
-          cargo clippy --offline --all-targets --manifest-path manufacturing/machinekit/operator_link/Cargo.toml -- -D warnings
-          cargo clippy --offline --all-targets --manifest-path manufacturing/machinekit/pendant_core/Cargo.toml -- -D warnings
-          cargo clippy --offline --all-targets --manifest-path manufacturing/machinekit/cabinet_node/Cargo.toml -- -D warnings
-          cargo clippy --offline --all-targets --manifest-path manufacturing/machinekit/pendant_virtual/Cargo.toml -- -D warnings
+          cargo clippy --locked --workspace --all-targets -- -D warnings
+          # The workspace build turns on robotkit-device-protocol's std feature; the MCU builds these crates without it.
+          cargo clippy --locked --lib -p robotkit-device-protocol -p operator-link -p pendant-core -p cabinet-node -- -D warnings
 
   native-ctest:
     name: Fast native C++ CTest suites
@@ -483,16 +479,19 @@ jobs:
         if: always()
         run: ccache --show-stats
 
-  haxe-unit:
-    name: Pure-Haxe unit test suites
+  # Types only: no C++ is built, so no submodule is checked out beyond the ones setup-haxeon needs for the compiler itself.
+  haxeon-check:
+    name: Haxeon type-check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-haxeon
       - name: Check FFI ABI stamps
         run: haxeon/scripts/haxeon ffi sync --check --workspace materia.workspace.toml
+      # Every [[projects]] entry, whatever its tags: a tag names what running a project needs, and checking one needs none of it.
       - name: Type-check workspace projects
         run: haxeon/scripts/haxeon workspace check --workspace materia.workspace.toml --jobs 4 --compilers 2
+      # Manifests that are not test projects, so materia.workspace.toml does not list them.
       - name: Type-check secondary manifests
         run: |
           set -euo pipefail
@@ -501,22 +500,30 @@ jobs:
             aec/archkit/examples/haxeon.toml
             aec/archkit/ifc/haxeon.toml
             manufacturing/machinekit/examples/bench-mill/haxeon.checks.toml
-            manufacturing/machinekit/examples/cabinet-assembly/haxeon.checks.toml
             manufacturing/machinekit/examples/dh-gripper/haxeon.checks.toml
             manufacturing/machinekit/examples/machine-tending/haxeon.checks.toml
             manufacturing/machinekit/examples/press-brake/haxeon.sheet-simulation.toml
             manufacturing/machinekit/examples/sheet-router/haxeon.checks.toml
             manufacturing/machinekit/examples/spindle-drive-study/haxeon.catalog.toml
             manufacturing/machinekit/examples/supplier-fasteners/haxeon.hzmotion-preview.toml
-            machines/flexspline-hobber/haxeon.enclosure.toml
+            manufacturing/machinekit/scripts/haxeon.toml
+            machines/flexspline-hobber/haxeon.toml
             robotics/processkit/tests/laser/haxeon.replay.toml
             core/projectkit/tests/decoding/haxeon.toml
+            tools/humanoid/haxeon.toml
           )
           for manifest in "${manifests[@]}"; do
             echo "::group::$manifest"
             haxeon/scripts/haxeon check --project "$manifest"
             echo "::endgroup::"
           done
+
+  haxe-unit:
+    name: Pure-Haxe unit test suites
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-haxeon
       - name: Compile app bytecode
         run: haxeon/scripts/haxeon build --project app --compiler-only && rm -rf app/build
       # Every workspace project without a tag: a tag names what a project needs beyond Haxeon itself (native is a C++ build),

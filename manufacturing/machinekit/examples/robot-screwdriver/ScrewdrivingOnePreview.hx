@@ -13,7 +13,7 @@ class ScrewdrivingOnePreview {
     var cell = new ScrewdrivingCell(new machinekit.screwdriving.ScrewdriverBit(HexSocket(5), 45, 6, 0.05),
       0,
       machinekit.standard.DeepGrooveBearing.metric("6003"));
-    var qualification = cell.work.declareFastening("flange/screw1",
+    cell.work.declareFastening("flange/screw1",
       null,
       {minimum: 0.2, maximum: 1.0},
       {torqueNm: 9.9, source: "simulation-reference:robot-screwdriver/M6"});

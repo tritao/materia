@@ -599,13 +599,13 @@ class CabinetPathPlanner {
           errorRatio: 0.0
         };
       {
-        id:part.id, materialId:material, volume:cast part.volume, centerOfMass:cast part.centerOfMass,
-          inertia:cast part.inertia,
-          density:part.materialDensity == null
+        id: part.id, materialId: material, volume: cast part.volume, centerOfMass: cast part.centerOfMass,
+        inertia: cast part.inertia,
+        density: part.materialDensity == null
           ? materia.project.MaterialLibrary.require(material).physical.density : part.materialDensity,
-          physicalMassKg:part.physicalMassKg, physicalInertiaKgM2:part.physicalInertiaKgM2,
-          physicalMassDeclared:part.physicalMassDeclared,
-          collisionHull:hull.vertices, collisionWarning:hull.warning, collisionErrorRatio:hull.errorRatio
+        physicalMassKg: part.physicalMassKg, physicalInertiaKgM2: part.physicalInertiaKgM2,
+        physicalMassDeclared: part.physicalMassDeclared,
+        collisionHull: hull.vertices, collisionWarning: hull.warning, collisionErrorRatio: hull.errorRatio
       };
     }]};
   }

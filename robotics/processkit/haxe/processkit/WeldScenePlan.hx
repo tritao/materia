@@ -43,14 +43,14 @@ class WeldScenePlan {
           throw 'Unknown weave pattern "${weave.pattern}"';
       };
       {
-        wireSpeed:process.wireSpeed,
-          voltage:process.voltage,
-          travelSpeed:process.travelSpeed,
-          approach:process.approach,
-          startDwell:process.startDwell,
-          craterDwell:process.craterDwell,
-          burnback:process.burnback,
-          weave:new motionkit.path.WeaveProfile(pattern,
+        wireSpeed: process.wireSpeed,
+        voltage: process.voltage,
+        travelSpeed: process.travelSpeed,
+        approach: process.approach,
+        startDwell: process.startDwell,
+        craterDwell: process.craterDwell,
+        burnback: process.burnback,
+        weave: new motionkit.path.WeaveProfile(pattern,
           weave.amplitude,
           weave.cyclesPerMetre,
           process.travelSpeed,

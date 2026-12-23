@@ -65,7 +65,7 @@ class BoardSpec {
     return [for (i in 0...result.out_count) {
       var corner = result.out_corners[i];
       {
-        id:corner.get_id(), x:corner.get_pixel().get_x(), y:corner.get_pixel().get_y()
+        id: corner.get_id(), x: corner.get_pixel().get_x(), y: corner.get_pixel().get_y()
       };
     }];
   }

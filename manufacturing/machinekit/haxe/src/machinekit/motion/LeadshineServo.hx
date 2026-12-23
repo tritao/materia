@@ -24,27 +24,29 @@ class LeadshineServo extends ServoMotor {
     EMF is RMS or peak; it is read as line-to-line RMS, as `ServoElectricalRating` states it.
   **/
   static final WINDINGS:Map<String, {kt:Float, keVPerKrpm:Float, lineOhms:Float, lineMh:Float,
-    page:String}> = ["ELM2H-0850LD130E-HD" => {
-      kt:0.84,
-        keVPerKrpm:64,
-        lineOhms:1.1,
-        lineMh:5.2,
-        page:"https://www.leadshine.com/product-detail/ELM2H-0850LD130E-HD.html"
-    },
+    page:String}> = [
+      "ELM2H-0850LD130E-HD" => {
+        kt: 0.84,
+        keVPerKrpm: 64,
+        lineOhms: 1.1,
+        lineMh: 5.2,
+        page: "https://www.leadshine.com/product-detail/ELM2H-0850LD130E-HD.html"
+      },
       "ELM2H-0850LD130F-HD" => {
-    kt:0.84,
-      keVPerKrpm:64,
-      lineOhms:1.1,
-      lineMh:5.2,
-      page:"https://www.leadshine.com/product-detail/ELM2H-0850LD130F-HD.html"
-  },
-    "ELM2H-1300LD130F-HD" => {
-    kt:0.88,
-      keVPerKrpm:62.5,
-      lineOhms:0.56,
-      lineMh:3.4,
-      page:"https://www.leadshine.com/product-detail/ELM2H-1300LD130F-HD.html"
-  }];
+        kt: 0.84,
+        keVPerKrpm: 64,
+        lineOhms: 1.1,
+        lineMh: 5.2,
+        page: "https://www.leadshine.com/product-detail/ELM2H-0850LD130F-HD.html"
+      },
+      "ELM2H-1300LD130F-HD" => {
+        kt: 0.88,
+        keVPerKrpm: 62.5,
+        lineOhms: 0.56,
+        lineMh: 3.4,
+        page: "https://www.leadshine.com/product-detail/ELM2H-1300LD130F-HD.html"
+      }
+    ];
   /** Bearing and seal losses outside the copper loss: not published, assumed as for the generic servos. */
   public static inline var ASSUMED_MECHANICAL_EFFICIENCY:Float = 0.95;
   static final table = new machinekit.cache.Once<Catalog<LeadshineServoSpec>>();

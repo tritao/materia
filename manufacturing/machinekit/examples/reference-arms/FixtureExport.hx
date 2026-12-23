@@ -133,7 +133,8 @@ class FixtureExport {
       grasp.toolRotation.y, grasp.toolRotation.z, grasp.toolRotation.w);
     var trays = new MachineAssembly(), seats:Array<Dynamic> = [];
     trays.group("Tool and fixtures");
-    var pitch:Array<Float> = config.trayPitchMm, centre:Array<Float> = config.trayTableCenterMm;
+    var pitch:Null<Array<Float>> = config.trayPitchMm, centre:Null<Array<Float>> = config.trayTableCenterMm;
+    if (pitch == null || centre == null) throw "Registration config needs its tray pitch and table centre";
     var top:Float = config.trayTableTopMm, offset:Float = config.trayBankOffsetMm;
     var rows:Int = config.trayRows, columns:Int = config.trayColumns;
     var bank = new PartTray(rows, columns, BenchMill.STOCK_WIDTH, BenchMill.STOCK_DEPTH, pitch[0], pitch[1], 0);

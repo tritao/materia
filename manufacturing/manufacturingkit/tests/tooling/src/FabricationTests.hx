@@ -1,3 +1,4 @@
+import manufacturingkit.testing.SpecFixtures;
 import materia.tooling.ToolingCodec;
 import materia.tooling.casting.CastingMoldPlan;
 import materia.tooling.casting.CastingMoldPlan.MoldBox;
@@ -106,31 +107,8 @@ class FabricationTests {
     throw "Expected rigid tooling volume";
   }
 
-  public static function spec():FabricationSpec return {
-    revision: 1,
-    sheetMaterialId: "tooling-coated-board",
-    solvent: Unknown,
-    adhesiveContainsEPS: null,
-    resinReference: "test-only resin",
-    compatibilityEvidence: [],
-    gravityMps2: 9.80665,
-    loadFactor: 1.5,
-    mixBearingStressMPa: null,
-    mixTensileStrengthMPa: null,
-    compactionPressurePa: null,
-    compactionEvidence: [],
-    plates: [],
-    braces: [],
-    fasteners: [],
-    coreRestraints: [],
-    rigidRestraints: [],
-    blankMarginMm: 10,
-    blankKerfMm: 3.2,
-    couponClearancesMm: [0.2, 0.3, 0.4]
-  };
-
   public static function run(p:CastingMoldPlan):Void {
-    var s = spec(), f = ToolingFabrication.plan(p, s);
+    var s = SpecFixtures.fabrication(), f = ToolingFabrication.plan(p, s);
     check(!f.fabrication.ready, "missing process/fixture evidence blocks readiness");
     var requirement = f.panelRequirements[0], stock = f.sheetStock;
     var blankPlan:materia.sheet.SheetCutPlan = {
@@ -206,7 +184,7 @@ class FabricationTests {
       core.id) * 1e-9 * p.document.recipe.mixDensityKgM3 * s.gravityMps2 * s.loadFactor;
     check(Math.abs(load.forceN - expected) < 1e-7,
       "core gross buoyancy uses actual displaced volume and recipe density");
-    s = withSpec(spec(), null, null, null, [{
+    s = withSpec(SpecFixtures.fabrication(), null, null, null, [{
       coreId: core.id,
       allowableN: 1,
       bearingAreaMm2: 1,
@@ -216,7 +194,7 @@ class FabricationTests {
     check(ToolingFabrication.plan(p,
       s).validation.filter(c -> c.rule == "fabrication.core-restraint." + core.id && c.status == "fail").length == 1,
       "inadequate attachment/bearing fails");
-    s = withSpec(spec(), null, null, null, null, [{
+    s = withSpec(SpecFixtures.fabrication(), null, null, null, null, [{
       id: "test-fasteners",
       loadIds: [core.id],
       hardwareIds: [p.hardware[0].id],
@@ -237,7 +215,7 @@ class FabricationTests {
     var wetPlan = materia.tooling.casting.CastingMoldPlanner.plan(p.document, p.options);
     var envelope = wetPlan.envelope;
     replaceFirstRigidVolume(wetPlan, [{x: envelope.x, y: envelope.y, z: envelope.z, width: 10, depth: 20, height: 10}]);
-    s = withSpec(spec(), null, null, null, null, null, [{
+    s = withSpec(SpecFixtures.fabrication(), null, null, null, null, null, [{
       memberId: rigid[0].id,
       upliftCapacityN: 1e12,
       lateralXCapacityN: 1e-12,
