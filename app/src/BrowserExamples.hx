@@ -1,6 +1,8 @@
 package app;
 
 #if wasm
+import materia.project.FileAccess;
+import materia.project.JsonText;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
 import std.json.Json;
@@ -23,7 +25,7 @@ class BrowserExamples {
   public static function configure():Void {
     var response = MateriaWebFiles.materia_examples_catalog();
     if (response.status != 0) return;
-    var root = Json.parse(response.data.toString()).unwrap().asObject();
+    var root = JsonText.parse(response.data.toString(), "the example catalogue").asObject();
     var examples = root == null ? null : root.array("examples");
     if (root == null || root.int("version") != 1 || examples == null) throw "Unsupported browser example catalog";
     for (rawEntry in examples) {
@@ -77,7 +79,7 @@ class BrowserExamples {
         case Err(_): null;
       };
       if (metadata == null || metadata.size.toInt() != file.bytes) return false;
-      return PreparedProjectCache.hex(Sha256.digest(std.fs.Files.read(file.path).unwrap())) == file.sha256;
+      return PreparedProjectCache.hex(Sha256.digest(FileAccess.read(file.path))) == file.sha256;
     } catch (_:Exception) return false;
   }
 }

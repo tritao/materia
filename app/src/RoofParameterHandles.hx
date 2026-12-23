@@ -17,7 +17,7 @@ private typedef RoofDrag = {
 }
 
 /** Screen-space axes keep both gestures available from any camera angle. */
-class RoofParameterHandles implements ViewportParameters {
+class RoofParameterHandles implements ViewportParameters implements std.Disposable {
   final state:ArchitectureSession;
   final scene:EditorScene;
   final surface = new DrawingSurface();

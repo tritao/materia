@@ -52,7 +52,7 @@ class SceneCollisionPair {
  * Every other object is a movable box (CAD parts by their collision bounds), so laying two objects
  * into each other shows.
  */
-class SceneCollision {
+class SceneCollision implements std.Disposable {
   /** Objects laid flush (a box on a table) touch rather than collide: 0.1 mm while editing. */
   public static inline var EDITING_CONTACT:Float = 1e-4;
   /**

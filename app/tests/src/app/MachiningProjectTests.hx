@@ -538,10 +538,11 @@ class MachiningProjectTests {
         'mill rapids and holder clear stock: ${stock.rapidContacts}, ${stock.collisions}');
       var checks = player.planChecks();
       var modeledLoopRate = blueprint.fastestPositionLoopRate();
-      var servoInterval = Math.min(blueprint.servoStabilityInterval(false), blueprint.servoStabilityInterval(true));
+      var stableInterval = Math.min(blueprint.servoStabilityInterval(false),
+        blueprint.servoStabilityInterval(true));
       println('mill drive findings: ${checks.count(PlanDiagnosticKind.ServoPeakTorque)} peak torque, '
         + '${checks.count(PlanDiagnosticKind.ServoRatedTorque)} rated RMS torque; physics interval required by the drive: '
-        + '${Math.min(modeledLoopRate == null ? Math.POSITIVE_INFINITY : 1.0 / modeledLoopRate, servoInterval)} s');
+        + '${Math.min(modeledLoopRate == null ? Math.POSITIVE_INFINITY : 1.0 / modeledLoopRate, stableInterval)} s');
       check(checks.count(PlanDiagnosticKind.StepperStall) == 0, "mill drives never stall");
       check(checks.count(PlanDiagnosticKind.Accuracy) == 0, "mill drive compliance stays within tolerance");
       println('bench mill bearing block: ${Math.round(Present.of(simulation.activeSession()).simulationTime() * 10) / 10} s, '
@@ -1304,8 +1305,9 @@ class MachiningProjectTests {
         var now = toolPosition();
         for (axis in [0, 2]) {
           if (screwParts[axis == 0 ? 0 : 1] == "") continue;
-          var before = screwStart[axis == 0 ? 0 : 1], after = partRotation(screwParts[axis == 0 ? 0 : 1]);
-          var dot = Math.abs(before[0] * after[0] + before[1] * after[1] + before[2] * after[2] + before[3] * after[3]);
+          var started = screwStart[axis == 0 ? 0 : 1], after = partRotation(screwParts[axis == 0 ? 0 : 1]);
+          var dot = Math.abs(started[0] * after[0] + started[1] * after[1] + started[2] * after[2]
+            + started[3] * after[3]);
           var turned = Math.PI * 1000 * (now[axis] - start[axis]);
           check(Math.abs(dot - Math.abs(Math.cos(turned / 2))) < 0.02,
             'the ${axis == 0 ? "X" : "Z"} screw turns with its axis: ${2 * Math.acos(Math.min(1.0, dot))} rad for $turned');
@@ -1467,8 +1469,9 @@ class MachiningProjectTests {
       panel.update(simulation);
       return ui.submit(panel.build(simulation, theme.tokens), frame);
     }
-    function button(root:RenderNode, label:String):Null<RenderNode>
-      return tests.UiQuery.first(root, node -> node.semantics != null && node.semantics.role == AccessibilityRole.Button
+    function button(within:RenderNode, label:String):Null<RenderNode>
+      return tests.UiQuery.first(within,
+        node -> node.semantics != null && node.semantics.role == AccessibilityRole.Button
         && node.semantics.label != null && node.semantics.label.startsWith(label));
     function press(target:Null<RenderNode>, label:String):Void {
       if (target == null) throw 'the CNC panel shows $label (it shows ${tests.UiQuery.labels(submit())})';

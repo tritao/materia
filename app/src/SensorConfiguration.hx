@@ -29,7 +29,7 @@ import std.json.JsonObject;
 import std.json.JsonValue;
 
 /** Editable RobotKit sensor model used by Materia's sensor panel. */
-class SensorConfiguration implements Observable {
+class SensorConfiguration implements Observable implements std.Disposable {
   var active:robotkit.model.RobotDefinition;
   public var model(get, never):RobotModel;
   public var profile(get, never):robotkit.profile.RobotProfile;

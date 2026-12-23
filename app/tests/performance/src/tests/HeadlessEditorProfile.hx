@@ -189,7 +189,7 @@ private typedef InputProbe = {
       var heapDumpPath = std.process.Environment.arguments().length == 4
         ? std.process.Environment.arguments()[3] : std.process.Environment.arguments().length == 3
         && std.process.Environment.arguments()[2] != scenario ? std.process.Environment.arguments()[2] : null;
-      if (!std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
+      if (!std.fs.Files.metadata(output).isOk()) materia.project.FileAccess.createDirectory(output);
       run(output, cycles, scenario, heapDumpPath);
       return 0;
     } catch (error:Exception) {

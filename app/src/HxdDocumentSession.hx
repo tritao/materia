@@ -31,7 +31,7 @@ typedef HxdFieldTarget = std.schema.HxdSession.HxdFieldTarget;
 /** Inspector projection for one authored, defaulted, or unset optional field on an HXD block. */
 typedef HxdInspectorRow = std.schema.HxdSession.HxdInspectorRow;
 
-private class PartState {
+private class PartState implements std.Disposable {
   public var live:DocumentHxd;
   public var staged:Null<DocumentHxd> = null;
 
@@ -66,7 +66,7 @@ private class AssemblyState {
   }
 }
 
-private class FacilityState {
+private class FacilityState implements std.Disposable {
   public var live:BimHxdDocument;
   public var staged:Null<BimHxdDocument> = null;
 
@@ -109,7 +109,7 @@ private enum SessionBackend {
  * undo/redo history to `std.schema.HxdSession<T>`, wiring each domain compiler and
  * native resource lifecycle via `HxdSessionHooks<T>`.
  */
-class HxdDocumentSession {
+class HxdDocumentSession implements std.Disposable {
   public static inline var DEFAULT_MAX_HISTORY:Int = HxdSession.DEFAULT_MAX_HISTORY;
 
   public final kind:HxdDocumentKind;
@@ -235,7 +235,7 @@ class HxdDocumentSession {
   }
 
   /** Live `.part.hxd` backend (preview during drag, committed otherwise), or `null` for non-part sessions. */
-  public var partDocument(get, never):Null<DocumentHxd>;
+  @:borrowed public var partDocument(get, never):Null<DocumentHxd>;
 
   function get_partDocument():Null<DocumentHxd> {
     if (isDisposed) return null;

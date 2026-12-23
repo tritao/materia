@@ -2,6 +2,7 @@ package app;
 
 import archkit.OpeningTypes;
 import archkit.Plan;
+import bimkit.core.Opening;
 import std.expression.Value;
 
 /** Rebuild proposals from the original snapshot, never from a partially edited type. */
@@ -27,14 +28,22 @@ class OpeningDraft {
     name = entry.name;
     keys = OpeningTypes.properties(kind);
     users = [for (user in entry.users) user.id ?? ""];
-    preview = OpeningTypes.prototype(seed, id).unwrap();
+    preview = prototype(seed);
     candidate = seed;
   }
+
+  function prototype(plan:Plan):Opening return switch OpeningTypes.prototype(plan, id) {
+    case Ok(opening): opening;
+    case Err(reason): throw new Exception('Could not build opening type #$id: $reason');
+  };
 
   static function resolved(plan:Plan, id:String, key:String):Value {
     final block = plan.binding.document.byId(id);
     if (block == null) throw new Exception("Missing opening");
-    return plan.binding.model.resolve(block.kind + ".id_" + id + "." + key).unwrap();
+    return switch plan.binding.model.resolve(block.kind + ".id_" + id + "." + key) {
+      case Ok(found): found;
+      case Err(reason): throw new Exception('Could not resolve $key of #$id: $reason');
+    };
   }
 
   static function display(value:Value):String return switch value {
@@ -84,7 +93,7 @@ class OpeningDraft {
       case Err(reason): problem = reason;
       case Ok(next):
         candidate = next;
-        preview = OpeningTypes.prototype(next, id).unwrap();
+        preview = prototype(next);
         for (user in users) for (key in keys) {
           if (display(resolved(seed, user, key)) != display(resolved(next, user, key))) {
             affected.push(user);

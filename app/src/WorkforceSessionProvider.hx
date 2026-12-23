@@ -24,7 +24,7 @@ class WorkforceSessionProvider implements SessionProvider {
     return null;
   }
 
-  public static function worker(members:SessionMembers, id:String):Null<HumanWorker> {
+  @:borrowed public static function worker(members:SessionMembers, id:String):Null<HumanWorker> {
     var workforce = workforce(members);
     return workforce == null ? null : workforce.worker(id);
   }

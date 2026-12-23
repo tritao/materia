@@ -84,7 +84,7 @@ private typedef AssemblyVisual = {
  * world: a SimKit session in which the robots, the environment props, and any
  * people take part.
  */
-class ApplicationSimulation implements Observable implements SessionMembers {
+class ApplicationSimulation implements Observable implements SessionMembers implements std.Disposable {
   /**
    * Compound cut surfaces can legitimately generate tens of thousands of
    * contacts. Keep their solver workspace explicit and bounded.
@@ -477,13 +477,13 @@ class ApplicationSimulation implements Observable implements SessionMembers {
       }
       if (assembly != null && session != null) {
         var controls:Array<Null<materia.project.SceneArtifact.SceneArtifactCellController>> = session.controllers.length
-          == 0 ? [null] : [for (control in session.controllers) control];
-        for (control in controls) {
+          == 0 ? [null] : [for (sessionControl in session.controllers) sessionControl];
+        for (sessionControl in controls) {
           var id = AssemblyRobot.idFor(assembly,
-            control == null || session.controllers.length == 1 ? null : control.id);
+            sessionControl == null || session.controllers.length == 1 ? null : sessionControl.id);
           if (world.robot(id) != null && simulatedIds.indexOf(id) < 0) throw 'Robot "$id" is remote and read-only';
           var robotIndex = candidateRobots.length;
-          var controller = new SessionController(control, id, robotIndex, session.controllers.length);
+          var controller = new SessionController(sessionControl, id, robotIndex, session.controllers.length);
           for (provider in providers) provider.channels(build, controller);
           var processChannels = build.channelsFor(controller);
           var built = AssemblyRobotBuilder.add(candidate,
@@ -495,7 +495,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
             robotIndex,
             processChannels,
             virtualWelder,
-            control,
+            sessionControl,
             restContactGroup,
             virtualNutrunner,
             null,
@@ -511,9 +511,9 @@ class ApplicationSimulation implements Observable implements SessionMembers {
           candidateBlueprints.push(built.blueprint);
           for (part in built.parts) candidateAssemblyParts.push(prepareAssemblyVisual(part));
           for (warning in built.warnings) candidateWarnings.push(warning);
-          if (control != null) {
-            candidateByController.set(control.id, built);
-            indexByController.set(control.id, robotIndex);
+          if (sessionControl != null) {
+            candidateByController.set(sessionControl.id, built);
+            indexByController.set(sessionControl.id, robotIndex);
           }
           if (built.mobile != null) candidateMobile = built.mobile;
           build.controllerReady(controller, built);
@@ -830,7 +830,9 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     } catch (failure:Exception) {
       error = '$failure';
       if (environmentTopologyOpen
-        && candidateSpace != null) try candidateSpace.session.endTopologyUpdate() catch (_:Exception) {}
+        && candidateSpace != null) try candidateSpace.session.endTopologyUpdate() catch (_:Exception) {
+        // `failure` is what is reported.
+      }
       if (!sheetsRegistered) for (stock in candidateSheets) stock.dispose();
       if (candidateBuild != null) retire(candidateBuild.members(), SessionOrder.FAILED_BUILD);
       if (candidateCameras != null && candidateCameras != cameras) candidateCameras.dispose();
@@ -1340,7 +1342,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     return simulation.linkPose(robotIndex, linkIndex).position.copy();
   }
   /** The live session, for people and other participants that join it. */
-  public function activeSession():Null<SimSession> {
+  @:borrowed public function activeSession():Null<SimSession> {
     var active = space;
     return active == null ? null : active.session;
   }

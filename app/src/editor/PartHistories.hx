@@ -86,7 +86,7 @@ class PartHistories {
   }
 }
 
-private class PartHistory {
+private class PartHistory implements std.Disposable {
   final graph:String;
   final origin:Array<Float>;
   final scale:Float;

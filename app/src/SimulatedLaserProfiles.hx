@@ -26,7 +26,7 @@ import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.Int64;
 
-class LaserProfileSubscription implements MissionLaserSubscription {
+class LaserProfileSubscription implements MissionLaserSubscription implements std.Disposable {
   final source:SimulatedLaserProfiles;
   final id:String;
   var active:Bool = true;

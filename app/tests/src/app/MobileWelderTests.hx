@@ -308,14 +308,14 @@ import robotkit.world.RobotWorld;
           || registration.measurements.length != 6 || !registration.envelope.containsWorkFrame(registration.rootWork))
           throw "Mobile contact registration did not retain its accepted pose, bounds and six typed observations";
         var base = physics.linkPose(mission.robotIndex, 0);
-        var root = spatialkit.Transform3.from(spatialkit.Vec3.fromArray(base.position),
+        var baseFrame = spatialkit.Transform3.from(spatialkit.Vec3.fromArray(base.position),
           spatialkit.Quat.fromArray(base.rotation));
         var live = mission.assemblyParts.get("project:" + job.frame).pose();
         var actualWorld = spatialkit.Transform3.from(spatialkit.Vec3.fromArray(live.position),
           spatialkit.Quat.fromArray(live.rotation));
         var estimated = cast(Present.of(mission.wheels), robotkit.localization.WheelOdometryLocalization).state();
-        if (estimated == null || Math.sqrt(Math.pow(estimated.pose.x - root.translation().x,
-          2) + Math.pow(estimated.pose.y - root.translation().y,
+        if (estimated == null || Math.sqrt(Math.pow(estimated.pose.x - baseFrame.translation().x,
+          2) + Math.pow(estimated.pose.y - baseFrame.translation().y,
           2)) < 0.008) throw "Injected parking error was handed to wheel localization";
         if (touchEpisodes
           != 12) throw 'Registration needs six coarse/fine contact pairs, saw $touchEpisodes touch episodes';
@@ -324,7 +324,7 @@ import robotkit.world.RobotWorld;
         // resulting arm-root geometry with the independently observed plant,
         // rather than comparing two map anchors after an injected parking error.
         var measuredRoot = robotkit.spatial.SpatialOps.fromPose2(estimated.pose).inverse().compose(measuredWorld);
-        var actualRoot = root.inverse().compose(actualWorld);
+        var actualRoot = baseFrame.inverse().compose(actualWorld);
         var weld:materia.project.SceneArtifact.SceneArtifactWeld = Present.of(authored.steps[2].weld);
         for (segment in weld.path) for (pose in [segment.start, segment.stop]) {
           var point = spatialkit.Vec3.fromArray(pose.position);

@@ -170,8 +170,8 @@ class WireCutPlayerTests {
           lowestCutTemperature = Math.min(lowestCutTemperature, player.plant.temperature(0));
           highestContact = Math.max(highestContact, player.cutting.contactLengths[0]);
         }
-        var physical:WireAxisKinematics = cast(@:privateAccess player.solver, WireAxisKinematics);
-        var logical = physical.logical(monitored.robot.snapshot().positions.toArray());
+        var axisKinematics:WireAxisKinematics = cast(@:privateAccess player.solver, WireAxisKinematics);
+        var logical = axisKinematics.logical(monitored.robot.snapshot().positions.toArray());
         for (wire in player.configuration.geometry.wires) {
           var problem = wire.springProblem(logical);
           check(problem == null, 'Installed spring exceeds travel during playback/startup at tick $i: $problem');
@@ -179,7 +179,7 @@ class WireCutPlayerTests {
         var home = @:privateAccess player.homing;
         if (home != null && home.homingStatus() == "Approach") {
           var state = monitored.robot.snapshot(), velocities = state.velocities.toArray();
-          var rates = [for (axis in physical.axes) velocities[axis.jointIndices[0]] / axis.jointScale(0)];
+          var rates = [for (axis in axisKinematics.axes) velocities[axis.jointIndices[0]] / axis.jointScale(0)];
           if (Math.abs(rates[0] - rates[2]) > 0.001 || Math.abs(rates[1] - rates[3]) > 0.001)
             independentApproachSamples++;
         }

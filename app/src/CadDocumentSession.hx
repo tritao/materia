@@ -171,7 +171,9 @@ class CadDocumentSession {
         try {
           document.recompute();
           document.clearHistory();
-        } catch (_:Exception) {}
+        } catch (_:Exception) {
+          // `error` is what is reported; the document stays as the undo left it.
+        }
       }
       throw error;
     }
@@ -196,7 +198,9 @@ class CadDocumentSession {
     } catch (error:Exception) {
       diagnostics = ['$error'];
       document.rollTo(previous);
-      try document.recompute() catch (_:Exception) {}
+      try document.recompute() catch (_:Exception) {
+        // `error` is what is reported; the timeline is back where it was.
+      }
       throw error;
     }
   }

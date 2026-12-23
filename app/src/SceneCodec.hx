@@ -6,6 +6,7 @@ import cadkit.parametric.DocumentCodec;
 import humankit.job.HumanJobSpec;
 import materia.project.Appearance.Appearances;
 import materia.project.Appearance;
+import materia.project.JsonText;
 import materia.project.MaterialDef;
 import materia.project.MaterialLibrary;
 import processkit.session.RobotMotionTrack;
@@ -40,8 +41,8 @@ class SceneCodec {
       sensors: script == null && sensors != null ? sensors.records() : null,
       script: script,
       project: project,
-      materials: Json.parse(JsonWire.encode(MaterialLibrary.all().concat(custom))).unwrap(),
-      bim: bim == null ? null : Json.parse(BimCodec.encode(bim)).unwrap(),
+      materials: JsonText.parse(JsonWire.encode(MaterialLibrary.all().concat(custom)), "the material library"),
+      bim: bim == null ? null : JsonText.parse(BimCodec.encode(bim), "the BIM document"),
       recipeDocument: recipeDocument,
       robotMotions: robotMotions == null
         || robotMotions.length == 0 ? null : [for (track in robotMotions) track.record()]
@@ -131,7 +132,7 @@ class SceneCodec {
 
   /** Parse once before decoding independently validated sections. */
   public static function parse(text:String):JsonObject {
-    var root = Json.parse(text).unwrap().asObject();
+    var root = JsonText.parse(text, "the scene").asObject();
     if (root == null || stringField(root,
       "format") != FORMAT || numberField(root, "version") != VERSION) throw "Unsupported scene document";
     return root;

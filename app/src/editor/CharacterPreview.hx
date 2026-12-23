@@ -228,6 +228,7 @@ class CharacterPreview implements SessionParticipant {
     if (character != null) {
       if (walking != null) {
         var transaction = scene.runtimeContentScene().beginTransaction();
+        defer transaction.dispose();
         transaction.setTransform(character.root, matrixTransform(walking.rootTransform()));
         transaction.commit();
       }
@@ -239,6 +240,7 @@ class CharacterPreview implements SessionParticipant {
     }
     if (moving) {
       var transaction = scene.runtimeContentScene().beginTransaction();
+      defer transaction.dispose();
       transaction.setTransform(root, pathTransform());
       transaction.commit();
     }
@@ -269,6 +271,7 @@ class CharacterPreview implements SessionParticipant {
         view = drawn;
         updatedNodes = updatedNodes.concat(drawn.nodes());
         var hide = sceneKit.beginTransaction();
+        defer hide.dispose();
         for (node in created.model.primitiveNodes) hide.setVisibility(node, false);
         hide.commit();
       }
@@ -287,6 +290,7 @@ class CharacterPreview implements SessionParticipant {
       startWalk();
     } else startClip();
     var transaction = sceneKit.beginTransaction();
+    defer transaction.dispose();
     transaction.setTransform(root, matrixTransform(rootMatrix()));
     transaction.commit();
   }

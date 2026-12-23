@@ -4,6 +4,7 @@ import archkit.HousingCost;
 import archkit.HousingCost.HousingPrices;
 import archkit.HousingMeasures;
 import archkit.Plan;
+import materia.project.FileAccess;
 import std.Exception;
 
 /** Per-document comparison. Only accepted plans replace the current measurement. */
@@ -11,7 +12,7 @@ class HousingCostState implements std.Observable {
   public var active = false;
   public var current:Null<HousingCost>;
   public var baseline:Null<HousingMeasures>;
-  public var prices = HousingPrices.parse(HousingPrices.defaults()).unwrap();
+  public var prices = standardPrices();
   public var priceName = "Pataias PT · indicative rates";
   public var baselineName = "Session baseline";
   public var message = "";
@@ -49,6 +50,11 @@ class HousingCostState implements std.Observable {
     });
   }
 
+  static function standardPrices():HousingPrices return switch HousingPrices.parse(HousingPrices.defaults()) {
+    case Ok(table): table;
+    case Err(reason): throw new Exception('The standard price table is invalid: $reason');
+  };
+
   public function load(editor:ArchitectureSession, files:Null<SceneFileDialogs>, design:Bool):Void {
     if (files == null) return;
     final snapshot = current;
@@ -63,7 +69,7 @@ class HousingCostState implements std.Observable {
         return;
       }
       try {
-        final source = std.fs.Files.readText(path).unwrap();
+        final source = FileAccess.readText(path);
         if (design) {
           switch Plan.load(source) {
             case Err(e): message = e;

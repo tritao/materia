@@ -178,12 +178,8 @@ cross-package-source-roots = [
 ]
 
 [lint.excludeFilesByRule]
-unwrap-in-try = ["app/**"]
-silent-catch = ["app/**"]
-result-try = ["app/**"]
-disposable-interface = ["app/**"]
 catch-cleanup-defer = ["app/**"]
-shadowed-local = ["app/**", "manufacturing/machinekit/examples/reference-arms/CellRegistration.hx"]
+shadowed-local = ["manufacturing/machinekit/examples/reference-arms/CellRegistration.hx"]
 escaping-metadata = ["app/**"]
 # Validation evidence records the hashes of the single files listed for these two rules.
 single-arm-switch = [

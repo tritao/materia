@@ -46,7 +46,7 @@ private typedef WireStockInitial = {
  * Preparing does not mutate the source. Native revision/history guards refuse
  * a stale commit; disposal releases unaccepted candidates.
  */
-class WireStockSplit {
+class WireStockSplit implements std.Disposable {
   public final source:WireStock;
   public var parts(get, never):Array<WireStock>;
   final ownedParts:Array<WireStock>;
@@ -104,14 +104,14 @@ class WireStockSplit {
 }
 
 /** One material piece in its centred CAD frame, with an independently movable pose. */
-class WireStock {
+class WireStock implements std.Disposable {
   public static inline final DEFAULT_BATCH_TRAVEL = 0.0005;
   static inline final MAX_PENDING_SLABS = 128;
   public final occurrence:String;
   public final sourceIndex:Int;
   public final density:Float;
   /** Owner-side reads flush buffered cuts before exposing native material. */
-  public var stock(get, never):Stock;
+  @:borrowed public var stock(get, never):Stock;
   final material:Stock;
   final batchTravel:Float;
   var pending:Array<CutMove> = [];
@@ -322,7 +322,7 @@ class WireStock {
  * Temperature is sampled once per observation interval; transient thermal
  * error and stationary dwell melt-back remain outside this reduced model.
  */
-class WireCuttingStock {
+class WireCuttingStock implements std.Disposable {
   /** Grouping work allowed for each raw fragment's stepped-path proofs. A wing's closing edge uses about 1500. */
   static final FRAGMENT_PROOF_WORK = 4096.0;
 

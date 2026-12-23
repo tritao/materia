@@ -18,6 +18,7 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
+import materia.project.Patterns;
 import std.Observable;
 
 /** Drafts belong to one plan snapshot. Undo and document edits dismiss them. */
@@ -57,7 +58,7 @@ class AssemblyPanel implements Observable {
     if (base != plan) return;
     final input = thickness.trim().replace(",", ".");
     final mm:Float = face == "" ? PlanCreation.dimension(input)
-      : std.regex.Regex.compile("[0-9]+([.][0-9]+)?").unwrap().matchesWhole(input)
+      : Patterns.compile("[0-9]+([.][0-9]+)?").matchesWhole(input)
       ? Float.parse(input).unwrapOr(Math.NaN) : -1;
     final result = switch mode {
       case "new": AssemblyEdit.create(plan, name, material, (mm).toInt());

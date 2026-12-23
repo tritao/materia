@@ -55,6 +55,7 @@ class WorkerVisual {
     snapshot.dispose();
     if (!rootExists && children.length == 0) return;
     var transaction = scene.beginTransaction();
+    defer transaction.dispose();
     for (node in children) transaction.destroyNode(node);
     if (rootExists) transaction.destroyNode(character.root);
     transaction.commit();

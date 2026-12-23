@@ -24,9 +24,9 @@ import materia.project.CanonicalJson;
     if (controller == null) throw "Missing artifact controller";
     function frame():String {
       viewport.preparePresentationFrame();
-      var frame = viewport.presentationFrame();
-      if (frame == null) throw "Missing artifact frame";
-      return PresentationRuntimeTests.signature(frame);
+      var presented = viewport.presentationFrame();
+      if (presented == null) throw "Missing artifact frame";
+      return PresentationRuntimeTests.signature(presented);
     }
     function evidence():Null<String> {
       viewport.preparePresentationFrame();

@@ -948,12 +948,12 @@ class MachineTendingProjectTests {
             var joints = owner == null ? [] : owner.description().joints;
             var links = owner == null ? [] : owner.description().links;
             var robotIds = simulation.simulatedRobotIds();
-            var watchedLinks = [for (name in [
+            var watchedLinks = [for (linkName in [
               "mill/mill/spindle",
               "mill/mill/spindleMotorPulley",
               "mill/mill/holder",
               "mill/mill/tool"
-            ]) links.indexOf(name)];
+            ]) links.indexOf(linkName)];
             var watchedContacts = [for (contact in physicalSimulation.robotContacts(machineRuntime)) if (contact.active
               && watchedLinks.indexOf(contact.linkIndex) >= 0) {
                 var otherRobotId = contact.otherRobot >= 0
@@ -966,15 +966,15 @@ class MachineTendingProjectTests {
                 '${links[contact.linkIndex]} -> ${contact.otherKind}/$otherRobotId/$otherLink d=${contact.distance}';
               }];
             var motionState:Array<String> = [];
-            if (state != null) for (name in [
+            if (state != null) for (jointName in [
               "mill/mill/x",
               "mill/mill/y",
               "mill/mill/z",
               "mill/mill/spindle-turn",
               "mill/mill/spindle-motor-turn"
             ]) {
-              var joint = joints.indexOf(name);
-              if (joint >= 0) motionState.push('$name q=${state.positions.get(joint)}, '
+              var joint = joints.indexOf(jointName);
+              if (joint >= 0) motionState.push('$jointName q=${state.positions.get(joint)}, '
                 + 'target=${state.setpointPositions.get(joint)}, v=${state.velocities.get(joint)}, e=${state.efforts.get(joint)}');
             }
             'line=${Present.of(player).currentLine} "$line", progress=${progress.op}/${progress.pathDistance}, '
@@ -1370,7 +1370,9 @@ class MachineTendingProjectTests {
       function faultState():String {
         var rawDoor = "unavailable";
         try rawDoor = ("" + (Present.of(mission).simulation.jointSample(cncState.parts[0].robotIndex,
-          doorJoint).get_position() * 1000)) catch (_:Exception) {}
+          doorJoint).get_position() * 1000)) catch (_:Exception) {
+            // The report says "unavailable" when the physical joint cannot be read.
+          }
         return 'step ${Present.of(mission).stepIndex}, ${machineJoints()}, raw door $rawDoor mm, '
           + 'open ${cncState.runtime.channelValue(RobotInterfaceChannels.DOOR_OPEN)}, '
           + 'closed ${cncState.runtime.channelValue(RobotInterfaceChannels.DOOR_CLOSED)}, '
@@ -1635,11 +1637,11 @@ class MachineTendingProjectTests {
           });
         }
         var actual:{position:Array<Float>, rotation:Array<Float>} = @:privateAccess cut.stockPart.pose();
-        var seat = Present.of(mission).handling.liveConnectorFrame({
+        var bodySeat = Present.of(mission).handling.liveConnectorFrame({
           occurrence: "mill/mill/vise/body",
           connector: "seat"
         });
-        var relative = AssemblyFrames.compose(AssemblyFrames.inverse(seat),
+        var relative = AssemblyFrames.compose(AssemblyFrames.inverse(bodySeat),
           new AssemblyFrame(actual.position[0], actual.position[1], actual.position[2], actual.rotation[0],
           actual.rotation[1], actual.rotation[2], actual.rotation[3]));
         var depth:Null<GougeDepthEvidence.GougeMeasurement> = null;

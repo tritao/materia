@@ -39,6 +39,7 @@ private typedef SourceFaceEntry = {id:String, snapshot:String, node:NodeId, face
     }
     if (stale.length > 0) {
       var edit = owner.scene.beginTransaction();
+      defer edit.dispose();
       for (key in stale) edit.destroyNode(entry(key).node);
       edit.commit();
       for (key in stale) {
@@ -126,6 +127,7 @@ private typedef SourceFaceEntry = {id:String, snapshot:String, node:NodeId, face
   public function dispose(owner:EditorScene):Void {
     if (!entries.keys().hasNext()) return;
     var edit = owner.scene.beginTransaction();
+    defer edit.dispose();
     for (entry in entries) edit.destroyNode(entry.node);
     edit.commit();
     for (entry in entries) if (entry.owned) entry.geometry.dispose();

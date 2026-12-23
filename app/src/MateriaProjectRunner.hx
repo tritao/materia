@@ -6,6 +6,8 @@ import cadkit.parametric.DocumentCodec;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyFrames;
+import materia.project.FileAccess;
+import materia.project.JsonText;
 import materia.project.LaunchPaths;
 import materia.project.SceneArtifact;
 import processkit.session.RobotMotionTrack;
@@ -85,7 +87,7 @@ class MateriaProjectRunner {
       case Ok(_m): _m.isDirectory();
       case Err(_): false;
     })) throw 'Project robot motion file not found: $file';
-    var document = parseJsonObject(std.fs.Files.readText(file).unwrap());
+    var document = parseJsonObject(FileAccess.readText(file));
     if (document.int("version") != 1 || document.array("tracks") == null)
       throw "Unsupported project robot motion file";
     return document;
@@ -231,8 +233,9 @@ class MateriaProjectRunner {
         store.write(outputKey(key), result);
       }
     } catch (error:Exception) {
-      // The run's own failure is what to report; a directory left behind in TMPDIR is not worth hiding it.
-      try removeTemporary(temporaryRoot) catch (_:Exception) {}
+      try removeTemporary(temporaryRoot) catch (_:Exception) {
+        // The run's own failure is what to report; a directory left behind in TMPDIR is not worth hiding it.
+      }
       throw error;
     }
     removeTemporary(temporaryRoot);
@@ -315,16 +318,24 @@ class MateriaProjectRunner {
   static function entrypointSource(module:String, functionName:String, documentInput:Bool):String {
     var call = module + "." + functionName;
     var invocation = documentInput
-      ? '(args.length == 2 ? $call(std.fs.Files.readText(args[1]).unwrap()) : $call())' : '$call()';
+      ? '(args.length == 2 ? $call(readDocument(args[1])) : $call())' : '$call()';
     return "class MateriaGeneratedEntrypoint {\n"
       + "  static function main():Void {\n"
       + "    var args = std.build.InputFiles.arguments();\n"
       + "    if (args.length != 1" + (documentInput ? " && args.length != 2" : "")
       + ") throw \"Project generator requires an output path\";\n"
       + (documentInput ? "    if (args.length == 2) std.build.InputFiles.ignoreFile(args[1]);\n" : "")
-      + "    std.fs.Files.write(args[0], " + invocation + ").unwrap();\n"
+      + "    switch std.fs.Files.write(args[0], " + invocation + ") {\n"
+      + "      case Ok(_):\n"
+      + "      case Err(error): throw \"Could not write \" + args[0] + \": \" + error.describe();\n"
+      + "    }\n"
       + "    std.build.InputFiles.save();\n"
       + "  }\n"
+      + (documentInput
+      ? "  static function readDocument(path:String):String return switch std.fs.Files.readText(path) {\n"
+      + "    case Ok(text): text;\n"
+      + "    case Err(error): throw \"Could not read \" + path + \": \" + error.describe();\n"
+      + "  };\n" : "")
       + "}\n";
   }
 
@@ -381,7 +392,7 @@ class MateriaProjectRunner {
   public static function exportArtifact(projectPath:String, ?variantId:String):Bytes {
     var path = LaunchPaths.existing(projectPath);
     var artifact = SceneArtifact.decodeView(generateArtifact(path, null, null, variantId));
-    var manifest = ProjectVariants.parse(std.fs.Files.readText(path).unwrap());
+    var manifest = ProjectVariants.parse(FileAccess.readText(path));
     var selected = ProjectVariants.selected(manifest, variantId);
     var motion = motionDocument(path, manifest);
     mergeProjectSettings(artifact, manifest, selected, motion);
@@ -404,7 +415,7 @@ class MateriaProjectRunner {
       // Reserved top-level artifact name must never overwrite a dependency.
       if (programFile == "preview.mtrg") throw "Program path conflicts with the bundle artifact";
       files.set(programFile, program);
-      var manifest = ProjectVariants.parse(std.fs.Files.readText(path).unwrap());
+      var manifest = ProjectVariants.parse(FileAccess.readText(path));
       var selected = ProjectVariants.selected(manifest, variantId);
       var motion = motionDocument(path, manifest);
       mergeProjectSettings(artifact, manifest, selected, motion);
@@ -682,7 +693,7 @@ class MateriaProjectRunner {
   }
 
   static function parseJsonObject(text:String):JsonObject {
-    var parsed = Json.parse(text).unwrap().asObject();
+    var parsed = JsonText.parse(text, "a project file").asObject();
     if (parsed == null) throw "Expected a JSON object";
     return parsed;
   }

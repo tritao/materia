@@ -2,6 +2,8 @@ package app;
 
 import app.editor.StyledBox;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
+import materia.project.FileAccess;
+import materia.project.JsonText;
 import std.Observable;
 
 import haxeon.ui.CornerRadii;
@@ -317,7 +319,7 @@ class Main {
         editor.simulation.start();
         var frame = editor.simulation.capturePresentationSnapshot();
         println(Json.print(JsonValue.Object(JsonObject.of([
-          new JsonField("workspace", Json.parse(editor.workspace.snapshotJson()).unwrap()),
+          new JsonField("workspace", JsonText.parse(editor.workspace.snapshotJson(), "the workspace snapshot")),
           new JsonField("simulation", JsonValue.Object(JsonObject.of([
             new JsonField("running", JsonValue.Bool(editor.simulation.isRunning())),
             new JsonField("error",
@@ -775,7 +777,7 @@ private class ReferenceEditorLaunchOptions {
 @:allow(tests.MachineControlRetention)
 @:allow(tests.CncRetention)
 @:allow(app.PrinterPreviewAcceptanceTests)
-class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvider implements WorkbenchHost implements Observable {
+class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvider implements WorkbenchHost implements Observable implements std.Disposable {
   static final NoCollisionPairs:Array<SceneCollision.SceneCollisionPair> = [];
   public static inline var WORKSPACE_KEY:String = "reference-editor";
   static inline var FILE_BAR_HEIGHT:Float = 38.0;
@@ -1246,7 +1248,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   var reportedPrinterSummary:String = "";
 
   public var documents(default, null):SceneDocumentController;
-  public var scene(get, never):EditorScene;
+  @:borrowed public var scene(get, never):EditorScene;
   function get_scene():EditorScene return session.scene;
   public final files:Null<SceneFileDialogs>;
   var sceneGeneration:Int = 0;
@@ -2422,7 +2424,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   ])));
 
   public function restoreLiveState(source:String):Void {
-    var state = Json.parse(source).unwrap().asObject();
+    var state = JsonText.parse(source, "the live editor state").asObject();
     if (state == null) throw "Live editor state must be a JSON object";
     final tabs = state.array("tabs")
       ?? [JsonValue.Text(state.string("document") ?? throw new Exception("Missing live document"))];
@@ -2528,7 +2530,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     paletteVisible: paletteVisible, settingsVisible: settingsPanel != null, contextMenuVisible: contextMenuVisible,
     perspective: perspectiveViewport == null ? null : perspectiveViewport.diagnosticState(),
     robot: robotDiagnosticState(), panels: workspace.panelIds(),
-    workspace: Json.parse(workspace.snapshotJson()).unwrap(), recentLog: logLines.slice(Math.max(0,
+    workspace: JsonText.parse(workspace.snapshotJson(), "the workspace snapshot"), recentLog: logLines.slice(Math.max(0,
       logLines.length - 8).toInt())
   });
 
@@ -3649,8 +3651,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var procedure:materia.presentation.AssemblyPresentation.Procedure = selected == null ? {
       id: "", label: "Service procedure", kind: Service, start: Assembled, steps: [], source: Authored
     }
-      : std.wire.JsonWire
-      .decode<materia.presentation.AssemblyPresentation.Procedure>(std.wire.JsonWire.encode(selected)).unwrap();
+      : PresentationCopies.procedure(selected);
     if (!(switch (procedure.source) {
       case Authored: true;
       default: false;
@@ -4213,12 +4214,18 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   function recordSemantic(action:String, data:Any):Void {
     if (semanticRecordPath == null) return;
     lastSemanticAction = {action: action, data: data};
-    try std.fs.Files.appendText(semanticRecordPath,
-      Json.print(DocumentCodec.toJsonValue({kind: "action", at: std.time.Clock.unixTime(), action: action, data: data}))
-      + "\n")
-      .unwrap()
-    catch (error:Exception)
-      println("Materia recording failed: " + '$error');
+    try {
+      var line = Json.print(DocumentCodec.toJsonValue({
+        kind: "action",
+        at: std.time.Clock.unixTime(),
+        action: action,
+        data: data
+      }));
+      switch std.fs.Files.appendText(semanticRecordPath, line + "\n") {
+        case Ok(_):
+        case Err(error): println('Materia recording failed: ${error.describe()}');
+      }
+    } catch (error:Exception) println('Materia recording failed: $error');
   }
 
   /**
@@ -4378,7 +4385,7 @@ private class FileDockWorkspacePersistence implements DockWorkspacePersistence {
   public function new(path:String) this.path = path;
 
   public function load(key:String):Null<String> {
-    return std.fs.Files.metadata(path).isOk() ? std.fs.Files.readText(path).unwrap() : null;
+    return std.fs.Files.metadata(path).isOk() ? FileAccess.readText(path) : null;
   }
 
   public function save(key:String, value:String):Void {
@@ -4388,10 +4395,13 @@ private class FileDockWorkspacePersistence implements DockWorkspacePersistence {
     var directory = separator < 0 ? "" : path.substr(0, separator);
     if (directory != null
       && directory.length > 0
-      && !std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();
+      && !std.fs.Files.metadata(directory).isOk()) FileAccess.createDirectory(directory);
     var temporary = path + ".tmp";
-    std.fs.Files.writeText(temporary, value).unwrap();
-    std.fs.Files.rename(temporary, path).unwrap();
+    FileAccess.writeText(temporary, value);
+    switch std.fs.Files.rename(temporary, path) {
+      case Ok(_):
+      case Err(error): throw new Exception('Could not replace $path: ${error.describe()}');
+    }
   }
 }
 

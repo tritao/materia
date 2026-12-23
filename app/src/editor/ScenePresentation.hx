@@ -138,6 +138,7 @@ import nativekit.scene.ChangeSet;
       geometry = owner.scene.createGeometry();
       owner.scene.setGeometryData(geometry, geometryData);
       var transaction = owner.scene.beginTransaction();
+      defer transaction.dispose();
       var node = transaction.createNode();
       transaction.setName(node, "Hover face " + (faceIndex + 1));
       transaction.setVisibility(node, false);

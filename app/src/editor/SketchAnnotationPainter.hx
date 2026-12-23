@@ -12,7 +12,7 @@ import haxeon.ui.TextLayout;
 import haxeon.ui.TextStyle;
 
 /** Draws a sketch's constraint glyphs and dimensions (see `SketchAnnotations`) over the canvas. */
-class SketchAnnotationPainter {
+class SketchAnnotationPainter implements std.Disposable {
   static inline var MAX_LAYOUTS = 256;
   static final DIMENSION_COLOR = Color.rgba(0.12, 0.32, 0.72, 1.0);
   static final REFERENCE_COLOR = Color.rgba(0.42, 0.45, 0.5, 1.0);

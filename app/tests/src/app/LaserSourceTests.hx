@@ -80,7 +80,7 @@ class LaserSourceTests {
         throw "Rejected packet lost its recorded source";
       var recorded = cast(source.sensor, RecordedLaserProfiler).recorded(capture.profile.sequence);
       var depthPath = root + "/app/build/p5-cad-laser-depth.bin";
-      Files.write(depthPath, recorded.depth).unwrap();
+      materia.project.FileAccess.write(depthPath, recorded.depth);
       var data = {format: "materia.laser-diagnostic",
         version: 1,
         rawDepth: depthPath,
@@ -119,7 +119,7 @@ class LaserSourceTests {
           };
         }]};
       var path = root + "/app/build/p5-cad-laser-failure.json";
-      Files.writeText(path, Json.print(DocumentCodec.toJsonValue(data))).unwrap();
+      materia.project.FileAccess.writeText(path, Json.print(DocumentCodec.toJsonValue(data)));
       println('Rejected CAD laser capture recorded: $path');
     } catch (error:Exception) println('Could not record rejected CAD laser capture: ${error}');
   }
@@ -305,9 +305,9 @@ class LaserSourceTests {
           }
           if (!injected && tracked != null && welder.reading().arc) {
             var selected = tracked.problem;
-            var ready = scenario == "crater-dropout" ? tracked.phaseName() == "Crater" : selected != null
+            var due = scenario == "crater-dropout" ? tracked.phaseName() == "Crater" : selected != null
               && tracked.phaseName() == "Depositing" && tracked.distance >= selected.fullSeamLength / 2;
-            if (scenario != null && ready) {
+            if (scenario != null && due) {
               injected = true;
               faultRunner = tracked;
               if (scenario == "missing" || scenario == "stale") {

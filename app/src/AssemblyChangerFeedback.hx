@@ -69,11 +69,12 @@ class AssemblyChangerFeedback implements SimulationStepObserver {
 
   public function input(name:String):Null<CellSignalInputOverride> {
     if (!ownsInput(name)) return null;
-    // A missing or stale acquisition remains unavailable rather than becoming a false input.
     try {
       lock.observation();
       for (frame in frames) if (frame.sensorId == name) return {value: EventValue.Digital(frame.values.get(0) == 1.0)};
-    } catch (_:Exception) {}
+    } catch (_:Exception) {
+      // A missing or stale acquisition remains unavailable rather than becoming a false input.
+    }
     return {value: null};
   }
 

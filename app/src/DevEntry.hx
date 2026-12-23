@@ -1,5 +1,7 @@
 package app;
 
+import materia.project.JsonText;
+
 
 /** Short-call entry points for a development host that owns the loaded module. */
 class DevEntry {
@@ -9,7 +11,7 @@ class DevEntry {
 
   public static function start(arguments:String):Void {
     if (session != null) throw "Materia development session is already active";
-    var values = std.json.Json.parse(arguments).unwrap().asList();
+    var values = JsonText.parse(arguments, "the live arguments").asList();
     if (values == null) throw "Live arguments must be a JSON array";
     var parsed:Array<String> = [];
     for (value in values) {

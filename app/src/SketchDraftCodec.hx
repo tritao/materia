@@ -101,12 +101,10 @@ class SketchDraftCodec {
   public static function decode(text:String):SketchDraftRecord {
     if (text == null
       || text.length == 0 || text.length > 10000000 || containsNul(text)) throw "invalid sketch draft data";
-    var root:JsonObject;
-    try {
-      var parsed = Json.parse(text).unwrap().asObject();
-      if (parsed == null) throw "invalid sketch draft JSON";
-      root = parsed;
-    } catch (_:Exception) throw "invalid sketch draft JSON";
+    var root = switch Json.parse(text) {
+      case Ok(Object(parsed)): parsed;
+      case _: throw "invalid sketch draft JSON";
+    };
     if (stringField(root,
       "format") != FORMAT || integerField(root, "version") != VERSION) throw "unsupported sketch draft format";
     var featureIndex = integerField(root, "featureIndex");

@@ -58,7 +58,7 @@ private typedef PendingFrame = {
  * SensorKit at the camera's live pose, and the frame reaches the robot's sensor streams after `LATENCY_SECONDS`,
  * stamped with its exposure time.
  */
-class SimulatedCameras implements SimulationStepObserver {
+class SimulatedCameras implements SimulationStepObserver implements std.Disposable {
   /** A depth camera's colour stream, `rgb8`. */
   public static inline final COLOR = MissionPerception.COLOR;
   /** A depth camera's depth stream, `depth32f` camera-forward metres. */

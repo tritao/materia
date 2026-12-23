@@ -19,7 +19,7 @@ import nativekit.ffi.NativeKitTypes.WindowFlags;
 import std.json.Json;
 
 /** Optional real GPU submission for the otherwise headless editor scenarios. */
-class UiRenderProfileHost {
+class UiRenderProfileHost implements std.Disposable {
   final runtime:Runtime;
   final surface:Surface;
   final renderer:Renderer;

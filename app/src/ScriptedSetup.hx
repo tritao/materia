@@ -1,7 +1,7 @@
 package app;
 
 /** Data-only output populated by a compiled setup script. */
-class ScriptedSetup {
+class ScriptedSetup implements std.Disposable {
   public var reference(default, null):String = "";
   public var version(default, null):Int = 0;
   public var sensors(default, null):Null<SensorConfiguration> = null;

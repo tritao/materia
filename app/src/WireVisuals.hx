@@ -17,7 +17,7 @@ import std.bytes.Bytes;
  * simulation temperature scale, never invented sensor feedback or duty.
  * These nodes have no document occurrence, collision body or fixture.
  */
-class WireVisuals {
+class WireVisuals implements std.Disposable {
   final editor:EditorScene;
   final scene:Scene;
   final names:Array<String>;
@@ -136,6 +136,7 @@ class WireVisuals {
     if (disposed || nodes.length == 0) return;
     if (previous.length > 0) {
       var transaction = scene.beginTransaction();
+      defer transaction.dispose();
       for (node in nodes) transaction.setVisibility(node, false);
       var changes = transaction.commitWithChanges();
       editor.publishRuntimeNodes(nodes, changes);
@@ -150,6 +151,7 @@ class WireVisuals {
     disposed = true;
     if (!scene.isDisposed() && published) {
       var transaction = scene.beginTransaction();
+      defer transaction.dispose();
       for (node in nodes) transaction.destroyNode(node);
       var changes = transaction.commitWithChanges();
       editor.publishRuntimeNodes([], changes);

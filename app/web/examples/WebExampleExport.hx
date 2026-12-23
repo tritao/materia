@@ -2,6 +2,8 @@ import app.MateriaProjectRunner;
 import app.PreparedProjectCache;
 import app.editor.ExampleCatalog;
 import materia.project.AtomicWrite;
+import materia.project.FileAccess;
+import materia.project.JsonText;
 import std.Int64;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
@@ -30,9 +32,9 @@ class WebExampleExport {
   public static function main():Int {
     var args = std.process.Environment.arguments();
     if (args.length < 1) throw "Usage: WebExampleExport OUTPUT_DIRECTORY [ID,...]";
-    std.fs.Files.createDirectory(args[0]).unwrap();
-    destination = std.fs.Files.canonical(args[0]).unwrap().toString();
-    std.fs.Files.createDirectory(destination + "/objects").unwrap();
+    FileAccess.createDirectory(args[0]);
+    destination = FileAccess.canonical(args[0]).toString();
+    FileAccess.createDirectory(destination + "/objects");
     var only = args.length > 1 ? args[1].split(",") : null;
     var published:Array<JsonValue> = [];
     for (entry in ExampleCatalog.entries) {
@@ -58,16 +60,17 @@ class WebExampleExport {
           var path = entry.id
             == "worker-gallery" ? "app/examples/worker-gallery.materia" : "app/examples/worker-rack-to-table.materia";
           source = "/" + path;
-          var content = std.fs.Files.read(path).unwrap();
+          var content = FileAccess.read(path);
           files.push(fileJson(asset(content, source, ".materia")));
-          var root = Json.parse(content.toString()).unwrap().asObject();
+          var root = JsonText.parse(content.toString(), path).asObject();
           var objects = root == null ? null : root.array("objects");
           var assets = new Map<String, Bool>();
           if (objects != null) for (object in objects) {
             // Character data is nested under the human component in saved documents.
             collectAssets(object, assets);
           }
-          for (path in assets.keys()) files.push(fileJson(asset(std.fs.Files.read(path).unwrap(), "/" + path, ".glb")));
+          for (assetPath in assets.keys())
+            files.push(fileJson(asset(FileAccess.read(assetPath), "/" + assetPath, ".glb")));
       }
       published.push(JsonValue.Object(JsonObject.of([
         new JsonField("id", JsonValue.Text(entry.id)),

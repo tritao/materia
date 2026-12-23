@@ -227,7 +227,9 @@ class WireOffcutPhysics {
       if (gridCells <= 100000) {
         var exact:Null<StockMaterialPrisms> = null;
         try exact = material.materialPrisms(material.lattice.spacing / 4, COARSE_UNSPLIT_PRISM_LIMIT, workBudget)
-        catch (_:Exception) {}
+        catch (_:Exception) {
+          // Over the prism or work budget: the coarser body below stands in.
+        }
         if (exact != null) {
           return previous.freeBody(SimShape.compoundConvex(buildPrismHulls(exact.prisms)), mass.mass,
             new SimInertialProperties([mass.center.x, mass.center.y, mass.center.z], mass.inertia));
@@ -1441,7 +1443,9 @@ class WireOffcutPhysics {
           partHulls = refinedHulls;
           groups = refinedGroups;
           if (groups.length == parts.length) break;
-        } catch (_:Exception) {}
+        } catch (_:Exception) {
+          // This scale cannot be divided into prisms; the next one is tried.
+        }
       }
     }
     if (groups.length == parts.length) {

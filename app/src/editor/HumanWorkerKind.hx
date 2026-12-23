@@ -10,6 +10,7 @@ import app.WorkerObjectData;
 import humankit.HumanBody;
 import humankit.job.HumanJobSpec;
 import humankit.job.HumanJobSpec.HumanJobStep;
+import materia.project.JsonText;
 import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;
@@ -122,7 +123,7 @@ import haxeon.ui.properties.PropertyValue;
 
   static function editStep(scene:EditorScene, id:String, index:Int, field:String, value:JsonValue):Void {
     var data = current(scene, id);
-    var raw = Json.parse(data.job).unwrap().asObject();
+    var raw = JsonText.parse(data.job, "the worker's job").asObject();
     if (raw == null) throw "Worker job must be a JSON object";
     var rawSteps = raw.array("steps");
     if (rawSteps == null || index < 0 || index >= rawSteps.length) throw "Worker step no longer exists";
@@ -185,7 +186,7 @@ import haxeon.ui.properties.PropertyValue;
 
   static function editTarget(scene:EditorScene, id:String, index:Int, field:String, value:JsonValue):Void {
     var data = current(scene, id);
-    var raw = Json.parse(data.job).unwrap().asObject();
+    var raw = JsonText.parse(data.job, "the worker's job").asObject();
     if (raw == null) throw "Worker job must be a JSON object";
     var rawSteps = raw.array("steps");
     if (rawSteps == null || index < 0 || index >= rawSteps.length) throw "Worker step no longer exists";
@@ -319,9 +320,10 @@ import haxeon.ui.properties.PropertyValue;
     var id = scene.selectedId;
     var data:WorkerObjectData;
     try data = current(scene, id) catch (_:Exception) return false;
-    var raw:Null<JsonObject>;
-    try raw = Json.parse(data.job).unwrap().asObject() catch (_:Exception) return false;
-    if (raw == null) return false;
+    var raw = switch Json.parse(data.job) {
+      case Ok(Object(job)): job;
+      case _: return false;
+    };
     var rawSteps = raw.array("steps");
     if (rawSteps == null) return false;
     var steps = rawSteps.copy();
@@ -468,7 +470,7 @@ import haxeon.ui.properties.PropertyValue;
       id).loop), (_,
       value) -> switch value {
         case PropertyValue.Bool(next):
-          var raw = Json.parse(current(scene, id).job).unwrap().asObject();
+          var raw = JsonText.parse(current(scene, id).job, "the worker's job").asObject();
           if (raw == null) throw "Worker job must be a JSON object";
           var updated = withField(raw, "loop", JsonValue.Bool(next));
           scene.setWorkerData(id,
@@ -595,7 +597,7 @@ import haxeon.ui.properties.PropertyValue;
               : Json.print(JsonValue.List([for (pt in via) jsonPoints(pt)])));
           }, (_, value) -> switch value {
           case PropertyValue.Text(text):
-            editStep(scene, id, index, "via", Json.parse(text).unwrap());
+            editStep(scene, id, index, "via", JsonText.parse(text, "the via points"));
           default:
             throw "Via points require JSON";
         }, settings(category)));

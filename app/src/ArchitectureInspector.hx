@@ -5,6 +5,7 @@ import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
+import std.expression.Value;
 
 class ArchitectureInspector {
   static function write(state:ArchitectureSession, id:String, name:String, value:PropertyValue):Void {
@@ -105,9 +106,16 @@ class ArchitectureInspector {
     final result:Array<PropertyDescriptor>= [];
     final plan = state.plan;
     final revision = state.revision();
-    final schema = Plan.schema().unwrap();
+    final schema = switch Plan.schema() {
+      case Ok(found): found;
+      case Err(reason): throw new Exception('The building schema is invalid: $reason');
+    };
     final named = nameField(state, selected);
     if (named != null) result.push(named);
+    function resolved(key:String):Value return switch plan.binding.model.resolve(key) {
+      case Ok(found): found;
+      case Err(reason): throw new Exception('Could not resolve $key: $reason');
+    };
     function inspect(id:String, automaticRidge:Bool = false, outgoing:Bool = false):Void {
       final block = plan.binding.document.byId(id);
       if (block == null) return;
@@ -191,13 +199,13 @@ class ArchitectureInspector {
           if (mode == "sliding" || (mode == "double" && name == "hinge")) continue;
         }
         final shared = archkit.OpeningTypes.shared(block.kind, name);
-        if (name == "setback") switch plan.binding.model.resolve(block.kind + ".id_" + id + ".framePosition").unwrap() {
+        if (name == "setback") switch resolved(block.kind + ".id_" + id + ".framePosition") {
           case Text("custom"):
           default: continue;
         }
         final windowHinge = block.kind == "window" && name == "hinge";
         if (name == "openPercent" || windowHinge || name == "openingMode") {
-          final mode = switch plan.binding.model.resolve(block.kind + ".id_" + id + ".operation").unwrap() {
+          final mode = switch resolved(block.kind + ".id_" + id + ".operation") {
             case Text(s): s;
             default: "";
           };
@@ -304,7 +312,10 @@ class ArchitectureInspector {
           ? (drainage ? "Roof drainage" : "Roof edges") : (definition ? "Shared type · " : "") + block.labels[0];
         final inherited = opening && archkit.OpeningTypes.typeId(block) != "" && shared;
         if (contract != null && shared && !boardMaterial) {
-          final parameter = contract.inspect(plan.binding.document, plan.binding.model, id, name).unwrap();
+          final parameter = switch contract.inspect(plan.binding.document, plan.binding.model, id, name) {
+            case Ok(found): found;
+            case Err(reason): throw new Exception('Could not read $name of #$id: $reason');
+          };
           final suffix = inherited ? (field == null ? " (type)" : " (override)") : "";
           result.push(ComponentInspector.scalar(contract, parameter, key, OpeningFields.label(name) + suffix,
             options.category, state.draft != state.accepted || (inherited && field == null), value -> {
@@ -381,7 +392,7 @@ class ArchitectureInspector {
               readKey = "assembly.id_" + wall.assembly.id + "." + name;
           }
         }
-        final current:PropertyValue = switch plan.binding.model.resolve(readKey).unwrap() {
+        final current:PropertyValue = switch resolved(readKey) {
           case Number(n, _) if (spec.type == "Int"): Int(n.toInt());
           case Number(n, _): Float(n);
           case Text(s) if (boardMaterial): Enum(s == "" ? "none" : archkit.MaterialLibrary.reference(plan, s).key());
@@ -520,7 +531,8 @@ class ArchitectureInspector {
       options.commit = (_, value, _) -> {
         if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the room again");
         return switch value {
-          case Enum(key): state.create(archkit.AssemblyEdit.roomAssembly(plan, room, key == "none" ? "" : key, field))
+          case Enum(choice): state.create(archkit.AssemblyEdit.roomAssembly(plan, room, choice == "none" ? "" : choice,
+            field))
             ? Applied : Rejected(state.message);
           default: Rejected("Choose an assembly");
         };
@@ -718,7 +730,7 @@ class ArchitectureInspector {
           "LandXML reimport");
       }
       for (recipe in source.importDXF) {
-        final id = recipe.header.id ?? "";
+        final surveyId = recipe.header.id ?? "";
         reading("survey.dxf", "DXF source", recipe.header.labels[0] + " (" + recipe.units + ")", "DXF reimport");
         for (i in 0...recipe.dxfLayer.length) {
           final entry = recipe.dxfLayer[i];
@@ -731,7 +743,7 @@ class ArchitectureInspector {
           options.commit = (_, value, _) -> {
             if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the survey again");
             return switch value {
-              case Enum(role): state.create(archkit.DxfSurvey.setRole(plan, id, name, role))
+              case Enum(role): state.create(archkit.DxfSurvey.setRole(plan, surveyId, name, role))
                 ? Applied : Rejected(state.message);
               default: Rejected("Choose a layer role");
             };
@@ -879,7 +891,10 @@ class ArchitectureInspector {
           final joined = cut.outline.length > 0;
           reading(id + ".join", "Roof connection", joined
             ? (d.form == "gable" ? "Two valleys" : "Straight intersection") : "Box · rear wall", "Dormer measurements");
-          final host = bimkit.core.RoofOpening.plane(r.surface, d.x, d.y).unwrap();
+          final host = switch bimkit.core.RoofOpening.plane(r.surface, d.x, d.y) {
+            case Ok(found): found;
+            case Err(reason): throw new Exception('Dormer ${d.id} has no host plane: $reason');
+          };
           final acrossX = Math.abs(host.dy) > Math.abs(host.dx);
           final span = acrossX ? cut.north() - cut.south() : cut.right() - cut.left();
           reading(id + ".run", "Actual depth", Math.round(span) + " mm", "Dormer measurements");
@@ -980,9 +995,9 @@ class ArchitectureInspector {
       }
       if (s.spec.balanced && s.spec.winders > 0)
         reading(id + ".walk", "Going on walking line", Math.round(s.turnGoing() * 10) / 10 + " mm");
-      var area = 0.0;
-      for (p in s.openings) area += p.width * 1.0 * p.depth;
-      reading(id + ".opening", "Slab opening", Math.round(area / 10000) / 100 + " m²");
+      var openingArea = 0.0;
+      for (p in s.openings) openingArea += p.width * 1.0 * p.depth;
+      reading(id + ".opening", "Slab opening", Math.round(openingArea / 10000) / 100 + " m²");
       return result;
     }
     for (b in plan.building.beams) if (b.spec.id == id) {

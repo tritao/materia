@@ -230,7 +230,7 @@ class FloorPlanView implements Stateful<FloorPlanState> {
         case WallBaseline(w, finish): resizeCursor(w.vertical == (finish == null));
         case RoomEdge(_, face): resizeCursor(face == East || face == West);
         case Aperture(w, _, _): resizeCursor(!w.vertical);
-        case StairHandle(grip): resizeCursor(grip.horizontal);
+        case StairHandle(stairGrip): resizeCursor(stairGrip.horizontal);
       };
       return;
     }
@@ -405,7 +405,7 @@ class FloorPlanView implements Stateful<FloorPlanState> {
           var best = 144.0;
           var hit = -1;
           for (i in 0...controls.samples.length) {
-            final p = controls.samples[i], dx = frame.x(p.x) - x, dy = frame.y(p.y) - y;
+            final sample = controls.samples[i], dx = frame.x(sample.x) - x, dy = frame.y(sample.y) - y;
             if (dx * dx + dy * dy < best) {
               best = dx * dx + dy * dy;
               hit = i;
@@ -440,7 +440,8 @@ class FloorPlanView implements Stateful<FloorPlanState> {
           final u = Math.round(frame.view.worldX(x) / step) * step, v = Math.round(frame.view.worldY(y) / step) * step;
           if (pts.length >= 3 && Math.abs(frame.x(pts[0].x) - x) <= 7 && Math.abs(frame.y(pts[0].y) - y) <= 7)
             editor.saveSurveyPath();
-          else if (pts.exists(p -> p.x == u && p.y == v)) editor.reportPreviewError("Choose a different corner");
+          else if (pts.exists(vertex -> vertex.x == u && vertex.y == v))
+            editor.reportPreviewError("Choose a different corner");
           else {
             editor.ringDraft = pts.concat([new terrainkit.Terrain.Vertex(u, v, 0)]);
             editor.reportPreviewError("");
@@ -463,7 +464,7 @@ class FloorPlanView implements Stateful<FloorPlanState> {
         if (editor.lineIndex == -2) editor.platformId = "";
         editor.surveyPoint = "";
         for (i in 0...site.vertices.length) {
-          final p = site.vertices[i], dx = frame.x(p.x) - x, dy = frame.y(p.y) - y;
+          final vertex = site.vertices[i], dx = frame.x(vertex.x) - x, dy = frame.y(vertex.y) - y;
           if (dx * dx + dy * dy < best) {
             best = dx * dx + dy * dy;
             hit = i;
@@ -609,7 +610,7 @@ class FloorPlanView implements Stateful<FloorPlanState> {
       final step = camera.snap ? 100 : 1;
       if (handle != null) {
         switch handle.feature {
-          case PolygonCorner(p): state.drag = FloorPlanEdit.corner(editor.plan, frame, p, x, y, step);
+          case PolygonCorner(corner): state.drag = FloorPlanEdit.corner(editor.plan, frame, corner, x, y, step);
           case StairHandle(stair): state.drag = FloorPlanEdit.stair(editor.plan, frame, stair, x, y, step);
           case WallBaseline(wall, finish):
             state.drag = FloorPlanEdit.baseline(editor.plan, wall, frame, finish, x, y, step, room?.id);

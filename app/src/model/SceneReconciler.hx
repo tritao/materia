@@ -317,7 +317,9 @@ import nativekit.scene.Transaction;
         }
       }
     }
-    if (restoredFace < 0) try owner.clearSelectedCadFace() catch (_:Exception) {}
+    if (restoredFace < 0) try owner.clearSelectedCadFace() catch (_:Exception) {
+      // The face belonged to an object this scene no longer has, so there is nothing to clear.
+    }
     prepared.retire();
     var nextSelected = owner.object(selection);
     var propertySchemaChanged = previousSelectedId != selection

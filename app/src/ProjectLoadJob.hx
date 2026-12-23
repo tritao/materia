@@ -1,6 +1,7 @@
 package app;
 
 import app.GeneratedAssemblyScene;
+import materia.project.FileAccess;
 import std.thread.Mutex;
 #if !wasm
 import std.thread.Thread;
@@ -37,7 +38,7 @@ class ProjectLoadJob {
       if (metadata == null || metadata.isDirectory()
         || metadata.size.toFloat() > 150000000) throw "Project artifact is missing or too large";
       control.phase("Starting preparation worker");
-      var bytes = std.fs.Files.read(projectPath).unwrap();
+      var bytes = FileAccess.read(projectPath);
       artifactBytes = bytes;
       programReader = ProjectSourceLoader.programReader(projectPath);
       var cachedScene = new ProjectArtifactLoader(PreparedSceneCaches.current(), programReader).tryLoadCached(bytes,

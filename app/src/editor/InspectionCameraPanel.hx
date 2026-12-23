@@ -25,14 +25,13 @@ import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 
 /** One independent presentation cursor, hosted either in a dock or a picture-in-picture layer. */
-@:access(app.Main.ReferenceEditorApp) class InspectionCameraPanel implements Observable {
+@:access(app.Main.ReferenceEditorApp) class InspectionCameraPanel implements Observable implements std.Disposable {
   /** The nearest and farthest the view zooms, as the viewport's distance scale. */
   static inline final NEAREST = 0.2;
   static inline final FARTHEST = 8.0;
   static inline final ZOOM_STEP = 1.4;
   /** The docked picture is at least this high; a dock without the room scrolls. */
   static inline final PICTURE_MINIMUM = 160.0;
-
   public var overlay(default, null) = false;
   var viewport:Null<EditorPerspectiveViewport>;
   var generation = -1;

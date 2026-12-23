@@ -117,14 +117,14 @@ class ProjectSourceSuite {
   /** Current and peak resident set of this process from `/proc/self/status`; -1 where unavailable. */
   static function residentMegabytes():{rss:Int, peak:Int} {
     var rss = -1, peak = -1;
-    try {
-      for (line in std.fs.Files.readText("/proc/self/status").unwrap().split("\n")) {
-        var fields = [for (field in std.regex.Regex.compile("\\s+").unwrap().split(line)) if (field.length > 0) field];
-        if (fields.length < 2) continue;
-        if (fields[0] == "VmRSS:") rss = Math.round(Float.parse(fields[1].trim()).unwrapOr(Math.NaN) / 1024);
-        if (fields[0] == "VmHWM:") peak = Math.round(Float.parse(fields[1].trim()).unwrapOr(Math.NaN) / 1024);
-      }
-    } catch (_:Exception) {}
+    var status = std.fs.Files.readText("/proc/self/status").unwrapOr("");
+    var blanks = materia.project.Patterns.compile("\\s+");
+    for (line in status.split("\n")) {
+      var fields = [for (field in blanks.split(line)) if (field.length > 0) field];
+      if (fields.length < 2) continue;
+      if (fields[0] == "VmRSS:") rss = Math.round(Float.parse(fields[1].trim()).unwrapOr(Math.NaN) / 1024);
+      if (fields[0] == "VmHWM:") peak = Math.round(Float.parse(fields[1].trim()).unwrapOr(Math.NaN) / 1024);
+    }
     return {rss: rss, peak: peak};
   }
 

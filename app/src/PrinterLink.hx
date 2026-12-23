@@ -259,7 +259,7 @@ class PrinterLink {
   }
 
   /** The client that requests go through, also while the socket is down: each request makes its own connection. */
-  function requests():MoonrakerClient {
+  @:borrowed function requests():MoonrakerClient {
     var where = target, pump = events;
     if (where == null || pump == null) throw "Not connected to a printer";
     var current = client;

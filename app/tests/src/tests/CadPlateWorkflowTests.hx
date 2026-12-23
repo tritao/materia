@@ -661,7 +661,9 @@ class CadPlateWorkflowTests {
       var moving:cadkit.parametric.features.PlaceFeature = Present.of(slot);
       session.perform(owner -> {
         moving.x.set(28);
-        try owner.document.recompute() catch (_:Exception) {}
+        try owner.document.recompute() catch (_:Exception) {
+          // Recomputing with the split support fails; the reference it leaves is checked next.
+        }
       });
       check(reference.state == ReferenceState.Ambiguous, "the split support face is ambiguous");
       check(scene.selectTreeKey(id + ":feature:" + sketchIndex), "select the broken sketch");
@@ -754,7 +756,9 @@ class CadPlateWorkflowTests {
         "cancelling keeps the previous model");
 
       step = "make the edit again and choose the right-hand piece";
-      try scene.setCadFeatureParameter(id, slotId, "place.x", 28) catch (_:Exception) {}
+      try scene.setCadFeatureParameter(id, slotId, "place.x", 28) catch (_:Exception) {
+        // The edit fails with a choice to make, which is checked next.
+      }
       check(scene.pendingReferenceChoice() != null, "the edit asks again");
       var choices = reference.candidates();
       check(choices.length == 2, "the reference holds both pieces");
