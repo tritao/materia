@@ -86,14 +86,29 @@ class DrawingSurface implements Disposable {
   }
 
   public function guide(canvas:Canvas, frame:DrawingFrame, mark:SnapTarget, horizontal:Bool,
-      width:Float, height:Float, color:Color, marker:Bool = true):Void {
+      width:Float, height:Float, color:Color, marker:Bool = true, ?labels:Array<Rect>):Void {
     final witness = mark.at + mark.guideOffset;
     final x = frame.x(horizontal ? witness : mark.across);
     final y = frame.y(horizontal ? mark.across : witness);
     final length = horizontal ? height : width;
     final path = new PathBuilder();
+    // A guide should remain legible across solid walls without striking through room names.
+    final gaps = labels == null ? null : labels.filter(r -> horizontal
+      ? x >= r.x && x <= r.x + r.width : y >= r.y && y <= r.y + r.height);
     var i = 0.0;
     while (i < length) {
+      var skip = false;
+      if (gaps != null) for (r in gaps) {
+        final start = horizontal ? r.y : r.x;
+        if (i + 5 >= start && i <= start + (horizontal ? r.height : r.width)) {
+          skip = true;
+          break;
+        }
+      }
+      if (skip) {
+        i += 9;
+        continue;
+      }
       if (horizontal) path.moveTo(x, i).lineTo(x, i + 5);
       else path.moveTo(i, y).lineTo(i + 5, y);
       i += 9;

@@ -114,12 +114,14 @@ class FloorPlanRenderer {
     this.view = view;
   }
 
-  function drawGuide(line:archkit.PlanGuide, color:Color):Void {
+  final labelBounds:Array<Rect> = [];
+
+  function drawGuide(line:archkit.PlanGuide, color:Color, preview:Bool = false):Void {
     final frame = view.frame;
     final pos = line.vertical ? frame.x(line.at) : frame.y(line.at);
     if (pos < 0 || pos > (line.vertical ? frame.width : frame.height)) return;
     surface.guide(canvas, frame.view, new app.drawing.DrawingSnap.SnapTarget(line.at, 0, Guide),
-      line.vertical, frame.width, frame.height, color, false);
+      line.vertical, frame.width, frame.height, color, false, preview ? null : labelBounds);
   }
 
   function snapMarker(x:Float, y:Float, label:String, ink:Color):Void {
@@ -143,14 +145,22 @@ class FloorPlanRenderer {
         path.moveTo(x, y);
         path.lineTo(x + 5, y);
         path.lineTo(x + 5, y + 5);
+      case "Endpoint", "Corner":
+        path.moveTo(x - 6, y - 6);
+        path.lineTo(x + 6, y - 6);
+        path.lineTo(x + 6, y + 6);
+        path.lineTo(x - 6, y + 6);
+        path.close();
       default:
         canvas.drawRectBorder(new Rect(x - 6, y - 6, 12, 12), 2, ink);
         return;
     }
-    canvas.strokeTransient(path.build(), ink, 2);
+    final marker = path.build();
+    canvas.strokeTransient(marker, t.surfaceRaised, 4);
+    canvas.strokeTransient(marker, ink, 2);
   }
 
-  function drawEnclosures(enclosures:Array<archkit.Enclosure>):Void {
+  function drawEnclosures(enclosures:Array<archkit.Enclosure>, editingWall:Bool):Void {
     final frame = view.frame;
     final plan = view.plan;
     final level = view.level;
@@ -160,6 +170,7 @@ class FloorPlanRenderer {
       final face = enclosures[i];
       for (p in face.parts) canvas.fillRect(new Rect(frame.x(p.west), frame.y(p.north),
         frame.x(p.east) - frame.x(p.west), frame.y(p.south) - frame.y(p.north)), tint);
+      if (editingWall) continue;
       final measure = clearMode ? plan.enclosureMeasure(level, face) : null;
       final area = measure == null ? face.areaM2 : measure.areaM2;
       final perimeter = measure == null ? face.perimeterM : measure.perimeterM;
@@ -169,6 +180,8 @@ class FloorPlanRenderer {
       final w = frame.x(p.east) - frame.x(p.west), h = frame.y(p.south) - frame.y(p.north);
       if (w < 56 || h < 32) continue;
       final full = w >= 110 && h >= 72;
+      if (frame.guides.length > 0) labelBounds.push(new Rect(cx - (full ? 54 : 31), cy - (full ? 26 : 10),
+        full ? 108 : 62, full ? 52 : 20));
       if (full) surface.label(canvas, fonts, "Enclosure " + (i + 1), cx, cy - 17, w - 12, t.textPrimary, 13);
       surface.label(canvas, fonts, Math.round(area * 100) / 100 + " m²", cx, cy, w - 10, t.accent, 12);
       if (full) surface.label(canvas, fonts, Math.round(perimeter * 100) / 100 + " m perimeter",
@@ -195,7 +208,7 @@ class FloorPlanRenderer {
     }
   }
 
-  function drawRooms(width:Float, height:Float):Void {
+  function drawRooms(width:Float, height:Float, editingWall:Bool):Void {
     final frame = view.frame;
     final plan = view.plan;
     final level = view.level;
@@ -248,9 +261,13 @@ class FloorPlanRenderer {
         if (w > 2 && h > 2) canvas.fillRect(new Rect(x + 1, y + 1, w - 2, h - 2), t.surfaceRaised);
         if (w > 24 && h > 15) surface.label(canvas, fonts, item.label, x + w / 2, y + h / 2, w - 4, t.textPrimary, 11);
       }
-      if (s.furniture.length > 0 && !clearMode && !picked) continue;
+      if (editingWall || (s.furniture.length > 0 && !clearMode && !picked)) continue;
       final label = RoomLabel.place(frame, strip, pointY);
       final cy = label.y, area = label.showArea;
+      if (frame.guides.length > 0 && label.showName) {
+        final half = Math.min(labelWidth / 2, 80);
+        labelBounds.push(new Rect(cx - half, cy - (area ? 20 : 10), half * 2, area ? 40 : 20));
+      }
       if (label.showName) surface.label(canvas, fonts, plan.roomTag(s.id, plan.roomLabel(level, s)), cx,
         cy - (area ? 9 : 0),
         labelWidth - 12, picked ? t.accent : t.textPrimary, 13);
@@ -896,7 +913,11 @@ class FloorPlanRenderer {
     final survey = tool == "Terrain";
     if (site != null && !survey && (placing || view.floorIndex == 0)) drawTerrain(site, false);
     final enclosures = plan.enclosures(view.floorIndex);
-    drawEnclosures(enclosures);
+    final editingWall = view.creation?.tool == "Wall" || (drag != null && switch drag.feature {
+      case WallBaseline(_, _): true;
+      default: false;
+    });
+    drawEnclosures(enclosures, editingWall);
     for (floor in [true, false]) {
       final strip = plan.building.foundation;
       final raft = plan.building.raft;
@@ -948,6 +969,7 @@ class FloorPlanRenderer {
             part.depth * frame.view.scale, -Math.atan2(part.uy(), part.ux()), false);
         }
         final cx = frame.x(polygon.center.x), cy = frame.y(polygon.center.y);
+        if (frame.guides.length > 0) labelBounds.push(new Rect(cx - 75, cy - 20, 150, 40));
         surface.label(canvas, fonts, polygon.label, cx, cy - 9, 150, t.textPrimary, 13);
         surface.label(canvas, fonts, Math.round(polygon.usableM2 * 100) / 100 + " m²", cx, cy + 10, 140,
           t.textSecondary, 12);
@@ -967,7 +989,7 @@ class FloorPlanRenderer {
         canvas.fillRoundedRect(new Rect(frame.x(points[i].x) - r, frame.y(points[i].y) - r, 2 * r, 2 * r), r, t.accent);
       }
     }
-    drawRooms(width, height - 30);
+    drawRooms(width, height - 30, editingWall);
     drawWalls(width, height - 30);
     for (s in plan.building.stairs) if (s.visible(level.id))
       drawStair(s, level.id == s.spec.top, (view.selectedId.startsWith("hxd:")
@@ -1071,7 +1093,7 @@ class FloorPlanRenderer {
     if (roof != null) RoofHandles.paint(frame, roof, surface, canvas, fonts, t);
     else if (chain.length > 0) drawChain(chain);
     else if (opening != null) drawOpening(opening, width, height - 30);
-    else if (!placing && !editingOffset) drawDimensions(width, height, measured,
+    else if (!placing && !editingOffset && !editingWall) drawDimensions(width, height, measured,
       new FloorSpan(west, eastEdge, south, north));
     final labels = tool == "Select" && drag == null && level.polygons.length > 0
       ? PlanDimension.polygonLabels(plan, view.floorIndex, frame, view.selectedId) : [];
@@ -1424,7 +1446,7 @@ class FloorPlanRenderer {
     for (line in frame.guides) drawGuide(line, lineColor);
     final candidate = view.guideTarget;
     if (candidate != null) {
-      drawGuide(candidate, view.removingGuide ? t.danger : t.success);
+      drawGuide(candidate, view.removingGuide ? t.danger : t.success, true);
       if (view.message == "") caption = (candidate.vertical ? "X " : "Y ") + candidate.at + " mm  ·  " + caption;
     }
     final stroke = view.creation;
