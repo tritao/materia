@@ -12,6 +12,57 @@ import std.fs.TempDir;
 class DesignProjectTests {
   static function check(ok:Bool, message:String):Void if (!ok) throw new Exception(message);
 
+  static function axialOffsets(source:machinekit.authoring.RecipeDocument, lug:String):Void {
+    final initial = source.setTwist(source.coaxialMates()[0], 45).unwrap().setPlacement("c2", "pitch", 30).unwrap()
+      .setPlacement("c2", "roll", 20).unwrap().setPlacement("c1", "z", 27).unwrap();
+    final project = new app.RecipeProject("offset", initial);
+    defer project.close();
+    function change(value:Null<Float>):Void {
+      final view = project.current;
+      final doc = view.source;
+      check(project.apply(doc, doc.setOffset(doc.coaxialMates()[0], value, view.placementPose("c1"))).unwrap(),
+        "Axial offset edit failed");
+    }
+    function distance(view:app.RecipeProject.RecipeProjection, mm:Float):Void {
+      final parent = view.placementPose("c2").location.plane;
+      final child = view.placementPose("c1").location.plane;
+      final delta = child.origin.subtract(parent.origin);
+      check(delta.subtract(parent.normal.scale(mm)).length() < 1e-5,
+        "Incorrect inclined displacement " + delta.length());
+      check(Math.abs(parent.xDirection.dot(child.xDirection) - Math.sqrt(0.5)) < 1e-6, "Offset changed twist");
+    }
+    change(0);
+    distance(project.current, 12);
+    check(project.current.source.placementValue("c1", "z") == null, "Travel remained editable");
+    project.document.undo();
+    check(project.current.source.placementValue("c1", "z") == 27, "Undo lost travel");
+    change(-4);
+    distance(project.current, 8);
+    change(2);
+    distance(project.current, 14);
+    final locked = project.current.source;
+    final formula = machinekit.authoring.RecipeDocument.loadRegistered(std.document.Document
+      .parse(locked.document.source.replace("offset = 2mm", "offset = 1mm + 1mm")).unwrap(),
+      ["b1" => lug.replace("amount = 12mm", "amount = 24mm")]).unwrap();
+    check(!formula.editableOffset(formula.coaxialMates()[0]), "Editable offset formula");
+    final reopened = new app.RecipeProject("resized", formula);
+    defer reopened.close();
+    distance(reopened.current, 26);
+    final released = locked.releaseCoaxial(locked.coaxialMates()[0], project.current.placementPose("c1")).unwrap();
+    final detached = new app.RecipeProject("detached", released);
+    defer detached.close();
+    distance(detached.current, 14);
+    change(null);
+    distance(project.current, 14);
+    check(project.current.source.placementValue("c1", "z") != null, "Free travel remained locked");
+    final driven = source.constrainFace("c1", "c2", "z", 1, 2).unwrap();
+    check(!driven.editableOffset(driven.coaxialMates()[0]), "Face gap can be overridden");
+    switch driven.setOffset(driven.coaxialMates()[0], 3, project.current.placementPose("c1")) {
+      case Ok(_): throw new Exception("Overwrote face gap");
+      case Err(_):
+    }
+  }
+
   static function twistMates(source:machinekit.authoring.RecipeDocument, lug:String):Void {
     final base = source.setPlacement("c2", "yaw", 30).unwrap().setPlacement("c1", "yaw", -20).unwrap();
     final mate = base.coaxialMates()[0];
@@ -114,6 +165,7 @@ class DesignProjectTests {
     check(tool.finished, "Coaxial picks: " + tool.message);
     final coax = first.current.source;
     twistMates(coax, lug);
+    axialOffsets(coax, lug);
     final origin = first.current.placementOrigin("c1");
     check(coax.coaxialMates().length == 1 && coax.placementValue("c1", "x") == null
       && coax.placementValue("c1", "y") == null && coax.placementValue("c1", "z") == 0

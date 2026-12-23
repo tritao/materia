@@ -156,6 +156,7 @@ class RecipeContract {
           field "axis" { type = "String" }
           field "parentFace" { type = "String" }
           field "childFace" { type = "String" }
+          field "offset" { type = "quantity:length" required = false }
           field "twist" { type = "quantity:angle" required = false }
         }');
         rules.push('block "faceMate" {

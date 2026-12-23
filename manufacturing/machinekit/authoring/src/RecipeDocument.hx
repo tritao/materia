@@ -135,9 +135,9 @@ class RecipeDocument {
     };
   }
 
-  public function editableTwist(mate:CoaxialMate):Bool {
+  function literalCoaxial(mate:CoaxialMate, key:String):Bool {
     if (!coaxial.contains(mate)) return false;
-    final field = document.byId(mate.id)?.field("twist");
+    final field = document.byId(mate.id)?.field(key);
     if (field == null) return true;
     return switch field.expression {
       case Decimal(_, _) | Negative(Decimal(_, _)): true;
@@ -145,21 +145,45 @@ class RecipeDocument {
     };
   }
 
-  /** An omitted angle leaves twist free. An explicit zero aligns the occurrence references. */
-  public function setTwist(mate:CoaxialMate, degrees:Null<Float>):Result<RecipeDocument, String> {
-    final block = document.byId(mate.id);
-    if (block == null || !coaxial.contains(mate)) return Err("Stale concentric mate");
-    if (!editableTwist(mate)) return Err("Edit the twist expression in HXD.");
-    if (degrees != null && !Math.isFinite(degrees)) return Err("Enter a finite twist in degrees.");
-    if (degrees == mate.twist) return Ok(this);
-    final field = block.field("twist");
-    final change = if (degrees == null) {
+  public function editableTwist(mate:CoaxialMate):Bool return literalCoaxial(mate, "twist");
+  public function editableOffset(mate:CoaxialMate):Bool return literalCoaxial(mate, "offset")
+    && (mate.offset != null || placementValue(mate.child, mate.axis) != null);
+
+  /** Omission frees a coordinate. Explicit zero is a constraint. */
+  public function setTwist(mate:CoaxialMate, degrees:Null<Float>):Result<RecipeDocument, String>
+    return editCoaxial(mate, "twist", degrees);
+
+  public function setOffset(mate:CoaxialMate, mm:Null<Float>, solved:Placement):Result<RecipeDocument, String> {
+    final next = try editCoaxial(mate, "offset", mm);
+    if (mm != null || mate.offset == null) return Ok(next);
+    final origin = solved.location.plane.origin;
+    return next.setPlacement(mate.child, mate.axis,
+      mate.axis == "x" ? origin.x : mate.axis == "y" ? origin.y : origin.z);
+  }
+
+  function editCoaxial(mate:CoaxialMate, key:String, value:Null<Float>):Result<RecipeDocument, String> {
+    if (!coaxial.contains(mate)) return Err("Stale concentric mate");
+    if (!literalCoaxial(mate, key)) return Err('Edit the $key expression in HXD.');
+    if (value != null && !Math.isFinite(value)) return Err('Enter a finite $key.');
+    if (value == (key == "offset" ? mate.offset : mate.twist)) return Ok(this);
+    var next = document;
+    if (key == "offset" && mate.offset == null) {
+      if (!editableOffset(mate)) return Err("Travel is already driven by a mate or expression.");
+      final coordinate = placement(mate.child)?.field(mate.axis);
+      if (coordinate != null) switch next.removeField(coordinate) {
+        case Ok(doc): next = doc;
+        case Err(problem): return Err(problem.describe(next.source));
+      }
+    }
+    final block = next.byId(mate.id) ?? throw new Exception("Missing concentric mate");
+    final change = if (value == null) {
+      final field = block.field(key);
       if (field == null) return Ok(this);
-      document.removeField(field);
-    } else document.setField(block, "twist", degrees + "deg");
+      next.removeField(field);
+    } else next.setField(block, key, value + (key == "offset" ? "mm" : "deg"));
     return switch change {
-      case Ok(next): validate(binding, next);
-      case Err(problem): Err(problem.describe(document.source));
+      case Ok(doc): validate(binding, doc);
+      case Err(problem): Err(problem.describe(next.source));
     };
   }
 
@@ -172,7 +196,7 @@ class RecipeDocument {
     };
     final plane = pose.location.plane;
     final origin = [plane.origin.x, plane.origin.y, plane.origin.z];
-    for (i => axis in ["x", "y", "z"]) if (axis != mate.axis) free = try free.setPlacement(mate.child, axis, origin[i]);
+    for (i => axis in ["x", "y", "z"]) if (mate.drives(axis)) free = try free.setPlacement(mate.child, axis, origin[i]);
     // Decompose Rz(yaw) Ry(pitch) Rx(roll). At either pole choose zero roll.
     final x = plane.xDirection, y = plane.yDirection, z = plane.normal;
     final horizontal = Math.sqrt(x.x * x.x + x.y * x.y);
@@ -290,7 +314,7 @@ class RecipeDocument {
     if (document.byId(id)?.kind != "linkedPart" || !["x", "y", "z", "yaw", "pitch", "roll"].contains(axis)) return null;
     if (["yaw", "pitch", "roll"].contains(axis) && coaxial.exists(m -> m.child == id && m.twist != null)) return null;
     if (mates.exists(mate -> mate.child == id && mate.axis == axis)) return null;
-    if (["x", "y", "z"].contains(axis) && coaxial.exists(mate -> mate.child == id && mate.axis != axis)) return null;
+    if (["x", "y", "z"].contains(axis) && coaxial.exists(mate -> mate.child == id && mate.drives(axis))) return null;
     final block = placement(id);
     if (block == null) return 0;
     final field = block.field(axis);

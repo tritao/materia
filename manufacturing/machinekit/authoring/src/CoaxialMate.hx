@@ -19,9 +19,10 @@ class CoaxialMate {
   public final parentFace:String;
   public final childFace:String;
   public final twist:Null<Float>;
+  public final offset:Null<Float>;
 
   internal function new(id:String, parent:String, child:String, axis:String, parentFace:String, childFace:String,
-      twist:Null<Float>) {
+      twist:Null<Float>, offset:Null<Float>) {
     this.id = id;
     this.parent = parent;
     this.child = child;
@@ -29,6 +30,7 @@ class CoaxialMate {
     this.parentFace = parentFace;
     this.childFace = childFace;
     this.twist = twist;
+    this.offset = offset;
   }
 
   static function cylinder(shape:Shape, index:Int):CadKit.GeometricAxis {
@@ -54,11 +56,14 @@ class CoaxialMate {
     return {member: member, name: name, axis: dominant(line)};
   }
 
-  function resolve(shape:Shape, member:String, name:String):CadKit.GeometricAxis {
+  function faceIndex(shape:Shape, member:String, name:String):Int {
     final face = TopologyResolver.resolveName(shape, CadKit.ShapeKind.Face, name);
     if (face.index < 0) throw new RecipeFailure("assembly.axis", id, "Missing or ambiguous cylinder on #" + member);
-    return cylinder(shape, face.index);
+    return face.index;
   }
+
+  function resolve(shape:Shape, member:String, name:String):CadKit.GeometricAxis
+    return cylinder(shape, faceIndex(shape, member, name));
 
   static function component(v:Vector, index:Int):Float return index == 0 ? v.x : index == 1 ? v.y : v.z;
 
@@ -102,17 +107,39 @@ class CoaxialMate {
     return target;
   }
 
+  /** Project the trimmed face onto its own axis. Kernel axis origins need not lie on an end. */
+  function endPoint(shape:Shape, member:String, name:String, normal:Vector, high:Bool):Vector {
+    final face = shape.subshape(CadKit.ShapeKind.Face, faceIndex(shape, member, name));
+    defer face.close();
+    final origin = Vector.fromNative(face.faceAxis().get_origin());
+    final local = Plane.normalTo(origin, normal).location().inverse().apply(face);
+    defer local.close();
+    final bounds = local.bounds();
+    final distance = high ? bounds.get_max().get_z() : bounds.get_min().get_z();
+    return origin.add(normal.scale(distance));
+  }
+
+  public function drives(coordinate:String):Bool return coordinate != axis || offset != null;
+
   function translation(fixed:Shape, moving:Shape, index:Int):Float {
     final line = resolve(fixed, parent, parentFace);
+    final distance = offset;
+    final independent = ["x", "y", "z"].indexOf(axis);
+    if (distance != null && index == independent) {
+      final direction = Vector.fromNative(line.get_direction()).normalized();
+      final normal = component(direction, index) < 0 ? direction.scale(-1) : direction;
+      final start = endPoint(fixed, parent, parentFace, normal, true);
+      final end = endPoint(moving, child, childFace, normal, false);
+      return component(start.add(normal.scale(distance)).subtract(end), index);
+    }
     final other = resolve(moving, child, childFace);
     final delta = Vector.fromNative(line.get_origin()).subtract(Vector.fromNative(other.get_origin()));
     final direction = Vector.fromNative(line.get_direction());
-    final independent = ["x", "y", "z"].indexOf(axis);
     // Compare the two lines at the same independent coordinate, regardless of kernel axis origins.
     return component(delta, index) - component(direction, index) * component(delta, independent) / component(direction,
       independent);
   }
 
-  internal function drivers():Array<AxisDriver> return [for (name in ["x", "y", "z"]) if (name != axis)
+  internal function drivers():Array<AxisDriver> return [for (name in ["x", "y", "z"]) if (drives(name))
     new AxisDriver(id, parent, child, name, translation)];
 }

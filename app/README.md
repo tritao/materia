@@ -206,6 +206,12 @@ HXD stores both persistent CAD face names in a `coaxialMate` block. Its `axis` i
 
 The `placement` angles are applied as roll about X, pitch about Y, then yaw about Z. **Release concentric mate** records the solved orientation and transverse coordinates while preserving any axial mate. An expression that would need rewriting prevents release. Missing or ambiguous faces, conflicting drivers and dependency cycles stop regeneration.
 
+#### Setting insertion depth
+
+Select the moving part and enter a signed distance in **Axial offset (mm)**. Press **Enter** to apply it. A positive offset separates the cylinder ends, zero brings them together, and a negative offset inserts the moving part. For example, `offset = -4mm` in a `coaxialMate` block gives 4 mm of insertion along the bore even if it is inclined. This measures the selected cylindrical faces only. Other surfaces may still intersect.
+
+The positive direction along the bore points toward the positive travel coordinate. The solver measures from the parent's furthest end in that direction to the child's nearest end, using the axial extents of the trimmed faces. Resizing either face recomputes these limits. An offset replaces the child's literal travel coordinate. A face mate or expression already driving travel must be released or edited first. **Free travel** removes the offset and restores a literal coordinate at the current position. It keeps concentric alignment and any twist lock.
+
 #### Locking twist
 
 Select the moving part, enter a signed angle in **Twist (°)** and press **Enter**. The angle follows the parent as it rotates. The bore centre lines remain coincident and the existing travel coordinate stays independent. Choose **Free twist** to return to the orientation derived from the original placement. **Release concentric mate** instead preserves the current pose and removes the entire constraint.

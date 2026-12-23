@@ -23,33 +23,42 @@ class MateInspector {
     final parent = scene.object(RecipeScene.objectId(mate.parent));
     function available():Bool return !blocked() && session.canSaveAssembly() && session.mechanical == project
       && project.current == view && scene.selectedId == RecipeScene.objectId(mate.child);
-    function commit(degrees:Null<Float>, release:Bool):Void {
+    function commit(edit:Void->Result<machinekit.authoring.RecipeDocument, String>):Void {
       if (!available()) return;
-      final proposal = release ? source.releaseCoaxial(mate, view.placementPose(mate.child)) : source.setTwist(mate,
-        degrees);
-      switch project.apply(source, proposal) {
+      switch project.apply(source, edit()) {
         case Ok(_): session.placementError = null;
         case Err(reason): session.rejectMateEdit(mate.id, reason);
       }
     }
     rows.push(new Keyed(prefix + "heading",
       new Text("Concentric · Travel " + mate.axis.toUpperCase() + " · " + (parent?.label ?? mate.parent))));
-    final editable = source.editableTwist(mate);
-    rows.push(new Keyed(prefix + "twist-title",
-      new Text(editable ? "Twist (°) · Enter to apply" : "Twist (°) · Driven by HXD")));
-    final input = new LayoutStyle();
-    input.width = LayoutAxis.grow();
-    input.height = LayoutAxis.fixed(32);
-    rows.push(new Keyed(prefix + "twist-" + scene.contentRevision,
-      new TextField(mate.twist == null ? "" : "" + mate.twist, null, input, "Free",
-      enabled: available(), readOnly: !editable, onSubmit: text -> {
-        if (editable) commit(text.trim() == "" ? null : Float.parse(text.trim().replace(",", ".")).unwrapOr(Math.NaN),
-          false);
-      })));
-    if (mate.twist != null && editable) rows.push(new Keyed(prefix + "unlock",
-      new Button("Free twist", null, () -> commit(null, false), available())));
+    function quantity(key:String, title:String, value:Null<Float>, editable:Bool, unlock:String,
+        edit:Null<Float>->Result<machinekit.authoring.RecipeDocument, String>):Void {
+      final id = prefix + key + "-";
+      if (!editable && value == null) {
+        rows.push(new Keyed(id + "driven", new Text(title + " · Travel already driven")));
+        return;
+      }
+      rows.push(new Keyed(id + "title", new Text(title + (editable ? " · Enter to apply" : " · Driven by HXD"))));
+      final input = new LayoutStyle();
+      input.width = LayoutAxis.grow();
+      input.height = LayoutAxis.fixed(32);
+      rows.push(new Keyed(id + scene.contentRevision,
+        new TextField(value == null ? "" : "" + value, null, input, "Free",
+        enabled: available(), readOnly: !editable, onSubmit: text -> {
+          if (editable) commit(() -> edit(text.trim() == ""
+            ? null : Float.parse(text.trim().replace(",", ".")).unwrapOr(Math.NaN)));
+        })));
+      if (value != null && editable) rows.push(new Keyed(id + "unlock",
+        new Button(unlock, null, () -> commit(() -> edit(null)), available())));
+    }
+    quantity("twist", "Twist (°)", mate.twist, source.editableTwist(mate), "Free twist",
+      value -> source.setTwist(mate, value));
+    quantity("offset", "Axial offset (mm)", mate.offset, source.editableOffset(mate), "Free travel",
+      value -> source.setOffset(mate, value, view.placementPose(mate.child)));
     rows.push(new Keyed(prefix + "release",
-      new Button("Release concentric mate", null, () -> commit(null, true), available())));
+      new Button("Release concentric mate", null,
+      () -> commit(() -> source.releaseCoaxial(mate, view.placementPose(mate.child))), available())));
   }
 
   public static function append(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
