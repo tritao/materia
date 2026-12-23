@@ -16,19 +16,19 @@ import std.fs.TempDir;
 
 /** Explicit conversion of a concentric mate with a fixed twist and free travel to a prismatic joint. */
 class PrismaticJointTests {
-  static function check(ok:Bool, message:String):Void if (!ok) throw new Exception(message);
+  public static function check(ok:Bool, message:String):Void if (!ok) throw new Exception(message);
 
-  static function rejects(result:Result<RecipeDocument, String>, expected:String):Void {
+  public static function rejects(result:Result<RecipeDocument, String>, expected:String):Void {
     switch result {
       case Ok(_): throw new Exception("Accepted: " + expected);
       case Err(reason): check(reason.contains(expected), 'Expected "$expected", got: $reason');
     }
   }
 
-  static function load(source:String, lug:String):RecipeDocument
+  public static function load(source:String, lug:String):RecipeDocument
     return RecipeDocument.loadRegistered(std.document.Document.parse(source).unwrap(), ["b1" => lug]).unwrap();
 
-  static function cylinder(project:RecipeProject, id:String):CylinderPick {
+  public static function cylinder(project:RecipeProject, id:String):CylinderPick {
     for (index in 0...64) try return project.current.cylinder("recipe:" + id, index) catch (_:Exception) {}
     throw new Exception("No cylinder on #" + id);
   }

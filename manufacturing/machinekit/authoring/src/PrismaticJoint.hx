@@ -26,7 +26,12 @@ class PrismaticJoint {
     if (mate.offset != null) return 'Remove the offset of mate #${mate.id}: it fixes the travel of #${mate.child}';
     final face = faces.find(other -> other.child == mate.child && other.axis == mate.axis);
     if (face != null) return 'Face mate #${face.id} fixes the travel of #${mate.child}';
-    // A part measured from the slider would stay behind when consumers move the joint.
+    return followerRefusal(mate, faces, cylinders);
+  }
+
+  /** A part measured from a jointed one would stay behind when consumers move the joint. */
+  internal static function followerRefusal(mate:CoaxialMate, faces:Array<FaceMate>,
+      cylinders:Array<CoaxialMate>):Null<String> {
     final follower:Null<String> = faces.find(other -> other.parent == mate.child)?.id
       ?? cylinders.find(other -> other.parent == mate.child)?.id;
     return follower == null ? null : 'Mate #$follower is measured from #${mate.child}, which would not follow it';

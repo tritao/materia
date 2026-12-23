@@ -13,6 +13,7 @@ import machinekit.authoring.CoaxialMate.Insertion;
 import machinekit.authoring.FaceMate;
 import machinekit.authoring.FaceMate.FaceMateEdit;
 import machinekit.authoring.PrismaticJoint;
+import machinekit.authoring.RevoluteJoint;
 
 /** Bind each control to the exact projection used to display its starting value. */
 class MateInspector {
@@ -86,26 +87,39 @@ class MateInspector {
 
   public static function appendPrismatic(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
       joint:PrismaticJoint, blocked:Void->Bool):Void {
+    final source = project.current.source;
+    appendJoint(rows, session, project, joint.mate, joint.id, "Prismatic", "Position", "mm", "millimetres",
+      joint.position, source.editableJointPosition(joint), value -> source.setJointPosition(joint, value), blocked);
+  }
+
+  public static function appendRevolute(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
+      joint:RevoluteJoint, blocked:Void->Bool):Void {
+    final source = project.current.source;
+    appendJoint(rows, session, project, joint.mate, joint.id, "Revolute", "Angle", "°", "degrees", joint.angle,
+      source.editableJointAngle(joint), value -> source.setJointAngle(joint, value), blocked);
+  }
+
+  static function appendJoint(rows:Array<Keyed>, session:ProjectDocumentSession, project:RecipeProject,
+      mate:CoaxialMate, id:String, kind:String, title:String, unit:String, units:String, value:Float, editable:Bool,
+      edit:Float->Result<machinekit.authoring.RecipeDocument, String>, blocked:Void->Bool):Void {
     final view = project.current;
-    final source = view.source;
-    final prefix = "joint-" + joint.id + "-";
+    final prefix = "joint-" + id + "-";
     function available():Bool return !blocked() && session.canSaveAssembly() && session.mechanical == project
-      && project.current == view && session.scene.selectedId == RecipeScene.objectId(joint.mate.child);
-    final editable = source.editableJointPosition(joint);
-    rows.push(new Keyed(prefix + "heading", new Text('Prismatic joint #${joint.id} · mate #${joint.mate.id}')));
+      && project.current == view && session.scene.selectedId == RecipeScene.objectId(mate.child);
+    rows.push(new Keyed(prefix + "heading", new Text('$kind joint #$id · mate #${mate.id}')));
     rows.push(new Keyed(prefix + "title",
-      new Text(editable ? "Position (mm) · Enter to apply" : "Position (mm) · Driven by HXD")));
+      new Text('$title ($unit) · ' + (editable ? "Enter to apply" : "Driven by HXD"))));
     final input = new LayoutStyle();
     input.width = LayoutAxis.grow();
     input.height = LayoutAxis.fixed(32);
-    rows.push(new Keyed(prefix + "position-" + session.scene.contentRevision + "-" + session.mateRejectionRevision,
-      new TextField("" + joint.position, null, input, "Position in millimetres", enabled: available(),
-      readOnly: !editable, onSubmit: text -> {
+    rows.push(new Keyed(prefix + title.toLowerCase() + "-" + session.scene.contentRevision + "-"
+      + session.mateRejectionRevision,
+      new TextField("" + value, null, input, '$title in $units', enabled: available(), readOnly: !editable,
+      onSubmit: text -> {
         if (!editable || !available()) return;
-        switch project.apply(source,
-          source.setJointPosition(joint, Float.parse(text.trim().replace(",", ".")).unwrapOr(Math.NaN))) {
+        switch project.apply(view.source, edit(Float.parse(text.trim().replace(",", ".")).unwrapOr(Math.NaN))) {
           case Ok(_): session.placementError = null;
-          case Err(reason): session.rejectMateEdit(joint.mate.id, reason);
+          case Err(reason): session.rejectMateEdit(mate.id, reason);
         }
       })));
   }

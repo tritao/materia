@@ -156,7 +156,7 @@ Defined in `app/src/editor/AssemblyCommands.hx`. See
 | `assembly.mate-coaxial` | Mate faces: Coaxial | | Palette only |
 | `assembly.mate-parallel` | Mate faces: Parallel | | Palette only |
 | `assembly.mate-perpendicular` | Mate faces: Perpendicular | | Palette only |
-| `assembly.convert-to-joint` | Make the mates a joint | | Inspector **Make ... joint**; in a linked assembly, a concentric slide |
+| `assembly.convert-to-joint` | Make the mates a joint | | Inspector **Make ... joint**; in a linked assembly, a concentric slide or turn |
 
 ## Printer
 

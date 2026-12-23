@@ -22,12 +22,15 @@ import materia.assembly.AssemblyDefinition.AssemblyMateKind;
       if (id == null) return;
       final project = app.session.mechanical;
       if (project != null) {
-        final mate = app.session.prismaticCandidate(id);
+        // A mate leaves at most one of the two motions free.
+        final slide = app.session.prismaticCandidate(id);
+        final mate = slide ?? app.session.revoluteCandidate(id);
         if (mate == null) return;
-        switch app.session.makePrismatic(project.current.source, mate) {
+        final base = project.current.source;
+        switch slide != null ? app.session.makePrismatic(base, mate) : app.session.makeRevolute(base, mate) {
           case Ok(_):
             app.session.placementError = null;
-            app.log("Made a prismatic joint from mate " + mate.id);
+            app.log('Made a ${slide != null ? "prismatic" : "revolute"} joint from mate ${mate.id}');
           case Err(reason):
             app.session.rejectMateEdit(mate.id, reason);
             app.log("Could not make a joint: " + reason);
@@ -46,7 +49,7 @@ import materia.assembly.AssemblyDefinition.AssemblyMateKind;
       var id = app.scene.selectedId;
       if (id == null) return false;
       if (app.session.mechanical != null) return !app.documents.blocked()
-        && app.session.prismaticCandidate(id) != null;
+        && (app.session.prismaticCandidate(id) != null || app.session.revoluteCandidate(id) != null);
       if (!app.canEditObjects()) return false;
       var joint = app.session.assemblyMateJoint(id);
       return joint != null && joint.type != null;

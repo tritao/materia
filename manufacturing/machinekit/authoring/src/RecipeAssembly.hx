@@ -24,6 +24,7 @@ class RecipeAssembly {
   internal final mates:Array<FaceMate> = [];
   internal final coaxial:Array<CoaxialMate> = [];
   internal final prismatic:Array<PrismaticJoint> = [];
+  internal final revolute:Array<RevoluteJoint> = [];
   var drivers:Array<AxisDriver> = [];
   internal final machine = new MachineAssembly();
   internal final linked:Array<{id:String, label:String, key:String, text:String, pose:AssemblyFrame}> = [];
@@ -138,6 +139,20 @@ class RecipeAssembly {
       if (!Math.isFinite(position)) throw new RecipeFailure("assembly.joint", id, "Position must be finite");
       result.prismatic.push(new PrismaticJoint(id, mate, position));
     }
+    for (block in blocks) if (block.kind == "revoluteJoint") {
+      final id = block.id ?? throw new Exception("Missing joint ID");
+      final key = text(block, "mate");
+      final mate = result.coaxial.find(candidate -> candidate.id == key);
+      if (mate == null) throw new RecipeFailure("assembly.joint", id,
+        'Revolute joint #$id needs concentric mate #$key. Remove the joint in HXD first.');
+      if (result.revolute.exists(other -> other.mate.child == mate.child))
+        throw new RecipeFailure("assembly.joint", id, '#${mate.child} already has a revolute joint');
+      final refusal = RevoluteJoint.refusal(mate, result.mates, result.coaxial);
+      if (refusal != null) throw new RecipeFailure("assembly.joint", id, 'Revolute joint #$id: $refusal');
+      final angle = number(block, "angle");
+      if (!Math.isFinite(angle)) throw new RecipeFailure("assembly.joint", id, "Angle must be finite");
+      result.revolute.push(new RevoluteJoint(id, mate, angle));
+    }
     final driven = new Map<String, Bool>();
     for (block in blocks) if (block.kind == "fixedMate") {
       final child = member(block, "child");
@@ -194,7 +209,8 @@ class RecipeAssembly {
       final instance = cad.createInstance(part.label, definition, PlacementFrames.fromAssemblyFrame(part.pose));
       instance.setProperty(TypedProperty.text(RecipeDocument.occurrenceProperty, part.id));
     }
-    AxisDriver.solve(cad, projection.drivers, projection.coaxial, projection.prismatic);
+    AxisDriver.solve(cad, projection.drivers, projection.coaxial, projection.prismatic,
+      projection.revolute);
   }
 
   static function writeMachine(cad:Document, assembly:MachineAssembly):Void {

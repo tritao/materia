@@ -177,6 +177,12 @@ class RecipeContract {
         children.push("faceMate");
         children.push("coaxialMate");
         children.push("prismaticJoint");
+        children.push("revoluteJoint");
+        rules.push('block "revoluteJoint" {
+          labels = 0
+          field "mate" { type = "String" }
+          field "angle" { type = "quantity:angle" default = 0deg }
+        }');
         rules.push('block "prismaticJoint" {
           labels = 0
           field "mate" { type = "String" }
