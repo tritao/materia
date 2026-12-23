@@ -10,7 +10,7 @@ struct PadSpec {
   public final slab:Int = 0;
 }
 
-/** Axis-aligned concrete remaining after deducting earlier pours. */
+/** A concrete prism. For clipped pads the bounds enclose a convex CCW path. */
 struct ConcreteBox {
   public final west:Float;
   public final south:Float;
@@ -19,7 +19,23 @@ struct ConcreteBox {
   public final north:Float;
   public final top:Float;
 
-  public function volume():Float return (east-west)*(north-south)*(top-bottom);
+  public final path:Null<Array<PolygonRoom.Corner>> = null;
+
+  public function volume():Float
+    return (path == null ? (east-west)*(north-south) : PolygonRoom.area(path))*(top-bottom);
+
+  public function contains(x:Float,y:Float,margin:Float):Bool {
+    if (x < west+margin || x > east-margin || y < south+margin || y > north-margin) return false;
+    if (path != null) {
+      var a = path[path.length-1];
+      for (b in path) {
+        final dx = b.x-a.x, dy = b.y-a.y;
+        if (dx*(y-a.y)-dy*(x-a.x) < margin*Math.sqrt(dx*dx+dy*dy)) return false;
+        a = b;
+      }
+    }
+    return true;
+  }
 
   public function subtract(b:ConcreteBox,out:Array<ConcreteBox>):Void {
     final x = Math.max(west,b.west), y = Math.max(south,b.south), z = Math.max(bottom,b.bottom);
@@ -60,7 +76,10 @@ class PadFooting {
 
   public function key():String {
     final values:Array<Float> = [];
-    for (p in parts) for (v in [p.west,p.south,p.bottom,p.east,p.north,p.top]) values.push(v);
+    for (p in parts) {
+      for (v in [p.west,p.south,p.bottom,p.east,p.north,p.top,p.path?.length ?? 0]) values.push(v);
+      if (p.path != null) for (v in p.path) { values.push(v.x); values.push(v.y); }
+    }
     return "pad:"+values.join("/");
   }
 
@@ -70,6 +89,7 @@ class PadFooting {
     final pads:Array<PadFooting> = [];
     final occupied:Array<ConcreteBox> = [];
     if (strip != null) for (p in strip.boxes) occupied.push(p);
+    final shape = strip?.polygonFootprint();
     for (c in columns) {
       final s = c.pad;
       if (s == null) continue;
@@ -96,6 +116,12 @@ class PadFooting {
         parts = next;
       }
       for (box in gross) occupied.push(box);
+      // Finish all box subtraction before cutting the angled faces.
+      if (strip != null && shape != null) {
+        final clipped:Array<ConcreteBox> = [];
+        for (box in parts) strip.clipPad(box,shape,clipped);
+        parts = clipped;
+      }
       if (parts.length > 0) pads.push(new PadFooting(c,base,parts));
     }
     return Ok(pads);

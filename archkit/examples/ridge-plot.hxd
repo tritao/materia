@@ -20,6 +20,7 @@ Building "Ridge plot" #1 {
   schedule "Concrete" #f1 { type = "materials" category = "foundation" columns = ["name","area","volume"] }
   section "A" #d1 { plane = "xz" offset = 2500mm }
   terrain "Survey" #e7 {
+    parcel = "-2500,-3000,2000 10000,-3000,1000 10000,7800,1500 -2500,7800,1000"
     siteBoundary = "a70 a71 a72 a75 a79 a7a a77 a7b a76 a73"
     breaklines = "a73 a7c a7d a75"
     surveyPoint "Bend" #a79 { easting = 500013m northing = 4500010m elevation = 101.8m }

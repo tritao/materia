@@ -3,8 +3,9 @@
 ArchKit resolves HXD building models. This roadmap also covers how Materia edits
 them and how BIMKit turns them into geometry, drawings and quantities.
 
-**Next milestone — polygon foundations.** Follow angled exterior walls and shared
-partitions, then verify concrete quantities at junctions.
+**Foundation modelling.** Plan editing now covers individual bearing spans
+and polygon rafts. Independent IFC validation and construction detailing
+remain open.
 
 [Editor guide](../app/ARCHKIT.md) · [HXD language](LANGUAGE.md) · [Architecture](ARCHITECTURE.md) · [Materia product roadmap](../docs/product/roadmap.md)
 
@@ -29,35 +30,26 @@ what another contributor can reproduce from Git.
 
 ### 1. Terrain and groundworks
 
-- [x] Import CSV, TXT and XYZ points in metres. Preserve the local origin, datum and matching point IDs on replacement.
-- [x] Author points in HXD and the Inspector. Triangulate existing ground, draw plan contours, show a 3D surface and cut section profiles.
-- [x] Set the building datum relative to the site. Keep surveyed elevations fixed when the building moves.
-- [x] Review column mapping, units, point codes, duplicate handling and the replacement summary before committing.
-- [x] Place the project origin and local X axis with [two survey controls](examples/control.csv). Record a local grid or EPSG 3763 and preserve placement on replacement.
-- [x] Read ASCII DXF model-space POINT elevations and LandXML CgPoints or one triangulated surface with supplied faces.
-- [ ] Add persistent benchmark checks, true north, vertical datums and verified transformations between coordinate systems.
-- [x] Trace one polygonal site boundary and multiple survey breaklines. Clip contours, sections and earthwork volumes to the [plot](examples/ridge-plot.hxd).
-- [x] Read named 3D DXF boundary and breakline polylines and LandXML outer boundary and breakline point lists.
-- [ ] Support survey holes, parcel setbacks, arbitrary DXF layer mapping, 3D contours and multiple LandXML surfaces with hidden faces. Check against independent survey controls.
-- [ ] Support GeoTIFF elevation rasters, LAS/LAZ point clouds and GeoJSON/Shapefile parcels. Separate ground classification and sampling from surface editing.
-- [ ] Coordinate georeferenced IFC models and share sampled existing and proposed surfaces with ProcessKit for excavation simulations.
-- [x] Derive excavation from strip, pad and raft geometry with editable working clearance. Merge overlapping cuts.
-- [x] Compare existing and proposed ground. Report cut and fill separately in m³ and avoid counting foundation excavation twice.
-- [x] Grade one rectangular platform with independent X and Y slopes, cut and fill batters, and optional retaining stems.
-- [x] Batter foundation excavations, merge overlapping slopes and measure retaining wall length, face area and stem volume.
-- [x] Grade one sloping polygon with vertical edges and multiple exclusions. Report the graded area inside the survey.
-- [x] Apply batters or mitred retaining walls to polygonal platforms and their exclusions.
-- [x] Override individual edges and entire rings on a [mixed terrace](examples/mixed-terrace.hxd).
-- [x] Grade multiple named platforms with independent slopes and elevations. Combine overlapping batters before measuring cut and fill.
-- [x] Switch between open excavation and finished terrain. Measure formation fill and backfill separately after deducting buried foundation concrete.
-- [x] Step strip bases along X or Y using the finished terrain. Keep [sections and quantities](examples/stepped-strips.hxd) consistent with excavation and backfill.
-- [x] Trace [finished terrain runoff](examples/site-drainage.hxd), identify trapped catchments and route downhill channels to outlets.
-- [ ] Add retaining wall bases and physical drain profiles. Check drainage against building footprints and connect roof downpipes.
+- [x] Pin survey benchmarks and warn about missing IDs or east, north and elevation changes before replacement.
+- [ ] Add true north, vertical datums and verified transformations between coordinate systems.
+- [x] Save [DXF layer mappings](examples/mapped-survey.hxd), import 3D polyline contours and review changes on reimport.
+- [x] Select a [LandXML surface](examples/land-surfaces.hxd) by name, preserve hidden triangles as gaps and clip survey exclusions along mesh edges.
+- [x] Draw, edit and remove survey holes in plan using existing survey points.
+- [ ] Check imported survey surfaces against independent survey controls.
 
-GeoKit holds the project coordinate frame. TerrainKit owns triangulation,
-interpolation and contour generation. ArchKit binds the survey to HXD and
-Materia provides import, selection and editing. Keep the original survey
-independent from proposed grades and simulated digging.
+- [ ] Author terrain points with horizontal coordinates and elevations. Show the surface in plan, 3D and sections.
+- [x] Place the building in plan. Set site X, Y, rotation and ground floor elevation while preserving survey points and property setbacks. Recalculate foundations and excavation.
+- [x] Draw a separate [property line](examples/ridge-plot.hxd) or copy the survey outline. Edit per-edge setbacks and show the buildable area in plan.
+- [x] Derive excavation from strip, pad and raft geometry with editable working clearance. Merge overlapping cuts.
+- [ ] Compare existing and proposed ground. Report cut and fill separately in m³ and avoid counting foundation excavation twice.
+- [x] Trace [finished terrain runoff](examples/site-drainage.hxd), identify trapped catchments and route downhill channels to outlets.
+- [x] Set [downpipe heights from finished grade](examples/roof-to-site.hxd) and trace surface discharge to channels and outlets.
+- [x] Locate channel crossings, runoff entering foundation footprints, trapped catchments and unresolved downpipes in plan.
+- [x] Draw downhill channels and pick outlets on survey points with a live catchment and warning preview.
+- [x] Cut [rectangular and trapezoidal channels](examples/channel-section.hxd) into the terrain, show them in 3D and sections, and report excavation volume.
+- [x] Highlight channel cuts entering the building footprint and intersecting concrete in plan and section.
+- [x] Add optional mitred retaining wall bases, staged excavation, concrete quantities and drainage clash checks.
+- [ ] Add stepped foundations for sloping sites.
 
 **First acceptance case.** Place a building across a slope, change one surveyed
 elevation and inspect the same cut in section and 3D. Move the building datum,
@@ -79,7 +71,13 @@ compare a simple level excavation with a hand calculation before testing slopes.
 - [x] Edit polygon wall lengths and angles from plan labels. Preview values, toggle locks and undo a combined edit in one step.
 - [x] Drag polygon corners in plan with live previews, shared junctions, opening clearance and dimension locks.
 - [x] Build [layered polygon floors](examples/polygon-floor.hxd) with separate solids, section layers and material quantities from the shared slab outline.
-- [ ] Derive foundations and their drawings from the same polygon boundary model.
+- [x] Derive [level strips](examples/polygon-strips.hxd) under polygon walls and shared partitions. Check plan, section, sheet, 3D geometry and concrete quantities.
+- [x] Measure [polygon strip excavation](examples/polygon-excavation.hxd), working clearance, buried concrete and backfill on surveyed terrain.
+- [x] Step [polygon strips](examples/stepped-polygon.hxd) along X or Y using surveyed grades. Check the angled partition in section and reconcile concrete, excavation and backfill.
+- [x] Combine [column pads and polygon strips](examples/polygon-pad.hxd) at angled and stepped intersections. Count concrete and excavation once.
+- [x] Add [per-wall bearing overrides](examples/polygon-bearing.hxd) for polygon strips. Preserve continuous support through junctions and resolve partial shared spans.
+- [x] Show and edit bearing settings for individual shared spans in plan.
+- [x] Model [polygon rafts](examples/polygon-raft.hxd) with projected edges, courtyard downstands, sections, sheets and excavation.
 
 **Acceptance case.** Edit a non-rectangular building with a shared partition and
 a hosted opening. Check room identity and dimensions in plan, 3D, sections,
@@ -103,7 +101,13 @@ elevations, schedules and exported sheets after editing, undo and reopening.
 
 - [ ] Model wall-to-floor and wall-to-roof junctions, layer returns around openings, waterproofing and insulation continuity.
 - [ ] Detail reinforcement and connections for foundations, columns and beams.
-- [ ] Add balconies, terraces, parapets, suspended ceilings and floor finishes.
+- [x] Assign layered floor finishes per room and schedule finish materials.
+- [x] Generate skirting along room walls and schedule installed lengths.
+- [x] Set suspended ceiling height and layers per room and schedule ceiling materials.
+- [x] Add wall-hosted balconies and terraces with layered surfaces and solid perimeter guards.
+- [x] Add glass and metal deck railings with shared corner posts, editable post spacing and material quantities.
+- [x] Connect [parapet scuppers](examples/scuppers.hxd) to collectors and hollow downpipes.
+- [x] Add flat roof parapets with per-edge controls and [material quantities](examples/parapet.hxd).
 
 ### 4. Building services
 

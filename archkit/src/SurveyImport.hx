@@ -1,5 +1,15 @@
 package archkit;
 
+import std.json.Json;
+
+struct LandSurface {
+  public final name:String;
+  public final count:Int;
+  public final range:String;
+  public final node:Xml;
+  public final definition:Xml;
+}
+
 /** Import settings and immutable source rows. Only the reviewed plan is committed. */
 class SurveyImport implements std.Observable {
   public final before:Plan;
@@ -9,7 +19,16 @@ class SurveyImport implements std.Observable {
   public final faces:Array<String> = [];
   public final boundary:Array<String> = [];
   public final breaklines:Array<Array<String>> = [];
-  final paths:Array<{outer:Bool,vertices:Array<Array<String>>}> = [];
+  public var drawing(default,null):Null<DxfSurvey>;
+  public final exclusions:Array<Array<String>> = [];
+  public final surfaces:Array<LandSurface> = [];
+  public var surface(default,null):Null<LandSurface>;
+  public var hidden(default,null) = 0;
+  public var declaredUnits(default,null) = "";
+  public var file(default,null) = "";
+  var selectionError = "";
+  public final warnings:Array<String> = [];
+  internal final paths:Array<{outer:Bool,hole:Bool,vertices:Array<Array<String>>}> = [];
   public var mapping = [-1,0,1,2,-1];
   public var units = "m";
   public var crs = "";
@@ -34,12 +53,29 @@ class SurveyImport implements std.Observable {
     final name = path.toLowerCase();
     if (name.endsWith(".dxf")) {
       data.format = "DXF";
-      _ = try data.dxf(source);
+      final site = plan.binding.value.terrain;
+      final saved = site.length == 0 || site[0].importDXF.length == 0 ? null : site[0].importDXF[0];
+      final drawing = new DxfSurvey(path,saved);
+      if (saved != null) {
+        data.units = saved.units;
+        data.skipDuplicates = saved.skipDuplicates;
+      }
+      data.fixed();
+      data.drawing = drawing;
+      _ = try drawing.parse(source,saved != null);
+      // Even an empty initial selection can be corrected in the preview.
+      switch data.mapDrawing() {
+        case Err(problem): data.error = problem;
+        case Ok(_):
+      }
+      return Ok(data);
     } else if (name.endsWith(".xml") || name.endsWith(".landxml")) {
       data.format = "LandXML";
+      data.file = path.replace("\\","/").split("/").pop() ?? "";
       try {
         _ = try data.land(Xml.parse(source));
       } catch (_:Exception) return Err("Invalid LandXML document");
+      if (data.surfaces.length > 0) return Ok(data);
     } else {
       var line = 0;
       for (raw in source.split("\n")) {
@@ -100,15 +136,18 @@ class SurveyImport implements std.Observable {
         var label = known.get(position);
         if (label == null) {
           if (faces.length > 0) return Err("Survey line vertex is missing from the supplied LandXML mesh");
+          if (rows.length >= 2000) return Err("Import at most 2000 survey points");
           label = row[0];
           known.set(position,label);
           rows.push(row);
           lines.push(rows.length);
         }
+        if (!path.outer && refs.length > 0 && refs[refs.length-1] == label && refs.length > 2 && refs[0] == label) continue;
         refs.push(label);
       }
-      if (refs.length < (path.outer ? 3 : 2)) return Err("Incomplete survey line");
-      if (path.outer) {
+      if (refs.length < (path.outer || path.hole ? 3 : 2)) return Err("Incomplete survey line");
+      if (path.hole) exclusions.push(refs);
+      else if (path.outer) {
         if (boundary.length != 0) return Err("Import one outer site boundary at a time");
         for (ref in refs) boundary.push(ref);
       } else breaklines.push(refs);
@@ -116,51 +155,17 @@ class SurveyImport implements std.Observable {
     return Ok(true);
   }
 
-  function dxf(text:String):Result<Bool,String> {
-    fixed();
-    final list = text.trim().split("\n");
-    if (list.length%2 != 0) return Err("Expected ASCII DXF group pairs");
-    var section = "", kind = "", start = 0;
-    var fields:Map<String,String> = [];
-    var active = false;
-    var layer = "";
-    var vertices:Array<Array<String>> = [];
-    for (i in 0...(list.length/2).toInt()) {
-      final key = list[2*i].trim(), value = list[2*i+1].trim();
-      if (key == "0") {
-        if (section == "ENTITIES" && kind == "POLYLINE" && fields.get("67") != "1") {
-          layer = (fields.get("8") ?? "").toUpperCase();
-          active = layer == "BOUNDARY" || layer == "BREAKLINE";
-          if (active) {
-            final flags = Int.parse(fields.get("70") ?? "0").unwrapOr(0);
-            if ((flags & 94) != 8 || ((flags & 1) != 0) != (layer == "BOUNDARY"))
-              return Err("Use a closed 3D POLYLINE on BOUNDARY or an open one on BREAKLINE");
-            vertices = [];
-            paths.push({outer:layer == "BOUNDARY",vertices:vertices});
-          }
-        }
-        if (active && kind == "SEQEND") active = false;
-        if (active && kind != "POLYLINE" && kind != "VERTEX") return Err("Incomplete 3D survey polyline");
-        if (active && kind == "VERTEX") {
-          if (!fields.exists("10") || !fields.exists("20") || !fields.exists("30"))
-            return Err('Missing DXF vertex coordinates at line $start');
-          vertices.push([fields.get("5") ?? "V"+start,fields.get("10") ?? "",fields.get("20") ?? "",fields.get("30") ?? "",layer]);
-        }
-        if (section == "ENTITIES" && kind == "POINT" && fields.get("67") != "1") {
-          if (!fields.exists("10") || !fields.exists("20") || !fields.exists("30"))
-            return Err('Missing DXF point coordinates at line $start');
-          rows.push([fields.get("5") ?? "P"+(rows.length+1),fields.get("10") ?? "",fields.get("20") ?? "",
-            fields.get("30") ?? "",fields.get("8") ?? ""]);
-          lines.push(start);
-        }
-        kind = value;
-        if (kind == "ENDSEC") section = "";
-        start = 2*i+1;
-        fields = [];
-      } else if (kind == "SECTION" && key == "2") section = value;
-      else fields.set(key,value);
-    }
-    if (active || kind != "EOF") return Err("Incomplete ASCII DXF");
+  internal function mapDrawing():Result<Bool,String> {
+    final source = drawing;
+    if (source == null) return Ok(true);
+    rows.truncate(0);
+    lines.truncate(0);
+    boundary.truncate(0);
+    breaklines.truncate(0);
+    paths.truncate(0);
+    _ = try source.map(this);
+    if (paths.length > 0) _ = try linkPaths();
+    if (rows.length < 3 || rows.length > 2000) return Err("Map layers containing 3 to 2000 survey points");
     return Ok(true);
   }
 
@@ -168,8 +173,6 @@ class SurveyImport implements std.Observable {
     fixed();
     final root = doc.firstElement();
     if (root == null || root.nodeName.split(":").pop() != "LandXML") return Err("Expected a LandXML document");
-    function children(node:Xml,name:String):Array<Xml>
-      return [for (child in node.elements()) if (child.nodeName.split(":").pop() == name) child];
     for (group in children(root,"Units")) for (unit in group.elements()) {
       units = switch unit.get("linearUnit") {
         case "meter": "m";
@@ -178,42 +181,122 @@ class SurveyImport implements std.Observable {
         case "foot": "ft";
         default: return Err("Unsupported LandXML linear unit");
       }
+      declaredUnits = units;
     }
-    final sets:Array<Xml> = [];
-    for (group in children(root,"Surfaces")) for (surface in children(group,"Surface")) {
-      for (def in children(surface,"Definition")) sets.push(def);
-      for (source in children(surface,"SourceData")) for (outer in [true,false])
-        for (container in children(source,outer ? "Boundaries" : "Breaklines"))
-          for (line in children(container,outer ? "Boundary" : "Breakline")) {
-            if (outer && line.get("bndType") != "outer") return Err("Only outer LandXML boundaries are supported");
-            final lists = children(line,"PntList3D");
-            if (lists.length != 1) return Err("Supply one PntList3D for each LandXML survey line");
-            final values = words(lists[0].firstChild()?.nodeValue ?? "");
-            if (values.length%3 != 0) return Err("Incomplete LandXML survey coordinates");
-            final vertices:Array<Array<String>> = [];
-            for (i in 0...(values.length/3).toInt())
-              vertices.push(["L"+paths.length+"V"+i,values[3*i+1],values[3*i],values[3*i+2],outer ? "BOUNDARY" : "BREAKLINE"]);
-            paths.push({outer:outer,vertices:vertices});
-          }
-    }
-    if (sets.length > 1) return Err("Export one LandXML surface at a time");
-    final surface = sets.length == 1;
-    final parent = surface ? sets[0] : root;
-    for (group in children(parent,surface ? "Pnts" : "CgPoints"))
-      for (p in children(group,surface ? "P" : "CgPoint")) {
+    final sites = before.binding.value.terrain;
+    final saved = sites.length == 0 || sites[0].importLandXML.length == 0 ? null : sites[0].importLandXML[0];
+    final names:Map<String,Bool> = [];
+    for (group in children(root,"Surfaces")) for (node in children(group,"Surface")) {
+      final defs = children(node,"Definition");
+      if (defs.length == 0) continue;
+      if (defs.length > 1) return Err("Use one definition per LandXML surface");
+      final name = (node.get("name") ?? "").trim();
+      if (names.exists(name)) return Err("LandXML surface names must be unique");
+      names.set(name,true);
+      var count = 0, low = Math.POSITIVE_INFINITY, high = -low;
+      for (points in children(defs[0],"Pnts")) for (p in children(points,"P")) {
         final xyz = words(p.firstChild()?.nodeValue ?? "");
-        final id = p.get(surface ? "id" : "name");
+        count++;
+        if (xyz.length != 3) continue;
+        final z = Std.parseFloat(xyz[2]);
+        if (z.isFinite()) { low = Math.min(low,z); high = Math.max(high,z); }
+      }
+      surfaces.push(new LandSurface(name,count,low.isFinite() ? low+" … "+high : "Unavailable",node,defs[0]));
+    }
+    if (surfaces.length == 0) {
+      if (saved != null) return Err("The replacement has no LandXML surfaces");
+      return readPoints(root,false);
+    }
+    if (surfaces.length > 1 && names.exists("")) return Err("Name each LandXML surface before importing");
+    if (saved != null && declaredUnits == "") units = saved.units;
+    if (saved != null || surfaces.length == 1) {
+      chooseSurface(saved == null ? surfaces[0].name : saved.surface);
+      if (surfaces.length == 1 && surface != null && selectionError != "") return Err(selectionError);
+    } else selectionError = "Choose a LandXML surface";
+    return Ok(true);
+  }
+
+  static function children(node:Xml,name:String):Array<Xml>
+    return [for (child in node.elements()) if (child.nodeName.split(":").pop() == name) child];
+
+  public function chooseSurface(name:String):Void {
+    surface = surfaces.find(s -> s.name == name);
+    anchor = "";
+    axis = "";
+    candidate = null;
+    rows.truncate(0);
+    lines.truncate(0);
+    paths.truncate(0);
+    boundary.truncate(0);
+    exclusions.truncate(0);
+    breaklines.truncate(0);
+    faces.truncate(0);
+    hidden = 0;
+    final choice = surface;
+    selectionError = choice == null ? "Missing saved surface "+name+". Choose a replacement." : switch readSurface(choice) {
+      case Ok(_): "";
+      case Err(problem): problem;
+    };
+    error = selectionError;
+  }
+
+  internal function checkSelection():Result<Bool,String>
+    return selectionError == "" ? Ok(true) : Err(selectionError);
+
+  function readSurface(choice:LandSurface):Result<Bool,String> {
+    for (source in children(choice.node,"SourceData")) for (outer in [true,false])
+      for (container in children(source,outer ? "Boundaries" : "Breaklines"))
+        for (line in children(container,outer ? "Boundary" : "Breakline")) {
+          final kind = outer ? line.get("bndType") : "breakline";
+          if (outer && kind != "outer" && kind != "hide") return Err("Use outer or hide survey boundaries");
+          final lists = children(line,"PntList3D");
+          if (lists.length != 1) return Err("Supply one PntList3D for each LandXML survey line");
+          final values = words(lists[0].firstChild()?.nodeValue ?? "");
+          if (values.length%3 != 0) return Err("Incomplete LandXML survey coordinates");
+          final vertices:Array<Array<String>> = [];
+          for (i in 0...Std.int(values.length/3))
+            vertices.push(["L"+paths.length+"V"+i,values[3*i+1],values[3*i],values[3*i+2],outer ? "BOUNDARY" : "BREAKLINE"]);
+          paths.push({outer:outer,hole:kind == "hide",vertices:vertices});
+        }
+    _ = try readPoints(choice.definition,true);
+    if (paths.length > 0) _ = try linkPaths();
+    if (rows.length < 3 || rows.length > 2000) return Err("Supply 3 to 2000 visible survey points");
+    return Ok(true);
+  }
+
+  function readPoints(parent:Xml,tin:Bool):Result<Bool,String> {
+    final visible:Map<String,Bool> = [];
+    final omitted:Map<String,Bool> = [];
+    if (tin) for (group in children(parent,"Faces")) for (f in children(group,"F")) {
+      final ids = words(f.firstChild()?.nodeValue ?? "");
+      if (ids.length != 3 || faces.length/3+hidden >= 4000) return Err("Expected up to 4000 triangular LandXML faces");
+      final ignore = f.get("i") == "1" || f.get("i") == "true";
+      if (ignore) hidden++;
+      for (id in ids) {
+        if (ignore) omitted.set(id,true);
+        else { visible.set(id,true); faces.push(id); }
+      }
+    }
+    // Never let an empty visible mesh fall back to automatic triangulation.
+    if (hidden > 0 && faces.length == 0) return Err("The selected surface has no visible triangles");
+    for (group in children(parent,tin ? "Pnts" : "CgPoints"))
+      for (p in children(group,tin ? "P" : "CgPoint")) {
+        final xyz = words(p.firstChild()?.nodeValue ?? "");
+        final id = p.get(tin ? "id" : "name");
         if (id == null || xyz.length != 3) return Err("Expected named LandXML points with north, east and elevation");
+        if (omitted.exists(id) && !visible.exists(id)) continue;
         rows.push([id,xyz[1],xyz[0],xyz[2],p.get("code") ?? ""]);
         lines.push(rows.length);
       }
-    for (group in children(parent,"Faces")) for (f in children(group,"F")) {
-      if (f.get("i") == "1") return Err("Export a surface without hidden faces");
-      final ids = words(f.firstChild()?.nodeValue ?? "");
-      if (ids.length != 3 || faces.length >= 12000) return Err("Expected up to 4000 triangular LandXML faces");
-      for (id in ids) faces.push(id);
-    }
     return Ok(true);
+  }
+
+  internal function declaration(id:String):String {
+    final choice = surface;
+    if (choice == null) return drawing == null ? "" : drawing.declaration(this,id);
+    return "importLandXML "+Json.print(Text(file))+" #"+id+" { surface = "+Json.print(Text(choice.name))
+      +" units = "+Json.print(Text(units))+(boundary.length > 0 ? " mappedBoundary = true" : "")
+      +(breaklines.length > 0 ? " mappedBreaklines = true" : "")+" }";
   }
 
   public function refresh():Void {

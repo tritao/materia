@@ -269,7 +269,8 @@ class WallSheathing {
       final totals:Map<String,Int> = [];
       for (pin in pins) {
         final spec = 'Rivet ${pin.spec().diameter} mm grip ${round(pin.grip())} mm'
-          + (pin.spacer > 0 ? ' flush with ${round(pin.spacer)} mm spacer' : "");
+          + (pin.spacer > 0 ? ' flush with ${round(pin.spacer)} mm spacer' : "")
+          + (pin.junctionShim > 0 ? ' with ${round(pin.junctionShim)} mm junction spacer OD ${round(2*pin.spec().headRadius)} mm' : "");
         totals.set(spec,(totals.get(spec) ?? 0)+1);
       }
       final specs = [for (spec in totals.keys()) spec];

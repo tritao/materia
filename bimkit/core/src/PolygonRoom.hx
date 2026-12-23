@@ -6,6 +6,20 @@ struct Corner {
   public final label:String;
   public final x:Float;
   public final y:Float;
+  public final bearing:String = "auto";
+  public final bearingSpans:String = "";
+}
+
+// Key a shared length by its two outgoing corner IDs, independent of coordinates.
+struct BearingSpan {
+  public final owner:Corner;
+  public final peer:String;
+  public final start:Corner;
+  public final end:Corner;
+  public final inherited:String;
+  public final overrideMode:String;
+
+  public function included():Bool return (overrideMode == "" ? inherited : overrideMode) != "no";
 }
 
 struct PolygonPart {
@@ -47,7 +61,7 @@ struct PolygonPart {
       final o = openings[i];
       final issue = o.detailProblem(depth);
       if (issue != null) return Err('$issue #${o.id}');
-      if (o.trim != null && o.trim.pocket() > 0) return Err("Recessed thresholds require a rectangular floor");
+      if (o.slabPocket() > 0) return Err("Threshold pockets below the slab surface require a rectangular floor");
       final casing = o.trim != null && o.trim.cased() ? o.trim.overhang(o) : 0.0;
       final extra = Math.max(casing,o.bearing());
       if (o.width <= 0 || o.height <= 0 || o.sill < o.sillThickness || o.along < extra
@@ -80,6 +94,7 @@ class PolygonRoom {
   public final inner:Array<Corner>;
   public final outer:Array<Corner>;
   public final parts:Array<PolygonPart> = [];
+  public final supports:Array<BearingSpan> = [];
   public final areaM2:Float;
   public final usableM2:Float;
   public final perimeterM:Float;
@@ -168,6 +183,7 @@ class PolygonRoom {
     parts.push(new PolygonPart(id,label,true,outer,z-slab,slab,path[0],path[1],0,assembly:assembly));
     for (i in 0...path.length) {
       final j = (i+1)%path.length;
+      supports.push(new BearingSpan(path[i],"",path[i],path[j],path[i].bearing,""));
       parts.push(new PolygonPart(path[i].id,path[i].label,false,[outer[i],outer[j],inner[j],inner[i]],z,height,path[i],path[j],thickness));
     }
   }
@@ -180,6 +196,7 @@ class PolygonRoom {
     var perimeter = 0.0;
     for (i in 0...n) {
       final a = path[i], b = path[(i+1)%n];
+      if (!["auto","yes","no"].contains(a.bearing)) return Err('Invalid bearing setting on #${a.id}');
       final x = b.x-a.x, y = b.y-a.y, length = Math.sqrt(x*x+y*y);
       if (!length.isFinite() || length < 1) return Err('Check polygon edge #${a.id}');
       ux.push(x/length);

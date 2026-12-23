@@ -13,13 +13,26 @@ struct SteelRoofHead {
   public final ridgeHeight:Float = 0;
   public final rightSlope:Float = 0;
 
+  // Limit a horizontal top track to the underside at its downhill edge.
+  public static function highTop(roof:bimkit.core.Roof, wall:Wall):Float {
+    final center = wall.vertical ? wall.x : wall.y;
+    final half = SteelFraming.track(wall).web/2;
+    return roof.underside(center + (roof.spec.pitch > 0 ? -half : half));
+  }
+
   public static function resolve(building:Building, wall:Wall, storey:Storey):Null<SteelRoofHead> {
-    if (!wall.steelRoofHead) return null;
-    SteelFraming.preset(wall);
+    if (!wall.steelRoofHead && wall.assembly.wallContribution != SteelFraming.ID) return null;
     final roofs = building.roofs.filter(roof -> roof.heads.exists(wall.id));
+    if (!wall.steelRoofHead && !roofs.exists(r -> r.spec.form == "mono" && r.spec.cassettePattern != "")) return null;
+    SteelFraming.preset(wall);
     if (roofs.length != 1)
       throw new Exception('Wall #${wall.id} needs one roof above its exterior boundary');
     final roof = roofs[0];
+    if (roof.spec.form == "mono" && roof.spec.cassettePattern != "" && wall.vertical != roof.alongX()) {
+      final center = wall.vertical ? wall.x : wall.y;
+      if ((center > (roof.start()+roof.end())/2) != (roof.spec.pitch > 0)) return null;
+      return new SteelRoofHead(highTop(roof,wall)-storey.elevation,0);
+    }
     if ((roof.spec.form != "mono" && roof.spec.form != "gable") || roof.panels != null || wall.vertical != roof.alongX())
       throw new Exception('Wall #${wall.id} needs a regular mono-pitch or gable roof sloping along the wall');
     final origin = wall.vertical ? wall.bottom() : wall.left();

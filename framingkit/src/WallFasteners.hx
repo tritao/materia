@@ -12,6 +12,10 @@ struct RivetSpec {
 
 /** Proposed hardware dimensions, independent of capacity or supplier approval. */
 class WallFasteners {
+  // Modeled stock for a nested U153 track around a C150 stud.
+  public static inline final shimThickness = 1.5;
+  public static function junctionShim(gap:Float):Float
+    return Math.abs(gap-shimThickness) < 0.001 ? shimThickness : 0;
   static final small = new RivetSpec(4,4.3,4,1.2);
   static final standard = new RivetSpec(ConnectionPattern.diameter,ConnectionPattern.hole,
     ConnectionPattern.headRadius,ConnectionPattern.headHeight);
@@ -35,5 +39,5 @@ class WallFasteners {
   /** Reverse the axis and exchange grip lengths together on mixed-gauge joints. */
   public static function install(pin:Rivet,rule:WallFastening):Rivet
     return rule.rowSide == "owner" ? pin.with(code:rule.rivet)
-      : pin.with(dz:-pin.dz,front:pin.back,back:pin.front,dx:-pin.dx,code:rule.rivet);
+      : pin.with(dz:-pin.dz,front:pin.back,back:pin.front,dx:-pin.dx,code:rule.rivet,jointOffset:-pin.jointOffset);
 }

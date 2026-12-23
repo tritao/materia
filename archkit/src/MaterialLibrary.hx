@@ -81,6 +81,7 @@ class MaterialLibrary {
       }
       _ = try resolveLink(roof.gutterMaterial,'gutter #${roof.header.id}');
       _ = try resolveLink(roof.downpipeMaterial,'downpipe #${roof.header.id}');
+      _ = try resolveLink(roof.parapetMaterial,'parapet #${roof.header.id}');
       _ = try resolveLink(roof.fasciaMaterial,'fascia #${roof.header.id}');
       _ = try resolveLink(roof.soffitMaterial,'soffit #${roof.header.id}');
     }
@@ -101,7 +102,7 @@ class MaterialLibrary {
         if (value != "" && reference(plan,value).key() == key) count++;
     for (roof in plan.binding.value.roof) for (s in roof.skylight) for (value in [s.frameMaterial,s.glassMaterial])
       if (value != "" && reference(plan,value).key() == key) count++;
-    for (roof in plan.binding.value.roof) for (value in [roof.fasciaMaterial,roof.soffitMaterial,roof.gutterMaterial,roof.downpipeMaterial])
+    for (roof in plan.binding.value.roof) for (value in [roof.parapetMaterial,roof.fasciaMaterial,roof.soffitMaterial,roof.gutterMaterial,roof.downpipeMaterial])
       if (value != "" && reference(plan,value).key() == key) count++;
     return count;
   }

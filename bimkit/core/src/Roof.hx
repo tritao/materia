@@ -82,8 +82,8 @@ struct Roof {
   public function peak():Float return low + rise + spec.thickness;
   public function volume():Float return netArea * spec.thickness;
   public function shapeKey():String
-    return [spec.form, alongX() ? "x" : "y", '${spec.pitch}', '${spec.thickness}',
-      '${east - west}', '${north - south}', panels?.key(west,south,low) ?? "",
+    return [spec.form, alongX() ? "x" : "y", Std.string(spec.pitch), Std.string(spec.thickness),
+      Std.string(east - west), Std.string(north - south), panels?.key(west,south,low) ?? "",
       [for (s in openings) s.round ? "circle,"+(s.x-west)+","+(s.y-south)+","+s.width : [for (p in s.polygon()) (p.x-west)+","+(p.y-south)].join(";")].join("/"),
       [for (part in layers) part.layer.id + "=" + part.layer.thickness].join(",")].join(":");
 
@@ -114,7 +114,8 @@ struct Roof {
     return points;
   }
 
-  internal static function resolve(s:RoofSpec, levels:Array<Storey>, columns:Array<Column>):Result<Roof, String> {
+  internal static function resolve(s:RoofSpec, levels:Array<Storey>, columns:Array<Column>,
+      ?ground:terrainkit.Earthworks,?flow:terrainkit.Drainage):Result<Roof, String> {
     final level = levels.find(l -> l.id == s.level);
     if (level == null) return Err('Roof #${s.id} needs an existing level');
     if (s.ridge != "x" && s.ridge != "y") return Err("Roof ridge must be x or y");
@@ -200,12 +201,12 @@ struct Roof {
     final trim = try RoofTrim.resolve(s,level,surface,low,west,south,east,north);
     final drainage = s.trim?.drainage;
     if (drainage != null) {
-      final pieces = try drainage.build(s,surface,low,level,levels,ends);
+      final pieces = try drainage.build(s,surface,low,level,levels,ends,ground,flow);
       for (piece in pieces) trim.push(piece);
     }
     final openings:Array<RoofOpening> = [];
-    if ((s.skylights.length > 0 || s.dormers.length > 0 || s.penetrations.length > 0) && s.cassettePattern != "")
-      return Err("Roof openings require a roof without framing cassettes");
+    if (s.cassettePattern != "" && (s.dormers.length > 0 || s.penetrations.exists(p -> p.round())))
+      return Err("Framing cassettes support rectangular skylights and penetrations only");
     function register(cut:RoofOpening,host:RoofOpening.HostPlane):Result<Void,String> {
       try cut.validate(surface);
       for (other in openings) {
@@ -232,6 +233,12 @@ struct Roof {
       final host = try RoofOpening.plane(surface,p.x,p.y);
       try register(try p.opening(),host);
       try p.build(host,s.thickness,trim);
+    }
+    final parapet = s.trim?.parapet;
+    if (parapet != null) {
+      if (s.form != "flat") return Err("Disable the parapet before choosing a pitched roof");
+      final runs = trim.find(part -> part.runs.length > 0)?.runs ?? [];
+      trim.push(try parapet.build(s.id,surface,low+s.thickness,openings,runs,drainage));
     }
     final layers = PanelLayer.resolve(s.assembly,area);
     return Ok(new Roof(s, west, south, east, north, low, rise, surface, panels, loops, ends, layers, heads,trim,openings,area,netSurface));

@@ -137,20 +137,22 @@ internal class SurveyLines {
     return hit;
   }
 
-  public function restrict(ring:Array<Int>):Result<Array<Triangle>,String> {
-    if (ring.length == 0) return Ok(faces);
+  public function restrict(ring:Array<Int>,holes:Array<Array<Int>>):Result<Array<Triangle>,String> {
+    if (ring.length == 0 && holes.length == 0) return Ok(faces);
     final kept:Array<Triangle> = [];
     final edges:Map<Int,Bool> = [];
     for (f in faces) {
       final a = v[f.a], b = v[f.b], c = v[f.c];
-      if (!inside(ring,(a.x+b.x+c.x)/3,(a.y+b.y+c.y)/3)) continue;
+      // All ring edges have been recovered, so no triangle straddles a ring.
+      final x = (a.x+b.x+c.x)/3, y = (a.y+b.y+c.y)/3;
+      if ((ring.length > 0 && !inside(ring,x,y)) || holes.exists(h -> inside(h,x,y))) continue;
       kept.push(f);
       edges.set(key(f.a,f.b),true);
       edges.set(key(f.b,f.c),true);
       edges.set(key(f.c,f.a),true);
     }
     if (kept.length == 0) return Err("The site boundary must enclose a surveyed area");
-    for (k in locked.keys()) if (!edges.exists(k)) return Err("Keep breaklines inside the site boundary");
+    for (k in locked.keys()) if (!edges.exists(k)) return Err("Keep survey paths inside the boundary and outside exclusions");
     return Ok(kept);
   }
 }

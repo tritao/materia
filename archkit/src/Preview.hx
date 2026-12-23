@@ -38,6 +38,10 @@ class Preview {
       function y(v:Float):Float return dy + (top * 1.0 - v) * scale;
       out.append('<g id="level-${level.id}"><text x="$x0" y="${y0+27}" font-size="21" font-weight="bold">${xml(level.label)}</text>');
       out.append('<text x="${x0+500}" y="${y0+26}" text-anchor="end" font-size="14">${Numbers.fixed(level.elevation/1000,2)} m  /  ${Numbers.fixed(level.areaM2(),1)} m²</text>');
+      for (deck in level.decks) for (p in deck.planParts()) {
+        final a = p.path[0], b = p.path[2], tint = p.id.contains(":derived:guard-") ? "#53677a" : "#e4ecec";
+        out.append('<rect x="${x(a.x)}" y="${y(b.y)}" width="${(b.x-a.x)*scale}" height="${(b.y-a.y)*scale}" fill="$tint"><title>${xml(p.label)}</title></rect>');
+      }
       for (s in level.spaces) {
         final anchor = s.labelPart;
         final w = anchor.width * scale;
@@ -125,6 +129,11 @@ class Preview {
           out.append('<line x1="${dx+(x1-left)*scale}" y1="${dy+(top-y1)*scale}" x2="${dx+(x2-left)*scale}" y2="${dy+(top-y2)*scale}" stroke-width="${heavy ? 1.6 : 0.8}"/>');
         });
         out.append('</g>');
+      }
+      for (tag in OpeningTag.layout(plan,level,x(0),y(0),scale,10,true)) {
+        if (tag.leader) out.append('<line x1="${tag.anchorX}" y1="${tag.anchorY}" x2="${tag.x}" y2="${tag.y}" stroke="#34717e"/>');
+        out.append('<g id="tag-${tag.id}"><rect x="${tag.x-tag.width/2}" y="${tag.y-tag.height/2}" width="${tag.width}" height="${tag.height}" rx="3" fill="#fbfaf6" stroke="#34717e" stroke-width="0.8"/>');
+        out.append('<text x="${tag.x}" y="${tag.y+3.5}" font-size="10" text-anchor="middle" fill="#28465b">${xml(tag.text)}</text></g>');
       }
       for (b in plan.building.beams) if (b.spec.level == level.id) {
         final bx = dx + (b.left - left) * scale, by = dy + (top - b.south - b.sizeY()) * scale;

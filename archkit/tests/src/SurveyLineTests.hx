@@ -95,7 +95,7 @@ function linePlan(text:String):Plan {
   Expect.equal(fixed.boundary.length,4);
   Expect.equal(fixed.breaklines[0].length,2);
   Expect.that(Survey.setPath(constrained,0,[fixed.points[1].id,fixed.points[3].id]).isErr());
-  Expect.that(archkit.SurveyImport.read(building,xml.replace("outer","hide"),"surface.xml").isErr());
+  Expect.that(archkit.SurveyImport.read(building,xml.replace("outer","unsupported"),"surface.xml").isErr());
 }
 
 @:test function longSurveyEdges():Void {
@@ -116,4 +116,190 @@ function linePlan(text:String):Plan {
   final plot = measured(Survey.setPath(second,-1,clockwise).unwrap());
   Expect.equal(plot.areaM2,35.0);
   Expect.equal(plot.boundary.length,24);
+}
+
+@:test function dxfRecipe():Void {
+  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxd")).unwrap();
+  final text = Embed.text("../../examples/mapped-survey.dxf");
+  final data = archkit.SurveyImport.read(building,text,"/private/site.dxf").unwrap();
+  final layers = (data.drawing ?? throw new Exception("No DXF")).layers;
+  data.units = "cm";
+  for (item in layers) item.role = switch item.name {
+    case "LIMIT": "boundary";
+    case "LEVELS": "contours";
+    case "MARKS": "points";
+    default: "ignore";
+  };
+  final mapped = Survey.prepare(data).unwrap();
+  final site = measured(mapped);
+  Expect.equal(site.areaM2,24.0);
+  Expect.equal(site.points.length,7);
+  Expect.equal(site.breaklines.length,1);
+  final pin = site.points[0];
+  final pinned = Survey.benchmark(mapped,pin.id,true).unwrap();
+  final source = pinned.binding.document.source;
+  Expect.that(!source.contains("/private/"));
+  final offline = Plan.load(source).unwrap();
+  final recipe = offline.binding.value.terrain[0].importDXF[0];
+  Expect.equal(recipe.header.labels[0],"site.dxf");
+  Expect.equal(recipe.units,"cm");
+  Expect.equal(recipe.dxfLayer.length,4);
+  final changed = text.replace("MARKS","marks").replace("150\n20\n100\n30\n10","151\n20\n100\n30\n12");
+  final review = archkit.SurveyImport.read(offline,changed,"site.dxf").unwrap();
+  final revised = Survey.prepare(review).unwrap();
+  Expect.equal(review.warnings.length,1);
+  Expect.that(review.warnings[0].contains("E 10 mm") && review.warnings[0].contains("Z 20 mm"));
+  Expect.equal(measured(revised).points[0].id,pin.id);
+  Expect.equal(measured(offline).points[0].elevation,100.0);
+  Expect.equal(measured(revised).points[0].elevation,120.0);
+  Expect.equal(revised.binding.value.terrain[0].importDXF.length,1);
+  final id = recipe.header.id ?? "";
+  final edited = archkit.DxfSurvey.setRole(revised,id,"LEVELS","ignore").unwrap();
+  Expect.equal(measured(edited).breaklines.length,1);
+  final remap = archkit.SurveyImport.read(edited,text,"site.dxf").unwrap();
+  final reduced = Survey.prepare(remap).unwrap();
+  Expect.equal(measured(reduced).breaklines.length,0);
+  Expect.equal(measured(reduced).points.length,5);
+  Expect.that(Survey.benchmark(reduced,pin.id,false).unwrap().binding.value.terrain[0].benchmark.length == 0);
+  final missing = archkit.SurveyImport.read(offline,text.replace("MARKS","OTHER"),"site.dxf").unwrap();
+  missing.refresh();
+  Expect.that(missing.candidate == null && missing.error.contains("MARKS"));
+  Expect.that(Plan.load(source.replace('role = "points"','role = "unknown"')).isErr());
+}
+
+@:test function dxfBenchmark():Void {
+  final plan = Plan.load(Embed.text("../../examples/mapped-survey.hxd")).unwrap();
+  final text = Embed.text("../../examples/mapped-survey.dxf");
+  final same = archkit.SurveyImport.read(plan,text,"mapped-survey.dxf").unwrap();
+  same.refresh();
+  Expect.that(same.candidate != null && same.warnings.length == 0 && same.status.contains("0 changed"));
+  final missing = archkit.SurveyImport.read(plan,text.replace("A1","A3"),"mapped-survey.dxf").unwrap();
+  missing.refresh();
+  Expect.that(missing.candidate != null && missing.warnings[0].contains("A1 is missing"));
+  final nonlevel = archkit.SurveyImport.read(plan,text.replace("200\n30\n0\n0\nSEQEND","200\n30\n5\n0\nSEQEND"),"mapped-survey.dxf").unwrap();
+  nonlevel.refresh();
+  Expect.that(nonlevel.candidate == null && nonlevel.error.contains("Contour changes elevation"));
+  final table = archkit.SurveyImport.read(plan,"A1 1.5 1 0.1\nB 3 0 0\nC 0 3 0","site.csv").unwrap();
+  final other = Survey.prepare(table).unwrap();
+  Expect.equal(other.binding.value.terrain[0].importDXF.length,0);
+  Expect.equal(other.binding.value.terrain[0].benchmark.length,1);
+}
+
+@:test function landSurfaceSelection():Void {
+  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxd")).unwrap();
+  final xml = Embed.text("../../examples/surfaces.landxml");
+  final review = archkit.SurveyImport.read(building,xml,"/private/surfaces.landxml").unwrap();
+  Expect.equal(review.surfaces.length,2);
+  Expect.equal(review.surfaces[1].count,4);
+  Expect.equal(review.surfaces[1].range,"101 … 102");
+  review.refresh();
+  Expect.that(review.candidate == null);
+  review.chooseSurface("Existing");
+  review.anchor = "1";
+  final first = Survey.prepare(review).unwrap();
+  final copy = Plan.load(first.binding.document.source).unwrap();
+  final saved = copy.binding.value.terrain[0].importLandXML[0];
+  Expect.equal(saved.header.labels[0],"surfaces.landxml");
+  Expect.equal(saved.surface,"Existing");
+  final site = measured(copy);
+  Expect.equal(site.areaM2,96.0);
+  Expect.equal(site.faces.length,8);
+  Expect.equal(site.meshLimits.length,8);
+  Expect.equal(review.hidden,2);
+  Expect.that(site.elevationAt(5000,5000) == null);
+  Expect.that(!site.section(true,5000).exists(s -> Math.min(s.a.x,s.b.x)<5000 && Math.max(s.a.x,s.b.x)>5000));
+  Expect.that(Math.abs(terrainkit.Earthworks.create(site,[],1000).unwrap().fillM3-96)<1e-8);
+  final again = archkit.SurveyImport.read(copy,xml,"surfaces.landxml").unwrap();
+  Expect.equal(again.surface?.name ?? "","Existing");
+  again.chooseSurface("Proposed");
+  Expect.equal(again.hidden,0);
+  final changed = Survey.prepare(again).unwrap();
+  Expect.equal(measured(changed).areaM2,100.0);
+  Expect.equal(measured(changed).points[0].id,site.points[0].id);
+  Expect.equal(changed.binding.value.terrain[0].importLandXML[0].surface,"Proposed");
+  Expect.equal(archkit.SurveyImport.read(changed,xml,"surfaces.landxml").unwrap().rows.length,4);
+  final missing = archkit.SurveyImport.read(copy,xml.replace("Existing","Renamed"),"surfaces.landxml").unwrap();
+  missing.refresh();
+  Expect.that(missing.candidate == null && missing.error.contains("Existing"));
+  missing.chooseSurface("Renamed");
+  missing.refresh();
+  Expect.that(missing.candidate != null);
+  final hidden = archkit.SurveyImport.read(building,xml.replace("<F>","<F i=\"1\">"),"surfaces.landxml").unwrap();
+  hidden.chooseSurface("Existing");
+  hidden.refresh();
+  Expect.that(hidden.candidate == null && hidden.error.contains("no visible triangles"));
+  Expect.that(archkit.SurveyImport.read(building,xml.replace("Existing","Proposed"),"surfaces.landxml").isErr());
+}
+
+@:test function landSurfaceExclusions():Void {
+  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxd")).unwrap();
+  final ring = '<SourceData><Boundaries><Boundary bndType="hide"><PntList3D>4 4 100 4 6 100 6 6 100 6 4 100 4 4 100</PntList3D></Boundary></Boundaries></SourceData>';
+  final xml = Embed.text("../../examples/surfaces.landxml").replace('name="Existing">','name="Existing">'+ring).replace(' i="1"','');
+  final review = archkit.SurveyImport.read(building,xml,"multi.xml").unwrap();
+  review.chooseSurface("Existing");
+  final first = Survey.prepare(review).unwrap();
+  Expect.equal(measured(Plan.load(first.binding.document.source).unwrap()).areaM2,96.0);
+  final site = measured(first);
+  final ids = [for (i in site.exclusions[0]) site.points[i].id];
+  final reduced = Survey.setPath(first,0,ids.slice(0,3),true).unwrap();
+  Expect.equal(measured(reduced).areaM2,98.0);
+  Expect.that(Survey.setPath(first,0,ids.slice(1),true).isErr());
+  final restored = Survey.setPath(first,0,[],true).unwrap();
+  Expect.equal(measured(restored).areaM2,100.0);
+  Expect.equal(restored.binding.value.terrain[0].faces,first.binding.value.terrain[0].faces);
+  final next = archkit.SurveyImport.read(first,xml,"multi.xml").unwrap();
+  next.chooseSurface("Proposed");
+  final updated = Survey.prepare(next).unwrap();
+  Expect.equal(updated.binding.value.terrain[0].surveyExclusions,"");
+  Expect.equal(measured(updated).areaM2,100.0);
+}
+
+@:test function drawSurveyHoles():Void {
+  final base = linePlan("A 0 0 0\nB 10 0 0\nC 10 10 0\nD 0 10 0\nE 2 2 0\nF 4 2 0\nG 4 4 0\nH 2 4 0\nI 6 6 0\nJ 8 6 0\nK 8 8 0");
+  final ids = [for (p in measured(base).points) p.id];
+  final plot = Survey.setPath(base,-1,ids.slice(0,4)).unwrap();
+  final one = Survey.setPath(plot,0,ids.slice(4,8),true).unwrap();
+  final two = Survey.setPath(one,1,ids.slice(8),true).unwrap();
+  final copy = Plan.load(two.binding.document.source).unwrap();
+  final site = measured(copy);
+  function sample(t:Terrain,e:Float,n:Float):Null<Float>
+    return t.elevationAt(t.frame.x(e,n),t.frame.y(e,n));
+  Expect.equal(site.areaM2,94.0);
+  Expect.equal(site.exclusions.length,2);
+  Expect.equal(site.boundary.length,4);
+  Expect.equal(site.breaklines.length,0);
+  Expect.that(sample(site,3000,3000) == null);
+  Expect.that(sample(site,7500,6500) == null);
+  Expect.that(Math.abs(terrainkit.Earthworks.create(site,[],1000).unwrap().fillM3-94)<1e-8);
+  final remaining = measured(Survey.setPath(copy,0,[],true).unwrap());
+  Expect.equal(remaining.areaM2,98.0);
+  Expect.that(sample(remaining,3000,3000) != null);
+  Expect.that(sample(remaining,7500,6500) == null);
+  Expect.that(Survey.setPath(plot,0,ids.slice(4,6),true).isErr());
+  Expect.that(Survey.setPath(plot,0,[ids[4],ids[6],ids[5],ids[7]],true).isErr());
+  Expect.that(Survey.setPath(one,1,ids.slice(4,8),true).isErr());
+  Expect.that(Survey.setPath(one,-1,[],true).isErr());
+}
+
+@:test function landReimport():Void {
+  final plan = Plan.load(Embed.text("../../examples/land-surfaces.hxd")).unwrap();
+  final xml = Embed.text("../../examples/surfaces.landxml");
+  final same = archkit.SurveyImport.read(plan,xml,"surfaces.landxml").unwrap();
+  same.refresh();
+  Expect.that(same.candidate != null && same.status.contains("0 changed"));
+  final orphan = xml.replace('<P id="1">0 0 100</P>','<P id="1">0 0 100</P><P id="9">5 5 100</P>')
+    .replace('<F i="1">5 6 7</F>','<F i="1">5 6 9</F>');
+  final filtered = archkit.SurveyImport.read(plan,orphan,"surfaces.landxml").unwrap();
+  Expect.equal(measured(Survey.prepare(filtered).unwrap()).points.length,8);
+  final reordered = xml.replace("Existing","Second").replace("Proposed","Existing");
+  final restore = archkit.SurveyImport.read(plan,reordered,"surfaces.landxml").unwrap();
+  Expect.equal(restore.rows.length,4);
+  final dxf = Plan.load(Embed.text("../../examples/mapped-survey.hxd")).unwrap();
+  final switched = archkit.SurveyImport.read(dxf,xml,"surfaces.landxml").unwrap();
+  switched.chooseSurface("Existing");
+  final updated = Survey.prepare(switched).unwrap().binding.value.terrain[0];
+  Expect.equal(updated.importDXF.length,0);
+  Expect.equal(updated.importLandXML.length,1);
+  Expect.equal(updated.siteBoundary,"");
+  Expect.equal(updated.breaklines,"");
 }

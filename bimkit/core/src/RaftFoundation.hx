@@ -22,10 +22,12 @@ class RaftFoundation {
   public final footprint:Array<StripRect>;
   public final edges:Array<StripRect>;
   public final parts:Array<ConcreteBox> = [];
+  public final polygon:Null<PolygonMat>;
   public final area:Float;
   public final edgeArea:Float;
 
-  function new(spec:RaftSpec,top:Float,footprint:Array<StripRect>,edges:Array<StripRect>) {
+  function new(spec:RaftSpec,top:Float,footprint:Array<StripRect>,edges:Array<StripRect>,?polygon:PolygonMat) {
+    this.polygon = polygon;
     this.spec = spec;
     this.top = top;
     this.footprint = footprint;
@@ -41,8 +43,8 @@ class RaftFoundation {
       }
       return total;
     }
-    area = course(footprint,seat,top);
-    edgeArea = course(edges,bottom,seat);
+    area = polygon == null ? course(footprint,seat,top) : PolygonMat.pour(polygon.deck,seat,top,parts);
+    edgeArea = polygon == null || polygon.rim == null ? course(edges,bottom,seat) : PolygonMat.pour(polygon.rim,bottom,seat,parts);
   }
 
   public function volume():Float return area*spec.thickness+edgeArea*spec.edgeDrop;
@@ -50,6 +52,7 @@ class RaftFoundation {
   public function key():String {
     final values:Array<Float> = [];
     for (p in parts) for (v in [p.west,p.south,p.bottom,p.east,p.north,p.top]) values.push(v);
+    for (p in parts) if (p.path != null) for (v in p.path) { values.push(v.x); values.push(v.y); }
     return "raft:"+values.join("/");
   }
 
@@ -59,6 +62,11 @@ class RaftFoundation {
       || spec.edgeWidth < 0 || spec.edgeDrop < 0 || (spec.edgeDrop > 0 && spec.edgeWidth == 0)
       || top-spec.thickness-spec.edgeDrop < -2147483648.0) return Err("Invalid raft dimensions or level");
     final margin = spec.projection*1.0;
+    if (level.polygons.length > 0) {
+      if (level.spaces.length > 0) return Err("Use a separate level for polygon rafts");
+      final mat = try PolygonMat.resolve(level.polygons,margin,spec.edgeDrop == 0 ? 0 : spec.edgeWidth);
+      return Ok(new RaftFoundation(spec,top,[],[],mat));
+    }
     final rooms:Array<StripRect> = [];
     for (space in level.spaces) for (p in space.parts) {
       final r = new StripRect(p.x-margin,p.y-margin,p.east()+margin,p.north()+margin);

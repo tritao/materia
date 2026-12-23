@@ -53,6 +53,39 @@ class AnchorGeometry {
     return foundation(panel,panel.thickness,[for (a in anchors) {x:a.x-p.x,y:a.y-p.y}]);
   }
 
+  /** The BIM foundation origin is (0,0,bottom). Fuse the courses before
+      drilling so a bore can cross a band seam or enter a raft downstand. */
+  public static function drilledSupport(s:framingkit.FoundationSupport,anchors:Array<BaseAnchor>):Part {
+    final courses:Array<Part>=[];
+    defer close(courses);
+    var volume=0.0;
+    for (box in s.boxes) {
+      if (box.path!=null) throw new Exception("Unsupported polygon anchor course");
+      final block=Part.box(box.east-box.west,box.north-box.south,box.top-box.bottom,Min,Min,Min);
+      defer block.close();
+      courses.push(block.translated(new cadkit.modeling.Vector(box.west,box.south,box.bottom-s.bottom)));
+      volume+=box.volume();
+    }
+    final stock=Part.fuseAll(courses);
+    defer stock.close();
+    final tools:Array<Part>=[];
+    defer close(tools);
+    final z=s.top-s.bottom;
+    for (a in anchors) {
+      if (a.supportId!=s.id || !s.covers(a.x,a.y)) throw new Exception('Invalid concrete support for ${a.id}');
+      tools.push(Part.cylinderSpan(BaseAnchor.bit/2,z-BaseAnchor.drillDepth,z+1,a.x,a.y));
+    }
+    final cut=stock.subtractAll(tools);
+    defer cut.close();
+    final net=cut.refined();
+    final expected=volume-tools.length*Math.PI*BaseAnchor.bit*BaseAnchor.bit/4*BaseAnchor.drillDepth;
+    if (!Math.isFinite(net.volume()) || Math.abs(net.volume()-expected)>0.01) {
+      net.close();
+      throw new Exception("Incomplete or overlapping foundation bores");
+    }
+    return net;
+  }
+
   public static function floorBase(floor:framingkit.ResolvedFraming.ResolvedFloorFraming):Part
     return foundation(floor.panel,floor.panel.floorFoundation,[for (a in floor.foundations) {x:a.x,y:a.y}]);
 

@@ -19,6 +19,11 @@ class CassetteGeometry {
     defer head.close();
     final tail = Part.cylinderSpan(radius,-r.back-h,-r.back);
     defer tail.close();
+    if (r.junctionShim > 0) {
+      final shim = Part.cylinderSpan(radius,r.jointOffset < 0 ? -r.junctionShim : 0,r.jointOffset < 0 ? 0 : r.junctionShim);
+      defer shim.close();
+      return Part.fuseAll([shank,head,tail,shim]);
+    }
     if (r.spacer == 0) return Part.fuseAll([shank,head,tail]);
     final collar = Part.cylinderSpan(radius,-r.spacer,0);
     defer collar.close();

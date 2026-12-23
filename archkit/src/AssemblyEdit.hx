@@ -1,9 +1,9 @@
 package archkit;
 
-import std.json.Json;
-import std.expression.Value;
-import std.document.StructureEdit;
 import std.document.Block;
+import std.document.StructureEdit;
+import std.expression.Value;
+import std.json.Json;
 
 /** Assembly and layer IDs survive renames and reordering. Resolve the whole
     building before publishing a change to any of the shared users. */
@@ -27,7 +27,25 @@ class AssemblyEdit {
 
   public static function users(plan:Plan, id:String):Int {
     var count = 0;
-    for (level in plan.binding.value.level) if (level.slabAssembly == id) count++;
+    for (level in plan.binding.value.level) {
+      if (level.slabAssembly == id) count++;
+      for (room in level.space) {
+        if (room.floorFinish == id) count++;
+        if (room.ceilingAssembly == id) count++;
+        if (room.skirtingAssembly == id) count++;
+      }
+      for (room in level.room) {
+        if (room.floorFinish == id) count++;
+        if (room.ceilingAssembly == id) count++;
+        if (room.skirtingAssembly == id) count++;
+      }
+      for (room in level.polygonRoom) {
+        if (room.floorFinish == id) count++;
+        if (room.ceilingAssembly == id) count++;
+        if (room.skirtingAssembly == id) count++;
+      }
+    }
+    for (w in plan.binding.value.wall) for (deck in w.deck) if (deck.surface == id) count++;
     for (r in plan.building.roofs) if (r.spec.assembly?.id == id) count++;
     for (level in plan.levels) for (w in level.walls) if (w.assembly.id == id) count++;
     return count;
@@ -110,6 +128,45 @@ class AssemblyEdit {
     return Plan.resolve(try plan.binding.restructure([Delete(item)]));
   }
 
+  public static function ceilingHeight(plan:Plan,room:String,mm:Float):Result<Plan,String>
+    return roomHeight(plan,room,mm,false);
+
+  public static function roomHeight(plan:Plan,room:String,mm:Float,skirting:Bool):Result<Plan,String> {
+    final doc = plan.binding.document, block = doc.byId(room);
+    final name = skirting ? "skirtingHeight" : "ceilingHeight";
+    if (block == null || !(skirting ? plan.building.skirtings : plan.building.roomCeilings).exists(room)) return Err("Choose a room assembly first");
+    if (skirting && mm <= 0) return Err("Enter a positive skirting height");
+    if (!mm.isFinite() || mm < 0 || mm > 2147483647 || Math.round(mm) != mm) return Err("Enter whole millimetres or zero for automatic height");
+    final field = block.field(name);
+    if (field != null) switch field.expression {
+      case Decimal(_, _):
+      default: return Err("Edit the height formula in Code");
+    }
+    return switch doc.setField(block,name,Math.round(mm)+"mm") {
+      case Ok(next): Plan.load(next.source);
+      case Err(_): Err("Cannot update the height");
+    };
+  }
+
+  public static function assignFinish(plan:Plan,room:String,id:String,ceiling:Bool = false):Result<Plan,String>
+    return roomAssembly(plan,room,id,ceiling ? "ceilingAssembly" : "floorFinish");
+
+  public static function roomAssembly(plan:Plan,room:String,id:String,name:String):Result<Plan,String> {
+    if (!["floorFinish","ceilingAssembly","skirtingAssembly"].contains(name)) return Err("Unknown room assembly");
+    final doc = plan.binding.document, block = doc.byId(room);
+    if (block == null || !["space","room","polygonRoom"].contains(block.kind)) return Err("Select a room");
+    if (id != "") _ = try assembly(plan,id);
+    final field = block.field(name);
+    if (field != null) switch field.expression {
+      case Text(_):
+      default: return Err("Edit the assembly formula in Code");
+    }
+    return switch doc.setField(block,name,quote(id)) {
+      case Ok(next): Plan.load(next.source);
+      case Err(_): Err("Cannot update the room assembly");
+    };
+  }
+
   public static function assign(plan:Plan, target:String, id:String):Result<Plan,String> {
     final doc = plan.binding.document;
     _ = try assembly(plan,id);
@@ -132,15 +189,18 @@ class AssemblyEdit {
     return defineBoundary(plan,target,id);
   }
 
+  internal static function boundaryText(w:bimkit.core.Wall,key:String,id:String):String {
+    final assignment = id == "" ? "" : " assembly = " + quote(id);
+    final other = w.neighbor == "" ? "" : " neighbor = " + quote(w.neighbor);
+    return 'wall ${quote(w.label)} #$key { owner = ${quote(w.owner)} face = ${quote(w.face)}$other span = ${quote(WallIdentity.selector(w))}$assignment }';
+  }
+
   /** An omitted assembly keeps the boundary linked to the building default. */
   public static function defineBoundary(plan:Plan,target:String,id:String = ""):Result<Plan,String> {
     final doc = plan.binding.document;
     if (plan.wallBlock(target) != null) return Err("This wall already has a definition");
-    final assignment = id == "" ? "" : " assembly = " + quote(id);
     for (level in plan.levels) for (w in level.walls) if (w.id == target && !w.independent()) {
-      final key = Authoring.allocator(plan)();
-      final other = w.neighbor == "" ? "" : " neighbor = " + quote(w.neighbor);
-      final text = 'wall ${quote(w.label)} #$key { owner = ${quote(w.owner)} face = ${quote(w.face)}$other span = ${quote(WallIdentity.selector(w))}$assignment }';
+      final text = boundaryText(w,Authoring.allocator(plan)(),id);
       return Plan.resolve(try plan.binding.restructure([Insert(doc.roots[0],text)]));
     }
     return Err("Select a wall, roof or floor");

@@ -236,6 +236,16 @@ class PlanTransform {
     for (room in level.polygons) if (ids.contains(room.id)) for (p in room.corners) {
       final at = point(p.x,p.y,room.id);
       position(p.id,at.x,at.y);
+      if (copy && p.bearingSpans != "") {
+        final spans:Array<String> = [];
+        for (pair in p.bearingSpans.split(",")) {
+          final parts = pair.split(":");
+          final peer = copies.get(parts[0]);
+          if (peer == null) return Err("Include adjacent rooms with bearing overrides");
+          spans.push(peer+":"+parts[1]);
+        }
+        put(p.id,"bearingSpans",quote(spans.join(",")));
+      }
     }
     for (spec in plan.binding.value.level) if (spec.header.id == level.id) for (p in spec.partition) {
       final id = try Plan.identity(p.header);
@@ -259,6 +269,7 @@ class PlanTransform {
         roots.push(block);
         reserve(block,fresh);
       }
+      final vertical = w.face == "east" || w.face == "west";
       final side = face(w.face);
       // Shared walls are authored by the room on the west or south.
       final swap = w.neighbor != "" && (side == "west" || side == "south");
@@ -275,6 +286,7 @@ class PlanTransform {
       final resolved = level.walls.find(item -> item.id == id);
       if (resolved != null) {
         try orientWall(plan,resolved,swap);
+        if (reversed(vertical)) for (deck in w.deck) put(try Plan.identity(deck.header),"along",(resolved.length-deck.along.amount-deck.width.amount)+"mm");
       }
     }
     if (copy) {

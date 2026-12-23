@@ -12,6 +12,11 @@ struct PartInput {
 }
 
 struct SpaceInput {
+  public final floorFinish:String;
+  public final ceilingAssembly:String;
+  public final ceilingHeight:Quantity;
+  public final skirtingAssembly:String;
+  public final skirtingHeight:Quantity;
   public final part:Array<PartInput>;
   public final header:BlockHeader;
   public final number:String;
@@ -66,6 +71,11 @@ struct BaseRunInput {
 }
 
 struct RoomInput {
+  public final floorFinish:String;
+  public final ceilingAssembly:String;
+  public final ceilingHeight:Quantity;
+  public final skirtingAssembly:String;
+  public final skirtingHeight:Quantity;
   public final header:BlockHeader;
   public final number:String;
   public final use:String;
@@ -109,6 +119,8 @@ struct WallDistanceInput {
 }
 
 struct CornerInput {
+  public final bearingSpans:String;
+  public final bearing:String;
   public final lengthLock:Quantity;
   public final angleLock:Float;
   public final door:Array<DoorInput>;
@@ -119,6 +131,11 @@ struct CornerInput {
 }
 
 struct PolygonRoomInput {
+  public final floorFinish:String;
+  public final ceilingAssembly:String;
+  public final ceilingHeight:Quantity;
+  public final skirtingAssembly:String;
+  public final skirtingHeight:Quantity;
   public final corner:Array<CornerInput>;
   public final header:BlockHeader;
   public final thickness:Quantity;
@@ -272,14 +289,55 @@ struct PlatformInput {
   public final platformEdge:String;
   public final platformBatter:Float;
   public final wallThickness:Quantity;
+  public final wallBase:Bool;
+  public final wallBaseThickness:Quantity;
+  public final wallToe:Quantity;
+  public final wallHeel:Quantity;
+}
+
+struct DxfLayerInput {
+  public final header:BlockHeader;
+  public final role:String;
+}
+
+struct DxfImportInput {
+  public final header:BlockHeader;
+  public final units:String;
+  public final skipDuplicates:Bool;
+  public final mappedBoundary:Bool;
+  public final mappedBreaklines:Bool;
+  public final dxfLayer:Array<DxfLayerInput>;
+}
+
+struct BenchmarkInput {
+  public final header:BlockHeader;
+  public final easting:Quantity;
+  public final northing:Quantity;
+  public final elevation:Quantity;
+}
+
+struct LandImportInput {
+  public final header:BlockHeader;
+  public final surface:String;
+  public final units:String;
+  public final mappedBoundary:Bool;
+  public final mappedBreaklines:Bool;
 }
 
 struct TerrainInput {
+  public final importLandXML:Array<LandImportInput>;
+  public final surveyExclusions:String;
+  public final importDXF:Array<DxfImportInput>;
+  public final benchmark:Array<BenchmarkInput>;
   public final platform:Array<PlatformInput>;
   public final header:BlockHeader;
   public final showRunoff:Bool;
   public final drainOutlets:String;
   public final drainChannels:String;
+  public final cutChannels:Bool;
+  public final channelWidth:Quantity;
+  public final channelDepth:Quantity;
+  public final channelBatter:Float;
   public final earthworkStage:String;
   public final excavate:Bool;
   public final clearance:Quantity;
@@ -296,10 +354,18 @@ struct TerrainInput {
   public final platformEdge:String;
   public final platformBatter:Float;
   public final wallThickness:Quantity;
+  public final wallBase:Bool;
+  public final wallBaseThickness:Quantity;
+  public final wallToe:Quantity;
+  public final wallHeel:Quantity;
   public final pitBatter:Float;
+  public final buildingX:Quantity;
+  public final buildingY:Quantity;
+  public final buildingAngle:Float;
   public final gridAngle:Float;
   public final crs:String;
   public final faces:String;
+  public final parcel:String;
   public final siteBoundary:String;
   public final breaklines:String;
   public final originE:Quantity;
@@ -437,6 +503,7 @@ struct RoofInput {
   public final thickness:Quantity;
   public final overhang:Quantity;
   public final gutter:String;
+  public final scupperEdge:String;
   public final gutterWidth:Quantity;
   public final gutterDepth:Quantity;
   public final gutterMaterial:String;
@@ -444,6 +511,11 @@ struct RoofInput {
   public final downpipeSize:Quantity;
   public final downpipeInset:Quantity;
   public final downpipeMaterial:String;
+  public final parapet:Bool;
+  public final parapetHeight:Quantity;
+  public final parapetThickness:Quantity;
+  public final parapetMaterial:String;
+  public final parapetOpen:String;
   public final fascia:Bool;
   public final fasciaThickness:Quantity;
   public final fasciaDrop:Quantity;
@@ -554,7 +626,23 @@ struct LayerInput {
   public final thickness:Quantity;
 }
 
+struct DeckInput {
+  public final header:BlockHeader;
+  public final kind:String;
+  public final along:Quantity;
+  public final width:Quantity;
+  public final depth:Quantity;
+  public final thickness:Quantity;
+  public final drop:Quantity;
+  public final surface:String;
+  public final guard:String;
+  public final guardHeight:Quantity;
+  public final guardThickness:Quantity;
+  public final postSpacing:Quantity;
+}
+
 struct WallInput {
+  public final deck:Array<DeckInput>;
   public final header:BlockHeader;
   public final owner:String;
   public final face:String;

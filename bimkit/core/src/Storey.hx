@@ -22,6 +22,7 @@ struct Storey {
   public final ceilings:Array<Slab> = [];
 
   public final frameFixings:Array<FrameFixing> = [];
+  public final decks:Array<ExteriorDeck> = [];
 
   public function horizontalPanels():Array<Slab> return ceilings.length == 0 ? slabs : slabs.concat(ceilings);
 

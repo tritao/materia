@@ -13,11 +13,13 @@ class QuantityExport {
 
   public static function csv(summary:QuantitySummary, ?columns:Array<String>):String {
     final keys = columns ?? ["name","elements","area","projected","surface","volume","mass"];
+    if (columns == null && summary.total.lengthM > 0) keys.insert(2,"length");
     final header = ["Key","Material ID"];
     for (key in keys) header.push(switch key {
       case "name": "Name";
       case "elements": "Elements";
       case "area": "Net layer area (m2)";
+      case "length": "Skirting (m)";
       case "projected": "Roof projected (m2)";
       case "surface": "Roof surface (m2)";
       case "volume": "Volume (m3)";
@@ -30,12 +32,13 @@ class QuantityExport {
       final values = [field(row.key),field(row.material)];
       for (key in keys) values.push(switch key {
         case "name": field(row.name);
-        case "elements": '${row.elements.length}';
-        case "area": '${row.netLayerM2}';
-        case "projected": '${row.roofProjectedM2}';
-        case "surface": '${row.roofSurfaceM2}';
-        case "volume": '${row.volumeM3}';
-        case "mass": row.complete ? '${row.knownKg}' : "";
+        case "elements": Std.string(row.elements.length);
+        case "area": Std.string(row.netLayerM2);
+        case "length": Std.string(row.lengthM);
+        case "projected": Std.string(row.roofProjectedM2);
+        case "surface": Std.string(row.roofSurfaceM2);
+        case "volume": Std.string(row.volumeM3);
+        case "mass": row.complete ? Std.string(row.knownKg) : "";
         default: throw new Exception('Unknown schedule column "$key"');
       });
       values.push(row.material == "" ? "Unlinked" : row.complete ? "OK" : "Unknown density");

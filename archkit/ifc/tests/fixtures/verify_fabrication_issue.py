@@ -147,7 +147,8 @@ def verify_cassettes(model, panels, takeoff):
         host = p["cassette"]
         x, y, n, origin = (vector(key) for key in ("x", "y", "n", "origin"))
         np.testing.assert_allclose(np.cross(x, y), n, atol=1e-8)
-        assert n[2] > 0 and p["edges"] == "RAKE/RAKE/EAVE/RIDGE"
+        assert n[2] > 0 and y[2] > 0
+        assert p["edges"] == ("RAKE/RAKE/EAVE/RIDGE" if p["neighbor"] else "RAKE/RAKE/EAVE/HIGH")
         frame = np.eye(4)
         frame[:3, :3] = np.column_stack([x, y, n])
         frame[:3, 3] = origin / 1000
@@ -170,9 +171,12 @@ def verify_cassettes(model, panels, takeoff):
         frame[:3, 3] -= n * float(p["depth_mm"]) / 1000
         frames[host] = frame
     for host, (start, end, neighbor) in ridges.items():
-        other_start, other_end, back = ridges[neighbor]
-        assert back == host
-        np.testing.assert_allclose([start, end], [other_end, other_start], atol=0.001)
+        if neighbor:
+            other_start, other_end, back = ridges[neighbor]
+            assert back == host
+            np.testing.assert_allclose([start, end], [other_end, other_start], atol=0.001)
+        else:
+            assert sum(k.rsplit("/", 1)[0] == host.rsplit("/", 1)[0] for k in ridges) == 1
         row, = [r for r in takeoff if r["wall"] == host and r["material"] == "EPS"]
         assert int(row["pieces"]) == len(totals[host])
         assert math.isclose(float(row["volume_m3"]), sum(totals[host]), abs_tol=1e-8)
@@ -236,22 +240,31 @@ def verify_lattices(members, machining, takeoff, frames, joints):
                 span = float(row["strip_width_mm"])
                 np.testing.assert_allclose(local.min(axis=0), [x, y-span/2, -gauge], atol=0.001)
                 np.testing.assert_allclose(local.max(axis=0), [x+length, y+span/2, 0], atol=0.001)
-                chords = {tag for tag in members if tag.startswith(row["wall"]+"/lattice/") and tag.endswith("/bottom-track")}
+                center = x + length / 2
+                chords = {key for key, entries in groups.items()
+                          if key.startswith(row["wall"]+"/lattice/") and key.endswith("/bottom-track")
+                          and 0 <= center - float(entries[0]["along_mm"]) <= float(entries[0]["length_mm"])}
                 assert len(rows)-1 == len(chords)
                 assert {row["wall"]+"/"+r["fastener"].split(row["member"]+"/")[1]+"/bottom-track"
                         for r in rows[1:]} == chords
                 volume = get_psets(member)["Qto_MateriaPart"]["NetVolume"]
                 assert math.isclose(volume, (span*length-len(chords)*math.pi*2.55**2)*gauge/1e9, abs_tol=1e-9)
                 continue
+            if row["role"] in ("uplift-tie", "eave-seat"):
+                high = not section["neighbor"] and y > width / 2
+                bearing = float(section["high_bearing_row_mm" if high else "bearing_row_mm"])
+                upper, = [r["fastener"] for r in rows if r["fastener"].endswith("/upper")]
+                chord = "/lattice/end/bottom-track" if high else "/lattice/start/bottom-track"
+                assert any(r["fastener"] == upper for r in groups[row["wall"] + chord])
             if row["role"] == "uplift-tie":
                 assert row["operation"] == "FOLD_FLANGE"
-                assert math.isclose(float(row["fold_inside_deg"]), 90 + angle)
+                assert math.isclose(float(row["fold_inside_deg"]), 90 - angle if high else 90 + angle)
                 assert row["member"].split("/")[1] == row["bay_end"]
                 assert sum(r["operation"] == "CONNECTION_HOLE" for r in rows) == 2
                 np.testing.assert_allclose([local[:, 0].min(), local[:, 0].max(), local[:, 2].max()],
                                            [x, x + length, 0], atol=0.001)
                 top = local[np.abs(local[:, 2]) < 0.001, 1]
-                np.testing.assert_allclose(top.max(), float(section["bearing_row_mm"]) + 40, atol=0.001)
+                np.testing.assert_allclose(top.min() if high else top.max(), bearing + (50 if high else 40), atol=0.001)
                 volume = get_psets(member)["Qto_MateriaPart"]["NetVolume"]
                 gross = length * gauge * float(row["strip_width_mm"]) / 1e9
                 assert math.isclose(volume, gross - 2 * math.pi * 2.55**2 * gauge / 1e9, abs_tol=1e-9)
@@ -263,7 +276,6 @@ def verify_lattices(members, machining, takeoff, frames, joints):
                 assert row["operation"] == "FOLD_SEAT"
                 assert row["member"].split("/")[1] == row["bay_end"]
                 assert math.isclose(float(row["operation_length_mm"]), length)
-                bearing = float(section["bearing_row_mm"])
                 np.testing.assert_allclose([local[:, 0].min(), local[:, 0].max(), local[:, 2].max()],
                                            [x, x + length, 0], atol=0.001)
                 top = local[np.abs(local[:, 2]) < 0.001, 1]
@@ -318,12 +330,24 @@ def verify_lattices(members, machining, takeoff, frames, joints):
                 volume = get_psets(member)["Qto_MateriaPart"]["NetVolume"]
                 assert math.isclose(float(item["volume_m3"]), volume, abs_tol=1e-8)
                 continue
-            assert distances.max() <= -2 + 0.001, tag
+            if section["neighbor"]:
+                assert distances.max() <= -2 + 0.001, tag
+            else:
+                assert local[:, 1].max() <= width + 0.001, tag
+                if section["high_bearing_row_mm"]:
+                    seat = width - float(section["high_bearing_row_mm"]) - 90
             if row["member"] == "lattice/end/top-track":
                 np.testing.assert_allclose(local[:, 1].max(), width - seat, atol=0.001)
         web, _, _, gauge = CHANNELS[row["profile"]]
         key = (row["wall"], row["profile"])
         weights.setdefault(key, []).append(length * (web + 98) * gauge * 7850 / 1e9)
+        if row["role"] == "opening-header":
+            assert row["member"].split("/")[1] == row["bay_end"]
+            assert len(rows) >= 4 and all(r["operation"] == "CONNECTION_HOLE" for r in rows)
+            assert sum("/lattice/trimmer/" in r["fastener"] for r in rows) == 4
+            np.testing.assert_allclose(local.min(axis=0), [x, y-length/2, -41], atol=0.001)
+            np.testing.assert_allclose(local.max(axis=0), [x+web, y+length/2, 0], atol=0.001)
+            continue
         if row["role"] == "diagonal-brace":
             assert member.PredefinedType == "BRACE"
             assert [(r["operation"], r["reversed"]) for r in rows[:2]] == [("CHAMFER", "false"), ("CHAMFER", "true")]
@@ -349,7 +373,7 @@ def verify_lattices(members, machining, takeoff, frames, joints):
         np.testing.assert_allclose(local.min(axis=0), [x0, y - web / 2, z0], atol=0.001)
         np.testing.assert_allclose(local.max(axis=0), [x1, y + web / 2, z1], atol=0.001)
     for host, section in joints.items():
-        if section.get("bearing_row_mm"):
+        if section.get("bearing_row_mm") or section.get("high_bearing_row_mm"):
             if "fold_inside_deg" in machining[0]:
                 ties = [r for r in takeoff if r["wall"] == host and r["specification"] == "Uplift tie"]
                 assert sum(int(r["pieces"]) for r in ties) == len(tie_totals[host])
@@ -416,6 +440,7 @@ def verify_fasteners(model, members, machining, takeoff, anchors):
     from ifcopenshell.util.placement import get_local_placement
 
     pairs = defaultdict(list)
+    nested_hosts = {r["wall"] for r in machining if r.get("profile") == "U153S41"}
     for row in machining:
         if row["operation"] == "CONNECTION_HOLE" or (row["operation"] == "FLANGE_DIMPLE" and row.get("fastener")):
             pairs[row["fastener"]].append(row)
@@ -430,7 +455,11 @@ def verify_fasteners(model, members, machining, takeoff, anchors):
         floor_base = base and base["mode"] == "floor-foundation"
         beam = base and base["mode"] in ("concreteBeam", "dowelledBeam")
         hanger = base and base["mode"] == "hanger"
-        concrete = base and (floor_base or beam or base["mode"] == "foundation")
+        perimeter = base and base["mode"] in ("strip", "raft")
+        concrete = base and (floor_base or beam or perimeter or base["mode"] == "foundation")
+        if perimeter:
+            assert base["panel"] == base["storey"] + ":derived:" + base["mode"]
+            assert base["support"] == "concrete" and float(base["hole_mm"]) == 12
         gap = 25 if floor_base and base["track"].startswith("lattice/") else 0
         parent = pin.Decomposes[0].RelatingObject
         floor = "/fastener/lattice/" in pin.Tag and "/cassette/" not in pin.Tag
@@ -506,6 +535,13 @@ def verify_fasteners(model, members, machining, takeoff, anchors):
         assert math.isclose(diameter, 10 if concrete or hanger else 4 if small else 4.8)
         head_radius, head_height = (4, 1.2) if small else (4.5, 1.5)
         spec = f"Rivet {diameter:g} mm grip {pin.NominalLength * 1000:g} mm"
+        nested_return = wall_joint and not splice and peer in nested_hosts
+        if nested_return:
+            returning, = [r for r in pairs[pin.Tag] if r["wall"] == owner]
+            backing, = [r for r in pairs[pin.Tag] if r["wall"] == peer]
+            assert backing["profile"] == "C150S41"
+            clearance = (153 - 150) / 2
+            spec += f" with {clearance:g} mm junction spacer OD {2*head_radius:g} mm"
         if flange:
             profiles = {r["profile"] for r in pairs[pin.Tag]}
             if "U153S41" in profiles:
@@ -569,6 +605,8 @@ def verify_fasteners(model, members, machining, takeoff, anchors):
             brace, = [r for r in holes if r["role"] == "diagonal-brace"]
             lower = pin.Tag.endswith("/start") == (float(brace["brace_rise_mm"]) > 0)
             assert {r["member"] for r in holes} == {brace["member"], brace["panel"] + ("/bottom-track" if lower else "/top-track")}
+        if "/fastener/opening-header/" in pin.Tag:
+            assert {r["role"] for r in holes} == {"opening-header", "bottom-track"}
         if "/fastener/transverse-strap/" in pin.Tag:
             assert {r["role"] for r in holes} == {"transverse-strap", "bottom-track"}
         if "/uplift-tie/" in pin.Tag:
@@ -624,6 +662,22 @@ def verify_fasteners(model, members, machining, takeoff, anchors):
             for z in [gauge,gauge/2,0,-spacer,-spacer-gauge,-spacer-gauge-head_height]:
                 assert np.any(np.abs(head-z)<0.001), (pin.Tag, z)
             continue
+        if nested_return:
+            # Infer the shim orientation from the end stud and the drilling axis.
+            direction = 1 if returning["member"] == "end-start" else -1
+            sign = direction * float(returning["axis_x"])
+            front = CHANNELS[returning["profile"]][3]
+            back = CHANNELS[backing["profile"]][3]
+            expected_ends = [(-back-clearance, -clearance), (0, front)]
+            if sign < 0:
+                expected_ends = [(-hi, -lo) for lo, hi in reversed(expected_ends)]
+            np.testing.assert_allclose(ends, expected_ends, atol=0.001)
+            np.testing.assert_allclose(pin.NominalLength*1000, front+back+clearance, atol=0.001)
+            points = np.asarray(pin.Representation.Representations[0].Items[0].Coordinates.CoordList)*1000
+            rings = points[np.abs(np.linalg.norm(points[:, :2], axis=1)-head_radius)<0.001, 2]
+            for z in [0, -sign*clearance, sign*(front+head_height), -sign*(clearance+back+head_height)]:
+                assert np.any(np.abs(rings-z)<0.001), (pin.Tag, z)
+            continue
         np.testing.assert_allclose([a[1] for a in ends[:-1]], [b[0] for b in ends[1:]], atol=0.001)
         np.testing.assert_allclose(ends[2 if double_web else count//2][0], 0, atol=0.001)
         np.testing.assert_allclose(ends[-1][1]-ends[0][0], pin.NominalLength * 1000, atol=0.001)
@@ -632,9 +686,47 @@ def verify_fasteners(model, members, machining, takeoff, anchors):
     assert not anchors and not pairs and expected == actual
 
 
+def verify_roof_openings(openings, panels, machining):
+    headers = {(r["wall"], r["bay_end"], r["member"]): r
+               for r in machining if r["role"] == "opening-header"}
+    assert len(headers) == 2 * len(openings)
+    for cut in openings:
+        host, key = cut["cassette"], cut["opening"]
+        left, right, low, high, start, end = (float(cut[k + "_mm"]) for k in (
+            "clear_left", "clear_right", "clear_low", "clear_high", "left_header_outer", "right_header_outer"))
+        assert start + 90 <= left + 0.001 and end - 90 >= right - 0.001
+        for side, x in (("left", start), ("right", end - 90)):
+            header = headers.pop((host, key, f"opening-header/{key}/{side}"))
+            assert math.isclose(float(header["along_mm"]), x, abs_tol=0.001)
+            assert math.isclose(float(header["offset_y_mm"]), (low + high) / 2, abs_tol=0.001)
+            assert math.isclose(float(header["length_mm"]), high - low + 380, abs_tol=0.001)
+        for p in panels:
+            if p["cassette"] != host:
+                continue
+            x, y, w, h = (float(p[k]) for k in ("x_mm", "y_mm", "panel_length_mm", "panel_width_mm"))
+            assert x+w <= left+0.001 or x >= right-0.001 or y+h <= low+0.001 or y >= high-0.001
+        for row in machining:
+            if row["wall"] != host or row["role"] != "bottom-track":
+                continue
+            x, y, w = (float(row[k]) for k in ("along_mm", "offset_y_mm", "length_mm"))
+            assert x+w <= left+0.001 or x >= right-0.001 or y+45 <= low+0.001 or y-45 >= high-0.001
+    for host in {cut["cassette"] for cut in openings}:
+        pieces = [p for p in panels if p["cassette"] == host]
+        p = pieces[0]
+        gross = float(p["length_mm"]) * (float(p["width_mm"]) - float(p["eps_trim_mm"]))
+        removed = sum((float(c["clear_right_mm"]) - float(c["clear_left_mm"])) *
+                      (float(c["clear_high_mm"]) - float(c["clear_low_mm"])) for c in openings if c["cassette"] == host)
+        net = sum(float(p["panel_length_mm"])*float(p["panel_width_mm"]) for p in pieces)
+        assert math.isclose(net, gross - removed, abs_tol=0.001)
+
+
 def verify(path, fasteners=None):
     with ZipFile(path) as issue:
         assert issue.testzip() is None
+        openings = []
+        if "roof-openings.csv" in issue.namelist():
+            openings = list(csv.DictReader(io.StringIO(issue.read("roof-openings.csv").decode())))
+            assert openings
         panels = []
         if "cassettes.csv" in issue.namelist():
             panels = list(csv.DictReader(io.StringIO(issue.read("cassettes.csv").decode())))
@@ -653,7 +745,7 @@ def verify(path, fasteners=None):
         assert audit.fieldnames == ["severity", "code", "host", "member", "connection", "detail"]
         findings = list(audit)
         assert not [r for r in findings if r["severity"] == "error"]
-        assert set(issue.namelist()) - {"dowels.csv", "cassettes.csv", "anchors.csv", "connection-audit.csv"} == {
+        assert set(issue.namelist()) - {"dowels.csv", "roof-openings.csv", "cassettes.csv", "anchors.csv", "connection-audit.csv"} == {
             "elevations.pdf", "cut-list.csv", "machining.csv", "material-takeoff.csv", "building.ifc"
         }
         assert issue.read("elevations.pdf").startswith(b"%PDF-")
@@ -698,10 +790,13 @@ def verify(path, fasteners=None):
     verify_stock(cuts, takeoff)
     verify_floors(members, machining, takeoff)
     frames = verify_cassettes(model, panels, takeoff)
+    verify_roof_openings(openings, panels, machining)
     joints = {p["cassette"]: p for p in panels if "setback_mm" in p}
     for host, section in joints.items():
         for role in ("ridge-track", "ridge-closure"):
-            assert host + "/" + role in members
+            assert (host + "/" + role in members) == bool(section["neighbor"])
+        if not section["neighbor"]:
+            assert all(float(section[k]) == 0 for k in ("setback_mm", "eps_trim_mm", "leg_mm"))
         eps_end = max(float(p["y_mm"]) + float(p["panel_width_mm"]) for p in panels if p["cassette"] == host)
         assert math.isclose(eps_end, float(section["width_mm"]) - float(section["eps_trim_mm"]))
     verify_lattices(members, machining, takeoff, frames, joints)

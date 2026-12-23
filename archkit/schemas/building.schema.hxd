@@ -7,10 +7,14 @@ schema "Building" {
   }
   block "terrain" {
     labels = 1
-    children = ["surveyPoint", "platform"]
+    children = ["surveyPoint", "platform", "importDXF", "importLandXML", "benchmark"]
     field "showRunoff" { type = "Bool" default = false }
     field "drainOutlets" { type = "String" default = "" }
     field "drainChannels" { type = "String" default = "" }
+    field "cutChannels" { type = "Bool" default = false }
+    field "channelWidth" { type = "quantity:length" default = 400mm }
+    field "channelDepth" { type = "quantity:length" default = 300mm }
+    field "channelBatter" { type = "Float" default = 0 }
     field "earthworkStage" { type = "String" default = "excavation" }
     field "excavate" { type = "Bool" default = false }
     field "clearance" { type = "quantity:length" default = 300mm }
@@ -27,10 +31,19 @@ schema "Building" {
     field "platformEdge" { type = "String" default = "vertical" }
     field "platformBatter" { type = "Float" default = 2 }
     field "wallThickness" { type = "quantity:length" default = 200mm }
+    field "wallBase" { type = "Bool" default = false }
+    field "wallBaseThickness" { type = "quantity:length" default = 250mm }
+    field "wallToe" { type = "quantity:length" default = 250mm }
+    field "wallHeel" { type = "quantity:length" default = 500mm }
     field "pitBatter" { type = "Float" default = 0 }
+    field "buildingX" { type = "quantity:length" default = 0mm }
+    field "buildingY" { type = "quantity:length" default = 0mm }
+    field "buildingAngle" { type = "Float" default = 0 }
     field "gridAngle" { type = "Float" default = 0 }
     field "crs" { type = "String" default = "" }
     field "faces" { type = "String" default = "" }
+    field "parcel" { type = "String" default = "" }
+    field "surveyExclusions" { type = "String" default = "" }
     field "siteBoundary" { type = "String" default = "" }
     field "breaklines" { type = "String" default = "" }
     field "originE" { type = "quantity:length" }
@@ -47,6 +60,35 @@ schema "Building" {
     field "platformEdge" { type = "String" default = "vertical" }
     field "platformBatter" { type = "Float" default = 2 }
     field "wallThickness" { type = "quantity:length" default = 200mm }
+    field "wallBase" { type = "Bool" default = false }
+    field "wallBaseThickness" { type = "quantity:length" default = 250mm }
+    field "wallToe" { type = "quantity:length" default = 250mm }
+    field "wallHeel" { type = "quantity:length" default = 500mm }
+  }
+  block "importLandXML" {
+    labels = 1
+    field "surface" { type = "String" }
+    field "units" { type = "String" default = "m" }
+    field "mappedBoundary" { type = "Bool" default = false }
+    field "mappedBreaklines" { type = "Bool" default = false }
+  }
+  block "importDXF" {
+    labels = 1
+    children = ["dxfLayer"]
+    field "units" { type = "String" default = "m" }
+    field "skipDuplicates" { type = "Bool" default = false }
+    field "mappedBoundary" { type = "Bool" default = false }
+    field "mappedBreaklines" { type = "Bool" default = false }
+  }
+  block "dxfLayer" {
+    labels = 1
+    field "role" { type = "String" }
+  }
+  block "benchmark" {
+    labels = 1
+    field "easting" { type = "quantity:length" }
+    field "northing" { type = "quantity:length" }
+    field "elevation" { type = "quantity:length" }
   }
   block "surveyPoint" {
     labels = 1
@@ -142,6 +184,7 @@ schema "Building" {
   block "roof" {
     labels = 1
     field "gutter" { type = "String" default = "none" }
+    field "scupperEdge" { type = "String" default = "auto" }
     field "gutterWidth" { type = "quantity:length" default = 140mm }
     field "gutterDepth" { type = "quantity:length" default = 90mm }
     field "gutterMaterial" { type = "String" default = "" }
@@ -149,6 +192,11 @@ schema "Building" {
     field "downpipeSize" { type = "quantity:length" default = 80mm }
     field "downpipeInset" { type = "quantity:length" default = 250mm }
     field "downpipeMaterial" { type = "String" default = "" }
+    field "parapet" { type = "Bool" default = false }
+    field "parapetHeight" { type = "quantity:length" default = 600mm }
+    field "parapetThickness" { type = "quantity:length" default = 150mm }
+    field "parapetMaterial" { type = "String" default = "" }
+    field "parapetOpen" { type = "String" default = "" }
     field "fascia" { type = "Bool" default = false }
     field "fasciaThickness" { type = "quantity:length" default = 20mm }
     field "fasciaDrop" { type = "quantity:length" default = 40mm }
@@ -225,6 +273,8 @@ schema "Building" {
     field "depth" { type = "quantity:length" }
   }
   block "corner" {
+    field "bearingSpans" { type = "String" default = "" }
+    field "bearing" { type = "String" default = "auto" }
     field "lengthLock" { type = "quantity:length" default = 0mm }
     field "angleLock" { type = "Float" default = 0 }
     children = ["door", "window"]
@@ -233,6 +283,11 @@ schema "Building" {
     field "y" { type = "quantity:length" }
   }
   block "polygonRoom" {
+    field "floorFinish" { type = "String" default = "" }
+    field "ceilingAssembly" { type = "String" default = "" }
+    field "ceilingHeight" { type = "quantity:length" default = 0mm }
+    field "skirtingAssembly" { type = "String" default = "" }
+    field "skirtingHeight" { type = "quantity:length" default = 100mm }
     labels = 1
     children = ["corner"]
     field "thickness" { type = "quantity:length" default = 200mm }
@@ -341,6 +396,11 @@ schema "Building" {
     field "length" { type = "quantity:length" }
   }
   block "room" {
+    field "floorFinish" { type = "String" default = "" }
+    field "ceilingAssembly" { type = "String" default = "" }
+    field "ceilingHeight" { type = "quantity:length" default = 0mm }
+    field "skirtingAssembly" { type = "String" default = "" }
+    field "skirtingHeight" { type = "quantity:length" default = 100mm }
     field "number" { type = "String" default = "" }
     labels = 1
     field "use" { type = "String" default = "room" }
@@ -389,6 +449,11 @@ schema "Building" {
     field "depth" { type = "quantity:length" }
   }
   block "space" {
+    field "floorFinish" { type = "String" default = "" }
+    field "ceilingAssembly" { type = "String" default = "" }
+    field "ceilingHeight" { type = "quantity:length" default = 0mm }
+    field "skirtingAssembly" { type = "String" default = "" }
+    field "skirtingHeight" { type = "quantity:length" default = 100mm }
     field "number" { type = "String" default = "" }
     children = ["part"]
     labels = 1
@@ -430,9 +495,23 @@ schema "Building" {
     field "material" { type = "String" default = "" }
     field "thickness" { type = "quantity:length" }
   }
+  block "deck" {
+    labels = 1
+    field "kind" { type = "String" default = "balcony" }
+    field "along" { type = "quantity:length" default = 0mm }
+    field "width" { type = "quantity:length" }
+    field "depth" { type = "quantity:length" }
+    field "thickness" { type = "quantity:length" default = 180mm }
+    field "drop" { type = "quantity:length" default = 0mm }
+    field "surface" { type = "String" default = "" }
+    field "guard" { type = "String" default = "auto" }
+    field "guardHeight" { type = "quantity:length" default = 1100mm }
+    field "guardThickness" { type = "quantity:length" default = 100mm }
+    field "postSpacing" { type = "quantity:length" default = 1000mm }
+  }
   block "wall" {
     labels = 1
-    children = ["steelMachining", "panelBreak", "backingStud", "moveStud", "suppressStud", "door", "window"]
+    children = ["deck", "steelMachining", "panelBreak", "backingStud", "moveStud", "suppressStud", "door", "window"]
     field "steelRoofHead" { type = "Bool" default = false }
     field "bearing" { type = "String" default = "auto" }
     field "steelBase" { type = "String" default = "none" }

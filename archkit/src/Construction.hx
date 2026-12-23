@@ -303,7 +303,7 @@ internal class Construction {
           bearing = w.bearing;
           if (w.open) {
             if (bearing == "yes") return Err("An open boundary cannot be load-bearing");
-            if (w.assembly != "" || w.window.length + w.door.length > 0)
+            if (w.assembly != "" || w.window.length + w.door.length + w.deck.length > 0)
               return Err('Open boundary #$wallId cannot have an assembly or openings');
             if (w.steelMachining.length + w.panelBreak.length + w.backingStud.length + w.moveStud.length + w.suppressStud.length > 0 || w.steelPreset != "" || w.steelTrack != "" || w.steelExterior != "" || w.steelRoofHead || w.steelBase != "none" || rules != null || straps != null)
               return Err('Open boundary #$wallId cannot have steel framing settings');
@@ -389,7 +389,7 @@ internal class Construction {
           final corners:Array<bimkit.core.PolygonRoom.Corner> = [];
           for (c in poly.corner) {
             final key = try Plan.identity(c.header);
-            corners.push(new bimkit.core.PolygonRoom.Corner(key,c.header.labels[0],try Plan.mm(c.x,key),try Plan.mm(c.y,key)));
+            corners.push(new bimkit.core.PolygonRoom.Corner(key,c.header.labels[0],try Plan.mm(c.x,key),try Plan.mm(c.y,key),c.bearing,c.bearingSpans));
           }
           final room = try bimkit.core.PolygonRoom.create(try Plan.identity(poly.header),poly.header.labels[0],corners,
             poly.thickness.amount,level.elevation,clear,level.slab,level.slabAssembly);
@@ -423,6 +423,10 @@ internal class Construction {
         } catch (error:Exception) return Err(error.message);
       }
       if (level.id != deferRooms) try Enclosure.resolve(storey, level.rooms);
+      if (sourceLevel != null) {
+        _ = try FloorFinishes.placeDoors(storey,sourceLevel,assemblies);
+        _ = try DeckLayout.add(storey,input,sourceLevel,assemblies);
+      }
       if (level.slab > 0) for (space in storey.spaces) for (p in space.parts) {
         final panel = new Slab("slab-" + p.id, space, level.slab, p, level.slabAssembly, level.floorProfile,
           level.joistSpacing, level.latticePattern, level.latticeDepth, level.braceSpacing, floorFoundation:level.floorFoundation, turned:sourceLevel?.joistAxis == "x");
@@ -516,20 +520,25 @@ internal class Construction {
       final st = try Plan.mm(r.soffitThickness,key+".soffitThickness",true);
       if (drop < 0) return Err("Fascia drop cannot be negative");
       var trim:Null<bimkit.core.RoofTrim.TrimSpec> = null;
-      if (!["none","rectangular","half-round"].contains(r.gutter)) return Err('Unknown gutter on roof #$key');
+      if (!["none","rectangular","half-round","scupper"].contains(r.gutter)) return Err('Unknown gutter on roof #$key');
       if (!["none","auto","start","end"].contains(r.downpipe)) return Err('Unknown downpipe position on roof #$key');
-      if (r.fascia || r.soffit != "none" || r.gutter != "none") {
+      if (r.parapet || r.fascia || r.soffit != "none" || r.gutter != "none") {
         function board(label:String,t:Int,value:String):Layer {
           final id = key + "-" + label.toLowerCase();
           final link = links.get(value);
           return link == null ? new Layer(id,label,t) : new Layer(id,link.definition.name,t,definition:link.definition,origin:link.ref.origin);
         }
+        if (r.gutter == "scupper" && r.scupperEdge == "") return Err("Choose a scupper edge or auto");
         final drainage = r.gutter == "none" ? null : new bimkit.core.RoofDrainage(
           board("Gutter",2,r.gutterMaterial),board("Downpipe",2,r.downpipeMaterial),r.gutter == "half-round",
           try Plan.mm(r.gutterWidth,key+".gutterWidth",true),try Plan.mm(r.gutterDepth,key+".gutterDepth",true),
-          r.downpipe,try Plan.mm(r.downpipeSize,key+".downpipeSize",true),try Plan.mm(r.downpipeInset,key+".downpipeInset"));
+          r.downpipe,try Plan.mm(r.downpipeSize,key+".downpipeSize",true),try Plan.mm(r.downpipeInset,key+".downpipeInset"),
+          r.gutter == "scupper" ? r.scupperEdge : "");
+        final parapet = !r.parapet ? null : new bimkit.core.Parapet(
+          board("Parapet",try Plan.mm(r.parapetThickness,key+".parapetThickness",true),r.parapetMaterial),
+          try Plan.mm(r.parapetHeight,key+".parapetHeight",true),r.parapetOpen.split(" ").filter(name -> name != ""));
         trim = new bimkit.core.RoofTrim.TrimSpec(r.fascia ? board("Fascia",ft,r.fasciaMaterial) : null,drop,
-          r.soffit == "none" ? null : board("Soffit",st,r.soffitMaterial),r.soffit == "horizontal",drainage);
+          r.soffit == "none" ? null : board("Soffit",st,r.soffitMaterial),r.soffit == "horizontal",drainage,parapet);
       }
       function component(id:String,name:String,value:String,t:Int):Layer {
         final link = links.get(value);
@@ -602,7 +611,8 @@ internal class Construction {
     if (site != null) for (p in site.platform) {
       final shape = try Survey.footprint(p.platformRings);
       if (shape == null) return Err("Draw an outline for "+p.header.labels[0]);
-      final spec = new terrainkit.Grading(true,0,0,0,0,p.slopeX,p.slopeY,p.platformEdge,p.platformBatter,p.wallThickness.amount,0,shape);
+      final spec = new terrainkit.Grading(true,0,0,0,0,p.slopeX,p.slopeY,p.platformEdge,p.platformBatter,p.wallThickness.amount,0,shape,
+        p.wallBase ? new terrainkit.Grading.WallBaseSpec(p.wallBaseThickness.amount,p.wallToe.amount,p.wallHeel.amount) : null);
       final platformId = try Plan.identity(p.header);
       if (site.gradeSite && site.boundedGrade) platforms.push(new terrainkit.Grading.Platform(platformId,p.gradeLevel.amount,spec));
     }
@@ -612,8 +622,13 @@ internal class Construction {
       site == null ? null : new terrainkit.Grading(site.gradeSite && site.boundedGrade,site.platformX.amount,
         site.platformY.amount,site.platformWidth.amount,site.platformDepth.amount,site.slopeX,site.slopeY,
         site.platformEdge,site.platformBatter,site.wallThickness.amount,site.excavate ? site.pitBatter : 0,
-        try Survey.footprint(site.platformRings)),platforms,site == null ? "excavation" : site.earthworkStage,
-      site != null && site.showRunoff ? new terrainkit.Drainage.DrainSpec(site.drainOutlets,site.drainChannels) : null);
+        try Survey.footprint(site.platformRings),
+        site.wallBase ? new terrainkit.Grading.WallBaseSpec(site.wallBaseThickness.amount,site.wallToe.amount,site.wallHeel.amount) : null),platforms,site == null ? "excavation" : site.earthworkStage,
+      site != null && (site.showRunoff || site.cutChannels) ? new terrainkit.Drainage.DrainSpec(site.drainOutlets,site.drainChannels,
+        site.cutChannels ? new terrainkit.ChannelCut.ChannelProfile(site.channelWidth.amount,site.channelDepth.amount,site.channelBatter) : null,
+        site.showRunoff) : null);
+    _ = try FloorFinishes.resolve(building,input,assemblies);
+    _ = try Skirting.resolve(building,input,assemblies);
     if (framingkit.ResolvedFraming.requiresValidation(building)) {
       // Validate both halves of every connection before accepting the edit.
       try {

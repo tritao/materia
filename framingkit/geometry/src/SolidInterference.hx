@@ -18,6 +18,16 @@ class SolidInterference {
 
   public function new() {}
 
+  /** Shared by fabrication and the editor. Inputs must be in world coordinates. */
+  public static function overlap(a:Part, b:Part):Float {
+    final common = a.intersect(b);
+    defer common.close();
+    if (common.solidCount() == 0) return 0;
+    final volume = Math.abs(common.volume());
+    if (!Math.isFinite(volume)) throw new Exception("Invalid intersection volume");
+    return volume > 0.000001 ? volume : 0;
+  }
+
   public function close():Void {
     for (entry in placed) entry.solid.close();
     placed.truncate(0);
@@ -25,18 +35,15 @@ class SolidInterference {
 
   public function add(id:String, group:String, source:Part, plane:Plane):Void {
     final solid = source.placed(plane.location());
-    final entry:PlacedSolid = {id:id, group:group, solid:solid, low:[], high:[]};
+    final entry:PlacedSolid = {id: id, group: group, solid: solid, low: [], high: []};
     placed.push(entry);
     final box = solid.shape.bounds(), lo = box.get_min(), hi = box.get_max();
     entry.low = [lo.get_x(), lo.get_y(), lo.get_z()];
     entry.high = [hi.get_x(), hi.get_y(), hi.get_z()];
     for (other in placed) {
       if (group == other.group || separated(entry, other)) continue;
-      final common = solid.intersect(other.solid);
-      defer common.close();
-      if (common.solidCount() == 0) continue;
-      final volume = Math.abs(common.volume());
-      if (!Math.isFinite(volume) || volume > 0.000001)
+      final volume = overlap(solid, other.solid);
+      if (volume > 0)
         throw new Exception('Solid interference between $id and ${other.id} ($volume mm3)');
     }
   }

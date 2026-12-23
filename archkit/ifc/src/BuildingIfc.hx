@@ -7,6 +7,7 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import framingkit.ResolvedFraming;
 import framingkit.geometry.MachinedProfile;
+import framingkit.geometry.WallInterference;
 import framingkit.geometry.CassetteGeometry;
 import framingkit.geometry.AnchorGeometry;
 import framingkit.geometry.JointGeometry;
@@ -102,9 +103,7 @@ class BuildingIfc {
             volume:solid.volume()});
         }
         final data = machined.get(shapeKey) ?? throw new Exception("Missing rivet mesh");
-        function rotateAxis(v:Vector):Vector return vertical ? new Vector(-v.y,v.x,v.z) : v;
-        joint.add(pin.id,pin.id,solid,new Plane(offset.add(rotateAxis(placement.origin)),
-          rotateAxis(placement.xDirection),rotateAxis(placement.normal)));
+        joint.add(pin.id,pin.id,solid,WallInterference.world(offset,vertical,placement));
         children.push(new IfcWallPart(guid(pin.id),pin.id,"Connection rivet","rivet",
           Rivet(pin.spec().diameter,pin.grip()),"Steel",placement,data.geometry,
           length:pin.grip(),volume:data.volume,geometryKey:shapeKey));
@@ -143,7 +142,7 @@ class BuildingIfc {
         final local = CassetteGeometry.orient(unit, part.placement);
         final placement = new Plane(bottom.add(local.origin), local.xDirection, local.normal);
         final stock = stockByKey.get(part.geometryKey) ?? throw new Exception("Missing machined cassette solid");
-        joint.add(part.source, (part.panel == "ridge" || part.panel == "eave" || part.panel == "transverse") ? part.source : unit.id, stock, placement);
+        joint.add(part.source, (part.panel == "ridge" || part.panel == "eave" || part.panel == "transverse" || part.panel == "opening") ? part.source : unit.id, stock, placement);
         children.push(part.with(placement: placement));
       }
       for (pin in unit.rivets) {
@@ -173,7 +172,7 @@ class BuildingIfc {
     for (floor in framing.floors) {
       final panel = floor.panel;
       final host = floor.panel.id;
-      final anchored = floor.foundations.length > 0 || floor.rivets.length > 0 || framing.anchors.exists(a -> a.panel.id == host);
+      final anchored = floor.foundations.length > 0 || floor.rivets.length > 0 || framing.anchors.exists(a -> a.supportId == host);
       final children = steelParts(host, 0, floor.schedule, true,
         id -> IfcExporter.guidFor('archkit:${building.id}:floor-part:$host:$id'),anchored);
       if (panel.turned) for (i in 0...children.length) {
@@ -255,13 +254,12 @@ class BuildingIfc {
         final solid = stockByKey.get(child.geometryKey);
         if (solid == null) continue;
         final p = child.placement;
-        function rotate(v:Vector):Vector return wall.vertical ? new Vector(-v.y,v.x,v.z) : v;
         final base = new Vector(wall.vertical ? wall.x+baseline : wall.left(),
           wall.vertical ? wall.bottom() : wall.y-baseline,run.storey.elevation);
         // Each blocking part must clear the frame and the clips of neighbouring bays.
         final opening = wall.openings.exists(o -> o.steelReinforced && child.source.startsWith(wall.id+"/"+o.id+"/"));
         final group = opening || child.role == "blocking" || child.role == "block-clip" ? child.source : "support";
-        bases.add(child.source,group,solid,new Plane(base.add(rotate(p.origin)),rotate(p.xDirection),rotate(p.normal)));
+        bases.add(child.source,group,solid,WallInterference.world(base,wall.vertical,p));
       }
       for (pin in run.rivets) {
         final base = new Vector(wall.vertical ? wall.x+baseline : wall.left(),
@@ -287,25 +285,21 @@ class BuildingIfc {
       }
       parts.set(live.element(wall.id).id.value, children);
     }
-    for (level in building.storeys) for (panel in level.slabs) {
-      final anchors = framing.anchors.filter(a -> a.panel.id == panel.id);
-      if (anchors.length == 0) continue;
-      final key = live.element(panel.id).id.value;
+    function attachBase(id:String,base:Vector,anchors:Array<framingkit.BaseAnchor>,?concrete:cadkit.modeling.Part):Void {
+      final key = live.element(id).id.value;
       final children = parts.get(key) ?? [];
-      final base = new Vector(panel.part.x,panel.part.y,level.elevation-panel.thickness);
-      if (anchors[0].concrete()) {
-        final stock = AnchorGeometry.drilled(panel,anchors);
-        defer stock.close();
-        final tag = panel.id+"/concrete";
+      if (concrete != null) {
+        final stock = concrete;
+        final tag = id+"/concrete";
         bases.add(tag,"support",stock,new Plane(base,Vector.X(),Vector.Z()));
         children.push(new IfcWallPart(IfcExporter.guidFor('archkit:${building.id}:foundation:$tag'),tag,
-          "Drilled foundation slab","foundation",Panel,"Concrete",Plane.XY(),
+          "Drilled foundation","foundation",Panel,"Concrete",Plane.XY(),
           IfcSolidMesh.geometry(stock.shape.tessellate(0.01,0.1),tag),volume:stock.volume()));
       }
       for (a in anchors) {
         final stock = AnchorGeometry.hardware(a);
         defer stock.close();
-        final origin = new Vector(a.x,a.y,level.elevation);
+        final origin = new Vector(a.x,a.y,a.run.storey.elevation);
         bases.add(a.id,a.id,stock,new Plane(origin,Vector.X(),Vector.Z()));
         children.push(new IfcWallPart(IfcExporter.guidFor('archkit:${building.id}:anchor:${a.id}'),a.id,
           a.description(),"base-anchor",a.concrete() ? AnchorBolt(a.diameter(),a.grip()) : Rivet(a.diameter(),a.grip()),
@@ -313,6 +307,25 @@ class BuildingIfc {
           IfcSolidMesh.geometry(stock.shape.tessellate(0.01,0.1),a.id),length:a.grip(),volume:stock.volume(),geometryKey:a.key()));
       }
       parts.set(key,children);
+    }
+    for (level in building.storeys) for (panel in level.slabs) {
+      final anchors = framing.anchors.filter(a -> a.supportId == panel.id);
+      if (anchors.length == 0) continue;
+      final base = new Vector(panel.part.x,panel.part.y,level.elevation-panel.thickness);
+      if (anchors[0].concrete()) {
+        final stock = AnchorGeometry.drilled(panel,anchors);
+        defer stock.close();
+        attachBase(panel.id,base,anchors,stock);
+      } else attachBase(panel.id,base,anchors);
+    }
+    final support = framing.foundationSupport;
+    if (support != null) {
+      final anchors = framing.anchors.filter(a -> a.supportId == support.id);
+      if (anchors.length > 0) {
+        final stock = AnchorGeometry.drilledSupport(support,anchors);
+        defer stock.close();
+        attachBase(support.id,new Vector(0,0,support.bottom),anchors,stock);
+      }
     }
     for (b in building.beams) {
       final anchors = framing.bearings.filter(a -> a.beam() && a.spec.target == b.spec.id);

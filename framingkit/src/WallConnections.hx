@@ -63,7 +63,10 @@ class WallConnections {
     final dx = start ? 1.0 : -1.0;
     final x = item.along+(start ? 0 : item.width);
     final face = (w.vertical ? w.bottom()+x-h.y : w.left()+x-h.x)*dx;
-    if (Math.abs(face-SteelFraming.preset(h).web/2)>0.001) return [];
+    final studFace = SteelFraming.preset(h).web/2;
+    final railFace = SteelFraming.track(h).web/2;
+    if (Math.abs(face-railFace)>0.001) return [];
+    final gap = railFace-studFace;
     final center = w.vertical ? w.x-h.left() : w.y-h.bottom();
     var backing:Null<MemberSchedule> = null;
     final rule = w.fastening ?? bimkit.core.WallFastening.defaults;
@@ -72,7 +75,7 @@ class WallConnections {
       final stud = candidate.member;
       if (target != "" && stud.component.id != target) continue;
       if (stud.role != "stud" || stud.component.id.endsWith("/above") || stud.component.id.endsWith("/below")
-          || stud.component.offset != 0 || Math.abs(stud.component.depth/2-face)>0.001) continue;
+          || stud.component.offset != 0 || Math.abs(stud.component.depth/2-studFace)>0.001) continue;
       final distance = Math.abs(stud.centerX()-center);
       if (distance > limit) continue;
       limit = distance;
@@ -84,7 +87,7 @@ class WallConnections {
     final stations = PanelConnections.row(end,backing,rule);
     return [for (i in 0...stations.length)
       WallFasteners.install(new Rivet(prefix+(i+1),x,y,stations[i],0,0,SteelFraming.preset(w).thickness,
-        SteelFraming.preset(h).thickness,id,other.component.id,dx:dx,secondHost:h.id),rule)];
+        SteelFraming.preset(h).thickness+gap,id,other.component.id,dx:dx,secondHost:h.id,jointOffset:-gap,junctionShim:WallFasteners.junctionShim(gap)),rule)];
   }
 
   public static function apply(walls:Array<ResolvedWallFraming>):Void {

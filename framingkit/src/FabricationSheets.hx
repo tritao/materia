@@ -34,7 +34,7 @@ class FabricationSheets {
     for (unit in result.cassettes) {
       final spec = unit.roof.spec;
       final label = spec.label + " / Cassette " + unit.index;
-      if (unit.index == 1) sheets.push(ridgeDetail(building.label, unit));
+      if (unit.neighbor != 0 && unit.index == 1) sheets.push(ridgeDetail(building.label, unit));
       for (bearing in unit.bearings) {
         sheets.push(eaveDetail(building.label,unit,bearing));
         sheets.push(tieDetail(building.label,unit,bearing));
@@ -42,6 +42,14 @@ class FabricationSheets {
       sheets.push(cassettePlan(building.label, label, unit));
       sheets.push(trussSheet(building.label, label, unit.id, unit.length, spec.thickness,
         spec.cassettePattern, SteelPreset.DEFAULT.profile, 600, unit.schedule));
+      for (entry in unit.schedule) {
+        final m = entry.member;
+        if (m.role != "bottom-track" || !m.panel.startsWith("lattice/short/")) continue;
+        final local = [for (e in unit.schedule) if (e.member.panel == m.panel)
+          e.with(member:e.member.with(component:e.member.component.with(along:e.member.component.along-m.component.along)))];
+        sheets.push(trussSheet(building.label,label+" / "+m.panel,unit.id+"/"+m.panel,m.length,spec.thickness,
+          spec.cassettePattern,SteelPreset.DEFAULT.profile,600,local,m.panel));
+      }
     }
     return sheets;
   }
@@ -112,7 +120,7 @@ class FabricationSheets {
     for (i in 0...anchors.length) {
       final a = anchors[i];
       paper.marks.push(Label(298,80+13*i,number((wall.vertical ? a.y : a.x)-start)+"  /  "
-        +number(wall.vertical ? wall.x-a.x : a.y-wall.y)+"  /  "+a.panel.id+" / "+a.target,3.3,Sheet.dark));
+        +number(wall.vertical ? wall.x-a.x : a.y-wall.y)+"  /  "+a.supportId+" / "+a.target,3.3,Sheet.dark));
     }
     paper.marks.push(Label(210,236,"Positive transverse direction is "+(wall.vertical ? "west" : "north")+". See anchors.csv for world coordinates and fastener IDs.",3.4,Sheet.accent));
     paper.marks.push(Label(210,248,"Design study only. Verify loads, substrate, edge distances, reinforcement and fastener selection before fabrication.",3.2,cutInk));
@@ -122,13 +130,13 @@ class FabricationSheets {
   static function tieDetail(project:String,unit:RoofCassette,seat:EaveBearing):Sheet {
     final id = unit.id+"-tie-"+seat.wall.id;
     final paper = new Sheet(id,project,seat.wall.label+" / Uplift ties",id.toUpperCase(),"A3",false);
-    final tie = seat.tie, foot = tie.points[1], system = SteelFraming.preset(seat.wall);
+    final tie = seat.tie, foot = tie.points[1], system = SteelFraming.track(seat.wall);
     final c = unit.normal.z, s = unit.y.z, tip = tie.points[4];
     final rise = (tip.y-foot.y)*s+(tip.z-foot.z)*c-EaveBearing.drop;
     final scale = Math.max(1,Math.ceil(Math.max(rise/85,(unit.roof.spec.thickness*s+90)/220)));
     final cx = 114.0, cy = 135.0;
     function point(y:Float,z:Float):{x:Float,y:Float} return {
-      x:cx+((y-foot.y)*c-(z-foot.z)*s)/scale,
+      x:cx+(seat.high ? -1 : 1)*((y-foot.y)*c-(z-foot.z)*s)/scale,
       y:cy+(EaveBearing.drop-(y-foot.y)*s-(z-foot.z)*c)/scale
     };
     paper.marks.push(Label(210,21,seat.wall.label+" / Uplift tie UT",6,Sheet.dark));
@@ -160,7 +168,7 @@ class FabricationSheets {
     final paper = new Sheet(id,project,seat.wall.label + " / Eave bearing",id.toUpperCase(),"A3",false);
     final spec = unit.roof.spec, piece = seat.section;
     final c = unit.normal.z, s = unit.y.z;
-    final web = SteelFraming.preset(seat.wall).web;
+    final web = SteelFraming.track(seat.wall).web;
     final foot = piece.points[0];
     final top = piece.points[6];
     final rise = (top.y-foot.y)*s+(top.z-foot.z)*c;
@@ -248,14 +256,26 @@ class FabricationSheets {
     final view = new Viewport("cassette", "Developed face / mm", 16, 43, scale, 0, 0, unit.length, unit.width, 23, 18);
     paper.views.push(view);
     paper.marks.push(Label(210, 19, label + " / " + unit.roof.spec.pitch + "% pitch", 5, Sheet.dark));
-    paper.marks.push(Label(210, 28, "Rakes left and right / Eave below / Ridge to cassette " + unit.neighbor
-      + " / " + number(unit.joint.epsTrim) + " mm EPS setback", 3.2, Sheet.accent));
-    paper.marks.push(Label(210, 35, "RT + RC along ridge / End joist setback " + number(unit.joint.setback) + " mm along slope", 3, cutInk));
+    if (unit.neighbor == 0) {
+      paper.marks.push(Label(210, 28, "Mono pitch / Low eave below / High eave above / Full slope EPS", 3.2, Sheet.accent));
+    } else {
+      paper.marks.push(Label(210, 28, "Rakes left and right / Eave below / Ridge to cassette " + unit.neighbor
+        + " / " + number(unit.joint.epsTrim) + " mm EPS setback", 3.2, Sheet.accent));
+      paper.marks.push(Label(210, 35, "RT + RC along ridge / End joist setback " + number(unit.joint.setback) + " mm along slope", 3, cutInk));
+    }
     for (p in unit.panels) {
       view.rect(p.x, p.y, p.x+p.length, p.y+p.width, "#f5efdd");
       final cx = view.px(p.x + p.length/2), cy = view.py(p.y + p.width/2);
       view.label(cx, cy, 'EPS ${p.index} / ${number(p.length)} x ${number(p.width)}', 3, p.length/scale-2);
       view.label(cx, cy+5, '${number(p.low)} to ${number(p.high)} mm', 2.7, p.length/scale-2);
+    }
+    for (cut in unit.cuts) {
+      view.label(view.px((cut.left+cut.right)/2),view.py((cut.low+cut.high)/2),"#"+cut.id+" / clear",3,(cut.right-cut.left)/scale);
+    }
+    for (e in unit.schedule) if (e.member.role == "opening-header") {
+      final c = e.member.component;
+      view.rect(c.along,c.offset-c.depth/2,c.along+c.width,c.offset+c.depth/2,cutInk);
+      view.marks.push(VerticalLabel(view.px(e.member.centerX()),view.py(c.offset),e.member.mark(),2.3,Sheet.dark));
     }
     for (e in unit.schedule) if (e.member.role == "transverse-strap") {
       final c = e.member.component;
@@ -265,9 +285,9 @@ class FabricationSheets {
     for (e in unit.schedule) if (e.member.role == "bottom-track") {
       final c = e.member.component;
       final y = view.py(c.offset);
-      view.marks.push(Line(view.px(0), y, view.px(unit.length), y, Sheet.accent, 0.3));
-      view.label(view.px(unit.length/2), y-1.6, e.member.mark().split("-")[0] + " / Y " + number(c.offset-c.depth/2),
-        2.3, unit.length/scale);
+      view.marks.push(Line(view.px(c.along), y, view.px(c.along+c.width), y, Sheet.accent, 0.3));
+      view.label(view.px(e.member.centerX()), y-1.6, e.member.mark() + " / Y " + number(c.offset-c.depth/2),
+        2.3, c.width/scale);
     }
     for (r in unit.rivets) {
       final px = view.px(r.x), py = view.py(r.y);
@@ -352,11 +372,12 @@ class FabricationSheets {
   }
 
   static function trussSheet(project:String, label:String, host:String, span:Float, depth:Float, pattern:String,
-      profile:String, spacing:Int, schedule:Array<MemberSchedule>):Sheet {
+      profile:String, spacing:Int, schedule:Array<MemberSchedule>, panel:String = "lattice/start"):Sheet {
     final id = host + "-truss";
     final paper = new Sheet(id, project, label, id.toUpperCase(), "A3", false);
-    final entries = schedule.filter(e -> e.member.panel == "lattice/start");
-    var below = 0.0;
+    final entries = schedule.filter(e -> e.member.panel == panel);
+    final hasHeaders = panel.startsWith("lattice/short/") || schedule.exists(e -> e.member.role == "opening-header");
+    var below = hasHeaders ? SteelPreset.DEFAULT.flange : 0.0;
     for (entry in entries) {
       final m = entry.member;
       below = Math.max(below, m.extentZ() / 2 - m.centerZ());
@@ -367,8 +388,10 @@ class FabricationSheets {
     paper.views.push(view);
     paper.marks.push(Label(210, 19, pattern + " lattice joist / " + profile, 6, Sheet.dark));
     paper.marks.push(Label(210, 28, "Brace pitch " + spacing + " mm / Allow "
-      + Math.ceil(below) + " mm clearance below the lower chord", 3.2, cutInk));
-    paper.marks.push(Label(210, 35, "All rows follow this elevation. Replace LSTART with the row mark. Chamfer both brace ends.", 3, Sheet.accent));
+      + Math.ceil(below) + " mm clearance below the lower chord" + (hasHeaders ? " including opening headers" : ""), 3.2, cutInk));
+    paper.marks.push(Label(210, 35, panel == "lattice/start"
+      ? "Full rows only. Replace LSTART with the row mark. Chamfer both brace ends."
+      : panel + " / Local X from cut end / See machining.csv for header holes", 3, Sheet.accent));
     for (entry in entries) {
       final m = entry.member;
       final c = m.component;
@@ -382,7 +405,7 @@ class FabricationSheets {
         function point(x:Float, z:Float):{x:Float, y:Float} return {x: view.px(c.along + x), y: view.py(c.base + z)};
         view.marks.push(Polygon([point(0, 0), point(run, m.braceRise), point(run + dx, m.braceRise + dz),
           point(dx, dz)], studInk, 0.18));
-        view.label(view.px(m.centerX()), view.py(m.centerZ()) - 6, m.mark().split("-")[1], 2.5, run / view.scale);
+        view.label(view.px(m.centerX()), view.py(m.centerZ()) - 6, m.mark().split("-").pop() ?? "", 2.5, run / view.scale);
       }
     }
     for (entry in entries) if (entry.member.role.endsWith("-track")) for (op in entry.operations) {
@@ -573,7 +596,7 @@ class FabricationSheets {
     for (op in entry.operations) {
       if (op.station < 0 || op.station > entry.member.length) continue;
       final px = stud ? x : view.px(member.flangeX(op.station));
-      final py = stud ? view.py(member.elevation + op.station) : view.py(member.flangeZ(op.station));
+      final py = stud ? view.py(member.elevation + op.station) : view.py(member.flangeZ(op.station)+op.flangeLift());
       if (op.kind == ConnectionHole && op.bore != null && op.bore.id.contains("/fastener/opening/")) {
         final u = stud ? view.px(member.centerX()+op.bore.x) : px;
         final v = stud ? py : view.py(member.centerZ()+op.bore.z);

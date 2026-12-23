@@ -6,12 +6,16 @@ import terrainkit.Terrain.Segment;
 struct DrainSpec {
   public final outlets:String;
   public final channels:String;
+  public final profile:Null<ChannelCut.ChannelProfile> = null;
+  public final visible:Bool = true;
 }
 
 class FlowNode {
   public final point:Vertex;
   public final neighbors:Array<Int> = [];
   public var next = -1;
+  public var surveyId = "";
+  public var assigned = false;
   public var channel = false;
   public var outlet = false;
   public var areaM2 = 0.0;
@@ -24,9 +28,45 @@ class Drainage {
   public final outlets:Array<FlowNode> = [];
   public final lows:Array<FlowNode> = [];
   public var trappedM2(default,null) = 0.0;
+  public var cut(default,null):Null<ChannelCut>;
   public var channelM(default,null) = 0.0;
 
+  final indices:Map<String,Int> = [];
   function new() {}
+
+  /** Connect within a containing face, then follow existing downhill links.
+      A roof discharge does not add a second copy of the ground catchment. */
+  public function route(sample:Earthworks.GradeSample,blocked:(Vertex,Vertex)->Bool):Array<FlowNode> {
+    final start = sample.point;
+    var best:Array<FlowNode> = [];
+    var priority = -1, distance = Math.POSITIVE_INFINITY;
+    for (p in sample.corners) {
+      if (p.z > start.z+0.0001) continue;
+      final index = indices.get(key(p)+","+Math.fround(p.z*10000));
+      if (index == null) continue;
+      final path:Array<FlowNode> = [];
+      var i:Int = index, last = start, channel = false;
+      while (i >= 0) {
+        final node = nodes[i];
+        if (blocked(last,node.point)) break;
+        path.push(node);
+        if (node.channel) channel = true;
+        last = node.point;
+        i = node.next;
+      }
+      if (i >= 0 || path.length == 0) continue;
+      final end = path[path.length-1];
+      final dx = start.x-p.x, dy = start.y-p.y, d = dx*dx+dy*dy;
+      final rank = !end.outlet ? 0 : channel || end.assigned ? 2 : 1;
+      if (d < 1e-8) return path;
+      if (rank > priority || (rank == priority && d < distance)) {
+        best = path;
+        priority = rank;
+        distance = d;
+      }
+    }
+    return best;
+  }
 
   // Use the survey perimeter, since clipped grade patches have internal unpaired edges.
   static function perimeter(site:Terrain):Array<Segment> {
@@ -55,7 +95,7 @@ class Drainage {
     final result = new Drainage();
     final nodes = result.nodes;
     final positions:Map<String,Int> = [];
-    final indices:Map<String,Int> = [];
+    final indices = result.indices;
     function index(p:Vertex):Int {
       final xy = key(p);
       final xyz = xy+","+Math.fround(p.z*10000);
@@ -92,11 +132,22 @@ class Drainage {
       if (i == null || i < 0) return Err('Choose a drainage point away from a grade break at $id');
       return Ok(i);
     }
-    for (id in spec.outlets.split(" ")) if (id != "") nodes[try lookup(id)].outlet = true;
+    for (id in ids.keys()) {
+      final i = positions.get(ids.get(id));
+      if (i != null && i >= 0) nodes[i].surveyId = id;
+    }
+    for (id in spec.outlets.split(" ")) if (id != "") {
+      final node = nodes[try lookup(id)];
+      node.assigned = true;
+      node.outlet = true;
+    }
+    final paths:Array<Array<Vertex>> = [];
     for (path in spec.channels.split(";")) if (path.trim() != "") {
-      var last = -1, count = 0;
+      final points:Array<Vertex> = [];
+      var last = -1;
       for (id in path.split(" ")) if (id != "") {
         final i = try lookup(id);
+        points.push(nodes[i].point);
         if (last >= 0) {
           final n = nodes[last], p = n.point, q = nodes[i].point;
           if (!n.neighbors.contains(i)) return Err('Channel must follow a finished terrain edge to $id');
@@ -108,9 +159,13 @@ class Drainage {
           result.channelM += Math.sqrt(x*x+y*y+z*z)/1000;
         }
         last = i;
-        count++;
       }
-      if (count < 2) return Err("A channel requires two or more survey point IDs");
+      if (points.length < 2) return Err("A channel requires two or more survey point IDs");
+      paths.push(points);
+    }
+    if (spec.profile != null) {
+      final cut = try ChannelCut.create(paths,spec.profile);
+      if (paths.length > 0) result.cut = cut;
     }
 
     final boundary = perimeter(site);

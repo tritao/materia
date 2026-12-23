@@ -137,10 +137,22 @@ class Sheets {
     }
     final foundation = plan.building.foundation;
     final strips = foundation != null && foundation.spec.level == level.id ? foundation.parts : [];
+    final profiles = foundation != null && foundation.spec.level == level.id ? foundation.profiles : [];
     final pads = [for (pad in plan.building.pads) if (pad.column.base == level.id) pad.footprint];
     var minX = left, minY = bottom, maxX = right, maxY = top;
     final raft = plan.building.raft;
     final mat = raft != null && raft.spec.level == level.id ? raft.footprint : [];
+    final polygonMat = raft != null && raft.spec.level == level.id ? raft.polygon : null;
+    if (polygonMat != null) for (edge in polygonMat.deck.edges) {
+      minX = Math.min(minX,edge.a.x); maxX = Math.max(maxX,edge.a.x);
+      minY = Math.min(minY,edge.a.y); maxY = Math.max(maxY,edge.a.y);
+    }
+    for (path in profiles) for (p in path) {
+      minX = Math.min(minX,p.x);
+      minY = Math.min(minY,p.y);
+      maxX = Math.max(maxX,p.x);
+      maxY = Math.max(maxY,p.y);
+    }
     for (p in strips.concat(pads).concat(mat)) {
       minX = Math.min(minX,p.west);
       minY = Math.min(minY,p.south);
@@ -184,6 +196,8 @@ class Sheets {
         }
       }
       surveyLine(site.boundary,true);
+      for (s in site.meshLimits)
+        view.marks.push(Line(view.px(s.a.x),view.py(s.a.y),view.px(s.b.x),view.py(s.b.y),"#106b66",0.45));
       for (line in site.breaklines) surveyLine(line,false);
     }
     final work = plan.building.earthworks;
@@ -192,36 +206,50 @@ class Sheets {
     if (work != null && level.id == plan.levels[0].id) for (s in work.wallLines)
       view.marks.push(Line(view.px(s.a.x),view.py(s.a.y),view.px(s.b.x),view.py(s.b.y),"#384453",0.7));
     for (p in mat) view.rect(p.west,p.south,p.east,p.north,"#dbe1e6",0);
-    for (floor in [true,false]) for (polygon in level.polygons) {
-      for (part in polygon.parts) if (part.floor == floor) view.marks.push(Polygon([for (p in part.path) {x:view.px(p.x),y:view.py(p.y)}],
-        part.floor ? "#f4f7f6" : Sheet.dark,0));
-      if (floor) continue;
-      for (part in polygon.parts) for (o in part.openings) {
-        function xy(u:Float,v:Float):{x:Float,y:Float} {
-          final p = part.point(o.along+u,v);
-          return {x:view.px(p.x),y:view.py(p.y)};
-        }
-        function rect(l:Float,r:Float,a:Float,b:Float,color:String):Void
-          view.marks.push(Polygon([xy(l,a),xy(r,a),xy(r,b),xy(l,b)],color,0.1));
-        final t = part.depth/2, d = o.depthIn(part.depth)/2, c = o.frameCentre(part.depth);
-        rect(0,o.width,-t,t,"#ffffff");
-        if (o.kind == "window") rect(0,o.width,c-d,c+d,"#a7dae3");
-        for (u in o.uprights()) rect(u,u+o.frame(),c-d,c+d,Sheet.dark);
-        final side = plan.door(o.id)?.swing == "out" ? -o.inside : o.inside;
-        for (dir in o.swings(o.hinge == "end" ? -1 : 1)) {
-          final hinge = o.hingeOffset(dir), radius = o.swingRadius();
-          var prev = xy(hinge,c);
-          for (i in 0...17) {
-            final angle = i*Math.PI/32;
-            final next = xy(hinge+dir*radius*Math.sin(angle),c+side*radius*Math.cos(angle));
-            view.marks.push(Line(prev.x,prev.y,next.x,next.y,Sheet.dark,i == 0 ? 0.35 : 0.12));
-            prev = next;
+    for (floor in [true,false]) {
+      if (!floor && polygonMat != null) {
+        for (ring in polygonMat.deck.rings)
+          view.marks.push(Polygon([for (p in ring) {x:view.px(p.x),y:view.py(p.y)}],"#dbe1e6",0));
+        if (polygonMat.rim != null) for (ring in polygonMat.rim.rings)
+          view.marks.push(Polygon([for (p in ring) {x:view.px(p.x),y:view.py(p.y)}],"#c6cfd8",0));
+      }
+      if (!floor) for (path in profiles)
+        view.marks.push(Polygon([for (p in path) {x:view.px(p.x),y:view.py(p.y)}],"#c6cfd8",0));
+      for (polygon in level.polygons) {
+        for (part in polygon.parts) if (part.floor == floor) view.marks.push(Polygon([for (p in part.path) {x:view.px(p.x),y:view.py(p.y)}],
+          part.floor ? "#f4f7f6" : Sheet.dark,0));
+        if (floor) continue;
+        for (part in polygon.parts) for (o in part.openings) {
+          function xy(u:Float,v:Float):{x:Float,y:Float} {
+            final p = part.point(o.along+u,v);
+            return {x:view.px(p.x),y:view.py(p.y)};
+          }
+          function rect(l:Float,r:Float,a:Float,b:Float,color:String):Void
+            view.marks.push(Polygon([xy(l,a),xy(r,a),xy(r,b),xy(l,b)],color,0.1));
+          final t = part.depth/2, d = o.depthIn(part.depth)/2, c = o.frameCentre(part.depth);
+          rect(0,o.width,-t,t,"#ffffff");
+          if (o.kind == "window") rect(0,o.width,c-d,c+d,"#a7dae3");
+          for (u in o.uprights()) rect(u,u+o.frame(),c-d,c+d,Sheet.dark);
+          final side = plan.door(o.id)?.swing == "out" ? -o.inside : o.inside;
+          for (dir in o.swings(o.hinge == "end" ? -1 : 1)) {
+            final hinge = o.hingeOffset(dir), radius = o.swingRadius();
+            var prev = xy(hinge,c);
+            for (i in 0...17) {
+              final angle = i*Math.PI/32;
+              final next = xy(hinge+dir*radius*Math.sin(angle),c+side*radius*Math.cos(angle));
+              view.marks.push(Line(prev.x,prev.y,next.x,next.y,Sheet.dark,i == 0 ? 0.35 : 0.12));
+              prev = next;
+            }
           }
         }
+        final x = view.px(polygon.center.x), y = view.py(polygon.center.y);
+        view.label(x,y-2,polygon.label,3.2,40);
+        view.label(x,y+2,Numbers.fixed(polygon.usableM2,1)+" m²",2.7,40,Sheet.accent);
       }
-      final x = view.px(polygon.center.x), y = view.py(polygon.center.y);
-      view.label(x,y-2,polygon.label,3.2,40);
-      view.label(x,y+2,Numbers.fixed(polygon.usableM2,1)+" m²",2.7,40,Sheet.accent);
+    }
+    for (deck in level.decks) for (p in deck.planParts()) {
+      final guard = p.id.contains(":derived:guard-");
+      view.rect(p.path[0].x,p.path[0].y,p.path[2].x,p.path[2].y,guard ? "#53677a" : "#e4ecec",guard ? 0 : 0.15);
     }
     for (s in level.spaces) for (p in s.parts) view.rect(p.x, p.y, p.east(), p.north(), "#f4f7f6", 0);
     if (raft != null && raft.spec.level == level.id) for (p in raft.edges)

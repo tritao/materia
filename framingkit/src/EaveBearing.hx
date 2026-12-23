@@ -3,8 +3,8 @@ package framingkit;
 import bimkit.core.Wall;
 import bimkit.core.WallContribution.WallComponent;
 import bimkit.core.WallContribution.WallSection;
-import framingkit.SteelFraming.CutMember;
 import framingkit.FramingMachining.MemberSchedule;
+import framingkit.SteelFraming.CutMember;
 
 /** Section in horizontal uphill distance and height above the wall top track. */
 class EaveBearing {
@@ -13,6 +13,8 @@ class EaveBearing {
   public final end:Float;
   public final center:Float;
   public final row:Float;
+  public final high:Bool;
+  public function panel():String return high ? "lattice/end" : "lattice/start";
   public final section:SheetPiece;
   public final tie:SheetPiece;
   public final tieStations:Array<Float> = [];
@@ -23,20 +25,26 @@ class EaveBearing {
   public static inline final clipLength = 40.0;
   public static inline final clearance = 25.0;
 
-  public function new(unit:RoofCassette, wall:Wall, center:Float) {
+  public function new(unit:RoofCassette, wall:Wall, center:Float, ?extension:{start:Float,end:Float}, high:Bool = false) {
+    this.high = high;
     this.wall = wall;
     this.center = center;
-    final a = (wall.left()-unit.origin.x)*unit.x.x + (wall.bottom()-unit.origin.y)*unit.x.y;
-    final b = (wall.right()-unit.origin.x)*unit.x.x + (wall.top()-unit.origin.y)*unit.x.y;
+    // Project the steel run, including corner returns, onto the signed cassette axis.
+    final origin = (wall.left()-unit.origin.x)*unit.x.x + (wall.bottom()-unit.origin.y)*unit.x.y;
+    final direction = wall.vertical ? unit.x.y : unit.x.x;
+    final a = origin-(extension?.start ?? 0.0)*direction;
+    final b = origin+(wall.span()+(extension?.end ?? 0.0))*direction;
     start = Math.max(0, Math.min(a,b));
     end = Math.min(unit.length, Math.max(a,b));
     final spec = unit.roof.spec;
     final c = unit.normal.z, s = unit.y.z, d = spec.thickness;
     final t = unit.joint.gauge;
-    row = Math.max(0,(center-d*s)/c - SteelPreset.DEFAULT.web/2);
+    row = Math.min(unit.width-SteelPreset.DEFAULT.web,Math.max(0,(center-d*s)/c - SteelPreset.DEFAULT.web/2));
+    final wallTop = high ? SteelRoofHead.highTop(unit.roof,wall)-unit.origin.z+d : spec.overhang*s/c;
+    function rise(y:Float):Float return (clearance+y*s)/c-wallTop;
     // Folded channel with a horizontal foot and a parallel-to-roof upper leg.
     final foot = center - 20;
-    final h = clearance/c + (foot-spec.overhang)*s/c;
+    final h = rise(foot);
     final run = Math.max(40, row*c+d*s+30-foot);
     if (run > 130 || h <= t + t/c) throw new Exception('Increase roof overhang for bearing on #${wall.id}');
     final top = h + run*s/c;
@@ -46,21 +54,21 @@ class EaveBearing {
       {y:foot+run,z:top},{y:foot,z:h}
     ];
     // Inverse rotation into cassette coordinates relative to the underside datum.
-    final z0 = (clearance - spec.overhang*s)/c;
+    final z0 = rise(0);
     function local(v:SheetPiece.SectionPoint):SheetPiece.SectionPoint {
       final dx = v.y-d*s, dz = v.z-z0-d*s*s/c;
       return {y:c*dx+s*dz,z:c*dz-s*dx};
     }
     section = new SheetPiece(points.map(local),0,40+h+run/c-t-t*(1-s)/c);
     // The vertical leg wraps the exterior flange of the wall top track.
-    final out = center-SteelFraming.preset(wall).web/2;
-    final tip = (row+40)*c+d*s;
-    function rise(y:Float):Float return (clearance+(y-spec.overhang)*s)/c;
+    final dir = high ? -1 : 1;
+    final out = center-dir*SteelFraming.track(wall).web/2;
+    final tip = (row+(high ? SteelPreset.DEFAULT.web-40 : 40))*c+d*s;
     tie = new SheetPiece([
-      local({y:out-t,z:-drop}),local({y:out,z:-drop}),
+      local({y:out-dir*t,z:-drop}),local({y:out,z:-drop}),
       local({y:out,z:rise(out)-t/c}),local({y:tip+t*s,z:rise(tip)-t*c}),
-      local({y:tip,z:rise(tip)}),local({y:out-t,z:rise(out-t)})
-    ],0,0,90+unit.joint.angle,t);
+      local({y:tip,z:rise(tip)}),local({y:out-dir*t,z:rise(out-dir*t)})
+    ],0,0,90+dir*unit.joint.angle,t);
   }
 
   public function addTie(id:String,x:Float,gauge:Float):MemberSchedule {
@@ -73,7 +81,7 @@ class EaveBearing {
   }
 
   public function append(schedule:Array<MemberSchedule>, gauge:Float):Void {
-    final posts = [for (e in schedule) if (e.member.panel == "lattice/start" && e.member.role == "stud")
+    final posts = [for (e in schedule) if (e.member.panel == panel() && e.member.role == "stud")
       e.member.component.along];
     posts.sort((a,b) -> a < b ? -1 : a > b ? 1 : 0);
     for (i in 1...posts.length) {

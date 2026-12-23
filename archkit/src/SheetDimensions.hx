@@ -51,7 +51,7 @@ class SheetDimensions {
         line(at - 0.85, row + 0.85, at + 0.85, row - 0.85, 0.28);
         if (i == 0) continue;
         final distance = points[i] - points[i-1];
-        final text = '${distance}';
+        final text = Std.string(distance);
         final mid = (at + paper(points[i-1])) / 2;
         final size = Math.min(overall ? 2.9 : 2.5, (distance / view.scale - 0.6) / (0.6 * text.length));
         // A short span can share paper space with its neighbours. Keep its

@@ -1,0 +1,33 @@
+Building "Studios with strip foundations" #1 {
+  level "Ground" #10 {
+    elevation = 0mm height = 3m slab = 200mm
+    stripWidth = 600mm stripDepth = 300mm
+    polygonRoom "Studio" #a1 {
+      thickness = 200mm
+      corner "South" #b1 { x = 0m y = 0m
+        door "Entry" #d1 { along = 1m width = 900mm height = 2100mm }
+      }
+      corner "Shared partition" #b2 { x = 5m y = 0m
+        door "Connecting" #d2 { along = 1700mm width = 900mm height = 2100mm }
+      }
+      corner "North" #b3 { x = 4m y = 5m }
+      corner "West" #b4 { x = 0m y = 5m }
+    }
+    polygonRoom "Workshop" #a2 {
+      thickness = 200mm
+      corner "Front" #c1 { x = 5m y = 0m }
+      corner "Garden" #c2 { x = 10m y = 0m
+        window "Garden" #d3 { along = 1m width = 2m height = 1400mm sill = 900mm }
+      }
+      corner "Rear" #c3 { x = 9m y = 5m }
+      corner "Return" #c4 { x = 4m y = 5m }
+    }
+  }
+  schedule "Concrete" #f1 { type = "materials" category = "foundation" columns = ["name","area","volume"] }
+  section "A" #da { plane = "xz" offset = 2500mm }
+  sheet "Foundation plan and section" #f2 {
+    number = "S101"
+    viewport "Ground" #f3 { view = "10" scale = 50 x = 20mm y = 12mm }
+    viewport "Section A" #f4 { view = "da" scale = 50 x = 20mm y = 160mm }
+  }
+}

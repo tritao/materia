@@ -13,7 +13,7 @@ struct QuantityOption {
 private typedef Contribution = {
   level:String, category:ElementCategory, assembly:String, element:String,
   key:String, name:String, material:String,
-  netLayerM2:Float, projected:Float, roofSurfaceM2:Float, volumeM3:Float, massKg:Null<Float>
+  lengthM:Float, netLayerM2:Float, projected:Float, roofSurfaceM2:Float, volumeM3:Float, massKg:Null<Float>
 }
 
 /** All areas count each layer. Roof-only areas exclude walls and floors. */
@@ -28,6 +28,7 @@ struct QuantityRow {
   public final volumeM3:Float;
   public final knownKg:Float;
   public final complete:Bool;
+  public final lengthM:Float = 0;
 }
 
 class QuantitySummary {
@@ -43,6 +44,7 @@ class QuantitySummary {
 private class Accumulator {
   final elements:Array<String> = [];
   final seen:Map<String,Bool> = [];
+  var length = 0.0;
   var net = 0.0;
   var projected = 0.0;
   var surface = 0.0;
@@ -58,6 +60,7 @@ private class Accumulator {
       seen.set(item.element,true);
       elements.push(item.element);
     }
+    length += item.lengthM;
     net += item.netLayerM2;
     projected += item.projected;
     surface += item.roofSurfaceM2;
@@ -69,7 +72,7 @@ private class Accumulator {
 
   public function finish():QuantityRow
     return new QuantityRow(first?.key ?? "",first?.name ?? "Total",first?.material ?? "",elements,
-      net,projected,surface,volume,known,complete);
+      net,projected,surface,volume,known,complete,length);
 }
 
 /** Net layer area is volume divided by thickness. The geometric roof surface
@@ -89,7 +92,7 @@ class QuantitySchedule {
     final materialIds:Map<String,Bool> = [];
 
     function add(level:String, category:ElementCategory, id:String, assembly:Null<Assembly>, layer:Null<Layer>,
-        thickness:Float, volume:Float, surface:Float, trim:Bool = false, ?planArea:Float):Void {
+        thickness:Float, volume:Float, surface:Float, trim:Bool = false, ?planArea:Float,lengthM:Float = 0):Void {
       final def = layer?.definition;
       final key = layer != null && def != null ? new MaterialRef(layer.origin,def.id).key()
         : layer == null ? "plain:" + '${category}' : "layer:" + layer.id;
@@ -107,7 +110,7 @@ class QuantitySchedule {
       final kg = def == null || !Math.isFinite(def.physical.density) || def.physical.density <= 0
         ? null : MaterialProperties.massKg(def,volume);
       items.push({level:level,category:category,assembly:group,element:id,key:key,name:name,material:def?.id ?? "",
-        netLayerM2:(category == Foundations && planArea != null ? planArea : volume / thickness) / 1e6,projected:category == Roofs && !trim ? (planArea ?? volume / thickness) / 1e6 : 0,roofSurfaceM2:surface,volumeM3:volume / 1e9,massKg:kg});
+        lengthM:lengthM,netLayerM2:(category == Foundations && planArea != null ? planArea : volume / thickness) / 1e6,projected:category == Roofs && !trim ? (planArea ?? volume / thickness) / 1e6 : 0,roofSurfaceM2:surface,volumeM3:volume / 1e9,massKg:kg});
     }
 
     function panel(level:String, category:ElementCategory, id:String, assembly:Null<Assembly>, parts:Array<PanelLayer>,
@@ -141,7 +144,27 @@ class QuantitySchedule {
         final floor = room.parts[0];
         panel(level.id,Slabs,floor.id,floor.assembly,floor.layers(),floor.height,floor.volume(),0);
       }
-      // Framed panels are spatial hosts. Their physical steel is scheduled by FramingKit.
+      for (deck in level.decks) for (p in deck.parts) {
+        if (deck.framed() && p.id.contains(":derived:guard-")) {
+          final glass = p.id.contains(":derived:guard-glass-");
+          final size = glass ? 12 : p.id.contains(":derived:guard-bar-") ? 16 : 40;
+          final material = new Layer(glass ? "deck:glass" : "deck:metal",glass ? "Guard glass" : "Guard metal",size);
+          add(level.id,Decks,p.id,null,material,size,p.volume(),0);
+        } else panel(level.id,Decks,p.id,p.assembly,p.layers(),p.height,p.volume(),0);
+      }
+      function finish(id:String):Void {
+        final parts = building.floorFinishes.get(id);
+        if (parts != null) for (p in parts)
+          panel(level.id,Finishes,parts[0].id,p.assembly,p.layers(),p.height,p.volume(),0);
+        final trim = building.skirtings.get(id);
+        if (trim != null) for (p in trim)
+          add(level.id,Skirting,trim[0].id,p.assembly,p.assembly == null ? null : p.assembly.layers[0],p.depth,p.volume(),0,false,null,p.length()/1000);
+        final ceiling = building.roomCeilings.get(id);
+        if (ceiling != null) for (p in ceiling)
+          panel(level.id,Ceilings,ceiling[0].id,p.assembly,p.layers(),p.height,p.volume(),0);
+      }
+      for (room in level.spaces) finish(room.id);
+      for (room in level.polygons) finish(room.id);
       for (s in level.slabs) if (s.floorProfile == "") panel(level.id,Slabs,s.id,s.assembly,s.layers,s.thickness,s.volume(),0);
     }
     for (r in building.roofs) if (r.spec.cassettePattern == "") panel(r.spec.level,Roofs,r.spec.id,r.spec.assembly,r.layers,r.spec.thickness,r.volume(),r.netSurfaceM2);

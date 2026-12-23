@@ -83,20 +83,43 @@ class SteelTemplates {
 
   /** Stage all replacements before solving, including switches between different core depths. */
   public static function apply(plan:Plan, ids:Array<String>, system:String):Result<Plan, String> {
-    if (ids.length == 0 || !list(plan).exists(s -> s.id == system)) return Err("Choose walls and a framing system");
-    var current = plan;
-    final targets:Array<String> = [];
-    for (id in ids) {
-      if (!current.levels.exists(l -> l.walls.exists(w -> w.id == id))) return Err('Missing wall #$id');
-      if (current.wallBlock(id) == null) current = try AssemblyEdit.defineBoundary(current, id);
-      final key = current.wallBlock(id)?.id;
-      if (key == null) return Err("Missing wall definition");
-      if (!targets.contains(key)) targets.push(key);
+    final assignments = new Map<String, String>();
+    for (id in ids) assignments.set(id, system);
+    return assign(plan, assignments, true);
+  }
+
+  /** Materialize implicit boundaries in one transaction. Explicit template application
+      resets wall fields, while automatic layout retains local design decisions. */
+  internal static function assign(plan:Plan, assignments:Map<String, String>, reset:Bool):Result<Plan, String> {
+    final systems = list(plan);
+    final fresh = Authoring.allocator(plan);
+    final root = plan.binding.document.roots[0];
+    final inserts:Array<StructureEdit> = [];
+    final targets:Array<{key:String, system:String}> = [];
+    var count = 0;
+    for (level in plan.levels) for (wall in level.walls) {
+      final system = assignments.get(wall.id);
+      if (system == null) continue;
+      if (!systems.exists(s -> s.id == system)) return Err('Choose a framing system for #${wall.id}');
+      count++;
+      final block = plan.wallBlock(wall.id);
+      if (block == null) {
+        if (wall.independent()) return Err('Missing partition #${wall.id}');
+        inserts.push(Insert(root, AssemblyEdit.boundaryText(wall, fresh(), system)));
+      } else {
+        final key = block.id;
+        if (key == null) return Err("Missing wall definition");
+        targets.push({key: key, system: system});
+      }
     }
-    var doc = current.binding.document;
-    for (key in targets) {
+    if (count == 0) return Err("Choose walls and a framing system");
+    if (count != [for (id in assignments.keys()) id].length) return Err("A selected wall is missing");
+    var doc = inserts.length == 0 ? plan.binding.document : (try plan.binding.restructure(inserts)).document;
+    final replacements:Array<{field:std.document.Field, text:String}> = [];
+    for (target in targets) {
+      final key = target.key;
       _ = try literal(doc, key, "assembly");
-      for (name in SteelSystem.fields) {
+      if (reset) for (name in SteelSystem.fields) {
         final field = doc.byId(key)?.field(name);
         if (field == null) continue;
         _ = try literal(doc, key, name);
@@ -106,12 +129,21 @@ class SteelTemplates {
         };
       }
       final block = doc.byId(key) ?? throw new Exception("Missing framing target");
-      doc = switch doc.setField(block, "assembly", quote(system)) {
-        case Ok(updated): updated;
-        case Err(problem): return Err(problem.message);
-      };
+      if (block.field("assembly") == null)
+        doc = switch doc.setField(block, "assembly", quote(target.system)) {
+          case Ok(updated): updated;
+          case Err(problem): return Err(problem.message);
+        };
     }
-    return Plan.load(doc.source);
+    for (target in targets) {
+      final field = doc.byId(target.key)?.field("assembly");
+      if (field == null) return Err("Missing assembly assignment");
+      replacements.push({field: field, text: quote(target.system)});
+    }
+    return switch doc.edit(replacements) {
+      case Ok(updated): Plan.load(updated.source);
+      case Err(problem): Err(problem.message);
+    };
   }
 
   public static function spacing(plan:Plan, id:String, mm:Int):Result<Plan, String> {

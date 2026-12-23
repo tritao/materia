@@ -105,7 +105,7 @@ internal class RoomEdit {
         if (f == keep) continue;
         final name = fresh();
         final point = try interior(f);
-        insert.push(Authoring.roomText(name, names.next(), r.use, point.x, point.y));
+        insert.push(Authoring.roomText(name, names.next(), r.use, point.x, point.y,Authoring.finishText(r.floorFinish,r.ceilingAssembly,r.ceilingHeight.amount,r.skirtingAssembly,r.skirtingHeight.amount)));
       }
     }
     final moved = try binding.edit(edits);

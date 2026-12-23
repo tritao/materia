@@ -1,0 +1,46 @@
+Building "Stepped strips with a column pad" #1 {
+  level "Ground" #10 {
+    elevation = 0mm height = 3m slab = 200mm
+    stripWidth = 600mm stripDepth = 300mm
+    stripStepAxis = "x" stripStepRun = 2m stripStepRise = 200mm stripEmbedment = 300mm
+    polygonRoom "Studio" #a1 {
+      thickness = 200mm
+      corner "South" #b1 { x = 0m y = 0m
+        door "Entry" #d1 { along = 1m width = 900mm height = 2100mm }
+      }
+      corner "Shared partition" #b2 { x = 4500mm y = 0m
+        door "Connecting" #d2 { along = 1700mm width = 900mm height = 2100mm }
+      }
+      corner "North" #b3 { x = 3500mm y = 5m }
+      corner "West" #b4 { x = 0m y = 5m }
+    }
+    polygonRoom "Workshop" #a2 {
+      thickness = 200mm
+      corner "Front" #c1 { x = 4500mm y = 0m }
+      corner "Garden" #c2 { x = 8m y = 0m
+        window "Garden" #d3 { along = 1m width = 2m height = 1400mm sill = 900mm }
+      }
+      corner "Rear" #c3 { x = 8m y = 5m }
+      corner "Return" #c4 { x = 3500mm y = 5m }
+    }
+  }
+  column "Junction" #e9 {
+    base = "10" top = "10" x = 4m y = 2500mm width = 300mm depth = 300mm
+    pad = "yes" padThickness = 1400mm
+  }
+  terrain "Site" #e7 {
+    excavate = true clearance = 300mm
+    originE = 0m originN = 0m datum = 0m interval = 200mm
+    surveyPoint "SW" #a70 { easting = -2m northing = -2m elevation = -1300mm }
+    surveyPoint "SE" #a71 { easting = 10m northing = -2m elevation = -100mm }
+    surveyPoint "NW" #a72 { easting = -2m northing = 7m elevation = -1300mm }
+    surveyPoint "NE" #a73 { easting = 10m northing = 7m elevation = -100mm }
+  }
+  schedule "Concrete" #f1 { type = "materials" category = "foundation" columns = ["name","area","volume"] }
+  section "A" #da { plane = "xz" offset = 2500mm }
+  sheet "Foundation plan and section" #f2 {
+    number = "S101"
+    viewport "Ground" #f3 { view = "10" scale = 100 x = 20mm y = 12mm }
+    viewport "Section A" #f4 { view = "da" scale = 100 x = 20mm y = 160mm }
+  }
+}

@@ -3,6 +3,10 @@ package bimkit.core;
 enum abstract ElementCategory(String) {
   var Walls = "Wall";
   var Foundations = "Foundation";
+  var Decks = "Deck";
+  var Skirting = "Skirting";
+  var Ceilings = "Ceiling";
+  var Finishes = "Finish";
   var Slabs = "Slab";
   var Roofs = "Roof";
 }

@@ -182,11 +182,26 @@ function nearCassette(a:Float, b:Float):Void Expect.equal(Math.abs(a-b) < 0.0000
   }
 }
 
-@:test function serviceOpeningBlocksSeatBeforePublishing():Void {
+@:test function serviceOpeningMovesSeatOrBlocksAnEntireBay():Void {
   final src = Embed.text("../../examples/eaves.hxd");
-  final blocked = src.replace('face = "south" assembly = "e1" }',
+  final shifted = src.replace('face = "south" assembly = "e1" }',
     'face = "south" assembly = "e1" steelMachining "Services" #e2 { '
     + 'trackServiceRun "Conflict" #e22 { along = 180mm from = 2980mm to = 3000mm } } }');
+  final frame = new ResolvedFraming(Plan.load(shifted).unwrap().building);
+  final unit = frame.cassettes.find(u -> u.bearings[0].wall.id == "a2") ?? throw new Exception("Missing south eave");
+  final seat = unit.bearings[0];
+  final bay = seat.bays[0];
+  final center = seat.stations[0]+20;
+  Expect.equal(Math.abs(center-(bay.lo+bay.hi)/2)>0.001,true);
+  Expect.equal(seat.tieStations.length,seat.stations.length);
+  final foot = unit.rivets.find(r -> r.id.endsWith("/a2/1/foot")) ?? throw new Exception("Missing foot");
+  final point = unit.point(foot.x,foot.y,foot.z-unit.roof.spec.thickness);
+  Expect.equal(Math.abs(point.x-seat.wall.x-180)>=66,true);
+  final contact = unit.point(center,foot.y,foot.z-unit.roof.spec.thickness);
+  Expect.equal(Math.abs(contact.x-seat.wall.x-180)>=80,true);
+  Expect.equal(Math.abs(foot.x-center)<=10,true);
+  Expect.equal(new framingkit.ConnectionAudit(frame).errors,0);
+  final blocked = shifted.replace("180mm","1950mm").replace("width = 2000mm","width = 1970mm");
   final plan = Plan.load(blocked);
   Expect.equal(plan.isErr(),true);
   Expect.equal(switch plan { case Err(reason): reason.contains("No clear top-track hole"); case Ok(_): false; },true);

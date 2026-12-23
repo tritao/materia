@@ -62,6 +62,7 @@ struct CutMember {
         case "clip-right": "CR";
         case "wall-strap": "WS";
         case "transverse-strap": "TS";
+        case "opening-header": "OH";
         case "eave-seat": "ES";
         case "uplift-tie": "UT";
         case "ridge-track": "RT";
@@ -157,7 +158,7 @@ class SteelFraming implements WallContribution {
   public function resolve(wall:Wall, storey:Storey):Array<WallComponent>
     return [for (member in members(wall, storey)) member.component];
 
-  static function frameExtensions(wall:Wall, storey:Storey, network:Null<WallNetwork>):{start:Float, end:Float} {
+  public static function frameExtensions(wall:Wall, storey:Storey, network:Null<WallNetwork>):{start:Float, end:Float} {
     var start = 0.0, end = 0.0;
     if (wall.startTrim == 0 && wall.endTrim == 0) return {start: start, end: end};
     final nodes = (network ?? storey.wallNetwork()).along(wall.id);
@@ -168,7 +169,9 @@ class SteelFraming implements WallContribution {
       if (along != 0 && along != wall.length) continue;
       var core = 0.0;
       for (peer in node.contacts) if (peer.wall.vertical != wall.vertical && peer.wall.assembly.wallContribution == ID)
-        core = Math.max(core,preset(peer.wall).web/2);
+        // Enclose the host track as well as its studs. A nested U track
+        // projects past the stud face at both the sill and the head.
+        core = Math.max(core,track(peer.wall).web/2);
       if (core == 0) continue;
       final trim = along == 0 ? wall.startTrim : wall.endTrim;
       // Corner framing meets the peer's steel face even when its finish is
@@ -408,7 +411,7 @@ class SteelFraming implements WallContribution {
         break;
       }
     }
-    return head == null ? parts : [for (piece in parts) head.fit(piece, thickness, wall)];
+    return head == null || (head.slope == 0 && head.ridge == null) ? parts : [for (piece in parts) head.fit(piece, thickness, wall)];
   }
 
   static function shopColumns(building:bimkit.core.Building):Bool

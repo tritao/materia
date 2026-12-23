@@ -4,8 +4,8 @@ import bimkit.core.WallContribution.WallComponent;
 import bimkit.core.WallContribution.WallSection;
 import framingkit.ConnectionPattern.Bore;
 import framingkit.ConnectionPattern.Rivet;
-import framingkit.FramingMachining.MemberSchedule;
 import framingkit.FramingMachining.MachiningOperation;
+import framingkit.FramingMachining.MemberSchedule;
 import framingkit.ResolvedFraming.ResolvedWallFraming;
 import framingkit.SteelFraming.CutMember;
 
@@ -28,7 +28,7 @@ class WallStraps {
     if (spec == null || (spec.pattern == "none" && spec.bridge == 0)) return;
     function fail(reason:String):Void throw new Exception('Bracing on #${w.id}: $reason');
     if (w.panelBreak != null) fail("Use separate walls for independently braced panels");
-    if (w.steelRoofHead) fail("Straps require a level head");
+    if (w.steelRoofHead || run.schedule.exists(e -> e.member.trackSlope != 0)) fail("Straps require a level head");
     final rule = w.fastening ?? bimkit.core.WallFastening.defaults;
     final edge = rule.edgeDistance, width = spec.width, t = spec.gauge;
     if (width < 2*edge) fail("Strap width must cover both edge distances");
@@ -39,7 +39,9 @@ class WallStraps {
     final panel = first.member.panel;
     final inset = Math.min(7,first.member.component.width/2-edge);
     final left = first.member.centerX()+inset, right = last.member.centerX()-inset;
-    final low = 150.0, high = run.storey.clearHeight-low;
+    final track = run.schedule.find(e -> e.member.role == "top-track") ?? throw new Exception('Missing wall top track on #${w.id}');
+    final wallHeight = track.member.elevation;
+    final low = 150.0, high = wallHeight-low;
     if (right-left < 2*edge || high <= low) fail("Insufficient span or height");
     final system = SteelFraming.preset(w);
     function add(name:String,side:Float,a:Float,b:Float):Void {
@@ -50,7 +52,7 @@ class WallStraps {
       final line = new StrapLine(left-edge*dx,a-edge*dz,dx,dz,width,[]);
       final x = line.x-Math.abs(dz)*width/2, z = Math.min(line.z,line.height(length))-dx*width/2;
       final extent = dx*length+Math.abs(dz)*width, height = Math.abs(dz)*length+dx*width;
-      if (x < 0 || x+extent > w.span() || z < 50 || z+height > run.storey.clearHeight-50)
+      if (x < 0 || x+extent > w.span() || z < 50 || z+height > wallHeight-50)
         fail("Strip exceeds the clear wall face");
       if (run.sheathing.exists(p -> p.component.offset*side > 0)) fail("Selected face is covered by sheathing");
       for (o in w.openings) {

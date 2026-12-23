@@ -38,14 +38,15 @@ class LatticeConnections {
             if (distance+Math.min(h,f-h) < f/3+10) continue;
             final x = c.along+dx*s+dz*h, z = c.base+dz*s-dx*h;
             final height = z-track.component.base;
-            if (height < 9 || height > f-9 || x < 9 || x > track.length-9) continue;
+            final station = x-track.component.along;
+            if (height < 9 || height > f-9 || station < 9 || station > track.length-9) continue;
             if (chord.operations.exists(op -> (op.kind == FlangeDimple || op.kind == ConnectionHole)
-                && Math.abs(op.station-x)<12)) continue;
+                && Math.abs(op.station-station)<12)) continue;
             final id = host+"/fastener/"+c.id+(start ? "/start" : "/end");
             pins.push(new Rivet(id,x,y,z,1,0,t,t,c.id,track.component.id));
             entry.operations.push(new MachiningOperation(ConnectionHole,s,diameter:ConnectionPattern.hole,
               bore:new Bore(id,y-c.offset,h-f/2,1,0)));
-            chord.operations.push(new MachiningOperation(ConnectionHole,x,diameter:ConnectionPattern.hole,
+            chord.operations.push(new MachiningOperation(ConnectionHole,station,diameter:ConnectionPattern.hole,
               bore:new Bore(id,y-track.component.offset,z-track.centerZ(),1,0)));
             found = true;
             break;
@@ -68,10 +69,46 @@ class LatticeConnections {
     final first = chords[0].member.component, last = chords[chords.length-1].member.component;
     final lo = first.offset-first.depth/2, hi = last.offset+last.depth/2;
     final t = unit.joint.gauge, width = 30.0;
+    final tips = lowerTips(unit.schedule,t);
+    // Each strap runs on one side of every opening and only drills the segments it meets.
+    final piece = new SheetPiece([{y:lo,z:-t},{y:hi,z:-t},{y:hi,z:0.0},{y:lo,z:0.0}],0,hi-lo);
+    for (side in ["start","end"]) {
+      for (i in 0...Math.floor(unit.length/10)) {
+        final distance = 65+5*i;
+        if (distance > unit.length/2-20) break;
+        final x = side == "start" ? distance : unit.length-distance;
+        if (unit.cuts.exists(cut -> side == "start" ? x+width/2+8 >= cut.start : x-width/2-8 <= cut.end)) continue;
+        final covered = chords.filter(e -> x >= e.member.component.along+width/2 &&
+          x <= e.member.component.along+e.member.length-width/2);
+        if (tips.exists(tip -> x+width/2 >= tip.left && x-width/2 <= tip.right)) continue;
+        if (unit.schedule.exists(e -> e.member.panel == "eave" &&
+            Math.abs(e.member.centerX()-x) < (e.member.length+width)/2+6)) continue;
+        if (covered.exists(e -> e.operations.exists(op -> op.kind == FlangeDimple && Math.abs(e.member.component.along+op.station-x)<32))) continue;
+        final name = "transverse-strap/"+side;
+        final item = new WallComponent(name,"Transverse strap",x-width/2,-t,width,t,hi-lo,
+          new WallSection(t,0,true,false),piece.centerY);
+        final strap = new MemberSchedule(new CutMember(item,"Flat strap",width,
+          "transverse-strap",-t,false,"transverse",lattice:true,sheetPiece:piece),[]);
+        unit.schedule.push(strap);
+        for (e in covered) {
+          final m = e.member, y = m.component.offset;
+          final id = unit.id+"/fastener/"+name+"/"+m.panel;
+          unit.rivets.push(new Rivet(id,x,y,0,0,-1,t,t,name,m.component.id));
+          strap.operations.push(new MachiningOperation(ConnectionHole,width/2,diameter:ConnectionPattern.hole,
+            bore:new Bore(id,y-piece.centerY,t/2,0,-1)));
+          e.operations.push(new MachiningOperation(ConnectionHole,x-m.component.along,diameter:ConnectionPattern.hole,
+            bore:new Bore(id,0,-m.centerZ(),0,-1)));
+        }
+        break;
+      }
+    }
+  }
+
+  public static function lowerTips(schedule:Array<MemberSchedule>,t:Float):Array<{left:Float,right:Float}> {
     // The lower diagonal tip can project below the chord. Bound its full
     // unchamfered footprint up to the rivet head, for either brace direction.
     final tips:Array<{left:Float,right:Float}> = [];
-    for (entry in unit.schedule) {
+    for (entry in schedule) {
       final m = entry.member;
       if (m.braceRise == 0) continue;
       final up = m.braceRise > 0;
@@ -83,33 +120,6 @@ class LatticeConnections {
       final x = m.component.along+(up ? 0 : m.braceRun());
       tips.push({left:x-(up ? 0 : extent),right:x+(up ? extent : 0)});
     }
-    final piece = new SheetPiece([{y:lo,z:-t},{y:hi,z:-t},{y:hi,z:0.0},{y:lo,z:0.0}],0,hi-lo);
-    for (side in ["start","end"]) {
-      for (i in 0...Math.floor(unit.length/10)) {
-        final distance = 65+5*i;
-        if (distance > unit.length/2-20) break;
-        final x = side == "start" ? distance : unit.length-distance;
-        if (tips.exists(tip -> x+width/2 >= tip.left && x-width/2 <= tip.right)) continue;
-        if (unit.schedule.exists(e -> e.member.panel == "eave" &&
-            Math.abs(e.member.centerX()-x) < (e.member.length+width)/2+6)) continue;
-        if (chords.exists(e -> e.operations.exists(op -> op.kind == FlangeDimple && Math.abs(op.station-x)<32))) continue;
-        final name = "transverse-strap/"+side;
-        final item = new WallComponent(name,"Transverse strap",x-width/2,-t,width,t,hi-lo,
-          new WallSection(t,0,true,false),piece.centerY);
-        final strap = new MemberSchedule(new CutMember(item,"Flat strap",width,
-          "transverse-strap",-t,false,"transverse",lattice:true,sheetPiece:piece),[]);
-        unit.schedule.push(strap);
-        for (e in chords) {
-          final m = e.member, y = m.component.offset;
-          final id = unit.id+"/fastener/"+name+"/"+m.panel;
-          unit.rivets.push(new Rivet(id,x,y,0,0,-1,t,t,name,m.component.id));
-          strap.operations.push(new MachiningOperation(ConnectionHole,width/2,diameter:ConnectionPattern.hole,
-            bore:new Bore(id,y-piece.centerY,t/2,0,-1)));
-          e.operations.push(new MachiningOperation(ConnectionHole,x,diameter:ConnectionPattern.hole,
-            bore:new Bore(id,0,-m.centerZ(),0,-1)));
-        }
-        break;
-      }
-    }
+    return tips;
   }
 }

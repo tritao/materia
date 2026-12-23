@@ -98,3 +98,39 @@ import std.test.Expect;
     }
   }
 }
+
+@:test function shiftedHeaderSeat():Void {
+  final src = Embed.text("../../../examples/automatic-storeys.hxd");
+  for (input in [src, src.replace('face = "south"', 'face = "south" assembly = "c2" steelFlangeSide = "positive" steelRivet = "R40"')]) {
+    final plan = Plan.load(input).unwrap();
+    final rules = new archkit.SteelLayout.SteelRules("c2","c1","c3","",true);
+    final frame = archkit.SteelLayout.preview(plan,rules).unwrap().frame;
+    final run = frame.walls.find(r -> r.wall.id == "b1") ?? throw new Exception("Missing entry");
+    final pin = run.rivets.find(r -> r.first == "d1/header" && r.second.endsWith("/above"))
+      ?? throw new Exception("Missing shifted fixing");
+    final rivet = CassetteGeometry.rivet(pin);
+    defer rivet.close();
+    final axes = CassetteGeometry.rivetAxes(pin);
+    for (displaced in [false,true]) {
+      final check = new SolidInterference();
+      defer check.close();
+      for (id in [pin.first,pin.second]) {
+        final entry = run.schedule.find(e -> e.member.component.id == id) ?? throw new Exception("Missing member");
+        final m = entry.member;
+        final center = new Vector(m.centerX(),m.component.offset,m.centerZ());
+        final placement = MachinedProfile.placementFor(m,false);
+        final part = MachinedProfile.forMember(entry);
+        defer part.close();
+        check.add(id,id,part,new Plane(center.add(placement.origin),placement.xDirection,placement.normal));
+      }
+      var clash = false;
+      try {
+        check.add(pin.id,"pin",rivet,new Plane(new Vector(pin.x,pin.y,pin.z-(displaced ? 2 : 0)),axes.xDirection,axes.normal));
+      } catch (error:Exception) {
+        if (!error.message.contains("Solid interference between")) throw error;
+        clash = true;
+      }
+      Expect.equal(clash,displaced);
+    }
+  }
+}

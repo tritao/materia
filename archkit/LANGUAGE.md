@@ -414,6 +414,204 @@ eave "Eave" #a6 { owner = "a1" face = "east" overhang = 900mm }
 
 The length must resolve to non-negative whole millimetres. Zero places the edge at the exterior wall face, or the bare room edge where there is no wall. Delete the child to restore the roof default. The override follows the room through resizing and remains active on gable ends. The roof rejects changes that remove an anchored end or change the number of perimeter spans.
 
+### Flat roof parapets
+
+The [studio example](examples/parapet.hxd) places a parapet just inside the
+finished roof perimeter. In the Inspector, enable **Parapet** on a flat roof
+and uncheck any runs you want to leave open under **Parapet edges**.
+
+```hxd
+roof "Studio roof" #c1 {
+  level = "10" form = "flat" ridge = "x" pitch = 0
+  thickness = 200mm overhang = 0mm
+  parapet = true parapetHeight = 600mm parapetThickness = 150mm
+  parapetMaterial = "f6" parapetOpen = "south east"
+}
+```
+
+The example above needs material `#f6`. Omit `parapetMaterial` to leave it
+unassigned. Height starts at the top of the roof assembly. The default
+height is 600mm and thickness is 150mm. Both apply to every enabled run.
+Corners count once in material volumes. Parapets add no roof covering area.
+
+All straight runs, including courtyard edges, are enabled by default.
+`parapetOpen` lists omitted runs by outward direction, separated by spaces.
+Repeated directions use names such as `north`, `north2` and `north3`, ordered
+west to east for horizontal runs and south to north for vertical runs.
+Check these names after changing the footprint topology. Disable the
+parapet before switching to a pitched roof. These settings describe
+geometry only and do not determine guard compliance or roof drainage.
+
+### Scuppers and downpipes
+
+A scupper is an opening at roof level through a parapet. Select a flat roof,
+enable **Parapet**, then choose **scupper** in the roof drainage settings.
+The [studio with a scupper](examples/scuppers.hxd) uses these roof fields.
+
+```hxd
+gutter = "scupper" scupperEdge = "south"
+gutterWidth = 140mm gutterDepth = 90mm
+downpipe = "auto" downpipeSize = 80mm downpipeInset = 400mm
+```
+
+Choose one closed edge, `all` for one outlet on every closed run, or `auto`
+for the first closed run in south, east, north, west order. The opening
+starts at the finished roof surface. Width and depth specify its clear
+width and height. The exterior collector is twice that width along the
+wall and projects one width outward. Its depth matches the opening height.
+`gutterMaterial` and `downpipeMaterial` control the two finishes.
+
+The downpipe inset is measured along the wall from the lower coordinate
+for `start` and the higher one for `end`. Automatic placement tries the
+inset and alternatives clear of doors, windows and corners. A fixed
+position that clashes is rejected.
+
+### Downpipes and finished ground
+
+Each downpipe ends 100mm above the finished surface at the centre of its
+lower leg. The [roof-to-site example](examples/roof-to-site.hxd) uses a
+sloping survey, a channel and a named outlet. Grading updates the pipe length
+and material volume. Switching the excavation display does not move it.
+Where no survey covers the pipe, the lowest storey supplies the reference
+elevation. The roof Inspector flags pipes outside a loaded survey.
+
+Enable **Show runoff** on the terrain to trace surface discharge. The first
+segment runs to a vertex on the same finished triangle, then follows
+existing downhill links. Reachable channels and named outlets take priority
+over boundary discharge. The trace skips routes through ground-storey rooms
+and exterior walls. In the terrain plan, green traces reach an outlet.
+Orange marks show trapped or unresolved discharge. Select the roof to read
+the end elevation and destination for each pipe.
+
+These connections represent surface flow. They do not create underground
+pipework or size drains. Site catchment areas still count the horizontal
+site area once.
+
+### Drawing drainage in plan
+
+In **Terrain**, enable **Show runoff** and open **Survey lines**.
+
+- **Draw channel** starts a path at an existing survey point. Green squares
+  mark adjacent survey points downhill on the finished surface. Click the
+  next point to extend the path. An invalid click leaves the draft intact.
+- **Edit channel** opens an existing path. **Back** removes its last point,
+  **Restart** lets you redraw it and **Remove** deletes the channel.
+- **Pick outlets** toggles assigned outlets at survey points. **Clear**
+  removes all assignments from the draft. Natural boundary outlets can
+  still carry water away.
+
+Each valid change previews flow arrows and warnings in plan. The Inspector
+shows the channel length, outlets and trapped catchment for the whole site.
+**Apply** or Enter saves the draft as one undoable change to `drainChannels`
+or `drainOutlets`. **Cancel** or Escape discards it.
+
+Try **Pick outlets** in [the drainage survey](examples/site-drainage.hxd).
+Click the centre point C and check that the trapped catchment drops to zero.
+Cancel to restore the low point.
+
+### Cutting channels into the terrain
+
+Turn on **Cut channels** under **Site drainage** to excavate the drawn
+paths. The dimensions apply to all channels on the site. Existing projects
+start with cuts disabled. **Show runoff** controls the arrows and editing
+tools independently, so hiding the overlay keeps the physical cut.
+
+The [channel section example](examples/channel-section.hxd) uses these
+terrain fields.
+
+```hxd
+showRunoff = true
+drainChannels = "a75 a74 a73"
+drainOutlets = "a73"
+cutChannels = true
+channelWidth = 400mm
+channelDepth = 300mm
+channelBatter = 1
+```
+
+**Bed width** and **Channel depth** must be positive. Depth is vertical
+below the finished grade at each path point. **Side slope** is the horizontal
+run per unit rise on each side. Zero gives vertical sides. A value of 1
+gives a 1:1 trapezoid with a 1 m nominal opening in this example.
+The bed follows the fall between survey points. Bends use mitred joins.
+If a tight turn folds a bank back on itself, narrow the profile or reroute it.
+
+Open the Channel section to compare the original ground and the proposed
+cut. Across 14 m of horizontal run the example removes 2.94 m³ with 1:1
+sides, or 1.68 m³ with vertical sides. The displayed length follows the slope.
+The cut is clipped to the survey and only lowers ground inside the nominal
+opening. On uneven ground a high bank may end in a vertical step and a low
+bank may meet the section early.
+
+**Channel cut** measures the reduction from the finished grade, counting
+overlapping cuts once. The site balance already includes it as extra cut or
+less fill. The routing graph still uses the grade before channel excavation.
+The geometry does not estimate flow capacity.
+
+### Reviewing drainage warnings
+
+Open **Terrain**, turn on **Show runoff**, then select a warning under
+**Site drainage → Locate** or click a warning badge in the plan. The
+plan centres on the problem. A highlighted line shows the affected flow
+segment, and the box marks the crossing or discharge point. Select **All
+warnings** to return to the site overview.
+
+- With channel cuts off, a channel warning marks a path through a room
+  or exterior wall on the lowest storey.
+- With cuts on, amber marks the part of the actual excavation inside the
+  lowest storey's footprint, including side banks. Red marks an overlap in
+  both plan and depth with strip, pad, raft or retaining wall base concrete. Touching a face
+  alone does not count. The check uses finished grade in both terrain stages.
+- Select a physical conflict and choose **Show section** to inspect a
+  transverse slice through the highlighted area. This opens a temporary
+  section and leaves named sections unchanged.
+- A foundation warning marks downhill runoff entering a strip, pad or raft
+  footprint from outside it. It is a plan intersection, not a prediction
+  of subsurface water movement.
+- A trapped catchment ends at a low point without an outlet. Its area
+  describes contributing ground, not water depth.
+- A downpipe warning identifies a pipe outside the survey, one without
+  a clear route or one draining to a trapped low point.
+
+To try a bank conflict, open the [channel section example](examples/channel-section.hxd).
+Set **Building datum** to 100400 mm and **Bed width** to 2400 mm. The path
+stays outside the building, but its bank intersects the raft. Reduce the
+bed width to 400 mm to clear the conflict.
+
+For an example, change **Channel paths** in the [drainage survey](examples/site-drainage.hxd)
+to `a77 a74`. The path crosses the north wall. Restore
+`a72 a71 a70` to move it back along the southern site boundary.
+Warnings update with the model and never block saving.
+
+### Retaining wall bases
+
+Open [Retaining base](examples/retaining-base.hxd) and choose section A.
+Select **Terrain** and enable **Wall base** on a platform with retained edges.
+The same settings work on the primary terrain block and on a named platform.
+
+```hxd
+platformEdge = "retained"
+wallThickness = 250mm
+wallBase = true
+wallBaseThickness = 250mm
+wallToe = 300mm
+wallHeel = 500mm
+```
+
+The example is 1,050 mm wide. The toe extends 300 mm past the low face of
+the stem and the heel extends 500 mm past the high face. The base follows
+the lower grade and meets adjacent retained edges at mitred corners.
+Where the higher side switches, the base centres on the stem at the crossing.
+Bases default to off. The initial dimensions are editable examples for
+architectural modelling. They carry no structural or geotechnical checks.
+
+Switch **Terrain stage** to **excavation** to see the trench down to the
+underside. Base excavation measures the volume removed from the proposed
+grade after other excavations, including any planned fill in that space.
+The site totals already include this adjustment. Stem and base concrete
+are listed separately. A red drainage warning identifies a channel that
+cuts through a base in both plan and depth.
+
 ### Project materials
 
 A building can define materials by ID. Each linked layer keeps its own role, thickness and ID. Labels alone never link a layer. See [the materials studio](examples/materials.hxd).
@@ -442,6 +640,308 @@ On a level, use `slabAssembly = "e2"` to reference a building assembly in place 
 Layers run from the underside up to the finished floor at the level elevation. Increasing the total thickness lowers the underside and can reduce clear height below. Sections show individual layers. Each footprint panel remains one selectable slab. Its assembly layers are separate 3D solids with individual volumes based on the panel footprint.
 
 For [polygon rooms](examples/polygon-floor.hxd), each course follows the resolved slab outline. Exterior edges extend to the outer wall face and shared edges meet at the wall centreline. The slab keeps the polygon room ID. Floor framing is unavailable on polygon levels.
+
+### Polygon strip foundations
+
+On the lowest polygon level, set `stripWidth` to a positive length at least
+as wide as the walls. Set `stripDepth` to the required model depth (default
+300 mm). Zero width disables strips. The [angled partition example](examples/polygon-strips.hxd)
+includes a section, a sheet and a concrete schedule.
+
+By default strips follow all polygon centrelines, including partitions.
+Set `bearing` on the corner that starts the outgoing wall. In the
+[perimeter example](examples/polygon-bearing.hxd), `bearing = "no"` on
+`#b2` removes the strip under the shared diagonal without changing its door.
+
+- `"auto"` keeps the default unless the adjoining room specifies an override.
+- `"yes"` explicitly includes the wall. `"no"` excludes it.
+- Shared edges use the explicit setting from either room over the common
+  span only. Opposite explicit settings on that span are an error.
+
+An outgoing corner can override individual shared lengths with
+`bearingSpans = "c4:no,e4:yes"`. Put the field on the first room's
+owning corner. Each key identifies the outgoing corner in the adjoining
+room. A span setting takes precedence over its inherited wall setting.
+Remove the entry to reset it. Unknown or repeated keys are rejected.
+
+The model resolves the mitres at strip width and counts each shared run once. Door openings leave the strips
+continuous. The top elevation equals the underside of the slab. Choose a level
+or stepped base. At a [column pad](examples/polygon-pad.hxd), the strip owns
+the intersection down to the local strip base. The pad retains the concrete
+beside and below each run. Overlapping pad pits and strip trenches use the
+deeper excavation at each point.
+
+The [stepped example](examples/stepped-polygon.hxd) uses `stripStepAxis = "x"`,
+`stripStepRun = 2m`, `stripStepRise = 200mm` and `stripEmbedment = 300mm`.
+Set the axis to `"y"` for bands along Y or `"off"` for constant depth.
+The survey must cover the entire concrete footprint. The lowest finished
+grade beneath the concrete in each band sets the base, rounded down in
+increments of the rise. Adjacent runs differ by at most one rise.
+At a step the deeper excavation extends across the transition by the
+working clearance. Overlapping cuts use the lower elevation once.
+
+The [polygon raft](examples/polygon-raft.hxd) uses `raftThickness`,
+`raftProjection`, `raftEdgeWidth` and `raftEdgeDrop` on the lowest level.
+The projection is measured outwards from exposed wall centrelines. The
+edge band runs inwards from the projected perimeter, including courtyard
+edges. Shared partitions never create internal downstands. A zero drop
+gives a flat underside. Rafts replace strips and pads.
+
+The [excavation example](examples/polygon-excavation.hxd) sets `excavate = true`
+and `clearance = 300mm` on the terrain. Each side of the strip gains the
+specified clearance. In the terrain Inspector, enable `Excavate foundations`
+and edit `Working clearance`. The Inspector and Quantities panel report
+the excavation footprint inside the survey. This plan area includes working
+clearance and excludes sloping sides. Overlapping bases count once at the
+deeper elevation. Changing the display to finished terrain keeps this area.
+The widened strips meet at mitres and share the same
+base elevation as the concrete. A positive `pitBatter` slopes the trench
+sides. If an offset crosses another wall or collapses a return, reduce the
+clearance. The measured survey bounds limit the reported excavation and
+buried volume. Set `earthworkStage = "finished"` to show the backfilled
+ground without changing the quantities.
+
+### Balconies and terraces
+
+In the 2D plan, choose **Balcony** or **Terrace**.
+Click a straight exterior room wall or its door. The click centres the deck
+where possible. Select its footprint to edit the dimensions in the Inspector.
+
+A `deck` belongs to a generated room boundary with an exterior `wall` definition.
+For example, the upper wall in [Garden house](examples/balcony.hxd) contains
+
+```hxd
+deck "Balcony" #c2 {
+  along = 1200mm width = 3600mm depth = 1600mm
+  thickness = 180mm surface = "e1" drop = 0mm
+  guard = "auto" guardHeight = 1100mm guardThickness = 100mm
+}
+```
+
+Measure `along` from the west or south end of the wall, as for a door.
+Depth projects outwards from the exterior wall face. The finished surface
+aligns with the room's finished floor, less the optional step down (`drop`).
+A layered surface assembly fits below this elevation and above the slab.
+Omit `surface` for a bare slab.
+
+With `guard = "auto"`, a balcony has a solid parapet along the three exposed
+edges and a terrace is open. Both support explicit `solid`, `open`, `glass` and
+`metal` guards. For example, set `guard = "glass" postSpacing = 900mm` on
+the [sample balcony](examples/balcony.hxd).
+
+Glass and metal railings divide each edge into equal bays. `postSpacing`
+defaults to 1000mm and limits the centre distance between posts. The two
+returns share their corner posts with the front. Both styles use 40mm square
+posts and top rails. Glass panels are 12mm thick with 5mm clearance at the
+sides and top. Metal guards use 16mm square bars above a bottom rail.
+`guardHeight` includes the top rail. `guardThickness` applies to solid guards.
+
+The deck schedule lists guard glass and metal separately. Metal volumes
+assume solid sections. Glass area is the sum of the panel faces, counted once.
+
+The guard length follows its centreline. Use `type = "materials" category = "deck"`
+for deck quantities. Exterior areas are excluded from indoor room totals.
+
+This models architectural geometry. The dimensions are editable design
+defaults. Supports, drainage falls and guard compliance require separate design.
+
+### Room floor finishes
+
+Set `floorFinish = "e1"` on a `space`, wall-defined `room` or `polygonRoom`
+to reference a layered assembly by ID. Omit the field or use `""` for a bare floor.
+In the Inspector, select a room and choose **Floor finish → Assembly**.
+
+Layers stack from the storey elevation upwards in declaration order. Put
+insulation first, then screed, then the visible surface. The finish follows the
+inside faces of the walls. Rectilinear rooms also exclude floor voids. The structural slab keeps its original thickness and quantities.
+
+Doors start at the finished floor. When two rooms meet, the higher surface
+sets the door base so the leaf clears both floors. The Inspector shows the
+base above the slab and flags any step between rooms. Exterior doors use
+the interior finish. Door height is preserved, so raising the floor requires
+enough space above the door for the frame, casing and lintel.
+
+Raised thresholds sit on this base. Flush and recessed strips cut the wall
+below it, with only the portion below the storey datum cut from the slab.
+On polygon floors, the pocket must fit entirely above the slab.
+Window sills remain relative to the storey datum.
+
+Use `type = "materials" category = "finish"` to schedule the layers separately.
+See [Garden studio](examples/room-finishes.hxd) for oak and porcelain floors
+that reach the same height with different screed thicknesses.
+
+### Room skirting
+
+Choose a single-layer assembly under **Skirting → Assembly** in the room
+Inspector. The layer sets the board thickness and material. Height defaults
+to 100 mm. In [Garden studio](examples/room-finishes.hxd), the studio uses
+`skirtingAssembly = "e4" skirtingHeight = 120mm` for 16 mm oak boards.
+
+Boards start at the finished floor, follow the inside wall faces and meet at
+mitred corners. Door openings, casing on the room side and low windows that
+intersect the boards interrupt a run. Open boundaries have no skirting.
+These settings work on `space`, wall-defined `room` and `polygonRoom`.
+
+Use `type = "materials" category = "skirting"` for a material schedule.
+The `length` column measures the back of each board in metres. Volume and
+mass account for the mitres. Quantities exclude cutting waste.
+
+### Suspended room ceilings
+
+Select a room and choose **Suspended ceiling → Assembly**. **Clear height**
+measures from the finished floor to the underside of the ceiling. The cavity
+is the remaining space above the last layer, up to the underside of the next
+slab or the top of the storey.
+
+In [Reading room](examples/suspended-ceiling.hxd), the room has
+`ceilingAssembly = "e2" ceilingHeight = 2500mm`. Its 90 mm floor and 75 mm
+ceiling leave 335 mm of cavity in a 3 m storey. Layers stack upwards, starting
+with the visible lining. A zero or omitted height chooses 2400 mm or the
+highest height that fits if less space is available. An explicit height must
+leave room for all layers. Selecting **No ceiling** retains the height for reuse.
+
+The same fields work on `space`, `room` and `polygonRoom`. Ceilings follow
+inside wall faces.
+Use `type = "materials" category = "ceiling"` to schedule the ceiling layers.
+For explicit steel members, supports or custom voids, use a storey-level
+`ceiling` block. Its framing and lining must clear the room ceiling.
+
+### Property lines and setbacks
+
+Open [Ridge plot](examples/ridge-plot.hxd) and select **Terrain**. Under
+**Survey lines**, choose **Draw property** or **Edit property**. Trace the
+corners in order or select **Use survey outline** to copy an existing survey
+limit. Click the first point to close the loop or choose **Apply**.
+**Restart** clears the draft. The survey mesh and earthworks stay unchanged.
+
+The brown outline shows the property. Its numbered edges match the Inspector
+setback fields in millimetres. Green shading shows the remaining buildable
+area. The example has a 135 m² parcel and 76.65 m² inside the setbacks.
+
+On the terrain block, each entry in `parcel` gives local X, Y and an optional
+setback for the edge to the next corner, all in whole millimetres. The last
+edge returns to the first point. An omitted setback defaults to zero.
+
+```hxd
+parcel = "-2500,-3000,2000 10000,-3000,1000 10000,7800,1500 -2500,7800,1000"
+```
+
+Use one simple outline. Setbacks must leave one continuous polygon with
+the same edge order. The envelope is a design aid. It does not check local
+planning rules or whether the building fits.
+
+### DXF survey layers and benchmarks
+
+Open [Mapped survey](examples/mapped-survey.hxd) and choose **Terrain → Reimport survey**.
+Select [mapped-survey.dxf](examples/mapped-survey.dxf). The preview should show seven
+points and no changes. The example uses centimetres. Its two spot heights on
+different layers share a position, so only MARKS is used.
+
+```hxd
+importDXF "mapped-survey.dxf" #d1 {
+  units = "cm"
+  dxfLayer "MARKS" { role = "points" }
+  dxfLayer "NOTES" { role = "ignore" }
+  dxfLayer "LIMIT" { role = "boundary" }
+  dxfLayer "LEVELS" { role = "contours" }
+}
+```
+
+A terrain can hold one `importDXF` block alongside its resolved survey points.
+The label records the file name. Opening a project reads only embedded geometry.
+Select a file explicitly to refresh it. The preview restores units, duplicate
+handling and roles by case-insensitive layer name. New layers start ignored
+on reimport. A missing mapped layer needs review before replacement.
+
+| Role | Model-space entities in an ASCII DXF |
+| --- | --- |
+| `points` | POINT with X, Y and Z |
+| `boundary` | One closed 3D POLYLINE for the surveyed area |
+| `breaklines` | Open 3D POLYLINEs that constrain triangulation |
+| `contours` | Open or closed 3D POLYLINEs, each at a constant elevation |
+| `ignore` | Skip the layer |
+
+For a first import, point layers and the conventional BOUNDARY and BREAKLINE
+layers are selected automatically. Choose roles in the preview. The Inspector
+also lets you edit saved roles for the next reimport. Applying the preview
+updates the mapping and survey together. Generated `mappedBoundary` and
+`mappedBreaklines` flags let replacement clear previously imported linework
+when you disable those roles. Replacing with another format removes the DXF mapping.
+
+Select a survey point and enable **Check on import** to store its coordinates
+as a benchmark. The preview reports missing point names or signed differences
+in easting, northing and elevation in millimetres. Accepting a replacement
+keeps the original benchmark. Toggle the check off and on to reset it.
+Use stable DXF handles for benchmarks. Generated point names can change when
+entities are reordered.
+
+### LandXML surface selection
+
+Open [Surface selection](examples/land-surfaces.hxd), choose **Terrain → Reimport survey**
+and select [surfaces.landxml](examples/surfaces.landxml). The preview restores
+**Existing**, a 10 m square with two hidden triangles forming a 2 m square
+gap. The surveyed area is 96 m². Switch to **Proposed** to preview a sloped
+100 m² surface. Review the point changes and any benchmark warnings before
+applying. Undo restores the previous survey and its source selection together.
+
+```hxd
+importLandXML "surfaces.landxml" #d1 {
+  surface = "Existing"
+  units = "m"
+}
+```
+
+The block lives inside terrain. HXD stores one active survey source and the
+resolved points, visible triangles and linework. Opening a project works
+offline. Select a replacement file explicitly. On first import, choose from
+the named surfaces using their source point counts and elevation ranges.
+For multiple surfaces each name must be unique and nonempty. A missing
+saved name requires a new selection. The file's declared units take priority,
+with saved units as a fallback. The preview allows a manual override.
+
+Only the selected surface contributes points and linework. Faces marked
+`i="1"` or `i="true"` are hidden. Points used only by hidden faces are
+omitted, and an entirely hidden mesh is rejected. A `hide` boundary uses a
+closed `PntList3D` ring. HXD stores these rings in `surveyExclusions` as
+space-separated point IDs with semicolons between rings. Boundaries and
+breaklines must follow edges of a supplied mesh. Where the source provides
+only points, Materia triangulates them and recovers the ring edges.
+Excluded triangles contribute no ground elevations, contours or earthworks.
+
+Choose **Terrain → Survey lines → Add survey hole**. Pick at least three
+existing survey points in order, then click the first again or press Enter.
+Use **Edit survey hole** to revise the path with **Back** or **Restart**,
+or **Remove** to restore the underlying mesh. A platform exclusion leaves
+the surveyed ground intact. A survey hole removes it from the surface.
+LandXML reimport replaces the rings with the selected surface’s boundaries.
+Triangles omitted during import cannot be restored by removing a ring.
+
+### Place a building on a site
+
+Choose **Terrain → Place building**. Click the new position of the blue
+building origin or enter **Site X** and **Site Y** in millimetres. Rotate
+about that origin in degrees counterclockwise from the local site X axis.
+**Ground floor elevation** is the absolute survey elevation of the lowest
+floor in millimetres. Changing it adjusts the building datum and preserves
+the spacing between floors. Each placement edit supports Undo.
+**Reset position** restores the original X, Y and rotation.
+
+The terrain block stores the placement independently of the survey grid.
+For example, to move the origin 1.2 m along X and 400 mm down Y and rotate
+by 15 degrees, use the following fields.
+
+```hxd
+buildingX = 1200mm
+buildingY = -400mm
+buildingAngle = 15
+```
+
+All three default to zero. The placement plan holds the surveyed surface,
+property and setbacks fixed. Other drawings and 3D use building axes.
+Survey coordinates, boundary point IDs and triangle connectivity are
+preserved. Designed grading platforms stay in building coordinates.
+Excavation updates inside the surveyed area. A stepped foundation requires
+survey coverage beneath all its runs.
 
 ### Roof assemblies
 

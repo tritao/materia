@@ -28,8 +28,12 @@ internal class GradeEdges {
   final seams:Map<Int,Seam> = [];
   final work:Earthworks;
   final spec:Grading;
+  final trench:Null<GradeFootprint>;
+  final channel:Null<GradeFootprint>;
 
-  public function new(work:Earthworks,spec:Grading) {
+  public function new(work:Earthworks,spec:Grading,?trench:GradeFootprint,?channel:GradeFootprint) {
+    this.channel = channel;
+    this.trench = trench;
     this.work = work;
     this.spec = spec;
   }
@@ -47,7 +51,9 @@ internal class GradeEdges {
       final v = ((q.x-e.a.x)*dx+(q.y-e.a.y)*dy)/len;
       final l = Math.max(0,Math.min(u,v)), r = Math.min(len,Math.max(u,v));
       if (r-l < 1e-7) continue;
-      final key = 100001+i;
+      // Negative polygon keys join trench faces without generating platform
+      // outlines or retaining walls on the seams between adjacent strips.
+      final key = shape == channel ? -100001-(trench?.edges?.length ?? 0)-i : shape == trench ? -100001-i : 100001+i;
       var seam = seams.get(key);
       if (seam == null) {
         seam = new Seam();
@@ -76,7 +82,7 @@ internal class GradeEdges {
           break;
         }
       }
-      if (matched) { p = q; continue; }
+      if (matched || (trench != null && polygonSpan(p,q,part,trench))) { p = q; continue; }
       final vertical = p.x == q.x;
       final k = vertical ? (p.x == xs[i] ? i : p.x == xs[i+1] ? i+1 : -1)
         : p.y != q.y ? -1 : p.y == ys[j] ? j : p.y == ys[j+1] ? j+1 : -1;
@@ -91,7 +97,7 @@ internal class GradeEdges {
         final a = new Vertex(p.x,p.y,part.plane.value(p)), b = new Vertex(q.x,q.y,part.plane.value(q));
         if (u < v) seam.forward.push(new Span(u,v,a,b));
         else seam.back.push(new Span(v,u,b,a));
-      }
+      } else if (channel != null) polygonSpan(p,q,part,channel);
       p = q;
     }
   }

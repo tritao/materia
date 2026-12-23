@@ -10,6 +10,7 @@ struct TrimSpec {
   public final soffit:Null<Layer> = null;
   public final horizontal:Bool = false;
   public final drainage:Null<RoofDrainage> = null;
+  public final parapet:Null<Parapet> = null;
 }
 
 /** Cross-section in YZ when vertical, XZ otherwise. Swept along the other axis. */

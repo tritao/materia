@@ -33,19 +33,27 @@ class FlangeConnections {
         final x = track.flangeX(op.station), height = track.flangeZ(op.station);
         if (Math.abs(post.centerX()-x)>0.001) continue;
         for (j in 0...other.operations.length) {
-          final mate = other.operations[j];
-          if (mate.kind != FlangeDimple || mate.mate != item.id || mate.bore != null || !clear(other,mate,rule.edgeDistance)
-              || Math.abs(c.base+mate.station-height)>0.001) continue;
+          final original = other.operations[j];
+          if (original.kind != FlangeDimple || original.mate != item.id || original.bore != null
+              || Math.abs(c.base+original.station-height)>0.001) continue;
+          // Keep the FreeCAD liner allowance. Move the pair up the open
+          // header flange in whole mm, leaving both flange edges intact.
+          final shift = track.role == "header" && !track.flipped && track.trackSlope == 0
+            && c.id.endsWith("/above") && original.station < rule.edgeDistance
+            ? Math.ceil(rule.edgeDistance-original.station) : 0;
+          if (shift > 0 && item.height/2-shift < rule.edgeDistance) continue;
+          final mate = original.with(station:original.station+shift);
+          if (!clear(other,mate,rule.edgeDistance)) continue;
           final gap = nested ? (item.depth-c.depth)/2-t : spacer(other,mate.station,t,rule.edgeDistance);
           if (gap <= 0) continue;
           final id = host+"/fastener/flange/"+item.id+"/"+c.id;
           final y = floor ? height : item.offset+transverse;
-          final z = floor ? t : height;
+          final z = floor ? t : height+shift;
           final dy = floor ? 0.0 : side, dz = floor ? -1.0 : 0.0;
           // Signed seat depth selects the start or end of the local web axis.
           final seat = (floor == track.flipped ? -side : side)*t/2;
           final by = floor ? 0.0 : transverse, bz = floor ? transverse : 0.0;
-          entry.operations[i] = op.with(diameter:spec.hole,bore:new Bore(id,by,bz,dy,dz,seat,seatRadius:spec.headRadius));
+          entry.operations[i] = op.with(diameter:spec.hole,bore:new Bore(id,by,bz+shift,dy,dz,seat,seatRadius:spec.headRadius));
           other.operations[j] = mate.with(diameter:spec.hole,bore:new Bore(id,by,bz,dy,dz));
           pins.push(new Rivet(id,x,y,z,dy,dz,t,t+gap,item.id,c.id,gap,code:rule.rivet));
           break;

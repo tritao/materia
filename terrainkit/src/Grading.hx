@@ -3,6 +3,12 @@ package terrainkit;
 import terrainkit.Terrain.Vertex;
 import terrainkit.Earthworks.Excavation;
 
+struct WallBaseSpec {
+  public final thickness:Float;
+  public final toe:Float;
+  public final heel:Float;
+}
+
 /** Local bounds in mm. Slopes in percent. Batter ratios are horizontal / vertical. */
 struct Grading {
   public final bounded:Bool;
@@ -17,6 +23,10 @@ struct Grading {
   public final thickness:Float;
   public final pitBatter:Float;
   public final footprint:Null<GradeFootprint> = null;
+  public final base:Null<WallBaseSpec> = null;
+
+  // Either side may retain soil along a sloping run.
+  public function envelope():Float return thickness+(base == null ? 0 : 2*Math.max(base.toe,base.heel));
 
   public function east():Float return west+width;
   public function north():Float return south+depth;
@@ -29,9 +39,12 @@ struct Grading {
     final wall = footprint == null ? edge == "retained" : footprint.uses("retained",edge);
     if (bank && (!batter.isFinite() || batter <= 0)) return Err("Platform batter must be positive");
     if (wall && (!thickness.isFinite() || thickness <= 0)) return Err("Wall thickness must be positive");
+    if (wall && base != null && (!base.thickness.isFinite() || base.thickness <= 0 ||
+        !base.toe.isFinite() || !base.heel.isFinite() || base.toe < 0 || base.heel < 0))
+      return Err("Use a positive wall base thickness and nonnegative toe and heel projections");
     if (footprint != null) {
       _ = try footprint.validate();
-      if (wall) _ = try footprint.checkWalls(thickness,edge);
+      if (wall) _ = try footprint.checkWalls(envelope(),edge);
       // The cut and fill envelopes must straddle the extended grade plane
       // along every edge normal, including at the ends of short edges.
       if (bank && Math.sqrt(slopeX*slopeX+slopeY*slopeY)*batter >= 100)
@@ -39,8 +52,8 @@ struct Grading {
       return Ok(true);
     }
     if (width <= 0 || depth <= 0) return Err("Platform width and depth must be positive");
-    if (edge == "retained" && thickness >= Math.min(width,depth))
-      return Err("Wall thickness must be smaller than the platform");
+    if (edge == "retained" && envelope() >= Math.min(width,depth))
+      return Err("Wall including its base must be smaller than the platform");
     return Ok(true);
   }
 }
@@ -58,7 +71,7 @@ class Platform {
     this.level = level;
     shape = g.footprint ?? new GradeFootprint([[new Vertex(g.west,g.south,0),new Vertex(g.east(),g.south,0),
       new Vertex(g.east(),g.north(),0),new Vertex(g.west,g.north(),0)]]);
-    spec = new Grading(true,g.west,g.south,g.width,g.depth,g.slopeX,g.slopeY,g.edge,g.batter,g.thickness,g.pitBatter,shape);
+    spec = new Grading(true,g.west,g.south,g.width,g.depth,g.slopeX,g.slopeY,g.edge,g.batter,g.thickness,g.pitBatter,shape,g.base);
     final sx = g.slopeX/100, sy = g.slopeY/100;
     plane = new Surface(sx,sy,level-sx*shape.west-sy*shape.south);
   }
@@ -70,6 +83,7 @@ internal struct Surface {
   public final y:Float;
   public final z:Float;
   public final ground:Bool = false;
+  public final channel:Int = 0; // Positive path ID or negative wall base panel ID, both 1-based
 
   public function value(p:Vertex):Float return ground ? p.z : x*p.x+y*p.y+z;
   public function plus(b:Surface,k:Float):Surface return new Surface(x+k*b.x,y+k*b.y,z+k*b.z);
@@ -241,6 +255,9 @@ internal struct Patch {
     }
     return Ok(parts);
   }
+
+  internal static function trenchBanks(parts:Array<Patch>,shape:GradeFootprint,bottom:Float,ratio:Float):Array<Patch>
+    return banks(parts,new Surface(0,0,bottom),shape,ratio,0,"batter",[true]);
 
   public function splitDepth():Array<Patch> {
     final ground = new Surface(0,0,0,true);

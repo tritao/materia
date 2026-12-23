@@ -24,12 +24,13 @@ class JointGeometry {
 
   public static function drilled(box:ConcreteBox,pins:Array<ConcreteJoint>,?beam:bimkit.core.Beam,
       ?anchors:Array<framingkit.FrameBearing>):Part {
-    final stock = beam == null ? Part.box(box.east-box.west,box.north-box.south,box.top-box.bottom,Min,Min,Min)
+    final stock = box.path != null ? Part.prism([for (v in box.path) new Vector(v.x-box.west,v.y-box.south,0)],0,box.top-box.bottom)
+      : beam == null ? Part.box(box.east-box.west,box.north-box.south,box.top-box.bottom,Min,Min,Min)
       : AnchorGeometry.drilledBeam(beam,anchors ?? []);
     defer stock.close();
     final tools:Array<Part> = [];
     defer close(tools);
-    for (p in pins) if (p.x >= box.west && p.x <= box.east && p.y >= box.south && p.y <= box.north &&
+    for (p in pins) if (box.contains(p.x,p.y,0) &&
         p.z >= box.bottom && p.z <= box.top)
       tools.push(cylinder(p.axis,ConcreteJoint.hole/2,ConcreteJoint.drill,new Vector(p.x-box.west,p.y-box.south,p.z-box.bottom)));
     if (tools.length == 0) return stock.refined();

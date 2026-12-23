@@ -149,6 +149,12 @@ function studio():Plan return Plan.load(Embed.text("../../examples/roof.hxd")).u
     final built = RoofEdit.save(plan,"2",form,"x",form == "flat" ? 0 : 30,200,500).unwrap().building;
     final roof = built.roofs[0];
     Expect.equal(roof.volume(), 72000000.0 * 200);
+    if (form == "flat") {
+      final flat = RoofEdit.save(plan,"2","flat","x",0,200,500).unwrap();
+      final ring = archkit.Authoring.roofTrim(flat,roof.spec.id,"parapet",Boolean(true)).unwrap().building.roofs[0];
+      Expect.equal(ring.trim[0].panels.faces.length,8);
+      Expect.equal(ring.trim[0].volume(),(9000.0*9000-8700.0*8700+3300.0*3300-3000.0*3000)*600);
+    }
     Expect.equal(roof.surface.sections(true,4000).length,2);
     final cut = new Orthographic(built, Cut(true,4000));
     Expect.equal(cut.faces.filter(f -> f.id == roof.spec.id).length,2);
@@ -632,4 +638,71 @@ function roofEdge(p:Plan, face:String):bimkit.core.RoofEnd {
     final linked = archkit.Authoring.penetrationOption(added,id,"bodyMaterial",Text("project:a4")).unwrap();
     Expect.equal(archkit.MaterialLibrary.users(Plan.load(linked.binding.document.source).unwrap(),"a4"),2);
   }
+}
+
+@:test function flatRoofParapets():Void {
+  final source = Embed.text("../../examples/parapet.hxd");
+  final plan = Plan.load(source).unwrap();
+  final roof = plan.building.roofs[0], wall = roof.trim[0];
+  Expect.equal(wall.panels.faces.length,4);
+  Expect.equal(wall.panels.peak,3200.0);
+  Expect.equal(wall.volume(),(8200.0*5200-7900.0*4900)*600);
+  Expect.equal(new Orthographic(plan.building,Cut(false,4000)).pick(0,3500) ?? "","c1");
+  final q = new bimkit.core.QuantitySchedule(plan.building).summarize(new bimkit.core.QuantityQuery(category:Roofs));
+  Expect.that(Math.abs(q.total.knownKg-wall.volume()*2200/1e9) < 0.001);
+  Expect.that(Math.abs(q.total.roofProjectedM2-42.64) < 0.001);
+  Expect.equal(archkit.MaterialLibrary.users(plan,"f6"),1);
+  Expect.that(archkit.Sheets.compose(plan,"f1").isOk());
+  final open = archkit.Authoring.roofTrim(plan,"c1","parapetOpen",Text("south")).unwrap();
+  Expect.equal(open.building.roofs[0].trim[0].volume(),wall.volume()-7900.0*150*600);
+  Expect.that(new Orthographic(open.building,Cut(false,4000)).pick(0,3500) == null);
+  final moved = RoofEdit.setOverhang(open,"c1",roofEdge(open,"north"),300).unwrap();
+  Expect.equal(moved.building.roofs[0].trim[0].volume(),open.building.roofs[0].trim[0].volume()+2.0*300*150*600);
+  Expect.that(archkit.Authoring.roofTrim(plan,"c1","parapetThickness",Number(2700,"length")).isErr());
+  Expect.that(archkit.Authoring.roofTrim(plan,"c1","parapetOpen",Text("invalid")).isErr());
+  Expect.that(archkit.Authoring.roofTrim(plan,"c1","parapetMaterial",Text("bad")).isErr());
+  Expect.that(archkit.Authoring.roofTrim(studio(),"c1","parapet",Boolean(true)).isErr());
+  Expect.that(Plan.load(source.replace("parapet = true",'parapet = true skylight "Light" #bb { x = 4m y = 500mm width = 1m depth = 1m }')).isErr());
+  final wings = Plan.load(Embed.text("../../examples/valley.hxd")).unwrap();
+  final flat = RoofEdit.save(wings,"10","flat","x",0,200,400).unwrap();
+  final l = archkit.Authoring.roofTrim(flat,"c1","parapet",Boolean(true)).unwrap().building.roofs[0];
+  Expect.equal(l.trim[0].panels.faces.length,6);
+  Expect.equal(l.trim[0].volume(),(9000.0*9000-8700.0*8700)*600);
+}
+
+@:test function parapetScuppers():Void {
+  final source = Embed.text("../../examples/scuppers.hxd");
+  final plan = Plan.load(source).unwrap(), roof = plan.building.roofs[0];
+  final box = roof.trim[0], pipe = roof.trim[1], wall = roof.trim[2];
+  Expect.equal(box.runs.length,1);
+  final run = box.runs[0];
+  Expect.equal(run.edge,"south");
+  final at = run.outlet ?? throw new Exception("Missing outlet");
+  Expect.equal(at,(run.start+run.end)/2);
+  Expect.equal(pipe.prisms.length,4);
+  Expect.equal(wall.prisms.length,1);
+  Expect.equal(wall.panels.faces.length,3);
+  final section = new Orthographic(plan.building,Cut(false,Std.int(at)));
+  Expect.that(section.pick(-25,3240) == null);
+  Expect.equal(section.pick(-25,3300) ?? "","c1");
+  final solid = Plan.load(Embed.text("../../examples/parapet.hxd")).unwrap().building.roofs[0].trim[0];
+  Expect.equal(solid.volume()-wall.volume(),140.0*90*150);
+  final q = new bimkit.core.QuantitySchedule(plan.building).summarize(new bimkit.core.QuantityQuery(category:Roofs));
+  Expect.that(Math.abs(q.total.knownKg-wall.volume()*2200/1e9)<0.001);
+  Expect.that(Math.abs(q.total.roofProjectedM2-42.64)<0.001);
+  final every = archkit.Authoring.roofTrim(plan,"c1","scupperEdge",Text("all")).unwrap();
+  final four = every.building.roofs[0];
+  Expect.equal(four.trim[0].runs.length,4);
+  Expect.equal(four.trim[1].prisms.length,16);
+  Expect.equal(solid.volume()-four.trim[2].volume(),4.0*140*90*150);
+  final three = archkit.Authoring.roofTrim(every,"c1","parapetOpen",Text("west")).unwrap();
+  Expect.equal(three.building.roofs[0].trim[0].runs.length,3);
+  Expect.that(archkit.Authoring.roofTrim(plan,"c1","parapetOpen",Text("south")).isErr());
+  Expect.that(archkit.Authoring.roofTrim(plan,"c1","downpipe",Text("none")).isErr());
+  Expect.that(archkit.Authoring.roofTrim(plan,"c1","gutterDepth",Number(600,"length")).isErr());
+  Expect.that(archkit.Authoring.roofTrim(plan,"c1","parapet",Boolean(false)).isErr());
+  final clash = source.replace("downpipeInset = 400mm","downpipeInset = 1200mm");
+  Expect.that(Plan.load(clash.replace('downpipe = "auto"','downpipe = "start"')).isErr());
+  final shifted = Plan.load(clash).unwrap().building.roofs[0].trim[0].runs[0];
+  Expect.that((shifted.outlet ?? 0) > 1800);
 }

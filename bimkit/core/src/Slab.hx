@@ -59,7 +59,7 @@ class Slab {
   public function withThresholds(walls:Array<Wall>):Result<Slab,String> {
     final cuts:Array<ThresholdPocket> = [];
     for (w in walls) for (o in w.openings) {
-      final drop = o.trim?.pocket() ?? 0.0;
+      final drop = o.slabPocket();
       if (drop <= 0) continue;
       final left = Math.max(part.x,w.vertical ? w.left() : w.x + o.along);
       final right = Math.min(part.east(),w.vertical ? w.right() : w.x + o.along + o.width);

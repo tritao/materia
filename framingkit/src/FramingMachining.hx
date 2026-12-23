@@ -24,6 +24,12 @@ struct MachiningOperation {
   public final bore:Null<ConnectionPattern.Bore> = null;
   /** Local counterpart of a paired dimple. This records fit-up intent only. */
   public final mate:String = "";
+
+  /** Offset along an upright header flange. Floor bore Z is a web coordinate. */
+  public function flangeLift():Float {
+    final b = bore;
+    return kind == FlangeDimple && b != null && b.seat != 0 && b.dy != 0 ? b.z : 0;
+  }
 }
 
 struct MemberSchedule {

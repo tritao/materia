@@ -51,6 +51,7 @@ class PlanDrawing {
       empty = false;
     }
     for (level in levels) {
+      for (deck in level.decks) include(Math.floor(deck.west),Math.floor(deck.south),Math.ceil(deck.east),Math.ceil(deck.north));
       for (polygon in level.polygons) for (p in polygon.outer)
         include(Math.floor(p.x),Math.floor(p.y),Math.ceil(p.x),Math.ceil(p.y));
       if (columns != null) for (c in columns) if (c.crosses(level))
@@ -125,6 +126,7 @@ class PlanDrawing {
         distance = offset;
       }
     }
+    for (deck in level.decks) if (deck.contains(x,y)) return deck.id;
     if (best != null) return best;
     final s = room(level, x, y);
     if (s != null) for (panel in level.slabs) if (panel.space.id == s.id && panel.part.contains(x, y)) return panel.id;
@@ -132,6 +134,7 @@ class PlanDrawing {
   }
 
   public static function contains(level:Storey, id:String):Bool {
+    for (deck in level.decks) if (deck.id == id || deck.parts.exists(p -> p.id == id)) return true;
     for (polygon in level.polygons) if (polygon.parts.exists(p -> p.id == id || p.openings.exists(o -> o.id == id))) return true;
     for (panel in level.slabs) if (panel.id == id) return true;
     for (w in level.walls) {

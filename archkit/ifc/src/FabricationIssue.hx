@@ -52,6 +52,10 @@ class FabricationIssue {
     if (framing.cassettes.length > 0) {
       Files.writeText(dir.path.join("cassettes.csv"), framingkit.RoofCassette.report(framing.cassettes)).unwrap();
       command.push("cassettes.csv");
+      if (framing.cassettes.exists(u -> u.cuts.length > 0)) {
+        Files.writeText(dir.path.join("roof-openings.csv"), framingkit.CassetteOpening.report(framing.cassettes)).unwrap();
+        command.push("roof-openings.csv");
+      }
     }
     final zip = new Command("uv").args(command).directory(dir.path).output(60).unwrap();
     if (!zip.succeeded()) throw new Exception("Could not assemble fabrication ZIP: " + zip.stderrText().trim());

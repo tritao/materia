@@ -29,10 +29,21 @@ struct Opening {
   public final steelReinforced:Bool = false;
   public final materials:Null<OpeningMaterials> = null;
 
-  public function withAlong(offset:Int):Opening
-    return new Opening(id,label,kind,offset,width,height,sill,frameWidth,mullions,transoms,
+  /** Absolute difference between two interior finished floors. */
+  public final floorStep:Int = 0;
+
+  public function withAlong(offset:Int):Opening return positioned(offset,sill,floorStep);
+  public function onFloor(base:Int,step:Int):Opening return positioned(along,base,step);
+
+  function positioned(offset:Int,base:Int,step:Int):Opening
+    return new Opening(id,label,kind,offset,width,height,base,frameWidth,mullions,transoms,
       operation,openPercent,frameFinish,hinge,openingMode,inside,handle,frameDepth,framePosition,
-      setback,lintelHeight,lintelBearing,sillThickness,sillProjection,trim,steelReinforced,materials);
+      setback,lintelHeight,lintelBearing,sillThickness,sillProjection,trim,steelReinforced,materials,step);
+
+  // The portion of the threshold above the slab cuts the wall. Only the
+  // remainder reaches the structural slab below the storey datum.
+  public function cutBelow():Float return kind == "door" ? Math.min(sill,trim?.pocket() ?? 0.0) : sillThickness;
+  public function slabPocket():Float return Math.max(0,(trim?.pocket() ?? 0.0)-sill);
 
   public function thresholdRise():Int return trim?.rise() ?? 0;
 
@@ -53,8 +64,8 @@ struct Opening {
   public function frameCentre(wall:Float):Float return frameStart(wall) + (depthIn(wall) - wall) / 2;
   public function bearing():Int return lintelHeight == 0 ? 0 : lintelBearing;
   public function cutArea():Float
-    return width * (height * 1.0 + sillThickness) + (width + 2.0 * bearing()) * lintelHeight;
-  public function cutKey():String return '$sillThickness:$lintelHeight:${bearing()}';
+    return width * (height * 1.0 + cutBelow()) + (width + 2.0 * bearing()) * lintelHeight;
+  public function cutKey():String return '${cutBelow()}:$lintelHeight:${bearing()}';
 
   /** Checks shared by unused specifications and placed openings. */
   public function frameProblem():Null<String> {
@@ -191,15 +202,15 @@ struct Opening {
     if (trim?.cased() == true || other.trim?.cased() == true) for (side in [-1,1]) {
       final a = casingAt(side), b = other.casingAt(side);
       if (along - a < other.along + other.width + b && other.along - b < along + width + a
-        && sill - sillThickness < other.sill + other.height + b
-        && other.sill - other.sillThickness < sill + height + a) return true;
+        && sill - cutBelow() < other.sill + other.height + b
+        && other.sill - other.cutBelow() < sill + height + a) return true;
     }
     // Test the rough opening and the wider lintel separately to allow adjacent jambs.
     for (a in 0...(lintelHeight > 0 ? 2 : 1)) for (b in 0...(other.lintelHeight > 0 ? 2 : 1)) {
       final x = a == 0 ? 0 : bearing(), y = b == 0 ? 0 : other.bearing();
-      final low = a == 0 ? sill - sillThickness : sill + height;
+      final low = a == 0 ? sill - cutBelow() : sill + height;
       final high = sill + height + (a == 0 ? 0 : lintelHeight);
-      final bottom = b == 0 ? other.sill - other.sillThickness : other.sill + other.height;
+      final bottom = b == 0 ? other.sill - other.cutBelow() : other.sill + other.height;
       final top = other.sill + other.height + (b == 0 ? 0 : other.lintelHeight);
       if (along - x < other.along + other.width + y && other.along - y < along + width + x
         && low < top && bottom < high) return true;

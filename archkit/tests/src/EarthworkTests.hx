@@ -43,6 +43,20 @@ function dig(source:String):Plan {
   return Authoring.foundationOption(excavated,site.id,"clearance",Number(0,"length")).unwrap();
 }
 
+@:test function overlappingExcavationBases():Void {
+  final plan = dig(Embed.text("../../examples/pad-footings.hxd"));
+  final site = plan.building.terrain ?? throw new Exception("Missing terrain");
+  // Two 2 x 2 m bases overlap by 1 m². Ground is at -300 mm.
+  final shallow = new Excavation(0,0,2000,2000,-800);
+  final deep = new Excavation(1000,1000,3000,3000,-1300);
+  for (pits in [[shallow,deep],[deep,shallow,deep]]) {
+    final work = Earthworks.create(site,pits,null).unwrap();
+    closeVolume(work.excavationAreaM2,7);
+    closeVolume(work.cutM3,3*0.5+4*1.0);
+    closeVolume(work.outsideM2,0);
+  }
+}
+
 @:test function foundationEarthworks():Void {
   final raft = dig(Embed.text("../../examples/raft-foundation.hxd"));
   final work = raft.building.earthworks ?? throw new Exception("Missing raft excavation");
@@ -53,6 +67,8 @@ function dig(source:String):Plan {
   final site = raft.building.terrain ?? throw new Exception("Missing terrain");
   final wider = raft.setLength(site.id,"clearance",300).unwrap();
   final revised = wider.building.earthworks ?? throw new Exception("Missing widened pit");
+  closeVolume(work.excavationAreaM2,8.4*5.4);
+  closeVolume(revised.excavationAreaM2,9*6);
   closeVolume(revised.cutM3,9*6*0.15+(9*6-6.6*3.6)*0.3);
   final section = new bimkit.core.Orthographic(wider.building,Cut(true,2500));
   Expect.that(section.proposed.exists(s -> s.z == -750) && section.ground.exists(s -> s.z == -300));
@@ -498,4 +514,168 @@ function exposedArea(work:Earthworks):Float {
   closeVolume(result.wallM3,original.wallM3);
   closeVolume(result.balanceM3(),original.balanceM3()+stage.foundationM3);
   Expect.that(stage.backfillM3 > 0 && stage.extraCutM3() > 0);
+}
+
+@:test function polygonExcavation():Void {
+  final source = Embed.text("../../examples/polygon-excavation.hxd");
+  final plan = Plan.load(source).unwrap();
+  function work(p:Plan):Earthworks return p.building.earthworks ?? throw new Exception("Missing trench");
+  function stages(p:Plan):terrainkit.Earthworks.StageVolumes
+    return work(p).stages ?? throw new Exception("Missing stages");
+  // Perimeter plus the length of the diagonal between the inside faces of both tees.
+  function area(width:Float):Float return width*(24+Math.sqrt(26)*(1+(5-width)/5));
+  final open = work(plan), volumes = stages(plan);
+  closeVolume(open.outsideM2,0);
+  closeVolume(open.excavationAreaM2,area(1.2));
+  closeVolume(volumes.excavationM3,area(1.2)*0.2);
+  closeVolume(volumes.foundationM3,area(0.6)*0.2);
+  closeVolume(volumes.backfillM3,(area(1.2)-area(0.6))*0.2);
+  closeVolume(open.balanceM3(),volumes.foundationM3);
+  Expect.that(open.edges.length > 0);
+  final cut = open.section(true,2500);
+  Expect.that(cut.exists(s -> s.a.z == -500 && s.b.z == -500 && Math.min(s.a.x,s.b.x) <= 4500 && Math.max(s.a.x,s.b.x) >= 4500));
+  final tight = plan.setLength("e7","clearance",0).unwrap();
+  closeVolume(stages(tight).backfillM3,0);
+  closeVolume(work(tight).cutM3,volumes.foundationM3);
+  final finished = Authoring.foundationOption(plan,"e7","earthworkStage",Text("finished")).unwrap();
+  final saved = Plan.load(finished.binding.document.source).unwrap();
+  closeVolume(stages(saved).backfillM3,volumes.backfillM3);
+  closeVolume(exposedArea(work(saved)),14*9-area(0.6));
+  closeVolume(work(saved).excavationAreaM2,area(1.2));
+  closeVolume(work(saved).cutM3,0);
+  final moved = plan.movePolygonCorner("b2",5500,0).unwrap();
+  Expect.that(Math.abs(work(moved).cutM3-open.cutM3) > 0.001);
+  Expect.that(plan.setLength("e7","clearance",5000).isErr());
+  final bank = Plan.load(source.replace("excavate = true","excavate = true pitBatter = 1")).unwrap();
+  Expect.that(stages(bank).excavationM3 > volumes.excavationM3);
+  closeVolume(work(bank).excavationAreaM2,area(1.2));
+  closeVolume(stages(bank).foundationM3,volumes.foundationM3);
+}
+
+@:test function polygonExcavationSurvey():Void {
+  final source = Embed.text("../../examples/polygon-excavation.hxd");
+  function work(text:String):Earthworks
+    return Plan.load(text).unwrap().building.earthworks ?? throw new Exception("Missing trench");
+  function slopes(west:Int,east:Int):terrainkit.Earthworks.StageVolumes {
+    final s = source.replace("easting = -2m northing = -2m elevation = -300mm",'easting = -2m northing = -2m elevation = ${west}mm')
+      .replace("easting = -2m northing = 7m elevation = -300mm",'easting = -2m northing = 7m elevation = ${west}mm')
+      .replace("easting = 12m northing = -2m elevation = -300mm",'easting = 12m northing = -2m elevation = ${east}mm')
+      .replace("easting = 12m northing = 7m elevation = -300mm",'easting = 12m northing = 7m elevation = ${east}mm');
+    return work(s).stages ?? throw new Exception("Missing sloping quantities");
+  }
+  // Opposite slopes average to the flat survey at every point.
+  final a = slopes(-370,-230), b = slopes(-230,-370);
+  final flat = work(source).stages ?? throw new Exception("Missing quantities");
+  closeVolume(a.excavationM3+b.excavationM3,2*flat.excavationM3);
+  closeVolume(a.foundationM3+b.foundationM3,2*flat.foundationM3);
+  closeVolume(a.backfillM3+b.backfillM3,2*flat.backfillM3);
+  final partial = work(source.replace("easting = -2m","easting = 0m"));
+  // The cut loses the outer half of the 5 m west run and its two mitres.
+  closeVolume(partial.outsideM2,0.6*6.2);
+  closeVolume(partial.excavationAreaM2,flat.excavationM3/0.2-partial.outsideM2);
+  closeVolume(partial.cutM3,flat.excavationM3-0.6*6.2*0.2);
+  closeVolume(partial.stages?.foundationM3 ?? -1,flat.foundationM3-0.3*5.6*0.2);
+}
+
+@:test function polygonTrenchBatter():Void {
+  final base = Authoring.template("Empty").unwrap();
+  final room = Authoring.polygonRoom(base,"10",[{x:0,y:0},{x:6000,y:0},{x:6000,y:4000},{x:0,y:4000}]).unwrap();
+  final plan = Survey.flat(Authoring.foundationOption(room,"10","stripWidth",Number(600,"length")).unwrap()).unwrap();
+  final id = plan.building.terrain?.id ?? throw new Exception("Missing survey");
+  final open = Authoring.foundationOption(plan,id,"excavate",Boolean(true)).unwrap();
+  final bank = Authoring.foundationOption(open,id,"pitBatter",Number(1,"")).unwrap();
+  final work = bank.building.earthworks ?? throw new Exception("Missing trench");
+  final depth = (-300-work.low)/1000;
+  // At 1:1 each side grows by the height above the trench bottom.
+  // Mean width for 300 mm clearance is 1.2 m plus the cut depth.
+  closeVolume(work.cutM3,20*depth*(1.2+depth));
+}
+
+@:test function retainingBases():Void {
+  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxd")).unwrap();
+  final imported = Survey.importText(building,"0 0 0\n10 0 0\n10 10 0\n0 10 0").unwrap();
+  final site = imported.building.terrain ?? throw new Exception("Missing terrain");
+  function spec(depth:Float,toe:Float,heel:Float):terrainkit.Grading
+    return new terrainkit.Grading(true,3000,1500,4000,4000,0,0,"retained",1,200,0,null,
+      new terrainkit.Grading.WallBaseSpec(depth,toe,heel));
+  final g = spec(250,300,500);
+  for (grade in [1000,-1000]) for (stage in ["finished","excavation"]) {
+    final work = Earthworks.staged(site,[],grade,g,[],[],stage).unwrap();
+    final outer = grade > 0 ? 4.8 : 5.2, inner = grade > 0 ? 2.8 : 3.2;
+    final area = outer*outer-inner*inner;
+    final below = grade > 0 ? -250 : -1250;
+    closeVolume(work.wallBaseM3,area*0.25);
+    closeVolume(work.wallM3,3.2);
+    closeVolume(work.excavationAreaM2,area);
+    final highSide = grade > 0 ? 16-inner*inner : outer*outer-16;
+    closeVolume(work.wallBaseCutM3,area*0.25+highSide);
+    final stages = work.stages ?? throw new Exception("Missing base excavation");
+    closeVolume(stages.foundationM3,area*0.25);
+    closeVolume(stages.backfillM3,highSide);
+    Expect.that(work.wallSection(true,2500).exists(s -> s.a.z == below && s.b.z == below));
+  }
+  // A deeper pit under one metre of base already removes the toe and heel.
+  final pit = new Excavation(2600,2500,3600,3500,-500);
+  final shared = Earthworks.staged(site,[pit],1000,g,[],[],"finished").unwrap();
+  closeVolume(shared.wallBaseCutM3,3.8+16-2.8*2.8-0.85);
+  closeVolume(shared.stages?.foundationM3 ?? 0,3.8);
+  final shape = Survey.footprint("3000,1500:retained 7000,1500 7000,5500 3000,5500").unwrap();
+  final single = new terrainkit.Grading(true,0,0,0,0,0,0,"vertical",1,200,0,shape,g.base);
+  final strip = Earthworks.staged(site,[],1000,single,[],[],"excavation").unwrap();
+  closeVolume(strip.wallBaseM3,1);
+  closeVolume(strip.wallBaseCutM3,3.4);
+  Expect.that(spec(0,0,0).validate().isErr());
+  Expect.that(spec(250,-10,0).validate().isErr());
+  Expect.that(spec(250,0,2000).validate().isErr());
+}
+
+@:test function retainingBaseSection():Void {
+  final plan = Plan.load(Embed.text("../../examples/retaining-base.hxd")).unwrap();
+  final cut = new bimkit.core.Orthographic(plan.building,Cut(true,2500));
+  final walls = cut.faces.filter(f -> f.id == "e7:derived:retaining");
+  Expect.equal(walls.length,2);
+  closeVolume(walls[0].right-walls[0].left,1050);
+  Expect.equal(cut.pick(-1500,-1300) ?? "","e7:derived:retaining");
+  final off = Authoring.foundationOption(plan,"e7","wallBase",Boolean(false)).unwrap();
+  final work = off.building.earthworks ?? throw new Exception("Missing terrace");
+  closeVolume(work.wallBaseM3,0);
+  Expect.that(work.stages == null);
+}
+
+@:test function terrainComparison():Void {
+  final building = Plan.load(Embed.text("../../examples/raft-foundation.hxd")).unwrap();
+  final imported = Survey.importText(building,"0 0 0\n10 0 2\n10 10 2\n0 10 0").unwrap();
+  final site = imported.building.terrain ?? throw new Exception("Missing survey");
+  final work = Earthworks.create(site,[],0).unwrap();
+  // Two equal wedges. The plan changes colour at the centre, where both
+  // section profiles meet. Integrate their slices independently of cutM3.
+  for (cut in [true,false]) {
+    var area = 0.0, section = 0.0;
+    for (zone in (cut ? work.cutZones : work.fillZones)) {
+      area += zone.area()/1e6;
+      for (v in zone.poly) Expect.that(cut ? v.z >= 0 : v.z <= 0);
+      final quad = zone.section(true,2500);
+      if (quad.length == 0) continue;
+      for (v in quad) Expect.that(cut ? v.z >= 0 : v.z <= 0);
+      section += Math.abs(quad[0].x-quad[1].x)*((quad[3].z-quad[0].z)+(quad[2].z-quad[1].z))/2e6;
+    }
+    closeVolume(area,50);
+    closeVolume(section,2.5);
+    closeVolume(section*10,cut ? work.cutM3 : work.fillM3);
+  }
+  final flat = Plan.load(Embed.text("../../examples/land-surfaces.hxd")).unwrap();
+  final ground = flat.building.terrain ?? throw new Exception("Missing ground");
+  final unchanged = Earthworks.create(ground,[],-200).unwrap();
+  Expect.that(unchanged.cutZones.length == 0 && unchanged.fillZones.length == 0);
+  final fill = Earthworks.create(ground,[],800).unwrap();
+  var area = 0.0;
+  for (zone in fill.fillZones) area += zone.area()/1e6;
+  closeVolume(area,96);
+  final pit = new Excavation(0,0,1000,1000,-1200);
+  for (stage in ["excavation","finished"]) {
+    final staged = Earthworks.staged(ground,[pit],-200,null,null,[],stage).unwrap();
+    closeVolume(staged.cutM3,stage == "finished" ? 0 : 1);
+    Expect.that((staged.cutZones.length == 0) == (stage == "finished"));
+    closeVolume(staged.stages?.excavationM3 ?? 0,1);
+  }
 }

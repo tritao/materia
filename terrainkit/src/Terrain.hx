@@ -30,12 +30,17 @@ struct Triangle {
 /** Existing ground. All lengths are mm. Only local coordinates reach the renderer. */
 class Terrain {
   public final id:String;
+  /** Building coordinates to survey grid, and building coordinates to the local site. */
   public final frame:SurveyFrame;
+  public final placement:SurveyFrame;
   public final points:Array<SurveyPoint>;
   public final vertices:Array<Vertex>;
   public final faces:Array<Triangle>;
+  public var parcel(default,null):Null<Parcel>;
   public final boundary:Array<Int> = [];
+  public final exclusions:Array<Array<Int>> = [];
   public final breaklines:Array<Array<Int>> = [];
+  public final meshLimits:Array<Segment> = [];
   public var areaM2(default,null) = 0.0;
   public final contours:Array<Segment> = [];
   public final interval:Float;
@@ -43,7 +48,8 @@ class Terrain {
   public final high:Vertex;
 
   function new(id:String,frame:SurveyFrame,points:Array<SurveyPoint>,vertices:Array<Vertex>,
-      faces:Array<Triangle>,interval:Float,low:Vertex,high:Vertex) {
+      faces:Array<Triangle>,interval:Float,low:Vertex,high:Vertex,placement:SurveyFrame) {
+    this.placement = placement;
     this.id = id;
     this.frame = frame;
     this.points = points;
@@ -54,7 +60,7 @@ class Terrain {
     this.high = high;
   }
 
-  public static function create(id:String,frame:SurveyFrame,points:Array<SurveyPoint>,interval:Float,connectivity:String = "",boundary:String = "",breaklines:String = ""):Result<Terrain,String> {
+  public static function create(id:String,frame:SurveyFrame,points:Array<SurveyPoint>,interval:Float,connectivity:String = "",boundary:String = "",breaklines:String = "",?parcel:Parcel,?placement:SurveyFrame,exclusions:String = ""):Result<Terrain,String> {
     if (points.length < 3 || points.length > 2000) return Err("Supply 3 to 2000 survey points");
     if (!interval.isFinite() || interval < 1) return Err("Contour interval must be at least 1 mm");
     final v:Array<Vertex> = [];
@@ -96,15 +102,63 @@ class Terrain {
     var mesh = faces;
     var ring:Array<Int> = [];
     final paths:Array<Array<Int>> = [];
-    if (boundary.trim() != "" || breaklines.trim() != "") {
+    final holes:Array<Array<Int>> = [];
+    if (boundary.trim() != "" || breaklines.trim() != "" || exclusions.trim() != "") {
       final lines = new SurveyLines(points,v,faces,connectivity != "");
       if (boundary.trim() != "") ring = try lines.path(boundary,true);
       for (path in breaklines.split(";")) if (path.trim() != "") paths.push(try lines.path(path,false));
-      mesh = try lines.restrict(ring);
+      for (path in exclusions.split(";")) if (path.trim() != "") holes.push(try lines.path(path,true));
+      mesh = try lines.restrict(ring,holes);
     }
-    final site = new Terrain(id,frame,points,v,mesh,interval,new Vertex(x0,y0,z0),new Vertex(x1,y1,z1));
+    // Resolve connectivity before changing axes. Even a co-circular set
+    // of samples must keep the same diagonal when the building rotates.
+    final pose = placement ?? new SurveyFrame(0,0,0,0);
+    var local = frame;
+    var plot = parcel;
+    if (pose.easting != 0 || pose.northing != 0 || pose.degrees != 0) {
+      if (!pose.degrees.isFinite() || Math.abs(pose.degrees) > 360)
+        return Err("Use a building rotation between -360 and 360 degrees");
+      local = new SurveyFrame(frame.east(pose.easting,pose.northing),frame.north(pose.easting,pose.northing),
+        frame.datum,frame.degrees+pose.degrees);
+      x0 = Math.POSITIVE_INFINITY; y0 = x0; x1 = -x0; y1 = -x0;
+      for (i in 0...v.length) {
+        final p = v[i], x = pose.x(p.x,p.y), y = pose.y(p.x,p.y);
+        if (!x.isFinite() || !y.isFinite() || Math.abs(x) > 1e9 || Math.abs(y) > 1e9)
+          return Err("Building origin is outside the site coordinate range");
+        v[i] = new Vertex(x,y,p.z);
+        x0 = Math.min(x0,x); y0 = Math.min(y0,y);
+        x1 = Math.max(x1,x); y1 = Math.max(y1,y);
+      }
+      if (parcel != null) plot = parcel.inBuilding(pose);
+    }
+    final site = new Terrain(id,local,points,v,mesh,interval,new Vertex(x0,y0,z0),new Vertex(x1,y1,z1),pose);
+    site.parcel = plot;
     for (i in ring) site.boundary.push(i);
     for (path in paths) site.breaklines.push(path);
+    for (hole in holes) site.exclusions.push(hole);
+    // A missing face can leave a gap even without an explicit hide ring.
+    // Draw the exposed edges of the final mesh, excluding the authored perimeter.
+    if (connectivity != "" || exclusions.trim() != "") {
+      final count = v.length;
+      final edges:Map<Int,Bool> = [];
+      function toggle(a:Int,b:Int):Void {
+        final key = a.min(b)*count+a.max(b);
+        if (edges.exists(key)) edges.remove(key);
+        else edges.set(key,true);
+      }
+      for (f in mesh) {
+        toggle(f.a,f.b);
+        toggle(f.b,f.c);
+        toggle(f.c,f.a);
+      }
+      for (i in 0...ring.length) {
+        final a = ring[i], b = ring[(i+1)%ring.length];
+        edges.remove(a.min(b)*count+a.max(b));
+      }
+      final keys = [for (key in edges.keys()) key];
+      keys.sort((a,b) -> std.Comparison.compare(a,b));
+      for (key in keys) site.meshLimits.push(new Segment(v[(key/count).toInt()],v[key%count]));
+    }
     for (f in mesh) {
       final p = v[f.a], q = v[f.b], r = v[f.c];
       site.areaM2 += ((q.x-p.x)*(r.y-p.y)-(q.y-p.y)*(r.x-p.x))/2e6;

@@ -78,6 +78,243 @@ assembly "Exterior 153 / EPS" #c2 {
 }
 ```
 
+## Automatic wall framing
+
+Open [automatic-walls.hxd](examples/automatic-walls.hxd), enable **LGS** and
+select **Auto frame**. In a project without systems, add the starter systems
+first. Choose one storey or the whole building. Each category starts at
+**Skip**. The north wall already uses the 90 mm steel system. To update
+it along with the five unframed walls, choose **Include existing steel**
+and use these assignments.
+
+| Category | Example system | Which walls qualify |
+| --- | --- | --- |
+| Bearing | Bearing 150 | Walls explicitly marked `bearing = "yes"` |
+| Interior | Interior 90 | Other shared room boundaries and standalone partitions |
+| Exterior | Exterior 153 | Other room boundaries with no neighbour |
+
+Bearing takes priority. The tool does not infer structural loads. The example
+has five walls on Ground, including the entry with its door, and a bearing
+partition on Upper.
+
+**Preview** draws member centre lines in teal. Inspect the affected walls,
+member counts, profile lengths and sheathing areas before applying. Quantities
+cover the proposed framing on changed walls only. The connection audit covers
+the whole candidate building. Errors block application. Review findings remain
+visible for follow-up and require independent assessment.
+
+The junction menu lists physical clashes and proposed fixes. The editor
+checks member and rivet solids across walls meeting at affected junctions,
+including unchanged neighbours. It tries reversing an inherited flange
+side first. For full-height intermediate studs it can also try shifts of
+10, 25 or 50 mm in either direction within the spacing limit. It leaves
+explicit wall settings and existing stud overrides alone. A fix must
+remove at least one clash without introducing another or dropping a
+connection. Unresolved clashes block **Apply** and affected member lines
+appear in red. Run fabrication export for the wider solid checks before
+issuing parts.
+
+At a return against a nested track, framing meets the outer track face.
+In the example, the 153 mm track projects 1.5 mm past the 150 mm host
+stud on each side. Each rivet includes a 1.5 mm spacer between the return
+web and the receiving flange. Its outside diameter matches the head
+(9 mm for R48 or 8 mm for R40). The takeoff lists both dimensions and
+the assembled grip. The audit reports a `JUNCTION_SPACER` information
+row only after checking every fixing, both mating bores, the gap and
+the grip on each side. Missing or mismatched spacers fail the audit.
+These are modeled dimensions. Confirm the hardware with the supplier.
+
+The editor supplies `WallInterference.check` to `SteelLayout.preview`.
+Callers without the native geometry provider get the connection audit
+only. Wall junction checks cover connected walls on the same storey.
+They do not certify load capacity or check the whole building for clashes.
+
+Existing steel walls are skipped by default. Choose **Include existing steel**
+to change their systems while retaining local overrides and manual stud moves.
+Incompatible settings can prevent generation. Walls already using the chosen
+system keep their assembly and can receive missing base attachments. **Cancel** discards the preview. **Apply** links all
+changed walls to their systems in one undoable edit. These links persist in
+HXD. Run the command again for newly created walls.
+
+### Automatic base attachments
+
+**Auto anchors** is on by default in the editor. Turn it off to preview
+system changes alone. The setting follows the selected storey, category
+mappings and **Include existing steel**. An explicit `steelBase` setting,
+including `"none"`, is preserved. To add fixings to existing walls without
+changing their system, include existing steel and choose their current system.
+
+- Orange crosses show proposed attachments. Select a fixing in the support
+  menu to see the wall, track, receiving panel, hardware and plan coordinates
+  in millimetres. The menu also lists walls that need review.
+- Steel floors use the existing wall-to-floor rivets and matching holes.
+  On the lowest storey a plain slab at least 110 mm thick can receive
+  concrete anchors. The layout checks slab edges, threshold recesses,
+  nearby anchors, studs and service holes. Each bottom track has at least
+  two nominal stations at roughly 600 mm intervals or closer. Positions
+  may shift to clear obstructions.
+- A wall receives a base setting only if every station has a valid support.
+  Unsupported walls can still be framed. Overlapping beams and walls on
+  the level below need a scheduled fixing to count as a connection.
+  A rivet into a steel floor alone does not establish a foundation path.
+
+With the assignments above, the example proposes seven anchors for the
+ground-floor divider. The exterior tracks have insufficient concrete edge
+clearance and the upper partition has no steel floor. The audit reports
+ten members with a verified connection path and 73 without one. Apply,
+undo and redo operate on framing and attachments together. HXD stores the
+base mode, and the framing engine regenerates the holes and positions.
+For the core API, pass `autoBase: true` in `SteelRules` to opt in.
+
+### Direct strip and raft anchors
+
+Open [automatic-perimeter.hxd](examples/automatic-perimeter.hxd) and use
+the same **Auto frame** assignments with **Auto anchors** enabled. The
+ground level has `stripWidth = 600mm stripDepth = 300mm` and no slab.
+The four exterior tracks can fasten to the strip. The divider sits over
+the opening inside the strip and stays unanchored. Replace both strip
+fields with `raftThickness = 180mm` to support the divider as well.
+
+HXD records direct attachments as `steelBase = "strip"` or
+`steelBase = "raft"`. The existing `"foundation"` mode anchors into a
+concrete slab. Direct anchoring requires the track to touch the top of
+the foundation. A slab above it lowers that top, and Auto frame will
+neither drill through the slab nor extend a bolt across a gap.
+
+For orthogonal walls on rectangular foundations, the planner checks
+60 mm of concrete on each side of the anchor centre to a depth of
+110 mm. Adjoining concrete sections count together. The 12 mm bore is
+90 mm deep for a 10 mm anchor with 80 mm embedment. Polygon foundations
+are unsupported. The audit checks geometry and connectivity only.
+Structural capacity still requires engineering review.
+
+### Generating upper floors with Auto frame
+
+Open [automatic-floor.hxd](examples/automatic-floor.hxd). Its upper space
+has no deck yet. In **LGS → Auto frame**, choose the whole building,
+**Include existing steel**, Exterior 153, Interior 90 and Bearing 150.
+Under **Upper floors**, change **Skip floors** to **C90S41**. Leave
+**Span** on **auto**, set the pitch to 300 mm and enable **Auto anchors**.
+
+**Preview** compares both directions on each eligible upper level. It
+prefers the direction with the largest proportion of bays that can be
+fastened at both rims, then the shorter maximum span. An exact tie uses Y.
+Choose X or Y to override the comparison. The profile and spacing are
+layout inputs. Have an engineer verify the section, span and spacing
+for the intended loads.
+
+The preview shows joists and rim tracks, profile quantities, bay spans,
+fixing positions and support reviews. **Apply framing** commits the
+floors, wall systems and proposed connections in one undoable edit.
+Leave the wall mappings on **Skip** for a floor-only proposal. With
+**Auto anchors** enabled, new decks can attach to existing steel walls
+and concrete beams on the level below, even when only the upper level is
+selected. A beam attachment still needs its own path to the foundation.
+Missing or ambiguous support leaves the bay for review. Turning off
+**Auto anchors** generates the framing without new fixings.
+
+The lowest storey is excluded. **Keep existing floors** protects slabs
+and existing steel floors. **Replace plain slabs and joists** allows
+conversion of a plain upper slab or revision of a solid-web floor.
+The planner retains floor assemblies, lattice floors, floors with
+explicit rim fixings and formula-driven settings. It respects
+authored `floorVoid` openings and `floorSupport` lines. Use the
+connection audit to check support around openings before fabrication.
+
+For the core API, set `floorProfile`, `joistAxis`, `joistSpacing` and
+`replaceFloors` in `SteelRules`. An empty profile skips floor generation.
+
+### Inspecting and repairing a floor rim
+
+Open [rim-repair.hxd](examples/rim-repair.hxd) and use the whole-building
+settings above. Set **Span** to **y** and choose **Preview**. The upper
+floor's north rim is red because the wall below is explicitly nonbearing.
+Select the rim review from the support menu to focus the camera on the
+affected length. The distances shown are millimetres along the rim.
+For an obstructed row, red crosses mark representative rejected fixing
+positions and yellow lines identify the conflicting members.
+
+Choose **Preview X span** to try supporting the floor on the west and
+east walls. The example produces 14 rim fixings. **Back to original
+preview** restores the earlier proposal. **Apply repair** commits the
+whole displayed proposal as one undoable edit. When a fixing row is
+blocked and a smaller preset spacing is available, the workbench can
+also preview closer joists. A failed trial preserves the current preview.
+
+For a saved floor, select **FLOOR_SUPPORT** in the connection audit and
+choose **Preview fixings**. This checks missing rows for that panel and
+retains existing fixing entries. **Apply fixings** adds the proposed
+connections without replacing the deck. A change to direction or spacing
+affects all floor bays on the selected storey. Authored rim connections
+prevent that change. Review the span and load capacity before accepting
+a new direction. The checks cover geometry and modeled connections.
+
+### Framing a roof through to the foundation
+
+Open [automatic-roof.hxd](examples/automatic-roof.hxd) and use the whole
+building settings above, including the C90S41 upper floor and **Auto
+anchors**. In **Gable and mono roofs**, choose **WARREN** and leave roof joist
+spacing at 600 mm. Preview both slopes, the eave fixings and the framing
+below. **Apply framing** makes one undoable edit. To add just the roof
+to an already connected frame, skip walls and floors.
+
+**Skip roofs** is the default. The other patterns are **PRATT** and
+**HOWE**. The API settings are `SteelRules.roofPattern` and
+`SteelRules.cassetteSpacing` in millimetres. The planner uses existing
+rectangular gable and mono-pitch roofs on the selected storeys. It retains authored cassette
+settings, layered roofs and roofs with dormers or circular penetrations. The cassette system
+uses the roof depth and raises the cassette framing for eave clearance.
+
+Both eaves need supporting steel walls with room for seats and uplift
+ties. The preview checks every proposed cassette member for a path of
+modeled fasteners to a foundation anchor. If a check fails, the roof
+stays unchanged and the support review explains why. Other eligible
+framing can still proceed. These checks establish connectivity only.
+Verify loads, member and fixing capacity, and support spacing separately.
+
+### Connecting upper walls through a steel floor
+
+Open [automatic-storeys.hxd](examples/automatic-storeys.hxd). Use **Auto
+frame** across all storeys with **Include existing steel** and **Auto
+anchors** enabled. Assign Exterior 153, Interior 90 and Bearing 150.
+The example already contains a raft and a steel floor. Auto frame leaves
+the floor profile, joist direction and spacing unchanged.
+
+For each upper steel floor receiving a selected wall, Auto frame looks
+for eligible steel walls along each rim. Their top tracks must meet the
+floor underside and the supporting walls must be in scope. A rim can
+cross a joint between walls. For newly generated decks, Auto frame
+also considers concrete beams and eligible existing steel walls.
+The planner checks every rivet against the rim, top track, studs and
+existing holes. It preserves existing `frameFixing` entries and adds
+missing ones together only if both rims can be connected. Check the
+support menu for unresolved rims. Lattice floors, ceiling hangers and
+dowelled beam ends still require separate detailing.
+
+In this example, 41 rivets attach upper walls to the deck, 18 rim rivets
+connect the deck to the north and south walls, and 40 anchors connect
+ground-floor walls to the raft. Follow the Spine bottom track in the audit
+through a joist, a rim and a lower wall to the raft. A complete hardware route confirms modeled
+connectivity only. Verify loads and member sizing separately.
+
+### Inspecting connections in 3D
+
+After applying the framing, open **LGS** and choose **Steel** to expose
+the members. Choose **Trace route** and select a member in the viewport.
+Yellow marks the selection, teal follows the supporting members, and orange
+diamonds mark the hardware. The underlined diamond marks the last anchor.
+The route list identifies each connection and its destination. Select a
+step to inspect its source member and see the fastener ID in the status
+line. A red selection has no verified route to a foundation.
+
+Choose **Show issues** to mark affected members in red. A cross marks
+the bore or planned fixing position when known, otherwise the affected
+object. Choose an error or review from the building audit list to select
+and frame its target. **Trace off** restores stud dragging. Inspection
+does not edit the project. The display follows one verified hardware
+route and excludes inferred contacts. It does not calculate structural
+forces or establish capacity.
+
 ## Run the examples
 
 From the Materia root, generate a cut list or load the sample building:
@@ -431,11 +668,17 @@ baseline.
 The editor shows the face panels and the door and window liners. **Show
 machining** hides the sheathing on the selected wall to expose its steel. The
 finished opening dimensions stay as authored while the rough opening grows
-by the thickness of the liner. Check the connection audit for
-`UNRESOLVED_FLANGE` at lined door headers. For example, with 12.5 mm gypsum
-and a 0.8382 mm C150 stud, the upper cripple punch lies only 6.32 mm from
-the end. The default 8 mm edge rule leaves the fixing unverified on both
-C150 and U153 headers.
+by the thickness of the liner. At a lined door, the centre of the header
+flange can lie too close to the end of the short stud above it. On a
+level, upright header the resolver raises both punches and the flush
+seat together by the smallest whole millimetre shift that meets the
+end margin. It preserves the cut lengths and checks the remaining
+flange width and any swage. An infeasible pair stays on the audit as
+`UNRESOLVED_FLANGE`.
+
+In the two-storey example the two header punches move up 2 mm. The
+header rows in `machining.csv` record this offset in `bore_z_mm`.
+The corresponding stud stations move from 6.8236 to 8.8236 mm.
 
 Use **Export material takeoff** or run the FramingKit example with
 `--takeoff` to get installed piece counts, steel cut lengths, and net board
@@ -805,10 +1048,26 @@ frameFixing "West rods" #d1 {
 | `dowelledBeam` | Floor bottom flange | Concrete beam ID. Both ends connect to concrete columns with direct pad footings |
 | `hanger` | Ceiling top flange | Overhead solid-web floor bay ID. Rods run vertically to the lower joist flanges |
 
-Use one fixing per rim. The resolver divides each edge into nominal 600 mm
-zones with at least two positions per edge and searches inside each zone
-for clear steel. An incompatible target or an obstructed zone rejects the
-edit. The hanger layout needs aligned overhead joists. Moving the ceiling
+For floor rims, add one `frameFixing` per target. In
+[split-rim.hxd](examples/split-rim.hxd), two entries share the start
+rim. The solver places rivets on both top tracks and moves neighbouring
+fixings together to clear the joint. In
+[split-beam-rim.hxd](examples/split-beam-rim.hxd), the flush head of
+the shared column completes the contact between beams. Anchors stay at
+least 60 mm inside each beam. A plain beam anchor still needs a review
+of the beam's own support.
+
+The floor solver checks the full rim for gaps and ambiguous overlaps.
+It searches a 5 mm grid, starting with at least two fixings per rim and
+one per target. It keeps adjacent fixings 40–600 mm apart and the first
+and last within 600 mm of the ends. It adds fixings if needed, then
+minimizes total displacement from even spacing. A blocked row rejects
+the edit before drilling. Auto frame reports the affected rim for review.
+These are layout defaults. Check connection capacity and spacing for
+the intended loads before fabrication.
+
+Ceilings retain one hanger entry per rim with nominal 600 mm zones.
+The hanger layout needs aligned overhead joists. Moving the ceiling
 changes the rod length. The model uses simplified cylindrical nuts and
 washers. Hardware dimensions are modeling defaults pending engineering
 review and manufacturer qualification.
@@ -956,14 +1215,28 @@ haxeon/scripts/haxeon run --project archkit/ifc -- --fabrication framingkit/exam
 ARCHKIT_LATTICE_TEST_OUTPUT=/tmp/lattice-edited.hxd haxeon/scripts/haxeon run --project app/tests/archkit -- --snapshot --project="$PWD/framingkit/examples/lattice.hxd"
 ```
 
-## Rectangular gable roof cassettes
+## Rectangular gable and mono-pitch roof cassettes
 
 Open [cassettes.hxd](examples/cassettes.hxd) and select the roof or one
 of its derived parts. Set `cassettePattern` to `WARREN`, `PRATT` or `HOWE`
-on a rectangular gable with an explicit thickness and no roof assembly.
+on a rectangular gable or mono roof with an explicit thickness and no roof assembly.
 An empty string restores the ordinary roof. Set `cassetteSpacing` for the
 joist rows (default 600 mm). The ridge can run along X or Y. The pitch
-is a percentage. Both faces use C90S41 profiles and a 600 mm brace pitch.
+is a percentage. Each face uses C90S41 profiles and a 600 mm brace pitch.
+
+[Mono roof](examples/mono-roof.hxd) has one cassette. The sign of the
+pitch selects the high side. With ridge axis X a positive pitch rises
+north, and with axis Y it rises east. A negative pitch reverses the slope.
+For an Auto frame example, use [automatic-mono.hxd](examples/automatic-mono.hxd)
+with the same settings as the gable above. The exterior rake walls follow
+the slope. The high wall rises to meet the roof underside at the downhill
+edge of its top track. These heights are derived when the cassette is active.
+
+The first and last bearing rows attach to the low and high tracks.
+High-side ties wrap the opposite flange. EPS reaches the high eave and
+there are no ridge parts or seam fasteners. In `cassettes.csv` the
+neighbor is blank and the two bearing stations are `bearing_row_mm`
+and `high_bearing_row_mm`, measured uphill from the low eave.
 
 Each roof face has its own axes. X follows the eave, Y runs up the slope
 and Z is the outward normal. The origin lies at the top of the nominal
@@ -980,6 +1253,35 @@ joist base plane. The additional `cassettes.csv` lists each face's origin,
 axes, ridge neighbor and EPS cuts. The edge order is X min, X max, Y min,
 Y max. The material takeoff includes steel stock and tapered EPS volumes.
 IFC groups the machined members and insulation under the host roof.
+
+### Rectangular roof openings
+
+Open the [mono-pitch skylight](examples/roof-light.hxd) or
+[gable chimney](examples/roof-flue.hxd). Add a `skylight` or rectangular
+`penetration` inside the HXD roof block. Auto frame also resolves existing
+skylights and rectangular penetrations. Keep each opening and its
+flashing on one face, clear of the bearing rows and ridge.
+
+The cassette projects the vertical opening and flashing through the depth
+of the inclined frame and tapered EPS, with a 10 mm layout allowance.
+Two pairs of full-span lattice trimmers flank the opening. The rows between
+them split where needed. Each shortened end overlaps a downturned C90S41
+header by 30 mm. Headers run uphill under the lower chords and project
+41 mm below them. The placement search avoids lower brace tips and post
+webs. The two outside straps connect only to chords they cross.
+
+Side-by-side openings can share trimmers when their uphill limits match.
+Staggered openings need separate trimmer bands. If there is too little space
+for the framing or a 300 mm minimum shortened segment, move or resize the
+opening. Auto frame leaves an unsupported roof unchanged for review.
+
+The fabrication ZIP includes `roof-openings.csv` with developed clear limits
+and outside header edges in cassette millimetres. Header drilling stations
+run uphill from the downhill end. Shortened joist stations restart at the
+local cut end. The plan, individual short-row elevations and EPS cuts use
+the same geometry. Check header capacity, wind and snow loads, fire
+clearances, flashing and headroom separately. The layout allowance does
+not establish a safe flue clearance.
 
 ### Ridge connection
 
@@ -1036,7 +1338,8 @@ the eave for short overhangs. Extra rows cover tails longer than one spacing.
 ES seats have a 40 × 40 mm horizontal foot and a sloping upper leg against
 the lower chord. The model uses sharp folds in 1.5 mm steel. The upper leg
 has a 130 mm horizontal reach limit. Seat stations use the clear part of
-each lattice bay within the trimmed wall run. Short bays can be skipped.
+each lattice bay over the steel top track, including its corner returns.
+A bay with less than 40 mm of usable track is too short for a seat.
 Resolution rejects a matched wall with no clear seat. The wall ID appears
 in the seat mark, inspector and bay_end field. FOLD_SEAT refers to the
 angles and dimensions on the eave section. The cassette report includes
@@ -1076,9 +1379,11 @@ angle of 90° plus the roof angle. The outside leg drops 36 mm below the
 wall head. The layout searches each bearing bay in 5 mm increments and
 checks the limits of the bay. It tries a centred seat first. If needed,
 the seat slides within the same bay to leave a 2 mm gap to the tie.
-Both foot and tie fixings must still clear the wall framing. A blocked
-foot at the original bearing datum still fails validation. If no pair
-fits, the seat stays centred and the audit reports `TIE_COVERAGE`.
+The solver checks both fixings before drilling. It tries the nearest
+available seat positions first, keeping the full foot clear of web service
+holes. A bay with room for a seat but no clear foot fixing fails validation.
+If a seat fits without a tie, the audit reports `TIE_COVERAGE` and Auto
+frame leaves the roof unchanged.
 The roof-to-foundation example has five seats and five ties per eave.
 A matched support with no clear tie location fails validation. See the
 UT section and machining schedule for the resulting locations. Any wall

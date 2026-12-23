@@ -29,6 +29,7 @@ struct ResolvedFloorFraming {
 /** Framing and finishes resolved once for an accepted building snapshot. */
 class ResolvedFraming {
   public final bearings:Array<FrameBearing> = [];
+  public final bearingCounts:Map<String,Int> = [];
   public final dowels:Array<ConcreteJoint>;
   public final anchors:Array<BaseAnchor> = [];
   public static function connected(building:Building):Bool
@@ -41,6 +42,7 @@ class ResolvedFraming {
       || building.storeys.exists(l -> l.frameFixings.length > 0 || l.ceilings.length > 1 || l.slabs.exists(p -> p.floorFoundation > 0 || p.subdivided));
 
   public final building:Building;
+  public final foundationSupport:Null<FoundationSupport>;
   public final walls:Array<ResolvedWallFraming> = [];
 
   public final floors:Array<ResolvedFloorFraming>;
@@ -62,6 +64,7 @@ class ResolvedFraming {
 
   public function new(building:Building) {
     this.building = building;
+    foundationSupport = FoundationSupport.from(building);
     dowels = ConcreteJoint.layout(building);
     floors = resolveFloors(building);
     cassettes = resolveCassettes(building);
@@ -80,7 +83,7 @@ class ResolvedFraming {
     BaseAnchor.resolve(this);
     for (floor in floors) if (floor.panel.floorFoundation != 0) FloorAnchor.resolve(building,floor);
     for (unit in cassettes) {
-      final other = cassettes.find(u -> u.roof.spec.id == unit.roof.spec.id && u.index == unit.neighbor)
+      final other = unit.neighbor == 0 ? null : cassettes.find(u -> u.roof.spec.id == unit.roof.spec.id && u.index == unit.neighbor)
         ?? throw new Exception("Missing opposite cassette");
       ConnectionPattern.apply(unit,other,walls);
       LatticeConnections.braces(unit.id,unit.schedule,unit.rivets);

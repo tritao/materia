@@ -19,6 +19,7 @@ class Orthographic {
   final fromHigh:Bool;
   public final faces:Array<SectionFace> = [];
   public final proposed:Array<{u:Float,z:Float,endU:Float,endZ:Float}> = [];
+  public final channelConflicts:Array<{path:Array<terrainkit.Terrain.Vertex>,message:String,concrete:Bool}> = [];
   public final ground:Array<{u:Float,z:Float,endU:Float,endZ:Float}> = [];
   public var left(default, null):Float = 0;
   public var right(default, null):Float = 0;
@@ -43,8 +44,6 @@ class Orthographic {
     fromHigh = side == North || side == East;
     bottom = building.storeys[0].elevation;
     top = bottom;
-    if (!exterior) for (pad in building.pads) for (p in pad.parts)
-      box(pad.id,Floor,p.west,p.south,p.east,p.north,p.bottom,p.top);
     function spans(parts:Array<StripFoundation.StripRect>):Array<{left:Float,right:Float}> {
       final result:Array<{left:Float,right:Float}> = [];
       // The sweep emits rectangles in west-to-east, then south-to-north order.
@@ -62,9 +61,38 @@ class Orthographic {
       if (start < end) result.push({left:start,right:end});
       return result;
     }
+    function polygonHits(path:Array<PolygonRoom.Corner>,id:String,kind:SectionKind,low:Float,high:Float):Array<Float> {
+      final hits:Array<Float> = [];
+      var a = path[path.length-1];
+      for (b in path) {
+        final u = alongX ? a.x : a.y, v = alongX ? b.x : b.y;
+        final p = alongX ? a.y : a.x, q = alongX ? b.y : b.x;
+        if (exterior) {
+          project(id,kind,Math.min(u,v),Math.max(u,v),low,high,(fromHigh ? -1 : 1)*(p+q)/2);
+        } else if ((p > offset) != (q > offset)) hits.push(u+(offset-p)*(v-u)/(q-p));
+        a = b;
+      }
+      hits.sort(Reflect.compare);
+      return hits;
+    }
+    if (!exterior) for (pad in building.pads) for (p in pad.parts) {
+      if (p.path == null) box(pad.id,Floor,p.west,p.south,p.east,p.north,p.bottom,p.top);
+      else {
+        final hits = polygonHits(p.path,pad.id,Floor,p.bottom,p.top);
+        if (hits.length == 2 && hits[1] > hits[0]) add(pad.id,Floor,hits[0],hits[1],p.bottom,p.top);
+      }
+    }
     final strip = building.foundation;
     if (strip != null && !exterior) {
       final cuts:Array<{left:Float,right:Float,base:Float}> = [];
+      for (pour in strip.pours) {
+        final hits = polygonHits(pour.path,strip.id,Floor,pour.base,strip.top);
+        var j = 1;
+        while (j < hits.length) {
+          if (hits[j] > hits[j-1]) cuts.push({left:hits[j-1],right:hits[j],base:pour.base});
+          j += 2;
+        }
+      }
       for (p in strip.boxes) {
         if (alongX ? offset < p.south || offset >= p.north : offset < p.west || offset >= p.east) continue;
         cuts.push({left:alongX ? p.west : p.south,right:alongX ? p.east : p.north,base:p.bottom});
@@ -96,8 +124,10 @@ class Orthographic {
     final raft = building.raft;
     if (raft != null && !exterior) {
       final seat = raft.top-raft.spec.thickness;
-      final edges = spans(raft.edges);
-      for (run in spans(raft.footprint)) {
+      final mat = raft.polygon;
+      final edges = mat == null || mat.rim == null ? spans(raft.edges) : PolygonMat.section(mat.rim,alongX,offset);
+      final deck = mat == null ? spans(raft.footprint) : PolygonMat.section(mat.deck,alongX,offset);
+      for (run in deck) {
         // Trace the underside in one path so the downstand has no joint line.
         final path:Array<Roof.ProfilePoint> = [{u:run.left,z:raft.top}];
         var cursor = run.left;
@@ -123,7 +153,7 @@ class Orthographic {
       final z = level.elevation;
       bottom = Math.min(bottom, z);
       top = Math.max(top, z * 1.0 + level.height);
-      for (room in level.polygons) for (part in room.parts) {
+      for (part in building.polygonParts(level)) {
         final first = faces.length;
         final low = part.bottom, high = low+part.height;
         final kind = part.floor ? Floor : WallBody;
@@ -179,7 +209,7 @@ class Orthographic {
               : Math.min(alongX ? a.y : a.x,alongX ? b.y : b.x);
             project(o.id,o.kind == "door" ? Door : Window,Math.min(u,v),Math.max(u,v),sill,sill+o.height,depth);
           } else {
-            band(0,o.width,0,part.depth,-o.sillThickness,o.height,null);
+            band(0,o.width,0,part.depth,-o.cutBelow(),o.height,null);
             if (o.lintelHeight > 0) band(-o.bearing(),o.width+o.bearing(),0,part.depth,o.height,o.height+o.lintelHeight,null);
             insertPieces(o,part.depth,(k,l,r,a,b,z,h) -> band(l,r,a,b,z,h,k));
           }
@@ -223,9 +253,22 @@ class Orthographic {
             project(opening.id, opening.kind == "door" ? Door : Window, start, end, sill, sill + opening.height, depth);
             continue;
           }
-          subtract(first, alongX != w.vertical, start, end, sill - opening.sillThickness, sill + opening.height);
-          if (opening.lintelHeight > 0) subtract(first, alongX != w.vertical,
-            start - opening.bearing(), end + opening.bearing(), sill + opening.height, sill + opening.height + opening.lintelHeight);
+          // A transverse cut inside a reveal removes the full thickness.
+          final parallel = alongX != w.vertical;
+          if (!parallel && (offset < start || offset >= end)) continue;
+          var i = faces.length;
+          while (i > first) {
+            final f = faces[--i];
+            final l = parallel ? Math.max(f.left, start) : f.left;
+            final r = parallel ? Math.min(f.right, end) : f.right;
+            final low = Math.max(sill-opening.cutBelow(), f.bottom), high = Math.min(sill + opening.height, f.top);
+            if (l >= r || low >= high) continue;
+            faces.splice(i, 1);
+            add(f.id, WallBody, f.left, l, f.bottom, f.top);
+            add(f.id, WallBody, r, f.right, f.bottom, f.top);
+            add(f.id, WallBody, l, r, f.bottom, low);
+            add(f.id, WallBody, l, r, high, f.top);
+          }
         }
         if (!exterior && head != null && w.openings.length > 0) wallProfile(w, head, head.base);
         if (!exterior && (w.assembly.layers.length > 1 || w.assembly.layers[0].definition != null))
@@ -300,6 +343,10 @@ class Orthographic {
         bottom = Math.min(bottom, f.bottom);
         top = Math.max(top, f.top);
       }
+    }
+    if (!exterior) for (issue in building.drainageIssues) for (piece in issue.volumes) {
+      final path = piece.section(alongX,offset);
+      if (path.length > 0) channelConflicts.push({path:path,message:issue.message,concrete:issue.kind == "channelFoundation"});
     }
     final work = building.earthworks;
     if (!exterior && work != null && building.terrain != null)

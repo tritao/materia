@@ -60,7 +60,7 @@ struct ConcreteJoint {
         for (sx in [-1,1]) for (sy in [-1,1]) {
           final x = c.x+sx*c.width/4, y = c.y+sy*c.depth/4;
           if (!pad.parts.exists(p -> p.top == c.bottom && p.bottom <= c.bottom-drill-30
-              && x >= p.west+50 && x <= p.east-50 && y >= p.south+50 && y <= p.north-50))
+              && p.contains(x,y,50)))
             throw new Exception('No direct concrete embedment below column #$key');
           add(new ConcreteJoint(key+"/dowel/pad/"+(++index),key,pad.id,"z",x,y,c.bottom));
         }

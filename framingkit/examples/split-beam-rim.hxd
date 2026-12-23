@@ -1,0 +1,21 @@
+Building "Continuous beam row" #1 {
+  level "Ground" #10 {
+    elevation = 0mm height = 3000mm
+    space "Arcade" #a1 { use = "work" width = 4000mm depth = 4000mm }
+  }
+  level "Gallery" #20 {
+    elevation = 3000mm height = 3000mm floorProfile = "C90S41" joistAxis = "x"
+    space "Deck" #a2 { use = "work" x = 800mm y = 800mm width = 2400mm depth = 2400mm }
+    frameFixing "West" #f1 { frame = "slab-a2" rim = "start" target = "b1" mode = "concreteBeam" }
+    frameFixing "West upper" #f3 { frame = "slab-a2" rim = "start" target = "b3" mode = "concreteBeam" }
+    frameFixing "East" #f2 { frame = "slab-a2" rim = "end" target = "b2" mode = "concreteBeam" }
+  }
+  column "SW" #c1 { base = "10" top = "10" x = 800mm y = 400mm width = 300mm depth = 300mm }
+  column "NW" #c2 { base = "10" top = "10" x = 800mm y = 3600mm width = 300mm depth = 300mm }
+  column "SE" #c3 { base = "10" top = "10" x = 3200mm y = 400mm width = 300mm depth = 300mm }
+  column "NE" #c4 { base = "10" top = "10" x = 3200mm y = 3600mm width = 300mm depth = 300mm }
+  column "Middle" #c5 { base = "10" top = "10" x = 800mm y = 2000mm width = 300mm depth = 300mm }
+  beam "West upper" #b3 { level = "10" start = "c5" end = "c2" width = 300mm depth = 400mm }
+  beam "West" #b1 { level = "10" start = "c1" end = "c5" width = 300mm depth = 400mm }
+  beam "East" #b2 { level = "10" start = "c3" end = "c4" width = 300mm depth = 400mm }
+}

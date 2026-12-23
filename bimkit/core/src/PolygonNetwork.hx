@@ -20,6 +20,8 @@ private class Ray {
   public final y:Float;
   public final angle:Float;
   public final owner:String;
+  public var bearing = "auto";
+  public var peer = "";
   public var left = "";
   public var right = "";
   public var l:Corner;
@@ -69,18 +71,25 @@ class PolygonNetwork {
 
   // Consecutive rays bound one sector. Their parallel offsets intersect
   // on its bisector, including a straight continuation (opposite rays).
-  static function mitres(node:Node,half:Float):Result<Void,String> {
+  static function mitres(node:Node,half:Float,strip:Bool = false):Result<Void,String> {
     final rays = node.rays;
-    rays.sort((a,b) -> std.Comparison.compare(a.angle,b.angle));
+    if (strip && rays.length == 1) {
+      // Square end, extending half a strip width beyond the wall axis.
+      final a = rays[0], x = node.p.x-a.x*half, y = node.p.y-a.y*half;
+      a.l = new Corner("","",x-a.y*half,y+a.x*half);
+      a.r = new Corner("","",x+a.y*half,y-a.x*half);
+      return Ok();
+    }
+    rays.sort((a,b) -> Reflect.compare(a.angle,b.angle));
     var gaps = 0;
     for (i in 0...rays.length) {
       final a = rays[i], b = rays[(i+1)%rays.length];
-      if (a.left != b.right) return Err('Overlapping rooms at #${node.p.id}');
+      if (!strip && a.left != b.right) return Err('Overlapping rooms at #${node.p.id}');
       final d = 1-a.x*b.x-a.y*b.y;
       if (d < 0.02) return Err('Junction too sharp at #${node.p.id}');
       final p = new Corner("","",node.p.x+(b.y-a.y)*half/d,node.p.y+(a.x-b.x)*half/d);
       a.l = b.r = p;
-      if (a.left == "") {
+      if (!strip && a.left == "") {
         if (++gaps > 1) return Err("Rooms must share a wall instead of touching at a single point");
         node.outside = p;
       }
@@ -115,9 +124,9 @@ class PolygonNetwork {
       left.push(b.r);
     }
     left.reverse();
-    right.push(spans[end-1].b.from.p);
+    if (spans[end-1].b.from.rays.length > 1) right.push(spans[end-1].b.from.p);
     final path = right.concat(left);
-    path.push(spans[first].a.from.p);
+    if (spans[first].a.from.rays.length > 1) path.push(spans[first].a.from.p);
     return clean(path);
   }
 
@@ -150,8 +159,88 @@ class PolygonNetwork {
     return Ok();
   }
 
+  static function incidence(vertices:Map<String,Node>,w:PolygonPart,roomId:String,ccw:Bool):Result<Array<Span>,String> {
+    final points:Array<Node> = [];
+    for (n in vertices) {
+      final u = w.along(n.p.x,n.p.y);
+      if (u >= -eps && u <= w.length()+eps && Math.abs(w.across(n.p.x,n.p.y)) < eps) points.push(n);
+    }
+    points.sort((a,b) -> Reflect.compare(w.along(a.p.x,a.p.y),w.along(b.p.x,b.p.y)));
+    final spans:Array<Span> = [];
+    for (i in 1...points.length) {
+      final p = points[i-1], q = points[i];
+      var a = p.rays.find(ray -> ray.to == q);
+      var b = q.rays.find(ray -> ray.to == p);
+      if (a == null || b == null) {
+        a = new Ray(p,q,w.id);
+        b = new Ray(q,p,w.id);
+        p.rays.push(a);
+        q.rays.push(b);
+      }
+      if (a.owner != w.id) a.peer = b.peer = w.id;
+      final mode = w.start.bearing;
+      if (mode != "auto") {
+        if (a.bearing != "auto" && a.bearing != mode)
+          return Err('Conflicting bearing settings on #${a.owner} and #${w.id}');
+        a.bearing = b.bearing = mode;
+      }
+      if ((ccw ? a.left : a.right) != "") return Err('Rooms overlap on wall #${w.id}');
+      if (ccw) a.left = b.right = roomId;
+      else a.right = b.left = roomId;
+      spans.push({a:a,b:b});
+    }
+    return Ok(spans);
+  }
+
+  // Rebuild from authored edges because a resolved room can have lost
+  // part or all of a shared wall to its neighbour. Remove both directions
+  // before mitring so the remaining rays meet across an omitted branch.
+  internal static function supports(rooms:Array<PolygonRoom>,width:Float):Result<Array<Array<Corner>>,String> {
+    final vertices:Map<String,Node> = [];
+    function node(p:Corner):Node {
+      final key = p.x+","+p.y;
+      final found = vertices.get(key);
+      if (found != null) return found;
+      final fresh = new Node(p);
+      vertices.set(key,fresh);
+      return fresh;
+    }
+    final spans:Array<Span> = [];
+    for (room in rooms) for (edge in room.supports) if (edge.included()) {
+      final p = node(edge.start), q = node(edge.end);
+      final a = new Ray(p,q,edge.owner.id), b = new Ray(q,p,edge.owner.id);
+      p.rays.push(a);
+      q.rays.push(b);
+      spans.push({a:a,b:b});
+    }
+    for (n in vertices) try mitres(n,width/2,true);
+    final paths:Array<Array<Corner>> = [];
+    final active:Array<Span> = [];
+    for (s in spans) {
+      final a = s.a, b = s.b;
+      final path = profile([s],0,1);
+      if ((b.l.x-a.r.x)*a.x+(b.l.y-a.r.y)*a.y < eps || (b.r.x-a.l.x)*a.x+(b.r.y-a.l.y)*a.y < eps
+        || path.length < 3 || !PolygonRoom.simple(path) || PolygonRoom.area(path) <= eps)
+        return Err('Not enough space for strip junctions on #${a.owner}');
+      for (i in 0...active.length) {
+        final t = active[i];
+        if (a.from == t.a.from || a.from == t.b.from || b.from == t.a.from || b.from == t.b.from) continue;
+        final other = paths[i];
+        for (j in 0...path.length) for (k in 0...other.length)
+          if (PolygonRoom.intersects(path[j],path[(j+1)%path.length],other[k],other[(k+1)%other.length]))
+            return Err('Strip profiles overlap on #${a.owner} and #${t.a.owner}');
+      }
+      active.push(s);
+      paths.push(path);
+    }
+    return Ok(paths);
+  }
+
   public static function resolve(rooms:Array<PolygonRoom>):Result<Void,String> {
-    if (rooms.length < 2) return Ok();
+    if (rooms.length < 2) {
+      if (rooms.exists(r -> r.corners.exists(p -> p.bearingSpans != ""))) return Err("Missing shared bearing span");
+      return Ok();
+    }
     final vertices:Map<String,Node> = [];
     final walls:Array<PolygonPart> = [];
     final depth = rooms[0].parts[1].depth;
@@ -176,28 +265,7 @@ class PolygonNetwork {
       final runs:Array<Run> = [];
       final ccw = PolygonRoom.area(room.corners) > 0;
       for (w in room.parts) if (!w.floor) {
-        final points:Array<Node> = [];
-        for (n in vertices) {
-          final u = w.along(n.p.x,n.p.y);
-          if (u >= -eps && u <= w.length()+eps && Math.abs(w.across(n.p.x,n.p.y)) < eps) points.push(n);
-        }
-        points.sort((a,b) -> std.Comparison.compare(w.along(a.p.x,a.p.y),w.along(b.p.x,b.p.y)));
-        final spans:Array<Span> = [];
-        for (i in 1...points.length) {
-          final p = points[i-1], q = points[i];
-          var a = p.rays.find(ray -> ray.to == q);
-          var b = q.rays.find(ray -> ray.to == p);
-          if (a == null || b == null) {
-            a = new Ray(p,q,w.id);
-            b = new Ray(q,p,w.id);
-            p.rays.push(a);
-            q.rays.push(b);
-          }
-          if ((ccw ? a.left : a.right) != "") return Err('Rooms overlap on wall #${w.id}');
-          if (ccw) a.left = b.right = room.id;
-          else a.right = b.left = room.id;
-          spans.push({a:a,b:b});
-        }
+        final spans = try incidence(vertices,w,room.id,ccw);
         runs.push({wall:w,spans:spans});
       }
       outlines.push(runs);
@@ -217,6 +285,20 @@ class PolygonNetwork {
     }
     for (i in 0...rooms.length) {
       final room = rooms[i], runs = outlines[i];
+      room.supports.splice(0,room.supports.length);
+      for (run in runs) {
+        final owner = run.wall.start;
+        final modes:Map<String,String> = [];
+        if (owner.bearingSpans != "") for (entry in owner.bearingSpans.split(",")) {
+          final pair = entry.split(":");
+          if (pair.length != 2 || pair[0] == "" || !["yes","no"].contains(pair[1]) || modes.exists(pair[0])
+            || !run.spans.exists(s -> s.a.owner == owner.id && s.a.peer == pair[0]))
+            return Err('Invalid shared bearing span "$entry" on #${owner.id}');
+          modes.set(pair[0],pair[1]);
+        }
+        for (s in run.spans) if (s.a.owner == owner.id)
+          room.supports.push(new PolygonRoom.BearingSpan(owner,s.a.peer,s.a.from.p,s.b.from.p,s.a.bearing,modes.get(s.a.peer) ?? ""));
+      }
       final spans = [for (run in runs) for (s in run.spans) s];
       for (s in spans) {
         final a = s.a, b = s.b;

@@ -68,6 +68,7 @@ internal class SpaceProjection {
         final floor = room.parts[0];
         if (floor.assembly != null) assemblies.set(floor.assembly.id,floor.assembly);
       }
+      for (deck in old.decks) for (p in deck.parts) if (p.assembly != null) assemblies.set(p.assembly.id,p.assembly);
       for (wall in old.walls) assemblies.set(wall.assembly.id, wall.assembly);
       var changed = false;
       for (room in old.spaces) {
@@ -97,7 +98,7 @@ internal class SpaceProjection {
         }
         final x = length("x"), y = length("y"), width = length("width"), depth = length("depth");
         if (x == null || y == null || width == null || depth == null) return null;
-        items.push(new SpaceInput(s.part, s.header, s.number, s.use, x, y, width, depth));
+        items.push(new SpaceInput(s.floorFinish, s.ceilingAssembly, s.ceilingHeight, s.skirtingAssembly, s.skirtingHeight, s.part, s.header, s.number, s.use, x, y, width, depth));
       }
       levels.push(new LevelInput(level.frameFixing,level.floorSupport,level.floorVoid,level.joistAxis,level.ceiling,level.polygonRoom, level.wallDistance, level.openingAlign, level.openingArray, level.align, level.lock, level.room, level.partition, level.header, level.elevation,
         level.height, level.slab, level.slabAssembly, level.floorProfile, level.joistSpacing, level.latticePattern, level.latticeDepth, level.braceSpacing,

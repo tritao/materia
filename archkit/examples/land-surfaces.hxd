@@ -1,0 +1,23 @@
+Building "Surface selection" #1 {
+  exterior = "e0"
+  partition = "e1"
+  assembly "Envelope" #e0 { layer "Blockwork" #e2 { thickness = 240mm } }
+  assembly "Internal" #e1 { layer "Blockwork" #e3 { thickness = 150mm } }
+  level "Ground" #10 {
+    elevation = 0mm height = 3m slab = 200mm
+    space "Studio" #a1 { use = "work" width = 3m depth = 2m }
+  }
+  terrain "Site" #a2 {
+    originE = 500mm originN = 500mm datum = 100.2m interval = 250mm
+    importLandXML "surfaces.landxml" #d1 { surface = "Existing" units = "m" }
+    faces = "b1 b2 b6 b1 b6 b5 b2 b3 b7 b2 b7 b6 b3 b4 b8 b3 b8 b7 b4 b1 b5 b4 b5 b8"
+    surveyPoint "1" #b1 { easting = 0m northing = 0m elevation = 100m }
+    surveyPoint "2" #b2 { easting = 10m northing = 0m elevation = 100m }
+    surveyPoint "3" #b3 { easting = 10m northing = 10m elevation = 100m }
+    surveyPoint "4" #b4 { easting = 0m northing = 10m elevation = 100m }
+    surveyPoint "5" #b5 { easting = 4m northing = 4m elevation = 100m }
+    surveyPoint "6" #b6 { easting = 6m northing = 4m elevation = 100m }
+    surveyPoint "7" #b7 { easting = 6m northing = 6m elevation = 100m }
+    surveyPoint "8" #b8 { easting = 4m northing = 6m elevation = 100m }
+  }
+}

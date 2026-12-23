@@ -11,6 +11,7 @@ import std.json.Json;
 class Schedules {
   public static function columns(s:ScheduleInput):Array<String> {
     if (s.columns.length > 0) return s.columns;
+    if (s.type == "materials" && s.category == "skirting") return ["name","length","volume","mass"];
     return defaults(s.type);
   }
 
@@ -28,6 +29,10 @@ class Schedules {
     final category:Null<ElementCategory> = switch s.category {
       case "wall": Walls;
       case "roof": Roofs;
+      case "deck": Decks;
+      case "skirting": Skirting;
+      case "ceiling": Ceilings;
+      case "finish": Finishes;
       case "slab": Slabs;
       case "foundation": Foundations;
       default: null;
@@ -59,6 +64,7 @@ class Schedules {
       }
       final keys = columns(s);
       final allowed = defaults(s.type);
+      if (s.type == "materials") allowed.push("length");
       if (!keys.contains("name")) return Err('Schedule #$id needs a name column');
       final seen:Map<String,Bool> = [];
       for (column in keys) {

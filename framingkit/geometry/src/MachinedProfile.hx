@@ -29,6 +29,7 @@ class MachinedProfile {
       return new Plane(new Vector(),along.scale(line.dx).add(Vector.Z().scale(line.dz)),
         Vector.Z().scale(line.dx).add(along.scale(-line.dz)));
     }
+    if (member.role == "opening-header") return placement(item.width,item.height,member.length,true,true,true);
     if (member.role == "block-clip")
       return new Plane(new Vector(),verticalWall ? Vector.X().scale(-1) : Vector.Y(),Vector.Z());
     if (member.sheetPiece != null) return Plane.XY();
@@ -69,7 +70,7 @@ class MachinedProfile {
           Vector.Y(),2*m.component.depth));
         continue;
       }
-      final center = m.role == "block-clip" ? new Vector(b.x,op.station-m.length/2,b.z)
+      final center = m.role == "block-clip" || m.role == "opening-header" ? new Vector(b.x,op.station-m.length/2,b.z)
         : m.role == "stud" ? new Vector(b.x,b.y,op.station-m.length/2)
         : m.role == "joist" ? new Vector(b.y,op.station-m.length/2,b.z)
         : new Vector(op.station-m.length/2,b.y,b.z);
@@ -93,6 +94,8 @@ class MachinedProfile {
     final member = entry.member;
     final item = member.component;
     final section = item.section ?? throw new Exception('Missing section for ${item.id}');
+    if (member.role == "opening-header")
+      return build(item.width,item.height,section.lip,section.thickness,member.length,entry.operations);
     final piece = member.sheetPiece;
     if (piece != null) {
       final points = [for (v in piece.points) new Vector(v.y-piece.centerY,v.z-piece.centerZ)];
@@ -215,12 +218,13 @@ class MachinedProfile {
         case ServiceHole:
           tools.push(Part.cylinderSpan((op.diameter ?? 0) / 2, thickness - pocket, thickness, web / 2, y));
         case FlangeDimple:
+          final lift = flange/2+op.flangeLift();
           final radius = (op.diameter ?? 0) / 2;
           for (x in [0.0, web - pocket])
-            tools.push(Part.cylinderAlong(radius, new Vector(x, y, flange / 2), new Vector(1, 0, 0), pocket));
+            tools.push(Part.cylinderAlong(radius, new Vector(x, y, lift), new Vector(1, 0, 0), pocket));
           final seat = op.bore?.seat ?? 0;
           if (seat != 0) tools.push(Part.cylinderAlong(op.bore?.seatRadius ?? framingkit.ConnectionPattern.headRadius,
-            new Vector(seat > 0 ? web-seat : 0,y,flange/2),Vector.X(),Math.abs(seat)));
+            new Vector(seat > 0 ? web-seat : 0,y,lift),Vector.X(),Math.abs(seat)));
         case LipNotch:
           final step = op.step ?? 0;
           for (left in [true, false]) {

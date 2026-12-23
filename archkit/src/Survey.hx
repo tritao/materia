@@ -13,11 +13,25 @@ class Survey {
     if (input.terrain.length == 0) return Ok(null);
     if (input.terrain.length != 1) return Err("Only one existing terrain is supported");
     final site = input.terrain[0];
+    if (site.importDXF.length+site.importLandXML.length > 1) return Err("Use one survey import per terrain");
+    for (recipe in site.importLandXML) {
+      _ = try Plan.identity(recipe.header);
+      if (!["m","mm","cm","ft"].contains(recipe.units)) return Err("Choose LandXML units m, mm, cm or ft");
+    }
+    for (recipe in site.importDXF) _ = try DxfSurvey.validate(recipe);
+    final checks:Map<String,Bool> = [];
+    for (check in site.benchmark) {
+      _ = try Plan.identity(check.header);
+      final name = check.header.labels[0];
+      if (checks.exists(name)) return Err("Duplicate survey benchmark "+name);
+      checks.set(name,true);
+    }
     final frame = new SurveyFrame(site.originE.amount,site.originN.amount,site.datum.amount,site.gridAngle);
     final points:Array<SurveyPoint> = [];
     for (p in site.surveyPoint) points.push(new SurveyPoint(try Plan.identity(p.header),p.header.labels[0],
       p.easting.amount,p.northing.amount,p.elevation.amount));
-    return Ok(try Terrain.create(try Plan.identity(site.header),frame,points,site.interval.amount,site.faces,site.siteBoundary,site.breaklines));
+    return Ok(try Terrain.create(try Plan.identity(site.header),frame,points,site.interval.amount,site.faces,site.siteBoundary,site.breaklines,
+      try parcel(site.parcel),new SurveyFrame(site.buildingX.amount,site.buildingY.amount,0,site.buildingAngle),site.surveyExclusions));
   }
 
   static function point(id:String,label:String,e:Float,n:Float,z:Float,code:String = ""):String
@@ -49,6 +63,96 @@ class Survey {
     if (!value.isFinite() || Math.abs(value) > 1e11 || (scale != 304.8 && Math.abs(value-Math.fround(value)) > 0.0001))
       return Err('Use decimal coordinates to millimetre precision on line $line');
     return Ok(Math.fround(value));
+  }
+
+  /** Local site coordinates of the building origin, degrees counterclockwise,
+      and absolute elevation of the lowest finished floor. One undoable edit. */
+  public static function place(plan:Plan,?x:Float,?y:Float,?angle:Float,?floor:Float):Result<Plan,String> {
+    final site = plan.building.terrain;
+    if (site == null) return Err("Create or import a terrain first");
+    final id = site.id;
+    var doc = plan.binding.document;
+    function write(name:String,value:Float):Result<Bool,String> {
+      final rotation = name == "buildingAngle";
+      if (!value.isFinite()) return Err("Enter a finite placement value");
+      if (!rotation && Math.fround(value) != value) return Err("Use whole millimetres for placement");
+      final block = doc.byId(id);
+      if (block == null) return Err("Missing terrain");
+      final field = block.field(name);
+      if (field != null) switch field.expression {
+        case Decimal(_,_), Negative(Decimal(_,_)):
+        default: return Err("Edit the placement formula in Code");
+      }
+      return switch doc.setField(block,name,Std.string(value)+(rotation ? "" : "mm")) {
+        case Ok(next): doc = next; Ok(true);
+        case Err(_): Err("Cannot update "+name);
+      };
+    }
+    if (x != null && x != site.placement.easting) _ = try write("buildingX",x);
+    if (y != null && y != site.placement.northing) _ = try write("buildingY",y);
+    if (angle != null && angle != site.placement.degrees) _ = try write("buildingAngle",angle);
+    if (floor != null && floor != site.frame.datum+plan.levels[0].elevation)
+      _ = try write("datum",floor-plan.levels[0].elevation);
+    return doc == plan.binding.document ? Ok(plan) : Plan.load(doc.source);
+  }
+
+  static function parcel(text:String):Result<Null<terrainkit.Parcel>,String> {
+    if (text.trim() == "") return Ok(null);
+    final points:Array<Vertex> = [], distances:Array<Float> = [];
+    for (token in text.trim().split(" ")) if (token != "") {
+      final values = token.split(",");
+      if (values.length < 2 || values.length > 3) return Err("Use x,y or x,y,setback in local millimetres");
+      final i = points.length+1;
+      points.push(new Vertex(try mm(values[0],i,1),try mm(values[1],i,1),0));
+      distances.push(values.length == 3 ? try mm(values[2],i,1) : 0.0);
+    }
+    return Ok(try terrainkit.Parcel.create(points,distances));
+  }
+
+  /** Drop intermediate survey samples so a straight frontage has one setback. */
+  public static function propertyOutline(site:Terrain):Array<Vertex> {
+    final path = [for (i in site.boundary) site.vertices[i]];
+    final points:Array<Vertex> = [];
+    for (i in 0...path.length) {
+      final a = path[(i+path.length-1)%path.length], b = path[i], c = path[(i+1)%path.length];
+      final dx = c.x-a.x, dy = c.y-a.y;
+      if (Math.abs(dx*(b.y-a.y)-dy*(b.x-a.x)) > 0.001*Math.sqrt(dx*dx+dy*dy))
+        points.push(b);
+    }
+    return points;
+  }
+
+  public static function setParcel(plan:Plan,points:Array<Vertex>,edge:Int = -1,distance:Float = 0):Result<Plan,String> {
+    final site = plan.building.terrain;
+    if (site == null) return Err("Select a terrain");
+    final block = plan.binding.document.byId(site.id);
+    if (block == null || edge < -1 || edge >= points.length) return Err("Select a property edge");
+    final field = block.field("parcel");
+    if (field != null) switch field.expression {
+      case Text(_):
+      default: return Err("Edit the parcel expression in Code");
+    }
+    final old = site.parcel;
+    final tokens:Array<String> = [];
+    function same(a:Vertex,b:Vertex):Bool return a.x == b.x && a.y == b.y;
+    for (i in 0...points.length) {
+      final a = points[i], b = points[(i+1)%points.length];
+      var d = 0.0;
+      if (i == edge) d = distance;
+      else if (old != null) for (j in 0...old.boundary.edges.length) {
+        final e = old.boundary.edges[j];
+        if ((same(a,e.a) && same(b,e.b)) || (same(a,e.b) && same(b,e.a))) {
+          d = old.setbacks[j];
+          break;
+        }
+      }
+      final pose = site.placement;
+      tokens.push(Math.fround(pose.east(a.x,a.y))+","+Math.fround(pose.north(a.x,a.y))+","+d);
+    }
+    return switch plan.binding.document.setField(block,"parcel",Json.print(Text(tokens.join(" ")))) {
+      case Ok(doc): Plan.load(doc.source);
+      case Err(_): Err("Cannot write the property line");
+    };
   }
 
   public static function footprint(text:String):Result<Null<GradeFootprint>,String> {
@@ -162,6 +266,10 @@ class Survey {
   }
 
   public static function prepare(data:SurveyImport):Result<Plan,String> {
+    data.warnings.truncate(0);
+    data.skipped = 0;
+    _ = try data.checkSelection();
+    _ = try data.mapDrawing();
     final plan = data.before;
     final scale = switch data.units {
       case "m": 1000.0;
@@ -240,20 +348,58 @@ class Survey {
     final breaks = paths.join("; ");
     if (boundary != "") data.status += " · 1 boundary";
     if (paths.length > 0) data.status += " · "+paths.length+" breaklines";
+    final holes:Array<String> = [];
+    for (ring in data.exclusions) holes.push(try pathIds(ring));
+    final exclusions = holes.join("; ");
+    if (holes.length > 0) data.status += " · "+holes.length+" exclusions";
+    if (data.hidden > 0) data.status += " · "+data.hidden+" hidden triangles";
+    final linked = data.drawing != null || data.surface != null;
     if (old != null) {
       final source = plan.binding.value.terrain[0];
+      for (check in source.benchmark) {
+        final label = check.header.labels[0];
+        final p = rows.find(row -> row.label == label);
+        if (p == null) data.warnings.push("Benchmark "+label+" is missing");
+        else {
+          final dx = p.easting-check.easting.amount, dy = p.northing-check.northing.amount;
+          final dz = p.elevation-check.elevation.amount;
+          if (dx != 0 || dy != 0 || dz != 0)
+            data.warnings.push("Benchmark "+label+" moved · E "+dx+" mm · N "+dy+" mm · Z "+dz+" mm");
+        }
+      }
       if (data.crs != source.crs) return Err("Reproject to the existing site coordinate system first");
       // Preserve the project frame, survey ID and every matched point ID.
       final parent = plan.binding.document.byId(old.id);
       if (parent == null) return Err("Missing survey");
       final edits:Array<StructureEdit> = [];
+      final dxf = source.importDXF.length == 0 ? null : source.importDXF[0];
+      final land = source.importLandXML.length == 0 ? null : source.importLandXML[0];
+      final previous:Null<std.schema.BlockHeader> = dxf != null ? dxf.header : land?.header;
+      if (previous != null) {
+        final block = plan.binding.document.byId(try Plan.identity(previous));
+        if (block == null) return Err("Missing survey source");
+        edits.push(Delete(block));
+        final file = data.drawing?.file ?? data.file;
+        if (!linked) data.warnings.push("Replacing this survey will remove the "+(land == null ? "DXF" : "LandXML")+" mapping");
+        else if (previous.labels[0] != file) data.warnings.push("Replacing "+previous.labels[0]+" with "+file);
+        if (land != null && data.surface != null && land.units != data.units)
+          data.warnings.push("Source units changed from "+land.units+" to "+data.units);
+        if (land != null && data.surface != null && land.surface != data.surface.name)
+          data.warnings.push("Switching from "+land.surface+" to "+data.surface.name);
+      }
+      if (linked && previous == null) edits.push(Insert(parent,data.declaration(fresh())));
       for (p in rows) if (!existing.exists(p.label))
         edits.push(Insert(parent,point(p.id,p.label,p.easting,p.northing,p.elevation,codes.get(p.label) ?? "")));
       for (p in old.points) if (!labels.exists(p.label)) {
         final block = plan.binding.document.byId(p.id);
         if (block != null) edits.push(Delete(block));
       }
-      final updated = try plan.binding.restructure(edits);
+      var updated = try plan.binding.restructure(edits);
+      if (linked && previous != null) {
+        final terrain = updated.document.byId(old.id);
+        if (terrain == null) return Err("Missing survey");
+        updated = try updated.restructure([Insert(terrain,data.declaration(try Plan.identity(previous)))]);
+      }
       final current:Array<{field:std.document.Field,value:std.expression.Value}> = [];
       for (p in rows) if (existing.exists(p.label)) {
         final block = updated.document.byId(p.id);
@@ -280,8 +426,11 @@ class Survey {
         }
         return Ok(true);
       }
-      if (boundary != "" && boundary != source.siteBoundary) _ = try set(old.id,"siteBoundary",boundary);
-      if (breaks != "" && breaks != source.breaklines) _ = try set(old.id,"breaklines",breaks);
+      final replaceBoundary = (dxf?.mappedBoundary ?? land?.mappedBoundary ?? false);
+      final replaceLines = (dxf?.mappedBreaklines ?? land?.mappedBreaklines ?? false);
+      if ((boundary != "" || replaceBoundary) && boundary != source.siteBoundary) _ = try set(old.id,"siteBoundary",boundary);
+      if ((breaks != "" || replaceLines) && breaks != source.breaklines) _ = try set(old.id,"breaklines",breaks);
+      if ((land != null || exclusions != "") && source.surveyExclusions != exclusions) _ = try set(old.id,"surveyExclusions",exclusions);
       if (source.faces != faces) _ = try set(old.id,"faces",faces);
       for (p in rows) if (existing.exists(p.label) && prior.get(p.label) != codes.get(p.label))
         _ = try set(p.id,"code",codes.get(p.label) ?? "");
@@ -304,20 +453,23 @@ class Survey {
       + (data.crs == "" ? "" : " crs = "+Json.print(Text(data.crs)))
       + (boundary == "" ? "" : " siteBoundary = "+Json.print(Text(boundary)))
       + (breaks == "" ? "" : " breaklines = "+Json.print(Text(breaks)))
+      + (exclusions == "" ? "" : " surveyExclusions = "+Json.print(Text(exclusions)))
       + (faces == "" ? "" : " faces = "+Json.print(Text(faces)));
     final body = 'terrain "Survey" #${fresh()} {$metadata\n  originE = ${frame.easting}mm originN = ${frame.northing}mm datum = ${frame.datum}mm interval = ${interval}mm\n  '
+      + (!linked ? "" : data.declaration(fresh())+"\n  ")
       + [for (p in rows) point(p.id,p.label,p.easting,p.northing,p.elevation,codes.get(p.label) ?? "")].join("\n  ")+"\n}";
     return insert(plan,body);
   }
 
-  /** -1 replaces the boundary, any other index edits or appends a breakline.
+  /** -1 replaces the boundary, other indices edit or append breaklines or exclusion rings.
       Empty paths remove the specified feature. References use stable HXD IDs. */
-  public static function setPath(plan:Plan,index:Int,ids:Array<String>):Result<Plan,String> {
+  public static function setPath(plan:Plan,index:Int,ids:Array<String>,exclusion:Bool = false):Result<Plan,String> {
     final site = plan.building.terrain;
     if (site == null) return Err("Select a terrain");
     final block = plan.binding.document.byId(site.id);
-    if (block == null || index < -1 || index > site.breaklines.length) return Err("Select a survey path");
-    final name = index == -1 ? "siteBoundary" : "breaklines";
+    final lines = exclusion ? site.exclusions : site.breaklines;
+    if (block == null || index < (exclusion ? 0 : -1) || index > lines.length) return Err("Select a survey path");
+    final name = exclusion ? "surveyExclusions" : index == -1 ? "siteBoundary" : "breaklines";
     final old = block.field(name);
     if (old != null) switch old.expression {
       case Text(_):
@@ -325,9 +477,10 @@ class Survey {
     }
     var value = ids.join(" ");
     if (index >= 0) {
-      final paths = [for (s in plan.binding.value.terrain[0].breaklines.split(";")) if (s.trim() != "") s.trim()];
+      final source = plan.binding.value.terrain[0];
+      final paths = [for (s in (exclusion ? source.surveyExclusions : source.breaklines).split(";")) if (s.trim() != "") s.trim()];
       if (ids.length == 0) {
-        if (index >= paths.length) return Err("Select a breakline to remove");
+        if (index >= paths.length) return Err("Select a survey path to remove");
         paths.splice(index,1);
       } else if (index == paths.length) paths.push(value);
       else paths[index] = value;
@@ -357,6 +510,23 @@ class Survey {
     final id = Authoring.allocator(plan)();
     final body = point(id,"Point "+id,Math.fround(site.frame.east(x,y)),Math.fround(site.frame.north(x,y)),Math.fround(site.elevationAt(x,y) ?? site.frame.datum));
     return Plan.resolve(try plan.binding.restructure([Insert(parent,body)]));
+  }
+
+  public static function benchmark(plan:Plan,id:String,enabled:Bool):Result<Plan,String> {
+    final site = plan.building.terrain;
+    if (site == null) return Err("Select a survey");
+    final p = site.points.find(v -> v.id == id);
+    final parent = plan.binding.document.byId(site.id);
+    if (p == null || parent == null) return Err("Select a survey point");
+    final check = plan.binding.value.terrain[0].benchmark.find(b -> b.header.labels[0] == p.label);
+    if (enabled == (check != null)) return Ok(plan);
+    if (check != null) {
+      final block = plan.binding.document.byId(try Plan.identity(check.header));
+      if (block == null) return Err("Missing benchmark");
+      return Plan.resolve(try plan.binding.restructure([Delete(block)]));
+    }
+    final text = 'benchmark ${Json.print(Text(p.label))} #${Authoring.allocator(plan)()} { easting = ${p.easting}mm northing = ${p.northing}mm elevation = ${p.elevation}mm }';
+    return Plan.resolve(try plan.binding.restructure([Insert(parent,text)]));
   }
 
   public static function remove(plan:Plan,id:String):Result<Plan,String> {

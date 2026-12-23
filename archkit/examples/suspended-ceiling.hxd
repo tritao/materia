@@ -1,0 +1,24 @@
+Building "Reading room" #1 {
+  exterior = "e0"
+  assembly "Envelope" #e0 { layer "Wall" #e01 { thickness = 240mm } }
+  assembly "Finished floor" #e1 { layer "Floor build-up" #e11 { thickness = 90mm } }
+  material "Gypsum board" #fa1 { color = "#F3EDE1" density = 800 }
+  material "Mineral wool" #fa2 { color = "#D9BA6F" density = 40 }
+  assembly "Acoustic ceiling" #e2 {
+    layer "Lining" #e21 { thickness = 15mm material = "fa1" }
+    layer "Insulation" #e22 { thickness = 60mm material = "fa2" }
+  }
+  level "Ground" #10 {
+    elevation = 0mm height = 3m slab = 200mm
+    space "Library" #a1 {
+      use = "library" width = 6m depth = 4m floorFinish = "e1"
+      ceilingAssembly = "e2" ceilingHeight = 2500mm
+    }
+  }
+  wall "Entry" #b1 {
+    owner = "a1" face = "south"
+    door "Entrance" #b2 { along = 800mm width = 1m height = 2100mm }
+  }
+  section "A" #d1 { plane = "xz" offset = 1m }
+  schedule "Ceilings" #f1 { type = "materials" category = "ceiling" columns = ["name","area","volume"] }
+}
