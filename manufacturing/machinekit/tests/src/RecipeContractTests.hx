@@ -152,7 +152,7 @@ class RecipeContractTests {
   }
 
   static function checkRebuild(component:MachineComponent):Void {
-    var type:machinekit.component.ComponentType = cast component.type;
+    var type:machinekit.component.ComponentType = component.type ?? throw new Exception("Missing type");
     check(type != null, '${component.designation}: recipe is missing');
     var rebuilt = type.create(component.values());
     check(component.designation == rebuilt.designation, '${component.designation}: custom designation changed');

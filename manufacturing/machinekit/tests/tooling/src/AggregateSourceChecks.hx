@@ -2,6 +2,7 @@ import machinekit.catalog.RepositoryRoot;
 import machinekit.tooling.CastingMoldCad;
 import machinekit.tooling.CastingWallReview;
 import materia.assembly.AssemblyFrames as F;
+import materia.casting.CastingRecordCodec as C;
 import materia.casting.InsertAnchorage.InsertAnchorageCodec;
 import materia.tooling.ToolingCodec;
 
@@ -19,11 +20,17 @@ class AggregateSourceChecks {
     near(actual.y, expected[1], message + " Y");
     near(actual.z, expected[2], message + " Z");
   }
+  /** The numbers in the field `name`, or null when there is no such list. */
+  static function numbers(record:std.json.JsonValue, name:String):Null<Array<Float>> {
+    var items = record.asObject()?.array(name);
+    return items == null
+      ? null : [for (item in items) item.asNumber() ?? throw "Reference holds a non-number in " + name];
+  }
   public static function main():Void {
-    var reference:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files
+    var reference = cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files
       .readText(RepositoryRoot.path("manufacturing/machinekit/tests/tooling/fixtures/foundation-design/aggregate-interface-reference.json"))
       .unwrap());
-    check(reference.version == 1, "Functional reference version");
+    check(reference.int("version") == 1, "Functional reference version");
     var frame = MillProject.smallFrame(), poses = frame.solvedPoses();
     var basePose = poses.get("base/casting"), columnPose = poses.get("column/casting");
     if (basePose == null || columnPose == null) throw "Missing casting poses";
@@ -38,40 +45,43 @@ class AggregateSourceChecks {
         axis,
         id + " orientation");
     }
-    var castings:Null<Array<Dynamic>> = reference.castings;
+    var castings = reference.array("castings");
     if (castings == null) throw "Reference missing castings";
     for (casting in castings) {
-      var foundation = casting.id == "base" ? frame.base : frame.column;
-      var rows = foundation.insertLocations(), expectedRows:Null<Array<Dynamic>> = casting.inserts;
+      var foundation = C.string(casting, "id") == "base" ? frame.base : frame.column;
+      var rows = foundation.insertLocations(), expectedRows = casting.asObject()?.array("inserts");
       if (expectedRows == null) throw "Reference casting missing inserts";
       for (expected in expectedRows) {
-        var found = rows.filter(row -> row.id == expected.id);
-        check(found.length == 1, "Service insert retained: " + expected.id);
+        var expectedId = C.string(expected, "id");
+        var found = rows.filter(row -> row.id == expectedId);
+        check(found.length == 1, "Service insert retained: " + expectedId);
         var row = found[0], spec = row.part.insertSpec();
         var occupied = InsertAnchorageCodec.occupiedHoleIds(spec.anchorage);
         var service = spec.holes.filter(hole -> occupied.indexOf(hole.id) < 0);
-        var expectedHoles:Null<Array<Dynamic>> = expected.holes;
+        var expectedHoles = expected.asObject()?.array("holes");
         if (expectedHoles == null) throw "Reference insert missing holes: " + row.id;
         check(service.length == expectedHoles.length, "Service-hole set retained: " + row.id);
         for (expectedHole in expectedHoles) {
-          var holes = service.filter(hole -> hole.id == expectedHole.id);
-          check(holes.length == 1, "Source service hole retained: " + row.id + "/" + expectedHole.id);
+          var holeId = C.string(expectedHole, "id");
+          var holes = service.filter(hole -> hole.id == holeId);
+          check(holes.length == 1, "Source service hole retained: " + row.id + "/" + holeId);
           var hole = holes[0], world = F.compose(row.pose, hole.frame);
-          var entry:Null<Array<Float>> = expectedHole.entry, axis:Null<Array<Float>> = expectedHole.axis;
+          var entry = numbers(expectedHole, "entry"), axis = numbers(expectedHole, "axis");
           if (entry == null || axis == null) throw "Reference hole missing entry or axis: " + row.id + "/" + hole.id;
           vector(F.transformPoint(world, 0, 0, 0), entry, row.id + "/" + hole.id + " entry");
           vector(F.transformVector(world, 0, 0, 1), axis, row.id + "/" + hole.id + " axis");
-          near(hole.depth, expectedHole.depth, row.id + "/" + hole.id + " depth");
-          near(hole.diameter, expectedHole.diameter, row.id + "/" + hole.id + " diameter");
-          check(ToolingCodec.canonical(hole.thread) == ToolingCodec.canonical(expectedHole.thread),
+          near(hole.depth, C.number(expectedHole, "depth"), row.id + "/" + hole.id + " depth");
+          near(hole.diameter, C.number(expectedHole, "diameter"), row.id + "/" + hole.id + " diameter");
+          check(ToolingCodec.canonical(hole.thread) == ToolingCodec.canonical(C.rawField(expectedHole, "thread")),
             row.id + "/" + hole.id + " thread unchanged");
         }
-        var expectedInterfaces:Null<Array<Dynamic>> = expected.interfaces;
+        var expectedInterfaces = expected.asObject()?.array("interfaces");
         if (expectedInterfaces == null) throw "Reference insert missing interfaces: " + row.id;
         check(spec.interfaces.length == expectedInterfaces.length, "Precision interface set retained: " + row.id);
         for (expectedInterface in expectedInterfaces) {
-          var interfaces = spec.interfaces.filter(iface -> iface.id == expectedInterface.id);
-          check(interfaces.length == 1, "Precision interface retained: " + row.id + "/" + expectedInterface.id);
+          var interfaceId = C.string(expectedInterface, "id");
+          var interfaces = spec.interfaces.filter(iface -> iface.id == interfaceId);
+          check(interfaces.length == 1, "Precision interface retained: " + row.id + "/" + interfaceId);
           var iface = interfaces[0], local = switch iface.geometry {
             case Plane(at):
               at;
@@ -79,22 +89,23 @@ class AggregateSourceChecks {
               throw "The frozen mill interface reference contains planes";
           };
           var world = F.compose(row.pose, local), normal = F.transformVector(world, 0, 0, 1);
-          var expectedNormal:Null<Array<Float>> = expectedInterface.normal;
+          var expectedNormal = numbers(expectedInterface, "normal");
           if (expectedNormal == null) throw "Reference interface missing normal: " + row.id + "/" + iface.id;
           vector(normal, expectedNormal, row.id + "/" + iface.id + " normal");
-          var expectedOrigin:Null<Array<Float>> = expectedInterface.origin;
-          var expectedTangent:Null<Array<Float>> = expectedInterface.tangent;
+          var expectedOrigin = numbers(expectedInterface, "origin");
+          var expectedTangent = numbers(expectedInterface, "tangent");
           if (expectedOrigin == null || expectedTangent == null)
             throw "Reference interface missing origin or tangent: " + row.id + "/" + iface.id;
           vector(F.transformPoint(world, 0, 0, 0), expectedOrigin, row.id + "/" + iface.id + " datum origin");
           vector(F.transformVector(world, 1, 0, 0), expectedTangent, row.id + "/" + iface.id + " datum tangent");
           near(normal.x * world.x + normal.y * world.y + normal.z * world.z,
-            expectedInterface.planeOffsetMm,
+            C.number(expectedInterface, "planeOffsetMm"),
             row.id + "/" + iface.id + " plane");
-          near(iface.allowanceMm, expectedInterface.allowanceMm, row.id + "/" + iface.id + " finishing stock");
+          near(iface.allowanceMm, C.number(expectedInterface, "allowanceMm"),
+            row.id + "/" + iface.id + " finishing stock");
           near(iface.positionToleranceMm,
-            expectedInterface.positionToleranceMm, row.id + "/" + iface.id + " tolerance");
-          check(iface.route == expectedInterface.route, row.id + "/" + iface.id + " finishing route");
+            C.number(expectedInterface, "positionToleranceMm"), row.id + "/" + iface.id + " tolerance");
+          check(iface.route == C.string(expectedInterface, "route"), row.id + "/" + iface.id + " finishing route");
         }
       }
     }

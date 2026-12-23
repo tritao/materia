@@ -26,9 +26,9 @@ class MotorMountAuthoring {
     final parts = new Map<String, InstanceElement>();
     for (element in cad.allElements()) if (element.kind == "instance") {
       final tag = element.property(RecipeDocument.occurrenceProperty) ?? throw new Exception("Missing identity");
-      final id:String = cast tag.value;
+      final id = cast(tag.value, String);
       check(!parts.exists(id), "Duplicate member " + id);
-      parts.set(id, cast element);
+      parts.set(id, cast(element, InstanceElement));
     }
     function part(id:String):InstanceElement return parts.get(id) ?? throw new Exception("Missing member " + id);
     function equivalent(id:String, expected:MachineComponent):Void {

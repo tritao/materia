@@ -319,7 +319,8 @@ class InsertAnchorTests {
     var assessment = materia.tooling.casting.CastingMoldPlanner.assess(document, options);
     check(assessment.plan != null && !assessment.fabrication.ready,
       "panel mold planning retains exact native anchors while non-box fill remains a step-3 requirement");
-    var interference = machinekit.tooling.InsertAnchorGeometry.reviewMold(cast assessment.plan);
+    var panelPlan = assessment.plan ?? throw new Exception("Missing plan");
+    var interference = machinekit.tooling.InsertAnchorGeometry.reviewMold(panelPlan);
     check(interference.length == 2 && interference.filter(record -> record.status
       == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail).length == 0,
       "source anchor pairs clear every actual mold member");
@@ -335,25 +336,26 @@ class InsertAnchorTests {
       castability: baseProcessSpec.castability,
       compound: baseProcessSpec.compound
     };
-    var process = materia.tooling.process.CastingProcessAnalysis.analyze(cast assessment.plan, processSpec, 9.80665);
+    var process = materia.tooling.process.CastingProcessAnalysis.analyze(panelPlan, processSpec, 9.80665);
     check(process.fill == null && process.sections == null && process.pour == null && !process.fabrication.ready,
       "non-box source keeps unavailable process reports explicit without a box substitute or aborting the kit");
     check(process.validation.filter(record -> record.rule.startsWith("process.sections.geometry")
       && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Unsupported).length == 1,
       "non-box sections remain explicitly unsupported");
-    var nativeProcess = materia.tooling.process.CastingProcessAnalysis.analyze(cast assessment.plan,
+    var nativeProcess = materia.tooling.process.CastingProcessAnalysis.analyze(panelPlan,
       processSpec,
       9.80665,
       null,
       machinekit.tooling.CastingFillAnalysis.fromPlan);
     check(nativeProcess.fill != null && nativeProcess.pour != null && nativeProcess.sections == null,
       "native fill enters the shared process and pour pipeline while orthogonal sections remain unsupported");
-    var anchorFill:materia.tooling.process.FillAnalysis.FillReport = cast nativeProcess.fill;
+    var anchorFill:materia.tooling.process.FillAnalysis.FillReport = nativeProcess.fill
+      ?? throw new Exception("Missing fill");
     check(anchorFill.trappedPockets.length == 0, "continuous flanges and external hexes create no washer/socket trap");
     check(nativeProcess.castability.proposals.filter(proposal -> proposal.rule.startsWith("process.fill.trap.")).length
       == 0,
       "a genuinely trap-free anchor layout needs no vent or pre-pour seal workaround");
-    check(machinekit.tooling.CastingMoldCad.anchorComponents(cast assessment.plan, "seat").length == anchors.length,
+    check(machinekit.tooling.CastingMoldCad.anchorComponents(panelPlan, "seat").length == anchors.length,
       "every source anchor maps to one real flange bolt in the mold");
 
     check(nativeProcess.validation.filter(record -> record.rule == "process.fill.geometry"
@@ -366,7 +368,7 @@ class InsertAnchorTests {
       + nativeProcess.sourceFingerprint.substr(0,
       12);
     machinekit.tooling.ToolingFiles.directory(processDirectory);
-    var exportChecks = machinekit.tooling.ToolingProcessExport.write(cast assessment.plan,
+    var exportChecks = machinekit.tooling.ToolingProcessExport.write(panelPlan,
       processSpec,
       9.80665,
       processDirectory,
@@ -378,10 +380,10 @@ class InsertAnchorTests {
     check(exportChecks.filter(record -> record.rule == "process.fill.cad-volume-agreement"
       && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass).length == 1,
       "exact fill export checks the actual foundation CAD independently of a swept-graph review");
-    var exportedFill:Dynamic =
+    var exportedFill =
       cadkit.parametric.DocumentCodec
-      .parseJson(std.fs.Files.readText(processDirectory + "/fill-analysis.json").unwrap());
-    check(exportedFill != null && exportedFill.model == "exact-brep-flat-free-surface",
+      .parseJsonObject(std.fs.Files.readText(processDirectory + "/fill-analysis.json").unwrap());
+    check(exportedFill.string("model") == "exact-brep-flat-free-surface",
       "export retains the available native fill report when section geometry is unsupported");
     check(cadkit.parametric.DocumentCodec
       .parseJson(std.fs.Files.readText(processDirectory + "/pour-plan.json").unwrap()) != null,
@@ -401,7 +403,7 @@ class InsertAnchorTests {
       castability: baseChangedSpec.castability,
       compound: baseChangedSpec.compound
     };
-    rejects(() -> machinekit.tooling.ToolingProcessExport.write(cast assessment.plan,
+    rejects(() -> machinekit.tooling.ToolingProcessExport.write(panelPlan,
       changedSpec,
       9.80665,
       processDirectory,
@@ -411,7 +413,7 @@ class InsertAnchorTests {
       nativeProcess,
       context),
       "Stale process export report");
-    rejects(() -> machinekit.tooling.ToolingProcessExport.write(cast assessment.plan,
+    rejects(() -> machinekit.tooling.ToolingProcessExport.write(panelPlan,
       processSpec,
       9.80665,
       processDirectory,
@@ -474,7 +476,8 @@ class InsertAnchorTests {
     };
     var layeredFill = machinekit.tooling.CastingFillAnalysis.fromPlan(layered, layeredSettings).report;
     check(layeredFill != null, "layered core fill has an exact native report");
-    var layeredReport:materia.tooling.process.FillAnalysis.FillReport = cast layeredFill;
+    var layeredReport:materia.tooling.process.FillAnalysis.FillReport = layeredFill
+      ?? throw new Exception("Missing layered fill");
     var finalLevel = layeredReport.levels[layeredReport.levels.length - 1],
       coreLift = finalLevel.cores.filter(row -> row.id == core.id)[0];
     check(Math.abs(coreLift.submergedVolumeMm3 - materia.tooling.casting.MoldRegions.volume(core.cavity, core.id))
@@ -487,26 +490,25 @@ class InsertAnchorTests {
     defer {
       for (part in owned) part.close();
     }
-    var mold:materia.tooling.casting.CastingMoldPlan = cast assessment.plan;
-    var resin = machinekit.tooling.CastingMoldCad.source(mold);
+    var resin = machinekit.tooling.CastingMoldCad.source(panelPlan);
     owned.push(resin);
-    check(Math.abs(materia.tooling.casting.CastHandling.resinVolume(mold.document) - resin.volume()) < 1e-6,
+    check(Math.abs(materia.tooling.casting.CastHandling.resinVolume(panelPlan.document) - resin.volume()) < 1e-6,
       "effort resin volume subtracts real exposed anchors from the shared source cavities");
-    var effort = materia.tooling.export.ToolingFabrication.effort(mold, SpecFixtures.fabrication());
-    check(Math.abs(effort.mixMassKg - resin.volume() * mold.document.recipe.mixDensityKgM3 * 1e-9) < 1e-6,
+    var effort = materia.tooling.export.ToolingFabrication.effort(panelPlan, SpecFixtures.fabrication());
+    check(Math.abs(effort.mixMassKg - resin.volume() * panelPlan.document.recipe.mixDensityKgM3 * 1e-9) < 1e-6,
       "anchored orientation mix mass agrees with actual foundation CAD");
-    var reconstructed = machinekit.tooling.CastingMoldCad.reconstructed(mold);
+    var reconstructed = machinekit.tooling.CastingMoldCad.reconstructed(panelPlan);
     owned.push(reconstructed);
     var missing = resin.subtract(reconstructed);
     owned.push(missing);
     var added = reconstructed.subtract(resin);
     owned.push(added);
     check(missing.volume() + added.volume() < 1e-6, "panel reconstruction includes exact anchor occupancy");
-    var metal = machinekit.tooling.CastingMoldCad.steel(mold, "seat");
+    var metal = machinekit.tooling.CastingMoldCad.steel(panelPlan, "seat");
     owned.push(metal);
     var nominalMass = (resin.volume()
-      * mold.document.recipe.mixDensityKgM3 + metal.volume() * mold.document.recipe.steelDensityKgM3) * 1e-9;
-    check(Math.abs(nominalMass - mold.handling.castingMassKg) < 1e-6,
+      * panelPlan.document.recipe.mixDensityKgM3 + metal.volume() * panelPlan.document.recipe.steelDensityKgM3) * 1e-9;
+    check(Math.abs(nominalMass - panelPlan.handling.castingMassKg) < 1e-6,
       "source anchor moments agree with exact nominal metal/resin mass");
     var composite = foundation.asCastCompositeGeometry();
     owned.push(composite);
@@ -984,7 +986,7 @@ class InsertAnchorTests {
         minimumSpacingMm: 1,
         minimumCoverMm: 1
       },
-      anchors: new Array<Dynamic>()
+      anchors: new Array<std.json.JsonValue>()
     })),
       "requires 1..256 anchors");
     var old = materia.casting.CastingRecordCodec.withoutField(InsertSpecCodec.record(spec), "anchorage");

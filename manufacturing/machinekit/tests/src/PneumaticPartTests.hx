@@ -53,7 +53,7 @@ class PneumaticPartTests {
     var loadValve = new SolenoidValve(true, true, true);
     var loadRecipe = loadValve.componentType();
     if (loadRecipe == null) throw "Load valve has no recipe";
-    var rebuiltLoad:SolenoidValve = cast loadRecipe.create(loadValve.values());
+    var rebuiltLoad = cast(loadRecipe.create(loadValve.values()), SolenoidValve);
     if (!rebuiltLoad.pilotChecks || rebuiltLoad.bodyDepth != 45 || valve.bodyDepth != 25)
       throw "The actual check block and its installed envelope must survive recipe reconstruction";
     switch rebuiltLoad.controlSpec() {

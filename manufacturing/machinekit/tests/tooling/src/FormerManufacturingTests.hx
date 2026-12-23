@@ -53,7 +53,7 @@ class FormerManufacturingTests {
     if (former.draftDegrees > 0) meshTolerance *= Math.tan(former.draftDegrees * Math.PI / 180);
     var mesh = local.shape.tessellate(meshTolerance, 0.1);
     local.close();
-    var base:Float = cast settings.spoilboardPlane;
+    var base:Float = settings.spoilboardPlane ?? throw new Exception("Missing spoilboard plane");
     var positions = [for (i in 0...mesh.vertexCount * 3) mesh.vertices.getDouble(i * 8) * 0.001 + (i % 3
       == 2 ? base : settings.blankMargin)];
     var indices = [for (i in 0...mesh.indexCount) mesh.indices.getInt32(4 * i)];

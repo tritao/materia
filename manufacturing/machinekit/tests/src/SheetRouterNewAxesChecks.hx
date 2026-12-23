@@ -84,8 +84,9 @@ class SheetRouterNewAxesChecks {
         check(motor.gearRatio == null, 'direct Z screw');
         continue;
       }
-      near(cast motor.gearRatio, 5, 'installed reducer ratio');
-      near(cast motor.gearEfficiency, 0.95, 'installed reducer efficiency');
+      near(motor.gearRatio ?? throw new Exception("Missing gear ratio"), 5, 'installed reducer ratio');
+      near(motor.gearEfficiency ?? throw new Exception("Missing gear efficiency"), 0.95,
+        'installed reducer efficiency');
       var inertia = motor.rotorInertia;
       check(inertia != null && inertia > 0, 'motor plus reducer inertia');
       for (coupling in couplings) if (coupling.target == motor.joint) {
@@ -94,7 +95,8 @@ class SheetRouterNewAxesChecks {
       }
     }
     check(y == 2, 'both Y motors retain one linear leader for skew grouping');
-    for (joint in definition.joints) if (joint.id == 'y') near(cast joint.limits.rackingTolerance,
+    for (joint in definition.joints) if (joint.id == 'y')
+      near(joint.limits.rackingTolerance ?? throw new Exception("Missing racking tolerance"),
       0.5,
       'shared Y skew bound');
     var state = new AssemblyState(definition);
@@ -130,7 +132,7 @@ class SheetRouterNewAxesChecks {
       check(part.valid() && part.volume() > 0, 'new axis hardware geometry ' + id);
       part.close();
     }
-    var source:PowerSupply = cast gantry.component('powerSupply');
+    var source = cast(gantry.component('powerSupply'), PowerSupply);
     check(source.regenerativePower > 0, 'supply regeneration derived from motor curves');
     var model = cadbridge.AssemblySimulationBridge.toRobotModel(definition,
       cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene),

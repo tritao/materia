@@ -81,7 +81,7 @@ class HobberAccuracyChecks {
     }
     i.tableRadialStiffness = machine.tableSpec.number("radialStiffness") / 1000;
     i.tablePivotMm = machine.mandrel.parameterNumber("workSeat") + machine.tableSpec.number("pivotBelowFace");
-    var outboard:OutboardSupport = cast machine.components().filter(m -> m.id == "outboard")[0].component;
+    var outboard = cast(machine.components().filter(m -> m.id == "outboard")[0].component, OutboardSupport);
     i.outboardStiffness = outboard.parameterNumber("radialStiffness") / 1e6;
     i.bCounts = machine.spindle.encoder.countsPerRevolution;
     i.mandrelEccentricityUm = machine.mandrel.parameterNumber("eccentricity") * 1000;

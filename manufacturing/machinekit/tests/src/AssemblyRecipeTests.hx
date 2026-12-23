@@ -252,7 +252,7 @@ class AssemblyRecipeTests {
       receivedClock: a.receivedClock,
       receivedAt: a.receivedAt,
       torqueSource: a.torqueSource,
-      observation: nullObservation ? cast null : {
+      observation: nullObservation ? (cast null: robotkit.manipulation.FasteningObservation) : {
         sourceClock: obs.sourceClock,
         timeSeconds: obs.timeSeconds,
         fastenerId: obs.fastenerId,
@@ -274,15 +274,16 @@ class AssemblyRecipeTests {
     var w = r.withdrawal;
     return {
       acquisition: acq != null ? acq : r.acquisition,
-      withdrawal: nullWithdrawal ? cast null : {
-        sourceClock: sourceClock != null ? sourceClock : w.sourceClock,
-        timeSeconds: w.timeSeconds,
-        sequence: w.sequence,
-        fastenerId: w.fastenerId,
-        toolId: toolId != null ? toolId : w.toolId,
-        socketReleased: socketReleased != null ? socketReleased : w.socketReleased,
-        clearanceM: clearanceM != null ? clearanceM : w.clearanceM
-      }
+      withdrawal: nullWithdrawal
+        ? (cast null: robotkit.manipulation.FasteningRetentionEvidence.FasteningWithdrawalObservation) : {
+          sourceClock: sourceClock != null ? sourceClock : w.sourceClock,
+          timeSeconds: w.timeSeconds,
+          sequence: w.sequence,
+          fastenerId: w.fastenerId,
+          toolId: toolId != null ? toolId : w.toolId,
+          socketReleased: socketReleased != null ? socketReleased : w.socketReleased,
+          clearanceM: clearanceM != null ? clearanceM : w.clearanceM
+        }
     };
   }
 

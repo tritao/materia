@@ -204,7 +204,7 @@ class FoundationToolingTests {
       near(missing.volume(),
         0, "closed socket end satisfies its declared geometric cap budget");
     }
-    var rebuilt:CastInsert = cast CastInsert.recipeType().create(socket.values());
+    var rebuilt = cast(CastInsert.recipeType().create(socket.values()), CastInsert);
     check(CastInsert.recipeType().key(rebuilt.values()) == CastInsert.recipeType().key(socket.values()),
       "socket roundtrips through the shared component recipe");
     var foundation = new MineralFoundation(new ComponentValues().setNumber("width", 100).setNumber("depth",
@@ -305,10 +305,11 @@ class FoundationToolingTests {
         locatorEndInset: 40,
         locatorSideInset: 20,
         screwStock: [{
-          thread: cast hole.thread,
+          thread: hole.thread ?? throw new Exception("Missing thread"),
           lengths: [25, 30, 35],
           threadedLength: machinekit.standard.SocketHeadCapScrew
-            .catalog().get(machinekit.structural.InsertHoles.threadSpec(cast hole.thread).designation).threadLength,
+            .catalog().get(machinekit.structural.InsertHoles.threadSpec(hole.thread
+            ?? throw new Exception("Missing thread")).designation).threadLength,
           washerThickness: 1.6,
           driverDiameter: 14,
           driverToolDiameter: 6
@@ -453,14 +454,14 @@ class FoundationToolingTests {
       {length: 15, width: 11, thickness: 2.2, wave: 1.4, blend: 0.5});
     var exterior = machinekit.structural.InsertBodies.part(neutral);
     var folder = machinekit.catalog.RepositoryRoot.path("manufacturing/machinekit/tests/tooling/fixtures/socket");
-    var reference:Dynamic =
-      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(folder + "/reference.json").unwrap());
+    var reference =
+      cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(folder + "/reference.json").unwrap());
     var result = new std.process.Command("gzip").args(["-dc", folder + "/nominal-crimped-exterior.step.gz"])
       .output().unwrap();
     var text = result.stdoutText();
-    check(result.succeeded() && reference.version == 1
-      && std.crypto.Sha256.digest(std.bytes.Bytes.ofString(text)).toHex() == reference.stepSha256
-      && std.bytes.Bytes.ofString(text).length == reference.stepBytes,
+    check(result.succeeded() && reference.int("version") == 1
+      && std.crypto.Sha256.digest(std.bytes.Bytes.ofString(text)).toHex() == reference.string("stepSha256")
+      && std.bytes.Bytes.ofString(text).length == reference.number("stepBytes"),
       "frozen nominal exterior fingerprint");
     var moved:Part;
     try moved = new Part(cadkit.Shape.importStepText(text)) catch (error:Exception) {

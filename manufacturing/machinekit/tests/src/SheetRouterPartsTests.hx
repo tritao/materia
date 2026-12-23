@@ -84,7 +84,7 @@ class SheetRouterPartsTests {
       check(registry.has(type.id), 'registered ' + type.id);
       var p = type.create(), q = registry.byId(type.id).create(p.values());
       check(p.bom.partNumber == q.bom.partNumber && p.bom.valuesKey == q.bom.valuesKey, 'BOM rebuild ' + type.id);
-      var assumed:AssumedCatalogComponent = cast p;
+      var assumed = cast(p, AssumedCatalogComponent);
       check(assumed.ratingsBasis == Assumed, 'assumed ' + type.id);
       check(p.connectors().length > 0, 'frames ' + type.id);
       println('SR1 geometry: ' + type.id);

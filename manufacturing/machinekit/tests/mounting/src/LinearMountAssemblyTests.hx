@@ -165,7 +165,7 @@ class LinearMountAssemblyTests {
     }
     var output = std.process.Environment.variable("LINEAR_MOUNT_EXPORT");
     if (output != null && !std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
-    var selected:Array<Dynamic> = [];
+    var selected:Array<std.json.JsonValue> = [];
     {
       defer {
         for (p in parts) p.close();
@@ -225,12 +225,12 @@ class LinearMountAssemblyTests {
         assembly.addComponent('anchor-bolt${i+1}', bolt.screw, bolt.screwPose);
         assembly.addComponent('anchor-nut${i+1}', bolt.nut, bolt.nutPose);
         assembly.addComponent('anchor-washer${i+1}', bolt.washer, bolt.washerPose);
-        selected.push({
+        selected.push(materia.project.CanonicalJson.toJsonValue({
           connector: ids[i],
           lengthMm: bolt.screw.length,
           gripMm: bolt.gripMm,
           projectionMm: bolt.projectionMm
-        });
+        }));
       }
       for (i in 0...stations.length) {
         var screw = machinekit.standard.SocketSetScrew.forThread(thread4.mating(), 12);

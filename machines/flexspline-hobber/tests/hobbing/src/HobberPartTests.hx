@@ -104,7 +104,7 @@ class HobberPartTests {
       "detailed CAD uses its existing mesh without rebuilding the solid");
     var journal = new BallScrew(200,
       60),
-      rebuiltJournal:BallScrew = cast BallScrew.ballRecipeType().create(journal.values());
+      rebuiltJournal = cast(BallScrew.ballRecipeType().create(journal.values()), BallScrew);
     near(rebuiltJournal.inputJournalLength, 60, 0, "custom bearing journal survives recipe reconstruction");
     near(journal.axialComplianceBetween(40, 80),
       20 / (200000 * Math.PI * 12 * 12 / 4) + 20 / (200000 * Math.PI * 13 * 13 / 4),
@@ -143,7 +143,7 @@ class HobberPartTests {
     for (pad in HobberSkeleton.reference().columnSolePads()) {
       var matches = column.components().filter(entry -> entry.id == pad.id);
       check(matches.length == 1, "one physical column sole pad " + pad.id);
-      var insert:CastInsert = cast matches[0].component;
+      var insert = cast(matches[0].component, CastInsert);
       check(insert.parameterToken("stockMaterial") == "c45-en-1.0503-ground",
         "sole precision comes from bought ground stock " + pad.id);
       check(insert.parameterToken("finish") == "as-supplied",
@@ -347,7 +347,7 @@ class HobberPartTests {
     near(head.clamp.holdingTorque(), 100, 0, "stationary clamp rating separate from drive effort");
     var hob = new Hob(), hobType = hob.componentType();
     if (hobType == null) throw "missing hob componentType";
-    var rebuilt:Hob = cast hobType.create(hob.values());
+    var rebuilt = cast(hobType.create(hob.values()), Hob);
     var original = hob.design.rakeFaceRegion(3);
     var copied = rebuilt.design.rakeFaceRegion(3);
     check(original.length == copied.length, "hob recipe regenerates rake region");

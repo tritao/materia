@@ -81,7 +81,7 @@ class HobberInstallationChecks {
       return;
     }
 
-    var rows:Array<Dynamic> = [];
+    var rows:Array<std.json.JsonValue> = [];
     for (reference in [false, true]) {
       var machine = reference
         ? new FlexsplineHobber() : new FlexsplineHobber(new GearSpec(1, 40, 4, new Involute(20 * Math.PI / 180)),
@@ -109,7 +109,7 @@ class HobberInstallationChecks {
         near(axis.z, 1, "tool axis Z");
         near(tool.z + hob.parameterNumber("height"), seatEnd, "tool ends at seat datum");
         for (id in ["outboardBearingFront", "outboardBearingRear"]) {
-          var bearing:SpindleBearing = cast machine.components().filter(m -> m.id == id)[0].component;
+          var bearing = cast(machine.components().filter(m -> m.id == id)[0].component, SpindleBearing);
           var support = F.compose(F.inverse(state.worldPose("spindle/arbor")), state.worldPose(id));
           near(support.x, 0, "support bearing coaxial X");
           near(support.y, 0, "support bearing coaxial Y");
@@ -190,7 +190,7 @@ class HobberInstallationChecks {
         mounts();
         poses++;
       }
-      rows.push({
+      rows.push(materia.project.CanonicalJson.toJsonValue({
         reference: reference,
         poses: poses,
         toolSeatStartMm: seatStart,
@@ -206,7 +206,7 @@ class HobberInstallationChecks {
         engagedBandMaxZMm: maxZ,
         axialRetention: "OPEN: datum seating only; no physical stop, spacer or retainer modeled",
         manufacturingFits: "OPEN: no bore/shaft fit tolerances specified"
-      });
+      }));
     }
     var report = {
       scope: "nominal datums, coaxiality and toothed-rim reach; retention and manufacturing fits remain open",

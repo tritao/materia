@@ -33,8 +33,8 @@ class CableChainBindingTests {
         state.setJoint("y", y);
         state.forwardKinematics();
         for (v in cableChains) {
-          var source:machinekit.gantry.GantryCableChain = cast[for (c in restored.components()) if (c.id
-            == v.occurrence) c.component][0];
+          var source = cast([for (c in restored.components()) if (c.id
+            == v.occurrence) c.component][0], machinekit.gantry.GantryCableChain);
           var fixed = F.compose(state.worldPose(v.fixed.occurrence),
             restored.memberConnectorFrame(v.fixed.occurrence, v.fixed.connector));
           var moving = F.compose(state.worldPose(v.moving.occurrence),

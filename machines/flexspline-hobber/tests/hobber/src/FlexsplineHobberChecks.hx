@@ -385,8 +385,8 @@ class FlexsplineHobberChecks {
     var state = model.initialState();
     state.forwardKinematics();
     var pose = F.compose(F.inverse(state.worldPose("mandrel")), state.worldPose("blank"));
-    var blank:machinekit.hobbing.FlexsplineCupBlank = cast machine.components().filter(m -> m.id
-      == "blank")[0].component;
+    var blank = cast(machine.components().filter(m -> m.id
+      == "blank")[0].component, machinekit.hobbing.FlexsplineCupBlank);
     // The authored cup tooth band and mandrel share +Z and the table axis.
     check(Math.abs(pose.x) + Math.abs(pose.y) < 1e-8, "rim and mandrel axes coincide");
     return new MandrelRadialSupport(machine.mandrel, machine.spec.faceWidth, pose.z, blank.parameterNumber("bore") / 2);
@@ -396,9 +396,9 @@ class FlexsplineHobberChecks {
       peakForce:Float,
       basis:String,
       meanMeasured:Bool,
-      ?history:Dynamic,
+      ?history:std.json.JsonValue,
       forceValidated:Bool = true,
-      ?forceSettings:Dynamic):Void {
+      ?forceSettings:std.json.JsonValue):Void {
     var machine = new FlexsplineHobber(), estimate = installedSupport(machine);
     var s = machine.spec,
       profileLimit = gearkit.Iso1328.tolerance(s, "Falpha", 6),
@@ -436,9 +436,12 @@ class FlexsplineHobberChecks {
         meanThicknessErrorBoundUm: thickness,
         xCompensationMagnitudeUm: mean,
         peakRadialDeflectionUm: ring.deflection(peakForce) * 1000,
-        radialStdDevDeflectionUm: history == null ? null : ring.deflection(history.radialStdDevN) * 1000,
-        perPassMaxStepDeflectionUm: history == null ? null : ring.deflection(history.perPassRadialMaxStepN) * 1000,
-        perPassRmsStepDeflectionUm: history == null ? null : ring.deflection(history.perPassRadialRmsStepN) * 1000,
+        radialStdDevDeflectionUm: history == null
+          ? null : ring.deflection(materia.casting.CastingRecordCodec.number(history, "radialStdDevN")) * 1000,
+        perPassMaxStepDeflectionUm: history == null
+          ? null : ring.deflection(materia.casting.CastingRecordCodec.number(history, "perPassRadialMaxStepN")) * 1000,
+        perPassRmsStepDeflectionUm: history == null
+          ? null : ring.deflection(materia.casting.CastingRecordCodec.number(history, "perPassRadialRmsStepN")) * 1000,
         varyingProfileBoundUm: profile,
         varyingPitchBoundUm: pitch,
         passes: thickness <= thicknessTolerance && profile <= profileBudget && pitch <= pitchBudget
@@ -494,14 +497,14 @@ class FlexsplineHobberChecks {
   /** Recheck the measured full-stroke envelope against installed continuous ratings.
       This is a static process-load reserve check, not a loaded dynamics simulation. */
   static function referenceLoads(path:String):Void {
-    var report:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(path).unwrap());
+    var report = cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(path).unwrap());
     function number(key:String):Float {
       var value = materia.casting.CastingRecordCodec.optionalNumber(report, key);
       if (value == null || !Math.isFinite(value) || value < 0) throw 'invalid reference load $key';
       return value;
     }
     var machine = new FlexsplineHobber(), cam = FlexsplineHobberCam.job(machine), reserve = 0.8;
-    check(report.scope == "complete ideal HB8 reference feed stroke, coarse ring grid",
+    check(report.string("scope") == "complete ideal HB8 reference feed stroke, coarse ring grid",
       "loads came from full reference stroke");
     near(number("seconds"), cam.cuttingSeconds, 1e-6, "load stroke matches reference CAM duration");
     var mean = materia.casting.CastingRecordCodec.optionalNumber(report, "meanRadialN");
@@ -517,7 +520,7 @@ class FlexsplineHobberChecks {
     }
     // X compensation concerns the material-engaged mean. Retain the whole-stroke
     // mean separately for energy/global comparison, including entry/exit air.
-    var thicknessMean:Null<Float> = mean, thicknessMeanBasis = '${report.meanBasis}';
+    var thicknessMean:Null<Float> = mean, thicknessMeanBasis = '${report.string("meanBasis")}';
     if (history != null) {
       var activeMean = materia.casting.CastingRecordCodec.optionalNumber(history, "activeMeanRadialN");
       if (activeMean == null || !Math.isFinite(activeMean) || activeMean < 0) throw "invalid active radial mean";
@@ -564,7 +567,7 @@ class FlexsplineHobberChecks {
       meanKnown,
       history,
       validated,
-      settings);
+      materia.project.CanonicalJson.toJsonValue(settings));
     var b = machine.spindle.motor.rating, c = machine.tableSpec;
     var bTorque = machine.spindle.jointTorque(b.ratedTorque) * reserve, bPower = b.ratedTorque * b.ratedSpeed * reserve;
     var cTorque = c.continuousTorque
@@ -575,9 +578,9 @@ class FlexsplineHobberChecks {
       "measured reference spindle loads retain 20 percent reserve");
     check(number("tableTorqueBoundNm") <= cTorque, "measured reference table torque bound retains 20 percent reserve");
     var members = machine.components();
-    var motor:machinekit.motion.ServoMotor = cast members.filter(m -> m.id == "Xmotor")[0].component;
-    var screw:machinekit.motion.LeadScrew = cast members.filter(m -> m.id == "Xscrew")[0].component;
-    var nut:machinekit.motion.BallNut = cast members.filter(m -> m.id == "Xnut")[0].component;
+    var motor = cast(members.filter(m -> m.id == "Xmotor")[0].component, machinekit.motion.ServoMotor);
+    var screw = cast(members.filter(m -> m.id == "Xscrew")[0].component, machinekit.motion.LeadScrew);
+    var nut = cast(members.filter(m -> m.id == "Xnut")[0].component, machinekit.motion.BallNut);
     var xForce = motor.rating.ratedTorque * 2 * Math.PI / (screw.thread.lead * 0.001) * nut.efficiency() * reserve;
     check(number("radialN") <= xForce, "measured reference radial load retains X continuous thrust reserve");
     println("REFERENCE_RATINGS " + materia.project.CanonicalJson.write({

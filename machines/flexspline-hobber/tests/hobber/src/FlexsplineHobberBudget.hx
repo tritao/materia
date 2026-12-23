@@ -20,12 +20,22 @@ class FlexsplineHobberBudget {
     }
     return rows[lo][column] + (rows[hi][column] - rows[lo][column]) * (t - rows[lo][0]) / (rows[hi][0] - rows[lo][0]);
   }
-  static function measurement(m:GearMeasurement):Dynamic {
+  /** The `[time, value]` rows of the input field `name`. */
+  static function history(inputs:std.json.JsonObject, name:String):Array<Array<Float>> {
+    var rows = inputs.array(name);
+    if (rows == null) throw "missing sync or radial history";
+    return [for (row in rows) {
+      var values = row.asList();
+      if (values == null) throw 'invalid $name history row';
+      [for (value in values) value.asNumber() ?? throw 'invalid $name history value'];
+    }];
+  }
+  static function measurement(m:GearMeasurement):std.json.JsonValue {
     var values = std.json.JsonValue.Object(std.json.JsonObject.of([for (key in m.values.keys())
       new std.json.JsonField(key, materia.project.CanonicalJson.toJsonValue(m.value(key)))]));
     var grades = std.json.JsonValue.Object(std.json.JsonObject.of([for (key in m.grades.keys())
       new std.json.JsonField(key, materia.project.CanonicalJson.toJsonValue(m.grades.get(key)))]));
-    return {
+    return materia.project.CanonicalJson.toJsonValue({
       values: values,
       grades: grades,
       isoClass: m.isoClass,
@@ -39,25 +49,25 @@ class FlexsplineHobberBudget {
       lead: [for (t in m.helices) t.filtered],
       pitch: m.cumulativePitch,
       runoutMm: m.radialMeasurements
-    };
+    });
   }
   public static function run(args:Array<String>):Void {
     if (args.length != 3) throw "reference-budget INPUTS.json OUTPUT_DIRECTORY pilot|engaged|baseline|SOURCE|all";
-    var inputs:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(args[0]).unwrap());
+    var inputs = cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(args[0]).unwrap());
     var output = args[1],
       mode = args[2],
       machine = new FlexsplineHobber(),
       s = machine.spec,
       cam = FlexsplineHobberCam.job(machine),
       path = cam.passes[0];
-    if (inputs.force.referenceForceAccepted != true
-      || inputs.force.forceToleranceValidated != true) throw "HB10 accepted full-reference force inputs required";
-    if (Math.abs(inputs.force.seconds - cam.cuttingSeconds) > 1e-6
-      || inputs.force.teeth != s.teeth || inputs.force.moduleMm != s.module
-      || inputs.force.faceWidthMm != s.faceWidth) throw "force history does not match reference CAM";
-    var rawSync:Null<Array<Array<Float>>> = inputs.sync, rawForce:Null<Array<Array<Float>>> = inputs.radial;
-    if (rawSync == null || rawForce == null) throw "missing sync or radial history";
-    var sync:Array<Array<Float>> = rawSync, force:Array<Array<Float>> = rawForce;
+    var forceInputs = inputs.object("force");
+    if (forceInputs == null || forceInputs.bool("referenceForceAccepted") != true
+      || forceInputs.bool("forceToleranceValidated") != true)
+      throw "HB10 accepted full-reference force inputs required";
+    if (Math.abs(materia.casting.CastingRecordCodec.number(forceInputs, "seconds") - cam.cuttingSeconds) > 1e-6
+      || forceInputs.number("teeth") != s.teeth || forceInputs.number("moduleMm") != s.module
+      || forceInputs.number("faceWidthMm") != s.faceWidth) throw "force history does not match reference CAM";
+    var sync = history(inputs, "sync"), force = history(inputs, "radial");
     for (rows in [sync, force]) {
       if (rows.length < 2
         || rows[0][0] > 0 || rows[rows.length - 1][0] < cam.cuttingSeconds) throw "incomplete history";
@@ -66,7 +76,7 @@ class FlexsplineHobberBudget {
         if (i > 0 && rows[i][0] <= rows[i - 1][0]) throw "history times must increase";
       }
     }
-    if (inputs.masterCounts != machine.spindle.encoder.countsPerRevolution)
+    if (inputs.number("masterCounts") != machine.spindle.encoder.countsPerRevolution)
       throw "sync trace master encoder differs from installed part";
     var support = FlexsplineHobberChecks.installedSupport(machine);
     if (!support.supportsRim) throw "reference sleeve does not support tooth band";
@@ -76,7 +86,7 @@ class FlexsplineHobberBudget {
       210000,
       support.stiffness,
       "Assumed sleeve/contact estimate; supported rim checked; oil n=2 stiffness zero");
-    var syncBasis:Null<String> = inputs.syncBasis;
+    var syncBasis = inputs.string("syncBasis");
     if (syncBasis == null) throw "missing syncBasis";
     var syncSource = HobbingErrorSource.measuredSync("HB7 electronic gearbox",
       t -> lookup(sync, 1, t),
@@ -114,9 +124,9 @@ class FlexsplineHobberBudget {
       axialStepMm: axialStep,
       windows: passes.length,
       sourceIds: [for (source in sources) source.id],
-      forceSettings: inputs.force,
-      forceInterpolation: inputs.forceInterpolation,
-      syncBasis: inputs.syncBasis,
+      forceSettings: forceInputs,
+      forceInterpolation: inputs.field("forceInterpolation"),
+      syncBasis: syncBasis,
       supportStiffnessNPerMm: support.stiffness,
       scope: "complete HB8 feed stroke; fixed baseline HB10 load history; simulated HB7 servo, assumed plant; m0.3 ISO extrapolation only"
     };

@@ -111,8 +111,8 @@ class MachineAssemblyDescriptionTests {
     for (member in assembly.components()) if (JsonWire.encode(poses.get(member.id))
       != JsonWire.encode(restored.get(member.id))) throw '$label pose changed for ${member.id}';
     if ((assembly is EndEffector)) {
-      var originalPieces = cadbridge.EndEffectorCollision.pieces(cast assembly);
-      var rebuiltPieces = cadbridge.EndEffectorCollision.pieces(cast rebuilt);
+      var originalPieces = cadbridge.EndEffectorCollision.pieces(assembly);
+      var rebuiltPieces = cadbridge.EndEffectorCollision.pieces(cast(rebuilt, machinekit.robotics.EndEffector));
       if (!Same.strings(collisionSignature(originalPieces),
         collisionSignature(rebuiltPieces))) throw '$label collision pieces changed after round trip';
     }
@@ -513,7 +513,7 @@ class MachineAssemblyDescriptionTests {
       throw "Nested MachineKit assembly changed after document round trip";
     var nestedInstance:Null<InstanceElement> = null;
     for (element in reopened.allElements()) if (element.kind == "instance") {
-      var instance:InstanceElement = cast element;
+      var instance = cast(element, InstanceElement);
       if (reopened.definition(instance.definitionId).recipe == cadkit.parametric.AssemblyMemberEvaluator.NESTED_RECIPE
         && instance.name == "unit") nestedInstance = instance;
     }
@@ -669,7 +669,7 @@ class MachineAssemblyDescriptionTests {
     for (element in document.allElements()) {
       var id = element.property("cadkit.assembly.id");
       if (id != null && id.value == "nut")(cast element:InstanceElement).setOverride("pitch", 4);
-      if (id != null && id.value == "screw") screwInstance = cast element;
+      if (id != null && id.value == "screw") screwInstance = cast(element, cadkit.parametric.InstanceElement);
     }
     if (screwInstance == null) throw "The screw is not a document instance";
     screwInstance.setOverride("pitch", 4);
@@ -1412,7 +1412,7 @@ class MachineAssemblyDescriptionTests {
     var victim:Null<InstanceElement> = null;
     for (element in document.allElements()) {
       var id = element.property("cadkit.assembly.id");
-      if (id != null && id.value == "slider") victim = cast element;
+      if (id != null && id.value == "slider") victim = cast(element, cadkit.parametric.InstanceElement);
     }
     if (victim == null) throw "Assembly member is not an instance";
     var missing = false;
@@ -1479,7 +1479,7 @@ class MachineAssemblyDescriptionTests {
       == MachineAssemblyDocuments.PORT_CONNECTION
       && relationship.property("machinekit.assembly.tool") != null) toolConnections++;
     if (toolConnections != 1) throw "Tool port connection was not saved as a scoped relationship";
-    var restored:EndEffectorSet = cast MachineAssemblyDocuments.rebuildAssembly(reopened.element(root.id));
+    var restored = cast(MachineAssemblyDocuments.rebuildAssembly(reopened.element(root.id)), EndEffectorSet);
     if (JsonWire.encode(set.describeSet()) != JsonWire.encode(restored.describeSet())) {
       var before = set.encode(), after = restored.encode(), offset = 0;
       while (offset < before.length && offset < after.length && before.charAt(offset) == after.charAt(offset)) offset++;
@@ -1503,7 +1503,7 @@ class MachineAssemblyDescriptionTests {
     var document = new Document();
     var root = MachineAssemblyDocuments.defineAssembly(document, original);
     var reopened = DocumentCodec.decode(DocumentCodec.encode(document), false, false);
-    var restored:EndEffectorSet = cast MachineAssemblyDocuments.rebuildAssembly(reopened.element(root.id));
+    var restored = cast(MachineAssemblyDocuments.rebuildAssembly(reopened.element(root.id)), EndEffectorSet);
     if (JsonWire.encode(original.describe()) != JsonWire.encode(restored.describe()))
       throw "EOAT document changed the frozen description";
     for (name in ["short", "long"]) {
@@ -1660,7 +1660,7 @@ class MachineAssemblyDescriptionTests {
       || definition.elasticNetworks.length != 1 || definition.elasticNetworks[0].couplings.length != 1
       || definition.elasticNetworks[0].spans.length != 2) throw "A shaft belt must compile to one two-span network";
     var contacts:Array<materia.assembly.AssemblyDefinition.AssemblyElasticClearance> =
-      cast definition.elasticNetworks[0].clearances;
+      definition.elasticNetworks[0].clearances ?? throw new Exception("Missing clearances");
     if (contacts.length != 2) throw "Both leader and follower belt contacts need tooth clearance";
     assembly.addComponent("motor", NemaStepper.frame(23));
     var driver = new machinekit.motion.MotorDriver("GENERIC-DM542",

@@ -4,7 +4,7 @@ import materia.tooling.panel.PanelJoints;
 /** Regression against the delivered mill shop records before their extraction. */
 class ShopRecipeTests {
   static var assertions = 0;
-  static function same(actual:Dynamic, expected:Dynamic, label:String):Void {
+  static function same(actual:Null<Any>, expected:Null<Any>, label:String):Void {
     assertions++;
     if (ToolingCodec.canonical(actual) != ToolingCodec.canonical(expected)) {
       var expectedObj = materia.casting.CastingRecordCodec.asObject(expected);
@@ -25,33 +25,34 @@ class ShopRecipeTests {
     assertions = 0;
     var path = referencePath != null ? referencePath
       : machinekit.catalog.RepositoryRoot.path("manufacturing/machinekit/tests/tooling/shop-recipe-reference.json");
-    var reference:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(path).unwrap());
+    var reference = cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(path).unwrap());
     var base = CastingShopRecipe.tooling("mill-base-panel-eps-review");
     for (name in ["base", "column"]) {
-      var expected:Dynamic = name == "base" ? reference.baseRecipe : reference.columnRecipe;
-      var expectedId:Null<String> = expected.id;
-      if (expectedId == null) throw name + " recipe missing id";
+      var expected = reference.object(name + "Recipe") ?? throw "Shop reference missing " + name + "Recipe";
+      var expectedId = expected.string("id") ?? throw name + " recipe missing id";
       var recipe = CastingShopRecipe.tooling(expectedId);
       // These allocation/axis choices belong to the casting, rather than the shop.
-      var rules:Null<Array<Dynamic>> = expected.featureRules;
+      var rules = expected.array("featureRules");
       if (rules == null) throw name + " recipe missing featureRules";
       var updatedRules = [for (rule in recipe.featureRules) {
         var next = rule;
-        for (source in rules) if (rule.kind == source.kind && rule.opening == source.opening) {
-          var preferredAxis:Null<materia.tooling.casting.CastingStrategies.WithdrawalAxis> = source.preferredAxis;
+        for (source in rules) if (rule.kind == materia.casting.CastingRecordCodec.string(source, "kind")
+          && rule.opening == materia.casting.CastingRecordCodec.string(source, "opening")) {
+          var preferredAxis = source.asObject()?.string("preferredAxis");
           if (preferredAxis == null) throw name + " feature rule missing preferredAxis";
           next = {
             kind: rule.kind,
             opening: rule.opening,
             strategy: rule.strategy,
-            priority: source.priority,
-            preferredAxis: preferredAxis,
+            priority: source.asObject()?.int("priority")
+              ?? throw name + " feature rule missing priority",
+            preferredAxis: cast(preferredAxis, materia.tooling.casting.CastingStrategies.WithdrawalAxis),
             useEPSAboveBoardThickness: rule.useEPSAboveBoardThickness
           };
         }
         next;
       }];
-      var coreWireAxis:Null<materia.tooling.ToolingRecipe.CoreWireAxis> = expected.coreWireAxis;
+      var coreWireAxis = expected.string("coreWireAxis");
       if (coreWireAxis == null) throw name + " recipe missing coreWireAxis";
       recipe = {
         former: recipe.former,
@@ -65,7 +66,7 @@ class ShopRecipeTests {
         jointLiningAllowance: recipe.jointLiningAllowance,
         jointMachiningAllowance: recipe.jointMachiningAllowance,
         hardware: recipe.hardware,
-        coreWireAxis: coreWireAxis,
+        coreWireAxis: cast(coreWireAxis, materia.tooling.ToolingRecipe.CoreWireAxis),
         adhesiveLineThickness: recipe.adhesiveLineThickness,
         mixDensityKgM3: recipe.mixDensityKgM3,
         steelDensityKgM3: recipe.steelDensityKgM3,
@@ -81,11 +82,12 @@ class ShopRecipeTests {
       same(ToolingCodec.recipeRecord(ToolingCodec.copyRecipe(recipe)), expected, name + " recipe");
       if (name == "base") base = recipe;
     }
-    same(CastingShopRecipe.fabrication(), reference.fabrication, "fabrication inputs");
-    same(CastingShopRecipe.compaction(), reference.compaction, "compaction");
-    same(CastingShopRecipe.process(base, "mill-base-process-review"), reference.process, "process and compound");
+    same(CastingShopRecipe.fabrication(), reference.field("fabrication"), "fabrication inputs");
+    same(CastingShopRecipe.compaction(), reference.field("compaction"), "compaction");
+    same(CastingShopRecipe.process(base, "mill-base-process-review"), reference.field("process"),
+      "process and compound");
     var aggregate = CastingShopRecipe.process(base, "aggregate-design-target").castability;
-    var dg:Float = cast aggregate.maximumAggregateSizeMm;
+    var dg:Float = aggregate.maximumAggregateSizeMm ?? throw new Exception("Missing maximum aggregate size mm");
     same(dg, 5, "declared aggregate design target");
     same(dg * aggregate.minimumWallAggregateRatio, 25, "wall and rib minimum");
     same(dg * (cast aggregate.minimumPassageAggregateRatio:Float), 15, "flow passage minimum");
@@ -93,8 +95,8 @@ class ShopRecipeTests {
     same(Math.max(dg + aggregate.steelAggregateMarginMm, dg * aggregate.steelSpacingAggregateRatio),
       10,
       "separate steel spacing minimum");
-    var expectedCam:Dynamic = reference.cam;
-    var diameters:Null<Array<Float>> = reference.panelToolDiametersMm;
+    var expectedCam = reference.object("cam");
+    var diameters = reference.array("panelToolDiametersMm");
     if (diameters == null) throw "Shop reference missing panelToolDiametersMm";
     var panels = [for (index in 0...diameters.length) {
       var panel = PanelJoints.blank("shop-test-" + index, 100, 100, base.panel);
@@ -107,16 +109,15 @@ class ShopRecipeTests {
         setupId: op0.setupId,
         depth: op0.depth,
         through: op0.through,
-        toolDiameter: diameters[index],
+        toolDiameter: diameters[index].asNumber() ?? throw "Shop reference has a non-number tool diameter",
         reliefToolDiameter: op0.reliefToolDiameter,
         accessVia: op0.accessVia
       };
       panel;
     }];
     var settings = CastingShopRecipe.cam(panels);
-    var expectedCamObj = materia.casting.CastingRecordCodec.asObject(expectedCam);
     var settingsObj = materia.casting.CastingRecordCodec.asObject(settings);
-    if (expectedCamObj != null) for (entry in expectedCamObj) {
+    if (expectedCam != null) for (entry in expectedCam) {
       var key = entry.name;
       if (key == "lengthUnit"
         || key == "speedUnit" || key == "studyOnly" || key == "tools" || key == "travel") continue;
@@ -125,11 +126,11 @@ class ShopRecipeTests {
     same([for (tool in settings.tools) {
       number: tool.number, diameter: tool.diameter,
       nominalDiameter: tool.nominalDiameter, fluteLength: tool.fluteLength, stickOut: tool.stickOut, length: tool.length
-    }], expectedCam.tools, "CAM tools");
+    }], expectedCam?.field("tools"), "CAM tools");
     same({
       lower: {x: settings.travel.lower.x, y: settings.travel.lower.y, z: settings.travel.lower.z},
       upper: {x: settings.travel.upper.x, y: settings.travel.upper.y, z: settings.travel.upper.z}
-    }, expectedCam.travel, "CAM travel");
+    }, expectedCam?.field("travel"), "CAM travel");
     var other = CastingShopRecipe.tooling("independent-casting"), bp = base.panel;
     base = {
       former: base.former,

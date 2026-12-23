@@ -38,7 +38,7 @@ class LinearMountAccessTests {
       pose));
     var output = std.process.Environment.variable("LINEAR_MOUNT_EXPORT");
     if (output != null && !std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
-    var evidence:Array<Dynamic> = [];
+    var evidence:Array<std.json.JsonValue> = [];
     function clear(a:Part, b:Part, text:String):Void {
       var common = own(a.intersect(b));
       check(common.volume() < 1e-7, text);
@@ -103,14 +103,14 @@ class LinearMountAccessTests {
         check(cage.nut.acrossFlats + 0.5 < 2 * cage.nut.acrossFlats / Math.sqrt(3),
           "hex pocket cannot let nut rotate through 30 degrees");
         check(bolt.washer.outerDiameter < bolt.nut.acrossFlats + 0.5 + 2, "washer remains within machined mouth");
-        evidence.push({
+        evidence.push(materia.project.CanonicalJson.toJsonValue({
           connector: c.name,
           screwLengthMm: bolt.screw.length,
           gripMm: bolt.gripMm,
           projectionMm: bolt.projectionMm,
           nutPose: F.record(bolt.nutPose),
           washerPose: F.record(bolt.washerPose)
-        });
+        }));
       }
       for (end in [-1, 1]) {
         var bolt = machinekit.standard.SocketHeadCapScrew.metric("M3", 6, Steel88);

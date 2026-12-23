@@ -142,7 +142,8 @@ class ScrewdrivingEquipmentTests {
       "Driver, exact CAD bit member, spring and sensed stroke survive the current artifact format");
     // A portable stroke is in mm even when its mechanical joint uses metres.
     var metric = SceneArtifact.decode(encoded);
-    var flatDef = AssemblyDefinitionFlattener.flatten(cast metric.assemblyDefinition);
+    var flatDef = AssemblyDefinitionFlattener.flatten(metric.assemblyDefinition
+      ?? throw new Exception("Missing assembly definition"));
     var metricJoints = [for (joint in flatDef.joints) joint.id != driver.feedJoint ? joint : {var l = joint.limits;
     {
       id: joint.id,

@@ -38,9 +38,9 @@ class PrintingPartTests {
     if (!channelRejected) throw "ADC front end accepted an unwired channel";
     var frontEndRecipe = frontEnd.componentType();
     if (frontEndRecipe == null) throw "Controller front end has no recipe";
-    var custom:machinekit.control.ThermistorInput = cast frontEndRecipe.create(frontEnd.values().setNumber("pullupOhm",
+    var custom = cast(frontEndRecipe.create(frontEnd.values().setNumber("pullupOhm",
       2200).setNumber("referenceVolts",
-      5.0));
+      5.0)), machinekit.control.ThermistorInput);
     close(custom.pullupOhm, 2200, "recipe retains custom pull-up");
     close(custom.reference.volts(), 5, "recipe retains custom reference");
     close(custom.voltage(2200), 2.5, "custom divider uses its own circuit");
@@ -100,7 +100,7 @@ class PrintingPartTests {
     // The pancake stepper and the nozzle.
     var pancake = NemaStepper.model("17HS08-1004S");
     close(pancake.bodyLength, 20, "a 20 mm pancake");
-    var rating:machinekit.motion.StepperMotorRating = cast pancake.rating();
+    var rating:machinekit.motion.StepperMotorRating = pancake.rating() ?? throw new Exception("Missing rating");
     close(rating.holdingTorque, 0.13, "13 N cm");
     var nozzle = new Nozzle();
     close(nozzle.orificeArea(), Math.PI * 0.04, "a 0.4 mm orifice");

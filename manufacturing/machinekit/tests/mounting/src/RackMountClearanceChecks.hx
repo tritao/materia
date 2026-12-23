@@ -9,10 +9,10 @@ import materia.assembly.AssemblyFrames as F;
 class RackMountClearanceChecks {
   public static function atZero(machine:machinekit.gantry.Gantry, bed:Float):Void {
     var members = machine.components(),
-      rows:Array<Dynamic> = [],
-      threads:Array<Dynamic> = [],
+      rows:Array<std.json.JsonValue> = [],
+      threads:Array<RackMountInterfaces.ThreadFit> = [],
       tested = 0,
-      gaps:Array<Dynamic> = [];
+      gaps:Array<std.json.JsonValue> = [];
     var contacts:Map<String, Bool> = [];
     function allow(a:String, b:String):Void {
       contacts.set(a + "|" + b, true);
@@ -77,10 +77,10 @@ class RackMountClearanceChecks {
         }
         // Whole-run booleans otherwise revisit thousands of remote tooth faces.
         // The rack is a non-overlapping compound of these exact source sections.
-        var volume = (a.component is machinekit.transmission.GearRackRun) ? sectionOverlap(cast a.component,
+        var volume = (a.component is machinekit.transmission.GearRackRun) ? sectionOverlap(a.component,
           pa,
           b.component,
-          pb) : (b.component is machinekit.transmission.GearRackRun) ? sectionOverlap(cast b.component,
+          pb) : (b.component is machinekit.transmission.GearRackRun) ? sectionOverlap(b.component,
           pb,
           a.component,
           pa) : cache.overlap(a.component,
@@ -88,7 +88,11 @@ class RackMountClearanceChecks {
           b.component,
           pb);
         tested++;
-        if (volume > 0.001) rows.push({first: a.id, second: b.id, intersectionMm3: volume});
+        if (volume > 0.001) rows.push(materia.project.CanonicalJson.toJsonValue({
+          first: a.id,
+          second: b.id,
+          intersectionMm3: volume
+        }));
         if (volume <= 0.001 && !contacts.exists(a.id + "|" + b.id) && !RackMountInterfaces.sameFitAssembly(machine,
           a.id,
           b.id) && !RackMountInterfaces.clearanceBore(machine,
@@ -103,7 +107,12 @@ class RackMountClearanceChecks {
           first.close();
           second.close();
           if (!Math.isFinite(distance) || distance < 0) throw "Native fixed clearance distance failed";
-          if (distance < 1.5 - 1e-6) gaps.push({first: a.id, second: b.id, distanceMm: distance, requiredMm: 1.5});
+          if (distance < 1.5 - 1e-6) gaps.push(materia.project.CanonicalJson.toJsonValue({
+            first: a.id,
+            second: b.id,
+            distanceMm: distance,
+            requiredMm: 1.5
+          }));
         }
       }
     });

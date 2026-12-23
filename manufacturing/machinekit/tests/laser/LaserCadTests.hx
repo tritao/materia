@@ -60,7 +60,8 @@ class LaserCadTests {
     var tipDistance = relative.x * machinekit.welding.WeldingTorch.STICKOUT / (-relative.z);
     check(tipDistance >= machinekit.welding.WeldingTorch.TIP_R + LaserLineProfiler.OPTICAL_CLEARANCE,
       "CAD optical ray also clears the exposed contact tip");
-    var laser:materia.project.SceneArtifact.SceneArtifactLaser = cast sensors[0].laser;
+    var laser:materia.project.SceneArtifact.SceneArtifactLaser = sensors[0].laser
+      ?? throw new Exception("Missing laser");
     check(laser.width == 1024 && laser.height == 256,
       "Tracking camera declares the endpoint sampling resolution in its CAD calibration");
     var sheetNormal = AssemblyFrames.transformVector(relative, laser.sheetNormal[0], laser.sheetNormal[1],

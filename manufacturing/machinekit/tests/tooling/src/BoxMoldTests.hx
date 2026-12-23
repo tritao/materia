@@ -81,7 +81,7 @@ class BoxMoldTests {
     var protection = machinekit.tooling.ToolingPin.boreMask(hole, 5);
     check((protection is machinekit.standard.SocketSetScrew),
       "tapped-hole protection is standard threaded hardware");
-    var plug:machinekit.standard.SocketSetScrew = cast protection;
+    var plug = cast(protection, machinekit.standard.SocketSetScrew);
     check(plug.thread.majorDiameter == (cast hole.thread:materia.casting.InsertHole.InsertThread).majorDiameter
       && plug.thread.pitch == (cast hole.thread:materia.casting.InsertHole.InsertThread).pitch && !plug.thread.internal,
       "plug carries the mating source thread, rather than a smooth tap-drill pin");
@@ -271,7 +271,7 @@ class BoxMoldTests {
     var hardware = BoxMoldCad.assembly(selected);
     var screws = 0;
     for (row in hardware.components()) if ((row.component is machinekit.standard.SocketHeadCapScrew)) {
-      var screw:machinekit.standard.SocketHeadCapScrew = cast row.component;
+      var screw = cast(row.component, machinekit.standard.SocketHeadCapScrew);
       check(screw.diameter == 8, "CAD hardware follows recipe M8 selection");
       screws++;
     }

@@ -29,7 +29,8 @@ class RobotArmPhysicalTests {
     var scene =
       materia.project.SceneArtifact.decode(materia.project.SceneArtifact.encode(AssemblyPreview.scene(authored,
       "industrial-physical")));
-    var converted = AssemblySimulationBridge.toRobotModel(cast scene.assemblyDefinition,
+    var converted = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition
+      ?? throw new Exception("Missing assembly definition"),
       AssemblyPhysicalPartView.fromSceneArtifact(scene));
     var model = converted.model,
       flange = [for (frame in model.frames) if (frame.name == "toolFlange robot flange") frame][0];
@@ -56,7 +57,9 @@ class RobotArmPhysicalTests {
       check(motors.length == 1, "Every industrial joint must have one servo");
       var motor = motors[0];
       check((motor.drive is ServoDrive), "Industrial drives must retain servo ratings");
-      var drive:ServoDrive = cast motor.drive;
+      var actuatorDrive = motor.drive;
+      if (actuatorDrive == null) throw "Missing industrial drive";
+      var drive = cast(actuatorDrive, ServoDrive);
       var ratio = switch motor.transmission {
         case SimpleTransmission(_, value, _):
           Math.abs(value);

@@ -268,7 +268,7 @@ class ErobActuatorTests {
     check(part.designation == "EROB110I-V6D-120-E19-EC", "designation " + part.designation);
     var partType = part.componentType();
     if (partType == null) throw "eRob: missing component type";
-    var rebuilt:ErobActuatorPart = cast partType.create(part.values());
+    var rebuilt = cast(partType.create(part.values()), ErobActuatorPart);
     check(rebuilt.designation == part.designation && rebuilt.ratio == 120, "recipe rebuilds the part");
     var bom = part.bom;
     check(bom.procurement != null && bom.typeId == "machinekit.motion.erob-actuator-part", "bought part with a recipe");

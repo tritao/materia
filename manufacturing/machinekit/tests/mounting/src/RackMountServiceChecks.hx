@@ -7,6 +7,15 @@ import materia.assembly.AssemblyFrames as F;
 import cadkit.modeling.Part;
 import cadkit.modeling.AssemblyState;
 
+/** A machine member a service tool's envelope cuts into, with the axis parked for that access. */
+typedef ToolClash = {
+  tool:String,
+  other:String,
+  axis:String,
+  parkMm:Float,
+  intersectionMm3:Float
+};
+
 /** Occupied service-tool volumes with the carriage parked at the far endpoint.
  * Hex keys are short hardened L keys, not an impossible long straight shaft
  * driven through the fixed rail. Both handle directions are tried explicitly. */
@@ -47,13 +56,15 @@ class RackMountServiceChecks {
   }
   public static function run(machine:Gantry, bed:Float):Void {
     var state = new AssemblyState(machine.definition()),
-      rows:Array<Dynamic> = [],
-      selected:Array<Dynamic> = [],
-      spanners:Array<Dynamic> = [],
+      rows:Array<ToolClash> = [],
+      selected:Array<std.json.JsonValue> = [],
+      spanners:Array<std.json.JsonValue> = [],
       tools = 0,
       tested = 0;
     var members = machine.components();
-    var chainShapes:Map<String, Part> = [], chainBoxes:Map<String, PartBox> = [], chainPoses:Array<Dynamic> = [];
+    var chainShapes:Map<String, Part> = [],
+      chainBoxes:Map<String, PartBox> = [],
+      chainPoses:Array<std.json.JsonValue> = [];
     function closeChains():Void {
       for (shape in chainShapes) shape.close();
     }
@@ -63,7 +74,7 @@ class RackMountServiceChecks {
             shape:Part,
             pose:materia.assembly.AssemblyRecord.AssemblyFrame,
             axis:String,
-            ?movingMember:String):Array<Dynamic> {
+            ?movingMember:String):Array<ToolClash> {
           var direction = machine.axisDirection(axis), reference = machine.zeroPose(axis == "x" ? "xCarriage" : "beam");
           var q = (pose.x
             - reference.x) * direction[0] + (pose.y - reference.y) * direction[1] + (pose.z - reference.z)
@@ -74,7 +85,9 @@ class RackMountServiceChecks {
           for (a in machine.axes) state.setJoint(a.id, a.id == axis ? park : 0);
           state.forwardKinematics();
           var atTool = movingMember == null ? pose : state.worldPose(movingMember);
-          var occupied = PosedParts.moved(shape, atTool), box = PosedParts.boxOf(occupied), clashes:Array<Dynamic> = [];
+          var occupied = PosedParts.moved(shape, atTool),
+            box = PosedParts.boxOf(occupied),
+            clashes:Array<ToolClash> = [];
           tools++;
           {
             defer occupied.close();
@@ -87,7 +100,11 @@ class RackMountServiceChecks {
                   var routed = binding.chain.geometryAt(position);
                   chainShapes.set(key, routed);
                   chainBoxes.set(key, PosedParts.boxOf(routed));
-                  chainPoses.push({member: m.id, axis: binding.axis, positionMm: position});
+                  chainPoses.push(materia.project.CanonicalJson.toJsonValue({
+                    member: m.id,
+                    axis: binding.axis,
+                    positionMm: position
+                  }));
                 }
                 chain = chainShapes.get(key);
                 chainBox = chainBoxes.get(key);
@@ -114,7 +131,7 @@ class RackMountServiceChecks {
           return clashes;
         }
         for (m in members) if ((m.component is RectTubeMember)) {
-          var tube:RectTubeMember = cast m.component;
+          var tube = cast(m.component, RectTubeMember);
           for (h in tube.drilling) if (h.id.endsWith("-cassette-entry")) {
             var raw = Part.cylinderSpan(11.82, -100, 0.2);
             defer raw.close();
@@ -128,13 +145,13 @@ class RackMountServiceChecks {
           if (!m.id.startsWith("rackMount") && !m.id.startsWith("pinion")) continue;
           var af:Float, driveTop:Float, maximum:Float;
           if ((m.component is SocketHeadCapScrew)) {
-            var screw:SocketHeadCapScrew = cast m.component;
+            var screw = cast(m.component, SocketHeadCapScrew);
             if (screw.diameter == 3) continue; // cassette cover is serviced on the bench
             af = screw.spec.socketSize;
             driveTop = screw.spec.headHeight;
             maximum = driveTop - screw.spec.socketDepth + (m.id.indexOf("WebBolt") >= 0 ? 12 : 16);
           } else if ((m.component is SocketSetScrew)) {
-            var screw:SocketSetScrew = cast m.component;
+            var screw = cast(m.component, SocketSetScrew);
             af = screw.socketSize;
             driveTop = 0;
             maximum = -screw.socketDepth + (af <= 2 ? 10 : 12);
@@ -148,34 +165,34 @@ class RackMountServiceChecks {
               maximum,
               1,
               bend),
-            positive:Array<Dynamic>;
+            positive:Array<ToolClash>;
           {
             defer first.close();
             positive = tool(m.id + "-key-positive", first, machine.zeroPose(m.id), axis, moving);
           }
           if (positive.length == 0) {
-            selected.push({
+            selected.push(materia.project.CanonicalJson.toJsonValue({
               id: m.id,
               handleDirection: 1,
               afMm: af,
               maximumProjectionMm: maximum,
               maximumBendCentrelineRadiusMm: bend
-            });
+            }));
             continue;
           }
-          var second = key(radius, driveTop, maximum, -1, bend), negative:Array<Dynamic>;
+          var second = key(radius, driveTop, maximum, -1, bend), negative:Array<ToolClash>;
           {
             defer second.close();
             negative = tool(m.id + "-key-negative", second, machine.zeroPose(m.id), axis,
               moving);
           }
-          if (negative.length == 0) selected.push({
+          if (negative.length == 0) selected.push(materia.project.CanonicalJson.toJsonValue({
             id: m.id,
             handleDirection: -1,
             afMm: af,
             maximumProjectionMm: maximum,
             maximumBendCentrelineRadiusMm: bend
-          });
+          }));
           else {
             rows = rows.concat(positive);
             rows = rows.concat(negative);
@@ -192,12 +209,12 @@ class RackMountServiceChecks {
           var thickness = adjuster ? 3.0 : 5.0,
             z = (height - thickness) / 2,
             axis = m.id.startsWith("pinionX") ? "x" : "y";
-          var raw = spanner(af, thickness, z), all:Array<Dynamic> = [], passed = false;
+          var raw = spanner(af, thickness, z), all:Array<ToolClash> = [], passed = false;
           for (turn in 0...4) {
             var angle = turn * Math.PI / 2, c = Math.cos(angle), v = Math.sin(angle);
             var shape = PosedParts.moved(raw,
               F.fromRotationMatrix(0, 0, 0, [c, -v, 0, v, c, 0, 0, 0, 1])),
-              clashes:Array<Dynamic>;
+              clashes:Array<ToolClash>;
             try clashes = tool(m.id + "-spanner-" + turn, shape, machine.zeroPose(m.id), axis,
               m.id) catch (e:Exception) {
                 shape.close();
@@ -206,14 +223,14 @@ class RackMountServiceChecks {
               }
             shape.close();
             if (clashes.length == 0) {
-              spanners.push({
+              spanners.push(materia.project.CanonicalJson.toJsonValue({
                 id: m.id,
                 quarterTurn: turn,
                 afMm: af,
                 thicknessMm: thickness,
                 outerHeadRadiusMm: af / 2 + 4.2,
                 handleLengthMm: 90
-              });
+              }));
               passed = true;
               break;
             }
