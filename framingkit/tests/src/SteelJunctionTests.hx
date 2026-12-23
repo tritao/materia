@@ -2,6 +2,7 @@ import archkit.Plan;
 import archkit.WallEdit;
 import bimkit.core.Wall;
 import framingkit.SteelFraming;
+import std.json.Json;
 import std.test.Expect;
 
 function mm(value:Float):Int return Math.round(value * 1000);
@@ -14,37 +15,47 @@ function startAlong(wall:Wall):Float return (wall.vertical ? wall.y : wall.x) + 
 
 @:test function matchesFreeCadSteelAtMixedExteriorCornerAndTee():Void {
   final original = Plan.load(Embed.text("../../examples/junction-framing.hxd")).unwrap();
-  final captured:Array<Dynamic> = cast haxe.Json.parse(Embed.text("../fixtures/freecad-steel-junctions.json"));
-  for (fixture in captured) {
-    final corner:Int = fixture.corner;
-    final tee:Int = fixture.tee;
+  final captured = Json.parse(Embed.text("../fixtures/freecad-steel-junctions.json")).unwrap().asList()
+    ?? throw new Exception("Expected array");
+  for (entry in captured) {
+    final fixture = entry.asObject() ?? throw new Exception("Expected object");
+    final corner = fixture.int("corner") ?? throw new Exception("Missing corner");
+    final tee = fixture.int("tee") ?? throw new Exception("Missing tee");
     final plan = WallEdit.move(WallEdit.move(original, "a2", corner).unwrap(), "b2", tee).unwrap();
     final storey = plan.levels[0];
     final csv = SteelFraming.cutList(plan.building);
+    final walls = fixture.object("walls") ?? throw new Exception("Missing walls");
     for (wall in storey.walls) {
-      final run:Dynamic = Reflect.field(fixture.walls, wall.id);
-      final reference:Array<Dynamic> = cast run.members;
+      final run = walls.object(wall.id) ?? throw new Exception('Missing wall ${wall.id}');
+      final reference = run.array("members") ?? throw new Exception("Missing members");
       final schedules = SteelFraming.machining(wall, storey);
       Expect.equal(schedules.length, reference.length);
 
       final expected = new Map<String, Array<String>>();
-      for (member in reference) {
-        final key = memberSignature(cast member.role, cast member.profile, member.length,
-          member.along, member.elevation, member.flipped);
+      for (item in reference) {
+        final member = item.asObject() ?? throw new Exception("Expected member object");
+        final key = memberSignature(member.string("role") ?? throw new Exception("Missing role"),
+          member.string("profile") ?? throw new Exception("Missing profile"),
+          member.number("length") ?? throw new Exception("Missing length"),
+          member.number("along") ?? throw new Exception("Missing along"),
+          member.number("elevation") ?? throw new Exception("Missing elevation"),
+          member.bool("flipped") ?? throw new Exception("Missing flipped"));
         final operations:Array<String> = [];
-        for (kind in Reflect.fields(member.features)) {
-          final stations:Array<Float> = cast Reflect.field(member.features, kind);
-          for (station in stations) operations.push('$kind|${mm(station)}');
+        final features = member.object("features") ?? throw new Exception("Missing features");
+        for (field in features) {
+          final stations = field.value.asList() ?? throw new Exception("Expected stations");
+          for (station in stations)
+            operations.push('${field.name}|${mm(station.asNumber() ?? throw new Exception("Expected number"))}');
         }
-        operations.sort((a,b) -> std.Comparison.compare(a,b));
+        operations.sort((a, b) -> std.Comparison.compare(a, b));
         expected.set(key, operations);
       }
-      for (entry in schedules) {
-        final member = entry.member;
+      for (sched in schedules) {
+        final member = sched.member;
         final key = memberSignature(member.role, member.profile, member.length,
           startAlong(wall) + member.component.along, member.elevation, member.flipped);
-        final operations = [for (op in entry.operations) '${op.kind}|${mm(op.station)}'];
-        operations.sort((a,b) -> std.Comparison.compare(a,b));
+        final operations = [for (op in sched.operations) '${op.kind}|${mm(op.station)}'];
+        operations.sort((a, b) -> std.Comparison.compare(a, b));
         final recorded = expected.get(key);
         if (recorded == null) throw new Exception('FreeCAD member missing for wall #${wall.id}: $key');
         Expect.equal(operations.join("\n"), recorded.join("\n"));

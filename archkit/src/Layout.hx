@@ -1,7 +1,7 @@
 package archkit;
 
-import bimkit.core.Space;
 import bimkit.core.Boundary;
+import bimkit.core.Space;
 
 /** Temporary layout before upper floor clearance and wall joins are known. */
 internal struct Layout {

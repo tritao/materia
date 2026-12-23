@@ -488,3 +488,22 @@ jobs:
             rm -rf "$(dirname "$suite")/build"
             echo "::endgroup::"
           done
+      - name: Run pure-Haxe discovery test suites
+        run: |
+          set -euo pipefail
+          suites=(
+            materialkit/tests/haxeon.toml
+            steelkit/tests/haxeon.toml
+            componentkit/tests/haxeon.toml
+            bimkit/core/tests/haxeon.toml
+            projectkit/authoring/tests/haxeon.toml
+            cabinetrykit/tests/haxeon.toml
+            framingkit/tests/haxeon.toml
+            archkit/tests/haxeon.toml
+          )
+          for suite in "${suites[@]}"; do
+            echo "::group::$suite"
+            haxeon/scripts/haxeon test --project "$suite"
+            rm -rf "$(dirname "$suite")/build"
+            echo "::endgroup::"
+          done

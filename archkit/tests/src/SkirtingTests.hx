@@ -4,73 +4,74 @@ import bimkit.core.QuantityQuery;
 import bimkit.core.QuantitySchedule;
 import std.test.Expect;
 
-function boardLength(plan:Plan,id:String):Float {
+function boardLength(plan:Plan, id:String):Float {
   final boards = plan.building.skirtings.get(id) ?? throw new Exception('Missing skirting in #$id');
   var length = 0.0;
   for (p in boards) length += p.length();
-  return length/1000;
+  return length / 1000;
 }
 
-function checkBoard(value:Float,expected:Float):Void {
-  if (!value.isFinite() || Math.abs(value-expected)>1e-7) throw new Exception('Expected $expected, got $value');
+function checkBoard(value:Float, expected:Float):Void {
+  if (!value.isFinite() || Math.abs(value - expected) > 1e-7) throw new Exception('Expected $expected, got $value');
 }
 
 @:test function roomSkirting():Void {
   final source = Embed.text("../../examples/room-finishes.hxd");
   final plan = Plan.load(source).unwrap();
-  final studio = 2*(4.82+3.76)-1-0.9, kitchen = 2*(2.82+3.76)-0.9;
-  checkBoard(boardLength(plan,"a1"),studio);
-  checkBoard(boardLength(plan,"a2"),kitchen);
-  final totals = new QuantitySchedule(plan.building).summarize(new QuantityQuery(category:Skirting));
-  Expect.equal(totals.rows.length,1);
-  Expect.equal(totals.total.elements.length,2);
-  checkBoard(totals.total.lengthM,studio+kitchen);
+  final studio = 2 * (4.82 + 3.76) - 1 - 0.9, kitchen = 2 * (2.82 + 3.76) - 0.9;
+  checkBoard(boardLength(plan, "a1"), studio);
+  checkBoard(boardLength(plan, "a2"), kitchen);
+  final totals = new QuantitySchedule(plan.building).summarize(new QuantityQuery(category: Skirting));
+  Expect.equal(totals.rows.length, 1);
+  Expect.equal(totals.total.elements.length, 2);
+  checkBoard(totals.total.lengthM, studio + kitchen);
   // Four mitred inside corners per room remove four squares of board depth.
-  final volume = ((studio-4*0.016)*0.12+(kitchen-4*0.016)*0.10)*0.016;
-  checkBoard(totals.total.volumeM3,volume);
-  checkBoard(totals.total.knownKg,volume*700);
+  final volume = ((studio - 4 * 0.016) * 0.12 + (kitchen - 4 * 0.016) * 0.10) * 0.016;
+  checkBoard(totals.total.volumeM3, volume);
+  checkBoard(totals.total.knownKg, volume * 700);
   Expect.that(archkit.QuantityExport.csv(totals).contains("Skirting (m)"));
-  final updated = AssemblyEdit.roomHeight(plan,"a2",85,true).unwrap();
+  final updated = AssemblyEdit.roomHeight(plan, "a2", 85, true).unwrap();
   final parts = updated.building.skirtings.get("a2") ?? throw new Exception("Missing boards");
-  checkBoard(parts[0].bottom,90);
-  checkBoard(parts[0].height,85);
-  Expect.that(AssemblyEdit.roomAssembly(plan,"a2","e1","skirtingAssembly").isErr());
-  final bare = AssemblyEdit.roomAssembly(updated,"a2","","skirtingAssembly").unwrap();
+  checkBoard(parts[0].bottom, 90);
+  checkBoard(parts[0].height, 85);
+  Expect.that(AssemblyEdit.roomAssembly(plan, "a2", "e1", "skirtingAssembly").isErr());
+  final bare = AssemblyEdit.roomAssembly(updated, "a2", "", "skirtingAssembly").unwrap();
   Expect.that(!bare.building.skirtings.exists("a2"));
-  Expect.equal(AssemblyEdit.users(bare,"e4"),1);
-  final split = archkit.Authoring.partition(plan,"a2",true,6500).unwrap();
-  Expect.equal(AssemblyEdit.users(split,"e4"),3);
-  final copy = archkit.Authoring.storey(plan,"10",true).unwrap();
-  Expect.equal(AssemblyEdit.users(copy,"e4"),4);
-  final cased = Plan.load(source.replace('door "Kitchen access" #c2 {','door "Kitchen access" #c2 { interiorCasing = "flat" casingWidth = 70mm')).unwrap();
-  checkBoard(boardLength(cased,"a1"),studio-2*0.058);
-  checkBoard(boardLength(cased,"a2"),kitchen);
+  Expect.equal(AssemblyEdit.users(bare, "e4"), 1);
+  final split = archkit.Authoring.partition(plan, "a2", true, 6500).unwrap();
+  Expect.equal(AssemblyEdit.users(split, "e4"), 3);
+  final copy = archkit.Authoring.storey(plan, "10", true).unwrap();
+  Expect.equal(AssemblyEdit.users(copy, "e4"), 4);
+  final cased = Plan.load(source.replace('door "Kitchen access" #c2 {',
+    'door "Kitchen access" #c2 { interiorCasing = "flat" casingWidth = 70mm')).unwrap();
+  checkBoard(boardLength(cased, "a1"), studio - 2 * 0.058);
+  checkBoard(boardLength(cased, "a2"), kitchen);
 }
 
 @:test function skirtingSharedAngle():Void {
   final source = Embed.text("../../examples/shared-angled-wall.hxd")
     .replace('level "Ground"', 'assembly "Trim" #e0 { layer "Oak" #e1 { thickness = 14mm } } level "Ground"')
-    .replace('thickness = 200mm','thickness = 200mm skirtingAssembly = "e0"');
+    .replace('thickness = 200mm', 'thickness = 200mm skirtingAssembly = "e0"');
   final plan = Plan.load(source).unwrap();
   for (room in plan.levels[0].polygons) {
     var perimeter = 0.0;
     for (i in 0...room.inner.length) {
-      final a = room.inner[i], b = room.inner[(i+1)%room.inner.length];
-      perimeter += Math.sqrt((a.x-b.x)*(a.x-b.x)+(a.y-b.y)*(a.y-b.y));
+      final a = room.inner[i], b = room.inner[(i + 1) % room.inner.length];
+      perimeter += Math.sqrt((a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y));
     }
-    checkBoard(boardLength(plan,room.id),perimeter/1000-(room.id == "a1" ? 1.8 : 0.9));
+    checkBoard(boardLength(plan, room.id), perimeter / 1000 - (room.id == "a1" ? 1.8 : 0.9));
   }
 }
 
 @:test function skirtingClearFaces():Void {
   final source = Embed.text("../../examples/studio.hxd").replace('level "Ground"',
     'assembly "Trim" #e7 { layer "Oak" #e71 { thickness = 16mm } } level "Ground"');
-  final plan = AssemblyEdit.roomAssembly(Plan.load(source).unwrap(),"a1","e7","skirtingAssembly").unwrap();
+  final plan = AssemblyEdit.roomAssembly(Plan.load(source).unwrap(), "a1", "e7", "skirtingAssembly").unwrap();
   final level = plan.levels[0];
-  checkBoard(boardLength(plan,"a1"),plan.roomMeasure(level,level.spaces[0]).perimeterM-0.9);
-  final open = Embed.text("../../examples/room-finishes.hxd").replace(
-    'door "Kitchen access" #c2 { along = 1200mm width = 900mm height = 2100mm }','open = true');
+  checkBoard(boardLength(plan, "a1"), plan.roomMeasure(level, level.spaces[0]).perimeterM - 0.9);
+  final open = Embed.text("../../examples/room-finishes.hxd")
+    .replace('door "Kitchen access" #c2 { along = 1200mm width = 900mm height = 2100mm }', 'open = true');
   final connected = Plan.load(open).unwrap();
-  checkBoard(boardLength(connected,"a1"),2*4.88+3.76-1);
-  checkBoard(boardLength(connected,"a2"),2*2.88+3.76);
+  checkBoard(boardLength(connected, "a1"), 2 * 4.88 + 3.76 - 1);
+  checkBoard(boardLength(connected, "a2"), 2 * 2.88 + 3.76);
 }

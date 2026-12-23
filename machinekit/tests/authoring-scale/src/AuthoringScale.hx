@@ -10,7 +10,8 @@ import machinekit.standard.SocketHeadCapScrew;
 /** One fresh host process per size. Keep the accepted CAD alive while staging its replacement. */
 class AuthoringScale {
   static function source(count:Int):String {
-    final lines = ['assembly "Mount array" {
+    final lines =
+      ['assembly "Mount array" {
       version = 1
       recipe "motor" "machinekit.motion.nema-stepper" #b1 { version = 1 }
       recipe "plate" "machinekit.assembly.motor-plate" #b2 { version = 1 }
@@ -39,16 +40,16 @@ class AuthoringScale {
     return lines.join("\n");
   }
 
-  static function verify(cad:Document,count:Int,thickness:Int,local:Bool):Void {
+  static function verify(cad:Document, count:Int, thickness:Int, local:Bool):Void {
     final mounts = (count / 6).toInt();
-    final ids = new Map<String,Bool>();
+    final ids = new Map<String, Bool>();
     var instances = 0;
     for (element in cad.allElements()) if (element.kind == "instance") {
       final instance:InstanceElement = cast element;
       final tag = instance.property(RecipeDocument.occurrenceProperty) ?? throw new Exception("Missing occurrence");
       final id:String = cast tag.value;
       if (ids.exists(id)) throw new Exception("Duplicate occurrence " + id);
-      ids.set(id,true);
+      ids.set(id, true);
       instances++;
       if (id.startsWith("c") && id.endsWith("1")) {
         final expected = local && id == "c01" ? "17HS08-1004S" : "17HS19-1684S1";
@@ -61,21 +62,26 @@ class AuthoringScale {
           throw new Exception("Screw lost engagement " + id);
       }
     }
-    if (instances != count || cad.allRelationships().length != mounts * 5) throw new Exception("Incorrect assembly counts");
+    if (instances != count
+      || cad.allRelationships().length != mounts * 5) throw new Exception("Incorrect assembly counts");
     final lines = MachineKitDocuments.bom(cad).lines();
     final quantities = [for (line in lines) line.quantity];
-    quantities.sort((a,b) -> std.Comparison.compare(a,b));
-    final expected = local && mounts > 1 ? [1,mounts-1,mounts,count-2*mounts] : [mounts,mounts,count-2*mounts];
+    quantities.sort((a, b) -> std.Comparison.compare(a, b));
+    final expected = local && mounts > 1 ? [1, mounts - 1, mounts, count - 2 * mounts] : [
+      mounts,
+      mounts,
+      count - 2 * mounts
+    ];
     if (quantities.join(",") != expected.join(",")) throw new Exception("Incorrect BOM");
     println('verified members=$instances mates=${mounts*5} definitions=${cad.allDefinitions().length} evaluations=${cad.definitionEvaluationCount} bom=${quantities.join(",")}');
   }
 
-  static function elapsed(label:String,start:Float):Void {
-    println(label + "_ms=" + Math.round((std.time.Clock.unixTime()-start)*1000));
+  static function elapsed(label:String, start:Float):Void {
+    println(label + "_ms=" + Math.round((std.time.Clock.unixTime() - start) * 1000));
   }
 
-  static function measured<T>(label:String,start:Float,result:Result<T,String>):T {
-    elapsed(label,start);
+  static function measured<T>(label:String, start:Float, result:Result<T, String>):T {
+    elapsed(label, start);
     return switch result {
       case Ok(value): value;
       case Err(reason): throw new Exception(label + " failed: " + reason);
@@ -87,36 +93,40 @@ class AuthoringScale {
     final count = args.length == 0 ? 100 : Int.parse(args[0]).unwrap();
     if (count < 6) throw new Exception("Provide an occurrence count of at least six");
     final local = args.contains("--local");
-    println("occurrences=" + count + " expected_mates=" + (count/6).toInt()*5 + " edit=" + (local ? "local" : "shared"));
-    final binding = RecipeContract.compileAssembly(["plate" => MotorPlate.recipeType(),
-      "motor" => NemaStepper.namedRecipeType(),"screw" => SocketHeadCapScrew.recipeType()]).unwrap();
+    println("occurrences=" + count + " expected_mates=" + (count / 6).toInt() * 5 + " edit="
+      + (local ? "local" : "shared"));
+    final binding = RecipeContract.compileAssembly([
+      "plate" => MotorPlate.recipeType(),
+      "motor" => NemaStepper.namedRecipeType(),
+      "screw" => SocketHeadCapScrew.recipeType()
+    ]).unwrap();
     final input = source(count);
     println("source_bytes=" + input.length);
     final start = std.time.Clock.unixTime();
-    final initial = measured("load",start,RecipeDocument.load(binding,input));
+    final initial = measured("load", start, RecipeDocument.load(binding, input));
     final project = std.time.Clock.unixTime();
-    final cad = measured("project",project,initial.project());
+    final cad = measured("project", project, initial.project());
     defer cad.close();
     final inspect = std.time.Clock.unixTime();
-    verify(cad,count,6,false);
-    elapsed("verify",inspect);
+    verify(cad, count, 6, false);
+    elapsed("verify", inspect);
     final edit = std.time.Clock.unixTime();
-    final next = measured("edit",edit,local
-      ? initial.edit("c01",["model" => Text("17HS08-1004S")])
-      : initial.edit("a2",["thickness" => Number(8,"length")]));
+    final next = measured("edit", edit, local
+      ? initial.edit("c01", ["model" => Text("17HS08-1004S")])
+      : initial.edit("a2", ["thickness" => Number(8, "length")]));
     final regen = std.time.Clock.unixTime();
-    final replacement = measured("regenerate",regen,next.project());
+    final replacement = measured("regenerate", regen, next.project());
     defer replacement.close();
     final validate = std.time.Clock.unixTime();
-    verify(replacement,count,local ? 6 : 8,local);
-    elapsed("reverify",validate);
+    verify(replacement, count, local ? 6 : 8, local);
+    elapsed("reverify", validate);
     if (args.contains("--replay")) {
       // Stage the same snapshot again while keeping one accepted CAD document live.
       cad.close();
       final replay = std.time.Clock.unixTime();
-      final rebuilt = measured("replay",replay,next.project());
+      final rebuilt = measured("replay", replay, next.project());
       defer rebuilt.close();
-      verify(rebuilt,count,local ? 6 : 8,local);
+      verify(rebuilt, count, local ? 6 : 8, local);
     }
     println("PASS");
   }

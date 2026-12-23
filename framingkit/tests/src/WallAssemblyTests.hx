@@ -1,6 +1,7 @@
 import archkit.Plan;
 import framingkit.SteelFraming;
 import framingkit.WallSheathing;
+import std.json.Json;
 import std.test.Expect;
 
 function assemblyExample():Plan return Plan.load(Embed.text("../../examples/wall-assemblies.hxd")).unwrap();
@@ -16,16 +17,20 @@ function frameKey(role:String, profile:String, length:Float, along:Float, elevat
 
 @:test function matchesFreeCadAssembliesAcrossOpeningAndWallEdits():Void {
   final source = Embed.text("../../examples/wall-assemblies.hxd");
-  final fixtures:Array<Dynamic> = cast haxe.Json.parse(Embed.text("../fixtures/freecad-assemblies.json"));
-  for (fixture in fixtures) {
-    final name:String = cast fixture.assembly;
+  final fixtures = Json.parse(Embed.text("../fixtures/freecad-assemblies.json")).unwrap().asList()
+    ?? throw new Exception("Expected array");
+  for (entry in fixtures) {
+    final fixture = entry.asObject() ?? throw new Exception("Expected object");
+    final name = fixture.string("assembly") ?? throw new Exception("Missing assembly");
     final exterior = name.startsWith("Exterior");
-    final original = Plan.load(source.replace(exterior ? "ExteriorWithEPS60" : "InteriorGypsumBothSides",name)).unwrap();
+    final original = Plan.load(source.replace(exterior ? "ExteriorWithEPS60" : "InteriorGypsumBothSides",
+      name)).unwrap();
     final index = exterior ? 1 : 0;
     final id = exterior ? "a2" : "a1";
     final window = exterior ? "b2" : "b1";
-    final plan = archkit.WallEdit.resize(original.setLength(window, "along", fixture.windowAlong).unwrap(),
-      id, true, fixture.length).unwrap();
+    final plan = archkit.WallEdit.resize(original.setLength(window, "along",
+      fixture.number("windowAlong") ?? throw new Exception("Missing windowAlong")).unwrap(),
+      id, true, fixture.int("length") ?? throw new Exception("Missing length")).unwrap();
     final level = plan.levels[0], wall = level.walls[index];
     final pieces = WallSheathing.pieces(wall, level);
     final actualSheets = [for (piece in pieces) if (piece.face != "cap" && piece.face != "cavity") {
@@ -40,23 +45,37 @@ function frameKey(role:String, profile:String, length:Float, along:Float, elevat
       ];
       sheetKey(piece.material, piece.thickness, bounds, piece.area() * piece.thickness);
     }];
-    final capturedSheets:Array<Dynamic> = cast fixture.sheets;
+    final capturedSheets = fixture.array("sheets") ?? throw new Exception("Missing sheets");
     // FreeCAD covers framing with wool. Materia fits each clear bay instead.
-    final expectedSheets = [for (piece in capturedSheets) if (piece.material != "ROCK_WOOL") {
-      final bounds:Array<Dynamic> = cast piece.bounds;
-      sheetKey(cast piece.material, piece.thickness, [for (value in bounds) cast(value, Float)], piece.volume);
-    }];
-    actualSheets.sort((a,b) -> std.Comparison.compare(a,b));
-    expectedSheets.sort((a,b) -> std.Comparison.compare(a,b));
+    final expectedSheets:Array<String> = [];
+    for (item in capturedSheets) {
+      final piece = item.asObject() ?? throw new Exception("Expected sheet object");
+      if (piece.string("material") != "ROCK_WOOL") {
+        final bounds = piece.array("bounds") ?? throw new Exception("Missing bounds");
+        expectedSheets.push(sheetKey(piece.string("material") ?? throw new Exception("Missing material"),
+          piece.number("thickness") ?? throw new Exception("Missing thickness"),
+          [for (value in bounds) value.asNumber() ?? throw new Exception("Expected number")],
+          piece.number("volume") ?? throw new Exception("Missing volume")));
+      }
+    }
+    actualSheets.sort((a, b) -> std.Comparison.compare(a, b));
+    expectedSheets.sort((a, b) -> std.Comparison.compare(a, b));
     Expect.equal(actualSheets.join("\n"), expectedSheets.join("\n"));
 
     final actualFrame = [for (member in SteelFraming.members(wall, level))
       frameKey(member.role, member.profile, member.length, member.component.along, member.elevation, member.flipped)];
-    final capturedFrame:Array<Dynamic> = cast fixture.members;
-    final expectedFrame = [for (member in capturedFrame)
-      frameKey(cast member.role, cast member.profile, member.length, member.along, member.elevation, member.flipped)];
-    actualFrame.sort((a,b) -> std.Comparison.compare(a,b));
-    expectedFrame.sort((a,b) -> std.Comparison.compare(a,b));
+    final capturedFrame = fixture.array("members") ?? throw new Exception("Missing members");
+    final expectedFrame = [for (item in capturedFrame) {
+      final member = item.asObject() ?? throw new Exception("Expected member object");
+      frameKey(member.string("role") ?? throw new Exception("Missing role"),
+        member.string("profile") ?? throw new Exception("Missing profile"),
+        member.number("length") ?? throw new Exception("Missing length"),
+        member.number("along") ?? throw new Exception("Missing along"),
+        member.number("elevation") ?? throw new Exception("Missing elevation"),
+        member.bool("flipped") ?? throw new Exception("Missing flipped"));
+    }];
+    actualFrame.sort((a, b) -> std.Comparison.compare(a, b));
+    expectedFrame.sort((a, b) -> std.Comparison.compare(a, b));
     Expect.equal(actualFrame.join("\n"), expectedFrame.join("\n"));
   }
 }
@@ -115,7 +134,8 @@ function frameKey(role:String, profile:String, length:Float, along:Float, elevat
 @:test function matchesFreeCadCapsWrapsAndMovingTee():Void {
   final before = Plan.load(Embed.text("../../examples/wall-returns.hxd")).unwrap();
   final moved = archkit.WallEdit.move(before, "d2", 2400).unwrap();
-  final fixtures:Array<Dynamic> = cast haxe.Json.parse(Embed.text("../fixtures/freecad-returns.json"));
+  final fixtures = Json.parse(Embed.text("../fixtures/freecad-returns.json")).unwrap().asList()
+    ?? throw new Exception("Expected array");
   final walls = [
     "gypsum" => "a1",
     "eps" => "a2",
@@ -126,8 +146,9 @@ function frameKey(role:String, profile:String, length:Float, along:Float, elevat
     "tee-moved" => "d1",
     "tee-branch" => "d2"
   ];
-  for (fixture in fixtures) {
-    final name:String = cast Reflect.field(fixture, "case");
+  for (entry in fixtures) {
+    final fixture = entry.asObject() ?? throw new Exception("Expected object");
+    final name = fixture.string("case") ?? throw new Exception("Missing case");
     final plan = name == "tee-moved" ? moved : before;
     final level = plan.levels[0];
     final wall = level.walls.find(w -> w.id == walls.get(name)) ?? throw new Exception('Missing wall for $name');
@@ -143,13 +164,16 @@ function frameKey(role:String, profile:String, length:Float, along:Float, elevat
       ];
       finishKey(piece.material, bounds, piece.area() * piece.thickness);
     }];
-    final captured:Array<Dynamic> = cast fixture.pieces;
-    final expected = [for (piece in captured) {
-      final bounds:Array<Dynamic> = cast piece.bounds;
-      finishKey(cast piece.material, [for (value in bounds) cast(value, Float)], piece.volume);
+    final captured = fixture.array("pieces") ?? throw new Exception("Missing pieces");
+    final expected = [for (item in captured) {
+      final piece = item.asObject() ?? throw new Exception("Expected piece object");
+      final bounds = piece.array("bounds") ?? throw new Exception("Missing bounds");
+      finishKey(piece.string("material") ?? throw new Exception("Missing material"),
+        [for (value in bounds) value.asNumber() ?? throw new Exception("Expected number")],
+        piece.number("volume") ?? throw new Exception("Missing volume"));
     }];
-    actual.sort((a,b) -> std.Comparison.compare(a,b));
-    expected.sort((a,b) -> std.Comparison.compare(a,b));
+    actual.sort((a, b) -> std.Comparison.compare(a, b));
+    expected.sort((a, b) -> std.Comparison.compare(a, b));
     Expect.equal(actual.join("\n"), expected.join("\n"));
   }
 

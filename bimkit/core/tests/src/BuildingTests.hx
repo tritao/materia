@@ -1,7 +1,7 @@
 import bimkit.core.Building;
+import bimkit.core.Slab;
 import bimkit.core.Space;
 import bimkit.core.Storey;
-import bimkit.core.Slab;
 import std.test.Expect;
 
 function floor(id:String, panelSpace:Space):Storey {
@@ -15,7 +15,8 @@ function floor(id:String, panelSpace:Space):Storey {
   final model = Building.create("site-a", "Office", [level]).unwrap();
   Expect.that(model.areaM2() == 24);
   Expect.that(Building.create("office", "Duplicate", [level]).isErr());
-  Expect.that(Building.create("site-a", "Orphan", [floor("level", new Space("other", "Other", "work", 0, 0, 4, 4))]).isErr());
+  Expect.that(Building.create("site-a", "Orphan",
+    [floor("level", new Space("other", "Other", "work", 0, 0, 4, 4))]).isErr());
 }
 
 function wallModel(offset:Int):Result<Building, String> {
@@ -76,7 +77,8 @@ function wallModel(offset:Int):Result<Building, String> {
   Expect.that(front.pick(1400, 1000) == "front" && front.pick(1500, 1000) == "door");
   Expect.that(front.pick(1700, 2100) == "front" && front.pick(2400, 0) == "front");
   final cross = new bimkit.core.Section(building, false, 1700);
-  Expect.that(cross.left == -60 && cross.right == 60 && cross.pick(0, 2099) == "door" && cross.pick(0, 2100) == "front");
+  Expect.that(cross.left == -60 && cross.right == 60 && cross.pick(0, 2099) == "door"
+    && cross.pick(0, 2100) == "front");
   Expect.that(new bimkit.core.Section(building, true, 60).faces.length == 0);
   Expect.that(new bimkit.core.Section(building, true, -60).faces.length == 3);
 }

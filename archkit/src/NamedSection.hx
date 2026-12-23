@@ -46,7 +46,7 @@ struct NamedSection {
     if (current.alongX != alongX) {
       final field = block.field("plane");
       if (field == null) return Err("Missing section plane");
-      changes.push({field:field, value:Text(plane)});
+      changes.push({field: field, value: Text(plane)});
     }
     if (current.offset != offset) {
       final field = block.field("offset");
@@ -55,7 +55,7 @@ struct NamedSection {
         case Decimal(_, _), Negative(Decimal(_, _)):
         default: return Err("Formula-driven offset. Edit the driver or save a new section");
       }
-      changes.push({field:field, value:Number(offset, "length")});
+      changes.push({field: field, value: Number(offset, "length")});
     }
     if (changes.length == 0 && current.name == name) return Ok(plan);
     var binding = try plan.binding.edit(changes);

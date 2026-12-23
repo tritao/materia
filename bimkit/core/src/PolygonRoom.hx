@@ -38,52 +38,57 @@ struct PolygonPart {
 
   // Shared walls trim the slab outline after room creation.
   public function layers():Array<PanelLayer>
-    return PanelLayer.resolve(assembly,Math.abs(PolygonRoom.area(path)));
+    return PanelLayer.resolve(assembly, Math.abs(PolygonRoom.area(path)));
 
   public function length():Float {
-    final x = end.x-start.x, y = end.y-start.y;
-    return Math.sqrt(x*x+y*y);
+    final x = end.x - start.x, y = end.y - start.y;
+    return Math.sqrt(x * x + y * y);
   }
-  public function ux():Float return (end.x-start.x)/length();
-  public function uy():Float return (end.y-start.y)/length();
-  public function along(x:Float,y:Float):Float return (x-start.x)*ux()+(y-start.y)*uy();
-  public function across(x:Float,y:Float):Float return (y-start.y)*ux()-(x-start.x)*uy();
-  public function point(u:Float,v:Float):Corner
-    return new Corner("","",start.x+ux()*u-uy()*v,start.y+uy()*u+ux()*v);
+  public function ux():Float return (end.x - start.x) / length();
+  public function uy():Float return (end.y - start.y) / length();
+  public function along(x:Float, y:Float):Float return (x - start.x) * ux() + (y - start.y) * uy();
+  public function across(x:Float, y:Float):Float return (y - start.y) * ux() - (x - start.x) * uy();
+  public function point(u:Float, v:Float):Corner
+    return new Corner("", "", start.x + ux() * u - uy() * v, start.y + uy() * u + ux() * v);
 
   public function volume():Float {
-    var value = Math.abs(PolygonRoom.area(path))*height;
-    for (o in openings) value -= o.cutArea()*depth;
+    var value = Math.abs(PolygonRoom.area(path)) * height;
+    for (o in openings) value -= o.cutArea() * depth;
     return value;
   }
-  public function validate():Result<Void,String> {
+  public function validate():Result<Void, String> {
     for (i in 0...openings.length) {
       final o = openings[i];
       final issue = o.detailProblem(depth);
       if (issue != null) return Err('$issue #${o.id}');
       if (o.slabPocket() > 0) return Err("Threshold pockets below the slab surface require a rectangular floor");
       final casing = o.trim != null && o.trim.cased() ? o.trim.overhang(o) : 0.0;
-      final extra = Math.max(casing,o.bearing());
+      final extra = Math.max(casing, o.bearing());
       if (o.width <= 0 || o.height <= 0 || o.sill < o.sillThickness || o.along < extra
-        || o.along+1.0*o.width+extra > length() || o.sill+1.0*o.height+Math.max(casing,Math.max(o.lintelHeight,o.shadeHeight())) > height
-        || o.openPercent < 0 || o.openPercent > 100 || !["start","end"].contains(o.hinge) || !["turn","tilt"].contains(o.openingMode))
+        || o.along + 1.0 * o.width + extra > length()
+        || o.sill + 1.0 * o.height + Math.max(casing, Math.max(o.lintelHeight, o.shadeHeight())) > height
+        || o.openPercent < 0 || o.openPercent > 100 || !["start", "end"].contains(o.hinge)
+        || !["turn", "tilt"].contains(o.openingMode))
         return Err('Opening #${o.id} outside wall #$id');
-      for (u in [o.along-extra+0.0001,o.along+o.width+extra-0.0001]) for (side in [-1,1]) {
-        final q = point(u,side*(depth/2-0.00001));
-        if (!PolygonRoom.contains(path,q.x,q.y)) return Err('Opening #${o.id} crosses a mitre');
+      for (u in [o.along - extra + 0.0001, o.along + o.width + extra - 0.0001]) for (side in [-1, 1]) {
+        final q = point(u, side * (depth / 2 - 0.00001));
+        if (!PolygonRoom.contains(path, q.x, q.y)) return Err('Opening #${o.id} crosses a mitre');
       }
       for (p in path) {
-        final u = along(p.x,p.y);
-        if (u > o.along-extra+0.0001 && u < o.along+o.width+extra-0.0001)
+        final u = along(p.x, p.y);
+        if (u > o.along - extra + 0.0001 && u < o.along + o.width + extra - 0.0001)
           return Err('Opening #${o.id} crosses a mitre');
       }
       for (j in 0...i) if (o.overlaps(openings[j])) return Err('Overlapping opening #${o.id}');
     }
     return Ok();
   }
-  public function key():String return 'polygon:$floor:$bottom:$height:${start.x}:${start.y}:${end.x}:${end.y}:'+ [for (p in path) p.x+","+p.y].join("|")
+  public function key():String return 'polygon:$floor:$bottom:$height:${start.x}:${start.y}:${end.x}:${end.y}:'
+    + [for (p in path) p.x + "," + p.y].join("|")
     + (assembly == null ? "" : [for (layer in assembly.layers) ':h:${layer.id}:${layer.thickness}'].join(""))
-    + [for (o in openings) ':${o.id}:${o.label}:${o.kind}:${o.along}:${o.sill}:${o.width}:${o.height}:${o.frame()}:${o.layoutKey(depth)}'].join("");
+    + [for (o in openings)
+    ':${o.id}:${o.label}:${o.kind}:${o.along}:${o.sill}:${o.width}:${o.height}:${o.frame()}:${o.layoutKey(depth)}']
+    .join("");
 }
 
 /** Simple closed centreline, symmetric constant-thickness wall offsets. */
@@ -102,39 +107,40 @@ class PolygonRoom {
 
   static inline var epsilon = 0.0001;
 
-  static function cross(a:Corner,b:Corner,c:Corner):Float
-    return (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
+  static function cross(a:Corner, b:Corner, c:Corner):Float
+    return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
 
   public static function area(path:Array<Corner>):Float {
     var total = 0.0;
-    for (i in 2...path.length) total += cross(path[0],path[i-1],path[i]);
-    return total/2;
+    for (i in 2...path.length) total += cross(path[0], path[i - 1], path[i]);
+    return total / 2;
   }
 
-  internal static function intersects(a:Corner,b:Corner,c:Corner,d:Corner):Bool {
-    if (Math.max(a.x,b.x)+epsilon < Math.min(c.x,d.x) || Math.max(c.x,d.x)+epsilon < Math.min(a.x,b.x)
-      || Math.max(a.y,b.y)+epsilon < Math.min(c.y,d.y) || Math.max(c.y,d.y)+epsilon < Math.min(a.y,b.y)) return false;
-    return cross(a,b,c)*cross(a,b,d) <= 0 && cross(c,d,a)*cross(c,d,b) <= 0;
+  internal static function intersects(a:Corner, b:Corner, c:Corner, d:Corner):Bool {
+    if (Math.max(a.x, b.x) + epsilon < Math.min(c.x, d.x) || Math.max(c.x, d.x) + epsilon < Math.min(a.x, b.x)
+      || Math.max(a.y, b.y) + epsilon < Math.min(c.y, d.y)
+      || Math.max(c.y, d.y) + epsilon < Math.min(a.y, b.y)) return false;
+    return cross(a, b, c) * cross(a, b, d) <= 0 && cross(c, d, a) * cross(c, d, b) <= 0;
   }
 
   internal static function simple(path:Array<Corner>):Bool {
     final n = path.length;
     for (i in 0...n) {
-      final a = path[i], b = path[(i+1)%n];
-      for (j in i+2...n) {
-        if (i == 0 && j == n-1) continue;
-        final c = path[j], d = path[(j+1)%n];
-        if (intersects(a,b,c,d)) return false;
+      final a = path[i], b = path[(i + 1) % n];
+      for (j in i + 2...n) {
+        if (i == 0 && j == n - 1) continue;
+        final c = path[j], d = path[(j + 1) % n];
+        if (intersects(a, b, c, d)) return false;
       }
     }
     return true;
   }
 
-  public static function contains(path:Array<Corner>,x:Float,y:Float):Bool {
+  public static function contains(path:Array<Corner>, x:Float, y:Float):Bool {
     var inside = false;
-    var a = path[path.length-1];
+    var a = path[path.length - 1];
     for (b in path) {
-      if ((a.y > y) != (b.y > y) && x < a.x+(y-a.y)*(b.x-a.x)/(b.y-a.y)) inside = !inside;
+      if ((a.y > y) != (b.y > y) && x < a.x + (y - a.y) * (b.x - a.x) / (b.y - a.y)) inside = !inside;
       a = b;
     }
     return inside;
@@ -143,87 +149,91 @@ class PolygonRoom {
   // A concave polygon's centroid may be outside. Choose a wide interior scanline span.
   static function anchor(path:Array<Corner>):Corner {
     final ys = [for (p in path) p.y];
-    ys.sort((a,b) -> std.Comparison.compare(a,b));
+    ys.sort((a, b) -> std.Comparison.compare(a, b));
     var best = -1.0, x = 0.0, y = 0.0;
     for (i in 1...ys.length) {
-      if (ys[i] == ys[i-1]) continue;
-      final v = (ys[i]+ys[i-1])/2;
+      if (ys[i] == ys[i - 1]) continue;
+      final v = (ys[i] + ys[i - 1]) / 2;
       final xs:Array<Float> = [];
-      var a = path[path.length-1];
+      var a = path[path.length - 1];
       for (b in path) {
-        if ((a.y > v) != (b.y > v)) xs.push(a.x+(v-a.y)*(b.x-a.x)/(b.y-a.y));
+        if ((a.y > v) != (b.y > v)) xs.push(a.x + (v - a.y) * (b.x - a.x) / (b.y - a.y));
         a = b;
       }
-      xs.sort((a,b) -> std.Comparison.compare(a,b));
+      xs.sort((u, w) -> std.Comparison.compare(u, w));
       var j = 1;
       while (j < xs.length) {
-        final score = (xs[j]-xs[j-1])*(ys[i]-ys[i-1]);
+        final score = (xs[j] - xs[j - 1]) * (ys[i] - ys[i - 1]);
         if (score > best) {
           best = score;
-          x = (xs[j]+xs[j-1])/2;
+          x = (xs[j] + xs[j - 1]) / 2;
           y = v;
         }
         j += 2;
       }
     }
-    return new Corner("","",x,y);
+    return new Corner("", "", x, y);
   }
 
-  function new(id:String,label:String,path:Array<Corner>,inner:Array<Corner>,outer:Array<Corner>,
-      perimeter:Float,z:Int,height:Int,slab:Int,thickness:Float,assembly:Null<Assembly>) {
+  function new(id:String, label:String, path:Array<Corner>, inner:Array<Corner>, outer:Array<Corner>,
+      perimeter:Float, z:Int, height:Int, slab:Int, thickness:Float, assembly:Null<Assembly>) {
     this.id = id;
     this.label = label;
     corners = path;
     this.inner = inner;
     this.outer = outer;
-    areaM2 = Math.abs(area(path))/1e6;
-    usableM2 = Math.abs(area(inner))/1e6;
-    perimeterM = perimeter/1000;
+    areaM2 = Math.abs(area(path)) / 1e6;
+    usableM2 = Math.abs(area(inner)) / 1e6;
+    perimeterM = perimeter / 1000;
     center = anchor(inner);
-    parts.push(new PolygonPart(id,label,true,outer,z-slab,slab,path[0],path[1],0,assembly:assembly));
+    parts.push(new PolygonPart(id, label, true, outer, z - slab, slab, path[0], path[1], 0, assembly:));
     for (i in 0...path.length) {
-      final j = (i+1)%path.length;
-      supports.push(new BearingSpan(path[i],"",path[i],path[j],path[i].bearing,""));
-      parts.push(new PolygonPart(path[i].id,path[i].label,false,[outer[i],outer[j],inner[j],inner[i]],z,height,path[i],path[j],thickness));
+      final j = (i + 1) % path.length;
+      supports.push(new BearingSpan(path[i], "", path[i], path[j], path[i].bearing, ""));
+      parts.push(new PolygonPart(path[i].id, path[i].label, false, [outer[i], outer[j], inner[j], inner[i]], z, height,
+        path[i], path[j], thickness));
     }
   }
 
-  public static function create(id:String,label:String,path:Array<Corner>,thickness:Float,z:Int,height:Int,slab:Int,?assembly:Assembly):Result<PolygonRoom,String> {
+  public static function create(id:String, label:String, path:Array<Corner>, thickness:Float, z:Int, height:Int,
+      slab:Int, ?assembly:Assembly):Result<PolygonRoom, String> {
     final n = path.length;
     if (n < 3 || n > 512) return Err("Supply 3 to 512 polygon corners");
-    if (!thickness.isFinite() || thickness <= 0 || slab <= 0 || height <= 0) return Err("Polygon walls and slab need positive dimensions");
+    if (!thickness.isFinite() || thickness <= 0 || slab <= 0
+      || height <= 0) return Err("Polygon walls and slab need positive dimensions");
     final ux:Array<Float> = [], uy:Array<Float> = [];
     var perimeter = 0.0;
     for (i in 0...n) {
-      final a = path[i], b = path[(i+1)%n];
-      if (!["auto","yes","no"].contains(a.bearing)) return Err('Invalid bearing setting on #${a.id}');
-      final x = b.x-a.x, y = b.y-a.y, length = Math.sqrt(x*x+y*y);
+      final a = path[i], b = path[(i + 1) % n];
+      if (!["auto", "yes", "no"].contains(a.bearing)) return Err('Invalid bearing setting on #${a.id}');
+      final x = b.x - a.x, y = b.y - a.y, length = Math.sqrt(x * x + y * y);
       if (!length.isFinite() || length < 1) return Err('Check polygon edge #${a.id}');
-      ux.push(x/length);
-      uy.push(y/length);
+      ux.push(x / length);
+      uy.push(y / length);
       perimeter += length;
     }
     if (!simple(path) || Math.abs(area(path)) < epsilon) return Err("Polygon must enclose a simple area");
-    final half = (area(path) > 0 ? 1 : -1)*thickness/2;
+    final half = (area(path) > 0 ? 1 : -1) * thickness / 2;
     final inner:Array<Corner> = [], outer:Array<Corner> = [];
     for (i in 0...n) {
-      final j = (i+n-1)%n, p = path[i];
-      final dot = ux[j]*ux[i]+uy[j]*uy[i];
-      if (1+dot < 0.02 || Math.abs(ux[j]*uy[i]-uy[j]*ux[i]) < 1e-8)
+      final j = (i + n - 1) % n, p = path[i];
+      final dot = ux[j] * ux[i] + uy[j] * uy[i];
+      if (1 + dot < 0.02 || Math.abs(ux[j] * uy[i] - uy[j] * ux[i]) < 1e-8)
         return Err('Remove straight or very sharp corner #${p.id}');
       // Intersect the two offset lines along their common normal bisector.
-      final dx = -(uy[j]+uy[i])*half/(1+dot), dy = (ux[j]+ux[i])*half/(1+dot);
-      inner.push(new Corner(p.id,p.label,p.x+dx,p.y+dy));
-      outer.push(new Corner(p.id,p.label,p.x-dx,p.y-dy));
+      final dx = -(uy[j] + uy[i]) * half / (1 + dot), dy = (ux[j] + ux[i]) * half / (1 + dot);
+      inner.push(new Corner(p.id, p.label, p.x + dx, p.y + dy));
+      outer.push(new Corner(p.id, p.label, p.x - dx, p.y - dy));
     }
-    for (ring in [inner,outer]) {
+    for (ring in [inner, outer]) {
       if (!simple(ring)) return Err("Wall offsets intersect. Reduce the thickness");
       for (i in 0...n) {
-        final a = ring[i], b = ring[(i+1)%n];
-        if ((b.x-a.x)*ux[i]+(b.y-a.y)*uy[i] < epsilon || Math.abs(a.x) > 2147483646 || Math.abs(a.y) > 2147483646)
+        final a = ring[i], b = ring[(i + 1) % n];
+        if ((b.x - a.x) * ux[i] + (b.y - a.y) * uy[i] < epsilon || Math.abs(a.x) > 2147483646
+          || Math.abs(a.y) > 2147483646)
           return Err('Invalid offset at #${a.id}');
       }
     }
-    return Ok(new PolygonRoom(id,label,path,inner,outer,perimeter,z,height,slab,thickness,assembly));
+    return Ok(new PolygonRoom(id, label, path, inner, outer, perimeter, z, height, slab, thickness, assembly));
   }
 }

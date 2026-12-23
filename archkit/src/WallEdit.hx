@@ -28,10 +28,11 @@ class WallEdit {
     return Err("Missing wall endpoint");
   }
 
-  static function offset(plan:Plan, changes:Array<Change>, id:String, amount:Float, kind:String = "opening"):Result<Void, String> {
+  static function offset(plan:Plan, changes:Array<Change>, id:String, amount:Float,
+      kind:String = "opening"):Result<Void, String> {
     final field = plan.binding.document.byId(id)?.field("along");
     if (field == null || amount < 0 || amount > 2147483647) return Err('Edit would remove $kind #$id');
-    changes.push({field:field, value:Number(amount, "length")});
+    changes.push({field: field, value: Number(amount, "length")});
     return Ok();
   }
 
@@ -78,12 +79,13 @@ class WallEdit {
           final field = try endpoint(plan, other, end, horizontal);
           // A driven point may follow another field. Verify every point after evaluation.
           switch field.expression {
-            case Decimal(_, _), Negative(Decimal(_, _)): changes.push({field:field, value:Number(target, "length")});
+            case Decimal(_, _), Negative(Decimal(_, _)): changes.push({field: field, value: Number(target, "length")});
             default:
           }
         }
         if (!translate && atLow) {
-          for (o in other.openings) if (!OpeningConstraints.held(plan,o.id)) try offset(plan, changes, o.id, o.along * 1.0 + origin - target);
+          for (o in other.openings) if (!OpeningConstraints.held(plan, o.id)) try offset(plan, changes, o.id,
+            o.along * 1.0 + origin - target);
           final panel = other.panelBreak;
           if (panel != null) try offset(plan, changes, panel.id, panel.along * 1.0 + origin - target);
           for (stud in other.backingStuds) try offset(plan, changes, stud.id, stud.along * 1.0 + origin - target);
@@ -93,7 +95,8 @@ class WallEdit {
           }
         }
       }
-      final next = try RoomEdit.propose(plan, level.id, try plan.prepareWallEdit(try plan.binding.edit(changes),level.id));
+      final next = try RoomEdit.propose(plan, level.id,
+        try plan.prepareWallEdit(try plan.binding.edit(changes), level.id));
       final updated = next.levels.find(l -> l.id == level.id);
       if (updated == null) return Err("Missing storey");
       final after = updated.wallNetwork();
@@ -101,8 +104,8 @@ class WallEdit {
         final wall = updated.walls.find(item -> item.id == before.id);
         final translate = before.vertical == horizontal;
         if (wall == null || wall.vertical != before.vertical || line(wall) != (translate ? target : line(before))
-            || low(wall) != (!translate && low(before) == origin ? target : low(before))
-            || high(wall) != (!translate && high(before) == origin ? target : high(before)))
+          || low(wall) != (!translate && low(before) == origin ? target : low(before))
+          || high(wall) != (!translate && high(before) == origin ? target : high(before)))
           return Err('Formula constrains wall #${before.id}');
         for (neighbor in network.neighbors(before.id)) if (!after.neighbors(before.id).contains(neighbor))
           return Err('Would disconnect wall #$neighbor');
@@ -149,7 +152,7 @@ class WallEdit {
       if (at <= low(w) || at >= high(w)) return Err("Split inside the wall");
       if (w.studOverrides.length > 0) return Err("Remove generated stud overrides before splitting the wall");
       final distance = at - low(w);
-      final changes:Array<Change> = [{field:try endpoint(plan, w, true, !w.vertical), value:Number(at, "length")}];
+      final changes:Array<Change> = [{field: try endpoint(plan, w, true, !w.vertical), value: Number(at, "length")}];
       for (o in w.openings) {
         if (o.along < distance && o.along + o.width > distance) return Err('Split crosses opening #${o.id}');
         if (o.along >= distance) try offset(plan, changes, o.id, o.along - distance);
@@ -168,9 +171,10 @@ class WallEdit {
       // Both segments inherit the same steel specification, including authored expressions.
       final source = edited.document.byId(w.id) ?? throw new Exception("Missing split source");
       final bytes = std.bytes.Bytes.ofString(edited.document.source);
-      for (name in ["steelBase","studSpacing","steelPreset","steelTrack","steelExterior","steelRoofHead"].concat(Authoring.fasteningFields).concat(Authoring.bracingFields)) {
+      for (name in ["steelBase", "studSpacing", "steelPreset", "steelTrack", "steelExterior",
+        "steelRoofHead"].concat(Authoring.fasteningFields).concat(Authoring.bracingFields)) {
         final field = source.field(name);
-        if (field != null) text += "\n  "+name+" = "+bytes.getString(field.start,field.end-field.start);
+        if (field != null) text += "\n  " + name + " = " + bytes.getString(field.start, field.end - field.start);
       }
       final parent = edited.document.byId(level.id);
       if (parent == null) return Err("Missing storey");
@@ -208,7 +212,7 @@ class WallEdit {
       for (vertical in [false, true]) {
         final ends = candidates.filter(c -> c.wall.vertical == vertical);
         if (ends.length == 2 && ends[0].wall.assembly.id == ends[1].wall.assembly.id)
-          pairs.push({x:node.x, y:node.y, first:ends[0].wall.id, second:ends[1].wall.id});
+          pairs.push({x: node.x, y: node.y, first: ends[0].wall.id, second: ends[1].wall.id});
       }
       if (pairs.length == 1) result.push(pairs[0]);
     }
@@ -225,9 +229,9 @@ class WallEdit {
       if (left.vertical != right.vertical || line(left) != line(right) || high(left) != low(right))
         return Err("Join two collinear walls that share an endpoint");
       if (left.assembly.id != right.assembly.id) return Err("Wall assemblies must match");
-      if (left.assembly.wallContribution == framingkit.SteelFraming.ID &&
-          (framingkit.SteelFraming.preset(left).profile != framingkit.SteelFraming.preset(right).profile ||
-           framingkit.SteelFraming.track(left).profile != framingkit.SteelFraming.track(right).profile))
+      if (left.assembly.wallContribution == framingkit.SteelFraming.ID
+        && (framingkit.SteelFraming.preset(left).profile != framingkit.SteelFraming.preset(right).profile
+        || framingkit.SteelFraming.track(left).profile != framingkit.SteelFraming.track(right).profile))
         return Err("Match the stud and track profiles before joining");
       final straps = left.bracing ?? bimkit.core.WallBracing.defaults;
       if (!straps.same(right.bracing ?? bimkit.core.WallBracing.defaults))
@@ -238,7 +242,10 @@ class WallEdit {
         return Err("Match the two wall fastening settings before joining");
       if (left.studOverrides.length + right.studOverrides.length > 0)
         return Err("Remove generated stud overrides before joining the walls");
-      final changes:Array<Change> = [{field:try endpoint(plan, left, true, !left.vertical), value:Number(high(right), "length")}];
+      final changes:Array<Change> = [{
+        field: try endpoint(plan, left, true, !left.vertical),
+        value: Number(high(right), "length")
+      }];
       for (o in right.openings) try offset(plan, changes, o.id, o.along * 1.0 + left.length);
       final panel = right.panelBreak;
       if (panel != null) try offset(plan, changes, panel.id, panel.along * 1.0 + left.length);

@@ -10,12 +10,13 @@ function main():Void {
     if (custom) args.shift();
     if (args.length < (custom ? 2 : 1) || args.length > (custom ? 3 : 2))
       throw new Exception("Usage: --costs [--prices catalogue.tsv] baseline.hxd [variant.hxd]");
-    final prices = HousingPrices.parse(custom ? std.fs.Files.readText(args.shift() ?? "").unwrap() : HousingPrices.defaults()).unwrap();
+    final prices = HousingPrices.parse(custom
+      ? std.fs.Files.readText(args.shift() ?? "").unwrap() : HousingPrices.defaults()).unwrap();
     function load(path:String):HousingMeasures
       return HousingMeasures.read(archkit.Plan.load(std.fs.Files.readText(path).unwrap()).unwrap()).unwrap();
     final base = load(args[0]);
     final current = args.length == 1 ? base : load(args[1]);
-    print(new HousingCost(current,prices).csv(base));
+    print(new HousingCost(current, prices).csv(base));
     return;
   }
   final fitout = args.remove("--fitout");
@@ -79,7 +80,7 @@ function main():Void {
     return;
   }
   final building = plan.building;
-  print(detail ? framingkit.RaftDetail.svg(new framingkit.ResolvedFraming(building),wall ?? "") :
-    takeoff ? framingkit.WallSheathing.takeoff(building) : machining
+  print(detail ? framingkit.RaftDetail.svg(new framingkit.ResolvedFraming(building), wall ?? "") : takeoff
+    ? framingkit.WallSheathing.takeoff(building) : machining
     ? framingkit.SteelFraming.machiningSchedule(building) : framingkit.SteelFraming.cutList(building));
 }

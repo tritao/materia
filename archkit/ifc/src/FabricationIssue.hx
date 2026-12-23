@@ -41,19 +41,22 @@ class FabricationIssue {
       "material-takeoff.csv",
       "building.ifc"
     ];
-    if (framing.bearings.length > 0 || framing.anchors.length > 0 || framing.floors.exists(f -> f.foundations.length > 0)) {
-      Files.writeText(dir.path.join("anchors.csv"),framingkit.BaseAnchor.report(framing.anchors,framing.floors,framing.bearings)).unwrap();
+    if (framing.bearings.length > 0 || framing.anchors.length > 0
+      || framing.floors.exists(f -> f.foundations.length > 0)) {
+      Files.writeText(dir.path.join("anchors.csv"),
+        framingkit.BaseAnchor.report(framing.anchors, framing.floors, framing.bearings)).unwrap();
       command.push("anchors.csv");
     }
     if (framing.dowels.length > 0) {
-      Files.writeText(dir.path.join("dowels.csv"),framingkit.ConcreteJoint.report(framing.dowels)).unwrap();
+      Files.writeText(dir.path.join("dowels.csv"), framingkit.ConcreteJoint.report(framing.dowels)).unwrap();
       command.push("dowels.csv");
     }
     if (framing.cassettes.length > 0) {
       Files.writeText(dir.path.join("cassettes.csv"), framingkit.RoofCassette.report(framing.cassettes)).unwrap();
       command.push("cassettes.csv");
       if (framing.cassettes.exists(u -> u.cuts.length > 0)) {
-        Files.writeText(dir.path.join("roof-openings.csv"), framingkit.CassetteOpening.report(framing.cassettes)).unwrap();
+        Files.writeText(dir.path.join("roof-openings.csv"),
+          framingkit.CassetteOpening.report(framing.cassettes)).unwrap();
         command.push("roof-openings.csv");
       }
     }

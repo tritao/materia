@@ -14,8 +14,8 @@ struct MaterialRef {
 
   /** Unqualified legacy references resolve locally first. */
   public static function resolve(value:String, local:Bool):MaterialRef {
-    if (value.startsWith("project:")) return new MaterialRef(Project,value.substr(8));
-    if (value.startsWith("catalog:")) return new MaterialRef(Catalog,value.substr(8));
-    return new MaterialRef(local ? Project : Catalog,value);
+    if (value.startsWith("project:")) return new MaterialRef(Project, value.substr(8));
+    if (value.startsWith("catalog:")) return new MaterialRef(Catalog, value.substr(8));
+    return new MaterialRef(local ? Project : Catalog, value);
   }
 }

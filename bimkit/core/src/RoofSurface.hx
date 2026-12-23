@@ -33,12 +33,12 @@ class RoofSurface {
       final a = vertices[face[0]];
       var x = 0.0, y = 0.0, z = 0.0;
       for (i in 2...face.length) {
-        final b = vertices[face[i-1]], c = vertices[face[i]];
-        x += (b.y-a.y)*(c.z-a.z) - (b.z-a.z)*(c.y-a.y);
-        y += (b.z-a.z)*(c.x-a.x) - (b.x-a.x)*(c.z-a.z);
-        z += (b.x-a.x)*(c.y-a.y) - (b.y-a.y)*(c.x-a.x);
+        final b = vertices[face[i - 1]], c = vertices[face[i]];
+        x += (b.y - a.y) * (c.z - a.z) - (b.z - a.z) * (c.y - a.y);
+        y += (b.z - a.z) * (c.x - a.x) - (b.x - a.x) * (c.z - a.z);
+        z += (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
       }
-      area += Math.sqrt(x*x + y*y + z*z) / 2;
+      area += Math.sqrt(x * x + y * y + z * z) / 2;
     }
     return area / 1e6;
   }
@@ -50,48 +50,48 @@ class RoofSurface {
 
   internal static function polygon(panels:RoofPanels):RoofSurface {
     final surface = new RoofSurface(panels);
-    final indices = new Map<String,Int>();
+    final indices = new Map<String, Int>();
     for (face in panels.faces) {
       final ring:Array<Int> = [];
       for (p in face) {
         final key = p.x + "," + p.y;
         final known = indices.get(key);
         if (known == null) {
-          final id = surface.vertex(p.x,p.y,p.z);
-          indices.set(key,id);
+          final id = surface.vertex(p.x, p.y, p.z);
+          indices.set(key, id);
           ring.push(id);
         } else ring.push(known);
       }
       surface.faces.push(ring);
     }
     // A long front can meet several shorter spans at a split event.
-    final owners = new Map<String,{index:Int, face:Int}>();
+    final owners = new Map<String, {index:Int, face:Int}>();
     final points = surface.vertices;
     for (i in 0...surface.faces.length) {
       final face = surface.faces[i];
-      var a = face[face.length-1];
+      var a = face[face.length - 1];
       for (b in face) {
         final p = points[a], q = points[b];
-        final ids = [a,b];
+        final ids = [a, b];
         if (p.x == q.x || p.y == q.y) {
           for (k in 0...points.length) {
             final v = points[k];
-            if (p.x == q.x ? v.x == p.x && (v.y-p.y)*(v.y-q.y) < 0
-                : v.y == p.y && (v.x-p.x)*(v.x-q.x) < 0) ids.push(k);
+            if (p.x == q.x ? v.x == p.x && (v.y - p.y) * (v.y - q.y) < 0
+              : v.y == p.y && (v.x - p.x) * (v.x - q.x) < 0) ids.push(k);
           }
-          ids.sort((u,v) -> std.Comparison.compare(Math.abs(points[u].x-p.x)+Math.abs(points[u].y-p.y),
-            Math.abs(points[v].x-p.x)+Math.abs(points[v].y-p.y)));
+          ids.sort((u, v) -> std.Comparison.compare(Math.abs(points[u].x - p.x) + Math.abs(points[u].y - p.y),
+            Math.abs(points[v].x - p.x) + Math.abs(points[v].y - p.y)));
         }
         for (k in 1...ids.length) {
-          final u = ids[k-1], v = ids[k];
-          final key = u.min(v)+":"+u.max(v);
+          final u = ids[k - 1], v = ids[k];
+          final key = u.min(v) + ":" + u.max(v);
           final idx = owners.get(key);
           if (idx == null) {
-            owners.set(key,{index:surface.edges.length, face:i});
-            surface.edges.push(new RoofEdge(u,v,Perimeter));
+            owners.set(key, {index: surface.edges.length, face: i});
+            surface.edges.push(new RoofEdge(u, v, Perimeter));
           } else {
             final kind = fold(points, surface.faces[idx.face], face, points[u].z == points[v].z);
-            surface.edges[idx.index] = new RoofEdge(u,v,kind);
+            surface.edges[idx.index] = new RoofEdge(u, v, kind);
           }
         }
         a = b;
@@ -102,12 +102,12 @@ class RoofSurface {
 
   static function fold(points:Array<RoofVertex>, one:Array<Int>, two:Array<Int>, horizontal:Bool):RoofEdgeKind {
     final a = points[one[0]], b = points[one[1]], c = points[one[2]];
-    final det = (b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
-    final dx = ((b.z-a.z)*(c.y-a.y)-(c.z-a.z)*(b.y-a.y))/det;
-    final dy = ((c.z-a.z)*(b.x-a.x)-(b.z-a.z)*(c.x-a.x))/det;
+    final det = (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+    final dx = ((b.z - a.z) * (c.y - a.y) - (c.z - a.z) * (b.y - a.y)) / det;
+    final dy = ((c.z - a.z) * (b.x - a.x) - (b.z - a.z) * (c.x - a.x)) / det;
     for (id in two) {
       final p = points[id];
-      final delta = p.z-a.z-dx*(p.x-a.x)-dy*(p.y-a.y);
+      final delta = p.z - a.z - dx * (p.x - a.x) - dy * (p.y - a.y);
       if (Math.abs(delta) > 1e-7) return delta > 0 ? Valley : horizontal ? Ridge : Hip;
     }
     return Seam;
@@ -115,7 +115,7 @@ class RoofSurface {
 
 
   function vertex(x:Float, y:Float, z:Float):Int {
-    vertices.push({x:x, y:y, z:z});
+    vertices.push({x: x, y: y, z: z});
     return vertices.length - 1;
   }
 
@@ -168,8 +168,8 @@ class RoofSurface {
 
   /** A courtyard or gap between wings splits a cut into multiple paths. */
   public function sections(alongX:Bool, offset:Float):Array<Array<ProfilePoint>> {
-    if (panels != null) return panels.profiles(alongX,offset);
-    final path = section(alongX,offset);
+    if (panels != null) return panels.profiles(alongX, offset);
+    final path = section(alongX, offset);
     return path.length == 0 ? [] : [path];
   }
 
@@ -177,7 +177,7 @@ class RoofSurface {
       cuts coincident with an eave or ridge. */
   public function section(alongX:Bool, offset:Float):Array<ProfilePoint> {
     if (panels != null) {
-      final paths = panels.profiles(alongX,offset);
+      final paths = panels.profiles(alongX, offset);
       if (paths.length > 1) throw new Exception("Split roof cut requires sections()");
       return paths.length == 0 ? [] : paths[0];
     }
@@ -188,7 +188,7 @@ class RoofSurface {
       if (v == w || offset < Math.min(v, w) || offset > Math.max(v, w)) continue;
       final t = (offset - v) / (w - v);
       final u = alongX ? a.x + t * (b.x - a.x) : a.y + t * (b.y - a.y);
-      if (!points.exists(p -> Math.abs(p.u - u) < 1e-7)) points.push({u:u, z:a.z + t * (b.z - a.z)});
+      if (!points.exists(p -> Math.abs(p.u - u) < 1e-7)) points.push({u: u, z: a.z + t * (b.z - a.z)});
     }
     points.sort((a, b) -> a.u < b.u ? -1 : a.u > b.u ? 1 : 0);
     return points;

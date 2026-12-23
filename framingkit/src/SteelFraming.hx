@@ -5,6 +5,7 @@ import bimkit.core.Wall;
 import bimkit.core.WallContribution;
 import bimkit.core.WallContribution.WallComponent;
 import bimkit.core.WallNetwork;
+import std.text.StringBuilder;
 
 struct CutMember {
   public final component:WallComponent;
@@ -37,13 +38,13 @@ struct CutMember {
 
   /** Mid-flange drilling line. A raking track is placed about its web datum. */
   public function flangeStation(x:Float):Float
-    return (x-component.along)*trackFactor()-trackSlope*component.height/2;
+    return (x - component.along) * trackFactor() - trackSlope * component.height / 2;
 
   public function flangeX(station:Float):Float
-    return component.along+(station+trackSlope*component.height/2)/trackFactor();
+    return component.along + (station + trackSlope * component.height / 2) / trackFactor();
 
   public function flangeZ(station:Float):Float return trackSlope == 0 ? centerZ()
-    : elevation+(station*trackSlope-component.height/2)/trackFactor();
+    : elevation + (station * trackSlope - component.height / 2) / trackFactor();
 
 
   public function trackBottomAt(x:Float):Float return trackSlope == 0 ? component.base
@@ -116,32 +117,34 @@ private struct StudAnchor {
 class SteelFraming implements WallContribution {
   public static inline final ID = "lgs-90";
   public static function preset(wall:Wall):SteelPreset
-    return selectStud(wall.id,wall.assembly,wall.steelPreset,wall.steelTrack);
+    return selectStud(wall.id, wall.assembly, wall.steelPreset, wall.steelTrack);
 
-  static function selectStud(id:String,assembly:bimkit.core.Assembly,key:String,trackName:String):SteelPreset {
+  static function selectStud(id:String, assembly:bimkit.core.Assembly, key:String, trackName:String):SteelPreset {
     final core = assembly.coreThickness;
-    final guide = SteelPreset.catalog().find(p -> !p.lipped() &&
-      (trackName != "" ? p.profile == trackName : core == p.web));
+    final guide = SteelPreset.catalog().find(p -> !p.lipped()
+      && (trackName != "" ? p.profile == trackName : core == p.web));
     final selected = key == "" && guide == null && core == 0 ? SteelPreset.DEFAULT
-      : SteelPreset.studs().find(p -> key != "" ? p.profile == key :
-        guide != null ? SteelPreset.compatible(p,guide) : p.web == core);
+      : SteelPreset.studs().find(p -> key != "" ? p.profile == key : guide != null ? SteelPreset.compatible(p,
+      guide) : p.web == core);
     if (selected == null) throw new Exception('Unknown steel framing preset "$key" on wall #${id}');
     if (assembly.wallContribution != ID)
       throw new Exception('Steel framing settings on wall #${id} need the $ID contribution');
-    if (core != 0 && core != selected.web && !SteelPreset.catalog().exists(p -> p.web == core && SteelPreset.compatible(selected,p)))
+    if (core != 0 && core != selected.web
+      && !SteelPreset.catalog().exists(p -> p.web == core && SteelPreset.compatible(selected, p)))
       throw new Exception('Wall #${id} needs a ${selected.web} mm steel core for ${selected.profile}');
     return selected;
   }
 
   public static function track(wall:Wall):SteelPreset
-    return selectTrack(wall.id,wall.assembly,wall.steelPreset,wall.steelTrack);
+    return selectTrack(wall.id, wall.assembly, wall.steelPreset, wall.steelTrack);
 
-  public static function selectTrack(id:String,assembly:bimkit.core.Assembly,profile:String,trackName:String):SteelPreset {
-    final stud = selectStud(id,assembly,profile,trackName), core = assembly.coreThickness;
-    final matching = SteelPreset.catalog().find(p -> p.web == core && SteelPreset.compatible(stud,p));
+  public static function selectTrack(id:String, assembly:bimkit.core.Assembly, profile:String,
+      trackName:String):SteelPreset {
+    final stud = selectStud(id, assembly, profile, trackName), core = assembly.coreThickness;
+    final matching = SteelPreset.catalog().find(p -> p.web == core && SteelPreset.compatible(stud, p));
     final key = trackName != "" ? trackName : matching?.profile ?? stud.profile;
     final section = SteelPreset.catalog().find(s -> s.profile == key);
-    if (section == null || !SteelPreset.compatible(stud,section))
+    if (section == null || !SteelPreset.compatible(stud, section))
       throw new Exception('Incompatible stud ${stud.profile} and track "$key" on wall #${id}');
     if ((core > 0 && section.web != core) || section.web > assembly.thickness)
       throw new Exception('Wall #${id} is too small for ${section.profile} framing or has a different core depth');
@@ -149,7 +152,7 @@ class SteelFraming implements WallContribution {
   }
 
   /** Keep a full flange clearance at the far anchor and split an oversized last bay. */
-  public static function intermediate(distance:Float, spacing:Float, flange:Float, add:(Float, String)->Void):Void {
+  public static function intermediate(distance:Float, spacing:Float, flange:Float, add:(Float, String) -> Void):Void {
     final slots = Math.floor(distance / spacing) + (distance % spacing >= 2 * flange ? 1 : 0);
     for (slot in 1...slots) add(slot * spacing, '${slot}');
     final last = slots > 1 ? (slots - 1) * spacing : 0;
@@ -174,7 +177,7 @@ class SteelFraming implements WallContribution {
       for (peer in node.contacts) if (peer.wall.vertical != wall.vertical && peer.wall.assembly.wallContribution == ID)
         // Enclose the host track as well as its studs. A nested U track
         // projects past the stud face at both the sill and the head.
-        core = Math.max(core,track(peer.wall).web/2);
+        core = Math.max(core, track(peer.wall).web / 2);
       if (core == 0) continue;
       final trim = along == 0 ? wall.startTrim : wall.endTrim;
       // Corner framing meets the peer's steel face even when its finish is
@@ -186,12 +189,13 @@ class SteelFraming implements WallContribution {
     return {start: start, end: end};
   }
 
-  public static function members(wall:Wall, storey:Storey, ?network:WallNetwork, ?head:SteelRoofHead, junctions:Bool = false):Array<CutMember> {
+  public static function members(wall:Wall, storey:Storey, ?network:WallNetwork, ?head:SteelRoofHead,
+      junctions:Bool = false):Array<CutMember> {
     var parts:Array<CutMember> = [];
     if (wall.assembly.wallContribution != ID && wall.steelPreset == "") return parts;
     final system = preset(wall), rail = track(wall);
     final web = system.web, flange = system.flange, thickness = system.thickness, spacing = wall.studSpacing;
-    if (spacing < 2*flange) throw new Exception('Stud spacing on #${wall.id} must allow two flanges');
+    if (spacing < 2 * flange) throw new Exception('Stud spacing on #${wall.id} must allow two flanges');
     final extension = frameExtensions(wall, storey, network);
     final span = wall.span() + extension.start + extension.end;
     final roofRidge = head?.ridge;
@@ -248,45 +252,47 @@ class SteelFraming implements WallContribution {
     openings.sort((a, b) -> a.along - b.along);
     final anchors = [new StudAnchor(0, "end-start", "End stud", false)];
     final liner = wall.assembly.openingLiner?.thickness ?? 0;
-    final jackTops:Map<String,Float> = [];
+    final jackTops:Map<String, Float> = [];
     var floorStart = 0.0;
     for (opening in openings) {
       final left = opening.along - wall.startTrim + extension.start - liner;
       final right = left + opening.width + 2 * liner;
       final top = opening.sill + opening.height + liner;
       final reinforced = opening.steelReinforced;
-      final jamb = reinforced ? 2*flange : flange;
-      final reserve = flange+jamb;
+      final jamb = reinforced ? 2 * flange : flange;
+      final reserve = flange + jamb;
       if (seam != null && boundary >= left - reserve && boundary <= right + reserve)
         throw new Exception('Panel break #${seam.id} overlaps the framing clearance of opening #${opening.id}');
       if (ridge != null && (Math.abs(ridge - left) <= reserve || Math.abs(ridge - right) <= reserve))
         throw new Exception('Opening #${opening.id} needs more clearance between its jambs and the roof ridge');
       if (left - jamb < anchors[anchors.length - 1].along + flange || right + jamb > span - flange
-        || top + flange > height - thickness || (opening.cutBase() > 0 && opening.cutBase() - liner < flange + thickness))
+        || top + flange > height - thickness
+        || (opening.cutBase() > 0 && opening.cutBase() - liner < flange + thickness))
         throw new Exception('Opening #${opening.id} has insufficient edge clearance for $ID');
       final id = opening.id;
       final trackLength = opening.width + 2 * (flange + liner);
       if (reinforced) {
-        if (top + 3*flange+10 > height || (opening.cutBase() > 0 && opening.cutBase()-liner < 3*flange+10))
+        if (top + 3 * flange + 10 > height || (opening.cutBase() > 0 && opening.cutBase() - liner < 3 * flange + 10))
           throw new Exception('Opening #$id needs clearance for doubled tracks and cripple ends');
-        anchors.push(new StudAnchor(left-2*flange,id+"/king-start","Start king stud",true));
-        anchors.push(new StudAnchor(left-flange,id+"/jack-start","Start jack stud",false));
-        anchors.push(new StudAnchor(right,id+"/jack-end","End jack stud",true));
-        anchors.push(new StudAnchor(right+flange,id+"/king-end","End king stud",false));
-        final joint = top+flange;
-        jackTops.set(id+"/jack-start",joint-thickness);
-        jackTops.set(id+"/jack-end",joint-thickness);
-        member(id+"/header-seat","Header bearing channel",left-flange,joint,trackLength,"header-seat",true);
-        member(id+"/header","Upper header channel",left-flange,joint,trackLength,"header",false);
+        anchors.push(new StudAnchor(left - 2 * flange, id + "/king-start", "Start king stud", true));
+        anchors.push(new StudAnchor(left - flange, id + "/jack-start", "Start jack stud", false));
+        anchors.push(new StudAnchor(right, id + "/jack-end", "End jack stud", true));
+        anchors.push(new StudAnchor(right + flange, id + "/king-end", "End king stud", false));
+        final joint = top + flange;
+        jackTops.set(id + "/jack-start", joint - thickness);
+        jackTops.set(id + "/jack-end", joint - thickness);
+        member(id + "/header-seat", "Header bearing channel", left - flange, joint, trackLength, "header-seat", true);
+        member(id + "/header", "Upper header channel", left - flange, joint, trackLength, "header", false);
       } else {
         anchors.push(new StudAnchor(left - flange, id + "/jamb-start", "Start jamb", true));
         anchors.push(new StudAnchor(right, id + "/jamb-end", "End jamb", false));
         member(id + "/header", "Header", left - flange, top, trackLength, "header", false);
       }
       if (opening.cutBase() > 0) {
-        final level = opening.cutBase()-liner-(reinforced ? flange : 0);
-        member(id+"/sill","Sill",left-flange,level,trackLength,"sill",true);
-        if (reinforced) member(id+"/sill-cap","Upper sill channel",left+4,level,right-left-8,"sill-cap",false);
+        final level = opening.cutBase() - liner - (reinforced ? flange : 0);
+        member(id + "/sill", "Sill", left - flange, level, trackLength, "sill", true);
+        if (reinforced) member(id + "/sill-cap", "Upper sill channel", left + 4, level, right - left - 8, "sill-cap",
+          false);
       } else {
         member(id + "/bottom-track", "Bottom track", floorStart, 0, left - floorStart, "bottom-track", false);
         floorStart = right;
@@ -308,7 +314,7 @@ class SteelFraming implements WallContribution {
     function stud(anchor:StudAnchor, bayEnd:String):Void {
       final jack = jackTops.get(anchor.id);
       if (jack != null) {
-        append(anchor.id,anchor.label,anchor.along,thickness,jack-thickness,"stud",anchor.flipped,bayEnd);
+        append(anchor.id, anchor.label, anchor.along, thickness, jack - thickness, "stud", anchor.flipped, bayEnd);
         return;
       }
       for (opening in openings) {
@@ -318,10 +324,12 @@ class SteelFraming implements WallContribution {
         if (opening.cutBase() > 0)
           member(anchor.id + "/below", "Cripple below opening", anchor.along, thickness,
             opening.cutBase() - liner - 2 * thickness - (opening.steelReinforced ? flange : 0), "stud", anchor.flipped);
-        final clearance = opening.steelReinforced ? flange+thickness : opening.cutBase() == 0 ? 2 * thickness : thickness;
+        final clearance = opening.steelReinforced ? flange + thickness : opening.cutBase() == 0
+          ? 2 * thickness : thickness;
         final studCut = opening.cutBase() == 0 && !opening.steelReinforced ? top + liner : top;
         member(anchor.id + "/above", "Cripple above opening", anchor.along, studCut + clearance,
-          height - studCut - clearance - thickness - (opening.cutBase() == 0 && !opening.steelReinforced ? thickness : 0), "stud", anchor.flipped);
+          height - studCut - clearance - thickness
+          - (opening.cutBase() == 0 && !opening.steelReinforced ? thickness : 0), "stud", anchor.flipped);
         return;
       }
       append(anchor.id, anchor.label, anchor.along, thickness, height - 2 * thickness, "stud", anchor.flipped, bayEnd);
@@ -333,8 +341,8 @@ class SteelFraming implements WallContribution {
       if (i + 1 == anchors.length) break;
       final next = anchors[i + 1];
       final distance = next.along - first.along;
-      intermediate(distance, spacing, flange, (offset, slot) ->
-        stud(new StudAnchor(first.along + offset, first.id + "/stud/" + slot, "Stud", false), next.id));
+      intermediate(distance, spacing, flange, (offset,
+        slot) -> stud(new StudAnchor(first.along + offset, first.id + "/stud/" + slot, "Stud", false), next.id));
     }
     function checkPlacement(label:String, x:Float, occupied:Array<CutMember>):Void {
       final finish = x + flange;
@@ -392,55 +400,62 @@ class SteelFraming implements WallContribution {
     }
     // Keep individual shop-panel generation independent of assembly hardware.
     if (junctions && network != null) for (node in network.along(wall.id)) {
-      if ((node.kind != Tee && node.kind != Cross) || !node.contacts.exists(c -> c.wall.id == wall.id && c.through())) continue;
+      if ((node.kind != Tee && node.kind != Cross)
+        || !node.contacts.exists(c -> c.wall.id == wall.id && c.through())) continue;
       final branches = node.contacts.filter(c -> !c.through() && c.wall.vertical != wall.vertical
         && c.wall.assembly.wallContribution == ID);
       if (branches.length == 0) continue;
       final branch = branches[0];
-      final center = (wall.vertical ? node.y-wall.bottom() : node.x-wall.left());
-      var limit = preset(branch.wall).web/2-Math.max(12,branch.wall.fastening?.edgeDistance ?? 8);
-      for (other in branches) limit = Math.min(limit,preset(other.wall).web/2-Math.max(12,other.wall.fastening?.edgeDistance ?? 8));
-      if (parts.exists(m -> m.role == "stud" && Math.abs(m.centerX()-center)<=limit
-          && m.component.base == thickness && m.length == height-2*thickness)) continue;
+      final center = (wall.vertical ? node.y - wall.bottom() : node.x - wall.left());
+      var limit = preset(branch.wall).web / 2 - Math.max(12, branch.wall.fastening?.edgeDistance ?? 8);
+      for (other in branches) limit = Math.min(limit,
+        preset(other.wall).web / 2 - Math.max(12, other.wall.fastening?.edgeDistance ?? 8));
+      if (parts.exists(m -> m.role == "stud" && Math.abs(m.centerX() - center) <= limit
+        && m.component.base == thickness && m.length == height - 2 * thickness)) continue;
       // Try the centre first, then either side of the branch web. Leave
       // room for the 5% lip-notch overrun on adjacent studs.
-      for (k in 0...2*Math.floor(limit)+1) {
-        final x = center+extension.start-flange/2+(k%2 == 0 ? 1 : -1)*Math.ceil(k/2);
-        if (x < 0 || x+flange > span || (split && x < boundary && x+flange > boundary)) continue;
-        if (openings.exists(o -> x < o.along-wall.startTrim+extension.start+o.width+liner
-          && x+flange > o.along-wall.startTrim+extension.start-liner)) continue;
-        if (parts.exists(m -> m.role == "stud" && Math.abs(m.centerX()+extension.start-x-flange/2)<flange*1.05)) continue;
-        member("tee/"+branch.wall.id,"Tee backing stud",x,thickness,height-2*thickness,"stud",false);
+      for (k in 0...2 * Math.floor(limit) + 1) {
+        final x = center + extension.start - flange / 2 + (k % 2 == 0 ? 1 : -1) * Math.ceil(k / 2);
+        if (x < 0 || x + flange > span || (split && x < boundary && x + flange > boundary)) continue;
+        if (openings.exists(o -> x < o.along - wall.startTrim + extension.start + o.width + liner
+          && x + flange > o.along - wall.startTrim + extension.start - liner)) continue;
+        if (parts.exists(m -> m.role == "stud"
+          && Math.abs(m.centerX() + extension.start - x - flange / 2) < flange * 1.05)) continue;
+        member("tee/" + branch.wall.id, "Tee backing stud", x, thickness, height - 2 * thickness, "stud", false);
         break;
       }
     }
-    return head == null || (head.slope == 0 && head.ridge == null) ? parts : [for (piece in parts) head.fit(piece, thickness, wall)];
+    return head == null
+      || (head.slope == 0 && head.ridge == null) ? parts : [for (piece in parts) head.fit(piece, thickness, wall)];
   }
 
   static function shopColumns(building:bimkit.core.Building):Bool
     return building.storeys.exists(l -> l.horizontalPanels().exists(p -> p.turned || p.frameCuts.length > 0));
 
-  static function shopFields(panel:Null<bimkit.core.Slab>,member:CutMember):String
-    return panel == null ? ",," : (panel.turned ? ",x," : ",y,")+quote(member.component.label);
+  static function shopFields(panel:Null<bimkit.core.Slab>, member:CutMember):String
+    return panel == null ? ",," : (panel.turned ? ",x," : ",y,") + quote(member.component.label);
 
   public static function cutList(building:bimkit.core.Building, ?resolved:ResolvedFraming):String {
     if (resolved == null && ResolvedFraming.connected(building))
-      return cutList(building,new ResolvedFraming(building));
+      return cutList(building, new ResolvedFraming(building));
     if (resolved != null) resolved.requireSnapshot(building);
-    final csv = new StringBuf();
+    final csv = new StringBuilder();
     final ridge = ResolvedFraming.connected(building);
     final shop = shopColumns(building);
-    csv.add("storey,wall,member,profile,length_mm" + (shop ? ",joist_axis,frame_detail" : "") + ",mark,panel,bay_end" + (ridge ? ",strip_width_mm,edge_bevel_deg,fold_inside_deg" : "") + "\n");
+    csv.append("storey,wall,member,profile,length_mm" + (shop ? ",joist_axis,frame_detail" : "") + ",mark,panel,bay_end"
+      + (ridge ? ",strip_width_mm,edge_bevel_deg,fold_inside_deg" : "") + "\n");
     function row(storey:String, host:String, member:CutMember, ?panel:bimkit.core.Slab):Void
-      csv.add('${quote(storey)},${quote(host)},${quote(member.component.id)},${member.profile},${member.length}'
-        + (shop ? shopFields(panel,member) : "") + ',${quote(member.mark())},${quote(member.panel)},${quote(member.bayEnd)}'
-        + ridgeColumns(member,ridge) + "\n");
+      csv.append('${quote(storey)},${quote(host)},${quote(member.component.id)},${member.profile},${member.length}'
+        + (shop ? shopFields(panel, member) : "")
+        + ',${quote(member.mark())},${quote(member.panel)},${quote(member.bayEnd)}'
+        + ridgeColumns(member, ridge) + "\n");
     if (resolved == null) {
-      for (storey in building.storeys) for (wall in storey.walls) for (member in members(wall, storey, head: SteelRoofHead.resolve(building, wall, storey)))
+      for (storey in building.storeys) for (wall in storey.walls) for (member in members(wall, storey,
+        head: SteelRoofHead.resolve(building, wall, storey)))
         row(storey.id, wall.id, member);
     } else for (wall in resolved.walls) for (entry in wall.schedule) row(wall.storey.id, wall.wall.id, entry.member);
     for (floor in resolved == null ? ResolvedFraming.resolveFloors(building) : resolved.floors)
-      for (entry in floor.schedule) row(floor.storey.id, floor.panel.id, entry.member,floor.panel);
+      for (entry in floor.schedule) row(floor.storey.id, floor.panel.id, entry.member, floor.panel);
     for (unit in resolved == null ? ResolvedFraming.resolveCassettes(building) : resolved.cassettes)
       for (entry in unit.schedule) row(unit.roof.spec.level, unit.id, entry.member);
     return csv.toString();
@@ -450,7 +465,8 @@ class SteelFraming implements WallContribution {
       ?network:WallNetwork, ?head:SteelRoofHead, junctions:Bool = false):Array<FramingMachining.MemberSchedule> {
     if (wall.assembly.wallContribution != ID && wall.steelPreset == "" && wall.machining == null) return [];
     final system = preset(wall);
-    final schedule = FramingMachining.resolve(members(wall, storey, network, head, junctions), system.flange, system.thickness);
+    final schedule = FramingMachining.resolve(members(wall, storey, network, head, junctions), system.flange,
+      system.thickness);
     final program = wall.machining;
     if (program != null) FramingMachining.applyAuthored(schedule, wall, program, system.flange);
     return schedule;
@@ -471,44 +487,52 @@ class SteelFraming implements WallContribution {
 
   public static function machiningSchedule(building:bimkit.core.Building, ?resolved:ResolvedFraming):String {
     if (resolved != null) resolved.requireSnapshot(building);
-    final csv = new StringBuf();
-    final lattice = LatticeJoist.present(building) || building.storeys.exists(l -> l.walls.exists(w -> w.bracing?.active() == true));
+    final csv = new StringBuilder();
+    final lattice = LatticeJoist.present(building)
+      || building.storeys.exists(l -> l.walls.exists(w -> w.bracing?.active() == true));
     if (resolved == null && ResolvedFraming.connected(building))
-      return machiningSchedule(building,new ResolvedFraming(building));
+      return machiningSchedule(building, new ResolvedFraming(building));
     final ridge = ResolvedFraming.connected(building);
     final shop = shopColumns(building);
-    csv.add("storey,wall,member,profile,role,length_mm,along_mm,elevation_mm,flipped,operation,station_mm,"
-      + "operation_length_mm,diameter_mm,step_mm,lead_mm,reversed" + (shop ? ",joist_axis,frame_detail" : "") + ",mark,panel,bay_end,track_angle_deg,head_angle_deg"
-      + (lattice ? ",offset_y_mm,brace_run_mm,brace_rise_mm" : "") + (ridge ? ",strip_width_mm,edge_bevel_deg,fold_inside_deg,fastener,bore_y_mm,bore_z_mm,axis_y,axis_z,seat_diameter_mm,seat_depth_mm,bore_x_mm,axis_x" : "") + "\n");
+    csv.append("storey,wall,member,profile,role,length_mm,along_mm,elevation_mm,flipped,operation,station_mm,"
+      + "operation_length_mm,diameter_mm,step_mm,lead_mm,reversed" + (shop ? ",joist_axis,frame_detail" : "")
+      + ",mark,panel,bay_end,track_angle_deg,head_angle_deg"
+      + (lattice ? ",offset_y_mm,brace_run_mm,brace_rise_mm" : "") + (ridge
+      ? ",strip_width_mm,edge_bevel_deg,fold_inside_deg,fastener,bore_y_mm,bore_z_mm,axis_y,axis_z,seat_diameter_mm,seat_depth_mm,bore_x_mm,axis_x"
+      : "") + "\n");
     function row(storey:String, host:String, entry:FramingMachining.MemberSchedule, ?panel:bimkit.core.Slab):Void {
       final member = entry.member;
       final line = member.strap;
       final origin = line?.x ?? member.component.along;
       final prefix = '${quote(storey)},${quote(host)},${quote(member.component.id)},${member.profile}'
         + ',${member.role},${member.length},$origin,${member.elevation},${member.flipped}';
-      final reference = (shop ? shopFields(panel,member).substr(1)+"," : "") + quote(member.mark()) + "," + quote(member.panel) + "," + quote(member.bayEnd)
+      final reference = (shop ? shopFields(panel, member).substr(1) + "," : "") + quote(member.mark()) + ","
+        + quote(member.panel) + "," + quote(member.bayEnd)
         + ',${Math.atan(member.trackSlope) * 180 / Math.PI},${Math.atan(member.headSlope) * 180 / Math.PI}'
-        + (!lattice ? "" : line != null ? ',${member.component.offset},${line.dx*member.length},${line.dz*member.length}' : !member.lattice ? ",,," : "," + member.component.offset
-          + (member.braceRise == 0 ? ",," : ',${member.braceRun()},${member.braceRise}')) + ridgeColumns(member,ridge);
+        + (!lattice ? "" : line != null
+        ? ',${member.component.offset},${line.dx*member.length},${line.dz*member.length}' : !member.lattice
+        ? ",,," : "," + member.component.offset
+        + (member.braceRise == 0 ? ",," : ',${member.braceRun()},${member.braceRise}')) + ridgeColumns(member, ridge);
       final empty = ridge ? ",,,,,,,,," : "";
       final forming = formingOperation(member);
-      if (forming != "") csv.add(prefix + ',$forming,0,${member.length},,,,,${reference}${empty}\n');
-      else if (entry.operations.length == 0) csv.add(prefix + ',,,,,,,,$reference$empty\n');
+      if (forming != "") csv.append(prefix + ',$forming,0,${member.length},,,,,${reference}${empty}\n');
+      else if (entry.operations.length == 0) csv.append(prefix + ',,,,,,,,$reference$empty\n');
       for (op in entry.operations) {
         final kind:String = op.kind;
         final b = op.bore;
         final bore = b == null ? empty : ',${quote(b.id)},${b.y},${b.z},${b.dy},${b.dz}'
           + (b.seat == 0 ? ",," : ',${2*b.seatRadius},${Math.abs(b.seat)}') + ',${b.x},${b.dx}';
-        csv.add(prefix + ',$kind,${op.station},${number(op.length)},${number(op.diameter)},'
+        csv.append(prefix + ',$kind,${op.station},${number(op.length)},${number(op.diameter)},'
           + '${number(op.step)},${number(op.lead)},${op.reversed},$reference$bore\n');
       }
     }
     if (resolved == null) {
-      for (storey in building.storeys) for (wall in storey.walls) for (entry in machining(wall, storey, head: SteelRoofHead.resolve(building, wall, storey)))
+      for (storey in building.storeys) for (wall in storey.walls) for (entry in machining(wall, storey,
+        head: SteelRoofHead.resolve(building, wall, storey)))
         row(storey.id, wall.id, entry);
     } else for (wall in resolved.walls) for (entry in wall.schedule) row(wall.storey.id, wall.wall.id, entry);
     for (floor in resolved == null ? ResolvedFraming.resolveFloors(building) : resolved.floors)
-      for (entry in floor.schedule) row(floor.storey.id, floor.panel.id, entry,floor.panel);
+      for (entry in floor.schedule) row(floor.storey.id, floor.panel.id, entry, floor.panel);
     for (unit in resolved == null ? ResolvedFraming.resolveCassettes(building) : resolved.cassettes)
       for (entry in unit.schedule) row(unit.roof.spec.level, unit.id, entry);
     return csv.toString();

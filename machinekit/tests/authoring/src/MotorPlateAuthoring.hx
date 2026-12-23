@@ -6,9 +6,9 @@ import machinekit.authoring.RecipeContract;
 import machinekit.authoring.RecipeDocument;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentValues;
-import machinekit.motion.NemaStepper;
 import machinekit.document.MachineKitDocuments;
 import machinekit.document.MachineKitRecipes;
+import machinekit.motion.NemaStepper;
 
 /** Exercise the existing recipe and CAD document without a second parameter resolver. */
 class MotorPlateAuthoring {
@@ -51,11 +51,11 @@ class MotorPlateAuthoring {
       default: false;
     }, "Catalog provenance unavailable");
     var rejected = false;
-    try designation.validate(Token("unknown-model")) catch (_:Dynamic) rejected = true;
+    try designation.validate(Token("unknown-model")) catch (_:Exception) rejected = true;
     check(rejected, "Unknown catalog designation accepted");
   }
 
-  static function occurrence(doc:Document,id:String):InstanceElement {
+  static function occurrence(doc:Document, id:String):InstanceElement {
     for (element in doc.allElements()) if (element.kind == "instance") {
       final instance:InstanceElement = cast element;
       final property = instance.property("machinekit.occurrence");
@@ -66,118 +66,122 @@ class MotorPlateAuthoring {
 
   static function additionalContracts():Void {
     function twoParts(type:machinekit.component.ComponentType):RecipeDocument {
-      final source = 'components "${type.id}" { version = ${type.generatorVersion}
+      final source =
+        'components "${type.id}" { version = ${type.generatorVersion}
         componentType "Standard" #a {}
         component "Part" #b { type = "a" }
       }';
-      return RecipeDocument.load(RecipeContract.compile(type).unwrap(),source).unwrap();
+      return RecipeDocument.load(RecipeContract.compile(type).unwrap(), source).unwrap();
     }
     final bolt = twoParts(machinekit.standard.HexFlangeBolt.recipeType());
-    final size = bolt.inspect("b","size").unwrap();
+    final size = bolt.inspect("b", "size").unwrap();
     check(size.spec.hints.catalog && size.spec.hints.choices.contains("M6") && size.value.match(Text("M6")),
       "Catalog designation flattened to a choice");
-    check(bolt.edit("a",["size" => Text("absent")]).isErr(), "Unknown bolt size accepted");
+    check(bolt.edit("a", ["size" => Text("absent")]).isErr(), "Unknown bolt size accepted");
 
     final finger = twoParts(machinekit.robotics.ParallelGripperFinger.recipeType());
-    check(finger.inspect("b","fingerWidth").unwrap().value.match(Nil), "Missing optional default");
-    final zero = finger.edit("b",["fingerWidth" => Number(0,"length")]).unwrap();
-    check(zero.inspect("b","fingerWidth").unwrap().value.match(Number(0,"length")), "Zero flattened to null");
-    final explicit = zero.edit("b",["fingerWidth" => Nil]).unwrap();
-    final restored = RecipeDocument.load(explicit.binding,explicit.document.source).unwrap();
-    check(restored.inspect("b","fingerWidth").unwrap().canReset, "Lost explicit null");
-    final reset = restored.reset("b","fingerWidth").unwrap();
-    check(reset.inspect("b","fingerWidth").unwrap().source.match(Inherited("a")), "Missing inherited null");
+    check(finger.inspect("b", "fingerWidth").unwrap().value.match(Nil), "Missing optional default");
+    final zero = finger.edit("b", ["fingerWidth" => Number(0, "length")]).unwrap();
+    check(zero.inspect("b", "fingerWidth").unwrap().value.match(Number(0, "length")), "Zero flattened to null");
+    final explicit = zero.edit("b", ["fingerWidth" => Nil]).unwrap();
+    final restored = RecipeDocument.load(explicit.binding, explicit.document.source).unwrap();
+    check(restored.inspect("b", "fingerWidth").unwrap().canReset, "Lost explicit null");
+    final reset = restored.reset("b", "fingerWidth").unwrap();
+    check(reset.inspect("b", "fingerWidth").unwrap().source.match(Inherited("a")), "Missing inherited null");
   }
 
   static function authoredPlates():Void {
     final recipe = MotorPlate.recipeType();
     final binding = RecipeContract.compile(recipe).unwrap();
     final source = Embed.text("../motor-plates.hxd");
-    final original = RecipeDocument.load(binding,source).unwrap();
-    check(original.inspect("a1","thickness").unwrap().source.match(SchemaDefault), "Expected recipe default");
-    check(original.inspect("c1","margin").unwrap().formula, "Inherited formula not reported");
-    check(original.inspect("c1","motor").unwrap().spec.hints.choices.contains("17HS19-1684S1"), "Missing motor choice");
-    check(original.inspect("c1","detail").isErr(), "CAD detail leaked into mechanical configuration");
-    check(original.edit("a1",["margin" => Number(20,"length")]).isErr(), "Overwrote formula");
-    check(original.edit("a1",["railSpacing" => Number(30,"length")]).isErr(), "Invalid profile published");
-    check(original.edit("a1",["thickness" => Number(0,"length")]).isErr(), "Zero thickness accepted");
-    check(original.edit("a1",["thickness" => Number(8,"")]).isErr(), "Unitless thickness accepted");
-    check(RecipeDocument.load(binding,source.replace("version = 1","version = 2")).isErr(), "Version mismatch accepted");
-    check(RecipeDocument.load(binding,source.replace('type = "a1"','type = "ff"')).isErr(), "Dangling reference accepted");
+    final original = RecipeDocument.load(binding, source).unwrap();
+    check(original.inspect("a1", "thickness").unwrap().source.match(SchemaDefault), "Expected recipe default");
+    check(original.inspect("c1", "margin").unwrap().formula, "Inherited formula not reported");
+    check(original.inspect("c1", "motor").unwrap().spec.hints.choices.contains("17HS19-1684S1"),
+      "Missing motor choice");
+    check(original.inspect("c1", "detail").isErr(), "CAD detail leaked into mechanical configuration");
+    check(original.edit("a1", ["margin" => Number(20, "length")]).isErr(), "Overwrote formula");
+    check(original.edit("a1", ["railSpacing" => Number(30, "length")]).isErr(), "Invalid profile published");
+    check(original.edit("a1", ["thickness" => Number(0, "length")]).isErr(), "Zero thickness accepted");
+    check(original.edit("a1", ["thickness" => Number(8, "")]).isErr(), "Unitless thickness accepted");
+    check(RecipeDocument.load(binding, source.replace("version = 1", "version = 2")).isErr(),
+      "Version mismatch accepted");
+    check(RecipeDocument.load(binding, source.replace('type = "a1"', 'type = "ff"')).isErr(),
+      "Dangling reference accepted");
 
-    final plain = RecipeDocument.load(binding,source.replace("5mm + 5mm","10mm")).unwrap();
-    final mounting:Map<String,std.expression.Value> = [
-      "profileSystem" => Text("TSLOT-30-SLOT8"), "railSpacing" => Number(90,"length"),
-      "alongPitch" => Number(40,"length"), "profileHoleDiameter" => Number(6,"length")
+    final plain = RecipeDocument.load(binding, source.replace("5mm + 5mm", "10mm")).unwrap();
+    final mounting:Map<String, std.expression.Value> = [
+      "profileSystem" => Text("TSLOT-30-SLOT8"), "railSpacing" => Number(90, "length"),
+      "alongPitch" => Number(40, "length"), "profileHoleDiameter" => Number(6, "length")
     ];
-    check(plain.edit("a1",mounting).isErr(), "Profile should not fit a plate with the default margin");
-    mounting.set("margin",Number(35,"length"));
-    final mounted = plain.edit("a1",mounting).unwrap();
+    check(plain.edit("a1", mounting).isErr(), "Profile should not fit a plate with the default margin");
+    mounting.set("margin", Number(35, "length"));
+    final mounted = plain.edit("a1", mounting).unwrap();
     check(mounted.values("c1").unwrap().number("railSpacing") == 90, "Coupled edit was not atomic");
-    final formula = RecipeDocument.load(binding,source.replace('margin = 5mm + 5mm',
+    final formula = RecipeDocument.load(binding, source.replace('margin = 5mm + 5mm',
       'margin = 5mm + 5mm thickness = 4mm + 4mm')).unwrap();
     check(formula.values("c1").unwrap().number("thickness") == 8
-      && formula.reset("a1","thickness").isErr(), "Formula was reset as a literal");
-    final pinnedType = original.edit("a1",["thickness" => Number(6,"length")]).unwrap();
-    final reloaded = RecipeDocument.load(binding,pinnedType.document.source).unwrap();
-    check(reloaded.inspect("a1","thickness").unwrap().source.match(Authored), "Lost equal type pin");
-    check(reloaded.reset("a1","thickness").unwrap().inspect("a1","thickness").unwrap().source.match(SchemaDefault),
+      && formula.reset("a1", "thickness").isErr(), "Formula was reset as a literal");
+    final pinnedType = original.edit("a1", ["thickness" => Number(6, "length")]).unwrap();
+    final reloaded = RecipeDocument.load(binding, pinnedType.document.source).unwrap();
+    check(reloaded.inspect("a1", "thickness").unwrap().source.match(Authored), "Lost equal type pin");
+    check(reloaded.reset("a1", "thickness").unwrap().inspect("a1", "thickness").unwrap().source.match(SchemaDefault),
       "Type reset failed");
-    final pinned = reloaded.edit("c2",["thickness" => Number(6,"length")]).unwrap();
-    final changed = pinned.edit("a1",["thickness" => Number(8,"length")]).unwrap();
-    final next = RecipeDocument.load(binding,changed.document.source).unwrap();
+    final pinned = reloaded.edit("c2", ["thickness" => Number(6, "length")]).unwrap();
+    final changed = pinned.edit("a1", ["thickness" => Number(8, "length")]).unwrap();
+    final next = RecipeDocument.load(binding, changed.document.source).unwrap();
     check(next.document.source.contains("margin = 5mm + 5mm"), "Changed unrelated expression");
-    check(next.inspect("c1","thickness").unwrap().source.match(Inherited("a1")), "Lost shared link");
-    check(next.inspect("c2","thickness").unwrap().canReset, "Lost explicit local override");
+    check(next.inspect("c1", "thickness").unwrap().source.match(Inherited("a1")), "Lost shared link");
+    check(next.inspect("c2", "thickness").unwrap().canReset, "Lost explicit local override");
     final cad = next.project().unwrap();
     defer cad.close();
-    final left = occurrence(cad,"c1"), right = occurrence(cad,"c2");
-    verifyPlate(left,8);
-    verifyPlate(right,6);
+    final left = occurrence(cad, "c1"), right = occurrence(cad, "c2");
+    verifyPlate(left, 8);
+    verifyPlate(right, 6);
     check(left.shape().volume() > right.shape().volume(), "Thickness did not change volume");
     check(MachineKitDocuments.bom(cad).lines().length == 2, "Expected two authored BOM lines");
 
     // A regenerated export must ignore mutations made to a previous CAD copy.
-    right.setOverride("thickness",7);
+    right.setOverride("thickness", 7);
     check(next.values("c2").unwrap().number("thickness") == 6, "CAD changed the HXD source");
     final restored = next.project().unwrap();
     defer restored.close();
-    verifyPlate(occurrence(restored,"c2"),6);
+    verifyPlate(occurrence(restored, "c2"), 6);
     check(MachineKitDocuments.bom(restored).lines().length == 2, "Regeneration changed BOM identity");
 
-    final reset = next.reset("c2","thickness").unwrap();
-    final reopened = RecipeDocument.load(binding,reset.document.source).unwrap();
-    check(!reopened.inspect("c2","thickness").unwrap().canReset, "Reset resurrected a local field");
+    final reset = next.reset("c2", "thickness").unwrap();
+    final reopened = RecipeDocument.load(binding, reset.document.source).unwrap();
+    check(!reopened.inspect("c2", "thickness").unwrap().canReset, "Reset resurrected a local field");
     final rebuilt = reopened.project().unwrap();
     defer rebuilt.close();
-    verifyPlate(occurrence(rebuilt,"c2"),8);
+    verifyPlate(occurrence(rebuilt, "c2"), 8);
     check(MachineKitDocuments.bom(rebuilt).lines().length == 1, "Reset did not merge BOM lines");
     check(original.document.source == source && next.values("c2").unwrap().number("thickness") == 6,
       "Candidate mutated an earlier snapshot");
     println("HXD MotorPlate projection passed");
   }
 
-  static function verifyStack(doc:Document,lower:Float,upper:Float):Void {
-    final base = occurrence(doc,"c1");
-    final top = occurrence(doc,"c2");
+  static function verifyStack(doc:Document, lower:Float, upper:Float):Void {
+    final base = occurrence(doc, "c1");
+    final top = occurrence(doc, "c2");
     final pose = doc.worldPlacement(base).location.plane;
     check(Math.abs(pose.origin.x - 100) < 1e-6 && Math.abs(pose.origin.y + 20) < 1e-6
-      && Math.abs(pose.origin.z - 3) < 1e-6 && Math.abs(pose.xDirection.y - 1) < 1e-6,"Lost root pose");
+      && Math.abs(pose.origin.z - 3) < 1e-6 && Math.abs(pose.xDirection.y - 1) < 1e-6, "Lost root pose");
     final bolt = base.connector("bolt1").location.plane.origin;
     final motor = top.connector("motor").location.plane.origin;
     check(Math.abs(bolt.x - motor.x) < 1e-6 && Math.abs(bolt.y - motor.y) < 1e-6
-      && Math.abs(bolt.z - motor.z) < 1e-6 && Math.abs(motor.z - (3 + lower)) < 1e-6,"Mate lost alignment");
+      && Math.abs(bolt.z - motor.z) < 1e-6 && Math.abs(motor.z - (3 + lower)) < 1e-6, "Mate lost alignment");
     check(Math.abs(top.connector("bolt1").location.plane.origin.z - (3 + lower + upper)) < 1e-6,
       "Dependent geometry did not move");
     var rebuilt = false;
     for (element in doc.allElements()) if (element.property("cadkit.assembly.kind")?.value == "root") {
       final assembly = machinekit.document.MachineAssemblyDocuments.rebuildAssembly(element);
-      final pose = assembly.solvedPoses().get("c2") ?? throw new Exception("Missing reconstructed member");
-      check(Math.abs(pose.x - motor.x) < 1e-6 && Math.abs(pose.y - motor.y) < 1e-6
-        && Math.abs(pose.z - motor.z) < 1e-6,"CAD and reconstructed assembly disagree");
+      final solved = assembly.solvedPoses().get("c2") ?? throw new Exception("Missing reconstructed member");
+      check(Math.abs(solved.x - motor.x) < 1e-6 && Math.abs(solved.y - motor.y) < 1e-6
+        && Math.abs(solved.z - motor.z) < 1e-6, "CAD and reconstructed assembly disagree");
       rebuilt = true;
     }
-    check(rebuilt,"Missing assembly root");
+    check(rebuilt, "Missing assembly root");
     final relations = doc.allRelationships();
     check(relations.length == 1 && relations[0].sourceElement() == base && relations[0].targetElement() == top,
       "Lost assembly joint endpoints");
@@ -186,7 +190,7 @@ class MotorPlateAuthoring {
       return cast field.value;
     }
     check(joint("id") == "d1" && joint("type") == "fixed" && joint("parentConnector") == "bolt1"
-      && joint("childConnector") == "motor","Lost mate identity or connectors");
+      && joint("childConnector") == "motor", "Lost mate identity or connectors");
     final lines = MachineKitDocuments.bom(doc).lines();
     check(lines.length == (lower == upper ? 1 : 2) && base.shape().volume() > 0 && top.shape().volume() > 0,
       "Lost stack solids or BOM grouping");
@@ -195,40 +199,44 @@ class MotorPlateAuthoring {
   static function plateStack():Void {
     final binding = RecipeContract.compile(MotorPlate.recipeType()).unwrap();
     final source = Embed.text("../plate-stack.hxd");
-    final initial = RecipeDocument.load(binding,source).unwrap();
-    check(RecipeDocument.load(binding,source.replace('"bolt1"','"missing"')).isErr(),"Unknown connector accepted");
-    check(RecipeDocument.load(binding,source.replace('child = "c2"','child = "ff"')).isErr(),"Unknown member accepted");
-    check(RecipeDocument.load(binding,source.replace('member = "c1"','member = "c2"')).isErr(),"Driven placement accepted");
-    check(RecipeDocument.load(binding,source.replace("90deg","90mm")).isErr(),"Invalid angle accepted");
+    final initial = RecipeDocument.load(binding, source).unwrap();
+    check(RecipeDocument.load(binding, source.replace('"bolt1"', '"missing"')).isErr(), "Unknown connector accepted");
+    check(RecipeDocument.load(binding, source.replace('child = "c2"', 'child = "ff"')).isErr(),
+      "Unknown member accepted");
+    check(RecipeDocument.load(binding, source.replace('member = "c1"', 'member = "c2"')).isErr(),
+      "Driven placement accepted");
+    check(RecipeDocument.load(binding, source.replace("90deg", "90mm")).isErr(), "Invalid angle accepted");
     final duplicate = source.replace("fixedMate #d1", 'placement #b2 { member = "c1" } fixedMate #d1');
-    check(RecipeDocument.load(binding,duplicate).isErr(),"Duplicate placement accepted");
+    check(RecipeDocument.load(binding, duplicate).isErr(), "Duplicate placement accepted");
     final cycle = source.replace('placement #b1 { member = "c1" x = 10cm y = -20mm z = 3mm yaw = 90deg }',
       'fixedMate #d2 { parent = "c2" parentConnector = "bolt1" child = "c1" childConnector = "motor" }');
-    check(RecipeDocument.load(binding,cycle).isErr(),"Cyclic constraints accepted");
-    check(initial.makeUnique("c2","a1","Duplicate").isErr(),"Reused type ID");
-    final unique = initial.makeUnique("c2","a2","Independent").unwrap();
-    check(unique.inspect("c2","margin").unwrap().formula && unique.inspect("c2","thickness").unwrap().source.match(Inherited("a2")),
+    check(RecipeDocument.load(binding, cycle).isErr(), "Cyclic constraints accepted");
+    check(initial.makeUnique("c2", "a1", "Duplicate").isErr(), "Reused type ID");
+    final unique = initial.makeUnique("c2", "a2", "Independent").unwrap();
+    check(unique.inspect("c2", "margin").unwrap().formula
+      && unique.inspect("c2", "thickness").unwrap().source.match(Inherited("a2")),
       "Unique member lost its authored type");
-    final changed = unique.edit("a1",["thickness" => Number(8,"length")]).unwrap();
+    final changed = unique.edit("a1", ["thickness" => Number(8, "length")]).unwrap();
     scoped var scratch = std.fs.TempDir.create("recipe-stack-").unwrap();
     final path:String = scratch.path.join("assembly.hxd");
     final cache:String = scratch.path.join("generated.json");
-    std.fs.Files.writeText(path,changed.document.source).unwrap();
+    std.fs.Files.writeText(path, changed.document.source).unwrap();
     {
       final before = initial.project().unwrap();
       defer before.close();
-      verifyStack(before,6,6);
+      verifyStack(before, 6, 6);
       final cad = changed.project().unwrap();
       defer cad.close();
-      verifyStack(cad,8,6);
-      std.fs.Files.writeText(cache,DocumentCodec.encode(cad)).unwrap();
+      verifyStack(cad, 8, 6);
+      std.fs.Files.writeText(cache, DocumentCodec.encode(cad)).unwrap();
     }
     std.fs.Files.delete(cache).unwrap();
-    check(std.fs.Files.metadata(cache).isErr(),"CAD cache still present");
-    final fresh = RecipeDocument.load(RecipeContract.compile(MotorPlate.recipeType()).unwrap(),std.fs.Files.readText(path).unwrap()).unwrap();
+    check(std.fs.Files.metadata(cache).isErr(), "CAD cache still present");
+    final fresh = RecipeDocument.load(RecipeContract.compile(MotorPlate.recipeType()).unwrap(),
+      std.fs.Files.readText(path).unwrap()).unwrap();
     final restored = fresh.project().unwrap();
     defer restored.close();
-    verifyStack(restored,8,6);
+    verifyStack(restored, 8, 6);
     println("HXD fixed assembly regenerated after cache deletion");
   }
 
@@ -251,7 +259,7 @@ class MotorPlateAuthoring {
     }, "Motor input should expose a choice");
     final invalid = type.resolve(new ComponentValues().setNumber("railSpacing", 30));
     var rejected = false;
-    try type.create(invalid) catch (_:Dynamic) rejected = true;
+    try type.create(invalid) catch (_:Exception) rejected = true;
     check(rejected, "Profile dimensions without a profile must fail at construction");
 
     final doc = new Document();

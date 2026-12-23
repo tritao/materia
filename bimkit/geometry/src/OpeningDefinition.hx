@@ -91,10 +91,10 @@ class OpeningDefinition {
       length("insideWidth", "width - 2 * frameThickness");
       length("headZ", "height - frameThickness");
       final raised = o.thresholdRise() > 0;
-      if (raised) graph.defineTypedParameter("rise",o.thresholdRise(),QuantityKind.Length,"mm");
+      if (raised) graph.defineTypedParameter("rise", o.thresholdRise(), QuantityKind.Length, "mm");
       final foot = raised ? "rise" : "";
-      final jamb = raised ? length("jambHeight","height - rise") : "height";
-      final leafHeight = raised ? length("leafHeight","headZ - rise") : "headZ";
+      final jamb = raised ? length("jambHeight", "height - rise") : "height";
+      final leafHeight = raised ? length("leafHeight", "headZ - rise") : "headZ";
       part("left", "", foot, frame, jamb);
       part("right", length("rightX", "width - frameThickness"), foot, frame, jamb);
       part("head", frame, "headZ", "insideWidth", frame);
@@ -141,18 +141,18 @@ class OpeningDefinition {
           length("topZ", "headZ - sashBar");
         }
         for (i in 0...(o.sliding() ? 2 : 1)) {
-          var start = frame;
+          var trackStart = frame;
           if (o.sliding()) {
             track = 't$i';
             final origin = i == 0 ? "movingX" : "middle";
-            start = length('start$i', '$origin + sashBar');
+            trackStart = length('start$i', '$origin + sashBar');
             part('left$i', origin, frame, bar, "insideHeight");
             part('right$i', length('end$i', '$origin + halfWidth - sashBar'), frame, bar, "insideHeight");
-            part('bottom$i', start, frame, "railWidth", bar);
-            part('top$i', start, "topZ", "railWidth", bar);
+            part('bottom$i', trackStart, frame, "railWidth", bar);
+            part('top$i', trackStart, "topZ", "railWidth", bar);
           }
           for (col in 0...cols) {
-            var x = start;
+            var x = trackStart;
             if (col > 0) {
               final bx = length('barX${i}c$col', '$start + $col * paneWidth + ${col-1} * $bar');
               part('mullion$i-$col', bx, base, bar, "gridHeight");
@@ -166,22 +166,23 @@ class OpeningDefinition {
         }
       }
       if (o.shadeProjection > 0)
-        detail("shade",0,(o.inside == 1 ? -o.shadeProjection : wall)-start,o.height,o.width,o.shadeProjection,o.shadeHeight());
+        detail("shade", 0, (o.inside == 1 ? -o.shadeProjection : wall) - start, o.height, o.width, o.shadeProjection,
+          o.shadeHeight());
       final trim = o.trim;
       if (trim != null) {
         var index = 0;
-        for (box in trim.casing(o,wall)) {
-          detail('casing$index',box.x,box.y-start,box.z,box.width,box.depth,box.height);
+        for (box in trim.casing(o, wall)) {
+          detail('casing$index', box.x, box.y - start, box.z, box.width, box.depth, box.height);
           index++;
         }
         if (trim.threshold != "none") {
-          final strip = trim.strip(o,wall);
-          detail("threshold",strip.x,strip.y-start,strip.z,strip.width,strip.depth,strip.height);
+          final strip = trim.strip(o, wall);
+          detail("threshold", strip.x, strip.y - start, strip.z, strip.width, strip.depth, strip.height);
         }
       }
       if (o.sillThickness > 0) {
         final lip = o.inside == 1 ? o.sillProjection : 0;
-        detail("sillBoard", 0, -start-lip, -o.sillThickness, o.width, wall+o.sillProjection, o.sillThickness);
+        detail("sillBoard", 0, -start - lip, -o.sillThickness, o.width, wall + o.sillProjection, o.sillThickness);
       }
       if (o.lintelHeight > 0) {
         final bearing = o.bearing();
@@ -202,12 +203,14 @@ class OpeningDefinition {
         new DefinitionOutput("body", DefinitionOutput.Geometry),
         new DefinitionOutput("opening", DefinitionOutput.Tool)
       ], bindings, outputs);
-      definition.setProperty(TypedProperty.token("bim.class", door ? BimSchema.DoorType : "window-type", BimSchema.DefinitionClass));
-      definition.setProperty(TypedProperty.token("bim.element-class", door ? BimSchema.Door : BimSchema.Window, BimSchema.ElementClass));
+      definition.setProperty(TypedProperty.token("bim.class", door ? BimSchema.DoorType : "window-type",
+        BimSchema.DefinitionClass));
+      definition.setProperty(TypedProperty.token("bim.element-class", door ? BimSchema.Door : BimSchema.Window,
+        BimSchema.ElementClass));
       graph.close();
       if (transaction != null) transaction.commit();
       return definition;
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       graph.close();
       if (transaction != null) transaction.cancel();
       throw error;
@@ -229,9 +232,9 @@ class OpeningDefinition {
       final thickness = glass ? o.panelDepth(depth) : d;
       final u = sign == 1 ? x : x - w;
       final v = (o.inside > 0 ? -d : 0.0) + (d - thickness) / 2;
-      final p = new Vector(originX + (tilt ? u : u*c - v*sign*s),
-        originY + (tilt ? v*c + z*s : u*sign*s + v*c),
-        o.frame() + 2 + (tilt ? z*c - v*s : z));
+      final p = new Vector(originX + (tilt ? u : u * c - v * sign * s),
+        originY + (tilt ? v * c + z * s : u * sign * s + v * c),
+        o.frame() + 2 + (tilt ? z * c - v * s : z));
       final box = graph.add(BlockFeature.corner(width, thickness, height));
       final placed = graph.add(new PlaceFeature(box, new Plane(p, axis, normal)));
       (glass ? panels : parts).push(placed);
@@ -240,16 +243,16 @@ class OpeningDefinition {
     final b = o.frame() / 2;
     final cols = o.mullions + 1, rows = o.transoms + 1;
     final dx = (w - b) / cols, dz = (h - b) / rows;
-    for (col in 0...(cols+1)) member('stile$col', col * dx, 0, b, h);
+    for (col in 0...(cols + 1)) member('stile$col', col * dx, 0, b, h);
     for (col in 0...cols) {
       final x = b + col * dx;
-      for (row in 0...(rows+1)) member('rail$col-$row', x, row * dz, dx - b, b);
+      for (row in 0...(rows + 1)) member('rail$col-$row', x, row * dz, dx - b, b);
       for (row in 0...rows) member('glass$col-$row', x, b + row * dz, dx - b, dz - b, true);
     }
   }
 
   static function handles(o:Opening, depth:Float,
-      box:(String,Float,Float,Float,Float,Float,Float)->Void):Void {
+      box:(String, Float, Float, Float, Float, Float, Float) -> Void):Void {
     final leaf = o.clearWidth() / o.paneCount();
     final height = o.height - o.frame() - o.thresholdRise();
     final scale = Math.min(1, Math.min(leaf / 220, height / 420));
@@ -261,7 +264,7 @@ class OpeningDefinition {
       final edge = o.sliding() ? o.trackStart(0) : o.frame() + i * leaf;
       final x = edge + (left ? 65 * scale : leaf - 65 * scale);
       final y = depth * (o.sliding() ? 0.25 : 0.5);
-      for (side in [-1,1]) {
+      for (side in [-1, 1]) {
         final face = y + side * thickness / 2;
         final reach = o.sliding() && side == 1 ? Math.min(55 * scale, (depth / 2 - thickness) * 0.8) : 55 * scale;
         final grip = Math.min(reach / 2, 20 * scale);
@@ -269,11 +272,11 @@ class OpeningDefinition {
         final key = 'handle$i-$side';
         for (j in 0...(pull ? 2 : 1)) {
           final z = center + (pull ? (j == 0 ? -96 : 96) * scale : 0.0);
-          box('$key-mount$j', x-r, side == 1 ? face : face-reach+grip, z-r, 2*r, reach-grip, 2*r);
+          box('$key-mount$j', x - r, side == 1 ? face : face - reach + grip, z - r, 2 * r, reach - grip, 2 * r);
         }
         final length = (pull ? 20 : 125) * scale;
-        box(key, left ? x-r : x+r-length, side == 1 ? face+reach-grip : face-reach,
-          center - (pull ? 106 * scale : r), length, grip, pull ? 212 * scale : 2*r);
+        box(key, left ? x - r : x + r - length, side == 1 ? face + reach - grip : face - reach,
+          center - (pull ? 106 * scale : r), length, grip, pull ? 212 * scale : 2 * r);
       }
     }
   }

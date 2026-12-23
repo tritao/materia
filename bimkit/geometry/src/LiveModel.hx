@@ -1,7 +1,7 @@
 package bimkit.geometry;
 
-import bimkit.core.Building;
 import bimkit.BimDocument;
+import bimkit.core.Building;
 import cadkit.parametric.DocumentChange;
 import cadkit.parametric.Element;
 import cadkit.parametric.ElementReference;
@@ -68,21 +68,22 @@ class LiveModel {
   // Retain a live element only while its role and parent still match.
   static function parents(p:Building):Map<String, String> {
     final keys = new Map<String, String>();
-    for (pad in p.pads) keys.set(pad.id,pad.key());
+    for (pad in p.pads) keys.set(pad.id, pad.key());
     final raft = p.raft;
-    if (raft != null) keys.set(raft.id,raft.key());
+    if (raft != null) keys.set(raft.id, raft.key());
     final strip = p.foundation;
-    if (strip != null) keys.set(strip.id,strip.key());
-    for (s in p.stairs) for (group in s.groups) keys.set(s.spec.id+group, "stair:" + s.spec.base + ":" + s.shapeKey());
+    if (strip != null) keys.set(strip.id, strip.key());
+    for (s in p.stairs) for (group in s.groups) keys.set(s.spec.id + group,
+      "stair:" + s.spec.base + ":" + s.shapeKey());
     for (r in p.roofs) {
       keys.set(r.spec.id, "roof:" + r.spec.level + ":" + r.shapeKey());
-      for (part in r.trim) keys.set(part.id,r.spec.level + ":" + part.key());
+      for (part in r.trim) keys.set(part.id, r.spec.level + ":" + part.key());
     }
     for (b in p.beams) keys.set(b.spec.id, "beam:" + b.spec.level);
     for (c in p.columns) keys.set(c.id, "column:" + c.base);
     for (l in p.storeys) {
       keys.set(l.id, "level");
-      for (part in p.polygonParts(l)) keys.set(part.id,l.id+":"+part.label+":"+part.key());
+      for (part in p.polygonParts(l)) keys.set(part.id, l.id + ":" + part.label + ":" + part.key());
       for (s in l.spaces) keys.set(s.id, "room:" + l.id);
       for (panel in l.slabs) {
         final labels = [for (part in panel.layers) part.layer.id].join("|");
@@ -91,7 +92,8 @@ class LiveModel {
       }
       for (w in l.walls) {
         keys.set(w.id, "wall:" + l.id);
-        for (o in w.openings) keys.set(o.id, o.kind + ":" + l.id + ":" + w.id + ":" + o.layoutKey(w.assembly.thickness));
+        for (o in w.openings) keys.set(o.id,
+          o.kind + ":" + l.id + ":" + w.id + ":" + o.layoutKey(w.assembly.thickness));
       }
     }
     return keys;
@@ -129,13 +131,13 @@ class LiveModel {
     if (oldRaft != null && removed(oldRaft.id)) removeConcrete(oldRaft.id);
     final oldStrip = building.foundation;
     if (oldStrip != null && removed(oldStrip.id)) removeConcrete(oldStrip.id);
-    for (s in building.stairs) for (group in s.groups) if (removed(s.spec.id+group)) {
-      final member = element(s.spec.id+group);
+    for (s in building.stairs) for (group in s.groups) if (removed(s.spec.id + group)) {
+      final member = element(s.spec.id + group);
       final output = member.output;
       if (output == null) throw new Exception("Missing stair solid");
       retirePanel(output);
       model.stageRemoveStair(member.id);
-      elements().remove(s.spec.id+group);
+      elements().remove(s.spec.id + group);
     }
     function removeRoof(id:String):Void {
       final member = element(id);
@@ -252,8 +254,8 @@ class LiveModel {
         else element(s.id).rename(s.label);
       }
       for (s in next.stairs) if (s.spec.base == l.id) for (group in s.groups) {
-        final member = lookup(s.spec.id+group);
-        if (member == null) register(s.spec.id+group, Materialize.stair(model, element(l.id), s, group));
+        final member = lookup(s.spec.id + group);
+        if (member == null) register(s.spec.id + group, Materialize.stair(model, element(l.id), s, group));
         else {
           member.rename(s.spec.label);
           Materialize.placeStair(member, s);
@@ -265,11 +267,11 @@ class LiveModel {
         else {
           member.rename(r.spec.label);
           Materialize.placeRoof(member, r);
-          Materialize.describeRoof(member,r);
+          Materialize.describeRoof(member, r);
         }
         for (part in r.trim) {
           final boards = lookup(part.id);
-          if (boards == null) register(part.id,Materialize.edgeBoards(model,element(l.id),r,part));
+          if (boards == null) register(part.id, Materialize.edgeBoards(model, element(l.id), r, part));
           else boards.rename(r.spec.label + " / " + part.label);
         }
       }
@@ -284,17 +286,18 @@ class LiveModel {
         else updateMember(member, c.label, c.left(), c.south(), c.bottom, c.width, c.depth, c.height);
       }
       for (pad in next.pads) if (pad.column.base == l.id && lookup(pad.id) == null)
-        register(pad.id,SlabSolid.concrete(model,element(l.id),"Pad footing",pad.bottom,pad.parts));
+        register(pad.id, SlabSolid.concrete(model, element(l.id), "Pad footing", pad.bottom, pad.parts));
       final raft = next.raft;
       if (raft != null && raft.spec.level == l.id && lookup(raft.id) == null)
-        register(raft.id,SlabSolid.concrete(model,element(l.id),"Raft foundation",raft.bottom,raft.parts));
+        register(raft.id, SlabSolid.concrete(model, element(l.id), "Raft foundation", raft.bottom, raft.parts));
       final strip = next.foundation;
       if (strip != null && strip.spec.level == l.id && lookup(strip.id) == null)
-        register(strip.id,SlabSolid.foundation(model,element(l.id),strip));
+        register(strip.id, SlabSolid.foundation(model, element(l.id), strip));
       for (part in next.polygonParts(l)) if (lookup(part.id) == null) {
-        final member = Materialize.polygonPart(model,element(l.id),part);
-        register(part.id,member);
-        for (o in part.openings) elements().set(o.id,Materialize.hosted(model,next.id,element(l.id),member,part.depth,o.along,o,types));
+        final member = Materialize.polygonPart(model, element(l.id), part);
+        register(part.id, member);
+        for (o in part.openings) elements().set(o.id,
+          Materialize.hosted(model, next.id, element(l.id), member, part.depth, o.along, o, types));
       }
       for (panel in l.slabs) {
         final member = lookup(panel.id);
@@ -343,16 +346,16 @@ class LiveModel {
   }
 
   function verify(next:Building, checks:SolidChecks):Void {
-    for (s in next.stairs) for (group in s.groups) checks.check(element(s.spec.id+group), s.volume(group), solids);
+    for (s in next.stairs) for (group in s.groups) checks.check(element(s.spec.id + group), s.volume(group), solids);
     for (r in next.roofs) {
       checks.check(element(r.spec.id), r.volume(), solids);
-      for (part in r.trim) checks.check(element(part.id),part.volume(),solids);
+      for (part in r.trim) checks.check(element(part.id), part.volume(), solids);
     }
     final strip = next.foundation;
     final raft = next.raft;
-    if (raft != null) checks.check(element(raft.id),raft.volume(),solids);
-    for (pad in next.pads) checks.check(element(pad.id),pad.volume(),solids);
-    if (strip != null) checks.check(element(strip.id),strip.volume(),solids);
+    if (raft != null) checks.check(element(raft.id), raft.volume(), solids);
+    for (pad in next.pads) checks.check(element(pad.id), pad.volume(), solids);
+    if (strip != null) checks.check(element(strip.id), strip.volume(), solids);
     for (b in next.beams) {
       final member = element(b.spec.id);
       final origin = model.cad.worldPlacement(member).location.plane.origin;
@@ -368,7 +371,7 @@ class LiveModel {
       checks.check(member, c.volume(), solids);
     }
     for (l in next.storeys) {
-      for (part in next.polygonParts(l)) checks.check(element(part.id),part.volume(),solids);
+      for (part in next.polygonParts(l)) checks.check(element(part.id), part.volume(), solids);
       for (panel in l.slabs)
         checks.check(element(panel.id), panel.volume(), solids);
       for (w in l.walls) {

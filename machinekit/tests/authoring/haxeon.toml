@@ -1,5 +1,6 @@
 version = 1
-nullSafety = "warn"
+nullSafety = "strict"
+warningsAsErrors = true
 entry = "MotorPlateAuthoring"
 sourceRoots = ["src"]
 target = "host"

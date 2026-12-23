@@ -2,19 +2,20 @@ package bimkit.geometry;
 
 import bimkit.BimDocument;
 import bimkit.core.Roof.ProfilePoint;
-import bimkit.core.WallHead;
 import bimkit.core.Wall;
+import bimkit.core.WallHead;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.parametric.Element;
 import cadkit.parametric.Feature;
 import cadkit.parametric.features.BooleanFeature;
-import cadkit.parametric.features.PolygonFeature;
 import cadkit.parametric.features.ExtrudeFeature;
+import cadkit.parametric.features.PolygonFeature;
 
 /** Local wall X follows the baseline. For northbound walls local Y points west. */
 internal class WallHeadSolid {
-  public static function replace(model:BimDocument, member:Element, wall:Wall, elevation:Int, head:Null<WallHead>):Void {
+  public static function replace(model:BimDocument, member:Element, wall:Wall, elevation:Int,
+      head:Null<WallHead>):Void {
     final prior = model.wallRole(member.id).extension;
     if (head == null && prior == null) return;
     final replacement = head == null ? null : build(model, wall, elevation, head);
@@ -41,15 +42,16 @@ internal class WallHeadSolid {
       final drop = patches.peak - head.base + 0.5;
       for (face in patches.faces) {
         final points = [for (p in face) wall.vertical
-          ? new Vector(p.y-wall.bottom(),wall.right()-p.x,p.z-elevation)
-          : new Vector(p.x-wall.left(),p.y-wall.bottom(),p.z-elevation)];
-        solids.push(Materialize.verticalPanel(model,points,-drop));
+          ? new Vector(p.y - wall.bottom(), wall.right() - p.x, p.z - elevation)
+          : new Vector(p.x - wall.left(), p.y - wall.bottom(), p.z - elevation)];
+        solids.push(Materialize.verticalPanel(model, points, -drop));
       }
-      final joined = solids.length == 1 ? solids[0] : track(new cadkit.parametric.features.UnionAllFeature(solids, true));
-      if (drop < head.base-elevation) return joined;
-      final bounds = track(cadkit.parametric.features.BlockFeature.corner(wall.span(),wall.assembly.thickness,
-        patches.peak-elevation+1));
-      return track(new BooleanFeature(joined,bounds,Common));
+      final joined = solids.length == 1
+        ? solids[0] : track(new cadkit.parametric.features.UnionAllFeature(solids, true));
+      if (drop < head.base - elevation) return joined;
+      final bounds = track(cadkit.parametric.features.BlockFeature.corner(wall.span(), wall.assembly.thickness,
+        patches.peak - elevation + 1));
+      return track(new BooleanFeature(joined, bounds, Common));
     }
     function sweep(path:Array<ProfilePoint>, lengthwise:Bool):Feature {
       final reverse = wall.vertical && !lengthwise;

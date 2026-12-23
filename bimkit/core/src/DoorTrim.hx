@@ -33,11 +33,11 @@ struct DoorTrim {
   public function key():String return '$interior:$exterior:$width:$depth:$threshold:$thickness:$recess';
 
   public function problem(o:Opening):Null<String> {
-    final profiles = ["none","flat","stepped"];
-    final finishes = ["white","black","timber","aluminium"];
+    final profiles = ["none", "flat", "stepped"];
+    final finishes = ["white", "black", "timber", "aluminium"];
     if (!profiles.contains(interior) || !profiles.contains(exterior)) return "Unknown casing profile";
     if (!finishes.contains(finish) || !finishes.contains(thresholdFinish)) return "Unknown trim finish";
-    if (!["none","raised","flush","recessed"].contains(threshold)) return "Unknown threshold profile";
+    if (!["none", "raised", "flush", "recessed"].contains(threshold)) return "Unknown threshold profile";
     if (width <= 0 || depth <= 0 || thickness <= 0 || recess < 0 || rise() >= o.height - o.frame())
       return "Invalid casing or threshold dimensions";
     return null;
@@ -49,30 +49,30 @@ struct DoorTrim {
     final result:Array<TrimBox> = [];
     final lip = this.lip(o);
     final bottom = rise();
-    for (side in [-1,1]) {
+    for (side in [-1, 1]) {
       final profile = side == o.inside ? interior : exterior;
       if (profile == "none") continue;
       function surround(x:Float, y:Float, b:Float, d:Float):Void {
         final h = o.height - x - b;
-        result.push(new TrimBox(x,y,bottom,b,d,h-bottom));
-        result.push(new TrimBox(o.width-x-b,y,bottom,b,d,h-bottom));
-        result.push(new TrimBox(x,y,h,o.width-2*x,d,b));
+        result.push(new TrimBox(x, y, bottom, b, d, h - bottom));
+        result.push(new TrimBox(o.width - x - b, y, bottom, b, d, h - bottom));
+        result.push(new TrimBox(x, y, h, o.width - 2 * x, d, b));
       }
       final start = o.frameStart(wall);
       final reveal = side < 0 ? start : wall - start - o.depthIn(wall);
-      if (reveal > 0) surround(0,side < 0 ? 0.0 : wall-reveal,lip,reveal);
+      if (reveal > 0) surround(0, side < 0 ? 0.0 : wall - reveal, lip, reveal);
       final board = profile == "stepped" ? depth * 0.6 : depth * 1.0;
-      surround(lip-width,side < 0 ? -board : wall,width,board);
-      if (profile == "stepped") surround(lip-width,side < 0 ? -depth * 1.0 : wall+board,width/3,depth-board);
+      surround(lip - width, side < 0 ? -board : wall, width, board);
+      if (profile == "stepped") surround(lip - width, side < 0 ? -depth * 1.0 : wall + board, width / 3, depth - board);
     }
     return result;
   }
 
-  public function plan(o:Opening,wall:Float,draw:(Float,Float,Float,Float,Bool)->Void):Void {
-    if (threshold != "none") draw(0,-wall/2,o.width,wall,true);
-    for (p in casing(o,wall)) if (p.z == rise()) draw(p.x,p.y-wall/2,p.width,p.depth,false);
+  public function plan(o:Opening, wall:Float, draw:(Float, Float, Float, Float, Bool) -> Void):Void {
+    if (threshold != "none") draw(0, -wall / 2, o.width, wall, true);
+    for (p in casing(o, wall)) if (p.z == rise()) draw(p.x, p.y - wall / 2, p.width, p.depth, false);
   }
 
   public function strip(o:Opening, wall:Float):TrimBox
-    return new TrimBox(0,0,-pocket(),o.width,wall,thickness);
+    return new TrimBox(0, 0, -pocket(), o.width, wall, thickness);
 }

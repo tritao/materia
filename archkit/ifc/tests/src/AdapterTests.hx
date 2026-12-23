@@ -1,5 +1,6 @@
-import bimkit.geometry.LiveModel;
 import archkit.Plan;
+import bimkit.geometry.LiveModel;
+import std.text.StringBuilder;
 
 @:test function riverside():Void {
   final plan = Plan.load(Embed.text("../../../examples/house.hxd")).unwrap();
@@ -22,12 +23,12 @@ import archkit.Plan;
 
 /** One isolated room grows. Its west wall and the other 996 walls retain their inputs. */
 @:test function thousandWallEdit():Void {
-  final source = new StringBuf();
-  source.add('Building "Campus" #1 { exterior="a" assembly "Wall" #a { layer "Core" #b { thickness=200mm } }');
-  source.add('level "Ground" #2 { elevation=0m height=3m ');
+  final source = new StringBuilder();
+  source.append('Building "Campus" #1 { exterior="a" assembly "Wall" #a { layer "Core" #b { thickness=200mm } }');
+  source.append('level "Ground" #2 { elevation=0m height=3m ');
   for (i in 0...250)
-    source.add('space "Room $i" #c$i { use="office" x=${i*6}m width=4m depth=4m }\n');
-  source.add("}}");
+    source.append('space "Room $i" #c$i { use="office" x=${i*6}m width=4m depth=4m }\n');
+  source.append("}}");
   final initial = Plan.load(source.toString()).unwrap();
   final edited = initial.setLength("c0", "width", 4500).unwrap();
   final before = new bimkit.geometry.GeometryIndex(initial.building);
@@ -35,7 +36,8 @@ import archkit.Plan;
   final walls = edited.building.storeys[0].walls;
   var changed = 0;
   for (wall in walls) if (!after.same(before, wall.id)) changed++;
-  if (walls.length != 1000 || changed != 3) throw new Exception('Expected 3/1000 changed walls, got $changed/${walls.length}');
+  if (walls.length != 1000
+    || changed != 3) throw new Exception('Expected 3/1000 changed walls, got $changed/${walls.length}');
 }
 
 @:test function structuralTransactions():Void {
@@ -57,8 +59,10 @@ import archkit.Plan;
   final both = archkit.Authoring.opening(door, host.id, "window", 1800, 1300, 1000, 800).unwrap();
   final prior = model.exportIfc();
   var rejected = false;
-  try live.apply(both.building, _ -> {throw new Exception("rollback");})
-  catch (e:Exception) rejected = e.message == "rollback";
+  try live.apply(both.building, _ -> {
+    throw new Exception("rollback");
+  })
+    catch (e:Exception) rejected = e.message == "rollback";
   if (!rejected || model.exportIfc() != prior || live.building != split.building)
     throw new Exception("Structural projection leaked");
   live.apply(both.building);
@@ -79,8 +83,10 @@ import archkit.Plan;
   if (!model.undo() || model.exportIfc() != lower || !model.redo() || model.exportIfc() != upperIfc)
     throw new Exception("Storey history mismatch");
   rejected = false;
-  try live.apply(blank.building, _ -> {throw new Exception("rollback");})
-  catch (e:Exception) rejected = e.message == "rollback";
+  try live.apply(blank.building, _ -> {
+    throw new Exception("rollback");
+  })
+    catch (e:Exception) rejected = e.message == "rollback";
   if (!rejected || model.exportIfc() != upperIfc || live.building != upper.building)
     throw new Exception("Structural deletion leaked");
   live.apply(both.building);
@@ -93,7 +99,7 @@ import archkit.Plan;
     throw new Exception("Opening history mismatch");
   live.apply(first.building);
   if (LiveSmoke.identities(model.exportIfc()).join(",") != LiveSmoke.identities(original).join(",")
-      || model.cad.allDefinitions().length != 0 || live.element("slab-a1") != panel)
+    || model.cad.allDefinitions().length != 0 || live.element("slab-a1") != panel)
     throw new Exception("Recreated products mismatch");
   live.apply(blank.building);
   if (live.element("10") != ground || model.exportIfc().contains("=IFCSPACE(")) throw new Exception("Room not removed");

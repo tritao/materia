@@ -1,5 +1,5 @@
-import bimkit.geometry.LiveModel;
 import archkit.Plan;
+import bimkit.geometry.LiveModel;
 
 class LiveSmoke {
   static function check(ok:Bool, message:String):Void {
@@ -50,7 +50,8 @@ class LiveSmoke {
     var rolledBack = false;
     try live.apply(revised.building) catch (error:Exception) rolledBack = error.message == "Injected failure";
     _ = model.cad.removeBeforeRecomputeHook(hook);
-    check(rolledBack && !fail && live.building == p.building && model.exportIfc() == before && front.shape().volume() == original,
+    check(rolledBack && !fail && live.building == p.building && model.exportIfc() == before
+      && front.shape().volume() == original,
       "Failed recompute did not roll back");
     live.apply(revised.building);
     final after = model.exportIfc();
@@ -68,15 +69,18 @@ class LiveSmoke {
     check(model.undo() && live.building == p.building && model.exportIfc() == before, "Undo failed");
     check(live.element("d1") == door, "Undo did not restore original door");
     var cancelled = false;
-    try live.apply(revised.building, _ -> { throw new Exception("Rejected projection"); })
-    catch (error:Exception) cancelled = error.message == "Rejected projection";
+    try live.apply(revised.building, _ -> {
+      throw new Exception("Rejected projection");
+    })
+      catch (error:Exception) cancelled = error.message == "Rejected projection";
     check(cancelled && live.building == p.building && live.element("c1") == front && model.exportIfc() == before,
       "Rejected projection leaked a change");
     check(model.redo() && live.building == revised.building && model.exportIfc() == after, "Redo failed");
     live.apply(p.building);
     // Rebuilding joinery allocates fresh internal STEP numbers, unlike replaying the same undo entry.
     final restored = model.exportIfc();
-    check(identities(restored).join("|") == identities(before).join("|"), "Removing generated partition changed IFC identities");
+    check(identities(restored).join("|") == identities(before).join("|"),
+      "Removing generated partition changed IFC identities");
     check(front.shape().volume() == original && model.relationship(live.element("d1").id).along == originalAlong,
       "Removing generated partition did not restore wall and door geometry");
     check(model.undo() && model.exportIfc() == after, "Undo removal failed");

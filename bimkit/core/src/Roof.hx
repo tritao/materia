@@ -25,9 +25,10 @@ struct RoofSpec {
   public final ventGap:Int = 0;
   public final seatClearance:Float = 0;
 
-  public function slopeFactor():Float return Math.sqrt(1 + (pitch/100)*(pitch/100));
-  public function frameTop():Float return cassetteCover == null ? thickness : (thickness+seatClearance)*slopeFactor();
-  public function finishedDepth():Float return frameTop() + (ventGap+(cassetteCover?.thickness ?? 0))*slopeFactor();
+  public function slopeFactor():Float return Math.sqrt(1 + (pitch / 100) * (pitch / 100));
+  public function frameTop():Float return cassetteCover == null
+    ? thickness : (thickness + seatClearance) * slopeFactor();
+  public function finishedDepth():Float return frameTop() + (ventGap + (cassetteCover?.thickness ?? 0)) * slopeFactor();
 }
 
 typedef RoofLayer = PanelLayer;
@@ -54,7 +55,7 @@ struct Roof {
   public final netArea:Float;
 
   public function owner(part:RoofTrim):String {
-    for (o in openings) if (part.id == o.id || part.id.startsWith(o.id+":derived:")) return o.id;
+    for (o in openings) if (part.id == o.id || part.id.startsWith(o.id + ":derived:")) return o.id;
     return spec.id;
   }
   public final netSurfaceM2:Float;
@@ -76,24 +77,32 @@ struct Roof {
     if (spec.form == "hip" && edge.gableId == null) return low + spec.thickness;
     // A gable can cross several panels. Interpolate the actual perimeter
     // instead of assuming that its highest point is in the middle.
-    final u = (edge.start+edge.end)/2;
+    final u = (edge.start + edge.end) / 2;
     for (segment in surface.edges) if (segment.kind == Perimeter) {
       final a = surface.vertices[segment.a], b = surface.vertices[segment.b];
       if ((edge.horizontal ? a.y : a.x) != edge.at || (edge.horizontal ? b.y : b.x) != edge.at) continue;
       final l = edge.horizontal ? a.x : a.y, r = edge.horizontal ? b.x : b.y;
-      if (l != r && u >= Math.min(l,r) && u <= Math.max(l,r))
-        return a.z+(b.z-a.z)*(u-l)/(r-l)+spec.finishedDepth();
+      if (l != r && u >= Math.min(l, r) && u <= Math.max(l, r))
+        return a.z + (b.z - a.z) * (u - l) / (r - l) + spec.finishedDepth();
     }
-    return low+spec.finishedDepth();
+    return low + spec.finishedDepth();
   }
 
   public function peak():Float return low + rise + spec.finishedDepth();
   public function volume():Float return netArea * spec.thickness;
   public function shapeKey():String
-    return [spec.form, alongX() ? "x" : "y", Std.string(spec.pitch), Std.string(spec.thickness),
-      Std.string(east - west), Std.string(north - south), panels?.key(west,south,low) ?? "",
-      [for (s in openings) s.round ? "circle,"+(s.x-west)+","+(s.y-south)+","+s.width : [for (p in s.polygon()) (p.x-west)+","+(p.y-south)].join(";")].join("/"),
-      [for (part in layers) part.layer.id + "=" + part.layer.thickness].join(",")].join(":");
+    return [
+      spec.form,
+      alongX() ? "x" : "y",
+      '${spec.pitch}',
+      '${spec.thickness}',
+      '${east - west}',
+      '${north - south}',
+      panels?.key(west, south, low) ?? "",
+      [for (s in openings) s.round ? "circle," + (s.x - west) + "," + (s.y - south) + "," + s.width
+        : [for (p in s.polygon())(p.x - west) + "," + (p.y - south)].join(";")].join("/"),
+      [for (part in layers) part.layer.id + "=" + part.layer.thickness].join(",")
+    ].join(":");
 
   /** Underside on the cross-section through the centre of the roof. */
   public function underside(u:Float):Float {
@@ -109,22 +118,22 @@ struct Roof {
     return section(!alongX(), alongX() ? (west + east) / 2 : (south + north) / 2);
 
   public function section(horizontal:Bool, offset:Float):Array<ProfilePoint>
-    return band(surface.section(horizontal,offset),spec.seatClearance*spec.slopeFactor(),
-      spec.cassetteCover == null ? spec.thickness : spec.thickness*spec.slopeFactor());
+    return band(surface.section(horizontal, offset), spec.seatClearance * spec.slopeFactor(),
+      spec.cassetteCover == null ? spec.thickness : spec.thickness * spec.slopeFactor());
 
   /** CAD sweeps and drawing cuts share the exact same layer interfaces. */
   public static function band(path:Array<ProfilePoint>, offset:Float, thickness:Float):Array<ProfilePoint> {
-    final points = [for (p in path) {u:p.u,z:p.z+offset}];
+    final points = [for (p in path) {u: p.u, z: p.z + offset}];
     var i = path.length;
     while (i > 0) {
       final p = path[--i];
-      points.push({u:p.u,z:p.z+(offset+thickness)});
+      points.push({u: p.u, z: p.z + (offset + thickness)});
     }
     return points;
   }
 
   internal static function resolve(s:RoofSpec, levels:Array<Storey>, columns:Array<Column>,
-      ?ground:terrainkit.Earthworks,?flow:terrainkit.Drainage):Result<Roof, String> {
+      ?ground:terrainkit.Earthworks, ?flow:terrainkit.Drainage):Result<Roof, String> {
     final level = levels.find(l -> l.id == s.level);
     if (level == null) return Err('Roof #${s.id} needs an existing level');
     if (s.ridge != "x" && s.ridge != "y") return Err("Roof ridge must be x or y");
@@ -135,7 +144,8 @@ struct Roof {
     if (cover != null) {
       if (s.cassettePattern == "" || s.assembly != null || cover.wallContribution != "" || cover.layers.length == 0)
         return Err('Roof #${s.id} needs a plain covering assembly and a separate cassette depth');
-      if ((s.form != "gable" && s.form != "mono") || s.skylights.length > 0 || s.penetrations.length > 0 || s.dormers.length > 0)
+      if ((s.form != "gable" && s.form != "mono") || s.skylights.length > 0 || s.penetrations.length > 0
+        || s.dormers.length > 0)
         return Err('Cassette covering requires an uninterrupted rectangular gable or mono roof');
     }
     switch s.form {
@@ -160,7 +170,8 @@ struct Roof {
     for (c in columns) if (c.crosses(level)) include(c.left(), c.south(), c.left() + c.width, c.south() + c.depth);
     if (!(right > x && top > y)) return Err('Roof #${s.id} needs a non-empty level footprint');
     final slope = Math.abs(s.pitch) / 100;
-    final run = (s.form == "hip" ? Math.min(top - y, right - x) : s.ridge == "x" ? top - y : right - x) + 2.0 * s.overhang;
+    final run = (s.form == "hip" ? Math.min(top - y, right - x) : s.ridge == "x" ? top - y : right - x) + 2.0
+      * s.overhang;
     final slopes:Array<RoofEnd.SlopeSpec> = s.form == "hip" ? s.slopes ?? [] : [];
     for (edge in slopes) if (edge.pitch <= 0) return Err("Edge pitch must be positive");
     final plate = level.elevation * 1.0 + level.clearHeight;
@@ -175,9 +186,9 @@ struct Roof {
     if (eaves.length > 0 || slopes.length > 0 || overrides.length > 0 || loops.length > 0
       || (loops.length == 0 && (level.spaces.length > 1 || level.spaces.exists(space -> space.parts.length > 1)))) {
       var footprint = new RoofFootprint(level, s.overhang);
-      ends = try footprint.ends(level,overrides,slopes,eaves);
+      ends = try footprint.ends(level, overrides, slopes, eaves);
       if (eaves.length > 0) {
-        footprint = try footprint.adjusted(level,ends);
+        footprint = try footprint.adjusted(level, ends);
         west = footprint.west();
         east = footprint.east();
         south = footprint.south();
@@ -191,15 +202,15 @@ struct Roof {
           final lower = end.face == "south" || end.face == "west";
           if (s.form == "mono" && lower != (s.pitch > 0)) continue;
         }
-        final rate = end.slope == null ? slope : (end.slope?.pitch ?? s.pitch)/100;
-        low = Math.max(low,plate-rate*(end.eave?.overhang ?? s.overhang));
+        final rate = end.slope == null ? slope : (end.slope?.pitch ?? s.pitch) / 100;
+        low = Math.max(low, plate - rate * (end.eave?.overhang ?? s.overhang));
       }
       if (eaves.length > 0 || slopes.length > 0 || overrides.length > 0 || !footprint.rectangular()) {
-        final built = new RoofPanels(footprint.panels(s,low,ends));
-        if (built.faces.length == 0 || Math.abs(built.area-footprint.area) > Math.max(0.001, footprint.area*1e-12))
+        final built = new RoofPanels(footprint.panels(s, low, ends));
+        if (built.faces.length == 0 || Math.abs(built.area - footprint.area) > Math.max(0.001, footprint.area * 1e-12))
           return Err("Keep at least one sloping edge on each roof wing");
         panels = built;
-        rise = built.peak-low;
+        rise = built.peak - low;
         if (built.peak + s.thickness > 2147483647.0) return Err("Roof peak exceeds elevation range");
       }
     }
@@ -214,21 +225,21 @@ struct Roof {
       final head = new WallHead(surface, wall, level, summit.x, summit.y, panels);
       if (head.volume > 0) heads.set(wall.id, head);
     }
-    var area = panels?.area ?? ((east-west)*(north-south));
+    var area = panels?.area ?? ((east - west) * (north - south));
     var netSurface = surface.surfaceAreaM2();
     if (cover != null && (surface.faces.length != (s.form == "gable" ? 2 : 1)
-        || surface.faces.exists(f -> f.length != 4) || low+rise+s.finishedDepth() > 2147483647.0))
+      || surface.faces.exists(f -> f.length != 4) || low + rise + s.finishedDepth() > 2147483647.0))
       return Err('Invalid cassette covering extent on roof #${s.id}');
-    final trim = try RoofTrim.resolve(s,level,surface,low,west,south,east,north);
+    final trim = try RoofTrim.resolve(s, level, surface, low, west, south, east, north);
     final drainage = s.trim?.drainage;
     if (drainage != null) {
-      final pieces = try drainage.build(s,surface,low,level,levels,ends,ground,flow);
+      final pieces = try drainage.build(s, surface, low, level, levels, ends, ground, flow);
       for (piece in pieces) trim.push(piece);
     }
     final openings:Array<RoofOpening> = [];
     if (s.cassettePattern != "" && (s.dormers.length > 0 || s.penetrations.exists(p -> p.round())))
       return Err("Framing cassettes support rectangular skylights and penetrations only");
-    function register(cut:RoofOpening,host:RoofOpening.HostPlane):Result<Void,String> {
+    function register(cut:RoofOpening, host:RoofOpening.HostPlane):Result<Void, String> {
       try cut.validate(surface);
       for (other in openings) {
         if (cut.overlaps(other))
@@ -236,32 +247,33 @@ struct Roof {
       }
       openings.push(cut);
       area -= cut.area();
-      netSurface -= cut.area()*Math.sqrt(1+host.dx*host.dx+host.dy*host.dy)/1e6;
+      netSurface -= cut.area() * Math.sqrt(1 + host.dx * host.dx + host.dy * host.dy) / 1e6;
       return Ok();
     }
     for (light in s.skylights) {
-      final host = try RoofOpening.plane(surface,light.x,light.y);
-      try register(light.opening(),host);
-      try light.build(host,s.thickness,trim);
+      final host = try RoofOpening.plane(surface, light.x, light.y);
+      try register(light.opening(), host);
+      try light.build(host, s.thickness, trim);
     }
     for (d in s.dormers) {
-      final host = try RoofOpening.plane(surface,d.x,d.y);
-      final cut = try d.resolveOpening(host,surface,s.thickness);
-      try register(cut,host);
-      try d.build(host,s.thickness,trim,cut);
+      final host = try RoofOpening.plane(surface, d.x, d.y);
+      final cut = try d.resolveOpening(host, surface, s.thickness);
+      try register(cut, host);
+      try d.build(host, s.thickness, trim, cut);
     }
     for (p in s.penetrations) {
-      final host = try RoofOpening.plane(surface,p.x,p.y);
-      try register(try p.opening(),host);
-      try p.build(host,s.thickness,trim);
+      final host = try RoofOpening.plane(surface, p.x, p.y);
+      try register(try p.opening(), host);
+      try p.build(host, s.thickness, trim);
     }
     final parapet = s.trim?.parapet;
     if (parapet != null) {
       if (s.form != "flat") return Err("Disable the parapet before choosing a pitched roof");
       final runs = trim.find(part -> part.runs.length > 0)?.runs ?? [];
-      trim.push(try parapet.build(s.id,surface,low+s.thickness,openings,runs,drainage));
+      trim.push(try parapet.build(s.id, surface, low + s.thickness, openings, runs, drainage));
     }
-    final layers = PanelLayer.resolve(s.assembly,area);
-    return Ok(new Roof(s, west, south, east, north, low, rise, surface, panels, loops, ends, layers, heads,trim,openings,area,netSurface));
+    final layers = PanelLayer.resolve(s.assembly, area);
+    return Ok(new Roof(s, west, south, east, north, low, rise, surface, panels, loops, ends, layers, heads, trim,
+      openings, area, netSurface));
   }
 }

@@ -30,24 +30,32 @@ import std.test.Expect;
   final wall = original.building.storeys[0].walls.find(wall -> wall.id == "a2")
     ?? throw new Exception("Missing sloped wall");
   Expect.equal(moved.member.component.along, 620 - wall.startTrim);
-  Expect.equal(before.exists(entry -> entry.member.component.id.endsWith("/below") && entry.member.headSlope == 0), true);
-  Expect.equal(before.exists(entry -> entry.member.component.id.endsWith("/above") && entry.member.headSlope != 0), true);
+  Expect.equal(before.exists(entry -> entry.member.component.id.endsWith("/below") && entry.member.headSlope == 0),
+    true);
+  Expect.equal(before.exists(entry -> entry.member.component.id.endsWith("/above") && entry.member.headSlope != 0),
+    true);
   Expect.equal(FabricationSheets.pages(original.building)[0].problem(), "");
   final csv = SteelFraming.machiningSchedule(original.building);
   final row = csv.split("\n").find(line -> line.startsWith('"10","a2","top-track",'))
     ?? throw new Exception("Missing top track CSV row");
   Expect.equal(Math.abs(Float.parse(row.split(",")[19]).unwrap() - Math.atan(0.2) * 180 / Math.PI) < 0.000001, true);
   final reverse = Plan.load(source.replace("pitch = 20", "pitch = -20")).unwrap();
-  final reverseTrack = new ResolvedFraming(reverse.building).walls[0].schedule.find(entry -> entry.member.role == "top-track")
+  final reverseTrack = new ResolvedFraming(reverse.building).walls[0].schedule.find(entry -> entry.member.role
+    == "top-track")
     ?? throw new Exception("Missing reverse track");
   Expect.equal(Math.abs(reverseTrack.member.trackSlope + 0.2) < 0.000001, true);
 }
 
 @:test function roofHeadRejectsUnsupportedRoofAndLowOpening():Void {
   final source = Embed.text("../../examples/sloped-wall.hxd");
-  for (input in [source.replace('form = "mono"', 'form = "hip"'),
-    source.replace("sill = 900mm", "sill = 1500mm").replace("height = 1200mm", "height = 1800mm")])
-    Expect.equal(switch Plan.load(input) { case Err(_): true; case Ok(_): false; }, true);
+  for (input in [
+    source.replace('form = "mono"', 'form = "hip"'),
+    source.replace("sill = 900mm", "sill = 1500mm").replace("height = 1200mm", "height = 1800mm")
+  ])
+    Expect.equal(switch Plan.load(input) {
+      case Err(_): true;
+      case Ok(_): false;
+    }, true);
 }
 
 @:test function gableTracksMeetAboveTheWindowAndStayStableAfterPitchEdit():Void {
@@ -76,7 +84,7 @@ import std.test.Expect;
     // The lip is a full flange depth away from the top web datum.
     Expect.equal(tracks[i].operations.exists(op -> op.kind == LipNotch
       && Math.abs(track.component.along + (op.station + track.trackSlope * track.component.height)
-        / track.trackFactor() - stud.member.component.along) < 0.000001), true);
+      / track.trackFactor() - stud.member.component.along) < 0.000001), true);
   }
   Expect.equal(original.exists(entry -> entry.member.component.id == "end-start/stud/1"
     && entry.member.headSlope > 0), true);
@@ -96,9 +104,14 @@ import std.test.Expect;
   for (side in ["left-end", "right-end"])
     Expect.equal(schedule.filter(entry -> entry.member.component.id == 'panel-break/d1/$side').length, 1);
   Expect.equal(schedule.exists(entry -> entry.member.component.id.startsWith("ridge-")), false);
-  for (invalid in [same.replace("along = 3000mm", "along = 3040mm"),
-    source.replace("along = 2400mm width = 1200mm", "along = 1790mm width = 1200mm")])
-    Expect.equal(switch Plan.load(invalid) { case Err(_): true; case Ok(_): false; }, true);
+  for (invalid in [
+    same.replace("along = 3000mm", "along = 3040mm"),
+    source.replace("along = 2400mm width = 1200mm", "along = 1790mm width = 1200mm")
+  ])
+    Expect.equal(switch Plan.load(invalid) {
+      case Err(_): true;
+      case Ok(_): false;
+    }, true);
 }
 
 @:test function inspectorCanAddRoofFitToAuthoredAndGeneratedWalls():Void {

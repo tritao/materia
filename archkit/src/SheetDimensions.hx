@@ -33,7 +33,7 @@ class SheetDimensions {
     }
     if (level.walls.length == 0) for (boundary in level.boundaries)
       if (vertical ? boundary.y1 == boundary.y2 : boundary.x1 == boundary.x2)
-        insert(axes, vertical ? boundary.y1 : boundary.x1);
+      insert(axes, vertical ? boundary.y1 : boundary.x1);
 
     function paper(mm:Float):Float return vertical ? view.py(mm) : view.px(mm);
     function line(a:Float, b:Float, c:Float, d:Float, pen:Float):Void {
@@ -50,9 +50,9 @@ class SheetDimensions {
         if (!end || overall) line(at, end || row == edge + 8 ? edge + 1 : row - 5, at, row + 1.3, 0.12);
         line(at - 0.85, row + 0.85, at + 0.85, row - 0.85, 0.28);
         if (i == 0) continue;
-        final distance = points[i] - points[i-1];
-        final text = Std.string(distance);
-        final mid = (at + paper(points[i-1])) / 2;
+        final distance = points[i] - points[i - 1];
+        final text = '${distance}';
+        final mid = (at + paper(points[i - 1])) / 2;
         final size = Math.min(overall ? 2.9 : 2.5, (distance / view.scale - 0.6) / (0.6 * text.length));
         // A short span can share paper space with its neighbours. Keep its
         // witness marks fixed and stagger text only where the labels touch.

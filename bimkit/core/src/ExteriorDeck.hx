@@ -23,8 +23,8 @@ struct ExteriorDeck {
     return parts.filter(p -> !p.id.contains(":derived:guard-") || p.id.contains(":derived:guard-rail-"));
   }
 
-  public function areaM2():Float return (east-west)*(north-south)/1e6;
-  public function contains(x:Float,y:Float):Bool return x >= west && x <= east && y >= south && y <= north;
-  public function overlaps(x:Float,y:Float,right:Float,back:Float):Bool
+  public function areaM2():Float return (east - west) * (north - south) / 1e6;
+  public function contains(x:Float, y:Float):Bool return x >= west && x <= east && y >= south && y <= north;
+  public function overlaps(x:Float, y:Float, right:Float, back:Float):Bool
     return west < right && east > x && south < back && north > y;
 }

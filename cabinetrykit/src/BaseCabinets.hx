@@ -5,6 +5,7 @@ import bimkit.core.Storey;
 import bimkit.core.Wall;
 import bimkit.core.WallContribution;
 import bimkit.core.WallContribution.WallComponent;
+import std.text.StringBuilder;
 
 struct CabinetPart {
   public final component:WallComponent;
@@ -45,25 +46,26 @@ class BaseCabinets implements WallContribution {
     final sign = run.positiveSide ? 1 : -1;
     for (i in 0...run.count) {
       final id = run.id + "/cabinet/" + (i + 1);
-      append(result,id,run.label+" / "+(i+1),start+i*WIDTH,wall.assembly.thickness/2,sign);
+      append(result, id, run.label + " / " + (i + 1), start + i * WIDTH, wall.assembly.thickness / 2, sign);
     }
     return result;
   }
 
   /** A single standard cabinet in local coordinates for independent cut schedules. */
-  public static function standardParts(id:String,label:String):Array<CabinetPart> {
+  public static function standardParts(id:String, label:String):Array<CabinetPart> {
     final parts:Array<CabinetPart> = [];
-    append(parts,id,label,0,0,1);
+    append(parts, id, label, 0, 0, 1);
     return parts;
   }
 
-  static function append(result:Array<CabinetPart>,id:String,labelPrefix:String,along:Float,wallFace:Float,sign:Int):Void {
+  static function append(result:Array<CabinetPart>, id:String, labelPrefix:String, along:Float, wallFace:Float,
+      sign:Int):Void {
     final inside = WIDTH - 2 * PANEL;
     function part(key:String, label:String, x:Float, z:Float, y:Float, width:Float, height:Float,
         depth:Float, cutLength:Float, cutWidth:Float, thickness:Float, material:String):Void {
       final offset = sign * (wallFace + y + depth / 2);
       final component = new WallComponent(id + "/" + key, labelPrefix + " / " + label,
-        along + x, z, width, height, depth, offset: offset);
+        along + x, z, width, height, depth, offset:);
       result.push(new CabinetPart(component, cutLength, cutWidth, thickness, material));
     }
     part("left", "Left side", 0, 0, 0, PANEL, HEIGHT, DEPTH, HEIGHT, DEPTH, PANEL, "carcass");
@@ -76,10 +78,10 @@ class BaseCabinets implements WallContribution {
   }
 
   public static function cutList(building:Building):String {
-    final csv = new StringBuf();
-    csv.add("storey,wall,part,material,length_mm,width_mm,thickness_mm\n");
+    final csv = new StringBuilder();
+    csv.append("storey,wall,part,material,length_mm,width_mm,thickness_mm\n");
     for (storey in building.storeys) for (wall in storey.walls) for (part in parts(wall, storey))
-      csv.add('${storey.id},${wall.id},${part.component.id},${part.material},${part.length},${part.width},${part.thickness}\n');
+      csv.append('${storey.id},${wall.id},${part.component.id},${part.material},${part.length},${part.width},${part.thickness}\n');
     return csv.toString();
   }
 }

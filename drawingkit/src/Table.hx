@@ -10,7 +10,7 @@ class Table {
   static inline var rowHeight = 7.0;
 
   public static function layout(title:String, headings:Array<String>, rows:Array<Array<String>>,
-      ?footer:Array<String>, ?maxHeight:Float, compact:Bool = false):Result<Array<PaperContent>,String> {
+      ?footer:Array<String>, ?maxHeight:Float, compact:Bool = false):Result<Array<PaperContent>, String> {
     if (headings.length == 0) return Err("A table needs columns");
     final widths = [for (_ in headings) compact ? 13.0 : 18.0];
     final padding = compact ? 3.0 : 5.0;
@@ -37,27 +37,27 @@ class Table {
     for (index in 0...count) {
       final last = index == count - 1;
       // Leave at least one data row with the footer.
-      final end = last ? rows.length : (Math.min(rows.length - 1,start + capacity)).toInt();
+      final end = last ? rows.length : (Math.min(rows.length - 1, start + capacity)).toInt();
       final height = titleHeight + rowHeight * (1 + end - start + (last ? extra : 0));
       final marks:Array<Mark> = [];
-      marks.push(Box(0,0,fullWidth,titleHeight,Sheet.accent,0.2));
+      marks.push(Box(0, 0, fullWidth, titleHeight, Sheet.accent, 0.2));
       final suffix = count == 1 ? "" : "   " + (index + 1) + " / " + count;
-      marks.push(Label(fullWidth / 2,titleHeight / 2,title + suffix,3.3,"#ffffff"));
+      marks.push(Label(fullWidth / 2, titleHeight / 2, title + suffix, 3.3, "#ffffff"));
       var y = titleHeight;
       function line(cells:Array<String>, fill:String, ink:String):Void {
-        marks.push(Box(0,y,fullWidth,rowHeight,fill,0.14));
+        marks.push(Box(0, y, fullWidth, rowHeight, fill, 0.14));
         var x = 0.0;
         for (i in 0...cells.length) {
-          if (i > 0) marks.push(Line(x,y,x,y + rowHeight,Sheet.dark,0.12));
-          marks.push(Label(x + widths[i] / 2,y + rowHeight / 2,cells[i],2.65,ink));
+          if (i > 0) marks.push(Line(x, y, x, y + rowHeight, Sheet.dark, 0.12));
+          marks.push(Label(x + widths[i] / 2, y + rowHeight / 2, cells[i], 2.65, ink));
           x += widths[i];
         }
         y += rowHeight;
       }
-      line(headings,"#dbe9ed",Sheet.dark);
-      for (i in start...end) line(rows[i],i % 2 == 0 ? "#ffffff" : "#f1f6f7",Sheet.dark);
-      if (last && footer != null) line(footer,"#dbe9ed",Sheet.accent);
-      pages.push({width:fullWidth,height:height,marks:marks});
+      line(headings, "#dbe9ed", Sheet.dark);
+      for (i in start...end) line(rows[i], i % 2 == 0 ? "#ffffff" : "#f1f6f7", Sheet.dark);
+      if (last && footer != null) line(footer, "#dbe9ed", Sheet.accent);
+      pages.push({width: fullWidth, height: height, marks: marks});
       start = end;
     }
     return Ok(pages);

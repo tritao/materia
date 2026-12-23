@@ -7,30 +7,33 @@ import std.test.Expect;
 
 @:test function kitchenStudyMeasuresBothLegsOnce():Void {
   final prices = HousingPrices.parse(HousingPrices.defaults()).unwrap();
-  final models = [Embed.text("../../examples/housing-t2-w1.hxd"),Embed.text("../../examples/housing-t2-k1.hxd"),
-    Embed.text("../../examples/housing-t2-k2.hxd")];
+  final models = [
+    Embed.text("../../examples/housing-t2-w1.hxd"),
+    Embed.text("../../examples/housing-t2-k1.hxd"),
+    Embed.text("../../examples/housing-t2-k2.hxd")
+  ];
   for (i in 0...models.length) {
     final plan = Plan.load(models[i]).unwrap();
     final fit = new HousingFitout(plan.building);
     final m = HousingMeasures.read(plan).unwrap();
-    final c = new HousingCost(m,prices);
-    Expect.equal(c.get("kitchen_bath_package"),13040.0);
-    Expect.equal(c.get("self_house"),[125555.43,125184.7,125179.95][i]);
-    Expect.equal(m.get("members"),817.0);
-    Expect.equal(m.get("storage_bases_600"),i == 2 ? 4.0 : 2.0);
-    Expect.equal(m.get("sink_bay_mm"),i == 2 ? 600.0 : 800.0);
-    Expect.that(Math.abs(m.get("worktop_m")-[4.75,5.25,4.8][i])<1e-6);
-    Expect.that(Math.abs(m.get("worktop_m2")-0.6*m.get("worktop_m"))<1e-6);
-    Expect.equal(fit.tops.length,2);
+    final c = new HousingCost(m, prices);
+    Expect.equal(c.get("kitchen_bath_package"), 13040.0);
+    Expect.equal(c.get("self_house"), [125555.43, 125184.7, 125179.95][i]);
+    Expect.equal(m.get("members"), 817.0);
+    Expect.equal(m.get("storage_bases_600"), i == 2 ? 4.0 : 2.0);
+    Expect.equal(m.get("sink_bay_mm"), i == 2 ? 600.0 : 800.0);
+    Expect.that(Math.abs(m.get("worktop_m") - [4.75, 5.25, 4.8][i]) < 1e-6);
+    Expect.that(Math.abs(m.get("worktop_m2") - 0.6 * m.get("worktop_m")) < 1e-6);
+    Expect.equal(fit.tops.length, 2);
     Expect.that(!fit.tops[0].overlaps(fit.tops[1]));
     for (a in fit.fixtures) for (b in fit.fixtures)
       if (a.bounds.id != b.bounds.id) Expect.that(!a.bounds.overlaps(b.bounds));
     if (i == 2) {
-      Expect.equal(fit.tops[0].depth,2400);
-      Expect.equal(fit.tops[1].width,2400);
-      Expect.equal(m.get("shower_footprint_m2"),0.9);
-      Expect.equal(m.get("basin_footprint_m2"),0.27);
-      Expect.that(Math.abs(m.get("water_m")-30.357231)<1e-6);
+      Expect.equal(fit.tops[0].depth, 2400);
+      Expect.equal(fit.tops[1].width, 2400);
+      Expect.equal(m.get("shower_footprint_m2"), 0.9);
+      Expect.equal(m.get("basin_footprint_m2"), 0.27);
+      Expect.that(Math.abs(m.get("water_m") - 30.357231) < 1e-6);
       Expect.that(!fit.fixtures.exists(f -> f.standard() && f.role != "storage"));
     }
   }
@@ -38,6 +41,6 @@ import std.test.Expect;
 
 @:test function brokenKitchenRunDoesNotBridgeGap():Void {
   final source = Embed.text("../../examples/housing-t2-k2.hxd");
-  final plan = Plan.load(source.replace("x = 2489mm y = 3541mm","x = 2529mm y = 3541mm")).unwrap();
+  final plan = Plan.load(source.replace("x = 2489mm y = 3541mm", "x = 2529mm y = 3541mm")).unwrap();
   Expect.that(new HousingFitout(plan.building).csv().isErr());
 }

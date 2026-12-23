@@ -14,7 +14,7 @@ layers = [
   ["framingkit", "cabinetrykit", "collisionkit-native", "cadkit", "robotkit-core", "humankit"],
   ["archkit", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad", "robotkit-policy", "robotkit-remote", "robotkit-serial"],
   ["bimkit.geometry", "robotkit-recording", "robotkit-autonomy", "machinekit"],
-  ["archkit-ifc", "robotkit-sim", "materia-automation", "motionkit-robot", "machinekit-robot", "machinekit-pendant-native"],
+  ["archkit-ifc", "robotkit-sim", "materia-automation", "motionkit-robot", "machinekit-robot", "machinekit-pendant-native", "machinekit.authoring"],
   ["robotkit-inference", "processkit", "humankit-facility", "cadbridge"],
   ["processkit-session", "cadbridge-process", "machinekit-motion"],
   ["humankit-sim", "machinekit-process", "toolpathkit-motion"],

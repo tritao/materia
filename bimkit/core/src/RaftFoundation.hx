@@ -1,7 +1,7 @@
 package bimkit.core;
 
-import bimkit.core.StripFoundation.StripRect;
 import bimkit.core.PadFooting.ConcreteBox;
+import bimkit.core.StripFoundation.StripRect;
 
 struct RaftSpec {
   public final level:String;
@@ -26,80 +26,85 @@ class RaftFoundation {
   public final area:Float;
   public final edgeArea:Float;
 
-  function new(spec:RaftSpec,top:Float,footprint:Array<StripRect>,edges:Array<StripRect>,?polygon:PolygonMat) {
+  function new(spec:RaftSpec, top:Float, footprint:Array<StripRect>, edges:Array<StripRect>, ?polygon:PolygonMat) {
     this.polygon = polygon;
     this.spec = spec;
     this.top = top;
     this.footprint = footprint;
     this.edges = edges;
-    id = spec.level+":derived:raft";
-    final seat = top-spec.thickness;
-    bottom = seat-spec.edgeDrop;
-    function course(rects:Array<StripRect>,low:Float,high:Float):Float {
+    id = spec.level + ":derived:raft";
+    final seat = top - spec.thickness;
+    bottom = seat - spec.edgeDrop;
+    function course(rects:Array<StripRect>, low:Float, high:Float):Float {
       var total = 0.0;
       for (r in rects) {
-        total += (r.east-r.west)*(r.north-r.south);
-        parts.push(new ConcreteBox(r.west,r.south,low,r.east,r.north,high));
+        total += (r.east - r.west) * (r.north - r.south);
+        parts.push(new ConcreteBox(r.west, r.south, low, r.east, r.north, high));
       }
       return total;
     }
-    area = polygon == null ? course(footprint,seat,top) : PolygonMat.pour(polygon.deck,seat,top,parts);
-    edgeArea = polygon == null || polygon.rim == null ? course(edges,bottom,seat) : PolygonMat.pour(polygon.rim,bottom,seat,parts);
+    area = polygon == null ? course(footprint, seat, top) : PolygonMat.pour(polygon.deck, seat, top, parts);
+    edgeArea = polygon == null
+      || polygon.rim == null ? course(edges, bottom, seat) : PolygonMat.pour(polygon.rim, bottom, seat, parts);
   }
 
-  public function volume():Float return area*spec.thickness+edgeArea*spec.edgeDrop;
+  public function volume():Float return area * spec.thickness + edgeArea * spec.edgeDrop;
 
   public function key():String {
     final values:Array<Float> = [];
-    for (p in parts) for (v in [p.west,p.south,p.bottom,p.east,p.north,p.top]) values.push(v);
-    for (p in parts) if (p.path != null) for (v in p.path) { values.push(v.x); values.push(v.y); }
-    return "raft:"+values.join("/");
+    for (p in parts) for (v in [p.west, p.south, p.bottom, p.east, p.north, p.top]) values.push(v);
+    for (p in parts) if (p.path != null) for (v in p.path) {
+      values.push(v.x);
+      values.push(v.y);
+    }
+    return "raft:" + values.join("/");
   }
 
-  public static function resolve(level:Storey,spec:RaftSpec):Result<RaftFoundation,String> {
-    final top = level.elevation-1.0*spec.slab;
+  public static function resolve(level:Storey, spec:RaftSpec):Result<RaftFoundation, String> {
+    final top = level.elevation - 1.0 * spec.slab;
     if (spec.level != level.id || spec.slab < 0 || spec.thickness <= 0 || spec.projection < 0
       || spec.edgeWidth < 0 || spec.edgeDrop < 0 || (spec.edgeDrop > 0 && spec.edgeWidth == 0)
-      || top-spec.thickness-spec.edgeDrop < -2147483648.0) return Err("Invalid raft dimensions or level");
-    final margin = spec.projection*1.0;
+      || top - spec.thickness - spec.edgeDrop < -2147483648.0) return Err("Invalid raft dimensions or level");
+    final margin = spec.projection * 1.0;
     if (level.polygons.length > 0) {
       if (level.spaces.length > 0) return Err("Use a separate level for polygon rafts");
-      final mat = try PolygonMat.resolve(level.polygons,margin,spec.edgeDrop == 0 ? 0 : spec.edgeWidth);
-      return Ok(new RaftFoundation(spec,top,[],[],mat));
+      final mat = try PolygonMat.resolve(level.polygons, margin, spec.edgeDrop == 0 ? 0 : spec.edgeWidth);
+      return Ok(new RaftFoundation(spec, top, [], [], mat));
     }
     final rooms:Array<StripRect> = [];
     for (space in level.spaces) for (p in space.parts) {
-      final r = new StripRect(p.x-margin,p.y-margin,p.east()+margin,p.north()+margin);
+      final r = new StripRect(p.x - margin, p.y - margin, p.east() + margin, p.north() + margin);
       if (r.west < -2147483648.0 || r.south < -2147483648.0 || r.east > 2147483647.0 || r.north > 2147483647.0)
         return Err("Raft projection exceeds coordinate range");
       rooms.push(r);
     }
     if (rooms.length == 0) return Err("Draw the lowest level footprint before adding a raft");
     final footprint = StripFoundation.union(rooms);
-    final edges = spec.edgeDrop == 0 ? [] : perimeter(footprint,spec.edgeWidth);
-    return Ok(new RaftFoundation(spec,top,footprint,edges));
+    final edges = spec.edgeDrop == 0 ? [] : perimeter(footprint, spec.edgeWidth);
+    return Ok(new RaftFoundation(spec, top, footprint, edges));
   }
 
   // Grow the empty space around the projected mat, then clip to the mat.
   // This includes re-entrant corners without thickening internal room seams.
-  static function perimeter(mat:Array<StripRect>,width:Float):Array<StripRect> {
+  static function perimeter(mat:Array<StripRect>, width:Float):Array<StripRect> {
     var south = mat[0].south, north = mat[0].north;
     for (r in mat) {
-      south = Math.min(south,r.south);
-      north = Math.max(north,r.north);
+      south = Math.min(south, r.south);
+      north = Math.max(north, r.north);
     }
-    var empty = [new ConcreteBox(mat[0].west-width,south-width,0,mat[mat.length-1].east+width,north+width,1)];
+    var empty = [new ConcreteBox(mat[0].west - width, south - width, 0, mat[mat.length - 1].east + width, north + width,
+      1)];
     for (r in mat) {
-      final cut = new ConcreteBox(r.west,r.south,0,r.east,r.north,1);
+      final cut = new ConcreteBox(r.west, r.south, 0, r.east, r.north, 1);
       final next:Array<ConcreteBox> = [];
-      for (p in empty) p.subtract(cut,next);
+      for (p in empty) p.subtract(cut, next);
       empty = next;
     }
     final band:Array<StripRect> = [];
     for (p in empty) for (r in mat) {
-      final x = Math.max(r.west,p.west-width), y = Math.max(r.south,p.south-width);
-      final east = Math.min(r.east,p.east+width), northEdge = Math.min(r.north,p.north+width);
-      if (x < east && y < northEdge) band.push(new StripRect(x,y,east,northEdge));
+      final x = Math.max(r.west, p.west - width), y = Math.max(r.south, p.south - width);
+      final east = Math.min(r.east, p.east + width), northEdge = Math.min(r.north, p.north + width);
+      if (x < east && y < northEdge) band.push(new StripRect(x, y, east, northEdge));
     }
     return StripFoundation.union(band);
   }

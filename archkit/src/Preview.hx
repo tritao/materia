@@ -50,7 +50,8 @@ class Preview {
         final cy = y(anchor.north()) + h / 2;
         final font = (w / (s.label.length * 0.68 + 1)).min(15.0).min(h / 3);
         out.append('<g id="space-${s.id}"><title>${xml(s.label)} · #${s.id}</title>');
-        for (p in s.parts) out.append('<rect x="${x(p.x)}" y="${y(p.north())}" width="${p.width * scale}" height="${p.depth * scale}" fill="${fill(s.use)}"/>');
+        for (p in s.parts)
+          out.append('<rect x="${x(p.x)}" y="${y(p.north())}" width="${p.width * scale}" height="${p.depth * scale}" fill="${fill(s.use)}"/>');
         for (item in s.furniture) {
           final b = item.bounds;
           out.append('<rect x="${x(b.x)}" y="${y(b.north())}" width="${b.width * scale}" height="${b.depth * scale}" fill="#e4dbcb" stroke="#887966"><title>${xml(item.label)}</title></rect>');
@@ -61,50 +62,52 @@ class Preview {
         }
         out.append('</g>');
       }
-      function drawOpening(o:bimkit.core.Opening,weight:Float,depth:Float,symbol:PlanDrawing.OpeningSymbol):Void {
-          final span = o.width * scale;
-          out.append('<g id="opening-${o.id}" transform="translate(${o.along*scale} 0)"><title>${xml(o.label)} · ${o.width} mm</title>');
-          out.append('<rect y="${-weight/2-0.3}" width="$span" height="${weight+0.6}" fill="#fbfaf6"/>');
-          if (o.trim != null) o.trim.plan(o,depth,(u,v,b,d,strip) -> {
-            final fill = strip ? "#e4e6e9" : "#183335";
-            out.append('<rect x="${u*scale}" y="${-(v+d)*scale}" width="${b*scale}" height="${d*scale}" fill="$fill"/>');
+      function drawOpening(o:bimkit.core.Opening, weight:Float, depth:Float, symbol:PlanDrawing.OpeningSymbol):Void {
+        final span = o.width * scale;
+        out.append('<g id="opening-${o.id}" transform="translate(${o.along*scale} 0)"><title>${xml(o.label)} · ${o.width} mm</title>');
+        out.append('<rect y="${-weight/2-0.3}" width="$span" height="${weight+0.6}" fill="#fbfaf6"/>');
+        if (o.trim != null) o.trim.plan(o, depth, (u, v, b, d, strip) -> {
+          final fill = strip ? "#e4e6e9" : "#183335";
+          out.append('<rect x="${u*scale}" y="${-(v+d)*scale}" width="${b*scale}" height="${d*scale}" fill="$fill"/>');
+        });
+        final frameWeight = o.depthIn(depth) * scale;
+        out.append('<g transform="translate(0 ${-o.frameCentre(depth)*scale})">');
+        if (o.hinged()) {
+          o.sashLine(o.depthIn(depth), (sx, sy, su, sv) -> {
+            out.append('<path d="M${sx*scale} ${-sy*scale} L${su*scale} ${-sv*scale}" stroke="#34717e"/>');
           });
-          final frameWeight = o.depthIn(depth) * scale;
-          out.append('<g transform="translate(0 ${-o.frameCentre(depth)*scale})">');
-          if (o.hinged()) {
-            o.sashLine(o.depthIn(depth), (x,y,u,v) -> {
-              out.append('<path d="M${x*scale} ${-y*scale} L${u*scale} ${-v*scale}" stroke="#34717e"/>');
-            });
-          } else if (o.sliding()) {
-            for (i in 0...2) out.append('<rect x="${o.trackStart(i)*scale}" y="${(i == 0 ? 0.1 : -0.4)*frameWeight}" width="${o.clearWidth()*scale/2}" height="${frameWeight*0.3}" stroke="#34717e" fill="none"/>');
-          } else if (o.kind == "window")
-            out.append('<rect y="${-frameWeight/4}" width="$span" height="${frameWeight/2}" stroke="#34717e" fill="#c5e7ee"/>');
-          else {
-            for (dir in o.swings(symbol.direction)) {
-              final hinge = o.hingeOffset(dir) * scale;
-              final radius = o.swingRadius() * scale;
-              final sweep = dir * symbol.side > 0 ? 1 : 0;
-              final tip = symbol.side * radius;
-              out.append('<path d="M$hinge 0 H${hinge+dir*radius}" stroke="#ad6b35" stroke-width="2" stroke-dasharray="4 2"/>');
-              out.append('<path d="M${hinge+dir*radius} 0 A$radius $radius 0 0 $sweep $hinge $tip V0" stroke="#ad6b35" fill="none"/>');
-            }
+        } else if (o.sliding()) {
+          for (ti in 0...2)
+            out.append('<rect x="${o.trackStart(ti)*scale}" y="${(ti == 0 ? 0.1 : -0.4)*frameWeight}" width="${o.clearWidth()*scale/2}" height="${frameWeight*0.3}" stroke="#34717e" fill="none"/>');
+        } else if (o.kind == "window")
+          out.append('<rect y="${-frameWeight/4}" width="$span" height="${frameWeight/2}" stroke="#34717e" fill="#c5e7ee"/>');
+        else {
+          for (dir in o.swings(symbol.direction)) {
+            final hinge = o.hingeOffset(dir) * scale;
+            final radius = o.swingRadius() * scale;
+            final sweep = dir * symbol.side > 0 ? 1 : 0;
+            final tip = symbol.side * radius;
+            out.append('<path d="M$hinge 0 H${hinge+dir*radius}" stroke="#ad6b35" stroke-width="2" stroke-dasharray="4 2"/>');
+            out.append('<path d="M${hinge+dir*radius} 0 A$radius $radius 0 0 $sweep $hinge $tip V0" stroke="#ad6b35" fill="none"/>');
           }
-          for (u in o.uprights())
-            out.append('<rect x="${u*scale}" y="${-frameWeight/2}" width="${o.frame()*scale}" height="$frameWeight" fill="#183335"/>');
-          out.append('</g></g>');
         }
-      for (floor in [true,false]) for (room in level.polygons) for (part in room.parts) if (part.floor == floor) {
-        final points = [for (p in part.path) x(p.x)+","+y(p.y)].join(" ");
+        for (u in o.uprights())
+          out.append('<rect x="${u*scale}" y="${-frameWeight/2}" width="${o.frame()*scale}" height="$frameWeight" fill="#183335"/>');
+        out.append('</g></g>');
+      }
+      for (floor in [true, false]) for (room in level.polygons) for (part in room.parts) if (part.floor == floor) {
+        final points = [for (p in part.path) x(p.x) + "," + y(p.y)].join(" ");
         final color = floor ? "#eaf0ee" : "#183335";
         out.append('<polygon points="$points" fill="$color"/>');
         if (floor) {
           out.append('<text x="${x(room.center.x)}" y="${y(room.center.y)}" text-anchor="middle">${xml(room.label)}</text>');
         } else {
-          final angle = -Math.atan2(part.uy(),part.ux())*180/Math.PI;
+          final angle = -Math.atan2(part.uy(), part.ux()) * 180 / Math.PI;
           out.append('<g id="wall-${part.id}" transform="translate(${x(part.start.x)} ${y(part.start.y)}) rotate($angle)">');
           for (o in part.openings) {
             final side = plan.door(o.id)?.swing == "out" ? o.inside : -o.inside;
-            drawOpening(o,part.depth*scale,part.depth,new PlanDrawing.OpeningSymbol(0,0,o.hinge == "end" ? -1 : 1,side));
+            drawOpening(o, part.depth * scale, part.depth,
+              new PlanDrawing.OpeningSymbol(0, 0, o.hinge == "end" ? -1 : 1, side));
           }
           out.append('</g>');
         }
@@ -119,11 +122,12 @@ class Preview {
         final rotation = w.vertical ? -90 : 0;
         out.append('<g id="wall-${w.id}" transform="translate(${x(w.x)} ${y(w.y)}) rotate($rotation)"><title>${xml(w.assembly.label)} · ${w.assembly.thickness} mm</title>');
         out.append('<path d="M${w.startTrim*scale} 0 H${(w.length-w.endTrim)*scale}" stroke="#183335" stroke-width="$weight"/>');
-        for (o in w.openings) drawOpening(o,weight,w.assembly.thickness,PlanDrawing.symbol(w,o,plan));
+        for (o in w.openings) drawOpening(o, weight, w.assembly.thickness, PlanDrawing.symbol(w, o, plan));
         out.append('</g>');
       }
-      for (tag in OpeningTag.layout(plan,level,x(0),y(0),scale,10,true)) {
-        if (tag.leader) out.append('<line x1="${tag.anchorX}" y1="${tag.anchorY}" x2="${tag.x}" y2="${tag.y}" stroke="#34717e"/>');
+      for (tag in OpeningTag.layout(plan, level, x(0), y(0), scale, 10, true)) {
+        if (tag.leader)
+          out.append('<line x1="${tag.anchorX}" y1="${tag.anchorY}" x2="${tag.x}" y2="${tag.y}" stroke="#34717e"/>');
         out.append('<g id="tag-${tag.id}"><rect x="${tag.x-tag.width/2}" y="${tag.y-tag.height/2}" width="${tag.width}" height="${tag.height}" rx="3" fill="#fbfaf6" stroke="#34717e" stroke-width="0.8"/>');
         out.append('<text x="${tag.x}" y="${tag.y+3.5}" font-size="10" text-anchor="middle" fill="#28465b">${xml(tag.text)}</text></g>');
       }
@@ -134,8 +138,9 @@ class Preview {
         });
         out.append('</g>');
       }
-      for (tag in OpeningTag.layout(plan,level,x(0),y(0),scale,10,true)) {
-        if (tag.leader) out.append('<line x1="${tag.anchorX}" y1="${tag.anchorY}" x2="${tag.x}" y2="${tag.y}" stroke="#34717e"/>');
+      for (tag in OpeningTag.layout(plan, level, x(0), y(0), scale, 10, true)) {
+        if (tag.leader)
+          out.append('<line x1="${tag.anchorX}" y1="${tag.anchorY}" x2="${tag.x}" y2="${tag.y}" stroke="#34717e"/>');
         out.append('<g id="tag-${tag.id}"><rect x="${tag.x-tag.width/2}" y="${tag.y-tag.height/2}" width="${tag.width}" height="${tag.height}" rx="3" fill="#fbfaf6" stroke="#34717e" stroke-width="0.8"/>');
         out.append('<text x="${tag.x}" y="${tag.y+3.5}" font-size="10" text-anchor="middle" fill="#28465b">${xml(tag.text)}</text></g>');
       }

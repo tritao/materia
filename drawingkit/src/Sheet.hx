@@ -26,11 +26,12 @@ class Viewport {
 
   /** Paper content has no model scale, dimension margins or drawing caption. */
   public static function paper(id:String, x:Float, y:Float, content:PaperContent):Viewport
-    return new Viewport(id,"",x,y,1,0,0,0,0,content:content);
+    return new Viewport(id, "", x, y, 1, 0, 0, 0, 0, content:);
 
   /** Bounds are in model millimetres with Y up. Keep annotations in paper units. */
   public function new(id:String, title:String, x:Float, y:Float, scale:Int,
-      left:Float, bottom:Float, right:Float, top:Float, extraRight:Float = 0, extraBottom:Float = 0, ?content:PaperContent) {
+      left:Float, bottom:Float, right:Float, top:Float, extraRight:Float = 0, extraBottom:Float = 0,
+      ?content:PaperContent) {
     this.id = id;
     this.x = x;
     this.y = y;
@@ -72,11 +73,11 @@ class Sheet {
   public final marks:Array<Mark> = [];
 
   public static function size(format:String):Result<{w:Int, h:Int}, String> return switch format {
-    case "A0": Ok({w:1189, h:841});
-    case "A1": Ok({w:841, h:594});
-    case "A2": Ok({w:594, h:420});
-    case "A3": Ok({w:420, h:297});
-    case "A4": Ok({w:297, h:210});
+    case "A0": Ok({w: 1189, h: 841});
+    case "A1": Ok({w: 841, h: 594});
+    case "A2": Ok({w: 594, h: 420});
+    case "A3": Ok({w: 420, h: 297});
+    case "A4": Ok({w: 297, h: 210});
     default: Err('Unknown sheet size "$format"');
   }
 
@@ -114,12 +115,15 @@ class Sheet {
       xs.push(Math.ceil(v.x + v.width + 3));
       ys.push(Math.ceil(v.y + v.height + 3));
     }
-    xs.sort((a,b) -> a - b);
-    ys.sort((a,b) -> a - b);
+    xs.sort((a, b) -> a - b);
+    ys.sort((a, b) -> a - b);
     for (y in ys) for (x in xs) {
       if (x < 9 || y < 9 || x + w > width - 9 || y + h > height - 30) continue;
       if (!views.exists(v -> x < v.x + v.width + 3 && v.x < x + w + 3
-        && y < v.y + v.height + 3 && v.y < y + h + 3)) return {x:x, y:y};
+        && y < v.y + v.height + 3 && v.y < y + h + 3)) return {
+          x: x,
+          y: y
+        };
     }
     return null;
   }
@@ -142,7 +146,7 @@ class Sheet {
       }
       return Math.round(best);
     }
-    return {x:axis(x, item.width, true), y:axis(y, item.height, false)};
+    return {x: axis(x, item.width, true), y: axis(y, item.height, false)};
   }
 
   public function pick(x:Float, y:Float):Null<Viewport> {

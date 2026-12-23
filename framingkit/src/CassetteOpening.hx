@@ -8,14 +8,15 @@ import framingkit.ConnectionPattern.Rivet;
 import framingkit.FramingMachining.MachiningOperation;
 import framingkit.FramingMachining.MemberSchedule;
 import framingkit.SteelFraming.CutMember;
+import std.text.StringBuilder;
 
 /** Developed clearance for a vertical roof opening including its flashing. */
 class CassetteOpening {
   public static function report(units:Array<RoofCassette>):String {
-    final csv = new StringBuf();
-    csv.add("cassette,opening,clear_left_mm,clear_right_mm,clear_low_mm,clear_high_mm,left_header_outer_mm,right_header_outer_mm\n");
+    final csv = new StringBuilder();
+    csv.append("cassette,opening,clear_left_mm,clear_right_mm,clear_low_mm,clear_high_mm,left_header_outer_mm,right_header_outer_mm\n");
     for (unit in units) for (cut in unit.cuts)
-      csv.add('${SteelFraming.quote(unit.id)},${SteelFraming.quote(cut.id)},${cut.left},${cut.right},${cut.low},${cut.high},${cut.start},${cut.end}\n');
+      csv.append('${SteelFraming.quote(unit.id)},${SteelFraming.quote(cut.id)},${cut.left},${cut.right},${cut.low},${cut.high},${cut.start},${cut.end}\n');
     return csv.toString();
   }
 

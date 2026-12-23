@@ -1,90 +1,98 @@
 package archkit;
 
-import archkit.TypeLibrary.TypeFamily;
 import archkit.BuildingInput.DoorTypeInput;
 import archkit.BuildingInput.WindowTypeInput;
+import archkit.TypeLibrary.TypeFamily;
 import bimkit.core.Opening;
 import componentkit.ComponentContract;
 import componentkit.ComponentContract.ParameterHints;
 import std.document.Block;
 import std.expression.Value;
-import std.schema.Schema;
-import std.schema.Binding;
 import std.json.Json;
+import std.schema.Binding;
+import std.schema.Schema;
 
 /** HXD evaluates shared properties as ordinary dependencies. Position,
     handing and opening percentage stay on the individual opening. */
 class OpeningTypes {
-  static final families = [new TypeFamily("doorType","door"),new TypeFamily("windowType","window")];
+  static final families = [new TypeFamily("doorType", "door"), new TypeFamily("windowType", "window")];
 
   static function family(kind:String):TypeFamily {
     for (item in families) if (item.instance == kind || item.definition == kind) return item;
     throw new Exception("Unknown opening family " + kind);
   }
 
-  public static function library(plan:Plan):TypeLibrary return new TypeLibrary(plan,families);
+  public static function library(plan:Plan):TypeLibrary return new TypeLibrary(plan, families);
 
-  public static function choices(kind:String,name:String):Array<String> return switch name {
-    case "operation": kind == "door" || kind == "doorType" ? ["single","double","sliding"] : ["fixed","sliding","casement","tilt-and-turn"];
-    case "framePosition": ["centre","exterior","interior","custom"];
-    case "interiorCasing","exteriorCasing": ["none","flat","stepped"];
-    case "threshold": ["none","flush","raised","recessed"];
-    case "frameFinish","casingFinish","thresholdFinish": ["aluminium","white","black","timber"];
-    case "handle": ["auto","lever","pull","none"];
+  public static function choices(kind:String, name:String):Array<String> return switch name {
+    case "operation": kind == "door" || kind == "doorType" ? ["single", "double", "sliding"] : [
+      "fixed",
+      "sliding",
+      "casement",
+      "tilt-and-turn"
+    ];
+    case "framePosition": ["centre", "exterior", "interior", "custom"];
+    case "interiorCasing", "exteriorCasing": ["none", "flat", "stepped"];
+    case "threshold": ["none", "flush", "raised", "recessed"];
+    case "frameFinish", "casingFinish", "thresholdFinish": ["aluminium", "white", "black", "timber"];
+    case "handle": ["auto", "lever", "pull", "none"];
     default: [];
   };
 
   public static function parameters(kind:String):ComponentContract {
     final spec = family(kind);
-    return new ComponentContract(spec,Plan.schema().unwrap(),unit,key -> switch key {
-      case "mullions","transoms": new ParameterHints([],0,6);
-      default: new ParameterHints(choices(kind,key));
+    return new ComponentContract(spec, Plan.schema().unwrap(), unit, key -> switch key {
+      case "mullions", "transoms": new ParameterHints([], 0, 6);
+      default: new ParameterHints(choices(kind, key));
     });
   }
 
   public static function properties(kind:String):Array<String>
     return family(kind).properties(Plan.schema().unwrap());
 
-  public static function shared(kind:String,name:String):Bool
+  public static function shared(kind:String, name:String):Bool
     return (kind == "door" || kind == "window" || kind == "doorType" || kind == "windowType")
-      && family(kind).contains(Plan.schema().unwrap(),name);
+      && family(kind).contains(Plan.schema().unwrap(), name);
 
-  internal static function contract(source:String):Result<Schema,String> {
+  internal static function contract(source:String):Result<Schema, String> {
     final schema = try Schema.parse(source);
     for (item in families) _ = try item.check(schema);
-    return Ok(schema.withDefaults((block,name) -> {
+    return Ok(schema.withDefaults((block, name) -> {
       if (block.kind != "door" && block.kind != "window") return null;
-      return family(block.kind).inherited(schema,block,name,(kind,id) -> [kind,"id_" + id]);
+      return family(block.kind).inherited(schema, block, name, (kind, id) -> [kind, "id_" + id]);
     }));
   }
 
-  public static function define(plan:Plan,kind:String,label:String,width:Int,height:Int,sill:Int = 0):Result<Plan,String> {
+  public static function define(plan:Plan, kind:String, label:String, width:Int, height:Int,
+      sill:Int = 0):Result<Plan, String> {
     if (kind != "door" && kind != "window") return Err("Choose a door or window");
     if (label.trim() == "") return Err("Enter a type name");
     if (width <= 0 || height <= 0 || sill < 0) return Err("Use positive dimensions and a nonnegative sill");
     final id = Authoring.allocator(plan)();
     final extra = kind == "window" ? ' sill = ${sill}mm' : "";
-    final text = kind + "Type " + Json.print(Text(label.trim())) + ' #$id { width = ${width}mm height = ${height}mm$extra }';
-    return Plan.resolve(try plan.binding.restructure([Insert(plan.binding.document.roots[0],text)]));
+    final text = kind + "Type " + Json.print(Text(label.trim()))
+      + ' #$id { width = ${width}mm height = ${height}mm$extra }';
+    return Plan.resolve(try plan.binding.restructure([Insert(plan.binding.document.roots[0], text)]));
   }
 
   /** Change all literal dimensions and the name in one validated transaction. */
-  public static function update(plan:Plan,id:String,label:String,width:Int,height:Int,sill:Int = 0):Result<Plan,String> {
+  public static function update(plan:Plan, id:String, label:String, width:Int, height:Int,
+      sill:Int = 0):Result<Plan, String> {
     final block = plan.binding.document.byId(id);
     if (block == null || (block.kind != "doorType" && block.kind != "windowType")) return Err("Choose an opening type");
     if (label.trim() == "") return Err("Enter a type name");
     if (width <= 0 || height <= 0 || sill < 0) return Err("Use positive dimensions and a nonnegative sill");
-    final edits:Array<{field:std.document.Field,value:std.expression.Value}> = [];
+    final edits:Array<{field:std.document.Field, value:std.expression.Value}> = [];
     for (name in dimensions(block.kind == "doorType" ? "door" : "window")) {
       final mm = name == "width" ? width : name == "height" ? height : sill;
       final field = block.field(name);
       if (field == null) return Err("Missing dimension " + name);
       switch plan.binding.model.resolve(Plan.path(block) + "." + name) {
-        case Ok(Number(n,_)) if (n == mm): continue;
+        case Ok(Number(n, _)) if (n == mm): continue;
         default:
       }
       switch field.expression {
-        case Decimal(_,_), Negative(Decimal(_,_)): edits.push({field:field,value:Number(mm,"length")});
+        case Decimal(_, _), Negative(Decimal(_, _)): edits.push({field: field, value: Number(mm, "length")});
         default: return Err('Edit the $name expression in HXD');
       }
     }
@@ -92,13 +100,13 @@ class OpeningTypes {
     if (label.trim() != block.labels[0]) {
       final target = binding.document.byId(id);
       if (target == null) return Err("Missing opening type");
-      binding = try binding.restructure([Rename(target,0,label.trim())]);
+      binding = try binding.restructure([Rename(target, 0, label.trim())]);
     }
     return binding == plan.binding ? Ok(plan) : plan.edited(binding);
   }
 
   public static function dimensions(kind:String):Array<String>
-    return kind == "window" ? ["width","height","sill"] : ["width","height"];
+    return kind == "window" ? ["width", "height", "sill"] : ["width", "height"];
 
   public static function typeId(block:Block):String {
     if (block.kind != "door" && block.kind != "window") return "";
@@ -108,67 +116,71 @@ class OpeningTypes {
     };
   }
 
-  static function checked(model:Opening):Result<Opening,String> {
+  static function checked(model:Opening):Result<Opening, String> {
     final error = model.specificationProblem();
     if (error != null) return Err('$error on ${model.kind} type #${model.id}');
     if (model.sill < 0) return Err('Negative sill on window type #${model.id}');
     return Ok(model);
   }
 
-  static function doorModel(d:DoorTypeInput,?materials:bimkit.core.OpeningMaterials):Result<Opening,String> {
+  static function doorModel(d:DoorTypeInput, ?materials:bimkit.core.OpeningMaterials):Result<Opening, String> {
     final id = try Plan.identity(d.header);
-    final trim = new bimkit.core.DoorTrim(d.interiorCasing,d.exteriorCasing,try Plan.mm(d.casingWidth,id,true),
-      try Plan.mm(d.casingDepth,id,true),d.casingFinish,d.threshold,try Plan.mm(d.thresholdThickness,id,true),
-      try Plan.mm(d.thresholdRecess,id),d.thresholdFinish);
-    return checked(new Opening(id,d.header.labels[0],"door",0,try Plan.mm(d.width,id,true),
-      try Plan.mm(d.height,id,true),0,try Plan.mm(d.frameWidth,id),operation:d.operation,frameFinish:d.frameFinish,
-      handle:d.handle,frameDepth:try Plan.mm(d.frameDepth,id),framePosition:d.framePosition,
-      setback:try Plan.mm(d.setback,id),lintelHeight:try Plan.mm(d.lintelHeight,id),
-      lintelBearing:try Plan.mm(d.lintelBearing,id),trim:trim,materials:materials,
-      shadeProjection:try Plan.mm(d.shadeProjection,id),panelThickness:try Plan.mm(d.panelThickness,id)));
+    final trim = new bimkit.core.DoorTrim(d.interiorCasing, d.exteriorCasing, try Plan.mm(d.casingWidth, id, true),
+      try Plan.mm(d.casingDepth, id, true), d.casingFinish, d.threshold, try Plan.mm(d.thresholdThickness, id, true),
+      try Plan.mm(d.thresholdRecess, id), d.thresholdFinish);
+    return checked(new Opening(id, d.header.labels[0], "door", 0, try Plan.mm(d.width, id, true),
+      try Plan.mm(d.height, id, true), 0, try Plan.mm(d.frameWidth, id), operation: d.operation,
+      frameFinish: d.frameFinish,
+      handle: d.handle, frameDepth: try Plan.mm(d.frameDepth, id), framePosition: d.framePosition,
+      setback: try Plan.mm(d.setback, id), lintelHeight: try Plan.mm(d.lintelHeight, id),
+      lintelBearing: try Plan.mm(d.lintelBearing, id), trim:, materials:,
+      shadeProjection: try Plan.mm(d.shadeProjection, id), panelThickness: try Plan.mm(d.panelThickness, id)));
   }
 
-  static function windowModel(w:WindowTypeInput,?materials:bimkit.core.OpeningMaterials):Result<Opening,String> {
+  static function windowModel(w:WindowTypeInput, ?materials:bimkit.core.OpeningMaterials):Result<Opening, String> {
     final id = try Plan.identity(w.header);
-    return checked(new Opening(id,w.header.labels[0],"window",0,try Plan.mm(w.width,id,true),
-      try Plan.mm(w.height,id,true),try Plan.mm(w.sill,id),try Plan.mm(w.frameWidth,id),
-      w.mullions,w.transoms,w.operation,frameFinish:w.frameFinish,frameDepth:try Plan.mm(w.frameDepth,id),
-      framePosition:w.framePosition,setback:try Plan.mm(w.setback,id),lintelHeight:try Plan.mm(w.lintelHeight,id),
-      lintelBearing:try Plan.mm(w.lintelBearing,id),sillThickness:try Plan.mm(w.sillThickness,id),
-      sillProjection:try Plan.mm(w.sillProjection,id),materials:materials,
-      shadeProjection:try Plan.mm(w.shadeProjection,id),panelThickness:try Plan.mm(w.panelThickness,id)));
+    return checked(new Opening(id, w.header.labels[0], "window", 0, try Plan.mm(w.width, id, true),
+      try Plan.mm(w.height, id, true), try Plan.mm(w.sill, id), try Plan.mm(w.frameWidth, id),
+      w.mullions, w.transoms, w.operation, frameFinish: w.frameFinish, frameDepth: try Plan.mm(w.frameDepth, id),
+      framePosition: w.framePosition, setback: try Plan.mm(w.setback, id),
+      lintelHeight: try Plan.mm(w.lintelHeight, id),
+      lintelBearing: try Plan.mm(w.lintelBearing, id), sillThickness: try Plan.mm(w.sillThickness, id),
+      sillProjection: try Plan.mm(w.sillProjection, id), materials:,
+      shadeProjection: try Plan.mm(w.shadeProjection, id), panelThickness: try Plan.mm(w.panelThickness, id)));
   }
 
   /** A host-independent specimen, including types without placed instances. */
-  public static function prototype(plan:Plan,id:String):Result<Opening,String> {
+  public static function prototype(plan:Plan, id:String):Result<Opening, String> {
     final input = plan.binding.value;
     final links = try MaterialLibrary.resolve(input);
     for (d in input.doorType) if (d.header.id == id) return doorModel(d,
-      MaterialLibrary.openingMaterials(links,d.frameMaterial,d.panelMaterial,d.trimMaterial,d.casingMaterial,d.thresholdMaterial));
+      MaterialLibrary.openingMaterials(links, d.frameMaterial, d.panelMaterial, d.trimMaterial, d.casingMaterial,
+      d.thresholdMaterial));
     for (w in input.windowType) if (w.header.id == id) return windowModel(w,
-      MaterialLibrary.openingMaterials(links,w.frameMaterial,w.panelMaterial,w.trimMaterial));
+      MaterialLibrary.openingMaterials(links, w.frameMaterial, w.panelMaterial, w.trimMaterial));
     return Err("Missing opening type");
   }
 
   /** Bind only the complete proposal. Intermediate combinations may be invalid. */
-  public static function configure(plan:Plan,id:String,label:String,changes:Map<String,Value>):Result<Plan,String> {
+  public static function configure(plan:Plan, id:String, label:String,
+      changes:Map<String, Value>):Result<Plan, String> {
     final block = plan.binding.document.byId(id);
     if (block == null || (block.kind != "doorType" && block.kind != "windowType")) return Err("Choose an opening type");
     if (label.trim() == "") return Err("Enter a type name");
-    final doc = try parameters(block.kind).edit(plan.binding.document,id,changes);
+    final doc = try parameters(block.kind).edit(plan.binding.document, id, changes);
     var binding = doc == plan.binding.document ? plan.binding : try Plan.bindSource(doc.source);
     if (block.labels[0] != label.trim()) {
       final target = binding.document.byId(id);
       if (target == null) return Err("Missing opening type");
-      binding = try binding.restructure([Rename(target,0,label.trim())]);
+      binding = try binding.restructure([Rename(target, 0, label.trim())]);
     }
     return binding == plan.binding ? Ok(plan) : plan.edited(binding);
   }
 
-  internal static function validate(binding:Binding<BuildingInput>):Result<Void,String> {
+  internal static function validate(binding:Binding<BuildingInput>):Result<Void, String> {
     for (spec in binding.value.doorType) _ = try doorModel(spec);
     for (spec in binding.value.windowType) _ = try windowModel(spec);
-    function check(block:Block):Result<Void,String> {
+    function check(block:Block):Result<Void, String> {
       final item = family(block.kind);
       final id = try item.reference(block);
       if (id != "" && binding.document.byId(id)?.kind != item.definition)
@@ -186,67 +198,67 @@ class OpeningTypes {
     return Ok();
   }
 
-  static function opening(plan:Plan,id:String):Result<Block,String> {
+  static function opening(plan:Plan, id:String):Result<Block, String> {
     final block = plan.binding.document.byId(id);
     return block != null && (block.kind == "door" || block.kind == "window") ? Ok(block) : Err("Select an opening");
   }
 
   static function unit(dimension:String):Null<String> return dimension == "length" ? "mm" : null;
 
-  static function value(plan:Plan,block:Block,name:String):Result<String,String>
-    return TypeFamily.encode(try plan.binding.model.resolve(Plan.path(block) + "." + name),unit);
+  static function value(plan:Plan, block:Block, name:String):Result<String, String>
+    return TypeFamily.encode(try plan.binding.model.resolve(Plan.path(block) + "." + name), unit);
 
-  internal static function copyProperties(plan:Plan,id:String):String {
-    final block = opening(plan,id).unwrap();
+  internal static function copyProperties(plan:Plan, id:String):String {
+    final block = opening(plan, id).unwrap();
     final fields:Array<String> = [];
     final type = typeId(block);
     if (type != "") fields.push("type = " + Json.print(Text(type)));
     for (name in properties(block.kind)) if (block.field(name) != null)
-      fields.push(name + " = " + value(plan,block,name).unwrap());
+      fields.push(name + " = " + value(plan, block, name).unwrap());
     return fields.join(" ");
   }
 
-  public static function assign(plan:Plan,id:String,type:String):Result<Plan,String> {
-    final block = try opening(plan,id);
-    final doc = try family(block.kind).assign(try Plan.schema(),plan.binding.document,id,type,
-      name -> value(plan,block,name));
+  public static function assign(plan:Plan, id:String, type:String):Result<Plan, String> {
+    final block = try opening(plan, id);
+    final doc = try family(block.kind).assign(try Plan.schema(), plan.binding.document, id, type,
+      name -> value(plan, block, name));
     if (doc == plan.binding.document) return Ok(plan);
     return plan.edited(try Plan.bindSource(doc.source));
   }
 
-  public static function create(plan:Plan,id:String,label:String):Result<Plan,String> {
-    final block = try opening(plan,id);
+  public static function create(plan:Plan, id:String, label:String):Result<Plan, String> {
+    final block = try opening(plan, id);
     if (label.trim() == "") return Err("Enter a type name");
     if (typeId(block) != "") return Err("Detach the opening before creating a type");
     final type = Authoring.allocator(plan)();
     final fields:Array<String> = [];
-    for (name in properties(block.kind)) fields.push(name + " = " + (try value(plan,block,name)));
+    for (name in properties(block.kind)) fields.push(name + " = " + (try value(plan, block, name)));
     final text = block.kind + "Type " + Json.print(Text(label.trim())) + " #" + type + " { " + fields.join(" ") + " }";
-    final binding = try plan.binding.restructure([Insert(plan.binding.document.roots[0],text)]);
-    return assign(try Plan.resolve(binding),id,type);
+    final binding = try plan.binding.restructure([Insert(plan.binding.document.roots[0], text)]);
+    return assign(try Plan.resolve(binding), id, type);
   }
 
-  public static function setProperty(plan:Plan,id:String,name:String,value:Null<Value>):Result<Plan,String> {
+  public static function setProperty(plan:Plan, id:String, name:String, value:Null<Value>):Result<Plan, String> {
     final block = plan.binding.document.byId(id);
-    if (block == null || !shared(block.kind,name)) return Err("Choose a shared opening property");
+    if (block == null || !shared(block.kind, name)) return Err("Choose a shared opening property");
     final contract = parameters(block.kind);
-    final doc = value == null ? try contract.reset(plan.binding.document,id,name)
-      : try contract.edit(plan.binding.document,id,[name => value]);
+    final doc = value == null ? try contract.reset(plan.binding.document, id, name)
+      : try contract.edit(plan.binding.document, id, [name => value]);
     if (doc == plan.binding.document) return Ok(plan);
     return plan.edited(try Plan.bindSource(doc.source));
   }
 
-  public static function overrideProperty(plan:Plan,id:String,name:String,enabled:Bool):Result<Plan,String> {
-    final block = try opening(plan,id);
-    if (typeId(block) == "" || !shared(block.kind,name)) return Err("Choose a typed property");
+  public static function overrideProperty(plan:Plan, id:String, name:String, enabled:Bool):Result<Plan, String> {
+    final block = try opening(plan, id);
+    if (typeId(block) == "" || !shared(block.kind, name)) return Err("Choose a typed property");
     if (enabled == (block.field(name) != null)) return Ok(plan);
     final current = try plan.binding.model.resolve(Plan.path(block) + "." + name);
-    return setProperty(plan,id,name,enabled ? current : null);
+    return setProperty(plan, id, name, enabled ? current : null);
   }
 
-  public static function overrideDimension(plan:Plan,id:String,name:String,mm:Null<Int>):Result<Plan,String> {
-    final block = try opening(plan,id);
+  public static function overrideDimension(plan:Plan, id:String, name:String, mm:Null<Int>):Result<Plan, String> {
+    final block = try opening(plan, id);
     if (typeId(block) == "" || !dimensions(block.kind).contains(name)) return Err("Choose a typed dimension");
-    return setProperty(plan,id,name,mm == null ? null : Number(mm,"length"));
+    return setProperty(plan, id, name, mm == null ? null : Number(mm, "length"));
   }
 }

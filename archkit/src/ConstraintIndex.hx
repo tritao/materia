@@ -17,36 +17,39 @@ struct ConstraintEntry {
     directed link under the same source identity, even across storeys. */
 class ConstraintIndex {
   final plan:Plan;
-  final objects = new Map<String,Array<ConstraintEntry>>();
-  final ids = new Map<String,Bool>();
+  final objects = new Map<String, Array<ConstraintEntry>>();
+  final ids = new Map<String, Bool>();
 
   internal function new(plan:Plan) {
     this.plan = plan;
     for (level in plan.binding.value.level) {
       for (lock in level.lock)
-        add(lock.room == "" ? lock.target : lock.room,lock.header.id ?? "",Locked(lock.header.labels[0],lock.length.amount));
+        add(lock.room == "" ? lock.target : lock.room, lock.header.id ?? "",
+          Locked(lock.header.labels[0], lock.length.amount));
       for (link in level.align)
-        pair(link.header.id ?? "",link.room,link.header.labels[0],link.driver,link.side,link.offset.amount);
+        pair(link.header.id ?? "", link.room, link.header.labels[0], link.driver, link.side, link.offset.amount);
       for (link in level.wallDistance) {
         final low = link.header.labels[0] == "low";
-        pair(link.header.id ?? "",link.target,low ? "low" : "high",link.driver,low ? "high" : "low",link.offset.amount);
+        pair(link.header.id ?? "", link.target, low ? "low" : "high", link.driver, low ? "high" : "low",
+          link.offset.amount);
       }
       for (link in level.openingAlign)
-        pair(link.header.id ?? "",link.target,link.header.labels[0],link.driver,OpeningAlignment.driverSide(link),link.offset.amount);
+        pair(link.header.id ?? "", link.target, link.header.labels[0], link.driver, OpeningAlignment.driverSide(link),
+          link.offset.amount);
       for (group in level.openingArray) for (member in group.members)
-        add(member,group.header.id ?? "",EqualSpacing(group.members.length));
+        add(member, group.header.id ?? "", EqualSpacing(group.members.length));
     }
   }
 
-  function pair(id:String,target:String,face:String,driver:String,side:String,offset:Float):Void {
-    add(target,id,Follows(face,driver,side),offset);
-    add(driver,id,Drives(side,target,face),offset);
+  function pair(id:String, target:String, face:String, driver:String, side:String, offset:Float):Void {
+    add(target, id, Follows(face, driver, side), offset);
+    add(driver, id, Drives(side, target, face), offset);
   }
 
-  function add(objectId:String,id:String,role:ConstraintRole,?offset:Float):Void {
-    if (!objects.exists(objectId)) objects.set(objectId,[]);
-    objects.get(objectId).push(new ConstraintEntry(id,role,offset));
-    ids.set(id,true);
+  function add(objectId:String, id:String, role:ConstraintRole, ?offset:Float):Void {
+    if (!objects.exists(objectId)) objects.set(objectId, []);
+    objects.get(objectId).push(new ConstraintEntry(id, role, offset));
+    ids.set(id, true);
   }
 
   public function entries(objectId:String):Array<ConstraintEntry>
@@ -55,9 +58,9 @@ class ConstraintIndex {
   public function positionConflict(id:String):Null<String> {
     final items = objects.get(id);
     if (items != null) for (item in items) switch item.role {
-      case Follows(_,driver,_): return 'Move driver #$driver or unlink #$id first';
+      case Follows(_, driver, _): return 'Move driver #$driver or unlink #$id first';
       case EqualSpacing(_): return 'Release equal spacing #${item.id} before moving #$id';
-      case Locked(name,mm) if (OpeningConstraints.positional(name)):
+      case Locked(name, mm) if (OpeningConstraints.positional(name)):
         return 'Edit or release the $name lock on #$id ($mm mm)';
       default:
     }
@@ -65,7 +68,7 @@ class ConstraintIndex {
   }
 
   /** Geometry is already materialised in the document. Drop only the rule. */
-  public function release(id:String):Result<Plan,String> {
+  public function release(id:String):Result<Plan, String> {
     if (id == "" || !ids.exists(id)) return Err('Unknown constraint #$id');
     final block = plan.binding.document.byId(id);
     if (block == null) return Err('Missing constraint #$id');

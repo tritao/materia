@@ -7,6 +7,7 @@ import bimkit.core.Wall;
 import bimkit.core.WallContribution.WallComponent;
 import bimkit.core.WallNetwork;
 import bimkit.core.WallNetwork.WallJunction;
+import std.text.StringBuilder;
 
 struct SheathingPiece {
   public final component:WallComponent;
@@ -17,14 +18,15 @@ struct SheathingPiece {
   public final rise:Float = 0;
   public final source:Null<Layer> = null;
 
-  public function area():Float return component.width * (component.height-Math.abs(rise)/2) * component.depth / thickness;
+  public function area():Float return component.width * (component.height - Math.abs(rise) / 2) * component.depth
+    / thickness;
 
   /** Elevation outline relative to the bounding box centre, counterclockwise. */
   public function outline():Array<Array<Float>> {
-    final x = component.width/2, z = component.height/2;
-    final pts = [[-x,-z],[x,-z]];
-    if (component.height+Math.min(0,rise)>0.000001) pts.push([x,z+Math.min(0,rise)]);
-    if (component.height-Math.max(0,rise)>0.000001) pts.push([-x,z-Math.max(0,rise)]);
+    final x = component.width / 2, z = component.height / 2;
+    final pts = [[-x, -z], [x, -z]];
+    if (component.height + Math.min(0, rise) > 0.000001) pts.push([x, z + Math.min(0, rise)]);
+    if (component.height - Math.max(0, rise) > 0.000001) pts.push([-x, z - Math.max(0, rise)]);
     return pts;
   }
 }
@@ -38,24 +40,26 @@ private struct SheetCutout {
 
 /** Rectangular stock panels with FreeCAD's opening bands and minimum end width. */
 class WallSheathing {
-  public static function pieces(wall:Wall, storey:Storey, ?network:WallNetwork, ?head:SteelRoofHead):Array<SheathingPiece> {
-    final result = faces(wall,storey,network,head);
+  public static function pieces(wall:Wall, storey:Storey, ?network:WallNetwork,
+      ?head:SteelRoofHead):Array<SheathingPiece> {
+    final result = faces(wall, storey, network, head);
     final cavity = wall.assembly.cavity;
-    if (cavity != null) WallInfill.append(result,wall,cavity,heightAtPeak(wall,storey,head),
-      SteelFraming.members(wall,storey,network,head,true),head);
+    if (cavity != null) WallInfill.append(result, wall, cavity, heightAtPeak(wall, storey, head),
+      SteelFraming.members(wall, storey, network, head, true), head);
     return result;
   }
 
-  public static function heightAtPeak(wall:Wall,storey:Storey,?head:SteelRoofHead):Float
-    return head == null ? 1.0*storey.clearHeight
-      : Math.max(head.ridgeHeight,Math.max(head.start,head.at(wall.span())));
+  public static function heightAtPeak(wall:Wall, storey:Storey, ?head:SteelRoofHead):Float
+    return head == null ? 1.0 * storey.clearHeight
+      : Math.max(head.ridgeHeight, Math.max(head.start, head.at(wall.span())));
 
-  public static function faces(wall:Wall,storey:Storey,?network:WallNetwork,?head:SteelRoofHead):Array<SheathingPiece> {
+  public static function faces(wall:Wall, storey:Storey, ?network:WallNetwork,
+      ?head:SteelRoofHead):Array<SheathingPiece> {
     final result:Array<SheathingPiece> = [];
     final assembly = wall.assembly;
     final core = assembly.coreThickness;
     if (core == 0) return result;
-    final height = heightAtPeak(wall,storey,head);
+    final height = heightAtPeak(wall, storey, head);
     final junctions = (network ?? storey.wallNetwork()).along(wall.id);
     final startNode = junctions[0], endNode = junctions[junctions.length - 1];
     final wrapStart = ownsWrap(wall, startNode, true);
@@ -119,12 +123,12 @@ class WallSheathing {
           final count = full + (remainder > 0.000001 ? 1 : 0);
           final balance = full > 0 && remainder > 0.000001 && remainder < 300;
           for (panel in 0...count) {
-            final width = panel == count - 1 ? end - start : balance ? length / count : 1200;
+            final panelWidth = panel == count - 1 ? end - start : balance ? length / count : 1200;
             final id = 'sheathing/${layer.id}/$band/${part++}';
             final component = new WallComponent(id, layer.material + " " + layer.face, start, bottom,
-              width, top - bottom, layer.thickness, offset:);
-            result.push(new SheathingPiece(component, layer.material, layer.thickness, layer.face, source:layer));
-            start += width;
+              panelWidth, top - bottom, layer.thickness, offset:);
+            result.push(new SheathingPiece(component, layer.material, layer.thickness, layer.face, source: layer));
+            start += panelWidth;
           }
         }
         for (cut in cuts) {
@@ -138,60 +142,62 @@ class WallSheathing {
     final liner = assembly.openingLiner;
     if (liner != null) {
       final copies = liner.material == "Gypsum" && liner.thickness == 25 ? 2 : 1;
-      final thickness = liner.thickness/copies;
+      final thickness = liner.thickness / copies;
       final liningMaterial = liner.material;
       for (opening in openings) for (copy in 0...copies) {
-        final prior = copy*thickness;
+        final prior = copy * thickness;
         final left = opening.along - wall.startTrim - prior - thickness;
         final right = opening.along - wall.startTrim + opening.width + prior;
         final top = opening.sill + opening.height + prior;
-        final bottom = opening.cutBase() > 0 ? opening.cutBase()-prior : 0.0;
-        function reveal(side:String, along:Float, base:Float, width:Float, height:Float):Void {
+        final bottom = opening.cutBase() > 0 ? opening.cutBase() - prior : 0.0;
+        function reveal(side:String, along:Float, base:Float, rWidth:Float, rHeight:Float):Void {
           final id = 'sheathing/${opening.id}/$side' + (copy == 0 ? "" : "/outer");
-          final component = new WallComponent(id, liningMaterial + " lining " + side, along, base, width, height, core);
-          result.push(new SheathingPiece(component, liningMaterial, thickness, "opening", source:liner));
+          final component = new WallComponent(id, liningMaterial + " lining " + side, along, base, rWidth, rHeight,
+            core);
+          result.push(new SheathingPiece(component, liningMaterial, thickness, "opening", source: liner));
         }
-        reveal("head", left, top, right-left+thickness, thickness);
+        reveal("head", left, top, right - left + thickness, thickness);
         if (opening.cutBase() > 0)
-          reveal("sill", left, bottom - thickness, right-left+thickness, thickness);
-        reveal("start", left, bottom, thickness, top-bottom);
-        reveal("end", right, bottom, thickness, top-bottom);
+          reveal("sill", left, bottom - thickness, right - left + thickness, thickness);
+        reveal("start", left, bottom, thickness, top - bottom);
+        reveal("end", right, bottom, thickness, top - bottom);
       }
     }
     if (startNode.kind == FreeEnd) caps(result, wall, height, true);
     if (endNode.kind == FreeEnd) caps(result, wall, height, false);
     final fitted:Array<SheathingPiece> = [];
-    if (head != null) for (piece in result) clip(fitted,piece,head);
+    if (head != null) for (piece in result) clip(fitted, piece, head);
     return head == null ? result : fitted;
   }
 
   /** Split at the ridge and sheet-edge intersections so each cut has a single straight top. */
-  public static function clip(out:Array<SheathingPiece>,piece:SheathingPiece,head:SteelRoofHead,inset:Float = 0):Void {
+  public static function clip(out:Array<SheathingPiece>, piece:SheathingPiece, head:SteelRoofHead,
+      inset:Float = 0):Void {
     final c = piece.component;
-    final left = c.along, end = left+c.width;
+    final left = c.along, end = left + c.width;
     final ridge = head.ridge;
-    final edges = [left,end];
-    if (ridge != null && ridge > left && ridge < end) edges.insert(1,ridge);
+    final edges = [left, end];
+    if (ridge != null && ridge > left && ridge < end) edges.insert(1, ridge);
     var index = 0;
     for (i in 1...edges.length) {
-      final a = edges[i-1], b = edges[i];
-      final slope = (head.at(b)-head.at(a))/(b-a);
-      final start = head.at(a)-inset*Math.sqrt(1+slope*slope)-c.base;
-      final cuts = [a,b];
-      if (Math.abs(slope)>0.000001) for (h in [0.0,c.height]) {
-        final x = a+(h-start)/slope;
+      final a = edges[i - 1], b = edges[i];
+      final slope = (head.at(b) - head.at(a)) / (b - a);
+      final start = head.at(a) - inset * Math.sqrt(1 + slope * slope) - c.base;
+      final cuts = [a, b];
+      if (Math.abs(slope) > 0.000001) for (h in [0.0, c.height]) {
+        final x = a + (h - start) / slope;
         if (x > a && x < b) cuts.push(x);
       }
-      cuts.sort((a,b) -> std.Comparison.compare(a,b));
-      function at(x:Float):Float return Math.max(0,Math.min(c.height,start+slope*(x-a)));
+      cuts.sort((u, v) -> std.Comparison.compare(u, v));
+      function at(x:Float):Float return Math.max(0, Math.min(c.height, start + slope * (x - a)));
       for (j in 1...cuts.length) {
-        final x = cuts[j-1], y = cuts[j];
-        final low = at(x), high = at(y), height = Math.max(low,high);
-        if (height < 0.000001 || y-x < 0.000001) continue;
-        final id = index == 0 ? c.id : c.id+"/cut/"+index;
+        final x = cuts[j - 1], y = cuts[j];
+        final low = at(x), high = at(y), height = Math.max(low, high);
+        if (height < 0.000001 || y - x < 0.000001) continue;
+        final id = index == 0 ? c.id : c.id + "/cut/" + index;
         index++;
-        final part = c.with(id:id,along:x,width:y-x,height:height);
-        out.push(piece.with(component:part,rise:high-low));
+        final part = c.with(id:, along: x, width: y - x, height:);
+        out.push(piece.with(component: part, rise: high - low));
       }
     }
   }
@@ -246,7 +252,7 @@ class WallSheathing {
     final along = start ? 0.0 : wall.span() - overlap;
     final component = new WallComponent('sheathing/wrap-face/$side/${layer.id}', layer.material + " corner face",
       along, 0, overlap, height, layer.thickness, offset:);
-    result.push(new SheathingPiece(component, layer.material, layer.thickness, "wrap-face", source:layer));
+    result.push(new SheathingPiece(component, layer.material, layer.thickness, "wrap-face", source: layer));
   }
 
   static function endPanel(result:Array<SheathingPiece>, wall:Wall, layer:Layer, height:Float,
@@ -255,31 +261,33 @@ class WallSheathing {
     final along = start ? -layer.thickness : wall.span();
     final component = new WallComponent('sheathing/$role/$side/${layer.id}', layer.material + " " + role,
       along, 0, layer.thickness, height, high - low, offset: (low + high) / 2);
-    result.push(new SheathingPiece(component, layer.material, layer.thickness, role, source:layer));
+    result.push(new SheathingPiece(component, layer.material, layer.thickness, role, source: layer));
   }
 
   /** Net installed quantities grouped by wall, material and nominal section or thickness. */
   public static function takeoff(building:Building, ?resolved:ResolvedFraming):String {
     if (resolved == null && ResolvedFraming.connected(building))
-      return takeoff(building,new ResolvedFraming(building));
+      return takeoff(building, new ResolvedFraming(building));
     if (resolved != null) resolved.requireSnapshot(building);
-    final csv = new StringBuf();
+    final csv = new StringBuilder();
     final stock = LatticeJoist.present(building) || BaseAnchor.present(building)
       || building.storeys.exists(l -> l.ceilings.length > 0 || l.slabs.exists(p -> p.floorFoundation > 0));
-    function hardware(level:String,host:String,pins:Array<ConnectionPattern.Rivet>):Void {
-      final totals:Map<String,Int> = [];
+    function hardware(level:String, host:String, pins:Array<ConnectionPattern.Rivet>):Void {
+      final totals:Map<String, Int> = [];
       for (pin in pins) {
         final spec = 'Rivet ${pin.spec().diameter} mm grip ${round(pin.grip())} mm'
           + (pin.spacer > 0 ? ' flush with ${round(pin.spacer)} mm spacer' : pin.recessed ? " flush" : "")
-          + (pin.junctionShim > 0 ? ' with ${round(pin.junctionShim)} mm junction spacer OD ${round(2*pin.spec().headRadius)} mm' : "");
-        totals.set(spec,(totals.get(spec) ?? 0)+1);
+          + (pin.junctionShim > 0
+          ? ' with ${round(pin.junctionShim)} mm junction spacer OD ${round(2*pin.spec().headRadius)} mm' : "");
+        totals.set(spec, (totals.get(spec) ?? 0) + 1);
       }
       final specs = [for (spec in totals.keys()) spec];
-      specs.sort((a,b) -> std.Comparison.compare(a,b));
-      for (spec in specs) csv.add('${SteelFraming.quote(level)},${SteelFraming.quote(host)},Fastener,$spec,'
-        + '${totals.get(spec)},0,0,0'+(stock ? ",," : "")+"\n");
+      specs.sort((a, b) -> std.Comparison.compare(a, b));
+      for (spec in specs) csv.append('${SteelFraming.quote(level)},${SteelFraming.quote(host)},Fastener,$spec,'
+        + '${totals.get(spec)},0,0,0' + (stock ? ",," : "") + "\n");
     }
-    csv.add("storey,wall,material,specification,pieces,length_m,area_m2,volume_m3" + (stock ? ",sku,stock_kg" : "") + "\n");
+    csv.append("storey,wall,material,specification,pieces,length_m,area_m2,volume_m3" + (stock ? ",sku,stock_kg" : "")
+      + "\n");
     function row(storey:String, host:String, members:Array<SteelFraming.CutMember>,
         sheathing:Array<SheathingPiece>):Void {
       final quantities:Map<String, {count:Int, length:Float, area:Float, volume:Float}> = [];
@@ -297,10 +305,10 @@ class WallSheathing {
       for (member in members) {
         final c = member.component, section = c.section;
         final blank = member.role == "blocking" && section != null
-          ? c.depth+2*(c.height+section.lip-2*section.thickness) : (member.sheetPiece?.blank ?? 0);
-        final area = blank*member.length;
-        final volume = area*(section?.thickness ?? 0);
-        tally("Steel," + member.profile, member.length / 1000, area/1e6, volume/1e9);
+          ? c.depth + 2 * (c.height + section.lip - 2 * section.thickness) : (member.sheetPiece?.blank ?? 0);
+        final area = blank * member.length;
+        final volume = area * (section?.thickness ?? 0);
+        tally("Steel," + member.profile, member.length / 1000, area / 1e6, volume / 1e9);
       }
       for (piece in sheathing) {
         final area = piece.area();
@@ -310,33 +318,37 @@ class WallSheathing {
         tally(material + "," + piece.thickness + " mm", 0, area / 1e6, area * piece.thickness / 1e9);
       }
       final keys = [for (key in quantities.keys()) key];
-      keys.sort((a,b) -> std.Comparison.compare(a,b));
+      keys.sort((a, b) -> std.Comparison.compare(a, b));
       for (key in keys) {
-        final row = quantities.get(key);
+        final item = quantities.get(key);
         final system = stock ? SteelPreset.catalog().find(p -> key == "Steel," + p.profile) : null;
-        final extra = system == null ? (stock ? ",," : "") : ',${system.sku()},${round(system.stockKg(row.length * 1000))}';
-        csv.add('${SteelFraming.quote(storey)},${SteelFraming.quote(host)},$key,${row.count},'
-          + '${round(row.length)},${round(row.area)},${round(row.volume)}$extra\n');
+        final extra = system == null
+          ? (stock ? ",," : "") : ',${system.sku()},${round(system.stockKg(item.length * 1000))}';
+        csv.append('${SteelFraming.quote(storey)},${SteelFraming.quote(host)},$key,${item.count},'
+          + '${round(item.length)},${round(item.area)},${round(item.volume)}$extra\n');
       }
     }
     if (resolved == null) {
       for (storey in building.storeys) {
         final network = storey.walls.exists(wall -> wall.assembly.coreThickness > 0) ? storey.wallNetwork() : null;
         for (wall in storey.walls)
-          row(storey.id, wall.id, SteelFraming.members(wall, storey, network, SteelRoofHead.resolve(building, wall, storey)), pieces(wall, storey, network, SteelRoofHead.resolve(building,wall,storey)));
+          row(storey.id, wall.id,
+            SteelFraming.members(wall, storey, network, SteelRoofHead.resolve(building, wall, storey)),
+            pieces(wall, storey, network, SteelRoofHead.resolve(building, wall, storey)));
       }
     } else for (wall in resolved.walls) row(wall.storey.id, wall.wall.id, wall.schedule.map(entry -> entry.member),
       wall.sheathing);
     for (floor in resolved == null ? ResolvedFraming.resolveFloors(building) : resolved.floors)
-    {
+      {
       row(floor.storey.id, floor.panel.id, floor.schedule.map(entry -> entry.member), floor.finishes);
       if (floor.foundations.length > 0) {
         final p = floor.panel, n = floor.foundations.length;
-        final prefix = SteelFraming.quote(floor.storey.id)+","+SteelFraming.quote(p.id)+",";
-        final area = 1.0*p.part.width*p.part.depth;
-        final net = area*p.floorFoundation-n*Math.PI*Math.pow(BaseAnchor.bit/2,2)*BaseAnchor.drillDepth;
-        csv.add(prefix+'Concrete,Floor foundation ${p.floorFoundation} mm,1,0,${round(area/1e6)},${round(net/1e9)},,\n');
-        csv.add(prefix+'Fastener,${floor.foundations[0].description()},$n,0,0,0,,\n');
+        final prefix = SteelFraming.quote(floor.storey.id) + "," + SteelFraming.quote(p.id) + ",";
+        final area = 1.0 * p.part.width * p.part.depth;
+        final net = area * p.floorFoundation - n * Math.PI * Math.pow(BaseAnchor.bit / 2, 2) * BaseAnchor.drillDepth;
+        csv.append(prefix
+          + 'Concrete,Floor foundation ${p.floorFoundation} mm,1,0,${round(area/1e6)},${round(net/1e9)},,\n');
+        csv.append(prefix + 'Fastener,${floor.foundations[0].description()},$n,0,0,0,,\n');
       }
       if (resolved != null) {
         final fixings = resolved.bearings.filter(a -> a.spec.frame == floor.panel.id);
@@ -344,10 +356,11 @@ class WallSheathing {
         for (a in fixings) if (!labels.contains(a.description())) labels.push(a.description());
         for (label in labels) {
           final count = fixings.filter(a -> a.description() == label).length;
-          csv.add(SteelFraming.quote(floor.storey.id)+","+SteelFraming.quote(floor.panel.id)+',Fastener,$label,$count,0,0,0,,\n');
+          csv.append(SteelFraming.quote(floor.storey.id) + "," + SteelFraming.quote(floor.panel.id)
+            + ',Fastener,$label,$count,0,0,0,,\n');
         }
       }
-      hardware(floor.storey.id,floor.panel.id,floor.rivets);
+      hardware(floor.storey.id, floor.panel.id, floor.rivets);
     }
     for (unit in resolved == null ? ResolvedFraming.resolveCassettes(building) : resolved.cassettes) {
       row(unit.roof.spec.level, unit.id, [for (e in unit.schedule) if (e.member.sheetPiece == null) e.member], []);
@@ -356,16 +369,16 @@ class WallSheathing {
         final piece = m.sheetPiece;
         if (piece == null) continue;
         final holes = entry.operations.filter(op -> op.bore != null).length;
-        final removed = holes*Math.PI*Math.pow(ConnectionPattern.hole/2,2)*unit.joint.gauge;
+        final removed = holes * Math.PI * Math.pow(ConnectionPattern.hole / 2, 2) * unit.joint.gauge;
         final stockVolume = m.length * piece.blank * unit.joint.gauge / 1e9;
-        csv.add('${SteelFraming.quote(unit.roof.spec.level)},${SteelFraming.quote(unit.id)},Steel,${m.profile},'
+        csv.append('${SteelFraming.quote(unit.roof.spec.level)},${SteelFraming.quote(unit.id)},Steel,${m.profile},'
           + '1,${round(m.length/1000)},0,${round((piece.area*m.length-removed)/1e9)},,${round(stockVolume*7850)}\n');
       }
-      hardware(unit.roof.spec.level,unit.id,unit.rivets);
+      hardware(unit.roof.spec.level, unit.id, unit.rivets);
       if (unit.roof.spec.cassetteCover != null) {
         for (part in unit.roof.trim) if (part.covering) {
-          final area = unit.length*unit.width;
-          csv.add('${SteelFraming.quote(unit.roof.spec.level)},${SteelFraming.quote(unit.id)},${SteelFraming.quote(part.layer.material)},'
+          final area = unit.length * unit.width;
+          csv.append('${SteelFraming.quote(unit.roof.spec.level)},${SteelFraming.quote(unit.id)},${SteelFraming.quote(part.layer.material)},'
             + '${part.layer.thickness} mm,1,0,${round(area/1e6)},${round(area*part.layer.thickness/1e9)},,\n');
         }
         continue;
@@ -375,35 +388,36 @@ class WallSheathing {
         area += panel.area();
         volume += panel.volume();
       }
-      csv.add('${SteelFraming.quote(unit.roof.spec.level)},${SteelFraming.quote(unit.id)},EPS,Tapered 15 mm/m,'
+      csv.append('${SteelFraming.quote(unit.roof.spec.level)},${SteelFraming.quote(unit.id)},EPS,Tapered 15 mm/m,'
         + '${unit.panels.length},0,${round(area / 1e6)},${round(volume / 1e9)},,\n');
     }
     if (resolved != null && resolved.dowels.length > 0) {
       final pins = resolved.dowels;
-      function dowels(level:String,id:String):Void {
+      function dowels(level:String, id:String):Void {
         final n = pins.filter(p -> p.host == id).length;
-        if (n > 0) csv.add('${SteelFraming.quote(level)},${SteelFraming.quote(id)},Fastener,${ConcreteJoint.label},$n,0,0,0,,\n');
+        if (n > 0)
+          csv.append('${SteelFraming.quote(level)},${SteelFraming.quote(id)},Fastener,${ConcreteJoint.label},$n,0,0,0,,\n');
       }
-      for (b in building.beams) dowels(b.spec.level,b.spec.id);
-      for (c in building.columns) dowels(c.base,c.id);
+      for (b in building.beams) dowels(b.spec.level, b.spec.id);
+      for (c in building.columns) dowels(c.base, c.id);
     }
     if (resolved != null) for (run in resolved.walls) {
-      hardware(run.storey.id,run.wall.id,run.rivets);
+      hardware(run.storey.id, run.wall.id, run.rivets);
       final anchors = resolved.anchors.filter(a -> a.run.wall.id == run.wall.id);
       if (anchors.length == 0) continue;
-      csv.add('${SteelFraming.quote(run.storey.id)},${SteelFraming.quote(run.wall.id)},Fastener,'
+      csv.append('${SteelFraming.quote(run.storey.id)},${SteelFraming.quote(run.wall.id)},Fastener,'
         + '${anchors[0].description()},${anchors.length},0,0,0,,\n');
     }
     for (item in RoomCourse.resolve(building)) {
       final material = SteelFraming.quote(item.course.layer.material);
-      csv.add(SteelFraming.quote(item.level)+","+SteelFraming.quote(item.id())+','+material+','
-        +item.thickness()+' mm,1,'+round(item.length()/1000)+','+round(item.area()/1e6)+','
-        +round(item.course.volume/1e9)+(stock ? ",," : "")+"\n");
+      csv.append(SteelFraming.quote(item.level) + "," + SteelFraming.quote(item.id()) + ',' + material + ','
+        + item.thickness() + ' mm,1,' + round(item.length() / 1000) + ',' + round(item.area() / 1e6) + ','
+        + round(item.course.volume / 1e9) + (stock ? ",," : "") + "\n");
     }
     final raft = building.raft;
     if (raft != null) {
-      csv.add(SteelFraming.quote(raft.spec.level)+","+SteelFraming.quote(raft.id)+',Concrete,Raft gross,1,0,'
-        +round(raft.area/1e6)+','+round(raft.volume()/1e9)+(stock ? ",," : "")+"\n");
+      csv.append(SteelFraming.quote(raft.spec.level) + "," + SteelFraming.quote(raft.id) + ',Concrete,Raft gross,1,0,'
+        + round(raft.area / 1e6) + ',' + round(raft.volume() / 1e9) + (stock ? ",," : "") + "\n");
     }
     return csv.toString();
   }

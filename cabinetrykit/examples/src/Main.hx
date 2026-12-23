@@ -7,8 +7,8 @@ function main():Void {
     final fit = new archkit.HousingFitout(building);
     println("fixture,part,material,length_mm,width_mm,thickness_mm");
     for (f in fit.fixtures) if (f.standard())
-      for (p in cabinetrykit.BaseCabinets.standardParts(f.bounds.id,f.label))
-        println('${f.bounds.id},${p.component.id},${p.material},${p.length},${p.width},${p.thickness}');
+      for (p in cabinetrykit.BaseCabinets.standardParts(f.bounds.id, f.label))
+      println('${f.bounds.id},${p.component.id},${p.material},${p.length},${p.width},${p.thickness}');
     return;
   }
   print(cabinetrykit.BaseCabinets.cutList(building));

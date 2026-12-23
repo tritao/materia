@@ -7,9 +7,9 @@ class SteelGrade {
   public final density:Float;
   public final yieldMPa:Null<Float>;
 
-  public function new(name:String,density:Float = 7850,?yieldMPa:Float) {
-    if (name == "" || density <= 0 || !Math.isFinite(density) ||
-        (yieldMPa != null && (!Math.isFinite(yieldMPa) || yieldMPa <= 0)))
+  public function new(name:String, density:Float = 7850, ?yieldMPa:Float) {
+    if (name == "" || density <= 0 || !Math.isFinite(density)
+      || (yieldMPa != null && (!Math.isFinite(yieldMPa) || yieldMPa <= 0)))
       throw new Exception("Invalid steel grade");
     this.name = name;
     this.density = density;

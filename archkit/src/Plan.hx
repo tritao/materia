@@ -4,8 +4,8 @@ import bimkit.core.Building;
 import bimkit.core.Space;
 import bimkit.core.Storey;
 
-import archkit.BuildingInput.LevelInput;
 import archkit.BuildingInput.DoorInput;
+import archkit.BuildingInput.LevelInput;
 import archkit.BuildingInput.SpaceInput;
 import std.document.Block;
 import std.expression.Context;
@@ -45,12 +45,12 @@ class Plan {
     return names.label(room);
   }
 
-  final roomNumbers = new Map<String,String>();
+  final roomNumbers = new Map<String, String>();
 
   /** The source number is optional. Stable ID fallbacks belong to schedules only. */
   public function roomNumber(id:String):String return roomNumbers.get(id) ?? "";
 
-  public function roomTag(id:String,label:String):String {
+  public function roomTag(id:String, label:String):String {
     final number = roomNumber(id);
     return number == "" ? label : number + " - " + label;
   }
@@ -110,10 +110,10 @@ class Plan {
   public final marks:OpeningMarks;
   public function openingTag(id:String):String return marks.labels.get(id) ?? "";
 
-  final lengthLocks:Map<String,Float> = [];
+  final lengthLocks:Map<String, Float> = [];
   public function lengthLock(corner:String):Float return lengthLocks.get(corner) ?? 0.0;
 
-  final angleLocks:Map<String,Float> = [];
+  final angleLocks:Map<String, Float> = [];
   public function angleLock(corner:String):Float return angleLocks.get(corner) ?? 0.0;
 
   final doors:Map<String, DoorInput> = [];
@@ -132,15 +132,15 @@ class Plan {
   function new(building:Building, binding:Binding<BuildingInput>) {
     this.building = building;
     this.binding = binding;
-    marks = new OpeningMarks(building,binding.value);
+    marks = new OpeningMarks(building, binding.value);
     for (input in binding.value.level) {
-      for (s in input.space) roomNumbers.set(s.header.id ?? "",s.number.trim());
-      for (r in input.room) roomNumbers.set(r.header.id ?? "",r.number.trim());
+      for (s in input.space) roomNumbers.set(s.header.id ?? "", s.number.trim());
+      for (r in input.room) roomNumbers.set(r.header.id ?? "", r.number.trim());
     }
     for (level in binding.value.level) for (room in level.polygonRoom) for (c in room.corner) {
-      if (c.lengthLock.amount != 0) lengthLocks.set(c.header.id ?? "",c.lengthLock.amount);
-      if (c.angleLock != 0) angleLocks.set(c.header.id ?? "",c.angleLock);
-      for (d in c.door) if (d.header.id != null) doors.set(d.header.id,d);
+      if (c.lengthLock.amount != 0) lengthLocks.set(c.header.id ?? "", c.lengthLock.amount);
+      if (c.angleLock != 0) angleLocks.set(c.header.id ?? "", c.angleLock);
+      for (d in c.door) if (d.header.id != null) doors.set(d.header.id, d);
     }
     for (level in binding.value.level) for (wall in level.partition) for (d in wall.door) {
       final key = d.header.id;
@@ -220,18 +220,20 @@ class Plan {
       final bounds = new bimkit.core.FootprintPart(key, x + dx, y + dy, w, d);
       for (other in room.furniture) if (bounds.overlaps(other.bounds))
         return Err('Furniture #$key overlaps #${other.bounds.id} in space #$id');
-      room.furniture.push({label:item.header.labels[0], bounds:bounds});
+      room.furniture.push({label: item.header.labels[0], bounds: bounds});
     }
     return Ok(room);
   }
 
-  static function level(input:LevelInput, assembly:Null<bimkit.core.Assembly>, reuse:Null<SpaceProjection>):Result<Layout, String> {
+  static function level(input:LevelInput, assembly:Null<bimkit.core.Assembly>,
+      reuse:Null<SpaceProjection>):Result<Layout, String> {
     final id = try identity(input.header);
     final elevation = try mm(input.elevation, '#$id.elevation');
     final height = try mm(input.height, '#$id.height', true);
     if (elevation > 2147483647 - height) return Err('Level #$id exceeds the coordinate range');
     if (input.joistAxis != "y" && input.joistAxis != "x") return Err('Invalid joist axis at #$id');
-    if ((input.floorVoid.length > 0 || input.floorSupport.length > 0 || input.joistAxis == "x") && (input.floorProfile == "" || input.latticePattern != ""))
+    if ((input.floorVoid.length > 0 || input.floorSupport.length > 0 || input.joistAxis == "x")
+      && (input.floorProfile == "" || input.latticePattern != ""))
       return Err('Floor openings, support lines and span controls require solid-web joists at #$id');
     final spacing = try mm(input.joistSpacing, '#$id.joistSpacing', true);
     final depth = try mm(input.latticeDepth, '#$id.latticeDepth', true);
@@ -239,7 +241,7 @@ class Plan {
     if (input.latticePattern != "" && !framingkit.LatticeJoist.patterns().contains(input.latticePattern))
       return Err('Unknown lattice pattern at #$id');
     final foundation = try mm(input.floorFoundation, '#$id.floorFoundation');
-    if (foundation != 0 && (input.floorProfile == "" || foundation < framingkit.BaseAnchor.drillDepth+20))
+    if (foundation != 0 && (input.floorProfile == "" || foundation < framingkit.BaseAnchor.drillDepth + 20))
       return Err('Floor foundation at #$id requires steel framing and at least 110 mm of concrete');
     var slab = assembly == null ? try mm(input.slab, "#" + id + ".slab") : (assembly.thickness).toInt();
     if (input.floorProfile != "") {
@@ -249,9 +251,11 @@ class Plan {
       if (spacing < 2 * system.flange) return Err('Joist spacing too small at #$id');
       slab = input.latticePattern == "" ? (system.web).toInt() : depth;
     }
-    if (slab < 0 || elevation < -2147483648.0 + slab + foundation + (foundation > 0 && input.latticePattern != "" ? framingkit.FloorAnchor.clearance : 0)) return Err("Invalid slab at #" + id);
+    if (slab < 0 || elevation < -2147483648.0 + slab + foundation + (foundation > 0
+      && input.latticePattern != "" ? framingkit.FloorAnchor.clearance : 0)) return Err("Invalid slab at #" + id);
     final existing = reuse == null ? null : reuse.unchanged.get(id);
-    if (existing != null) return Ok(new Layout(id, existing.label, elevation, height, slab, assembly, input.floorProfile, spacing,
+    if (existing != null) return Ok(new Layout(id, existing.label, elevation, height, slab, assembly,
+      input.floorProfile, spacing,
       input.latticePattern, depth, pitch, foundation,
       input.room, input.partition, existing.spaces, existing.boundaries));
     final spaces:Array<Space>= [];
@@ -274,22 +278,23 @@ class Plan {
 
   // Reuse the validated structure when no source correction is needed.
   // After a write, resolve again so expressions see the corrected offsets.
-  function proposed(next:Binding<BuildingInput>):Result<Plan,String> {
+  function proposed(next:Binding<BuildingInput>):Result<Plan, String> {
     if (!OpeningConstraints.active(this) && !OpeningAlignment.active(next.value)) return provisional(next);
-    final solver = new OpeningConstraints(this,next);
-    final building = try structure(next,null,null,solver);
+    final solver = new OpeningConstraints(this, next);
+    final building = try structure(next, null, null, solver);
     final corrected = try solver.apply();
-    return corrected == next ? Ok(new Plan(building,next)) : provisional(corrected);
+    return corrected == next ? Ok(new Plan(building, next)) : provisional(corrected);
   }
 
-  internal function prepareWallEdit(next:Binding<BuildingInput>, level:String):Result<Binding<BuildingInput>,String> {
+  internal function prepareWallEdit(next:Binding<BuildingInput>, level:String):Result<Binding<BuildingInput>, String> {
     if (!OpeningConstraints.active(this)) return Ok(next);
-    final solver = new OpeningConstraints(this,next);
-    _ = try structure(next,level,null,solver);
+    final solver = new OpeningConstraints(this, next);
+    _ = try structure(next, level, null, solver);
     return solver.apply();
   }
 
-  internal function editSpaces(changes:Array<{field:std.document.Field, value:std.expression.Value}>):Result<Plan, String> {
+  internal function editSpaces(changes:Array<{field:std.document.Field,
+    value:std.expression.Value}>):Result<Plan, String> {
     if (OpeningConstraints.active(this)) return proposed(try binding.edit(changes));
     final reuse = new SpaceProjection(this);
     final next = try binding.editProjected(changes, reuse.project);
@@ -303,7 +308,8 @@ class Plan {
   }
 
   /** A wall transaction can defer room assignment on the storey being edited. */
-  internal static function structure(binding:Binding<BuildingInput>, ?deferRooms:String, ?reuse:SpaceProjection, ?solver:OpeningConstraints):Result<Building, String> {
+  internal static function structure(binding:Binding<BuildingInput>, ?deferRooms:String, ?reuse:SpaceProjection,
+      ?solver:OpeningConstraints):Result<Building, String> {
     _ = try OpeningTypes.validate(binding);
     final id = try identity(binding.value.header);
     for (r in binding.value.roof) if (r.assembly != "") {
@@ -331,16 +337,17 @@ class Plan {
       final upper = levels[i];
       if (lower.elevation + lower.height > upper.elevation) return Err('Levels #${lower.id} and #${upper.id} overlap');
     }
-    return Construction.build(id, binding.value, binding.document, levels, assemblies, links, deferRooms, reuse,solver);
+    return Construction.build(id, binding.value, binding.document, levels, assemblies, links, deferRooms, reuse,
+      solver);
   }
 
-  public function lockWallLength(id:String,locked:Bool):Result<Plan,String>
-    return lockDimension(id,locked,true);
+  public function lockWallLength(id:String, locked:Bool):Result<Plan, String>
+    return lockDimension(id, locked, true);
 
-  public function lockWallAngle(id:String,locked:Bool):Result<Plan,String>
-    return lockDimension(id,locked,false);
+  public function lockWallAngle(id:String, locked:Bool):Result<Plan, String>
+    return lockDimension(id, locked, false);
 
-  function lockDimension(id:String,locked:Bool,length:Bool):Result<Plan,String> {
+  function lockDimension(id:String, locked:Bool, length:Bool):Result<Plan, String> {
     final name = length ? "lengthLock" : "angleLock";
     for (level in levels) for (room in level.polygons) for (wall in room.parts) if (!wall.floor && wall.id == id) {
       final key = wall.start.id;
@@ -352,7 +359,8 @@ class Plan {
         case Decimal(_, _):
         default: return Err("Edit the dimension lock formula in Code");
       }
-      final change = locked ? doc.setField(block,name,length ? Math.round(wall.length())+"mm" : '${new PolygonAngle(room,wall).shown()}')
+      final change = locked ? doc.setField(block, name,
+        length ? Math.round(wall.length()) + "mm" : '${new PolygonAngle(room,wall).shown()}')
         : field == null ? Ok(doc) : doc.removeField(field);
       return switch change {
         case Ok(next): Plan.load(next.source);
@@ -363,43 +371,43 @@ class Plan {
   }
 
   /** Length runs between authored corners, even when a junction splits the wall. */
-  public function setWallLength(id:String,mm:Float):Result<Plan,String> {
+  public function setWallLength(id:String, mm:Float):Result<Plan, String> {
     if (!mm.isFinite() || mm < 1 || mm > 2147483647 || mm != Math.round(mm))
       return Err("Enter a positive whole number of millimetres");
     for (level in levels) for (room in level.polygons) for (wall in room.parts) if (!wall.floor && wall.id == id) {
       if (Math.round(wall.length()) == mm) return Ok(this);
       if (lengthLock(wall.start.id) != 0) return Err("Unlock the length before changing it");
-      final next = try PolygonEdit.resize(this,level.polygons,new PolygonAngle(room,wall),mm);
+      final next = try PolygonEdit.resize(this, level.polygons, new PolygonAngle(room, wall), mm);
       for (storey in next.levels) for (r in storey.polygons) if (r.id == room.id)
         for (w in r.parts) if (w.id == id && w.start.x == wall.start.x && w.start.y == wall.start.y
-          && w.end.id == wall.end.id && Math.round(w.length()) == mm) return Ok(next);
+        && w.end.id == wall.end.id && Math.round(w.length()) == mm) return Ok(next);
       return Err("The connected walls cannot keep this length and starting corner");
     }
     return Err('Unknown polygon wall #$id');
   }
 
   /** Set the selected wall's interior angle at its starting corner. */
-  public function setWallAngle(id:String,degrees:Float):Result<Plan,String> {
+  public function setWallAngle(id:String, degrees:Float):Result<Plan, String> {
     if (!degrees.isFinite() || degrees <= 0 || degrees >= 360 || degrees == 180)
       return Err("Choose an interior angle between 0° and 360° excluding 180°");
     for (level in levels) for (room in level.polygons) for (wall in room.parts) if (!wall.floor && wall.id == id) {
-      final angle = new PolygonAngle(room,wall);
-      if (angle.shown() == degrees || Math.abs(angle.degrees-degrees) < 0.000001) return Ok(this);
+      final angle = new PolygonAngle(room, wall);
+      if (angle.shown() == degrees || Math.abs(angle.degrees - degrees) < 0.000001) return Ok(this);
       if (angleLock(wall.start.id) != 0) return Err("Unlock the start angle before changing it");
-      final next = try PolygonEdit.rotate(this,level.polygons,angle,degrees);
+      final next = try PolygonEdit.rotate(this, level.polygons, angle, degrees);
       for (storey in next.levels) for (r in storey.polygons) if (r.id == room.id)
         for (w in r.parts) if (w.id == id && w.start.x == wall.start.x && w.start.y == wall.start.y
-          && Math.abs(new PolygonAngle(r,w).degrees-degrees) < 0.05) return Ok(next);
+        && Math.abs(new PolygonAngle(r, w).degrees - degrees) < 0.05) return Ok(next);
       return Err("The connected walls cannot keep this angle");
     }
     return Err('Unknown polygon wall #$id');
   }
 
   /** Move both coordinates against one snapshot so no intermediate shape is published. */
-  public function movePolygonCorner(id:String,x:Float,y:Float):Result<Plan,String> {
+  public function movePolygonCorner(id:String, x:Float, y:Float):Result<Plan, String> {
     for (level in levels) for (room in level.polygons) for (p in room.corners) if (p.id == id) {
       if (x == p.x && y == p.y) return Ok(this);
-      return PolygonEdit.move(this,level.polygons,id,"drag",x,y);
+      return PolygonEdit.move(this, level.polygons, id, "drag", x, y);
     }
     return Err('Unknown corner #$id');
   }
@@ -412,15 +420,18 @@ class Plan {
     }
     final field = binding.document.byId(id)?.field(name);
     if (field == null) return Err('Unknown authored field #$id.$name');
-    final edits:Array<{field:std.document.Field,value:std.expression.Value}> = [{field:field,value:Number(mm,"length")}];
+    final edits:Array<{field:std.document.Field, value:std.expression.Value}> = [{
+      field: field,
+      value: Number(mm, "length")
+    }];
     for (level in levels) if (level.polygons.length > 0) {
       if ((name == "x" || name == "y") && level.polygons.exists(room -> room.corners.exists(p -> p.id == id)))
-        return PolygonEdit.move(this,level.polygons,id,name,mm);
+        return PolygonEdit.move(this, level.polygons, id, name, mm);
       if (name == "thickness" && level.polygons.exists(room -> room.id == id))
         for (other in level.polygons) if (other.id != id) {
           final linked = binding.document.byId(other.id)?.field(name);
           if (linked == null) return Err("Set all polygon thicknesses in Code first");
-          edits.push({field:linked,value:Number(mm,"length")});
+          edits.push({field: linked, value: Number(mm, "length")});
         }
     }
     return edited(try binding.edit(edits));

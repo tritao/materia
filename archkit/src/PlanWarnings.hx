@@ -1,8 +1,8 @@
 package archkit;
 
+import bimkit.core.Opening;
 import bimkit.core.Storey;
 import bimkit.core.Wall;
-import bimkit.core.Opening;
 
 /** Axis-aligned quarter disc swept by a leaf, in world millimetres. */
 private class Swing {
@@ -41,7 +41,7 @@ private class Swing {
     // For a shared direction the widest common slice starts at the later hinge.
     if (dx == other.dx && dy == other.dy) {
       final a = Math.max(0, u), b = Math.max(0, v);
-      return a * a + b * b < radius * radius && (a-u)*(a-u) + (b-v)*(b-v) < r*r;
+      return a * a + b * b < radius * radius && (a - u) * (a - u) + (b - v) * (b - v) < r * r;
     }
     final shift = dx == other.dx ? u : v;
     final gap = dx == other.dx ? v : u;
@@ -86,14 +86,15 @@ class PlanWarnings {
       reached.set(next, true);
       queue.push(next);
     }
-    final trace = plan.building.stairs.length > 0 || queue.length > 1 || !plan.levels.exists(l -> l.elevation < level.elevation);
+    final trace = plan.building.stairs.length > 0 || queue.length > 1
+      || !plan.levels.exists(l -> l.elevation < level.elevation);
     for (room in level.spaces) if (!reached.exists(room.id)) {
       if (links.get(room.id)?.length == 0) warn(room.id, "No clear entrance");
       else if (trace) warn(room.id, "No route to exterior");
     }
   }
 
-  function collect(plan:Plan, level:Storey, active:String, connect:(String,String)->Void):Void {
+  function collect(plan:Plan, level:Storey, active:String, connect:(String, String) -> Void):Void {
     final messages = level.id == active ? this.messages : new Map<String, String>();
     function report(id:String, reason:String):Void {
       if (level.id == active) warn(id, reason);
@@ -107,11 +108,12 @@ class PlanWarnings {
         && w.endX() == edge.x2 && w.endY() == edge.y2)) connect(edge.owner, edge.neighbor ?? "");
     }
     for (room in level.polygons) for (part in room.parts) for (o in part.openings)
-      if (o.floorStep > 0) report(o.id,"Floor step of " + o.floorStep + " mm");
+      if (o.floorStep > 0) report(o.id, "Floor step of " + o.floorStep + " mm");
     final swings:Array<Swing> = [];
     for (wall in level.walls) for (cut in wall.openings) {
       final door = cut.kind == "door";
-      final leaves = [for (dir in cut.swings(PlanDrawing.symbol(wall, cut, plan).direction)) new Swing(plan, wall, cut, dir)];
+      final leaves = [for (dir in cut.swings(PlanDrawing.symbol(wall, cut, plan).direction)) new Swing(plan, wall, cut,
+        dir)];
       final along = cut.along + cut.width / 2;
       final x = wall.x + (wall.vertical ? 0.0 : along);
       final y = wall.y + (wall.vertical ? along : 0.0);
@@ -128,7 +130,8 @@ class PlanWarnings {
       for (w in level.walls) if (w.id != wall.id) obstacle(w.left(), w.bottom(), w.right(), w.top(), w.label);
       if (!door) continue;
       for (stair in plan.building.stairs) if (stair.visible(level.id)) {
-        if (level.id == stair.spec.top) for (g in stair.guards) obstacle(g.x,g.y,g.east(),g.north(),stair.spec.label);
+        if (level.id == stair.spec.top) for (g in stair.guards) obstacle(g.x, g.y, g.east(), g.north(),
+          stair.spec.label);
         for (part in stair.parts(level.id)) obstacle(part.x, part.y, part.east(), part.north(), stair.spec.label);
       }
       if (!messages.exists(cut.id)) {
@@ -140,7 +143,7 @@ class PlanWarnings {
         report(other.cut.id, "Swing conflicts with " + cut.label + " #" + cut.id);
       }
       // An uneven threshold is advisory and does not disconnect the rooms.
-      if (cut.floorStep > 0) report(cut.id,"Floor step of " + cut.floorStep + " mm");
+      if (cut.floorStep > 0) report(cut.id, "Floor step of " + cut.floorStep + " mm");
       for (leaf in leaves) swings.push(leaf);
     }
   }

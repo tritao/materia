@@ -275,8 +275,8 @@ class SteelLayout {
     for (id in supports.floors) if (!next.supports.floors.contains(id)) return Err("Alternative loses a floor bay.");
     for (a in frame.anchors) if (!next.frame.anchors.exists(b -> b.run.wall.id == a.run.wall.id && b.track == a.track))
       return Err("Alternative loses a wall attachment.");
-    for (run in frame.walls) for (entry in run.schedule) {
-      final key = run.wall.id + "/" + entry.member.component.id;
+    for (wallRun in frame.walls) for (entry in wallRun.schedule) {
+      final key = wallRun.wall.id + "/" + entry.member.component.id;
       if (audit.steps(key).length > 0
         && next.audit.steps(key).length == 0) return Err('Alternative loses the foundation route for $key.');
     }

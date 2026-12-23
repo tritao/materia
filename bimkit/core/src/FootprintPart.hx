@@ -9,24 +9,24 @@ struct FootprintPart implements std.Equatable {
   public final depth:Int;
 
   /** Leave full-span trimmer strips and shorter header bays at an opening. */
-  public function subtract(cut:FootprintPart,turned:Bool):Array<FootprintPart> {
+  public function subtract(cut:FootprintPart, turned:Bool):Array<FootprintPart> {
     if (!overlaps(cut)) return [this];
     final left = x.max(cut.x), right = east().min(cut.east());
     final bottom = y.max(cut.y), top = north().min(cut.north());
     final result:Array<FootprintPart> = [];
-    function add(a:Int,b:Int,c:Int,d:Int):Void {
-      if (c>a && d>b) result.push(new FootprintPart(id,a,b,c-a,d-b));
+    function add(a:Int, b:Int, c:Int, d:Int):Void {
+      if (c > a && d > b) result.push(new FootprintPart(id, a, b, c - a, d - b));
     }
     if (turned) {
-      add(x,y,east(),bottom);
-      add(x,bottom,left,top);
-      add(right,bottom,east(),top);
-      add(x,top,east(),north());
+      add(x, y, east(), bottom);
+      add(x, bottom, left, top);
+      add(right, bottom, east(), top);
+      add(x, top, east(), north());
     } else {
-      add(x,y,left,north());
-      add(left,y,right,bottom);
-      add(left,top,right,north());
-      add(right,y,east(),north());
+      add(x, y, left, north());
+      add(left, y, right, bottom);
+      add(left, top, right, north());
+      add(right, y, east(), north());
     }
     return result;
   }

@@ -4,7 +4,8 @@ import drawingkit.Sheet.Mark;
 import std.text.StringBuilder;
 
 class SheetSvg {
-  static function xml(s:String):String return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;");
+  static function xml(s:String):String return s.replace("&", "&amp;").replace("<", "&lt;").replace(">",
+    "&gt;").replace('"', "&quot;");
 
   public static function render(sheet:Sheet):Result<String, String> {
     final issue = sheet.problem();
@@ -14,16 +15,16 @@ class SheetSvg {
     out.append('<svg xmlns="http://www.w3.org/2000/svg" width="${w}mm" height="${h}mm" viewBox="0 0 $w $h" font-family="Helvetica" text-anchor="middle">\n');
     function draw(marks:Array<Mark>):Void {
       for (mark in marks) switch mark {
-        case Polygon(points,ink,stroke):
+        case Polygon(points, ink, stroke):
           final path = [for (p in points) '${p.x},${p.y}'].join(" ");
           out.append('<polygon points="$path" fill="$ink" stroke="${Sheet.dark}" stroke-width="$stroke"/>\n');
-        case Box(x,y,a,b,ink,stroke):
+        case Box(x, y, a, b, ink, stroke):
           out.append('<rect x="$x" y="$y" width="$a" height="$b" fill="$ink" stroke="${Sheet.dark}" stroke-width="$stroke"/>\n');
-        case Line(x,y,u,v,ink,stroke):
+        case Line(x, y, u, v, ink, stroke):
           out.append('<line x1="$x" y1="$y" x2="$u" y2="$v" stroke="$ink" stroke-width="$stroke"/>\n');
-        case VerticalLabel(x,y,text,size,ink):
+        case VerticalLabel(x, y, text, size, ink):
           out.append('<text transform="translate($x $y) rotate(-90)" x="0" y="${size*0.34}" font-size="$size" fill="$ink">${xml(text)}</text>\n');
-        case Label(x,y,text,size,ink):
+        case Label(x, y, text, size, ink):
           out.append('<text x="$x" y="${y+size*0.34}" font-size="$size" fill="$ink">${xml(text)}</text>\n');
       }
     }

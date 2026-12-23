@@ -36,7 +36,8 @@ function marks(sheet:Sheet):Array<String> {
       Expect.equal(labels.contains(mark), true);
       Expect.equal(csv.split("\n").exists(row -> row.contains(',"${member.component.id}",')
         && row.split(",")[5] == '"$mark"'), true);
-      final rows = machining.split("\n").filter(row -> row.startsWith('"${level.id}","${wall.id}","${member.component.id}",'));
+      final rows =
+        machining.split("\n").filter(row -> row.startsWith('"${level.id}","${wall.id}","${member.component.id}",'));
       Expect.equal(rows.length, (Math.max(1, entry.operations.length)).toInt());
       Expect.equal(rows.exists(row -> row.split(",")[16] != '"$mark"'), false);
     }

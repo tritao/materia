@@ -14,7 +14,7 @@ class Assembly {
   public final openingLiner:Null<Layer>;
   /** Face layers run from the core outwards. Infill and reveals occupy other volumes. */
   public static function framed(id:String, label:String, contribution:String, core:Layer,
-      parts:Array<Layer>):Result<Assembly,String> {
+      parts:Array<Layer>):Result<Assembly, String> {
     final inside:Array<Layer> = [], outside:Array<Layer> = [];
     var liner:Null<Layer> = null, fill:Null<Layer> = null;
     var total = core.thickness;
@@ -40,7 +40,8 @@ class Assembly {
     if (inside.length == 0 || outside.length == 0)
       return Err('Assembly #$id needs an interior and an exterior face');
     if (total > 2147483647) return Err('Assembly #$id exceeds thickness range');
-    return Ok(new Assembly(id,label,total,[core].concat(inside).concat(outside),contribution,core.thickness,liner,fill));
+    return Ok(new Assembly(id, label, total, [core].concat(inside).concat(outside), contribution, core.thickness, liner,
+      fill));
   }
 
   public function new(id:String, label:String, thickness:Float, layers:Array<Layer>, wallContribution:String = "",

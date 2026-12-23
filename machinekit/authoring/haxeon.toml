@@ -1,4 +1,6 @@
 version = 1
+nullSafety = "strict"
+warningsAsErrors = true
 sourceRoots = ["src"]
 
 [package]
@@ -7,3 +9,5 @@ name = "machinekit.authoring"
 [dependencies]
 "machinekit" = { path = ".." }
 "componentkit" = { path = "../../componentkit" }
+"cadkit" = { path = "../../cadkit" }
+"projectkit" = { path = "../../projectkit" }

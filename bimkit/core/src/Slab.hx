@@ -22,15 +22,15 @@ class Slab {
   public function across():Int return turned ? part.depth : part.width;
   public function span():Int return turned ? part.width : part.depth;
   /** A clockwise quarter-turn keeps the right-handed shop coordinate system. */
-  public function planX(u:Float,v:Float):Float return turned ? v : u;
-  public function planY(u:Float,v:Float):Float return turned ? part.depth-u : v;
-  public function localX(x:Float,y:Float):Float return turned ? part.depth-y : x;
-  public function localY(x:Float,y:Float):Float return turned ? x : y;
-  public function group():String return ceiling?.source ?? "slab-"+part.id;
+  public function planX(u:Float, v:Float):Float return turned ? v : u;
+  public function planY(u:Float, v:Float):Float return turned ? part.depth - u : v;
+  public function localX(x:Float, y:Float):Float return turned ? part.depth - y : x;
+  public function localY(x:Float, y:Float):Float return turned ? x : y;
+  public function group():String return ceiling?.source ?? "slab-" + part.id;
 
-  public function bay(key:String,bounds:FootprintPart,openings:Array<FootprintPart>):Slab
-    return new Slab(key,space,thickness,bounds,assembly,floorProfile,joistSpacing,latticePattern,latticeDepth,
-      braceSpacing,floorFoundation:floorFoundation,ceiling:ceiling,turned:turned,frameCuts:openings,subdivided:true);
+  public function bay(key:String, bounds:FootprintPart, openings:Array<FootprintPart>):Slab
+    return new Slab(key, space, thickness, bounds, assembly, floorProfile, joistSpacing, latticePattern, latticeDepth,
+      braceSpacing, floorFoundation:, ceiling:, turned:, frameCuts: openings, subdivided: true);
 
   public function base(elevation:Int):Int return elevation + (ceiling?.elevation ?? -thickness);
   public final floorProfile:String;
@@ -56,29 +56,31 @@ class Slab {
     return total;
   }
 
-  public function withThresholds(walls:Array<Wall>):Result<Slab,String> {
+  public function withThresholds(walls:Array<Wall>):Result<Slab, String> {
     final cuts:Array<ThresholdPocket> = [];
     for (w in walls) for (o in w.openings) {
       final drop = o.slabPocket();
       if (drop <= 0) continue;
-      final left = Math.max(part.x,w.vertical ? w.left() : w.x + o.along);
-      final right = Math.min(part.east(),w.vertical ? w.right() : w.x + o.along + o.width);
-      final bottom = Math.max(part.y,w.vertical ? w.y + o.along : w.bottom());
-      final top = Math.min(part.north(),w.vertical ? w.y + o.along + o.width : w.top());
+      final left = Math.max(part.x, w.vertical ? w.left() : w.x + o.along);
+      final right = Math.min(part.east(), w.vertical ? w.right() : w.x + o.along + o.width);
+      final bottom = Math.max(part.y, w.vertical ? w.y + o.along : w.bottom());
+      final top = Math.min(part.north(), w.vertical ? w.y + o.along + o.width : w.top());
       if (right <= left || top <= bottom) continue;
       if (drop >= thickness) return Err('Threshold #${o.id} must leave slab material below it');
       final x = left - part.x, y = bottom - part.y;
-      for (c in cuts) if (x < c.x+c.width && y < c.y+c.depth && right-part.x > c.x && top-part.y > c.y)
+      for (c in cuts) if (x < c.x + c.width && y < c.y + c.depth && right - part.x > c.x && top - part.y > c.y)
         return Err('Overlapping threshold pockets #${o.id}');
-      cuts.push(new ThresholdPocket(x,y,right-left,top-bottom,drop));
+      cuts.push(new ThresholdPocket(x, y, right - left, top - bottom, drop));
     }
     if (cuts.length == 0 && pockets.length == 0) return Ok(this);
-    return Ok(new Slab(id,space,thickness,part,assembly,floorProfile,joistSpacing,latticePattern,latticeDepth,braceSpacing,cuts,floorFoundation,ceiling,turned,frameCuts,subdivided));
+    return Ok(new Slab(id, space, thickness, part, assembly, floorProfile, joistSpacing, latticePattern, latticeDepth,
+      braceSpacing, cuts, floorFoundation, ceiling, turned, frameCuts, subdivided));
   }
 
   public function new(id:String, space:Space, thickness:Int, ?part:FootprintPart, ?assembly:Assembly,
       floorProfile:String = "", joistSpacing:Int = 600, latticePattern:String = "",
-      latticeDepth:Int = 300, braceSpacing:Int = 600, ?cuts:Array<ThresholdPocket>, floorFoundation:Int = 0, ?ceiling:Ceiling,
+      latticeDepth:Int = 300, braceSpacing:Int = 600, ?cuts:Array<ThresholdPocket>, floorFoundation:Int = 0,
+      ?ceiling:Ceiling,
       turned:Bool = false, ?frameCuts:Array<FootprintPart>, subdivided:Bool = false) {
     this.subdivided = subdivided;
     this.turned = turned;
@@ -101,7 +103,7 @@ class Slab {
       var net = layer.volume;
       for (p in pockets) net -= p.width * p.depth * Math.min(layer.layer.thickness,
         Math.max(0, layer.offset + layer.layer.thickness - thickness + p.drop));
-      layers.push(new PanelLayer(layer.layer,layer.offset,net));
+      layers.push(new PanelLayer(layer.layer, layer.offset, net));
     }
   }
 }

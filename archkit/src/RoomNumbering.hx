@@ -13,23 +13,23 @@ struct RoomCheck {
     but all storeys participate in numbering and duplicate detection. */
 class RoomNumbering {
   final base:Plan;
-  final checks = new Map<String,RoomCheck>();
+  final checks = new Map<String, RoomCheck>();
   final changes:Array<String> = [];
-  public var count(default,null) = 0;
-  public var proposed(get,never):Int;
+  public var count(default, null) = 0;
+  public var proposed(get, never):Int;
   function get_proposed():Int return changes.length;
 
   public function check(id:String):Null<RoomCheck> return checks.get(id);
 
   public function new(plan:Plan, query:RoomQuery) {
     base = plan;
-    final used = new Map<String,Int>();
+    final used = new Map<String, Int>();
     var ground = 0;
     for (level in plan.levels) {
       if (level.elevation < 0) ground++;
       for (room in level.spaces) {
         final key = plan.roomNumber(room.id).toLowerCase();
-        if (key != "") used.set(key,(used.get(key) ?? 0) + 1);
+        if (key != "") used.set(key, (used.get(key) ?? 0) + 1);
       }
     }
     for (i in 0...plan.levels.length) {
@@ -57,21 +57,21 @@ class RoomNumbering {
               proposal = prefix + (next < 10 ? "0" : "") + next;
               next++;
             } while (used.exists(proposal.toLowerCase()));
-            used.set(proposal.toLowerCase(),1);
+            used.set(proposal.toLowerCase(), 1);
             changes.push(room.id);
           }
         } else if ((used.get(number.toLowerCase()) ?? 0) > 1) issues.push("Duplicate " + number);
         final use = room.use.trim().toLowerCase();
         if (use == "" || use == "room" || use == "unclassified") issues.push("Unclassified use");
         if (issues.length > 0) {
-          checks.set(room.id,new RoomCheck(issues.join(" · "),proposal));
+          checks.set(room.id, new RoomCheck(issues.join(" · "), proposal));
           count++;
         }
       }
     }
   }
 
-  public function apply(plan:Plan):Result<Plan,String> {
+  public function apply(plan:Plan):Result<Plan, String> {
     if (plan != base) return Err("Building changed. Preview the numbers again.");
     if (changes.length == 0) return Err("No missing numbers to assign");
     var doc = plan.binding.document;
@@ -79,7 +79,7 @@ class RoomNumbering {
       final block = doc.byId(id);
       final item = checks.get(id);
       if (block == null || item == null) return Err("Missing room #" + id);
-      doc = switch doc.setField(block,"number",Json.print(Text(item.proposal))) {
+      doc = switch doc.setField(block, "number", Json.print(Text(item.proposal))) {
         case Ok(next): next;
         case Err(problem): return Err(problem.message);
       }

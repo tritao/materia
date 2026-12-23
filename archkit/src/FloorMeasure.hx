@@ -29,7 +29,8 @@ class FloorMeasure {
   public static function room(level:Storey, space:Space):FloorMeasure
     return fromWalls(space, level.walls);
 
-  internal static function fromWalls(space:Space, walls:Array<Wall>, ?obstacles:Array<bimkit.core.FootprintPart>):FloorMeasure
+  internal static function fromWalls(space:Space, walls:Array<Wall>,
+      ?obstacles:Array<bimkit.core.FootprintPart>):FloorMeasure
     return new FloorMeasure([for (p in space.parts) new FloorSpan(p.x, p.east(), p.y, p.north())], walls, obstacles);
 
   public static function enclosure(level:Storey, face:Enclosure):FloorMeasure

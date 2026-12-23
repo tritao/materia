@@ -3,9 +3,9 @@ package framingkit;
 import bimkit.core.Slab;
 import bimkit.core.WallContribution.WallComponent;
 import bimkit.core.WallContribution.WallSection;
-import framingkit.SteelFraming.CutMember;
-import framingkit.FramingMachining.MemberSchedule;
 import framingkit.FramingMachining.MachiningOperation;
+import framingkit.FramingMachining.MemberSchedule;
+import framingkit.SteelFraming.CutMember;
 
 /** FreeCAD C+C lattice elevations. The cut origin of a diagonal is on its web. */
 class LatticeJoist {
@@ -20,7 +20,7 @@ class LatticeJoist {
     if (panel.part.depth < 2 * system.web || panel.joistSpacing < system.web)
       return 'Insufficient width or spacing for lattice joists on #${panel.id}';
     if (panel.part.width < 2 * system.flange || panel.braceSpacing < 4 * system.flange
-        || panel.latticeDepth < 2 * (system.flange * 1.05 + system.thickness + 2))
+      || panel.latticeDepth < 2 * (system.flange * 1.05 + system.thickness + 2))
       return 'Insufficient room for lattice bracing on #${panel.id}';
     return null;
   }
@@ -37,7 +37,8 @@ class LatticeJoist {
     if (width < 2 * system.web || spacing < system.web) throw new Exception("Invalid lattice row spacing or width");
     final result:Array<MemberSchedule> = [];
     function append(slot:String, y:Float):Void {
-      for (entry in resolve(system, length, depth, pitch, pattern, slot, y + inset, ridge && slot == "end")) result.push(entry);
+      for (entry in resolve(system, length, depth, pitch, pattern, slot, y + inset, ridge && slot == "end"))
+        result.push(entry);
     }
     append("start", 0);
     var index = 1;
@@ -63,7 +64,8 @@ class LatticeJoist {
       final section = new WallSection(t, system.lip, horizontal, flipped);
       final item = new WallComponent(panel + "/" + id, label, x, z, horizontal ? length : f,
         horizontal ? f : length, system.web, section, offset + system.web / 2);
-      members.push(new CutMember(item, system.profile, length, role, z, flipped, panel, lattice: true, braceRise: rise));
+      members.push(new CutMember(item, system.profile, length, role, z, flipped, panel, lattice: true,
+        braceRise: rise));
     }
     function post(x:Float, key:String):Void {
       stations.push(x);

@@ -6,8 +6,8 @@ import componentkit.ComponentDiagnostic;
 internal class RecipeFailure extends Exception {
   public final issue:ComponentDiagnostic;
 
-  public function new(code:String,id:String,message:String) {
+  public function new(code:String, id:String, message:String) {
     super(message);
-    issue = new ComponentDiagnostic(code,id,message);
+    issue = new ComponentDiagnostic(code, id, message);
   }
 }

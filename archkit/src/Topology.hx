@@ -2,8 +2,8 @@ package archkit;
 
 import bimkit.core.Boundary;
 import bimkit.core.Boundary.Face;
-import bimkit.core.Space;
 import bimkit.core.FootprintPart;
+import bimkit.core.Space;
 
 private typedef Contact = {
   final start:Int;
@@ -29,7 +29,8 @@ internal class Topology {
     return true;
   }
 
-  public static function resolve(levelId:String, spaces:Array<Space>, ?reuse:SpaceProjection):Result<Array<Boundary>, String> {
+  public static function resolve(levelId:String, spaces:Array<Space>,
+      ?reuse:SpaceProjection):Result<Array<Boundary>, String> {
     final parts:Array<FootprintPart> = [];
     final modified:Array<FootprintPart> = [];
     final south = new Map<Int, Array<FootprintPart>>();
@@ -92,9 +93,9 @@ internal class Topology {
           // Internal seams have no architectural boundary. Join contiguous runs
           // across part corners so walls and openings can span a panel seam.
           if (neighbor == owner) return;
-          var index = first;
-          while (index < result.length) {
-            final edge = result[index];
+          var runIndex = first;
+          while (runIndex < result.length) {
+            final edge = result[runIndex];
             if (edge.owner == owner && edge.face == face && edge.neighbor == neighbor
               && (horizontal ? edge.y1 : edge.x1) == line) {
               final low = horizontal ? edge.x1 : edge.y1;
@@ -102,11 +103,11 @@ internal class Topology {
               if (high == lo || low == hi) {
                 lo = lo.min(low);
                 hi = hi.max(high);
-                result.splice(index, 1);
+                result.splice(runIndex, 1);
                 continue;
               }
             }
-            index++;
+            runIndex++;
           }
           result.push(new Boundary(levelId, owner, face, neighbor, horizontal ? lo : line, horizontal ? line : lo,
             horizontal ? hi : line, horizontal ? line : hi));

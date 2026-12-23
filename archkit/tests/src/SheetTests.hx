@@ -1,5 +1,5 @@
-import archkit.Sheets;
 import archkit.Plan;
+import archkit.Sheets;
 import drawingkit.Sheet;
 import drawingkit.SheetSvg;
 import std.test.Expect;
@@ -46,8 +46,12 @@ function sheetHouse():Plan return Plan.load(Embed.text("../../examples/house.hxd
 @:test function sheetReferences():Void {
   final plan = sheetHouse();
   final source = plan.binding.document.source;
-  for (bad in [source.replace('view = "f1"', 'view = "ff"'), source.replace('scale = 50', 'scale = 0'),
-    source.replace('number = "A201"', 'number = "A101"'), source.replace('number = "A101"', 'number = "A101" paper = "A9"')])
+  for (bad in [
+    source.replace('view = "f1"', 'view = "ff"'),
+    source.replace('scale = 50', 'scale = 0'),
+    source.replace('number = "A201"', 'number = "A101"'),
+    source.replace('number = "A101"', 'number = "A101" paper = "A9"')
+  ])
     Expect.that(Plan.load(bad).isErr());
   Expect.that(archkit.NamedSection.remove(plan, "f1").isErr());
   Expect.that(archkit.NamedElevation.remove(plan, "f2").isErr());
@@ -94,7 +98,8 @@ function sheetHouse():Plan return Plan.load(Embed.text("../../examples/house.hxd
   Expect.that(archkit.SheetEdit.rescale(revised, "f11", 100).isErr());
   Expect.that(archkit.SheetEdit.rescale(revised, "f12", 0).isErr());
   final next = archkit.SheetEdit.create(revised, "f10").unwrap();
-  Expect.equal(next.binding.document.source.split("x = 20mm + 6mm").length, original.split("x = 20mm + 6mm").length + 1);
+  Expect.equal(next.binding.document.source.split("x = 20mm + 6mm").length,
+    original.split("x = 20mm + 6mm").length + 1);
   Expect.that(next.binding.document.source.contains('scale = 25 + 25'));
   Expect.equal(base.binding.document.source, original);
   final page = Sheets.compose(base, "f10").unwrap();
@@ -113,6 +118,7 @@ function sheetHouse():Plan return Plan.load(Embed.text("../../examples/house.hxd
   final copied = archkit.SheetEdit.create(enabled, "f10").unwrap();
   Expect.that(copied.binding.value.sheet[2].viewport[0].dimensions);
   final off = archkit.SheetEdit.dimensions(enabled, "f11", false).unwrap();
-  Expect.equal(SheetSvg.render(Sheets.compose(off, "f10").unwrap()).unwrap(), SheetSvg.render(Sheets.compose(base, "f10").unwrap()).unwrap());
+  Expect.equal(SheetSvg.render(Sheets.compose(off, "f10").unwrap()).unwrap(),
+    SheetSvg.render(Sheets.compose(base, "f10").unwrap()).unwrap());
   Expect.that(archkit.SheetEdit.dimensions(base, "f13", true).isErr());
 }

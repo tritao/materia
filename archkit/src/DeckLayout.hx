@@ -12,113 +12,123 @@ import bimkit.core.Wall;
 /** Along increases east or north, matching wall openings. Depth always
     projects away from the owner, starting at the outside wall face. */
 internal class DeckLayout {
-  public static function add(level:Storey,input:BuildingInput,spec:LevelInput,assemblies:Map<String,Assembly>):Result<Bool,String> {
+  public static function add(level:Storey, input:BuildingInput, spec:LevelInput,
+      assemblies:Map<String, Assembly>):Result<Bool, String> {
     for (host in input.wall) if (host.deck.length > 0 && level.spaces.exists(s -> s.id == host.owner)) {
       final key = host.span == "" ? try Plan.identity(host.header)
-        : WallIdentity.generated(host.owner,host.face,host.neighbor,host.span);
+        : WallIdentity.generated(host.owner, host.face, host.neighbor, host.span);
       final wall = level.walls.find(w -> w.id == key);
       if (wall == null || wall.independent() || wall.neighbor != "") return Err("Decks require an exterior room wall");
       final room = spec.space.find(s -> s.header.id == wall.owner);
       final floor = assemblies.get(room?.floorFinish ?? "");
       final finished = level.elevation + (floor?.thickness ?? 0.0);
-      for (d in host.deck) level.decks.push(try create(level,wall,d,finished,assemblies));
+      for (d in host.deck) level.decks.push(try create(level, wall, d, finished, assemblies));
     }
     return Ok(true);
   }
 
-  static function create(level:Storey,w:Wall,d:DeckInput,finished:Float,assemblies:Map<String,Assembly>):Result<ExteriorDeck,String> {
+  static function create(level:Storey, w:Wall, d:DeckInput, finished:Float,
+      assemblies:Map<String, Assembly>):Result<ExteriorDeck, String> {
     final id = try Plan.identity(d.header), label = d.header.labels[0];
-    if (!["balcony","terrace"].contains(d.kind)) return Err('Unknown deck kind on #$id');
-    if (!["auto","solid","glass","metal","open"].contains(d.guard)) return Err('Unknown guard on #$id');
+    if (!["balcony", "terrace"].contains(d.kind)) return Err('Unknown deck kind on #$id');
+    if (!["auto", "solid", "glass", "metal", "open"].contains(d.guard)) return Err('Unknown guard on #$id');
     final framed = d.guard == "glass" || d.guard == "metal";
     final guarded = framed || d.guard == "solid" || (d.guard == "auto" && d.kind == "balcony");
-    final along = try Plan.mm(d.along,id), width = try Plan.mm(d.width,id,true);
-    final depth = try Plan.mm(d.depth,id,true), thick = try Plan.mm(d.thickness,id,true);
-    final drop = try Plan.mm(d.drop,id), t = framed ? 40.0 : try Plan.mm(d.guardThickness,id,true);
-    final h = try Plan.mm(d.guardHeight,id,true);
-    if (along < 0 || along > w.length-width || drop < 0)
+    final along = try Plan.mm(d.along, id), width = try Plan.mm(d.width, id, true);
+    final depth = try Plan.mm(d.depth, id, true), thick = try Plan.mm(d.thickness, id, true);
+    final drop = try Plan.mm(d.drop, id), t = framed ? 40.0 : try Plan.mm(d.guardThickness, id, true);
+    final h = try Plan.mm(d.guardHeight, id, true);
+    if (along < 0 || along > w.length - width || drop < 0)
       return Err('Deck #$id must fit along its wall and have a nonnegative drop');
-    if (guarded && (2.0*t >= width || t >= depth)) return Err('Guard leaves no usable deck on #$id');
+    if (guarded && (2.0 * t >= width || t >= depth)) return Err('Guard leaves no usable deck on #$id');
     final surface = assemblies.get(d.surface);
     if (d.surface != "" && (surface == null || surface.wallContribution != ""))
       return Err('Choose a layered surface for deck #$id');
-    final top = finished-drop, base = top-(surface?.thickness ?? 0.0);
+    final top = finished - drop, base = top - (surface?.thickness ?? 0.0);
     final v = w.vertical, positive = w.face == "east" || w.face == "north";
     final edge = v ? (positive ? w.right() : w.left()) : (positive ? w.top() : w.bottom());
-    final origin = (v ? w.y : w.x)*1.0+along;
-    function point(u:Float,r:Float):Corner {
-      final a = origin+u, b = edge+(positive ? r : -r);
-      return new Corner("","",v ? b : a,v ? a : b);
+    final origin = (v ? w.y : w.x) * 1.0 + along;
+    function point(u:Float, r:Float):Corner {
+      final a = origin + u, b = edge + (positive ? r : -r);
+      return new Corner("", "", v ? b : a, v ? a : b);
     }
     final parts:Array<PolygonPart> = [];
-    function box(suffix:String,title:String,u:Float,r:Float,end:Float,far:Float,z:Float,height:Float,?assembly:Assembly):Void {
-      final a = point(u,r), b = point(end,far);
-      final x = Math.min(a.x,b.x), y = Math.min(a.y,b.y), right = Math.max(a.x,b.x), back = Math.max(a.y,b.y);
-      final path = [new Corner("","",x,y),new Corner("","",right,y),new Corner("","",right,back),new Corner("","",x,back)];
-      parts.push(new PolygonPart(id+suffix,label+title,true,path,z,height,path[0],path[1],0,assembly:assembly));
+    function box(suffix:String, title:String, u:Float, r:Float, end:Float, far:Float, z:Float, height:Float,
+        ?assembly:Assembly):Void {
+      final a = point(u, r), b = point(end, far);
+      final x = Math.min(a.x, b.x), y = Math.min(a.y, b.y), right = Math.max(a.x, b.x), back = Math.max(a.y, b.y);
+      final path = [
+        new Corner("", "", x, y),
+        new Corner("", "", right, y),
+        new Corner("", "", right, back),
+        new Corner("", "", x, back)
+      ];
+      parts.push(new PolygonPart(id + suffix, label + title, true, path, z, height, path[0], path[1], 0, assembly:));
     }
-    box("","",0,0,width,depth,base-thick,thick);
-    if (surface != null) box(":derived:surface"," / Surface",0,0,width,depth,base,surface.thickness,surface);
+    box("", "", 0, 0, width, depth, base - thick, thick);
+    if (surface != null) box(":derived:surface", " / Surface", 0, 0, width, depth, base, surface.thickness, surface);
     if (guarded) {
-      for (o in w.openings) if (o.kind == "door" && o.along < along+width && o.along+o.width > along
-        && (o.along < along+t || o.along+o.width > along+width-t))
+      for (o in w.openings) if (o.kind == "door" && o.along < along + width && o.along + o.width > along
+        && (o.along < along + t || o.along + o.width > along + width - t))
         return Err('Side guard on deck #$id crosses door #${o.id}');
       if (!framed) {
-        box(":derived:guard-start"," / Start guard",0,0,t,depth-t,top,h);
-        box(":derived:guard-end"," / End guard",width-t,0,width,depth-t,top,h);
-        box(":derived:guard-front"," / Front guard",0,depth-t,width,depth,top,h);
+        box(":derived:guard-start", " / Start guard", 0, 0, t, depth - t, top, h);
+        box(":derived:guard-end", " / End guard", width - t, 0, width, depth - t, top, h);
+        box(":derived:guard-front", " / Front guard", 0, depth - t, width, depth, top, h);
       } else {
-        final spacing = try Plan.mm(d.postSpacing,id,true);
+        final spacing = try Plan.mm(d.postSpacing, id, true);
         final glass = d.guard == "glass";
         if (h <= 150 || spacing < 100 || depth <= 100 || width <= 100)
           return Err('Insufficient height, span or post spacing for railing on #$id');
-        if ((width+2*depth)/Math.min(spacing,110) > 512)
+        if ((width + 2 * depth) / Math.min(spacing, 110) > 512)
           return Err('Too many railing members on #$id');
-        final cap = top+h-t;
+        final cap = top + h - t;
         // The front cap owns both corners. Each return owns its corner post.
-        box(":derived:guard-rail-start"," / Start rail",0,0,t,depth-t,cap,t);
-        box(":derived:guard-rail-end"," / End rail",width-t,0,width,depth-t,cap,t);
-        box(":derived:guard-rail-front"," / Front rail",0,depth-t,width,depth,cap,t);
-        function run(side:String,front:Bool,cross:Float,span:Float):Void {
-          final bays = Math.ceil((span-t)/spacing);
-          final pitch = (span-t)/bays;
-          function member(role:String,index:String,start:Float,end:Float,size:Float,z:Float,height:Float):Void {
-            final key = ":derived:guard-"+role+"-"+side+"-"+index;
-            final title = " / "+side+" "+role+" "+index;
-            final lo = cross+(t-size)/2, hi = lo+size;
-            if (front) box(key,title,start,lo,end,hi,z,height);
-            else box(key,title,lo,start,hi,end,z,height);
+        box(":derived:guard-rail-start", " / Start rail", 0, 0, t, depth - t, cap, t);
+        box(":derived:guard-rail-end", " / End rail", width - t, 0, width, depth - t, cap, t);
+        box(":derived:guard-rail-front", " / Front rail", 0, depth - t, width, depth, cap, t);
+        function run(side:String, front:Bool, cross:Float, span:Float):Void {
+          final bays = Math.ceil((span - t) / spacing);
+          final pitch = (span - t) / bays;
+          function member(role:String, index:String, start:Float, end:Float, size:Float, z:Float, height:Float):Void {
+            final key = ":derived:guard-" + role + "-" + side + "-" + index;
+            final title = " / " + side + " " + role + " " + index;
+            final lo = cross + (t - size) / 2, hi = lo + size;
+            if (front) box(key, title, start, lo, end, hi, z, height);
+            else box(key, title, lo, start, hi, end, z, height);
           }
-          for (i in 0...bays+1) {
-            final x = i*pitch;
-            if (!front || (i > 0 && i < bays)) member("post",""+i,x,x+t,t,top,h-t);
+          for (i in 0...bays + 1) {
+            final x = i * pitch;
+            if (!front || (i > 0 && i < bays)) member("post", "" + i, x, x + t, t, top, h - t);
             if (i == bays) continue;
-            final left = x+t, right = (i+1)*pitch;
-            if (glass) member("glass",""+i,left+5,right-5,12,top+60,h-t-65);
+            final left = x + t, right = (i + 1) * pitch;
+            if (glass) member("glass", "" + i, left + 5, right - 5, 12, top + 60, h - t - 65);
             else {
-              member("base",""+i,left,right,t,top+60,t);
-              final bars = Math.ceil((right-left)/110)-1;
+              member("base", "" + i, left, right, t, top + 60, t);
+              final bars = Math.ceil((right - left) / 110) - 1;
               for (j in 0...bars) {
-                final centre = left+(j+1)*(right-left)/(bars+1);
-                member("bar",i+"-"+j,centre-8,centre+8,16,top+100,h-t-100);
+                final centre = left + (j + 1) * (right - left) / (bars + 1);
+                member("bar", i + "-" + j, centre - 8, centre + 8, 16, top + 100, h - t - 100);
               }
             }
           }
         }
-        run("start",false,0,depth);
-        run("end",false,width-t,depth);
-        run("front",true,depth-t,width);
+        run("start", false, 0, depth);
+        run("end", false, width - t, depth);
+        run("front", true, depth - t, width);
       }
     }
     final a = parts[0].path[0], b = parts[0].path[2];
     if (a.x < -2147483647 || a.y < -2147483647 || b.x > 2147483647 || b.y > 2147483647)
       return Err('Deck #$id exceeds plan coordinate range');
-    final deck = new ExteriorDeck(id,label,d.kind,w.id,a.x,a.y,b.x,b.y,top,guarded ? width+2.0*(depth-t) : 0,parts);
-    for (other in level.decks) if (deck.overlaps(other.west,other.south,other.east,other.north))
+    final deck = new ExteriorDeck(id, label, d.kind, w.id, a.x, a.y, b.x, b.y, top,
+      guarded ? width + 2.0 * (depth - t) : 0, parts);
+    for (other in level.decks) if (deck.overlaps(other.west, other.south, other.east, other.north))
       return Err('Deck #$id overlaps deck #${other.id}');
-    for (room in level.spaces) for (p in room.parts) if (deck.overlaps(p.x,p.y,p.east(),p.north()))
+    for (room in level.spaces) for (p in room.parts) if (deck.overlaps(p.x, p.y, p.east(), p.north()))
       return Err('Deck #$id projects into room #${room.id}');
-    for (wall in level.walls) if (wall.id != w.id && deck.overlaps(wall.left(),wall.bottom(),wall.right(),wall.top()))
+    for (wall in level.walls) if (wall.id != w.id
+      && deck.overlaps(wall.left(), wall.bottom(), wall.right(), wall.top()))
       return Err('Deck #$id intersects wall #${wall.id}');
     return Ok(deck);
   }

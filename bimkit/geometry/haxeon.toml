@@ -1,4 +1,6 @@
 version = 1
+nullSafety = "strict"
+warningsAsErrors = true
 sourceRoots = ["src"]
 
 [package]
@@ -7,3 +9,4 @@ name = "bimkit.geometry"
 [dependencies]
 "bimkit.core" = { path = "../core" }
 "bimkit" = { path = ".." }
+"cadkit" = { path = "../../cadkit" }

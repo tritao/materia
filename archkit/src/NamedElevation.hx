@@ -59,7 +59,7 @@ struct NamedElevation {
     if (current.side != side) {
       final field = block.field("from");
       if (field == null) return Err("Missing elevation side");
-      binding = try binding.edit([{field:field, value:Text(value)}]);
+      binding = try binding.edit([{field: field, value: Text(value)}]);
     }
     if (current.name != name) {
       final target = binding.document.byId(id);

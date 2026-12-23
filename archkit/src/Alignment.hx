@@ -1,8 +1,8 @@
 package archkit;
 
 import archkit.BuildingInput.AlignmentInput;
-import bimkit.core.Boundary.Face;
 import archkit.DrivingDimension.DimensionReference;
+import bimkit.core.Boundary.Face;
 import bimkit.core.Space;
 import bimkit.core.Storey;
 import std.json.Json;
@@ -39,13 +39,13 @@ class Alignment {
         final alias = other + ":" + name(side);
         if (alias < key) key = alias;
       }
-      return Ok({level:level, room:room, face:face, key:key, at:RoomResize.coordinate(room, face)});
+      return Ok({level: level, room: room, face: face, key: key, at: RoomResize.coordinate(room, face)});
     }
     return Err('Missing aligned space #$id. Unlink before deleting it');
   }
 
   static function ordered(plan:Plan):Result<Array<Link>, String> {
-    final links = new Map<String,Link>();
+    final links = new Map<String, Link>();
     final rules:Array<DrivingDimension> = [];
     for (level in plan.binding.value.level) for (item in level.align) {
       final id = try Plan.identity(item.header);
@@ -54,9 +54,9 @@ class Alignment {
       if (target.level.id != level.header.id || target.level.id == source.level.id)
         return Err('Alignment #$id must reference another storey from the follower storey');
       if (vertical(source.face) != vertical(target.face)) return Err('Alignment #$id needs parallel edges');
-      final rule = new DrivingDimension(id,new DimensionReference(item.driver,item.side,source.key),
-        new DimensionReference(item.room,item.header.labels[0],target.key),try Plan.mm(item.offset,id));
-      links.set(id,{source:source,target:target,rule:rule});
+      final rule = new DrivingDimension(id, new DimensionReference(item.driver, item.side, source.key),
+        new DimensionReference(item.room, item.header.labels[0], target.key), try Plan.mm(item.offset, id));
+      links.set(id, {source: source, target: target, rule: rule});
       rules.push(rule);
     }
     final result:Array<Link> = [];
@@ -82,7 +82,7 @@ class Alignment {
       final desired = link.rule.desired(source.at);
       if (desired == target.at) continue;
       if (desired < -2147483648.0 || desired > 2147483647.0) return Err("Edge offset outside coordinate range");
-      final previous = try endpoint(base,target.room.id,target.face);
+      final previous = try endpoint(base, target.room.id, target.face);
       if (target.at != previous.at) return Err('Move the driver #${source.room.id} or unlink #${target.room.id} first');
       final shared = RoomResize.shared(target.level, target.room.id, target.face);
       // Never rewrite a third room through an alias on the follower.
@@ -106,7 +106,8 @@ class Alignment {
     final parent = plan.binding.document.byId(target.level.id);
     if (parent == null) return Err("Missing follower storey");
     final id = Authoring.allocator(plan)();
-    final text = 'align "${name(face)}" #$id { room = ${Json.print(Text(room))} driver = ${Json.print(Text(driver))} side = "${name(side)}" }';
+    final text =
+      'align "${name(face)}" #$id { room = ${Json.print(Text(room))} driver = ${Json.print(Text(driver))} side = "${name(side)}" }';
     return Plan.resolve(try plan.binding.restructure([Insert(parent, text)]));
   }
 
@@ -123,7 +124,8 @@ class Alignment {
     final s = target.room;
     final middle = vertical(face) ? s.y + s.depth / 2 : s.x + s.width / 2;
     for (side in [face, RoomResize.opposite(face)]) for (other in reference.spaces) {
-      if (other.parts.length != 1 || plan.followsWalls(other.id) || RoomResize.coordinate(other, side) != target.at) continue;
+      if (other.parts.length != 1 || plan.followsWalls(other.id)
+        || RoomResize.coordinate(other, side) != target.at) continue;
       if (vertical(face) ? middle >= other.y && middle < other.north() : middle >= other.x && middle < other.east())
         return link(plan, room, face, other.id, side);
     }

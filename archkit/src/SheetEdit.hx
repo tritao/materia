@@ -1,9 +1,9 @@
 package archkit;
 
-import std.json.Json;
 import std.bytes.Bytes;
-import std.expression.Value;
 import std.document.Field;
+import std.expression.Value;
+import std.json.Json;
 
 /** Each operation returns one validated snapshot. IDs are independent of sheet numbers. */
 class SheetEdit {
@@ -42,24 +42,25 @@ class SheetEdit {
     return Plan.resolve(try plan.binding.restructure([Insert(plan.binding.document.roots[0], source + "}")]));
   }
 
-  public static function update(plan:Plan, id:String, number:String, title:String, paper:String, portrait:Bool):Result<Plan, String> {
+  public static function update(plan:Plan, id:String, number:String, title:String, paper:String,
+      portrait:Bool):Result<Plan, String> {
     final sheet = plan.binding.value.sheet.find(s -> s.header.id == id);
     final block = plan.binding.document.byId(id);
     if (sheet == null || block == null) return Err("Missing sheet");
     final edits:Array<{field:Field, value:Value}> = [];
     final serial = block.field("number");
     if (serial == null) return Err("Missing sheet number");
-    if (number.trim() != sheet.number) edits.push({field:serial, value:Text(number.trim())});
+    if (number.trim() != sheet.number) edits.push({field: serial, value: Text(number.trim())});
     var extra = "";
     if (paper != sheet.paper) {
       final field = block.field("paper");
       if (field == null) extra += ' paper = ${quote(paper)}';
-      else edits.push({field:field, value:Text(paper)});
+      else edits.push({field: field, value: Text(paper)});
     }
     if (portrait != sheet.portrait) {
       final field = block.field("portrait");
       if (field == null) extra += ' portrait = $portrait';
-      else edits.push({field:field, value:Boolean(portrait)});
+      else edits.push({field: field, value: Boolean(portrait)});
     }
     var next = try plan.binding.edit(edits);
     if (title.trim() != sheet.header.labels[0]) {
@@ -85,19 +86,20 @@ class SheetEdit {
     final block = plan.binding.document.byId(id);
     final field = block?.field("scale");
     if (block == null || block.kind != "viewport" || field == null) return Err("Missing viewport scale");
-    return Plan.resolve(try plan.binding.edit([{field:field, value:Number(scale, "")}]));
+    return Plan.resolve(try plan.binding.edit([{field: field, value: Number(scale, "")}]));
   }
 
   public static function dimensions(plan:Plan, id:String, enabled:Bool):Result<Plan, String> {
     final block = plan.binding.document.byId(id);
     if (block == null || block.kind != "viewport") return Err("Select a viewport");
     final field = block.field("dimensions");
-    if (field != null) return Plan.resolve(try plan.binding.edit([{field:field, value:Boolean(enabled)}]));
+    if (field != null) return Plan.resolve(try plan.binding.edit([{field: field, value: Boolean(enabled)}]));
     if (!enabled) return Ok(plan);
     final anchor = block.field("scale");
     if (anchor == null) return Err("Missing scale");
     final bytes = Bytes.ofString(plan.binding.document.source);
-    return Plan.load(bytes.getString(0, anchor.end) + " dimensions = true" + bytes.getString(anchor.end, bytes.length - anchor.end));
+    return Plan.load(bytes.getString(0, anchor.end) + " dimensions = true" + bytes.getString(anchor.end,
+      bytes.length - anchor.end));
   }
 
   public static function place(plan:Plan, id:String, view:String, scale:Int):Result<Plan, String> {
@@ -108,7 +110,8 @@ class SheetEdit {
     if (table) scale = 1;
     final key = Authoring.allocator(plan)();
     final option = plan.levels.exists(l -> l.id == view) ? " dimensions = true" : "";
-    final text = 'viewport ${quote(target.labels[0])} #$key { view = ${quote(view)} scale = $scale$option x = 12mm y = 12mm }';
+    final text =
+      'viewport ${quote(target.labels[0])} #$key { view = ${quote(view)} scale = $scale$option x = 12mm y = 12mm }';
     final inserted = try Plan.resolve(try plan.binding.restructure([Insert(sheet, text)]));
     final page = try Sheets.compose(inserted, id);
     final item = page.views.pop();

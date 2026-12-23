@@ -20,7 +20,7 @@ internal class PlanTransaction {
   }
 
   public static function aligned(base:Plan, proposed:Plan):Result<Plan, String>
-    return validate(try WallDistance.resolve(try Alignment.follow(base, proposed),base));
+    return validate(try WallDistance.resolve(try Alignment.follow(base, proposed), base));
 
   public static function restructure(base:Plan, level:String, binding:Binding<BuildingInput>):Result<Plan, String>
     return validate(try RoomEdit.propose(base, level, binding));
@@ -66,7 +66,7 @@ internal class PlanTransaction {
   /** Propagate across shared faces once per lock. Never publish a partial solution. */
   static function follow(base:Plan, proposed:Plan):Result<Plan, String> {
     if (base == proposed) return Ok(base);
-    final aligned = try WallDistance.resolve(try Alignment.follow(base, proposed),base);
+    final aligned = try WallDistance.resolve(try Alignment.follow(base, proposed), base);
     var current = aligned;
     final adjusted = new Map<String, Bool>();
     var changed = true;

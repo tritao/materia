@@ -37,12 +37,13 @@ class RoomResize {
     return PlanTransaction.move(plan, RoomEdge(id, face, target, true));
 
   public static function shared(level:Storey, id:String, face:Face):Bool {
-    for (edge in level.boundaries) if (edge.neighbor != null &&
-      ((edge.owner == id && edge.face == face) || (edge.neighbor == id && opposite(edge.face) == face))) return true;
+    for (edge in level.boundaries) if (edge.neighbor != null
+      && ((edge.owner == id && edge.face == face) || (edge.neighbor == id && opposite(edge.face) == face))) return true;
     return false;
   }
 
-  internal static function edit(plan:Plan, id:String, face:Face, target:Int, preserve:Bool, localOnly:Bool = false):Result<Plan, String> {
+  internal static function edit(plan:Plan, id:String, face:Face, target:Int, preserve:Bool,
+      localOnly:Bool = false):Result<Plan, String> {
     for (level in plan.levels) for (room in level.spaces) if (room.id == id)
       return resize(plan, level, room, face, target, preserve, localOnly);
     return Err('Unknown space #$id');
@@ -93,7 +94,8 @@ class RoomResize {
 
   // Binding.edit only accepts existing fields. Materialize omitted zero origins in a
   // private snapshot, using the parser's UTF-8 byte offsets and preserving surrounding trivia.
-  static function origins(plan:Plan, level:Storey, faces:Map<String, Face>, name:String, localOnly:Bool):Result<Plan, String> {
+  static function origins(plan:Plan, level:Storey, faces:Map<String, Face>, name:String,
+      localOnly:Bool):Result<Plan, String> {
     final offsets:Array<Int> = [];
     for (s in level.spaces) {
       final side = faces.get(s.id);
@@ -118,7 +120,8 @@ class RoomResize {
     return Plan.provisional(try Plan.bindSource(out.toString()));
   }
 
-  static function resize(plan:Plan, level:Storey, room:Space, face:Face, target:Int, preserve:Bool, localOnly:Bool = false):Result<Plan, String> {
+  static function resize(plan:Plan, level:Storey, room:Space, face:Face, target:Int, preserve:Bool,
+      localOnly:Bool = false):Result<Plan, String> {
     if (plan.followsWalls(room.id)) return Err("Move the walls to resize this room");
     if (preserve && !shared(level, room.id, face)) return Err("Select a shared boundary");
     if (target == coordinate(room, face)) return Ok(plan);
@@ -127,7 +130,7 @@ class RoomResize {
       return Err("Edit the footprint parts in the inspector");
     if (preserve) for (edge in level.boundaries)
       if (edge.neighbor == null && faces.get(edge.owner) == edge.face)
-        return Err('Moving #${edge.owner} would shift an exposed wall');
+      return Err('Moving #${edge.owner} would shift an exposed wall');
     final horizontal = face == West || face == East;
     final origin = horizontal ? "x" : "y";
     final size = horizontal ? "width" : "depth";

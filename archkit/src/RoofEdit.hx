@@ -1,8 +1,8 @@
 package archkit;
 
-import std.json.Json;
-import std.expression.Value;
 import std.document.Field;
+import std.expression.Value;
+import std.json.Json;
 
 /** A change of form and pitch is one edit, including transitions to and from flat. */
 class RoofEdit {
@@ -11,7 +11,8 @@ class RoofEdit {
     final current = plan.building.roofs.find(r -> r.spec.level == level);
     if (current == null) {
       final id = Authoring.allocator(plan)();
-      final text = 'roof "Roof" #$id {\n  level = ${Json.print(Text(level))}\n  form = ${Json.print(Text(form))}\n  ridge = ${Json.print(Text(ridge))}\n  pitch = $pitch\n  thickness = ${thickness}mm\n  overhang = ${overhang}mm\n}';
+      final text =
+        'roof "Roof" #$id {\n  level = ${Json.print(Text(level))}\n  form = ${Json.print(Text(form))}\n  ridge = ${Json.print(Text(ridge))}\n  pitch = $pitch\n  thickness = ${thickness}mm\n  overhang = ${overhang}mm\n}';
       return Plan.resolve(try plan.binding.restructure([Insert(plan.binding.document.roots[0], text)]));
     }
     final s = current.spec;
@@ -21,7 +22,7 @@ class RoofEdit {
     function set(name:String, value:Value):Result<Void, String> {
       final field = block?.field(name);
       if (field == null) return Err('Missing roof field $name');
-      changes.push({field:field, value:value});
+      changes.push({field: field, value: value});
       return Ok();
     }
     if (s.form != form) try set("form", Text(form));
@@ -37,7 +38,8 @@ class RoofEdit {
   public static function toggleEnd(plan:Plan, id:String, end:bimkit.core.RoofEnd):Result<Plan, String> {
     final roof = plan.building.roofs.find(r -> r.spec.id == id);
     final block = plan.binding.document.byId(id);
-    if (roof == null || roof.spec.form != "hip" || block == null || !roof.ends.exists(e -> e.owner == end.owner && e.face == end.face && e.gableId == end.gableId)) return Err("Select a current hip roof end");
+    if (roof == null || roof.spec.form != "hip" || block == null || !roof.ends.exists(e -> e.owner == end.owner
+      && e.face == end.face && e.gableId == end.gableId)) return Err("Select a current hip roof end");
     final existing = end.gableId;
     if (existing != null) {
       final child = plan.binding.document.byId(existing);
@@ -47,7 +49,7 @@ class RoofEdit {
     final key = Authoring.allocator(plan)();
     final owner = Json.print(Text(end.owner));
     final text = 'gable "Gable" #$key { owner = $owner face = "${end.face}" }';
-    return Plan.resolve(try plan.binding.restructure([Insert(block,text)]));
+    return Plan.resolve(try plan.binding.restructure([Insert(block, text)]));
   }
 
   /** A direct manipulation must never shadow a formula with a new literal. */
@@ -61,31 +63,32 @@ class RoofEdit {
   }
 
   public static function pitchEditable(plan:Plan, id:String, end:bimkit.core.RoofEnd):Bool
-    return end.gableId == null && plan.building.roofs.exists(r -> r.spec.id == id && r.spec.form == "hip") && literal(plan,end.slope?.id ?? id,"pitch");
+    return end.gableId == null && plan.building.roofs.exists(r -> r.spec.id == id && r.spec.form == "hip")
+      && literal(plan, end.slope?.id ?? id, "pitch");
 
   public static function overhangEditable(plan:Plan, id:String, end:bimkit.core.RoofEnd):Bool
-    return literal(plan,end.eave?.id ?? id,"overhang");
+    return literal(plan, end.eave?.id ?? id, "overhang");
 
-  public static function setPitch(plan:Plan, id:String, end:bimkit.core.RoofEnd, pitch:Null<Int>):Result<Plan,String> {
+  public static function setPitch(plan:Plan, id:String, end:bimkit.core.RoofEnd, pitch:Null<Int>):Result<Plan, String> {
     if (pitch != null && pitch <= 0) return Err("Edge pitch must be positive");
-    if (!pitchEditable(plan,id,end)) return Err("Edit the pitch expression in HXD");
-    return setEdge(plan,id,end,pitch,"pitch","slope","Slope",end.slope?.id,"");
+    if (!pitchEditable(plan, id, end)) return Err("Edit the pitch expression in HXD");
+    return setEdge(plan, id, end, pitch, "pitch", "slope", "Slope", end.slope?.id, "");
   }
 
-  public static function setOverhang(plan:Plan, id:String, end:bimkit.core.RoofEnd, mm:Null<Int>):Result<Plan,String> {
+  public static function setOverhang(plan:Plan, id:String, end:bimkit.core.RoofEnd, mm:Null<Int>):Result<Plan, String> {
     if (mm != null && mm < 0) return Err("Edge overhang must be non-negative");
-    if (!overhangEditable(plan,id,end)) return Err("Edit the overhang expression in HXD");
-    return setEdge(plan,id,end,mm,"overhang","eave","Eave",end.eave?.id,"mm");
+    if (!overhangEditable(plan, id, end)) return Err("Edit the overhang expression in HXD");
+    return setEdge(plan, id, end, mm, "overhang", "eave", "Eave", end.eave?.id, "mm");
   }
 
   /** Null restores inheritance without changing the parent or sibling overrides. */
   static function setEdge(plan:Plan, id:String, end:bimkit.core.RoofEnd, value:Null<Int>, name:String,
-      kind:String, label:String, existing:Null<String>, unit:String):Result<Plan,String> {
+      kind:String, label:String, existing:Null<String>, unit:String):Result<Plan, String> {
     final roof = plan.building.roofs.find(r -> r.spec.id == id);
     final block = plan.binding.document.byId(id);
     if (roof == null || block == null || !roof.ends.exists(e -> e.owner == end.owner && e.face == end.face
-        && e.gableId == end.gableId && e.slope?.id == end.slope?.id && e.slope?.pitch == end.slope?.pitch
-        && e.eave?.id == end.eave?.id && e.eave?.overhang == end.eave?.overhang))
+      && e.gableId == end.gableId && e.slope?.id == end.slope?.id && e.slope?.pitch == end.slope?.pitch
+      && e.eave?.id == end.eave?.id && e.eave?.overhang == end.eave?.overhang))
       return Err("Select a current roof end");
     if (existing != null) {
       final child = plan.binding.document.byId(existing);
@@ -93,16 +96,16 @@ class RoofEdit {
       final field = child.field(name);
       if (field == null) return Err('Missing $name');
       if (value == null) return Plan.resolve(try plan.binding.restructure([Delete(child)]));
-      return Plan.resolve(try plan.binding.edit([{field:field,value:Number(value,unit == "mm" ? "length" : "")}]));
+      return Plan.resolve(try plan.binding.edit([{field: field, value: Number(value, unit == "mm" ? "length" : "")}]));
     }
     if (value == null) return Ok(plan);
     final key = Authoring.allocator(plan)();
     final owner = Json.print(Text(end.owner));
     final text = '$kind "$label" #$key { owner = $owner face = "${end.face}" $name = $value$unit }';
-    return Plan.resolve(try plan.binding.restructure([Insert(block,text)]));
+    return Plan.resolve(try plan.binding.restructure([Insert(block, text)]));
   }
 
-  public static function addPenetration(plan:Plan,id:String,x:Int,y:Int,kind:String):Result<Plan,String> {
+  public static function addPenetration(plan:Plan, id:String, x:Int, y:Int, kind:String):Result<Plan, String> {
     final roof = plan.binding.document.byId(id);
     if (roof == null || roof.kind != "roof") return Err("Select a roof");
     final fields = switch kind {
@@ -112,40 +115,41 @@ class RoofEdit {
       default: return Err("Choose chimney, vent or pipe");
     };
     final key = Authoring.allocator(plan)();
-    final label = kind.substr(0,1).toUpperCase()+kind.substr(1);
+    final label = kind.substr(0, 1).toUpperCase() + kind.substr(1);
     final text = 'penetration "$label" #$key { kind = "$kind" x = ${x}mm y = ${y}mm $fields }';
-    return Plan.resolve(try plan.binding.restructure([Insert(roof,text)]));
+    return Plan.resolve(try plan.binding.restructure([Insert(roof, text)]));
   }
 
-  public static function removePenetration(plan:Plan,id:String):Result<Plan,String> {
+  public static function removePenetration(plan:Plan, id:String):Result<Plan, String> {
     final block = plan.binding.document.byId(id);
     if (block == null || block.kind != "penetration") return Err("Select a roof penetration");
     return Plan.resolve(try plan.binding.restructure([Delete(block)]));
   }
 
-  public static function addDormer(plan:Plan,id:String,x:Int,y:Int):Result<Plan,String> {
+  public static function addDormer(plan:Plan, id:String, x:Int, y:Int):Result<Plan, String> {
     final roof = plan.binding.document.byId(id);
     if (roof == null || roof.kind != "roof") return Err("Select a roof");
     final key = Authoring.allocator(plan)();
-    final text = 'dormer "Dormer" #$key { x = ${x}mm y = ${y}mm width = 1800mm depth = 1600mm height = 1250mm form = "gable" pitch = 25 junction = "auto" overhang = 150mm }';
-    return Plan.resolve(try plan.binding.restructure([Insert(roof,text)]));
+    final text =
+      'dormer "Dormer" #$key { x = ${x}mm y = ${y}mm width = 1800mm depth = 1600mm height = 1250mm form = "gable" pitch = 25 junction = "auto" overhang = 150mm }';
+    return Plan.resolve(try plan.binding.restructure([Insert(roof, text)]));
   }
 
-  public static function removeDormer(plan:Plan,id:String):Result<Plan,String> {
+  public static function removeDormer(plan:Plan, id:String):Result<Plan, String> {
     final block = plan.binding.document.byId(id);
     if (block == null || block.kind != "dormer") return Err("Select a dormer");
     return Plan.resolve(try plan.binding.restructure([Delete(block)]));
   }
 
-  public static function addSkylight(plan:Plan,id:String,x:Int,y:Int):Result<Plan,String> {
+  public static function addSkylight(plan:Plan, id:String, x:Int, y:Int):Result<Plan, String> {
     final roof = plan.binding.document.byId(id);
     if (roof == null || roof.kind != "roof") return Err("Select a roof");
     final key = Authoring.allocator(plan)();
     final text = 'skylight "Skylight" #$key { x = ${x}mm y = ${y}mm width = 900mm depth = 1200mm }';
-    return Plan.resolve(try plan.binding.restructure([Insert(roof,text)]));
+    return Plan.resolve(try plan.binding.restructure([Insert(roof, text)]));
   }
 
-  public static function removeSkylight(plan:Plan,id:String):Result<Plan,String> {
+  public static function removeSkylight(plan:Plan, id:String):Result<Plan, String> {
     final block = plan.binding.document.byId(id);
     if (block == null || block.kind != "skylight") return Err("Select a skylight");
     return Plan.resolve(try plan.binding.restructure([Delete(block)]));

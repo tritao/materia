@@ -17,10 +17,10 @@ class Building {
   public final columns:Array<Column>;
   public final storeys:Array<Storey>;
   // Clear floor patches keyed by room, independent of structural slab bays.
-  public final floorFinishes:Map<String,Array<PolygonRoom.PolygonPart>> = [];
+  public final floorFinishes:Map<String, Array<PolygonRoom.PolygonPart>> = [];
 
-  public final skirtings:Map<String,Array<PolygonRoom.PolygonPart>> = [];
-  public final roomCeilings:Map<String,Array<PolygonRoom.PolygonPart>> = [];
+  public final skirtings:Map<String, Array<PolygonRoom.PolygonPart>> = [];
+  public final roomCeilings:Map<String, Array<PolygonRoom.PolygonPart>> = [];
 
   public function polygonParts(level:Storey):Array<PolygonRoom.PolygonPart> {
     final parts = [for (room in level.polygons) for (part in room.parts) part];
@@ -40,7 +40,10 @@ class Building {
     return parts;
   }
 
-  function new(id:String, label:String, storeys:Array<Storey>, columns:Array<Column>, beams:Array<Beam>, roofs:Array<Roof>, stairs:Array<Stair>, foundation:Null<StripFoundation>, pads:Array<PadFooting>, raft:Null<RaftFoundation>, terrain:Null<terrainkit.Terrain>,work:Null<terrainkit.Earthworks>,drainage:Null<terrainkit.Drainage>) {
+  function new(id:String, label:String, storeys:Array<Storey>, columns:Array<Column>, beams:Array<Beam>,
+      roofs:Array<Roof>, stairs:Array<Stair>, foundation:Null<StripFoundation>, pads:Array<PadFooting>,
+      raft:Null<RaftFoundation>, terrain:Null<terrainkit.Terrain>, work:Null<terrainkit.Earthworks>,
+      drainage:Null<terrainkit.Drainage>) {
     this.drainage = drainage;
     earthworks = work;
     this.terrain = terrain;
@@ -58,7 +61,10 @@ class Building {
   }
 
   public static function create(id:String, label:String, storeys:Array<Storey>, ?members:Array<Column>,
-      ?spans:Array<Beam.BeamSpec>, ?covers:Array<Roof.RoofSpec>, ?flights:Array<Stair.StairSpec>, ?strip:StripFoundation.StripSpec, ?mat:RaftFoundation.RaftSpec, ?terrain:terrainkit.Terrain,?clearance:Float,?grade:Float,?grading:terrainkit.Grading,?platforms:Array<terrainkit.Grading.Platform>,earthworkStage:String = "excavation",?drains:terrainkit.Drainage.DrainSpec):Result<Building, String> {
+      ?spans:Array<Beam.BeamSpec>, ?covers:Array<Roof.RoofSpec>, ?flights:Array<Stair.StairSpec>,
+      ?strip:StripFoundation.StripSpec, ?mat:RaftFoundation.RaftSpec, ?terrain:terrainkit.Terrain, ?clearance:Float,
+      ?grade:Float, ?grading:terrainkit.Grading, ?platforms:Array<terrainkit.Grading.Platform>,
+      earthworkStage:String = "excavation", ?drains:terrainkit.Drainage.DrainSpec):Result<Building, String> {
     final ids = new Map<String, Bool>();
     function register(key:String):Result<Void, String> {
       if (key.trim() == "" || key.contains("|") || key.contains(":")) return Err('Invalid element ID "$key"');
@@ -73,7 +79,7 @@ class Building {
     }
     if (storeys.length == 0) return Err('Building #$id needs at least one storey');
     final assemblies = new Map<String, Assembly>();
-    function registerAssembly(assembly:Assembly):Result<Void,String> {
+    function registerAssembly(assembly:Assembly):Result<Void, String> {
       final known = assemblies.get(assembly.id);
       if (known == null) {
         try register(assembly.id);
@@ -94,7 +100,8 @@ class Building {
         try register(part.id);
         if (part.assembly != null) {
           try registerAssembly(part.assembly);
-          if (!part.floor || part.height != part.assembly.thickness) return Err('Inconsistent polygon slab #${part.id}');
+          if (!part.floor
+            || part.height != part.assembly.thickness) return Err('Inconsistent polygon slab #${part.id}');
         }
         for (o in part.openings) try register(o.id);
         try part.validate();
@@ -125,7 +132,8 @@ class Building {
         }
         final cutFrame = panel.floorProfile != "" && panel.subdivided;
         final validPart = cutFrame ? panel.space.parts.exists(p -> p.id == panel.part.id
-          && p.x <= panel.part.x && p.y <= panel.part.y && p.east() >= panel.part.east() && p.north() >= panel.part.north())
+          && p.x <= panel.part.x && p.y <= panel.part.y && p.east() >= panel.part.east()
+          && p.north() >= panel.part.north())
           && !level.slabs.exists(other -> other != panel && other.part.overlaps(panel.part))
           && !panel.frameCuts.exists(cut -> cut.overlaps(panel.part)) : panel.space.parts.contains(panel.part);
         if (panel.thickness <= 0 || spaces.get(panel.space.id) != panel.space || !validPart)
@@ -133,7 +141,7 @@ class Building {
       }
       for (wall in level.walls) {
         try register(wall.id);
-        if (!["auto","yes","no"].contains(wall.bearing)) return Err('Invalid bearing setting on #${wall.id}');
+        if (!["auto", "yes", "no"].contains(wall.bearing)) return Err('Invalid bearing setting on #${wall.id}');
         final panelBreak = wall.panelBreak;
         if (panelBreak != null) try register(panelBreak.id);
         for (stud in wall.backingStuds) try register(stud.id);
@@ -150,7 +158,8 @@ class Building {
           }
           for (run in machining.trackRuns) {
             try register(run.id);
-            if (run.along < 0 || run.along > wall.length || run.bottom < 0 || run.top < run.bottom || run.top > level.clearHeight)
+            if (run.along < 0 || run.along > wall.length || run.bottom < 0 || run.top < run.bottom
+              || run.top > level.clearHeight)
               return Err('Track service run #${run.id} lies outside wall #${wall.id}');
           }
           for (chamfer in machining.chamfers) {
@@ -161,7 +170,8 @@ class Building {
         }
         final run = wall.cabinetRun;
         if (run != null) try register(run.id);
-        if (!wall.independent() && (!spaces.exists(wall.owner) || (wall.neighbor != "" && !spaces.exists(wall.neighbor))))
+        if (!wall.independent()
+          && (!spaces.exists(wall.owner) || (wall.neighbor != "" && !spaces.exists(wall.neighbor))))
           return Err('Unknown space on wall #${wall.id}');
         if (wall.length <= 0 || !wall.span().isFinite() || wall.span() <= 0) return Err('Invalid wall #${wall.id}');
         try registerAssembly(wall.assembly);
@@ -177,7 +187,8 @@ class Building {
             if (a.along - overhang < wall.startTrim || a.along + a.width + overhang > wall.length - wall.endTrim
               || a.sill + 1.0 * a.height + overhang > level.clearHeight) return Err('Casing outside wall #${a.id}');
           }
-          if (a.shadeProjection > 0 && (wall.neighbor != "" || wall.independent())) return Err('Shade requires an exterior wall #${a.id}');
+          if (a.shadeProjection > 0
+            && (wall.neighbor != "" || wall.independent())) return Err('Shade requires an exterior wall #${a.id}');
           final detailError = a.detailProblem(wall.assembly.thickness);
           if (detailError != null) return Err('$detailError #${a.id}');
           if (!a.fits(wall, level.clearHeight)) return Err('Opening #${a.id} outside wall');
@@ -207,11 +218,12 @@ class Building {
     }
     // Resolve against the finished grade before cutting trenches. Switching
     // excavation display stages must not feed back into the footing depths.
-    final hasDrops = covers != null && covers.exists(s -> s.trim?.drainage != null && s.trim?.drainage?.position != "none");
+    final hasDrops = covers != null
+      && covers.exists(s -> s.trim?.drainage != null && s.trim?.drainage?.position != "none");
     final surface = (hasDrops || drains != null || (strip != null && strip.axis != "off")) && terrain != null
-      ? try terrainkit.Earthworks.create(terrain,[],grade,grading,platforms) : null;
+      ? try terrainkit.Earthworks.create(terrain, [], grade, grading, platforms) : null;
     final flow = drains != null && terrain != null && surface != null
-      ? try terrainkit.Drainage.create(terrain,surface,drains) : null;
+      ? try terrainkit.Drainage.create(terrain, surface, drains) : null;
     final channelCut = flow?.cut;
     final drainage = drains != null && drains.visible ? flow : null;
     final roofs:Array<Roof> = [];
@@ -223,7 +235,7 @@ class Building {
         if (assembly.thickness != s.thickness) return Err('Roof #${s.id} thickness must match its assembly');
       }
       if (roofs.exists(r -> r.spec.level == s.level)) return Err('Level #${s.level} already has a roof');
-      roofs.push(try Roof.resolve(s, storeys, columns,surface,drainage));
+      roofs.push(try Roof.resolve(s, storeys, columns, surface, drainage));
     }
     final stairs:Array<Stair> = [];
     final levels = storeys.copy();
@@ -243,49 +255,54 @@ class Building {
         && !level.slabs.exists(p -> p.pockets.length > 0)) continue;
       final panels:Array<Slab> = [];
       for (panel in level.slabs) panels.push(try panel.withThresholds(level.walls));
-      levels[i] = new Storey(level.id,level.label,level.elevation,level.height,level.clearHeight,
-        level.spaces,level.boundaries,panels,level.walls,level.polygons,level.ceilings,level.frameFixings,level.decks);
+      levels[i] = new Storey(level.id, level.label, level.elevation, level.height, level.clearHeight,
+        level.spaces, level.boundaries, panels, level.walls, level.polygons, level.ceilings, level.frameFixings,
+        level.decks);
     }
     if (mat != null && (strip != null || columns.exists(c -> c.pad != null)))
       return Err("Turn off strip and pad footings before using a raft");
-    final raft = mat == null ? null : try RaftFoundation.resolve(levels[0],mat);
-    final foundation = strip == null ? null : try StripFoundation.resolve(levels[0],strip,surface);
-    final pads = try PadFooting.resolve(levels[0],columns,foundation);
+    final raft = mat == null ? null : try RaftFoundation.resolve(levels[0], mat);
+    final foundation = strip == null ? null : try StripFoundation.resolve(levels[0], strip, surface);
+    final pads = try PadFooting.resolve(levels[0], columns, foundation);
     var work:Null<terrainkit.Earthworks> = null;
     if (terrain != null && (clearance != null || grade != null || channelCut != null)) {
       var trench:Null<terrainkit.Earthworks.PolygonTrench> = null;
       final pits:Array<terrainkit.Earthworks.Excavation> = [];
       final solids:Array<terrainkit.Earthworks.FoundationSolid> = [];
       function concrete(box:PadFooting.ConcreteBox):Void {
-        solids.push(new terrainkit.Earthworks.FoundationSolid(box.west,box.south,box.bottom,box.east,box.north,box.top,
-          box.path == null ? null : new terrainkit.GradeFootprint([[for (p in box.path) new terrainkit.Terrain.Vertex(p.x,p.y,0)]])));
+        solids.push(new terrainkit.Earthworks.FoundationSolid(box.west, box.south, box.bottom, box.east, box.north,
+          box.top,
+          box.path == null
+          ? null : new terrainkit.GradeFootprint([[for (p in box.path) new terrainkit.Terrain.Vertex(p.x, p.y, 0)]])));
       }
       if (clearance != null) {
         final w:Float = clearance;
         if (w < 0 || !w.isFinite()) return Err("Working clearance cannot be negative");
-        function pit(r:StripFoundation.StripRect,z:Float):Void {
-          pits.push(new terrainkit.Earthworks.Excavation(r.west-w,r.south-w,r.east+w,r.north+w,z));
+        function pit(r:StripFoundation.StripRect, z:Float):Void {
+          pits.push(new terrainkit.Earthworks.Excavation(r.west - w, r.south - w, r.east + w, r.north + w, z));
         }
-        if (foundation != null && foundation.profiles.length > 0) trench = try foundation.trench(levels[0],w);
+        if (foundation != null && foundation.profiles.length > 0) trench = try foundation.trench(levels[0], w);
         if (foundation != null) for (r in foundation.boxes) {
-          pits.push(new terrainkit.Earthworks.Excavation(r.west-w,r.south-w,r.east+w,r.north+w,r.bottom));
+          pits.push(new terrainkit.Earthworks.Excavation(r.west - w, r.south - w, r.east + w, r.north + w, r.bottom));
           concrete(r);
         }
         for (pad in pads) {
-          pit(pad.footprint,pad.bottom);
+          pit(pad.footprint, pad.bottom);
           for (box in pad.parts) concrete(box);
         }
         if (raft != null) {
-          if (raft.polygon != null) trench = try raft.polygon.trench(raft.spec,raft.top,w);
+          if (raft.polygon != null) trench = try raft.polygon.trench(raft.spec, raft.top, w);
           for (box in raft.parts) if (raft.polygon == null || box.top < raft.top) concrete(box);
-          for (r in raft.footprint) pit(r,raft.top-raft.spec.thickness);
-          for (r in raft.edges) pit(r,raft.bottom);
+          for (r in raft.footprint) pit(r, raft.top - raft.spec.thickness);
+          for (r in raft.edges) pit(r, raft.bottom);
         }
       }
       if (grade != null || pits.length > 0 || trench != null || channelCut != null)
-        work = try terrainkit.Earthworks.staged(terrain,pits,grade,grading,platforms,solids,earthworkStage,trench,channelCut);
+        work = try terrainkit.Earthworks.staged(terrain, pits, grade, grading, platforms, solids, earthworkStage,
+          trench, channelCut);
     }
-    return Ok(new Building(id, label, levels, columns, beams, roofs, stairs, foundation,pads,raft,terrain,work,drainage));
+    return Ok(new Building(id, label, levels, columns, beams, roofs, stairs, foundation, pads, raft, terrain, work,
+      drainage));
   }
 
   public function areaM2():Float {

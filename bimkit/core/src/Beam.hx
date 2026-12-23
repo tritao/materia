@@ -24,10 +24,12 @@ struct Beam {
   public function sizeY():Float return vertical ? span : spec.width;
   public function volume():Float return span * spec.width * spec.depth;
 
-  internal static function resolve(s:BeamSpec, levels:Array<Storey>, supports:Map<String, Column>):Result<Beam, String> {
+  internal static function resolve(s:BeamSpec, levels:Array<Storey>,
+      supports:Map<String, Column>):Result<Beam, String> {
     final level = levels.find(l -> l.id == s.level);
     final a = supports.get(s.start), b = supports.get(s.end);
-    if (level == null || a == null || b == null) return Err('Missing storey or support for beam #${s.id}. Reassign or remove the beam first');
+    if (level == null || a == null
+      || b == null) return Err('Missing storey or support for beam #${s.id}. Reassign or remove the beam first');
     if (!a.crosses(level) || !b.crosses(level)) return Err('Both columns must reach the storey of beam #${s.id}');
     if (a.id == b.id || (a.x == b.x && a.y == b.y)) return Err("Choose two distinct column centres");
     if (a.x != b.x && a.y != b.y) return Err('Beam #${s.id} needs columns aligned along X or Y');

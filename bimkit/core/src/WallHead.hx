@@ -24,8 +24,9 @@ class WallHead {
     x = local != null ? xs : limit(xs, peak);
     y = local != null ? ys : limit(ys, peak);
     function signature(path:Array<ProfilePoint>):String
-      return [for (p in path) (p.u - path[0].u) + "," + (p.z - level.elevation)].join("/");
-    key = wall.vertical + ":" + level.clearHeight + ":" + (local != null ? local.key(left,south,level.elevation) : signature(x) + ":" + signature(y));
+      return [for (p in path)(p.u - path[0].u) + "," + (p.z - level.elevation)].join("/");
+    key = wall.vertical + ":" + level.clearHeight + ":"
+      + (local != null ? local.key(left, south, level.elevation) : signature(x) + ":" + signature(y));
     volume = local != null ? local.volumeAbove(base) : integrate(x, y);
   }
 
@@ -44,9 +45,9 @@ class WallHead {
   }
 
   internal static function trim(path:Array<ProfilePoint>, start:Float, end:Float):Array<ProfilePoint> {
-    final result:Array<ProfilePoint> = [{u:start, z:height(path, start)}];
+    final result:Array<ProfilePoint> = [{u: start, z: height(path, start)}];
     for (p in path) if (p.u > start && p.u < end) result.push(p);
-    result.push({u:end, z:height(path, end)});
+    result.push({u: end, z: height(path, end)});
     return result;
   }
 
@@ -55,15 +56,16 @@ class WallHead {
     var a = path[0];
     for (b in path) {
       if ((a.z < z && b.z > z) || (a.z > z && b.z < z))
-        result.push({u:a.u + (b.u - a.u) * ((z - a.z) / (b.z - a.z)), z:z});
-      result.push({u:b.u, z:Math.min(b.z, z)});
+        result.push({u: a.u + (b.u - a.u) * ((z - a.z) / (b.z - a.z)), z: z});
+      result.push({u: b.u, z: Math.min(b.z, z)});
       a = b;
     }
     return result;
   }
 
   public function section(horizontal:Bool, offset:Float):Array<ProfilePoint>
-    return patches != null ? patches.profiles(horizontal,offset)[0] : limit(horizontal ? x : y, height(horizontal ? y : x, offset));
+    return patches != null ? patches.profiles(horizontal, offset)[0] : limit(horizontal ? x : y,
+      height(horizontal ? y : x, offset));
 
   static function width(path:Array<ProfilePoint>, z:Float):Float {
     var total = 0.0;
@@ -88,7 +90,7 @@ class WallHead {
   function integrate(x:Array<ProfilePoint>, y:Array<ProfilePoint>):Float {
     final breaks = [base];
     for (path in [x, y]) for (p in path) if (p.z > base) breaks.push(p.z);
-    breaks.sort((a,b) -> std.Comparison.compare(a,b));
+    breaks.sort((a, b) -> std.Comparison.compare(a, b));
     var total = 0.0;
     for (i in 1...breaks.length) {
       final half = (breaks[i] - breaks[i - 1]) / 2;

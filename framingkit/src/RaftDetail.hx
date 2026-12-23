@@ -2,106 +2,113 @@ package framingkit;
 
 import bimkit.core.Orthographic;
 import bimkit.core.Section.SectionFace;
+import std.text.StringBuilder;
 
 /** Local transverse cut at a real anchor, viewed with the room on the right. */
 class RaftDetail {
-  public static function svg(frame:ResolvedFraming,wallId:String):String {
+  public static function svg(frame:ResolvedFraming, wallId:String):String {
     final raft = frame.building.raft ?? throw new Exception("Choose a building with a raft");
     final pins = frame.anchors.filter(a -> a.run.wall.id == wallId && a.supportId == raft.id);
     if (pins.length == 0) throw new Exception("Choose a raft-anchored wall");
     final wall = pins[0].run.wall, track = SteelFraming.track(wall);
     // Keep the cut away from a corner return and any raised door sills.
     final pin = pins.find(a -> {
-      final along = wall.vertical ? a.y-wall.y : a.x-wall.x;
-      return along >= raft.spec.edgeWidth && along <= wall.length-raft.spec.edgeWidth
-        && !wall.openings.exists(o -> along >= o.along && along <= o.along+o.width);
+      final along = wall.vertical ? a.y - wall.y : a.x - wall.x;
+      return along >= raft.spec.edgeWidth && along <= wall.length - raft.spec.edgeWidth
+        && !wall.openings.exists(o -> along >= o.along && along <= o.along + o.width);
     }) ?? throw new Exception("No clear anchor away from corners and openings");
     if (wall.neighbor != "" || wall.independent() || track.lipped())
       throw new Exception("Choose an exterior wall with a U track");
-    final cut = new Orthographic(frame.building,Cut(wall.vertical,wall.vertical ? pin.y : pin.x));
+    final cut = new Orthographic(frame.building, Cut(wall.vertical, wall.vertical ? pin.y : pin.x));
     final origin = wall.vertical ? wall.x : wall.y;
     final sign = wall.exteriorPositive == wall.vertical ? 1 : -1;
     final base = raft.top;
-    final floors = cut.faces.filter(f -> f.id.startsWith(wall.owner+":derived:finish-"));
+    final floors = cut.faces.filter(f -> f.id.startsWith(wall.owner + ":derived:finish-"));
     if (floors.length == 0) throw new Exception("No room floor at the anchor");
-    final scale = Math.min(0.78,Math.min(395/(base-raft.bottom),236/Math.max(1,raft.spec.projection)));
-    function x(u:Float):Float return 286+(u-origin)*scale*sign;
-    function y(z:Float):Float return 450-(z-base)*scale;
-    final svg = new StringBuf();
-    svg.add('<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="940" viewBox="0 0 1280 940" font-family="DejaVu Sans,sans-serif" fill="#163544">');
-    function rect(l:Float,t:Float,w:Float,h:Float,color:String):Void
-      svg.add('<rect x="$l" y="$t" width="$w" height="$h" fill="$color"/>');
-    function label(l:Float,t:Float,value:String,size:Int=18):Void {
-      final s = value.replace("&","&amp;").replace("<","&lt;").replace(">","&gt;");
-      svg.add('<text x="$l" y="$t" font-size="$size">$s</text>');
+    final scale = Math.min(0.78, Math.min(395 / (base - raft.bottom), 236 / Math.max(1, raft.spec.projection)));
+    function x(u:Float):Float return 286 + (u - origin) * scale * sign;
+    function y(z:Float):Float return 450 - (z - base) * scale;
+    final svg = new StringBuilder();
+    svg.append('<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="940" viewBox="0 0 1280 940" font-family="DejaVu Sans,sans-serif" fill="#163544">');
+    function rect(l:Float, t:Float, w:Float, h:Float, color:String):Void
+      svg.append('<rect x="$l" y="$t" width="$w" height="$h" fill="$color"/>');
+    function label(l:Float, t:Float, value:String, size:Int = 18):Void {
+      final s = value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
+      svg.append('<text x="$l" y="$t" font-size="$size">$s</text>');
     }
-    rect(0,0,1280,940,"white");
-    label(38,54,"Ground floor   /   Wall to raft",32);
-    label(38,91,'Wall $wallId    ·    Anchor ${pin.id}    ·    Section in mm',17);
-    svg.add('<clipPath id="cut"><rect x="36" y="130" width="777" height="730"/></clipPath><g clip-path="url(#cut)">');
-    rect(36,130,777,730,"#f4f7f7");
-    function draw(f:SectionFace,color:String):Void {
+    rect(0, 0, 1280, 940, "white");
+    label(38, 54, "Ground floor   /   Wall to raft", 32);
+    label(38, 91, 'Wall $wallId    ·    Anchor ${pin.id}    ·    Section in mm', 17);
+    svg.append('<clipPath id="cut"><rect x="36" y="130" width="777" height="730"/></clipPath><g clip-path="url(#cut)">');
+    rect(36, 130, 777, 730, "#f4f7f7");
+    function draw(f:SectionFace, color:String):Void {
       final path = f.outline;
-      final points = path == null ? [for (p in [[f.left,f.top],[f.right,f.top],[f.right,f.bottom],[f.left,f.bottom]]) x(p[0])+","+y(p[1])]
-        : [for (p in path) x(p.u)+","+y(p.z)];
-      svg.add('<polygon fill="$color" points="'+points.join(" ")+'" stroke="#314956" stroke-width="0.85"/>');
+      final points = path == null ? [for (p in [
+        [f.left, f.top],
+        [f.right, f.top],
+        [f.right, f.bottom],
+        [f.left, f.bottom]
+      ]) x(p[0]) + "," + y(p[1])]
+        : [for (p in path) x(p.u) + "," + y(p.z)];
+      svg.append('<polygon fill="$color" points="' + points.join(" ") + '" stroke="#314956" stroke-width="0.85"/>');
     }
-    final colors = ["#098278","#bbdada","#c6bca9","#a68461","#c68b56"];
+    final colors = ["#098278", "#bbdada", "#c6bca9", "#a68461", "#c68b56"];
     for (f in cut.faces) {
-      if (f.id == raft.id) draw(f,"#c6cfd3");
-      if (f.id == wall.id) draw(f,switch f.layer?.face {
+      if (f.id == raft.id) draw(f, "#c6cfd3");
+      if (f.id == wall.id) draw(f, switch f.layer?.face {
         case "interior": "#f0ece1";
-        case "exterior": f.layerIndex%2 == 0 ? "#a5bbb9" : "#dfebe8";
+        case "exterior": f.layerIndex % 2 == 0 ? "#a5bbb9" : "#dfebe8";
         default: "#ffe6b6";
       });
-      if (f.id.startsWith(wall.owner+":derived:skirting-")) draw(f,"#c68b56");
-      if (f.id.startsWith(wall.owner+":derived:finish-")) draw(f,colors[f.layerIndex%colors.length]);
+      if (f.id.startsWith(wall.owner + ":derived:skirting-")) draw(f, "#c68b56");
+      if (f.id.startsWith(wall.owner + ":derived:finish-")) draw(f, colors[f.layerIndex % colors.length]);
     }
-    final steel = "#163544", w = track.web*scale, t = track.thickness*scale;
-    rect(286-w/2,450-t,w,t,steel);
-    for (u in [286-w/2,286+w/2-t]) rect(u,450-track.flange*scale,t,track.flange*scale,steel);
+    final steel = "#163544", w = track.web * scale, t = track.thickness * scale;
+    rect(286 - w / 2, 450 - t, w, t, steel);
+    for (u in [286 - w / 2, 286 + w / 2 - t]) rect(u, 450 - track.flange * scale, t, track.flange * scale, steel);
     final axis = x(wall.vertical ? pin.x : pin.y);
-    rect(axis-BaseAnchor.bit*scale/2,450,BaseAnchor.bit*scale,BaseAnchor.drillDepth*scale,"white");
-    rect(axis-pin.diameter()*scale/2,450-t,pin.diameter()*scale,(pin.lower+pin.upper)*scale,steel);
-    svg.add('</g>');
+    rect(axis - BaseAnchor.bit * scale / 2, 450, BaseAnchor.bit * scale, BaseAnchor.drillDepth * scale, "white");
+    rect(axis - pin.diameter() * scale / 2, 450 - t, pin.diameter() * scale, (pin.lower + pin.upper) * scale, steel);
+    svg.append('</g>');
     final finish = frame.building.floorFinishes.get(wall.owner) ?? throw new Exception("Missing floor");
-    label(57,171,"OUTSIDE",15);
-    label(606,171,"ROOM",15);
-    label(530,430-finish[0].height*scale,"Finished floor");
-    label(530,482,"Raft top   ±0");
-    label(249,183,"LGS core",15);
-    final skirt = cut.faces.find(f -> f.id.startsWith(wall.owner+":derived:skirting-")
-      && Math.min(x(f.left),x(f.right)) < 500);
+    label(57, 171, "OUTSIDE", 15);
+    label(606, 171, "ROOM", 15);
+    label(530, 430 - finish[0].height * scale, "Finished floor");
+    label(530, 482, "Raft top   ±0");
+    label(249, 183, "LGS core", 15);
+    final skirt = cut.faces.find(f -> f.id.startsWith(wall.owner + ":derived:skirting-")
+      && Math.min(x(f.left), x(f.right)) < 500);
     if (skirt != null) {
-      final l = Math.max(x(skirt.left),x(skirt.right)), h = y(skirt.top);
-      svg.add('<path d="M$l $h l34 -34 h22" stroke="#163544" fill="none"/>');
-      label(l+64,h-29,'Skirting   ${skirt.top-skirt.bottom} mm',15);
+      final l = Math.max(x(skirt.left), x(skirt.right)), h = y(skirt.top);
+      svg.append('<path d="M$l $h l34 -34 h22" stroke="#163544" fill="none"/>');
+      label(l + 64, h - 29, 'Skirting   ${skirt.top-skirt.bottom} mm', 15);
     }
-    svg.add('<path d="M$axis ${450+pin.lower*scale} l48 48 h30" stroke="#163544" fill="none"/>');
-    label(axis+85,503+pin.lower*scale,"Anchor",15);
-    label(846,164,"Floor layers   /   bottom up",23);
+    svg.append('<path d="M$axis ${450+pin.lower*scale} l48 48 h30" stroke="#163544" fill="none"/>');
+    label(axis + 85, 503 + pin.lower * scale, "Anchor", 15);
+    label(846, 164, "Floor layers   /   bottom up", 23);
     var row = 207;
-    final seen:Map<String,Bool> = [];
+    final seen:Map<String, Bool> = [];
     for (f in floors) {
       final layer = f.layer ?? throw new Exception("Missing layer");
       if (seen.exists(layer.id)) continue;
-      seen.set(layer.id,true);
-      rect(848,row-15,18,18,colors[f.layerIndex%colors.length]);
-      label(881,row,layer.material);
-      label(1188,row,'${layer.thickness}');
+      seen.set(layer.id, true);
+      rect(848, row - 15, 18, 18, colors[f.layerIndex % colors.length]);
+      label(881, row, layer.material);
+      label(1188, row, '${layer.thickness}');
       row += 39;
     }
     if (row > 490) throw new Exception("Too many courses for the detail sheet");
-    label(846,row+8,'Finished level   +${finish[0].height} mm',21);
-    label(846,row+85,"Base connection",23);
-    label(846,row+127,'${track.profile}    ·    ${track.web} × ${track.flange} × ${track.thickness}');
-    label(846,row+163,'Anchor Ø${pin.diameter()}    ·    ${pin.lower} embedment');
-    label(846,row+199,'Bore Ø${BaseAnchor.bit}    ·    ${BaseAnchor.drillDepth} deep');
-    label(846,row+269,"Raft profile",23);
-    label(846,row+309,'Slab ${raft.spec.thickness}    ·    Projection ${raft.spec.projection}');
-    label(846,row+345,'Edge width ${raft.spec.edgeWidth}    ·    Drop ${raft.spec.edgeDrop}');
-    label(38,905,"Review only    /    Anchor shown schematically. Confirm perimeter insulation, damp proofing and fixings.",17);
-    svg.add('</svg>');
+    label(846, row + 8, 'Finished level   +${finish[0].height} mm', 21);
+    label(846, row + 85, "Base connection", 23);
+    label(846, row + 127, '${track.profile}    ·    ${track.web} × ${track.flange} × ${track.thickness}');
+    label(846, row + 163, 'Anchor Ø${pin.diameter()}    ·    ${pin.lower} embedment');
+    label(846, row + 199, 'Bore Ø${BaseAnchor.bit}    ·    ${BaseAnchor.drillDepth} deep');
+    label(846, row + 269, "Raft profile", 23);
+    label(846, row + 309, 'Slab ${raft.spec.thickness}    ·    Projection ${raft.spec.projection}');
+    label(846, row + 345, 'Edge width ${raft.spec.edgeWidth}    ·    Drop ${raft.spec.edgeDrop}');
+    label(38, 905,
+      "Review only    /    Anchor shown schematically. Confirm perimeter insulation, damp proofing and fixings.", 17);
+    svg.append('</svg>');
     return svg.toString();
   }
 }

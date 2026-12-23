@@ -7,7 +7,8 @@ function perimeterLevel(body:String):bimkit.core.Storey {
 }
 
 @:test function perimeterComponents():Void {
-  final level = perimeterLevel('
+  final level =
+    perimeterLevel('
     space "A" #a { use="lab" width=4m depth=1m }
     space "B" #b { use="lab" y=1m width=1m depth=2m }
     space "C" #c { use="lab" x=4m y=1m width=1m depth=1m }');
@@ -25,7 +26,8 @@ function perimeterLevel(body:String):bimkit.core.Storey {
 }
 
 @:test function courtyardPerimeter():Void {
-  final level = perimeterLevel('
+  final level =
+    perimeterLevel('
     space "A" #a { use="lab" width=5m depth=1m }
     space "B" #b { use="lab" y=3m width=5m depth=1m }
     space "C" #c { use="lab" y=1m width=1m depth=2m }

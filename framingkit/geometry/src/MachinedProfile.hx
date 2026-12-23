@@ -26,12 +26,12 @@ class MachinedProfile {
     final line = member.strap;
     if (line != null) {
       final along = verticalWall ? Vector.Y() : Vector.X();
-      return new Plane(new Vector(),along.scale(line.dx).add(Vector.Z().scale(line.dz)),
+      return new Plane(new Vector(), along.scale(line.dx).add(Vector.Z().scale(line.dz)),
         Vector.Z().scale(line.dx).add(along.scale(-line.dz)));
     }
-    if (member.role == "opening-header") return placement(item.width,item.height,member.length,true,true,true);
+    if (member.role == "opening-header") return placement(item.width, item.height, member.length, true, true, true);
     if (member.role == "block-clip")
-      return new Plane(new Vector(),verticalWall ? Vector.X().scale(-1) : Vector.Y(),Vector.Z());
+      return new Plane(new Vector(), verticalWall ? Vector.X().scale(-1) : Vector.Y(), Vector.Z());
     if (member.sheetPiece != null) return Plane.XY();
     if (member.braceRise != 0) {
       final dx = member.braceRun() / member.length;
@@ -44,7 +44,8 @@ class MachinedProfile {
     }
     if (member.trackSlope == 0)
       return placement(item.depth, section.horizontal ? item.height : item.width,
-        member.length, section.horizontal, section.flipped, verticalWall, member.role == "joist" || member.role == "rim-track");
+        member.length, section.horizontal, section.flipped, verticalWall,
+        member.role == "joist" || member.role == "rim-track");
     final along = verticalWall ? Vector.Y() : Vector.X();
     final cosine = 1 / member.trackFactor();
     final sine = member.trackSlope * cosine;
@@ -61,29 +62,31 @@ class MachinedProfile {
     final tools:Array<Part> = [];
     defer close(tools);
     final m = entry.member;
-    final plane = placementFor(m,false);
+    final plane = placementFor(m, false);
     for (op in entry.operations) {
       final b = op.bore;
       if (b == null || op.kind == FlangeDimple) continue;
       if (m.strap != null) {
-        tools.push(Part.cylinderAlong((op.diameter ?? 0)/2,new Vector(op.station-m.length/2,-m.component.depth,0),
-          Vector.Y(),2*m.component.depth));
+        tools.push(Part.cylinderAlong((op.diameter ?? 0) / 2,
+          new Vector(op.station - m.length / 2, -m.component.depth, 0),
+          Vector.Y(), 2 * m.component.depth));
         continue;
       }
-      final center = m.role == "block-clip" || m.role == "opening-header" ? new Vector(b.x,op.station-m.length/2,b.z)
-        : m.role == "stud" ? new Vector(b.x,b.y,op.station-m.length/2)
-        : m.role == "joist" ? new Vector(b.y,op.station-m.length/2,b.z)
-        : new Vector(op.station-m.length/2,b.y,b.z);
-      final axis = new Vector(b.dx,b.dy,b.dz);
+      final center = m.role == "block-clip"
+        || m.role == "opening-header" ? new Vector(b.x, op.station - m.length / 2, b.z)
+        : m.role == "stud" ? new Vector(b.x, b.y, op.station - m.length / 2)
+        : m.role == "joist" ? new Vector(b.y, op.station - m.length / 2, b.z)
+        : new Vector(op.station - m.length / 2, b.y, b.z);
+      final axis = new Vector(b.dx, b.dy, b.dz);
       if (m.braceRise != 0) {
-        final origin = new Vector(m.component.depth/2+b.y-2,op.station,m.component.width/2+b.z);
-        tools.push(Part.cylinderAlong((op.diameter ?? 0)/2,origin,Vector.X(),4));
+        final origin = new Vector(m.component.depth / 2 + b.y - 2, op.station, m.component.width / 2 + b.z);
+        tools.push(Part.cylinderAlong((op.diameter ?? 0) / 2, origin, Vector.X(), 4));
         continue;
       }
-      final reach = Math.max(2,(m.component.section?.thickness ?? 0)+0.1);
+      final reach = Math.max(2, (m.component.section?.thickness ?? 0) + 0.1);
       final start = plane.toLocal(center.subtract(axis.scale(reach)));
       final end = plane.toLocal(center.add(axis.scale(reach)));
-      tools.push(Part.cylinderAlong((op.diameter ?? 0)/2,start,end.subtract(start).scale(0.5/reach),2*reach));
+      tools.push(Part.cylinderAlong((op.diameter ?? 0) / 2, start, end.subtract(start).scale(0.5 / reach), 2 * reach));
     }
     final result = stock.subtractAll(tools);
     defer result.close();
@@ -95,11 +98,11 @@ class MachinedProfile {
     final item = member.component;
     final section = item.section ?? throw new Exception('Missing section for ${item.id}');
     if (member.role == "opening-header")
-      return build(item.width,item.height,section.lip,section.thickness,member.length,entry.operations);
+      return build(item.width, item.height, section.lip, section.thickness, member.length, entry.operations);
     final piece = member.sheetPiece;
     if (piece != null) {
-      final points = [for (v in piece.points) new Vector(v.y-piece.centerY,v.z-piece.centerZ)];
-      final stock = Part.prism(points, -member.length/2, member.length/2);
+      final points = [for (v in piece.points) new Vector(v.y - piece.centerY, v.z - piece.centerZ)];
+      final stock = Part.prism(points, -member.length / 2, member.length / 2);
       defer stock.close();
       return stock.placed(Plane.YZ().location());
     }
@@ -110,7 +113,8 @@ class MachinedProfile {
       return build(item.depth, flange, section.lip, section.thickness, member.length, entry.operations);
 
     final start = Math.min(0, -track * flange);
-    final operations = start == 0 ? entry.operations : [for (op in entry.operations) op.with(station: op.station - start)];
+    final operations = start == 0
+      ? entry.operations : [for (op in entry.operations) op.with(station: op.station - start)];
     final stock = build(item.depth, flange, section.lip, section.thickness,
       member.length + Math.abs(track) * flange, operations);
     defer stock.close();
@@ -218,13 +222,13 @@ class MachinedProfile {
         case ServiceHole:
           tools.push(Part.cylinderSpan((op.diameter ?? 0) / 2, thickness - pocket, thickness, web / 2, y));
         case FlangeDimple:
-          final lift = flange/2+op.flangeLift();
+          final lift = flange / 2 + op.flangeLift();
           final radius = (op.diameter ?? 0) / 2;
           for (x in [0.0, web - pocket])
             tools.push(Part.cylinderAlong(radius, new Vector(x, y, lift), new Vector(1, 0, 0), pocket));
           final seat = op.bore?.seat ?? 0;
           if (seat != 0) tools.push(Part.cylinderAlong(op.bore?.seatRadius ?? framingkit.ConnectionPattern.headRadius,
-            new Vector(seat > 0 ? web-seat : 0,y,lift),Vector.X(),Math.abs(seat)));
+            new Vector(seat > 0 ? web - seat : 0, y, lift), Vector.X(), Math.abs(seat)));
         case LipNotch:
           final step = op.step ?? 0;
           for (left in [true, false]) {
@@ -239,7 +243,7 @@ class MachinedProfile {
           }
         case Chamfer:
           tools.push(box(thickness, web - thickness, y, size, thickness - pocket, thickness));
-          final shift = swages.find(swage -> y >= swage.station && y <= swage.station+(swage.length ?? 0))?.step ?? 0;
+          final shift = swages.find(swage -> y >= swage.station && y <= swage.station + (swage.length ?? 0))?.step ?? 0;
           tools.push(box(thickness + shift, lip + shift, y, size, flange - pocket, flange));
           tools.push(box(web - lip - shift, web - thickness - shift, y, size, flange - pocket, flange));
           final tipY = op.reversed ? y + size : y;

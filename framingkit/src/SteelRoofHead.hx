@@ -16,7 +16,7 @@ struct SteelRoofHead {
   // Limit a horizontal top track to the underside at its downhill edge.
   public static function highTop(roof:bimkit.core.Roof, wall:Wall):Float {
     final center = wall.vertical ? wall.x : wall.y;
-    final half = SteelFraming.track(wall).web/2;
+    final half = SteelFraming.track(wall).web / 2;
     return roof.underside(center + (roof.spec.pitch > 0 ? -half : half));
   }
 
@@ -30,10 +30,11 @@ struct SteelRoofHead {
     final roof = roofs[0];
     if (roof.spec.form == "mono" && roof.spec.cassettePattern != "" && wall.vertical != roof.alongX()) {
       final center = wall.vertical ? wall.x : wall.y;
-      if ((center > (roof.start()+roof.end())/2) != (roof.spec.pitch > 0)) return null;
-      return new SteelRoofHead(highTop(roof,wall)-storey.elevation,0);
+      if ((center > (roof.start() + roof.end()) / 2) != (roof.spec.pitch > 0)) return null;
+      return new SteelRoofHead(highTop(roof, wall) - storey.elevation, 0);
     }
-    if ((roof.spec.form != "mono" && roof.spec.form != "gable") || roof.panels != null || wall.vertical != roof.alongX())
+    if ((roof.spec.form != "mono" && roof.spec.form != "gable") || roof.panels != null
+      || wall.vertical != roof.alongX())
       throw new Exception('Wall #${wall.id} needs a regular mono-pitch or gable roof sloping along the wall');
     final origin = wall.vertical ? wall.bottom() : wall.left();
     final finish = wall.vertical ? wall.top() : wall.right();
@@ -68,7 +69,8 @@ struct SteelRoofHead {
     }
     if (member.role == "header" && item.base + item.height > Math.min(left, right) - thickness * factor)
       throw new Exception('Opening header ${item.id} has insufficient roof clearance on wall #${wall.id}');
-    if (member.role != "stud" || item.id.endsWith("/below") || item.id.endsWith("/jack-start") || item.id.endsWith("/jack-end")) return member;
+    if (member.role != "stud" || item.id.endsWith("/below") || item.id.endsWith("/jack-start")
+      || item.id.endsWith("/jack-end")) return member;
     final length = Math.max(left, right) - thickness * factor - item.base;
     if (length - Math.abs(right - left) <= 0)
       throw new Exception('Roof leaves insufficient stud height for ${item.id} on wall #${wall.id}');

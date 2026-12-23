@@ -1,7 +1,8 @@
 version = 1
 sourceRoots = ["src"]
 scopeSourceRoots = false
-nullSafety = "warn"
+nullSafety = "strict"
+warningsAsErrors = true
 
 [package]
 name = "materialkit"

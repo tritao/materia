@@ -106,7 +106,7 @@ class Enclosure {
     final cells:Array<Cell> = [];
     final contacts:Array<Contact> = [];
     final left = -2147483647 - 1, right = 2147483647;
-    var below:Array<Span> = [{west:left, east:right, region:outside}];
+    var below:Array<Span> = [{west: left, east: right, region: outside}];
     for (i in 0...ys.length) {
       final y = ys[i];
       final above:Array<Span> = [];
@@ -119,13 +119,13 @@ class Enclosure {
         if (above.length > 0) {
           region = new Region();
           final top = ys[i + 1];
-          cells.push({strip:new Strip(west, w.x, y, top), region:region});
-          contacts.push({a:above[above.length - 1].region, b:region, length:top * 1.0 - y});
+          cells.push({strip: new Strip(west, w.x, y, top), region: region});
+          contacts.push({a: above[above.length - 1].region, b: region, length: top * 1.0 - y});
         }
-        above.push({west:west, east:w.x, region:region});
+        above.push({west: west, east: w.x, region: region});
         west = w.x;
       }
-      above.push({west:west, east:right, region:outside});
+      above.push({west: west, east: right, region: outside});
 
       // Intersect two ordered interval lists. Contiguous split walls seal a gap together.
       var j = 0, k = 0, h = 0;
@@ -139,7 +139,7 @@ class Enclosure {
             if (cursor <= end) h++;
           }
           if (cursor < end) a.region.connect(b.region);
-          contacts.push({a:a.region, b:b.region, length:end * 1.0 - start});
+          contacts.push({a: a.region, b: b.region, length: end * 1.0 - start});
         }
         if (a.east <= b.east) j++;
         if (b.east <= a.east) k++;

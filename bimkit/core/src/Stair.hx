@@ -35,7 +35,7 @@ struct RailingSpec {
   public final guardHeight:Int;
 
   public static function preset(sides:String, material:String, style:String, guard:Bool):RailingSpec
-    return new RailingSpec(sides,material,40,style,120,16,guard,1100);
+    return new RailingSpec(sides, material, 40, style, 120, 16, guard, 1100);
 
   public function includes(left:Bool):Bool return railSides == "both" || railSides == (left ? "left" : "right");
 }
@@ -53,7 +53,8 @@ class StairStrip {
   public final going:Float;
   public final start:Int;
 
-  public function new(p:FootprintPart, vertical:Bool, sign:Int, offset:Int, steps:Int, covered:Int, ?regions:Array<FootprintPart>) {
+  public function new(p:FootprintPart, vertical:Bool, sign:Int, offset:Int, steps:Int, covered:Int,
+      ?regions:Array<FootprintPart>) {
     this.regions = regions ?? [p];
     part = p;
     this.vertical = vertical;
@@ -73,13 +74,13 @@ class StairStrip {
 
   public function exposed():Array<FootprintPart> {
     if (start == 0) return regions;
-    return start == run ? [] : [span(start,run)];
+    return start == run ? [] : [span(start, run)];
   }
 
   public function span(a:Int, b:Int):FootprintPart {
     final pos = Math.round(at(sign > 0 ? a : b));
     return new FootprintPart(part.id, vertical ? part.x : pos, vertical ? pos : part.y,
-      vertical ? width : b-a, vertical ? b-a : width);
+      vertical ? width : b - a, vertical ? b - a : width);
   }
 }
 
@@ -112,12 +113,12 @@ class Stair {
     footprint = [for (f in parts) for (r in f.regions) r];
     openings = [for (f in parts) for (r in f.exposed()) r];
     lower = parts[0].span(-s.width, 0);
-    final last = parts[parts.length-1];
-    upper = last.span(last.run, last.run+s.width);
+    final last = parts[parts.length - 1];
+    upper = last.span(last.run, last.run + s.width);
     bottomRoom = a;
     topRoom = b.space.id;
     slabUnderside = rise - b.thickness;
-    guards = s.railing.autoGuard ? StairGuard.edges(openings,upper,s.railing.railThickness) : [];
+    guards = s.railing.autoGuard ? StairGuard.edges(openings, upper, s.railing.railThickness) : [];
     groups = [""];
     pieces = StairPiece.build(this);
     for (piece in pieces) {
@@ -136,17 +137,19 @@ class Stair {
 
   public function shapeKey():String {
     final r = spec.railing;
-    final rail = '${r.railSides}:${r.railMaterial}:${r.railThickness}:${r.infill}:${r.infillSpacing}:${r.infillThickness}:${r.autoGuard}:${r.guardHeight}';
+    final rail =
+      '${r.railSides}:${r.railMaterial}:${r.railThickness}:${r.infill}:${r.infillSpacing}:${r.infillThickness}:${r.autoGuard}:${r.guardHeight}';
     final cut = r.autoGuard ? slabUnderside + ":" + [for (f in strips) f.start].join(",") : "";
-    return '$rail:$cut:' + '${spec.balanced}:${spec.landingDepth}:${spec.winders}:${spec.stringerWidth}:${spec.treadThickness}:${spec.railHeight}:${spec.postSpacing}:${spec.layout}:${spec.direction}:${spec.run}:${spec.width}:$rise:$count';
+    return '$rail:$cut:'
+      + '${spec.balanced}:${spec.landingDepth}:${spec.winders}:${spec.stringerWidth}:${spec.treadThickness}:${spec.railHeight}:${spec.postSpacing}:${spec.layout}:${spec.direction}:${spec.run}:${spec.width}:$rise:$count';
   }
   public function walkingRadius():Float {
-    final lead = strips[1].run-spec.width;
-    return Math.min(spec.width*0.8, (spec.winders*strips[0].going-2*lead)*2/Math.PI);
+    final lead = strips[1].run - spec.width;
+    return Math.min(spec.width * 0.8, (spec.winders * strips[0].going - 2 * lead) * 2 / Math.PI);
   }
 
   public function turnGoing():Float
-    return (2*(strips[1].run-spec.width)+walkingRadius()*Math.PI/2)/spec.winders;
+    return (2 * (strips[1].run - spec.width) + walkingRadius() * Math.PI / 2) / spec.winders;
 
   public function volume(?part:String):Float {
     var total = 0.0;
@@ -163,40 +166,43 @@ class Stair {
     final vertical = s.direction == "north" || s.direction == "south";
     final sign = s.direction == "north" || s.direction == "east" ? 1 : -1;
     final turn = s.winders == 0 ? 1 : s.winders * (s.layout.startsWith("u-") ? 2 : 1);
-    final split = s.layout == "straight" ? n : Math.ceil((n+1-turn) / 2);
-    final first = new StairStrip(span(s, 0, s.run), vertical, sign, 0, split-1, covered);
+    final split = s.layout == "straight" ? n : Math.ceil((n + 1 - turn) / 2);
+    final first = new StairStrip(span(s, 0, s.run), vertical, sign, 0, split - 1, covered);
     if (split == n) return [first];
     final w = s.width;
     final side = (s.layout.endsWith("left") ? 1 : -1) * (vertical ? -sign : sign);
     final back = s.layout.startsWith("u-");
-    final length = Math.round(first.going * (n-split-turn));
+    final length = Math.round(first.going * (n - split - turn));
     // Give each quarter turn a straight lead-in and lead-out at the inner edge.
-    final lead = s.winders > 0 && s.balanced ? Math.round(Math.min(w*0.15,first.going*0.4)) : 0;
-    final depth = s.winders == 0 ? s.landingDepth.max(w) : w+lead;
-    final quarter = w+lead;
-    final corner = span(s, s.run, s.run+depth);
+    final lead = s.winders > 0 && s.balanced ? Math.round(Math.min(w * 0.15, first.going * 0.4)) : 0;
+    final depth = s.winders == 0 ? s.landingDepth.max(w) : w + lead;
+    final quarter = w + lead;
+    final corner = span(s, s.run, s.run + depth);
     final across = vertical ? corner.x : corner.y;
     final along = vertical ? corner.y : corner.x;
     function rect(a:Int, b:Int, da:Int, db:Int):FootprintPart {
       return vertical ? new FootprintPart(s.id, b, a, db, da) : new FootprintPart(s.id, a, b, da, db);
     }
-    final breadth = back ? 2*quarter : quarter;
-    final outer = across - (side < 0 ? breadth-w : 0);
-    final platform = rect(along,outer,depth,breadth);
-    final exit = along + (sign > 0 ? depth-w : 0);
+    final breadth = back ? 2 * quarter : quarter;
+    final outer = across - (side < 0 ? breadth - w : 0);
+    final platform = rect(along, outer, depth, breadth);
+    final exit = along + (sign > 0 ? depth - w : 0);
     var regions = [platform];
     if (lead > 0) {
       // Preserve the inside notch in the slab, clash checks and usable floor area.
       final near = along + (sign > 0 ? 0 : w);
-      regions = [rect(exit,outer,w,breadth), rect(near,across,lead,w)];
-      if (back) regions.push(rect(near,across+side*(breadth-w),lead,w));
+      regions = [rect(exit, outer, w, breadth), rect(near, across, lead, w)];
+      if (back) regions.push(rect(near, across + side * (breadth - w), lead, w));
     }
-    final next = back ? rect(along + (sign > 0 ? -length : depth), across + side*(breadth-w), length, w)
-      : rect(exit, across + (side > 0 ? quarter : -lead-length), w, length);
+    final next = back ? rect(along + (sign > 0 ? -length : depth), across + side * (breadth - w), length, w)
+      : rect(exit, across + (side > 0 ? quarter : -lead - length), w, length);
     // Keep the entire turn open if any step needs clearance.
-    final after = split-1+turn;
-    return [first, new StairStrip(platform, vertical, sign, split-1, turn, covered < after ? 0 : covered, regions),
-      new StairStrip(next, back ? vertical : !vertical, back ? -sign : side, after, n-after-1, covered)];
+    final after = split - 1 + turn;
+    return [
+      first,
+      new StairStrip(platform, vertical, sign, split - 1, turn, covered < after ? 0 : covered, regions),
+      new StairStrip(next, back ? vertical : !vertical, back ? -sign : side, after, n - after - 1, covered)
+    ];
   }
 
   public static function span(s:StairSpec, start:Int, end:Int):FootprintPart {
@@ -211,70 +217,80 @@ class Stair {
     return p.x <= r.x && p.y <= r.y && p.east() >= r.east() && p.north() >= r.north();
 
   public static function resolve(s:StairSpec, levels:Array<Storey>, columns:Array<Column>, beams:Array<Beam>,
-      others:Array<Stair>):Result<Stair,String> {
+      others:Array<Stair>):Result<Stair, String> {
     var i = 0;
     while (i < levels.length && levels[i].id != s.base) i++;
-    if (i < 0 || i + 1 >= levels.length || levels[i+1].id != s.top)
+    if (i < 0 || i + 1 >= levels.length || levels[i + 1].id != s.top)
       return Err("Choose a lower floor with a storey directly above");
-    final low = levels[i], high = levels[i+1];
-    if (!["east","west","north","south"].contains(s.direction)) return Err("Invalid stair direction");
+    final low = levels[i], high = levels[i + 1];
+    if (!["east", "west", "north", "south"].contains(s.direction)) return Err("Invalid stair direction");
     final rise = high.elevation * 1.0 - low.elevation;
     if (rise <= 0 || rise > 2147483647.0 || s.width <= 0 || s.run <= 0 || s.headroom <= 0
-      || Math.max(Math.abs(s.x), Math.abs(s.y)) + s.run + s.width > 2147483647.0) return Err("Invalid stair dimensions");
+      || Math.max(Math.abs(s.x), Math.abs(s.y)) + s.run + s.width > 2147483647.0)
+      return Err("Invalid stair dimensions");
     final n = s.risers == 0 ? Math.ceil(rise / 180) : s.risers;
     if (n < 2 || n > 512 || s.run < n - 1 || rise < n) return Err("Use 2 to 512 risers with positive tread depth");
     if (s.headroom > low.clearHeight || s.headroom > high.clearHeight) return Err("Insufficient landing headroom");
-    if (!["straight","l-left","l-right","u-left","u-right"].contains(s.layout)) return Err("Invalid stair layout");
+    if (!["straight", "l-left", "l-right", "u-left", "u-right"].contains(s.layout)) return Err("Invalid stair layout");
     if (s.winders != 0 && (s.layout == "straight" || s.winders < 2 || s.winders > 4))
       return Err("Use 2 to 4 winders per quarter turn, or 0 for a landing");
     final turn = s.winders == 0 ? 1 : s.winders * (s.layout.startsWith("u-") ? 2 : 1);
-    if (s.layout != "straight" && n < turn+3) return Err("Add risers to leave a tread on both sides of the turn");
+    if (s.layout != "straight" && n < turn + 3) return Err("Add risers to leave a tread on both sides of the turn");
     if (s.stringerWidth < 0 || s.stringerWidth * 2.0 >= s.width || s.treadThickness <= 0
-      || (s.stringerWidth > 0 && s.treadThickness >= rise/n)) return Err("Check stringer width and tread thickness");
+      || (s.stringerWidth > 0 && s.treadThickness >= rise / n)) return Err("Check stringer width and tread thickness");
     final rail = s.railing;
-    if (!["both","left","right","none"].contains(rail.railSides)
-      || !["none","balusters","horizontal","glass"].contains(rail.infill)
-      || !["match","timber","steel","aluminium"].contains(rail.railMaterial)) return Err("Unknown railing side, infill or material");
+    if (!["both", "left", "right", "none"].contains(rail.railSides)
+      || !["none", "balusters", "horizontal", "glass"].contains(rail.infill)
+      || !["match", "timber", "steel", "aluminium"].contains(rail.railMaterial))
+      return Err("Unknown railing side, infill or material");
     final t = rail.railThickness;
-    if (t < 20 || t > 80 || rail.infillThickness <= 0 || rail.infillThickness > t || rail.infillSpacing <= rail.infillThickness)
+    if (t < 20 || t > 80 || rail.infillThickness <= 0 || rail.infillThickness > t
+      || rail.infillSpacing <= rail.infillThickness)
       return Err("Use 20–80 mm rails with thinner infill and positive clear spacing");
-    if (rail.autoGuard && (rail.guardHeight <= 2*t || rail.guardHeight > high.clearHeight || s.postSpacing < 2*t))
+    if (rail.autoGuard && (rail.guardHeight <= 2 * t || rail.guardHeight > high.clearHeight || s.postSpacing < 2 * t))
       return Err("Check guard height and post spacing");
-    if (s.railHeight < 0 || s.postSpacing <= 0 || (s.railHeight > 0 && (s.width < 6*t || s.railHeight <= 2*t + (s.winders > 0 ? 2*rise/n : 0)
-      || s.railHeight + rise/n > s.headroom || s.postSpacing < 100))) return Err("Check rail height, width and post spacing");
-    if (s.landingDepth < 0 || (s.landingDepth > 0 && (s.landingDepth < s.width || s.winders > 0 || s.layout == "straight")))
+    if (s.railHeight < 0 || s.postSpacing <= 0
+      || (s.railHeight > 0 && (s.width < 6 * t || s.railHeight <= 2 * t + (s.winders > 0 ? 2 * rise / n : 0)
+      || s.railHeight + rise / n > s.headroom || s.postSpacing < 100)))
+      return Err("Check rail height, width and post spacing");
+    if (s.landingDepth < 0
+      || (s.landingDepth > 0 && (s.landingDepth < s.width || s.winders > 0 || s.layout == "straight")))
       return Err("Use a landing at least one stair width deep, or 0 for automatic");
-    if (s.layout != "straight" && Math.max(Math.abs(s.x), Math.abs(s.y)) + s.run + 3.0*s.width + s.landingDepth > 2147483647.0)
+    if (s.layout != "straight"
+      && Math.max(Math.abs(s.x), Math.abs(s.y)) + s.run + 3.0 * s.width + s.landingDepth > 2147483647.0)
       return Err("Stair extends outside the coordinate range");
-    if ((rail.autoGuard || s.railHeight > 0) && (s.run*2.0 + s.width*6.0 + s.landingDepth*2.0) /
-        Math.min(s.postSpacing,rail.infill == "balusters" ? rail.infillSpacing : s.postSpacing) > 2048)
+    if ((rail.autoGuard || s.railHeight > 0) && (s.run * 2.0 + s.width * 6.0 + s.landingDepth * 2.0)
+      / Math.min(s.postSpacing, rail.infill == "balusters" ? rail.infillSpacing : s.postSpacing) > 2048)
       return Err("Increase spacing or shorten the railing");
-    if (rail.infill == "horizontal" && Math.max(s.railHeight,rail.guardHeight)/rail.infillSpacing > 128)
+    if (rail.infill == "horizontal" && Math.max(s.railHeight, rail.guardHeight) / rail.infillSpacing > 128)
       return Err("Increase horizontal rail spacing");
-    final covered = (n-2).min(Math.floor((low.clearHeight - s.headroom) * 1.0 * n / rise));
+    final covered = (n - 2).min(Math.floor((low.clearHeight - s.headroom) * 1.0 * n / rise));
     final strips = layout(s, n, covered);
-    if (s.railHeight > 0) for (f in strips) if ((strips.length == 1 || f != strips[1]) && (f.going < 2*t || f.going > s.postSpacing))
+    if (s.railHeight > 0) for (f in strips) if ((strips.length == 1 || f != strips[1])
+      && (f.going < 2 * t || f.going > s.postSpacing))
       return Err("Rail posts need going at least twice the rail thickness and a spacing of one tread or more");
     final lower = [for (f in strips) for (r in f.regions) r];
     lower.push(strips[0].span(-s.width, 0));
-    final last = strips[strips.length-1];
+    final last = strips[strips.length - 1];
     final upper = [for (f in strips) for (r in f.exposed()) r];
-    upper.push(last.span(last.run, last.run+s.width));
-    final a = low.spaces.find(r -> r.parts.exists(p -> !lower.exists(q -> !covers(p,q))));
-    final b = high.slabs.find(panel -> panel.space.parts.exists(p -> p.id == panel.part.id && !upper.exists(q -> !covers(p,q))));
+    upper.push(last.span(last.run, last.run + s.width));
+    final a = low.spaces.find(r -> r.parts.exists(p -> !lower.exists(q -> !covers(p, q))));
+    final b = high.slabs.find(panel -> panel.space.parts.exists(p -> p.id == panel.part.id
+      && !upper.exists(q -> !covers(p, q))));
     if (a == null) return Err("Flights and landings must fit inside one room part");
     if (b == null) return Err("Opening and top landing must fit inside one upper slab");
     if (b.latticePattern != "") return Err("Stair openings require a slab or solid-web joists");
     final stair = new Stair(s, low, high, n, strips, a.id, b);
-    if (stair.guards.exists(g -> !b.space.parts.exists(p -> covers(p,g))))
+    if (stair.guards.exists(g -> !b.space.parts.exists(p -> covers(p, g))))
       return Err("Leave slab space for the opening guard");
     for (level in [low, high]) for (r in (level.id == low.id ? lower : upper.concat(stair.guards))) {
       function hit(x:Float, y:Float, right:Float, top:Float):Bool
         return x < r.east() && right > r.x && y < r.north() && top > r.y;
       for (w in level.walls) if (hit(w.left(), w.bottom(), w.right(), w.top())) return Err('Stair meets wall #${w.id}');
-      for (c in columns) if (c.crosses(level) && hit(c.left(), c.south(), c.left()+c.width, c.south()+c.depth))
+      for (c in columns) if (c.crosses(level) && hit(c.left(), c.south(), c.left() + c.width, c.south() + c.depth))
         return Err('Stair meets column #${c.id}');
-      for (beam in beams) if (beam.spec.level == level.id && hit(beam.left, beam.south, beam.left+beam.sizeX(), beam.south+beam.sizeY())) {
+      for (beam in beams) if (beam.spec.level == level.id
+        && hit(beam.left, beam.south, beam.left + beam.sizeX(), beam.south + beam.sizeY())) {
         var surface = level.elevation * 1.0;
         if (level.id == low.id) for (f in strips) if (f.regions.contains(r)) {
           final edge = f.vertical ? beam.south : beam.left;
@@ -308,10 +324,10 @@ class Stair {
         continue;
       }
       if (slab.floorProfile != "") {
-        final bays = p.subtract(o,slab.turned);
+        final bays = p.subtract(o, slab.turned);
         for (i in 0...bays.length) {
-          final key = i == 0 ? slab.id : slab.id+"-"+spec.id+"-"+index+"-"+i;
-          panels.push(slab.bay(key,bays[i],slab.frameCuts.concat([o])));
+          final key = i == 0 ? slab.id : slab.id + "-" + spec.id + "-" + index + "-" + i;
+          panels.push(slab.bay(key, bays[i], slab.frameCuts.concat([o])));
         }
         continue;
       }
@@ -322,14 +338,14 @@ class Stair {
         if (w <= 0 || h <= 0) return;
         final key = first ? slab.id : slab.id + "-" + spec.id + (index == 0 ? "" : "-" + index) + "-" + side;
         first = false;
-        panels.push(new Slab(key, slab.space, slab.thickness, new FootprintPart(p.id, a,b,w,h)));
+        panels.push(new Slab(key, slab.space, slab.thickness, new FootprintPart(p.id, a, b, w, h)));
       }
-      add("west", p.x, p.y, x-p.x, p.depth);
-      add("east", right, p.y, p.east()-right, p.depth);
-      add("south", x, p.y, right-x, y-p.y);
-      add("north", x, top, right-x, p.north()-top);
+      add("west", p.x, p.y, x - p.x, p.depth);
+      add("east", right, p.y, p.east() - right, p.depth);
+      add("south", x, p.y, right - x, y - p.y);
+      add("north", x, top, right - x, p.north() - top);
     }
     return new Storey(level.id, level.label, level.elevation, level.height, level.clearHeight,
-      level.spaces, level.boundaries, panels, level.walls, level.polygons, level.ceilings,level.frameFixings);
+      level.spaces, level.boundaries, panels, level.walls, level.polygons, level.ceilings, level.frameFixings);
   }
 }

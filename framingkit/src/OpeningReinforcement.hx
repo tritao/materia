@@ -2,8 +2,8 @@ package framingkit;
 
 import framingkit.ConnectionPattern.Bore;
 import framingkit.ConnectionPattern.Rivet;
-import framingkit.FramingMachining.MemberSchedule;
 import framingkit.FramingMachining.MachiningOperation;
+import framingkit.FramingMachining.MemberSchedule;
 import framingkit.ResolvedFraming.ResolvedWallFraming;
 
 /** Web-to-web stitch rows on paired jambs and horizontal opening members. */
@@ -14,47 +14,49 @@ class OpeningReinforcement {
     final result:Array<Rivet> = [];
     for (o in w.openings) if (o.steelReinforced) {
       function entry(name:String):MemberSchedule {
-        final key = o.id+"/"+name;
-        return run.schedule.find(e -> e.member.component.id == key) ?? throw new Exception('Missing opening member $key');
+        final key = o.id + "/" + name;
+        return run.schedule.find(e -> e.member.component.id == key)
+          ?? throw new Exception('Missing opening member $key');
       }
-      function pair(name:String,first:MemberSchedule,second:MemberSchedule,horizontal:Bool):Void {
+      function pair(name:String, first:MemberSchedule, second:MemberSchedule, horizontal:Bool):Void {
         final a = first.member, b = second.member, c = a.component, d = b.component;
         final t = c.section?.thickness ?? 0;
         final x = c.along, z = c.base;
         if (a.flipped || !b.flipped || a.panel != b.panel || t <= 0 || d.section?.thickness != t
-            || Math.abs(horizontal ? z-d.base-d.height : x-d.along-d.width)>0.001)
+          || Math.abs(horizontal ? z - d.base - d.height : x - d.along - d.width) > 0.001)
           throw new Exception('Opening #${o.id} needs touching webs at $name');
         final stations = if (horizontal) {
-          final low = Math.max(x,d.along)+rule.endDistance;
-          final high = Math.min(x+a.length,d.along+b.length)-rule.endDistance;
-          PanelConnections.stations(low,high,rule,s ->
-            PanelConnections.clear(first,s-x,rule.edgeDistance) && PanelConnections.clear(second,s-d.along,rule.edgeDistance));
-        } else PanelConnections.row(first,second,rule);
+          final low = Math.max(x, d.along) + rule.endDistance;
+          final high = Math.min(x + a.length, d.along + b.length) - rule.endDistance;
+          PanelConnections.stations(low, high, rule, s -> PanelConnections.clear(first, s - x, rule.edgeDistance)
+            && PanelConnections.clear(second, s - d.along, rule.edgeDistance));
+        } else PanelConnections.row(first, second, rule);
         if (stations.length == 0) throw new Exception('No clear rivet row on #${o.id} $name');
         for (i in 0...stations.length) {
-          final id = w.id+"/fastener/opening/"+o.id+"/"+name+"/"+(i+1);
+          final id = w.id + "/fastener/opening/" + o.id + "/" + name + "/" + (i + 1);
           final s = stations[i];
-          result.push(WallFasteners.install(new Rivet(id,horizontal ? s : x,0,horizontal ? z : s,
-            0,horizontal ? 1 : 0,t,t,c.id,d.id,dx:horizontal ? 0 : 1),rule));
+          result.push(WallFasteners.install(new Rivet(id, horizontal ? s : x, 0, horizontal ? z : s,
+            0, horizontal ? 1 : 0, t, t, c.id, d.id, dx: horizontal ? 0 : 1), rule));
         }
       }
-      pair("left",entry("jack-start"),entry("king-start"),false);
-      pair("right",entry("king-end"),entry("jack-end"),false);
-      pair("head",entry("header"),entry("header-seat"),true);
-      if (o.cutBase() > 0) pair("sill",entry("sill-cap"),entry("sill"),true);
+      pair("left", entry("jack-start"), entry("king-start"), false);
+      pair("right", entry("king-end"), entry("jack-end"), false);
+      pair("head", entry("header"), entry("header-seat"), true);
+      if (o.cutBase() > 0) pair("sill", entry("sill-cap"), entry("sill"), true);
     }
     return result;
   }
 
   public static function apply(run:ResolvedWallFraming):Void {
     for (p in plan(run)) {
-      for (key in [p.first,p.second]) {
+      for (key in [p.first, p.second]) {
         final e = run.schedule.find(r -> r.member.component.id == key) ?? throw new Exception('Missing $key');
         final m = e.member;
-        final bore = p.dx != 0 ? new Bore(p.id,0,0,0,0,x:p.x-m.centerX(),dx:p.dx)
-          : new Bore(p.id,0,p.z-m.centerZ(),0,p.dz);
-        e.operations.push(new MachiningOperation(ConnectionHole,p.dx != 0 ? p.z-m.component.base : p.x-m.component.along,
-          diameter:p.spec().hole,bore:bore,mate:key == p.first ? p.second : p.first));
+        final bore = p.dx != 0 ? new Bore(p.id, 0, 0, 0, 0, x: p.x - m.centerX(), dx: p.dx)
+          : new Bore(p.id, 0, p.z - m.centerZ(), 0, p.dz);
+        e.operations.push(new MachiningOperation(ConnectionHole,
+          p.dx != 0 ? p.z - m.component.base : p.x - m.component.along,
+          diameter: p.spec().hole, bore:, mate: key == p.first ? p.second : p.first));
       }
       run.rivets.push(p);
     }

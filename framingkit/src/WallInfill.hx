@@ -8,46 +8,47 @@ import framingkit.WallSheathing.SheathingPiece;
 
 /** Sweep between framing edges, subtracting occupied intervals in each vertical strip. */
 class WallInfill {
-  public static function append(out:Array<SheathingPiece>,wall:Wall,layer:Layer,height:Float,
-      members:Array<CutMember>,?head:SteelRoofHead):Void {
-    final edges:Array<Float> = [0,wall.span()];
-    final cuts:Array<{left:Float,right:Float,low:Float,high:Float}> = [];
-    function block(left:Float,right:Float,low:Float,high:Float):Void {
+  public static function append(out:Array<SheathingPiece>, wall:Wall, layer:Layer, height:Float,
+      members:Array<CutMember>, ?head:SteelRoofHead):Void {
+    final edges:Array<Float> = [0, wall.span()];
+    final cuts:Array<{left:Float, right:Float, low:Float, high:Float}> = [];
+    function block(left:Float, right:Float, low:Float, high:Float):Void {
       if (right <= 0 || left >= wall.span()) return;
-      edges.push(Math.max(0,left));
-      edges.push(Math.min(wall.span(),right));
-      cuts.push({left:left,right:right,low:low,high:high});
+      edges.push(Math.max(0, left));
+      edges.push(Math.min(wall.span(), right));
+      cuts.push({left: left, right: right, low: low, high: high});
     }
     for (m in members) {
       final c = m.component;
       if (m.role == "top-track" && head != null) continue;
-      block(c.along,c.along+c.width,c.base,c.base+c.height);
+      block(c.along, c.along + c.width, c.base, c.base + c.height);
     }
     final liner = wall.assembly.openingLiner?.thickness ?? 0;
     for (o in wall.openings) {
-      final start = o.along-wall.startTrim;
-      block(start-liner,start+o.width+liner,o.cutBase()-liner,o.sill+o.height+liner);
+      final start = o.along - wall.startTrim;
+      block(start - liner, start + o.width + liner, o.cutBase() - liner, o.sill + o.height + liner);
     }
-    edges.sort((a,b) -> std.Comparison.compare(a,b));
-    cuts.sort((a,b) -> std.Comparison.compare(a.low,b.low));
+    edges.sort((a, b) -> std.Comparison.compare(a, b));
+    cuts.sort((a, b) -> std.Comparison.compare(a.low, b.low));
     final flange = SteelFraming.track(wall).flange;
     var index = 0;
     for (i in 1...edges.length) {
-      final x = edges[i-1], end = edges[i];
-      if (end-x < 0.000001) continue;
+      final x = edges[i - 1], end = edges[i];
+      if (end - x < 0.000001) continue;
       var bottom = 0.0;
       function fill(top:Float):Void {
         var left = x;
-        while (left < end-0.000001) {
-          final width = Math.min(600,end-left);
+        while (left < end - 0.000001) {
+          final width = Math.min(600, end - left);
           var z = bottom;
-          while (z < top-0.000001) {
-            final h = Math.min(2400,top-z);
-            final c = new WallComponent('sheathing/${layer.id}/${index++}',layer.material,left,z,width,h,layer.thickness);
-            final piece = new SheathingPiece(c,layer.material,layer.thickness,"cavity",source:layer);
+          while (z < top - 0.000001) {
+            final h = Math.min(2400, top - z);
+            final c = new WallComponent('sheathing/${layer.id}/${index++}', layer.material, left, z, width, h,
+              layer.thickness);
+            final piece = new SheathingPiece(c, layer.material, layer.thickness, "cavity", source: layer);
             final roof = head;
             if (roof == null) out.push(piece);
-            else WallSheathing.clip(out,piece,roof,flange);
+            else WallSheathing.clip(out, piece, roof, flange);
             z += h;
           }
           left += width;
@@ -55,8 +56,8 @@ class WallInfill {
       }
       for (cut in cuts) {
         if (cut.left >= end || cut.right <= x) continue;
-        if (cut.low > bottom) fill(Math.min(height,cut.low));
-        bottom = Math.max(bottom,cut.high);
+        if (cut.low > bottom) fill(Math.min(height, cut.low));
+        bottom = Math.max(bottom, cut.high);
       }
       fill(height);
     }

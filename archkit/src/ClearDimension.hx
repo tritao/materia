@@ -1,8 +1,8 @@
 package archkit;
 
+import archkit.PlanTransaction.Motion;
 import bimkit.core.Boundary.Face;
 import bimkit.core.Space;
-import archkit.PlanTransaction.Motion;
 
 private typedef ApplyMotion = (Plan, Motion) -> Result<Plan, String>;
 
@@ -40,7 +40,8 @@ class ClearDimension {
   }
 
   /** A null room identifies the sole unclaimed enclosure on a room-free storey. */
-  public static function bind(plan:Plan, index:Int, roomId:Null<String>, horizontal:Bool):Result<ClearDimension, String> {
+  public static function bind(plan:Plan, index:Int, roomId:Null<String>,
+      horizontal:Bool):Result<ClearDimension, String> {
     if (index < 0 || index >= plan.levels.length) return Err("Missing storey");
     final level = plan.levels[index];
     final room = level.spaces.find(s -> s.id == roomId);
@@ -70,13 +71,19 @@ class ClearDimension {
       final beyond = axis + (positive ? 0.5 : -0.5);
       final x = horizontal ? beyond : cross, y = horizontal ? cross : beyond;
       final shared = level.spaces.exists(s -> s.parts.exists(p -> p.contains(x, y)))
-        || plan.enclosures(index).exists(f -> f.parts.exists(p ->
-          x > p.west && x < p.east && y >= p.south && y <= p.north));
-      return {face:face, at:at, axis:axis, wall:w.id, shared:shared, editable:true};
+        || plan.enclosures(index).exists(f -> f.parts.exists(p -> x > p.west && x < p.east && y >= p.south
+        && y <= p.north));
+      return {face: face, at: at, axis: axis, wall: w.id, shared: shared, editable: true};
     }
     final editable = room != null && !plan.followsWalls(room.id) && room.parts.length == 1;
-    return {face:face, at:at, axis:room == null ? 0 : RoomResize.coordinate(room, face), wall:null,
-      shared:room != null && RoomResize.shared(level, room.id, face), editable:editable};
+    return {
+      face: face,
+      at: at,
+      axis: room == null ? 0 : RoomResize.coordinate(room, face),
+      wall: null,
+      shared: room != null && RoomResize.shared(level, room.id, face),
+      editable: editable
+    };
   }
 
   /** The independent wall that defines this end of a clear section, when present. */

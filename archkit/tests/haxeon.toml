@@ -1,4 +1,6 @@
 version = 1
+nullSafety = "strict"
+warningsAsErrors = true
 sourceRoots = ["src"]
 
 [package]
@@ -6,3 +8,4 @@ name = "archkit-tests"
 
 [dependencies]
 "archkit" = { path = ".." }
+"materialkit" = { path = "../../materialkit" }

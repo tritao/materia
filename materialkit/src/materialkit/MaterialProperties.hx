@@ -12,15 +12,15 @@ class MaterialProperties {
 
   /** A local material with only a measured density and a display color.
       No mechanical grade or process data is inferred from its name. */
-  public static function basic(id:String, name:String, rgb:Int, density:Float):Result<MaterialDef,String> {
+  public static function basic(id:String, name:String, rgb:Int, density:Float):Result<MaterialDef, String> {
     if (id.trim() == "" || name.trim() == "") return Err("Missing material ID or name");
     if (rgb < 0 || rgb > 0xffffff) return Err("Invalid material color");
     if (!Math.isFinite(density) || density <= 0) return Err('Invalid density on material #$id');
     final color = [((rgb >> 16) & 255) / 255, ((rgb >> 8) & 255) / 255, (rgb & 255) / 255];
     final item:MaterialDef = {
-      id:id, name:name,
-      visual:{baseColor:color, metallic:0.0, roughness:0.65},
-      physical:{density:density, spec:name}
+      id: id, name: name,
+      visual: {baseColor: color, metallic: 0.0, roughness: 0.65},
+      physical: {density: density, spec: name}
     };
     return Ok(item);
   }

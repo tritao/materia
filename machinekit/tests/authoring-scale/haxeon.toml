@@ -1,5 +1,6 @@
 version = 1
-nullSafety = "warn"
+nullSafety = "strict"
+warningsAsErrors = true
 entry = "AuthoringScale"
 sourceRoots = ["src"]
 target = "host"

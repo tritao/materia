@@ -1,13 +1,13 @@
 package machinekit.authoring;
 
 import componentkit.ComponentContract;
-import componentkit.ComponentDiagnostic;
 import componentkit.ComponentContract.ParameterState;
-import machinekit.authoring.RecipeContract.RecipeFamily;
+import componentkit.ComponentDiagnostic;
 import machinekit.assembly.MachineAssembly;
-import machinekit.component.MachineComponent;
-import machinekit.component.ComponentValues;
+import machinekit.authoring.RecipeContract.RecipeFamily;
 import machinekit.component.ComponentType;
+import machinekit.component.ComponentValues;
+import machinekit.component.MachineComponent;
 import machinekit.document.MachineKitDocuments;
 import machinekit.document.MachineKitRecipes;
 import std.document.Block;
@@ -26,36 +26,39 @@ class RecipeDocument {
   // source and evaluator after projection, without a graph per undo entry.
   var pendingAssembly:Null<MachineAssembly>;
 
-  function new(binding:RecipeContract,document:Document,model:Evaluator) {
+  function new(binding:RecipeContract, document:Document, model:Evaluator) {
     this.binding = binding;
     this.document = document;
     this.model = model;
   }
 
   // Keep the original error strings for callers that do not collect diagnostics.
-  static function report(issues:Null<Array<ComponentDiagnostic>>,issue:ComponentDiagnostic):String {
+  static function report(issues:Null<Array<ComponentDiagnostic>>, issue:ComponentDiagnostic):String {
     if (issues != null) issues.push(issue);
     return issue.message;
   }
 
-  static function capture<T>(issues:Null<Array<ComponentDiagnostic>>,code:String,id:String,result:Result<T,String>):Result<T,String> {
+  static function capture<T>(issues:Null<Array<ComponentDiagnostic>>, code:String, id:String,
+      result:Result<T, String>):Result<T, String> {
     return switch result {
       case Ok(_): result;
-      case Err(reason): Err(report(issues,new ComponentDiagnostic(code,id,reason)));
+      case Err(reason): Err(report(issues, new ComponentDiagnostic(code, id, reason)));
     };
   }
 
-  public static function load(binding:RecipeContract,source:String,?issues:Array<ComponentDiagnostic>):Result<RecipeDocument,String> {
+  public static function load(binding:RecipeContract, source:String,
+      ?issues:Array<ComponentDiagnostic>):Result<RecipeDocument, String> {
     final doc = switch Document.parse(source) {
       case Ok(value): value;
-      case Err(problem): return Err(report(issues,new ComponentDiagnostic("document.parse","",problem.describe(source),Error,problem.offset)));
+      case Err(problem): return Err(report(issues,
+        new ComponentDiagnostic("document.parse", "", problem.describe(source), Error, problem.offset)));
     };
-    return validate(binding,doc,issues);
+    return validate(binding, doc, issues);
   }
 
   /** Desktop hosts can opt into the built-in generator registry. Explicit contracts
       remain available for hosts with a narrower allowlist or custom validation. */
-  public static function loadRegistered(doc:Document):Result<RecipeDocument,String> {
+  public static function loadRegistered(doc:Document):Result<RecipeDocument, String> {
     if (doc.roots.length != 1) return Err("Expected one recipe project root");
     final root = doc.roots[0];
     var binding:RecipeContract;
@@ -65,39 +68,41 @@ class RecipeDocument {
       if (recipe == null) return Err("Unknown component recipe " + root.labels[0]);
       binding = try RecipeContract.compile(recipe);
     } else if (root.kind == "assembly") {
-      final recipes = new Map<String,ComponentType>();
+      final recipes = new Map<String, ComponentType>();
       for (block in root.children) if (block.kind == "recipe") {
         if (block.labels.length != 2) return Err("Expected a recipe alias and generator ID");
         final alias = block.labels[0];
         if (recipes.exists(alias)) return Err("Duplicate recipe " + alias);
         final recipe = MachineKitRecipes.typeOrNull(block.labels[1]);
         if (recipe == null) return Err("Unknown assembly recipe " + block.labels[1]);
-        recipes.set(alias,recipe);
+        recipes.set(alias, recipe);
       }
       binding = try RecipeContract.compileAssembly(recipes);
     } else return Err("Unknown recipe root " + root.kind);
-    return validate(binding,doc,null);
+    return validate(binding, doc, null);
   }
 
-  static function validate(binding:RecipeContract,doc:Document,?issues:Array<ComponentDiagnostic>):Result<RecipeDocument,String> {
+  static function validate(binding:RecipeContract, doc:Document,
+      ?issues:Array<ComponentDiagnostic>):Result<RecipeDocument, String> {
     final ctx = new Context();
-    ctx.units.set("mm",{factor:1.0,dimension:"length"});
-    ctx.units.set("cm",{factor:10.0,dimension:"length"});
-    ctx.units.set("m",{factor:1000.0,dimension:"length"});
-    ctx.units.set("deg",{factor:1.0,dimension:"angle"});
+    ctx.units.set("mm", {factor: 1.0, dimension: "length"});
+    ctx.units.set("cm", {factor: 10.0, dimension: "length"});
+    ctx.units.set("m", {factor: 1000.0, dimension: "length"});
+    ctx.units.set("deg", {factor: 1.0, dimension: "angle"});
     // Check literal type links before schema defaults follow them. Otherwise a
     // missing type can surface as a failure on an unrelated dependent formula.
     if (doc.roots.length == 1) for (block in doc.roots[0].children) {
       final entry = binding.family(block.kind);
       if (entry == null || block.kind != entry.contract.family.instance) continue;
       final id = block.id ?? "";
-      final parent = try capture(issues,"recipe.type",id,entry.contract.family.reference(block));
+      final parent = try capture(issues, "recipe.type", id, entry.contract.family.reference(block));
       if (doc.byId(parent)?.kind != entry.contract.family.definition)
-        return Err(report(issues,new ComponentDiagnostic("recipe.type",id,'Invalid type #$parent on #$id',Error,block.start)));
+        return Err(report(issues,
+          new ComponentDiagnostic("recipe.type", id, 'Invalid type #$parent on #$id', Error, block.start)));
     }
-    final model = try capture(issues,"document.schema","",binding.schema.validate(doc,ctx,ComponentContract.path));
-    _ = try checkBindings(binding,doc,model,issues);
-    final snapshot = new RecipeDocument(binding,doc,model);
+    final model = try capture(issues, "document.schema", "", binding.schema.validate(doc, ctx, ComponentContract.path));
+    _ = try checkBindings(binding, doc, model, issues);
+    final snapshot = new RecipeDocument(binding, doc, model);
     final assembled = snapshot.hasAssembly();
     try {
       // The assembly builder constructs its occurrences. Validate unused types
@@ -108,96 +113,108 @@ class RecipeDocument {
         snapshot.createComponent(block.id ?? throw new Exception("Missing component ID"));
       }
       if (assembled) {
-        final assembly = RecipeAssembly.build(snapshot,model);
-        _ = try RecipeAssembly.validate(binding.validation,assembly,issues);
+        final assembly = RecipeAssembly.build(snapshot, model);
+        _ = try RecipeAssembly.validate(binding.validation, assembly, issues);
         snapshot.pendingAssembly = assembly;
       }
     } catch (failure:RecipeFailure) {
-      return Err(report(issues,failure.issue));
-    } catch (error:Dynamic) {
-      return Err(report(issues,new ComponentDiagnostic("assembly.build","",'${error}')));
+      return Err(report(issues, failure.issue));
+    } catch (error:Exception) {
+      return Err(report(issues, new ComponentDiagnostic("assembly.build", "", error.message)));
     }
     return Ok(snapshot);
   }
 
-  static function checkBindings(binding:RecipeContract,doc:Document,model:Evaluator,
-      issues:Null<Array<ComponentDiagnostic>>):Result<Void,String> {
-    function reject(block:Block,code:String,message:String):Result<Void,String>
-      return Err(report(issues,new ComponentDiagnostic(code,block.id ?? "",message,Error,block.start)));
+  static function checkBindings(binding:RecipeContract, doc:Document, model:Evaluator,
+      issues:Null<Array<ComponentDiagnostic>>):Result<Void, String> {
+    function reject(block:Block, code:String, message:String):Result<Void, String>
+      return Err(report(issues, new ComponentDiagnostic(code, block.id ?? "", message, Error, block.start)));
     final root = doc.roots[0];
-    function version(block:Block,expected:Int):Result<Void,String> {
-      final value = try capture(issues,"recipe.version",block.id ?? "",model.resolve(ComponentContract.path(block) + ".version"));
+    function version(block:Block, expected:Int):Result<Void, String> {
+      final value = try capture(issues, "recipe.version", block.id ?? "",
+        model.resolve(ComponentContract.path(block) + ".version"));
       return switch value {
-        case Number(n,_) if (n == expected): Ok();
-        default: reject(block,"recipe.version","Unsupported version for " + block.labels[0]);
+        case Number(n, _) if (n == expected): Ok();
+        default: reject(block, "recipe.version", "Unsupported version for " + block.labels[0]);
       };
     }
-    final declared = new Map<String,Bool>();
+    final declared = new Map<String, Bool>();
     if (binding.mixed) {
-      _ = try version(root,1);
+      _ = try version(root, 1);
       for (block in root.children) if (block.kind == "recipe") {
         final alias = block.labels[0];
         final entry = binding.family(alias);
         if (entry == null || !binding.isMember(alias) || entry.recipe.id != block.labels[1])
-          return reject(block,"recipe.identity","Unknown or mismatched recipe " + alias);
-        if (declared.exists(alias)) return reject(block,"recipe.duplicate","Duplicate recipe " + alias);
-        _ = try version(block,entry.recipe.generatorVersion);
-        declared.set(alias,true);
+          return reject(block, "recipe.identity", "Unknown or mismatched recipe " + alias);
+        if (declared.exists(alias)) return reject(block, "recipe.duplicate", "Duplicate recipe " + alias);
+        _ = try version(block, entry.recipe.generatorVersion);
+        declared.set(alias, true);
       }
     } else {
-      if (root.labels[0] != binding.recipe.id) return reject(root,"recipe.identity","Wrong component recipe");
-      _ = try version(root,binding.recipe.generatorVersion);
-      declared.set("component",true);
+      if (root.labels[0] != binding.recipe.id) return reject(root, "recipe.identity", "Wrong component recipe");
+      _ = try version(root, binding.recipe.generatorVersion);
+      declared.set("component", true);
     }
     // Check all references and generator pins before invoking any constructors.
     for (block in root.children) {
       final id = block.id;
-      if (id == null) return reject(block,"document.identity","Missing persistent ID for " + block.kind);
+      if (id == null) return reject(block, "document.identity", "Missing persistent ID for " + block.kind);
       final entry = binding.family(block.kind);
       if (entry == null) continue;
       final family = entry.contract.family;
-      if (!declared.exists(family.instance)) return reject(block,"recipe.missing","Missing recipe " + family.instance);
+      if (!declared.exists(family.instance)) return reject(block, "recipe.missing",
+        "Missing recipe " + family.instance);
     }
     return Ok();
   }
 
   internal function createComponent(id:String):MachineComponent {
+    final entry = switch family(id) {
+      case Ok(value): value;
+      case Err(reason): throw new RecipeFailure("recipe.component", id, 'Component #$id: $reason');
+    };
+    final params = switch values(id) {
+      case Ok(value): value;
+      case Err(reason): throw new RecipeFailure("recipe.component", id, 'Component #$id: $reason');
+    };
     try {
-      return family(id).unwrap().recipe.create(values(id).unwrap());
-    } catch (error:Dynamic) {
-      throw new RecipeFailure("recipe.component",id,'Component #$id: ' + '${error}');
+      return entry.recipe.create(params);
+    } catch (error:Exception) {
+      throw new RecipeFailure("recipe.component", id, 'Component #$id: ${error.message}');
     }
   }
 
-  public function family(id:String,?issues:Array<ComponentDiagnostic>):Result<RecipeFamily,String> {
+  public function family(id:String, ?issues:Array<ComponentDiagnostic>):Result<RecipeFamily, String> {
     final block = document.byId(id);
     final entry = block == null ? null : binding.family(block.kind);
-    return entry == null ? Err(report(issues,new ComponentDiagnostic("recipe.member",id,"Unknown component #" + id))) : Ok(entry);
+    return entry == null
+      ? Err(report(issues, new ComponentDiagnostic("recipe.member", id, "Unknown component #" + id))) : Ok(entry);
   }
 
-  public function inspect(id:String,key:String,?issues:Array<ComponentDiagnostic>):Result<ParameterState,String> {
-    final entry = try family(id,issues);
-    return capture(issues,"recipe.inspect",id,entry.contract.inspect(document,model,id,key));
+  public function inspect(id:String, key:String, ?issues:Array<ComponentDiagnostic>):Result<ParameterState, String> {
+    final entry = try family(id, issues);
+    return capture(issues, "recipe.inspect", id, entry.contract.inspect(document, model, id, key));
   }
 
-  public function edit(id:String,changes:Map<String,Value>,?issues:Array<ComponentDiagnostic>):Result<RecipeDocument,String> {
-    final entry = try family(id,issues);
-    final candidate = try capture(issues,"recipe.edit",id,entry.contract.edit(document,id,changes));
-    return validate(binding,candidate,issues);
+  public function edit(id:String, changes:Map<String, Value>,
+      ?issues:Array<ComponentDiagnostic>):Result<RecipeDocument, String> {
+    final entry = try family(id, issues);
+    final candidate = try capture(issues, "recipe.edit", id, entry.contract.edit(document, id, changes));
+    return validate(binding, candidate, issues);
   }
 
   /** Members whose current parameter expressions depend on these fields.
       This preview excludes placement and validation effects of a future assembly. */
-  public function affectedMembers(id:String,keys:Array<String>):Array<String> {
+  public function affectedMembers(id:String, keys:Array<String>):Array<String> {
     final target = document.byId(id);
     if (target == null || keys.length == 0) return [];
-    final affected = new Map<String,Bool>();
-    for (key in keys) affected.set(ComponentContract.path(target) + "." + key,true);
+    final affected = new Map<String, Bool>();
+    for (key in keys) affected.set(ComponentContract.path(target) + "." + key, true);
     function depends(path:String):Bool {
       final known = affected.get(path);
       if (known != null) return known;
       final hit = model.dependencies(path).exists(depends);
-      affected.set(path,hit);
+      affected.set(path, hit);
       return hit;
     }
     final result:Array<String> = [];
@@ -213,31 +230,34 @@ class RecipeDocument {
     return result;
   }
 
-  public function patch(id:String,changes:Map<String,Null<Value>>,?issues:Array<ComponentDiagnostic>):Result<RecipeDocument,String> {
-    final entry = try family(id,issues);
-    final candidate = try capture(issues,"recipe.edit",id,entry.contract.patch(document,id,changes));
-    return validate(binding,candidate,issues);
+  public function patch(id:String, changes:Map<String, Null<Value>>,
+      ?issues:Array<ComponentDiagnostic>):Result<RecipeDocument, String> {
+    final entry = try family(id, issues);
+    final candidate = try capture(issues, "recipe.edit", id, entry.contract.patch(document, id, changes));
+    return validate(binding, candidate, issues);
   }
 
-  public function reset(id:String,key:String,?issues:Array<ComponentDiagnostic>):Result<RecipeDocument,String> {
-    final entry = try family(id,issues);
-    final candidate = try capture(issues,"recipe.reset",id,entry.contract.reset(document,id,key));
-    return validate(binding,candidate,issues);
+  public function reset(id:String, key:String, ?issues:Array<ComponentDiagnostic>):Result<RecipeDocument, String> {
+    final entry = try family(id, issues);
+    final candidate = try capture(issues, "recipe.reset", id, entry.contract.reset(document, id, key));
+    return validate(binding, candidate, issues);
   }
 
-  public function makeUnique(id:String,typeId:String,label:String,?issues:Array<ComponentDiagnostic>):Result<RecipeDocument,String> {
-    final entry = try family(id,issues);
-    final candidate = try capture(issues,"recipe.makeUnique",id,entry.contract.makeUnique(document,id,typeId,label));
-    return validate(binding,candidate,issues);
+  public function makeUnique(id:String, typeId:String, label:String,
+      ?issues:Array<ComponentDiagnostic>):Result<RecipeDocument, String> {
+    final entry = try family(id, issues);
+    final candidate = try capture(issues, "recipe.makeUnique", id,
+      entry.contract.makeUnique(document, id, typeId, label));
+    return validate(binding, candidate, issues);
   }
 
   /** A fresh value bag for the existing MachineKit API, never a writable mirror. */
-  public function values(id:String,?issues:Array<ComponentDiagnostic>):Result<ComponentValues,String> {
+  public function values(id:String, ?issues:Array<ComponentDiagnostic>):Result<ComponentValues, String> {
     final result = new ComponentValues();
-    final entry = try family(id,issues);
+    final entry = try family(id, issues);
     for (p in entry.recipe.parameters()) {
-      final state = try capture(issues,"recipe.inspect",id,entry.contract.inspect(document,model,id,p.name));
-      result.set(p.name,try capture(issues,"recipe.value",id,RecipeContract.decode(p,state.value)));
+      final state = try capture(issues, "recipe.inspect", id, entry.contract.inspect(document, model, id, p.name));
+      result.set(p.name, try capture(issues, "recipe.value", id, RecipeContract.decode(p, state.value)));
     }
     return Ok(result);
   }
@@ -253,42 +273,43 @@ class RecipeDocument {
     // Drop the reference before writing so even a failed export retries from source.
     final prepared = pendingAssembly;
     pendingAssembly = null;
-    return prepared ?? RecipeAssembly.build(this,model);
+    return prepared ?? RecipeAssembly.build(this, model);
   }
 
   /** Caller owns the export. No changes to it flow back into the HXD source. */
-  public function project(?issues:Array<ComponentDiagnostic>):Result<cadkit.parametric.Document,String> {
+  public function project(?issues:Array<ComponentDiagnostic>):Result<cadkit.parametric.Document, String> {
     if (!binding.mixed && MachineKitRecipes.typeOrNull(binding.recipe.id) != binding.recipe)
-      return Err(report(issues,new ComponentDiagnostic("recipe.registration","","Projection requires a registered recipe")));
+      return Err(report(issues,
+        new ComponentDiagnostic("recipe.registration", "", "Projection requires a registered recipe")));
     final cad = new cadkit.parametric.Document();
     try {
-      if (hasAssembly()) RecipeAssembly.write(cad,takeAssembly());
+      if (hasAssembly()) RecipeAssembly.write(cad, takeAssembly());
       else projectParts(cad);
       cad.clearHistory();
       return Ok(cad);
     } catch (failure:RecipeFailure) {
       cad.close();
-      return Err(report(issues,failure.issue));
-    } catch (error:Dynamic) {
+      return Err(report(issues, failure.issue));
+    } catch (error:Exception) {
       cad.close();
-      return Err(report(issues,new ComponentDiagnostic("recipe.projection","",'${error}')));
+      return Err(report(issues, new ComponentDiagnostic("recipe.projection", "", error.message)));
     }
   }
 
   function projectParts(cad:cadkit.parametric.Document):Void {
     final type = binding.recipe;
-    final definitions = new Map<String,cadkit.parametric.Definition>();
+    final definitions = new Map<String, cadkit.parametric.Definition>();
     for (block in document.roots[0].children) if (binding.isMember(block.kind)) {
       final id = block.id ?? throw new Exception("Missing occurrence ID");
       final resolved = values(id).unwrap();
       final key = type.key(resolved);
       var definition = definitions.get(key);
       if (definition == null) {
-        definition = MachineKitDocuments.define(cad,type,resolved);
-        definitions.set(key,definition);
+        definition = MachineKitDocuments.define(cad, type, resolved);
+        definitions.set(key, definition);
       }
-      final instance = cad.createInstance(block.labels[0],definition);
-      instance.setProperty(cadkit.parametric.TypedProperty.text(occurrenceProperty,id));
+      final instance = cad.createInstance(block.labels[0], definition);
+      instance.setProperty(cadkit.parametric.TypedProperty.text(occurrenceProperty, id));
     }
   }
 }

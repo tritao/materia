@@ -16,6 +16,6 @@ internal class SolidChecks {
     final prior = previous == null ? null : previous.verified.get(key);
     if (shape == null || shape.isClosed() || prior == null || prior.shape != shape || prior.expected != expected)
       Materialize.verify(element, expected);
-    if (shape != null) verified.set(key, {shape:shape, expected:expected});
+    if (shape != null) verified.set(key, {shape: shape, expected: expected});
   }
 }

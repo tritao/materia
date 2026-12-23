@@ -5,6 +5,7 @@ import framingkit.ConnectionPattern.Bore;
 import framingkit.FramingMachining.MachiningOperation;
 import framingkit.FramingMachining.MemberSchedule;
 import framingkit.ResolvedFraming.ResolvedWallFraming;
+import std.text.StringBuilder;
 
 /** World X/Y at the wall datum. Both mating bores originate on this plane. */
 struct BaseAnchor {
@@ -27,32 +28,57 @@ struct BaseAnchor {
 
   public function concrete():Bool return target == "concrete";
   public function diameter():Float return concrete() ? shaft : ConnectionPattern.diameter;
-  public function grip():Float return upper+lower;
-  public function key():String return "base/"+run.wall.steelBase+"/"+upper+"/"+lower;
+  public function grip():Float return upper + lower;
+  public function key():String return "base/" + run.wall.steelBase + "/" + upper + "/" + lower;
   public function description():String return concrete() ? "Foundation anchor 10 mm embed 80 mm"
-    : "Floor rivet 4.8 mm grip "+Math.round(grip()*10000)/10000+" mm";
+    : "Floor rivet 4.8 mm grip " + Math.round(grip() * 10000) / 10000 + " mm";
 
-  public static function report(anchors:Array<BaseAnchor>,?floors:Array<ResolvedFraming.ResolvedFloorFraming>,?bearings:Array<FrameBearing>):String {
-    final csv = new StringBuf();
-    csv.add("fastener,storey,wall,track,panel,support,mode,x_mm,y_mm,z_mm,diameter_mm,hole_mm,drill_depth_mm,grip_mm\n");
+  public static function report(anchors:Array<BaseAnchor>, ?floors:Array<ResolvedFraming.ResolvedFloorFraming>,
+      ?bearings:Array<FrameBearing>):String {
+    final csv = new StringBuilder();
+    csv.append("fastener,storey,wall,track,panel,support,mode,x_mm,y_mm,z_mm,diameter_mm,hole_mm,drill_depth_mm,grip_mm\n");
     for (a in anchors) {
       final wall = a.run.wall;
-      csv.add([for (s in [a.id,a.run.storey.id,wall.id,a.track,a.supportId,a.target,wall.steelBase])
+      csv.append([for (s in [a.id, a.run.storey.id, wall.id, a.track, a.supportId, a.target, wall.steelBase])
         SteelFraming.quote(s)].join(","));
-      csv.add(","+[a.x,a.y,a.run.storey.elevation,a.diameter(),a.concrete() ? bit : ConnectionPattern.hole,
-        a.concrete() ? drillDepth : a.lower,a.grip()].join(",")+"\n");
+      csv.append("," + [
+        a.x,
+        a.y,
+        a.run.storey.elevation,
+        a.diameter(),
+        a.concrete() ? bit : ConnectionPattern.hole,
+        a.concrete() ? drillDepth : a.lower,
+        a.grip()
+      ].join(",") + "\n");
     }
     if (floors != null) for (floor in floors) for (a in floor.foundations) {
       final p = floor.panel;
-      csv.add([for (s in [a.id,floor.storey.id,p.id,a.member,p.id,"concrete","floor-foundation"])
+      csv.append([for (s in [a.id, floor.storey.id, p.id, a.member, p.id, "concrete", "floor-foundation"])
         SteelFraming.quote(s)].join(","));
-      csv.add(","+[p.part.x+a.x,p.part.y+a.y,floor.storey.elevation-p.thickness,shaft,bit,drillDepth,a.grip()].join(",")+"\n");
+      csv.append("," + [
+        p.part.x + a.x,
+        p.part.y + a.y,
+        floor.storey.elevation - p.thickness,
+        shaft,
+        bit,
+        drillDepth,
+        a.grip()
+      ].join(",") + "\n");
     }
     if (floors != null && bearings != null) for (a in bearings) {
       final run = floors.find(f -> f.panel.id == a.spec.frame) ?? throw new Exception("Missing supported bay");
-      csv.add([for (s in [a.id,run.storey.id,a.spec.frame,"rim/"+a.spec.rim,a.spec.target,a.member,a.spec.mode])
+      csv.append([for (s in [
+        a.id,
+        run.storey.id,
+        a.spec.frame,
+        "rim/" + a.spec.rim,
+        a.spec.target,
+        a.member,
+        a.spec.mode
+      ])
         SteelFraming.quote(s)].join(","));
-      csv.add(","+[a.x,a.y,a.z,a.diameter(),a.bit(),a.beam() ? drillDepth : a.other,a.grip()].join(",")+"\n");
+      csv.append("," + [a.x, a.y, a.z, a.diameter(), a.bit(), a.beam() ? drillDepth : a.other,
+        a.grip()].join(",") + "\n");
     }
     return csv.toString();
   }
@@ -65,8 +91,8 @@ struct BaseAnchor {
       _ = SteelFraming.preset(wall);
       final foundation = wall.steelBase != "floor";
       final direct = result.foundationSupport;
-      if (foundation && wall.steelBase != "foundation" &&
-          (direct == null || direct.mode != wall.steelBase || direct.level != level.id || direct.top != level.elevation))
+      if (foundation && wall.steelBase != "foundation" && (direct == null || direct.mode != wall.steelBase
+        || direct.level != level.id || direct.top != level.elevation))
         throw new Exception('Missing direct ${wall.steelBase} support at wall #${wall.id}');
       if (foundation && result.building.storeys.exists(s -> s.elevation < level.elevation))
         throw new Exception('Foundation anchors require the lowest storey on #${wall.id}');
@@ -85,14 +111,14 @@ struct BaseAnchor {
     final level = run.storey;
     final lowest = !result.building.storeys.exists(l -> l.elevation < level.elevation);
     final modes:Array<String>= [];
-    final direct=result.foundationSupport;
-    if (lowest && direct!=null && direct.level==level.id && direct.top==level.elevation) modes.push(direct.mode);
+    final direct = result.foundationSupport;
+    if (lowest && direct != null && direct.level == level.id && direct.top == level.elevation) modes.push(direct.mode);
     if (level.slabs.exists(p -> p.floorProfile != "")) modes.push("floor");
     if (lowest && level.slabs.exists(p -> p.floorProfile == "" && p.assembly == null && p.thickness >= minimumDepth))
       modes.push("foundation");
     var reason = lowest ? "No steel floor or sufficiently deep plain slab" : "No steel floor at this storey";
-    if (lowest && direct!=null && direct.top!=level.elevation)
-      reason='The ${direct.mode} is ${level.elevation-direct.top} mm below the track. Check the intervening floor.';
+    if (lowest && direct != null && direct.top != level.elevation)
+      reason = 'The ${direct.mode} is ${level.elevation-direct.top} mm below the track. Check the intervening floor.';
     for (mode in modes) {
       final trial = reserved.copy();
       switch layout(result, run, mode, trial, false) {
@@ -101,8 +127,8 @@ struct BaseAnchor {
           return Ok(mode);
         case Err(problem):
           reason = problem;
-          if (direct!=null && direct.level==level.id && direct.top<level.elevation)
-            reason+=' The ${direct.mode} is ${level.elevation-direct.top} mm below the track.';
+          if (direct != null && direct.level == level.id && direct.top < level.elevation)
+            reason += ' The ${direct.mode} is ${level.elevation-direct.top} mm below the track.';
       }
     }
     return Err(reason);
@@ -159,13 +185,14 @@ struct BaseAnchor {
 
   static function locate(result:ResolvedFraming, run:ResolvedWallFraming, id:String, track:String, x:Float, y:Float,
       gauge:Float, mode:String, drills:Array<{entry:MemberSchedule, op:MachiningOperation}>):Null<BaseAnchor> {
-    if (mode=="strip" || mode=="raft") {
-      final support=result.foundationSupport;
-      if (support==null || support.mode!=mode || support.level!=run.storey.id || support.top!=run.storey.elevation
-        || !support.covers(x,y)) return null;
-      return new BaseAnchor(id,run,track,support.id,"concrete",x,y,gauge,embed);
+    if (mode == "strip" || mode == "raft") {
+      final support = result.foundationSupport;
+      if (support == null || support.mode != mode || support.level != run.storey.id
+        || support.top != run.storey.elevation
+        || !support.covers(x, y)) return null;
+      return new BaseAnchor(id, run, track, support.id, "concrete", x, y, gauge, embed);
     }
-    final foundation=mode=="foundation";
+    final foundation = mode == "foundation";
     for (panel in run.storey.slabs) {
       final p = panel.part;
       final u = panel.localX(x - p.x, y - p.y), v = panel.localY(x - p.x, y - p.y);

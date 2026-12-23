@@ -26,13 +26,22 @@ struct WallSection {
     final t = thickness;
     final sign = flipped ? -1 : 1;
     if (lip == 0) return [
-      [0.0,0.0],[flange,0.0],[flange,t],[t,t],[t,web-t],[flange,web-t],[flange,web],[0.0,web]
-    ].map(point -> [sign*(point[0]-flange/2),point[1]-web/2]);
+      [0.0, 0.0], [flange, 0.0], [flange, t], [t, t], [t, web - t], [flange, web - t], [flange, web], [
+        0.0,
+        web
+      ]
+    ].map(point -> [
+      sign * (point[0] - flange / 2),
+      point[1] - web / 2
+    ]);
     return [
       [0.0, 0.0], [flange, 0.0], [flange, lip], [flange - t, lip],
       [flange - t, t], [t, t], [t, web - t], [flange - t, web - t],
       [flange - t, web - lip], [flange, web - lip], [flange, web], [0.0, web]
-    ].map(point -> [sign * (point[0] - flange / 2), point[1] - web / 2]);
+    ].map(point -> [
+      sign * (point[0] - flange / 2),
+      point[1] - web / 2
+    ]);
   }
 
 }

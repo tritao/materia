@@ -1,8 +1,8 @@
 package archkit;
 
+import archkit.Enclosure.Strip;
 import bimkit.core.Space;
 import bimkit.core.Storey;
-import archkit.Enclosure.Strip;
 import std.document.Field;
 import std.document.StructureEdit;
 import std.expression.Value;
@@ -52,7 +52,7 @@ internal class RoomEdit {
       ? previous.x : Math.round((best.west * 1.0 + best.east) / 2);
     final y = previous != null && previous.y > best.south && previous.y < best.north
       ? previous.y : Math.round((best.south * 1.0 + best.north) / 2);
-    return Ok({x:x, y:y});
+    return Ok({x: x, y: y});
   }
 
   internal static function propose(plan:Plan, id:String, binding:Binding<BuildingInput>):Result<Plan, String> {
@@ -90,13 +90,13 @@ internal class RoomEdit {
         continue;
       }
       if (current == null) {
-        final point = try interior(keep, {x:x, y:y});
+        final point = try interior(keep, {x: x, y: y});
         for (axis in ["x", "y"]) {
           final value = axis == "x" ? point.x : point.y;
           if (value == (axis == "x" ? x : y)) continue;
           final field = block.field(axis);
           if (field == null) return Err('Missing room point #$key');
-          edits.push({field:field, value:Number(value, "length")});
+          edits.push({field: field, value: Number(value, "length")});
         }
       }
       for (f in matches) {
@@ -105,7 +105,8 @@ internal class RoomEdit {
         if (f == keep) continue;
         final name = fresh();
         final point = try interior(f);
-        insert.push(Authoring.roomText(name, names.next(), r.use, point.x, point.y,Authoring.finishText(r.floorFinish,r.ceilingAssembly,r.ceilingHeight.amount,r.skirtingAssembly,r.skirtingHeight.amount)));
+        insert.push(Authoring.roomText(name, names.next(), r.use, point.x, point.y, Authoring.finishText(r.floorFinish,
+          r.ceilingAssembly, r.ceilingHeight.amount, r.skirtingAssembly, r.skirtingHeight.amount)));
       }
     }
     final moved = try binding.edit(edits);

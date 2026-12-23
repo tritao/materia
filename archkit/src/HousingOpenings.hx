@@ -7,19 +7,19 @@ import bimkit.core.Opening;
 class HousingOpenings {
   public static function glassM2(o:Opening):Float {
     if (o.kind != "window") return 0;
-    final rail = o.hinged() || o.sliding() ? o.frame()/2 : o.frame();
-    final span = o.hinged() ? o.sashWidth() : o.sliding() ? o.clearWidth()/2 : o.width;
-    final height = o.hinged() ? o.sashHeight() : o.sliding() ? o.height-2*o.frame() : o.height;
-    return (span-(o.mullions+2)*rail)*(height-(o.transoms+2)*rail)*(o.sliding() ? 2 : 1)/1e6;
+    final rail = o.hinged() || o.sliding() ? o.frame() / 2 : o.frame();
+    final span = o.hinged() ? o.sashWidth() : o.sliding() ? o.clearWidth() / 2 : o.width;
+    final height = o.hinged() ? o.sashHeight() : o.sliding() ? o.height - 2 * o.frame() : o.height;
+    return (span - (o.mullions + 2) * rail) * (height - (o.transoms + 2) * rail) * (o.sliding() ? 2 : 1) / 1e6;
   }
 
   public static function csv(plan:Plan):String {
-    final lots:Map<String,Array<String>> = [];
-    function add(spec:Array<String>,tag:String):Void {
+    final lots:Map<String, Array<String>> = [];
+    function add(spec:Array<String>, tag:String):Void {
       final key = spec.join(",");
       final tags = lots.get(key) ?? [];
       tags.push(tag);
-      lots.set(key,tags);
+      lots.set(key, tags);
     }
     final text = QuantityExport.field;
     for (level in plan.levels) for (w in level.walls) for (o in w.openings) {
@@ -27,30 +27,46 @@ class HousingOpenings {
       final win = o.kind == "window";
       final door = plan.door(o.id);
       final price = win ? "PT22" : w.neighbor == "" ? "PT23" : "PT38";
-      final fields = [price,o.kind,Std.string(o.width),Std.string(o.height),text(o.operation),
+      final fields = [
+        price,
+        o.kind,
+        '${o.width}',
+        '${o.height}',
+        text(o.operation),
         text(o.hinged() || o.operation == "single" ? o.hinge : ""),
-        text(door == null || o.sliding() ? "" : door.swing),text(o.handleStyle()),
-        text(o.materials?.frame?.name ?? o.frameFinish),Std.string(o.frame()),Std.string(depth),
-        text(o.materials?.panel?.name ?? ""),Std.string(o.panelDepth(depth)),Std.string(o.paneCount()),
-        Std.string(o.mullions),Std.string(o.transoms),Std.string(o.sillThickness),Std.string(o.sillProjection),
-        text(o.trim?.threshold ?? "none"),Std.string((o.trim?.threshold ?? "none") == "none" ? 0 : (o.trim?.thickness ?? 0)),
-        Std.string(Math.fround(glassM2(o)*1e6)/1e6)];
-      add(fields,tag);
+        text(door == null || o.sliding() ? "" : door.swing),
+        text(o.handleStyle()),
+        text(o.materials?.frame?.name ?? o.frameFinish),
+        '${o.frame()}',
+        '${depth}',
+        text(o.materials?.panel?.name ?? ""),
+        '${o.panelDepth(depth)}',
+        '${o.paneCount()}',
+        '${o.mullions}',
+        '${o.transoms}',
+        '${o.sillThickness}',
+        '${o.sillProjection}',
+        text(o.trim?.threshold ?? "none"),
+        '${(o.trim?.threshold ?? "none") == "none" ? 0 : (o.trim?.thickness ?? 0)}',
+        '${Math.fround(glassM2(o)*1e6)/1e6}'
+      ];
+      add(fields, tag);
       if (o.shadeProjection > 0) {
-        final hood = ["PT24","hood",Std.string(o.width),Std.string(o.shadeProjection)];
+        final hood = ["PT24", "hood", '${o.width}', '${o.shadeProjection}'];
         while (hood.length < fields.length) hood.push("");
-        hood[12] = Std.string(o.shadeHeight());
-        add(hood,tag);
+        hood[12] = '${o.shadeHeight()}';
+        add(hood, tag);
       }
     }
-    final rows = ["price_id,kind,width_mm,height_or_projection_mm,operation,hinge,swing,handle,frame,frame_width_mm,frame_depth_mm,panel,panel_mm,panels,mullions,transoms,sill_mm,sill_projection_mm,threshold,threshold_mm,window_glass_each_m2,units,marks"];
+    final rows =
+      ["price_id,kind,width_mm,height_or_projection_mm,operation,hinge,swing,handle,frame,frame_width_mm,frame_depth_mm,panel,panel_mm,panels,mullions,transoms,sill_mm,sill_projection_mm,threshold,threshold_mm,window_glass_each_m2,units,marks"];
     final keys = [for (key in lots.keys()) key];
-    keys.sort(Reflect.compare);
+    keys.sort((cu, cv) -> std.Comparison.compare(cu, cv));
     for (key in keys) {
       final tags = lots.get(key) ?? [];
-      tags.sort(Reflect.compare);
-      rows.push(key+","+tags.length+","+text(tags.join(" ")));
+      tags.sort((cu, cv) -> std.Comparison.compare(cu, cv));
+      rows.push(key + "," + tags.length + "," + text(tags.join(" ")));
     }
-    return rows.join("\r\n")+"\r\n";
+    return rows.join("\r\n") + "\r\n";
   }
 }

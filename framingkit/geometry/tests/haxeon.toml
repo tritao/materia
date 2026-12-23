@@ -1,5 +1,6 @@
 version = 1
-compat = ["haxe"]
+nullSafety = "strict"
+warningsAsErrors = true
 
 [package]
 name = "framingkit-geometry-tests"
@@ -7,3 +8,4 @@ name = "framingkit-geometry-tests"
 [dependencies]
 "framingkit.geometry" = { path = ".." }
 "archkit" = { path = "../../../archkit" }
+"cadkit" = { path = "../../../cadkit" }

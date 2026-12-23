@@ -1,6 +1,5 @@
 package componentkit;
 
-import haxe.ds.ReadOnlyArray;
 import std.document.Block;
 
 /** A root-level specification and its explicitly assigned instances.
@@ -9,9 +8,9 @@ class TypeEntry {
   public final id:String;
   public final name:String;
   public final kind:String;
-  public final users:ReadOnlyArray<Block>;
+  public final users:Array<Block>;
 
-  internal function new(block:Block,kind:String,users:Array<Block>) {
+  internal function new(block:Block, kind:String, users:Array<Block>) {
     id = block.id ?? "";
     name = block.labels[0];
     this.kind = kind;
@@ -22,18 +21,18 @@ class TypeEntry {
 /** Index flat, named specifications with literal ID assignments. Domain code
     supplies the families and owns validation of each specification's fields. */
 class TypeIndex {
-  public final entries:ReadOnlyArray<TypeEntry>;
-  final index = new Map<String,TypeEntry>();
+  public final entries:Array<TypeEntry>;
+  final index = new Map<String, TypeEntry>();
 
-  public function new(root:Block,families:Array<TypeFamily>) {
+  public function new(root:Block, families:Array<TypeFamily>) {
     final items:Array<TypeEntry> = [];
-    final users = new Map<String,Array<Block>>();
+    final users = new Map<String, Array<Block>>();
     for (spec in root.children) for (family in families) if (spec.kind == family.definition) {
       final assigned:Array<Block> = [];
-      final entry = new TypeEntry(spec,family.instance,assigned);
+      final entry = new TypeEntry(spec, family.instance, assigned);
       items.push(entry);
-      index.set(entry.id,entry);
-      users.set(entry.id,assigned);
+      index.set(entry.id, entry);
+      users.set(entry.id, assigned);
     }
     function visit(block:Block):Void {
       for (family in families) if (family.instance == block.kind) {

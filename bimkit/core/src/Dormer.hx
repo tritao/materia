@@ -1,8 +1,8 @@
 package bimkit.core;
 
-import bimkit.core.RoofTrim.RoofPrism;
 import bimkit.core.Roof.ProfilePoint;
 import bimkit.core.RoofOpening.HostPlane;
+import bimkit.core.RoofTrim.RoofPrism;
 
 /** Width runs across the slope. Height is measured at the downhill face
     from the host finish to the underside of the dormer eaves. */
@@ -23,11 +23,12 @@ struct Dormer {
   public final junction:String = "auto";
   public final overhang:Int = 150;
 
-  public function resolveOpening(host:HostPlane,surface:RoofSurface,thickness:Int):Result<RoofOpening,String> {
-    if (!["auto","intersect","box"].contains(junction)) return Err("Choose auto, intersect or box for the dormer junction");
+  public function resolveOpening(host:HostPlane, surface:RoofSurface, thickness:Int):Result<RoofOpening, String> {
+    if (!["auto", "intersect", "box"].contains(junction))
+      return Err("Choose auto, intersect or box for the dormer junction");
     if (overhang < 0 || (overhang > 0 && overhang < 30)) return Err("Use zero or at least 30 mm of dormer overhang");
     if (junction != "box") {
-      final result = new DormerJunction(this,host,thickness).opening(surface);
+      final result = new DormerJunction(this, host, thickness).opening(surface);
       if (junction == "intersect" || result.isOk()) return result;
     }
     return Ok(opening(host));
@@ -35,90 +36,102 @@ struct Dormer {
 
   public function opening(host:HostPlane):RoofOpening {
     final acrossX = Math.abs(host.dy) > Math.abs(host.dx);
-    return new RoofOpening(id,x,y,acrossX ? width : depth,acrossX ? depth : width);
+    return new RoofOpening(id, x, y, acrossX ? width : depth, acrossX ? depth : width);
   }
 
-  public function build(host:HostPlane,thickness:Int,parts:Array<RoofTrim>,cut:RoofOpening):Result<Void,String> {
+  public function build(host:HostPlane, thickness:Int, parts:Array<RoofTrim>, cut:RoofOpening):Result<Void, String> {
     final joined = cut.outline.length > 0;
     final alongX = Math.abs(host.dy) > Math.abs(host.dx);
     final rate = alongX ? host.dy : host.dx;
     if (Math.abs(rate) < 1e-7 || Math.abs(alongX ? host.dx : host.dy) > 1e-7)
       return Err("Place a dormer on a sloping roof face");
-    if (!["gable","shed","flat"].contains(form) || (form != "flat" && (pitch <= 0 || pitch > 200)))
+    if (!["gable", "shed", "flat"].contains(form) || (form != "flat" && (pitch <= 0 || pitch > 200)))
       return Err("Choose gable, shed or flat with a pitched slope between 1 and 200 percent");
     final t = walls.thickness, f = frame.thickness;
     if (t <= 0 || f <= 0 || glass.thickness <= 0 || glass.thickness > t || cover.thickness <= 0
-        || width <= 2*t+2*f+200 || depth <= 2*t || height <= 2*f+300)
+      || width <= 2 * t + 2 * f + 200 || depth <= 2 * t || height <= 2 * f + 300)
       return Err("Increase dormer dimensions to fit the walls and window");
     final slope = Math.abs(rate), sign = rate > 0 ? 1 : -1;
-    final half = width/2;
+    final half = width / 2;
     final centre = alongX ? x : y;
-    final front = (alongX ? y : x)-sign*depth/2;
-    final base = host.z-slope*depth/2;
-    final eave = base+thickness+height;
-    final shed = form == "shed" ? pitch/100 : 0.0;
-    final rise = form == "gable" ? pitch/100*half : 0.0;
-    if (!joined && height+(shed-slope)*depth < 25) return Err("Raise the dormer or shorten its depth to clear the host roof");
-    if (eave+rise+shed*depth+cover.thickness > 2147483647.0) return Err("Dormer exceeds elevation range");
+    final front = (alongX ? y : x) - sign * depth / 2;
+    final base = host.z - slope * depth / 2;
+    final eave = base + thickness + height;
+    final shed = form == "shed" ? pitch / 100 : 0.0;
+    final rise = form == "gable" ? pitch / 100 * half : 0.0;
+    if (!joined && height + (shed - slope) * depth < 25)
+      return Err("Raise the dormer or shorten its depth to clear the host roof");
+    if (eave + rise + shed * depth + cover.thickness > 2147483647.0) return Err("Dormer exceeds elevation range");
 
     // Local u is across the face and v runs uphill from the front.
-    function v(d:Float):Float return front+sign*d;
-    function lengthwise(l:Float,h:Float,a:Float,b:Float,lo:Float,hi:Float,lower:Float,upper:Float):RoofPrism {
-      return new RoofPrism(alongX,centre+l,centre+h,[
-        {u:v(a),z:lo+lower*a},{u:v(b),z:lo+lower*b},
-        {u:v(b),z:hi+upper*b},{u:v(a),z:hi+upper*a}]);
+    function v(d:Float):Float return front + sign * d;
+    function lengthwise(l:Float, h:Float, a:Float, b:Float, lo:Float, hi:Float, lower:Float, upper:Float):RoofPrism {
+      return new RoofPrism(alongX, centre + l, centre + h, [
+        {u: v(a), z: lo + lower * a}, {u: v(b), z: lo + lower * b},
+        {u: v(b), z: hi + upper * b}, {u: v(a), z: hi + upper * a}
+      ]);
     }
-    function transverse(a:Float,b:Float,path:Array<ProfilePoint>):RoofPrism {
-      final points = [for (p in path) {u:centre+p.u,z:p.z}];
-      return new RoofPrism(!alongX,Math.min(v(a),v(b)),Math.max(v(a),v(b)),points);
+    function transverse(a:Float, b:Float, path:Array<ProfilePoint>):RoofPrism {
+      final points = [for (p in path) {u: centre + p.u, z: p.z}];
+      return new RoofPrism(!alongX, Math.min(v(a), v(b)), Math.max(v(a), v(b)), points);
     }
-    function part(suffix:String,name:String,layer:Layer,solids:Array<RoofPrism>):Void {
-      final key = suffix == "" ? id : id+":derived:"+suffix;
-      parts.push(new RoofTrim(key,label+" "+name,layer,new RoofPanels([]),0,solids));
+    function part(suffix:String, name:String, layer:Layer, solids:Array<RoofPrism>):Void {
+      final key = suffix == "" ? id : id + ":derived:" + suffix;
+      parts.push(new RoofTrim(key, label + " " + name, layer, new RoofPanels([]), 0, solids));
     }
 
-    final inner = half-t;
-    final w = inner*0.8;
-    final sill = base+thickness+height*0.2;
-    final head = eave-height*0.12;
-    if (sill <= base+slope*t || head-sill <= 2*f || w <= f)
+    final inner = half - t;
+    final w = inner * 0.8;
+    final sill = base + thickness + height * 0.2;
+    final head = eave - height * 0.12;
+    if (sill <= base + slope * t || head - sill <= 2 * f || w <= f)
       return Err("Increase dormer height for window clearance");
     final shell = [
-      lengthwise(-inner,-w,0,t,base,eave,slope,shed),
-      lengthwise(w,inner,0,t,base,eave,slope,shed),
-      lengthwise(-w,w,0,t,base,sill,slope,0),
-      lengthwise(-w,w,0,t,head,eave,0,shed)];
-    final gable = [{u:-half,z:eave},{u:half,z:eave},{u:0.0,z:eave+rise}];
+      lengthwise(-inner, -w, 0, t, base, eave, slope, shed),
+      lengthwise(w, inner, 0, t, base, eave, slope, shed),
+      lengthwise(-w, w, 0, t, base, sill, slope, 0),
+      lengthwise(-w, w, 0, t, head, eave, 0, shed)
+    ];
+    final gable = [{u: -half, z: eave}, {u: half, z: eave}, {u: 0.0, z: eave + rise}];
     if (joined) {
       if (form == "gable") {
-        final z = eave+rise*t/half;
-        shell.push(transverse(0,t,[{u:-inner,z:eave},{u:inner,z:eave},{u:inner,z:z},
-          {u:0.0,z:eave+rise},{u:-inner,z:z}]));
+        final z = eave + rise * t / half;
+        shell.push(transverse(0, t, [
+          {u: -inner, z: eave},
+          {u: inner, z: eave},
+          {u: inner, z: z},
+          {u: 0.0, z: eave + rise},
+          {u: -inner, z: z}
+        ]));
       }
-      new DormerJunction(this,host,thickness).build(parts,shell);
+      new DormerJunction(this, host, thickness).build(parts, shell);
     } else {
-      shell.push(lengthwise(-half,-inner,0,depth,base,eave,slope,shed));
-      shell.push(lengthwise(inner,half,0,depth,base,eave,slope,shed));
-      shell.push(lengthwise(-inner,inner,depth-t,depth,base,eave,slope,shed));
+      shell.push(lengthwise(-half, -inner, 0, depth, base, eave, slope, shed));
+      shell.push(lengthwise(inner, half, 0, depth, base, eave, slope, shed));
+      shell.push(lengthwise(-inner, inner, depth - t, depth, base, eave, slope, shed));
       final roof:Array<RoofPrism> = [];
       if (form == "gable") {
-        shell.push(transverse(0,t,gable));
-        shell.push(transverse(depth-t,depth,gable));
-        for (side in [-1,1]) {
-          shell.push(transverse(t,depth-t,[{u:side*half,z:eave},{u:side*inner,z:eave},
-            {u:side*inner,z:eave+rise*t/half}]));
+        shell.push(transverse(0, t, gable));
+        shell.push(transverse(depth - t, depth, gable));
+        for (side in [-1, 1]) {
+          shell.push(transverse(t, depth - t, [
+            {u: side * half, z: eave},
+            {u: side * inner, z: eave},
+            {u: side * inner, z: eave + rise * t / half}
+          ]));
         }
-        final path = [{u:-half,z:eave},{u:0.0,z:eave+rise},{u:half,z:eave}];
-        roof.push(transverse(0,depth,Roof.band(path,0,cover.thickness)));
-      } else roof.push(lengthwise(-half,half,0,depth,eave,eave+cover.thickness,shed,shed));
-      part("","walls",walls,shell);
-      part("roof","roof",cover,roof);
+        final path = [{u: -half, z: eave}, {u: 0.0, z: eave + rise}, {u: half, z: eave}];
+        roof.push(transverse(0, depth, Roof.band(path, 0, cover.thickness)));
+      } else roof.push(lengthwise(-half, half, 0, depth, eave, eave + cover.thickness, shed, shed));
+      part("", "walls", walls, shell);
+      part("roof", "roof", cover, roof);
     }
-    part("frame","frame",frame,[
-      lengthwise(-w,f-w,0,t,sill,head,0,0),lengthwise(w-f,w,0,t,sill,head,0,0),
-      lengthwise(f-w,w-f,0,t,sill,sill+f,0,0),lengthwise(f-w,w-f,0,t,head-f,head,0,0)]);
-    final inset = (t-glass.thickness)/2;
-    part("glass","glazing",glass,[lengthwise(f-w,w-f,inset,t-inset,sill+f,head-f,0,0)]);
+    part("frame", "frame", frame, [
+      lengthwise(-w, f - w, 0, t, sill, head, 0, 0), lengthwise(w - f, w, 0, t, sill, head, 0, 0),
+      lengthwise(f - w, w - f, 0, t, sill, sill + f, 0, 0), lengthwise(f - w, w - f, 0, t, head - f, head, 0, 0)
+    ]);
+    final inset = (t - glass.thickness) / 2;
+    part("glass", "glazing", glass, [lengthwise(f - w, w - f, inset, t - inset, sill + f, head - f, 0, 0)]);
     return Ok();
   }
 }

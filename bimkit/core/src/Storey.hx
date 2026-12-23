@@ -26,9 +26,12 @@ struct Storey {
 
   public function horizontalPanels():Array<Slab> return ceilings.length == 0 ? slabs : slabs.concat(ceilings);
 
-  public function openingHosts():Array<{id:String,openings:Array<Opening>}> {
-    final result = [for (wall in walls) {id:wall.id,openings:wall.openings}];
-    for (room in polygons) for (part in room.parts) if (!part.floor) result.push({id:part.start.id,openings:part.openings});
+  public function openingHosts():Array<{id:String, openings:Array<Opening>}> {
+    final result = [for (wall in walls) {id: wall.id, openings: wall.openings}];
+    for (room in polygons) for (part in room.parts) if (!part.floor) result.push({
+      id: part.start.id,
+      openings: part.openings
+    });
     return result;
   }
 

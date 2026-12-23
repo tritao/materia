@@ -71,11 +71,11 @@ class DimensionLock {
     if (enabled && name == "centred" && mm != 0) return Err("Centre the opening first");
     for (l in plan.binding.value.level) if (l.header.id == level.id) for (lock in l.lock)
       if (lock.target == target && lock.header.labels[0] == name) {
-        if (enabled) return Ok(plan);
-        final block = plan.binding.document.byId(try Plan.identity(lock.header));
-        if (block == null) return Err("Missing dimension lock");
-        return Plan.resolve(try plan.binding.restructure([Delete(block)]));
-      }
+      if (enabled) return Ok(plan);
+      final block = plan.binding.document.byId(try Plan.identity(lock.header));
+      if (block == null) return Err("Missing dimension lock");
+      return Plan.resolve(try plan.binding.restructure([Delete(block)]));
+    }
     if (!enabled) return Ok(plan);
     final parent = plan.binding.document.byId(level.id);
     if (parent == null) return Err("Missing storey");
@@ -109,7 +109,8 @@ class DimensionLock {
         seen.set(pair, true);
         final block = plan.binding.document.byId(key);
         final length = block?.field("length");
-        if (length == null || lock.length.amount < 0 || (lock.room != "" && lock.length.amount == 0)) return Err('Invalid lock #$key');
+        if (length == null || lock.length.amount < 0
+          || (lock.room != "" && lock.length.amount == 0)) return Err('Invalid lock #$key');
         switch length.expression {
           case Decimal(_, _):
           default: return Err('Lock #$key needs a literal length');

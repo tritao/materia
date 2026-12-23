@@ -8,25 +8,25 @@ struct SurveyFrame {
 
   public final degrees:Float;
 
-  public function x(e:Float,n:Float):Float {
-    final a = degrees*Math.PI/180;
-    return (e-easting)*Math.cos(a)+(n-northing)*Math.sin(a);
+  public function x(e:Float, n:Float):Float {
+    final a = degrees * Math.PI / 180;
+    return (e - easting) * Math.cos(a) + (n - northing) * Math.sin(a);
   }
 
-  public function y(e:Float,n:Float):Float {
-    final a = degrees*Math.PI/180;
-    return (n-northing)*Math.cos(a)-(e-easting)*Math.sin(a);
+  public function y(e:Float, n:Float):Float {
+    final a = degrees * Math.PI / 180;
+    return (n - northing) * Math.cos(a) - (e - easting) * Math.sin(a);
   }
 
-  public function east(x:Float,y:Float):Float {
-    final a = degrees*Math.PI/180;
-    return easting+x*Math.cos(a)-y*Math.sin(a);
+  public function east(x:Float, y:Float):Float {
+    final a = degrees * Math.PI / 180;
+    return easting + x * Math.cos(a) - y * Math.sin(a);
   }
 
-  public function north(x:Float,y:Float):Float {
-    final a = degrees*Math.PI/180;
-    return northing+x*Math.sin(a)+y*Math.cos(a);
+  public function north(x:Float, y:Float):Float {
+    final a = degrees * Math.PI / 180;
+    return northing + x * Math.sin(a) + y * Math.cos(a);
   }
 
-  public function z(elevation:Float):Float return elevation-datum;
+  public function z(elevation:Float):Float return elevation - datum;
 }

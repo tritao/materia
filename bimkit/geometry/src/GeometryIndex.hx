@@ -8,18 +8,18 @@ class GeometryIndex {
   final keys = new Map<String, String>();
 
   public function new(snapshot:Building) {
-    for (pad in snapshot.pads) keys.set(pad.id,pad.key());
+    for (pad in snapshot.pads) keys.set(pad.id, pad.key());
     final raft = snapshot.raft;
-    if (raft != null) keys.set(raft.id,raft.key());
+    if (raft != null) keys.set(raft.id, raft.key());
     final strip = snapshot.foundation;
-    if (strip != null) keys.set(strip.id,strip.key());
+    if (strip != null) keys.set(strip.id, strip.key());
     for (s in snapshot.stairs) for (group in s.groups) {
       final key = "stair:" + s.shapeKey() + group;
-      prototypes.set(s.spec.id+group, key);
-      keys.set(s.spec.id+group, '$key:${s.spec.x}:${s.spec.y}:${s.bottom}');
+      prototypes.set(s.spec.id + group, key);
+      keys.set(s.spec.id + group, '$key:${s.spec.x}:${s.spec.y}:${s.bottom}');
     }
     for (r in snapshot.roofs) {
-      for (part in r.trim) keys.set(part.id,part.key());
+      for (part in r.trim) keys.set(part.id, part.key());
       final section = "roof:" + r.shapeKey();
       prototypes.set(r.spec.id, section);
       keys.set(r.spec.id, '$section:${r.west}:${r.south}:${r.low}');
@@ -37,8 +37,8 @@ class GeometryIndex {
     for (level in snapshot.storeys) {
       for (part in snapshot.polygonParts(level)) {
         final key = part.key();
-        keys.set(part.id,key);
-        for (o in part.openings) keys.set(o.id,key+":"+o.id);
+        keys.set(part.id, key);
+        for (o in part.openings) keys.set(o.id, key + ":" + o.id);
       }
       final z = level.elevation;
       for (panel in level.slabs) {
@@ -53,7 +53,8 @@ class GeometryIndex {
         final depths = [for (part in bimkit.core.WallLayer.ordered(w)) part.layer.thickness].join("/");
         final attachment = (head?.key ?? "") + ":" + depths;
         if (w.openings.length == 0)
-          prototypes.set(w.id, 'wall:${w.vertical}:${w.assembly.thickness}:${w.span()}:${level.clearHeight}:$attachment');
+          prototypes.set(w.id,
+            'wall:${w.vertical}:${w.assembly.thickness}:${w.span()}:${level.clearHeight}:$attachment');
         final placement = '${w.left()}:${w.bottom()}:$z:${w.vertical}:${w.assembly.thickness}:${w.exteriorPositive}';
         final parts = ['wall:$placement:${w.span()}:${level.clearHeight}:$attachment'];
         for (o in w.openings) {
@@ -64,8 +65,8 @@ class GeometryIndex {
           if (o.lintelHeight > 0 || o.sillThickness > 0)
             keys.set(o.id + ":derived:trim", '$placement:$cut:${o.sillProjection}:${o.inside}');
           if (o.trim != null) {
-            if (o.trim.cased()) keys.set(o.id + ":derived:casing",insert);
-            if (o.trim.threshold != "none") keys.set(o.id + ":derived:threshold",insert);
+            if (o.trim.cased()) keys.set(o.id + ":derived:casing", insert);
+            if (o.trim.threshold != "none") keys.set(o.id + ":derived:threshold", insert);
           }
           parts.push(cut);
         }

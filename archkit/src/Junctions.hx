@@ -2,8 +2,8 @@ package archkit;
 
 import bimkit.core.Wall;
 import bimkit.core.WallNetwork;
-import bimkit.core.WallNetwork.WallJunction;
 import bimkit.core.WallNetwork.WallContact;
+import bimkit.core.WallNetwork.WallJunction;
 
 /** Butt joints on a half-millimetre grid. Offsets are relative to the authored baseline. */
 internal class Junctions {
@@ -17,7 +17,7 @@ internal class Junctions {
         final positive = node.kind == Corner && !w.vertical ? !towardRun : towardRun;
         across = across.max(c.wall.faceDepth(positive));
       }
-      else if (c.wall.id != w.id) straight = true;
+        else if (c.wall.id != w.id) straight = true;
     }
     return switch node.kind {
       case FreeEnd, Straight: 0.0;
@@ -70,7 +70,9 @@ internal class Junctions {
       final b = trim(w, nodes[nodes.length - 1]);
       // Always recheck contact trims, even on retained wall runs.
       final joined = a == w.startTrim && b == w.endTrim ? w : new Wall(w.id, w.label, w.owner, w.face,
-        w.neighbor, w.assembly, w.x, w.y, w.vertical, w.length, w.openings, a, b, w.cabinetRun, w.machining, w.steelPreset, w.exteriorPositive, w.panelBreak, w.backingStuds, w.studOverrides, w.steelRoofHead,w.steelBase,w.fastening,w.bracing,w.bearing,w.steelTrack,w.studSpacing);
+        w.neighbor, w.assembly, w.x, w.y, w.vertical, w.length, w.openings, a, b, w.cabinetRun, w.machining,
+        w.steelPreset, w.exteriorPositive, w.panelBreak, w.backingStuds, w.studOverrides, w.steelRoofHead, w.steelBase,
+        w.fastening, w.bracing, w.bearing, w.steelTrack, w.studSpacing);
       if (joined.span() <= 0) return Err('Junction consumes wall ${w.id}');
       for (o in w.openings) if (o.along < a || o.along + o.width > w.length - b)
         return Err('Opening #${o.id} intersects junction on ${w.id}');

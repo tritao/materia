@@ -10,7 +10,7 @@ import drawingkit.Table;
 class ScheduleTable {
   static function number(value:Float):String return '${Math.fround(value * 1000) / 1000}';
 
-  public static function layout(def:ScheduleInput, result:QuantitySummary):Result<PaperContent,String> {
+  public static function layout(def:ScheduleInput, result:QuantitySummary):Result<PaperContent, String> {
     final columns = Schedules.columns(def);
     final headings = [for (column in columns) switch column {
       case "name": "Material";
@@ -41,11 +41,11 @@ class ScheduleTable {
     final rows:Array<Array<String>> = [];
     for (row in result.rows) {
       final label = row.material == "" ? row.name + " (unlinked)" : row.name;
-      rows.push(cells(row,label,false));
+      rows.push(cells(row, label, false));
     }
     final total = result.total;
     final caption = rows.length == 0 ? "No matches" : total.complete ? "Total" : "Partial mass";
-    final pages = try Table.layout(def.header.labels[0],headings,rows,cells(total,caption,true));
+    final pages = try Table.layout(def.header.labels[0], headings, rows, cells(total, caption, true));
     return Ok(pages[0]);
   }
 }

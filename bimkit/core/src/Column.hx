@@ -14,7 +14,8 @@ class Column {
   public final height:Int;
   public final pad:Null<PadFooting.PadSpec>;
 
-  public function new(id:String, label:String, base:Storey, top:Storey, x:Int, y:Int, width:Int, depth:Int, ?pad:PadFooting.PadSpec) {
+  public function new(id:String, label:String, base:Storey, top:Storey, x:Int, y:Int, width:Int, depth:Int,
+      ?pad:PadFooting.PadSpec) {
     this.pad = pad;
     this.id = id;
     this.label = label;

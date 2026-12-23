@@ -1,5 +1,6 @@
 version = 1
-compat = ["haxe"]
+nullSafety = "strict"
+warningsAsErrors = true
 sourceRoots = ["src"]
 scopeSourceRoots = false
 
@@ -8,3 +9,4 @@ name = "bimkit-geometry-tests"
 
 [dependencies]
 "bimkit.geometry" = { path = ".." }
+"cadkit" = { path = "../../../cadkit" }

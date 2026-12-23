@@ -18,16 +18,16 @@ struct DrivingDimension {
 
   public function desired(driverStation:Float):Float return driverStation + offset;
 
-  public static function ordered(items:Array<DrivingDimension>):Result<Array<DrivingDimension>,String> {
-    final incoming = new Map<String,DrivingDimension>();
+  public static function ordered(items:Array<DrivingDimension>):Result<Array<DrivingDimension>, String> {
+    final incoming = new Map<String, DrivingDimension>();
     for (item in items) {
       final previous = incoming.get(item.target.key);
       if (previous != null)
         return Err('Dimensions #${previous.id} and #${item.id} both drive #${item.target.objectId} ${item.target.feature}');
-      incoming.set(item.target.key,item);
+      incoming.set(item.target.key, item);
     }
     final result:Array<DrivingDimension> = [];
-    final done = new Map<String,Bool>();
+    final done = new Map<String, Bool>();
     for (item in items) {
       final chain:Array<DrivingDimension> = [];
       var step:Null<DrivingDimension> = item;
@@ -40,33 +40,34 @@ struct DrivingDimension {
       chain.reverse();
       for (link in chain) {
         result.push(link);
-        done.set(link.target.key,true);
+        done.set(link.target.key, true);
       }
     }
     return Ok(result);
   }
 
-  public static function editable(plan:Plan,id:String):Bool {
+  public static function editable(plan:Plan, id:String):Bool {
     final field = plan.binding.document.byId(id)?.field("offset");
     if (field == null) return true;
     return switch field.expression {
-      case Decimal(_,_), Negative(Decimal(_,_)): true;
+      case Decimal(_, _), Negative(Decimal(_, _)): true;
       default: false;
     };
   }
 
   /** Materialise an omitted zero without rewriting the surrounding block. */
-  public static function setOffset(plan:Plan,id:String,mm:Float):Result<Plan,String> {
+  public static function setOffset(plan:Plan, id:String, mm:Float):Result<Plan, String> {
     final block = plan.binding.document.byId(id);
-    if (block == null || (block.kind != "openingAlign" && block.kind != "align" && block.kind != "wallDistance")) return Err("Missing dimension");
+    if (block == null || (block.kind != "openingAlign" && block.kind != "align" && block.kind != "wallDistance"))
+      return Err("Missing dimension");
     if (!Math.isFinite(mm) || Math.abs(mm) > 2147483647.0) return Err("Invalid offset");
-    if (!editable(plan,id)) return Err('Edit the formula driving dimension #$id in Source');
+    if (!editable(plan, id)) return Err('Edit the formula driving dimension #$id in Source');
     final field = block.field("offset");
-    if (field != null) return plan.edited(try plan.binding.edit([{field:field,value:Number(mm,"length")}]));
+    if (field != null) return plan.edited(try plan.binding.edit([{field: field, value: Number(mm, "length")}]));
     if (mm == 0) return Ok(plan);
     final at = block.fields[block.fields.length - 1].end;
     final bytes = std.bytes.Bytes.ofString(plan.binding.document.source);
-    final source = bytes.getString(0,at) + ' offset = ${mm}mm' + bytes.getString(at,bytes.length-at);
+    final source = bytes.getString(0, at) + ' offset = ${mm}mm' + bytes.getString(at, bytes.length - at);
     return plan.edited(try Plan.bindSource(source));
   }
 }

@@ -15,57 +15,61 @@ import std.expression.Evaluator;
 /** Translate authored constraints into MachineKit's native assembly graph.
     A root can have a construction pose. A child is driven by its mate alone. */
 class RecipeAssembly {
-  internal static function build(source:RecipeDocument,model:Evaluator):MachineAssembly {
+  internal static function build(source:RecipeDocument, model:Evaluator):MachineAssembly {
     final blocks = source.document.roots[0].children;
-    final poses = new Map<String,AssemblyFrame>();
+    final poses = new Map<String, AssemblyFrame>();
     final assembly = new MachineAssembly();
-    function text(block:Block,key:String):String return switch model.resolve(ComponentContract.path(block) + "." + key).unwrap() {
-      case Text(value): value;
-      default: throw new Exception("Expected text for " + key);
-    };
-    function number(block:Block,key:String):Float return switch model.resolve(ComponentContract.path(block) + "." + key).unwrap() {
-      case Number(value,_): value;
-      default: throw new Exception("Expected quantity for " + key);
-    };
-    function member(block:Block,key:String):String {
-      final id = text(block,key);
+    function text(block:Block,
+        key:String):String return switch model.resolve(ComponentContract.path(block) + "." + key).unwrap() {
+          case Text(value): value;
+          default: throw new Exception("Expected text for " + key);
+        };
+    function number(block:Block,
+        key:String):Float return switch model.resolve(ComponentContract.path(block) + "." + key).unwrap() {
+          case Number(value, _): value;
+          default: throw new Exception("Expected quantity for " + key);
+        };
+    function member(block:Block, key:String):String {
+      final id = text(block, key);
       final target = source.document.byId(id);
-      if (target == null || !source.binding.isMember(target.kind)) throw new RecipeFailure("assembly.member",block.id ?? "","Unknown member #" + id);
+      if (target == null || !source.binding.isMember(target.kind)) throw new RecipeFailure("assembly.member",
+        block.id ?? "", "Unknown member #" + id);
       return id;
     }
     for (block in blocks) if (block.kind == "placement") {
-      final id = member(block,"member");
-      if (poses.exists(id)) throw new RecipeFailure("assembly.placement",block.id ?? "","Duplicate placement for #" + id);
-      final translation = AssemblyFrames.translation(number(block,"x"),number(block,"y"),number(block,"z"));
-      final rotation = AssemblyFrames.axisMotion("revolute",{x:0,y:0,z:1},number(block,"yaw") * Math.PI / 180);
-      poses.set(id,AssemblyFrames.compose(translation,rotation));
+      final id = member(block, "member");
+      if (poses.exists(id)) throw new RecipeFailure("assembly.placement", block.id ?? "",
+        "Duplicate placement for #" + id);
+      final translation = AssemblyFrames.translation(number(block, "x"), number(block, "y"), number(block, "z"));
+      final rotation = AssemblyFrames.axisMotion("revolute", {x: 0, y: 0, z: 1}, number(block, "yaw") * Math.PI / 180);
+      poses.set(id, AssemblyFrames.compose(translation, rotation));
     }
     for (block in blocks) if (source.binding.isMember(block.kind)) {
       final id = block.id ?? throw new Exception("Missing member ID");
-      assembly.addComponent(id,source.createComponent(id),poses.get(id));
+      assembly.addComponent(id, source.createComponent(id), poses.get(id));
     }
-    final driven = new Map<String,Bool>();
+    final driven = new Map<String, Bool>();
     for (block in blocks) if (block.kind == "fixedMate") {
-      final child = member(block,"child");
+      final child = member(block, "child");
       final id = block.id ?? throw new Exception("Missing mate ID");
       if (poses.exists(child) || driven.exists(child))
-        throw new RecipeFailure("assembly.driver",id,"Conflicting constraints on #" + child);
-      driven.set(child,true);
-      final parent = member(block,"parent");
+        throw new RecipeFailure("assembly.driver", id, "Conflicting constraints on #" + child);
+      driven.set(child, true);
+      final parent = member(block, "parent");
       try {
-        assembly.addMate(id,"fixed",parent,text(block,"parentConnector"),child,text(block,"childConnector"));
-      } catch (error:Dynamic) {
-        throw new RecipeFailure("assembly.mate",id,'${error}');
+        assembly.addMate(id, "fixed", parent, text(block, "parentConnector"), child, text(block, "childConnector"));
+      } catch (error:Exception) {
+        throw new RecipeFailure("assembly.mate", id, error.message);
       }
     }
     return assembly;
   }
 
-  internal static function validate(validation:AssemblyValidation,assembly:MachineAssembly,
-      issues:Null<Array<ComponentDiagnostic>>):Result<Void,String> {
+  internal static function validate(validation:AssemblyValidation, assembly:MachineAssembly,
+      issues:Null<Array<ComponentDiagnostic>>):Result<Void, String> {
     final errors:Array<String> = [];
     for (item in validation.check(assembly).items) {
-      final diagnostic = new ComponentDiagnostic(item.code,item.subject,item.message,
+      final diagnostic = new ComponentDiagnostic(item.code, item.subject, item.message,
         item.severity == Warning ? Warning : Error);
       if (issues != null) issues.push(diagnostic);
       if (diagnostic.severity == Error) errors.push(diagnostic.describe());
@@ -73,21 +77,22 @@ class RecipeAssembly {
     return errors.length == 0 ? Ok() : Err(errors.join("\n"));
   }
 
-  internal static function write(cad:Document,assembly:MachineAssembly):Void {
+  internal static function write(cad:Document, assembly:MachineAssembly):Void {
     final solved = assembly.solvedPoses();
-    MachineAssemblyDocuments.defineAssembly(cad,assembly);
+    MachineAssemblyDocuments.defineAssembly(cad, assembly);
     // Publish solved placements together, with one dependency traversal.
     final transaction = cad.beginTransaction();
     try {
       cad.batchInvalidations(() -> {
         for (element in cad.allElements()) if (element.kind == "instance") {
-          final property = element.property(RecipeDocument.occurrenceProperty) ?? throw new Exception("Missing member identity");
+          final property = element.property(RecipeDocument.occurrenceProperty)
+            ?? throw new Exception("Missing member identity");
           final id:String = cast property.value;
           final pose = solved.get(id) ?? throw new Exception("Missing pose for #" + id);
           element.setPlacement(PlacementFrames.fromAssemblyFrame(pose));
         }
       });
-    } catch (error:Dynamic) {
+    } catch (error:Exception) {
       transaction.cancel();
       throw error;
     }

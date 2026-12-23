@@ -38,17 +38,23 @@ class Perimeter {
         case North: 2;
         case West: 3;
       };
-      final p = {x:edge.x1, y:edge.y1}, q = {x:edge.x2, y:edge.y2};
+      final p = {x: edge.x1, y: edge.y1}, q = {x: edge.x2, y: edge.y2};
       if (direction % 2 == 0 ? p.x >= q.x || p.y != q.y : p.y >= q.y || p.x != q.x)
         return Err("Invalid exposed boundary on " + edge.owner);
-      final run:Run = {a:direction < 2 ? p : q, b:direction < 2 ? q : p,
-        direction:direction, source:edge, used:false};
+      final run:Run = {
+        a: direction < 2 ? p : q,
+        b: direction < 2 ? q : p,
+        direction: direction,
+        source: edge,
+        used: false
+      };
       runs.push(run);
       final id = key(run.a);
       final list = starts.get(id);
-      if (list == null) starts.set(id, [run]); else list.push(run);
+      if (list == null) starts.set(id, [run]);
+      else list.push(run);
     }
-    runs.sort((a,b) -> a.a.x != b.a.x ? std.Comparison.compare(a.a.x, b.a.x)
+    runs.sort((a, b) -> a.a.x != b.a.x ? std.Comparison.compare(a.a.x, b.a.x)
       : a.a.y != b.a.y ? std.Comparison.compare(a.a.y, b.a.y) : a.direction - b.direction);
     final loops:Array<Perimeter> = [];
     for (first in runs) if (!first.used) {
