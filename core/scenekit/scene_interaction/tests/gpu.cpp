@@ -1,6 +1,7 @@
 #include "nativekit.h"
 #include "nativekit_scene_interaction.hpp"
 #include "nativekit_window.h"
+#include "render_thread.h"
 
 #include "scene_internal.hpp"
 
@@ -34,6 +35,7 @@ int main() {
     nk_init_options init{};
     init.struct_size = sizeof(init);
     init.api_version = NK_API_VERSION;
+    init.render_thread = nkscene_test_render_thread();
     if (nk_init(&init) != NK_OK)
         return 1;
 

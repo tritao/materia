@@ -35,7 +35,8 @@ if(NK_BUILD_TESTS)
             add_executable(nativekit_scene_interaction_gpu_tests tests/gpu.cpp)
             target_compile_features(nativekit_scene_interaction_gpu_tests PRIVATE cxx_std_20)
             target_include_directories(nativekit_scene_interaction_gpu_tests PRIVATE
-                "${CMAKE_CURRENT_SOURCE_DIR}/../scene/src")
+                "${CMAKE_CURRENT_SOURCE_DIR}/../scene/src"
+                "${CMAKE_CURRENT_SOURCE_DIR}/../scene_render/tests")
             target_link_libraries(nativekit_scene_interaction_gpu_tests PRIVATE
                 NativeKit::scene_interaction NativeKit::scene_render NativeKit::scene
                 NativeKit::gpu NativeKit::nativekit)
