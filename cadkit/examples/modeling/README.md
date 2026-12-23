@@ -115,7 +115,7 @@ dimensions, direct bound-feature edits, failed-builder cleanup, and persistence.
 
 ## Open the generated assembly in Materia
 
-`materia.project.toml` points to the Haxeon package and names a viewport
+`materia.project.hxd` points to the Haxeon package and names a viewport
 entrypoint. Materia compiles that entrypoint as a separate program, which builds
 the B-rep components with CadKit and writes a versioned scene artifact. The
 artifact declares metres per coordinate and stable IDs for all 13 components.
@@ -177,7 +177,7 @@ Build the app once, then launch the built app with:
 
 ```sh
 ./haxeon/scripts/haxeon build --project=app/haxeon.toml
-./app/run-built.sh --project=./cadkit/examples/modeling/materia.project.toml
+./app/run-built.sh --project=./cadkit/examples/modeling/materia.project.hxd
 ```
 
 `run-built.sh` accepts the normal Materia arguments and skips rebuilding the
@@ -204,6 +204,6 @@ It builds the suite once and runs every case from its launch plan (`--launch-pla
 It records each case's time and peak memory in `app/tests/project-source/build/timings.json` to schedule the next
 run, and each case's log in `app/tests/project-source/build/logs`.
 
-The same `materia.project.toml` structure can later select other entrypoint
+The same `materia.project.hxd` structure can later select other entrypoint
 kinds, such as a robot simulation, while each runtime continues to use its own
 Haxeon package manifest.

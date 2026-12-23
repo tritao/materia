@@ -1,19 +1,23 @@
 package projectkit.authoring;
 
 import projectkit.authoring.ProjectModel.DocumentKind;
+import projectkit.authoring.ProjectModel.ProjectEntry;
+import projectkit.authoring.ProjectModel.ProjectGenerator;
 import projectkit.authoring.ProjectModel.ProjectLink;
+import projectkit.authoring.ProjectModel.ProjectUiExtension;
+import projectkit.authoring.ProjectModel.ProjectVariant;
 import std.document.Block;
 import std.document.Document;
 import std.expression.Context;
+import std.expression.Evaluator;
 import std.schema.Schema;
 
 /** Only literal project metadata is accepted. No file reads, evaluation of user code or generator launch. */
 class ProjectReader {
-  static final schema = Schema.parse(Embed.text("../documents.schema.hxd")).unwrap();
+  static final schema = Schema.parse(Embed.text("../project.schema.hxd")).unwrap();
 
   public static function parse(path:String, source:String):Result<ProjectModel, String> {
-    if (path.endsWith(".project.toml")) return ProjectToml.parse(source).mapErr(e -> path + ": " + e);
-    if (!path.endsWith(".project.hxd")) return Err("Expected .project.hxd or .project.toml: " + path);
+    if (!path.endsWith(".project.hxd")) return Err("Expected .project.hxd: " + path);
     return parseHxd(source).mapErr(e -> path + ": " + e);
   }
 
@@ -25,22 +29,25 @@ class ProjectReader {
   public static function fromDocument(doc:Document):Result<ProjectModel, String> {
     if (doc.roots.length != 1 || doc.roots[0].kind != "project") return Err("Expected one project block");
     final project = doc.roots[0];
-    if (project.field("root") == null && !project.children.exists(child -> child.kind == "document")) {
-      final generator = try ProjectManifest.fromDocument(doc);
-      return Ok(generator.project);
-    }
-    if (project.field("root") == null) return Err("Missing root document ID");
-    if (project.children.length == 0) return Err("Expected at least one document");
     for (block in [project].concat(project.children)) {
       for (label in block.labels) if (label.trim() == "") return Err('Empty label at byte ${block.start}');
       for (field in block.fields) switch field.expression {
-        case Text(_), Decimal(_, ""):
+        case Text(_), Boolean(_), Decimal(_, ""):
+        case Items(values):
+          for (item in values) if (!item.match(Text(_))) return Err('Expected literal strings in ${field.name}');
         default: return Err('Expected literal ${field.name} at byte ${field.start}');
       }
     }
-    final model = try schema.validate(doc, new Context(),
-      block -> block == project ? "project" : "document.id_" + (block.id ?? "missing_" + block.start));
+    final model = try schema.validate(doc, new Context(), path);
     if (!(try model.resolve("project.version")).match(Number(1, ""))) return Err("Unsupported project version");
+    if (project.field("root") == null && !project.children.exists(child -> child.kind == "document"))
+      return generator(project, model);
+    if (project.field("root") == null) return Err("Missing root document ID");
+    if (project.children.length == 0) return Err("Expected at least one document");
+    for (field in project.fields) if (field.name != "version" && field.name != "root")
+      return Err('Unexpected ${field.name} in a document project');
+    for (child in project.children) if (child.kind != "document")
+      return Err('Unexpected ${child.kind} in a document project');
     final rootId = try literal(project, "root");
     final paths = new Map<String, String>();
     final documents:Array<ProjectLink> = [];
@@ -68,6 +75,84 @@ class ProjectReader {
     final root = documents.find(link -> link.id == rootId);
     if (root == null) return Err('Unknown root document "$rootId"');
     return Ok(new ProjectModel(project.labels[0], Documents(root, documents)));
+  }
+
+  static function path(block:Block):String {
+    return switch block.kind {
+      case "project", "uiExtension": block.kind;
+      case "document": "document.id_" + (block.id ?? "missing_" + block.start);
+      default: block.kind + "." + block.labels[0];
+    };
+  }
+
+  static function strings(block:Block, key:String):Result<Array<String>, String> {
+    final result:Array<String> = [];
+    if (block.field(key) == null) return Ok(result);
+    switch block.field(key)?.expression {
+      case Items(values):
+        for (item in values) switch item {
+          case Text(value) if (value.trim() != ""): result.push(value);
+          default: return Err("Invalid string in " + key);
+        }
+      default: return Err("Expected a list for " + key);
+    }
+    return Ok(result);
+  }
+
+  static function generator(root:Block, model:Evaluator):Result<ProjectModel, String> {
+    final entries:Array<ProjectEntry> = [];
+    final variants:Array<ProjectVariant> = [];
+    var extension:Null<ProjectUiExtension> = null;
+    for (block in root.children) {
+      final prefix = path(block) + ".";
+      switch block.kind {
+        case "entrypoint":
+          final cache = (try model.resolve(prefix + "cache")).match(Boolean(true));
+          entries.push({
+            id: block.labels[0],
+            module: try literal(block, "module"),
+            method: try literal(block, "function"),
+            cache: cache,
+            documentInput: (try model.resolve(prefix + "documentInput")).match(Boolean(true)),
+            reconcilesSavedRecipe: (try model.resolve(prefix + "reconcilesSavedRecipe")).match(Boolean(true))
+          });
+        case "variant":
+          final kind = switch try model.resolve(prefix + "kind") {
+            case Text(value): value;
+            default: return Err("Invalid variant kind");
+          };
+          variants.push({
+            id: block.labels[0],
+            label: try literal(block, "label"),
+            entrypoint: try literal(block, "entrypoint"),
+            kind: kind,
+            summary: try literal(block, "summary")
+          });
+        case "uiExtension":
+          extension = {
+            kind: try literal(block, "kind"),
+            protocol: try literal(block, "protocol"),
+            manifest: try literal(block, "manifest"),
+            command: try literal(block, "command")
+          };
+        default: return Err("Unexpected " + block.kind);
+      }
+    }
+    return ProjectModel.generator(root.labels[0], {
+      manifest: try literal(root, "manifest"), defaultEntrypoint: try literal(root, "defaultEntrypoint"),
+      defaultVariant: root.field("defaultVariant") == null ? null : try literal(root, "defaultVariant"),
+      entrypoints: entries, variants: variants, dynamicParts: try strings(root, "dynamicParts"),
+      robotMotions: root.field("robotMotions") == null ? null : try literal(root, "robotMotions"),
+      uiExtension: extension
+    });
+  }
+
+  public static function parseGenerator(source:String):Result<ProjectGenerator, String> {
+    final project = try parseHxd(source);
+    return switch project.content {
+      case Generator(build): Ok(build);
+      case Documents(_, _): Err("Expected a generator project, found a document project");
+    };
   }
 
   static function literal(block:Block, key:String):Result<String, String> {

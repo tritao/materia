@@ -1,0 +1,83 @@
+project "Mill" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "small"
+  defaultVariant = "small"
+
+  entrypoint "small" {
+    module = "MillProject"
+    function = "small"
+    cache = true
+  }
+
+  entrypoint "compact-vmc" {
+    module = "MillProject"
+    function = "large"
+    cache = true
+  }
+
+  entrypoint "drill-tap" {
+    module = "DrillTapScene"
+    function = "scene"
+    cache = true
+  }
+
+  entrypoint "spindle-drive" {
+    module = "MillMotorStudy"
+    function = "preview"
+    documentInput = true
+    reconcilesSavedRecipe = true
+    cache = true
+  }
+
+  entrypoint "small-base-mold" {
+    module = "MillProject"
+    function = "baseMold"
+    cache = true
+  }
+
+  entrypoint "small-column-mold" {
+    module = "MillProject"
+    function = "columnMold"
+    cache = true
+  }
+
+  variant "small" {
+    label = "Small"
+    entrypoint = "small"
+    summary = "250 × 160 × 250 mm. Complete mechanical mill with selected Y drive and shared spindle. Includes the shared bearing-block machining mission (kinematic preview)."
+  }
+
+  variant "compact-vmc" {
+    label = "Compact VMC"
+    entrypoint = "compact-vmc"
+    summary = "400 × 300 × 380 mm. Shared ribbed cross-slide and T-slot table with HG25 guides, complete Z and spindle. XY drives and sizing remain pending. Includes the bearing-block machining mission (kinematic preview)."
+  }
+
+  variant "drill-tap" {
+    label = "Drill-tap VMC"
+    entrypoint = "drill-tap"
+    summary = "Compact VMC frame with the Z stack set by a 180-class 4th axis, direct BT30 spindle, SFS drives and turret; runs Op 1 of the reference housing, indexing A (DRILL_TAP_PLAN.md)."
+  }
+
+  variant "spindle-drive" {
+    label = "Spindle drive study"
+    entrypoint = "spindle-drive"
+    kind = "study"
+    summary = "Editable Leadshine spindle-drive study on the reference mill."
+  }
+
+  variant "small-base-mold" {
+    label = "Small — Base mold"
+    entrypoint = "small-base-mold"
+    kind = "study"
+    summary = "Small mill base mold generated from the source configuration, with installed, as-poured and lifting views. Qualification remains pending."
+  }
+
+  variant "small-column-mold" {
+    label = "Small — Column mold"
+    entrypoint = "small-column-mold"
+    kind = "study"
+    summary = "Small mill column mold generated from the source configuration, with installed, as-poured and lifting views. Qualification remains pending."
+  }
+}

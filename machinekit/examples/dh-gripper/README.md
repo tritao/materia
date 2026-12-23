@@ -10,7 +10,7 @@ python3 machinekit/examples/dh-gripper/prepare-reference.py
 ./app/run-built.sh --project="$PWD/machinekit/examples/dh-gripper/build/pgc-140-50.mtrg" --perspective
 ```
 
-The example also provides `materia.project.toml` with the `gripper` preview entrypoint.
+The example also provides `materia.project.hxd` with the `gripper` preview entrypoint.
 
 Source: [DH Robotics Türkiye download center](https://dh-robotics-tr.com/indirme-merkezi),
 STEP Modeli (PGC-140-50), `f47f5d03ad.step`. STEP header identifies
@@ -236,7 +236,7 @@ Build and inspect:
 
 Materia entrypoint `dual` is also available in this directory's project. The tending
 folder exposes the same isolated reference through
-`materia.electric-tool.project.toml`. The active pneumatic mission and its reach
+`materia.electric-tool.project.hxd`. The active pneumatic mission and its reach
 certificate are separate; this reference does not replace them.
 
 The build checks all 121 sampled pairs of jaw positions across the 26–76 mm gap,

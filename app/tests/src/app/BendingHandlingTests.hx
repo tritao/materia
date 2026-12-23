@@ -11,7 +11,7 @@ import std.fs.Path;
 class BendingHandlingTests {
   public static function main():Void {
     var root = Files.workingDirectory().toString();
-    while (!Files.metadata(root + "/machinekit/examples/press-brake/materia.handling.project.toml").isOk()) {
+    while (!Files.metadata(root + "/machinekit/examples/press-brake/materia.handling.project.hxd").isOk()) {
       var parent = ({var _p = Path.of(root).parent();
       _p == null ? "" : _p.toString();
       });
@@ -27,7 +27,7 @@ class BendingHandlingTests {
 
   /** No access overrides: every observation comes from a public application or runtime surface. */
   public static function run(root:String, check:Bool->String->Void):Void {
-    var manifest = root + "/machinekit/examples/press-brake/materia.handling.project.toml";
+    var manifest = root + "/machinekit/examples/press-brake/materia.handling.project.hxd";
     var generated = MateriaProjectRunner.loadProject(manifest);
     var project = new ProjectDocumentSession(null, false), simulation = new ApplicationSimulation(new RobotWorld());
     try {

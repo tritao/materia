@@ -1,0 +1,12 @@
+project "Machine tending controllers" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "cell"
+  dynamicParts = ["infeed/blank-0-0", "infeed/blank-0-1", "infeed/blank-0-2", "infeed/blank-1-0", "infeed/blank-1-1", "infeed/blank-1-2"]
+
+  entrypoint "cell" {
+    module = "TendingControllers"
+    function = "preview"
+    cache = true
+  }
+}

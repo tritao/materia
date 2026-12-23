@@ -7,7 +7,7 @@ import robotkit.world.RobotWorld;
 class RobotOnlyRecoveryTests {
   public static function run(root:String):Void {
     var manifest =
-      std.fs.Files.canonical(root + "/machinekit/examples/cobot-arm/materia.project.toml").unwrap().toString();
+      std.fs.Files.canonical(root + "/machinekit/examples/cobot-arm/materia.project.hxd").unwrap().toString();
     for (backend in [ApplicationSimulation.MUJOCO, ApplicationSimulation.DETERMINISTIC]) {
       var generated = MateriaProjectRunner.loadProject(manifest);
       // Keep this control regression independent of the demonstration arm's motion route.

@@ -1,0 +1,12 @@
+project "Robot arm on a linear track" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "cell"
+  dynamicParts = ["workpiece"]
+
+  entrypoint "cell" {
+    module = "TrackArmPreview"
+    function = "cell"
+    cache = true
+  }
+}

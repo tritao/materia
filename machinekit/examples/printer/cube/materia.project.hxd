@@ -1,0 +1,11 @@
+project "CoreXY 3D printer, calibration cube" {
+  version = 1
+  manifest = "../haxeon.toml"
+  defaultEntrypoint = "cube"
+
+  entrypoint "cube" {
+    module = "CoreXyPrinterPreview"
+    function = "cube"
+    cache = true
+  }
+}

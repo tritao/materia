@@ -1,0 +1,12 @@
+project "Six-axis robot arm" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "arm"
+  dynamicParts = ["workpiece"]
+
+  entrypoint "arm" {
+    module = "RobotArmPreview"
+    function = "arm"
+    cache = true
+  }
+}

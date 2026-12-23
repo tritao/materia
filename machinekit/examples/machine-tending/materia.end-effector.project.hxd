@@ -1,0 +1,11 @@
+project "Machine tending end effector" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "tool"
+
+  entrypoint "tool" {
+    module = "TendingEndEffectorPreview"
+    function = "preview"
+    cache = true
+  }
+}

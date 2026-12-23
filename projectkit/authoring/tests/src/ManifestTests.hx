@@ -1,15 +1,15 @@
-import projectkit.authoring.ProjectManifest;
+import projectkit.authoring.ProjectReader;
+import std.document.Document;
 import std.test.Expect;
-import std.toml.Toml;
 
-final fixture = Embed.text("../linear-module.project.hxd");
+final fixture = Embed.text("../../../../machinekit/examples/linear-module/materia.project.hxd");
 
 @:test function matchesLinearModule():Void {
-  final expected =
-    Toml.parse(Embed.text("../../../../machinekit/examples/linear-module/materia.project.toml")).unwrap();
-  final manifest = ProjectManifest.parse(fixture).unwrap();
-  Expect.equal(manifest.document.source, fixture);
-  Expect.equal(Toml.stringify(manifest.toTable()), Toml.stringify(expected));
+  final manifest = ProjectReader.parseGenerator(fixture).unwrap();
+  Expect.equal(manifest.entrypoints.length, 2);
+  Expect.equal(manifest.entrypoints[1].method, "hobberY");
+  Expect.equal(manifest.defaultEntrypoint, "standard");
+  Expect.that(manifest.defaultVariant == "standard" && manifest.entrypoints[0].cache);
 }
 
 @:test function invalidLinks():Void {
@@ -23,7 +23,7 @@ final fixture = Embed.text("../linear-module.project.hxd");
     fixture.replace('cache = true', 'cache = dangerous()'),
     fixture.replace('cache = true', 'extra = true'),
     fixture.replace('project "Screw linear module v2"', 'project')
-  ]) Expect.that(ProjectManifest.parse(source).isErr());
+  ]) Expect.that(ProjectReader.parseGenerator(source).isErr());
 }
 
 @:test function noImplicitCacheOrVariants():Void {
@@ -34,26 +34,22 @@ final fixture = Embed.text("../linear-module.project.hxd");
     defaultEntrypoint = "preview"
     entrypoint "preview" { module = "parts.Preview" function = "build" }
   }';
-  final record = ProjectManifest.parse(source).unwrap().toTable();
-  Expect.that(!record.has("variants") && !record.has("defaultVariant"));
-  Expect.that(record.table("entrypoints")?.table("preview")?.has("cache") == false);
-  Expect.that(ProjectManifest.parse(source.replace("parts.Preview", "parts..Preview")).isErr());
-  Expect.that(ProjectManifest.parse(source.replace('"build"', '"build()"')).isErr());
+  final record = ProjectReader.parseGenerator(source).unwrap();
+  Expect.that(record.variants.length == 0 && record.defaultVariant == null);
+  Expect.that(!record.entrypoints[0].cache);
+  Expect.that(ProjectReader.parseGenerator(source.replace("parts.Preview", "parts..Preview")).isErr());
+  Expect.that(ProjectReader.parseGenerator(source.replace('"build"', '"build()"')).isErr());
 }
 
 @:test function sourceEditPreservesLinksAndComments():Void {
   final source = '// Workshop study\n' + fixture;
-  final original = ProjectManifest.parse(source).unwrap();
-  final variant = original.document.roots[0].children.find(b -> b.kind == "variant" && b.labels[0] == "hobber-y")
+  final original = Document.parse(source).unwrap();
+  final variant = original.roots[0].children.find(b -> b.kind == "variant" && b.labels[0] == "hobber-y")
     ?? throw new Exception("Missing fixture variant");
   final label = variant.field("label") ?? throw new Exception("Missing fixture label");
-  final next = original.document.edit([{field: label, text: '"Extended"'}]).unwrap();
-  final updated = ProjectManifest.parse(next.source).unwrap();
-  Expect.equal(updated.document.source, source.replace('"Hobber Y v2 (30 mm)"', '"Extended"'));
-  final variants = updated.toTable().array("variants") ?? throw new Exception("Missing variants");
-  Expect.that(switch variants[1] {
-    case Table(t): t.string("entrypoint") == "hobber-y";
-    default: false;
-  });
-  Expect.equal(original.document.source, source);
+  final next = original.edit([{field: label, text: '"Extended"'}]).unwrap();
+  final updated = ProjectReader.parseGenerator(next.source).unwrap();
+  Expect.equal(next.source, source.replace('"Hobber Y v2 (30 mm)"', '"Extended"'));
+  Expect.equal(updated.variants[1].entrypoint, "hobber-y");
+  Expect.equal(original.source, source);
 }

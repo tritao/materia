@@ -15,7 +15,6 @@ class ProjectModel {
   static final validId = std.regex.Regex.compile("[A-Za-z0-9_][A-Za-z0-9_-]*").unwrap();
   static final identifier = std.regex.Regex.compile("[A-Za-z_][A-Za-z0-9_]*").unwrap();
 
-  /** The link and identifier rules are shared by both generator syntaxes. */
   internal static function generator(name:String, build:ProjectGenerator):Result<ProjectModel, String> {
     final entries = new Map<String, Bool>();
     for (entry in build.entrypoints) {
@@ -78,8 +77,7 @@ typedef ProjectEntry = {
   final id:String;
   final module:String;
   final method:String;
-  /** Null disables caching. An empty list opts into the default inputs. */
-  final cacheInputs:Null<Array<String>>;
+  final cache:Bool;
   final documentInput:Bool;
   final reconcilesSavedRecipe:Bool;
 }

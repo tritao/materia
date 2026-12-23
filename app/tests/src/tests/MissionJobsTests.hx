@@ -12,10 +12,6 @@ import haxeon.ui.LayoutFrame;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.widgets.text.Text;
 import materia.project.CanonicalJson;
-import std.toml.Toml;
-import std.toml.TomlField;
-import std.toml.TomlTable;
-import std.toml.TomlValue;
 
 @:access(app.Main.ReferenceEditorApp) class MissionJobsTests {
   static function check(value:Bool, message:String):Void {
@@ -39,10 +35,10 @@ import std.toml.TomlValue;
   }
 
   static function run():Void {
-    var manifest = app.RepositoryFiles.resolve("machinekit/examples/robot-welder/materia.project.toml");
+    var manifest = app.RepositoryFiles.resolve("machinekit/examples/robot-welder/materia.project.hxd");
     var manifestText = std.fs.Files.readText(manifest).unwrap();
-    var root = Toml.parse(manifestText).unwrap();
-    var jobs = ProjectVariants.decode(root);
+    var root = ProjectVariants.parse(manifestText);
+    var jobs = root.variants;
     check(jobs.length == 5, "one welding project exposes five jobs");
     check(ProjectVariants.entrypoint(root, null) == "cell", "default job preserves the full weldment");
     for (id in [
@@ -60,29 +56,26 @@ import std.toml.TomlValue;
         default:
           throw "Not a project";
       };
-      check(source == "machinekit/examples/robot-welder/materia.project.toml", "presets share one source");
+      check(source == "machinekit/examples/robot-welder/materia.project.hxd", "presets share one source");
       var requirement = ProjectSourceLoader.executionRequirement(source, entry.variantId);
       check(requirement.entrypoint == ProjectVariants.entrypoint(root, entry.variantId),
         "loader selects the requested entrypoint");
     }
     refuses(() -> ProjectVariants.selected(root, "missing"));
-    refuses(() -> ProjectVariants.decode(Toml.parse(manifestText
-      + '\n[[variants]]\nid = "complete"\nlabel = "Dup"\nsummary = "Dup"\nkind = "configuration"\nentrypoint = "cell"\n')
-      .unwrap()));
-    check(ProjectVariants.decode(TomlTable.of([])).length == 0, "projects need no variants");
-    check(ProjectVariants.entrypoint(Toml.parse('defaultEntrypoint = "plain"\n').unwrap(), null) == "plain",
+    refuses(() -> ProjectVariants.parse(manifestText.replace('version = 1',
+      'version = 1 variant "complete" { label = "Dup" entrypoint = "cell" summary = "Dup" }')));
+    final plain =
+      ProjectVariants.parse('project "Example" { version = 1 manifest = "haxeon.toml" defaultEntrypoint = "preview" entrypoint "preview" { module = "Preview" function = "preview" } }');
+    check(plain.variants.length == 0, "projects need no variants");
+    check(ProjectVariants.entrypoint(plain, null) == "preview",
       "a project without variants opens its default entrypoint");
 
     var directory = "build/mission-jobs-" + std.random.Random.fromEntropy().int(100000000);
     std.fs.Files.createDirectory(directory).unwrap();
     // A source that can be inspected but cannot build exercises replacement failure without invoking a compiler.
-    var brokenFields = [for (f in root) if (f.name != "build") f];
-    brokenFields.push(new TomlField("build", TomlValue.Table(TomlTable.of([
-      new TomlField("system", TomlValue.String("haxeon")),
-      new TomlField("manifest", TomlValue.String("missing-haxeon.toml"))
-    ]))));
-    var source = directory + "/materia.project.toml";
-    std.fs.Files.writeText(source, Toml.stringify(TomlTable.of(brokenFields))).unwrap();
+    var source = directory + "/materia.project.hxd";
+    std.fs.Files.writeText(source,
+      manifestText.replace('manifest = "haxeon.toml"', 'manifest = "missing-haxeon.toml"')).unwrap();
     var fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
     var editor = new ReferenceEditorApp(fonts, directory + "/workspace.json", null, null, null, null, null, null, true);

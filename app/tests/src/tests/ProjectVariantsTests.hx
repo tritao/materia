@@ -10,8 +10,6 @@ import cadkit.parametric.DocumentCodec;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.widgets.text.Text;
 import materia.project.SceneArtifact;
-import std.toml.Toml;
-import std.toml.TomlTable;
 
 @:access(app.Main.ReferenceEditorApp) class ProjectVariantsTests {
   static function check(ok:Bool, label:String):Void {
@@ -33,46 +31,45 @@ import std.toml.TomlTable;
     }
   }
   static function run():Void {
-    var source = app.RepositoryFiles.resolve("app/tests/fixtures/project-variants/materia.project.toml");
+    var source = app.RepositoryFiles.resolve("app/tests/fixtures/project-variants/materia.project.hxd");
     var sourceText = std.fs.Files.readText(source).unwrap();
-    var root:TomlTable = Toml.parse(sourceText).unwrap();
-    check(ProjectVariants.decode(root).length == 4, "variants decode with legacy scene compatibility");
-    check(ProjectVariants.decode(root).filter(v -> v.id == "demo")[0].kind == "configuration",
-      "legacy demo scenes migrate to configurations");
+    var root = ProjectVariants.parse(sourceText);
+    check(root.variants.length == 4, "all fixture variants decode");
+    check(root.variants.filter(v -> v.id == "demo")[0].kind == "configuration",
+      "variants default to configurations");
     check(ProjectVariants.entrypoint(root, null) == "small", "default variant resolves");
     check(ProjectSourceLoader.executionRequirement(source, "large").entrypoint == "large",
       "loader resolves variant independently of missions");
     rejects(() -> ProjectVariants.selected(root, "unknown"), "unknown variant rejected");
-    rejects(() -> ProjectVariants.decode(Toml.parse('jobs = []\n' + sourceText).unwrap()),
-      "ambiguous old/new schemas rejected");
-    rejects(() -> ProjectVariants.decode(Toml.parse(sourceText.replace('kind = "configuration"', 'kind = "mission"'))
-      .unwrap()), "runtime mission is not a scene variant kind");
-    rejects(() -> ProjectVariants.decode(Toml.parse(sourceText
-      + '\n[[variants]]\nid = "small"\nlabel = "small"\nkind = "configuration"\nentrypoint = "small"\nsummary = "Dup"\n')
-      .unwrap()), "duplicate variants rejected");
-    rejects(() -> ProjectVariants.decode(Toml.parse(sourceText.replace('defaultVariant = "small"',
-      'defaultVariant = "missing"')).unwrap()), "missing default rejected");
-    rejects(() -> ProjectVariants.decode(Toml.parse(sourceText.replace('entrypoint = "small"',
-      'entrypoint = "missing"')).unwrap()), "missing entrypoint rejected");
-    check(ProjectVariants.entrypoint(Toml.parse('defaultEntrypoint = "old"\n').unwrap(), null) == "old",
+    rejects(() -> ProjectVariants.parse(sourceText.replace('version = 1', 'version = 1 jobs = []')),
+      "unknown fields rejected");
+    rejects(() -> ProjectVariants.parse(sourceText.replace('kind = "study"', 'kind = "mission"')),
+      "runtime mission is not a scene variant kind");
+    rejects(() -> ProjectVariants.parse(sourceText.replace('variant "large"', 'variant "small"')),
+      "duplicate variants rejected");
+    rejects(() -> ProjectVariants.parse(sourceText.replace('defaultVariant = "small"', 'defaultVariant = "missing"')),
+      "missing default rejected");
+    rejects(() -> ProjectVariants.parse(sourceText.replace('entrypoint = "small"', 'entrypoint = "missing"')),
+      "missing entrypoint rejected");
+    check(ProjectVariants.entrypoint(ProjectVariants.parse('project "Example" { version = 1 manifest = "haxeon.toml" defaultEntrypoint = "preview" entrypoint "preview" { module = "Preview" function = "preview" } }'),
+      null) == "preview",
       "projects without variants remain valid");
-    var mill = Toml.parse(std.fs.Files
-      .readText(app.RepositoryFiles.resolve("machinekit/examples/bench-mill/materia.project.toml")).unwrap()).unwrap();
-    var millConfigs = ProjectVariants.decode(mill).filter(v -> v.kind == "configuration");
+    var mill = ProjectVariants.parse(std.fs.Files
+      .readText(app.RepositoryFiles.resolve("machinekit/examples/bench-mill/materia.project.hxd")).unwrap());
+    var millConfigs = mill.variants.filter(v -> v.kind == "configuration");
     check(millConfigs.length == 3 && millConfigs[0].id == "small" && millConfigs[1].id == "compact-vmc"
       && millConfigs[2].id == "drill-tap",
       "mill exposes Small, Compact VMC, and Drill-tap VMC configurations");
-    check(ProjectVariants.decode(mill).filter(v -> v.kind == "demo").length == 0, "mill has no demo scene category");
-    check(ProjectVariants.decode(mill).filter(v -> v.id == "enclosed").length == 0,
+    check(mill.variants.filter(v -> v.kind == "demo").length == 0, "mill has no demo scene category");
+    check(mill.variants.filter(v -> v.id == "enclosed").length == 0,
       "enclosed bench mill is outside the Small/VMC chooser");
-    var bench = Toml.parse(std.fs.Files.readText(app.RepositoryFiles
-      .resolve("machinekit/examples/bench-mill/materia.bench.project.toml")).unwrap()).unwrap();
-    var benchVariants = ProjectVariants.decode(bench);
+    var bench = ProjectVariants.parse(std.fs.Files.readText(app.RepositoryFiles
+      .resolve("machinekit/examples/bench-mill/materia.bench.project.hxd")).unwrap());
+    var benchVariants = bench.variants;
     check(benchVariants.length == 2 && benchVariants[0].id == "bench" && benchVariants[1].id == "enclosed",
       "bench project owns open and enclosed machines");
     check(ProjectVariants.entrypoint(bench, null) == "bench", "bench project defaults to the bench mill");
     rejects(() -> ProjectVariants.selected(bench, "small"), "bench project cannot select the Small/VMC design");
-    check(mill.field("jobs") == null, "mill no longer describes configurations as jobs");
 
     var fonts = haxeon.ui.FontCollection.create();
     fonts.add(app.RepositoryFiles.resolve("haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));

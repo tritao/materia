@@ -1,0 +1,11 @@
+project "Machine tending — dual electric tool reference" {
+  version = 1
+  manifest = "../dh-gripper/haxeon.toml"
+  defaultEntrypoint = "tool"
+
+  entrypoint "tool" {
+    module = "DhDualToolPreview"
+    function = "preview"
+    cache = true
+  }
+}

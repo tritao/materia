@@ -144,7 +144,7 @@ class LaserSourceTests {
     try {
       var diagnosticProject = std.process.Environment.variable("LASER_WELD_PROJECT");
       var manifest = Files.canonical(diagnosticProject == null
-        ? root + "/machinekit/examples/robot-welder/materia.tracking.project.toml" : diagnosticProject).unwrap()
+        ? root + "/machinekit/examples/robot-welder/materia.tracking.project.hxd" : diagnosticProject).unwrap()
         .toString();
       var generated = MateriaProjectRunner.loadProject(manifest);
       session.openGeneratedProject(generated, manifest);

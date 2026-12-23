@@ -1,6 +1,6 @@
 # Enclosure kit example
 
-Open `materia.project.toml` in Materia and choose **enclosure**.
+Open `materia.project.hxd` in Materia and choose **enclosure**.
 The example is a 1000 × 600 × 800 mm clear opening with twelve 40-series
 extrusions, five ACM infill panels and a 500 mm polycarbonate sliding leaf.
 The leaf travels 510 mm along X. Dimensions are a kit demonstration, not a

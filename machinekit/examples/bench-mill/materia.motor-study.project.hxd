@@ -1,0 +1,13 @@
+project "Mill — spindle-drive study (shortcut)" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "mill"
+
+  entrypoint "mill" {
+    module = "MillMotorStudy"
+    function = "preview"
+    documentInput = true
+    reconcilesSavedRecipe = true
+    cache = true
+  }
+}

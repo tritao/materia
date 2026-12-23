@@ -1,0 +1,11 @@
+project "Mill — Compact VMC (shortcut)" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "mill-capacity"
+
+  entrypoint "mill-capacity" {
+    module = "MillProject"
+    function = "large"
+    cache = true
+  }
+}

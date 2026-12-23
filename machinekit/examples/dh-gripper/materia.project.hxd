@@ -1,0 +1,29 @@
+project "DH Robotics PGC-140-50 reference" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "custom"
+
+  entrypoint "gripper" {
+    module = "DhGripperPreview"
+    function = "preview"
+    cache = true
+  }
+
+  entrypoint "custom" {
+    module = "DhGripperPreview"
+    function = "previewCustom"
+    cache = true
+  }
+
+  entrypoint "sls" {
+    module = "DhGripperPreview"
+    function = "previewSls"
+    cache = true
+  }
+
+  entrypoint "dual" {
+    module = "DhDualToolPreview"
+    function = "preview"
+    cache = true
+  }
+}

@@ -1,0 +1,11 @@
+project "Bench mill — enclosed cell (shortcut)" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "enclosure"
+
+  entrypoint "enclosure" {
+    module = "BenchMillPreview"
+    function = "enclosure"
+    cache = true
+  }
+}

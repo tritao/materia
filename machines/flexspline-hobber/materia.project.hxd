@@ -1,0 +1,142 @@
+project "Flexspline hobber" {
+  version = 1
+  manifest = "haxeon.enclosure.toml"
+  defaultEntrypoint = "machine"
+  defaultVariant = "machine"
+
+  entrypoint "machine" {
+    module = "HobberEnclosurePreview"
+    function = "scene"
+    documentInput = true
+    reconcilesSavedRecipe = true
+    cache = true
+  }
+
+  entrypoint "plinth-mold" {
+    module = "HobberMoldPreview"
+    function = "plinthScene"
+    cache = true
+  }
+
+  entrypoint "column-mold" {
+    module = "HobberMoldPreview"
+    function = "columnScene"
+    cache = true
+  }
+
+  entrypoint "foundation" {
+    module = "HobberUnitPreview"
+    function = "foundation"
+    cache = true
+  }
+
+  entrypoint "tableWork" {
+    module = "HobberUnitPreview"
+    function = "tableWork"
+    cache = true
+  }
+
+  entrypoint "xAxis" {
+    module = "HobberUnitPreview"
+    function = "xAxis"
+    cache = true
+  }
+
+  entrypoint "zAxis" {
+    module = "HobberUnitPreview"
+    function = "zAxis"
+    cache = true
+  }
+
+  entrypoint "aHead" {
+    module = "HobberUnitPreview"
+    function = "aHead"
+    cache = true
+  }
+
+  entrypoint "yStage" {
+    module = "HobberUnitPreview"
+    function = "yStage"
+    cache = true
+  }
+
+  entrypoint "bSpindle" {
+    module = "HobberUnitPreview"
+    function = "bSpindle"
+    cache = true
+  }
+
+  entrypoint "electrical" {
+    module = "HobberUnitPreview"
+    function = "electrical"
+    cache = true
+  }
+
+  variant "machine" {
+    label = "Machine"
+    entrypoint = "machine"
+    summary = "Complete enclosed flexspline hobber."
+  }
+
+  variant "plinth-mold" {
+    label = "Machine — Plinth mold"
+    entrypoint = "plinth-mold"
+    kind = "study"
+    summary = "Plinth tooling and finished casting from the machine source."
+  }
+
+  variant "column-mold" {
+    label = "Machine — Column mold"
+    entrypoint = "column-mold"
+    kind = "study"
+    summary = "Column tooling and finished casting from the machine source."
+  }
+
+  variant "foundation" {
+    label = "Foundation"
+    entrypoint = "foundation"
+    summary = "Foundation assembly in isolation."
+  }
+
+  variant "tableWork" {
+    label = "Table and work"
+    entrypoint = "tableWork"
+    summary = "Table and work assembly in isolation."
+  }
+
+  variant "xAxis" {
+    label = "X carriage"
+    entrypoint = "xAxis"
+    summary = "X carriage assembly in isolation."
+  }
+
+  variant "zAxis" {
+    label = "Z saddle"
+    entrypoint = "zAxis"
+    summary = "Z saddle assembly in isolation."
+  }
+
+  variant "aHead" {
+    label = "A swivel head"
+    entrypoint = "aHead"
+    summary = "A swivel head assembly in isolation."
+  }
+
+  variant "yStage" {
+    label = "Y module"
+    entrypoint = "yStage"
+    summary = "Y module assembly in isolation."
+  }
+
+  variant "bSpindle" {
+    label = "B spindle"
+    entrypoint = "bSpindle"
+    summary = "B spindle assembly in isolation."
+  }
+
+  variant "electrical" {
+    label = "Electrical rack"
+    entrypoint = "electrical"
+    summary = "Electrical rack assembly in isolation."
+  }
+}

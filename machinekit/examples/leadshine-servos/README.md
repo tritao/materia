@@ -1,6 +1,6 @@
 # Leadshine ELM1 / ELM2 servos
 
-Open `materia.project.toml` in Materia to view small ELM1 motors and larger ELM2
+Open `materia.project.hxd` in Materia to view small ELM1 motors and larger ELM2
 motors up to 7.5 kW, each with a row of brake and non-brake variants. The small
 ELM1/ELM2 frames share dimensions, with magnetic and optical feedback respectively.
 

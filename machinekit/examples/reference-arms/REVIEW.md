@@ -26,7 +26,7 @@ release. Negative results below are retained as engineering findings.
 | UR5e/FR5 and available ranges | Per-model `build/*/manifest.json`, `.scene`, `.mtrg`, `validation.json` | 22 models: 14 UR, seven standard FAIRINO, FR5-WML. Two malformed official FR3 long-reach URDFs are rejected explicitly. |
 | FK, IK branches, limits and Cartesian movement | Final native range run; `ReferenceArmsPreview.hx`, `ReferenceCartesianReview.hx`, `ComparisonReview.hx` | 858 source-FK/IK configurations; 21-point common tool task for all three comparison arms. Numerical fallback and planning assumptions are recorded. |
 | Application use | `app/tests/reference-arms/ReferenceArmsApplicationTests.hx`, `build/application-validation.json` | Reference source selection, 200 simulator steps each for UR5e/FR5 playback, all three comparison mounting jobs and all three registered-cell imports pass. |
-| Shared-scale comparison | `comparison.project.json`, `build/comparison/*.mtrg`, preview PNGs | Our arm, UR5e and FR5 coexist; identical physical tool, common base-relative task, floor/wall/ceiling mounting. 82 shared geometries, 137 instances, 18 moving joints. |
+| Shared-scale comparison | `comparison.project.hxd`, `build/comparison/*.mtrg`, preview PNGs | Our arm, UR5e and FR5 coexist; identical physical tool, common base-relative task, floor/wall/ceiling mounting. 82 shared geometries, 137 instances, 18 moving joints. |
 | Straight links and adapters | `zeroerr-arm/straight-link-config.json`, prepared STEP snapshot and native audits | 70 x 4 x 206 mm forearm tube, short structural adapters, retained supplier ends, fastening and separate service covers. Existing straight upper arm and 425/401 mm axes retained. Tapered baseline remains separate. |
 | Geometry and connectivity | `zeroerr-arm/build/straight/exported-parts-audit.json` and native preview checks | 120 valid arm solids; 31 new STEP parts independently reimported; structural pieces unite into one valid connected solid; protected ends retained; 41.998 mm tested duct; zero cover overlap. Nine-pose independent arm FK passes. |
 | Mass, stiffness and connections | `zeroerr-arm/build/straight/structure-report.json` | 25.477 kg estimated arm, +0.199 kg. Preliminary assumed-allowable tube/fastener screens pass. Ideal tube stiffness excludes connection and whole-arm compliance. |
@@ -96,7 +96,7 @@ software model.
 
 Paths below are relative to `/home/joao/dev/materia`:
 
-- `machinekit/examples/reference-arms/comparison.project.json`: selectable three-arm comparison.
+- `machinekit/examples/reference-arms/comparison.project.hxd`: selectable three-arm comparison.
 - `machinekit/examples/reference-arms/build/comparison/floor-preview.png`: shared tool/task overview.
 - `machinekit/examples/reference-arms/build/cell-registration/registered-cells.png`: registered candidate overview.
 - `machinekit/examples/reference-arms/build/cell-registration/zeroerr-cell.mtrg`: our arm in the candidate cell.

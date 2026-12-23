@@ -20,7 +20,7 @@ gantry, a press brake or a welding cell.
 
 ```mermaid
 flowchart TB
-  manifest["materia.project.toml<br/>build + entrypoints"]
+  manifest["materia.project.hxd<br/>build + entrypoints"]
   generator["Generator<br/>haxeon program,<br/>own process"]
   artifact["Scene artifact<br/>.mtrg"]
   editor["Editor<br/>Design / Simulate"]
@@ -29,19 +29,17 @@ flowchart TB
   artifact --> editor
 ```
 
-### A project is a manifest and an entrypoint
+### Project manifests
 
-A **project** is a `materia.project.toml` file (format `materia.project`,
-version 1) beside the project's own Haxeon manifest. It names:
+[ProjectKit](../../../projectkit/authoring/README.md) reads a single `.project.hxd` file. A document project lists linked designs and selects one by ID as its root. A generator project describes how to build a scene.
 
-- the **build**: always `[build]` with `system = "haxeon"` and `manifest = "haxeon.toml"`;
-- one or more **entrypoints**, each a module and a static function of kind
-  `cad-preview`, plus a `defaultEntrypoint`;
-- optional **variants**: whole alternative scenes, of kind `configuration` or
-  `study`, each pointing at an entrypoint, with a `defaultVariant`;
-- optional runtime settings the code does not carry, such as `dynamicParts`
-  (parts simulated as free bodies, like the gantry picker's six cartons) and
-  `robotMotions` (a file of joint tracks).
+A generator's `project` block names the project and declares the following fields and blocks.
+
+- `version = 1` identifies the project format.
+- `manifest = "haxeon.toml"` selects the Haxeon build file relative to the project.
+- Each `entrypoint` names a module and static function. `defaultEntrypoint` selects one.
+- Optional `variant` blocks select whole scenes by entrypoint. Their kind is `configuration` or `study`. Set `defaultVariant` when variants are present.
+- Optional runtime settings include `dynamicParts` (parts simulated as free bodies) and `robotMotions` (a file of joint tracks).
 
 The entrypoint function returns the bytes of a scene artifact. One folder can
 hold several manifests (the cobot has one per reach).
@@ -90,7 +88,7 @@ Linux, `Environment.cacheDirectory`):
   checking the native libraries).
 - **Artifacts**, entries of the one cache store (`memo`, shared with the kernel
   operation cache, capped by `MATERIA_CACHE_MAX_MB`, least recently used
-  evicted first), only for entrypoints that declare `"cache": {}`. That
+  evicted first), only for entrypoints that declare `cache = true`. That
   declaration is a promise that the output is deterministic and depends only on
   the program, the files the generator reads and the document. The output is
   kept under the launch plan's identity (the program's module, the executable
@@ -205,15 +203,11 @@ those. See [Web vs. native](web-and-native.md).
   built from (`projectkit/README.md:53-55`); `AssemblyRecord.hx` now holds only
   frames and connectors.
 - **The manifest `cnc` block does not exist.** `app/README.md:224-230`
-  describes a `cnc` field in `materia.project.toml`; no code reads it, and
+  describes a `cnc` field in `materia.project.hxd`; no code reads it, and
   machining jobs travel in the artifact (`SceneArtifact.machining`).
 - **Motion grips are documented but refused.** `app/README.md:214-219`
   describes `grips` in a project's `robotMotions` file;
   `MateriaProjectRunner.projectMotions` throws "no longer supported".
-- **There is no Demo selector.** `app/README.md:152,171` lists `demo` as a
-  third variant kind with its own selector; `ProjectVariants.decode` folds
-  `demo` into `configuration`, and the view shows Configuration or Study
-  (`ProjectVariantView.hx`).
 - **The catalog lives in the app.** Examples cannot register themselves;
   `editor/ExampleCatalog.hx` hard-codes about forty repository paths, which
   also decide what the browser build publishes.

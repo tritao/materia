@@ -1,0 +1,46 @@
+project "CNC cabinet assembly concept" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "backplate"
+  defaultVariant = "backplate"
+
+  uiExtension {
+    kind = "haxeon-command"
+    protocol = "materia.project-ui.v1"
+    manifest = "haxeon.toml"
+    command = "ui-extension"
+  }
+
+  entrypoint "backplate" {
+    module = "CabinetAssembly"
+    function = "backplate"
+  }
+
+  entrypoint "assembled" {
+    module = "CabinetAssembly"
+    function = "assembled"
+  }
+
+  entrypoint "kitted" {
+    module = "CabinetAssembly"
+    function = "kitted"
+  }
+
+  variant "backplate" {
+    label = "Populated backplate"
+    entrypoint = "backplate"
+    summary = "Backplate on fixture; recipe walkthrough"
+  }
+
+  variant "assembled" {
+    label = "Finished cabinet"
+    entrypoint = "assembled"
+    summary = "Concept product with final mates"
+  }
+
+  variant "kitted" {
+    label = "Parts kit"
+    entrypoint = "kitted"
+    summary = "Independent parts and backplate fixture"
+  }
+}

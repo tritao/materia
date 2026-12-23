@@ -18,8 +18,6 @@ import haxeon.ui.widgets.text.Text;
 import std.fs.Files;
 import std.json.Json;
 import std.json.JsonObject;
-import std.toml.Toml;
-import std.toml.TomlTable;
 
 typedef ProjectUiColour = {
   var id:String;
@@ -50,18 +48,14 @@ class ProjectUiExtension {
       case Ok(path): path;
       case Err(error): throw 'Project $projectPath: $error';
     };
-    var root = switch Toml.parse(readText(absolute)) {
-      case Ok(table): table;
-      case Err(error): throw 'Could not parse project $projectPath: $error';
-    };
-    var declaration = root.table("uiExtension");
+    final declaration = app.ProjectVariants.parse(readText(absolute)).uiExtension;
     if (declaration == null) return null;
-    if (declaration.string("kind") != "haxeon-command"
-      || declaration.string("protocol") != "materia.project-ui.v1") throw "Unsupported project UI extension";
+    if (declaration.kind != "haxeon-command"
+      || declaration.protocol != "materia.project-ui.v1") throw "Unsupported project UI extension";
     var projectRoot = absolute.parent();
     var manifest = requiredPath(projectRoot == null ? std.fs.Path.of("/") : projectRoot,
-      declaration.string("manifest"));
-    var command = requiredText(declaration, "command");
+      declaration.manifest);
+    var command = declaration.command;
     #if wasm
     // The guard keeps the following statements reachable for the compiler's no-return analysis.
     if (command.length >= 0)
@@ -213,12 +207,6 @@ class ProjectUiExtension {
       case Ok(text): text;
       case Err(error): throw 'Could not read $path: $error';
     };
-
-  static function requiredText(value:TomlTable, field:String):String {
-    var result = value.string(field);
-    if (result == null || result.trim().length == 0) throw 'Project UI extension needs "$field"';
-    return result;
-  }
 
   static function requiredPath(root:std.fs.Path, value:Null<String>):std.fs.Path {
     if (value == null || value.trim().length == 0) throw "Project UI extension needs a file path";

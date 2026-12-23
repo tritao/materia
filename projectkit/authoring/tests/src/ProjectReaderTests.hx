@@ -7,8 +7,7 @@ import std.fs.TempDir;
 import std.test.Expect;
 
 final mixed = Embed.text("../../../../examples.project.hxd");
-final generator = Embed.text("../linear-module.project.hxd");
-final legacy = Embed.text("../../../../machinekit/examples/linear-module/materia.project.toml");
+final generator = Embed.text("../../../../machinekit/examples/linear-module/materia.project.hxd");
 
 function build(project:ProjectModel):ProjectGenerator {
   return switch project.content {
@@ -89,51 +88,41 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
   rejects(ProjectReader.parse("file.hxd", mixed), ".project.hxd");
 }
 
-@:test function equivalentGenerators():Void {
-  final a = build(ProjectReader.parse("linear.project.hxd", generator).unwrap());
-  final b = build(ProjectReader.parse("linear.project.toml", legacy).unwrap());
-  Expect.equal(a.manifest, b.manifest);
-  Expect.equal(a.defaultVariant, b.defaultVariant);
-  Expect.equal(a.defaultEntrypoint, b.defaultEntrypoint);
-  Expect.equal(a.entrypoints.length, 2);
-  Expect.equal(a.entrypoints[1].method, b.entrypoints[1].method);
-  Expect.equal(a.variants[1].entrypoint, b.variants[1].entrypoint);
-  Expect.that(a.entrypoints[0].cacheInputs != null && b.entrypoints[0].cacheInputs != null);
+@:test function requiresHxd():Void {
+  Expect.that(ProjectReader.parse("file.project.hxd", 'format = "materia.project"').isErr());
+  rejects(ProjectReader.parse("file.project.toml", generator), ".project.hxd");
 }
 
 @:test function generatorMetadataOnly():Void {
   scoped var temp = TempDir.create().unwrap();
-  final path = temp.path.join("materia.project.toml");
-  final recipe = Embed.text("../../../../machinekit/examples/materia.project.toml");
+  final path = temp.path.join("materia.project.hxd");
+  final recipe = Embed.text("../../../../machinekit/examples/materia.project.hxd");
   Files.writeText(path, recipe).unwrap();
   final opened = ProjectFiles.open(path).unwrap();
   final entry = build(opened.model).entrypoints[0];
   Expect.that(entry.documentInput && entry.reconcilesSavedRecipe && opened.documents.length == 0);
-  final ui = build(ProjectReader.parse("work.project.toml",
-    Embed.text("../../../../machinekit/examples/picking-station/materia.project.toml")).unwrap());
+  final ui = build(ProjectReader.parse("work.project.hxd",
+    Embed.text("../../../../machinekit/examples/picking-station/materia.project.hxd")).unwrap());
   Expect.that(ui.uiExtension?.command == "ui-extension");
   rejects(ProjectReader.parse(path.toString(), recipe.replace("documentInput = true", "documentInput = false")),
     "requires documentInput");
-  rejects(ProjectReader.parse(path.toString(), recipe.replace("cache = {}", "cache = false")), "cache table");
+  rejects(ProjectReader.parse(path.toString(), recipe.replace("cache = true", "cache = 1")), "cache");
   rejects(ProjectReader.parse(path.toString(),
-    legacy.replace('defaultVariant = "standard"', 'defaultVariant = "unknown"')), "defaultVariant");
+    generator.replace('defaultVariant = "standard"', 'defaultVariant = "unknown"')), "defaultVariant");
 }
 
-@:test function compatibilityFields():Void {
-  final frame = Embed.text("../../../../machinekit/examples/extrusion-frame/materia.project.toml");
-  final entry = build(ProjectReader.parse("frame.project.toml", frame).unwrap()).entrypoints[0];
-  final inputs = entry.cacheInputs ?? throw new Exception("Missing cache inputs");
-  Expect.equal(inputs.length, 2);
-  Expect.equal(inputs[0], "ExtrusionFrame.hx");
-  final variants = legacy.replace('kind = "configuration"', 'kind = "demo"');
-  final project = build(ProjectReader.parse("variants.project.toml", variants).unwrap());
+@:test function generatorOptions():Void {
+  final frame = Embed.text("../../../../machinekit/examples/extrusion-frame/materia.project.hxd");
+  final entry = build(ProjectReader.parse("frame.project.hxd", frame).unwrap()).entrypoints[0];
+  Expect.that(entry.cache);
+  final project = ProjectReader.parseGenerator(generator).unwrap();
   Expect.equal(project.variants[0].kind, "configuration");
-  final extra = legacy.replace("version = 1", 'version = 1\ndynamicParts = ["base"]\nrobotMotions = "motion.json"');
-  final animated = build(ProjectReader.parse("robot.project.toml", extra).unwrap());
+  final extra = generator.replace("version = 1", 'version = 1\ndynamicParts = ["base"]\nrobotMotions = "motion.json"');
+  final animated = build(ProjectReader.parse("robot.project.hxd", extra).unwrap());
   Expect.equal(animated.dynamicParts[0], "base");
   Expect.that(animated.robotMotions == "motion.json");
-  rejects(ProjectReader.parse("bad.project.toml", legacy.replace("version = 1", 'version = 1\nroot = "a1"')),
-    ".project.hxd");
+  rejects(ProjectReader.parse("bad.project.hxd", generator.replace("version = 1", 'version = 1\nroot = "a1"')),
+    "manifest");
 }
 
 @:test function rootSelectionAndGeneratorSeparation():Void {

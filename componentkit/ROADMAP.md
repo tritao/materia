@@ -81,7 +81,7 @@ Follow the [consolidation audit and inspector proposal](CONSOLIDATION.md). Mater
 
 See [ADR 002](ADR-002-project-and-feature-authoring.md) for ownership and persistent references.
 
-- [x] Compare the [HXD manifest prototype](../projectkit/authoring/README.md) with the linear module TOML project without executing project code.
+- [x] Migrate generator projects to the [shared HXD manifest](../projectkit/authoring/README.md) and check their typed metadata without executing project code.
 - [x] Bind a [constrained lug](../cadkit/examples/lug.part.hxd) through the existing [part schema](../cadkit/schemas/parametric.schema.hxd). Use CadKit’s sketch solver for the profile and extrusion.
 - [x] Exercise dimension input through [HxdDocumentSession](../app/src/HxdDocumentSession.hx), including display units, stale edits, formula protection, undo and redo.
 - [x] Connect [desktop part editing](../app/README.md#editing-a-part-in-hxd) to the session. Stage geometry before publication and share project undo across viewport dimensions and inspector edits.

@@ -12,8 +12,12 @@ class ProjectUiFrameTests {
   public static function run():Void {
     var directory = "build/project-ui-frame-tests";
     std.fs.Files.createDirectory(directory).unwrap();
-    var manifest = std.fs.Files.canonical(directory).unwrap().toString() + "/project.toml";
-    std.fs.Files.writeText(manifest, '[uiExtension]\nkind = "unsupported"\n').unwrap();
+    var manifest = std.fs.Files.canonical(directory).unwrap().toString() + "/materia.project.hxd";
+    final plainSource =
+      'project "Example" { version = 1 manifest = "haxeon.toml" defaultEntrypoint = "preview" entrypoint "preview" { module = "Preview" function = "preview" } }';
+    std.fs.Files.writeText(manifest, plainSource.replace('version = 1',
+      'version = 1 uiExtension { kind = "unsupported" protocol = "materia.project-ui.v1" command = "ui-extension" manifest = "haxeon.toml" }'))
+      .unwrap();
     var fonts = FontCollection.create();
     fonts.add(cast TestPaths.font());
     var editor = new ReferenceEditorApp(fonts, directory + "/workspace.json");
@@ -30,8 +34,8 @@ class ProjectUiFrameTests {
       check(editor.projectUiError == "Unsupported project UI extension", "extension errors become panel state");
       editor.submit(frame);
 
-      var plain = std.fs.Files.canonical(directory).unwrap().toString() + "/plain.toml";
-      std.fs.Files.writeText(plain, '').unwrap();
+      var plain = std.fs.Files.canonical(directory).unwrap().toString() + "/plain.project.hxd";
+      std.fs.Files.writeText(plain, plainSource).unwrap();
       editor.session.projectReference = plain;
       editor.submit(frame);
       check(editor.projectUiError == null && editor.projectUiExtension == null,

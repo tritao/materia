@@ -149,7 +149,7 @@ class ManipulatorProjectTests {
    */
   public static function checkCobotArms(root:String, ?sizes:Array<Int>):Void {
     for (size in sizes == null ? [500, 850, 900, 1300] : sizes) {
-      var filename = size == 850 ? "materia.project.toml" : 'materia.reach$size.project.toml';
+      var filename = size == 850 ? "materia.project.hxd" : 'materia.reach$size.project.hxd';
       var manifest = std.fs.Files.canonical(root + "/machinekit/examples/cobot-arm/" + filename).unwrap().toString();
       var generated = MateriaProjectRunner.loadProject(manifest);
       check(generated.robotMotions == null || generated.robotMotions.length == 0,
@@ -227,7 +227,7 @@ class ManipulatorProjectTests {
   public static function checkGantryPicker(root:String,
       yaw:Bool = false, paced:Bool = false, startup:Null<String> = null):Void {
     var manifest = std.fs.Files.canonical(root + "/machinekit/examples/gantry-picker/" + (yaw
-      ? "materia.yaw.project.toml" : "materia.project.toml")).unwrap().toString();
+      ? "materia.yaw.project.hxd" : "materia.project.hxd")).unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var definition:AssemblyDefinition = cast generated.assemblyDefinition;
     if (startup == "far") {
@@ -518,9 +518,9 @@ class ManipulatorProjectTests {
 
   public static function checkCartesianAnalyticExamples(root:String):Void {
     for (fixture in [
-      {example: "gantry-picker", file: "materia.project.toml"},
-      {example: "gantry-picker", file: "materia.yaw.project.toml"},
-      {example: "gantry-welder", file: "materia.project.toml"}
+      {example: "gantry-picker", file: "materia.project.hxd"},
+      {example: "gantry-picker", file: "materia.yaw.project.hxd"},
+      {example: "gantry-welder", file: "materia.project.hxd"}
     ]) {
       var manifest = std.fs.Files.canonical(root + "/machinekit/examples/" + fixture.example + "/"
         + fixture.file).unwrap().toString();
@@ -573,7 +573,7 @@ class ManipulatorProjectTests {
   /** PP1: analytic round trips on the authored MachineKit arm, including its mounted tool. */
   public static function checkCobotAnalytic(root:String):Void {
     for (size in [500, 850, 900, 1300]) {
-      var filename = size == 850 ? "materia.project.toml" : 'materia.reach$size.project.toml';
+      var filename = size == 850 ? "materia.project.hxd" : 'materia.reach$size.project.hxd';
       var manifest = std.fs.Files.canonical(root + "/machinekit/examples/cobot-arm/" + filename).unwrap().toString();
       var generated = MateriaProjectRunner.loadProject(manifest);
       // Analytic FK/IK is model evidence. Use the same canonical assembly
@@ -635,7 +635,7 @@ class ManipulatorProjectTests {
 
   public static function checkRobotArmAnalytic(root:String):Void {
     var manifest =
-      std.fs.Files.canonical(root + "/machinekit/examples/robot-arm/materia.project.toml").unwrap().toString();
+      std.fs.Files.canonical(root + "/machinekit/examples/robot-arm/materia.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var arm = analyticTool(generated);
     var numeric = new motionkit.robot.ManipulatorKinematics(arm);
@@ -679,7 +679,7 @@ class ManipulatorProjectTests {
   /** A scene prop outside controller ownership must block a joint plan before submission. */
   public static function checkJointSceneClearance(root:String):Void {
     var manifest =
-      std.fs.Files.canonical(root + "/machinekit/examples/cobot-arm/materia.project.toml").unwrap().toString();
+      std.fs.Files.canonical(root + "/machinekit/examples/cobot-arm/materia.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var definition = requiredAssemblyDefinition(generated.assemblyDefinition);
     var placement = new AssemblyState(definition, generated.assemblyState);
@@ -726,7 +726,7 @@ class ManipulatorProjectTests {
   /** A held blank's swept path follows its carrier, rather than remaining a fixed scene obstacle. */
   public static function checkHeldJointSceneClearance(root:String, nested:Bool = false):Void {
     var manifest =
-      std.fs.Files.canonical(root + "/machinekit/examples/cobot-arm/materia.project.toml").unwrap().toString();
+      std.fs.Files.canonical(root + "/machinekit/examples/cobot-arm/materia.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var definition = requiredAssemblyDefinition(generated.assemblyDefinition);
     var initial = new AssemblyState(definition, generated.assemblyState);
@@ -861,7 +861,7 @@ class ManipulatorProjectTests {
 
   public static function checkRobotArm(root:String):Void {
     var manifest =
-      std.fs.Files.canonical(root + "/machinekit/examples/robot-arm/materia.project.toml").unwrap().toString();
+      std.fs.Files.canonical(root + "/machinekit/examples/robot-arm/materia.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var definition:AssemblyDefinition = cast(generated.assemblyDefinition, AssemblyDefinition);
     var placement = new AssemblyState(definition, generated.assemblyState);
@@ -996,7 +996,7 @@ class ManipulatorProjectTests {
    */
   public static function checkTrackArm(root:String):Void {
     var manifest =
-      std.fs.Files.canonical(root + "/machinekit/examples/track-arm/materia.project.toml").unwrap().toString();
+      std.fs.Files.canonical(root + "/machinekit/examples/track-arm/materia.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);

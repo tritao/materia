@@ -160,7 +160,7 @@ def main():
     parser.add_argument("--msaa", type=int, choices=(1, 2, 4), default=4)
     parser.add_argument("--frame-object", help="frame a scene object before orbiting (for close-zoom checks)")
     parser.add_argument("--project", type=Path,
-                        default=ROOT / "machines/flexspline-hobber/materia.project.toml",
+                        default=ROOT / "machines/flexspline-hobber/materia.project.hxd",
                         help="project to orbit (default: flexspline hobber)")
     parser.add_argument("--launcher", default="", help="optional command prefix, e.g. 'heavy-run --slots 4 --need 4G --'")
     parser.add_argument("--launch-plan", type=Path,

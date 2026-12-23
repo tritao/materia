@@ -40,6 +40,7 @@ motionkit-robot = { path = "../motionkit/robot" }
 processkit = { path = "../processkit" }
 processkit-session = { path = "../processkit/session" }
 projectkit = { path = "../projectkit" }
+"projectkit.authoring" = { path = "../projectkit/authoring" }
 robotkit = { path = "../robotkit" }
 scenekit = { path = "../scenekit" }
 sensorkit = { path = "../sensorkit" }

@@ -82,7 +82,7 @@ class PrinterProjectTests {
    */
   public static function checkPrinterStiffness(root:String):Void {
     var generated = MateriaProjectRunner.loadProject(std.fs.Files.canonical(root
-      + "/machinekit/examples/printer/materia.project.toml").unwrap().toString());
+      + "/machinekit/examples/printer/materia.project.hxd").unwrap().toString());
     var model = AssemblySimulationBridge.toRobotModel(generated.assemblyDefinition,
       generated.physical,
       generated.assemblyState).model;
@@ -116,7 +116,7 @@ class PrinterProjectTests {
 
   public static function checkPrinter(root:String):Void {
     var manifest =
-      std.fs.Files.canonical(root + "/machinekit/examples/printer/materia.project.toml").unwrap().toString();
+      std.fs.Files.canonical(root + "/machinekit/examples/printer/materia.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);
@@ -239,7 +239,7 @@ class PrinterProjectTests {
    */
   public static function checkPrinterFrame(root:String):Void {
     var manifest =
-      std.fs.Files.canonical(root + "/machinekit/examples/printer/materia.project.toml").unwrap().toString();
+      std.fs.Files.canonical(root + "/machinekit/examples/printer/materia.project.hxd").unwrap().toString();
     for (backend in [ApplicationSimulation.DETERMINISTIC, ApplicationSimulation.MUJOCO]) {
       var generated = MateriaProjectRunner.loadProject(manifest);
       var session = new ProjectDocumentSession(null, false);
@@ -423,7 +423,7 @@ class PrinterProjectTests {
    */
   public static function checkPrinterSag(root:String):Void {
     var manifest =
-      std.fs.Files.canonical(root + "/machinekit/examples/printer/materia.project.toml").unwrap().toString();
+      std.fs.Files.canonical(root + "/machinekit/examples/printer/materia.project.hxd").unwrap().toString();
     for (dt in [0.01, 0.0025]) {
       var generated = MateriaProjectRunner.loadProject(manifest);
       var session = new ProjectDocumentSession(null, false);
@@ -468,7 +468,7 @@ class PrinterProjectTests {
    */
   public static function checkPrinterTab(root:String, backend:Int, ?reference:PartRun):PartRun {
     var manifest =
-      std.fs.Files.canonical(root + "/machinekit/examples/printer/materia.project.toml").unwrap().toString();
+      std.fs.Files.canonical(root + "/machinekit/examples/printer/materia.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);
@@ -767,7 +767,7 @@ class PrinterProjectTests {
       ?reference:CubeRun):CubeRun {
     var absolute = reference == null;
     var manifest = std.fs.Files.canonical(root + "/machinekit/examples/printer/" + project
-      + "/materia.project.toml").unwrap().toString();
+      + "/materia.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);
@@ -876,7 +876,7 @@ class PrinterProjectTests {
 
   static function checkPrinterShapingAt(root:String, start:Float):Void {
     var manifest =
-      std.fs.Files.canonical(root + "/machinekit/examples/printer/materia.project.toml").unwrap().toString();
+      std.fs.Files.canonical(root + "/machinekit/examples/printer/materia.project.hxd").unwrap().toString();
     var ends:Array<Float> = [], finishes:Array<Int> = [], rings:Array<Float> = [], swings:Array<Int> = [];
     var step = 0.0;
     // The move plain, shaped for the belts' frequency, and shaped for a frequency ten percent off either way.
@@ -993,7 +993,7 @@ class PrinterProjectTests {
    */
   public static function checkPrinterMirror(root:String):Void {
     var manifest =
-      std.fs.Files.canonical(root + "/machinekit/examples/printer/materia.project.toml").unwrap().toString();
+      std.fs.Files.canonical(root + "/machinekit/examples/printer/materia.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);
@@ -1265,7 +1265,7 @@ class PrinterProjectTests {
 
   public static function checkCoreXyPlotter(root:String):Void {
     var manifest =
-      std.fs.Files.canonical(root + "/machinekit/examples/corexy/materia.project.toml").unwrap().toString();
+      std.fs.Files.canonical(root + "/machinekit/examples/corexy/materia.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);

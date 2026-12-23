@@ -40,7 +40,7 @@ class WelderProjectTests {
 
   static function checkWeldQuality(root:String, legMm:Float, backend:Int, label:String):Void {
     var cell = openWelder(root,
-      legMm == 7 ? "materia.weave.project.toml" : "materia.multipass.project.toml",
+      legMm == 7 ? "materia.weave.project.hxd" : "materia.multipass.project.hxd",
       null,
       backend);
     var mission = cell.mission, welder = cell.welder, simulation = cell.simulation;
@@ -96,7 +96,7 @@ class WelderProjectTests {
 
   /** The plate fillet on the side away from the arm: its nearest endpoint can have no reachable approach. */
   public static function checkFarPlateWeld(root:String):Void {
-    var cell = openWelder(root, "materia.project.toml", generated -> {
+    var cell = openWelder(root, "materia.project.hxd", generated -> {
       var mission = cast(generated.missions[0], materia.project.SceneArtifact.SceneArtifactMission);
       var singles:Array<{step:materia.project.SceneArtifact.SceneArtifactMissionStep, y:Float}> = [];
       for (step in mission.steps) {
@@ -137,7 +137,7 @@ class WelderProjectTests {
   public static function checkWholeWeldment(root:String, backend:Int, label:String,
       example:String = "robot-welder"):Void {
     var onlyStep = example == "gantry-welder" ? std.process.Environment.variable("GANTRY_WELD_ONLY_STEP") : null;
-    var cell = openWelder(root, example == "track-arm" ? "materia.welder.project.toml" : "materia.project.toml",
+    var cell = openWelder(root, example == "track-arm" ? "materia.welder.project.hxd" : "materia.project.hxd",
       onlyStep == null ? null : generated -> {
         var mission:materia.project.SceneArtifact.SceneArtifactMission = cast generated.missions[0];
         var index = (switch Int.parse(onlyStep.trim()) {
@@ -351,7 +351,7 @@ class WelderProjectTests {
    * stretch welded twice.
    */
   static function checkWeldCraterFault(root:String):Void {
-    var cell = openWelder(root, "materia.seam.project.toml");
+    var cell = openWelder(root, "materia.seam.project.hxd");
     var simulation = cell.simulation, mission = cell.mission, welder = cell.welder;
     var path = cell.beads.beadOf(0);
     var bead = path.beads[0];
@@ -395,7 +395,7 @@ class WelderProjectTests {
    */
   static function checkWeldFollowsWorkpiece(root:String):Void {
     var shiftX = 6.0, shiftY = -4.0, turn = 3.0 * Math.PI / 180.0;
-    var cell = openWelder(root, "materia.seam.project.toml", generated -> {
+    var cell = openWelder(root, "materia.seam.project.hxd", generated -> {
       var definition = generated.assemblyDefinition;
       if (definition == null) throw "the welding cell has an assembly";
       var table = [for (occurrence in definition.occurrences) if (occurrence.id == "table") occurrence];
@@ -412,7 +412,7 @@ class WelderProjectTests {
     });
     var simulation = cell.simulation, mission = cell.mission, welder = cell.welder, beads = cell.beads;
     var generated = MateriaProjectRunner.loadProject(std.fs.Files.canonical(root
-      + "/machinekit/examples/robot-welder/materia.seam.project.toml").unwrap().toString());
+      + "/machinekit/examples/robot-welder/materia.seam.project.hxd").unwrap().toString());
     var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast cast(generated.missions[0],
       materia.project.SceneArtifact.SceneArtifactMission).steps[0].weld;
     var live = beads.referenceOf(0);
@@ -465,10 +465,10 @@ class WelderProjectTests {
    * the four sides, and each side gets a bead of the leg asked for between its corners.
    */
   static function checkWeldPost(root:String):Void {
-    var cell = openWelder(root, "materia.post.project.toml");
+    var cell = openWelder(root, "materia.post.project.hxd");
     var simulation = cell.simulation, mission = cell.mission, welder = cell.welder, beads = cell.beads;
     var generated = MateriaProjectRunner.loadProject(std.fs.Files.canonical(root
-      + "/machinekit/examples/robot-welder/materia.post.project.toml").unwrap().toString());
+      + "/machinekit/examples/robot-welder/materia.post.project.hxd").unwrap().toString());
     var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast cast(generated.missions[0],
       materia.project.SceneArtifact.SceneArtifactMission).steps[0].weld;
     check(weld.path.length == 4, "the post's step is a path of four sides");
@@ -524,7 +524,7 @@ class WelderProjectTests {
    */
   public static function checkWeldInTheAir(root:String):Void {
     var manifest =
-      std.fs.Files.canonical(root + "/machinekit/examples/robot-welder/materia.seam.project.toml").unwrap().toString();
+      std.fs.Files.canonical(root + "/machinekit/examples/robot-welder/materia.seam.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var work:materia.project.SceneArtifact.SceneArtifactMission = cast generated.missions[0];
     var seam:materia.project.SceneArtifact.SceneArtifactWeld = cast work.steps[0].weld;
@@ -564,7 +564,7 @@ class WelderProjectTests {
 
   public static function checkRobotWelderOn(root:String, backend:Int, label:String):Void {
     var manifest =
-      std.fs.Files.canonical(root + "/machinekit/examples/robot-welder/materia.seam.project.toml").unwrap().toString();
+      std.fs.Files.canonical(root + "/machinekit/examples/robot-welder/materia.seam.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var tools = generated.robotTools;
     check(tools != null && tools.length == 1 && tools[0].kind == "torch" && tools[0].torch != null,

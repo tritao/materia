@@ -39,15 +39,35 @@ final opened = ProjectFiles.open("examples.project.hxd").unwrap();
 final part = opened.byId("c1");
 ```
 
-`ProjectReader.parse` is pure. It validates the manifest and resolves the root link without reading files. Use `ProjectReader.fromDocument` to validate an edited HXD syntax tree before accepting an edit. Both the [document schema](documents.schema.hxd) and the [generator schema](project.schema.hxd) require literal metadata.
+`ProjectReader.parse` is pure. It validates the manifest and resolves the root link without reading files. Use `ProjectReader.fromDocument` to validate an edited HXD syntax tree before accepting an edit. The [shared schema](project.schema.hxd) and reader require literal metadata.
 
 `ProjectFiles.open` also reads each linked file, parses its HXD syntax and checks the declared kind. A bad link fails the entire open and identifies the document in the diagnostic. Domain kits remain responsible for engineering validation and geometry. Desktop project browsing and editing are separate work.
 
-## Generator compatibility
+## Generator projects
 
-Existing `.project.toml` files and the experimental [HXD generator fixture](tests/linear-module.project.hxd) produce the `Generator` case. The latter corresponds to the [linear module TOML project](../../machinekit/examples/linear-module/materia.project.toml). Use one authoritative manifest per project.
+A generator declares how to build a scene. See the [linear module](../../machinekit/examples/linear-module/materia.project.hxd) for variants and the [picking station](../../machinekit/examples/picking-station/materia.project.hxd) for a UI extension. Rendering the linear module requires the [HG rail reference and HZMotion support models](../../tools/suppliers/README.md#hzmotion-motor-mounts-and-screw-supports). You can inspect its manifest without downloading supplier models.
 
-The TOML adapter retains preview entrypoints, cache input lists, recipe flags, variants, dynamic parts, motion paths and UI extension metadata. Live generator manifests can reference build files in other directories. These references remain inert strings. The caller must handle execution approval separately. The original `ProjectManifest.parse` and `toTable()` API remains available for HXD generator callers.
+```hcl
+project "Machine" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "preview"
+
+  entrypoint "preview" {
+    module = "MachinePreview"
+    function = "preview"
+    cache = true
+  }
+}
+```
+
+`ProjectReader.parseGenerator` validates entrypoints and variants and rejects document projects. The build manifest path is relative to the project. Haxeon owns that file and its build settings. ProjectKit never runs generators or UI commands. Desktop Open asks for approval before execution.
+
+Caching defaults to off. Enable it for deterministic generators. The runner records file reads automatically. Set `documentInput = true` for generators that accept recipe text. Only these entrypoints may set `reconcilesSavedRecipe = true`.
+
+## Migrating older projects
+
+Run `python3 tools/migrate-projects.py path/to/materia.project.toml` with Python 3.11 or newer. It creates a sibling `.project.hxd` file, leaves the input intact and refuses to overwrite an existing output. Review it, update stored project paths and remove the old project file. Legacy demo variants become configurations. Manual cache input lists are dropped with a warning. Keep Haxeon build manifests in TOML.
 
 ## Verification
 

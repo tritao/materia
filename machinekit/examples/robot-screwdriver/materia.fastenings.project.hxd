@@ -1,0 +1,17 @@
+project "Fastenings: flange bearing and NEMA mount" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "flange"
+
+  entrypoint "flange" {
+    module = "FasteningPreview"
+    function = "flange"
+    cache = true
+  }
+
+  entrypoint "motor" {
+    module = "FasteningPreview"
+    function = "motor"
+    cache = true
+  }
+}

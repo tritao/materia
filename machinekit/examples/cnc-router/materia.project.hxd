@@ -1,0 +1,11 @@
+project "Desktop CNC router" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "router"
+
+  entrypoint "router" {
+    module = "CncRouterPreview"
+    function = "router"
+    cache = true
+  }
+}

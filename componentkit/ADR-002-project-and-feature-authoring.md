@@ -1,6 +1,6 @@
 # ADR 002 · Project manifests and CAD feature authoring
 
-**Status** — Proposed. The [manifest reader](../projectkit/authoring/README.md) validates data only. [DocumentHxd](../cadkit/haxe/src/cadkit/parametric/DocumentHxd.hx) projects the shared part schema into CadKit. Desktop routing, cross-document references and multi-file publication remain open. [ADR 001](ADR-001-component-authoring.md) governs component configuration.
+**Status** — Proposed. The [manifest reader](../projectkit/authoring/README.md) validates data only. [DocumentHxd](../cadkit/haxe/src/cadkit/parametric/DocumentHxd.hx) projects the shared part schema into CadKit. Desktop routing for linked documents, cross-document references and multi-file publication remain open. [ADR 001](ADR-001-component-authoring.md) governs component configuration.
 
 ## Ownership
 
@@ -18,9 +18,9 @@ An HXD assembly can supply inputs to a code-generated part. Editing the part cha
 
 ## Manifest boundary
 
-The pilot reads the linear module's two CAD preview configurations and derives the record the current TOML consumer expects. Keep its HXD fixture in tests. A real project chooses one manifest. Opening a directory with two candidates must require explicit selection.
+Use one `.project.hxd` manifest per project. [ProjectReader](../projectkit/authoring/src/ProjectReader.hx) validates document links and generator declarations against a shared schema. The [linear module](../machinekit/examples/linear-module/materia.project.hxd) exercises two CAD preview configurations. Haxeon build settings stay in the referenced build manifest.
 
-For desktop integration, capture one approved source snapshot and its decoded table. Use it for preflight, variant selection and generation. Resolve build paths relative to the manifest.
+For desktop integration, capture one approved source snapshot and its typed generator declaration. Use it for preflight, variant selection and generation. Resolve build paths relative to the manifest.
 
 Before launching a generator, show the selected entrypoint and module. Check the approved manifest again before execution, including background variant loads. Require fresh approval after changes. Generator code and dependencies still need to be trusted.
 

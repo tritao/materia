@@ -1,17 +1,27 @@
 schema "project" {
   block "project" {
     labels = 1
-    children = ["entrypoint", "variant"]
+    children = ["document", "entrypoint", "variant", "uiExtension"]
     field "version" { type = "Int" }
-    field "manifest" { type = "String" }
-    field "defaultEntrypoint" { type = "String" }
+    field "root" { type = "String" required = false }
+    field "manifest" { type = "String" required = false }
+    field "defaultEntrypoint" { type = "String" required = false }
     field "defaultVariant" { type = "String" required = false }
+    field "dynamicParts" { type = "List<String>" required = false }
+    field "robotMotions" { type = "String" required = false }
+  }
+  block "document" {
+    labels = 1
+    field "kind" { type = "String" }
+    field "source" { type = "String" }
   }
   block "entrypoint" {
     labels = 1
     field "module" { type = "String" }
     field "function" { type = "String" }
     field "cache" { type = "Bool" default = false }
+    field "documentInput" { type = "Bool" default = false }
+    field "reconcilesSavedRecipe" { type = "Bool" default = false }
   }
   block "variant" {
     labels = 1
@@ -19,5 +29,12 @@ schema "project" {
     field "entrypoint" { type = "String" }
     field "kind" { type = "String" default = "configuration" }
     field "summary" { type = "String" }
+  }
+  block "uiExtension" {
+    labels = 0
+    field "kind" { type = "String" }
+    field "protocol" { type = "String" }
+    field "manifest" { type = "String" }
+    field "command" { type = "String" }
   }
 }

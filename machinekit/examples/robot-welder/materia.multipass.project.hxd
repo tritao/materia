@@ -1,0 +1,11 @@
+project "Robot welder, 10 mm three-pass seam" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "cell"
+
+  entrypoint "cell" {
+    module = "RobotWelderPreview"
+    function = "multipassCell"
+    cache = true
+  }
+}

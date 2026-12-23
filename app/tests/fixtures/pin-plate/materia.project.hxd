@@ -1,0 +1,11 @@
+project "Pin and plate (mate fixture)" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "viewport"
+
+  entrypoint "viewport" {
+    module = "PinPlatePreview"
+    function = "preview"
+    cache = true
+  }
+}

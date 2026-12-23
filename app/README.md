@@ -135,11 +135,10 @@ tabs too.
   recipe owns placements and the editor keeps the source read-only.
 - Parts use the dedicated `.part.hxd` extension and the feature timeline below.
 
-Opening a TOML generator project through **Open** asks for approval before
+Opening a `.project.hxd` generator project through **Open** asks for approval before
 running project code. Only approve projects whose code and dependencies you
 trust. A changed scene or manifest requires a fresh review. Launching with
-`--project` is an explicit request to run the selected project. The editor
-does not run HXD project manifests.
+`--project` is an explicit request to run the selected project. See [ProjectKit](../projectkit/authoring/README.md) for the manifest format and migration instructions.
 
 ## Editing a part in HXD
 
@@ -717,26 +716,33 @@ are read-only here.
 ## Project configurations and views
 
 Project variants select complete generated scenes independently of runtime missions.
-Use **Configuration**, **Study**, and **Demo** in the viewport card or **Project**
+Use **Configuration** and **Study** in the viewport card or **Project**
 panel. These selectors are separate from the Mission panel and never create a
-mission or playback status for a plain machine. Open the source `.project.toml`;
+mission or playback status for a plain machine. Open the source `.project.hxd`;
 a prebuilt `.mtrg` contains only the selected geometry and cannot regenerate another
 configuration. Source selection is locked while simulation is running or paused.
 
-```json
-"defaultVariant": "small",
-"variants": [
-  {"id": "small", "label": "Small", "kind": "configuration",
-   "summary": "Small machine", "entrypoint": "small"},
-  {"id": "compact-vmc", "label": "Compact VMC", "kind": "configuration",
-   "summary": "Larger machine study", "entrypoint": "compact-vmc"},
-  {"id": "spindle", "label": "Spindle drive", "kind": "study",
-   "summary": "Motor study", "entrypoint": "spindle-drive"}
-]
+Inside the project block, declare each variant alongside its entrypoint.
+
+```hcl
+defaultVariant = "small"
+
+variant "small" {
+  label = "Small"
+  entrypoint = "small"
+  summary = "Small machine"
+}
+
+variant "spindle" {
+  label = "Spindle drive"
+  entrypoint = "spindle-drive"
+  kind = "study"
+  summary = "Motor study"
+}
 ```
 
 IDs must be unique, entrypoints must exist, and `defaultVariant` must name a variant.
-Kinds are `configuration`, `study`, or `demo`. Only one scene variant is installed
+Kinds are `configuration` (the default) and `study`. Only one scene variant is installed
 at a time: selecting a study does not imply that it inherits the selected machine
 configuration. Empty inactive selectors make that distinction visible.
 
@@ -894,7 +900,7 @@ and filtered deviations in µm. Opening details does not rerun stock removal or 
 Project loading builds each entrypoint as a haxeon program of its own: a generator project in the cache directory
 whose entry calls the entrypoint's function, with the project's package as a path dependency. `haxeon run
 --launch-plan` builds it (haxeon decides what is stale, native libraries included) and says how to run it; the editor
-runs it in a child process. Deterministic entrypoints opt into geometry caching with `"cache": {}`: the output is kept
+runs it in a child process. Deterministic entrypoints opt into geometry caching with `cache = true`: the output is kept
 under the launch plan's identity (module, executable and libraries) and the recipe document's hash.
 The data files a generator reads (supplier CAD, tables) need no declaration: the run notes every file it reads
 through the standard library and the runner keeps that list with the output, regenerating when any of them changed.
@@ -912,7 +918,7 @@ render. It reports Open-to-frame time, the generator build, generation, artifact
 decoding, geometry/physics preparation, scene installation, and first rendering. Physics
 preparation is also measured within the geometry phase. The frame endpoint is CPU render
 completion, not monitor scan-out. Capture a real desktop open with:
-`./app/run-built.sh --project=/absolute/path/materia.project.toml --capture-dir=/tmp/materia-open --frames=3`.
+`./app/run-built.sh --project=/absolute/path/materia.project.hxd --capture-dir=/tmp/materia-open --frames=3`.
 A cold generator build is included when its cache is empty.
 
 Hashing uses Haxeon's shared C SHA-256 kernel on native and both browser Wasm
@@ -995,8 +1001,8 @@ The application and robotd CMake aggregates declare their required libraries wit
 without synthetic `.hdll` markers.
 
 Run the loading/cache integration checks with
-`./haxeon/scripts/haxeon run --project=app/tests/project-loading/haxeon.json`.
-Add `-- --gantry` to compare first and repeat loads of all three Gantry variants.
+`./haxeon/scripts/haxeon run --project=app/tests -- --only ProjectLoadingTests`.
+Add `--gantry` to compare first and repeat loads of all three Gantry variants.
 
 `EditorScene` provides the scene API and UIKit `EditorDocument` history.
 `model/SceneModel` owns authored records and structural changes;
@@ -1223,7 +1229,7 @@ Run the editor with:
 
 Use `--snapshot` after `--` for the headless workspace JSON path, or
 `--reset-workspace` to discard the persisted panel arrangement before startup.
-Add `--project=/absolute/path/to/materia.project.toml --simulate` to a snapshot
+Add `--project=/absolute/path/to/materia.project.hxd --simulate` to a snapshot
 run to load a generated assembly, rebuild and start MuJoCo, and print its
 running state and generated-part count alongside the workspace snapshot.
 Use `--perspective` to activate the GPU viewport tab at launch, including for
@@ -1396,9 +1402,9 @@ Use `--report-only` with the same frame/warmup settings to regenerate a report.
 Check report aggregation and failure handling without a display with
 `python3 app/tools/test-benchmark-orbit.py`.
 
-Use `--project=/absolute/path/to/materia.project.toml` on the runner to repeat
-the same orbit on another machine (for example `bench-mill/materia.bench.project.toml`
-or `machine-tending/materia.project.toml` under `machinekit/examples`). Prime each
+Use `--project=/absolute/path/to/materia.project.hxd` on the runner to repeat
+the same orbit on another machine (for example `bench-mill/materia.bench.project.hxd`
+or `machine-tending/materia.project.hxd` under `machinekit/examples`). Prime each
 project's cache before comparing warm opens. The summary also includes median/p95
 GPU time and draw/triangle work per pass. Native scene captures write a sibling
 `scene-timeline.jsonl.inventory.tsv` with the latest node names, geometry/material

@@ -75,8 +75,8 @@ appended immediately. A managed failure adds its error, stack trace, and availab
 editor state. Use `--record=PATH` to choose the file explicitly:
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/materia.project.toml --record
-./app/run-built.sh --project=./machinekit/examples/materia.project.toml --record=/tmp/materia-actions.jsonl
+./app/run-built.sh --project=./machinekit/examples/materia.project.hxd --record
+./app/run-built.sh --project=./machinekit/examples/materia.project.hxd --record=/tmp/materia-actions.jsonl
 ```
 
 This launches the existing build without checking the native and Haxe build
@@ -87,7 +87,7 @@ For an edit and relaunch loop, run:
 
 ```sh
 ./haxeon/scripts/haxeon run --watch --project app/haxeon.toml -- \
-  --project=cadkit/examples/modeling/materia.project.toml
+  --project=cadkit/examples/modeling/materia.project.hxd
 ```
 
 Haxeon watches the app and its dependency sources, builds after source edits,
@@ -100,7 +100,7 @@ For in-process Haxe code updates, use the development entry point:
 ```sh
 ./haxeon/scripts/haxeon run --watch --live --project app/haxeon.live.toml \
   --output build/host/live.hl -- \
-  --project=cadkit/examples/modeling/materia.project.toml
+  --project=cadkit/examples/modeling/materia.project.hxd
 ```
 
 Compatible function edits patch the running module between event pump steps.

@@ -1,0 +1,12 @@
+project "Coordinated track welding" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "cell"
+  dynamicParts = []
+
+  entrypoint "cell" {
+    module = "TrackWelderPreview"
+    function = "cell"
+    cache = true
+  }
+}

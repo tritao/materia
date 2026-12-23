@@ -1,0 +1,10 @@
+project "Physical bending stock" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "bending-stock"
+
+  entrypoint "bending-stock" {
+    module = "BendingStockPreview"
+    function = "preview"
+  }
+}

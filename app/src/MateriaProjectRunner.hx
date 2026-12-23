@@ -20,6 +20,7 @@ import std.json.JsonValue;
 #if !wasm
 import std.process.Environment;
 #end
+import projectkit.authoring.ProjectModel.ProjectGenerator;
 import std.thread.Mutex;
 import std.toml.Toml;
 import std.toml.TomlField;
@@ -45,25 +46,14 @@ class MateriaProjectRunner {
         case Ok(_m): _m.isDirectory();
         case Err(_): false;
       })) throw 'Materia project file not found: $manifestPath';
-    var root = parseManifest(snapshot == null ? std.fs.Files.readText(manifestPath).unwrap() : snapshot.source);
-    if (fieldText(root,
-      "format") != "materia.project" || fieldInt(root, "version") != 1) throw "Unsupported Materia project format";
-    var build = fieldTable(root, "build");
-    if (fieldText(build, "system") != "haxeon") throw "Materia project requires the Haxeon build system";
-    var entries = fieldTable(root, "entrypoints");
-    var entryId = ProjectVariants.entrypoint(root, variantId);
-    var entry = entries.table(entryId);
-    if (entry == null) throw 'Materia project has no default entrypoint "$entryId"';
-    if (fieldText(entry, "kind") != "cad-preview") throw "Unsupported Materia viewport entrypoint kind";
-    var reconcilesSavedRecipe = entry.bool("reconcilesSavedRecipe") == true;
-    if (reconcilesSavedRecipe && entry.bool("documentInput") != true)
-      throw "Project recipe reconciliation requires a document input";
+    var root = (snapshot ?? new ProjectManifestSnapshot(manifestPath)).generator;
+    final entry = ProjectVariants.resolve(root, variantId);
     return {
       kind: "requires-project-code",
       projectPath: manifestPath,
-      entrypoint: entryId,
-      module: fieldText(entry, "module"),
-      reconcilesSavedRecipe: reconcilesSavedRecipe
+      entrypoint: entry.id,
+      module: entry.module,
+      reconcilesSavedRecipe: entry.reconcilesSavedRecipe
     };
   }
 
@@ -75,7 +65,7 @@ class MateriaProjectRunner {
       ?variantId:String, ?snapshot:ProjectManifestSnapshot):GeneratedAssemblyScene {
     final manifest = snapshot ?? new ProjectManifestSnapshot(LaunchPaths.existing(projectPath));
     final manifestPath = manifest.path;
-    final root = parseManifest(manifest.source);
+    final root = manifest.generator;
     var scene = loadGeneratedProject(projectPath, recipeDocument, control, variantId, manifest);
     var selected = ProjectVariants.selected(root, variantId);
     scene.projectVariant = selected == null ? null : selected.id;
@@ -87,12 +77,9 @@ class MateriaProjectRunner {
   }
 
   /** The project's motion file, or null when its manifest names none. */
-  static function motionDocument(manifestPath:String, ?manifest:TomlTable):Null<JsonObject> {
-    var root = manifest ?? parseManifest(std.fs.Files.readText(manifestPath).unwrap());
-    var refField = root.field("robotMotions");
-    if (refField == null) return null;
-    var reference = refField.asString();
-    if (reference == null || reference.trim().length == 0) throw 'Project field "robotMotions" must name a file';
+  static function motionDocument(manifestPath:String, manifest:ProjectGenerator):Null<JsonObject> {
+    final reference = manifest.robotMotions;
+    if (reference == null) return null;
     var file = resolveProjectPath(directory(manifestPath), reference);
     if (!std.fs.Files.metadata(file).isOk() || (switch std.fs.Files.metadata(file) {
       case Ok(_m): _m.isDirectory();
@@ -108,14 +95,8 @@ class MateriaProjectRunner {
    * The manifest's optional `dynamicParts` lists parts that the simulation moves freely instead of
    * bolting to their assembly, such as a workpiece; they need mass and must not be joined to anything.
    */
-  static function applyDynamicParts(root:TomlTable, scene:GeneratedAssemblyScene):Void {
-    var listedField = root.field("dynamicParts");
-    if (listedField == null) return;
-    var listed = listedField.asArray();
-    if (listed == null) throw 'Project field "dynamicParts" must be a list of part ids';
-    for (entry in listed) {
-      var id = entry.asString();
-      if (id == null) throw 'Project field "dynamicParts" must be a list of part ids';
+  static function applyDynamicParts(root:ProjectGenerator, scene:GeneratedAssemblyScene):Void {
+    for (id in root.dynamicParts) {
       var found = false;
       for (record in scene.objects) if (record.id == "project:" + id) {
         record.dynamicBody = true;
@@ -174,30 +155,20 @@ class MateriaProjectRunner {
         case Ok(_m): _m.isDirectory();
         case Err(_): false;
       })) throw 'Materia project file not found: $manifestPath';
-    var projectRoot = directory(manifestPath), root:TomlTable;
+    var projectRoot = directory(manifestPath), root:ProjectGenerator;
     if (snapshot != null) snapshot.verify(manifestPath);
-    try root = parseManifest(snapshot == null ? std.fs.Files.readText(manifestPath).unwrap() : snapshot.source)
+    try root = (snapshot ?? new ProjectManifestSnapshot(manifestPath)).generator
     catch (error:Exception)
       throw "Could not parse Materia project "
       + manifestPath + ": " + '$error';
-    if (fieldText(root,
-      "format") != "materia.project" || fieldInt(root, "version") != 1) throw "Unsupported Materia project format";
-    var build = fieldTable(root, "build");
-    if (fieldText(build, "system") != "haxeon") throw "Materia project requires the Haxeon build system";
-    var haxeonManifest = resolveProjectPath(projectRoot, fieldText(build, "manifest"));
+    var haxeonManifest = resolveProjectPath(projectRoot, root.manifest);
     if (!std.fs.Files.metadata(haxeonManifest).isOk()
       || (switch std.fs.Files.metadata(haxeonManifest) {
         case Ok(_m): _m.isDirectory();
         case Err(_): false;
       })) throw 'Haxeon project manifest not found: $haxeonManifest';
-    var entrypoints = fieldTable(root, "entrypoints"),
-      entryId = ProjectVariants.entrypoint(root, variantId),
-      entry = entrypoints.table(entryId);
-    if (entry == null) throw 'Materia project has no default entrypoint "$entryId"';
-    var kind = fieldText(entry, "kind");
-    if (kind != "cad-preview") throw 'Unsupported Materia viewport entrypoint kind: $kind';
-
-    var documentInput = entry.bool("documentInput") == true;
+    final entry = ProjectVariants.resolve(root, variantId);
+    final documentInput = entry.documentInput;
     if (recipeDocument != null && !documentInput) throw "Project entrypoint does not accept an editable document";
     #if wasm
     // The guard keeps the following statements reachable for the compiler's no-return analysis.
@@ -205,17 +176,13 @@ class MateriaProjectRunner {
       || !documentInput) throw "Project code is built and run by child processes, which the browser build cannot start";
     return Bytes.alloc(0);
     #else
-    var declaration = entry.field("cache");
-    var declarationTable = declaration == null ? null : declaration.asTable();
-    if (declarationTable != null && declarationTable.has("inputs"))
-      throw 'Project cache declaration "inputs" was removed: the files a generator reads are recorded';
     if (control != null) control.phase("Building the project");
-    var plan = buildGenerator(haxeonManifest, fieldText(entry, "module"), fieldText(entry, "function"), documentInput,
+    var plan = buildGenerator(haxeonManifest, entry.module, entry.method, documentInput,
       control);
     if (control != null) control.throwIfCancelled();
-    // An entrypoint that declares `"cache"` keeps its output in the process's store (`MATERIA_CACHE=off` keeps nothing), under
+    // An entrypoint that declares `cache = true` keeps its output in the process's store (`MATERIA_CACHE=off` keeps nothing), under
     // what ran (the plan's identity) and the document, whose content joins the key so an unchanged document hits.
-    var store = declaration == null ? null : DiskStore.process();
+    var store = entry.cache ? DiskStore.process() : null;
     var key = store == null
       ? null : plan.identity + "\n"
       + (recipeDocument == null ? "" : materia.project.CanonicalJson.digestText(recipeDocument));
@@ -390,11 +357,10 @@ class MateriaProjectRunner {
   /** Manifest runtime choices override those fields only; producer provenance
    * and scene navigation survive both portable export routes. */
   static function mergeProjectSettings(artifact:materia.project.SceneArtifact.SceneArtifactData,
-      manifest:TomlTable,
+      manifest:ProjectGenerator,
       selected:Null<app.ProjectVariants.ProjectVariant>,
       motion:Null<JsonObject>):Void {
-    var dynamicParts = manifest.array("dynamicParts");
-    var parts:Array<Dynamic> = dynamicParts == null ? [] : [for (item in dynamicParts) item.asString()];
+    var parts:Array<Dynamic> = [for (id in manifest.dynamicParts) id];
     var tracksField = motion == null ? null : motion.field("tracks");
     var tracks:Array<Dynamic> = tracksField == null || tracksField.match(JsonValue.Null)
       ? [] : cast DocumentCodec.fromJson(tracksField);
@@ -416,9 +382,9 @@ class MateriaProjectRunner {
   public static function exportArtifact(projectPath:String, ?variantId:String):Bytes {
     var path = LaunchPaths.existing(projectPath);
     var artifact = SceneArtifact.decodeView(generateArtifact(path, null, null, variantId));
-    var manifest = parseManifest(std.fs.Files.readText(path).unwrap());
+    var manifest = ProjectVariants.parse(std.fs.Files.readText(path).unwrap());
     var selected = ProjectVariants.selected(manifest, variantId);
-    var motion = motionDocument(path);
+    var motion = motionDocument(path, manifest);
     mergeProjectSettings(artifact, manifest, selected, motion);
     if (artifact.machining != null && artifact.machining.programFile
       != null) throw "Use exportArtifactBundle for a project with an external machining program";
@@ -439,9 +405,9 @@ class MateriaProjectRunner {
       // Reserved top-level artifact name must never overwrite a dependency.
       if (programFile == "preview.mtrg") throw "Program path conflicts with the bundle artifact";
       files.set(programFile, program);
-      var manifest = parseManifest(std.fs.Files.readText(path).unwrap());
+      var manifest = ProjectVariants.parse(std.fs.Files.readText(path).unwrap());
       var selected = ProjectVariants.selected(manifest, variantId);
-      var motion = motionDocument(path);
+      var motion = motionDocument(path, manifest);
       mergeProjectSettings(artifact, manifest, selected, motion);
       files.set("preview.mtrg", SceneArtifact.encode(artifact));
     } else files.set("preview.mtrg", exportArtifact(path, variantId));
@@ -716,41 +682,10 @@ class MateriaProjectRunner {
     return separator == 0 ? "/" : path.substr(0, separator);
   }
 
-  static function parseManifest(text:String):TomlTable {
-    return switch Toml.parse(text) {
-      case Ok(table): table;
-      case Err(error): throw '$error';
-    };
-  }
-
   static function parseJsonObject(text:String):JsonObject {
     var parsed = Json.parse(text).unwrap().asObject();
     if (parsed == null) throw "Expected a JSON object";
     return parsed;
-  }
-
-  static function field(value:TomlTable, name:String):TomlValue {
-    var result = value.field(name);
-    if (result == null) throw 'Project entry is missing "$name"';
-    return result;
-  }
-
-  static function fieldTable(value:TomlTable, name:String):TomlTable {
-    var result = field(value, name).asTable();
-    if (result == null) throw 'Project entry "$name" must be a table';
-    return result;
-  }
-
-  static function fieldText(value:TomlTable, name:String):String {
-    var text = field(value, name).asString();
-    if (text == null || text.trim().length == 0) throw 'Project field "$name" must be non-empty text';
-    return text;
-  }
-
-  static function fieldInt(value:TomlTable, name:String):Int {
-    var result = value.int(name);
-    if (result == null) throw 'Project field "$name" must be an integer';
-    return result;
   }
 
 }

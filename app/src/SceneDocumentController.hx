@@ -67,7 +67,7 @@ class SceneDocumentController implements Observable {
 
   function openAccepted(path:String):Void {
     try {
-      if (path.endsWith(".hxd")) {
+      if (path.endsWith(".hxd") && !path.endsWith(".project.hxd")) {
         session.open(path);
         changed();
         return;
@@ -78,7 +78,7 @@ class SceneDocumentController implements Observable {
         changed();
         return;
       }
-      if (path.endsWith(".toml")) {
+      if (path.endsWith(".project.hxd")) {
         final manifest = new ProjectManifestSnapshot(path);
         trustReference = manifest.describe();
         trustedOpen = () -> {

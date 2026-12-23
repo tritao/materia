@@ -208,7 +208,7 @@ class Main {
         null,
         null,
         true) : new ReferenceEditorApp();
-      if (projectPath.endsWith(".hxd")) editor.session.open(projectPath);
+      if (projectPath.endsWith(".hxd") && !projectPath.endsWith(".project.hxd")) editor.session.open(projectPath);
       else if (projectPath.length > 0) {
         var generated = ProjectSourceLoader.load(projectPath, null, null, projectVariant);
         editor.session.openGeneratedProject(generated, projectPath);
@@ -1228,7 +1228,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     // project on a worker thread once it is up. Without a window there is nothing to keep responsive.
     var deferredProject:Null<String> = null;
     if (projectPath != null) {
-      if (projectPath.endsWith(".hxd")) session.open(projectPath);
+      if (projectPath.endsWith(".hxd") && !projectPath.endsWith(".project.hxd")) session.open(projectPath);
       else if (hostContext != null) deferredProject = projectPath;
       else {
         var generated = ProjectSourceLoader.load(projectPath, null, null, projectVariant);

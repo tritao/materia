@@ -1,0 +1,11 @@
+project "Mobile robot welding mission" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "mission"
+
+  entrypoint "mission" {
+    module = "MobileWelderPreview"
+    function = "plannedCell"
+    cache = true
+  }
+}

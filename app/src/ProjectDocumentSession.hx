@@ -1620,7 +1620,8 @@ class ProjectDocumentSession implements Observable {
     if (mechanical != null) throw new Exception("Mechanical HXD projects are read-only");
     final editing = architecture;
     if (editing != null) {
-      if (!absolute.endsWith(".hxd") || absolute.endsWith(".part.hxd")) throw "Choose a building .hxd file";
+      if (!absolute.endsWith(".hxd") || absolute.endsWith(".part.hxd")
+        || absolute.endsWith(".project.hxd")) throw "Choose a building .hxd file";
       editing.submit();
       if (editing.draft != editing.accepted) throw editing.message;
       AtomicWrite.text(absolute, editing.accepted);

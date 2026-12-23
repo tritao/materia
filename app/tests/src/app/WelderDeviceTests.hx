@@ -24,7 +24,7 @@ class WelderDeviceTests {
     var onlyShutdown = std.process.Environment.variable("WELDER_DEVICE_SHUTDOWN_ONLY");
     if (selected != "modbus") {
       var manifest = std.fs.Files.canonical(root
-        + "/machinekit/examples/robot-welder/materia.seam.project.toml").unwrap().toString();
+        + "/machinekit/examples/robot-welder/materia.seam.project.hxd").unwrap().toString();
       var generated = MateriaProjectRunner.loadProject(manifest);
       if (onlyShutdown == null) runMission(root, true, null, generated);
       for (mode in ["stop",
@@ -43,7 +43,7 @@ class WelderDeviceTests {
     // CAD compilation can take longer than the device's response deadline.
     // Establish the live connection only after the static artifact is available.
     var manifest =
-      std.fs.Files.canonical(root + "/machinekit/examples/robot-welder/materia.seam.project.toml").unwrap().toString();
+      std.fs.Files.canonical(root + "/machinekit/examples/robot-welder/materia.seam.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var native = Runtime.start();
     var listener = TransportInterop.listen(36278);
@@ -124,7 +124,7 @@ class WelderDeviceTests {
       ?shutdown:String,
       ?hardware:FakeModbusOwner):Void {
     var manifest =
-      std.fs.Files.canonical(root + "/machinekit/examples/robot-welder/materia.seam.project.toml").unwrap().toString();
+      std.fs.Files.canonical(root + "/machinekit/examples/robot-welder/materia.seam.project.hxd").unwrap().toString();
     var generated = prepared == null ? MateriaProjectRunner.loadProject(manifest) : prepared;
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);

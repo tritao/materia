@@ -18,7 +18,7 @@ remain separate for their normals, but their positions form shared mesh boundari
 With `detailed=false`, physical properties still use the conservative CAD envelope;
 select `detailed=true` when detailed mass/inertia or CAD export is needed.
 
-Open `hobber.scene.json` (or `materia.project.toml`) for the unified machine
+Open `hobber.scene.json` (or `materia.project.hxd`) for the unified machine
 with displayed hob teeth. Use the Tool contact inspection camera for a close view.
 Detailed views generate the fused solid; generated scene artifacts are cached by
 Materia. For isolated reference-tool diagnostics, use `./check-hob.sh reference`

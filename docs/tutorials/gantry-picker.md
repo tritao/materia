@@ -52,7 +52,7 @@ kits) and takes a while. Later builds reuse them.
 Start the editor with the example's project file:
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/gantry-picker/materia.project.toml
+./app/run-built.sh --project=./machinekit/examples/gantry-picker/materia.project.hxd
 ```
 
 You can also start `./app/run-built.sh` on its own and pick **Gantry picker**
@@ -222,7 +222,7 @@ The example has a second project file with a rotating C axis on the head. It
 turns each carton by 90°, alternating direction:
 
 ```sh
-./app/run-built.sh --project=./machinekit/examples/gantry-picker/materia.yaw.project.toml
+./app/run-built.sh --project=./machinekit/examples/gantry-picker/materia.yaw.project.hxd
 ```
 
 Press Play again and compare: the same mission, with one more joint to plan.

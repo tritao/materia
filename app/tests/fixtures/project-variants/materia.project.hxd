@@ -1,0 +1,55 @@
+project "Project variant fixture" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "small"
+  defaultVariant = "small"
+
+  entrypoint "small" {
+    module = "VariantPreview"
+    function = "small"
+    cache = true
+  }
+
+  entrypoint "large" {
+    module = "VariantPreview"
+    function = "large"
+    cache = true
+  }
+
+  entrypoint "motor-study" {
+    module = "VariantPreview"
+    function = "large"
+    cache = true
+  }
+
+  entrypoint "demo" {
+    module = "VariantPreview"
+    function = "small"
+    cache = true
+  }
+
+  variant "small" {
+    label = "small"
+    entrypoint = "small"
+    summary = "Variant fixture small"
+  }
+
+  variant "large" {
+    label = "large"
+    entrypoint = "large"
+    summary = "Variant fixture large"
+  }
+
+  variant "motor-study" {
+    label = "motor-study"
+    entrypoint = "motor-study"
+    kind = "study"
+    summary = "Variant fixture motor-study"
+  }
+
+  variant "demo" {
+    label = "demo"
+    entrypoint = "demo"
+    summary = "Variant fixture demo"
+  }
+}
