@@ -607,7 +607,7 @@ jobs:
 
   # The editor with all its native libraries, driven without a window or display.
   app-usability:
-    name: App usability journeys (strict)
+    name: App usability journeys (strict) and machine programs
     runs-on: ubuntu-latest
     # Compiling OCCT takes most of the time, and only happens when its cache is empty.
     timeout-minutes: 180
@@ -690,7 +690,13 @@ jobs:
           mv build/ci/visionkit-opencv/opencv-install "$RUNNER_TEMP/visionkit-opencv"
       # --strict also fails on the audit's findings and observations, not only on a journey a user could not finish.
       - name: Run the usability journeys
+        id: journeys
         run: haxeon/scripts/haxeon run --project app/tests/usability/haxeon.toml -- --strict
+      # A machine opened, planned and driven to the end of its program in the physics simulation, as the editor does it.
+      # It runs here because this job has the native libraries, and whether or not the journeys passed.
+      - name: Run the CoreXY plotter's program
+        if: ${{ !cancelled() && steps.journeys.outcome != 'skipped' }}
+        run: python3 -B app/tools/project-source-suite.py --only corexy
       - name: Show ccache statistics
         if: always()
         run: ccache --show-stats
