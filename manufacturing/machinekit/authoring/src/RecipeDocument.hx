@@ -336,12 +336,14 @@ class RecipeDocument {
     return Ok(free);
   }
 
+  var patternSeeds:Array<String> = [];
   var joints:Array<PrismaticJoint> = [];
   public function prismaticJoints():Array<PrismaticJoint> return joints.copy();
 
   /** Why `mate` cannot become a prismatic joint, or null when `makePrismatic` supports it. */
   public function prismaticRefusal(mate:CoaxialMate):Null<String> {
     if (!coaxial.contains(mate)) return "Stale concentric mate";
+    if (patternSeeds.contains(mate.child)) return "A pattern seed cannot be jointed";
     if (joints.exists(joint -> joint.mate.child == mate.child)) return '#${mate.child} already has a prismatic joint';
     return PrismaticJoint.refusal(mate, mates, coaxial);
   }
@@ -350,18 +352,25 @@ class RecipeDocument {
   public function makePrismatic(mate:CoaxialMate):Result<RecipeDocument, String> {
     final refusal = prismaticRefusal(mate);
     if (refusal != null) return Err(refusal);
+    return declareJoint("prismaticJoint", mate);
+  }
+
+  function declareJoint(kind:String, mate:CoaxialMate):Result<RecipeDocument, String> {
     var index = 1;
     while (document.byId("e" + index) != null) index++;
-    final line = 'prismaticJoint #e$index { mate = ${Json.print(Text(mate.id))} }';
+    final line = '$kind #e$index { mate = ${Json.print(Text(mate.id))} }';
     return switch document.restructure([Insert(document.roots[0], line)], ComponentContract.path) {
       case Ok(next): validate(binding, next);
       case Err(problem): Err(problem.describe(document.source));
     };
   }
 
-  public function editableJointPosition(joint:PrismaticJoint):Bool {
-    if (!joints.contains(joint)) return false;
-    final field = document.byId(joint.id)?.field("position");
+  public function editableJointPosition(joint:PrismaticJoint):Bool
+    return joints.contains(joint) && literalQuantity(joint.id, "position");
+
+  /** A missing or literal field. Expressions are edited in HXD. */
+  function literalQuantity(id:String, key:String):Bool {
+    final field = document.byId(id)?.field(key);
     if (field == null) return true;
     return switch field.expression {
       case Decimal(_, _) | Negative(Decimal(_, _)): true;
@@ -376,6 +385,38 @@ class RecipeDocument {
     if (!Math.isFinite(mm)) return Err("Enter a finite position.");
     if (mm == joint.position) return Ok(this);
     return switch document.setField(block, "position", mm + "mm") {
+      case Ok(next): validate(binding, next);
+      case Err(problem): Err(problem.describe(document.source));
+    };
+  }
+
+  var turns:Array<RevoluteJoint> = [];
+  public function revoluteJoints():Array<RevoluteJoint> return turns.copy();
+
+  /** Why `mate` cannot become a revolute joint, or null when `makeRevolute` supports it. */
+  public function revoluteRefusal(mate:CoaxialMate):Null<String> {
+    if (!coaxial.contains(mate)) return "Stale concentric mate";
+    if (patternSeeds.contains(mate.child)) return "A pattern seed cannot be jointed";
+    if (turns.exists(joint -> joint.mate.child == mate.child)) return '#${mate.child} already has a revolute joint';
+    return RevoluteJoint.refusal(mate, mates, coaxial);
+  }
+
+  /** Declare that the child of `mate` turns in it. Adds one block; no other source text or pose changes. */
+  public function makeRevolute(mate:CoaxialMate):Result<RecipeDocument, String> {
+    final refusal = revoluteRefusal(mate);
+    return refusal != null ? Err(refusal) : declareJoint("revoluteJoint", mate);
+  }
+
+  public function editableJointAngle(joint:RevoluteJoint):Bool
+    return turns.contains(joint) && literalQuantity(joint.id, "angle");
+
+  public function setJointAngle(joint:RevoluteJoint, degrees:Float):Result<RecipeDocument, String> {
+    final block = document.byId(joint.id);
+    if (block == null || !turns.contains(joint)) return Err("Stale revolute joint");
+    if (!editableJointAngle(joint)) return Err("Edit the angle expression in HXD.");
+    if (!Math.isFinite(degrees)) return Err("Enter a finite angle.");
+    if (degrees == joint.angle) return Ok(this);
+    return switch document.setField(block, "angle", degrees + "deg") {
       case Ok(next): validate(binding, next);
       case Err(problem): Err(problem.describe(document.source));
     };
@@ -476,7 +517,7 @@ class RecipeDocument {
   public function placementValue(id:String, axis:String):Null<Float> {
     if (document.byId(id)?.kind != "linkedPart" || !["x", "y", "z", "yaw", "pitch", "roll"].contains(axis)) return null;
     // The placement of a jointed part is its joint zero; its position is what moves it.
-    if (joints.exists(joint -> joint.mate.child == id)) return null;
+    if (joints.exists(joint -> joint.mate.child == id) || turns.exists(joint -> joint.mate.child == id)) return null;
     if (["yaw", "pitch", "roll"].contains(axis) && coaxial.exists(m -> m.child == id && m.twist != null)) return null;
     if (mates.exists(mate -> mate.child == id && mate.axis == axis)) return null;
     if (["x", "y", "z"].contains(axis) && coaxial.exists(mate -> mate.child == id && mate.drives(axis))) return null;
@@ -547,7 +588,9 @@ class RecipeDocument {
         _ = try assembly.validate(binding.validation, issues);
         snapshot.mates = assembly.mates;
         snapshot.coaxial = assembly.coaxial;
+        snapshot.patternSeeds = [for (pattern in assembly.patterns) pattern.seed];
         snapshot.joints = assembly.prismatic;
+        snapshot.turns = assembly.revolute;
         snapshot.pendingAssembly = assembly;
       }
     } catch (failure:RecipeFailure) {

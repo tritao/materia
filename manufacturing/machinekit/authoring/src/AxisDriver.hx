@@ -4,6 +4,7 @@ import cadkit.Shape;
 import cadkit.parametric.Document;
 import cadkit.parametric.InstanceElement;
 import cadkit.parametric.PlacementFrames;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 
 /** One world-space coordinate in the assembly dependency graph. */
@@ -81,7 +82,7 @@ internal class AxisDriver {
   }
 
   internal static function solve(cad:Document, mates:Array<AxisDriver>, cylinders:Array<CoaxialMate>,
-      joints:Array<PrismaticJoint>):Void {
+      joints:Array<PrismaticJoint>, turns:Array<RevoluteJoint>):Void {
     if (mates.length == 0) return;
     final instances = new Map<String, InstanceElement>();
     for (element in cad.allElements()) if (element.kind == "instance") {
@@ -117,6 +118,15 @@ internal class AxisDriver {
       final step = joint.mate.travelDirection(instance(joint.mate.parent).shape()).scale(joint.position);
       child.setPlacement(PlacementFrames.fromAssemblyFrame(AssemblyFrames.translation(step.x, step.y,
         step.z)).compose(child.localPlacement));
+    }
+    // Turn before translating too. A revolute mate drives all three coordinates, so the drivers put
+    // the turned part back on the line and at its offset, wherever this rotation left it.
+    for (joint in turns) {
+      final child = instance(joint.mate.child);
+      final direction = joint.mate.travelDirection(instance(joint.mate.parent).shape());
+      final turn = AssemblyFrames.axisMotion("revolute", new AssemblyVector(direction.x, direction.y, direction.z),
+        (joint.angle % 360) * Math.PI / 180);
+      child.setPlacement(PlacementFrames.fromAssemblyFrame(turn).compose(child.localPlacement));
     }
     final translations = cylinders.length == 0 ? mates : ordered(mates, travel);
     for (mate in translations) {

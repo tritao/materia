@@ -194,7 +194,7 @@ circularPattern "Ring" #f2 { seed = "c2" count = 4 angle = 90deg centerY = 140mm
 - Copies follow the seed's solved position, including its face and concentric mates. Dragging the seed previews only the seed; its copies move on release.
 - Each copy is selected, listed and checked for interference separately, under a group named after the pattern. Like the seed, copies are linked parts, so they add no purchase BOM lines.
 
-Limitations: only linked parts can be seeds, so recipe members such as screws cannot be patterned. A pattern cannot be a seed. Copies cannot be edited, placed or mated, and a seed with a prismatic joint is refused. Create and edit patterns in HXD; there is no inspector for them. Remove a seed's patterns before removing the seed.
+Limitations: only linked parts can be seeds, so recipe members such as screws cannot be patterned. A pattern cannot be a seed. Copies cannot be edited, placed or mated, and a seed with a prismatic or revolute joint is refused. Create and edit patterns in HXD; there is no inspector for them. Remove a seed's patterns before removing the seed.
 
 ### Checking interference
 
@@ -231,10 +231,27 @@ The concentric mate stays. It still places the part, follows geometry changes an
 
 Limits:
 
-- Only this slide is converted. Turning (offset set, twist free), face mates and fully constrained parts are not offered.
+- A concentric mate that can only turn converts to a [revolute joint](#making-a-concentric-mate-a-revolute-joint) instead. Face mates and fully constrained parts are not offered.
 - The part's placement is now the joint's zero, so it cannot be dragged or typed. Its travel coordinate keeps its value or formula. That coordinate is a world position: moving the parent along the hole does not carry the part with it.
 - Nothing else may be measured from the jointed part, and a face mate must not drive its travel coordinate.
 - The joint has no travel limits or collision stop, and the recipe editor does not simulate or drag it.
+- There is no button to remove a saved joint. Undo, or delete the line in HXD.
+
+### Making a concentric mate a revolute joint
+
+A concentric mate with an axial **Offset** and no **Twist** leaves its part one motion: turning in the hole. Select the part and choose **Make Revolute joint** (the same `assembly.convert-to-joint` command). Nothing moves. One declaration is added to the HXD source:
+
+```hxd
+revoluteJoint #e2 { mate = "e1" }
+```
+
+The inspector's **Angle** field adds `angle = 90deg`: the turn about the hole line from the orientation the source gives the part, counterclockwise when looking back along the positive travel coordinate. The line may be tilted and need not pass through the part's origin. The published assembly has a revolute joint from the mate's parent to the part. Undo, redo and **Save** work as for other source edits.
+
+Limits:
+
+- The part's placement and the mate define the joint's zero, so the placement cannot be dragged or typed.
+- Nothing else may be measured from the jointed part.
+- The joint has no angle limits or collision stop, and the recipe editor does not simulate or drag it.
 - There is no button to remove a saved joint. Undo, or delete the line in HXD.
 
 ### Persistent face mates

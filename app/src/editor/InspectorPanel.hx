@@ -115,6 +115,14 @@ import spatialkit.Radians;
             IconName.Plus)));
         else if (session.canSaveAssembly() && mate.twist == null && mate.offset == null)
           rows.push(new Keyed("prismatic-hint", new Text("Set a twist to allow a prismatic joint")));
+        final turn = mechanical.current.source.revoluteJoints().find(other -> other.mate.id == mate.id);
+        if (turn != null) MateInspector.appendRevolute(rows, session, mechanical, turn,
+          () -> app.session != session || app.documents.blocked());
+        else if (session.revoluteCandidate(RecipeScene.objectId(mate.child))?.id == mate.id)
+          rows.push(new Keyed("convert-mates-to-joint",
+            sceneAction("assembly.convert-to-joint",
+            "Make Revolute joint",
+            IconName.Plus)));
       }
       for (mate in mechanical.current.source.faceMates()) if (scene.selectedId == RecipeScene.objectId(mate.child))
         MateInspector.append(rows, session, mechanical, mate, () -> app.session != session || app.documents.blocked());

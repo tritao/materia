@@ -180,6 +180,12 @@ class RecipeContract {
         children.push(OccurrencePattern.LINEAR);
         children.push(OccurrencePattern.CIRCULAR);
         for (rule in OccurrencePattern.schemaRules()) rules.push(rule);
+        children.push("revoluteJoint");
+        rules.push('block "revoluteJoint" {
+          labels = 0
+          field "mate" { type = "String" }
+          field "angle" { type = "quantity:angle" default = 0deg }
+        }');
         rules.push('block "prismaticJoint" {
           labels = 0
           field "mate" { type = "String" }

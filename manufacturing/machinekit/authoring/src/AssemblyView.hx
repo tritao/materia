@@ -10,7 +10,9 @@ import machinekit.assembly.PairAllowances;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyDefinitionCodec;
+import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** A directed source relation that evaluated part of a placement. It is not an editable constraint of the view. */
@@ -40,7 +42,7 @@ typedef AssemblyViewOccurrence = {
 
 /**
  * A read-only evaluation of one recipe assembly as ProjectKit data. A part with an explicit
- * prismatic joint hangs from its parent. Other linked parts are roots whose solved frames are root poses of the transient state. Their directed relations stay in the
+ * prismatic or revolute joint hangs from its parent. Other linked parts are roots whose solved frames are root poses of the transient state. Their directed relations stay in the
  * HXD source, so this snapshot is not a lossless structural assembly: do not save or export it,
  * or simulate the linked roots as if they were unconstrained.
  */
@@ -135,26 +137,45 @@ class AssemblyView {
     var state = new AssemblyState(definition);
     for (part in assembly.linked) state.setRootPose(part.id,
       PlacementFrames.toAssemblyFrame(cad.worldPlacement(instance(part.id))));
-    if (assembly.prismatic.length > 0) {
-      // Joint zero is the placement before travel. The added connectors must not reach the machine's records.
+    // Coordinates are in the units of the assembly state: millimetres and radians.
+    final motions = [for (joint in assembly.prismatic)
+      {id: joint.id, mate: joint.mate, type: AssemblyJointType.Prismatic, value: joint.position}];
+    for (joint in assembly.revolute) motions.push({
+      id: joint.id,
+      mate: joint.mate,
+      type: AssemblyJointType.Revolute,
+      value: (joint.angle % 360) * Math.PI / 180
+    });
+    if (motions.length > 0) {
+      // Joint zero is the placement before motion. The added connectors must not reach the machine's records.
       definition = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(definition));
-      for (joint in assembly.prismatic) {
-        final mate = joint.mate;
+      for (motion in motions) {
+        final mate = motion.mate;
         final parent = instance(mate.parent).shape();
         final direction = mate.travelDirection(parent);
-        final rest = state.worldPose(mate.child);
-        state.setRootPose(mate.child, new AssemblyFrame(rest.x - direction.x * joint.position,
-          rest.y - direction.y * joint.position, rest.z - direction.z * joint.position, rest.qx, rest.qy, rest.qz,
-          rest.qw));
+        final posed = state.worldPose(mate.child);
+        var zero:AssemblyFrame;
+        if (motion.type == AssemblyJointType.Prismatic) zero = AssemblyFrames.translated(posed,
+          -direction.x * motion.value, -direction.y * motion.value, -direction.z * motion.value);
+        else {
+          // Undo the turn about the mate's line, which need not pass through the part or world origin.
+          final point = mate.linePoint(parent);
+          final back = AssemblyFrames.axisMotion(motion.type,
+            new AssemblyVector(direction.x, direction.y, direction.z), -motion.value);
+          zero = AssemblyFrames.compose(AssemblyFrames.translation(point.x, point.y, point.z),
+            AssemblyFrames.compose(back,
+            AssemblyFrames.compose(AssemblyFrames.translation(-point.x, -point.y, -point.z), posed)));
+        }
+        state.setRootPose(mate.child, zero);
       }
       final rest = state.record();
-      for (joint in assembly.prismatic) {
-        final mate = joint.mate;
+      for (motion in motions) {
+        final mate = motion.mate;
         final parent = instance(mate.parent).shape();
         final point = mate.linePoint(parent), direction = mate.travelDirection(parent);
         final conversion = AssemblyMateJoints.convert(definition, rest,
-          new AssemblyMateJoint(AssemblyJointType.Prismatic, "", mate.parent, mate.child, [mate.id],
-          [point.x, point.y, point.z], [direction.x, direction.y, direction.z]), joint.id);
+          new AssemblyMateJoint(motion.type, "", mate.parent, mate.child, [mate.id],
+          [point.x, point.y, point.z], [direction.x, direction.y, direction.z]), motion.id);
         for (component in definition.definitions) {
           if (component.id == conversion.parentComponent) component.connectors.push(conversion.parentConnector);
           if (component.id == conversion.childComponent) component.connectors.push(conversion.childConnector);
@@ -162,9 +183,9 @@ class AssemblyView {
         definition.joints.push(conversion.joint);
       }
       state = new AssemblyState(definition);
-      for (part in assembly.linked) if (!assembly.prismatic.exists(joint -> joint.mate.child == part.id))
+      for (part in assembly.linked) if (!motions.exists(motion -> motion.mate.child == part.id))
         state.setRootPose(part.id, PlacementFrames.toAssemblyFrame(cad.worldPlacement(instance(part.id))));
-      for (joint in assembly.prismatic) state.setJoint(joint.id, joint.position);
+      for (motion in motions) state.setJoint(motion.id, motion.value);
     }
 
     final entries:Array<AssemblyViewOccurrence> = [];

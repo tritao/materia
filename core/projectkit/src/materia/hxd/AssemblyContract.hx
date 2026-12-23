@@ -41,7 +41,8 @@ class AssemblyContract {
     "fixedMate",
     "faceMate",
     "coaxialMate",
-    "prismaticJoint"
+    "prismaticJoint",
+    "revoluteJoint"
   ];
 
   /** Accepts `assembly` and `components` roots. The error names the source line that decided it. */

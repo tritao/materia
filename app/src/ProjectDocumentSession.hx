@@ -353,6 +353,24 @@ class ProjectDocumentSession implements Observable {
     return project.apply(base, base.makePrismatic(mate));
   }
 
+  /** The concentric mate of part `sceneId` that can be made a revolute joint, or null. */
+  public function revoluteCandidate(sceneId:String):Null<machinekit.authoring.CoaxialMate> {
+    final project = mechanical;
+    if (project == null || !canSaveAssembly()) return null;
+    final source = project.current.source;
+    final member = project.current.memberOf(sceneId);
+    return source.coaxialMates().find(mate -> mate.child == member && source.revoluteRefusal(mate) == null);
+  }
+
+  /** Make the mate chosen on revision `base` a revolute joint, as one undoable source edit. */
+  public function makeRevolute(base:machinekit.authoring.RecipeDocument,
+      mate:machinekit.authoring.CoaxialMate):Result<Bool, String> {
+    final project = mechanical;
+    if (project == null || !canSaveAssembly()) return Err("Joints can be made only in a project-linked assembly");
+    if (project.current.source != base) return Err("Stale joint conversion");
+    return project.apply(base, base.makeRevolute(mate));
+  }
+
   /** Choices held by the screw inspector between rebuilds. */
   public var screwSeatChoice:Null<String>;
   public var screwLengthChoice:Null<Float>;
