@@ -7,6 +7,7 @@ import app.drawing.DrawingSnap.SnapTarget;
 import archkit.Plan;
 import archkit.PlanDrawing;
 import archkit.RoomResize;
+import archkit.WallMeasure;
 import bimkit.core.Boundary.Face;
 import bimkit.core.Opening;
 import bimkit.core.Space;
@@ -149,6 +150,8 @@ class FloorPlanEdit implements Observable {
   public final origin:Int;
   public final horizontal:Bool;
   public var input(default, null):String = "";
+  public var measures(default, null):Array<WallMeasure> = [];
+  public var measureIndex(default, null):Int = -1;
   final start:Float;
   final startY:Float;
   public var targetY(default, null):Float = 0;
@@ -221,6 +224,10 @@ class FloorPlanEdit implements Observable {
     start = horizontal ? x : -y;
     startY = y;
     target = origin;
+    switch feature {
+      case WallBaseline(wall, finish): measures = WallMeasure.find(frame.level, wall, finish, origin);
+      default:
+    }
     snaps = step <= 1 ? null : switch feature {
       case PolygonCorner(_): null;
       case Aperture(wall, cut, finish):
@@ -265,6 +272,16 @@ class FloorPlanEdit implements Observable {
     if (input == "") {
       snap = pointerSnap;
       propose(pointerDelta);
+      refreshMeasures();
+    }
+  }
+
+  function refreshMeasures():Void {
+    switch feature {
+      case WallBaseline(wall, null):
+        if (measureIndex >= 0 && measures[measureIndex].distance(target) <= 0) measureIndex = -1;
+        if (measureIndex < 0) measures = WallMeasure.find(frame.level, wall, null, target);
+      default:
     }
   }
 
@@ -273,6 +290,32 @@ class FloorPlanEdit implements Observable {
     switch feature {
       case PolygonCorner(_): return false;
       default:
+    }
+    if (key == UiKey.Tab && measures.length > 0) {
+      input = "";
+      snap = pointerSnap;
+      propose(pointerDelta);
+      measureIndex = measureIndex + 1 < measures.length ? measureIndex + 1 : -1;
+      refreshMeasures();
+      return true;
+    }
+    if (measureIndex >= 0) {
+      final text = DraftInput.type(input, key);
+      if (text == null) return false;
+      input = text;
+      snap = input == "" ? pointerSnap : null;
+      if (input == "") {
+        propose(pointerDelta);
+        refreshMeasures();
+      } else {
+        final delta = measures[measureIndex].offset(origin, input);
+        if (delta == null) {
+          preview = base;
+          target = origin;
+          problem = "Enter a positive length in mm or metres";
+        } else propose(delta);
+      }
+      return true;
     }
     final code:Int = cast key;
     final zero:Int = cast UiKey.Value0;
@@ -291,6 +334,7 @@ class FloorPlanEdit implements Observable {
       target = origin;
       problem = "Enter a distance";
     } else propose(input == "" ? pointerDelta : Float.parse(input).unwrapOr(Math.NaN));
+    refreshMeasures();
     return true;
   }
 

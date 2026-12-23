@@ -155,6 +155,22 @@ is unsupported.
 
 **Wall** draws independent walls. Inside a named enclosure, completing a divider also splits the room and its floor. A closed chain such as the [L-shaped example](../archkit/examples/enclosure.hxd) remains a set of walls. Through-crossings that would leave overlapping solids are rejected.
 
+### Temporary wall dimensions
+
+While drawing, point in the direction of the wall and type its length,
+for example `2500` or `2.5m`. The dimension follows the preview. Press
+**Enter** to place the segment.
+
+In **Select**, drag an independent wall. The plan shows centreline distances
+to the nearest parallel wall on each side where the wall spans overlap.
+Press **Tab** while dragging to highlight a distance, then type the desired
+spacing. Drag an endpoint and press **Tab** to enter the wall’s total length
+from the opposite end. Without Tab, typing still sets a signed offset in mm.
+
+**Tab** clears the current entry and cycles back to offset mode after the
+last dimension. Press **Enter** or release the pointer to commit a valid
+preview, or press **Escape** to cancel. These dimensions last for one edit.
+
 ## Detect enclosed spaces
 
 Close a loop of independent walls to see a tinted footprint, area and perimeter in **2D Plan**. Zoom in for labels or click empty space to see the active level’s measurements in the inspector. Enclosure numbers follow plan order and can change after edits.

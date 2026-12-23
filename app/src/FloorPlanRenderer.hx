@@ -809,6 +809,35 @@ class FloorPlanRenderer {
       width - (locked ? 20 : 4), ink, 12);
   }
 
+  /** Keep the value upright even when the dimension line runs north. */
+  function temporaryDimension(horizontal:Bool, a:Int, b:Int, across:Float, alongWall:Bool,
+      active:Bool, input:String, invalid:Bool):Void {
+    final frame = view.frame;
+    final mm = Math.abs(b * 1.0 - a);
+    final span = mm * frame.view.scale;
+    if (span < 1 && input == "") return;
+    final low = Math.min(a, b);
+    final lift = alongWall ? 26.0 : 0.0;
+    final x = horizontal ? frame.x(low) : frame.x(across) - lift;
+    final y = horizontal ? frame.y(across) - lift : frame.y(low);
+    final color = invalid ? t.danger : active ? t.accent : t.textSecondary;
+    canvas.save();
+    canvas.translate(x, y);
+    if (!horizontal) canvas.rotate(-Math.PI / 2);
+    surface.dimension(canvas, fonts, span, "", color, t.surfaceSunken, false, true);
+    canvas.restore();
+    final text = input == "" ? mm + " mm" : input;
+    final size = 16 + text.length * 7;
+    // At overview zoom omit secondary values that would overlap the wall.
+    if (!active && span < (horizontal ? size + 8 : 30)) return;
+    final cx = horizontal ? x + span / 2 : x;
+    final cy = horizontal ? y : y - span / 2;
+    final bx = Math.max(size / 2 + 2, Math.min(frame.width - size / 2 - 2, cx));
+    final by = Math.max(12, Math.min(frame.height - 12, cy));
+    canvas.fillRoundedRect(new Rect(bx - size / 2, by - 10, size, 20), 4, active ? color : t.surfaceRaised);
+    surface.label(canvas, fonts, text, bx, by, size - 4, active ? t.textOnAccent : color, 12);
+  }
+
   function drawEntry(entry:DimensionEdit, width:Float, height:Float):Void {
     final item = entry.dimension;
     final scale = view.frame.view.scale;
@@ -1377,6 +1406,35 @@ class FloorPlanRenderer {
       canvas.fillRect(rect, Color.rgba(color.red, color.green, color.blue, 0.10));
       canvas.drawRectBorder(rect, 1.5, color);
       caption = (box.crossing ? "Crossing" : "Window") + " · " + transform.ids.length + " selected";
+    }
+    final stroke = view.creation;
+    if (stroke != null && stroke.tool == "Wall") {
+      final horizontal = stroke.y == stroke.startY;
+      temporaryDimension(horizontal, horizontal ? stroke.startX : stroke.startY,
+        horizontal ? stroke.x : stroke.y, horizontal ? stroke.startY : stroke.startX, true, true,
+        stroke.input, stroke.wallDistance() < 0);
+    }
+    if (drag != null) switch drag.feature {
+      case WallBaseline(wall, finish):
+        final editing = drag.measureIndex;
+        for (i in 0...drag.measures.length) {
+          if (editing >= 0 && editing != i) continue;
+          final measure = drag.measures[i];
+          temporaryDimension(drag.horizontal, measure.reference, drag.target, measure.across, finish != null,
+            editing == i, editing == i ? drag.input : "", drag.problem != "");
+        }
+        if (finish == null && drag.measures.length == 0 && drag.target != drag.origin) {
+          final middle = (wall.vertical ? wall.y : wall.x) + wall.length / 2;
+          temporaryDimension(drag.horizontal, drag.origin, drag.target, middle, false, true,
+            (drag.target - drag.origin) + " mm", drag.problem != "");
+        }
+        if (drag.problem == "" && drag.measures.length > 0) {
+          final kind = finish == null ? "Centre spacing" : "Total length";
+          final prefix = drag.snap == null ? "" : drag.snap.label() + "  ·  ";
+          caption = editing >= 0 ? kind + "  ·  Type mm or m  ·  Tab cycles  ·  Enter applies"
+            : prefix + "Move " + (drag.target - drag.origin) + " mm  ·  Tab edits " + kind.toLowerCase();
+        }
+      default:
     }
     final target = view.creation?.objectTarget ?? view.objectTarget;
     if (target != null) {
