@@ -1197,8 +1197,8 @@ impl<const A: usize, const CAP: usize> ScheduledCore<A, CAP> {
         if self.held_restart.is_some() || self.published_clock.as_ref().unwrap().rest_hold {
             self.rate = 0.0;
             self.velocity.fill(0.0);
-            for a in 0..A {
-                board.position_target(a, self.position[a]);
+            for (a, &position) in self.position.iter().enumerate() {
+                board.position_target(a, position);
                 board.velocity_target(a, 0.0);
             }
             if self.stopping.is_some() {
