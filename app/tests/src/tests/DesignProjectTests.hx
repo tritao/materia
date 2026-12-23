@@ -213,6 +213,40 @@ class DesignProjectTests {
     final first = editor.session;
     final project = first.designProject ?? throw new Exception("Missing project");
     final old = first.mechanical ?? throw new Exception("Missing assembly");
+    final initial = old.current.source;
+    check(old.apply(initial, initial.constrainFace("c1", "c2", "z", 1, 2.5)).unwrap(), "Create face mate");
+    final constrained = old.current.source;
+    check(constrained.placementValue("c1", "z") == null
+      && Math.abs(old.current.placementOrigin("c1")[2] - 14.5) < 0.00001, "Missing initial mate");
+    switch constrained.constrainFace("c2", "c1", "z", 1, 0) {
+      case Ok(_): throw new Exception("Cyclic face mate accepted");
+      case Err(_):
+    }
+    switch constrained.setPlacement("c1", "z", 10) {
+      case Ok(_): throw new Exception("Overwrote driven axis");
+      case Err(_):
+    }
+    // A lug has a rounded positive X end. Losing a required plane must be atomic.
+    switch old.apply(constrained, constrained.constrainFace("c1", "c2", "x", 1, 0)) {
+      case Ok(_): throw new Exception("Accepted curved support");
+      case Err(_):
+    }
+    check(old.current.source == constrained && !old.current.isClosed(), "Invalid mate replaced assembly");
+    final chainText = pair.replace("version = 1",
+      'version = 1
+      linkedPart "Third" #c3 { document = "b1" }
+      faceMate #f3 { parent = "c1" child = "c3" axis = "z" side = "max" gap = 3mm }
+      faceMate #f2 { parent = "c2" child = "c1" axis = "z" side = "max" gap = 2mm }
+      faceMate #f1 { parent = "c3" child = "c1" axis = "y" side = "min" gap = 1mm }');
+    final chain = new app.RecipeProject("chain",
+      machinekit.authoring.RecipeDocument.load(initial.binding, chainText).unwrap());
+    defer chain.close();
+    check(Math.abs(chain.current.placementOrigin("c3")[2] - 29) < 0.00001
+      && Math.abs(chain.current.placementOrigin("c1")[1] + 41) < 0.00001, "Wrong dependency order or independent axis");
+    final released = constrained.releaseFace(constrained.faceMates()[0], 14.5).unwrap();
+    check(released.faceMates().length == 0 && released.placementValue("c1", "z") == 14.5, "Release moved occurrence");
+    editor.documents.save();
+    check(!first.isDirty() && editor.documents.error == null, "Could not save face mate");
     editor.openProjectLink(project, project.links[2]);
     final other = editor.session;
     final previous = other.mechanical ?? throw new Exception("Missing second assembly");
@@ -230,6 +264,8 @@ class DesignProjectTests {
     check(editor.session == active && !active.isDirty() && editor.documents.error == null
       && active.scene.part == part && active.document.canUndo, "Save invalidated active edit history");
     final fresh = first.mechanical ?? throw new Exception("Lost first assembly");
+    check(Math.abs(fresh.current.placementOrigin("c1")[2] - 26.5) < 0.00001
+      && fresh.current.source.faceMates().length == 1, "Part resize lost the saved face gap");
     check(first.designProject == project && old.current.isClosed()
       && Math.abs(fresh.current.volume("c1") - volume * 2) < 0.01
       && Math.abs(fresh.current.volume("c2") - volume * 2) < 0.01, "Saved geometry did not propagate");

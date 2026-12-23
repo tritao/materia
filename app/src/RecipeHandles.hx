@@ -11,7 +11,8 @@ import machinekit.authoring.RecipeDocument;
 private typedef PlacementDrag = {
   base:RecipeDocument, id:String, axis:Int, gizmo:PlacementGizmo, x:Float, y:Float,
   start:Float, initial:Float, value:Float, center:Array<Float>, pointerDelta:Float, step:Float, input:String,
-  alignment:Null<FaceAlignment>, aligned:Bool, geometry:Bool, dx:Float, dy:Float, target:Null<PlacementSnap>
+  persistent:Bool, alignment:Null<FaceAlignment>, aligned:Bool, geometry:Bool, dx:Float, dy:Float,
+  target:Null<PlacementSnap>
 }
 
 /** The mesh is already placed in world space. Preview a relative motion about the authored origin. */
@@ -43,7 +44,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
 
   function gizmo(id:String, camera:PerspectiveCamera, width:Float, height:Float):PlacementGizmo {
     final base = project.current.source;
-    final origin = [for (v in base.placementOrigin(id)) v / 1000];
+    final origin = [for (v in project.current.placementOrigin(id)) v / 1000];
     final active = drag;
     if (active != null && active.axis < 3) origin[active.axis] = active.value / 1000;
     return new PlacementGizmo(camera, width, height, origin,
@@ -55,7 +56,7 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
     surface.beginPaint();
     final id = selected();
     if (id != null) gizmo(id, camera, width, height).paint(canvas, fonts, surface, drag?.axis ?? -1, drag?.value ?? 0,
-      drag?.input ?? "", drag?.step ?? 0, drag?.target, drag?.alignment != null, canAccept());
+      drag?.input ?? "", drag?.step ?? 0, drag?.target, drag?.alignment != null, canAccept(), drag?.persistent == true);
   }
 
   public function begin(camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool {
@@ -78,7 +79,8 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
       y: y,
       start: start,
       initial: initial,
-      pointerDelta: 0, step: 0, input: "", alignment: null, aligned: false, geometry: false, dx: 0, dy: 0, target: null,
+      pointerDelta: 0, step: 0, input: "", persistent: false, alignment: null, aligned: false, geometry: false, dx: 0,
+      dy: 0, target: null,
       value: initial,
       center: [item.x, item.y, item.z]
     };
@@ -116,8 +118,11 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
   public function typeValue(key:UiKey):Bool {
     final active = drag;
     if (active == null) return false;
-    if (key == UiKey.G && active.axis < 3) {
-      active.alignment = active.alignment == null ? new FaceAlignment(project.current, active.id, active.axis) : null;
+    if ((key == UiKey.G || key == UiKey.P) && active.axis < 3) {
+      final persistent = key == UiKey.P;
+      active.alignment = active.alignment != null
+        && active.persistent == persistent ? null : new FaceAlignment(project.current, active.id, active.axis);
+      active.persistent = active.alignment != null && persistent;
       active.input = "";
       updatePreview(active);
       return true;
@@ -180,9 +185,13 @@ class RecipeHandles implements ViewportParameters implements PrecisionDrag {
     if (active == null) return;
     preview(null);
     if (!commit || !valid || selected() != active.id || active.base != project.current.source
-      || active.value == active.initial) return;
-    switch project.apply(active.base,
-      active.base.setPlacement(active.id, PlacementGizmo.axes[active.axis], active.value)) {
+      || (!active.persistent && active.value == active.initial)) return;
+    final axis = PlacementGizmo.axes[active.axis];
+    final alignment = active.alignment;
+    final proposal = if (active.persistent && alignment != null) active.base.constrainFace(active.id,
+      alignment.parent ?? "", axis, alignment.sign, active.input == "" ? 0.0 : typed(active.input))
+      else active.base.setPlacement(active.id, axis, active.value);
+    switch project.apply(active.base, proposal) {
       case Err(reason): session.placementError = reason;
       case Ok(_): session.placementError = null;
     }

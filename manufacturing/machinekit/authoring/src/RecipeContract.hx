@@ -147,6 +147,15 @@ class RecipeContract {
     if (mixed) {
       if (parts != null) {
         children.push("linkedPart");
+        children.push("faceMate");
+        rules.push('block "faceMate" {
+          labels = 0
+          field "parent" { type = "String" }
+          field "child" { type = "String" }
+          field "axis" { type = "String" }
+          field "side" { type = "String" }
+          field "gap" { type = "quantity:length" default = 0mm }
+        }');
         rules.push('block "linkedPart" { labels = 1 field "document" { type = "String" } }');
       }
       children.push("recipe");

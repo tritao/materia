@@ -170,12 +170,29 @@ Saving a part in Materia refreshes its occurrences in open assemblies with no pe
 Select a linked part in the assembly viewport. Drag a red X, green Y or blue Z arrow to translate along a world axis. Drag the purple ring to rotate about the part’s placement origin around world Z. Free dragging previews the selected part in 0.1 mm or 0.1 degree increments. Orbit to reveal axes or a ring viewed edge-on.
 
 - Press **G** during an axis drag to align opposing outer faces. Point at a flat outer face perpendicular to the drag axis. Materia finds the moving part’s opposite outer face and aligns the two planes. Leave the gap empty for flush alignment or type a nonnegative clearance in millimetres. Press **G** again to return to ordinary placement. Releasing without a compatible face cancels the edit. The other axes stay fixed, so the faces may be offset sideways. Saving records the resulting placement without a persistent constraint.
+- Press **P** during an axis drag to keep the alignment as a face mate. Pick the same kind of face and optionally type a gap. The mate owns that axis, so its arrow disappears. Select the driven part and use **Release** in the inspector to restore a free coordinate at the current position.
 - Hold **Ctrl** during an axis drag and point at another visible component. A teal marker identifies the surface point, nearby edge, or projected bounding-box centre under the pointer. The moving part’s origin takes that point’s coordinate on the dragged axis. The other coordinates stay fixed. This saves a placement without adding a persistent mate.
 - Enable **Snap** to align coordinates to the viewport grid and yaw to 15° increments. Hold Shift during a drag for 1 mm or 15° snapping. Hold Alt after starting a drag to bypass snapping.
 - Outside gap mode, type an absolute coordinate in millimetres or a yaw in degrees. For example, typing `-62.75` on X places the origin at −62.75 mm. Typed values override snapping. Backspace clears one character at a time and returns to pointer control when empty.
 - Press Enter or release to commit one undoable edit. Escape cancels. Releasing with an incomplete number cancels the edit.
 
 Expression-driven axes have no drag control. A first edit adds a placement block if needed. Save writes the original assembly HXD file and preserves comments and unrelated fields. MachineKit recipe members remain read-only. Fixed mates and purchase BOM lines apply only to MachineKit recipe members.
+
+### Persistent face mates
+
+Inside an assembly, this constraint keeps the bottom of linked occurrence `c1` 2.5 mm above the top of `c2` when either part changes.
+
+```hxd
+faceMate #f1 {
+  parent = "c2"
+  child = "c1"
+  axis = "z"
+  side = "max"
+  gap = 2.5mm
+}
+```
+
+The parent side is the minimum or maximum outer plane (`min` or `max`) along a world axis. The child supplies the opposite plane. The solver finds these planes again from the current CAD geometry on every rebuild. It rejects missing flat supports, negative gaps, duplicate drivers and cycles along an axis. Omit the driven coordinate from the child's `placement` block. Other axes remain independent. This constrains plane separation only. It does not check lateral overlap or collisions with other components.
 
 ## Browsing a design project
 

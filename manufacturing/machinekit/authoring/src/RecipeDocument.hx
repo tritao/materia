@@ -88,7 +88,7 @@ class RecipeDocument {
 
   public function hasLinkedParts():Bool return document.roots[0].children.exists(block -> block.kind == "linkedPart");
 
-  function placement(id:String):Null<Block> {
+  internal function placement(id:String):Null<Block> {
     for (block in document.roots[0].children) if (block.kind == "placement") {
       switch model.resolve(ComponentContract.path(block) + ".member").unwrap() {
         case Text(member) if (member == id): return block;
@@ -98,19 +98,44 @@ class RecipeDocument {
     return null;
   }
 
-  /** Evaluated origin in millimetres, including expression-driven coordinates. */
-  public function placementOrigin(id:String):Array<Float> {
-    final block = placement(id);
-    return block == null ? [0.0, 0.0, 0.0] : [for (axis in ["x", "y", "z"])
-      switch model.resolve(ComponentContract.path(block) + "." + axis).unwrap() {
-        case Number(value, _): value;
-        default: throw new Exception("Invalid placement coordinate");
-      }];
+  var mates:Array<FaceMate> = [];
+  public function faceMates():Array<FaceMate> return mates.copy();
+
+  public function constrainFace(child:String, parent:String, axis:String, sign:Int,
+      gap:Float):Result<RecipeDocument, String> {
+    if (placementValue(child, axis) == null || axis == "yaw" || document.byId(parent) == null
+      || (sign != 1 && sign != -1) || !Math.isFinite(gap) || gap < 0) return Err("Invalid face alignment");
+    var next = document;
+    final field = placement(child)?.field(axis);
+    if (field != null) switch document.removeField(field) {
+      case Err(problem): return Err(problem.describe(document.source));
+      case Ok(value): next = value;
+    }
+    var index = 1;
+    while (next.byId("f" + index) != null) index++;
+    final side = sign > 0 ? "max" : "min";
+    final line =
+      'faceMate #f$index { parent = "$parent" child = "$child" axis = "$axis" side = "$side" gap = ${gap}mm }';
+    return switch next.restructure([Insert(next.roots[0], line)], ComponentContract.path) {
+      case Err(problem): Err(problem.describe(next.source));
+      case Ok(value): validate(binding, value);
+    };
+  }
+
+  public function releaseFace(mate:FaceMate, coordinate:Float):Result<RecipeDocument, String> {
+    final block = document.byId(mate.id);
+    if (!mates.contains(mate) || block == null) return Err("Stale face mate");
+    final free = switch document.restructure([Delete(block)], ComponentContract.path) {
+      case Err(problem): return Err(problem.describe(document.source));
+      case Ok(value): try validate(binding, value);
+    };
+    return free.setPlacement(mate.child, mate.axis, coordinate);
   }
 
   /** Only literal placement fields on project occurrences are directly manipulable. */
   public function placementValue(id:String, axis:String):Null<Float> {
     if (document.byId(id)?.kind != "linkedPart" || !["x", "y", "z", "yaw"].contains(axis)) return null;
+    if (mates.exists(mate -> mate.child == id && mate.axis == axis)) return null;
     final block = placement(id);
     if (block == null) return 0;
     final field = block.field(axis);
@@ -176,6 +201,7 @@ class RecipeDocument {
       if (assembled) {
         final assembly = RecipeAssembly.build(snapshot, model);
         _ = try assembly.validate(binding.validation, issues);
+        snapshot.mates = assembly.mates;
         snapshot.pendingAssembly = assembly;
       }
     } catch (failure:RecipeFailure) {

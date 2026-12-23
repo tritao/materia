@@ -109,6 +109,10 @@ class RecipeProjection {
   }
 
   @:allow(app.RecipeScene, app.FaceAlignment) function shape(id:String):cadkit.Shape return instance(id).shape();
+  public function placementOrigin(id:String):Array<Float> {
+    final origin = cad.worldPlacement(instance(id)).location.plane.origin;
+    return [origin.x, origin.y, origin.z];
+  }
   public function volume(id:String):Float return instance(id).shape().volume();
   public function connector(id:String, name:String):Placement return instance(id).connector(name);
   public function lines():Array<BomItem> return bom.lines();

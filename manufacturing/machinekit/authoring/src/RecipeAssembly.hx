@@ -20,6 +20,7 @@ import std.expression.Evaluator;
 /** Translate authored constraints into MachineKit's native assembly graph.
     A root can have a construction pose. A child is driven by its mate alone. */
 class RecipeAssembly {
+  internal var mates:Array<FaceMate> = [];
   final machine = new MachineAssembly();
   final linked:Array<{id:String, label:String, key:String, text:String, pose:AssemblyFrame}> = [];
 
@@ -77,6 +78,23 @@ class RecipeAssembly {
         pose: poses.get(id) ?? AssemblyFrames.identity()
       });
     }
+    for (block in blocks) if (block.kind == "faceMate") {
+      final id = block.id ?? throw new Exception("Missing face mate ID");
+      final parent = text(block, "parent"),
+        child = text(block, "child"),
+        axis = text(block, "axis"),
+        side = text(block, "side");
+      final gap = number(block, "gap");
+      final target = source.document.byId(parent);
+      if (target == null || (target.kind != "linkedPart" && !source.binding.isMember(target.kind))
+        || source.document.byId(child)?.kind != "linkedPart" || !["x", "y", "z"].contains(axis)
+        || !["min", "max"].contains(side) || !Math.isFinite(gap) || gap < 0)
+        throw new RecipeFailure("assembly.face", id, "Invalid face mate members, direction or gap");
+      if (source.placement(child)?.field(axis) != null)
+        throw new RecipeFailure("assembly.driver", id, 'Placement already drives #$child.$axis');
+      result.mates.push(new FaceMate(id, parent, child, axis, side == "max" ? 1 : -1, gap));
+    }
+    result.mates = FaceMate.ordered(result.mates);
     final driven = new Map<String, Bool>();
     for (block in blocks) if (block.kind == "fixedMate") {
       final child = member(block, "child");
@@ -133,6 +151,7 @@ class RecipeAssembly {
       final instance = cad.createInstance(part.label, definition, PlacementFrames.fromAssemblyFrame(part.pose));
       instance.setProperty(TypedProperty.text(RecipeDocument.occurrenceProperty, part.id));
     }
+    FaceMate.solve(cad, projection.mates);
   }
 
   static function writeMachine(cad:Document, assembly:MachineAssembly):Void {

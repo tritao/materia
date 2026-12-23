@@ -90,6 +90,23 @@ import spatialkit.Radians;
         new Keyed("heading", sectionHeading(title)),
         new Keyed("recipe-summary", new Text(info))
       ];
+      _ = scene.contentRevision;
+      final source = mechanical.current.source;
+      for (mate in source.faceMates()) if (scene.selectedId == RecipeScene.objectId(mate.child)) {
+        final axis = mate.axis.toUpperCase();
+        final parent = scene.object(RecipeScene.objectId(mate.parent));
+        rows.push(new Keyed("mate-" + mate.id,
+          new Text(axis + " · " + (parent?.label ?? mate.parent) + " · " + mate.gap + " mm gap")));
+        rows.push(new Keyed("release-" + mate.id, new Button("Release " + axis + " mate", null, () -> {
+          if (app.documents.blocked() || session.mechanical != mechanical
+            || mechanical.current.source != source) return;
+          final position = mechanical.current.placementOrigin(mate.child)[PlacementGizmo.axes.indexOf(mate.axis)];
+          switch mechanical.apply(source, source.releaseFace(mate, position)) {
+            case Ok(_): session.placementError = null;
+            case Err(reason): session.placementError = reason;
+          }
+        }, !app.documents.blocked())));
+      }
       final warning = session.placementError ?? session.assemblyRefreshError;
       if (warning != null) rows.push(new Keyed("refresh-warning",
         new Text(warning, null, app.appearance.theme.tokens.danger)));

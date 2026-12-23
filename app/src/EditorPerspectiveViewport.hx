@@ -3149,7 +3149,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       if (!visibilityKey(event)) flyKey(event, false);
     });
     node.on(UiEventKind.KeyRepeat, (event:UiEvent) -> {
-      if (precisionDrag() != null && event.key != UiKey.G) parameterKeyDown(event);
+      if (precisionDrag() != null && event.key != UiKey.G && event.key != UiKey.P) parameterKeyDown(event);
       else if (!visibilityKey(event)) flyKey(event, true);
     });
     node.on(UiEventKind.Blur, _ -> {
