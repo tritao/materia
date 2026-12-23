@@ -12685,12 +12685,6 @@
      ]
     },
     {
-     "name": "SheetMechanical",
-     "kind": "typedef",
-     "file": "core/projectkit/src/materia/sheetmetal/SheetMechanical.hx",
-     "alias": "SheetMechanical"
-    },
-    {
      "name": "SheetOutlineDefinition",
      "kind": "typedef",
      "file": "core/projectkit/src/materia/sheetmetal/SheetDefinition.hx",
