@@ -23,11 +23,10 @@ class RecipeScene {
     // Generated copies have no block of their own. Their paths sit under the block that made them.
     final assembly = view.assembly;
     if (assembly != null) for (entry in assembly.occurrences()) {
-      final slash = entry.path.indexOf("/");
-      if (slash < 0) continue;
+      if (entry.source.id == entry.occurrenceId) continue;
       final id = entry.occurrenceId;
       records.push(CadSceneGeometry.preview(view.shape(id), objectId(id),
-        entry.source.labels[0] + " " + entry.path.substr(slash + 1), "recipe:" + generation + ":" + id, meshes));
+        view.occurrenceInstance(entry.path).name, "recipe:" + generation + ":" + id, meshes));
     }
     if (records.length == 0) throw new Exception("No component occurrences to display");
     return {records: records, meshes: meshes};

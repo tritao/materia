@@ -90,7 +90,7 @@ class RecipeDocument {
         if (recipe == null) return Err("Unknown assembly recipe " + block.labels[1]);
         recipes.set(alias, recipe);
       }
-      final linked = root.children.exists(block -> block.kind == "linkedPart");
+      final linked = root.children.exists(isLink);
       if (linked && parts == null) return Err("Open the project manifest to resolve linked parts");
       binding = try RecipeContract.compileAssembly(recipes, null, linked ? parts : null);
       binding.extensible = true;
@@ -98,7 +98,10 @@ class RecipeDocument {
     return validate(binding, doc, null);
   }
 
-  public function hasLinkedParts():Bool return document.roots[0].children.exists(block -> block.kind == "linkedPart");
+  /** Whether the assembly places project documents, directly as parts or through linked assemblies. */
+  public function hasLinkedParts():Bool return document.roots[0].children.exists(isLink);
+
+  static function isLink(block:Block):Bool return block.kind == "linkedPart" || block.kind == NestedAssembly.KIND;
 
   internal function placement(id:String):Null<Block> {
     for (block in document.roots[0].children) if (block.kind == "placement") {
@@ -553,13 +556,18 @@ class RecipeDocument {
     };
   }
 
-  static function validate(binding:RecipeContract, doc:Document,
-      ?issues:Array<ComponentDiagnostic>):Result<RecipeDocument, String> {
+  internal static function units():Context {
     final ctx = new Context();
     ctx.units.set("mm", {factor: 1.0, dimension: "length"});
     ctx.units.set("cm", {factor: 10.0, dimension: "length"});
     ctx.units.set("m", {factor: 1000.0, dimension: "length"});
     ctx.units.set("deg", {factor: 1.0, dimension: "angle"});
+    return ctx;
+  }
+
+  static function validate(binding:RecipeContract, doc:Document,
+      ?issues:Array<ComponentDiagnostic>):Result<RecipeDocument, String> {
+    final ctx = units();
     // Check literal type links before schema defaults follow them. Otherwise a
     // missing type can surface as a failure on an unrelated dependent formula.
     if (doc.roots.length == 1) for (block in doc.roots[0].children) {

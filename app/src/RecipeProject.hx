@@ -124,13 +124,16 @@ class RecipeProjection {
    * names no source block.
    */
   public function memberOf(sceneId:String):Null<String> {
-    for (id in instances.keys()) if (RecipeScene.objectId(id) == sceneId) return id;
-    return null;
+    final prefix = RecipeScene.objectId("");
+    if (sceneId == null || !sceneId.startsWith(prefix)) return null;
+    final id = sceneId.substr(prefix.length);
+    return instances.exists(id) ? id : null;
   }
 
   @:allow(app.RecipeScene, app.FaceAlignment) function shape(id:String):cadkit.Shape return instance(id).shape();
   public function cylinder(sceneId:String, index:Int):machinekit.authoring.CoaxialMate.CylinderPick {
     final id = memberOf(sceneId) ?? throw new Exception("Pick an assembly occurrence");
+    if (id.contains("/")) throw new Exception("Pattern copies and nested parts cannot be mated");
     return machinekit.authoring.CoaxialMate.capture(id, shape(id), index);
   }
 

@@ -174,6 +174,7 @@ class RecipeContract {
     if (mixed) {
       if (parts != null) {
         children.push("linkedPart");
+        children.push("linkedAssembly");
         children.push("faceMate");
         children.push("coaxialMate");
         children.push("prismaticJoint");
@@ -213,6 +214,7 @@ class RecipeContract {
           field "gap" { type = "quantity:length" default = 0mm }
         }');
         rules.push('block "linkedPart" { labels = 1 field "document" { type = "String" } }');
+        rules.push('block "linkedAssembly" { labels = 1 field "document" { type = "String" } }');
       }
       children.push("recipe");
       rules.push('block "recipe" { labels = 2 field "version" { type = "Int" } }');

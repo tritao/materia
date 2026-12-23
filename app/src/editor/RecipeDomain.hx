@@ -91,15 +91,17 @@ private class RecipeHierarchy implements SceneHierarchyProvider {
         types.push(id);
         parents.set(id, assembly);
       }
-    } else if (machinekit.authoring.OccurrencePattern.isPattern(block.kind)) {
-      final prefix = RecipeScene.objectId(block.id ?? throw new Exception("Missing pattern ID")) + "/";
-      final copies = objectIds.filter(id -> id.startsWith(prefix));
-      if (copies.length == 0) continue;
-      final key = "recipe-pattern:" + block.id;
-      final members = group(key, block.labels[0], "Pattern");
+    } else if (block.kind == "linkedAssembly" || machinekit.authoring.OccurrencePattern.isPattern(block.kind)) {
+      final owner = block.id ?? throw new Exception("Missing occurrence owner");
+      final nested = block.kind == "linkedAssembly";
+      final prefix = RecipeScene.objectId(owner) + "/";
+      final leaves = objectIds.filter(id -> id.startsWith(prefix));
+      if (leaves.length == 0) continue;
+      final key = (nested ? "recipe-assembly:" : "recipe-pattern:") + owner;
+      final members = group(key, block.labels[0], nested ? "Linked assembly" : "Pattern");
       types.push(key);
       parents.set(key, assembly);
-      for (id in copies) {
+      for (id in leaves) {
         members.push(id);
         parents.set(id, key);
       }

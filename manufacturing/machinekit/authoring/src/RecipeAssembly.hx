@@ -12,7 +12,6 @@ import machinekit.assembly.AssemblyValidation;
 import machinekit.assembly.MachineAssembly;
 import machinekit.authoring.CoaxialMate.Insertion;
 import machinekit.document.MachineAssemblyDocuments;
-import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.document.Block;
@@ -28,7 +27,7 @@ class RecipeAssembly {
   internal final revolute:Array<RevoluteJoint> = [];
   var drivers:Array<AxisDriver> = [];
   internal final machine = new MachineAssembly();
-  internal final linked:Array<{id:String, label:String, key:String, text:String, pose:AssemblyFrame}> = [];
+  internal final linked:Array<NestedAssembly.LinkedLeaf> = [];
 
   function new() {}
 
@@ -50,9 +49,9 @@ class RecipeAssembly {
     function member(block:Block, key:String):String {
       final id = text(block, key);
       final target = source.document.byId(id);
-      if (target != null && target.kind == "linkedPart") {
+      if (target != null && (target.kind == "linkedPart" || target.kind == NestedAssembly.KIND)) {
         if (block.kind == "placement") return id;
-        throw new RecipeFailure("assembly.mate", id, "Linked parts support placement only: #" + id);
+        throw new RecipeFailure("assembly.mate", id, "Linked parts and assemblies support placement only: #" + id);
       }
       if (target == null || !source.binding.isMember(target.kind)) throw new RecipeFailure("assembly.member",
         block.id ?? "", "Unknown member #" + id);
@@ -62,20 +61,21 @@ class RecipeAssembly {
       final id = member(block, "member");
       if (poses.exists(id)) throw new RecipeFailure("assembly.placement", block.id ?? "",
         "Duplicate placement for #" + id);
-      final translation = AssemblyFrames.translation(number(block, "x"), number(block, "y"), number(block, "z"));
-      final rotation = AssemblyFrames.axisMotion("revolute", new AssemblyVector(0, 0, 1),
-        number(block, "yaw") * Math.PI / 180);
-      final tilt = AssemblyFrames.compose(AssemblyFrames.turnY(number(block, "pitch") * Math.PI / 180),
-        AssemblyFrames.turnX(number(block, "roll") * Math.PI / 180));
-      poses.set(id, AssemblyFrames.compose(translation, AssemblyFrames.compose(rotation, tilt)));
+      poses.set(id, NestedAssembly.placement(model, block));
     }
     for (block in blocks) if (source.binding.isMember(block.kind)) {
       final id = block.id ?? throw new Exception("Missing member ID");
       assembly.addComponent(id, source.createComponent(id), poses.get(id));
     }
-    for (block in blocks) if (block.kind == "linkedPart") {
-      final id = block.id ?? throw new Exception("Missing linked part ID");
+    final nested = new NestedAssembly(source);
+    for (block in blocks) if (block.kind == "linkedPart" || block.kind == NestedAssembly.KIND) {
+      final id = block.id ?? throw new Exception("Missing linked occurrence ID");
       final key = text(block, "document");
+      final pose = poses.get(id) ?? AssemblyFrames.identity();
+      if (block.kind == NestedAssembly.KIND) {
+        nested.expand(id, block.labels[0], key, pose, result.linked);
+        continue;
+      }
       final part = source.binding.partSources.get(key)
         ?? throw new RecipeFailure("assembly.part", id, "Unknown project part #" + key);
       result.linked.push({
@@ -83,7 +83,7 @@ class RecipeAssembly {
         label: block.labels[0],
         key: key,
         text: part,
-        pose: poses.get(id) ?? AssemblyFrames.identity()
+        pose: pose
       });
     }
     for (block in blocks) if (block.kind == "faceMate") {

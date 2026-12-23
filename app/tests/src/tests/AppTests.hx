@@ -39,6 +39,7 @@ class AppTests {
       },
       {name: "DesignHostTests", run: DesignHostTests.run},
       {name: "DesignProjectTests", run: DesignProjectTests.run},
+      {name: "NestedAssemblyTests", run: NestedAssemblyTests.run},
       {name: "AssemblyContractTests", run: AssemblyContractTests.run},
       {name: "FastenerPlacementTests", run: FastenerPlacementTests.run},
       {name: "PrismaticJointTests", run: PrismaticJointTests.run},

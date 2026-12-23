@@ -92,6 +92,13 @@ import spatialkit.Radians;
         new Keyed("heading", sectionHeading(title)),
         new Keyed("recipe-summary", new Text(info))
       ];
+      final assembly = mechanical.current.assembly;
+      if (assembly != null && selected != null) {
+        final path = mechanical.current.memberOf(scene.selectedId);
+        final part = path == null ? null : assembly.occurrence(path).part;
+        if (part != null) rows.push(new Keyed("linked-quantity",
+          new Text('Part #$part · Quantity in assembly: ${assembly.partQuantity(part)}')));
+      }
       _ = scene.contentRevision;
       function warning(key:String, message:Null<String>):Void {
         if (message != null) rows.push(new Keyed(key, new Text(message, null, app.appearance.theme.tokens.danger,

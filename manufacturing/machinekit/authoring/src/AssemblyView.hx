@@ -50,6 +50,7 @@ class AssemblyView {
   final structure:AssemblyDefinition;
   final configuration:AssemblyStateRecord;
   final entries:Array<AssemblyViewOccurrence>;
+  final quantities:Map<String, Int> = [];
   final byPath:Map<String, AssemblyViewOccurrence>;
   /** Engagement rules between generated components. Null without any. */
   final allowances:Null<PairAllowances>;
@@ -61,6 +62,10 @@ class AssemblyView {
     this.configuration = configuration;
     this.entries = entries;
     byPath = [for (entry in entries) entry.path => entry];
+    for (entry in entries) {
+      final part = entry.part;
+      if (part != null) quantities.set(part, (quantities.get(part) ?? 0) + 1);
+    }
   }
 
   /** A fresh copy: changes by a consumer never reach this view. */
@@ -70,6 +75,9 @@ class AssemblyView {
   /** A fresh copy of the evaluated configuration. */
   public function state():AssemblyStateRecord return AssemblyDefinitionCodec.decodeState(structure,
     AssemblyDefinitionCodec.encodeState(structure, configuration));
+
+  /** Active occurrences of a linked project part across all paths. These are separate from purchases. */
+  public function partQuantity(documentId:String):Int return quantities.get(documentId) ?? 0;
 
   /** In authored order: generated components, then linked parts. */
   public function occurrences():Array<AssemblyViewOccurrence> return [for (entry in entries) copy(entry)];

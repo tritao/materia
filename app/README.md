@@ -180,9 +180,9 @@ Expression-driven axes have no drag control. A first edit adds a placement block
 
 ### Patterning a linked part
 
-Open [pattern-lugs.project.hxd](../pattern-lugs.project.hxd) to see a row and a ring of pivot lugs. The [assembly source](examples/pattern-lugs.assembly.hxd) declares each pattern from a `linkedPart` seed:
+Open [pattern-lugs.project.hxd](../pattern-lugs.project.hxd) to see a row and a ring of pivot lugs. The [assembly source](examples/pattern-lugs.assembly.hxd) declares each pattern from a `linkedPart` seed.
 
-```hcl
+```hxd
 linearPattern "Row" #f1 { seed = "c1" count = 5 dx = 45mm suppress = [2] }
 circularPattern "Ring" #f2 { seed = "c2" count = 4 angle = 90deg centerY = 140mm }
 ```
@@ -191,10 +191,28 @@ circularPattern "Ring" #f2 { seed = "c2" count = 4 angle = 90deg centerY = 140mm
 - Copies are numbered from slot 1 and identified as `f1/1`, `f1/3` and so on. `suppress` omits slots without renumbering the others. Changing `count` or the step keeps the IDs of the slots that remain.
 - A linear pattern steps each slot by `dx`, `dy` and `dz` in world millimetres.
 - A circular pattern turns each slot by `angle` from the one before, about a world `axis` (`"x"`, `"y"` or `"z"`, default `"z"`) through `centerX`, `centerY` and `centerZ`. Positive angles turn anticlockwise seen from the positive axis. Copies turn with the ring. An angle that would put a copy back on the seed is refused.
-- Copies follow the seed's solved position, including its face and concentric mates. Dragging the seed previews only the seed; its copies move on release.
+- Copies follow the seed's solved position, including its face and concentric mates. Dragging the seed previews only the seed. Its copies move on release.
 - Each copy is selected, listed and checked for interference separately, under a group named after the pattern. Like the seed, copies are linked parts, so they add no purchase BOM lines.
 
-Limitations: only linked parts can be seeds, so recipe members such as screws cannot be patterned. A pattern cannot be a seed. Copies cannot be edited, placed or mated, and a seed with a prismatic or revolute joint is refused. Create and edit patterns in HXD; there is no inspector for them. Remove a seed's patterns before removing the seed.
+Only directly linked parts can be seeds, so recipe members such as screws cannot be patterned. A pattern cannot be a seed. Copies cannot be edited, placed or mated, and a seed with a prismatic or revolute joint is refused. Create and edit patterns in HXD. Remove a seed's patterns before removing the seed.
+
+### Linking a whole assembly
+
+Open [nested-parts.project.hxd](../nested-parts.project.hxd) to see two rows of lugs. [Its root assembly](examples/lug-rows.assembly.hxd) places the [lug pair](examples/lug-pair.assembly.hxd) twice by project link ID.
+
+```hxd
+linkedAssembly "Front row" #e1 { document = "c1" }
+placement #d1 { member = "e1" y = -40mm }
+```
+
+Each part has a path. For example, `e1/c1` is part `c1` of the assembly placed by `e1`, and deeper links add segments. Placements compose from the outside in. Selecting a part selects it under its top-level `linkedAssembly`. Saving the open assembly writes only its own file, and saving a linked assembly rebuilds the open assemblies that use it.
+
+Select a linked part to see **Quantity in assembly** in the inspector. It counts every active occurrence of the same project part, including direct placements, pattern copies and nested parts.
+
+- A linked assembly may contain only `linkedPart`, `linkedAssembly` and `placement` blocks. Mates, joints and generated hardware are refused.
+- Mates, joints and drag handles do not apply to a linked assembly or the parts inside it. Edit its placement in HXD, or edit the linked file.
+- At most 16 path segments and 1000 nested occurrences. Cycles, missing links and empty linked assemblies are refused, and the previous assembly stays open.
+- As with a `linkedPart`, the parts add no purchase lines.
 
 ### Checking interference
 
@@ -239,15 +257,13 @@ Limits:
 
 ### Making a concentric mate a revolute joint
 
-A concentric mate with an axial **Offset** and no **Twist** leaves its part one motion: turning in the hole. Select the part and choose **Make Revolute joint** (the same `assembly.convert-to-joint` command). Nothing moves. One declaration is added to the HXD source:
+A concentric mate with an axial **Offset** and no **Twist** lets the part turn in the hole without sliding. Select the part and choose **Make Revolute joint** (the same `assembly.convert-to-joint` command). Nothing moves. The editor adds a single HXD declaration.
 
 ```hxd
 revoluteJoint #e2 { mate = "e1" }
 ```
 
-The inspector's **Angle** field adds `angle = 90deg`: the turn about the hole line from the orientation the source gives the part, counterclockwise when looking back along the positive travel coordinate. The line may be tilted and need not pass through the part's origin. The published assembly has a revolute joint from the mate's parent to the part. Undo, redo and **Save** work as for other source edits.
-
-Limits:
+The inspector's **Angle** field sets the turn about the hole line from the orientation the source gives the part, counterclockwise when looking back along the positive travel coordinate. The line may be tilted and need not pass through the part's origin. The published assembly has a revolute joint from the mate's parent to the part. Undo, redo and **Save** work as for other source edits.
 
 - The part's placement and the mate define the joint's zero, so the placement cannot be dragged or typed.
 - Nothing else may be measured from the jointed part.
