@@ -2,8 +2,6 @@ version = 1
 sourceRoots = ["scene/bindings/haxe", "scene_render/bindings/haxe", "scene_interaction/haxe/src"]
 target = "host"
 nullSafety = "strict"
-warningsAsErrors = true
-
 [package]
 name = "scenekit"
 

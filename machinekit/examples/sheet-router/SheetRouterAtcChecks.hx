@@ -72,7 +72,7 @@ class SheetRouterAtcChecks {
       "an exchange cannot start from an unvalidated service-bay pose");
     try {
       new SheetRouterAtcSimulation(recovered, "", false).run(1);
-    } catch (error:Exception) {
+    } catch (_:Exception) {
       denied = true;
     }
     check(denied, "in-progress disk state needs explicit physical recovery");

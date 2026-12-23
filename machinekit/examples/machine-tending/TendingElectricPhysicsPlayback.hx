@@ -49,7 +49,7 @@ class TendingElectricPhysicsPlayback {
     var sources:Array<Dynamic> = cast review.sources;
     for (source in sources) {
       println("Checking review source: " + source.path);
-      if (fileDigest(source.path) != source.sha256) throw "Reviewed process/route source changed";
+      if (fileDigest((cast source.path:String)) != source.sha256) throw "Reviewed process/route source changed";
     }
     // Read only placement metadata in Python; avoid materializing the multi-megabyte collision witnesses twice in the VM.
     var reader = new std.process.Command("python3").args([
@@ -60,12 +60,12 @@ class TendingElectricPhysicsPlayback {
     if (!reader.succeeded()) throw "Cannot read reviewed placement metadata";
     var proposalText = reader.stdoutText();
     var proposal:Dynamic = cadkit.parametric.DocumentCodec.parseJson(proposalText);
-    if (fileDigest(proposal.path) != proposal.sha) throw "Placement proposal changed";
+    if (fileDigest((cast proposal.path:String)) != proposal.sha) throw "Placement proposal changed";
     println("Input hashes verified; building the physical electric scene");
     _ = std.io.Stdio.stdout().flush();
     var scene = new TendingElectricSimScene(SceneArtifact.decode(armBytes),
       SceneArtifact.decode(toolBytes),
-      review.provenance.toolSha256);
+      (cast review.provenance.toolSha256:String));
     var backend = std.process.Environment.arguments().indexOf("--deterministic") >= 0
       ? SimulationSpace.DETERMINISTIC : SimulationSpace.MUJOCO;
     var p:Dynamic = proposal.armPlacement;
@@ -169,7 +169,7 @@ class TendingElectricPhysicsPlayback {
     var events:Array<Dynamic> = [], passed = false, failure:Null<String> = null, cuts = 0, delivered = 0;
     var profiles:Map<String, Dynamic> = [];
     var all:Array<Dynamic> = cast review.runtimeProfiles;
-    for (profile in all) profiles.set(profile.caseReference, profile);
+    for (profile in all) profiles.set((cast profile.caseReference:String), profile);
     var held:Map<String, Int> = [], part:Null<Int> = null, clampingPolicy:Dynamic = null;
     var activeOperation:Null<String> = null;
     var failureStack:Null<String> = null;

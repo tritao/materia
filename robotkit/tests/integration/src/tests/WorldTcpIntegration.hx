@@ -275,16 +275,16 @@ class WorldTcpIntegration {
         simulationHarness.step(Int64.ofInt(tick++));
         waitUntil(runtime, () -> {
           var value = remote.snapshot();
-          if (value.positions.length != 3 || value.positions.get(0) != target) return false;
+          if (value.positions.length != 3 || value.positions.get(0) != goal) return false;
           for (sensor in value.sensors.toArray()) if (sensor.kind == "joint_encoder"
-            && sensor.values.get(0) == target) return true;
+            && sensor.values.get(0) == goal) return true;
           return false;
         }, "shared behavior failed to converge remotely");
         var expected = local.snapshot();
         var actual = remote.snapshot();
         recording.recordSnapshot(actual);
-        recordedTargets.push(target);
-        if (expected.positions.get(0) != target || actual.positions.get(0) != expected.positions.get(0)
+        recordedTargets.push(goal);
+        if (expected.positions.get(0) != goal || actual.positions.get(0) != expected.positions.get(0)
           || expected.faultCode != 0 || actual.faultCode != 0) throw "local and remote behavior outcomes differ";
         if (actual.sensors.length != expected.sensors.length) throw "sensor counts differ";
         for (sensor in expected.sensors.toArray()) {

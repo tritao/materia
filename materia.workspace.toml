@@ -1,6 +1,9 @@
 version = 1
 buildDir = "build/workspace"
 
+[defaults]
+warningsAsErrors = true
+
 [format]
 indent = "spaces"
 indentWidth = 2
@@ -26,6 +29,23 @@ applicationOnly = ["robotkit"]
 forbidCompat = ["haxe"]
 exclude = ["exosuit", "haxeon", "third_party", "vendor"]
 allowSplitPackages = []
+forbidNullSafetyDowngrade = true
+allowNullSafetyDowngrade = ["app"]
+forbidWarningsAsErrorsOptOut = true
+allowWarningsAsErrorsOptOut = ["app"]
+forbidScopeSourceRootsFalse = true
+allowScopeSourceRootsFalse = [
+  "app",
+  "archkit/benchmarks",
+  "archkit/examples",
+  "archkit/ifc",
+  "archkit/ifc/tests",
+  "bimkit/core/tests",
+  "bimkit/geometry/tests",
+  "materialkit",
+  "materialkit/tests",
+  "processkit/session",
+]
 
 [[projects]]
 path = "archkit/tests/haxeon.toml"

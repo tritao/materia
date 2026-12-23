@@ -48,7 +48,7 @@ typedef ReachHoldingPath = {
 }
 
 /** These worlds are fixed for the lifetime of one placement evaluation. */
-class ReachCachedSpace extends motionkit.planner.CachedPlannerSpace {
+class ReachCachedSpace extends motionkit.planner.CachedPlannerSpace implements std.Disposable {
   final source:ManipulatorPlannerSpace;
 
   public function new(source:ManipulatorPlannerSpace) {
@@ -60,7 +60,7 @@ class ReachCachedSpace extends motionkit.planner.CachedPlannerSpace {
 }
 
 /** Owned conjunction of cached physical collision states for one reach route. */
-class ReachPlannerStates extends ConjunctionPlannerSpace {
+class ReachPlannerStates extends ConjunctionPlannerSpace implements std.Disposable {
   final owned:Array<ReachCachedSpace>;
 
   public function new(states:Array<ReachCachedSpace>) {

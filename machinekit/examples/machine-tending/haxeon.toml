@@ -4,7 +4,6 @@ sources = ["TendingReach.hx", "TendingReachCollision.hx", "TendingReachGeometry.
 sourceRoots = [".", "../bench-mill", "../../../machines/casting-shop", "../cnc-router", "../../../machines/flexspline-hobber/machine", "../../../machines/flexspline-hobber/scenes", "../../../machines/flexspline-hobber/checks", "../../../machines/flexspline-hobber/studies"]
 target = "host"
 nullSafety = "strict"
-warningsAsErrors = true
 outputDir = "build"
 
 [package]

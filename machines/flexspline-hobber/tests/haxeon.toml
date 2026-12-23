@@ -3,7 +3,6 @@ entry = "FlexsplineHobberTests"
 sourceRoots = ["src", "hobber/src", "hobbing/src", "../machine", "../scenes", "../checks", "../studies"]
 target = "host"
 nullSafety = "strict"
-warningsAsErrors = true
 outputDir = "build"
 
 [package]

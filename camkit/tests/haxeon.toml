@@ -3,7 +3,6 @@ entry = "CamKitTests"
 sourceRoots = ["src", "hobbing/src", "nesting", "sheets"]
 target = "host"
 nullSafety = "strict"
-warningsAsErrors = true
 outputDir = "build"
 
 [package]

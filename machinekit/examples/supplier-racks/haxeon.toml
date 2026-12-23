@@ -3,7 +3,6 @@ entry = "GearRackChecks"
 sourceRoots = ["../../tests/src", ".", "../press-brake", "..", "../../../machines/flexspline-hobber/machine", "../../../machines/flexspline-hobber/scenes", "../../../machines/flexspline-hobber/checks", "../../../machines/flexspline-hobber/studies"]
 target = "host"
 nullSafety = "strict"
-warningsAsErrors = true
 outputDir = "../../../build/sheet-router-work/rack-proposal-build"
 
 [package]

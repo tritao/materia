@@ -29219,6 +29219,20 @@
        "doc": "Use lexical identifier boundaries for code selection and word commands."
       },
       {
+       "name": "lineNumbers",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Show paragraph numbers in a fixed gutter for a multiline field."
+      },
+      {
+       "name": "revealOffset",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "A document offset to reveal when it changes, independent of the caret and keyboard focus."
+      },
+      {
        "name": "paintRunProvider",
        "kind": "var",
        "signature": ":Null<Builder<(Int, Int) -> Array<TextPaintRun>>>",
@@ -29438,7 +29452,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(value:String = \"\", ?onChange:(String) -> Void, ?style:LayoutStyle, ?label:String, ?textStyle:TextStyle, ?textColor:Color, multiline:Bool = false, ?document:TextDocument, ?onEdit:(TextEditTransaction) -> Void, ?placeholder:String, enabled:Bool = true, readOnly:Bool = false, followTail:Bool = false, ?classes:Array<StyleClass>, ellipsizeWhenUnfocused:Bool = false, imeAction:Int = 0, renderWhitespace:String = \"off\", ?whitespaceColor:Color, ?tabWidth:Int, ?wrap:CanvasTextWrap, codeWordBoundaries:Bool = false, historyManagedExternally:Bool = false, presentationRevision:Int = 0, semanticRole:NativeAccessibilityRole = AccessibilityRole.TextField, ?semanticActions:AccessibilityActions, ?semanticStates:AccessibilityStates, ?overlays:Array<View>, ?onSubmit:(String) -> Void, ?onSelectionChange:(TextSelection) -> Void, ?onCaretRect:(Null<Rect>) -> Void, ?onLayoutResolved:(TextEditorLayout, ResolvedLayoutItem) -> Void, ?onDiagnostics:(TextEditorDiagnostics) -> Void, ?onCaretRevealRequest:() -> Void, ?onSelectionDragScroll:(Float) -> Bool, ?onEditIntent:(TextEditIntent, TextEditorLayout) -> Bool, ?onTextPointerDown:(Int, UiEvent) -> Bool, ?onTextPointerMove:(Int, UiEvent) -> Void, ?selectionProvider:() -> Null<TextSelection>, ?additionalSelectionProvider:() -> Array<TextSelection>, ?selectionTextProvider:() -> Null<String>, ?paintRunProvider:(Int, Int) -> Array<TextPaintRun>, ?decorationProvider:(Int, Int) -> Array<TextDecoration>, ?pageHeightProvider:() -> Float, ?leading:View, ?trailing:View, ?styleId:String)",
+       "signature": "(value:String = \"\", ?onChange:(String) -> Void, ?style:LayoutStyle, ?label:String, ?textStyle:TextStyle, ?textColor:Color, multiline:Bool = false, ?document:TextDocument, ?onEdit:(TextEditTransaction) -> Void, ?placeholder:String, enabled:Bool = true, readOnly:Bool = false, followTail:Bool = false, ?classes:Array<StyleClass>, ellipsizeWhenUnfocused:Bool = false, imeAction:Int = 0, renderWhitespace:String = \"off\", ?whitespaceColor:Color, ?tabWidth:Int, ?wrap:CanvasTextWrap, codeWordBoundaries:Bool = false, historyManagedExternally:Bool = false, presentationRevision:Int = 0, semanticRole:NativeAccessibilityRole = AccessibilityRole.TextField, ?semanticActions:AccessibilityActions, ?semanticStates:AccessibilityStates, ?overlays:Array<View>, ?onSubmit:(String) -> Void, ?onSelectionChange:(TextSelection) -> Void, ?onCaretRect:(Null<Rect>) -> Void, ?onLayoutResolved:(TextEditorLayout, ResolvedLayoutItem) -> Void, ?onDiagnostics:(TextEditorDiagnostics) -> Void, ?onCaretRevealRequest:() -> Void, ?onSelectionDragScroll:(Float) -> Bool, ?onEditIntent:(TextEditIntent, TextEditorLayout) -> Bool, ?onTextPointerDown:(Int, UiEvent) -> Bool, ?onTextPointerMove:(Int, UiEvent) -> Void, ?selectionProvider:() -> Null<TextSelection>, ?additionalSelectionProvider:() -> Array<TextSelection>, ?selectionTextProvider:() -> Null<String>, ?paintRunProvider:(Int, Int) -> Array<TextPaintRun>, ?decorationProvider:(Int, Int) -> Array<TextDecoration>, ?pageHeightProvider:() -> Float, ?leading:View, ?trailing:View, ?styleId:String, lineNumbers:Bool = false, ?revealOffset:Int)",
        "doc": "A field editing `value`, or `document` when given, which several editors may share; `onEdit` then receives each\ntransaction. Throws when `key` is empty, or with `onEdit` and no document. Every input is given here, the later ones\nby name (`new TextField(placeholder: \"Name\", onSubmit: submit)`); none changes after."
       },
       {

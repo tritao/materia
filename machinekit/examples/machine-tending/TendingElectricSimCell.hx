@@ -13,7 +13,7 @@ import robotkit.simulation.*;
 import std.Int64;
 
 /** Shared arm, electric jaws, fixtures and free stock in Materia's physics world. */
-class TendingElectricSimCell {
+class TendingElectricSimCell implements std.Disposable {
   public final harness:SimulationHarness;
   public final solverOptions:SimWorldOptions;
   public final runtime:RobotRuntime;
@@ -302,8 +302,9 @@ class TendingElectricSimCell {
     if (!withdrawal) prepare(sideOf(profile));
     driver.activeStock = cast stock.get(slot);
     if (withdrawal && profile.registration != null) {
-      if (!registeredStarts.exists(profile.caseReference)) throw "Vise extraction requires its registered grasp";
-      registeredStarts.remove(profile.caseReference);
+      if (!registeredStarts.exists((cast profile.caseReference:String)))
+        throw "Vise extraction requires its registered grasp";
+      registeredStarts.remove((cast profile.caseReference:String));
       extractRegistered(profile, slot);
       return;
     }
@@ -311,9 +312,9 @@ class TendingElectricSimCell {
     var placing = !withdrawal && hasPlacement;
     var edges:Array<Dynamic> = cast(placing ? profile.placing.incoming : withdrawal
       && hasPlacement ? profile.placing.outgoing : withdrawal ? profile.outgoing : profile.incoming);
-    var measuredRelease = withdrawal && stoppedSearches.exists(profile.caseReference);
-    if (withdrawal && stoppedSearches.exists(profile.caseReference)) {
-      var search:Dynamic = stoppedSearches.get(profile.caseReference);
+    var measuredRelease = withdrawal && stoppedSearches.exists((cast profile.caseReference:String));
+    if (withdrawal && stoppedSearches.exists((cast profile.caseReference:String))) {
+      var search:Dynamic = stoppedSearches.get((cast profile.caseReference:String));
       var samples:Array<Array<Float>> = cast search.samples, current = driver.joints();
       // A contact can stop anywhere on the certified search corridor. Reject a
       // measured posture outside its existing joint tracking allowance.
@@ -354,7 +355,7 @@ class TendingElectricSimCell {
         from = to;
       }
       edges = returning.concat(edges);
-      stoppedSearches.remove(profile.caseReference);
+      stoppedSearches.remove((cast profile.caseReference:String));
     }
     if (measuredRelease) releasedStockReturnChecks.push(TendingReleasedStockReturnCheck.run(scene,
       harness.simulation,
@@ -586,7 +587,8 @@ class TendingElectricSimCell {
       observations:Array<Dynamic>,
       returnSamples:Array<Array<Float>>):Void {
     var action = new TendingContactSearchAction(policy), object:SimObject = cast stock.get(slot);
-    var expected:Array<String> = policy.expectedContacts != null ? cast policy.expectedContacts : [policy.contact];
+    var expected:Array<String> = policy.expectedContacts != null
+      ? cast policy.expectedContacts : [(cast policy.contact:String)];
     if (!driver.carryingObject(object) || !TendingElectricRuntimeProfile.same(driver.joints(),
       samples[0], 0.00001)) throw "Contact search requires the confirmed grasp at its clearance endpoint";
     var start = wristFrame(), index = 1, held = false, edgeStarted = false;
@@ -741,7 +743,7 @@ class TendingElectricSimCell {
           throw "Contact search stop did not discard its unexecuted trajectory";
         }
         driver.minimumMotionSeconds = 0;
-        stoppedSearches.set(profile.caseReference, {samples: returnSamples, limits: policy});
+        stoppedSearches.set((cast profile.caseReference:String), {samples: returnSamples, limits: policy});
         observations.push({
           caseReference: profile.caseReference,
           side: sideOf(profile),
@@ -849,7 +851,7 @@ class TendingElectricSimCell {
       phase: "open-jaw grasp registration",
       alignment: alignment
     });
-    registeredStarts.set(profile.caseReference, true);
+    registeredStarts.set((cast profile.caseReference:String), true);
   }
   public function grasp(side:String, slot:Int, ?registrationProfile:Dynamic):Void {
     if (registrationProfile != null) registerGrasp(registrationProfile, slot);
@@ -990,7 +992,7 @@ class TendingElectricSimCell {
     var target = seatingTarget(station, slot, datum);
     var orientation = TendingSeatOrientation.FullPose;
     if (policy != null && policy.orientationConstraint != null)
-      orientation = TendingSeatPolicy.parseOrientation(policy.orientationConstraint);
+      orientation = TendingSeatPolicy.parseOrientation((cast policy.orientationConstraint:String));
     var requireSupport = true;
     if (policy != null && policy.requireSupportLoad != null)
       requireSupport = policy.requireSupportLoad == true;

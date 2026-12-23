@@ -166,7 +166,7 @@ class DrillTapHousingCut {
     var stock = Stock.box(lattice, box.minX / 1000, box.minY / 1000, box.minZ / 1000, box.maxX / 1000, box.maxY / 1000,
       box.maxZ / 1000);
     var initial = stock.volume();
-    var rows:Array<Dynamic> = [], comparisons:Array<Dynamic> = [];
+    var rows:Array<Dynamic> = [];
     for (p in programs) {
       if (p.setup == "op2") {
         // The transfer: the cell parts the housing from the bar ends and takes them away.
@@ -246,7 +246,7 @@ class DrillTapHousingCut {
 
     var bores = inspect(stock, lattice, l.housing);
     for (b in bores) {
-      var spread = 0.0, offset = 0.0;
+      var spread = 0.0;
       for (d in b.diameters) spread = Math.max(spread, Math.abs(d - b.nominal));
       println('${b.feature}: Ø${b.nominal} measured ${[for (d in b.diameters) round(d, 4)].join(", ")} at ${b.centres.length} depths');
       check(spread < 0.005, '${b.feature} is cut to size: ${spread} mm off');

@@ -524,7 +524,8 @@ class WallFinishingScenarioTests {
           if (Int64.compare(source.planId, replayed.planId) != 0 || source.segments.length != replayed.segments.length
             || source.events.length != replayed.events.length) commandsMatch = false;
         case [Hold, Hold] | [Resume, Resume] | [Abort, Abort]:
-          commandsMatch = commandsMatch;
+          // Payloadless commands carry no extra fields to compare.
+          {}
         case _:
           commandsMatch = false;
       }

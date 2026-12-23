@@ -37,7 +37,7 @@ typedef CabinetExchangeAssets = {
  * scene. Source CAD mates describe design; this owner's attachments describe
  * which tool is on the robot or in its dock at each instant.
  */
-class CabinetToolExchange {
+class CabinetToolExchange implements std.Disposable {
   public final assets:CabinetExchangeAssets;
   public final planner:CabinetPathPlanner;
   public final cell:KinematicCell;

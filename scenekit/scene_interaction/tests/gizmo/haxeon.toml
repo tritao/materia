@@ -3,7 +3,6 @@ entry = "TranslationGizmoTests"
 sourceRoots = [".", "../../haxe/src"]
 target = "host"
 nullSafety = "strict"
-warningsAsErrors = true
 outputDir = "build"
 
 [package]

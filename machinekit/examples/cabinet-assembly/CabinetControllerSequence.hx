@@ -69,7 +69,7 @@ private class CabinetControllerMotion implements ScrewdrivingMotion {
  * Can continue the actual tool-exchange owner without resetting its state.
  * The independent contact-placement campaign remains the seating physics gate.
  */
-class CabinetControllerSequence {
+class CabinetControllerSequence implements std.Disposable {
   public final planner:CabinetPathPlanner;
   public static inline final DT = 0.05;
   public final results:Array<processkit.screwdriving.ScrewdrivingRunner.TighteningResult> = [];

@@ -4,7 +4,6 @@ sources = ["../haxe/src/machinekit/structural/DrawingExtrusionProfile.hx", "../h
 sourceRoots = ["src", "laser", "mobile-welder-stations", "mobile-welder/src", "mounting/src", "station-views", "tooling/src", "weld-probes", "weld-stations", "../../projectkit/tests/src", "../../machines/flexspline-hobber/tests/hobbing/src", "../../machines/flexspline-hobber/tests/hobber/src", "../../machines/flexspline-hobber/machine", "../../machines/flexspline-hobber/scenes", "../../machines/flexspline-hobber/checks", "../../machines/flexspline-hobber/studies", "../examples/box-mold", "../examples/sheet-router", "../examples/press-brake", "../examples", "../examples/robot-arm", "../examples/cnc-router", "../examples/mobile-base", "../examples/robot-welder", "../examples/corexy", "../examples/printer", "../examples/foam-cutter", "../examples/bench-mill", "../../machines/casting-shop", "../examples/cobot-arm", "../examples/machine-tending", "../examples/gantry-picker", "../examples/gantry-welder", "../examples/xyz-stage", "../examples/linear-stage", "../examples/track-arm", "../examples/overhead-arm", "../examples/robot-screwdriver"]
 target = "host"
 nullSafety = "strict"
-warningsAsErrors = true
 outputDir = "build"
 
 [package]

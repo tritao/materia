@@ -4,6 +4,7 @@ sourceRoots = ["src", "../cad-tests/src", "add-menu", "belt-display", "insets-es
 scopeSourceRoots = false
 target = "host"
 nullSafety = "warn"
+warningsAsErrors = false
 outputDir = "build"
 
 [package]

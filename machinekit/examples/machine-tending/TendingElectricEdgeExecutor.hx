@@ -57,7 +57,7 @@ class TendingElectricEdgeExecutor {
     try {
       var edge:Dynamic = edges[index];
       if (!started) {
-        if (!TendingElectricRuntimeProfile.same(driver.joints(), edge.from, jointTolerance)) {
+        if (!TendingElectricRuntimeProfile.same(driver.joints(), (cast edge.from:Array<Float>), jointTolerance)) {
           stop("Route entry differs from measured joints");
           return;
         }
@@ -118,7 +118,7 @@ class TendingElectricEdgeExecutor {
         return;
       }
       if (observed.arrived) {
-        if (!TendingElectricRuntimeProfile.same(observed.joints, edge.to, jointTolerance)) {
+        if (!TendingElectricRuntimeProfile.same(observed.joints, (cast edge.to:Array<Float>), jointTolerance)) {
           stop("Arrival joint mismatch");
           return;
         }

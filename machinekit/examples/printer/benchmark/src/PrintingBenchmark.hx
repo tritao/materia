@@ -272,7 +272,6 @@ class PrintingBenchmark {
     var moves = motionOnly(program);
     var moveCount = moves.ops.length;
     var estimate = PrintTimeEstimate.estimate(moves, machine.speed, machine.acceleration);
-    var sections = 0;
     var loweringBegan = std.time.Clock.unixTime();
     var lowered = ToolpathMotion.lower(moves, machine.binding.machine);
     var loweringSeconds = std.time.Clock.unixTime() - loweringBegan;

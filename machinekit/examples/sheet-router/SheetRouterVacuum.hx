@@ -114,7 +114,7 @@ class SheetRouterVacuum {
       };
     }
     var low = 0.0, high = shutoffPa;
-    for (i in 0...80) {
+    for (_ in 0...80) {
       var mid = (low + high) / 2, p = at(mid);
       var supplied = freeFlowM3PerS * Math.max(0, 1 - p.blowerPressurePa / shutoffPa);
       if (supplied > p.totalFlowM3PerHour / 3600) low = mid;
@@ -149,7 +149,7 @@ class SheetRouterVacuum {
     ]) if (!Math.isFinite(value) || value < 0) throw "Vacuum assumptions cannot be negative or nonfinite";
     if (!Math.isFinite(effectiveAreaFactor) || effectiveAreaFactor < 0
       || effectiveAreaFactor > 1 || !Math.isFinite(safetyFactor) || safetyFactor < 1) throw "Invalid hold-down factors";
-    var coveredFlow:Array<Float> = [for (i in 0...zoneCount) 0.0], minimumThickness = Math.POSITIVE_INFINITY;
+    var coveredFlow:Array<Float> = [for (_ in 0...zoneCount) 0.0], minimumThickness = Math.POSITIVE_INFINITY;
     var boardResistance = viscosityPaS * spoilThicknessM / spoilPermeabilityM2,
       cellArea = stock.grid.spacing * stock.grid.spacing;
     var components = StockComponents.fromRows(stock.grid, row -> {
@@ -163,7 +163,7 @@ class SheetRouterVacuum {
       }
       return rays;
     }, 0, 1e-12, zoneCount, (x, y) -> zone(x, y));
-    var covered:Array<Float> = [for (i in 0...zoneCount) 0.0];
+    var covered:Array<Float> = [for (_ in 0...zoneCount) 0.0];
     for (component in components) for (i in 0...zoneCount) covered[i] += component.supportByRegion[i];
     var conductance:Array<Float> = [], automatic:Array<Bool> = [];
     for (i in 0...zoneCount) {

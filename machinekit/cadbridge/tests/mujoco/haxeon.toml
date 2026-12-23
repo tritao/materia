@@ -3,7 +3,6 @@ entry = "tests.EndEffectorContactMuJoCo"
 sourceRoots = ["src", "../../../examples", "../../../../machines/flexspline-hobber/machine", "../../../../machines/flexspline-hobber/scenes", "../../../../machines/flexspline-hobber/checks", "../../../../machines/flexspline-hobber/studies"]
 target = "host"
 nullSafety = "strict"
-warningsAsErrors = true
 outputDir = "build"
 
 [package]

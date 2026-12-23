@@ -9,7 +9,7 @@ class SheetRouterAtcState {
     for (t in tools) if (t.measuredGaugeTipMm != null) {
       var length:Float = cast t.measuredGaugeTipMm;
       if (!Math.isFinite(length) || length <= 0) throw "Invalid measured ATC length";
-      var old:Null<toolpathkit.tool.Tool> = try controller.toolLibrary.tool(t.number) catch (error:Exception) null;
+      var old:Null<toolpathkit.tool.Tool> = try controller.toolLibrary.tool(t.number) catch (_:Exception) null;
       if (old == null) controller.toolLibrary.set(new toolpathkit.tool.Tool(t.number,
         length / 1000,
         t.diameterMm / 1000));

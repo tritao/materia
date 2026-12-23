@@ -4,7 +4,6 @@ sources = ["RobotArm.hx", "RobotArmPreview.hx"]
 sourceRoots = ["."]
 target = "host"
 nullSafety = "strict"
-warningsAsErrors = true
 outputDir = "build"
 
 [package]

@@ -25,7 +25,7 @@ class TendingContactSearchAction {
   var holdElapsed = 0.0;
   var stable = 0;
   public function new(policy:Dynamic) {
-    expected = policy.expectedContacts != null ? cast policy.expectedContacts : [policy.contact];
+    expected = policy.expectedContacts != null ? cast policy.expectedContacts : [(cast policy.contact:String)];
     travelLimit = policy.commandTravelMm;
     timeout = policy.timeoutSeconds;
     forceLimit = policy.forceLimitN;

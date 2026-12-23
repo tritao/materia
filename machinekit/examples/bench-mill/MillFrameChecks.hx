@@ -299,7 +299,7 @@ class MillFrameChecks {
     study.validate();
     check(study.checkGroups().items.length == 0, "framed concept fully grouped");
     var ownership = study.functionalGroups(), grouped = 0;
-    for (id in ownership.keys()) grouped++;
+    for (_ in ownership.keys()) grouped++;
     check(grouped == study.components().length, "framed concept ownership is total and single-valued");
     check(ownership.get("zAxis/railLeft") == "Z axis/zAxis/Z axis", "Z fixed rail shares the axis function");
     for (id in ownership.keys()) if (id.startsWith("rail-bolt-railZ"))
@@ -313,7 +313,7 @@ class MillFrameChecks {
     println("Bench mill groups: " + grouped + " concept members, no ungrouped members; " + selections.length
       + " derived sets");
     var studyPoses:Map<String, AssemblyFrame> = study.solvedPoses();
-    var referencePoses:Map<String, AssemblyFrame> = reference.solvedPoses();
+    reference.solvedPoses();
     check(study.components().filter(m -> m.id == "reference/base" || m.id == "reference/column").length == 0,
       "old structural bodies omitted");
     for (id in ["railYLeft", "saddle", "table", "screwX", "screwY"]) check(studyPoses.exists('xyStage/$id'),

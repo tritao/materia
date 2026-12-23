@@ -10,7 +10,7 @@ import robotkit.simulation.Simulation;
 import spatialkit.Transform3;
 
 /** The authored mill safety field, sampled from physical links and physically gripped stock. */
-class TendingElectricZone {
+class TendingElectricZone implements std.Disposable {
   final world = new NativeCollisionWorld();
   final simulation:Simulation;
   final zone:Int;

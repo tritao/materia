@@ -607,7 +607,7 @@ class SessionTransitionRobot implements Robot {
   }
 }
 
-class SessionTransitionRig {
+class SessionTransitionRig implements std.Disposable {
   public final harness:SimulationHarness;
   public final simulation:Simulation;
   public final robot:SessionTransitionRobot;

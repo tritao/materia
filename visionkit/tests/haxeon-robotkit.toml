@@ -2,7 +2,6 @@ version = 1
 entry = "tests.VisionKitRobotKitTests"
 sourceRoots = ["robotkit-src"]
 target = "host"
-warningsAsErrors = true
 outputDir = "build-robotkit"
 
 [package]

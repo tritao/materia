@@ -100,7 +100,7 @@ class SheetRouterAtcSimulation {
     return coords;
   }
   function signals():RouterAtcSignals {
-    var occupied = [for (i in 0...atc.pocketOwner.length) false], present = false;
+    var occupied = [for (_ in 0...atc.pocketOwner.length) false], present = false;
     for (t in atc.tools) {
       if (injected == "missing_tool" && t.number == 3) continue;
       var here = root(t.number, atc.loaded);

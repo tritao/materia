@@ -52,7 +52,7 @@ class SheetRouterVacuumChecks {
         SheetRouterCutting.forceEnvelopeN()),
         coverage = initial.coveredAreaByZoneM2.copy();
       var allOpen = vacuum.analyze(stock,
-        SheetRouterCutting.forceEnvelopeN(), [for (i in 0...vacuum.zoneCount) true]);
+        SheetRouterCutting.forceEnvelopeN(), [for (_ in 0...vacuum.zoneCount) true]);
       check(initial.point.zonePressurePa[0] > allOpen.point.zonePressurePa[0],
         "closing uncovered zones improves active pressure");
       check(initial.point.totalFlowM3PerHour <= 300 && initial.point.blowerPressurePa <= 25000,

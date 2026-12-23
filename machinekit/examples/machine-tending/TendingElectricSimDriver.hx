@@ -9,7 +9,7 @@ import runtime.memory.RawPtr;
 import std.Int64;
 
 /** Actual SimKit joint observations and contacts. The owning runner advances the shared world once per tick. */
-class TendingElectricSimDriver implements TendingElectricEdgeDriver {
+class TendingElectricSimDriver implements TendingElectricEdgeDriver implements std.Disposable {
   final harness:SimulationHarness;
   final runtime:RobotRuntime;
   final scene:TendingElectricSimScene;

@@ -1,6 +1,5 @@
 version = 1
 nullSafety = "strict"
-warningsAsErrors = true
 sourceRoots = ["src"]
 scopeSourceRoots = false
 

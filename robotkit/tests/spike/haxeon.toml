@@ -3,7 +3,6 @@ entry = "tests.spike.Main"
 sourceRoots = ["src", "../../../sensorkit/sensor_io/haxe"]
 target = "host"
 nullSafety = "strict"
-warningsAsErrors = true
 outputDir = "build"
 
 [package]

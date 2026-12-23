@@ -103,7 +103,7 @@ class MillFramedCoverChecks {
       || entry.id.startsWith("frame/base/coverFront")) purchased.addComponent(entry.component);
     for (line in d.lines()) purchased.add(line.item, line.quantity);
     var cuts = 0;
-    for (member => holes in d.machining) cuts += holes.length;
+    for (_ => holes in d.machining) cuts += holes.length;
     check(cuts == 48, "the joints cut every new clearance and tapped seat");
     var bom = purchased.lines(), coverCount = 0;
     for (line in bom) if (line.partNumber.startsWith("WAYCOVER-")) coverCount += line.quantity;

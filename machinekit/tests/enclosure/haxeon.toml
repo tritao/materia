@@ -3,8 +3,10 @@ entry = "PanelCatalogueChecks"
 sourceRoots = ["src", "../../haxe/src", "../../../projectkit/src"]
 target = "host"
 nullSafety = "strict"
-warningsAsErrors = true
 outputDir = "build"
 
 [package]
 name = "machinekit-enclosure-catalogue-checks"
+
+[dependencies]
+materialkit = { path = "../../../materialkit" }

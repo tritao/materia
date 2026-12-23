@@ -90,7 +90,7 @@ class SheetRouterAtc {
     this.tools = tools;
     this.loaded = loaded;
     this.checkpoint = checkpoint;
-    pocketOwner = [for (i in 0...machine.rack.parameterCount("pockets")) 0];
+    pocketOwner = [for (_ in 0...machine.rack.parameterCount("pockets")) 0];
     var numbers:Map<Int, Bool> = new Map();
     for (t in tools) {
       if (t.lifeCount < 0 || t.holderId == null || t.holderId.length == 0
@@ -218,7 +218,7 @@ class SheetRouterAtc {
     try {
       checkpoint(stateJson());
       return true;
-    } catch (error:Exception) {
+    } catch (_:Exception) {
       fail("persistence_failed");
       return false;
     }
@@ -242,7 +242,7 @@ class SheetRouterAtc {
     var incoming:RouterTool;
     try {
       incoming = tool(number);
-    } catch (error:Exception) {
+    } catch (_:Exception) {
       fail("unknown_tool");
       return;
     }

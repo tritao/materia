@@ -71,7 +71,6 @@ class TendingElectricSimScene {
     var offset:Array<Float> = cast reference.offset;
     var updatedDefinitions:Array<materia.assembly.AssemblyDefinition.AssemblyComponentDefinition> = [];
     for (d in definition.definitions) {
-      var part = [for (p in physical.parts) if (p.id == d.id) p][0];
       var hulls:Array<Array<Float>>;
       if (d.id.indexOf("finger-") >= 0) {
         var boxes = machinekit.robotics.OffsetFingerGeometry.collisionBoxes(d.id.endsWith("left"));

@@ -6,7 +6,7 @@ import spatialkit.Vec3;
  * the shared physical-entry/process-fastening runner. Grip and fixture retention
  * are process assumptions; only the retained controller campaign qualifies seating forces.
  */
-class CabinetBackplateAssembly {
+class CabinetBackplateAssembly implements std.Disposable {
   public final owner:CabinetToolExchange;
   public final layout:CabinetBackplateLayout;
   public final recipe:CabinetRecipeExecution;

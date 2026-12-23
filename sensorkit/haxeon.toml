@@ -1,8 +1,6 @@
 version = 1
 sourceRoots = ["sensor_sim/bindings/haxe"]
 target = "host"
-warningsAsErrors = true
-
 [package]
 name = "sensorkit"
 

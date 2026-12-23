@@ -4,7 +4,6 @@ sources = ["XyzStage.hx", "XyzStagePreview.hx"]
 sourceRoots = ["."]
 target = "host"
 nullSafety = "strict"
-warningsAsErrors = true
 outputDir = "build"
 
 [package]

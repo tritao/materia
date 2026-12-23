@@ -17,7 +17,7 @@ import spatialkit.Transform3;
 import spatialkit.Vec3;
 
 /** Full mounted arm/tool hulls and optional rigidly carried stock against the measured press state. */
-class BendingReachClearance {
+class BendingReachClearance implements std.Disposable {
   final description:CollisionDescription;
   final build:CollisionBuild;
   final space:ManipulatorPlannerSpace;

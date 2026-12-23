@@ -47,9 +47,10 @@ class TendingElectricRuntimeProfile {
       var end = transfer.length - i;
       outgoing.push(edge(transfer[end], transfer[end - 1], false, true));
     }
-    for (edges in [incoming, outgoing]) for (i in 1...edges.length) if (!same(edges[i - 1].to,
-      edges[i].from)) throw "Electric edge discontinuity";
-    if (!same(incoming[incoming.length - 1].to, outgoing[0].from) || !same(outgoing[outgoing.length - 1].to,
+    for (edges in [incoming, outgoing]) for (i in 1...edges.length) if (!same((cast edges[i - 1].to:Array<Float>),
+      (cast edges[i].from:Array<Float>))) throw "Electric edge discontinuity";
+    if (!same((cast incoming[incoming.length - 1].to:Array<Float>), (cast outgoing[0].from:Array<Float>))
+      || !same((cast outgoing[outgoing.length - 1].to:Array<Float>),
       transfer[0])) throw "Electric round trip does not close";
     var locating:Dynamic = null;
     if (row.locating != null) {
@@ -61,7 +62,8 @@ class TendingElectricRuntimeProfile {
       for (q in samples) if (!same(q, q)) throw "Locating sample needs six finite arm coordinates";
       locating = {samples: [for (q in samples)[for (j in 0...6) q[j] + offsets[j]]], limits: row.locating};
       var bound:Array<Array<Float>> = cast locating.samples;
-      if (!same(bound[0], incoming[incoming.length - 1].to)) throw "Locating/insertion discontinuity";
+      if (!same(bound[0], (cast incoming[incoming.length - 1].to:Array<Float>)))
+        throw "Locating/insertion discontinuity";
     }
     var placing:Dynamic = null;
     if (row.guardLimits.beforeRelease != null) {

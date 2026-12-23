@@ -4,7 +4,6 @@ sources = ["PickingStationDesign.hx", "PickingStationPreview.hx", "PickingStatio
 sourceRoots = ["src", "."]
 target = "host"
 nullSafety = "strict"
-warningsAsErrors = true
 outputDir = "build"
 
 [package]

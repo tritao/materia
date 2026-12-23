@@ -201,14 +201,14 @@ class CabinetChecks {
       protocol: "materia.project-ui.v1",
       actions: actions
     }));
-    var uiActions:Array<Dynamic> = ui.panel.actions;
+    var uiActions:Array<Dynamic> = cast ui.panel.actions;
     require(uiActions[0].enabled == false, "Inspector must stop at the end of the recipe");
     actions.push({kind: "action", id: "reset"});
     ui = CabinetUiExtension.render(materia.project.CanonicalJson.toJsonValue({
       protocol: "materia.project-ui.v1",
       actions: actions
     }));
-    var uiRows:Array<Dynamic> = ui.panel.rows;
+    var uiRows:Array<Dynamic> = cast ui.panel.rows;
     require(uiRows[1].text == "0/36 operations reviewed", "Inspector reset must replay deterministically");
 
     // Mechanical poses are calculated from real mating frames, rather than copied target coordinates.

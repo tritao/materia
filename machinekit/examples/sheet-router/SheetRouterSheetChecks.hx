@@ -104,12 +104,12 @@ class SheetRouterSheetChecks {
                 featureRef: op.id
               });
           }
-          var before = stock.volume(),
-            cut = stock.cut(CutMoves.fromProgram(job.finish())),
-            report = vacuum.analyze(stock,
-              SheetRouterCutting.forceEnvelopeN(),
-              null,
-              coverage);
+          var before = stock.volume();
+          stock.cut(CutMoves.fromProgram(job.finish()));
+          var report = vacuum.analyze(stock,
+            SheetRouterCutting.forceEnvelopeN(),
+            null,
+            coverage);
           var ok = true;
           for (part in report.components) if (!part.passes) ok = false;
           if (!ok) {

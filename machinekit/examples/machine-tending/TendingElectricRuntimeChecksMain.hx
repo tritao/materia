@@ -10,7 +10,8 @@ class TendingElectricRuntimeChecksMain {
       report:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
     var sources:Array<Dynamic> = cast report.sources;
     for (source in sources)
-      if (std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(source.path).unwrap())).toHex()
+      if (std.crypto.Sha256
+        .digest(std.bytes.Bytes.ofString(std.fs.Files.readText((cast source.path:std.fs.Path)).unwrap())).toHex()
         != source.sha256) throw "Runtime review source changed";
     var profiles:Array<Dynamic> = cast report.runtimeProfiles;
     if (profiles == null || profiles.length != 28) throw "All 28 electric profiles are required";
@@ -35,7 +36,8 @@ class TendingElectricRuntimeChecksMain {
             != 0.01) throw "Vise locating needs checked insertion and return corridors";
           var samples:Array<Array<Float>> = cast profile.locating.samples;
           if (samples.length < 2 || !TendingElectricRuntimeProfile.same(samples[0],
-            incoming[incoming.length - 1].to)) throw "Vise locating must start at the insertion endpoint";
+            (cast incoming[incoming.length - 1].to:Array<Float>)))
+            throw "Vise locating must start at the insertion endpoint";
         }
       }
       if (report.placementStrategy == "clearance-first and guarded locating"
@@ -52,10 +54,10 @@ class TendingElectricRuntimeChecksMain {
         var subset = [for (j in 0...6) a[j] + t * (b[j] - a[j])];
         if (samples.length != 2 || !TendingElectricRuntimeProfile.same(samples[0],
           subset) || !TendingElectricRuntimeProfile.same(samples[1],
-          b) || !TendingElectricRuntimeProfile.same(entry[entry.length - 1].to,
-          samples[0]) || !TendingElectricRuntimeProfile.same(exit[0].from,
-          samples[0]) || !TendingElectricRuntimeProfile.same(exit[0].to,
-          outgoing[0].to)) throw "Support search/return left its reviewed segment subsets";
+          b) || !TendingElectricRuntimeProfile.same((cast entry[entry.length - 1].to:Array<Float>),
+          samples[0]) || !TendingElectricRuntimeProfile.same((cast exit[0].from:Array<Float>),
+          samples[0]) || !TendingElectricRuntimeProfile.same((cast exit[0].to:Array<Float>),
+          (cast outgoing[0].to:Array<Float>))) throw "Support search/return left its reviewed segment subsets";
         supportProfiles++;
       }
       if (report.placementStrategy == "clearance-first and guarded locating"

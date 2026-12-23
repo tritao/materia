@@ -1,7 +1,5 @@
 version = 1
 nullSafety = "strict"
-warningsAsErrors = true
-
 [package]
 name = "framingkit.geometry"
 

@@ -4,7 +4,6 @@ sources = ["LinearStage.hx", "LinearStagePreview.hx"]
 sourceRoots = ["."]
 target = "host"
 nullSafety = "strict"
-warningsAsErrors = true
 outputDir = "build"
 
 [package]

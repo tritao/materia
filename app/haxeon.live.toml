@@ -3,6 +3,7 @@ entry = "app.DevEntry"
 sourceRoots = ["src"]
 target = "host"
 nullSafety = "strict"
+warningsAsErrors = false
 outputDir = "build"
 
 [package]
