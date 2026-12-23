@@ -153,6 +153,32 @@ import haxeon.ui.widgets.text.TextField;
         if (solid != null) {
           final style = new LayoutStyle();
           style.width = haxeon.ui.LayoutAxis.stretch();
+          if (solid.sections.length > 0) {
+            final first = solid.sections[0];
+            rows.push(new Keyed("section-hint", new Text(first.editable ? "Pick a used section to swap" : "Sections driven by HXD")));
+            final options = [for (item in first.options) new SelectOption<String>(item.value, item.label, item.value)];
+            for (index => section in solid.sections) {
+              rows.push(new Keyed(section.key, new Select<String>(options, section.value, value -> {
+                solid.chooseSection(index, value);
+                queue();
+                app.invalidateView();
+              }, style, enabled && section.editable, section.label)));
+            }
+            rows.push(new Keyed("sections", new Row([
+              new Keyed("more", new Button("Add section", null, () -> {
+                solid.addSection();
+                queue();
+                app.invalidateView();
+              }, enabled && first.editable && solid.sections.length < first.options.length)),
+              new Keyed("less", new Button("Remove last", null, () -> {
+                solid.sections.pop();
+                queue();
+                app.invalidateView();
+              }, enabled && first.editable && solid.sections.length > 2))
+            ], ReferenceEditorApp.actionRowStyle())));
+          }
+          if (solid.kind == "sweep" && solid.choices.length == 1)
+            rows.push(new Keyed("path", new Text("Path from named edge")));
           for (pick in solid.choices) {
             rows.push(new Keyed("label-" + pick.key, new Text(pick.label)));
             final options = [for (item in pick.options) new SelectOption<String>(item.value, item.label, item.value)];
@@ -278,13 +304,14 @@ import haxeon.ui.widgets.text.TextField;
         function actions(key:String, kinds:Array<String>):Void {
           final operations:Array<Keyed> = [];
           for (kind in kinds) if (project.canAddSolid(kind))
-            operations.push(new Keyed(kind, new Button(PartSolidDraft.title(kind), null, () -> {
+            operations.push(new Keyed(kind, new Button(kind == "sweep" && project.hasSweepEdge() ? "Sweep edge" : PartSolidDraft.title(kind), null, () -> {
               project.beginSolid(kind);
               app.invalidateView();
             }, enabled)));
           if (operations.length > 0) rows.push(new Keyed(key, new Row(operations, ReferenceEditorApp.actionRowStyle())));
         }
         actions("solid-actions", ["revolve", "boolean", "mirror"]);
+        actions("profile-actions", ["sweep", "loft"]);
         actions("patterns", ["linearPattern", "circularPattern"]);
         actions("face-actions", ["shell", "draft"]);
         final ready = app.scene.canCreateFaceSketch();

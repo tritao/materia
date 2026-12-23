@@ -598,11 +598,14 @@ class HxdPartProject implements std.Observable {
     }
   }
 
+  public function hasSweepEdge():Bool return scene.selectedId == objectId && scene.partEdgeIndices.length == 1;
+
   public function canAddSolid(kind:String):Bool {
     final doc = current.partDocument;
     if (doc == null || editingFeature || rolledBack || PartSolidDraft.title(kind) == "") return false;
     if (PartSolidDraft.needsFace(kind)) return scene.selectedId == objectId && scene.pickedFace != null;
-    return PartSolidDraft.inputs(doc, timeline, kind).length >= (kind == "boolean" ? 2 : 1);
+    final pair = kind == "boolean" || kind == "loft" || (kind == "sweep" && !hasSweepEdge());
+    return PartSolidDraft.inputs(doc, timeline, kind).length >= (pair ? 2 : 1);
   }
 
   public function beginSolid(kind:String):Bool {
@@ -616,7 +619,16 @@ class HxdPartProject implements std.Observable {
       final preferred = focusedStep?.id ?? (kind == "revolve" ? activeSketch?.id : null);
       var attachment = "";
       var support:Null<HxdFaceSupport> = null;
-      if (PartSolidDraft.needsFace(kind)) {
+      final edgePath = kind == "sweep" && hasSweepEdge();
+      if (edgePath) {
+        final output = doc.document.outputFeature();
+        final source = timeline.find(step -> doc.featureByBlockId(step.id) == output)
+          ?? throw new Exception("Assign a persistent ID to the path solid first");
+        final shape = doc.result();
+        final edge = shape.subshape(CadKit.ShapeKind.Edge, scene.partEdgeIndices[0]);
+        defer edge.close();
+        attachment = 'path = "${source.id}" ${cadkit.parametric.HxdEdgeSelector.fields(shape, edge)} ';
+      } else if (PartSolidDraft.needsFace(kind)) {
         final output = doc.document.outputFeature();
         final source = timeline.find(step -> doc.featureByBlockId(step.id) == output)
           ?? throw new Exception("Assign a persistent ID to the supporting solid first");
@@ -624,7 +636,7 @@ class HxdPartProject implements std.Observable {
         attachment = 'source = "${source.id}" ${support.fields()} ';
       }
       final input = new PartSolidDraft(current, timeline, id, kind, fields ->
-        appendOutput(doc, id, '$kind "$label $number" #$id { $attachment$fields }'), preferred, support);
+        appendOutput(doc, id, '$kind "$label $number" #$id { $attachment$fields }'), preferred, support, edgePath);
       focusStep(-1);
       featureDraft = new PartFeatureDraft(input);
       previewFeature();

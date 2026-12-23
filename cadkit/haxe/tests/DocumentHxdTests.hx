@@ -344,7 +344,11 @@ part "Turned Bushing" #b001 {
     final edge = seed.result().subshape(CadKit.ShapeKind.Edge, 0);
     defer edge.close();
     final picked = rod + cadkit.parametric.HxdEdgeSelector.fields(seed.result(), edge) + ' } }';
-    for (source in [reducer, picked]) {
+    final repair = cadkit.parametric.HxdReferenceRepair.open(picked, "b2", "b2").unwrap();
+    defer repair.close();
+    final replaced = repair.replace(4).unwrap();
+    check(replaced != picked, "replace the named path edge");
+    for (source in [reducer, picked, replaced]) {
       final doc = DocumentHxd.parse(source).unwrap();
       defer doc.close();
       near(doc.result().volume(), Math.PI * (source == reducer ? 448 : 40), "section operation volume");

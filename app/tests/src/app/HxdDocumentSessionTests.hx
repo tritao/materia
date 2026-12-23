@@ -974,6 +974,66 @@ part "Mini Block" #c001 {
     near(volume(reopened), 48000 + 8000 * Math.tan(4 * Math.PI / 180), "expanded blank");
   }
 
+  @:access(app.EditorScene)
+  static function profileOperations(root:String):Void {
+    final path = std.process.Environment.temporaryDirectory().join("profiles-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final source = Files.readText(root + "/cadkit/examples/transition.part.hxd").unwrap().split('  loft "Transition"')[0]
+      + '  block "Seed" #b1 { x = 10mm y = 6mm z = 4mm }
+}';
+    Files.writeText(path, source).unwrap();
+    defer Files.delete(path).unwrap();
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    function open(file:String):HxdPartProject {
+      session.open(file);
+      return session.scene.part ?? throw new Exception("Missing profiles");
+    }
+    function volume(p:HxdPartProject):Float
+      return (p.current.partDocument ?? throw new Exception("Missing part")).result().volume();
+    final part = open(path);
+    check(part.beginSolid("loft"), "start loft");
+    final loft = part.featureDraft?.solid ?? throw new Exception("Missing loft");
+    loft.addSection();
+    loft.chooseSection(0, "a3");
+    check(loft.sections[2].value == "a1", "swap existing sections");
+    loft.chooseSection(0, "a1");
+    loft.choices[0].value = "true";
+    check(part.previewFeature() && part.applyFeature().unwrap(), "apply loft " + part.sketchMessage);
+    final expected = Math.PI / 3 * (14 * (625 + 525 + 441) + 36 * (441 + 252 + 144));
+    near(volume(part), expected, "ruled reducer volume");
+    check(session.document.undo() && part.current.source == source && session.document.redo(), "one loft transaction");
+    session.save();
+    final saved = open(path);
+    check(saved.beginFeature(4), "edit saved loft");
+    final edit = saved.featureDraft?.solid ?? throw new Exception("Missing saved loft");
+    edit.sections.pop();
+    check(saved.previewFeature() && saved.applyFeature().unwrap(), "remove last section");
+    near(volume(saved), Math.PI / 3 * 14 * 1591, "shortened reducer");
+    check(session.document.undo(), "restore reducer");
+    final ring = open(root + "/cadkit/examples/swept-ring.part.hxd");
+    check(ring.beginFeature(2), "edit ring");
+    final sweep = ring.featureDraft?.solid ?? throw new Exception("Missing sweep");
+    sweep.choices[1].value = "a1";
+    check(!ring.previewFeature() && ring.applyFeature().isErr(), "reject self sweep");
+    ring.cancelFeature();
+    check(ring.edit("a1", "width", Units.lengthMm(5), ring.revision).unwrap(), "resize ring");
+    near(volume(ring), 2 * Math.PI * Math.PI * 26 * 25, "ring rebuild");
+    check(session.document.undo(), "restore ring");
+    Files.writeText(path, 'part "Rod" #aa { output = "b1"
+      sketch "Section" #a1 { profile = "circle" width = 2mm x = -20mm y = -10mm }
+      block "Base" #b1 { x = 40mm y = 20mm z = 10mm }
+    }').unwrap();
+    final rod = open(path);
+    session.scene.showPartEdges(rod.objectId, [0]);
+    check(rod.beginSolid("sweep") && rod.previewFeature() && rod.applyFeature().unwrap(), "edge sweep " + rod.sketchMessage);
+    check(rod.current.source.contains("edge_name"), "persist named path");
+    session.save();
+    final reopened = open(path);
+    near(volume(reopened), 40 * Math.PI, "edge sweep reopened");
+    check(reopened.edit("b1", "z", Units.lengthMm(14), reopened.revision).unwrap(), "lengthen path");
+    near(volume(reopened), 56 * Math.PI, "named path rebuild");
+  }
+
   static function solidPatterns(root:String):Void {
     final path = std.process.Environment.temporaryDirectory().join("copies-" + std.time.Clock.unixTime() + ".part.hxd").toString();
     final source = 'part "Plate" #aa { output = "b1"
@@ -2592,6 +2652,7 @@ part "Mini Block" #c001 {
     edgeFeatures();
     edgeSets();
     solidFeatures(root);
+    profileOperations(root);
     solidPatterns(root);
     faceFinishes();
     holeFeatures();

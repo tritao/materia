@@ -191,10 +191,24 @@ hierarchy to highlight the whole object.
 ### Editing a feature in context
 
 At **End**, double-click a face to edit its extrusion, pad, pocket, hole,
-fillet, chamfer, revolve, boolean, shell or draft. You can also double-click these operations or a constrained sketch
+fillet, chamfer, revolve, sweep, loft, boolean, shell or draft. You can also double-click these operations or a constrained sketch
 in the strip, or select a step and choose **Edit feature**. The viewport shows the
 operation at that point in the model. A face sketch shows its supporting
 solid. Edit sketches with the usual sketch tools.
+
+For a **Loft**, choose two or more earlier profiles in traversal order.
+Use **Add section** to append an unused profile. Selecting an existing section
+swaps its position with the current one. To remove an intermediate section,
+swap it to the end and choose **Remove last**. **Smooth** interpolates the
+sections and **Ruled** connects adjacent profiles with straight spans.
+Try the [three-section reducer](../cadkit/examples/transition.part.hxd).
+
+For a **Sweep**, position the section on the guide in the sketch itself.
+Choose a section and a different closed guide profile, as in the
+[swept ring](../cadkit/examples/swept-ring.part.hxd). To follow a single
+straight or circular edge instead, select that edge on the current solid
+and choose **Sweep edge**. The resulting solid follows changes to the guide.
+The sweep does not automatically join the supporting solid.
 
 For extrusions, type a depth in the hierarchy. Bare numbers use the part's
 length unit. **Reverse direction** is available for one-sided standalone

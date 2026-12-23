@@ -45,7 +45,14 @@ must still refer to the intended geometry.
 - [ ] Repeat individual operations on an existing body, including holes and pockets.
 - [x] Shell and draft one named planar face with live preview and reference repair.
 - [ ] Support sets of opening faces and drafted walls.
-- [ ] Add sweep and loft.
+- [x] Sweep along a profile or named edge and loft ordered profiles with smooth or ruled spans.
+- [ ] Review complete part workflows before expanding the tool set. Rebuild a
+  reducer and a bent tube from sketches, change upstream dimensions, break
+  and repair a pick, then save and reopen. Check whether section order,
+  guide alignment and failure recovery are clear in the viewport.
+- [ ] Support open multi-edge guides through the existing sketch geometry.
+- [ ] Group feature-specific draft construction and HXD indexing by operation
+  family while keeping one timeline and one preview transaction.
 
 ## 3. Regeneration and repair
 

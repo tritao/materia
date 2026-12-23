@@ -15,6 +15,8 @@ import cadkit.parametric.features.BooleanFeature;
 import cadkit.parametric.features.RevolveFeature;
 import cadkit.sketch.edit.DimensionInput;
 import std.json.Json;
+import cadkit.parametric.features.LoftFeature;
+import cadkit.parametric.features.SweepFeature;
 
 typedef SolidOption = { final value:String; final label:String; }
 
@@ -63,11 +65,36 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
   public final id:String;
   public final kind:String;
   public final choices:Array<SolidChoice> = [];
+  public final sections:Array<SolidChoice> = [];
+  final originalSections:Array<String> = [];
+
+  public function chooseSection(index:Int, value:String):Void {
+    final current = sections[index];
+    if (!current.editable) return;
+    final other = sections.find(item -> item.value == value);
+    if (other != null) other.value = current.value;
+    current.value = value;
+  }
+
+  public function addSection():Void {
+    if (sections.length == 0 || !sections[0].editable) return;
+    final options = sections[0].options;
+    final unused = options.find(option -> sections.find(item -> item.value == option.value) == null);
+    if (unused != null) appendSection(options, unused.value, true);
+  }
+
+  function appendSection(options:Array<SolidOption>, value:String, editable:Bool):Void {
+    final number = sections.length + 1;
+    sections.push(new SolidChoice("section-" + number, "Section " + number, options, value, editable));
+  }
+
   public final dimensions:Array<SolidDimension> = [];
   final create:Null<String->Result<String,String>>;
 
   public static function title(kind:String):String return switch kind {
     case "revolve": "Revolve";
+    case "sweep": "Sweep";
+    case "loft": "Loft";
     case "boolean": "Boolean";
     case "linearPattern": "Linear pattern";
     case "circularPattern": "Circular pattern";
@@ -85,13 +112,13 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
       if (step.id == until) break;
       if (!step.active || doc.featureByBlockId(step.id) == null) continue;
       final profile = step.kind == "constrained" || step.kind == "sketch" || step.kind == "profile";
-      if ((kind == "revolve") == profile) result.push({value:step.id, label:step.label + " #" + step.id});
+      if ((kind == "revolve" || kind == "sweep" || kind == "loft") == profile) result.push({value:step.id, label:step.label + " #" + step.id});
     }
     return result;
   }
 
   public function new(session:HxdDocumentSession, steps:Array<HxdTimelineStep>, id:String, kind:String,
-      ?create:String->Result<String,String>, ?preferred:String, ?support:HxdFaceSupport) {
+      ?create:String->Result<String,String>, ?preferred:String, ?support:HxdFaceSupport, edgePath:Bool = false) {
     this.id = id;
     this.kind = kind;
     this.create = create;
@@ -108,6 +135,38 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
       final match = options.find(item -> doc.featureByBlockId(item.value) == input);
       if (match == null) throw new Exception("Assign persistent IDs to the input features first");
       return match.value;
+    }
+    if (kind == "sweep") {
+      final sweep:Null<SweepFeature> = cast feature;
+      final named = edgePath || sweep?.pathEdge != null;
+      if (options.length < (named ? 1 : 2)) throw new Exception("Choose a section and a path");
+      final first = options.find(option -> option.value == preferred) ?? options[0];
+      choice("profile", "Section", options, sweep == null ? first.value : reference(sweep.profile));
+      if (!named) {
+        final other = options.find(option -> option.value != first.value) ?? throw new Exception("Missing sweep path");
+        choice("path", "Guide profile", options, sweep == null ? other.value : reference(sweep.path));
+      }
+      return;
+    }
+    if (kind == "loft") {
+      if (options.length < 2) throw new Exception("Choose at least two sections");
+      final loft:Null<LoftFeature> = cast feature;
+      final field = block?.field("sections");
+      final editable = field == null || switch field.expression {
+        case Items(values): values.find(item -> !item.match(Text(_))) == null;
+        default: false;
+      };
+      if (loft == null) {
+        for (option in options.slice(0, 2)) appendSection(options, option.value, true);
+      } else for (section in loft.dependencyFeatures()) {
+        final value = reference(section);
+        originalSections.push(value);
+        appendSection(options, value, editable);
+      }
+      final ruled = block?.field("ruled");
+      choices.push(new SolidChoice("ruled", "Surface", [{value:"false", label:"Smooth"}, {value:"true", label:"Ruled"}],
+        loft?.ruled == true ? "true" : "false", ruled == null || ruled.expression.match(Boolean(_))));
+      return;
     }
     if (kind == "boolean") {
       if (options.length < 2) throw new Exception("Choose two earlier solids with persistent IDs");
@@ -242,11 +301,21 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
     var next = doc.hxd;
     final fields:Array<String> = [];
     if (kind == "boolean" && choices[0].value == choices[1].value) return Err("Choose distinct target and tool solids");
+    if (kind == "loft") {
+      final values = [for (section in sections) section.value];
+      if (values.length < 2) return Err("Choose at least two sections");
+      if (values.join(",") != originalSections.join(",")) {
+        if (!sections[0].editable) return Err("Edit the driving expression in HXD");
+        final literal = "[" + [for (value in values) Json.print(Text(value))].join(", ") + "]";
+        if (insert == null) next = try next.setField(id, "sections", literal);
+        else fields.push("sections = " + literal);
+      }
+    }
     for (pick in choices) {
       if (insert == null && pick.value == pick.original) continue;
       if (!pick.editable || pick.options.find(option -> option.value == pick.value) == null) return Err("Invalid " + pick.label);
       final value = switch pick.key {
-        case "axis", "pull", "normal", "direction", "orient": pick.value;
+        case "axis", "pull", "normal", "direction", "orient", "ruled": pick.value;
         default: Json.print(Text(pick.value));
       };
       if (insert == null) next = try next.setField(id, pick.key, value);
