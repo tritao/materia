@@ -7,6 +7,15 @@ import machinekit.motion.StepperOnline23Geometry;
 import machinekit.standard.FlatWasher;
 import std.text.StringBuilder;
 
+private typedef StepSolid = {index:Int, volume:Float, min:Array<Float>, max:Array<Float>};
+private typedef StepPlane = {
+  area:Float,
+  center:Array<Float>,
+  normal:Array<Float>,
+  min:Array<Float>,
+  max:Array<Float>
+};
+private typedef StepCylinder = {r:Float, o:Array<Float>, d:Array<Float>, min:Array<Float>, max:Array<Float>};
 
 /** Audits the exact public supplier reference before using it in a machine. */
 class StepperOnlineMotorChecks {
@@ -29,7 +38,7 @@ class StepperOnlineMotorChecks {
     check(hex.toString() == StepperOnline23Geometry.REFERENCE_SHA256, "Only the pinned reference can qualify geometry");
     var s = Shape.importStep(root + "/build/suppliers/stepperonline/cad/23HS22-2804S.step");
     var b = s.bounds(), lo = b.get_min(), hi = b.get_max();
-    var circles:Array<Dynamic> = [], planes:Array<Dynamic> = [], solids:Array<Dynamic> = [];
+    var circles:Array<StepCylinder> = [], planes:Array<StepPlane> = [], solids:Array<StepSolid> = [];
     for (i in 0...s.subshapeCount(CadKit.ShapeKind.Solid)) {
       var solid = s.subshape(CadKit.ShapeKind.Solid, i), bb = solid.bounds(), mn = bb.get_min(), mx = bb.get_max();
       solids.push({
@@ -94,7 +103,7 @@ class StepperOnlineMotorChecks {
     for (p in points) {
       var bore = false, relief = false;
       for (c in circles) {
-        var origin:Array<Float> = SupplierJson.numbers(c.o, "o");
+        var origin = c.o;
         if (Math.abs(origin[0] - p.x) < 1e-6 && Math.abs(origin[1] - p.y) < 1e-6) {
           if (Math.abs(c.r - 2.55) < 1e-6) bore = true;
           if (Math.abs(c.r - 4) < 1e-6) relief = true;

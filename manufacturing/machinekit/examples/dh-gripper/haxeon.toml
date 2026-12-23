@@ -13,4 +13,4 @@ machinekit = { workspace = true }
 projectkit = { workspace = true }
 
 [lint]
-disable = ["no-unsafe-cast", "no-dynamic"]
+disable = ["no-unsafe-cast"]

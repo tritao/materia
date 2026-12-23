@@ -9,6 +9,7 @@ import machinekit.tooling.BoxMoldCad;
 import machinekit.tooling.PanelDrawing;
 import machinekit.tooling.ToolingBlock;
 import machinekit.tooling.ToolingPanel;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import materia.tooling.casting.CastingMoldPlanner;
 import materia.tooling.casting.CoreSupport.CoreSupportKind;
@@ -17,7 +18,8 @@ import spatialkit.Vec2;
 
 class BoxMoldPreview {
   static function meshes(a:MachineAssembly, dir:String, prefix:String):Void {
-    var rows:Array<Dynamic> = [], poses = a.solvedPoses();
+    var poses = a.solvedPoses();
+    var rows:Array<{id:String, pose:Null<AssemblyFrame>, color:Array<Float>}> = [];
     for (row in a.components()) {
       var mesh = AssemblyPreview.part(row.id, row.id, row.component.geometry(), row.component.materialId);
       var stem = prefix + "-" + row.id;

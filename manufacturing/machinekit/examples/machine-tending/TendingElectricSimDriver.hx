@@ -9,6 +9,23 @@ import runtime.memory.NativeSpan;
 import runtime.memory.RawPtr;
 import std.Int64;
 
+/** The state in which a gripper was seen to lose its part. */
+typedef TendingRetentionFault = {
+  var side:String;
+  var object:Null<String>;
+  var time:Float;
+  var openingM:Float;
+  var pose:spatialkit.Transform3;
+  var contacts:Array<{
+    link:Int,
+    jaw:Bool,
+    active:Bool,
+    wrenchValid:Bool,
+    forceN:Float,
+    distanceMm:Float
+  }>;
+}
+
 /** Actual SimKit joint observations and contacts. The owning runner advances the shared world once per tick. */
 class TendingElectricSimDriver implements TendingElectricEdgeDriver implements std.Disposable {
   final harness:SimulationHarness;
@@ -30,7 +47,7 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
     grip:SimulatedElectricGripper,
     mass:robotkit.tool.MassProperties
   }> = [];
-  public var retentionFault(default, null):Dynamic = null;
+  public var retentionFault(default, null):Null<TendingRetentionFault> = null;
   public function carrying(side:String):Bool return payloads.exists(side);
   public function carriedObjects():Array<nativekit.sim.SimObject> return [for (payload in payloads) payload.object];
   public function carriedGrasps():Array<{side:String, object:nativekit.sim.SimObject}> {
@@ -83,10 +100,10 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
   public var activeStock:Null<nativekit.sim.SimObject> = null;
   public var bodyNames:Map<Int, String> = [];
   var observeTargetSupport = false;
-  public function configure(edge:Dynamic):Void {
+  public function configure(edge:{kind:String, separating:Bool}):Void {
     // A released stock's support contact remains after the robot withdraws.
     // Separation supervision observes the robot and its carried payloads.
-    observeTargetSupport = edge.kind == "guardedJointEdge" && edge.separating != true;
+    observeTargetSupport = edge.kind == "guardedJointEdge" && !edge.separating;
   }
   public var stopped(default, null) = false;
   public function new(harness:SimulationHarness,

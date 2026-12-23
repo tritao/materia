@@ -1,3 +1,4 @@
+import TendingElectricRecords;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import collisionkit.CollisionDescription;
@@ -12,6 +13,36 @@ import robotkit.runtime.*;
 import nativekit.sim.SimObject;
 import kinematicskit.*;
 import robotkit.simulation.Simulation;
+
+/** Continuous clearance of an arm path at the observed cell state. */
+typedef TendingObservedPathProof = {
+  var passed:Bool;
+  var continuous:Bool;
+  var edgesChecked:Int;
+  var maximumPointMotionBoundMm:Float;
+  var maximumFKMismatchMm:Float;
+  var pointReserveMm:Float;
+  var fixtureCommandContacts:Array<String>;
+  var scope:String;
+}
+
+/** The checked arm correction that centres a gripper on the observed stock. */
+typedef TendingGraspAlignment = {
+  var from:Array<Float>;
+  var to:Array<Float>;
+  var proof:TendingObservedPathProof;
+  var observedStock:TendingFrameRecord;
+  var targetWrist:TendingFrameRecord;
+  var translationMm:Array<Float>;
+  var poseSource:String;
+  var hardwareQualified:Bool;
+}
+
+typedef TendingGraspQueryControls = {
+  var positiveControl:TendingObservedPathProof;
+  var negativeControlRejectsOverlap:Bool;
+  var queryOnly:Bool;
+}
 
 /** Observed, bounded grasp-centre registration. No stock placement or attachment. */
 class TendingGraspRegistration {
@@ -44,7 +75,7 @@ class TendingGraspRegistration {
       side:String,
       fixed:Array<{name:String, object:SimObject}>,
       carried:Array<{side:String, object:SimObject}>,
-      maximumPointMotionMm:Float):Dynamic {
+      maximumPointMotionMm:Float):TendingGraspAlignment {
     var wrist = physical(sim, scene.flangeLink), stock = objectFrame(sim, object);
     var local:AssemblyFrame = cast scene.graspFrames.get(side), nominal = AssemblyFrames.compose(wrist, local);
     // Orientation already passed the vise's full-pose check. Register translation
@@ -135,7 +166,7 @@ class TendingGraspRegistration {
       carried:Array<{side:String, object:SimObject}>,
       path:Array<Array<Float>>,
       activeObject:Int,
-      fixtureCommandContacts:Array<String>):Dynamic {
+      fixtureCommandContacts:Array<String>):TendingObservedPathProof {
     if (path.length < 2) throw "Observed path needs endpoints";
     return check(scene,
       sim,
@@ -160,7 +191,7 @@ class TendingGraspRegistration {
       activeObject:Int,
       fixtureCommandContacts:Array<String>,
       syntheticOverlap:Bool = false,
-      ?path:Array<Array<Float>>):Dynamic {
+      ?path:Array<Array<Float>>):TendingObservedPathProof {
     if (from.length != 6 || to.length != 6
       || !Math.isFinite(maximumPointMotionMm) || maximumPointMotionMm < 0) throw "Invalid observed edge";
     var route:Array<Array<Float>> = path == null ? [from, to] : cast path;
@@ -361,7 +392,7 @@ class TendingGraspRegistration {
   public static function controls(scene:TendingElectricSimScene,
       sim:Simulation,
       fixed:Array<{name:String, object:SimObject}>,
-      carried:Array<{side:String, object:SimObject}>):Dynamic {
+      carried:Array<{side:String, object:SimObject}>):TendingGraspQueryControls {
     var time = sim.simulationTime(), q = [for (j in scene.armJoints) sim.jointSample(0, j).get_position()];
     var positive = check(scene, sim, fixed, carried, q, q, 0.12, -1, []), rejected = false;
     try check(scene, sim, fixed, carried, q, q, 0.12, -1, [], true) catch (error:Exception) {

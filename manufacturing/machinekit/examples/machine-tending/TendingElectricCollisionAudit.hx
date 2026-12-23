@@ -1,3 +1,4 @@
+import TendingElectricRecords;
 import cadkit.Shape;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
@@ -16,9 +17,6 @@ import spatialkit.Transform3;
 
 /** Independent backend calibration and exact-CAD audit of one reported cable/arm clash. */
 class TendingElectricCollisionAudit {
-  static function value(v:Dynamic):Float return Float.parse('$v'.trim()).unwrapOr(Float.NaN);
-  static function frame(v:Dynamic):AssemblyFrame return new AssemblyFrame(value(v.x), value(v.y), value(v.z),
-    value(v.qx), value(v.qy), value(v.qz), value(v.qw));
   static function place(shape:Shape, f:AssemblyFrame):Shape {
     var m = AssemblyFrames.toRotationMatrix(f);
     return new Location(new Plane(new Vector(f.x,
@@ -88,34 +86,29 @@ class TendingElectricCollisionAudit {
     println("Mesh and solid-convex calibration passed; mesh zero is ambiguous, solid penetration is signed");
     var reportFile = args.length > 0 ? args[0] : directory + "/report.json";
     var reportText = std.fs.Files.readText(reportFile).unwrap();
-    var report:Dynamic = cadkit.parametric.DocumentCodec.parseJson(reportText);
-    var rows:Array<Dynamic> = cast report.results;
-    var chosen:Dynamic = null, toolName = "", armName = "", reportedDistance = 0.0;
-    for (row in rows) {
-      if (chosen != null) break;
-      if ('${row.profile}' != "tending-top-entry") continue;
-      var q:Array<Dynamic> = cast row.q;
-      if (q.length != 6) continue;
-      var hits:Array<Dynamic> = cast row.hits;
-      for (hit in hits) {
-        var first = '${hit.first}', second = '${hit.second}';
-        var tool = first.startsWith("tool/") ? first : second;
-        var arm = first.startsWith("arm/") ? first : second;
+    var report = TendingRecordReader.parse(reportText, "Access report");
+    var solved:Null<TendingAccessRow> = null, toolName = "", armName = "", reportedDistance = 0.0;
+    for (row in TendingElectricReports.accessRows(report)) {
+      if (solved != null) break;
+      if (row.profile != "tending-top-entry" || row.q.length != 6) continue;
+      for (hit in row.hits) {
+        var tool = hit.first.startsWith("tool/") ? hit.first : hit.second;
+        var arm = hit.first.startsWith("arm/") ? hit.first : hit.second;
         if (tool.indexOf("electrical-cable") < 0 || !arm.startsWith("arm/link")) continue;
-        chosen = row;
+        solved = row;
         toolName = tool;
         armName = arm;
-        reportedDistance = value(hit.distanceMm);
+        reportedDistance = hit.distanceMm;
         break;
       }
     }
-    if (chosen == null) throw "No reported cable/link pair with a solved joint pose to audit";
-    var q:Array<Dynamic> = cast chosen.q;
+    if (solved == null) throw "No reported cable/link pair with a solved joint pose to audit";
+    var chosen = solved;
     var source = new CobotArm(Reach1300), model = new AssemblyModel("mm");
     source.addTo(model, "");
     var state = model.initialState("cable-cad-audit");
-    for (i in 0...6) state.setJoint("j" + (i + 1), value(q[i]));
-    var placement = frame(report.armPlacement),
+    for (i in 0...6) state.setJoint("j" + (i + 1), chosen.q[i]);
+    var placement = report.frame("armPlacement"),
       wrist = AssemblyFrames.compose(placement,
         state.worldPose("toolFlange"));
     var tool = SceneArtifact.decode(std.fs.Files.read(DhGripperPreview.directory()

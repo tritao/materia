@@ -4,11 +4,51 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.PosedParts;
 import materia.assembly.AssemblyFrames as F;
 
+/** A world frame as a plain record, millimetres and a unit quaternion. */
+typedef MillFrameRecord = {
+  x:Float,
+  y:Float,
+  z:Float,
+  qx:Float,
+  qy:Float,
+  qz:Float,
+  qw:Float
+}
+
+/** One member's placed CAD volume, component mass, centre of mass and bounding box. */
+typedef MillReferencePart = {
+  id:String,
+  volumeMm3:Float,
+  massKg:Float,
+  centreOfMassMm:{x:Float, y:Float, z:Float},
+  boundsMm:{
+    minX:Float,
+    minY:Float,
+    minZ:Float,
+    maxX:Float,
+    maxY:Float,
+    maxZ:Float
+  }
+}
+
+/** Every member and the key datums at one X/Y/Z pose. */
+typedef MillReferencePose = {
+  jointsMm:{x:Float, y:Float, z:Float},
+  parts:Array<MillReferencePart>,
+  keyDatums:{toolTipMm:MillFrameRecord, tableTopMm:MillFrameRecord, workpieceReferenceMm:MillFrameRecord}
+}
+
+typedef MillPhysicalReference = {
+  schemaVersion:Int,
+  units:String,
+  poses:Array<MillReferencePose>
+}
+
 /** Independent physical records in the concept report for checking the FEM export. */
 class MillFemReference {
   public static function capture(assembly:MachineAssembly,
       frame:BenchMillFrame,
-      ?extraPose:{x:Float, y:Float, z:Float}):Dynamic {
+      ?extraPose:{x:Float, y:Float, z:Float}):MillPhysicalReference {
     var xy = frame.xyAxis;
     var z = frame.zAxis;
     if (xy == null || z == null) throw "FEM reference capture requires XY and Z axis layouts";
@@ -30,14 +70,14 @@ class MillFemReference {
     }
     var members = assembly.components();
     members.sort((a, b) -> std.Comparison.compare(a.id, b.id));
-    var records:Array<Dynamic> = [];
+    var records:Array<MillReferencePose> = [];
     // Physical preview records must build without importing the optional FEM exporter.
     var model = new AssemblyModel("mm");
     assembly.addTo(model, "");
     var definition = model.definition("mill-physical-reference");
     PosedParts.scope(cache -> {
       for (pose in poses) {
-        var state = new AssemblyState(definition), parts:Array<Dynamic> = [];
+        var state = new AssemblyState(definition), parts:Array<MillReferencePart> = [];
         state.setJoint("xyStage/x", pose.x);
         state.setJoint("xyStage/y", pose.y);
         state.setJoint("zAxis/z", pose.z);

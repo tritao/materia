@@ -8,6 +8,3 @@ name = "machinekit-box-mold-example"
 
 [dependencies]
 machinekit = { workspace = true }
-
-[lint]
-disable = ["no-dynamic"]

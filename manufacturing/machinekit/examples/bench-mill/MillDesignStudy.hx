@@ -7,6 +7,13 @@ import machinekit.motion.GuideSupport.GuideSupportWrench;
 import machinekit.milling.*;
 import materia.assembly.AssemblyFrames as F;
 
+/** One axis's moving mass and its guides' worst static capacity use over the travel ends and load cases. */
+typedef GuideLoadResult = {
+  axis:String,
+  cadMovingMassKg:Float,
+  worstStaticUtilization:Float
+}
+
 /** Review packet from actual component datums. Reference calculations explicitly
  * exclude foundation/joint compliance, preload, fatigue and modal qualification.
  */
@@ -32,7 +39,7 @@ class MillDesignStudy {
       mz: w.mz + (x * fy - y * fx)
     };
 
-  public static function guideLoads(assembly:MachineAssembly, frame:BenchMillFrame):Array<Dynamic> {
+  public static function guideLoads(assembly:MachineAssembly, frame:BenchMillFrame):Array<GuideLoadResult> {
     if (frame.xyAxis == null || frame.zAxis == null) throw "Design load study needs all three mechanical axes";
     var model = new AssemblyModel("mm");
     assembly.addTo(model, "");
@@ -65,7 +72,7 @@ class MillDesignStudy {
         blocks: ["zAxis/blockLeftLower", "zAxis/blockLeftUpper", "zAxis/blockRightLower", "zAxis/blockRightUpper"]
       }
     ];
-    var results:Array<Dynamic> = [];
+    var results:Array<GuideLoadResult> = [];
     for (study in studies) {
       var moving = members.filter(m -> descends(m.id, study.root, parents));
       var masses = [for (m in moving) m.component.massProperties()];
@@ -159,7 +166,7 @@ class MillDesignStudy {
       "spindle/beltGuard"
     ];
     var cache = new PosedParts();
-    var bounds:Array<Dynamic> = [];
+    var bounds:Array<{member:String, localBoundsMm:machinekit.assembly.PosedParts.PartBox}> = [];
     {
       defer cache.close();
       for (id in ids) {

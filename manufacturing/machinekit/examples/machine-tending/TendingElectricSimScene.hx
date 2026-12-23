@@ -66,11 +66,11 @@ class TendingElectricSimScene {
     for (side in ["a", "b"]) jawOriginMm.set(side, authored.joint(side + "-jaw-opening"));
     var physical = AssemblyPhysicalPartView.fromSceneArtifact(toolScene);
     var inflation:Map<String, Float> = [];
-    var reference:Dynamic =
-      cadkit.parametric.DocumentCodec
-      .parseJson(std.fs.Files.readText("manufacturing/machinekit/examples/dh-gripper/build/reference-frame.json")
-      .unwrap());
-    var offset:Array<Float> = cast reference.offset;
+    var reference =
+      TendingElectricReports.referenceFrame(std.fs.Files
+      .readText("manufacturing/machinekit/examples/dh-gripper/build/reference-frame.json")
+      .unwrap()),
+      offset = reference.offset;
     var updatedDefinitions:Array<materia.assembly.AssemblyDefinition.AssemblyComponentDefinition> = [];
     for (d in definition.definitions) {
       var hulls:Array<Array<Float>>;
@@ -105,9 +105,9 @@ class TendingElectricSimScene {
         var cache = "manufacturing/machinekit/examples/machine-tending/build/electric-simulation-inputs/convex-v1-"
           + toolSha256 + "-" + d.id + ".json";
         if (std.fs.Files.metadata(cache).isOk()) {
-          var saved:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(cache).unwrap());
-          hulls = cast saved.pieces;
-          inflation.set(d.id, saved.inflationMm);
+          var saved = TendingRecordReader.parse(std.fs.Files.readText(cache).unwrap(), "Convex piece cache");
+          hulls = saved.samples("pieces");
+          inflation.set(d.id, saved.number("inflationMm"));
         } else {
           println("Decomposing electric service geometry: " + d.id);
           var decomposed = new collisionkit.native.NativeConvexDecomposer().decompose(vertices, indices, 32, 0);

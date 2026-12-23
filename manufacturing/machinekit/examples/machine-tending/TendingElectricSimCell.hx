@@ -1,9 +1,17 @@
 import RobotKitRuntime;
+import TendingElectricEdgeExecutor.TendingContactPolicy;
+import TendingElectricEdgeExecutor.TendingElectricEdge;
+import TendingElectricRecords;
+import TendingGraspRegistration.TendingGraspAlignment;
+import TendingGraspRegistration.TendingGraspQueryControls;
+import TendingGraspRegistration.TendingObservedPathProof;
+import TendingReleasedStockReturnCheck.TendingReturnProof;
 import TendingSeatPolicy.TendingSeatOrientation;
 import cadbridge.AssemblyPhysicalPartView;
 import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.project.CanonicalJson;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneArtifact;
 import nativekit.sim.*;
@@ -11,6 +19,66 @@ import robotkit.core.JointTarget;
 import robotkit.runtime.*;
 import robotkit.simulation.*;
 import std.Int64;
+import std.json.JsonValue;
+
+typedef TendingGraspObservation = {
+  var side:String;
+  var slot:Int;
+  var time:Float;
+  var commandComplete:Bool;
+  var openingMm:Float;
+  var wristFrame:TendingFrameRecord;
+  var pose:spatialkit.Transform3;
+}
+
+/** Released or clamped stock measured against its fixture datum. */
+typedef TendingSeatObservation = {
+  var station:String;
+  var slot:Int;
+  @:optional var datum:String;
+  var orientationConstraint:TendingSeatOrientation;
+  @:optional var supportLoadRequired:Bool;
+  var time:Float;
+  var supportContacts:Array<String>;
+  var positionErrorMm:Float;
+  var orientationErrorRad:Float;
+  var speedMmPerSecond:Float;
+  var angularSpeedRadPerSecond:Float;
+  var stableSamples:Int;
+  var pose:spatialkit.Transform3;
+}
+
+typedef TendingExtractionObservation = {
+  var caseReference:String;
+  var deltaMm:Array<Float>;
+  var slowSteps:Int;
+  var policy:TendingExtractionPolicy;
+  var guardedProof:TendingObservedPathProof;
+  var freeProof:TendingObservedPathProof;
+  var rejoinedOriginalOutgoingIndex:Int;
+  var peakGuardedPointSpeedMmPerSecond:Float;
+  var simulationOnly:Bool;
+}
+
+/** Progress of the active route, or of the contact search that ends it. */
+typedef TendingRouteObservation = {
+  var caseReference:String;
+  @:optional var withdrawal:Bool;
+  @:optional var edgeIndex:Int;
+  @:optional var edgeCount:Int;
+  @:optional var phase:String;
+  @:optional var sampleIndex:Int;
+  @:optional var holding:Bool;
+}
+
+typedef TendingStopObservation = {
+  var latched:Bool;
+  var armAtRest:Bool;
+  var stopFailure:Null<String>;
+  var grippedObjects:Array<Int>;
+  var automaticRetry:Bool;
+  var virtualMachiningStopped:Bool;
+}
 
 /** Shared arm, electric jaws, fixtures and free stock in Materia's physics world. */
 class TendingElectricSimCell implements std.Disposable {
@@ -36,18 +104,23 @@ class TendingElectricSimCell implements std.Disposable {
   final viseClosedFrame:AssemblyFrame;
   final stockField:spatialkit.Transform3;
   public var progressPath = "manufacturing/machinekit/examples/machine-tending/build/electric-physics-progress.json";
-  public final graspObservations:Array<Dynamic> = [];
-  public final seatObservations:Array<Dynamic> = [];
-  public final seatingTrace:Array<Dynamic> = [];
-  public final locatingObservations:Array<Dynamic> = [];
-  public final placingObservations:Array<Dynamic> = [];
-  public final registrationObservations:Array<Dynamic> = [];
-  public final extractionObservations:Array<Dynamic> = [];
+  public final graspObservations:Array<TendingGraspObservation> = [];
+  public final seatObservations:Array<TendingSeatObservation> = [];
+  public final seatingTrace:Array<TendingSeatObservation> = [];
+  // A search records different fields when it completes, stops or exceeds its force limit.
+  public final locatingObservations:Array<JsonValue> = [];
+  public final placingObservations:Array<JsonValue> = [];
+  public final registrationObservations:Array<{
+    caseReference:String,
+    phase:String,
+    alignment:TendingGraspAlignment
+  }> = [];
+  public final extractionObservations:Array<TendingExtractionObservation> = [];
   var lastExecutionPointSpeed = 0.0;
   final registeredStarts:Map<String, Bool> = [];
-  public final releasedStockReturnChecks:Array<Dynamic> = [];
-  final stoppedSearches:Map<String, Dynamic> = [];
-  public var routeObservation(default, null):Dynamic = null;
+  public final releasedStockReturnChecks:Array<TendingReturnProof> = [];
+  final stoppedSearches:Map<String, TendingLocatingCorridor> = [];
+  public var routeObservation(default, null):Null<TendingRouteObservation> = null;
   public var running(default, null) = false;
   public var plcAlarm(default, null) = 0;
   var request = 0;
@@ -260,8 +333,8 @@ class TendingElectricSimCell implements std.Disposable {
     request = 0;
     tick();
   }
-  function sideOf(profile:Dynamic):String {
-    var pieces = '${profile.caseReference}'.split("/");
+  function sideOf(profile:TendingRuntimeProfile):String {
+    var pieces = profile.caseReference.split("/");
     return pieces[pieces.length - 1];
   }
   function prepare(selected:String):Void {
@@ -291,24 +364,23 @@ class TendingElectricSimCell implements std.Disposable {
     driver.stopAndHold();
     throw "Electric jaw preparation timeout";
   }
-  public function route(profile:Dynamic, withdrawal:Bool, slot:Int):Void {
+  public function route(profile:TendingRuntimeProfile, withdrawal:Bool, slot:Int):Void {
     if (!withdrawal) prepare(sideOf(profile));
     driver.activeStock = cast stock.get(slot);
     if (withdrawal && profile.registration != null) {
-      if (!registeredStarts.exists((cast profile.caseReference:String)))
+      if (!registeredStarts.exists(profile.caseReference))
         throw "Vise extraction requires its registered grasp";
-      registeredStarts.remove((cast profile.caseReference:String));
+      registeredStarts.remove(profile.caseReference);
       extractRegistered(profile, slot);
       return;
     }
-    var hasPlacement = profile.placing != null;
-    var placing = !withdrawal && hasPlacement;
-    var edges:Array<Dynamic> = cast(placing ? profile.placing.incoming : withdrawal
-      && hasPlacement ? profile.placing.outgoing : withdrawal ? profile.outgoing : profile.incoming);
-    var measuredRelease = withdrawal && stoppedSearches.exists((cast profile.caseReference:String));
-    if (withdrawal && stoppedSearches.exists((cast profile.caseReference:String))) {
-      var search:Dynamic = stoppedSearches.get((cast profile.caseReference:String));
-      var samples:Array<Array<Float>> = cast search.samples, current = driver.joints();
+    var placement = profile.placing;
+    var placing = !withdrawal && placement != null;
+    var edges = TendingElectricRuntimeProfile.executable(placement == null ? (withdrawal ? profile.outgoing
+      : profile.incoming) : withdrawal ? placement.outgoing : placement.incoming);
+    var search = withdrawal ? stoppedSearches.get(profile.caseReference) : null;
+    if (search != null) {
+      var samples = search.samples, current = driver.joints();
       // A contact can stop anywhere on the certified search corridor. Reject a
       // measured posture outside its existing joint tracking allowance.
       var segment = -1, bestError = 1e100;
@@ -331,9 +403,9 @@ class TendingElectricSimCell implements std.Disposable {
           bestError = error;
         }
       }
-      if (segment < 0 || search.limits.returnCorridorClear != true || search.limits.returnPolicy
+      if (segment < 0 || !search.limits.returnCorridorClear || search.limits.returnPolicy
         != "reverse executed search samples") throw "Measured locating stop is outside its certified reverse corridor";
-      var returning:Array<Dynamic> = [], from = current;
+      var returning:Array<TendingElectricEdge> = [], from = current;
       for (reverse in 0...segment) {
         var to = samples[segment - 1 - reverse];
         returning.push({
@@ -341,16 +413,14 @@ class TendingElectricSimCell implements std.Disposable {
           from: from,
           to: to,
           contactPolicy: null,
-          separating: true,
-          stockOwner: "fixture",
-          jawOpeningMm: 25
+          separating: true
         });
         from = to;
       }
       edges = returning.concat(edges);
-      stoppedSearches.remove((cast profile.caseReference:String));
+      stoppedSearches.remove(profile.caseReference);
     }
-    if (measuredRelease) releasedStockReturnChecks.push(TendingReleasedStockReturnCheck.run(scene,
+    if (search != null) releasedStockReturnChecks.push(TendingReleasedStockReturnCheck.run(scene,
       harness.simulation,
       cast stock.get(slot),
       driver.carriedObjects(),
@@ -358,8 +428,8 @@ class TendingElectricSimCell implements std.Disposable {
     executeEdges(profile, withdrawal, edges);
     if (placing) placeAtEntry(profile, slot);
   }
-  function executeEdges(profile:Dynamic,
-      withdrawal:Bool, edges:Array<Dynamic>, ?pointSpeedLimitMmPerSecond:Float):Void {
+  function executeEdges(profile:TendingRuntimeProfile,
+      withdrawal:Bool, edges:Array<TendingElectricEdge>, ?pointSpeedLimitMmPerSecond:Float):Void {
     var pointLimit = pointSpeedLimitMmPerSecond == null ? 0.0 : (cast pointSpeedLimitMmPerSecond:Float);
     if (!Math.isFinite(pointLimit) || pointLimit < 0) throw "Invalid carried point-speed limit";
     lastExecutionPointSpeed = 0;
@@ -392,7 +462,7 @@ class TendingElectricSimCell implements std.Disposable {
       }
       if (iteration % 100 == 0) {
         std.fs.Files.writeText(progressPath,
-          materia.project.CanonicalJson.write({
+          CanonicalJson.write({
             caseReference: profile.caseReference,
             withdrawal: withdrawal,
             edgeIndex: executor.edgeIndex(),
@@ -413,8 +483,10 @@ class TendingElectricSimCell implements std.Disposable {
     var p = harness.simulation.objectPose(object);
     return new AssemblyFrame(p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw);
   }
-  function extractRegistered(profile:Dynamic, slot:Int):Void {
-    var policy:Dynamic = profile.registration.extraction, object:SimObject = cast stock.get(slot);
+  function extractRegistered(profile:TendingRuntimeProfile, slot:Int):Void {
+    var registration = profile.registration,
+      policy = registration == null ? null : registration.extraction,
+      object:SimObject = cast stock.get(slot);
     if (policy == null || !driver.carryingObject(object)
       || fixtureState.joint("mill/mill/vise/jaw") != 0 || fixtureState.joint("mill/door")
       != doorStroke) throw "Registered extraction needs an open vise, open door and confirmed grasp";
@@ -422,7 +494,7 @@ class TendingElectricSimCell implements std.Disposable {
       load = fixtureState.worldConnector("mill/mill/vise/body",
         "load");
     var x = AssemblyFrames.transformVector(seat, 1, 0, 0), up = AssemblyFrames.transformVector(seat, 0, 0, 1);
-    var clearance:Float = policy.clearanceXmm;
+    var clearance = policy.clearanceXmm;
     var delta:Array<Float> = [
       load.x - seat.x + x.x * clearance,
       load.y - seat.y + x.y * clearance,
@@ -436,8 +508,9 @@ class TendingElectricSimCell implements std.Disposable {
       step = length / (samples.length - 1);
     var slowCount = Math.ceil(policy.slowSeparationDistanceMm / step);
     slowCount = Math.max(1, Math.min(samples.length - 1, slowCount)).toInt();
-    var nominal:Array<Dynamic> = cast profile.outgoing,
-      contacts:Array<String> = cast nominal[0].contactPolicy.expectedContacts;
+    var nominal = profile.outgoing, departure = nominal[0].contactPolicy;
+    if (departure == null) throw "Registered extraction needs its reviewed contact policy";
+    var contacts = departure.expectedContacts;
     var slow = samples.slice(0, slowCount + 1),
       workingProof = TendingGraspRegistration.checkPath(scene,
         harness.simulation,
@@ -446,7 +519,7 @@ class TendingElectricSimCell implements std.Disposable {
         slow,
         object.handle.rawValue,
         contacts);
-    var guard = {
+    var guard:TendingContactPolicy = {
       expectedContacts: contacts,
       approach: {maxTravelMm: slowCount * step + 0.12, requireContactAtArrival: false},
       withdrawal: {maxTravelMm: slowCount * step + 0.12},
@@ -454,15 +527,13 @@ class TendingElectricSimCell implements std.Disposable {
       forceLimitN: policy.forceLimitN,
       speedLimitMmPerSecond: policy.speedLimitMmPerSecond
     };
-    var edges:Array<Dynamic> = [];
+    var edges:Array<TendingElectricEdge> = [];
     for (i in 1...slow.length) edges.push({
       kind: "guardedJointEdge",
       from: slow[i - 1],
       to: slow[i],
       contactPolicy: guard,
-      separating: true,
-      stockOwner: "tool",
-      jawOpeningMm: 17
+      separating: true
     });
     driver.minimumMotionSeconds = 1.875 * step / policy.commandSpeedMmPerSecond;
     executeEdges(profile, true, edges, policy.totalPointSpeedLimitMmPerSecond);
@@ -484,7 +555,7 @@ class TendingElectricSimCell implements std.Disposable {
     var rejoin = -1, vertices = object.shape.convexVertices();
     for (i in 0...nominal.length) if (rejoin < 0) {
       var frame = AssemblyFrames.compose(TendingGraspRegistration.wristAt(scene, harness.simulation,
-        cast nominal[i].to),
+        nominal[i].to),
         relative),
         bottom = 1e100;
       for (j in 0...(vertices.length / 3).toInt()) {
@@ -496,8 +567,8 @@ class TendingElectricSimCell implements std.Disposable {
     if (rejoin < 0) throw "No reviewed withdrawal waypoint clears the observed vise";
     var path = [driver.joints()];
     for (i in slowCount + 1...samples.length) path.push(samples[i]);
-    path.push(cast nominal[rejoin].to);
-    for (i in rejoin + 1...nominal.length) path.push(cast nominal[i].to);
+    path.push(nominal[rejoin].to);
+    for (i in rejoin + 1...nominal.length) path.push(nominal[i].to);
     var freeProof = TendingGraspRegistration.checkPath(scene,
       harness.simulation,
       observedFixedObjects(),
@@ -522,14 +593,14 @@ class TendingElectricSimCell implements std.Disposable {
       from: path[i - 1],
       to: path[i],
       contactPolicy: null,
-      separating: true,
-      stockOwner: "tool",
-      jawOpeningMm: 17
+      separating: true
     });
     executeEdges(profile, true, edges);
   }
-  public function locate(profile:Dynamic, slot:Int, startIndex:Int = 0):Void {
-    var samples:Array<Array<Float>> = cast profile.locating.samples;
+  public function locate(profile:TendingRuntimeProfile, slot:Int, startIndex:Int = 0):Void {
+    var locating = profile.locating;
+    if (locating == null) throw "Contact locating requires its reviewed search corridor";
+    var samples = locating.samples;
     if (startIndex < 0 || startIndex >= samples.length - 1) throw "Invalid seeded search entry";
     var seat = fixtureState.worldConnector("mill/mill/vise/body", "seat"),
       axis = AssemblyFrames.transformVector(seat,
@@ -538,15 +609,16 @@ class TendingElectricSimCell implements std.Disposable {
         0);
     contactSearch(profile,
       slot,
-      profile.locating.limits,
+      locating.limits,
       samples.slice(startIndex),
       axis,
       locatingObservations,
       samples);
   }
   /** Seeded tests and production share exactly the same final support-search action. */
-  public function placeAtEntry(profile:Dynamic, slot:Int):Void {
-    if (profile.placing == null) throw "Support placement requires its reviewed final approach";
+  public function placeAtEntry(profile:TendingRuntimeProfile, slot:Int):Void {
+    var placing = profile.placing;
+    if (placing == null) throw "Support placement requires its reviewed final approach";
     var object:SimObject = cast stock.get(slot),
       target = seatingTarget("outfeedTray", slot),
       axis = AssemblyFrames.transformVector(target,
@@ -561,27 +633,27 @@ class TendingElectricSimCell implements std.Disposable {
         ((world.x - target.x
         * 0.001) * axis.x + (world.y - target.y * 0.001) * axis.y + (world.z - target.z * 0.001) * axis.z) * 1000);
     }
-    if (vertices.length < 12 || clearance < profile.placing
-      .limits.minimumPresearchClearanceMm) throw "Measured stock lacks its required clearance before support search: "
+    var required = placing.limits.minimumPresearchClearanceMm;
+    if (required == null || vertices.length < 12
+      || clearance < required) throw "Measured stock lacks its required clearance before support search: "
       + clearance;
     contactSearch(profile,
       slot,
-      profile.placing.limits,
-      cast profile.placing.samples,
+      placing.limits,
+      placing.samples,
       axis,
       placingObservations,
-      cast profile.placing.samples);
+      placing.samples);
   }
-  function contactSearch(profile:Dynamic,
+  function contactSearch(profile:TendingRuntimeProfile,
       slot:Int,
-      policy:Dynamic,
+      policy:TendingContactSearchPolicy,
       samples:Array<Array<Float>>,
-      axis:Dynamic,
-      observations:Array<Dynamic>,
+      axis:{x:Float, y:Float, z:Float},
+      observations:Array<JsonValue>,
       returnSamples:Array<Array<Float>>):Void {
     var action = new TendingContactSearchAction(policy), object:SimObject = cast stock.get(slot);
-    var expected:Array<String> = policy.expectedContacts != null
-      ? cast policy.expectedContacts : [(cast policy.contact:String)];
+    var expected = TendingContactSearchAction.contactNames(policy);
     if (!driver.carryingObject(object) || !TendingElectricRuntimeProfile.same(driver.joints(),
       samples[0], 0.00001)) throw "Contact search requires the confirmed grasp at its clearance endpoint";
     var start = wristFrame(), index = 1, held = false, edgeStarted = false;
@@ -589,10 +661,10 @@ class TendingElectricSimCell implements std.Disposable {
     driver.configure({kind: "guardedJointEdge", separating: false});
     // Quintic peak speed is 1.875 times average. Command rate and the
     // measured all-point bound are distinct: contact compliance can recoil.
-    var commandSpeed:Float = policy.commandSpeedMmPerSecond;
+    var commandSpeed = policy.commandSpeedMmPerSecond;
     if (!Math.isFinite(commandSpeed) || commandSpeed <= 0
       || commandSpeed > policy.speedLimitMmPerSecond * 0.25) throw "Contact search command lacks measured-speed margin";
-    var stepTravel:Float = policy.sampleTravelMm != null ? policy.sampleTravelMm : 0.05;
+    var sampleTravel = policy.sampleTravelMm, stepTravel = sampleTravel == null ? 0.05 : sampleTravel;
     if (!Math.isFinite(stepTravel) || stepTravel <= 0) throw "Contact search requires a bounded sample distance";
     driver.minimumMotionSeconds = 1.875 * stepTravel / commandSpeed;
     var selectedHandle = harness.simulation.objectBody(object), selectedBody = selectedHandle.rawValue;
@@ -622,7 +694,7 @@ class TendingElectricSimCell implements std.Disposable {
         driver.stopAndHold();
         throw "Robot/tool contacted a search fixture";
       }
-      var selectedContacts:Array<Dynamic> = [];
+      var selectedContacts:Array<SimContact> = [];
       for (contact in harness.space.session.contacts()) if (contact.active
         && (contact.bodyA == selectedBody || contact.bodyB == selectedBody)
         && expected.indexOf(cast bodyNames.get(contact.bodyA == selectedBody ? contact.bodyB : contact.bodyA)) >= 0) {
@@ -639,7 +711,7 @@ class TendingElectricSimCell implements std.Disposable {
         sumContactMagnitudes = load.summedMagnitudesN;
       var selectedStopContact = selectedContacts.length > 0;
       if (Math.max(totalForce, maximumContactForce) > policy.forceLimitN) {
-        observations.push({
+        observations.push(CanonicalJson.toJsonValue({
           caseReference: profile.caseReference,
           side: sideOf(profile),
           slot: slot,
@@ -651,7 +723,7 @@ class TendingElectricSimCell implements std.Disposable {
           policy: policy,
           failure: "contact search resultant or individual force exceeded",
           simulationOnly: true
-        });
+        }));
         driver.stopAndHold();
         throw "Contact search resultant or individual force exceeded";
       }
@@ -700,7 +772,7 @@ class TendingElectricSimCell implements std.Disposable {
         pointSpeed,
         gap);
       if (action.stopped) {
-        observations.push({
+        observations.push(CanonicalJson.toJsonValue({
           caseReference: profile.caseReference,
           side: sideOf(profile),
           slot: slot,
@@ -720,7 +792,7 @@ class TendingElectricSimCell implements std.Disposable {
           observedStopGapMm: gap,
           failure: action.failure,
           simulationOnly: true
-        });
+        }));
         driver.stopAndHold();
         throw action.failure == null ? "Contact search failed" : action.failure;
       }
@@ -736,8 +808,8 @@ class TendingElectricSimCell implements std.Disposable {
           throw "Contact search stop did not discard its unexecuted trajectory";
         }
         driver.minimumMotionSeconds = 0;
-        stoppedSearches.set((cast profile.caseReference:String), {samples: returnSamples, limits: policy});
-        observations.push({
+        stoppedSearches.set(profile.caseReference, {samples: returnSamples, limits: policy});
+        observations.push(CanonicalJson.toJsonValue({
           caseReference: profile.caseReference,
           side: sideOf(profile),
           slot: slot,
@@ -758,7 +830,7 @@ class TendingElectricSimCell implements std.Disposable {
           joints: driver.joints(),
           pose: harness.simulation.objectPose(object),
           simulationOnly: true
-        });
+        }));
         return;
       }
       if (!held) {
@@ -777,7 +849,7 @@ class TendingElectricSimCell implements std.Disposable {
         }
       }
       if (iteration % 100 == 0) std.fs.Files.writeText(progressPath,
-        materia.project.CanonicalJson.write({
+        CanonicalJson.write({
           phase: "contact-search",
           caseReference: profile.caseReference,
           side: sideOf(profile),
@@ -801,13 +873,13 @@ class TendingElectricSimCell implements std.Disposable {
     });
     return result;
   }
-  public function registrationQueryControls():Dynamic return TendingGraspRegistration.controls(scene,
+  public function registrationQueryControls():TendingGraspQueryControls return TendingGraspRegistration.controls(scene,
     harness.simulation,
     observedFixedObjects(),
     driver.carriedGrasps());
-  function registerGrasp(profile:Dynamic, slot:Int):Void {
+  function registerGrasp(profile:TendingRuntimeProfile, slot:Int):Void {
     var side = sideOf(profile),
-      policy:Dynamic = profile.registration,
+      policy = profile.registration,
       object:SimObject = cast stock.get(slot),
       grip:SimulatedElectricGripper = cast grips.get(side);
     if (policy == null || driver.carryingObject(object)
@@ -835,18 +907,16 @@ class TendingElectricSimCell implements std.Disposable {
         from: alignment.from,
         to: alignment.to,
         contactPolicy: null,
-        separating: false,
-        stockOwner: "fixture",
-        jawOpeningMm: 25
+        separating: false
       }]);
     registrationObservations.push({
       caseReference: profile.caseReference,
       phase: "open-jaw grasp registration",
       alignment: alignment
     });
-    registeredStarts.set((cast profile.caseReference:String), true);
+    registeredStarts.set(profile.caseReference, true);
   }
-  public function grasp(side:String, slot:Int, ?registrationProfile:Dynamic):Void {
+  public function grasp(side:String, slot:Int, ?registrationProfile:TendingRuntimeProfile):Void {
     if (registrationProfile != null) registerGrasp(registrationProfile, slot);
     var grip:SimulatedElectricGripper = cast grips.get(side), object:SimObject = cast stock.get(slot);
     grip.command(true);
@@ -856,7 +926,7 @@ class TendingElectricSimCell implements std.Disposable {
       var contacts = harness.simulation.robotContacts(runtime);
       checkJawMotion(contacts, grip, object);
       if (_ % 100 == 0) std.fs.Files.writeText(progressPath,
-        materia.project.CanonicalJson.write({
+        CanonicalJson.write({
           phase: "grasp",
           side: side,
           slot: slot,
@@ -973,26 +1043,24 @@ class TendingElectricSimCell implements std.Disposable {
     }
     return target;
   }
-  public function checkPlaced(station:String, slot:Int, ?policy:Dynamic):Void {
-    var object:SimObject = cast stock.get(slot), datum = policy == null ? "seat" : '${policy.datum}';
+  public function checkPlaced(station:String, slot:Int, ?policy:TendingSeatingPolicy):Void {
+    var object:SimObject = cast stock.get(slot), datum = policy == null ? "seat" : policy.datum;
     var target = seatingTarget(station, slot, datum);
     var orientation = TendingSeatOrientation.FullPose;
-    if (policy != null && policy.orientationConstraint != null)
-      orientation = TendingSeatPolicy.parseOrientation((cast policy.orientationConstraint:String));
-    var requireSupport = true;
-    if (policy != null && policy.requireSupportLoad != null)
-      requireSupport = policy.requireSupportLoad == true;
+    var constraint = policy == null ? null : policy.orientationConstraint;
+    if (constraint != null) orientation = TendingSeatPolicy.parseOrientation(constraint);
+    var requireSupport = policy == null || policy.requireSupportLoad != false;
     if (driver.carryingObject(object)) throw "Support confirmation requires a confirmed release";
     var expected:Array<String> = [];
     if (station == "vise") expected = ["mill/mill/vise/parallel0", "mill/mill/vise/parallel1"];
     else for (x in [-1, 1]) for (y in [-1,
       1]) expected.push(station + "/seat-r" + (slot / 3).toInt() + "-c" + (slot % 3) + "-x" + x + "-y" + y);
-    if (policy != null) expected = cast policy.supportContacts;
-    var positionTolerance = policy == null ? 1.0 : (cast policy.positionToleranceMm:Float);
-    var orientationTolerance = policy == null ? 0.001 : (cast policy.orientationToleranceRad:Float);
-    var stableRequired = policy == null ? 10 : (cast policy.stableSamples:Float).toInt();
+    if (policy != null) expected = policy.supportContacts;
+    var positionTolerance = policy == null ? 1.0 : policy.positionToleranceMm;
+    var orientationTolerance = policy == null ? 0.001 : policy.orientationToleranceRad;
+    var stableRequired = policy == null ? 10 : policy.stableSamples;
     var ticks = policy == null ? 200 : (policy.timeoutSeconds / 0.01).toInt();
-    var minimumForce = policy == null ? 0.01 : (cast policy.minimumSupportForceN:Float);
+    var minimumForce = policy == null ? 0.01 : policy.minimumSupportForceN;
     if (expected.length == 0 || stableRequired < 1 || ticks < stableRequired || !Math.isFinite(positionTolerance)
       || positionTolerance <= 0 || !Math.isFinite(orientationTolerance) || orientationTolerance <= 0
       || !Math.isFinite(minimumForce) || minimumForce <= 0) throw "Invalid post-release support policy";
@@ -1090,7 +1158,7 @@ class TendingElectricSimCell implements std.Disposable {
     }
   }
   /** Consume the latched controlled hold and measure the stop; never retry the failed action. */
-  public function stopAndObserve():Dynamic {
+  public function stopAndObserve():TendingStopObservation {
     driver.stopAndHold();
     running = false;
     var stable = 0, failure:Null<String> = null;

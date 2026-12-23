@@ -1,17 +1,21 @@
-import machinekit.motion.MotorMount;
-import machinekit.motion.MotorMount.MotorMountSpec;
-import machinekit.assembly.MachineAssembly;
-import machinekit.motion.NemaStepper;
-import machinekit.component.MachineKitComponents;
+import cadkit.modeling.Location;
 import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
-import cadkit.modeling.Location;
-import materia.assembly.AssemblyFrames;
 import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
+import machinekit.assembly.MachineAssembly;
+import machinekit.component.MachineKitComponents;
 import machinekit.document.MachineKitDocuments;
 import machinekit.document.MachineKitRecipes;
+import machinekit.motion.MotorMount;
+import machinekit.motion.MotorMount.MotorMountSpec;
+import machinekit.motion.NemaStepper;
+import materia.assembly.AssemblyFrames;
+import materia.project.CanonicalJson;
+import std.json.JsonValue;
+
+private typedef EdgeCircle = {x:Float, y:Float, z:Float, radius:Float};
 
 class RbkMountChecks {
   static function check(ok:Bool, message:String):Void {
@@ -38,7 +42,7 @@ class RbkMountChecks {
     var registry = MachineKitComponents.defaultRegistry();
     var persistenceOnly = std.process.Environment.arguments().indexOf("--persistence-only") >= 0;
     check(registry.has(MotorMount.recipeType().id), "Motor-mount recipe is registered");
-    var report:Array<Dynamic> = [], assembly = new MachineAssembly(), failures = 0, index = 0;
+    var report:Array<JsonValue> = [], assembly = new MachineAssembly(), failures = 0, index = 0;
     for (model in MotorMount.rbkModels()) {
       var mount = MotorMount.of(model, null, "vallder"), meta = mount.spec;
       if (persistenceOnly) {
@@ -56,7 +60,7 @@ class RbkMountChecks {
       var bounds = shape.shape.bounds();
       check(shape.valid(), "Normalized RBK topology is valid");
       var motorFace = false, baseFace = false;
-      var verticalCircles:Array<Dynamic> = [];
+      var verticalCircles:Array<EdgeCircle> = [];
       for (i in 0...shape.shape.subshapeCount(CadKit.ShapeKind.Edge)) {
         var edge = shape.shape.subshape(CadKit.ShapeKind.Edge, i);
         if (edge.curveKind() == CadKit.CurveKind.Circle) {
@@ -91,7 +95,13 @@ class RbkMountChecks {
         if (hole.counterboreDiameter != null) check(circleAt(verticalCircles, hole.x, hole.z,
           hole.counterboreDiameter / 2),
           "Counterbore diameter matches CAD");
-        report.push({model: model, feature: "baseBolt" + (i + 1), intersection_mm3: volume, x: hole.x, z: hole.z});
+        report.push(CanonicalJson.toJsonValue({
+          model: model,
+          feature: "baseBolt" + (i + 1),
+          intersection_mm3: volume,
+          x: hole.x,
+          z: hole.z
+        }));
         if (volume > 0.0001) failures++;
       }
       var extra = meta.auxiliaryHoles;
@@ -100,7 +110,13 @@ class RbkMountChecks {
           volume = overlap(shape,
             vertical(h.diameter / 2 - 0.15, h.x, h.z, bounds.get_max().get_y() + 1));
         check(circleAt(verticalCircles, h.x, h.z, h.diameter / 2), "Auxiliary datum matches an actual CAD bore edge");
-        report.push({model: model, feature: "baseAux" + (i + 1), intersection_mm3: volume, x: h.x, z: h.z});
+        report.push(CanonicalJson.toJsonValue({
+          model: model,
+          feature: "baseAux" + (i + 1),
+          intersection_mm3: volume,
+          x: h.x,
+          z: h.z
+        }));
         if (volume > 0.0001) failures++;
       }
       var positions = meta.motorBolts;
@@ -112,23 +128,24 @@ class RbkMountChecks {
           p.x,
           meta.shaftHeight + p.y);
         var volume = overlap(shape, bore);
-        report.push({model: model, feature: "motorBolt" + (i + 1), intersection_mm3: volume});
+        report.push(CanonicalJson.toJsonValue({model: model, feature: "motorBolt" + (i + 1),
+          intersection_mm3: volume}));
         if (volume > 0.0001) failures++;
       }
       var pilot = Part.cylinderSpan(mount.pilotDiameter / 2 - 0.1, 0.1, 1.5, 0, mount.shaftHeight);
       var pilotVolume = overlap(shape, pilot);
-      report.push({model: model, feature: "pilot", intersection_mm3: pilotVolume});
+      report.push(CanonicalJson.toJsonValue({model: model, feature: "pilot", intersection_mm3: pilotVolume}));
       if (pilotVolume > 0.0001) failures++;
       var motor = NemaStepper.frame(model.endsWith("57") ? 23 : 34);
       var rawMotor = motor.geometry(), placedMotor = rawMotor.translated(new Vector(0, mount.shaftHeight, 0));
       rawMotor.close();
       var motorVolume = overlap(shape, placedMotor);
-      report.push({model: model, feature: "motor-envelope", intersection_mm3: motorVolume});
+      report.push(CanonicalJson.toJsonValue({model: model, feature: "motor-envelope", intersection_mm3: motorVolume}));
       if (motorVolume > 0.001) failures++;
       var rawBase = Part.box(120, 6, 130), base = rawBase.translated(new Vector(0, -3, meta.flange + 1));
       rawBase.close();
       var baseVolume = overlap(shape, base);
-      report.push({model: model, feature: "relieved-base", intersection_mm3: baseVolume});
+      report.push(CanonicalJson.toJsonValue({model: model, feature: "relieved-base", intersection_mm3: baseVolume}));
       if (baseVolume > 0.001) failures++;
       assembly.addComponent("mount-" + model, mount, AssemblyFrames.translation(index * 180, 0, 0));
       assembly.addComponent("motor-" + model, motor);
@@ -178,7 +195,7 @@ class RbkMountChecks {
     trace(persistenceOnly ? "RBK named mating, assembly and editable document persistence checks passed"
       : "RBK interface geometry, named mating and assembly persistence checks passed");
   }
-  static function circleAt(edges:Array<Dynamic>, x:Float, z:Float, radius:Float):Bool {
+  static function circleAt(edges:Array<EdgeCircle>, x:Float, z:Float, radius:Float):Bool {
     for (edge in edges) if (Math.abs(edge.x - x) < 0.001
       && Math.abs(edge.z - z) < 0.001 && Math.abs(edge.radius - radius) < 0.001) return true;
     return false;

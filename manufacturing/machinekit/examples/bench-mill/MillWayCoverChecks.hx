@@ -124,14 +124,21 @@ class MillWayCoverChecks {
       "the covers are clear of the whole mill in every state: " + [for (item in related) item.message].join("; "));
     // Freeze the measured covered design's full finding set, including volumes and distances. The default has one design;
     // a second, uncovered machine must not survive just to supply a regression comparison.
-    var baseline:Dynamic =
-      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText("cover-integrity-baseline.json").unwrap());
-    var expected:Array<String> = cast baseline.findings;
+    var baseline =
+      cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText("cover-integrity-baseline.json").unwrap());
+    var findings = baseline.array("findings"), baselineStates = baseline.int("statesChecked");
+    if (findings == null || baselineStates == null)
+      throw "cover-integrity-baseline.json needs a findings list and a whole statesChecked";
+    var expected = [for (finding in findings) {
+      var text = finding.asText();
+      if (text == null) throw "cover-integrity-baseline.json findings must be text";
+      text;
+    }];
     var actual = [for (item in report.errors()) item.code + " " + item.message];
     actual.sort((a, b) -> std.Comparison.compare(a, b));
     var added = [for (finding in actual) if (expected.indexOf(finding) < 0) finding];
     var missing = [for (finding in expected) if (actual.indexOf(finding) < 0) finding];
-    check(report.statesChecked == baseline.statesChecked, "the regression baseline checks every requested state");
+    check(report.statesChecked == baselineStates, "the regression baseline checks every requested state");
     check(actual.length == expected.length && added.length == 0 && missing.length == 0,
       "integrity findings changed; added: " + added.join("; ") + "; missing: " + missing.join("; "));
     println('integrity baseline: ${expected.length} exact findings unchanged');

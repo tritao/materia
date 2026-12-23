@@ -5,6 +5,7 @@ import machinekit.component.*;
 import machinekit.motion.*;
 import cadkit.modeling.AssemblyState;
 import materia.project.SceneArtifact;
+import std.json.JsonObject;
 
 /** Integration of shared recipes with optional Vallder offers and a complete installed axis. */
 class VallderCatalogAxisChecks {
@@ -25,8 +26,7 @@ class VallderCatalogAxisChecks {
     var text = std.fs.Files.readText(directory + "recipes.json").unwrap(),
       bindings = new SupplierRecipeLibrary(text,
         registry),
-      data:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text),
-      rows:Array<Dynamic> = SupplierJson.rows(data.recipes, "recipes");
+      rows = SupplierJson.rows(cadkit.parametric.DocumentCodec.parseJsonObject(text), "recipes");
     var bound = 0;
     for (row in rows) if ([
       "machinekit.motion.linear-rail",
@@ -35,13 +35,14 @@ class VallderCatalogAxisChecks {
       "machinekit.motion.sfu-nut",
       "machinekit.motion.dsg-nut-housing",
       "machinekit.motion.sfu-drawing-screw"
-    ].indexOf(SupplierJson.text(row.type_id, "type_id")) >= 0) {
+    ].indexOf(SupplierJson.text(row, "type_id")) >= 0) {
       var requested = new ComponentValues(),
-        required:Array<String> = SupplierJson.texts(row.required_inputs, "required_inputs");
+        required = SupplierJson.texts(row, "required_inputs"),
+        sku = SupplierJson.text(row, "sku");
       for (name in required) requested.setNumber(name, name == "length" ? 400 : name == "raceRootDiameter" ? 13 : 10);
-      var component = bindings.create("vallder", SupplierJson.text(row.sku, "sku"), requested);
+      var component = bindings.create("vallder", sku, requested);
       var type = component.componentType();
-      check(type != null && type.id == row.type_id, "Registered supplier binding " + row.sku);
+      check(type != null && type.id == row.string("type_id"), "Registered supplier binding " + sku);
       bound++;
     }
     // All 20 support sizes bind to the one screw-support recipe; SFU1605 lengths and nut to the SFU family recipes.
@@ -73,15 +74,15 @@ class VallderCatalogAxisChecks {
     for (row in clearances) check(row.intersectionMm3 < 0.001, "Catalog axis clash " + row.a + "/" + row.b);
     var plan = new SourcingPlan();
     for (component in ([selected.rail, selected.block]:Array<MachineComponent>)) {
-      var sku = component == selected.rail ? "1058001" : "1055001", source:Dynamic = null;
-      for (row in rows) if (row.sku == sku) source = row;
+      var sku = component == selected.rail ? "1058001" : "1055001", source:Null<JsonObject> = null;
+      for (row in rows) if (row.string("sku") == sku) source = row;
       if (source == null) throw "Missing supplier binding";
       var offer:SupplierOffer = {
         id: "vallder:" + sku,
         partNumber: component.bom.partNumber,
         supplierId: "vallder",
         supplierSku: sku,
-        productUrl: SupplierJson.text(source.source_url, "source_url"),
+        productUrl: SupplierJson.text(source, "source_url"),
         observedAt: "2026-10-19T00:00:00Z",
         currency: "EUR",
         currencyMinorUnit: 2,

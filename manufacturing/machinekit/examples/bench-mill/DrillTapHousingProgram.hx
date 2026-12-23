@@ -423,7 +423,16 @@ class DrillTapHousingProgram {
     var dir = std.process.Environment.variable("MATERIA_ROOT")
       + "/manufacturing/machinekit/examples/bench-mill/build/drill-tap";
     std.fs.Files.createDirectory(dir).unwrap();
-    var summary:Array<Dynamic> = [];
+    var summary:Array<{
+      setup:String,
+      workOffset:String,
+      offsetMm:Array<Float>,
+      operations:Int,
+      indexMoves:Int,
+      cuttingMoves:Int,
+      cuttingMetres:Float,
+      lines:Int
+    }> = [];
     for (p in programs) {
       std.fs.Files.writeText('$dir/housing-${p.setup}.ngc', p.source).unwrap();
       // The G-code reads back to the same moves and indexes.

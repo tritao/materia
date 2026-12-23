@@ -17,7 +17,7 @@ class HzMotionChecks {
     return volume;
   }
   public static function main():Void {
-    var registry = MachineKitComponents.standard(), rows:Array<Dynamic> = [];
+    var registry = MachineKitComponents.standard(), rows:Array<HzMotionAxis.HzMotionCatalogNote> = [];
     check(registry.has(MotorMount.recipeType().id)
       && registry.has(ScrewSupportUnit.recipeType().id) && registry.has(MotorAdapterPlate.recipeType().id),
       "HZMotion's product kinds are in the standard registry");

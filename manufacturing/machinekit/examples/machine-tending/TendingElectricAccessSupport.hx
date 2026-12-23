@@ -78,13 +78,6 @@ class TendingElectricAccessSupport {
     throw 'Missing scene mesh $id';
   }
 
-  public static function readNumbers(value:Dynamic):Array<Float> {
-    var values:Array<Dynamic> = cast value;
-    var result = [for (v in values) Float.parse('$v'.trim()).unwrapOr(Float.NaN)];
-    for (v in result) if (!Math.isFinite(v)) throw "Saved route contains a non-finite coordinate";
-    return result;
-  }
-
   public static function copyResult(r:AccessResult):AccessResult return {
     profile: r.profile,
     station: r.station,
@@ -102,11 +95,6 @@ class TendingElectricAccessSupport {
     openingAtSnapshot: r.openingAtSnapshot,
     geometryHits: r.geometryHits
   };
-
-  public static function readFrame(value:Dynamic):AssemblyFrame {
-    function n(v:Dynamic):Float return Float.parse('$v'.trim()).unwrapOr(Float.NaN);
-    return new AssemblyFrame(n(value.x), n(value.y), n(value.z), n(value.qx), n(value.qy), n(value.qz), n(value.qw));
-  }
 
   public static function requirePose(a:AssemblyFrame, b:AssemblyFrame, label:String):Void {
     var dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;

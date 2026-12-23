@@ -123,7 +123,7 @@ class DrillTapServices {
     }
     var yWidth = yRails.max[0] - yRails.min[0] + 2 * COVER_MARGIN,
       zWidth = zRails.max[0] - zRails.min[0] + 2 * COVER_MARGIN;
-    var rows:Array<Dynamic> = [];
+    var rows:Array<std.json.JsonValue> = [];
     // Steel where it folds into the gap; a bellows where it does not, with what steel would need the gap to open to.
     for (gap in [
       {id: "y-front", range: front, width: yWidth, height: 60.0},
@@ -142,7 +142,7 @@ class DrillTapServices {
         println('${gap.id}: gap ${round(gap.range[0])}-${round(gap.range[1])} mm, steel, ${steel.sections} sections of '
           + '${round(steel.sectionLength)} mm (${round(steel.compressed())}-${round(steel.extended())}), ${round(steel.width)} wide, '
           + 'nest ${round(steel.stackHeight())} high');
-        rows.push({
+        rows.push(cadkit.parametric.DocumentCodec.toJsonValue({
           id: gap.id,
           kind: "telescopic steel",
           gapMm: gap.range,
@@ -151,7 +151,7 @@ class DrillTapServices {
           compressedMm: steel.compressed(),
           extendedMm: steel.extended(),
           widthMm: steel.width
-        });
+        }));
         continue;
       }
       var found = BellowsCover.spanning(gap.range[0], gap.range[1], gap.width, gap.height);
@@ -160,7 +160,7 @@ class DrillTapServices {
       var steelNeeds = TelescopicCover.shortestFor(gap.range[1]);
       println('${gap.id}: gap ${round(gap.range[0])}-${round(gap.range[1])} mm, bellows (${round(bellows.compressed())} compressed); '
         + 'steel would need the gap to open to ${round(steelNeeds)} mm, ${round(steelNeeds - gap.range[0])} more');
-      rows.push({
+      rows.push(cadkit.parametric.DocumentCodec.toJsonValue({
         id: gap.id,
         kind: "bellows",
         gapMm: gap.range,
@@ -168,7 +168,7 @@ class DrillTapServices {
         extendedMm: bellows.extendedLength,
         widthMm: bellows.width,
         steelNeedsMm: steelNeeds
-      });
+      }));
     }
     var plate = Math.ceil((xExposed + 20) / 10) * 10;
     println('X: the table leaves up to ${round(xExposed)} mm of saddle top open at an end; ${plate} mm plates under its ends, '

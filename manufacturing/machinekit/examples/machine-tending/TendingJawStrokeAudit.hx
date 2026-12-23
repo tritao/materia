@@ -1,3 +1,4 @@
+import TendingElectricRecords;
 import cadkit.modeling.AssemblyState;
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionMargins;
@@ -7,13 +8,21 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactData;
 import spatialkit.Transform3;
 
+typedef TendingFingerEnvelopeCheck = {
+  var variant:String;
+  var side:String;
+  var fineVerticesCovered:Int;
+  var tessellationMm:Float;
+  /** Null for a variant without a cached STEP to compare against. */
+  var cachedStepDifferenceMm3:Null<Float>;
+}
+
 /** Full translation sweeps, not a sampling of the open and closed endpoints. Units: mm. */
 class TendingJawStrokeAudit {
-  public static function checkConstruction():Array<Dynamic> {
-    var result:Array<Dynamic> = [];
-    var reference:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(DhGripperPreview.directory()
-      + "/build/reference-frame.json").unwrap());
-    var offset:Array<Dynamic> = cast reference.offset;
+  public static function checkConstruction():Array<TendingFingerEnvelopeCheck> {
+    var result:Array<TendingFingerEnvelopeCheck> = [];
+    var offset = TendingElectricReports.referenceFrame(std.fs.Files.readText(DhGripperPreview.directory()
+      + "/build/reference-frame.json").unwrap()).offset;
     for (variant in ["cnc-aluminium", "sls-pa12"]) for (left in [true, false]) {
       var part = new machinekit.robotics.OffsetGripperFinger(left, variant).geometry(),
         boxes = machinekit.robotics.OffsetFingerGeometry.collisionBoxes(left,
@@ -91,7 +100,7 @@ class TendingJawStrokeAudit {
       hidden:Null<String>,
       side:String,
       prefix:String,
-      offset:Array<Float>):Dynamic {
+      offset:Array<Float>):TendingJawStroke {
     var world = new NativeCollisionWorld(), fixed = world.addBody(0);
     world.setBodyStatic(fixed, true);
     var names:Map<Int, String> = [], obstacles:Array<{object:Int, id:String, kind:String}> = [];
@@ -129,7 +138,9 @@ class TendingJawStrokeAudit {
         stockPose = f;
       }
     }
-    var sweeps:Array<{object:Int, id:String}> = [], proofs:Array<Dynamic> = [], exclusions:Array<String> = [];
+    var sweeps:Array<{object:Int, id:String}> = [],
+      proofs:Array<{member:String, separationMm:Float, method:String}> = [],
+      exclusions:Array<String> = [];
     for (member in moving) {
       var occurrence = [for (o in closed.definition.occurrences) if (o.id == member) o][0];
       var part = [for (p in tool.parts) if (p.id == occurrence.definition) p][0];
