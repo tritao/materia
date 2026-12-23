@@ -183,7 +183,7 @@ class SheetSimulationChecks {
       var pose = PressSheetPose.manufactured(sheet, actual, bend.id, tooling,
         new PressStationGeometry("v12", 400, 0, 480), new BendOrientation(true, false, 0));
       part.driveAtDepth(pose.depth);
-      var time = session.step();
+      session.step();
       near(part.measuredAngle(bend.id), angle, Math.PI / 1800, "Native wall angle follows supplied depth");
       var expected = pose.wall(bend.wallA).plane.origin;
       var measured = part.wallFrame(bend.wallA).translation();
@@ -206,28 +206,28 @@ class SheetSimulationChecks {
     checks++;
     if (releasedBody.status != 0 || releasedBody.out_body.rawValue != initialBody.out_body.rawValue)
       throw "Springback must preserve the native root body";
-    var releasedTick = session.step();
+    session.step();
     near(part.measuredAngle(bend.id), released, Math.PI / 1800, "Rebuilt physical bodies carry the released angle");
     near(released, bend.angle, Math.PI / 1800, "Nominal springback agrees with the process model");
     // Carry stock clear of the tooling before testing free rest on the table.
     session.stop();
     PressCarrier.ofObject(session, carrier).hold(part.root, Transform3.from(new Vec3(0.8, 0, 0.2), Quat.identity()));
-    var transferTick = session.step();
+    session.step();
     near(part.measuredAngle(bend.id), released, Math.PI / 1800, "Transfer preserves the manufactured bend");
     for (_ in 0...10) {
-      var stationaryTick = session.step();
+      session.step();
     }
     session.stop();
     session.releaseObject(part.root);
     for (_ in 0...5000) {
-      var tick = session.step();
+      session.step();
     }
     var resting = part.wallFrame(bend.wallA);
     checks++;
     if (resting.translation().z < -0.01 || resting.translation().z > 0.15)
       throw 'The released part must actually reach the table: ${resting.translation().x},${resting.translation().y},${resting.translation().z}';
     for (_ in 0...1000) {
-      var tick = session.step();
+      session.step();
     }
     near(part.wallFrame(bend.wallA).translation().sub(resting.translation()).norm(), 0, 0.00005,
       "A free bent part rests stably on the table");
@@ -236,7 +236,7 @@ class SheetSimulationChecks {
     // A completed part can transfer to a carrier with its fixed children intact.
     session.stop();
     PressCarrier.ofObject(session, carrier).hold(part.root, Transform3.from(new Vec3(0.8, 0, 0.2), Quat.identity()));
-    var heldTick = session.step();
+    session.step();
     near(session.objectPose(part.root).x, 0.8, 0.00005, "Regrip carries the completed rigid tree");
     near(session.objectPose(part.root).z, 0.6, 0.00005, "Regrip follows the carrier frame");
     near(part.measuredAngle(bend.id), released, Math.PI / 1800, "Regrip preserves the manufactured bend");

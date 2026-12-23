@@ -495,6 +495,7 @@ jobs:
             machinekit/examples/cabinet-assembly/haxeon.checks.toml
             machinekit/examples/dh-gripper/haxeon.checks.toml
             machinekit/examples/machine-tending/haxeon.checks.toml
+            machinekit/examples/press-brake/haxeon.sheet-simulation.toml
             machinekit/examples/sheet-router/haxeon.checks.toml
             machinekit/examples/spindle-drive-study/haxeon.catalog.toml
             machinekit/examples/supplier-fasteners/haxeon.hzmotion-preview.toml

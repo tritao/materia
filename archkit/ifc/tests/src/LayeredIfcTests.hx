@@ -8,6 +8,62 @@ import std.test.Expect;
 
 function countIfc(data:String, kind:String):Int return data.split("=" + kind + "(").length - 1;
 
+function distinctMemberFaceSets(data:String):Int {
+  final byId = new Map<String, String>();
+  for (line in data.split("\n")) {
+    final eq = line.indexOf("=");
+    if (eq > 0 && line.startsWith("#")) byId.set(line.substr(0, eq), line.substr(eq + 1));
+  }
+  function refs(text:String):Array<String> {
+    final out:Array<String> = [];
+    var i = 0;
+    while ((i = text.indexOf("#", i)) >= 0) {
+      var end = i + 1;
+      while (end < text.length) {
+        final c = text.charCodeAt(end);
+        if (c == null || c < 48 || c > 57) break;
+        end++;
+      }
+      if (end > i + 1) out.push(text.substring(i, end));
+      i = end;
+    }
+    return out;
+  }
+  function field(args:String, index:Int):String {
+    var col = 0, start = 0, quoted = false;
+    for (i in 0...args.length) {
+      final c = args.charCodeAt(i);
+      if (c == "'".code) quoted = !quoted;
+      else if (c == ",".code && !quoted) {
+        if (col == index) return args.substring(start, i);
+        col++;
+        start = i + 1;
+      }
+    }
+    return col == index ? args.substring(start) : "";
+  }
+  final seen = new Map<String, Bool>();
+  for (line in data.split("\n")) {
+    final tag = "=IFCMEMBER(";
+    final pos = line.indexOf(tag);
+    if (pos < 0) continue;
+    final prodDef = byId.get(field(line.substr(pos + tag.length), 6));
+    if (prodDef == null || !prodDef.startsWith("IFCPRODUCTDEFINITIONSHAPE(")) continue;
+    for (repId in refs(prodDef)) {
+      final rep = byId.get(repId);
+      if (rep == null || !rep.startsWith("IFCSHAPEREPRESENTATION(")) continue;
+      for (itemId in refs(rep)) {
+        final item = byId.get(itemId);
+        if (item != null && item.startsWith("IFCTRIANGULATEDFACESET(")) {
+          Expect.equal(item.contains(",$,.T.,("), true);
+          seen.set(itemId, true);
+        }
+      }
+    }
+  }
+  return [for (_ in seen.keys()) true].length;
+}
+
 function rivetCount(plan:Plan):Int {
   var count = 0;
   for (wall in new framingkit.ResolvedFraming(plan.building).walls) count += wall.rivets.length;
@@ -75,9 +131,9 @@ function rivetCount(plan:Plan):Int {
     final level = (data == original ? before : resized).levels[0];
     final schedule = SteelFraming.machining(level.walls[0], level);
     Expect.equal(countIfc(data, "IFCMEMBER"), schedule.length);
-    final meshes = countIfc(data, "IFCTRIANGULATEDFACESET");
-    Expect.equal(meshes > 0 && meshes < schedule.filter(e -> e.operations.length > 0).length, true);
+    final meshes = distinctMemberFaceSets(data);
     final rivets = rivetCount(data == original ? before : resized);
+    Expect.equal(meshes > 0 && meshes < schedule.filter(e -> e.operations.length > 0).length, true);
     Expect.equal(countIfc(data, "IFCMECHANICALFASTENER"), rivets);
     Expect.equal(countIfc(data, "IFCQUANTITYVOLUME"), schedule.length + rivets);
     for (mark in ["B1-JL", "B1-H", "TT"])

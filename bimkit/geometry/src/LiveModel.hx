@@ -223,7 +223,9 @@ class LiveModel {
   static function updateMember(member:Element, label:String, x:Float, y:Float, z:Float,
       sizeX:Float, sizeY:Float, sizeZ:Float):Void {
     member.rename(label);
-    final box = cast(member.output, BlockFeature);
+    final output = member.output;
+    if (output == null) throw new Exception("Missing member output for " + label);
+    final box = cast(output, BlockFeature);
     box.x.set(sizeX);
     box.y.set(sizeY);
     box.z.set(sizeZ);

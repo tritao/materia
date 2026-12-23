@@ -154,7 +154,7 @@ class OpeningDefinition {
           for (col in 0...cols) {
             var x = trackStart;
             if (col > 0) {
-              final bx = length('barX${i}c$col', '$start + $col * paneWidth + ${col-1} * $bar');
+              final bx = length('barX${i}c$col', '$trackStart + $col * paneWidth + ${col-1} * $bar');
               part('mullion$i-$col', bx, base, bar, "gridHeight");
               x = length('paneX${i}c$col', '$bx + $bar');
             }

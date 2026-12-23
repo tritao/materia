@@ -102,9 +102,11 @@ internal class SlabSolid {
       block.y.set(s.depth);
       block.z.set(thickness);
     }
-    if (panel.layers.length == 0) resize(cast(member.output, BlockFeature), panel.thickness);
+    final output = member.output;
+    if (output == null) throw new Exception("Missing slab output for " + panel.id);
+    if (panel.layers.length == 0) resize(cast(output, BlockFeature), panel.thickness);
     else {
-      final stack = cast(member.output, ToolCollectionFeature);
+      final stack = cast(output, ToolCollectionFeature);
       for (i in 0...panel.layers.length) {
         final part = panel.layers[i];
         final placed = cast(stack.tools[i], PlaceFeature);
