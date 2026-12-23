@@ -1747,10 +1747,12 @@ preparation/submission. These are nested CPU phases within custom paint, not add
 to the total frame CPU time.
 FPS uses frame start cadence, including host scheduling. Loading and warmup are
 excluded. Missing scene renders or GPU results fail the report instead of showing
-zero. On X11, keep the display awake (`xset dpms force on` if needed): power saving
-can throttle the frame clock below 1 fps. The runner records `display-timeline.jsonl`
-and rejects measured windows that overlap DPMS Off, Standby or Suspend. Unsupported
-display-state queries are recorded as unavailable. It does not change power settings.
+zero. Leave the editor's window focused: when another window takes the focus the editor
+cancels the drag, as it does a real one, and the report fails and says so. On X11, keep
+the display awake (`xset dpms force on` if needed): power saving can throttle the frame
+clock below 1 fps. The runner records `display-timeline.jsonl` and rejects measured
+windows that overlap DPMS Off, Standby or Suspend. Unsupported display-state queries are
+recorded as unavailable. It does not change power settings.
 Use `--report-only` with the same frame/warmup settings to regenerate a report.
 Check report aggregation and failure handling without a display with
 `python3 app/tools/test-benchmark-orbit.py`.

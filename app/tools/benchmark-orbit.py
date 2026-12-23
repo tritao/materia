@@ -123,6 +123,15 @@ def summarize(output, warmup, count):
             next_at = display[index + 1]["atSeconds"] if index + 1 < len(display) else float("inf")
             if sample["state"] in SLEEPING_DISPLAY_STATES and sample["atSeconds"] <= end and next_at >= start:
                 raise RuntimeError("display entered DPMS power saving during the measured window; run is invalid")
+    # The viewport renders only while the camera moves, so a lost drag otherwise shows up as missing scene samples.
+    steps = [item for item in inputs if item["startedAtSeconds"] < window[warmup + count]["startedAtSeconds"]]
+    lost = next((index for index, item in enumerate(steps) if not item["orbiting"]), None)
+    if lost == 0:
+        raise RuntimeError("scripted middle drag did not capture the perspective viewport")
+    if lost is not None:
+        raise RuntimeError(f"the scripted drag was cancelled after {lost} orbit steps, as happens when another window "
+                           "takes the focus; run again and leave the editor's window focused")
+
     def orbit_input(index):
         start = window[index]["startedAtSeconds"]
         end = window[index + 1]["startedAtSeconds"]
@@ -144,8 +153,6 @@ def summarize(output, warmup, count):
         # onFrameRendered records the completed setup timings and drives the NEXT view.
         input_sample = orbit_input(index - 1)
         setup = orbit_input(index)
-        if not input_sample["orbiting"]:
-            raise RuntimeError("scripted middle drag did not capture the perspective viewport")
         if sample["gpuMilliseconds"] is None:
             raise RuntimeError(f"missing GPU timer result for scene frame {sample['frame']}")
         if sample.get("readbackBytes") or sample.get("readbackMilliseconds"):

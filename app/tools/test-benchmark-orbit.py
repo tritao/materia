@@ -160,13 +160,29 @@ class OrbitReportTests(unittest.TestCase):
             self.report()
 
     def test_rejects_uncaptured_or_stationary_camera(self):
-        self.inputs[3]["orbiting"] = False
+        self.inputs[0]["orbiting"] = False
         with self.assertRaisesRegex(RuntimeError, "did not capture"):
             self.report()
-        self.inputs[3]["orbiting"] = True
+        self.inputs[0]["orbiting"] = True
         self.inputs[3]["yaw"] = self.inputs[2]["yaw"]
         with self.assertRaisesRegex(RuntimeError, "one degree"):
             self.report()
+
+    def test_reports_a_cancelled_drag_rather_than_the_renders_it_stops(self):
+        # The camera stops with the drag, so nothing renders from the next frame on.
+        gpu = self.gpu
+        for lost in (1, 3, 5):
+            with self.subTest(lost=lost):
+                for index, item in enumerate(self.inputs):
+                    item["orbiting"] = index < lost
+                self.gpu = gpu[:lost + 1]
+                with self.assertRaisesRegex(RuntimeError, f"cancelled after {lost} orbit steps.*focus"):
+                    self.report()
+        # Past the measured frames it changes nothing.
+        for index, item in enumerate(self.inputs):
+            item["orbiting"] = index < 6
+        self.gpu = gpu[:7]
+        self.report()
 
     def test_rejects_failed_project_load(self):
         self.state["scene"]["objects"] = []
