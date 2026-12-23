@@ -134,7 +134,8 @@ applicationOnly = ["robotkit"]
 
 [lint]
 forbidCompat = ["haxe"]
-exclude = ["exosuit", "haxeon", "third_party", "vendor"]
+# "./haxeon" is the submodule alone; "haxeon" would also leave out the kits' tests/haxeon directories.
+exclude = ["exosuit", "./haxeon", "third_party", "vendor"]
 allowSplitPackages = []
 forbidNullSafetyDowngrade = true
 allowNullSafetyDowngrade = []
