@@ -45,19 +45,21 @@ class SketchContinuation {
 
   /** The driving dimensions that differ from the seed's, and the values they have on it; null when none do (or the seed lacks geometry). */
   private static function start(sketch:ConstrainedSketch, seed:SolvedSketch):Null<ContinuationStart> {
+    var rawPoints = sketch.viewPoints();
+    var rawEntities = sketch.viewEntities();
     var coordinates = new Map<String, Array<Float>>();
-    for (point in sketch.points()) {
-      var at = pointOf(seed, point.id);
+    for (point in rawPoints) {
+      var at = seed.tryViewPoint(point.id);
       if (at == null)
         return null;
       coordinates.set(point.id, at);
     }
     var radii = new Map<String, Float>();
     var entities = new Map<String, SketchEntity>();
-    for (entity in sketch.entities()) {
+    for (entity in rawEntities) {
       entities.set(entity.id, entity);
       if (SketchEntity.hasRadius(entity.kind)) {
-        var radius = radiusOf(seed, entity.id);
+        var radius = seed.tryRadius(entity.id);
         if (radius == null)
           return null;
         radii.set(entity.id, radius);
@@ -65,7 +67,7 @@ class SketchContinuation {
     }
     var walked:Array<SketchConstraint> = [];
     var starts:Array<Float> = [];
-    for (constraint in sketch.constraints()) {
+    for (constraint in sketch.viewConstraints()) {
       if (constraint.reference || constraint.inactive || !SketchConstraint.isDimension(constraint.kind))
         continue;
       var value = SketchMeasure.value(constraint, entities, coordinates, radii);
@@ -84,10 +86,6 @@ class SketchContinuation {
       result.replaceConstraint(walked[index].withValue(starts[index] + (walked[index].value - starts[index]) * t));
     return result;
   }
-
-  private static function pointOf(solved:SolvedSketch, id:String):Null<Array<Float>> return solved.tryPoint(id);
-
-  private static function radiusOf(solved:SolvedSketch, id:String):Null<Float> return solved.tryRadius(id);
 }
 
 /** The dimensions a walk moves and where they start. */

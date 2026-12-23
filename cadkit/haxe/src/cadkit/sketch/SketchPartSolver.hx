@@ -17,6 +17,14 @@ class SketchPartSolver {
   final writer = new SketchRowWriter();
   final scratchIndex:Array<Int> = [];
   final scratchValue:Array<Float> = [];
+  final gradientBuf:Array<Float> = [];
+  final negGradientBuf:Array<Float> = [];
+  final resValA:Array<Float> = [];
+  final resOwnA:Array<String> = [];
+  final resValB:Array<Float> = [];
+  final resOwnB:Array<String> = [];
+  final xScratchA:Array<Float> = [];
+  final xScratchB:Array<Float> = [];
 
   public function new(layout:SketchLayout, equations:SketchEquations, partition:SketchPartition) {
     this.layout = layout;
@@ -37,7 +45,7 @@ class SketchPartSolver {
 		chain; a rejected step still raises the damping.
 	*/
   public function solve(start:Array<Float>, part:SketchPart, shapeOnly:Bool,
-      warm:Bool):{
+      warm:Bool, reuseBuffers:Bool = false):{
         x:Array<Float>,
         set:SketchResidualSet,
         norm:Float,
@@ -46,21 +54,41 @@ class SketchPartSolver {
     partition.order(part);
     var settings = layout.sketch.settings, tolerance = layout.solveTolerance;
     var x = start, damping = warm && !shapeOnly ? WARM_DAMPING : settings.initialDamping;
-    var current = equations.residuals(x, part.constraints, shapeOnly),
+    var curVal = resValA, curOwn = resOwnA, tryVal = resValB, tryOwn = resOwnB;
+    var resCap = part.constraints.length * 2;
+    if (curVal.length == 0 && resCap > 0) {
+      curVal.reserve(resCap);
+      curOwn.reserve(resCap);
+      tryVal.reserve(resCap);
+      tryOwn.reserve(resCap);
+    }
+    var current = equations.residualsInto(x, part.constraints, shapeOnly, curVal, curOwn),
       currentNorm = layout.norm(current.values),
       iterations = 0;
+    var nextTrial = xScratchA;
+    var altTrial = xScratchB;
     while (iterations < settings.maxIterations && currentNorm > tolerance) {
       layout.checkCancelled();
       iterations++;
-      var trial = dampedStep(x, current, damping, part, shapeOnly);
+      var trial = dampedStep(x, current, damping, part, shapeOnly, null, 0, nextTrial);
       if (trial == null) {
         damping *= 10;
         continue;
       }
-      var trialSet = equations.residuals(trial, part.constraints, shapeOnly), trialNorm = layout.norm(trialSet.values);
+      var trialSet = equations.residualsInto(trial, part.constraints, shapeOnly, tryVal, tryOwn),
+        trialNorm = layout.norm(trialSet.values);
       if (trialNorm < currentNorm) {
         x = trial;
+        var tmpBuf = nextTrial;
+        nextTrial = altTrial;
+        altTrial = tmpBuf;
         current = trialSet;
+        var tmpVal = curVal;
+        curVal = tryVal;
+        tryVal = tmpVal;
+        var tmpOwn = curOwn;
+        curOwn = tryOwn;
+        tryOwn = tmpOwn;
         currentNorm = trialNorm;
         damping = Math.max(1e-12, damping * 0.3);
       }
@@ -70,15 +98,29 @@ class SketchPartSolver {
     while (currentNorm <= tolerance && currentNorm > tolerance * 1e-3 && polish < 3) {
       layout.checkCancelled();
       polish++;
-      var trial = dampedStep(x, current, 1e-12, part, shapeOnly);
+      var trial = dampedStep(x, current, 1e-12, part, shapeOnly, null, 0, nextTrial);
       if (trial == null) break;
-      var trialSet = equations.residuals(trial, part.constraints, shapeOnly), trialNorm = layout.norm(trialSet.values);
+      var trialSet = equations.residualsInto(trial, part.constraints, shapeOnly, tryVal, tryOwn),
+        trialNorm = layout.norm(trialSet.values);
       if (!(trialNorm < currentNorm * 0.5)) break;
       x = trial;
+      var tmpBuf = nextTrial;
+      nextTrial = altTrial;
+      altTrial = tmpBuf;
       current = trialSet;
+      var tmpVal = curVal;
+      curVal = tryVal;
+      tryVal = tmpVal;
+      var tmpOwn = curOwn;
+      curOwn = tryOwn;
+      tryOwn = tmpOwn;
       currentNorm = trialNorm;
     }
-    return {x: x, set: current, norm: currentNorm, iterations: iterations};
+    var outX = x == start ? start : x.copy();
+    if (reuseBuffers)
+      return {x: outX, set: current, norm: currentNorm, iterations: iterations};
+    var outSet:SketchResidualSet = {values: current.values.copy(), owners: current.owners.copy()};
+    return {x: outX, set: outSet, norm: currentNorm, iterations: iterations};
   }
 
   /**
@@ -111,7 +153,9 @@ class SketchPartSolver {
       if (full == null) break;
       var base = x;
       var along = (fraction:Float) -> {
-        var trial = [for (i in 0...base.length) base[i] + fraction * (full[i] - base[i])];
+        var trial:Array<Float> = [];
+        trial.reserve(base.length);
+        for (i in 0...base.length) trial.push(base[i] + fraction * (full[i] - base[i]));
         var projected = solve(trial, part, false, true);
         return projected.norm <= tolerance ? {x: projected.x, set: projected.set,
           distance: distance(projected.x)} : null;
@@ -155,23 +199,27 @@ class SketchPartSolver {
   /** Jᵀr over a part: zero at a stationary point of its residual. */
   public function gradient(x:Array<Float>, part:SketchPart, set:SketchResidualSet):Array<Float> {
     var jacobian = rows(x, part, set.values.length);
-    var result = [for (_ in 0...part.variables.length) 0.0];
+    var result:Array<Float> = [];
+    result.resize(part.variables.length, 0.0);
+    var localIndex = scratchIndex, localValue = scratchValue;
     for (row in 0...jacobian.length) {
-      var entries = partition.localEntries(jacobian[row], part);
-      for (e in 0...entries.index.length) result[entries.index[e]] += entries.value[e] * set.values[row];
+      partition.localEntriesInto(jacobian[row], part, localIndex, localValue);
+      for (e in 0...localIndex.length) result[localIndex[e]] += localValue[e] * set.values[row];
     }
     return result;
   }
 
   /** One damped step on a part; null when the damped matrix is not positive definite. */
   function dampedStep(x:Array<Float>, current:SketchResidualSet, damping:Float, part:SketchPart, shapeOnly:Bool,
-      ?targets:Array<{variable:Int, value:Float}>, weight:Float = 0):Null<Array<Float>> {
+      ?targets:Array<{variable:Int, value:Float}>, weight:Float = 0, ?trialOut:Array<Float>):Null<Array<Float>> {
     var k = part.variables.length, jacobian = rows(x, part, current.values.length, shapeOnly);
     // envelope[row][column - first[row]] for first[row] <= column <= row, in RCM order; kept per part, zeroed here.
     if (part.envelope.length != k) part.envelope = EnvelopeCholesky.zero(part.first);
     var envelope = part.envelope;
     for (line in envelope) for (i in 0...line.length) line[i] = 0;
-    var gradient = [for (_ in 0...k) 0.0];
+    var gradient = gradientBuf;
+    gradient.truncate(0);
+    gradient.resize(k, 0.0);
     var positions = scratchIndex, values = scratchValue;
     for (row in 0...jacobian.length) {
       if (row % 16 == 0)
@@ -211,8 +259,18 @@ class SketchPartSolver {
     for (row in 0...k)
       envelope[row][row - part.first[row]] += damping;
     if (!EnvelopeCholesky.factor(envelope, part.first)) return null;
-    var y = EnvelopeCholesky.solve(envelope, part.first, [for (value in gradient) -value]);
-    var trial = x.copy();
+    var negGradient = negGradientBuf;
+    negGradient.truncate(0);
+    negGradient.reserve(k);
+    for (i in 0...k) negGradient.push(-gradient[i]);
+    var y = EnvelopeCholesky.solve(envelope, part.first, negGradient);
+    var trial:Array<Float>;
+    if (trialOut != null) {
+      trialOut.truncate(0);
+      trialOut.reserve(x.length);
+      for (i in 0...x.length) trialOut.push(x[i]);
+      trial = trialOut;
+    } else trial = x.copy();
     for (i in 0...k)
       trial[part.variables[i]] += y[part.position[i]] * layout.variableScale(part.variables[i]);
     return trial;

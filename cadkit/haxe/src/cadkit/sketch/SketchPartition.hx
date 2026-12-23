@@ -69,69 +69,91 @@ class SketchPartition {
   /** A row's entries in the part's local numbering, repeated variables added together. */
   public function localEntries(row:SketchSparseRow, part:SketchPart):SketchSparseRow {
     var index:Array<Int> = [], value:Array<Float> = [];
-    for (e in 0...row.index.length) {
-      if (variablePart[row.index[e]] != part.id) continue;
-      var local = variableLocal[row.index[e]];
-      var at = index.indexOf(local);
-      if (at < 0) {
-        index.push(local);
-        value.push(row.value[e]);
-      } else value[at] += row.value[e];
+    var cap = row.index.length;
+    if (cap > 0) {
+      index.reserve(cap);
+      value.reserve(cap);
     }
+    localEntriesInto(row, part, index, value);
     return {index: index, value: value};
+  }
+
+  /** Writes a row's entries in the part's local numbering into reused `outIndex`/`outValue` arrays. */
+  public function localEntriesInto(row:SketchSparseRow, part:SketchPart, outIndex:Array<Int>,
+      outValue:Array<Float>):Void {
+    outIndex.truncate(0);
+    outValue.truncate(0);
+    for (e in 0...row.index.length) {
+      var variable = row.index[e];
+      if (variablePart[variable] != part.id) continue;
+      var local = variableLocal[variable];
+      var at = outIndex.indexOf(local);
+      if (at < 0) {
+        outIndex.push(local);
+        outValue.push(row.value[e]);
+      } else outValue[at] += row.value[e];
+    }
+  }
+
+  static inline function addReferenced(layout:SketchLayout, result:Array<Int>, id:Null<String>):Void {
+    if (id == null) return;
+    var p = layout.pointIndex.get(id);
+    if (p != null) {
+      result.push(p);
+      result.push(p + 1);
+      return;
+    }
+    var e = layout.entities.get(id);
+    if (e == null) return;
+    if (e.kind == "spline") {
+      for (control in e.controls) {
+        var v = layout.pointIndex.get(control);
+        if (v != null) {
+          result.push(v);
+          result.push(v + 1);
+        }
+      }
+      return;
+    }
+    var first = layout.pointIndex.get(e.first);
+    if (first != null) {
+      result.push(first);
+      result.push(first + 1);
+    }
+    var secondId = e.second;
+    if (secondId != null) {
+      var second = layout.pointIndex.get(secondId);
+      if (second != null) {
+        result.push(second);
+        result.push(second + 1);
+      }
+    }
+    var thirdId = e.third;
+    if (thirdId != null) {
+      var third = layout.pointIndex.get(thirdId);
+      if (third != null) {
+        result.push(third);
+        result.push(third + 1);
+      }
+    }
+    var fourthId = e.fourth;
+    if (fourthId != null) {
+      var fourth = layout.pointIndex.get(fourthId);
+      if (fourth != null) {
+        result.push(fourth);
+        result.push(fourth + 1);
+      }
+    }
+    var r = layout.radiusIndex.get(id);
+    if (r != null) result.push(r);
   }
 
   static function referencedVariables(layout:SketchLayout, c:SketchConstraint):Array<Int> {
     var result:Array<Int> = [];
-    for (id in [c.first, c.second, c.third]) {
-      if (id == null) continue;
-      var p = layout.pointIndex.get(id);
-      if (p != null) {
-        result.push(p);
-        result.push(p + 1);
-        continue;
-      }
-      var e = layout.entities.get(id);
-      if (e == null) continue;
-      if (e.kind == "spline") {
-        for (control in e.controls) {
-          var v = layout.pointIndex.get(control);
-          if (v != null) {
-            result.push(v);
-            result.push(v + 1);
-          }
-        }
-        continue;
-      }
-      var first = layout.pointIndex.get(e.first);
-      if (first != null) {
-        result.push(first);
-        result.push(first + 1);
-      }
-      if (e.second != null) {
-        var second = layout.pointIndex.get(e.second);
-        if (second != null) {
-          result.push(second);
-          result.push(second + 1);
-        }
-      }
-      if (e.third != null) {
-        var third = layout.pointIndex.get(e.third);
-        if (third != null) {
-          result.push(third);
-          result.push(third + 1);
-        }
-      }
-      if (e.fourth != null) {
-        var fourth = layout.pointIndex.get(e.fourth);
-        if (fourth != null) {
-          result.push(fourth);
-          result.push(fourth + 1);
-        }
-      }
-      var r = layout.radiusIndex.get(id);
-      if (r != null) result.push(r);
-    }
+    result.reserve(4);
+    addReferenced(layout, result, c.first);
+    addReferenced(layout, result, c.second);
+    addReferenced(layout, result, c.third);
     return result;
   }
 

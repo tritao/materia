@@ -52,6 +52,9 @@ class SolvedSketch {
     if (value == null) throw "unknown solved point: " + id;
     return value;
   }
+  /** A point's coordinates without copying them, or null if absent: read, do not change. */
+  public function tryViewPoint(id:String):Null<Array<Float>> return coordinates.get(id);
+
   public function point(id:String):Array<Float> {
     var value = tryPoint(id);
     if (value == null) throw "unknown solved point: " + id;

@@ -13,12 +13,17 @@ class SketchCheck {
 
   public static function run(sketch:ConstrainedSketch, solved:SolvedSketch):Array<SketchIssue> {
     var issues:Array<SketchIssue> = [];
-    var entities = [for (entity in sketch.entities()) if (!entity.construction) entity];
+    var allEntities = sketch.viewEntities();
+    var allPoints = sketch.viewPoints();
+    var allConstraints = sketch.viewConstraints();
+    var entities:Array<SketchEntity> = [];
+    entities.reserve(allEntities.length);
+    for (entity in allEntities) if (!entity.construction) entities.push(entity);
     if (entities.length == 0)
       return issues;
     // The sketch's size, and where each end of a line or arc is.
     var minX = 1e300, minY = 1e300, maxX = -1e300, maxY = -1e300;
-    for (point in sketch.points()) {
+    for (point in allPoints) {
       var at = solved.viewPoint(point.id);
       if (at[0] < minX) minX = at[0];
       if (at[1] < minY) minY = at[1];
@@ -57,7 +62,7 @@ class SketchCheck {
         home.push(end);
     }
     // Joined by a coincident constraint also counts, wherever the solve left them.
-    for (constraint in sketch.constraints()) {
+    for (constraint in allConstraints) {
       var second = constraint.second;
       if (constraint.kind == "coincident" && !constraint.inactive && second != null)
         merge(clusters, constraint.first, second);
@@ -141,7 +146,7 @@ class SketchCheck {
   }
 
   private static function isConstruction(sketch:ConstrainedSketch, id:String):Bool {
-    for (entity in sketch.entities())
+    for (entity in sketch.viewEntities())
       if (entity.id == id)
         return entity.construction;
     return false;

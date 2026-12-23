@@ -43,8 +43,24 @@ class SketchEquations {
 
   /** Residuals of the given constraints (ascending indices), only shape constraints when `shapeOnly`; lengths divided by the scale. */
   public function residuals(x:Array<Float>, constraints:Array<Int>, shapeOnly:Bool = false):SketchResidualSet {
+    var total = 0;
+    for (index in constraints) {
+      var kind = layout.constraintList[index].kind;
+      if (!shapeOnly || isShapeConstraint(kind))
+        total += rowCount(kind);
+    }
     var values:Array<Float> = [];
     var owners:Array<String> = [];
+    values.reserve(total);
+    owners.reserve(total);
+    return residualsInto(x, constraints, shapeOnly, values, owners);
+  }
+
+  /** Same as `residuals`, reusing caller-owned `values` and `owners` buffers. */
+  public function residualsInto(x:Array<Float>, constraints:Array<Int>, shapeOnly:Bool, values:Array<Float>,
+      owners:Array<String>):SketchResidualSet {
+    values.truncate(0);
+    owners.truncate(0);
     var constraintIndex = 0;
     for (index in constraints) {
       var c = layout.constraintList[index];
@@ -224,7 +240,7 @@ class SketchEquations {
     return radius(id, x, owner);
   }
   function lengthsXY(ax:Float, ay:Float, bx:Float, by:Float, owner:String):Float {
-    var v = Math.pow(dotXY(ax, ay, ax, ay) * dotXY(bx, by, bx, by), 0.5);
+    var v = Math.sqrt(dotXY(ax, ay, ax, ay) * dotXY(bx, by, bx, by));
     if (v < 1e-12) throw layout.invalid("collapsed line in constraint", [owner]);
     return v;
   }
@@ -237,7 +253,7 @@ class SketchEquations {
   function lineSideXY(px:Float, py:Float, lineId:String, x:Array<Float>, owner:String):Float {
     var e = lineEntity(lineId, owner);
     var e0 = pointVar(e.first), e1 = pointVar(needEntityPoint(e.second, owner));
-    var dx = x[e1] - x[e0], dy = x[e1 + 1] - x[e0 + 1], length = Math.pow(dotXY(dx, dy, dx, dy), 0.5);
+    var dx = x[e1] - x[e0], dy = x[e1 + 1] - x[e0 + 1], length = Math.sqrt(dotXY(dx, dy, dx, dy));
     if (length < 1e-12) throw layout.invalid("collapsed line in constraint", [owner]);
     return crossXY(px - x[e0], py - x[e0 + 1], dx, dy) / length;
   }
@@ -266,9 +282,9 @@ class SketchEquations {
     if (e.kind == "line") {
       var e0 = pointVar(e.first), e1 = pointVar(needEntityPoint(e.second, owner));
       var dx = x[e1] - x[e0], dy = x[e1 + 1] - x[e0 + 1];
-      out.push(crossXY(px - x[e0], py - x[e0 + 1], dx, dy) / Math.pow(dotXY(dx, dy, dx, dy), 0.5));
-    } else if (e.kind == "spline") out.push(splineFoot([px, py], e, x, owner).r);
-    else if (e.kind == "conic") out.push(conicFoot([px, py], e, x, owner).r);
+      out.push(crossXY(px - x[e0], py - x[e0 + 1], dx, dy) / Math.sqrt(dotXY(dx, dy, dx, dy)));
+    } else if (e.kind == "spline") out.push(splineFootXY(px, py, e, x, owner).r);
+    else if (e.kind == "conic") out.push(conicFootXY(px, py, e, x, owner).r);
     else if (e.kind == "ellipse" || e.kind == "ellipseArc") {
       var c = pointVar(e.first), m = pointVar(needEntityPoint(e.second, owner));
       out.push(SketchEllipse.onEllipse(px, py, x[c], x[c + 1], x[m], x[m + 1], radius(eid, x, owner)).v);
@@ -314,7 +330,7 @@ class SketchEquations {
       var dx = x[e1] - x[e0], dy = x[e1 + 1] - x[e0 + 1];
       var cc = centerVar(circleId, owner);
       var signedDistance = crossXY(x[cc] - x[e0], x[cc + 1] - x[e0 + 1], dx, dy)
-        / Math.pow(dotXY(dx, dy, dx, dy), 0.5);
+        / Math.sqrt(dotXY(dx, dy, dx, dy));
       var storedSide = tangentSides.get(owner);
       var side:Float = storedSide == null ? (signedDistance < 0 ? -1 : 1) : storedSide;
       var round = entity(circleId, owner);
@@ -357,7 +373,7 @@ class SketchEquations {
         var dx = x[e1] - x[e0], dy = x[e1 + 1] - x[e0 + 1];
         var cc = centerVar(circleId, constraint.id);
         var signedDistance = crossXY(x[cc] - x[e0], x[cc + 1] - x[e0 + 1], dx, dy)
-          / Math.pow(dotXY(dx, dy, dx, dy), 0.5);
+          / Math.sqrt(dotXY(dx, dy, dx, dy));
         tangentSides.set(constraint.id, signedDistance < 0 ? -1 : 1);
       } else {
         var ca = centerVar(constraint.first, constraint.id), cb = centerVar(second, constraint.id);
@@ -379,7 +395,7 @@ class SketchEquations {
     var dd = dotXY(dx, dy, dx, dy);
     if (dd < 1e-12) throw layout.invalid("collapsed symmetry axis", [owner]);
     var midX = (x[a] + x[b]) / 2, midY = (x[a + 1] + x[b + 1]) / 2;
-    var length = Math.pow(dd, 0.5);
+    var length = Math.sqrt(dd);
     out.push(crossXY(midX - x[e0], midY - x[e0 + 1], dx, dy) / length);
     out.push(dotXY(x[b] - x[a], x[b + 1] - x[a + 1], dx, dy) / length);
   }
@@ -702,7 +718,11 @@ class SketchEquations {
 
   /** A spline's control points as coordinate lists, with where their variables start in the pose. */
   function splineControls(e:SketchEntity, x:Array<Float>, owner:String):SplineControls {
+    var count = e.controls.length;
     var xs:Array<Float> = [], ys:Array<Float> = [], vars:Array<Int> = [];
+    xs.reserve(count);
+    ys.reserve(count);
+    vars.reserve(count);
     for (id in e.controls) {
       var v = pointVar(id);
       xs.push(x[v]);
@@ -712,10 +732,10 @@ class SketchEquations {
     return new SplineControls(xs, ys, vars, e.degree);
   }
 
-  function splineFoot(p:Array<Float>, e:SketchEntity, x:Array<Float>, owner:String):SplineFoot {
+  function splineFootXY(px:Float, py:Float, e:SketchEntity, x:Array<Float>, owner:String):SplineFoot {
     var controls = splineControls(e, x, owner);
     var hint = splineHints.exists(owner) ? splineHints.get(owner) : -1.0;
-    var found = SketchSpline.foot(controls.xs, controls.ys, controls.degree, p[0], p[1], hint);
+    var found = SketchSpline.foot(controls.xs, controls.ys, controls.degree, px, py, hint);
     splineHints.set(owner, found.u);
     return found;
   }
@@ -733,8 +753,8 @@ class SketchEquations {
 
   /** The row of "point on spline": the signed distance has gradient n for the point and -N_i n for each control point near the foot. */
   function splineOnRow(w:SketchRowWriter, x:Array<Float>, pid:String, e:SketchEntity, owner:String):Void {
-    var p = point(pid, x), pv = pointVar(pid);
-    var found = splineFoot(p, e, x, owner), controls = splineControls(e, x, owner);
+    var pv = pointVar(pid);
+    var found = splineFootXY(x[pv], x[pv + 1], e, x, owner), controls = splineControls(e, x, owner);
     w.entry(0, pv, found.nx);
     w.entry(0, pv + 1, found.ny);
     for (j in 0...found.weights.length) {
@@ -744,30 +764,32 @@ class SketchEquations {
     }
   }
 
-  function conicFoot(p:Array<Float>, e:SketchEntity, x:Array<Float>, owner:String):ConicFoot {
-    var s = point(e.first, x),
-      pp = point(needEntityPoint(e.second, owner), x),
-      en = point(needEntityPoint(e.third, owner), x),
+  function conicFootXY(px:Float, py:Float, e:SketchEntity, x:Array<Float>, owner:String):ConicFoot {
+    var sv = pointVar(e.first),
+      pv = pointVar(needEntityPoint(e.second, owner)),
+      ev = pointVar(needEntityPoint(e.third, owner)),
       rho = radius(e.id, x, owner);
     var hint = conicHints.exists(owner) ? conicHints.get(owner) : -1.0;
-    var found = SketchConic.foot(s[0], s[1], pp[0], pp[1], en[0], en[1], rho, p[0], p[1], hint);
+    var found = SketchConic.foot(x[sv], x[sv + 1], x[pv], x[pv + 1], x[ev], x[ev + 1], rho, px, py, hint);
     conicHints.set(owner, found.u);
     return found;
   }
 
   /** The row of "point on conic": the gradient of the signed distance over the point, the three control points and rho. */
   function conicOnRow(w:SketchRowWriter, x:Array<Float>, pid:String, e:SketchEntity, owner:String):Void {
-    var p = point(pid, x), found = conicFoot(p, e, x, owner);
-    var variables = [
-      pointVar(pid),
-      pointVar(e.first),
-      pointVar(needEntityPoint(e.second, owner)),
-      pointVar(needEntityPoint(e.third, owner))
-    ];
-    for (index in 0...variables.length) {
-      w.entry(0, variables[index], found.g[2 * index]);
-      w.entry(0, variables[index] + 1, found.g[2 * index + 1]);
-    }
+    var pVar = pointVar(pid);
+    var found = conicFootXY(x[pVar], x[pVar + 1], e, x, owner);
+    var sv = pointVar(e.first);
+    var qv = pointVar(needEntityPoint(e.second, owner));
+    var ev = pointVar(needEntityPoint(e.third, owner));
+    w.entry(0, pVar, found.g[0]);
+    w.entry(0, pVar + 1, found.g[1]);
+    w.entry(0, sv, found.g[2]);
+    w.entry(0, sv + 1, found.g[3]);
+    w.entry(0, qv, found.g[4]);
+    w.entry(0, qv + 1, found.g[5]);
+    w.entry(0, ev, found.g[6]);
+    w.entry(0, ev + 1, found.g[7]);
     w.entry(0, radiusVar(e.id), found.g[8]);
   }
 
@@ -923,7 +945,7 @@ class SketchEquations {
 
   static inline function distXY(ax:Float, ay:Float, bx:Float, by:Float):Float {
     var dx = ax - bx, dy = ay - by;
-    return Math.pow(dx * dx + dy * dy, 0.5);
+    return Math.sqrt(dx * dx + dy * dy);
   }
   static inline function dotXY(ax:Float, ay:Float, bx:Float, by:Float):Float return ax * bx + ay * by;
   static inline function crossXY(ax:Float, ay:Float, bx:Float, by:Float):Float return ax * by - ay * bx;

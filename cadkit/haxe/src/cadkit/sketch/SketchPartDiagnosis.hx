@@ -18,17 +18,29 @@ class SketchPartDiagnosis {
     this.solver = solver;
   }
 
+  /** Local Jacobian rows of `part` at `at`, reused across `diagnose` and `freeVariables` when the pose is the same. */
+  public function localRows(at:Array<Float>, part:SketchPart, rowCount:Int):Array<SketchSparseRow> {
+    var rowData = solver.rows(at, part, rowCount);
+    var local:Array<SketchSparseRow> = [];
+    local.reserve(rowData.length);
+    for (row in rowData) local.push(partition.localEntries(row, part));
+    return local;
+  }
+
   /**
 		Diagnoses a part with its Jacobian taken at `at` (the solution, or a
 		witness pose) and feasibility judged from `set`, the residuals at the
 		solution; rows count as satisfied within ten times the solve tolerance.
 	*/
   public function diagnose(at:Array<Float>, part:SketchPart, set:SketchResidualSet,
-      ?rows:RowStructure):DiagnosisReport {
-    var local = [for (row in solver.rows(at, part, set.values.length)) partition.localEntries(row, part)];
+      ?rows:RowStructure, ?precomputed:Array<SketchSparseRow>):DiagnosisReport {
+    var local = precomputed != null ? precomputed : localRows(at, part, set.values.length);
     var satisfiedWithin = layout.solveTolerance * 10;
-    return ConstraintDiagnosis.diagnoseSparse(local, part.variables.length, set.owners,
-      [for (value in set.values) value / satisfiedWithin], layout.sketch.settings.rankTolerance, null, rows);
+    var scaled:Array<Float> = [];
+    scaled.reserve(set.values.length);
+    for (value in set.values) scaled.push(value / satisfiedWithin);
+    return ConstraintDiagnosis.diagnoseSparse(local, part.variables.length, set.owners, scaled,
+      layout.sketch.settings.rankTolerance, null, rows);
   }
 
   /**
@@ -36,8 +48,8 @@ class SketchPartDiagnosis {
 		`ConstraintDiagnosis.freedom`): what still moves the part's geometry.
 	*/
   public function freeVariables(at:Array<Float>, part:SketchPart, set:SketchResidualSet,
-      ?rows:RowStructure):Array<Int> {
-    var local = [for (row in solver.rows(at, part, set.values.length)) partition.localEntries(row, part)];
+      ?rows:RowStructure, ?precomputed:Array<SketchSparseRow>):Array<Int> {
+    var local = precomputed != null ? precomputed : localRows(at, part, set.values.length);
     var freedom = ConstraintDiagnosis.freedom(local, part.variables.length, layout.sketch.settings.rankTolerance, rows);
     return [for (index in 0...part.variables.length) if (freedom[index] > ConstraintDiagnosis.FREE_TOLERANCE)
       part.variables[index]];

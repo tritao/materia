@@ -3,6 +3,7 @@ package cadkit.sketch;
 import cadkit.modeling.Plane;
 import cadkit.sketch.SketchSolver;
 import spatialkit.LengthUnit;
+import std.collections.HashMap;
 
 /** Authored constraint system. Successful solutions are snapshots and never mutate this model. */
 class ConstrainedSketch {
@@ -15,7 +16,7 @@ class ConstrainedSketch {
   private final patternValues:Array<SketchPattern> = [];
   private var committed:Null<SolvedSketch>;
   /** Every point, entity and constraint id in use, so an id is checked and a sketch copied in time linear in its size. */
-  private final usedIds:Map<String, Bool>;
+  private final usedIds:HashMap<String, Bool>;
 
   public function new(?plane:Plane, units:String = "mm", ?settings:SolverSettings) {
     if (LengthUnit.tryMillimetresPerUnit(units) == null)
@@ -27,7 +28,7 @@ class ConstrainedSketch {
     entityValues = [];
     constraintValues = [];
     committed = null;
-    usedIds = new Map();
+    usedIds = new HashMap();
   }
 
   public function patterns():Array<SketchPattern> return patternValues.copy();
@@ -82,6 +83,11 @@ class ConstrainedSketch {
   /** An independent copy. The ids were checked when they were added, so copying them again needs no checks. */
   public function copy():ConstrainedSketch {
     var result = new ConstrainedSketch(plane, units, settings);
+    result.pointValues.reserve(pointValues.length);
+    result.entityValues.reserve(entityValues.length);
+    result.constraintValues.reserve(constraintValues.length);
+    result.patternValues.reserve(patternValues.length);
+    result.usedIds.reserve(pointValues.length + entityValues.length + constraintValues.length + patternValues.length);
     for (point in pointValues)
       result.pointValues.push(point);
     for (entity in entityValues)
@@ -97,6 +103,11 @@ class ConstrainedSketch {
   /** The same sketch on another plane (its coordinates are unchanged: they are measured in the plane). */
   public function withPlane(next:Plane):ConstrainedSketch {
     var result = new ConstrainedSketch(next, units, settings);
+    result.pointValues.reserve(pointValues.length);
+    result.entityValues.reserve(entityValues.length);
+    result.constraintValues.reserve(constraintValues.length);
+    result.patternValues.reserve(patternValues.length);
+    result.usedIds.reserve(pointValues.length + entityValues.length + constraintValues.length + patternValues.length);
     for (point in pointValues)
       result.pointValues.push(point);
     for (entity in entityValues)
@@ -207,7 +218,7 @@ class ConstrainedSketch {
   private function signatureOf(solved:SolvedSketch):Null<Map<String, Float>> {
     var coordinates = new Map<String, Array<Float>>();
     for (point in pointValues) {
-      var resolved = solved.tryPoint(point.id);
+      var resolved = solved.tryViewPoint(point.id);
       if (resolved != null) coordinates.set(point.id, resolved);
     }
     var radii = new Map<String, Float>();
