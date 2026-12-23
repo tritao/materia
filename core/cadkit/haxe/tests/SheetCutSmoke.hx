@@ -74,7 +74,7 @@ class SheetCutSmoke {
     throw "missing test wall surface";
   }
   static function names(cut:SheetCutFeature):String {
-    var result = SheetMetalSmoke.shapeOf(cut).elementNames(CadKit.ShapeKind.Face);
+    var result = SheetMetalSmoke.shapeOf(cut).elementNames(CadKit.ShapeKind.Face).copy();
     std.Comparison.sort(result);
     return result.join("|");
   }

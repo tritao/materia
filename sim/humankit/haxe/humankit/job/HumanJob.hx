@@ -2,6 +2,7 @@ package humankit.job;
 
 import humankit.HumanBody;
 import humankit.action.HumanAction;
+import std.collections.ReadonlyArray;
 
 /** Ordered actions for one body. A failed action stops the job. */
 class HumanJob {
@@ -28,8 +29,8 @@ class HumanJob {
 
   public function currentIndex():Int return index;
 
-  /** Read-only copy of the ordered actions, for physics bindings. */
-  public function orderedActions():Array<HumanAction> return actions.copy();
+  /** Read-only view of the ordered actions, for physics bindings. */
+  public function orderedActions():ReadonlyArray<HumanAction> return actions;
 
   public function currentAction():Null<HumanAction> return index < actions.length ? actions[index] : null;
 

@@ -2,6 +2,7 @@ package nativekit.scene.gizmo;
 
 import nativekit.scene.gizmo.TranslationHandle;
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 
 /** Frozen axis rings. Perspective logical pixels; no scene, source or UI ownership. */
 class RotationGizmo {
@@ -36,7 +37,7 @@ class RotationGizmo {
       if (valid) geometry.push(new RotationShape(handle, points));
     }
   }
-  public function shapes():Array<RotationShape> return geometry.copy();
+  public function shapes():ReadonlyArray<RotationShape> return geometry;
   public function pick(x:Float, y:Float):Null<TranslationHandle> {
     if (!camera.contains(x, y)) return null;
     var best:Null<TranslationHandle> = null, distance = 8.0;

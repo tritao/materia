@@ -1,5 +1,7 @@
 package cadkit.sketch;
 
+import std.collections.ReadonlyArray;
+
 /**
   Persistent membership of a linked pattern. Members are entity IDs in instance
   order, starting with the seed. Links are the constraint IDs for each subsequent
@@ -14,14 +16,15 @@ class SketchPattern {
   // Optional ownership of a generated pivot, or a step vector with its two dimensions.
   // Older documents do not distinguish generated helpers from user geometry.
   final helperIds:Array<String>;
-  public var helpers(get, never):Array<String>;
-  function get_helpers():Array<String> return helperIds.copy();
-  public var members(get, never):Array<String>;
-  public var links(get, never):Array<String>;
-  function get_members():Array<String> return memberIds.copy();
-  function get_links():Array<String> return linkIds.copy();
+  public var helpers(get, never):ReadonlyArray<String>;
+  function get_helpers():ReadonlyArray<String> return helperIds;
+  public var members(get, never):ReadonlyArray<String>;
+  public var links(get, never):ReadonlyArray<String>;
+  function get_members():ReadonlyArray<String> return memberIds;
+  function get_links():ReadonlyArray<String> return linkIds;
 
-  public function new(id:String, count:Int, members:Array<String>, links:Array<String>, ?helpers:Array<String>) {
+  public function new(id:String, count:Int, members:ReadonlyArray<String>, links:ReadonlyArray<String>,
+      ?helpers:ReadonlyArray<String>) {
     if (count < 2 || links.length < count - 1 || links.length % (count - 1) != 0 || members.length % count != 0)
       throw new PatternError('Invalid membership for pattern $id');
     this.id = id;

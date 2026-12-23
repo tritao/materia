@@ -2,6 +2,7 @@ package cadkit.parametric;
 
 import cadkit.parametric.DefinitionInput;
 import std.Observable;
+import std.collections.ReadonlyArray;
 
 class Definition implements Observable {
   public static inline var SubgraphRecipe:String = "cadkit.subgraph";
@@ -56,7 +57,7 @@ class Definition implements Observable {
     return result;
   }
 
-  public function inputs():Array<DefinitionInput> return orderedInputs.copy();
+  public function inputs():ReadonlyArray<DefinitionInput> return orderedInputs;
 
   public function output(name:String):DefinitionOutput {
     var result = outputsByName.get(name);
@@ -64,7 +65,7 @@ class Definition implements Observable {
     return result;
   }
 
-  public function outputs():Array<DefinitionOutput> return orderedOutputs.copy();
+  public function outputs():ReadonlyArray<DefinitionOutput> return orderedOutputs;
 
   public function property(name:String):Null<TypedProperty> return propertyValues.get(name);
 

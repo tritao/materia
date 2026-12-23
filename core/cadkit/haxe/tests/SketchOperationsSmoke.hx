@@ -334,9 +334,7 @@ class SketchOperationsSmoke {
     multi.selection.selectEntity(pattern.members[4]);
     check(!multi.deleteSelected() && multi.sketch().patterns()[0].members.length == 8,
       "individual deletion cannot break a pattern");
-    var exposed = pattern.members;
-    exposed.pop();
-    check(pattern.members.length == 8, "snapshots own immutable membership");
+    check(pattern.members.length == 8, "a refused deletion leaves an earlier snapshot whole");
 
     // Three copies of the rectangle's first side, 6 apart along x.
     var editor = rectangle();

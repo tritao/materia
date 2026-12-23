@@ -673,9 +673,9 @@ private class ConstrainedSketchCodec extends SolidCodec {
       patterns: [for (p in sketch.patterns()) {
         id: p.id,
         count: p.count,
-        members: p.members,
-        links: p.links,
-        helpers: p.helpers
+        members: p.members.copy(),
+        links: p.links.copy(),
+        helpers: p.helpers.copy()
       }],
       externals: externalRecords
     };

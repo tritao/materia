@@ -2,18 +2,18 @@ package collisionkit;
 
 import spatialkit.Transform3;
 
-private typedef DescriptionPairMargin = {
-  var first:Int;
-  var second:Int;
-  var air:Float;
-  var contact:Float;
+private struct DescriptionPairMargin {
+  public final first:Int;
+  public final second:Int;
+  public final air:Float;
+  public final contact:Float;
 }
 
-private typedef HeldMarginBase = {
-  var body:Int;
-  var first:Int;
-  var second:Int;
-  var authored:Null<DescriptionPairMargin>;
+private struct HeldMarginBase {
+  public final body:Int;
+  public final first:Int;
+  public final second:Int;
+  public final authored:Null<DescriptionPairMargin>;
 }
 
 /**
@@ -80,12 +80,10 @@ class CollisionDescription {
     for (base in other.heldMarginBases) {
       var a = objectIds[base.first], b = objectIds[base.second], original = base.authored;
       heldMarginBases.set(pairKey(a, b),
-        {
-          body: bodyIds[base.body],
-          first: a,
-          second: b,
-          authored: original == null ? null : {first: a, second: b, air: original.air, contact: original.contact}
-        });
+        new HeldMarginBase(body: bodyIds[base.body],
+        first: a,
+        second: b,
+        authored: original == null ? null : original with {first: a, second: b}));
     }
     for (assumption in other.assumptions) note(assumption);
   }
@@ -238,7 +236,7 @@ class CollisionDescription {
     for (i in 0...objects.length) if (objects[i].body == body) for (j in contactIds.keys()) {
       if (margin != null) {
         var key = pairKey(i, j);
-        heldMarginBases.set(key, {body: body, first: i, second: j, authored: objectMargins.get(key)});
+        heldMarginBases.set(key, new HeldMarginBase(body, i, j, objectMargins.get(key)));
         setObjectMargins(i, j, margin, margin);
       }
       setObjectRule(i, j, contactRule, contactReason);
@@ -265,12 +263,10 @@ class CollisionDescription {
     var key = pairKey(a, b);
     var previous = objectMargins.get(key);
     objectMargins.set(key,
-      {
-        first: a,
-        second: b,
-        air: air == null ? (previous == null ? -1.0 : previous.air) : air,
-        contact: contact == null ? (air == null ? (previous == null ? -1.0 : previous.contact) : air) : contact
-      });
+      new DescriptionPairMargin(first: a,
+      second: b,
+      air: air == null ? (previous == null ? -1.0 : previous.air) : air,
+      contact: contact == null ? (air == null ? (previous == null ? -1.0 : previous.contact) : air) : contact));
   }
 
   /** Restore only this described pair's sparse margins, without rewriting the class table. */
@@ -308,7 +304,7 @@ class CollisionDescription {
     var previous = pairMargins.get(key);
     var normal = air == null ? (previous == null ? defaultMargin : previous.air) : air;
     var process = contact == null ? (air != null ? air : previous == null ? defaultMargin : previous.contact) : contact;
-    pairMargins.set(key, {first: g, second: h, air: normal, contact: process});
+    pairMargins.set(key, new DescriptionPairMargin(g, h, normal, process));
     airTable = null;
     contactTable = null;
   }

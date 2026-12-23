@@ -6,6 +6,7 @@ import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchGeometry;
 import cadkit.sketch.SketchIntersection;
 import cadkit.sketch.SketchPoint;
+import std.collections.ReadonlyArray;
 
 /**
 	the native sketch geometry as Haxe sees it. The geometry
@@ -94,7 +95,7 @@ class SketchGeometrySmoke {
     return value;
   }
 
-  static function find(hits:Array<SketchIntersection>, first:String, second:String):SketchIntersection {
+  static function find(hits:ReadonlyArray<SketchIntersection>, first:String, second:String):SketchIntersection {
     for (hit in hits)
       if (hit.first == first && hit.second == second)
         return hit;

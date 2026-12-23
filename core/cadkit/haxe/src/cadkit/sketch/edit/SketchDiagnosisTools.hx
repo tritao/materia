@@ -2,6 +2,7 @@ package cadkit.sketch.edit;
 
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchSolveError;
+import std.collections.ReadonlyArray;
 
 /**
 	working with what the solver reports. The constraints at fault can be selected; each way of removing a
@@ -10,12 +11,12 @@ import cadkit.sketch.SketchSolveError;
 */
 class SketchDiagnosisTools {
   /** The constraints the solver blames (in conflict, or redundant), visible ones only. */
-  public static function culprits(editor:SketchEditor):Array<String> {
+  public static function culprits(editor:SketchEditor):ReadonlyArray<String> {
     var diagnostic = editor.diagnostic();
     if (diagnostic == null || (diagnostic.status != "conflicting" && diagnostic.status != "redundant"
       && diagnostic.status != "nonconvergent"))
       return [];
-    return diagnostic.constraintIds.copy();
+    return diagnostic.constraintIds;
   }
 
   /** Selects the culprits (and nothing else); false when there are none. */

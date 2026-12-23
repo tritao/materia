@@ -1,5 +1,7 @@
 package cadkit.sheetmetal;
 
+import std.collections.ReadonlyArray;
+
 /** A permanent connection between two nominal straight wall seams, with angle in radians. */
 class Bend {
   public final id:Int;
@@ -17,7 +19,7 @@ class Bend {
       edgeB:BendAttachment,
       angle:Float,
       radius:Float,
-      ?cuts:Array<BendCut>) {
+      ?cuts:ReadonlyArray<BendCut>) {
     this.id = id;
     this.wallA = wallA;
     this.edgeA = edgeA;
@@ -27,8 +29,8 @@ class Bend {
     this.radius = radius;
     this.cuts = cuts == null ? [] : cuts.copy();
   }
-  public function cutTools():Array<BendCut> {
-    return cuts.copy();
+  public function cutTools():ReadonlyArray<BendCut> {
+    return cuts;
   }
   public function hasCuts():Bool {
     return cuts.length > 0;

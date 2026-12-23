@@ -4,6 +4,7 @@ import CadKit;
 import cadkit.ElementNames;
 import cadkit.Shape;
 import cadkit.parametric.TopologyResolution.ResolutionMethod;
+import std.collections.ReadonlyArray;
 
 /**
 	One conservative resolution policy shared by features, references, and editor adapters (plans/TOPOLOGICAL_NAMING.md,
@@ -72,7 +73,8 @@ class TopologyResolver {
 		confirm falls back; named candidates the geometry cannot separate are ambiguous.
 	*/
   static function byName(reference:String,
-      names:Array<String>, geometry:Null<Int->Float>, ?aliases:Array<Array<String>>):Null<TopologyResolution> {
+      names:ReadonlyArray<String>, geometry:Null<Int->Float>,
+      ?aliases:ReadonlyArray<ReadonlyArray<String>>):Null<TopologyResolution> {
     var matches = ElementNames.match(reference, names);
     var exact:Array<Int> = [], weak:Array<Int> = [], relative:Array<Int> = [];
     for (index in 0...matches.length) {

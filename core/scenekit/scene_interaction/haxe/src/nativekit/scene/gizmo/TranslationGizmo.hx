@@ -2,6 +2,7 @@ package nativekit.scene.gizmo;
 
 import nativekit.scene.gizmo.TranslationHandle;
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 
 private typedef WorldPrimitive = {
   final handle:TranslationHandle;
@@ -70,7 +71,7 @@ class TranslationGizmo {
     }
     return out;
   }
-  public function shapes():Array<TranslationShape> return geometry.copy();
+  public function shapes():ReadonlyArray<TranslationShape> return geometry;
   /** Follow a proposal while retaining pointer-down size, visible handles and camera. */
   public function translatedShapes(delta:Vec3):Array<TranslationShape> {
     if (!delta.isFinite()) throw "Invalid translation displacement";

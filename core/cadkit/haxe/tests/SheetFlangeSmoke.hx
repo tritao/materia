@@ -94,7 +94,7 @@ class SheetFlangeSmoke {
     return result;
   }
   static function names(feature:SheetFeature):String {
-    var result = SheetMetalSmoke.shapeOf(feature).elementNames(CadKit.ShapeKind.Face);
+    var result = SheetMetalSmoke.shapeOf(feature).elementNames(CadKit.ShapeKind.Face).copy();
     std.Comparison.sort(result);
     return result.join("\n");
   }

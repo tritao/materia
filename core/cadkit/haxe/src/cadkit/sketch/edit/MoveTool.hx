@@ -1,5 +1,7 @@
 package cadkit.sketch.edit;
 
+import std.collections.ReadonlyArray;
+
 /** Pull a point or the two ends of a construction line. Shift relocates fixed anchors. */
 class MoveTool implements SketchTool {
   var move:Null<SketchMove>;
@@ -17,7 +19,7 @@ class MoveTool implements SketchTool {
     final solved = editor.solution();
     if (hit == null || solved == null) return;
     final sketch = editor.peek();
-    var ids = [hit.id];
+    var ids:ReadonlyArray<String> = [hit.id];
     if (hit.kind != "point") {
       final edge = sketch.entities().find(e -> e.id == hit.id);
       if (edge == null || !edge.construction || edge.kind != "line") {

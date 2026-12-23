@@ -1,6 +1,7 @@
 package cadkit.sketch;
 
 import CadKit;
+import std.collections.ReadonlyArray;
 
 /**
 	The solved curves of one sketch, held natively. Upload once after a
@@ -132,9 +133,9 @@ class SketchGeometry implements std.Disposable {
   }
 
   /** Every meeting of two entities, ordered by the entities' positions in the sketch. */
-  public function intersections():Array<SketchIntersection> {
+  public function intersections():ReadonlyArray<SketchIntersection> {
     if (hits != null)
-      return hits.copy();
+      return hits;
     var bytes = CadKit.sketchCopyIntersectionsBytesChecked(native.borrow());
     var result:Array<SketchIntersection> = [];
     for (index in 0...(bytes.length / BYTES_PER_HIT).toInt()) {
@@ -144,7 +145,7 @@ class SketchGeometry implements std.Disposable {
         bytes.getDouble(at + 16), bytes.getDouble(at + 24), bytes.getDouble(at + 32), bytes.getInt32(at + 40) != 0));
     }
     hits = result;
-    return result.copy();
+    return result;
   }
 
   /**
@@ -152,9 +153,9 @@ class SketchGeometry implements std.Disposable {
 		`SketchRegionNames`). Found once and kept. Curves that cross or overlap split each other, so overlapping shapes give
 		several regions; curves that enclose nothing give none.
 	*/
-  public function regions():Array<SketchRegion> {
+  public function regions():ReadonlyArray<SketchRegion> {
     if (regionList != null)
-      return regionList.copy();
+      return regionList;
     var regionBytes = CadKit.sketchCopyRegionsBytesChecked(native.borrow());
     var pieceBytes = CadKit.sketchCopyRegionPiecesBytesChecked(native.borrow());
     var result:Array<SketchRegion> = [];
@@ -177,7 +178,7 @@ class SketchGeometry implements std.Disposable {
     }
     SketchRegionNames.assign(result);
     regionList = result;
-    return result.copy();
+    return result;
   }
 
   /**

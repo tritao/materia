@@ -2,6 +2,7 @@ package cadkit.parametric;
 
 import cadkit.parametric.InstanceElement;
 import cadkit.parametric.LevelElement;
+import std.collections.ReadonlyArray;
 
 /** Reverse dependency index shared by document invalidation paths. */
 class DependencyIndex {
@@ -50,10 +51,10 @@ class DependencyIndex {
     }
   }
 
-  public function dependents(source:DependencyNode):Array<DependencyNode> {
+  public function dependents(source:DependencyNode):ReadonlyArray<DependencyNode> {
     var result = reverse.get(key(source));
     if (result == null) return [];
-    if (result.length == 1) return result.copy();
+    if (result.length == 1) return result;
     // A datum can drive thousands of features. Deduplicate only the queried
     // adjacency lists in insertion order, without quadratic scans during build.
     final seen = new Map<String, Bool>();

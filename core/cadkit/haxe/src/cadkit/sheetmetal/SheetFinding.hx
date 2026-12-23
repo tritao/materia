@@ -1,6 +1,7 @@
 package cadkit.sheetmetal;
 
 import spatialkit.Vec2;
+import std.collections.ReadonlyArray;
 
 /** One named finding keeps the measured rule and its exact geometry together. */
 class SheetFinding {
@@ -39,8 +40,8 @@ class SheetFinding {
         "sheet.process-limit";
     };
   }
-  public function geometry():Array<SheetCheckGeometry> {
-    return geometryData.copy();
+  public function geometry():ReadonlyArray<SheetCheckGeometry> {
+    return geometryData;
   }
 }
 

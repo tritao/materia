@@ -1,5 +1,7 @@
 package nativekit.scene.gizmo;
 
+import std.collections.ReadonlyArray;
+
 /** Owned axis shaft or center pad; drawing and picking use the same points. */
 class ScaleShape {
   public final handle:ScaleHandle;
@@ -12,6 +14,6 @@ class ScaleShape {
     label = ScaleGizmo.label(handle);
     vertices = points.copy();
   }
-  public function points():Array<GizmoPoint> return vertices.copy();
+  public function points():ReadonlyArray<GizmoPoint> return vertices;
   public function distance(x:Float, y:Float):Null<Float> return GizmoShapeHit.distance(vertices, x, y);
 }

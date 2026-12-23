@@ -99,9 +99,6 @@ class SheetFlatPatternSmoke {
     near(pattern.regions()[0].loops().length, 2, "cross-bend cut becomes one exact blank hole");
     near(pattern.bends()[0].lines().length, 2, "fold marking avoids the cut hole");
     near(pattern.bends()[0].length(), 96, "effective material bend length");
-    var marker = pattern.bends()[0].lines();
-    marker.pop();
-    near(pattern.bends()[0].lines().length, 2, "pattern owns marker arrays");
     var ring = new WallOutline([Segment.arc(new Vec2(0, 0), 5, 0, 2 * Math.PI)],
       [[Segment.arc(new Vec2(0, 0), 4, 0, -2 * Math.PI)]]);
     var innerRing = new WallOutline([Segment.arc(new Vec2(0, 0), 2, 0, 2 * Math.PI)],
@@ -149,10 +146,6 @@ class SheetFlatPatternSmoke {
     near(diagonalBounds.maxX - diagonalBounds.minX, 30 / Math.sqrt(2), "arbitrary grain blank width");
     near(diagonalBounds.maxY - diagonalBounds.minY, 30 / Math.sqrt(2), "arbitrary grain blank height");
     near(diagonalPattern.plane.xDirection.x, -1 / Math.sqrt(2), "exported plane follows diagonal rolling axis");
-    var isolatedDomains = pattern.domains();
-    var domainCount = isolatedDomains.length;
-    isolatedDomains.pop();
-    near(pattern.domains().length, domainCount, "pattern owns mapped domain arrays");
     loaded.close();
     document.close();
     return checks;

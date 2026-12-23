@@ -1,19 +1,19 @@
 package cadkit.sheetmetal.process;
 
 /** Predicted dimensions are mm, angles radians and force kN. Radii refer to the inner surface. */
-typedef BendProcessResult = {
-  final innerRadius:Float;
-  final loadedRadius:Float;
-  final targetAngle:Float;
-  final loadedAngle:Float;
-  final overbend:Float;
-  final depth:Float;
-  final analyticDepth:Float;
-  final depthOffset:Float;
+struct BendProcessResult {
+  public final innerRadius:Float;
+  public final loadedRadius:Float;
+  public final targetAngle:Float;
+  public final loadedAngle:Float;
+  public final overbend:Float;
+  public final depth:Float;
+  public final analyticDepth:Float;
+  public final depthOffset:Float;
   /** A radius/depth measurement applied; force and flange minimum remain assumed. */
-  final calibrated:Bool;
-  final force:Float;
-  final minimumFlange:Float;
-  final radiusBend:Bool;
-  final recommendedOpening:Bool;
+  public final calibrated:Bool;
+  public final force:Float;
+  public final minimumFlange:Float;
+  public final radiusBend:Bool;
+  public final recommendedOpening:Bool;
 }

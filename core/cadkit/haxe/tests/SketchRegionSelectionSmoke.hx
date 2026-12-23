@@ -6,6 +6,7 @@ import cadkit.parametric.features.ExtrudeFeature;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchBuilder;
 import cadkit.sketch.SketchRegion;
+import std.collections.ReadonlyArray;
 
 /**
 	a feature that takes chosen regions of a sketch, so curves may overlap. The choice is an
@@ -37,7 +38,7 @@ class SketchRegionSelectionSmoke {
     return document.result().volume();
   }
 
-  static function names(regions:Array<SketchRegion>, filledOnly:Bool, lensOnly:Bool):Array<String> {
+  static function names(regions:ReadonlyArray<SketchRegion>, filledOnly:Bool, lensOnly:Bool):Array<String> {
     var result:Array<String> = [];
     for (region in regions)
       if ((!filledOnly || region.filled()) && (!lensOnly || !region.filled()))

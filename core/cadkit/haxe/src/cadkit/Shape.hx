@@ -4,6 +4,7 @@ import CadKit;
 import cadkit.Geometry;
 import cadkit.threads.ThreadedFace;
 import cadkit.threads.Threads;
+import std.collections.ReadonlyArray;
 
 /** Owning, headless CAD shape façade for Haxeon applications. */
 class Shape implements std.Disposable {
@@ -21,8 +22,8 @@ class Shape implements std.Disposable {
   private var edgeNames:Null<Array<String>>;
   private var vertexNames:Null<Array<String>>;
   private var solidNames:Null<Array<String>>;
-  private var faceAliases:Null<Array<Array<String>>>;
-  private var solidAliases:Null<Array<Array<String>>>;
+  private var faceAliases:Null<Array<ReadonlyArray<String>>>;
+  private var solidAliases:Null<Array<ReadonlyArray<String>>>;
 
   @:allow(cadkit.modeling.Part) private function new(native:CadKit.OwnedShapeHandle) {
     this.native = native;
@@ -259,7 +260,7 @@ class Shape implements std.Disposable {
 		The topological names of this shape's faces, edges or vertices, indexed like `subshape(kind, index)`
 		(plans/TOPOLOGICAL_NAMING.md). Names are opaque text that survives parametric edits.
 	**/
-  public function elementNames(kind:CadKit.ShapeKind):Array<String> {
+  public function elementNames(kind:CadKit.ShapeKind):ReadonlyArray<String> {
     var cached = kind == CadKit.ShapeKind.Face ? faceNames : kind == CadKit.ShapeKind.Edge
       ? edgeNames : kind == CadKit.ShapeKind.Vertex ? vertexNames : kind == CadKit.ShapeKind.Solid ? solidNames : null;
     if (cached == null) {
@@ -274,7 +275,7 @@ class Shape implements std.Disposable {
       else if (kind == CadKit.ShapeKind.Vertex) vertexNames = cached;
       else if (kind == CadKit.ShapeKind.Solid) solidNames = cached;
     }
-    return cached.copy();
+    return cached;
   }
 
   public function elementName(kind:CadKit.ShapeKind, index:Int):String {
@@ -287,15 +288,14 @@ class Shape implements std.Disposable {
 		Other names each face or solid also answers to, indexed like `elementNames`: a merge keeps the smallest name
 		and the others as aliases. Edges and vertices have none.
 	**/
-  public function elementAliases(kind:CadKit.ShapeKind):Array<Array<String>> {
+  public function elementAliases(kind:CadKit.ShapeKind):ReadonlyArray<ReadonlyArray<String>> {
     var cached = kind == CadKit.ShapeKind.Face ? faceAliases : kind == CadKit.ShapeKind.Solid ? solidAliases : null;
     if (cached == null) {
-      var loaded = readAliases(kind);
-      if (kind == CadKit.ShapeKind.Face) faceAliases = loaded;
-      else if (kind == CadKit.ShapeKind.Solid) solidAliases = loaded;
-      return [for (aliases in loaded) aliases.copy()];
+      cached = [for (names in readAliases(kind)) names];
+      if (kind == CadKit.ShapeKind.Face) faceAliases = cached;
+      else if (kind == CadKit.ShapeKind.Solid) solidAliases = cached;
     }
-    return [for (aliases in cached) aliases.copy()];
+    return cached;
   }
 
   function readAliases(kind:CadKit.ShapeKind):Array<Array<String>> {

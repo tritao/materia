@@ -97,7 +97,7 @@ class SketchArrays {
     var anchor = first.third ?? throw "missing pattern anchor";
     var step = first.value;
     if (first.kind == "rotated") step = respaced(step, p.count, count);
-    var members = p.members, links = p.links;
+    var members = p.members.copy(), links = p.links.copy();
     var removed = members.splice(p.width() * count, members.length);
     var discarded = links.splice(p.stride() * (count - 1), links.length);
     var points:Array<String> = [];

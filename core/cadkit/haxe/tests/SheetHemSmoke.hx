@@ -77,7 +77,7 @@ class SheetHemSmoke {
     throw "missing hem test side";
   }
   static function names(feature:SheetHemFeature):String {
-    var result = SheetMetalSmoke.shapeOf(feature).elementNames(CadKit.ShapeKind.Face);
+    var result = SheetMetalSmoke.shapeOf(feature).elementNames(CadKit.ShapeKind.Face).copy();
     std.Comparison.sort(result);
     return result.join("|");
   }

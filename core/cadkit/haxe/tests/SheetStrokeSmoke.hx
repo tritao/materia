@@ -31,20 +31,11 @@ class SheetStrokeSmoke {
   }
   static function altered(p:BendProcessResult, target:Float, loaded:Float, inner:Float,
       loadedRadius:Float):BendProcessResult {
-    return {
+    return p with {
       innerRadius: inner,
       loadedRadius: loadedRadius,
       targetAngle: target,
-      loadedAngle: loaded,
-      overbend: p.overbend,
-      depth: p.depth,
-      analyticDepth: p.analyticDepth,
-      depthOffset: p.depthOffset,
-      calibrated: p.calibrated,
-      force: p.force,
-      minimumFlange: p.minimumFlange,
-      radiusBend: p.radiusBend,
-      recommendedOpening: p.recommendedOpening
+      loadedAngle: loaded
     };
   }
   public static function run():Int {

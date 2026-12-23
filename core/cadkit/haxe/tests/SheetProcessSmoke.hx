@@ -179,9 +179,6 @@ class SheetProcessSmoke {
     var table = new CalibrationTable(rows);
     rows.pop();
     check(table.entries().length == 1, "calibration owns its input array");
-    var exposed = table.entries();
-    exposed.pop();
-    check(table.entries().length == 1, "calibration isolates returned arrays");
     check(table.find("lot-a", 1.5, calibratedTools, 1) == entry, "lower band endpoint included");
     check(table.find("lot-a", 1.5, calibratedTools, 2) == null, "upper band endpoint excluded");
     check(table.find("lot-a", 1.5, calibratedTools, -1.5) == entry, "calibration bands use bend magnitude");

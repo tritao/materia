@@ -45,7 +45,7 @@ class TimelineModel {
         if (next == null) break;
         owner = next;
       }
-      result.push({index: index, name: names[index], creator: creator, owner: owner});
+      result.push(new FaceOrigin(index:, name: names[index], creator:, owner:));
     }
     return result;
   }
@@ -141,9 +141,9 @@ class TimelineModel {
 }
 
 /** The original maker and the operation that used it on the displayed solid. */
-typedef FaceOrigin = {
-  final index:Int;
-  final name:String;
-  final creator:Int;
-  final owner:Int;
+struct FaceOrigin {
+  public final index:Int;
+  public final name:String;
+  public final creator:Int;
+  public final owner:Int;
 }

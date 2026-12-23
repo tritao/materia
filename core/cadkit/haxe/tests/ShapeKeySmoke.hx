@@ -559,12 +559,8 @@ class ShapeKeySmoke {
   static function sameProps(a:PhysicalProperties,
       b:PhysicalProperties):Bool return hex(a.toBytes()) == hex(b.toBytes());
 
-  static function queryStats(name:String):{hits:Int, misses:Int, verified:Int, seconds:Float} {
-    var q = OpCache.snapshot().queries.get(name);
-    return q == null ? {
-      hits: 0, misses: 0, verified: 0, seconds: 0.0
-    }
-      : q;
+  static function queryStats(name:String):cadkit.cache.OpCache.OpQuery {
+    return OpCache.snapshot().queries.get(name) ?? new cadkit.cache.OpCache.OpQuery(0, 0, 0, 0.0);
   }
 
   /** Mass properties and face descriptors of keyed shapes: kept on disk, equal to a recomputation, independent of meshing. */

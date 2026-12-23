@@ -5,6 +5,7 @@ import haxeon.ui.Paint.SolidPaint;
 import nativekit.scene.gizmo.*;
 import nativekit.scene.gizmo.TranslationHandle;
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 
 /** Optional UIKit presentation of the pure gizmos. No documents, World, assets or history dependencies. */
 class TransformGizmoOverlay implements std.Disposable {
@@ -81,13 +82,13 @@ class TransformGizmoOverlay implements std.Disposable {
     switch tool {
       case Move:
         var layout = move;
-        if (layout != null) for (shape in layout.shapes()) result.push({handle: shape.label, points: shape.points()});
+        if (layout != null) for (shape in layout.shapes()) result.push(new OverlayShape(shape.label, shape.points()));
       case Rotate:
         var layout = rotate;
-        if (layout != null) for (shape in layout.shapes()) result.push({handle: shape.label, points: shape.points()});
+        if (layout != null) for (shape in layout.shapes()) result.push(new OverlayShape(shape.label, shape.points()));
       case Scale:
         var layout = scale;
-        if (layout != null) for (shape in layout.shapes()) result.push({handle: shape.label, points: shape.points()});
+        if (layout != null) for (shape in layout.shapes()) result.push(new OverlayShape(shape.label, shape.points()));
     }
     return result;
   }
@@ -206,7 +207,7 @@ class TransformGizmoOverlay implements std.Disposable {
 }
 
 /** Detached projected points for accessibility/debug consumers, never authored data. */
-typedef OverlayShape = {
-  final handle:String;
-  final points:Array<GizmoPoint>;
+struct OverlayShape {
+  public final handle:String;
+  public final points:ReadonlyArray<GizmoPoint>;
 }

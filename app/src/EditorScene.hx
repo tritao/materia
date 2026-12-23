@@ -1,6 +1,7 @@
 package app;
 
 import std.Observable;
+import std.collections.ReadonlyArray;
 
 import haxeon.ui.Path;
 
@@ -110,7 +111,7 @@ class PendingReferenceChoice {
   public final featureId:Int;
   public final referenceIndex:Int;
   public final before:TopologyFingerprint;
-  public final candidates:Array<TopologyFingerprint>;
+  public final candidates:ReadonlyArray<TopologyFingerprint>;
   public final message:String;
 
   public function new(id:String,
@@ -120,7 +121,7 @@ class PendingReferenceChoice {
       featureId:Int,
       referenceIndex:Int,
       before:TopologyFingerprint,
-      candidates:Array<TopologyFingerprint>,
+      candidates:ReadonlyArray<TopologyFingerprint>,
       message:String) {
     this.id = id;
     this.label = label;
@@ -1090,7 +1091,7 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     }
   }
 
-  public function selectedSheetBends():Array<FlatBend> {
+  public function selectedSheetBends():ReadonlyArray<FlatBend> {
     return selectedSheetFlatPattern().bends();
   }
 

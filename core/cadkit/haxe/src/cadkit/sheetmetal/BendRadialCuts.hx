@@ -52,8 +52,8 @@ class BendRadialCuts {
     for (i in 0...loops.length) for (j in 0...loops[i].length) {
       var segment = loops[i][j];
       var identity = region.identity(i, j);
-      result.push({value: axis == 0 ? segment.start.x : segment.start.y, identity: identity + ":start"});
-      result.push({value: axis == 0 ? segment.end.x : segment.end.y, identity: identity + ":end"});
+      result.push(new RadialCutEvent(axis == 0 ? segment.start.x : segment.start.y, identity + ":start"));
+      result.push(new RadialCutEvent(axis == 0 ? segment.end.x : segment.end.y, identity + ":end"));
       if (!segment.isLine()) for (cardinal in 0...4) {
         var center = segment.arcCenter();
         var angle = cardinal * Math.PI / 2;
@@ -62,7 +62,7 @@ class BendRadialCuts {
         var fraction = segment.fractionAt(point);
         if (fraction >= 0 && fraction <= 1) {
           var role = cardinal == 0 ? "x:max" : cardinal == 1 ? "y:max" : cardinal == 2 ? "x:min" : "y:min";
-          result.push({value: axis == 0 ? point.x : point.y, identity: identity + ":" + role});
+          result.push(new RadialCutEvent(axis == 0 ? point.x : point.y, identity + ":" + role));
         }
       }
     }
@@ -113,7 +113,7 @@ class BendRadialCuts {
 }
 
 /** An authored vertex or arc extremum names each partition boundary independently of its coordinate. */
-typedef RadialCutEvent = {
-  var value:Float;
-  var identity:String;
+struct RadialCutEvent {
+  public final value:Float;
+  public final identity:String;
 }
