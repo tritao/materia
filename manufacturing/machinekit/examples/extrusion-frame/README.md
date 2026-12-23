@@ -213,7 +213,7 @@ it is outside the default checkout-relative location:
 ```sh
 python3 manufacturing/machinekit/tools/extrusion/fetch_supplier_hardware.py --download
 ./haxeon/scripts/haxeon run --project manufacturing/machinekit/tests/extrusion/hardware-verification.json
-./haxeon/scripts/haxeon run --project app/tests/supplier-hardware.json
+./haxeon/scripts/haxeon run --project app/tests/haxeon.toml -- --only SupplierHardwareEditorTests
 ```
 
 The focused source-dependent editor gate verifies checksum rejection, immutable
