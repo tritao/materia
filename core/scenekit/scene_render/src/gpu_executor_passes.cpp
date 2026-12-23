@@ -149,6 +149,55 @@ ClipUniformData clip_uniform_data(const RenderPlan &plan) {
         result.planes[index] = planes[index];
     return result;
 }
+
+// A batch shares a draw. Keep the whole batch when even one instance is
+// resolvable. Exact picks, section cuts and inspection views use all geometry.
+void prepare_display_detail(GpuExecutorState &state, const RenderPlan &plan,
+                            const SceneSnapshot &snapshot, bool enabled) {
+#if NKSCENE_REPEAT_BENCHMARK
+    if (render_internal::reference_display) enabled = false;
+#endif
+    const bool filter = enabled && plan.camera().enabled && !plan.full_detail() &&
+                        plan.clip_planes().empty();
+    const auto &projection = plan.view_projection();
+    const bool affine = projection[3] == 0 && projection[7] == 0 && projection[11] == 0;
+    constexpr double threshold = 0.9; // Conservative diameter in framebuffer pixels.
+    for (auto &batch : state.batches) {
+        batch.skip_display = false;
+        batch.display_stroke_vertices = 0;
+        if (batch.records.empty()) continue;
+        const auto found = state.geometry_resources.find(batch.key.geometry);
+        if (found == state.geometry_resources.end()) continue;
+        const auto &gpu = found->second;
+        batch.display_stroke_vertices = gpu.stroke_vertex_count;
+        if (!filter) continue;
+        const auto *resource = snapshot.find_geometry(batch.key.geometry);
+        if (!resource || !resource->bounds.valid) continue;
+        const auto &bounds = resource->bounds;
+        const double diameter = render_internal::local_diameter(bounds);
+        if (!std::isfinite(diameter)) continue;
+        const double smallest = gpu.edges.empty() ? diameter : std::min(diameter, gpu.edges.back().diameter);
+        double scale = 0;
+        const auto &first = batch.records.front().transform;
+        for (const auto &record : batch.records) {
+            // Copies with the same linear transform have identical scale in an orthographic view.
+            if (affine && &record != &batch.records.front() &&
+                std::equal(first.begin(), first.begin() + 12, record.transform.begin())) continue;
+            const auto pixels = render_internal::surface_lod_pixel_scale(bounds, projection,
+                record.transform, state.viewport_width, state.viewport_height, 0);
+            scale = std::max(scale, pixels);
+            if (scale * smallest >= threshold) break;
+        }
+        if (!(scale > 0) || !std::isfinite(scale)) continue;
+        const auto end = std::partition_point(gpu.edges.begin(), gpu.edges.end(),
+            [scale](const auto &edge) { return edge.diameter * scale >= threshold; });
+        if (end != gpu.edges.end())
+            batch.display_stroke_vertices = end == gpu.edges.begin() ? 0 :
+                std::prev(end)->end_segment * stroke_corners.size();
+        batch.skip_display = diameter * scale < threshold && !batch.display_stroke_vertices;
+    }
+}
+
 bool draw_stroke_batches(GpuExecutorState &state, const RenderPlan &plan, const SceneSnapshot &snapshot,
                          std::uint32_t samples, GpuExecutionStats &stats) {
     if (!frame_has_strokes(state))
@@ -167,7 +216,7 @@ bool draw_stroke_batches(GpuExecutorState &state, const RenderPlan &plan, const 
     for (const auto &batch : state.batches) {
         const auto geometry = state.geometry_resources.find(batch.key.geometry);
         if (geometry == state.geometry_resources.end() || !geometry->second.stroke_buffer ||
-            !geometry->second.stroke_vertex_count)
+            !batch.display_stroke_vertices)
             continue;
         // An object with no alpha shows nothing, edges included.
         const auto *material = snapshot.find_material(batch.key.material);
@@ -199,11 +248,11 @@ bool draw_stroke_batches(GpuExecutorState &state, const RenderPlan &plan, const 
         if (result == NKGPU_OK)
             result = nkgpu_apply_vertex_buffer(state.renderer, 1, batch.buffer.handle(), batch.buffer.offset());
         if (result == NKGPU_OK)
-            result = nkgpu_draw(state.renderer, 0, geometry->second.stroke_vertex_count,
+            result = nkgpu_draw(state.renderer, 0, batch.display_stroke_vertices,
                                 static_cast<std::uint32_t>(batch.instances.size()));
         if (result != NKGPU_OK)
             return set_failure(state, stats, result);
-        if (state.capture_profiler) state.capture_profiler->triangles(geometry->second.stroke_vertex_count, batch.instances.size());
+        if (state.capture_profiler) state.capture_profiler->triangles(batch.display_stroke_vertices, batch.instances.size());
         ++stats.draw_calls;
     }
     return true;
@@ -255,9 +304,14 @@ nkgpu_result draw_surfaces(GpuExecutorState &state, const RenderPlan &plan, cons
             float radius = 0;
             for (const auto &level : geometry->second.lods) radius = std::max(radius, level.error);
             double scale = 0;
+            const auto &projection = plan.view_projection();
+            const bool affine = projection[3] == 0 && projection[7] == 0 && projection[11] == 0;
+            const auto &first = batch.records.front().transform;
             // One level for the entire existing instance group: the largest
             // projected instance controls quality, with no camera-time uploads.
             for (const auto &record : batch.records) {
+                if (affine && &record != &batch.records.front() &&
+                    std::equal(first.begin(), first.begin() + 12, record.transform.begin())) continue;
                 const auto projected = render_internal::surface_lod_pixel_scale(resource->bounds,
                     plan.view_projection(), record.transform, state.viewport_width, state.viewport_height, radius);
                 if (!std::isfinite(projected)) return nullptr;
@@ -337,6 +391,10 @@ nkgpu_result draw_surfaces(GpuExecutorState &state, const RenderPlan &plan, cons
                                  static_cast<std::uint32_t>(instance_count))) != NKGPU_OK)
             return result;
         if (state.capture_profiler) state.capture_profiler->triangles(element_count, instance_count);
+#if NKSCENE_REPEAT_BENCHMARK
+        if (lod && geometry->second.stroke_vertex_count)
+            render_internal::cad_triangles_saved += std::uint64_t(original_count-element_count)/3 * instance_count;
+#endif
         if (lod && state.capture_profiler) state.capture_profiler->surfaceLod(original_count, element_count, instance_count);
         ++stats.draw_calls;
         return NKGPU_OK;
@@ -352,6 +410,7 @@ nkgpu_result draw_surfaces(GpuExecutorState &state, const RenderPlan &plan, cons
     const auto transforms = plan.transforms();
     for (std::size_t index = 0; index < state.batches.size(); ++index) {
         const auto &batch = state.batches[index];
+        if (batch.skip_display) continue;
         const auto *material = snapshot.find_material(batch.key.material);
         if (!material || !material_is_blended(*material->state)) {
             const auto result = draw(batch, 0, batch.instances.size(), false);
@@ -395,6 +454,7 @@ nkgpu_result render_pick_pass(GpuExecutorState &state, const RenderPlan &plan, c
     if (!ensure_pick_targets(state, width, height, stats))
         return state.last_result;
     for (const auto &batch : state.batches) {
+        if (visible_surfaces && batch.skip_display) continue;
         const auto *material = snapshot.find_material(batch.key.material);
         if (visible_surfaces && material && !material_in_surface_buffer(*material->state)) continue;
         const auto *resource = snapshot.find_geometry(batch.key.geometry);
@@ -459,6 +519,7 @@ nkgpu_result render_pick_pass(GpuExecutorState &state, const RenderPlan &plan, c
     const auto surface_axis = surface_space(plan.view_projection()).axis;
     bool globals_bound = false;
     for (const auto &batch : state.batches) {
+        if (visible_surfaces && batch.skip_display) continue;
         const auto *material = snapshot.find_material(batch.key.material);
         const PickOutputUniformData pick_output{{visible_surfaces ? 1.0f : 0.0f,
             material && has_material_flag(material->state->flags, MaterialFlags::DoubleSided) ? 1.0f : 0.0f, 0, 0}, surface_axis};

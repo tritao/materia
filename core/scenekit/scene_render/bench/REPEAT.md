@@ -48,3 +48,23 @@ the whole process, including the host, graphics allocations and driver caches.
 Each sample is labeled with the last completed frame. The summary skips samples
 before the first draw and after the last draw of each case. Driver residency
 and logical buffer bytes overlap and should never be summed.
+
+## Paired display-detail comparison
+
+For a controlled comparison, set `NKSCENE_REPEAT_REFERENCE_DIR` to a second,
+empty directory before launching the benchmark. Use a different directory
+for `NKSCENE_REPEAT_DIR`. For each site size the same process runs the reference
+first with subpixel filtering disabled, then the filtered case. Both runs
+use the same source snapshot, mesh ordering, surface simplification settings
+and camera. Summarize each directory separately with `summarize_repeat.py`.
+Compare the PPM images as well as frame times. Timings include pixel readback
+and can vary with GPU load and warm-up. Omit the optional driver sampler in
+paired mode because the two runs share a process and have separate frame logs.
+
+To isolate CAD surface simplification, also set
+`NKSCENE_REPEAT_REFERENCE=cad`. This keeps subpixel filtering enabled in
+both captures and skips stroked mesh simplification in the reference.
+The `cad_triangles_saved` column counts triangles avoided by simplified
+CAD indices in the opaque image pass, including instances. It excludes
+culled components and separate passes such as picking. Compare cold frame
+times as well as redraws because simplification runs on geometry revision.

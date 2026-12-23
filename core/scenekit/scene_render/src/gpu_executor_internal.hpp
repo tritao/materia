@@ -3,6 +3,7 @@
 #include "nativekit_scene_render.hpp"
 #include "capture_profiler.hpp"
 #include "buffer_pages.hpp"
+#include "display_detail.hpp"
 #include "material_batches.hpp"
 #include "render_internal.hpp"
 #include "section_contours.hpp"
@@ -240,6 +241,7 @@ struct GpuExecutorState {
     struct GeometryGpu {
         struct Lod { BufferPages::Slice buffer{}; std::uint32_t index_count = 0; float error = 0; };
         std::vector<Lod> lods;
+        std::vector<render_internal::EdgeRange> edges;
         unsigned lod_wait = 0; // Frames left before it is simplified again, while in settling_geometries.
         unsigned lod_rebuilds = 0; // How often that has happened.
         BufferPages::Slice buffer{};
@@ -273,6 +275,8 @@ struct GpuExecutorState {
         BufferPages::Slice buffer{};
         std::vector<NodeId> instances;
         std::vector<InstanceData> records;
+        bool skip_display = false;
+        std::uint32_t display_stroke_vertices = 0;
         std::vector<std::uint64_t> transform_revisions;
         std::vector<std::uint32_t> pick_ids;
     };
@@ -540,6 +544,7 @@ bool material_is_blended(const MaterialState &state);
 bool material_is_invisible(const MaterialState &state);
 bool material_in_surface_buffer(const MaterialState &state);
 std::array<float, 4> stroke_color_for(const RenderPlan &plan, const MaterialResource *material);
+void prepare_display_detail(GpuExecutorState &, const RenderPlan &, const SceneSnapshot &, bool enabled);
 bool frame_has_strokes(const GpuExecutorState &state);
 bool frame_has_lines(const GpuExecutorState &state, const RenderPlan &plan);
 

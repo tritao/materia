@@ -246,6 +246,7 @@ GpuExecutionStats NativeKitGpuExecutor::execute(const RenderPlan &plan,
         stats.draw_calls = stats.commands;
         return stats;
     }
+    prepare_display_detail(*state_, plan, snapshot, false);
     if (!ensure_surface_pipelines(*state_, snapshot, 1, stats))
         return stats;
     // Strokes and contours take their visibility from the visible-surface prepass.
@@ -349,6 +350,7 @@ nkgpu_result NativeKitGpuExecutor::capture_rgba8(const RenderPlan &plan,
     if (!ensure_surface_pipelines(*state_, snapshot, samples, stats))
         return state_->last_result;
 
+    prepare_display_detail(*state_, plan, snapshot, true);
     const auto &detail = plan.studio_lighting().surface_detail;
     const bool use_ao = plan.studio_lighting().enabled && detail[0] > 0.0f && detail[1] > 0.0f;
     // The visible-surface prepass holds each pixel's part and position: ambient occlusion samples it, and strokes

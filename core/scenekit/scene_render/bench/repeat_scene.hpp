@@ -3,6 +3,7 @@
 // Optional desktop benchmark. Only reads the published source snapshot.
 // Captures read pixels back synchronously so the timer includes GPU completion.
 #include "scene_internal.hpp"
+#include "display_detail.hpp"
 #include <atomic>
 #include <chrono>
 #include <cstdio>
@@ -126,6 +127,7 @@ inline bool run(nkgpu_renderer renderer, const RenderPlan &source, const SceneSn
         }
         const double edit_ms = edit ? ms(start) : 0;
         start = Clock::now();
+        render_internal::cad_triangles_saved = 0;
         const auto result = executor.capture_rgba8(plan, published, width, height,
                                                     {.9f,.93f,.96f,1}, pixels);
         const auto render_ms = ms(start);
@@ -149,7 +151,7 @@ inline bool run(nkgpu_renderer renderer, const RenderPlan &source, const SceneSn
             << (frame == 0 ? "cold" : edit ? "edit" : "redraw") << ',' << setup << ',' << edit_ms << ','
             << render_ms << ',' << after.draw_calls - before.draw_calls << ','
             << after.buffers_live - baseline.buffers_live << ',' << after.buffer_bytes - baseline.buffer_bytes
-            << ',' << after.image_bytes - baseline.image_bytes << ',' << after.upload_bytes - before.upload_bytes
+            << ',' << after.image_bytes - baseline.image_bytes << ',' << after.upload_bytes - before.upload_bytes << ',' << render_internal::cad_triangles_saved
             << std::endl;
         if (!csv) return false;
     }
@@ -160,10 +162,29 @@ inline void repeat_scene(nkgpu_renderer renderer, const RenderPlan &source, cons
     static std::atomic_flag started{};
     const auto path = std::getenv("NKSCENE_REPEAT_DIR");
     if (!path || !*path || source.visible_items() < 100 || started.test_and_set()) return;
+    const auto header = "copies,items,source_triangles,frame,phase,setup_ms,edit_ms,render_ms,"
+                        "draws,buffers,buffer_bytes,image_bytes,upload_bytes,cad_triangles_saved\n";
     std::ofstream csv(std::filesystem::path(path) / "frames.csv");
-    csv << "copies,items,source_triangles,frame,phase,setup_ms,edit_ms,render_ms,draws,buffers,buffer_bytes,image_bytes,upload_bytes\n"
-        << std::fixed << std::setprecision(4);
+    csv << header << std::fixed << std::setprecision(4);
+    const auto reference = std::getenv("NKSCENE_REPEAT_REFERENCE_DIR");
+    std::ofstream control;
+    if (reference && *reference) {
+        control.open(std::filesystem::path(reference) / "frames.csv");
+        control << header << std::fixed << std::setprecision(4);
+    }
     for (int copies : {1, 10, 100}) {
+        if (reference && *reference) {
+            const auto mode = std::getenv("NKSCENE_REPEAT_REFERENCE");
+            render_internal::reference_cad_lod = mode && std::string_view(mode) == "cad";
+            render_internal::reference_display = !render_internal::reference_cad_lod;
+            const bool ok = control && run(renderer, source, snapshot, copies, reference, control);
+            render_internal::reference_display = false;
+            render_internal::reference_cad_lod = false;
+            if (!ok) {
+                std::fprintf(stderr, "Repeat reference failed at %d: %s\n", copies, nkgpu_last_error());
+                return;
+            }
+        }
         if (!csv || !run(renderer, source, snapshot, copies, path, csv)) {
             std::fprintf(stderr, "Repeat benchmark failed at %d: %s\n", copies, nkgpu_last_error());
             return;

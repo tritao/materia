@@ -248,13 +248,14 @@ namespace {
 // Adds the simplified index buffers of a geometry whose vertices are packed_vertices.
 void build_geometry_lods(GpuExecutorState &state, const GeometryResource &resource,
                          const std::vector<SceneVertex> &packed_vertices, GpuExecutorState::GeometryGpu &cached) {
-    if (!resource.payload->stroke_segments.empty() || packed_vertices.empty() ||
+    if (packed_vertices.empty() ||
         !std::all_of(packed_vertices.begin(), packed_vertices.end(), [&](const auto &v) {
             return v.color == packed_vertices.front().color;
         }))
         return;
     const auto levels = render_internal::build_surface_lods(packed_vertices.front().position.data(),
-        packed_vertices.front().normal.data(), packed_vertices.size(), sizeof(SceneVertex), resource.payload->indices);
+        packed_vertices.front().normal.data(), packed_vertices.size(), sizeof(SceneVertex), resource.payload->indices,
+        resource.payload->stroke_segments);
     for (const auto &level : levels)
         cached.lods.push_back({state.indices.store(level.indices), static_cast<std::uint32_t>(level.indices.size()),
                                level.error});
@@ -292,12 +293,13 @@ bool ensure_geometry(GpuExecutorState &state, const GeometryResource &resource, 
     cached.lods.clear();
     std::vector<StrokeVertex> stroke_vertices;
     stroke_vertices.reserve(resource.payload->stroke_segments.size() * stroke_corners.size());
-    for (const auto &segment : resource.payload->stroke_segments)
+    for (auto index : render_internal::order_edges(*resource.payload, cached.edges)) {
+        const auto &segment = resource.payload->stroke_segments[index];
         for (const auto &corner : stroke_corners)
             stroke_vertices.push_back({segment.start, segment.end, corner, segment.step,
                                        {segment.faces[0] < 0 ? -1.0f : static_cast<float>(face_key(std::uint32_t(segment.faces[0]))),
                                         segment.faces[1] < 0 ? -1.0f : static_cast<float>(face_key(std::uint32_t(segment.faces[1])))}});
-
+    }
     cached.buffer = state.vertices.store(packed_vertices);
     cached.index_buffer = state.indices.store(resource.payload->indices);
     cached.stroke_buffer = state.vertices.store(stroke_vertices);

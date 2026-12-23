@@ -372,10 +372,8 @@ std::array<float,4> stroke_color_for(const RenderPlan &plan,const MaterialResour
 
 /* Whether any batch draws strokes. */
 bool frame_has_strokes(const GpuExecutorState &state) {
-    return std::any_of(state.batches.begin(), state.batches.end(), [&](const auto &batch) {
-        const auto found = state.geometry_resources.find(batch.key.geometry);
-        return found != state.geometry_resources.end() && found->second.stroke_buffer &&
-               found->second.stroke_vertex_count != 0;
+    return std::any_of(state.batches.begin(), state.batches.end(), [](const auto &batch) {
+        return batch.display_stroke_vertices != 0;
     });
 }
 

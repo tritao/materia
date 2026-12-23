@@ -22,7 +22,8 @@ struct SurfaceLod {
 };
 
 std::vector<SurfaceLod> build_surface_lods(const float *positions, const float *normals,
-    std::size_t vertex_count, std::size_t vertex_stride, std::span<const std::uint32_t> indices);
+    std::size_t vertex_count, std::size_t vertex_stride, std::span<const std::uint32_t> indices,
+    std::span<const GeometryPayload::StrokeSegment> strokes = {});
 
 // Upper bound on projected displacement per local unit throughout an expanded
 // local AABB. Matches the surface shader's affine model transform, including

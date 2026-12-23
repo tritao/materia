@@ -6,6 +6,7 @@
 
 #include "scene_internal.hpp"
 #include "buffer_pages.hpp"
+#include "display_detail.hpp"
 #include "surface_lod.hpp"
 
 #include <array>
@@ -44,7 +45,9 @@ bool wait_for_surface(nk_surface surface) {
     return false;
 }
 
-void surface_lod_regression(nkgpu_renderer renderer) {
+void surface_lod_regression(nkgpu_renderer renderer, bool cad) {
+    constexpr unsigned settling_images = nkscene::render_internal::surface_lod_settle_frames;
+    constexpr unsigned changing_images = settling_images * 2;
     const auto path = std::filesystem::temp_directory_path() /
         ("scene-lod-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()) + ".jsonl");
     const auto *previous = std::getenv("NK_SCENE_GPU_TIMINGS");
@@ -58,13 +61,15 @@ void surface_lod_regression(nkgpu_renderer renderer) {
     auto &mesh = scene->geometry_store().create(geometry);
     auto &payload = mesh.edit_payload();
     mesh.bounds = {{-0.8f,-0.8f,0}, {0.8f,0.8f,0}, true};
-    constexpr unsigned side = 96;
+    const unsigned side = cad ? 20 : 96;
     for (unsigned y=0; y<=side; ++y) for (unsigned x=0; x<=side; ++x)
         payload.vertices.push_back({{{float(x)/side*1.6f-0.8f, float(y)/side*1.6f-0.8f, 0}}});
     for (unsigned y=0; y<side; ++y) for (unsigned x=0; x<side; ++x) {
         const auto a=y*(side+1)+x, b=a+1, c=a+side+1, d=c+1;
         payload.indices.insert(payload.indices.end(), {a,b,d,a,d,c});
     }
+    if (cad)
+        payload.stroke_segments.push_back({payload.vertices.front().position, payload.vertices[side].position, 7});
     const auto original_indices = payload.indices;
     const auto material = scene->reserve_material_id();
     scene->material_store().create(material).edit_state().base_color = {0.3f,0.6f,0.2f,1};
@@ -115,27 +120,20 @@ void surface_lod_regression(nkgpu_renderer renderer) {
         curved.indices = original_indices;
         for (auto &vertex : curved.vertices) {
             const auto x=vertex.position[0], y=vertex.position[1];
-            vertex.position[2] = 0.1f*(x*x+y*y);
+            vertex.position[2] = (cad ? 0.01f : 0.1f)*(x*x+y*y);
         }
         mesh.bounds.maximum[2] = 0.128f;
         scene->publish();
         nkscene::refresh(plan,scene->snapshot(),view);
         // Geometry that keeps changing is not simplified, and is once it has stayed as it is for a while. The small
-        // curved surface permits LOD at this target size.
-        nkgpu_renderer_stats changing{}, settled{};
-        changing.struct_size = settled.struct_size = sizeof(changing);
-        for (unsigned frame = 0; frame < nkscene::render_internal::surface_lod_settle_frames * 2; ++frame) {
+        // curved surface permits LOD at this target size. The timings below record what each of these images drew.
+        for (unsigned frame = 0; frame < changing_images; ++frame) {
             mesh.edit_payload().vertices.front().position[2] = 0.128f - 0.0001f * float(frame % 2);
             scene->publish();
             nkscene::refresh(plan,scene->snapshot(),view);
             capture();
-            if (frame == 0) assert(nkgpu_renderer_get_stats(renderer,&changing) == NKGPU_OK);
         }
-        assert(nkgpu_renderer_get_stats(renderer,&settled) == NKGPU_OK);
-        assert(changing.buffers_live == settled.buffers_live);
-        for (unsigned frame = 0; frame < nkscene::render_internal::surface_lod_settle_frames; ++frame) capture();
-        assert(nkgpu_renderer_get_stats(renderer,&settled) == NKGPU_OK);
-        assert(settled.buffers_live > changing.buffers_live);
+        for (unsigned frame = 0; frame < settling_images; ++frame) capture();
         view.camera.enabled = true;
         view.camera.view_projection[0] = view.camera.view_projection[5] = 1000000;
         nkscene::refresh(plan,scene->snapshot(),view);
@@ -157,7 +155,10 @@ void surface_lod_regression(nkgpu_renderer renderer) {
         selected_lod.push_back(line.find("\"lodDrawCalls\":1") != std::string::npos);
     }
     assert(lod >= 2 && full >= 2);
-    assert(selected_lod.size() >= 8 && selected_lod[selected_lod.size()-2] && !selected_lod.back());
+    assert(selected_lod.size() >= 8 + changing_images + settling_images);
+    assert(selected_lod[selected_lod.size()-2] && !selected_lod.back());
+    const auto settling = selected_lod.end() - 1 - settling_images;
+    assert(std::none_of(settling - changing_images, settling, [](bool lod) { return lod; }));
     std::filesystem::remove(path);
     std::filesystem::remove(path.string()+".inventory.tsv");
 }
@@ -1278,6 +1279,90 @@ void stroke_outline_regression(nkgpu_renderer renderer) {
     std::puts("stroke outline passed");
 }
 
+static void display_detail_regression(nkgpu_renderer renderer) {
+    // At 65x65 the triangle covers the centre sample but is under one pixel.
+    // Zoom, full detail and explicit picking must all recover the source mesh.
+    auto scene = std::make_shared<Scene>();
+    const auto id = scene->reserve_geometry_id();
+    auto &mesh = scene->geometry_store().create(id);
+    mesh.bounds = {{-.004f, -.004f, 0}, {.004f, .004f, 0}, true};
+    auto &payload = mesh.edit_payload();
+    payload.vertices = {{{{-.004f,-.004f,0}}}, {{{.004f,-.004f,0}}}, {{{0,.004f,0}}}};
+    const auto material = scene->reserve_material_id();
+    scene->material_store().create(material).edit_state().base_color = {1, 0, 0, 1};
+    const auto node = scene->reserve_node_id();
+    Transaction create(scene);
+    create.add_create(node);
+    create.add_geometry(node, id);
+    create.add_material(node, material);
+    ChangeSet changes;
+    assert(scene->commit(create, changes) == NKS_OK);
+    create.close();
+    nkscene::SceneView view;
+    view.camera.enabled = view.camera.orthographic = true;
+    const auto snapshot = scene->snapshot();
+    auto plan = nkscene::compile(snapshot, view);
+    nkscene::NativeKitGpuExecutor executor(renderer);
+    executor.set_sample_count(1);
+    auto centre = [&] {
+        nkscene::refresh(plan, snapshot, view);
+        std::vector<std::uint8_t> pixels;
+        assert(executor.capture_rgba8(plan, snapshot, 65, 65, {0,0,0,0}, pixels) == NKGPU_OK);
+        return pixels[(32*65+32)*4+3];
+    };
+    assert(centre() == 0);
+    nkscene::PickResult pick;
+    assert(executor.pick_pixel(plan, snapshot, 65, 65, 32, 32, &pick) == NKGPU_OK);
+    assert(pick.node == node);
+    view.full_detail = true;
+    assert(centre() == 255);
+    view.full_detail = false;
+    view.set_selection_material_override(node, material);
+    assert(centre() == 255);
+    view.clear_selection_material_overrides();
+    assert(centre() == 0);
+    view.set_hover_material_override(node, material);
+    assert(centre() == 255);
+    view.clear_hover_material_overrides();
+    view.clip_planes.push_back({{{1,0,0}}, 1, true});
+    assert(centre() == 255);
+    view.clip_planes.clear();
+    view.camera.view_projection[0] = view.camera.view_projection[5] = 100;
+    assert(centre() == 255);
+
+    // A second, larger instance must keep the entire shared batch visible.
+    view.camera.view_projection[0] = view.camera.view_projection[5] = 1;
+    const auto other = scene->reserve_node_id();
+    Transaction place(scene);
+    place.add_create(other);
+    place.add_geometry(other, id);
+    place.add_material(other, material);
+    nkscene::LocalTransform transform;
+    transform.matrix[0] = -50;
+    transform.matrix[5] = 50;
+    transform.matrix[12] = .5f;
+    place.add_transform(other, transform);
+    assert(scene->commit(place, changes) == NKS_OK);
+    place.close();
+    const auto mixed = scene->snapshot();
+    auto mixed_plan = nkscene::compile(mixed, view);
+    std::vector<std::uint8_t> pixels;
+    assert(executor.capture_rgba8(mixed_plan, mixed, 65, 65, {0,0,0,0}, pixels) == NKGPU_OK);
+    assert(pixels[(32*65+32)*4+3] == 255 && pixels[(32*65+48)*4+3] == 255);
+
+    // Keep a long curve whose individual tessellation chords are tiny.
+    nkscene::GeometryPayload strokes;
+    strokes.stroke_segments.push_back({{0,0,0},{.001f,0,0}, 3});
+    for (unsigned i = 0; i < 100; ++i)
+        strokes.stroke_segments.push_back({{i*.01f,0,0},{(i+1)*.01f,0,0}, 4});
+    std::vector<nkscene::render_internal::EdgeRange> ranges;
+    const auto order = nkscene::render_internal::order_edges(strokes, ranges);
+    assert(order.back() == 0 && ranges.size() == 2);
+    assert(ranges[0].end_segment == 100 && ranges[0].diameter == 1);
+    assert(ranges[1].end_segment == 101 && ranges[1].diameter < .002);
+    std::puts("display detail passed");
+}
+
 static void buffer_page_regression(nkgpu_renderer renderer) {
     using nkscene::BufferPages;
     BufferPages geometry(NKGPU_BUFFER_VERTEX, 64, true);
@@ -1407,10 +1492,12 @@ int main() {
         goto cleanup;
     }
 
+    display_detail_regression(renderer);
     buffer_page_regression(renderer);
     paged_geometry_regression(renderer);
     highlight_alpha_regression(renderer);
-    surface_lod_regression(renderer);
+    surface_lod_regression(renderer, false);
+    surface_lod_regression(renderer, true);
     mixed_surface_pass_regression(renderer);
     round_stroke_caps_regression(renderer);
     step_edge_coverage_regression(renderer);

@@ -98,6 +98,32 @@ The `scene_render_gpu` test covers page reuse, coalesced edits, eviction and
 re-upload, and independent picking of 2,048 mesh ids. The section tests exercise
 offsets in stencil, contour and picking passes.
 
+## Subpixel display detail
+
+The image renderer skips complete parts and CAD edges whose conservative
+projected diameter is below 0.9 framebuffer pixels. It uses the largest
+projected scale in each instance batch. A nearby copy keeps the batch
+detailed. Perspective projections that cross the eye plane retain all detail.
+
+Geometry revisions group the segments of each edge by subelement id and
+pack larger edges first. Zoom changes the number of submitted vertices
+without rebuilding the mesh. Provide stable edge ids for best results.
+Segments that share an id, including the default id, stay together.
+
+For stroked meshes with 96–1,024 triangles the renderer also caches
+simplified indices on geometry revision. This range bounds synchronous
+work on common fittings. Larger stroked parts keep their original triangles.
+The simplifier locks mesh vertices that coincide with stroke endpoints,
+junctions and turns of 30 degrees or more. Smooth samples of the same edge
+can collapse. Stroke geometry stays independent. Only opaque, untextured
+surfaces with uniform vertex colour use these indices, when the projected
+weighted simplification error is at most 0.05 pixels across the batch.
+This metric estimates quality and does not guarantee identical pixels.
+
+Explicit picks and depth queries use the original geometry. Section planes,
+hover, selection and full-detail views disable filtering. The unfiltered
+and filtered images may differ at small features.
+
 ## Interaction appearance
 
 Selection and hover use the highlight material's RGB as a display tint. They
