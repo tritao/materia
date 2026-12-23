@@ -46,10 +46,13 @@ class PinnedAssets {
     for (i in 0...digest.length) hex.append(std.text.Format.hex(digest.get(i), 2));
     if (hex.toString() != sha256) throw new ParametricError('pinned asset $file does not match its digest $sha256');
     var shape = Shape.importStep(file);
-    if (shape.subshapeCount(CadKit.ShapeKind.Solid) == 0 || CadKit.shapeValidChecked(shape.borrowHandle()) == 0) {
+    try {
+      if (shape.subshapeCount(CadKit.ShapeKind.Solid) == 0 || CadKit.shapeValidChecked(shape.borrowHandle()) == 0)
+        throw new ParametricError('pinned asset $sha256 has no valid solid');
+      return shape;
+    } catch (error:Exception) {
       shape.close();
-      throw new ParametricError('pinned asset $sha256 has no valid solid');
+      throw error;
     }
-    return shape;
   }
 }

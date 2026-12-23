@@ -220,18 +220,18 @@ import std.json.JsonValue;
   public function setDefinitionDefault(definition:Definition, name:String, value:Float, ?unit:String):Void
     DocumentDefinitions.setDefinitionDefault(this, definition, name, value, unit, false);
 
-  public function setDefinitionDefaultTyped(definition:Definition, name:String, value:Dynamic):Void
+  public function setDefinitionDefaultTyped(definition:Definition, name:String, value:DefinitionValue):Void
     DocumentDefinitions.setDefinitionDefaultTyped(this, definition, name, value, false);
 
   public function setUserEditedDefinitionDefault(definition:Definition, name:String, value:Float, ?unit:String):Void
     DocumentDefinitions.setDefinitionDefault(this, definition, name, value, unit, true);
 
-  public function setUserEditedDefinitionDefaultTyped(definition:Definition, name:String, value:Dynamic):Void
+  public function setUserEditedDefinitionDefaultTyped(definition:Definition, name:String, value:DefinitionValue):Void
     DocumentDefinitions.setDefinitionDefaultTyped(this, definition, name, value, true);
 
   public function restoreDefinitionDefault(definition:Definition,
       name:String,
-      value:Dynamic,
+      value:DefinitionValue,
       revision:Int,
       editedByUser:Bool):Void {
     definition.restoreDefault(name, value, revision, editedByUser);
@@ -241,13 +241,13 @@ import std.json.JsonValue;
   public function setInstanceOverride(instance:InstanceElement, name:String, value:Float, ?unit:String):Void
     DocumentDefinitions.setInstanceOverride(this, instance, name, value, unit);
 
-  public function setInstanceOverrideTyped(instance:InstanceElement, name:String, value:Dynamic):Void
+  public function setInstanceOverrideTyped(instance:InstanceElement, name:String, value:DefinitionValue):Void
     DocumentDefinitions.setInstanceOverrideTyped(this, instance, name, value);
 
   public function removeInstanceOverride(instance:InstanceElement, name:String):Void
     DocumentDefinitions.removeInstanceOverride(this, instance, name);
 
-  public function restoreInstanceOverride(instance:InstanceElement, name:String, value:Dynamic):Void
+  public function restoreInstanceOverride(instance:InstanceElement, name:String, value:Null<DefinitionValue>):Void
     DocumentDefinitions.restoreInstanceOverride(this, instance, name, value);
 
   public function createElement(name:String, output:Feature):Element

@@ -1,5 +1,6 @@
 package cadkit.parametric;
 
+import cadkit.parametric.DefinitionInput;
 import std.Observable;
 
 class Definition implements Observable {
@@ -96,7 +97,7 @@ class Definition implements Observable {
     unit);
 
   public function setTypedDefault(name:String,
-      value:Dynamic):Void document.setDefinitionDefaultTyped(this, name, value);
+      value:DefinitionValue):Void document.setDefinitionDefaultTyped(this, name, value);
 
   /** Set a default through a user edit so saved recipe reconciliation can retain it. */
   public function setUserEditedDefault(name:String,
@@ -106,7 +107,7 @@ class Definition implements Observable {
     unit);
 
   public function setUserEditedTypedDefault(name:String,
-      value:Dynamic):Void document.setUserEditedDefinitionDefaultTyped(this,
+      value:DefinitionValue):Void document.setUserEditedDefinitionDefaultTyped(this,
     name,
     value);
 
@@ -115,7 +116,7 @@ class Definition implements Observable {
     value.restore(value.defaultValue, editedByUser);
   }
 
-  public function restoreDefault(name:String, value:Dynamic, revision:Int, editedByUser:Bool):Void {
+  public function restoreDefault(name:String, value:DefinitionValue, revision:Int, editedByUser:Bool):Void {
     input(name).restore(value, editedByUser);
     this.revision = revision;
   }

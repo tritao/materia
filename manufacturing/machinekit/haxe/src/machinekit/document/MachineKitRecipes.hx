@@ -271,7 +271,7 @@ class MachineKitRecipes {
             diagnostics.push('Saved input "${input.name}" on "${entry.id}" changed type in source');
             continue;
           }
-          var value = input.isNumeric() ? UnitConversion.fromCanonical(oldInput.defaultValue,
+          var value:DefinitionValue = input.isNumeric() ? UnitConversion.fromCanonical(oldInput.defaultValue.toFloat(),
             input.kind, input.unit) : oldInput.defaultValue;
           try input.normalize(value, input.unit) catch (error:Exception) {
             diagnostics.push('Saved input "${input.name}" on "${entry.id}" is no longer valid: ${error}');
@@ -295,7 +295,8 @@ class MachineKitRecipes {
           continue;
         }
         var value = entry.prior.typedOverrideValue(name);
-        if (input.isNumeric()) value = UnitConversion.fromCanonical(value, input.kind, input.unit);
+        if (value == null) continue;
+        if (input.isNumeric()) value = UnitConversion.fromCanonical(value.toFloat(), input.kind, input.unit);
         var normalized = try input.normalize(value, input.unit) catch (error:Exception) {
           diagnostics.push('Saved override "$name" on "${entry.id}" is no longer valid: ${error}');
           continue;

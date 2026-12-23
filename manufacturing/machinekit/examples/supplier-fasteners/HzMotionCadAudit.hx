@@ -10,9 +10,9 @@ class HzMotionCadAudit {
   public static function main() {
     var root = std.process.Environment.variable("MATERIA_ROOT");
     if (root == null) throw "Set MATERIA_ROOT to repository root";
-    var records:Array<Dynamic> =
-      cadkit.parametric.DocumentCodec
-      .parseJson(std.fs.Files.readText(root + "/tools/suppliers/hzmotion-cad.json").unwrap()).assets;
+    var catalogue:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(root
+      + "/tools/suppliers/hzmotion-cad.json").unwrap());
+    var records:Array<Dynamic> = catalogue.assets;
     var out:Array<Dynamic> = [];
     for (r in records) {
       var path = root + "/build/suppliers/hzmotion/cad/assets/" + '${r.sha256}' + ".step";

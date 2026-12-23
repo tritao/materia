@@ -162,8 +162,8 @@ class TopologyFingerprint {
         edgeCenter = shape.positionAt(0.5);
       } else {
         var endpoint = shape.subshape(CadKit.ShapeKind.Vertex, 0);
+        defer endpoint.close();
         edgeCenter = endpoint.position();
-        endpoint.close();
       }
       return new TopologyFingerprint(kind,
         CadKit.SurfaceKind.Unknown,

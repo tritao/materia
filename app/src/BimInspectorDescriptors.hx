@@ -96,7 +96,7 @@ class BimInspectorDescriptors {
         case TypedProperty.TypeToken:
           PropertyValue.Enum(cast definition.input(input.name).defaultValue);
         default:
-          PropertyValue.Float(UnitConversion.fromCanonical(definition.input(input.name).defaultValue,
+          PropertyValue.Float(UnitConversion.fromCanonical(definition.input(input.name).defaultValue.toFloat(),
             input.kind,
             input.unit));
       }, (_, value) -> setDefinitionInput(edit, definition, input, value), options);
@@ -106,13 +106,14 @@ class BimInspectorDescriptors {
       instance:InstanceElement,
       input:DefinitionInput,
       value:PropertyValue):Void {
-    var before = instance.typedOverrideValue(input.name);
+    final before = instance.typedOverrideValue(input.name);
     apply(edit, "Set " + input.name, () -> writeInstanceInput(instance, input, value), () -> {
-      if (before == null) instance.removeOverride(input.name);
+      final previous = before;
+      if (previous == null) instance.removeOverride(input.name);
       else if (input.isNumeric()) instance.setOverride(input.name,
-        UnitConversion.fromCanonical(before, input.kind, input.unit),
+        UnitConversion.fromCanonical(previous.toFloat(), input.kind, input.unit),
         input.unit);
-      else instance.setTypedOverride(input.name, before);
+      else instance.setTypedOverride(input.name, previous);
     });
   }
 
@@ -139,7 +140,7 @@ class BimInspectorDescriptors {
     var beforeEditedByUser = definition.input(input.name).editedByUser;
     apply(edit, "Set " + input.name, () -> writeDefinitionInput(definition, input, value, true), () -> {
       if (input.isNumeric()) definition.setDefault(input.name,
-        UnitConversion.fromCanonical(before, input.kind, input.unit),
+        UnitConversion.fromCanonical(before.toFloat(), input.kind, input.unit),
         input.unit);
       else definition.setTypedDefault(input.name, before);
       definition.restoreEditedMarker(input.name, beforeEditedByUser);

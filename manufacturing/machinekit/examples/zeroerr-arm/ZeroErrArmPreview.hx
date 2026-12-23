@@ -261,7 +261,8 @@ class ZeroErrArmPreview {
     var custom = false, poseFile:Null<String> = null;
     for (arg in std.process.Environment.arguments()) if (arg.startsWith("--pose-file=")) {
       poseFile = arg.substr(12);
-      var rows:Array<Dynamic> = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(poseFile).unwrap());
+      var poses:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(poseFile).unwrap());
+      var rows:Array<Dynamic> = poses;
       custom = true;
       samples = [];
       for (row in rows) {

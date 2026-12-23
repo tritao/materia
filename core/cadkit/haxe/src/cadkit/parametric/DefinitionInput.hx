@@ -1,6 +1,23 @@
 package cadkit.parametric;
 
 import std.Observable;
+import std.json.JsonValue;
+
+/** What a definition input or an instance override holds: a Bool, an Int, a Float in canonical units, or a text or token String. */
+abstract DefinitionValue(Any) from Bool from Int from Float from String to Any {
+  /** The scalar a document's JSON holds; a null, list or object is not an input value. */
+  public static function fromJson(value:JsonValue):DefinitionValue return switch value {
+    case Bool(flag): flag;
+    case Integer(number): if (number >= -2147483648 && number <= 2147483647) number.toInt() else number.toFloat();
+    case Number(number): number;
+    case Text(text): text;
+    case Null | List(_)
+      | Object(_): throw new ParametricError("a definition value must be a bool, a number or a string");
+  };
+
+  /** The number a numeric input holds. */
+  public function toFloat():Float return (cast this:Float);
+}
 
 /** One editable definition input, stored in canonical units when numeric. */
 class DefinitionInput implements Observable {
@@ -8,14 +25,14 @@ class DefinitionInput implements Observable {
   public final kind:String;
   public final unit:String;
   public final allowedValues:Null<Array<String>>;
-  public var defaultValue(default, null):Dynamic;
+  public var defaultValue(default, null):DefinitionValue;
   /** Whether a user explicitly changed this saved default from its generated value. */
   public var editedByUser(default, null):Bool;
 
   public function new(name:String,
       kind:String,
       unit:String,
-      defaultValue:Dynamic,
+      defaultValue:DefinitionValue,
       ?allowedValues:Array<String>,
       editedByUser:Bool = false) {
     if (name == null
@@ -69,10 +86,14 @@ class DefinitionInput implements Observable {
 
   public function isNumeric():Bool return isNumericKind(kind);
 
-  public function normalize(value:Dynamic, ?sourceUnit:String):Dynamic {
+  /** The default in the input's own unit, as it was authored. */
+  public function authoredValue():DefinitionValue
+    return isNumeric() ? UnitConversion.fromCanonical(defaultValue.toFloat(), kind, unit) : defaultValue;
+
+  public function normalize(value:DefinitionValue, ?sourceUnit:String):DefinitionValue {
     if (isNumeric()) {
       if (!(value is Int) && !(value is Float)) throw new ParametricError("numeric input requires a number: " + name);
-      return UnitConversion.toCanonical((cast value:Float), kind, sourceUnit == null ? unit : sourceUnit);
+      return UnitConversion.toCanonical(value.toFloat(), kind, sourceUnit == null ? unit : sourceUnit);
     }
     if (sourceUnit != null && sourceUnit != unit) throw new ParametricError("unit is not valid for input: " + name);
     switch kind {
@@ -90,7 +111,7 @@ class DefinitionInput implements Observable {
     return value;
   }
 
-  public function restore(value:Dynamic, editedByUser:Bool):Void {
+  public function restore(value:DefinitionValue, editedByUser:Bool):Void {
     defaultValue = value;
     this.editedByUser = editedByUser;
   }

@@ -81,7 +81,7 @@ class SimulationFidelityRuntime {
 
   static function inWorker(body:Void->Void):Void {
     var finished = new Semaphore();
-    var problem:Null<Dynamic> = null;
+    var problem:Null<Exception> = null;
     Thread.spawn("SimulationFidelityRuntime", SimulationAcceptance.bindCurrentScope(() -> {
       try body() catch (error:Exception) problem = error;
       finished.release();

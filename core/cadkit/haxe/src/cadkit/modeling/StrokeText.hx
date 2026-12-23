@@ -114,6 +114,9 @@ class StrokeText {
         }
         var left = index * (CELL_WIDTH + GAP) * scale - total / 2;
         var glyph:Array<Part> = [];
+        defer {
+          for (piece in glyph) piece.close();
+        }
         for (line in strokes) {
           var points = [for (i in 0...(line.length / 2).toInt()) new Vector(left + line[2 * i] * scale,
             line[2 * i + 1] * scale)];
@@ -129,14 +132,12 @@ class StrokeText {
           }
           // Each stroke is named by its character and stroke, so the lettering's faces keep apart.
           var prism = Part.prism(outline, z0, z1);
+          defer prism.close();
           glyph.push(prism.named('char${index + 1}.stroke${strokes.indexOf(line) + 1}'));
-          prism.close();
         }
         // A glyph's strokes overlap where they join: fused and refined, its top and bottom are one face each.
-        var fused = glyph.length == 1 ? glyph[0] : Part.fuseAll(glyph);
-        if (glyph.length > 1) for (piece in glyph) piece.close();
-        pieces.push(fused.refined());
-        fused.close();
+        if (glyph.length > 1) glyph.push(Part.fuseAll(glyph));
+        pieces.push(glyph[glyph.length - 1].refined());
       }
       var result = pieces.length == 1 ? pieces[0] : Part.fuseAll(pieces);
       if (pieces.length > 1) for (piece in pieces) piece.close();

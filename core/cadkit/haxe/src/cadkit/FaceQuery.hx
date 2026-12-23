@@ -115,29 +115,28 @@ class FaceQuery implements std.Disposable {
   }
 
   public function all():Array<Face> {
+    defer owner.close();
     var values:Array<Face> = [];
     var collection = owner.faces();
-    for (index in 0...collection.count()) {
-      var candidate = collection.at(index);
-      if (matches(candidate)) values.push(candidate);
-      else candidate.close();
+    try {
+      for (index in 0...collection.count()) {
+        var candidate = collection.at(index);
+        values.push(candidate);
+        if (!matches(candidate)) {
+          values.pop();
+          candidate.close();
+        }
+      }
+      return values;
+    } catch (error:Exception) {
+      for (value in values) value.close();
+      throw error;
     }
-    owner.close();
-    return values;
   }
 
   public function first():Null<Face> {
-    var collection = owner.faces();
-    for (index in 0...collection.count()) {
-      var candidate = collection.at(index);
-      if (matches(candidate)) {
-        owner.close();
-        return candidate;
-      }
-      candidate.close();
-    }
-    owner.close();
-    return null;
+    defer owner.close();
+    return owner.faces().first(matches);
   }
 
   public function unique():Face {

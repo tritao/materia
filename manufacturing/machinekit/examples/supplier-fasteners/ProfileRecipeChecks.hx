@@ -96,7 +96,8 @@ class ProfileRecipeChecks {
     check(updated.bom.partNumber == plate.bom.partNumber && updated.bom.fingerprint != plate.bom.fingerprint
       && updated.geometryKey() != plate.geometryKey(),
       "A revised section keeps its declared number and changes its fingerprint and geometry key");
-    check(DocumentCodec.parseJson(drawing.sectionText()).section_id == drawing.sectionId,
+    var reread:Dynamic = DocumentCodec.parseJson(drawing.sectionText());
+    check(reread.section_id == drawing.sectionId,
       "Declared section identity survives section serialization");
     var missingId = materia.casting.CastingRecordCodec.withoutField(DocumentCodec.parseJson(drawing.sectionText()),
       "section_id");
