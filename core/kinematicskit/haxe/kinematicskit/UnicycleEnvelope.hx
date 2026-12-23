@@ -1,5 +1,11 @@
 package kinematicskit;
 
+/** Forward speed (m/s) and yaw rate (rad/s) of a unicycle drive. */
+struct UnicycleVelocity {
+  public final linear:Float;
+  public final angular:Float;
+}
+
 /** Wheel-derived bound |v| + |omega| b/2 <= groundSpeed, preserving commanded curvature. */
 class UnicycleEnvelope {
   public final groundSpeed:Float;
@@ -14,9 +20,9 @@ class UnicycleEnvelope {
 
   public function pathSpeed(curvature:Float):Float return groundSpeed / (1 + Math.abs(curvature) * trackWidth / 2);
 
-  public function constrain(linear:Float, angular:Float):{linear:Float, angular:Float} {
+  public function constrain(linear:Float, angular:Float):UnicycleVelocity {
     var requested = Math.abs(linear) + Math.abs(angular) * trackWidth / 2;
     var scale = requested > groundSpeed ? groundSpeed / requested : 1.0;
-    return {linear: linear * scale, angular: angular * scale};
+    return new UnicycleVelocity(linear * scale, angular * scale);
   }
 }

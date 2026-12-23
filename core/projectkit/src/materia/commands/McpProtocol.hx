@@ -87,7 +87,10 @@ class McpProtocol {
     ]);
   }
 
-  /** A refusal, bad arguments included, is a result with `isError`: the model that called reads it and can try again. */
+  /**
+   * Arguments the command does not take are a JSON-RPC error, as it was not called. Its own refusal is a result with `isError`,
+   * which the model that called reads, and its error's JSON is in `structuredContent`.
+   */
   function callTool(params:JsonObject):Result<JsonValue, RpcError> {
     final name = params.string("name");
     if (name == null) return Err(RpcError(InvalidParams, '"name" must be a string'));
@@ -97,17 +100,23 @@ class McpProtocol {
     try {
       return Ok(switch registry.dispatchJson(name, args) {
         case Ok(value): toolResult(Json.print(value), false);
-        case Err(message): toolResult(message, true);
+        case Err(HandlerError(message, data)): toolResult(message, true, data);
+        case Err(InvalidArgs(message)): return Err(RpcError(InvalidParams, message));
       });
     } catch (error:Exception) {
       return Err(RpcError(InternalError, 'Tool "$name" failed: ${error.message}'));
     }
   }
 
-  static function toolResult(text:String, isError:Bool):JsonValue return object([
-    JsonField("content", List([object([JsonField("type", Text("text")), JsonField("text", Text(text))])])),
-    JsonField("isError", Bool(isError))
-  ]);
+  /** `error` goes under a key of its own, since `structuredContent` must be an object and an error may be plain text. */
+  static function toolResult(text:String, isError:Bool, ?error:JsonValue):JsonValue {
+    final fields = [
+      JsonField("content", List([object([JsonField("type", Text("text")), JsonField("text", Text(text))])])),
+      JsonField("isError", Bool(isError))
+    ];
+    if (error != null) fields.push(JsonField("structuredContent", object([JsonField("error", error)])));
+    return object(fields);
+  }
 
   static function failed(id:JsonValue, error:RpcError):JsonValue return envelope(id, JsonField("error", object([
     JsonField("code", Integer(error.code.rawValue)),

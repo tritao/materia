@@ -39,26 +39,61 @@
     },
     {
      "name": "PaperContent",
-     "kind": "typedef",
+     "kind": "class",
      "file": "core/drawingkit/src/Sheet.hx",
+     "doc": "Already laid out in local paper millimetres.",
      "fields": [
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
       {
        "name": "height",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "marks",
        "kind": "var",
-       "signature": ":Array<Mark>"
+       "signature": ":Array<Mark>",
+       "final": true
       },
       {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Float"
+       "name": "new",
+       "kind": "method",
+       "signature": "(width:Float, height:Float, marks:Array<Mark>)",
+       "doc": "Already laid out in local paper millimetres."
       }
-     ],
-     "doc": "Already laid out in local paper millimetres."
+     ]
+    },
+    {
+     "name": "PaperPosition",
+     "kind": "class",
+     "file": "core/drawingkit/src/Sheet.hx",
+     "doc": "A place on the sheet, in whole paper millimetres.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Int, y:Int)",
+       "doc": "A place on the sheet, in whole paper millimetres."
+      }
+     ]
     },
     {
      "name": "Sheet",
@@ -127,13 +162,13 @@
       {
        "name": "available",
        "kind": "method",
-       "signature": "(w:Float, h:Float):Null<{x:Int, y:Int}>",
+       "signature": "(w:Float, h:Float):Null<PaperPosition>",
        "doc": "Search the free corners in reading order, with a 3 mm gap between drawings."
       },
       {
        "name": "align",
        "kind": "method",
-       "signature": "(item:Viewport, x:Float, y:Float, tolerance:Float):{x:Int, y:Int}",
+       "signature": "(item:Viewport, x:Float, y:Float, tolerance:Float):PaperPosition",
        "doc": "Match like edges and centres. Each axis is independent and rounds to paper millimetres."
       },
       {

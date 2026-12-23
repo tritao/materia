@@ -8,6 +8,7 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.assembly.MachineAssembly.MachineAssemblyComponent;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyFrames as F;
+import std.json.JsonValue;
 
 /** The frozen structural model excludes independently floor-supported services.
  * Keep their declared masses in a separate ledger; do not invent their inertia. */
@@ -28,35 +29,34 @@ private class RouterFrameMassView extends MachineAssembly {
 /** Geometry/material ownership for the local mount solve. No STEP/mesh packet is
  * emitted here; native mass, inertia, poses and source drilling remain auditable. */
 class SheetRouterRackMountExport {
-  static function inputParameters(part:machinekit.component.MachineComponent):Dynamic {
+  static function inputParameters(part:machinekit.component.MachineComponent):JsonValue {
     // Some machined hardware has no reconstructible catalogue recipe. Its
     // posed mass/bounds remain mandatory; explicit stock/bores are added below.
     try return parameters(part.values()) catch (error:Exception) {
       if ('$error' != 'Component "' + part.designation + '" has no recipe values') throw error;
-      return {recipeAvailable: false, designation: part.designation};
+      return materia.project.CanonicalJson.toJsonValue({recipeAvailable: false, designation: part.designation});
     }
   }
-  static function parameters(values:ComponentValues):Dynamic {
+  static function parameters(values:ComponentValues):JsonValue {
     var fields:Array<std.json.JsonField> = [];
     for (name in values.names()) {
       var entry = values.get(name);
       if (entry == null) throw "Missing component parameter: " + name;
-      var value:Dynamic = switch entry {
-        case Number(v):
-          v;
-        case Integer(v):
-          v;
-        case Boolean(v):
-          v;
-        case Token(v):
-          v;
-        case Unset:
-          null;
-      };
-      var jsonValue = (name == "holes" || name == "mountingRequirements")
-        ? std.json.Json.parse(cast value).unwrap()
-        : materia.project.CanonicalJson.toJsonValue(value);
-      fields.push(new std.json.JsonField(name, jsonValue));
+      fields.push(new std.json.JsonField(name,
+        switch entry {
+          case Token(text) if (name == "holes" || name == "mountingRequirements"):
+            std.json.Json.parse(text).unwrap();
+          case Token(text):
+            JsonValue.Text(text);
+          case Number(v):
+            JsonValue.Number(v);
+          case Integer(v):
+            JsonValue.Integer(v);
+          case Boolean(v):
+            JsonValue.Bool(v);
+          case Unset:
+            JsonValue.Null;
+        }));
     }
     return std.json.JsonValue.Object(std.json.JsonObject.of(fields));
   }
@@ -79,7 +79,7 @@ class SheetRouterRackMountExport {
     ],
       parents = machine.mateParents(),
       floorIds:Array<String> = [],
-      floorParts:Array<Dynamic> = [],
+      floorParts:Array<JsonValue> = [],
       floorMass = 0.0;
     for (member in machine.components()) {
       var cursor:Null<String> = member.id, seen:Map<String, Bool> = [], independent = false;
@@ -101,7 +101,7 @@ class SheetRouterRackMountExport {
           c.z);
       floorIds.push(member.id);
       floorMass += mass.mass;
-      floorParts.push({
+      floorParts.push(cadkit.parametric.DocumentCodec.toJsonValue({
         id: member.id,
         parentId: parents.get(member.id),
         massKg: mass.mass,
@@ -115,11 +115,11 @@ class SheetRouterRackMountExport {
         inertiaSource: mass.inertia == null ? "not declared; excluded from frame model" : "component tensor",
         representation: "independent-floor-mass",
         massSource: '${mass.source}'
-      });
+      }));
     }
     var bodies = AssemblyFemExport.bodies(new RouterFrameMassView(machine,
       floorIds), state, folder, _ -> false),
-      inputs:Array<Dynamic> = [];
+      inputs:Array<JsonValue> = [];
     for (binding in machine.cableChainBindings) {
       var rows = [for (row in bodies.parts) if (row.id == binding.member) row];
       if (rows.length != 1) throw "Missing chain mass owner";
@@ -159,7 +159,7 @@ class SheetRouterRackMountExport {
         new std.json.JsonField("pose", materia.project.CanonicalJson.toJsonValue(state.worldPose(member.id)))
       ];
       if ((part is PinionPivotAnchor)) {
-        var anchor:PinionPivotAnchor = cast part;
+        var anchor = cast(part, PinionPivotAnchor);
         fields.push(new std.json.JsonField("pivotAnchor",
           materia.project.CanonicalJson.toJsonValue({
             hostZMm: anchor.hostZ,
@@ -169,7 +169,7 @@ class SheetRouterRackMountExport {
           })));
       }
       if ((part is LinearMountCleat)) {
-        var cleat:LinearMountCleat = cast part;
+        var cleat = cast(part, LinearMountCleat);
         fields.push(new std.json.JsonField("cleat",
           materia.project.CanonicalJson.toJsonValue({
             stockBoxBounds: cleat.stockRegions(),
@@ -179,7 +179,7 @@ class SheetRouterRackMountExport {
           })));
       }
       if ((part is RadialPinionCarrier)) {
-        var carrier:RadialPinionCarrier = cast part;
+        var carrier = cast(part, RadialPinionCarrier);
         fields.push(new std.json.JsonField("carrierMotorFlange",
           materia.project.CanonicalJson.toJsonValue(machinekit.motion.AxisMotor.of(carrier.motor).flange)));
         fields.push(new std.json.JsonField("carrierStock",

@@ -25,14 +25,42 @@ typedef SheetFramePiece = {
   var startMm:Array<Float>;
   var endMm:Array<Float>;
 }
+/** What was cut from one stock length before welding. */
+typedef SheetFrameCope = {
+  var stock:String;
+  var copeTo:Array<String>;
+  var pieces:Int;
+  var blankLengthMm:Float;
+}
+typedef SheetFrameJoint = {
+  var id:String;
+  var a:String;
+  var b:String;
+  var legMm:Float;
+  var availableSeamMm:Float;
+  var seams:Int;
+  var contactAreaMm2:Float;
+  var sequenceGroup:Int;
+}
+typedef SheetFrameSeam = {
+  var id:String;
+  var joint:String;
+  var a:{member:String, face:String};
+  var b:{member:String, face:String};
+  var startMm:Array<Float>;
+  var endMm:Array<Float>;
+  var legMm:Float;
+  var lengthMm:Float;
+  var type:String;
+}
 
 /** Shop partition of the frozen frame envelopes. Continuous stringers precede coped posts/braces. */
 class SheetRouterFramePreparation {
   public final stocks:Array<SheetFrameStock> = [];
   public final pieces:Array<SheetFramePiece> = [];
-  public final preparations:Array<Dynamic> = [];
-  public final joints:Array<Dynamic> = [];
-  public final seams:Array<Dynamic> = [];
+  public final preparations:Array<SheetFrameCope> = [];
+  public final joints:Array<SheetFrameJoint> = [];
+  public final seams:Array<SheetFrameSeam> = [];
   public final failures:Array<String> = [];
   public var removedVolumeMm3(default, null):Float = 0;
   static function point(v:Vector):Array<Float> return [v.x, v.y, v.z];
@@ -57,11 +85,11 @@ class SheetRouterFramePreparation {
   }
   public function new(machine:SheetRouter) {
     for (row in machine.base.frame.analysisMembers()) {
-      var profile:RectTube = cast row.profile;
+      var profile = cast(row.profile, RectTube);
       add(row.name, row.start, row.end, row.reference, profile, machine.base.frame.geometry(row.name));
     }
     for (id in ["frameLeft", "frameRight", "frameFront", "frameBack"]) {
-      var member:RectTubeMember = cast machine.component(id), pose = machine.zeroPose(id);
+      var member = cast(machine.component(id), RectTubeMember), pose = machine.zeroPose(id);
       var a = F.transformPoint(pose, 0, 0, 0),
         b = F.transformPoint(pose, 0, 0, member.length),
         ref = F.transformVector(pose,

@@ -15,5 +15,3 @@ motionkit-robot = { workspace = true }
 projectkit = { workspace = true }
 toolpathkit = { workspace = true }
 
-[lint]
-disable = ["no-unsafe-cast", "no-dynamic"]

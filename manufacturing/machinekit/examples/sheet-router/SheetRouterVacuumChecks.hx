@@ -36,7 +36,7 @@ class SheetRouterVacuumChecks {
     stock.cut(moves);
   }
   public static function main():Void {
-    var reports:Array<Dynamic> = [];
+    var reports:Array<std.json.JsonValue> = [];
     for (bed in [2600.0, 3150.0]) {
       var vacuum = new SheetRouterVacuum(new SheetRouter(new SheetRouterSpec(bed)));
       check(Math.abs(vacuum.spoilThicknessM - 0.025) < 1e-12 && Math.abs(vacuum.spoilPermeabilityM2 - 1e-12) < 1e-24,
@@ -100,7 +100,7 @@ class SheetRouterVacuumChecks {
       check(tabbed.components.length == 1, "full-height tab keeps native stock connected");
       check(tabbed.retainedWebNeedsForceQualification && tabbed.minimumSupportThicknessMm > 17.9,
         "full-height tabs still need strength qualification");
-      reports.push({
+      reports.push(cadkit.parametric.DocumentCodec.toJsonValue({
         newSpoilThicknessMm: 25,
         hydraulicSensitivityThicknessMm: 18,
         wornSpoilboard: worn,
@@ -112,7 +112,7 @@ class SheetRouterVacuumChecks {
         onion: onion,
         lowFriction: lowFriction,
         higherPermeability: permeable
-      });
+      }));
     }
     std.fs.Files.writeText("build/sheet-router-work/sr13/vacuum.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({

@@ -32,7 +32,7 @@ class PlanarContactCad {
     materia.assembly.AssemblyCodec.validateFrame(supportFrame);
     materia.assembly.AssemblyCodec.validateFrame(targetFrame);
     var shapes:Array<Shape> = [];
-    function own(shape:Shape):Shape {
+    @:borrowed function own(shape:Shape):Shape {
       shapes.push(shape);
       return shape;
     }
@@ -73,7 +73,7 @@ class PlanarContactCad {
     }
   }
 
-  static function boundary(part:Part, frame:AssemblyFrame, owned:Array<Shape>):Null<Shape> {
+  @:borrowed static function boundary(part:Part, frame:AssemblyFrame, owned:Array<Shape>):Null<Shape> {
     var normal = axis(frame), origin = new Vector(frame.x, frame.y, frame.z), result:Null<Shape> = null;
     for (index in 0...part.shape.subshapeCount(CadKit.ShapeKind.Face)) {
       var face = part.shape.subshape(CadKit.ShapeKind.Face, index);

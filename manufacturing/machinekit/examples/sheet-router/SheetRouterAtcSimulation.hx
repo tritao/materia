@@ -191,8 +191,8 @@ class SheetRouterAtcSimulation {
     }
   }
   function move(dt:Float):Void {
-    if (motion == null) return;
-    var active:SheetRouterAtcTiming = cast motion;
+    var active = motion;
+    if (active == null) return;
     var before = q.copy();
     q = active.at(now - motionStart);
     if (measuring != 0 && !probeLatched && injected != "setter_no_trigger") {

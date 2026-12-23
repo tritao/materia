@@ -17,7 +17,7 @@ function callJson(handler:ArchCommandHandler, name:String, args:String):String {
   if (command == null) throw new Exception('No command $name');
   return switch command.invokeJson(Json.parse(args).unwrap()) {
     case Ok(value): 'ok ${Json.print(value)}';
-    case Err(message): 'error $message';
+    case Err(error): 'error ${error.describe()}';
   };
 }
 
@@ -86,19 +86,19 @@ function callJson(handler:ArchCommandHandler, name:String, args:String):String {
   final schema = archCommands(handler).find(item -> item.name == "arch.resize_room")?.inputSchema;
   Expect.equal(schema?.field("required")?.toString() ?? "", '["room","side","target"]');
   Expect.equal(schema?.field("properties")?.field("side")?.field("enum")?.toString() ?? "",
-    '["south","east","north","west"]');
+    '["South","East","North","West"]');
   Expect.equal(schema?.field("properties")?.field("target")?.field("type")?.asText() ?? "", "integer");
 
   final typed = stack().resizeRoom(ResizeRoomRequest("a0", East, 4500)).unwrap();
-  Expect.equal(callJson(handler, "arch.resize_room", '{"room":"a0","side":"east","target":4500}'),
+  Expect.equal(callJson(handler, "arch.resize_room", '{"room":"a0","side":"East","target":4500}'),
     'ok ${Json.encode(typed)}');
   Expect.equal(east(handler, "a0"), 4500);
   Expect.that(callJson(handler, "arch.undo", "{}").startsWith("ok "));
   Expect.equal(east(handler, "a0"), 4000);
-  Expect.equal(callJson(handler, "arch.resize_room", '{"room":"zz","side":"east","target":1}'),
+  Expect.equal(callJson(handler, "arch.resize_room", '{"room":"zz","side":"East","target":1}'),
     "error Unknown space #zz");
-  Expect.equal(callJson(handler, "arch.resize_room", '{"room":"a0","side":"east"}'),
+  Expect.equal(callJson(handler, "arch.resize_room", '{"room":"a0","side":"East"}'),
     'error Missing required argument "target"');
   Expect.that(callJson(handler, "arch.resize_room",
-    '{"room":"a0","side":"up","target":1}').startsWith("error Invalid"));
+    '{"room":"a0","side":"Up","target":1}').startsWith("error Invalid"));
 }

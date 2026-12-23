@@ -11,7 +11,17 @@ enum Mark {
 }
 
 /** Already laid out in local paper millimetres. */
-typedef PaperContent = {width:Float, height:Float, marks:Array<Mark>}
+struct PaperContent {
+  public final width:Float;
+  public final height:Float;
+  public final marks:Array<Mark>;
+}
+
+/** A place on the sheet, in whole paper millimetres. */
+struct PaperPosition {
+  public final x:Int;
+  public final y:Int;
+}
 
 class Viewport {
   public final id:String;
@@ -109,7 +119,7 @@ class Sheet {
   }
 
   /** Search the free corners in reading order, with a 3 mm gap between drawings. */
-  public function available(w:Float, h:Float):Null<{x:Int, y:Int}> {
+  public function available(w:Float, h:Float):Null<PaperPosition> {
     final xs = [12], ys = [12];
     for (v in views) {
       xs.push(Math.ceil(v.x + v.width + 3));
@@ -120,16 +130,13 @@ class Sheet {
     for (y in ys) for (x in xs) {
       if (x < 9 || y < 9 || x + w > width - 9 || y + h > height - 30) continue;
       if (!views.exists(v -> x < v.x + v.width + 3 && v.x < x + w + 3
-        && y < v.y + v.height + 3 && v.y < y + h + 3)) return {
-          x: x,
-          y: y
-        };
+        && y < v.y + v.height + 3 && v.y < y + h + 3)) return new PaperPosition(x, y);
     }
     return null;
   }
 
   /** Match like edges and centres. Each axis is independent and rounds to paper millimetres. */
-  public function align(item:Viewport, x:Float, y:Float, tolerance:Float):{x:Int, y:Int} {
+  public function align(item:Viewport, x:Float, y:Float, tolerance:Float):PaperPosition {
     function axis(at:Float, span:Float, horizontal:Bool):Int {
       var best = at;
       var distance = tolerance;
@@ -146,7 +153,7 @@ class Sheet {
       }
       return Math.round(best);
     }
-    return {x: axis(x, item.width, true), y: axis(y, item.height, false)};
+    return new PaperPosition(axis(x, item.width, true), axis(y, item.height, false));
   }
 
   public function pick(x:Float, y:Float):Null<Viewport> {

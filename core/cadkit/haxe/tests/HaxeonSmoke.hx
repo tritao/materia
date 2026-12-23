@@ -123,6 +123,7 @@ class HaxeonSmoke {
       {name: "FeatureRegistrySmoke", run: FeatureRegistrySmoke.run},
       {name: "PlaceFeatureSmoke", run: PlaceFeatureSmoke.run},
       {name: "ParameterRoleSmoke", run: ParameterRoleSmoke.run},
+      {name: "CommandServiceSmoke", run: CommandServiceSmoke.run},
       {name: "PlacedPrimitivesSmoke", run: PlacedPrimitivesSmoke.run},
       {name: "HolesFeatureSmoke", run: HolesFeatureSmoke.run},
       {name: "StepNamesSmoke", run: StepNamesSmoke.run},

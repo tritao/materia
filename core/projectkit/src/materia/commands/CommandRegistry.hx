@@ -1,6 +1,7 @@
 package materia.commands;
 
 import std.json.JsonValue;
+import std.rpc.ServiceDispatch.DispatchError;
 import std.rpc.ServiceDispatch.ServiceMethodInfo;
 
 /**
@@ -24,9 +25,12 @@ class CommandRegistry {
 
   public function find(name:String):Null<ServiceMethodInfo> return commands.get(name);
 
-  /** Calls a command with a JSON object of arguments. The `Err` is an unknown name, a bad argument or the command's own refusal. */
-  public function dispatchJson(name:String, args:JsonValue):Result<JsonValue, String> {
+  /**
+   * Calls a command with a JSON object of arguments. The `Err` is `InvalidArgs` for an unknown name or a bad argument, which
+   * calls nothing, and `HandlerError` for the command's own refusal.
+   */
+  public function dispatchJson(name:String, args:JsonValue):Result<JsonValue, DispatchError> {
     final command = find(name);
-    return command == null ? Err('Unknown command "$name"') : command.invokeJson(args);
+    return command == null ? Err(InvalidArgs('Unknown command "$name"')) : command.invokeJson(args);
   }
 }

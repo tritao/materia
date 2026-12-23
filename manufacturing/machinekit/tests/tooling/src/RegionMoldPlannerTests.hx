@@ -137,7 +137,7 @@ class RegionMoldPlannerTests {
   static function roundInsert():Void {
     var document = SinglePocketSetup.document(), i0 = document.input.inserts[0];
     var br = document.recipe, bh = br.hardware;
-    var cylBody = materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Cylinder(30, 15));
+    var cylBody = materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Cylinder(30, 18));
     var insert:materia.tooling.casting.CastingToolingInput.CastingToolingInsert = {
       id: i0.id,
       body: cylBody,
@@ -233,7 +233,7 @@ class RegionMoldPlannerTests {
       check(plan.fixtures.length == 1, "Round source steel uses the shared source-thread fixture planner");
       var review = machinekit.tooling.CastingMoldCad.review(plan);
       check(review.symmetricDifferenceMm3 < 1e-5, "Round insert tooling reconstructs the actual source casting");
-      var expected = 240.0 * 180 * 100 - 100 * 80 * 60 - Math.PI * 15 * 15 * 15;
+      var expected = 240.0 * 180 * 100 - 100 * 80 * 60 - Math.PI * 15 * 15 * 18;
       check(Math.abs(review.sourceVolumeMm3 - expected) < 1e-5,
         "Resin retains the corners outside cylindrical steel; no rectangular stock envelope removes them");
     } catch (error:Exception) {

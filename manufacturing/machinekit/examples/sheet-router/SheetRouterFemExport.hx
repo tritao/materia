@@ -1,4 +1,5 @@
 import cadkit.modeling.AssemblyState;
+import cadkit.parametric.DocumentCodec;
 import machinekit.gantry.GantryParts.GantryPlate;
 import machinekit.structural.RectTube;
 import machinekit.structural.RectTubeMember;
@@ -6,11 +7,12 @@ import machinekit.structural.fem.AssemblyFemExport;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.MaterialLibrary;
+import std.json.JsonValue;
 
 /** Geometry-backed inputs for the explicitly reduced SR5 structural screen. */
 class SheetRouterFemExport {
   static function modulus(value:Null<Float>, spec:String):Float {
-    if (value != null && value > 0) return (cast value:Float) / 1000000.0;
+    if (value != null && value > 0) return value / 1000000.0;
     if (spec.toLowerCase().indexOf("steel") >= 0) return 210000.0;
     if (spec.toLowerCase().indexOf("aluminium") >= 0) return 69000.0;
     throw "Missing FEM modulus: " + spec;
@@ -20,7 +22,7 @@ class SheetRouterFemExport {
   static function origin(frame:AssemblyFrame):Array<Float> return [frame.x, frame.y, frame.z];
   public static function packet(machine:SheetRouter, folder:String):{
     parts:Array<machinekit.structural.fem.AssemblyFemExport.FemPartRecord>,
-    beams:Array<Dynamic>
+    beams:Array<JsonValue>
   } {
     if (!std.fs.Files.metadata(folder).isOk()) std.fs.Files.createDirectory(folder).unwrap();
     var path = folder + "/manifest.json";
@@ -33,12 +35,12 @@ class SheetRouterFemExport {
     state.forwardKinematics();
     var selected = ["beam", "beamFootLeft", "beamFootRight", "xCarriage", "zCarriage", "spindleMount"];
     var exported = AssemblyFemExport.bodies(machine, state, folder, id -> selected.indexOf(id) >= 0);
-    var beams:Array<Dynamic> = [], plates:Array<Dynamic> = [];
+    var beams:Array<JsonValue> = [], plates:Array<JsonValue> = [];
     for (member in machine.components()) {
       var pose = state.worldPose(member.id), material = MaterialLibrary.require(member.component.materialId);
       if ((member.component is RectTubeMember)) {
-        var tube:RectTubeMember = cast member.component;
-        beams.push({
+        var tube = cast(member.component, RectTubeMember);
+        beams.push(DocumentCodec.toJsonValue({
           id: member.id,
           startMm: vector(F.transformPoint(pose, 0, 0, 0)),
           endMm: vector(F.transformPoint(pose, 0, 0, tube.length)),
@@ -48,11 +50,11 @@ class SheetRouterFemExport {
           wallMm: tube.profile.wall,
           youngsMPa: modulus(material.physical.youngsModulusPa, member.component.materialSpec()),
           densityKgPerMm3: material.physical.density / 1e9
-        });
+        }));
       }
       if (selected.indexOf(member.id) >= 0 && (member.component is GantryPlate)) {
-        var plate:GantryPlate = cast member.component;
-        plates.push({
+        var plate = cast(member.component, GantryPlate);
+        plates.push(DocumentCodec.toJsonValue({
           id: member.id,
           widthMm: plate.width,
           depthMm: plate.depth,
@@ -65,15 +67,15 @@ class SheetRouterFemExport {
             machinekit.gantry.GantryParts.GantryStiffenedPlate).ribWall : 0,
           poseMm: F.record(pose),
           youngsMPa: modulus(material.physical.youngsModulusPa, member.component.materialSpec())
-        });
+        }));
       }
     }
     for (member in machine.base.frame.analysisMembers()) {
       if (!(member.profile is RectTube)) throw "Router FEM expects RHS base stock";
-      var profile:RectTube = cast member.profile;
+      var profile = cast(member.profile, RectTube);
       var direction = member.end.subtract(member.start).normalized(),
         side = member.reference.cross(direction).normalized();
-      beams.push({
+      beams.push(DocumentCodec.toJsonValue({
         id: "base/" + member.name,
         startMm: pointVector(member.start),
         endMm: pointVector(member.end),
@@ -83,13 +85,13 @@ class SheetRouterFemExport {
         wallMm: profile.wall,
         youngsMPa: 210000.0,
         densityKgPerMm3: 7850.0 / 1e9
-      });
+      }));
     }
-    function blocks():Array<Dynamic> {
-      var result:Array<Dynamic> = [];
+    function blocks():Array<JsonValue> {
+      var result:Array<JsonValue> = [];
       for (member in machine.components()) if ((member.component is machinekit.motion.LinearRailBlock)) {
         var axis = member.id.startsWith("blockX") ? "x" : member.id.startsWith("blockY") ? "y" : "z";
-        result.push({
+        result.push(DocumentCodec.toJsonValue({
           id: member.id,
           axis: axis,
           railPointMm: origin(state.worldConnector(member.id, "rail")),
@@ -97,19 +99,24 @@ class SheetRouterFemExport {
           radialNPerMm: axis == "y" ? 539000.0 : 460000.0,
           lateralNPerMm: 100000.0,
           basis: "HIWIN HG20C/HG25C ZA radial rigidity, table 3.5; lateral 100 N/um remains assumed; no local rotational spring"
-        });
+        }));
       }
       return result;
     }
-    function drives():Array<Dynamic> return [for (id in ["pinionX", "pinionYLeft", "pinionYRight", "screwZNut"]) {
+    function drives():Array<{id:String, pointMm:Array<Float>}> return [for (id in [
+      "pinionX",
+      "pinionYLeft",
+      "pinionYRight",
+      "screwZNut"
+    ]) {
       id: id, pointMm: origin(state.worldPose(id))
     }];
-    var poses:Array<Dynamic> = [];
+    var poses:Array<JsonValue> = [];
     for (x in [0.0, spec.workX / 2, spec.workX]) for (y in [0.0, spec.workY / 2, spec.workY]) {
       state.setJoint("x", x);
       state.setJoint("y", y);
       state.forwardKinematics();
-      poses.push({
+      poses.push(DocumentCodec.toJsonValue({
         x: x,
         y: y,
         z: spec.travelZ,
@@ -123,15 +130,14 @@ class SheetRouterFemExport {
           mx,
           machine.spindle.n("diameter") / 2 + 18,
           z))]
-      });
+      }));
     }
-    var supports:Array<Dynamic> = [];
+    var supports:Array<{id:String, pointMm:Array<Float>}> = [];
     for (side in 0...2) for (end in 0...4) {
       var id = 'foot${side}${end}';
       supports.push({id: id, pointMm: origin(state.worldPose(id))});
     }
-    var axes:Array<Dynamic> = [];
-    for (axis in ["x", "y", "z"]) axes.push(SheetRouterSizing.report(machine, axis));
+    var axes = [for (axis in ["x", "y", "z"]) SheetRouterSizing.report(machine, axis)];
     var result = {
       schemaVersion: 1,
       study: "sheet-router-sr5",
@@ -168,7 +174,7 @@ class SheetRouterFemExport {
       ]
     };
     std.fs.Files.writeText(path,
-      std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(result), "  ") + "\n").unwrap();
+      std.json.Json.print(DocumentCodec.toJsonValue(result), "  ") + "\n").unwrap();
     return result;
   }
   public static function main():Void {

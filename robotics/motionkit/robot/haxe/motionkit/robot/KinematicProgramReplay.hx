@@ -9,6 +9,7 @@ import nativekit.sim.KinematicSession;
 import nativekit.sim.SimulationFidelity;
 import nativekit.sim.SimulationModelLayers;
 import std.Int64;
+import std.collections.ReadonlyArray;
 
 /** Replays the normal compiler's ordered, bounded window stream. Owns planner
  * and its plans. Sampling uses the plan's native polynomial, never step counts
@@ -28,7 +29,7 @@ class KinematicProgramReplay implements std.Disposable {
   var finishedPlan:Bool = false;
   var endedAtRest:Bool = true;
   var initialSample:Bool = false;
-  var events:Array<TimedEvent> = [];
+  var events:ReadonlyArray<TimedEvent> = [];
   var eventCursor:Int = 0;
   var opIndex:Int = -1;
   var distance:Float = 0.0;

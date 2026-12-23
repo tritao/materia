@@ -77,7 +77,10 @@ def main():
     while time.monotonic() < deadline:
         state = page.evaluate("JSON.stringify(window.materia || null)")
         state = (json.loads(state) if state else None) or {}
-        if state.get("state") in ("failed", "stopped") or state.get("frames", 0) >= options.frames:
+        if state.get("state") in ("failed", "stopped"):
+            break
+        # Frames also pass while the fonts are still loading.
+        if state.get("state") == "running" and state.get("frames", 0) >= options.frames:
             break
         time.sleep(0.25)
     if state.get("state") == "running":

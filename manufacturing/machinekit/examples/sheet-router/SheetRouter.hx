@@ -183,7 +183,7 @@ class SheetRouter extends Gantry {
     var io:Array<{id:String, part:AssumedCatalogComponent}> = [];
     for (member in components()) if ((member.component is AssumedCatalogComponent)) io.push({
       id: member.id,
-      part: cast member.component
+      part: cast(member.component, AssumedCatalogComponent)
     });
     attach("cabinet", ControlCabinet.forParts(io), F.translation(right + 600, front + 600, 0), "base");
     var connections = describe().machine.portConnections;
@@ -295,7 +295,7 @@ class SheetRouter extends Gantry {
             fixed.z - 15.5)
         ], fixed);
       } else {
-        var plate:machinekit.gantry.GantryParts.GantryPlate = cast component("xCarriage");
+        var plate = cast(component("xCarriage"), machinekit.gantry.GantryParts.GantryPlate);
         var carriageTop = carriage.z + plate.depth / 2;
         support("chainXMovingBracket",
           "xCarriage",

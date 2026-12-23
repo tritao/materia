@@ -1,6 +1,7 @@
 package cnckit.hotwire;
 
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 import toolpathkit.geometry.PathGeometry;
 import toolpathkit.setup.WireFrame;
 import toolpathkit.setup.WireSet;
@@ -78,7 +79,7 @@ class HotWireSettings {
     for (code in 54...60) offsets.set(code, [0.0, 0.0, 0.0, 0.0]);
   }
 
-  public function axisLetters():Array<String> return letters.copy();
+  public function axisLetters():ReadonlyArray<String> return letters;
 
   /**
     Without a qualified exact-path mode, drain the planner after each
@@ -157,10 +158,10 @@ class HotWireSettings {
     offsets.set(code, q.copy());
   }
 
-  public function workOffset(code:Int):Array<Float> {
+  public function workOffset(code:Int):ReadonlyArray<Float> {
     var q = offsets.get(code);
     if (q == null) throw "Hot-wire work offset needs G54-G59";
-    return q.copy();
+    return q;
   }
 
   public function power(s:Float):Float {

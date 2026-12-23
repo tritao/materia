@@ -90,7 +90,7 @@ class DocumentHxd implements std.Disposable {
   function get_part():HxdPart return hxd.value;
 
   /** Primary evaluated OCCT solid/shape output of the parametric document. */
-  public function result():Shape return document.result();
+  @:borrowed public function result():Shape return document.result();
 
   public function timeline():Array<HxdTimelineStep> {
     final outputs = new Map<Int, FeatureEntry>();
@@ -360,13 +360,13 @@ class DocumentHxd implements std.Disposable {
   public function blockById(id:String):Null<Block> return hxd.blockById(id);
 
   /** Look up the compiled CadKit output `Feature` for an HXD feature block `#id`. */
-  public function featureByBlockId(id:String):Null<Feature> {
+  @:borrowed public function featureByBlockId(id:String):Null<Feature> {
     final entry = entriesByBlockId.get(id);
     return entry == null ? null : entry.outputFeature;
   }
 
   /** The editable drilling tool, including cuts whose displayed feature is a boolean. */
-  public function holeByBlockId(id:String):Null<HoleFeature> {
+  @:borrowed public function holeByBlockId(id:String):Null<HoleFeature> {
     final entry = entriesByBlockId.get(id);
     return entry != null && entry.editableFeature is HoleFeature ? cast(entry.editableFeature, HoleFeature) : null;
   }

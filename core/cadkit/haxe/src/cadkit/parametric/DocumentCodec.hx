@@ -876,7 +876,7 @@ class DocumentCodec {
     return new Vector(numberField(obj, "x"), numberField(obj, "y"), numberField(obj, "z"));
   }
 
-  private static function requiredFeature(document:Document, featureId:Int):Feature {
+  @:borrowed private static function requiredFeature(document:Document, featureId:Int):Feature {
     var feature = document.featureById(featureId);
     if (feature == null) throw new ParametricError("feature dependency is missing: " + featureId);
     return feature;

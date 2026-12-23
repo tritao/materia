@@ -1,8 +1,10 @@
 package tests;
 
+import app.ApplicationSimulation;
 import app.ArchitectureGeometry;
 import app.ArchitectureSession;
 import app.ArchitectureWorkbench;
+import app.CadDocumentSession;
 import app.EditorScene;
 import app.Main.ReferenceEditorApp;
 import app.PerspectiveCamera;
@@ -29,8 +31,12 @@ import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.text.Text;
+import processkit.session.AssemblyRobot;
+import processkit.session.SessionBuild;
+import processkit.session.SessionController;
 import processkit.session.SessionProvider;
 import processkit.session.SimulatedToolsSessionProvider;
+import robotkit.world.RobotWorld;
 import std.fs.Files;
 
 /** The workbench registry, the built-in workbenches, and the architecture workbenches reached through it. */
@@ -49,6 +55,8 @@ class WorkbenchRegistryTests {
     registration();
     domains();
     collections();
+    objectKinds();
+    simulation();
     building();
     builtins();
   }
@@ -109,8 +117,9 @@ class WorkbenchRegistryTests {
     check(registry.byId("plain")?.ribbonControls(cad)?.length == 0, "Default controls are not empty");
 
     final commands = new CommandRegistry();
-    registry.registerCommands(commands);
-    check(commands.ids().join(",") == "first.run,second.run", "Commands");
+    commands.register(new Command("editor.own", "Own", () -> {}));
+    check(registry.registerCommands(commands).join(",") == "first.run,second.run"
+      && commands.ids().join(",") == "editor.own,first.run,second.run", "Commands");
 
     check(registry.collectSessionProviders().length == 0, "An inactive workbench joined the simulation");
     second.setActive(true);
@@ -122,6 +131,44 @@ class WorkbenchRegistryTests {
     first.setActive(false);
     check([for (kind in registry.collectObjectKindProviders()) kind.id()].join(",") == "rectangle,rectangle",
       "Object kinds depend on the active state");
+  }
+
+  static function objectKinds():Void {
+    final count = ObjectKindRegistry.all().length;
+    ObjectKindRegistry.contribute([ObjectKindRegistry.require("rectangle")]);
+    check(refused(() -> ObjectKindRegistry.contribute([new StubKind("stub-kind"), new StubKind("rectangle")]))
+      && ObjectKindRegistry.all().length == count, "A workbench replaced one of the editor's kinds");
+
+    // Every building has workbenches of its own, and the first one's kind serves them all.
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    session.newBuilding("House");
+    final first = new StubArchitectureWorkbench();
+    session.architecture?.registerWorkbench(first);
+    check(ObjectKindRegistry.find("stub-kind") == first.kind, "The building's kind is unknown to the editor");
+    session.newBuilding("House");
+    session.architecture?.registerWorkbench(new StubArchitectureWorkbench());
+    check(ObjectKindRegistry.find("stub-kind") == first.kind && ObjectKindRegistry.all().length == count + 1,
+      "A second building added the kind again");
+  }
+
+  /** The editor builds a simulation with the providers of the open document's active workbenches. */
+  static function simulation():Void {
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    final bench = new FullWorkbench("bench", All), recorder = new RecordingProvider();
+    bench.provider = recorder;
+    session.workbenches().register(bench);
+    final worker = ObjectKindRegistry.require("human-worker").createDefaultRecord("worker");
+    final scene = new EditorScene([worker]);
+    defer scene.dispose();
+    final simulation = new ApplicationSimulation(new RobotWorld());
+    defer simulation.dispose();
+    _ = simulation.rebuild(session.sensors, scene, session);
+    check(recorder.phases == "", "An inactive workbench joined the simulation");
+    bench.setActive(true);
+    _ = simulation.rebuild(session.sensors, scene, session);
+    check(recorder.phases == "environment,session,", 'The active workbench missed a phase: ${recorder.phases}');
   }
 
   static function building():Void {
@@ -142,6 +189,13 @@ class WorkbenchRegistryTests {
     check(lgs.descriptor().title == "LGS" && lgs.descriptor().domain == Architecture
       && !lgs.descriptor().defaultEnabled,
       "LGS descriptor");
+    final commands = new CommandRegistry();
+    final named = registry.registerCommands(commands);
+    check(named.contains("lgs.toggle") && named.contains("lgs.view-steel")
+      && named.join(",") == lgs.descriptor().commandIds.join(","), "LGS commands are not those it names");
+    check(commands.execute("lgs.toggle") && lgs.active() && commands.execute("lgs.toggle") && !lgs.active(),
+      "The LGS command does not turn it on and off");
+    check(!commands.execute("lgs.mark-wall"), "A wall was marked with none selected");
     check(registry.collectRibbonTabs(context).length == 1, "The inactive LGS tab is missing");
     lgs.setActive(false);
     check(!lgs.active(), "Turning off an inactive workbench toggled it");
@@ -170,6 +224,8 @@ class WorkbenchRegistryTests {
     check(rows.length == 1 && rows[0].id == "stub.wall", "Stub properties");
     bench.setActive(true);
     check(stub.enabled && bench.active(), "Stub toggle");
+    check(registry.collectSessionProviders()[0] == stub.provider, "Stub session provider");
+    check(bench.descriptor().commandIds.join(",") == "stub.run", "Stub commands");
     check(state.refreshView() && stub.projections == 1, "The scene projection skipped the workbench");
     check(registry.unregister("stub") && state.refreshView() && stub.projections == 1,
       "An unregistered workbench still projects");
@@ -205,6 +261,15 @@ class WorkbenchRegistryTests {
       for (id in about.commandIds)
         check(editor.commands.get(id) != null, 'Workbench ${about.id} names an unknown command $id');
     }
+    // A building brings its workbenches' commands, and takes them along when it closes.
+    final standard = editor.commands.ids().length;
+    editor.session.newBuilding("House");
+    editor.documentChanged();
+    check(editor.commands.get("lgs.toggle") != null, "An open building has no LGS commands");
+    editor.session.newDocument();
+    editor.documentChanged();
+    check(editor.commands.get("lgs.toggle") == null && editor.commands.ids().length == standard,
+      "LGS commands outlived the building");
     final named = registry.byId("sketch")?.descriptor()?.commandIds ?? [];
     for (id in editor.commands.ids()) if (id.startsWith("sketch."))
       check(named.contains(id), 'The sketch workbench does not name $id');
@@ -226,7 +291,7 @@ private class PlainWorkbench implements Workbench {
 
 /** Contributes through every hook. */
 private class FullWorkbench implements Workbench {
-  public final provider:SessionProvider = new SimulatedToolsSessionProvider();
+  public var provider:SessionProvider = new SimulatedToolsSessionProvider();
   final id:String;
   final domain:WorkbenchDomain;
   var enabled = false;
@@ -253,6 +318,8 @@ private class FullWorkbench implements Workbench {
 private class StubArchitectureWorkbench implements ArchitectureWorkbench {
   public var enabled = false;
   public var projections = 0;
+  public final provider = new RecordingProvider();
+  public final kind = new StubKind("stub-kind");
 
   public function new() {}
   public function id():String return "stub";
@@ -268,6 +335,44 @@ private class StubArchitectureWorkbench implements ArchitectureWorkbench {
   public function properties(state:ArchitectureSession, selected:String, rows:Array<PropertyDescriptor>):Void
     rows.push(StubHandles.reading("stub." + selected));
   public function project(geometry:ArchitectureGeometry, records:Array<SceneObjectData>):Void projections++;
+  public function commands(state:ArchitectureSession):Array<Command>
+    return [new Command("stub.run", "Run the stub", () -> {})];
+  public function sessionProviders():Array<SessionProvider> return [provider];
+  public function objectKindProviders():Array<ObjectKindProvider> return [kind];
+}
+
+/** Writes down the phases it is asked in. */
+private class RecordingProvider implements SessionProvider {
+  public var phases = "";
+
+  public function new() {}
+  public function id():String return "recorder";
+  public function channels(build:SessionBuild, controller:SessionController):Void phases += "channels,";
+  public function controllerBuilt(build:SessionBuild, controller:SessionController, robot:AssemblyRobot):Void
+    phases += "controller,";
+  public function environmentBuilt(build:SessionBuild):Void phases += "environment,";
+  public function sessionBuilt(build:SessionBuild):Void phases += "session,";
+}
+
+private class StubKind implements ObjectKindProvider {
+  final kind:String;
+
+  public function new(kind:String) this.kind = kind;
+  public function id():String return kind;
+  public function addSection():String return "";
+  public function addLabel():String return kind;
+  public function addCommand():String return "";
+  public function createDefaultRecord(id:String):SceneObjectData throw new Exception("A stub has no records");
+  public function createCadSession(graph:Null<String>, width:Float, height:Float,
+      depth:Float):Null<CadDocumentSession> return null;
+  public function properties(scene:EditorScene, id:String, prefix:String):Array<PropertyDescriptor> return [];
+  public function commands(scene:EditorScene, id:String):Array<String> return [];
+  public function isCad():Bool return false;
+  public function supportsFaceHover():Bool return false;
+  public function supportsEdgeHover():Bool return false;
+  public function hasGeneratedGeometry():Bool return false;
+  public function supportsSketchEdit():Bool return false;
+  public function isPrimitive():Bool return false;
 }
 
 private class StubHandles implements ViewportParameters {

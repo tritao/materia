@@ -1,5 +1,6 @@
 package cnckit;
 
+import std.collections.ReadonlyArray;
 import toolpathkit.tool.Tool;
 import toolpathkit.tool.ToolLibrary;
 
@@ -69,11 +70,11 @@ class CncController {
     offsets.set(code, [x, y, z]);
   }
 
-  public function workOffset(code:Int):Array<Float> {
+  public function workOffset(code:Int):ReadonlyArray<Float> {
     setupId(code);
     var offset = offsets.get(code);
     if (offset == null) throw 'Unknown CNC work offset G$code';
-    return offset.copy();
+    return offset;
   }
 
   public function setHomePosition(code:Int, x:Float, y:Float, z:Float):Void {
@@ -82,10 +83,10 @@ class CncController {
     homes.set(code, [x, y, z]);
   }
 
-  public function homePosition(code:Int):Array<Float> {
+  public function homePosition(code:Int):ReadonlyArray<Float> {
     var result = homes.get(code);
     if (result == null) throw 'Unknown CNC home G$code';
-    return result.copy();
+    return result;
   }
 
   public function mapH(number:Int, toolId:Int):Void {

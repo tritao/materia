@@ -1715,7 +1715,7 @@
       {
        "name": "stations",
        "kind": "method",
-       "signature": "():Array<Float>",
+       "signature": "():ReadonlyArray<Float>",
        "doc": "The distances at which the rate changes slope: a path must be sampled at them."
       },
       {
@@ -4227,7 +4227,7 @@
       {
        "name": "outputJoints",
        "kind": "method",
-       "signature": "():Null<Array<Int>>",
+       "signature": "():Null<ReadonlyArray<Int>>",
        "doc": "The physical output selection, distinct from retained virtual timing rows."
       },
       {
@@ -4597,7 +4597,7 @@
       {
        "name": "outputJoints",
        "kind": "method",
-       "signature": "():Null<Array<Int>>"
+       "signature": "():Null<ReadonlyArray<Int>>"
       },
       {
        "name": "takeSelectedJoints",
@@ -10347,7 +10347,7 @@
       {
        "name": "checkSegments",
        "kind": "method",
-       "signature": "(segments:StreamSegments, opIndex:Int = -1, feed:Float = 0.0, ?events:Array<TimedEvent>, ?recordDirection:(Float, Int, Float) -> Void):PlanCheckResult"
+       "signature": "(segments:StreamSegments, opIndex:Int = -1, feed:Float = 0.0, ?events:ReadonlyArray<TimedEvent>, ?recordDirection:(Float, Int, Float) -> Void):PlanCheckResult"
       }
      ]
     },
@@ -14479,7 +14479,7 @@
       {
        "name": "events",
        "kind": "var",
-       "signature": "(get, never):Array<TimedEvent>"
+       "signature": "(get, never):ReadonlyArray<TimedEvent>"
       },
       {
        "name": "COEFFICIENT_STRIDE",

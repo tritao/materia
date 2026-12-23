@@ -11,122 +11,122 @@ import std.rpc.ServiceDispatch;
 
 @:wire struct ListOccurrencesRequest {
   /** Only this occurrence and those nested in it, such as `cell/gripper`. */
-  @:id(1) public final under:Null<String> = null;
+  @:minLength(1) public final under:Null<String> = null;
   /** How many matches to skip. */
-  @:id(2) public final offset:Int = 0;
+  @:min(0) public final offset:Int = 0;
   /** The most to return. */
-  @:id(3) public final limit:Int = 200;
+  @:min(0) @:max(1000) public final limit:Int = 200;
 }
 
 @:wire struct OccurrenceSummary {
-  @:id(1) public final id:String;
+  public final id:String;
   /** The component it places. */
-  @:id(2) public final component:String;
-  @:id(3) public final visible:Bool;
-  @:id(4) public final group:Null<String>;
+  public final component:String;
+  public final visible:Bool;
+  public final group:Null<String>;
 }
 
 @:wire struct OccurrenceList {
   /** How many match, returned or not. */
-  @:id(1) public final total:Int;
-  @:id(2) public final occurrences:Array<OccurrenceSummary>;
+  public final total:Int;
+  public final occurrences:Array<OccurrenceSummary>;
 }
 
 @:wire struct InspectOccurrenceRequest {
   /** The occurrence's ID, with the path of the assemblies it is nested in. */
-  @:id(1) public final occurrence:String;
+  @:minLength(1) public final occurrence:String;
 }
 
 @:wire struct PartSummary {
-  @:id(1) public final name:String;
-  @:id(2) public final material:Null<String>;
-  @:id(3) public final massKg:Null<Float>;
-  @:id(4) public final triangles:Int;
+  public final name:String;
+  public final material:Null<String>;
+  public final massKg:Null<Float>;
+  public final triangles:Int;
 }
 
 @:wire struct OccurrenceDetails {
-  @:id(1) public final occurrence:AssemblyComponentOccurrence;
-  @:id(2) public final connectors:Array<AssemblyConnector>;
+  public final occurrence:AssemblyComponentOccurrence;
+  public final connectors:Array<AssemblyConnector>;
   /** The joints that move it or that it carries. */
-  @:id(3) public final joints:Array<KinematicJoint>;
-  @:id(4) public final mates:Array<AssemblyMate>;
+  public final joints:Array<KinematicJoint>;
+  public final mates:Array<AssemblyMate>;
   /** Its geometry, when the document has any. */
-  @:id(5) public final part:Null<PartSummary>;
+  public final part:Null<PartSummary>;
 }
 
 @:wire struct AssemblySourceRequest {
   /** The text of an `.assembly.hxd` file. */
-  @:id(1) public final source:String;
+  @:minLength(1) public final source:String;
 }
 
 @:wire struct ProjectSummary {
   /** The assembly's ID. */
-  @:id(1) public final assembly:String;
-  @:id(2) public final lengthUnit:String;
+  public final assembly:String;
+  public final lengthUnit:String;
   /** Occurrences, those of nested assemblies included. */
-  @:id(3) public final occurrences:Int;
-  @:id(4) public final hiddenOccurrences:Int;
-  @:id(5) public final components:Int;
-  @:id(6) public final joints:Int;
-  @:id(7) public final mates:Int;
+  public final occurrences:Int;
+  public final hiddenOccurrences:Int;
+  public final components:Int;
+  public final joints:Int;
+  public final mates:Int;
   /** Parts with geometry; an assembly opened from HXD has none. */
-  @:id(8) public final parts:Int;
-  @:id(9) public final views:Int;
-  @:id(10) public final procedures:Int;
+  public final parts:Int;
+  public final views:Int;
+  public final procedures:Int;
 }
 
 @:wire struct AssemblyCheck {
-  @:id(1) public final valid:Bool;
+  public final valid:Bool;
   /** What is wrong with an invalid source. */
-  @:id(2) public final problem:Null<String>;
-  @:id(3) public final summary:Null<ProjectSummary>;
+  public final problem:Null<String>;
+  public final summary:Null<ProjectSummary>;
 }
 
 @:wire struct AssemblySource {
-  @:id(1) public final source:String;
+  public final source:String;
 }
 
 @:wire struct ViewSummary {
-  @:id(1) public final id:String;
-  @:id(2) public final label:String;
+  public final id:String;
+  public final label:String;
   /** Written by a person, not by the project's generator: only these can be replaced or removed. */
-  @:id(3) public final authored:Bool;
+  public final authored:Bool;
   /** How far apart it shows the parts, from 0 to 1. */
-  @:id(4) public final explode:Float;
+  public final explode:Float;
 }
 
 @:wire struct ProcedureSummary {
-  @:id(1) public final id:String;
-  @:id(2) public final label:String;
-  @:id(3) public final authored:Bool;
+  public final id:String;
+  public final label:String;
+  public final authored:Bool;
   /** The steps' titles, in order. */
-  @:id(4) public final steps:Array<String>;
+  public final steps:Array<String>;
 }
 
 @:wire struct PresentationList {
-  @:id(1) public final defaultView:String;
-  @:id(2) public final views:Array<ViewSummary>;
-  @:id(3) public final procedures:Array<ProcedureSummary>;
+  public final defaultView:String;
+  public final views:Array<ViewSummary>;
+  public final procedures:Array<ProcedureSummary>;
 }
 
 @:wire struct SetOccurrenceVisibilityRequest {
   /** An occurrence of the document's own assembly, not of one nested in it. */
-  @:id(1) public final occurrence:String;
-  @:id(2) public final visible:Bool;
+  @:minLength(1) public final occurrence:String;
+  public final visible:Bool;
 }
 
 /** A change to the authored views and display offsets. */
 @:wire enum PresentationEdit {
   /** Adds a view, or replaces the authored one with its ID. */
-  @:id(1) SaveView(view:PresentationView);
-  @:id(2) RemoveView(view:String);
+  SaveView(view:PresentationView);
+  RemoveView(view:String);
   /** Sets how the selected parts move apart in exploded views. */
-  @:id(3) SetExplode(offset:ExplodeOffset);
-  @:id(4) ClearExplode(select:PartSelector);
+  SetExplode(offset:ExplodeOffset);
+  ClearExplode(select:PartSelector);
 }
 
 @:wire struct ApplyPresentationEditRequest {
-  @:id(1) public final edit:PresentationEdit;
+  public final edit:PresentationEdit;
 }
 
 /**

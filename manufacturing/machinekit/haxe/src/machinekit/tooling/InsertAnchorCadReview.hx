@@ -55,7 +55,7 @@ class InsertAnchorCadReview {
         + candidate.id + " / " + other.id;
     }
     var owned:Array<cadkit.modeling.Part> = [];
-    function own(part:cadkit.modeling.Part):cadkit.modeling.Part {
+    @:borrowed function own(part:cadkit.modeling.Part):cadkit.modeling.Part {
       owned.push(part);
       return part;
     }
@@ -225,11 +225,11 @@ class InsertAnchorCadReview {
         false;
     }).length == 0) return [];
     var parts:Array<Part> = [], shapes:Array<cadkit.Shape> = [], result:Array<ToolingValidation> = [];
-    function own(part:Part):Part {
+    @:borrowed function own(part:Part):Part {
       parts.push(part);
       return part;
     }
-    function ownShape(shape:cadkit.Shape):cadkit.Shape {
+    @:borrowed function ownShape(shape:cadkit.Shape):cadkit.Shape {
       shapes.push(shape);
       return shape;
     }

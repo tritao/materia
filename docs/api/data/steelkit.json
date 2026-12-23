@@ -87,8 +87,8 @@
       {
        "name": "properties",
        "kind": "method",
-       "signature": "():{area:Float, centroidX:Float, ix:Float, iy:Float}",
-       "doc": "X runs from the outer web face towards the lips. Y is parallel to the web.\nGross area in mm² and centroidal second moments in mm⁴."
+       "signature": "():SectionProperties",
+       "doc": "Gross section, before any holes."
       }
      ]
     },
@@ -122,12 +122,50 @@
       {
        "name": "all",
        "kind": "method",
-       "signature": "():Array<Channel>"
+       "signature": "():ReadonlyArray<Channel>"
       },
       {
        "name": "find",
        "kind": "method",
        "signature": "(name:String):Null<Channel>"
+      }
+     ]
+    },
+    {
+     "name": "SectionProperties",
+     "kind": "class",
+     "file": "aec/steelkit/src/Channel.hx",
+     "doc": "Gross area in mm² and centroidal second moments in mm⁴. X runs from the outer web face towards\nthe lips. Y is parallel to the web.",
+     "fields": [
+      {
+       "name": "area",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "centroidX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "ix",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "iy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(area:Float, centroidX:Float, ix:Float, iy:Float)",
+       "doc": "Gross area in mm² and centroidal second moments in mm⁴. X runs from the outer web face towards\nthe lips. Y is parallel to the web."
       }
      ]
     },

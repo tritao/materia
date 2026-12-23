@@ -1,6 +1,7 @@
 package trajectorykit.validation;
 
 import std.Int64;
+import std.collections.ReadonlyArray;
 
 /** Explicit executor/modal allocation for isolated unresolved clock cells.
  * Physical V/A/J limits stay separate; sustained spans use pointwise jerk.
@@ -12,7 +13,7 @@ class ClockStepAdmission {
   public final source:String;
   final rows:Array<Null<ClockStepCoordinate>>;
 
-  public function new(windowNs:Int64, resolutionNs:Int64, coordinates:Array<Null<ClockStepCoordinate>>) {
+  public function new(windowNs:Int64, resolutionNs:Int64, coordinates:ReadonlyArray<Null<ClockStepCoordinate>>) {
     if (Int64.compare(windowNs, Int64.ofInt(0)) <= 0 || Int64.compare(resolutionNs,
       Int64.ofInt(0)) <= 0) throw "Clock-step jerk admission needs positive clock intervals";
     var remaining = windowNs, fits = false;
@@ -59,5 +60,5 @@ class ClockStepAdmission {
     }
   }
 
-  public function coordinates():Array<Null<ClockStepCoordinate>> return rows.copy();
+  public function coordinates():ReadonlyArray<Null<ClockStepCoordinate>> return rows;
 }

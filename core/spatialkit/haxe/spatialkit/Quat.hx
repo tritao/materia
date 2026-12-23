@@ -1,7 +1,11 @@
 package spatialkit;
 
 /** Pure roll/pitch/yaw angles in radians, ZYX intrinsic order (R = Rz * Ry * Rx). */
-typedef RollPitchYaw = {roll:Float, pitch:Float, yaw:Float};
+struct RollPitchYaw {
+  public final roll:Float;
+  public final pitch:Float;
+  public final yaw:Float;
+}
 
 /**
  * Immutable quaternion value struct in (x, y, z, w) component order.
@@ -210,7 +214,7 @@ struct Quat implements Hashable {
     var sinYawCosPitch = 2.0 * (w * z + x * y);
     var cosYawCosPitch = 1.0 - 2.0 * (y * y + z * z);
     var yaw = Math.atan2(sinYawCosPitch, cosYawCosPitch);
-    return {roll: roll, pitch: pitch, yaw: yaw};
+    return new RollPitchYaw(roll, pitch, yaw);
   }
 
   /** Yaw heading in radians about +Z. */

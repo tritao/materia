@@ -4,6 +4,7 @@ import MotionKitNative;
 import TrajectoryCore;
 import motionkit.path.PathTimeLaw;
 import motionkit.trajectory.Trajectory;
+import std.collections.ReadonlyArray;
 
 enum TimingStreamStep {
   Waiting;
@@ -138,9 +139,9 @@ enum TimingStreamStep {
   }
 
   /** The physical output selection, distinct from retained virtual timing rows. */
-  public function outputJoints():Null<Array<Int>> {
+  public function outputJoints():Null<ReadonlyArray<Int>> {
     if (disposed) throw "Path timing stream has been disposed";
-    return selectedJoints == null ? null : selectedJoints.copy();
+    return selectedJoints;
   }
 
   public function step():TimingStreamStep {

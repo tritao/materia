@@ -7,6 +7,7 @@ import framingkit.ConnectionPattern.Rivet;
 import framingkit.FramingMachining.MachiningOperation;
 import framingkit.FramingMachining.MemberSchedule;
 import framingkit.ResolvedFraming.ResolvedWallFraming;
+import framingkit.SheetPiece.SectionPoint;
 import framingkit.SteelFraming.CutMember;
 
 struct BlockFixing {
@@ -102,7 +103,7 @@ class WallBlocking {
         throw new Exception('Blocking on #${w.id} conflicts with ${op.kind} on ${e.member.component.id}');
     }
     // Local Y of the developed sheet maps to negative wall X.
-    function corner(u:Float, v:Float):SheetPiece.SectionPoint return {y: -side * u, z: side * v};
+    function corner(u:Float, v:Float):SectionPoint return new SectionPoint(-side * u, side * v);
     final strip = new SheetPiece([
       corner(0, 0),
       corner(leg, 0),

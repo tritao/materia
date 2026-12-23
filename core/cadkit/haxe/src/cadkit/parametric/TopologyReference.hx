@@ -95,7 +95,7 @@ class TopologyReference implements std.Disposable {
   }
 
   /** The reference owns the returned shape; callers must not close it directly. */
-  public function currentShape():Null<Shape> {
+  @:borrowed public function currentShape():Null<Shape> {
     return current;
   }
 
@@ -104,7 +104,7 @@ class TopologyReference implements std.Disposable {
   }
 
   /** Feature whose result is used when this reference is refreshed after recompute. */
-  public function remapTargetFeature():Feature return remapFeature;
+  @:borrowed public function remapTargetFeature():Feature return remapFeature;
 
   /** Rebind this document-owned reference to an explicitly selected topology. */
   public function rebind(topology:Shape):Void {

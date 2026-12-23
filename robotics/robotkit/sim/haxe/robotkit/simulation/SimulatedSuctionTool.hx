@@ -85,7 +85,7 @@ class SimulatedSuctionTool implements SimulationStepObserver {
   }
 
   /** Root whose motion this tool currently owns, or null during another carrier's hold. */
-  public function carriedObject():Null<SimObject> {
+  @:borrowed public function carriedObject():Null<SimObject> {
     var object = held;
     return object != null
       && Int64.compare(simulation.objectCarrier(object).rawValue,

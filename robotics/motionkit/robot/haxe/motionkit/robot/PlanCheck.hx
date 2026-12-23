@@ -280,7 +280,7 @@ class PlanCheckOptions {
   public function checkSegments(segments:StreamSegments,
       ?opIndex:Int = -1,
       ?feed:Float = 0.0,
-      ?events:Array<motionkit.event.TimedEvent>,
+      ?events:std.collections.ReadonlyArray<motionkit.event.TimedEvent>,
       ?recordDirection:Float->Int->Float->Void):PlanCheckResult {
     if (segments.jointCount() != jointIds.length) throw "Plan check joint count mismatch";
     var ordered = events == null ? [] : events.copy();

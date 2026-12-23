@@ -141,19 +141,25 @@ layers = [
 applicationOnly = ["robotkit"]
 
 [lint]
-forbidCompat = ["haxe"]
 # "./haxeon" is the submodule alone; "haxeon" would also leave out the kits' tests/haxeon directories.
 exclude = ["build", "exosuit", "./haxeon", "third_party", "vendor"]
-allowSplitPackages = []
-forbidNullSafetyDowngrade = true
-allowNullSafetyDowngrade = []
-forbidWarningsAsErrorsOptOut = true
-allowWarningsAsErrorsOptOut = []
-forbidScopeSourceRootsFalse = true
-allowScopeSourceRootsFalse = []
-forbidCrossPackageSourceRoots = true
-# Whole manifest paths, not directories, so that a new manifest beside one of these is still checked. Only ever remove entries.
-allowCrossPackageSourceRoots = [
+
+[lint.deny]
+compat = ["haxe"]
+split-packages = true
+null-safety-downgrade = true
+warnings-as-errors-opt-out = true
+unscoped-source-roots = true
+lint-disable = ["no-untyped"]
+missing-root-package = true
+cross-package-source-roots = true
+redundant-defaults = true
+
+# Exceptions. Only ever remove entries.
+[lint.allow]
+redundant-defaults = ["manufacturing/machinekit/examples/foam-cutter"]
+# Whole manifest paths, not directories, so that a new manifest beside one of these is still checked.
+cross-package-source-roots = [
   "aec/bimkit/tests/haxeon.toml",
   "app/haxeon.project-source.toml",
   "app/tests/haxeon.toml",
@@ -174,10 +180,7 @@ allowCrossPackageSourceRoots = [
   "robotics/robotkit/tests/mujoco/haxeon.toml",
   "tools/humanoid/tests/haxeon.toml",
 ]
-forbidRedundantDefaults = true
-allowRedundantDefaults = ["manufacturing/machinekit/examples/foam-cutter"]
-requireRootPackage = true
-allowMissingRootPackage = [
+missing-root-package = [
   "aec/archkit/ifc/tests/haxeon.toml",
   "aec/archkit/tests/haxeon.toml",
   "aec/bimkit/core/tests/haxeon.toml",
@@ -367,6 +370,7 @@ name = "sensorkit"
 [[projects]]
 path = "tools/mcp/tests/haxeon.toml"
 name = "mcp"
+tags = ["cadkit", "native"]
 
 [[projects]]
 path = "core/spatialkit/tests/haxeon.toml"

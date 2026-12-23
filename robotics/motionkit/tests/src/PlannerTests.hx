@@ -732,8 +732,8 @@ class PlannerTests extends MotionKitTestSupport {
     check(policy.coordinate(0) == x && policy.coordinate(1) == motor && policy.coordinate(2) == null,
       "clock claims snapshot independent metre/radian rows and preserve unallocated rows");
     var exported = policy.coordinates();
-    exported[1] = null;
-    check(policy.coordinate(1) == motor, "clock claim snapshots cannot be mutated through an exported array");
+    check(exported.length == 3 && exported[0] == x && exported[1] == motor && exported[2] == null,
+      "the exported clock claims are the snapshot's own rows");
     check(policy.source.indexOf("m/s2") >= 0 && policy.source.indexOf("rad/s2") >= 0,
       "clock provenance retains coordinate units");
     var limits = new ValidationLimits(3, Int64.ofInt(12), Int64.ofInt(3));

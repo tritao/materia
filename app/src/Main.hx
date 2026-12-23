@@ -64,6 +64,7 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.core.RenderNode;
 import app.editor.ReadScope;
+import app.workbench.WorkbenchRegistry;
 import haxeon.ui.core.Shortcut;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.core.UiEvent;
@@ -3567,13 +3568,29 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         () -> !documents.blocked(),
         () -> mode == target));
     }
+    syncWorkbenchCommands();
+  }
+
+  /** The workbenches whose commands are in `commands`, and the ids of those. */
+  var commandWorkbenches:Null<WorkbenchRegistry>;
+  var workbenchCommandIds:Array<String> = [];
+
+  /** Offers the commands of the open document's workbenches in place of those of the one before. */
+  function syncWorkbenchCommands():Void {
+    final current = session.workbenches();
+    if (current == commandWorkbenches) return;
+    for (id in workbenchCommandIds) _ = commands.unregister(id);
+    workbenchCommandIds = [];
+    commandWorkbenches = current;
+    workbenchCommandIds = current.registerCommands(commands);
   }
 
   @:allow(app.PrinterPreviewAcceptanceTests) @:allow(app.editor.MachineControlPanel) @:allow(app.editor
     .AssemblyCommands) @:allow(app.editor
-    .ExampleCatalog) @:allow(tests.CncRetention) @:allow(tests.ExtrusionLibraryTests) @:allow(tests.MachineControlRetention) @:allow(tests.MissionRetention) @:allow(tests.SupplierHardwareEditorTests) function documentChanged():Void {
+    .ExampleCatalog) @:allow(tests.CncRetention) @:allow(tests.ExtrusionLibraryTests) @:allow(tests.MachineControlRetention) @:allow(tests.MissionRetention) @:allow(tests.SupplierHardwareEditorTests) @:allow(tests.WorkbenchRegistryTests) function documentChanged():Void {
     startFailure = null;
     closeGeometryPreview();
+    syncWorkbenchCommands();
     final recent = session.designProject?.path ?? session.path;
     if (preferences != null && recent != null && recent != lastRecordedPath) {
       lastRecordedPath = recent;

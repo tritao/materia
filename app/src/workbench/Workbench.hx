@@ -59,7 +59,10 @@ interface Workbench {
   /** New viewport handles, which the caller disposes. */
   public function viewportHandles(context:WorkbenchContext):Null<ViewportParameters> return null;
 
-  /** What the workbench adds to a simulation while it is active. */
+  /**
+   * What the workbench adds to a simulation started while it is active. The editor asks at each start, so a provider with
+   * state of its own is the same one each time.
+   */
   public function sessionProviders():Array<SessionProvider> return [];
 
   /** The scene object kinds the workbench defines. Documents may hold them while it is inactive. */

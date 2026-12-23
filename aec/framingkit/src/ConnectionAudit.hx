@@ -15,7 +15,13 @@ struct AuditFinding {
 }
 
 private typedef Link = {to:String, via:String, inferred:Bool}
-typedef SupportStep = {from:String, fastener:String, to:String}
+
+struct SupportStep {
+  public final from:String;
+  public final fastener:String;
+  public final to:String;
+}
+
 private typedef Drill = {node:AuditNode, op:MachiningOperation, point:RoofVertex, axis:RoofVertex}
 
 private class AuditNode {
@@ -392,7 +398,7 @@ class ConnectionAudit {
     var step = routes.get(current);
     while (step != null) {
       if (step.inferred) return [];
-      path.push({from: current, fastener: step.via, to: step.to});
+      path.push(new SupportStep(current, step.via, step.to));
       current = step.to;
       step = routes.get(current);
     }

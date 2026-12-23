@@ -13,7 +13,7 @@ import cadkit.parametric.TopologyReferenceUpdate;
 
 /** Recompute execution, staging/commit/rollback, hooks, dependency graph, and feature naming helpers for `Document`. */
 class DocumentRecompute {
-  public static function featureByTag(doc:Document, tag:String):Null<Feature> {
+  @:borrowed public static function featureByTag(doc:Document, tag:String):Null<Feature> {
     var named = doc.featuresByName.get(tag);
     if (named != null) return named;
     if (!std.regex.Regex.compile("^f[0-9]+$").unwrap().isMatch(tag)) return null;

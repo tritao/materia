@@ -1738,6 +1738,600 @@
      ]
     }
    ]
+  },
+  {
+   "name": "nativekit.sim.commands",
+   "types": [
+    {
+     "name": "AddBodyRequest",
+     "kind": "class",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/commands/SimulationCommandService.hx",
+     "fields": [
+      {
+       "name": "body",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "A new ID."
+      },
+      {
+       "name": "shape",
+       "kind": "var",
+       "signature": ":BodyShape",
+       "final": true
+      },
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": ":SimulationPose",
+       "final": true,
+       "doc": "Where it starts, and returns to on a reset."
+      },
+      {
+       "name": "motion",
+       "kind": "var",
+       "signature": ":BodyMotion",
+       "final": true
+      },
+      {
+       "name": "mass",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "Kilograms, which a dynamic body needs."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(body:String, shape:BodyShape, pose:SimulationPose, motion:BodyMotion, mass:Null<Float> = null)"
+      }
+     ]
+    },
+    {
+     "name": "BodyMotion",
+     "kind": "enum",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/commands/SimulationCommandService.hx",
+     "doc": "How a body moves.",
+     "fields": [
+      {
+       "name": "Static",
+       "kind": "case",
+       "signature": "",
+       "doc": "Never."
+      },
+      {
+       "name": "Kinematic",
+       "kind": "case",
+       "signature": "",
+       "doc": "Only where it is placed; nothing pushes it."
+      },
+      {
+       "name": "Dynamic",
+       "kind": "case",
+       "signature": "",
+       "doc": "As forces move it."
+      }
+     ]
+    },
+    {
+     "name": "BodyRequest",
+     "kind": "class",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/commands/SimulationCommandService.hx",
+     "fields": [
+      {
+       "name": "body",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The body's ID."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(body:String)"
+      }
+     ]
+    },
+    {
+     "name": "BodyShape",
+     "kind": "enum",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/commands/SimulationCommandService.hx",
+     "fields": [
+      {
+       "name": "Box",
+       "kind": "case",
+       "signature": "(size:BoxShape)"
+      },
+      {
+       "name": "Sphere",
+       "kind": "case",
+       "signature": "(size:SphereShape)"
+      },
+      {
+       "name": "Cylinder",
+       "kind": "case",
+       "signature": "(size:CylinderShape)"
+      }
+     ]
+    },
+    {
+     "name": "BoxShape",
+     "kind": "class",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/commands/SimulationCommandService.hx",
+     "doc": "A box by its full sizes, in metres.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float)",
+       "doc": "A box by its full sizes, in metres."
+      }
+     ]
+    },
+    {
+     "name": "CreateSimulationRequest",
+     "kind": "class",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/commands/SimulationCommandService.hx",
+     "fields": [
+      {
+       "name": "timestep",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Seconds one tick advances."
+      },
+      {
+       "name": "gravity",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Acceleration along z, in m/s²."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(timestep:Float = 0.001, gravity:Float = -9.81)"
+      }
+     ]
+    },
+    {
+     "name": "CylinderShape",
+     "kind": "class",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/commands/SimulationCommandService.hx",
+     "doc": "A cylinder along z, in metres.",
+     "fields": [
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(radius:Float, height:Float)",
+       "doc": "A cylinder along z, in metres."
+      }
+     ]
+    },
+    {
+     "name": "SimulatedBodies",
+     "kind": "class",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/commands/SimulationCommandService.hx",
+     "fields": [
+      {
+       "name": "bodies",
+       "kind": "var",
+       "signature": ":Array<SimulatedBody>",
+       "final": true,
+       "doc": "In the order they were added."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(bodies:Array<SimulatedBody>)"
+      }
+     ]
+    },
+    {
+     "name": "SimulatedBody",
+     "kind": "class",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/commands/SimulationCommandService.hx",
+     "fields": [
+      {
+       "name": "body",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "motion",
+       "kind": "var",
+       "signature": ":BodyMotion",
+       "final": true
+      },
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": ":SimulationPose",
+       "final": true
+      },
+      {
+       "name": "velocity",
+       "kind": "var",
+       "signature": ":SimulationVector",
+       "final": true,
+       "doc": "Metres per second."
+      },
+      {
+       "name": "angularVelocity",
+       "kind": "var",
+       "signature": ":SimulationVector",
+       "final": true,
+       "doc": "Radians per second."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(body:String, motion:BodyMotion, pose:SimulationPose, velocity:SimulationVector, angularVelocity:SimulationVector)"
+      }
+     ]
+    },
+    {
+     "name": "SimulationCommandError",
+     "kind": "class",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/commands/SimulationCommandService.hx",
+     "doc": "Why a simulation command refused: a stable `code` for programs, and a `message` for people.",
+     "fields": [
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "toString",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "What a caller over JSON reads, such as `unknown_body: No body \"crate\"`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(code:String, message:String)",
+       "doc": "Why a simulation command refused: a stable `code` for programs, and a `message` for people."
+      }
+     ]
+    },
+    {
+     "name": "SimulationCommandHandler",
+     "kind": "class",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/commands/SimulationCommandHandler.hx",
+     "implements": [
+      "SimulationCommandService",
+      "Disposable"
+     ],
+     "doc": "Holds a headless simulation and carries out the simulation commands on it.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(request:CreateSimulationRequest):Result<SimulationState, SimulationCommandError>",
+       "doc": "Starts an empty simulation in place of the current one."
+      },
+      {
+       "name": "inspect",
+       "kind": "method",
+       "signature": "():Result<SimulationState, SimulationCommandError>",
+       "doc": "Reports the clock of the simulation and how many bodies it has."
+      },
+      {
+       "name": "addBody",
+       "kind": "method",
+       "signature": "(request:AddBodyRequest):Result<SimulatedBody, SimulationCommandError>",
+       "doc": "Adds a body."
+      },
+      {
+       "name": "listBodies",
+       "kind": "method",
+       "signature": "():Result<SimulatedBodies, SimulationCommandError>",
+       "doc": "Lists the bodies with their poses and velocities now."
+      },
+      {
+       "name": "inspectBody",
+       "kind": "method",
+       "signature": "(request:BodyRequest):Result<SimulatedBody, SimulationCommandError>",
+       "doc": "Reads the pose and velocity of one body now."
+      },
+      {
+       "name": "step",
+       "kind": "method",
+       "signature": "(request:StepSimulationRequest):Result<SimulationState, SimulationCommandError>",
+       "doc": "Advances the simulation by whole ticks."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Result<SimulationState, SimulationCommandError>",
+       "doc": "Returns every body to where it was added, at rest, and the clock to zero."
+      }
+     ]
+    },
+    {
+     "name": "SimulationCommandService",
+     "kind": "interface",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/commands/SimulationCommandService.hx",
+     "doc": "What can be asked of a simulation that runs without a window and advances only when told to.",
+     "fields": [
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(request:CreateSimulationRequest):Result<SimulationState, SimulationCommandError>",
+       "doc": "Starts an empty simulation in place of the current one."
+      },
+      {
+       "name": "inspect",
+       "kind": "method",
+       "signature": "():Result<SimulationState, SimulationCommandError>",
+       "doc": "Reports the clock of the simulation and how many bodies it has."
+      },
+      {
+       "name": "addBody",
+       "kind": "method",
+       "signature": "(request:AddBodyRequest):Result<SimulatedBody, SimulationCommandError>",
+       "doc": "Adds a body."
+      },
+      {
+       "name": "listBodies",
+       "kind": "method",
+       "signature": "():Result<SimulatedBodies, SimulationCommandError>",
+       "doc": "Lists the bodies with their poses and velocities now."
+      },
+      {
+       "name": "inspectBody",
+       "kind": "method",
+       "signature": "(request:BodyRequest):Result<SimulatedBody, SimulationCommandError>",
+       "doc": "Reads the pose and velocity of one body now."
+      },
+      {
+       "name": "step",
+       "kind": "method",
+       "signature": "(request:StepSimulationRequest):Result<SimulationState, SimulationCommandError>",
+       "doc": "Advances the simulation by whole ticks."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "():Result<SimulationState, SimulationCommandError>",
+       "doc": "Returns every body to where it was added, at rest, and the clock to zero."
+      }
+     ]
+    },
+    {
+     "name": "SimulationCommandService",
+     "kind": "module",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/commands/SimulationCommandService.hx",
+     "fields": [
+      {
+       "name": "simulationCommands",
+       "kind": "method",
+       "signature": "(service:SimulationCommandService):Array<ServiceMethodInfo>",
+       "static": true,
+       "doc": "The simulation commands as a table for a registry of commands called by name."
+      }
+     ]
+    },
+    {
+     "name": "SimulationPose",
+     "kind": "class",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/commands/SimulationCommandService.hx",
+     "doc": "A position in metres and a rotation as a unit quaternion.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "qx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "qy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "qz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "qw",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float, qx:Float = 0, qy:Float = 0, qz:Float = 0, qw:Float = 1)",
+       "doc": "A position in metres and a rotation as a unit quaternion."
+      }
+     ]
+    },
+    {
+     "name": "SimulationState",
+     "kind": "class",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/commands/SimulationCommandService.hx",
+     "fields": [
+      {
+       "name": "fidelity",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "What the results may be relied on for: `Test` is simplified dynamics without contacts, for diagnosis only."
+      },
+      {
+       "name": "timestep",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Seconds one tick advances."
+      },
+      {
+       "name": "ticks",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Ticks since the start or the last reset."
+      },
+      {
+       "name": "time",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Simulated seconds."
+      },
+      {
+       "name": "bodies",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(fidelity:String, timestep:Float, ticks:Int, time:Float, bodies:Int)"
+      }
+     ]
+    },
+    {
+     "name": "SimulationVector",
+     "kind": "class",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/commands/SimulationCommandService.hx",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float)"
+      }
+     ]
+    },
+    {
+     "name": "SphereShape",
+     "kind": "class",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/commands/SimulationCommandService.hx",
+     "fields": [
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Metres."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(radius:Float)"
+      }
+     ]
+    },
+    {
+     "name": "StepSimulationRequest",
+     "kind": "class",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/commands/SimulationCommandService.hx",
+     "fields": [
+      {
+       "name": "ticks",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(ticks:Int = 1)"
+      }
+     ]
+    }
+   ]
   }
  ]
 }

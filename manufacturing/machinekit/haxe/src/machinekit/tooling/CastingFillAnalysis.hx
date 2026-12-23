@@ -55,7 +55,7 @@ class CastingFillAnalysis {
       || otherHi.get_y() < lo.get_y() || hi.get_z() < otherLo.get_z() || otherHi.get_z() < lo.get_z()) return 0;
     var scope = new cadkit.modeling.Scope();
     defer scope.close();
-    function faces(part:Model):Model {
+    @:borrowed function faces(part:Model):Model {
       var shapes:Array<cadkit.Shape> = [];
       for (index in 0
         ...part.shape.subshapeCount(CadKit.ShapeKind.Face))

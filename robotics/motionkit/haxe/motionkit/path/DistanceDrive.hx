@@ -1,5 +1,7 @@
 package motionkit.path;
 
+import std.collections.ReadonlyArray;
+
 /** A stretch of a path along which the driven joint turns at a nominal rate per metre of path. */
 typedef DriveInterval = {
   var start:Float;
@@ -82,7 +84,7 @@ class DistanceDrive {
   }
 
   /** The distances at which the rate changes slope: a path must be sampled at them. */
-  public function stations():Array<Float> return distances.copy();
+  public function stations():ReadonlyArray<Float> return distances;
   /** The rate is piecewise affine, so its absolute maximum occurs at a station, including startup overshoot. */
   public function maximumRate():Float {
     var bound = 0.0;

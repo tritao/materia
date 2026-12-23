@@ -142,7 +142,7 @@ class HumanWorkforce implements SessionMember implements SessionOwnerThread {
 
   public function ids():Array<String> return [for (entry in entries) entry.id];
 
-  public function worker(id:String):Null<HumanWorker> {
+  @:borrowed public function worker(id:String):Null<HumanWorker> {
     for (entry in entries) if (entry.id == id) return entry.worker;
     return null;
   }
@@ -186,6 +186,7 @@ class HumanWorkforce implements SessionMember implements SessionOwnerThread {
       var transform = Transform.identity();
       for (index in 0...16) transform.set(index, matrix[index]);
       var transaction = scene.runtimeContentScene().beginTransaction();
+      defer transaction.dispose();
       transaction.setTransform(entry.character.root, transform);
       transaction.commit();
       scene.publishRuntimeNodes(entry.character.changedNodes());
@@ -197,6 +198,7 @@ class HumanWorkforce implements SessionMember implements SessionOwnerThread {
     if (entries.length == 0) return;
     for (entry in entries) if (entry.worker != null) entry.worker.dispose();
     var transaction = scene.runtimeContentScene().beginTransaction();
+    defer transaction.dispose();
     for (entry in entries) {
       var nodes = entry.character.changedNodes();
       nodes.reverse();

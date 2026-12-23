@@ -22,7 +22,7 @@ class EvaluationContext {
     staged.set(feature.id.toInt(), result.getShape());
   }
 
-  public function shape(feature:Feature):Shape {
+  @:borrowed public function shape(feature:Feature):Shape {
     var stagedShape = staged.get(feature.id.toInt());
     if (stagedShape != null) return stagedShape;
 

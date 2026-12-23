@@ -1,4 +1,5 @@
 import materia.assembly.AssemblyFrames as F;
+import std.json.Json;
 
 typedef RouterTool = {
   var number:Int;
@@ -11,6 +12,28 @@ typedef RouterTool = {
   var cutterId:String;
   /** Completed cutting cycles, updated by the host after a successful job. */
   var lifeCount:Int;
+}
+/** One tool of a saved state. The holder, cutter and life count are absent from tables written before they were tracked. */
+typedef SavedRouterTool = {
+  final number:Int;
+  final pocket:Int;
+  final diameterMm:Float;
+  final nominalGaugeTipMm:Float;
+  final measuredGaugeTipMm:Null<Float>;
+  final description:String;
+  final holderId:Null<String>;
+  final cutterId:Null<String>;
+  final lifeCount:Null<Int>;
+}
+/** The state `SheetRouterAtc.stateJson` writes and `atc/tool-table.json` holds. */
+typedef SavedRouterToolState = {
+  final version:Int;
+  final loaded:Int;
+  final pocketOwner:Array<Int>;
+  final recoveryRequired:Bool;
+  final tools:Array<SavedRouterTool>;
+  final requestSerial:Null<Int>;
+  final actionSerial:Null<Int>;
 }
 typedef RouterAtcSignals = {
   var sampledAtS:Float;
@@ -47,17 +70,27 @@ enum RouterAtcAction {
  * tool ownership changes only at confirmed physical transfer stages.
  */
 class SheetRouterAtc {
-  public static function decodeTools(value:Dynamic):Array<RouterTool> {
-    var rows:Array<Dynamic> = cast value;
-    return [for (row in rows) {
-      number: cast row.number,
-      pocket: cast row.pocket, diameterMm: cast row.diameterMm, nominalGaugeTipMm: cast row.nominalGaugeTipMm,
-      measuredGaugeTipMm: row.measuredGaugeTipMm == null ? null : cast row.measuredGaugeTipMm,
-      description: cast row.description, holderId: row.holderId == null ? "nominal-ISO30-ER32" : cast row.holderId,
-      cutterId: row.cutterId == null ? "unqualified-cutter" : cast row.cutterId,
-      lifeCount: row.lifeCount == null ? 0 : cast row.lifeCount
-    }];
+  /** The saved state in `json`; throws on another version or a missing or mistyped field. */
+  public static function savedState(json:String):SavedRouterToolState {
+    var saved = switch Json.decode<SavedRouterToolState>(json) {
+      case Ok(value): value;
+      case Err(error): throw 'Unsupported or incomplete router tool state: $error';
+    };
+    if (saved.version != 1) throw 'Unsupported router tool-state version ${saved.version}';
+    return saved;
   }
+  /** The tool table of `saved`, with the nominal holder and cutter where it names none. */
+  public static function savedTools(saved:SavedRouterToolState):Array<RouterTool> return [for (row in saved.tools) {
+    number: row.number,
+    pocket: row.pocket,
+    diameterMm: row.diameterMm,
+    nominalGaugeTipMm: row.nominalGaugeTipMm,
+    measuredGaugeTipMm: row.measuredGaugeTipMm,
+    description: row.description,
+    holderId: row.holderId ?? "nominal-ISO30-ER32",
+    cutterId: row.cutterId ?? "unqualified-cutter",
+    lifeCount: row.lifeCount ?? 0
+  }];
   public final machine:SheetRouter;
   public final tools:Array<RouterTool>;
   public final pocketOwner:Array<Int>;
@@ -98,9 +131,10 @@ class SheetRouterAtc {
         || t.pocket > pocketOwner.length || pocketOwner[t.pocket - 1] != 0 || !Math.isFinite(t.nominalGaugeTipMm)
         || t.nominalGaugeTipMm <= 0 || t.nominalGaugeTipMm > machine.routerSpec.longestTool
         || !Math.isFinite(t.diameterMm) || t.diameterMm <= 0) throw "Invalid or duplicate router tool-table entry";
-      if (t.measuredGaugeTipMm != null && (!Math.isFinite(cast t.measuredGaugeTipMm)
-        || Math.abs((cast t.measuredGaugeTipMm:Float) - t.nominalGaugeTipMm)
-        > 0.5)) throw "Invalid measured tool length";
+      var measured = t.measuredGaugeTipMm;
+      if (measured != null
+        && (!Math.isFinite(measured) || Math.abs(measured - t.nominalGaugeTipMm) > 0.5))
+        throw "Invalid measured tool length";
       numbers.set(t.number, true);
       pocketOwner[t.pocket - 1] = t.number;
     }
@@ -494,23 +528,19 @@ class SheetRouterAtc {
     return checked(machine.gaugeCoordinates(F.translation(p.x, p.y, p.z + tool(number).nominalGaugeTipMm - 1)));
   }
   public static function fromJson(machine:SheetRouter, json:String, checkpoint:String->Void):SheetRouterAtc {
-    var saved:Dynamic = cadkit.parametric.DocumentCodec.parseJson(json);
-    if (saved.version != 1 || (saved.recoveryRequired != true
-      && saved.recoveryRequired != false)) throw "Unsupported or incomplete router tool-state version";
-    var result = new SheetRouterAtc(machine, decodeTools(saved.tools), cast saved.loaded, checkpoint);
-    var dynamicOwners:Array<Dynamic> = cast saved.pocketOwner;
-    var owners:Array<Int> = [for (value in dynamicOwners)(cast value:Int)];
+    var saved = savedState(json), owners = saved.pocketOwner;
+    var result = new SheetRouterAtc(machine, savedTools(saved), saved.loaded, checkpoint);
     if (owners.length != result.pocketOwner.length) throw "Tool-state pocket count mismatch";
     for (i in 0...owners.length) if (owners[i] != result.pocketOwner[i]) throw "Tool-state ownership mismatch";
-    result.recoveryRequired = saved.recoveryRequired == true;
+    result.recoveryRequired = saved.recoveryRequired;
     if (result.recoveryRequired) result.fail("recovery_required");
-    result.requestSerial = saved.requestSerial == null ? 0 : cast saved.requestSerial;
-    result.actionSerial = saved.actionSerial == null ? 0 : cast saved.actionSerial;
+    result.requestSerial = saved.requestSerial ?? 0;
+    result.actionSerial = saved.actionSerial ?? 0;
     return result;
   }
   public function minimumReachAboveBoardMm(number:Int):Float {
     var t = tool(number), length = t.measuredGaugeTipMm;
     if (length == null) throw "Tool must be measured before a cutting reach check";
-    return machine.routerSpec.longestTool - (cast length:Float);
+    return machine.routerSpec.longestTool - length;
   }
 }
