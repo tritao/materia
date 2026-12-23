@@ -32,8 +32,8 @@ class IfcExporter {
   public static function guidFor(key:String):String return Ifc4Document.ifcGuid(key);
 
   public static function encode(document:Document,
-      ?timestamp:String, ?wallParts:Map<String, Array<IfcWallPart>>, ?ceilings:Map<String,IfcCeiling>):String
-    return new Ifc4Document(document, wallParts ?? [],ceilings ?? []).encode(timestamp);
+      ?timestamp:String, ?wallParts:Map<String, Array<IfcWallPart>>, ?ceilings:Map<String, IfcCeiling>):String
+    return new Ifc4Document(document, wallParts ?? [], ceilings ?? []).encode(timestamp);
 
   public static function save(document:Document, path:String, ?timestamp:String):Void {
     if (path == null || path.trim() == "") throw new BimError("IFC export path must not be empty");
@@ -49,7 +49,7 @@ private class Ifc4Document {
   static inline var Alphabet:String = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz_$";
 
   final document:Document;
-  final ceilings:Map<String,IfcCeiling>;
+  final ceilings:Map<String, IfcCeiling>;
   final wallParts:Map<String, Array<IfcWallPart>>;
   final rootIds:Map<String, String> = [];
   final step:IfcStepWriter;
@@ -64,7 +64,7 @@ private class Ifc4Document {
   var ownerHistory:Int;
   var representationContext:Int;
 
-  public function new(document:Document, wallParts:Map<String, Array<IfcWallPart>>,ceilings:Map<String,IfcCeiling>) {
+  public function new(document:Document, wallParts:Map<String, Array<IfcWallPart>>, ceilings:Map<String, IfcCeiling>) {
     this.ceilings = ceilings;
     if (document == null) throw new BimError("IFC export needs a CadKit document");
     this.document = document;
@@ -256,7 +256,8 @@ private class Ifc4Document {
       if (footing) ifcType = "IFCFOOTING";
       var representation = parts != null && parts.length > 0 ? "$"
         : (classification == BimSchema.Roof || classification == BimSchema.Stair
-          || classification == BimSchema.Column || classification == BimSchema.Beam) ? "#" + addSolidRepresentation(element)
+        || classification == BimSchema.Column || classification == BimSchema.Beam)
+        ? "#" + addSolidRepresentation(element)
         : dimensions == null ? "$"
         : "#" + addBoxRepresentation(dimensions.width,
         dimensions.depth,
@@ -332,17 +333,33 @@ private class Ifc4Document {
         final datum = productPlacements.get(covering.storey);
         if (storey == null || datum == null || classByElement.get(covering.storey) != BimSchema.Storey || wall != null)
           throw new BimError("Invalid ceiling host " + wallKey);
-        parentPlacement = addLocalPlacementRelative(datum,covering.placement);
+        parentPlacement = addLocalPlacementRelative(datum, covering.placement);
         parentId = registerGuid(covering.globalId);
-        wall = step.add("IFCCOVERING",[IfcStepWriter.string(parentId),"#"+ownerHistory,IfcStepWriter.string(covering.label),
-          "$","$","#"+parentPlacement,"$",IfcStepWriter.string(covering.tag),".CEILING."]);
-        step.add("IFCRELCONTAINEDINSPATIALSTRUCTURE",[IfcStepWriter.string(derivedGlobalId("ceiling:"+parentId)),
-          "#"+ownerHistory,"$","$",idSet([wall]),"#"+storey]);
+        wall = step.add("IFCCOVERING", [
+          IfcStepWriter.string(parentId),
+          "#" + ownerHistory,
+          IfcStepWriter.string(covering.label),
+          "$",
+          "$",
+          "#" + parentPlacement,
+          "$",
+          IfcStepWriter.string(covering.tag),
+          ".CEILING."
+        ]);
+        step.add("IFCRELCONTAINEDINSPATIALSTRUCTURE", [
+          IfcStepWriter.string(derivedGlobalId("ceiling:" + parentId)),
+          "#" + ownerHistory,
+          "$",
+          "$",
+          idSet([wall]),
+          "#" + storey
+        ]);
       }
-      if ((covering == null && classByElement.get(wallKey) != BimSchema.Wall && classByElement.get(wallKey) != BimSchema.Slab
-            && classByElement.get(wallKey) != BimSchema.Roof && classByElement.get(wallKey) != BimSchema.Beam
-            && classByElement.get(wallKey) != BimSchema.Column)
-          || wall == null || parentPlacement == null || parentId == null)
+      if ((covering == null && classByElement.get(wallKey) != BimSchema.Wall
+        && classByElement.get(wallKey) != BimSchema.Slab
+        && classByElement.get(wallKey) != BimSchema.Roof && classByElement.get(wallKey) != BimSchema.Beam
+        && classByElement.get(wallKey) != BimSchema.Column)
+        || wall == null || parentPlacement == null || parentId == null)
         throw new BimError("IFC parts require a valid parent wall, slab, beam, column or roof: " + wallKey);
       final children:Array<Int> = [];
       for (part in wallParts.get(wallKey) ?? throw new BimError("Missing parts for " + wallKey)) {
@@ -356,12 +373,15 @@ private class Ifc4Document {
         };
         if (cached == null && part.geometryKey != "") representations.set(part.geometryKey, representation);
         final type = switch part.kind {
-          case Dowel(diameter,grip): {entity: "IFCMECHANICALFASTENER", predefined: ".DOWEL."};
-          case SuspensionRod(diameter,grip): {entity: "IFCMECHANICALFASTENER", predefined: ".BOLT."};
-          case AnchorBolt(diameter,grip): {entity: "IFCMECHANICALFASTENER", predefined: ".ANCHORBOLT."};
-          case Rivet(diameter,grip): {entity: "IFCMECHANICALFASTENER", predefined: ".RIVET."};
-          case Member: {entity: "IFCMEMBER", predefined: part.role == "diagonal-brace" ? ".BRACE."
-            : part.role == "joist" ? ".USERDEFINED." : ".MEMBER."};
+          case Dowel(_, _): {entity: "IFCMECHANICALFASTENER", predefined: ".DOWEL."};
+          case SuspensionRod(_, _): {entity: "IFCMECHANICALFASTENER", predefined: ".BOLT."};
+          case AnchorBolt(_, _): {entity: "IFCMECHANICALFASTENER", predefined: ".ANCHORBOLT."};
+          case Rivet(_, _): {entity: "IFCMECHANICALFASTENER", predefined: ".RIVET."};
+          case Member: {
+            entity: "IFCMEMBER",
+            predefined: part.role == "diagonal-brace" ? ".BRACE."
+              : part.role == "joist" ? ".USERDEFINED." : ".MEMBER."
+          };
           case Stud: {entity: "IFCMEMBER", predefined: ".STUD."};
           case Panel: {entity: "IFCBUILDINGELEMENTPART", predefined: ".USERDEFINED."};
           case Insulation: {entity: "IFCBUILDINGELEMENTPART", predefined: ".INSULATION."};
@@ -372,13 +392,14 @@ private class Ifc4Document {
           IfcStepWriter.string(part.source)
         ];
         switch part.kind {
-          case Rivet(diameter,grip) | AnchorBolt(diameter,grip) | SuspensionRod(diameter,grip) | Dowel(diameter,grip):
+          case Rivet(diameter, grip) | AnchorBolt(diameter, grip) | SuspensionRod(diameter, grip) | Dowel(diameter,
+            grip):
             partFields.push(realOrNull(diameter));
             partFields.push(realOrNull(grip));
           default:
         }
         partFields.push(type.predefined);
-        final entity = step.add(type.entity,partFields);
+        final entity = step.add(type.entity, partFields);
         children.push(entity);
         final properties = [
           TypedProperty.text("ifc.Pset_MateriaPart.Source", part.source),
@@ -390,12 +411,12 @@ private class Ifc4Document {
         if (mark != null) properties.push(TypedProperty.text("ifc.Pset_MateriaPart.Mark", mark));
         if (part.panel != "") properties.push(TypedProperty.text("ifc.Pset_MateriaPart.Panel", part.panel));
         if (profile != null) properties.push(TypedProperty.text("ifc.Pset_MateriaPart.Profile", profile));
-        if (thickness != null) properties.push(
-          TypedProperty.quantity("ifc.Pset_MateriaPart.Thickness", QuantityKind.Length, thickness, "mm"));
-        if (part.trackAngle != 0) properties.push(
-          TypedProperty.quantity("ifc.Pset_MateriaPart.TrackAngle", QuantityKind.Angle, part.trackAngle, "rad"));
-        if (part.headAngle != 0) properties.push(
-          TypedProperty.quantity("ifc.Pset_MateriaPart.HeadAngle", QuantityKind.Angle, part.headAngle, "rad"));
+        if (thickness != null) properties.push(TypedProperty.quantity("ifc.Pset_MateriaPart.Thickness",
+          QuantityKind.Length, thickness, "mm"));
+        if (part.trackAngle != 0) properties.push(TypedProperty.quantity("ifc.Pset_MateriaPart.TrackAngle",
+          QuantityKind.Angle, part.trackAngle, "rad"));
+        if (part.headAngle != 0) properties.push(TypedProperty.quantity("ifc.Pset_MateriaPart.HeadAngle",
+          QuantityKind.Angle, part.headAngle, "rad"));
         addPsetOwner("wall-part:" + guid, entity, properties);
         createPartQuantities(part, entity);
         final previous = materialProducts.get(part.material);
@@ -471,7 +492,8 @@ private class Ifc4Document {
         children.push(cast productIds.get(targetKey));
       } else {
         if (sourceClass != BimSchema.Storey || (targetClass != BimSchema.Wall
-          && targetClass != BimSchema.Window && targetClass != BimSchema.Door && targetClass != BimSchema.Slab && targetClass != BimSchema.Roof && targetClass != BimSchema.Stair
+          && targetClass != BimSchema.Window && targetClass != BimSchema.Door && targetClass != BimSchema.Slab
+          && targetClass != BimSchema.Roof && targetClass != BimSchema.Stair
           && targetClass != BimSchema.Beam && targetClass != BimSchema.Column))
           throw new BimError("IFC spatial containment requires a Storey and a physical BIM element: "
             + relationship.id.value);
@@ -590,7 +612,8 @@ private class Ifc4Document {
       var localFilling = new Plane(new Vector(0, OpeningOverlap, 0), Vector.X(), Vector.Z());
       var fillingPlacement = addLocalPlacementRelative(openingPlacement, localFilling);
       final parts = wallParts.get(wall.id.value);
-      fillingPlacements.set(opening.id.value, new IfcFillingPlacement(fillingPlacement, parts != null && parts.length > 0));
+      fillingPlacements.set(opening.id.value,
+        new IfcFillingPlacement(fillingPlacement, parts != null && parts.length > 0));
     }
   }
 
@@ -975,7 +998,8 @@ private class Ifc4Document {
   function addBoxRepresentation(width:Float, depth:Float, height:Float, fromCorner:Bool = false):Int {
     if (!Math.isFinite(width) || !Math.isFinite(depth) || !Math.isFinite(height) || width <= 0
       || depth <= 0 || height <= 0) throw new BimError("IFC swept box dimensions must be finite and positive");
-    final point = fromCorner ? "(" + real(width * LengthScale / 2) + "," + real(depth * LengthScale / 2) + ")" : "(0.,0.)";
+    final point = fromCorner
+      ? "(" + real(width * LengthScale / 2) + "," + real(depth * LengthScale / 2) + ")" : "(0.,0.)";
     var origin = step.add("IFCCARTESIANPOINT", [point]);
     var profilePlacement = step.add("IFCAXIS2PLACEMENT2D", ["#" + origin, "$"]);
     var profile = step.add("IFCRECTANGLEPROFILEDEF",
@@ -1015,7 +1039,8 @@ private class Ifc4Document {
         for (tool in collection.tools) append(tool);
         return;
       }
-      final shape = feature.currentShape() ?? throw new BimError("IFC solid geometry is unevaluated: " + element.id.value);
+      final shape = feature.currentShape()
+        ?? throw new BimError("IFC solid geometry is unevaluated: " + element.id.value);
       switch IfcSolidMesh.geometry(shape.tessellate(0.01, 0.1), element.name) {
         case Tessellation(vertices, triangles): items.push(addTriangulatedFaceSet(vertices, triangles));
         default: throw new BimError("IFC solid requires tessellated geometry");
