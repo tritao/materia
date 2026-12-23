@@ -49,6 +49,17 @@ jobs:
           python3 -B -c "import sys, unittest; sys.path.insert(0, 'manufacturing/machinekit/examples/bench-mill/fem'); mods = ['test_column_foot_corners', 'test_compliance', 'test_independent_static', 'test_leveling', 'test_mesh_cache', 'test_modal_mass', 'test_modal_motion', 'test_pose_sweep', 'test_resource_guard', 'test_tool_cases']; res = unittest.TextTestRunner(verbosity=1).run(unittest.TestLoader().loadTestsFromNames(mods)); sys.exit(0 if res.wasSuccessful() else 1)"
       - name: Run flexspline-hobber budget resume regression
         run: python3 -B machines/flexspline-hobber/tests/hobber/test_budget_resume.py
+      - name: Check that made parts are recorded
+        run: python3 -B tools/check-made-parts.py
+      - name: Check immediate geometry calls against the baseline
+        run: python3 -B tools/check-immediate-geometry.py
+      # Follows RobotKit's dependencies into haxeon/packages.
+      - name: Check out haxeon
+        run: git submodule update --init --depth 1 haxeon
+      - name: Check RobotKit package boundaries
+        run: python3 -B tools/check-robotkit-packages.py
+      - name: Check project-source dependencies
+        run: python3 -B app/tools/check-project-source-dependencies.py
 
   rust:
     name: Host Rust crates

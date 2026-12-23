@@ -117,14 +117,16 @@ indentWidth = 2
 lineWidth = 120
 
 [layering]
+# Lowest first. A path entry is the default for its directories ("*" is one level); a package name always wins over a path,
+# so only the packages that differ from their directory's default are named.
 layers = [
-  ["materialkit", "drawingkit", "geokit", "componentkit", "steelkit", "spatialkit", "sensorkit-laser"],
+  ["core/*", "geokit", "steelkit", "sensorkit-laser"],
   ["terrainkit", "projectkit", "kinematicskit", "gearkit", "toolpathkit", "trajectorykit", "visionkit", "scenekit", "machinekit-actuator"],
-  ["bimkit.core", "collisionkit", "kinematicskit-native", "manufacturingkit", "motionkit", "cnckit", "stockkit", "simkit", "animkit", "sensorkit", "sensorkit-render"],
-  ["framingkit", "cabinetrykit", "collisionkit-native", "cadkit", "robotkit-core", "humankit"],
-  ["archkit", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad", "robotkit-policy", "robotkit-remote", "robotkit-serial"],
+  ["manufacturing/*", "robotics/*", "sim/*", "bimkit.core", "collisionkit", "kinematicskit-native", "sensorkit-render"],
+  ["aec/*", "collisionkit-native", "cadkit", "robotkit-core", "humankit"],
+  ["robotics/robotkit/*", "archkit", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad"],
   ["bimkit.geometry", "robotkit-recording", "robotkit-autonomy", "machinekit"],
-  ["archkit-ifc", "robotkit-sim", "materia-automation", "motionkit-robot", "machinekit-robot", "machinekit-pendant-native", "machinekit.authoring", "casting-shop", "flexspline-hobber-parts"],
+  ["machines/**", "manufacturing/machinekit/*", "archkit-ifc", "robotkit", "robotkit-sim", "materia-automation", "motionkit-robot"],
   ["robotkit-inference", "processkit", "humankit-facility", "cadbridge"],
   ["processkit-session", "cadbridge-process", "machinekit-motion"],
   ["humankit-sim", "machinekit-process", "toolpathkit-motion", "cadbridge-bim"],
@@ -143,6 +145,38 @@ forbidWarningsAsErrorsOptOut = true
 allowWarningsAsErrorsOptOut = []
 forbidScopeSourceRootsFalse = true
 allowScopeSourceRootsFalse = []
+forbidCrossPackageSourceRoots = true
+# Whole manifest paths, not directories, so that a new manifest beside one of these is still checked. Only ever remove entries.
+allowCrossPackageSourceRoots = [
+  "aec/bimkit/tests/haxeon.toml",
+  "app/haxeon.project-source.toml",
+  "app/haxeon.sheet-press.toml",
+  "app/haxeon.welder-device.toml",
+  "app/tests/haxeon.toml",
+  "app/tests/performance/haxeon.toml",
+  "app/tests/project-source/haxeon.toml",
+  "core/cadkit/haxe/tests/haxeon.toml",
+  "core/scenekit/scene_interaction/tests/gizmo/haxeon.toml",
+  "machines/flexspline-hobber/tools/haxeon.toml",
+  "manufacturing/machinekit/actuator/core/haxeon.toml",
+  "manufacturing/machinekit/cadbridge/tests/haxeon.toml",
+  "manufacturing/machinekit/examples/bench-mill/haxeon.checks.toml",
+  "manufacturing/machinekit/examples/sheet-router/haxeon.checks.toml",
+  "manufacturing/machinekit/examples/supplier-racks/haxeon.toml",
+  "manufacturing/machinekit/scripts/haxeon.toml",
+  "manufacturing/machinekit/tests/core/haxeon.toml",
+  "manufacturing/machinekit/tests/enclosure/haxeon.toml",
+  "manufacturing/machinekit/tests/haxeon.toml",
+  "manufacturing/stockkit/tests/core/haxeon.toml",
+  "manufacturing/toolpathkit/motion/tests/haxeon.toml",
+  "robotics/motionkit/tests/haxeon.toml",
+  "robotics/processkit/tests/haxeon.toml",
+  "robotics/robotkit/tests/haxeon.toml",
+  "robotics/robotkit/tests/mujoco/haxeon.toml",
+  "robotics/robotkit/tests/spike/haxeon.toml",
+  "tools/humanoid/tests/haxeon.toml",
+  "tools/mcp/tests/haxeon.toml",
+]
 forbidRedundantDefaults = true
 allowRedundantDefaults = ["manufacturing/machinekit/examples/foam-cutter"]
 

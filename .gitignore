@@ -1,65 +1,22 @@
+# Build output of every package: `haxeon check --project` and `haxeon build` write a build/ beside the manifest.
+build/
+# OCCT's documentation sources live in a directory of that name.
+!/core/cadkit/third_party/occt/dox/build/
+
 # Materia application build output and deterministic capture artifacts.
-/app/build/
 /app/app/
 /app/*.dump
-/app/tests/performance/build/
-/robotics/robotkit/robotd/build/
-/robotics/robotkit/tests/build/
-/robotics/robotkit/tests/tool-capabilities/build/
-/robotics/robotkit/tests/mujoco/build/
-/tools/humanoid/build/
-/robotics/robotkit/tests/excavator/build/
-/robotics/robotkit/build/
 /robotics/robotkit/device_protocol/target/
 /robotics/robotkit/device_virtual/target/
 /manufacturing/machinekit/*/target/
-/manufacturing/machinekit/cadbridge/tests/build/
-/manufacturing/machinekit/cadbridge/tests/mujoco/build/
-/robotics/robotkit/worldd/build/
-/robotics/automationkit/tests/build/
-/robotics/motionkit/tests/build/
-/manufacturing/cnckit/tests/build/
-/robotics/processkit/tests/build/
-/sim/animkit/tests/build/
-/sim/animkit/viewer/build/
-/sim/humankit/tests/build/
 
-/core/cadkit/examples/modeling/build/
-/core/spatialkit/tests/build/
 /sim/simkit/.cache/
-
-/app/tests/build/
-/app/tests/start-page/build/
-/build/
-/tools/humanoid/tests/build/
-/tools/mcp/build/
-/tools/mcp/tests/build/
-
-/robotics/robotkit/tests/spike/build/
-
-/app/tests/fixtures/pin-plate/build/
 
 /robotics/robotkit/tests/integration/__pycache__/
 
-/robotics/robotkit/core/tests/build/
-/robotics/robotkit/recording/tests/build/
-
-/robotics/processkit/tests/*/build/
-/app/tests/*/build/
-/app/web/examples/build/
-/core/projectkit/tests/*/build/
 __pycache__/
 
-/core/scenekit/scene_render/tests/depth/build/
-/robotics/sensorkit/tests/build/
 *.pyc
-
-/manufacturing/gearkit/tests/build/
-/manufacturing/gearkit/studies/tooth-design/build/
-
-/manufacturing/stockkit/tests/ring/build/
-
-/manufacturing/stockkit/tests/hobbing/build/
 
 # Scratch outputs of local investigations.
 /manufacturing/machinekit/examples/bench-mill/debug.json
@@ -68,4 +25,3 @@ __pycache__/
 /manufacturing/machinekit/tests/tooling/.insert-anchor-compile.json
 /manufacturing/machinekit/tests/tooling/.production-anchor.json
 /manufacturing/manufacturingkit/tests/foundation/.hole-budget.json
-/manufacturing/manufacturingkit/tests/foundation/build/
