@@ -2,7 +2,6 @@ version = 1
 entry = "worldd.Main"
 sourceRoots = ["src"]
 target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]

@@ -3,7 +3,6 @@ entry = "ZeroErrArmPreview"
 sources = ["ZeroErrArmPreview.hx", "StraightArmPreparation.hx", "StraightPlanningWindow.hx"]
 sourceRoots = ["."]
 target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]

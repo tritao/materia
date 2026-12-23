@@ -1,5 +1,4 @@
 version = 1
-nullSafety = "strict"
 sourceRoots = ["src"]
 entry = "Main"
 

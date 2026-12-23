@@ -2,7 +2,6 @@ version = 1
 entry = "ManufacturingKitTests"
 sourceRoots = ["src", "foundation/src", "tooling/src"]
 target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]

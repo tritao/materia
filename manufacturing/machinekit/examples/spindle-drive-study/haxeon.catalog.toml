@@ -2,7 +2,6 @@ version = 1
 entry = "ExportLocalMotors"
 sourceRoots = ["."]
 target = "host"
-nullSafety = "strict"
 outputDir = "build/catalog"
 
 [package]

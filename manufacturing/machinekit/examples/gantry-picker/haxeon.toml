@@ -3,7 +3,6 @@ entry = "GantryPickerPreview"
 sources = ["GantryPicker.hx", "GantryPickerPreview.hx"]
 sourceRoots = ["."]
 target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]

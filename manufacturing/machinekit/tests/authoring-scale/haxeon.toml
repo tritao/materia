@@ -1,5 +1,4 @@
 version = 1
-nullSafety = "strict"
 entry = "AuthoringScale"
 sourceRoots = ["src"]
 target = "host"

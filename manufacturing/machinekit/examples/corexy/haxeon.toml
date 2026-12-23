@@ -3,7 +3,6 @@ entry = "CoreXyPlotterPreview"
 sources = ["CoreXyPlotter.hx", "CoreXyPlotterPreview.hx"]
 sourceRoots = ["."]
 target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]

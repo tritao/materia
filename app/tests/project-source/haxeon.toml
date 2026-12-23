@@ -2,7 +2,6 @@ version = 1
 entry = "app.ProjectSourceTests"
 sourceRoots = ["../src", "${workspace}/manufacturing/machinekit/examples/press-brake", "${workspace}/robotics/processkit/tests/moonraker", "${workspace}/manufacturing/machinekit/examples/bench-mill", "${workspace}/machines/casting-shop", "${workspace}/manufacturing/machinekit/examples/machine-tending", "${workspace}/machines/flexspline-hobber/machine", "${workspace}/machines/flexspline-hobber/scenes", "${workspace}/machines/flexspline-hobber/checks", "${workspace}/machines/flexspline-hobber/studies"]
 target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]

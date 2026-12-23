@@ -1,5 +1,4 @@
 version = 1
 sourceRoots = ["src"]
-nullSafety = "strict"
 [package]
 name = "materialkit"

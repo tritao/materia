@@ -2,7 +2,6 @@ version = 1
 entry = "HzMotionPreview"
 sourceRoots = ["."]
 target = "host"
-nullSafety = "strict"
 outputDir = "../../../../build/suppliers/hzmotion-preview"
 
 [package]

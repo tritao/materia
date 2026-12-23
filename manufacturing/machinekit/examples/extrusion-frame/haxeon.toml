@@ -2,7 +2,6 @@ version = 1
 entry = "ExtrusionFramePreview"
 sourceRoots = ["."]
 target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]

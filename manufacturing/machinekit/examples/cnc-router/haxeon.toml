@@ -3,7 +3,6 @@ entry = "CncRouterPreview"
 sources = ["CncRouter.hx", "CncRouterPreview.hx", "NemaMountPlate.hx", "MountPlateJob.hx"]
 sourceRoots = ["."]
 target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]

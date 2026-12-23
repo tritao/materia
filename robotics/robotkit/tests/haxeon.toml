@@ -2,7 +2,6 @@ version = 1
 entry = "tests.RobotWorldTests"
 sourceRoots = ["src", "clock-observations", "drive-loads", "floor-map", "joint-route", "tool-capabilities/src", "${workspace}/robotics/sensorkit/sensor_io/haxe", "support"]
 target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]

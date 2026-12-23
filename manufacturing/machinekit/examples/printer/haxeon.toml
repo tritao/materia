@@ -3,7 +3,6 @@ entry = "CoreXyPrinterPreview"
 sources = ["CoreXyPrinter.hx", "CoreXyPrinterPreview.hx"]
 sourceRoots = ["."]
 target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]

@@ -2,7 +2,6 @@ version = 1
 entry = "LaserProfileTests"
 sourceRoots = ["haxe"]
 target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]

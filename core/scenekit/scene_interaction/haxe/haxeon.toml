@@ -1,7 +1,6 @@
 version = 1
 sourceRoots = ["src"]
 target = "host"
-nullSafety = "strict"
 
 [package]
 name = "scenekit-gizmo"

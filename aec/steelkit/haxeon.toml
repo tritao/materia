@@ -1,4 +1,3 @@
 version = 1
-nullSafety = "strict"
 [package]
 name = "steelkit"

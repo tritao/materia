@@ -3,7 +3,6 @@ entry = "PanelCatalogueChecks"
 sources = ["src/EnclosureRuleChecks.hx", "src/PanelCatalogueChecks.hx"]
 sourceRoots = ["src", "../../haxe/src"]
 target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]

@@ -3,7 +3,6 @@ entry = "CobotArmPreview"
 sources = ["CobotArmPreview.hx"]
 sourceRoots = ["."]
 target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]

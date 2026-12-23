@@ -3,7 +3,6 @@ entry = "XyzStagePreview"
 sources = ["XyzStage.hx", "XyzStagePreview.hx"]
 sourceRoots = ["."]
 target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]

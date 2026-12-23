@@ -3,6 +3,7 @@ buildDir = "build/workspace"
 
 [defaults]
 warningsAsErrors = true
+nullSafety = "strict"
 
 [defaults.lint]
 enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

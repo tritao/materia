@@ -2,7 +2,6 @@ version = 1
 entry = "SheetRouterChecksRunner"
 sourceRoots = ["fem/contour-sampler", ".", "../../tests/src", "../press-brake", "../bench-mill", "../machine-tending", "../../tests/mobile-welder/src", "../robot-screwdriver", "${workspace}/machines/flexspline-hobber/machine", "${workspace}/machines/flexspline-hobber/scenes", "${workspace}/machines/flexspline-hobber/checks", "${workspace}/machines/flexspline-hobber/studies"]
 target = "host"
-nullSafety = "strict"
 outputDir = "build/checks"
 
 [package]

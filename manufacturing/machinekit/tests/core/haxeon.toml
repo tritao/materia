@@ -43,7 +43,6 @@ sources = [
 ]
 sourceRoots = ["src", "../src", "../belt-mesh", "../casting/src", "../enclosure/src", "../extrusion/src", "../feet/src", "../linear-module/src", "../mounting/src", "../power/src", "../tooling/src", "../welding-recipe/src", "../../examples/bench-mill", "../../examples/box-mold", "../../examples/enclosure-kit", "../../examples/extrusion-frame", "${workspace}/machines/casting-shop", "${workspace}/machines/flexspline-hobber/checks", "${workspace}/machines/flexspline-hobber/machine", "${workspace}/machines/flexspline-hobber/scenes", "${workspace}/machines/flexspline-hobber/studies", "${workspace}/manufacturing/manufacturingkit/tests/tooling/src"]
 target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]

@@ -3,7 +3,6 @@ entry = "app.SheetPressIntegrationTests"
 sourceRoots = ["src", "tests/src", "${workspace}/manufacturing/machinekit/examples/bench-mill", "${workspace}/manufacturing/machinekit/examples/machine-tending", "${workspace}/robotics/processkit/tests/modbus", "${workspace}/manufacturing/machinekit/examples/press-brake"]
 unscopedSourceRoots = ["${workspace}/manufacturing/machinekit/examples/bench-mill", "${workspace}/manufacturing/machinekit/examples/machine-tending", "${workspace}/robotics/processkit/tests/modbus", "${workspace}/manufacturing/machinekit/examples/press-brake"]
 target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]

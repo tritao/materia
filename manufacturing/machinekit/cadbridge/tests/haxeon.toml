@@ -2,7 +2,6 @@ version = 1
 entry = "tests.CadBridgeTests"
 sourceRoots = ["src", "collision/src", "${workspace}/robotics/processkit/tests/moonraker"]
 target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]

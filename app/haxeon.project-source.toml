@@ -3,7 +3,6 @@ entry = "app.ProjectSourceTests"
 sourceRoots = ["src", "tests/src", "${workspace}/manufacturing/machinekit/examples/bench-mill", "${workspace}/machines/casting-shop", "${workspace}/manufacturing/machinekit/examples/machine-tending", "${workspace}/robotics/processkit/tests/modbus", "${workspace}/manufacturing/machinekit/examples/press-brake", "${workspace}/robotics/processkit/tests/moonraker"]
 unscopedSourceRoots = ["${workspace}/manufacturing/machinekit/examples/bench-mill", "${workspace}/machines/casting-shop", "${workspace}/manufacturing/machinekit/examples/machine-tending", "${workspace}/robotics/processkit/tests/modbus", "${workspace}/manufacturing/machinekit/examples/press-brake", "${workspace}/robotics/processkit/tests/moonraker"]
 target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]

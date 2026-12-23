@@ -2,7 +2,6 @@ version = 1
 entry = "MachineKitScripts"
 sourceRoots = [".", "../tests/src", "../examples/bench-mill", "../examples/press-brake", "${workspace}/machines/flexspline-hobber/machine", "${workspace}/machines/flexspline-hobber/scenes", "${workspace}/machines/flexspline-hobber/checks", "${workspace}/machines/flexspline-hobber/studies", "${workspace}/machines/casting-shop", "../examples/robot-screwdriver", "../examples/sheet-router", "../examples/machine-tending"]
 target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]

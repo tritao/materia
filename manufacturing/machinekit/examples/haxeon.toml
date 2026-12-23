@@ -3,7 +3,6 @@ entry = "MotorShaftBearingsPreview"
 sources = ["MotorShaftBearings.hx", "MotorShaftBearingsPreview.hx"]
 sourceRoots = [".", "${workspace}/machines/flexspline-hobber/machine", "${workspace}/machines/flexspline-hobber/scenes", "${workspace}/machines/flexspline-hobber/checks", "${workspace}/machines/flexspline-hobber/studies"]
 target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]

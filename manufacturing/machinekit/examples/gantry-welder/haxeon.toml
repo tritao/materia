@@ -3,7 +3,6 @@ entry = "GantryWelderPreview"
 sources = ["../../haxe/src/machinekit/welding/WeldingServiceStock.hx", "GantryWelder.hx", "GantryWelderPreview.hx"]
 sourceRoots = ["."]
 target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]

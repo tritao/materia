@@ -3,7 +3,6 @@ entry = "RobotScrewdriverChecks"
 sources = ["FasteningPreview.hx", "PickPlaceFastenCell.hx", "PickPlaceFastenMission.hx", "PickPlaceFastenPreview.hx", "RobotScrewdriverChecks.hx", "ScrewdrivingAccess.hx", "ScrewdrivingAccessTests.hx", "ScrewdrivingAssemblyPreview.hx", "ScrewdrivingCell.hx", "ScrewdrivingChecks.hx", "ScrewdrivingExecution.hx", "ScrewdrivingOnePreview.hx", "ScrewdrivingPreview.hx", "ThreadDrawingPreview.hx", "ThreadPreview.hx", "../machine-tending/PartTray.hx"]
 sourceRoots = [".", "../machine-tending"]
 target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]

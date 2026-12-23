@@ -2,7 +2,6 @@ version = 1
 entry = "BenchMillChecksRunner"
 sourceRoots = ["${workspace}/machines/casting-shop", ".", "${workspace}/machines/flexspline-hobber/machine", "${workspace}/machines/flexspline-hobber/scenes", "${workspace}/machines/flexspline-hobber/checks", "${workspace}/machines/flexspline-hobber/studies", "../../tests/src"]
 target = "host"
-nullSafety = "strict"
 outputDir = "build/checks"
 
 [package]

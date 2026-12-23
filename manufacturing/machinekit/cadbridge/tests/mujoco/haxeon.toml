@@ -3,7 +3,6 @@ entry = "tests.EndEffectorContactMuJoCo"
 sources = ["src/tests/EndEffectorContactMuJoCo.hx"]
 sourceRoots = ["src"]
 target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]

@@ -1,5 +1,4 @@
 version = 1
-nullSafety = "strict"
 entry = "MotorPlateAuthoring"
 sourceRoots = ["src"]
 target = "host"

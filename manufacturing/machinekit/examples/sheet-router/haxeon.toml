@@ -3,7 +3,6 @@ entry = "SheetRouterPreview"
 sources = ["SheetRouter.hx", "SheetRouterSpec.hx", "SheetRouterPreview.hx", "SheetRouterAtcCover.hx", "SheetRouterServiceTable.hx", "SheetValveServiceStand.hx"]
 sourceRoots = ["."]
 target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]
