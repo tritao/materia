@@ -18,7 +18,10 @@ schema "part" {
       "hole",
       "fillet",
       "chamfer",
-      "boolean"
+      "boolean",
+      "linearPattern",
+      "circularPattern",
+      "mirror"
     ]
     field "length_unit" { type = "String" default = "mm" }
     field "output" { type = "String" required = false }
@@ -48,7 +51,10 @@ schema "part" {
       "hole",
       "fillet",
       "chamfer",
-      "boolean"
+      "boolean",
+      "linearPattern",
+      "circularPattern",
+      "mirror"
     ]
     field "output" { type = "String" required = false }
     field "active" { type = "Bool" default = true }
@@ -375,6 +381,37 @@ schema "part" {
     field "edge_position" { type = "String" required = false }
     field "edge_axis" { type = "List<Float>" required = false }
     field "expected_count" { type = "Int" required = false }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "linearPattern" {
+    labels = 1
+    field "source" { type = "String" }
+    field "count" { type = "Int" }
+    field "spacing" { type = "quantity:length" }
+    field "direction" { type = "List<Float>" default = [1, 0, 0] }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "circularPattern" {
+    labels = 1
+    field "source" { type = "String" }
+    field "count" { type = "Int" }
+    field "radius" { type = "quantity:length" }
+    field "axis" { type = "List<Float>" default = [0, 0, 1] }
+    field "radial" { type = "List<Float>" required = false }
+    field "start" { type = "quantity:angle" default = 0deg }
+    field "span" { type = "quantity:angle" default = 360deg }
+    field "orient" { type = "Bool" default = true }
+    field "active" { type = "Bool" default = true }
+  }
+
+  block "mirror" {
+    labels = 1
+    field "source" { type = "String" }
+    field "normal" { type = "List<Float>" default = [1, 0, 0] }
+    field "offset" { type = "quantity:length" default = 0mm }
+    field "mode" { type = "String" default = "both" }
     field "active" { type = "Bool" default = true }
   }
 

@@ -52,6 +52,23 @@ depth. Both require a positive amount and derive their direction from the
 face. Omit `direction`, `reversed` and `symmetric`. Existing extrusions default
 to `operation = "new"` and continue to create a separate solid.
 
+### Solid patterns and mirror
+
+The [bolt-circle part](examples/bolt-circle.part.hxd) uses a circular pattern
+as a boolean cutter. The same operations work inside a body. They compile
+to CadKit's existing LinearPatternFeature, PolarPatternFeature and MirrorFeature.
+
+- `linearPattern` takes `source`, `count`, `spacing` and an optional `direction`
+  vector. The default is centred along X.
+- `circularPattern` takes `source`, `count` and `radius`. The default axis is
+  Z through the world origin. `radial` sets the starting direction, projected
+  onto the plane perpendicular to the axis. It defaults to X, or Y near the
+  X axis. Set `start` and `span` in angular units. With `orient = true`,
+  each copy rotates about the axis before the radial translation. Set
+  `orient = false` for translation only.
+- `mirror` uses a plane defined by `normal` and signed `offset` from the
+  origin. The default normal is X. Set `mode` to `"both"`, `"copy"` or `"fuse"`.
+
 ### Finishing an explicit set of edges
 
 Use `cadkit.parametric.SelectionSet` when the design calls for specific

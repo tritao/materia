@@ -276,7 +276,35 @@ part "Turned Bushing" #b001 {
     near(driven.result().volume(), (60 * 40 + Math.PI * (200 - 100)) * 12, "formula-driven pin");
   }
 
+  static function patternedSolids():Void {
+    final flange = Embed.text("../../examples/bolt-circle.part.hxd");
+    final doc = DocumentHxd.parse(flange).unwrap();
+    defer doc.close();
+    final names = doc.result().elementNames(CadKit.ShapeKind.Face);
+    for (i in 0...6) check(names.contains("hxd-b3:i" + i + ":hxd-b2:cyl.side"), "persistent drill instance " + i);
+    check(DocumentHxd.parse(flange.replace("count = 6", "count = 1")).isErr(), "reject a singleton pattern");
+    check(DocumentHxd.parse(flange.replace("span = 360deg", "span = 361deg")).isErr(), "reject repeated arcs");
+    check(DocumentHxd.parse(flange.replace("span = 360deg", "radial = [0,0,1]")).isErr(), "reject radial direction parallel to axis");
+    final source = 'part "Array" #aa {
+      length_unit = "cm"
+      param "Pitch" #cc { value = 2cm }
+      body "Row" #ab {
+        block "Seed" #b1 { x = 1cm y = 1cm z = 1cm }
+        linearPattern "Copies" #b2 { source = "b1" count = 3 spacing = param.pitch.value }
+        mirror "Reflected" #b3 { source = "b2" offset = 4cm mode = "copy" }
+      }
+    }';
+    final row = DocumentHxd.parse(source).unwrap();
+    defer row.close();
+    near(row.result().bounds().get_min().get_x(), 5.5, "offset in centimetres");
+    final changed = row.editField("cc", "value", Units.lengthMm(30)).unwrap();
+    defer changed.close();
+    near(changed.result().bounds().get_min().get_x(), 4.5, "spacing follows parameter");
+    check(changed.source.contains("spacing = param.pitch.value"), "retain spacing expression");
+  }
+
   public static function run():Void {
+    patternedSolids();
     constrainedProfile();
     occtSolidParityAndIncrementalEdit();
     setFieldRenameAndMove();

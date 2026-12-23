@@ -1,0 +1,13 @@
+part "Bolt circle" #aa09 {
+  output = "b4"
+
+  cylinder "Flange" #b1 { radius = 36mm from = 0mm to = 8mm }
+  cylinder "Drill" #b2 { radius = 3mm from = -1mm to = 9mm }
+  circularPattern "Bolt circle" #b3 {
+    source = "b2"
+    count = 6
+    radius = 25mm
+    span = 360deg
+  }
+  boolean "Drilled flange" #b4 { first = "b1" second = "b3" operation = "cut" }
+}
