@@ -1632,6 +1632,21 @@ static void buffer_page_regression(nkgpu_renderer renderer) {
     assert(!large.handle().id && !c.handle().id);
     assert(geometry.flush(renderer) == NKGPU_OK && large.handle().id && c.handle().id);
 
+    // Pages that grow: 64 bytes, another 64, then as much as both together, and no more than the limit.
+    BufferPages growing(NKGPU_BUFFER_VERTEX, 16, false);
+    growing.use_growing_pages(64, 128);
+    std::vector<BufferPages::Slice> slices;
+    for (unsigned i = 0; i < 24; ++i) slices.push_back(growing.store(std::vector<std::uint32_t>(4, i)));
+    assert(growing.flush(renderer) == NKGPU_OK && growing.peak == 4);
+    const std::array<unsigned, 5> page_starts{0, 4, 8, 16, 24};
+    for (unsigned page = 0; page < 4; ++page)
+        for (unsigned i = page_starts[page]; i < page_starts[page + 1]; ++i) {
+            assert(slices[i].handle().id == slices[page_starts[page]].handle().id);
+            assert(slices[i].offset() == (i - page_starts[page]) * 16);
+        }
+    assert(slices[8].handle().id != slices[16].handle().id);
+    slices.clear();
+
     BufferPages transforms(NKGPU_BUFFER_VERTEX, 64, false);
     auto first = transforms.store(data);
     auto second = transforms.store(data);

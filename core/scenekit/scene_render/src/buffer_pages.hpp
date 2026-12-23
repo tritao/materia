@@ -111,12 +111,13 @@ public:
     BufferPages(nkgpu_buffer_usage usage, std::uint32_t capacity, bool share)
         : usage_(usage), capacity_(capacity), share_(share) {}
 
-    // Draws merge only within a page, so merging wants few, large ones. Uploading
-    // such a page whole for one edit would cost too much: send what changed.
-    // Existing pages keep their size.
-    void use_large_pages(std::uint32_t capacity) {
-        capacity_ = capacity;
-        ranges_ = true;
+    // Draws merge only within a page, so merging wants few of them. Each new page
+    // is as large as all before it, from `first` up to `limit`: many scenes are
+    // small, and a page is held here, in NativeKit and on the GPU. Uploading a
+    // large page whole for one edit would cost too much: send what changed.
+    void use_growing_pages(std::uint32_t first, std::uint32_t limit) {
+        capacity_ = first;
+        limit_ = limit;
     }
 
     // Geometry is immutable. Equal packed data can share storage even when the
@@ -155,7 +156,7 @@ public:
         if (!share_ && dirty_) allocate(true);
         if (!slice) allocate(false);
         if (!slice) {
-            auto page = std::make_shared<Page>(std::max(capacity_, size));
+            auto page = std::make_shared<Page>(std::max(next_capacity(), size));
             pages_.push_back(page);
             page->take(size, offset);
             slice.range = std::make_shared<Range>(page, offset, size);
@@ -199,7 +200,7 @@ public:
         for (auto &weak : pages_) {
             auto page = weak.lock();
             if (!page || !page->dirty) continue;
-            const auto result = page->flush(owner, usage_, ranges_);
+            const auto result = page->flush(owner, usage_, limit_ != 0);
             if (result != NKGPU_OK) return result;
             ++uploads;
         }
@@ -221,9 +222,19 @@ public:
     std::size_t peak = 0, hits = 0, uploads = 0;
 
 private:
+    std::uint32_t next_capacity() const {
+        if (!limit_) return capacity_;
+        std::size_t held = 0;
+        for (const auto &weak : pages_)
+            if (const auto page = weak.lock()) held += page->bytes.size();
+        return static_cast<std::uint32_t>(std::clamp<std::size_t>(held, capacity_, limit_));
+    }
+
     nkgpu_buffer_usage usage_;
     std::uint32_t capacity_;
-    bool share_, dirty_ = false, ranges_ = false;
+    /** The largest page when pages grow, 0 when they do not. */
+    std::uint32_t limit_ = 0;
+    bool share_, dirty_ = false;
     std::vector<std::weak_ptr<Page>> pages_;
     std::unordered_multimap<std::size_t, std::weak_ptr<Range>> shared_;
 };

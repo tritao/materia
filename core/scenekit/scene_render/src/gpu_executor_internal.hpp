@@ -371,15 +371,15 @@ struct GpuExecutorState {
     } merging;
 
     /* Whether draws merge on this renderer. The first call that says so also makes what is uploaded from then on share
-       large buffers; a backend that cannot merge keeps the small ones. */
+       fewer buffers; a backend that cannot merge keeps the small ones. */
     bool merges_draws() {
         if (!merging.enabled || !renderer.id) return false;
         if (!merging.supported) {
             merging.supported = nkgpu_supports_multi_draw_indexed_indirect(renderer) != 0;
             if (*merging.supported) {
                 for (auto *pages : {&vertices, &stroke_vertices, &picks, &indices})
-                    pages->use_large_pages(8 * 1024 * 1024);
-                instances.use_large_pages(1024 * 1024);
+                    pages->use_growing_pages(256 * 1024, 8 * 1024 * 1024);
+                instances.use_growing_pages(256 * 1024, 1024 * 1024);
             }
         }
         return *merging.supported;
