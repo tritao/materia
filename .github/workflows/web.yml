@@ -1,0 +1,83 @@
+name: web
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "**/*.md"]
+  pull_request:
+    paths-ignore: ["docs/**", "**/*.md"]
+
+# A build of main runs to its end and the newest push waits for it: pushes that come faster than the build would otherwise
+# cancel every one, and a broken web editor would go unseen.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  HAXEON_UNIT_CACHE: "off"
+  HAXEON_COMPILER_SERVER: "0"
+
+jobs:
+  editor:
+    name: Browser editor
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      CCACHE_COMPRESS: "true"
+      CCACHE_MAXSIZE: "500M"
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-haxeon
+      # Every submodule but Haxeon, checked out above, and pcbkit, a private repository the editor builds without.
+      - name: Check out the native kits' submodules
+        run: |
+          paths=$(git config -f .gitmodules --get-regexp '\.path$' | cut -d' ' -f2 | grep -vE '^haxeon$|(^|/)pcbkit$')
+          git submodule update --init --depth 1 $paths
+          git -C "$(grep '/eaik$' <<< "$paths")" submodule update --init --depth 1 CPP/external/ik-geo
+          git -C haxeon submodule update --init --depth 1 packages/animation/native/vendor/{cgltf,ozz-animation,stb}
+          git -C haxeon/vendor/nativekit submodule update --init --depth 1 vendor/sokol \
+            modules/canvas/vendor/{budouxc,harfbuzz,libunibreak,nanovg,sheenbidi,skribidi}
+      # The exporter of the downloadable examples needs OCCT to build, so it is type-checked and the site has none.
+      - name: Type-check the examples' exporter
+        run: haxeon/scripts/haxeon check --project app/web/examples
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Cache Emscripten
+        uses: actions/cache@v4
+        with:
+          path: haxeon/vendor/nativekit/.tools/emsdk
+          key: emsdk-${{ runner.os }}-${{ hashFiles('haxeon/vendor/nativekit/tools/setup-emscripten.sh') }}
+      - name: Install Emscripten and ccache
+        run: |
+          haxeon/vendor/nativekit/tools/setup-emscripten.sh
+          sudo apt-get install -y ccache
+          echo "CCACHE_DIR=$RUNNER_TEMP/ccache" >> "$GITHUB_ENV"
+          echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+      - name: Cache the native host's objects
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: ccache-web-${{ github.sha }}
+          restore-keys: ccache-web-
+      - name: Build the editor
+        run: |
+          mkdir -p "$RUNNER_TEMP/examples"
+          echo '{"version":1,"examples":[]}' > "$RUNNER_TEMP/examples/catalog.json"
+          MATERIA_WEB_EXAMPLES_DIR="$RUNNER_TEMP/examples" app/web/build.sh
+          ccache --show-stats
+      - name: Start it in Chrome
+        run: app/web/test.sh --screenshot "$RUNNER_TEMP/start.png"
+      - name: Edit, save and reopen a scene
+        run: app/web/test.sh --tour --screenshot "$RUNNER_TEMP/tour.png"
+      - name: Keep the logs and screenshots
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-editor
+          path: |
+            app/build/web/*.log
+            ${{ runner.temp }}/*.png
+          if-no-files-found: ignore
