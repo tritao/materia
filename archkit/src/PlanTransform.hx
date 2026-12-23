@@ -21,6 +21,11 @@ class PlanTransform {
   public final copy:Bool;
   public final turns:Int;
   public final alignment:String;
+  public final total:Int;
+  public static final MAX_TOTAL = 100;
+  var column:Null<bimkit.core.Column>;
+  var host:Null<Wall>;
+  var opening:Null<bimkit.core.Opening>;
   final owners:Array<String> = [];
   final shifts:Map<String, PlanPoint> = [];
   var layoutError = "";
@@ -32,7 +37,7 @@ class PlanTransform {
   final copies:Map<String, String> = [];
 
   public function new(level:Storey, ids:Array<String>, dx:Int, dy:Int, copy:Bool, mirror:String, turns:Int = 0,
-      alignment:String = "") {
+      alignment:String = "", total:Int = 0, ?plan:Plan) {
     this.level = level;
     this.ids = ids.copy();
     this.dx = dx;
@@ -41,6 +46,24 @@ class PlanTransform {
     this.mirror = mirror;
     this.turns = ((turns % 4) + 4) % 4;
     this.alignment = alignment;
+    this.total = total;
+    if (total != 0 && plan != null && ids.length == 1) {
+      final id = ids[0];
+      final c = plan.building.columns.find(c -> c.id == id && c.crosses(level));
+      if (c != null) {
+        column = c;
+        final x = c.left(), y = c.south();
+        paths.push([{x: x, y: y}, {x: x + c.width, y: y}, {x: x + c.width, y: y + c.depth}, {x: x, y: y + c.depth}]);
+        owners.push(id);
+      }
+      for (w in level.walls) for (o in w.openings) if (o.id == id) {
+        host = w;
+        opening = o;
+        final x = w.x + (w.vertical ? 0 : o.along), y = w.y + (w.vertical ? o.along : 0);
+        paths.push([{x: x, y: y}, {x: x + (w.vertical ? 0 : o.width), y: y + (w.vertical ? o.width : 0)}]);
+        owners.push(id);
+      }
+    }
     outlines(level, id -> ids.contains(id), (id, path) -> {
       owners.push(id);
       paths.push(path);
@@ -237,7 +260,39 @@ class PlanTransform {
     return Ok(text + (block.children.length == 0 ? " }" : "\n}"));
   }
 
+  public static function feature(plan:Plan, level:Storey, id:String):Bool {
+    return plan.building.columns.exists(c -> c.id == id && c.crosses(level))
+      || level.walls.exists(w -> w.openings.exists(o -> o.id == id));
+  }
+
+  public static function arrayHit(plan:Plan, level:Storey, x:Float, y:Float, tolerance:Float):Null<String> {
+    final member = PlanDrawing.column(plan, level, x, y);
+    if (member != null) return member;
+    final id = PlanDrawing.element(level, x, y, tolerance);
+    return id != null && feature(plan, level, id) ? id : hit(level, x, y, tolerance);
+  }
+
+  /** Allocate all IDs from one source and resolve the complete array once. */
   public function apply(plan:Plan):Result<Plan, String> {
+    final fresh = Authoring.allocator(plan);
+    final inserts:Array<StructureEdit> = [];
+    if (!copy && total == 0) return write(plan, fresh, inserts);
+    if (total != 0 && (!copy || total < 2 || total > MAX_TOTAL))
+      return Err("Array count must be between 2 and " + MAX_TOTAL + " including the original");
+    if (total != 0 && dx == 0 && dy == 0) return Err("Enter a nonzero step for the array");
+    final count = total == 0 ? 2 : total;
+    final bytes = Bytes.ofString(plan.binding.document.source);
+    for (i in 1...count) {
+      if (Math.abs(dx * 1.0 * i) > 2147483647 || Math.abs(dy * 1.0 * i) > 2147483647)
+        return Err("Array exceeds the coordinate range");
+      final edit = i == 1 ? this : new PlanTransform(level, ids, dx * i, dy * i, true, mirror, turns, alignment, total,
+        plan);
+      try edit.write(plan, fresh, inserts, bytes);
+    }
+    return OpeningMarks.preserve(plan, try Plan.resolve(try plan.binding.restructure(inserts)));
+  }
+
+  function write(plan:Plan, fresh:Void->String, inserts:Array<StructureEdit>, ?source:Bytes):Result<Plan, String> {
     final doc = plan.binding.document;
     final parent = doc.byId(level.id);
     if (parent == null
@@ -254,7 +309,31 @@ class PlanTransform {
     if (dx == 0 && dy == 0 && !orient && !shifts.keys().hasNext())
       return Err(alignment == "" ? "Drag the selection or enter an offset" : "Selection already aligned");
     final roots:Array<Block> = [];
-    final fresh = Authoring.allocator(plan);
+    final c = column, hosting = host, cut = opening;
+    if (c != null || cut != null) {
+      if (orient) return Err("Column and opening arrays use translation only");
+      final block = doc.byId(ids[0]);
+      if (block == null) return Err("Missing array source");
+      reserve(block, fresh);
+      var container = doc.roots[0];
+      if (c != null) {
+        position(c.id, c.x * 1.0 + dx, c.y * 1.0 + dy);
+        for (other in plan.building.columns) if (other.bottom < c.bottom + c.height
+          && c.bottom < other.bottom + other.height && Math.abs(c.x * 1.0 + dx - other.x) < (c.width + other.width) / 2
+          && Math.abs(c.y * 1.0 + dy - other.y) < (c.depth + other.depth) / 2)
+          return Err("Array overlaps a column");
+      } else if (hosting != null && cut != null) {
+        if ((hosting.vertical ? dx : dy) != 0) return Err("Repeat openings along their wall");
+        final wall = plan.wallBlock(hosting.id);
+        if (wall == null || !wall.children.contains(block)) return Err("Missing opening host");
+        container = wall;
+        final along = cut.along * 1.0 + (hosting.vertical ? dy : dx);
+        if (along < 0 || along + cut.width > hosting.length) return Err("Array extends beyond the wall");
+        put(cut.id, "along", along + "mm");
+      } else return Err("Missing array host");
+      inserts.push(Insert(container, try clone(block, source ?? Bytes.ofString(doc.source))));
+      return Ok(plan);
+    }
     for (id in ids) {
       final block = doc.byId(id);
       if (block == null || !parent.children.contains(block) || roots.contains(block) || ![
@@ -344,10 +423,9 @@ class PlanTransform {
       }
     }
     if (copy) {
-      final bytes = Bytes.ofString(doc.source);
-      final inserts:Array<StructureEdit> = [];
+      final bytes = source ?? Bytes.ofString(doc.source);
       for (block in roots) inserts.push(Insert(block.kind == "wall" ? doc.roots[0] : parent, try clone(block, bytes)));
-      return OpeningMarks.preserve(plan, try Plan.resolve(try plan.binding.restructure(inserts)));
+      return Ok(plan);
     }
     // Change all authored literals together, preserving expressions and comments.
     // Re-evaluate driven room coordinates before accepting the rigid motion.

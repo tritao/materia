@@ -20,9 +20,14 @@ class TransformSnap {
   final moving:Array<Anchor> = [];
   final fixed:Array<Anchor> = [];
   final slopes:Array<Slope> = [];
+  public var openingAxis(default, null) = "";
 
-  public function new(level:Storey, ids:Array<String>, copy:Bool, mirror:String, turns:Int = 0, alignment:String = "") {
-    final group = new PlanTransform(level, ids, 0, 0, copy, mirror, turns, alignment);
+  public function new(level:Storey, ids:Array<String>, copy:Bool, mirror:String, turns:Int = 0, alignment:String = "",
+      ?arrayPlan:Plan) {
+    final group = new PlanTransform(level, ids, 0, 0, copy, mirror, turns, alignment, arrayPlan == null ? 0 : 2,
+      arrayPlan);
+    if (arrayPlan != null && ids.length == 1) for (wall in level.walls)
+      if (wall.openings.exists(o -> o.id == ids[0])) openingAxis = wall.vertical ? "Y" : "X";
     function collect(path:Array<PlanPoint>, targets:Array<Anchor>, stationary:Bool):Void {
       for (p in path) targets.push({x: p.x, y: p.y, middle: false});
       for (i in 0...(path.length == 2 ? 1 : path.length)) {

@@ -214,3 +214,39 @@ function layout():Plan {
   final rotated = new PlanTransform(level, ids, 0, 0, false, "", 1, "gapY").apply(plan).unwrap().levels[0].spaces;
   Expect.that(Math.abs((rotated[2].y - rotated[0].north()) - (rotated[1].y - rotated[2].north())) <= 1);
 }
+
+@:test function linearArrays():Void {
+  final base = archkit.Authoring.template("Empty").unwrap();
+  final one = archkit.Authoring.wall(base, "10", 0, 0, 8000, 0, "e1").unwrap();
+  final id = one.levels[0].walls[0].id;
+  final plan = archkit.Authoring.opening(one, id, "window", 500, 1000, 1200, 900).unwrap();
+  final level = plan.levels[0], window = level.walls[0].openings[0].id;
+  function repeat(source:String, x:Int, y:Int, n:Int):Result<Plan, String>
+    return new PlanTransform(level, [source], x, y, true, "", 0, "", n, plan).apply(plan);
+  final copies = repeat(id, 0, -2000, 4).unwrap().levels[0].walls;
+  Expect.equal(copies.length, 4);
+  Expect.that(copies.exists(w -> w.y == -6000 && w.openings[0].id != window));
+  final row = repeat(window, 2000, 0, 4).unwrap();
+  final cuts = Plan.load(row.binding.document.source).unwrap().levels[0].walls[0].openings;
+  Expect.equal(cuts.length, 4);
+  Expect.that(cuts.exists(o -> o.along == 6500 && o.width == 1000 && o.sill == 900));
+  Expect.that(repeat(window, 2000, 0, 5).isErr() && repeat(window, 2000, 100, 3).isErr());
+  Expect.that(repeat(id, 0, 0, 3).isErr() && repeat(id, 0, 1000, 1).isErr() && repeat(id, 0, 1000, 101).isErr());
+  Expect.equal(level.walls[0].openings.length, 1);
+  final col = archkit.Authoring.column(base, "10", "10", 0, 0, 300, 400).unwrap();
+  final columns = new PlanTransform(col.levels[0], [col.building.columns[0].id], -2000, 500, true, "", 0, "", 3,
+    col).apply(col).unwrap().building.columns;
+  Expect.equal(columns.length, 3);
+  Expect.that(columns.exists(c -> c.x == -4000 && c.y == 1000 && c.width == 300));
+}
+
+@:test function arrayOfLinkedRooms():Void {
+  final plan = layout(), level = plan.levels[0], ids = ["a1", "a2"];
+  final repeated = new PlanTransform(level, ids, 0, 5000, true, "", 0, "", 3, plan).apply(plan).unwrap();
+  final result = Plan.load(repeated.binding.document.source).unwrap().levels[0];
+  Expect.equal(result.spaces.length, 6);
+  Expect.equal(result.walls.filter(w -> w.openings.length > 0).length, 3);
+  Expect.that(result.spaces.exists(s -> s.y == 10000 && s.x == 4000));
+  Expect.that(new PlanTransform(level, ids, 0, 1000, true, "", 0, "", 3, plan).apply(plan).isErr());
+  Expect.equal(level.spaces.length, 2);
+}
