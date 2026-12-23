@@ -1,0 +1,19 @@
+# The Rust crates that build and test on the host. The firmware crates build for an MCU, with their own .cargo/config.toml and
+# Cargo.lock, so they stay outside: pendant_firmware by `exclude`, and device_protocol's nucleo-g474re board, which is below a
+# member and so cannot be excluded, by a [workspace] table of its own.
+[workspace]
+resolver = "2"
+members = [
+    "manufacturing/machinekit/cabinet_node",
+    "manufacturing/machinekit/operator_link",
+    "manufacturing/machinekit/pendant_core",
+    "manufacturing/machinekit/pendant_virtual",
+    "robotics/robotkit/device_protocol",
+    "robotics/robotkit/device_virtual",
+]
+exclude = [
+    "manufacturing/machinekit/pendant_firmware",
+    # Submodules with crates of their own.
+    "exosuit",
+    "haxeon",
+]

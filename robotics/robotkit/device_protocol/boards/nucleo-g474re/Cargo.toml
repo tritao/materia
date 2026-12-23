@@ -11,3 +11,6 @@ cortex-m-rt = "0.7.5"
 panic-halt = "1.0"
 embedded-hal-old = { package = "embedded-hal", version = "0.2.7" }
 nb = "1.1"
+
+# A workspace of its own: Cargo ignores an `exclude` in the root workspace for a crate below one of its members.
+[workspace]
