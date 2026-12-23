@@ -203,12 +203,31 @@ remove it. At least two sections must remain. **Smooth** interpolates the
 sections and **Ruled** connects adjacent profiles with straight spans.
 Try the [three-section reducer](../cadkit/examples/transition.part.hxd).
 
-For a **Sweep**, position the section on the guide in the sketch itself.
-Choose a section and a different closed guide profile, as in the
-[swept ring](../cadkit/examples/swept-ring.part.hxd). To follow a single
-straight or circular edge instead, select that edge on the current solid
-and choose **Sweep edge**. The resulting solid follows changes to the guide.
-The sweep does not automatically join the supporting solid.
+### Sweeping a section along a path
+
+Try the [bent tube](../cadkit/examples/bent-tube.part.hxd). Select the
+**Centreline** step to see the guide over the tube. Change **Bend** or
+**Outlet** in the inspector. Roll back to step 2 to inspect just the path.
+At the end of the timeline, choose **Edit feature** on that step to open
+the shared sketch editor.
+
+1. Prepare a closed section at the start of the intended guide. A plane
+   perpendicular to the first segment gives a square cut at the end.
+   A section with two concentric circles produces a hollow tube.
+2. Choose **Path XY**, **Path XZ** or **Path YZ** in the part hierarchy.
+   Draw one connected chain with two open ends. Construction geometry
+   can constrain the path without becoming part of it.
+3. Join straight runs with tangent circular arcs. A sharp corner can be
+   saved as sketch geometry, but Sweep requires a smooth transition.
+   Choose **Apply** to save the guide.
+4. Choose **Sweep**, check the section and guide, then **Apply**. The
+   selected open path is preferred as the guide. It cannot serve as a
+   section for a sweep, loft or revolve.
+
+A closed guide profile also works, as in the
+[swept ring](../cadkit/examples/swept-ring.part.hxd). To follow one
+straight or circular edge, select that edge on the current solid and
+choose **Sweep edge**. The sweep creates a separate solid.
 
 The [tube elbow](../cadkit/examples/tube-elbow.part.hxd) uses two sweeps
 along the same quarter-circle edge. A Boolean cut removes the bore.
@@ -218,6 +237,8 @@ The two sweep features retain separate references to the same edge.
 If both references break, repair the outer and inner bend separately.
 The original file remains unchanged until the full elbow rebuilds and
 you apply and save the repair.
+
+### Extrusion depths
 
 For extrusions, type a depth in the hierarchy. Bare numbers use the part's
 length unit. **Reverse direction** is available for one-sided standalone

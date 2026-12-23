@@ -85,13 +85,20 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
 
   public static function needsFace(kind:String):Bool return kind == "shell" || kind == "draft";
 
+  public static function isPath(doc:DocumentHxd, id:String):Bool {
+    final feature = doc.featureByBlockId(id);
+    return feature is cadkit.parametric.features.ConstrainedSketchFeature
+      && cast(feature, cadkit.parametric.features.ConstrainedSketchFeature).openPath;
+  }
+
   public static function inputs(doc:DocumentHxd, steps:Array<HxdTimelineStep>, kind:String, ?until:String):Array<SolidOption> {
     final result:Array<SolidOption> = [];
     for (step in steps) {
       if (step.id == until) break;
       if (!step.active || doc.featureByBlockId(step.id) == null) continue;
       final profile = step.kind == "constrained" || step.kind == "sketch" || step.kind == "profile";
-      if ((kind == "revolve" || kind == "sweep" || kind == "loft") == profile) result.push({value:step.id, label:step.label + " #" + step.id});
+      if (profile && kind != "guide" && isPath(doc, step.id)) continue;
+      if ((kind == "revolve" || kind == "sweep" || kind == "loft" || kind == "guide") == profile) result.push({value:step.id, label:step.label + " #" + step.id});
     }
     return result;
   }
@@ -125,12 +132,21 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
         pathLabel = step.label + " #" + step.id;
       }
       final named = pathLabel != null;
-      if (options.length < (named ? 1 : 2)) throw new Exception("Choose a section and a path");
+      if (options.length == 0) throw new Exception("Choose a closed section");
       final first = options.find(option -> option.value == preferred) ?? options[0];
       choice("profile", "Section", options, sweep == null ? first.value : reference(sweep.profile));
       if (!named) {
-        final other = options.find(option -> option.value != first.value) ?? throw new Exception("Missing sweep path");
-        choice("path", "Guide profile", options, sweep == null ? other.value : reference(sweep.path));
+        final guides = inputs(doc, steps, "guide", id);
+        final target = if (sweep != null) {
+          final path = sweep.path;
+          guides.find(option -> doc.featureByBlockId(option.value) == path);
+        } else {
+          guides.find(option -> option.value == preferred && isPath(doc, option.value))
+            ?? guides.find(option -> isPath(doc, option.value))
+            ?? guides.find(option -> option.value != first.value);
+        }
+        if (target == null) throw new Exception("Choose a guide with a persistent ID");
+        choice("path", "Guide", guides, target.value);
       }
       return;
     }

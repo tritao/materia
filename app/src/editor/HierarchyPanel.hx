@@ -281,7 +281,7 @@ import haxeon.ui.widgets.text.TextField;
           app.invalidateView();
         }, enabled)));
       } else if (part.creatingSketch) {
-        rows.push(new Keyed("new-face-sketch", new Text("Draw a closed profile on the face")));
+        rows.push(new Keyed("new-face-sketch", new Text(selectedSketch?.openPath == true ? "Draw one open chain of lines and arcs" : "Draw a closed profile on the face")));
       } else if (selectedSketch != null) {
         final sketch:app.PartSketch = selectedSketch;
         final options = [for (node in part.sketches()) new SelectOption<String>(node.id, node.label, node.id)];
@@ -329,6 +329,13 @@ import haxeon.ui.widgets.text.TextField;
         actions("profile-actions", ["sweep", "loft"]);
         actions("patterns", ["linearPattern", "circularPattern"]);
         actions("face-actions", ["shell", "draft"]);
+        final planes:Array<Keyed> = [];
+        for (plane in ["XY", "XZ", "YZ"])
+          planes.push(new Keyed(plane, new Button("Path " + plane, null, () -> {
+            project.beginPath(plane);
+            app.invalidateView();
+          }, enabled)));
+        rows.push(new Keyed("path-planes", new Row(planes, ReferenceEditorApp.actionRowStyle())));
         final ready = app.scene.canCreateFaceSketch();
         rows.push(new Keyed("sketch-on-face", new Button("Sketch on face", null, () -> {
           app.scene.createFaceSketch();

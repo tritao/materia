@@ -70,8 +70,11 @@ class HxdPartProject implements std.Observable {
       part.document.rollTo(end ? -1 : timeline[index].nativeIndex);
       final preview = project(current, revision, null, false);
       final nextFaces = part.faceIndex();
+      final guide = end ? null : solvedFeature(current, timeline[index].id);
+      final path = guide != null && guide.openPath ? PartSketch.fromFeature(timeline[index].id, guide, part.part.length_unit, revision) : null;
       scene.replacePartGeometry(preview.item, preview.meshes);
       faces = nextFaces;
+      historyPath = path;
     } catch (failure:Exception) {
       part.document.rollTo(previous);
       report(failure.message);
@@ -86,9 +89,10 @@ class HxdPartProject implements std.Observable {
   }
 
   var selectedSketch:Null<PartSketch>;
+  var historyPath:Null<PartSketch>;
   public var overlaySketch(get, never):Null<PartSketch>;
   function get_overlaySketch():Null<PartSketch>
-    return scene.partEdgeSegments == null && (focusedStep == null || focusedStep?.id == activeSketch?.id) ? activeSketch : null;
+    return rolledBack ? historyPath : scene.partEdgeSegments == null && (focusedStep == null || focusedStep?.id == activeSketch?.id) ? activeSketch : null;
   public var activeSketch(get, never):Null<PartSketch>;
   function get_activeSketch():Null<PartSketch> return rolledBack || featureDraft != null ? null : (binding?.view ?? selectedSketch);
   public var creatingSketch(get, never):Bool;
@@ -242,7 +246,10 @@ class HxdPartProject implements std.Observable {
     final center = meshCenter(shape);
     final size = CadSceneGeometry.dimensionsOf(shape, scale);
     final meshes = new Map<String, GeometryData>();
-    meshes.set(key, CadSceneGeometry.fromMesh(shape.tessellate(0.00008 / scale, 0.4), shape, center, scale));
+    // A guide has no triangles. Its exact sketch curves are drawn by the shared overlay.
+    final wire = shape.kind() == CadKit.ShapeKind.Wire;
+    if (wire) visible = false;
+    meshes.set(key, wire ? new GeometryData() : CadSceneGeometry.fromMesh(shape.tessellate(0.00008 / scale, 0.4), shape, center, scale));
     final item:SceneObjectData = {
       id:id, label:root.label, type:"cad-preview", meshSnapshot:key,
       x:center[0]*scale, y:center[1]*scale, z:center[2]*scale,
@@ -504,6 +511,24 @@ class HxdPartProject implements std.Observable {
     if (recovering) resetRecovery();
   }
 
+  public function beginPath(plane:String):Bool {
+    final doc = current.partDocument;
+    if (doc == null || editingFeature || rolledBack) return false;
+    final frame = switch plane {
+      case "XY": cadkit.modeling.Plane.XY();
+      case "XZ": cadkit.modeling.Plane.XZ();
+      case "YZ": cadkit.modeling.Plane.YZ();
+      default: return false;
+    };
+    var number = 1;
+    while (doc.blockById("f" + number) != null || current.sceneTree().find(n -> n.label == "Path " + number) != null)
+      number++;
+    final id = "f" + number;
+    final block = 'constrained "Path $number" #$id {\n  open_path = true\n  plane = "$plane"\n}';
+    final view = new PartSketch(id, new cadkit.sketch.ConstrainedSketch(frame), doc.part.length_unit, revision, false, openPath:true);
+    return openDraft(new HxdSketchDraft(this, view, block));
+  }
+
   public function beginFaceSketch(index:Int):Bool {
     final doc = current.partDocument;
     if (doc == null || rolledBack || editingFeature || index < 0) return false;
@@ -574,7 +599,7 @@ class HxdPartProject implements std.Observable {
     if (pending == null) return Err("No sketch draft");
     clearFailure();
     final result = switch pending.patch(this) {
-      case Ok(patch): publish(creatingSketch ? "Sketch on face" : "Edit sketch", patch.source, patch);
+      case Ok(patch): publish(creatingSketch ? (pending.view.openPath ? "Sketch path" : "Sketch on face") : "Edit sketch", patch.source, patch);
       case Err(reason): Err(reason);
     };
     switch result {
@@ -695,7 +720,8 @@ class HxdPartProject implements std.Observable {
     final doc = current.partDocument;
     if (doc == null || editingFeature || rolledBack || PartSolidDraft.title(kind) == "") return false;
     if (PartSolidDraft.needsFace(kind)) return scene.selectedId == objectId && scene.pickedFace != null;
-    final pair = kind == "boolean" || kind == "loft" || (kind == "sweep" && !hasSweepEdge());
+    if (kind == "sweep" && !hasSweepEdge() && PartSolidDraft.inputs(doc, timeline, "guide").length < 2) return false;
+    final pair = kind == "boolean" || kind == "loft";
     return PartSolidDraft.inputs(doc, timeline, kind).length >= (pair ? 2 : 1);
   }
 
@@ -707,7 +733,7 @@ class HxdPartProject implements std.Observable {
       var number = 1;
       while (doc.blockById("b" + number) != null || timeline.find(step -> step.label == label + " " + number) != null) number++;
       final id = "b" + number;
-      final preferred = focusedStep?.id ?? (kind == "revolve" ? activeSketch?.id : null);
+      final preferred = focusedStep?.id ?? (kind == "revolve" || kind == "sweep" ? activeSketch?.id : null);
       var attachment = "";
       var support:Null<HxdFaceSupport> = null;
       var edgeSource:Null<HxdTimelineStep> = null;

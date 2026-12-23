@@ -51,7 +51,10 @@ must still refer to the intended geometry.
 - [x] Share typed HXD indexing between root and body features. Extract ordered
   section editing while retaining the existing preview and transaction.
 - [ ] Highlight the selected guide curve and section origin during a sweep.
-- [ ] Support open multi-edge guides through the existing sketch geometry.
+- [x] Support planar multi-edge guides through the shared constrained sketch.
+  Verify [the bent tube](../../cadkit/examples/bent-tube.part.hxd) through
+  dimension changes, rollback, undo and reopening.
+- [ ] Extend guide authoring to non-planar paths and explicit section orientation.
 
 ## 3. Regeneration and repair
 

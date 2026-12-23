@@ -1117,6 +1117,46 @@ part "Mini Block" #c001 {
     check(session.scene.part?.recovering == false, "saved document opens normally");
   }
 
+  static function openGuide(root:String):Void {
+    final path = std.process.Environment.temporaryDirectory().join("guide-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final source = Files.readText(root + "/cadkit/examples/bent-tube.part.hxd").unwrap();
+    Files.writeText(path, source).unwrap();
+    defer Files.delete(path).unwrap();
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    function open():HxdPartProject {
+      session.open(path);
+      return session.scene.part ?? throw new Exception("Missing tube");
+    }
+    function volume(part:HxdPartProject):Float
+      return (part.current.partDocument ?? throw new Exception("Missing tube document")).result().volume();
+    final part = open();
+    check(part.timeline.length == 3 && part.canAddSolid("sweep") && !part.canAddSolid("loft"), "guide only available as a path");
+    check(part.showStep(1) && part.overlaySketch?.profileLines(0.01).length == 3 && part.showStep(2), "wire history overlay");
+    check(part.beginFeature(1) && part.activeSketch?.openPath == true, "edit path in shared sketcher");
+    part.cancelFeature();
+    check(part.beginFeature(2), "edit a sweep on an open guide");
+    final sweep = part.featureDraft?.solid ?? throw new Exception("Missing sweep");
+    check(sweep.choices[0].options.length == 1 && sweep.choices[1].value == "a2", "separate section and guide choices");
+    part.cancelFeature();
+    check(part.edit("45", "length", Units.lengthMm(70), part.revision).unwrap(), "extend outlet");
+    near(volume(part), 20 * Math.PI * (110 + 15 * Math.PI), "edited guide length");
+    check(session.document.undo() && part.current.source == source, "restore curved guide");
+    check(part.beginPath("XY") && part.applySketch().isErr() && part.editingSketch, "empty path stays editable");
+    drawProfile(part, "line", 0, 0, 30, 0, true);
+    publishSketch(part);
+    check(part.activeSketch?.openPath == true && part.activeSketch?.onOutput == false, "save path without a face");
+    check(part.beginSolid("sweep"), "start sweep on new guide");
+    final next = part.featureDraft?.solid ?? throw new Exception("Missing straight sweep");
+    check(next.choices[1].value == "f1" && part.applyFeature().unwrap(), "prefer active open path " + part.sketchMessage);
+    near(volume(part), 20 * Math.PI * 30, "straight tube");
+    session.save();
+    final reopened = open();
+    near(volume(reopened), 20 * Math.PI * 30, "tube after reopen");
+    check(reopened.beginFeature(3) && reopened.activeSketch?.openPath == true, "reopen guide in editor");
+    reopened.cancelFeature();
+  }
+
   static function tubeElbow(root:String):Void {
     final path = std.process.Environment.temporaryDirectory().join("elbow-" + std.time.Clock.unixTime() + ".part.hxd").toString();
     final source = Files.readText(root + "/cadkit/examples/tube-elbow.part.hxd").unwrap();
@@ -2787,6 +2827,7 @@ part "Mini Block" #c001 {
     solidFeatures(root);
     profileOperations(root);
     tubeElbow(root);
+    openGuide(root);
     recoverElbow(root);
     solidPatterns(root);
     faceFinishes();

@@ -26,9 +26,17 @@ The expected volume is the annular area times the centreline arc length.
 The desktop editor now names the supporting feature when editing a picked
 path. This identifies the guide but does not show which of its arcs was
 picked. A future selection overlay should highlight the actual curve and
-the section's starting position. A revolved solid is an awkward way to
-construct a path. Use the shared sketch geometry for open chains when
-implementing that capability.
+the section's starting position. The elbow remains a useful named-edge repair case.
+
+## Bent tube
+
+For a new tube, use the [open guide](../../cadkit/examples/bent-tube.part.hxd).
+The section has outer and inner radii of 6 and 4 mm. The centreline
+has straight runs of 40 and 50 mm and a quarter-circle bend of radius
+30 mm. The two construction radii stay perpendicular to their respective
+straight runs. Changing the bend radius should preserve tangency and both
+straight lengths. The volume equals 20π times the centreline length
+in millimetres. This example needs three timeline steps and no helper solid.
 
 ## Failure recovery comes first
 
@@ -59,4 +67,4 @@ Picks that depend on a broken producer are checked after it rebuilds.
 
 Regression coverage lives in
 [HxdDocumentSessionTests](../tests/src/app/HxdDocumentSessionTests.hx)
-under `profileOperations`, `tubeElbow`, `recoverElbow`, `edgeSets` and `referenceRepairs`.
+under `openGuide`, `profileOperations`, `tubeElbow`, `recoverElbow`, `edgeSets` and `referenceRepairs`.
