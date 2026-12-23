@@ -3,6 +3,7 @@ package machinekit.component;
 import machinekit.component.ComponentParameterType.*;
 import machinekit.component.ComponentValue.*;
 import materia.project.MaterialLibrary;
+import std.thread.ThreadLocal;
 
 /** Stable recipe for one kind of single part. */
 class ComponentType {
@@ -29,7 +30,6 @@ class ComponentType {
   }
   final baseline:ComponentValues;
   var settled:Null<{inputs:Array<ComponentParameter>, material:String}> = null;
-  var settling = false;
   final bomExcludedInputs:Array<String>;
   public private(set) var generatorVersion:Int = 1;
   var numberFor:Null<ComponentValues->String>;
@@ -45,6 +45,9 @@ class ComponentType {
 	 */
   public static final masses:machinekit.cache.Memo<MassProperties> =
     new machinekit.cache.Memo<MassProperties>("component-masses", 8192);
+
+  /** The recipes whose default part the calling thread is building, outermost first; null before its first. */
+  static final settling = new ThreadLocal<Array<ComponentType>>();
 
   public function new(id:String,
       inputs:Array<ComponentParameter>,
@@ -105,21 +108,24 @@ class ComponentType {
 
   /**
    * The default material and the full input list, from one part built at the default inputs. Built on first use rather
-   * than with the recipe, so making a recipe never makes a part.
+   * than with the recipe, so making a recipe never makes a part. Threads that ask first at the same time each build it, and
+   * the first to finish decides; only a build that asks for its own recipe's inputs, on its own thread, is refused.
    */
   function settle():{inputs:Array<ComponentParameter>, material:String} {
     var known = settled;
     if (known != null) return known;
-    if (settling)
+    var building = settling.value;
+    if (building == null) {
+      building = [];
+      settling.value = building;
+    }
+    if (building.contains(this))
       throw 'Component type "$id": building its default part asked for the full input list, which that part decides';
-    settling = true;
+    building.push(this);
     var material:String;
-    try {
+    {
+      defer building.pop();
       material = naturalBuild(baseline).materialSpec();
-      settling = false;
-    } catch (error:Exception) {
-      settling = false;
-      throw error;
     }
     var all = declared.copy(), named = seenIndex(all, "material");
     if (materialEditable
@@ -133,6 +139,8 @@ class ComponentType {
       };
       if (given != material) throw 'Component type "$id" material default differs from its generator';
     }
+    var raced = settled;
+    if (raced != null) return raced;
     var result = {inputs: all, material: material};
     settled = result;
     return result;
