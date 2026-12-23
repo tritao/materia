@@ -41,6 +41,12 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
   Files.writeText(part, "part {").unwrap();
   rejects(ProjectFiles.open(path), "lug.part.hxd");
   Files.writeText(part, Embed.text("../../../../cadkit/examples/lug.part.hxd")).unwrap();
+  rejects(ProjectFiles.setRoot(path, mixed, "missing"), "Unknown project document");
+  final updated = ProjectFiles.setRoot(path, mixed, "c1").unwrap();
+  Expect.equal(updated, mixed.replace('root = "a1"', 'root = "c1"'));
+  rejects(ProjectFiles.setRoot(path, mixed, "b1"), "manifest changed");
+  Expect.equal(ProjectFiles.open(path).unwrap().source, updated);
+  Expect.equal(ProjectFiles.setRoot(path, updated, "a1").unwrap(), mixed);
   final opened = ProjectFiles.open(path).unwrap();
   Expect.equal(opened.source, mixed);
   Expect.equal(opened.documents.length, 3);
@@ -50,6 +56,7 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
   Expect.that(opened.byId("c1") == opened.documents[2]);
   Expect.that(opened.byId("missing") == null);
   Files.writeText(part, "part {").unwrap();
+  rejects(ProjectFiles.setRoot(path, mixed, "c1"), "lug.part.hxd");
   Expect.equal(ProjectFiles.reopen(path, mixed, "b1").unwrap().link.id, "b1");
   rejects(ProjectFiles.reopen(path, mixed, "c1"), "lug.part.hxd");
   rejects(ProjectFiles.reopen(path, mixed, "unknown"), "Unknown project document");
@@ -104,6 +111,7 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
   final path = temp.path.join("materia.project.hxd");
   final recipe = Embed.text("../../../../../manufacturing/machinekit/examples/materia.project.hxd");
   Files.writeText(path, recipe).unwrap();
+  rejects(ProjectFiles.setRoot(path, recipe, "a1"), "Expected a document project");
   final opened = ProjectFiles.open(path).unwrap();
   final entry = build(opened.model).entrypoints[0];
   Expect.that(entry.documentInput && entry.reconcilesSavedRecipe && opened.documents.length == 0);

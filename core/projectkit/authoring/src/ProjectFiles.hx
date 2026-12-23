@@ -5,6 +5,7 @@ import projectkit.authoring.ProjectModel.ProjectLink;
 import std.document.Document;
 import std.fs.Path;
 import std.fs.Root;
+import std.json.Json;
 
 typedef LinkedDocument = {
   final link:ProjectLink;
@@ -66,6 +67,33 @@ class ProjectFiles {
     if (directory == null) return Err("Expected a project file");
     scoped var root = try Root.open(directory).mapErr(e -> path.toString() + ": " + e.describe());
     final source = try readFile(root, path.name()).mapErr(e -> path.toString() + ": " + e);
+    return stage(root, path, source);
+  }
+
+  /** Change only the startup link, preserving comments, formatting and document IDs. */
+  public static function setRoot(path:Path, expectedSource:String, id:String):Result<String, String> {
+    final directory = path.parent();
+    if (directory == null) return Err("Expected a project file");
+    scoped var root = try Root.open(directory).mapErr(e -> path.toString() + ": " + e.describe());
+    final doc = try Document.parse(expectedSource).mapErr(e -> e.describe(expectedSource));
+    final model = try ProjectReader.fromDocument(doc);
+    switch model.content {
+      case Generator(_): return Err("Expected a document project");
+      case Documents(_, links):
+        if (!links.exists(link -> link.id == id)) return Err("Unknown project document #" + id);
+    }
+    final field = doc.roots[0].field("root");
+    if (field == null) return Err("Missing root document ID");
+    final edited = try doc.edit([{field: field, text: Json.print(Text(id))}]).mapErr(e -> e.describe(expectedSource));
+    _ = try stage(root, path, edited.source);
+    final current = try readFile(root, path.name()).mapErr(e -> path.toString() + ": " + e);
+    if (current != expectedSource) return Err("Project manifest changed. Reopen the project to refresh its documents.");
+    if (edited.source != current)
+      try root.writeAtomicText(path.name(), edited.source).mapErr(e -> path.toString() + ": " + e.describe());
+    return Ok(edited.source);
+  }
+
+  static function stage(root:Root, path:Path, source:String):Result<ProjectFiles, String> {
     final model = try ProjectReader.parse(path.toString(), source);
     final docs:Array<LinkedDocument> = [];
     switch model.content {

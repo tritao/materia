@@ -3,22 +3,25 @@ package app;
 import projectkit.authoring.ProjectFiles;
 import projectkit.authoring.ProjectFiles.LinkedDocument;
 import projectkit.authoring.ProjectModel.ProjectLink;
+import std.Observable;
 import std.fs.Files;
 import std.fs.Path;
 
 /** The shared navigation context for design tabs. Live edits belong to the tabs. */
-class DesignProject {
+class DesignProject implements Observable {
   public final path:String;
   public final name:String;
   public final links:Array<ProjectLink>;
   final directory:Path;
-  final source:String;
+  public var rootId(default, null):String;
+  @:unobservable var source:String;
 
-  function new(file:Path, files:ProjectFiles, links:Array<ProjectLink>) {
+  function new(file:Path, files:ProjectFiles, rootId:String, links:Array<ProjectLink>) {
     path = file.toString();
     directory = file.parent() ?? throw new Exception("Missing project directory");
     name = files.model.name;
     source = files.source;
+    this.rootId = rootId;
     this.links = links;
   }
 
@@ -29,7 +32,7 @@ class DesignProject {
     return switch files.model.content {
       case Generator(_): null;
       case Documents(root, links):
-        final project = new DesignProject(absolute, files, links);
+        final project = new DesignProject(absolute, files, root.id, links);
         final item = files.byId(root.id) ?? throw new Exception("Missing project root");
         {
           project:project, item:item
@@ -38,6 +41,11 @@ class DesignProject {
   }
 
   public function location(link:ProjectLink):String return directory.join(link.source).toString();
+
+  internal function setRoot(id:String):Void {
+    source = ProjectFiles.setRoot(Path.of(path), source, id).unwrap();
+    rootId = id;
+  }
 
   /** Reopen closed designs from bounded reads. Never replace a live tab with this disk copy. */
   public function read(id:String):DesignSelection {

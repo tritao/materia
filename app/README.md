@@ -150,6 +150,8 @@ Choose **Open** and select [examples.project.hxd](../examples.project.hxd), or l
 
 The example opens Riverside. The **Documents** dock lists the linked buildings, assemblies and parts. Select **Motor mount** or **Pivot lug** to open each in its own tab. Selecting Riverside again returns to the same building, with its draft and undo history intact. To reopen a closed Documents dock, reopen the manifest.
 
+The startup design is marked **(startup)**. Select another design and click **Set as startup** in the Documents dock to open it first next time. This immediately saves the project manifest. Open tabs and unsaved design edits stay in place. If the manifest changed on disk, reopen it before trying again.
+
 Opening a document project checks every link and runs no generator. Each design keeps its own file and save operation. Assemblies currently open read-only. Reopen the manifest after changing its document list.
 
 ## Editing a part in HXD

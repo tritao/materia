@@ -40,7 +40,7 @@ typedef ProjectBrowserSection = {
  */
 class ProjectBrowserPanel {
   public static function documents(project:DesignProject, current:Null<String>, select:ProjectLink->Void,
-      tokens:ThemeTokens):View {
+      setRoot:ProjectLink->Void, tokens:ThemeTokens):View {
     final sections:Array<ProjectBrowserSection> = [];
     for (kind in [projectkit.authoring.ProjectModel.DocumentKind.Building, Assembly, Part]) {
       final title = switch kind {
@@ -58,13 +58,27 @@ class ProjectBrowserPanel {
         final chosen = link;
         items.push({
           id: link.id,
-          label: link.label,
+          label: link.id == project.rootId ? link.label + " (startup)" : link.label,
           icon: icon,
           active: project.location(link) == current,
           onSelect: () -> select(chosen)
         });
       }
       sections.push({id: title, title: title, items: items});
+    }
+    for (link in project.links) if (project.location(link) == current && link.id != project.rootId) {
+      final chosen = link;
+      sections.push({
+        id: "startup",
+        title: "PROJECT",
+        items: [{
+          id: "set-root",
+          label: "Set as startup",
+          icon: IconName.Save,
+          active: false,
+          onSelect: () -> setRoot(chosen)
+        }]
+      });
     }
     return build(project.name, sections, tokens);
   }

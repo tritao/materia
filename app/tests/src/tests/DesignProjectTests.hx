@@ -51,19 +51,34 @@ class DesignProjectTests {
     editor.openProjectLink(project, project.links[2]);
     editor.submit(frame);
     check(editor.session.scene.part != null && editor.session.path == partPath, "Part was not opened");
-    editor.openProjectLink(project, project.links[0]);
+    editor.setProjectRoot(project, project.links[2]);
+    editor.submit(frame);
+    check(project.rootId == "c1" && assembly.designProject?.rootId == "c1"
+      && Files.readText(manifest).unwrap() == source.replace('root = "a1"', 'root = "c1"'), "Startup edit failed");
+    editor.openPathInNewTab(manifest);
+    check(editor.session.path == partPath && editor.openTabs.length == 3, "Startup part was not reused");
+    final refreshed = editor.session.designProject ?? throw new Exception("Missing refreshed project");
+    editor.openProjectLink(refreshed, refreshed.links[0]);
+    editor.setProjectRoot(refreshed, refreshed.links[0]);
     editor.submit(frame);
     check(editor.session == building && editing.draft == "Building {" && building.isDirty(), "Draft was replaced");
     editor.openPathInNewTab(manifest);
     check(editor.session == building && editor.openTabs.length == 3, "Duplicate project root tab");
     editor.closeTab(2);
+    final current = building.designProject ?? throw new Exception("Missing reopened project");
+    editor.openProjectLink(current, current.links[1]);
     Files.writeText(manifest, source.replace("Pivot lug", "New label")).unwrap();
-    editor.openProjectLink(project, project.links[2]);
+    editor.setProjectRoot(current, current.links[1]);
+    check(editor.documents.error?.contains("manifest changed") == true && current.rootId == "a1",
+      "External edit was overwritten");
+    editor.documents.dismissError();
+    editor.openProjectLink(current, current.links[2]);
     check(editor.documents.error?.contains("manifest changed") == true && editor.openTabs.length == 2,
       "Changed project was silently used");
     editor.documents.dismissError();
     editor.openPathInNewTab(manifest);
-    check(editor.session.designProject?.links[2].label == "New label" && editing.draft == "Building {",
+    final reloaded = editor.session.designProject ?? throw new Exception("Missing reloaded project");
+    check(reloaded.links[2].label == "New label" && editing.draft == "Building {",
       "Refresh discarded the active document");
     check(assembly.designProject == editor.session.designProject, "Inactive tab kept stale links");
     editor.openNewTab();

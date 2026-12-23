@@ -924,6 +924,17 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       tab.session.attachProject(project);
   }
 
+  function setProjectRoot(project:DesignProject, link:projectkit.authoring.ProjectModel.ProjectLink):Void {
+    if (documents.blocked() || simulation.isActive() || session.designProject != project
+      || session.path != project.location(link)) return;
+    try {
+      project.setRoot(link.id);
+    } catch (failure:Exception) {
+      documents.fail(failure);
+    }
+    invalidateView();
+  }
+
   function openProjectLink(project:DesignProject, link:projectkit.authoring.ProjectModel.ProjectLink,
       ?root:DesignProject.DesignSelection):Void {
     if (documents.blocked() || simulation.isActive()) return;
@@ -2703,7 +2714,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       if (project == null) return new Text("No document project open");
       final current:DesignProject = project;
       return app.editor.ProjectBrowserPanel.documents(current, session.path,
-        link -> openProjectLink(current, link), context.theme.tokens);
+        link -> openProjectLink(current, link), link -> setProjectRoot(current, link), context.theme.tokens);
     }), DockPanelContent.observing("start",
       context -> StartPanel.build(this, context),
       (context, width) -> StartPanel.build(this, context, width)), DockPanelContent.observing("hierarchy",
