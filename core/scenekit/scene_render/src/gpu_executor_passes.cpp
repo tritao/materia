@@ -201,7 +201,7 @@ void prepare_display_detail(GpuExecutorState &state, const RenderPlan &plan,
         const auto *material = snapshot.find_material(batch.key.material);
         return material && material_in_surface_buffer(*material->state);
     };
-    for (auto &batch : state.batches) {
+    for (auto &batch : state.draw_order()) {
         batch.skip_display = false;
         batch.display_stroke_elements = 0;
         batch.stroke_first = 0;
@@ -251,7 +251,7 @@ void prepare_display_detail(GpuExecutorState &state, const RenderPlan &plan,
     for (const auto &candidate : candidates)
         if (candidate.record) coverage.add(candidate.record->transform, *candidate.mesh);
     if (coverage.empty()) return;
-    for (auto &batch : state.batches) {
+    for (auto &batch : state.draw_order()) {
         // Avoid projecting tiny draws whose submission costs less than the test.
         if (batch.display_stroke_elements * std::uint64_t(batch.stroke_count) < 32 * stroke_corners.size() ||
             !opaque(batch)) continue;
@@ -311,7 +311,7 @@ bool prepare_stroke_runs(GpuExecutorState &state, const RenderPlan &plan, const 
     merge.clear();
     if (!may_merge(state) || !indexed_strokes())
         return false;
-    for (const auto &batch : state.batches) {
+    for (const auto &batch : state.draw_order()) {
         const auto draw = resolve_stroke_draw(state, plan, snapshot, batch);
         if (!draw.batch) continue;
         const auto command = draw_command(state.stroke_indices, batch.display_stroke_elements,
@@ -405,7 +405,7 @@ bool draw_stroke_batches(GpuExecutorState &state, const RenderPlan &plan, const 
         }
         return true;
     }
-    for (const auto &batch : state.batches) {
+    for (const auto &batch : state.draw_order()) {
         const auto stroke = resolve_stroke_draw(state, plan, snapshot, batch);
         if (!stroke.batch)
             continue;
@@ -549,7 +549,7 @@ bool prepare_surface_runs(GpuExecutorState &state, const RenderPlan &plan, const
     merge.clear();
     if (!may_merge(state))
         return false;
-    for (const auto &batch : state.batches) {
+    for (const auto &batch : state.draw_order()) {
         if (batch.skip_display || batch.instances.empty()) continue;
         const auto *material = snapshot.find_material(batch.key.material);
         if (material && material_is_blended(*material->state)) continue;
@@ -714,7 +714,7 @@ nkgpu_result draw_surfaces(GpuExecutorState &state, const RenderPlan &plan, cons
         for (const auto &run : state.merging.surfaces.runs())
             if (const auto result = draw_run(run); result != NKGPU_OK)
                 return result;
-    for (std::size_t index = 0; index < state.batches.size(); ++index) {
+    for (const auto &[key, index] : state.batch_by_key) {
         const auto &batch = state.batches[index];
         if (batch.skip_display) continue;
         const auto *material = snapshot.find_material(batch.key.material);
@@ -797,7 +797,7 @@ static void ensure_sequence(GpuExecutorState &state, std::size_t count) {
 static bool prepare_pick_runs(GpuExecutorState &state, const SceneSnapshot &snapshot, bool visible_surfaces) {
     auto &merge = visible_surfaces ? state.merging.visible : state.merging.picks;
     merge.clear();
-    for (const auto &batch : state.batches) {
+    for (const auto &batch : state.draw_order()) {
         auto draw = resolve_pick_draw(state, snapshot, batch, visible_surfaces);
         if (!draw.batch || batch.instances.empty()) continue;
         if (!draw.indices) draw.indices = &state.merging.sequence;
@@ -822,7 +822,7 @@ nkgpu_result render_pick_pass(GpuExecutorState &state, const RenderPlan &plan, c
         return state.last_result;
     const bool may_merge_picks = may_merge(state);
     std::size_t unindexed = 0;
-    for (const auto &batch : state.batches) {
+    for (const auto &batch : state.draw_order()) {
         if (visible_surfaces && batch.skip_display) continue;
         const auto *material = snapshot.find_material(batch.key.material);
         if (visible_surfaces && material && !material_in_surface_buffer(*material->state)) continue;
@@ -942,7 +942,7 @@ nkgpu_result render_pick_pass(GpuExecutorState &state, const RenderPlan &plan, c
                 for (const auto &draw : draws)
                     state.capture_profiler->triangles(draw.geometry->pick_vertex_count, draw.batch->instances.size());
         }
-    } else for (const auto &batch : state.batches) {
+    } else for (const auto &batch : state.draw_order()) {
         const auto draw = resolve_pick_draw(state, snapshot, batch, visible_surfaces);
         if (!draw.batch)
             continue;

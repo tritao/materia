@@ -1606,6 +1606,74 @@ static void zoom_instance_regression(nkgpu_renderer renderer, bool merged) {
     pick(85,2);
 }
 
+// Which of two coinciding faces shows depends on the order they are drawn in. It must not depend on where the camera
+// has been: parts leave and re-enter the view on the way.
+static void draw_order_regression(nkgpu_renderer renderer, bool merged) {
+    auto scene = std::make_shared<Scene>();
+    Transaction create(scene);
+    constexpr unsigned places = 8, colors = 3;
+    std::array<nkscene::MaterialId, colors> materials;
+    for (unsigned i = 0; i < colors; ++i) {
+        materials[i] = scene->reserve_material_id();
+        auto &state = scene->material_store().create(materials[i]).edit_state();
+        state.base_color = {i == 0 ? 1.f : 0.f, i == 1 ? 1.f : 0.f, i == 2 ? 1.f : 0.f, 1};
+    }
+    for (unsigned place = 0; place < places; ++place)
+        for (unsigned color = 0; color < colors; ++color) {
+            const auto id = scene->reserve_geometry_id();
+            auto &mesh = scene->geometry_store().create(id);
+            mesh.bounds = {{-.1f, -.1f, 0}, {.1f, .1f, 0}, true};
+            // Coinciding, and different enough not to share a buffer range.
+            mesh.edit_payload().vertices = {{{{-.1f, -.1f, 0}}}, {{{.1f, -.1f, 0}}},
+                                            {{{0, .1f - .001f * float(place * colors + color), 0}}}};
+            const auto node = scene->reserve_node_id();
+            create.add_create(node);
+            create.add_geometry(node, id);
+            create.add_material(node, materials[(place + color) % colors]);
+            nkscene::LocalTransform transform;
+            transform.matrix[12] = (float(place) - 3.5f) * .25f;
+            create.add_transform(node, transform);
+        }
+    ChangeSet changes;
+    assert(scene->commit(create, changes) == NKS_OK);
+    create.close();
+    nkscene::SceneView view;
+    view.camera.enabled = view.camera.orthographic = true;
+    const auto snapshot = scene->snapshot();
+    auto plan = nkscene::compile(snapshot, view);
+    nkscene::NativeKitGpuExecutor executor(renderer);
+    executor.set_sample_count(1);
+    executor.set_surface_multi_draw(merged);
+    struct Images {
+        std::vector<std::uint8_t> color;
+        std::vector<std::uint32_t> ids;
+        bool operator==(const Images &) const = default;
+    };
+    const auto capture = [&](auto &from) {
+        Images images;
+        assert(from.capture_rgba8(plan, snapshot, 201, 51, {0,0,0,0}, images.color) == NKGPU_OK);
+        assert(from.capture_pick_ids(plan, snapshot, 201, 51, images.ids) == NKGPU_OK);
+        return images;
+    };
+    const auto look = [&](float zoom, float shift) {
+        view.camera.view_projection[0] = zoom;
+        view.camera.view_projection[12] = shift;
+        nkscene::refresh(plan, snapshot, view);
+    };
+    const auto first = capture(executor);
+    for (const auto &[zoom, shift] : {std::pair{4.f, 3.f}, {4.f, -3.f}, {8.f, 0.f}, {1.f, 5.f}}) {
+        look(zoom, shift);
+        const auto there = capture(executor);
+        nkscene::NativeKitGpuExecutor fresh(renderer);
+        fresh.set_sample_count(1);
+        fresh.set_surface_multi_draw(merged);
+        assert(there == capture(fresh));
+        look(1, 0);
+        assert(plan.visible_items() == places * colors);
+        assert(capture(executor) == first);
+    }
+}
+
 static void buffer_page_regression(nkgpu_renderer renderer) {
     using nkscene::BufferPages;
     BufferPages geometry(NKGPU_BUFFER_VERTEX, 64, true);
@@ -1770,7 +1838,10 @@ int main() {
     stroke_occlusion_regression(renderer);
     display_detail_regression(renderer);
     buffer_page_regression(renderer);
-    for (const bool merged : {false, true}) zoom_instance_regression(renderer, merged);
+    for (const bool merged : {false, true}) {
+        zoom_instance_regression(renderer, merged);
+        draw_order_regression(renderer, merged);
+    }
     paged_geometry_regression(renderer);
     highlight_alpha_regression(renderer);
     surface_lod_regression(renderer, false);

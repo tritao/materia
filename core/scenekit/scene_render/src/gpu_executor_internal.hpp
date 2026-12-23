@@ -16,7 +16,9 @@
 #include <map>
 #include <memory>
 #include <optional>
+#include <ranges>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace nkscene {
@@ -204,6 +206,15 @@ struct BatchKey {
     MaterialId material;
 
     friend bool operator==(const BatchKey &, const BatchKey &) = default;
+};
+
+/* The order batches are drawn in. It follows from what is drawn alone, not from when a batch came into view: the
+   order decides which of two coinciding faces shows. Geometry comes first, as in a view that has just been opened. */
+struct BatchKeyOrder {
+    bool operator()(const BatchKey &left, const BatchKey &right) const noexcept {
+        return std::pair{left.geometry.value, left.material.value} <
+               std::pair{right.geometry.value, right.material.value};
+    }
 };
 
 struct BatchKeyHash {
@@ -480,7 +491,8 @@ struct GpuExecutorState {
     std::unordered_map<MaterialId, MaterialGpu> material_resources;
     std::vector<BatchGpu> batches;
     render_internal::BatchMaterials batch_materials;
-    std::unordered_map<BatchKey, std::size_t, BatchKeyHash> batch_by_key;
+    std::map<BatchKey, std::size_t, BatchKeyOrder> batch_by_key;
+    /** Slots of `batches` to use again, in no useful order: passes draw in draw_order(). */
     std::vector<std::size_t> free_batches;
     std::unordered_map<NodeId, BatchInstance> batch_instances;
     std::vector<GpuCommand> commands;
@@ -497,6 +509,12 @@ struct GpuExecutorState {
     std::vector<InstanceUpdate> instance_updates;
     std::vector<SceneVertex> geometry_vertices;
     std::unique_ptr<render_internal::CaptureProfiler> capture_profiler;
+
+    /* The batches in view, in the order every pass draws them. */
+    auto draw_order() {
+        return std::views::transform(std::views::values(batch_by_key),
+                                     [this](std::size_t slot) -> BatchGpu & { return batches[slot]; });
+    }
 
     GpuExecutorState() {
         const char *path = std::getenv("NK_SCENE_GPU_TIMINGS");

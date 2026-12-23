@@ -9,7 +9,7 @@ bool prepare_caps(StateT &state,const RenderPlan &plan,const SceneSnapshot &snap
     const std::array<float,16> identity{1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1};
     std::vector<InstanceData> records{{identity,{},{}}};
     const auto &vp=plan.view_projection();
-    for(std::size_t b=0;b<state.batches.size();++b) {
+    for(const auto &[key,b]:state.batch_by_key) {
         const auto &batch=state.batches[b];
         const auto *geometry=snapshot.find_geometry(batch.key.geometry);
         const auto *material=snapshot.find_material(batch.key.material);
