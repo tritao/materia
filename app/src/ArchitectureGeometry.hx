@@ -16,6 +16,7 @@ import framingkit.geometry.AnchorGeometry;
 import framingkit.geometry.CassetteGeometry;
 import framingkit.geometry.JointGeometry;
 import framingkit.geometry.MachinedProfile;
+import framingkit.geometry.PurlinGeometry;
 import nativekit.scene.GeometryData;
 
 private typedef CachedMesh = {
@@ -38,6 +39,9 @@ class ArchitectureGeometry {
   public var tessellations(default, null):Int = 0;
 
   public function new(workbenches:WorkbenchRegistry) this.workbenches = workbenches;
+
+  public static function roofSteelId(steel:framingkit.PurlinRoof, part:framingkit.PurlinRoof.RoofSteelPart):String
+    return "hxd:" + steel.roof.spec.id + ":derived:steel/" + part.id;
 
   public static function sourceId(sceneId:String):String {
     final id = sceneId.substr(4);
@@ -360,6 +364,33 @@ class ArchitectureGeometry {
             CassetteGeometry.size(unit, p.length, p.width, p.high), Plane.XY(), () -> CassetteGeometry.insulation(p),
             true);
       }
+    }
+    if (connected != null) for (steel in connected.purlins) for (p in steel.parts) {
+      final o = p.origin;
+      final key = "roof-steel/" + [p.section.profile, '${p.length}', '${o.x}', '${o.y}', '${o.z}'].join("/");
+      final solid = PurlinGeometry.solid(p);
+      defer solid.close();
+      final shape = solid.shape, bounds = shape.bounds();
+      final low = bounds.get_min(), high = bounds.get_max();
+      final center = [
+        (low.get_x() + high.get_x()) / 2,
+        (low.get_y() + high.get_y()) / 2,
+        (low.get_z() + high.get_z()) / 2
+      ];
+      final mesh = sectionCache.get(key) ?? CadSceneGeometry.fromMesh(shape.tessellate(0.5, 0.75), shape, center);
+      nextSections.set(key, mesh);
+      meshes.set(key, mesh);
+      records.push({
+        id: roofSteelId(steel, p),
+        label: steel.roof.spec.label + " / " + p.label + " / " + p.section.profile,
+        type: "cad-preview", meshSnapshot: key,
+        x: center[0] / 1000, y: center[1] / 1000, z: center[2] / 1000,
+        width: (high.get_x() - low.get_x()) / 1000,
+        height: (high.get_y() - low.get_y()) / 1000,
+        depth: (high.get_z() - low.get_z()) / 1000,
+        red: 0.53, green: 0.62, blue: 0.67,
+        visible: true, mass: 0, dynamicBody: false, collisionEnabled: false
+      });
     }
     for (pad in building.pads) add(pad.id, pad.column.label + " / pad footing", 0x969da4,
       connected == null || !connected.dowels.exists(p -> p.target == pad.id));
