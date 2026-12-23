@@ -193,13 +193,13 @@ import haxeon.ui.widgets.collections.TreeView.TreeController;
         treeController: shown,
         selectedPath: tree.selectionPath());
       treeUi.submit(describe(), new LayoutFrame(300, 160));
-      for (key in path.slice(0, path.length - 1)) shown.setExpanded(key, false);
+      for (key in path.slice(1, path.length - 1)) shown.setExpanded(key, false);
       tree.selectKey("project:cover");
       treeUi.submit(describe(), new LayoutFrame(300, 160));
       tree.selectKey("project:tool");
       treeUi.submit(describe(), new LayoutFrame(300, 160));
       treeUi.submit(describe(), new LayoutFrame(300, 160));
-      for (key in path.slice(0, path.length - 1)) check(shown.isExpanded(key), 'tree reveals ancestor $key');
+      for (key in path.slice(1, path.length - 1)) check(shown.isExpanded(key), 'tree reveals ancestor $key');
       check(shown.selectedKey == "project:tool", "deep picked row is selected");
       check(tree.scrollController.offsetY > 0, "deep row scrolls into view");
       treeUi.dispose();

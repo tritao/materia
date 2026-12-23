@@ -34,6 +34,13 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
     var node = find(root, label);
     return node != null && node.semantics != null && node.semantics.states.contains(AccessibilityState.Selected);
   }
+  static function anySelected(root:RenderNode):Bool {
+    if (root.semantics != null
+      && root.semantics.role == AccessibilityRole.TreeItem
+      && root.semantics.states.contains(AccessibilityState.Selected)) return true;
+    for (child in root.children) if (anySelected(child)) return true;
+    return false;
+  }
   public static function main():Int {
     run();
     return 0;
@@ -73,13 +80,14 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
       scene.select("filler-0");
       var tree = make("selection-tree"), root = ui.submit(tree, frame);
       check(selected(root, "Filler 0"), "initial controlled selection");
-      Present.of(shown).setExpanded("scene", false);
+      // The top-level items are the tree's roots: the scene itself has no row.
+      check(find(root, "Scene") == null, "a scene with objects has no row of its own");
+      check(Present.of(shown).setExpanded(model.assemblyKey(), false), "the root assembly starts open and collapses");
       ui.submit(tree, frame);
       scene.select("project:tool");
       tree = make("selection-tree");
       root = ui.submit(tree, frame);
-      check(Present.of(shown).isExpanded("scene")
-        && Present.of(shown).isExpanded(model.assemblyKey())
+      check(Present.of(shown).isExpanded(model.assemblyKey())
         && Present.of(shown).isExpanded(model.assemblyKey("machine/slide"))
         && Present.of(shown).isExpanded(model.assemblyKey("machine/slide/tooling")),
         "3D selection opens all collapsed ancestors");
@@ -123,7 +131,8 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
       scene.select("scene");
       tree = make("selection-tree");
       root = ui.submit(tree, frame);
-      check(selected(root, "Scene"), "clearing 3D selection highlights the Scene row");
+      check(Present.of(shown).selectedKey == null && !anySelected(root),
+        "clearing 3D selection leaves no row selected");
       model.selectKey(model.assemblyKey("machine"));
       tree = make("selection-tree");
       root = ui.submit(tree, frame);

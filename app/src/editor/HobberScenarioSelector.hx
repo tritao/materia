@@ -28,11 +28,12 @@ class HobberScenarioSelector {
     {id: "cutting", label: "Cutting"},
     {id: "loading", label: "Load / cut / unload"}
   ];
-  static inline final hint:String = "Select a scenario, then press Play. Changing scenarios resets playback.";
+  static inline final hint:String = "Select a scenario, then press Play.";
 
+  /** `notice` says why the scenario cannot change now, or what changing it would lose. */
   public static function build(tokens:ThemeTokens, selected:String, enabled:Bool, select:String->Void,
-      width:Float, status:Null<String>):View {
-    var explanation = hint + (status == null ? "" : "\n" + status);
+      width:Float, status:Null<String>, ?notice:String):View {
+    var explanation = (notice ?? hint) + (status == null ? "" : "\n" + status);
     var style = new LayoutStyle();
     style.width = LayoutAxis.grow();
     style.height = LayoutAxis.fixed(32);
@@ -75,8 +76,9 @@ class HobberScenarioSelector {
       groupStyle.padding = new Insets(1, 1, 1, 1);
       cells.push(new Keyed("selector", new Row(segments, groupStyle)));
     }
-    if (status != null && width >= 640) cells.push(new Keyed("state",
-      new MiddleEllipsisText(status, false,
+    var state = notice == null ? status : status == null ? notice : notice + " · " + status;
+    if (state != null && width >= 560) cells.push(new Keyed("state",
+      new MiddleEllipsisText(state, false,
       TextStyleOverride.combine(TextStyleOverride.text(Length.px(12)),
       TextStyleOverride.foreground(tokens.textSecondary)))));
     return new Row(cells, style);

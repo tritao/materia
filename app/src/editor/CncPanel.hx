@@ -9,6 +9,8 @@ import haxeon.ui.Color;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.LayoutStyle.LayoutAlignmentY;
+import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.component.LiveText;
 import haxeon.ui.component.TrackedScope;
@@ -45,6 +47,8 @@ import toolpathkit.motion.ToolpathPlayer;
   /** The line the operator picked to restart at; 0 for none. */
   public var selectedLine(default, null):Int = 0;
   var followedLine = 0;
+  /** Whether the listing keeps the executing line in view; scrolling it or picking a line stops that. */
+  var following = true;
   var source:Null<String>;
   var generation = -1;
   var errorDetails = false;
@@ -84,6 +88,7 @@ import toolpathkit.motion.ToolpathPlayer;
       generation = nextGeneration;
       selectedLine = 0;
       followedLine = 0;
+      following = true;
       restartNotice = null;
       restartOutcome = null;
       scroll.jumpTo(0, 0);
@@ -98,9 +103,8 @@ import toolpathkit.motion.ToolpathPlayer;
       lastFailure = failure;
       errorDetails = false;
     }
-    if (nextPlayer != null && nextPlayer.currentLine > 0 && nextPlayer.currentLine != followedLine) {
-      followedLine = nextPlayer.currentLine;
-      scroll.jumpTo(scroll.offsetX, Math.max(0.0, (followedLine - 4) * ROW_HEIGHT));
+    if (following && nextPlayer != null && nextPlayer.currentLine > 0 && nextPlayer.currentLine != followedLine) {
+      showLine(nextPlayer.currentLine);
     }
     nextPresentation.source = text;
     nextPresentation.generation = nextGeneration;
@@ -146,6 +150,11 @@ import toolpathkit.motion.ToolpathPlayer;
     if (reportChanged) reportRevision++;
   }
 
+  function showLine(line:Int):Void {
+    followedLine = line;
+    scroll.jumpTo(scroll.offsetX, Math.max(0.0, (line - 4) * ROW_HEIGHT));
+  }
+
   /** Describe the last explicit update; `printer` supplies the connected device's current summary, if any. */
   public function build(simulation:ApplicationSimulation,
       tokens:ThemeTokens,
@@ -173,7 +182,8 @@ import toolpathkit.motion.ToolpathPlayer;
     if (player == null) {
       var items = [heading];
       if (linked) items.push(link);
-      if (text == null) items.push(new Keyed("empty", new Text("This project has no machining or print program.")));
+      if (text == null) items.push(new Keyed("empty", new Text("This project has no machining or print program.", null,
+        tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
       else {
         final previewText = text;
         items.push(new Keyed("status", new Text("Ready · Play to start")));
@@ -190,10 +200,12 @@ import toolpathkit.motion.ToolpathPlayer;
     var buttonsStyle = new LayoutStyle();
     buttonsStyle.width = LayoutAxis.grow();
     buttonsStyle.childGap = 6.0;
+    buttonsStyle.rowGap = 6.0;
+    buttonsStyle.wrapMode = LayoutWrapMode.Wrap;
     var buttons = new Keyed("buttons", new TrackedScope("controls", () -> {
       var controls = controlState, line = selectedLine;
       var hold = new Button("Hold", null, () -> simulation.control(() -> activePlayer.hold()),
-        !controls.held && !controls.failed);
+        holdBlocked(controls) == null);
       var resume = new Button("Resume", null, () -> simulation.control(() -> activePlayer.resume()),
         controls.held && !controls.failed);
       var move = line > 0 ? firstMoveFrom(activePlayer, line) : 0;
@@ -202,29 +214,61 @@ import toolpathkit.motion.ToolpathPlayer;
         () -> restartAt(simulation, line, move), blocked == null),
         new Text(blocked == null ? 'Run the program again from line $move' : blocked),
         placement: TooltipPlacement.Below);
+      var holdHelp = explained(hold, holdBlocked(controls)
+        ?? "Feed hold: the machine slows to a stop on its path while the simulation runs on. Pause stops the simulation.");
+      var resumeHelp = explained(resume, controls.held && !controls.failed ? "Carry on from where the feed was held"
+        : "Resume ends a feed hold. The program is not held.");
       var rows = [new Keyed("actions",
-        new Row([new Keyed("hold", hold), new Keyed("resume", resume), new Keyed("restart", restart)], buttonsStyle))];
+        new Row([new Keyed("hold", holdHelp), new Keyed("resume", resumeHelp), new Keyed("restart", restart)],
+        buttonsStyle))];
       // A picked line that cannot restart says why without hovering; otherwise the last restart's result.
       var note = line > 0 && blocked != null ? blocked : restartNotice;
       if (note != null) rows.push(new Keyed("restart-note",
         new Text(note, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+      if (!following) rows.push(new Keyed("follow", new Button("Follow current line", null, () -> {
+        following = true;
+        showLine(liveLine);
+      })));
       var controlsStyle = wide();
       controlsStyle.childGap = 6.0;
       return new Column(rows, controlsStyle);
     }, wide()));
-    var state = new Keyed("status", new LiveText("status", () -> statusText(statusState)));
+    var state = new Keyed("status", new LiveText("status", () -> statusText(statusState), null,
+      problem == null ? null : tokens.danger, TextStyleOverride.paragraph(TextWrap.WordCharacter)));
     var speedReason = activePlayer.speedOverrideUnavailableReason();
-    var speedRow = new Keyed("speed", new TrackedScope("speed", () -> new Slider("Speed override", liveSpeed, 0.05, 1.0,
-      0.05, value -> simulation.control(() -> activePlayer.setSpeedOverride(value)), null, speedReason == null),
-      wide()));
+    var speedRow = new Keyed("speed", new TrackedScope("speed", () -> {
+      var speed = liveSpeed;
+      var full = new Button("100%", null, () -> simulation.control(() -> activePlayer.setSpeedOverride(1.0)),
+        speedReason == null && speed != 1.0, accessibilityLabel: "Reset speed override to 100%");
+      var label = new Text('Speed override · ${Math.round(speed * 100)}%', null,
+        speedReason == null ? tokens.textPrimary : tokens.textDisabled);
+      var slider = new Slider("Speed override", speed, 0.05, 1.0, 0.05,
+        value -> simulation.control(() -> activePlayer.setSpeedOverride(value)), null, speedReason == null);
+      var rowStyle = wide();
+      rowStyle.childGap = 8.0;
+      rowStyle.rowGap = 4.0;
+      rowStyle.wrapMode = LayoutWrapMode.Wrap;
+      rowStyle.childAlignY = LayoutAlignmentY.Center;
+      var speedStyle = wide();
+      speedStyle.childGap = 4.0;
+      return new Column([
+        new Keyed("label", label),
+        new Keyed("control", new Row([
+          new Keyed("slider", slider),
+          new Keyed("full", explained(full, speedReason ?? "Return to the programmed feed"))
+        ], rowStyle))
+      ], speedStyle);
+    }, wide()));
     var gcode = new Keyed("gcode", new TrackedScope("live-list", () -> {
       model.show(text ?? "", liveLine, tokens.surfaceSunken);
       return programList();
     }, fill()));
     var items:Array<Keyed> = [heading, state];
-    if (speedReason != null) items.push(new Keyed("cnc-speed-reason", new Text(speedReason)));
+    if (speedReason != null) items.push(new Keyed("cnc-speed-reason",
+      new Text(speedReason, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
     if (problem != null) {
-      items.push(new Keyed("recovery", new Text(problem.recovery)));
+      items.push(new Keyed("recovery",
+        new Text(problem.recovery, null, null, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
       var reset = new Button("Reset program", null, () -> {
         simulation.reset();
       });
@@ -235,13 +279,25 @@ import toolpathkit.motion.ToolpathPlayer;
         });
       items.push(new Keyed("recovery-actions",
         new Row([new Keyed("reset", reset), new Keyed("details", details)], buttonsStyle)));
-      if (errorDetails && failure != null) items.push(new Keyed("error-details", new Text(failure)));
+      if (errorDetails && failure != null) items.push(new Keyed("error-details",
+        new Text(failure, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
     }
     if (linked) items.push(link);
     items.push(buttons);
     items.push(speedRow);
     items.push(gcode);
     return new Column(items, style);
+  }
+
+  static function explained(anchor:View, text:String):View
+    return new Tooltip(anchor, new Text(text), placement: TooltipPlacement.Below);
+
+  /** Why the feed cannot be held now, or null when it can. */
+  static function holdBlocked(controls:CncControls):Null<String> {
+    return controls.failed ? "The program stopped with an error. Reset it to run again."
+      : controls.held ? "The feed is already held."
+      : controls.finished ? "The program has finished."
+      : !controls.started ? "The program has not started. Press Play to run it." : null;
   }
 
   /** The first line from `line` on that moves the machine, where a restart there begins; 0 when none does. */
@@ -267,6 +323,8 @@ import toolpathkit.motion.ToolpathPlayer;
     var where = move == line ? 'line $line' : 'line $move, the first move after line $line';
     var next = simulation.isRunning() ? "" : " Press Play to run it.";
     restartNotice = 'Restarting at $where…';
+    following = true;
+    followedLine = 0;
     simulation.control(() -> {
       restartOutcome = simulation.restartToolpath(line) ? 'Restarted at $where.$next'
         : 'Could not restart at line $line: the machine is not ready.';
@@ -287,7 +345,8 @@ import toolpathkit.motion.ToolpathPlayer;
     var list = new ListView(model, style, scroll, 300.0, selectedLine - 1, index -> {
       selectedLine = index + 1;
       restartNotice = null;
-    });
+      if (player != null) following = false;
+    }, onScroll: _ -> if (player != null && following) following = false);
     return list;
   }
 
@@ -445,16 +504,22 @@ private struct CncControls implements Equatable {
   public var held:Bool;
   public var failed:Bool;
   public var restart:Bool;
+  public var started:Bool;
+  public var finished:Bool;
   public function new() {
     held = false;
     failed = false;
     restart = false;
+    started = false;
+    finished = false;
   }
   public static function fromPresentation(value:CncPresentation):CncControls {
     var result = new CncControls();
     result.held = value.held;
     result.failed = value.failure != null;
     result.restart = value.restart;
+    result.started = value.started;
+    result.finished = value.finished;
     return result;
   }
 }

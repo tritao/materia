@@ -1576,7 +1576,7 @@ import materia.project.MaterialLibrary;
       check(nextBounds == firstBounds, "clip bounds reuse caller storage");
       check(nearValue(nextBounds[0], 4.0),
         "new pose input invalidates transforms even when the supplied revision is unchanged");
-      viewport.setSimulationState(false, Present.of(null), 2);
+      viewport.setSimulationState(false, [], 2);
       var authoredBounds = EditorPerspectiveViewport.transformedBounds(viewport.displayTransform(box), 0, 0, 0);
       check(nearValue(authoredBounds[0], box.x), "stopping simulation restores the authored display transform");
       viewport.renderedWidth = 800;

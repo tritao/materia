@@ -9,12 +9,12 @@ run, nothing was built and no tests were run. Line numbers refer to that commit.
 Findings marked *trace* depend on a sequence of calls or on layout, so reproduce them
 before fixing. Paths are relative to `app/src/` unless they start with `haxeon/` or `aec/`.
 
-**Status updated 2026-12-23**, after wave 10 in `620eff8ca2`. P0-1, P0-2, P0-4, P0-6 and P0-7
-are **Done**; P0-3 and P0-5 are **Partly done**. The fixes were read in the code, not tried in
-the editor. The commit also made the `BimModelEditor` toolbar wrap and its tree and inspector
+**Status updated 2026-12-23**, after wave 10 in `620eff8ca2` and wave 11A, which finished P0-3
+and P0-5. All P0 items are now **Done**. The fixes were read in the code, not tried in
+the editor. Wave 10 also made the `BimModelEditor` toolbar wrap and its tree and inspector
 stretch to a narrow pane. The new `bimAndTelemetryBasics` journey covers the Spatial and Types
-trees and Telemetry. The wave 10 run of the whole suite passed `--strict` with 0 findings across
-116 frames; it was not run again for this update. No journey covers the plan or Code yet, so the
+trees and Telemetry. The wave 11 run of UsabilitySuite passed 19/19 with `--strict`: 0 findings
+across 123 frames. No journey covers the plan or Code yet, so the
 P0-1 to P0-6 fixes have none. Descriptions, line numbers and "Today" predictions say how the
 code was at the audit.
 
@@ -35,9 +35,9 @@ building's live model is a `BimDocument` (`ProjectDocumentSession.hx:237`).
 |---|---|---|
 | P0-1 | Undo or redo outside Code silently destroys an unapplied draft | Done |
 | P0-2 | Clicking in the plan replaces or erases the Code error | Done |
-| P0-3 | Invalid code cannot be saved, and the prompt offers a Save that must fail | Partly done |
+| P0-3 | Invalid code cannot be saved, and the prompt offers a Save that must fail | Done |
 | P0-4 | Ctrl+Z in Code and Ctrl+Z elsewhere are two histories that work against each other | Done |
-| P0-5 | Delete does nothing to a selected building element | Partly done |
+| P0-5 | Delete does nothing to a selected building element | Done |
 | P0-6 | A typed plan dimension is lost on click-away, and `m` breaks it | Done |
 | P0-7 | The BIM inspector lets the user type over `bim.class`, which can empty the tree | Done |
 | P1-1 | BIM trees have no empty state and no way to create anything | Open |
@@ -103,10 +103,11 @@ clears only when the draft changes.
   valid version** and **Discard**. The second must say that the draft text will be dropped.
 - **Done when:** every choice offered can succeed, and valid work can be kept.
 
-**Status: Partly done.** Code offers **Save last valid version** while the draft has an error
-and the building has a file. It saves the accepted building and keeps the text open. Remaining:
-`unfinishedEdit()` still checks parts only, so Save and the closing prompt still fail on an
-invalid draft; the error now points to Code and Revert.
+**Status: Done.** Since wave 11A, Save and closing with an invalid draft open "Code has an error",
+which gives the reason (`SceneDocumentController.invalidCode`). It offers **Save last valid
+version**, **Don't save** when closing, and **Cancel**. Saving writes the accepted building, and the
+text stays in Code if the document stays open. Code has its own **Save last valid version** too.
+Leftover: the prompt has no **Go to error**.
 
 ### P0-4. Code has a second undo history (*trace*)
 
@@ -136,11 +137,12 @@ Ctrl+Z, Ctrl+Shift+Z and Ctrl+Y act on the document (`ArchKitPanel.codeKeys`).
   Delete to the Inspector and context menu. Report refusals in the plan.
 - **Done when:** select, Delete, Undo works in the plan, 3D and Hierarchy.
 
-**Status: Partly done.** Delete works in the plan, and the Inspector has a **Delete selected
+**Status: Done.** Delete works in the plan, and the Inspector has a **Delete selected
 element** button (`ArchitectureSession.deleteSelected`). It is one undo step, and refusals give
-a reason: a level, a generated part, or a wall that belongs to a room. Remaining: `scene.delete`
-is still off for buildings, so the key does nothing in 3D or the Hierarchy, and the context menu
-has no Delete.
+a reason: a level, a generated part, or a wall that belongs to a room. Since wave 11A
+`scene.delete` is on for a selected building element, so the key, the toolbar button and the
+context menus' **Delete** work from 3D and the Hierarchy. A refusal there also goes to the status
+bar, as the plan may be closed.
 
 ### P0-6. A typed plan dimension is lost on click-away, and `m` breaks it
 
@@ -356,8 +358,8 @@ untested (P1-10).
 
 ## Suggested order
 
-Wave 10 did most of 1, the P0 items in 2, and P0-7. Next: the closing prompt (P0-3) and Delete in
-3D and the Hierarchy (P0-5), with B3 and B1.
+Waves 10 and 11A did the P0 items in 1, 2 and 4. Next: encode B3 and B1, which cover them, then
+P1-5 and P1-8.
 
 1. **Protect work:** P0-1, P0-2, P0-3 and P0-4 together, since all four concern the draft and its
    history. Encode B3 first.

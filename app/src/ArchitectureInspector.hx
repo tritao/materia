@@ -58,11 +58,56 @@ class ArchitectureInspector {
     else state.write(id, name, scalar);
   }
 
+  /** The authored blocks whose first label is a name. Other labels, such as a layer's material, mean something else. */
+  static final NAMED = [
+    "level", "room", "space", "polygonRoom", "wall", "door", "window", "deck", "column", "beam", "stair", "roof"
+  ];
+
+  static function rename(plan:Plan, id:String, name:String):Result<Plan, String> {
+    final block = plan.binding.document.byId(id);
+    if (block == null) return Err("Select the object again");
+    if (name.trim() == "") return Err("Enter a name");
+    return Plan.resolve(try plan.binding.restructure([std.document.StructureEdit.Rename(block, 0, name.trim())]));
+  }
+
+  /** The name of the selected element, or of the room or level shown when no element is selected. */
+  static function nameField(state:ArchitectureSession, selected:String):Null<PropertyDescriptor> {
+    if (state.drainEdit != null || state.tool == "Terrain" || state.tool == "Place") return null;
+    final plan = state.plan;
+    var id = ArchitectureGeometry.sourceId(selected), label = "Name";
+    if (!selected.startsWith("hxd:")) {
+      final room = state.code.localRoom;
+      id = room == "" ? plan.levels[state.floorIndex].id : room;
+      label = room == "" ? "Level name" : "Room name";
+    } else for (level in plan.levels) {
+      final panel = level.slabs.find(p -> p.id == id);
+      if (panel != null) id = panel.space.id;
+    }
+    final block = plan.binding.document.byId(id);
+    if (block == null || block.labels.length == 0 || !NAMED.contains(block.kind)) return null;
+    final name = block.labels[0];
+    final options = new PropertyDescriptorOptions();
+    options.category = "Identity";
+    options.recordHistory = false;
+    options.readOnly = state.draft != state.accepted;
+    options.commit = (_, value, _) -> {
+      if (state.plan != plan || state.draft != state.accepted) return Rejected("Select the object again");
+      return switch value {
+        case Text(next): state.create(rename(plan, id, next)) ? Applied : Rejected(state.message);
+        default: Rejected("Enter a name");
+      };
+    };
+    return new PropertyDescriptor("name." + id, label, PropertyType.Text, () -> PropertyValue.Text(name), (_, _) -> {},
+      options);
+  }
+
   public static function properties(state:ArchitectureSession, selected:String):Array<PropertyDescriptor> {
     final result:Array<PropertyDescriptor>= [];
     final plan = state.plan;
     final revision = state.revision();
     final schema = Plan.schema().unwrap();
+    final named = nameField(state, selected);
+    if (named != null) result.push(named);
     function inspect(id:String, automaticRidge:Bool = false, outgoing:Bool = false):Void {
       final block = plan.binding.document.byId(id);
       if (block == null) return;

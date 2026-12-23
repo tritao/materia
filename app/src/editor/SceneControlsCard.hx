@@ -27,6 +27,7 @@ import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.overlays.Tooltip;
+import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import std.json.JsonField;
 import std.json.JsonObject;
@@ -182,6 +183,8 @@ class SceneControlsCard {
   @:allow(app.editor.SceneCardLayer) var cardHeight:Float = 40.0;
   @:allow(app.editor.SceneCardLayer) var viewWidth:Float = 0.0;
   @:allow(app.editor.SceneCardLayer) var viewHeight:Float = 0.0;
+  /** The height layout last gave the card's layer, which bounds an expanded card; 0 before the first layout. */
+  @:allow(app.editor.SceneCardLayer) var layerHeight:Float = 0.0;
   // Nodes of the latest build, read by pointer handlers for bounds; not tracked state.
   @:allow(app.editor.SceneCardLayer, app.editor.DragRegion) var layerNode:Null<ViewRoot> = null;
   @:allow(app.editor.SceneCardLayer, app.editor.DragRegion) var cardNode:Null<ViewRoot> = null;
@@ -311,6 +314,7 @@ private class SceneCardLayer implements View {
     layerStyle.childDistribution = SceneCardModel.isTop(corner) ? LayoutDistribution.Start : LayoutDistribution.End;
     var layer = new RenderNode(context.id("scene-card-layer"), LayoutVisualKind.Box, layerStyle);
     layer.hitTestSelf = false;
+    layer.onResolved(placed -> owner.layerHeight = placed.height);
 
     var cardStyle = new LayoutStyle();
     cardStyle.direction = LayoutDirection.TopToBottom;
@@ -319,7 +323,13 @@ private class SceneCardLayer implements View {
     cardStyle.background = tokens.surfaceRaised;
     var radius = 8.0;
     cardStyle.radius = haxeon.ui.CornerRadii.all(radius);
-    if (!collapsed) {
+    // A collapsed card keeps saying how the mission is going while it runs.
+    var headline:Null<View> = null;
+    if (collapsed && model.playing) for (control in controls) {
+      var found = MissionStatusView.headline(control.view.view);
+      if (found != null) headline = found;
+    }
+    if (!collapsed || headline != null) {
       cardStyle.width = LayoutAxis.fixed(Math.max(120.0,
         Math.min(300.0, (availableWidth > 0 ? availableWidth : 400.0) - 20.0)));
     } else {
@@ -331,8 +341,14 @@ private class SceneCardLayer implements View {
       var body = new LayoutStyle();
       body.width = LayoutAxis.grow();
       body.childGap = 10;
-      rows.push(new Keyed("body", new Column(controls, body)));
-    }
+      // In a short viewport the body scrolls, so the header and the last control both stay in reach.
+      var room = (owner.layerHeight > 0 ? owner.layerHeight : context.viewportHeight) - 2 * margin - 60.0;
+      var bodyViewport = new LayoutStyle();
+      bodyViewport.width = LayoutAxis.grow();
+      bodyViewport.height = LayoutAxis.fit(0.0, Math.max(80.0, room));
+      rows.push(new Keyed("body",
+        new ScrollView(new Column(controls, body), bodyViewport, label: "Scene controls")));
+    } else if (headline != null) rows.push(new Keyed("mission", headline));
     if (model.dragging) {
       cardStyle.positioning = LayoutPositioning.Absolute;
       cardStyle.positionX = model.dragX;

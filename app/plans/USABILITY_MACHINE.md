@@ -10,10 +10,11 @@ built, and neither the editor nor any test was run. Every finding was checked ag
 the code it cites. Findings marked *trace* depend on a sequence of calls, or on how
 something is drawn, and should be reproduced before being fixed.
 
-**Status updated 2026-12-23**, after wave 10 in `620eff8ca2`. P0-1 to P0-9 and P0-11 are
-**Done**; P0-10 is **Partly done**. The fixes were read in the code, not tried in the editor.
-P0-1 is also covered by `MachineControlTests`; the scenarios in section 3 are not written yet.
-The three corrections to `docs/manual/simulate.md` are Done. Descriptions of a problem, their
+**Status updated 2026-12-23**, after wave 10 in `620eff8ca2` and wave 11A, which finished the
+leftovers of P0-5 and P0-10. All P0 items are now **Done**. The fixes were read in the code, not
+tried in the editor. P0-1 is also covered by `MachineControlTests`; the scenarios in section 3 are
+not written yet. The wave 11 run of UsabilitySuite passed 19/19 with `--strict`: 0 findings across
+123 frames. The corrections to `docs/manual/simulate.md` are Done. Descriptions of a problem, their
 line numbers and the "Today" predictions say how the code was at the audit.
 
 Paths are relative to `app/src/editor/`, except `Main.hx` and other files marked
@@ -32,7 +33,7 @@ Paths are relative to `app/src/editor/`, except `Main.hx` and other files marked
 | P0-7 | Machine errors appear only below the last axis | Machine | Done |
 | P0-8 | The inspection camera cannot change view during a simulation | Camera | Done |
 | P0-9 | Telemetry shows an empty plot and a caption that stays wrong | Telemetry | Done |
-| P0-10 | A failed mission offers no recovery, and a failed job is not red | Mission | Partly done |
+| P0-10 | A failed mission offers no recovery, and a failed job is not red | Mission | Done |
 | P0-11 | **Restart at line** can do nothing without saying so | CNC | Done |
 | P1-1 | Slider and dial ergonomics | Machine | Open |
 | P1-2 | Axis rows are long, and named and labelled inconsistently | Machine | Open |
@@ -47,7 +48,7 @@ Paths are relative to `app/src/editor/`, except `Main.hx` and other files marked
 | P1-11 | Mission details are raw numbers, and program markers may not draw | Mission | Open |
 | P1-12 | Hobber scenarios reset a paused run without asking | Hobber | Open |
 
-Next: finish P0-10, then the P1 items. Leftovers of the finished items are listed under each.
+Next: the P1 items. Leftovers of the finished items are listed under each.
 
 ## 1. P0: broken or confusing basics
 
@@ -162,8 +163,9 @@ Variant switching has the same gap (`src/ProjectVariantController.hx:91`).
 **Done when.** During a preview the axis controls are locked, with a reason and Stop.
 
 **Status: Done.** During a preview the panel shows only the reason and **Stop**
-(`Main.machinePreviewLock`), and variant switching is blocked. When something else closes the
-preview, the Console says why.
+(`Main.machinePreviewLock`). Variant switching is blocked too, and since wave 11A the variant view
+says "Stop preview to switch variants." When something else closes the preview, the Console says
+why. Leftover: the variant view has no Stop button of its own (P1-3).
 
 ### P0-6. With detents, the dial shows a position the joint is not in (*trace*)
 
@@ -225,7 +227,7 @@ which move parts. Lock only the second group, with a reason. Then correct the ma
 
 **Status: Done.** While a simulation is active, the camera shows its own view list and **Reset
 view**, and says that explode and procedures need Stop (`InspectionCameraPanel.liveViews`).
-Leftover: the manual still says the list and Reset view are locked; see Manual corrections.
+The manual says so too.
 
 ### P0-9. Telemetry shows an empty plot and a caption that stays wrong
 
@@ -262,11 +264,11 @@ in the transport area while a simulation is active.
 **Done when.** A failed mission can be retried from its panel, and both kinds of failure
 are red.
 
-**Status: Partly done.** After a failure the Mission panel offers **Retry step** and **Restart
-mission**, and says why a retry is refused. A failed CNC job offers only **Restart mission**,
-and its status line there is red. Remaining: `MissionStatusView` still tests for `"Failed"`, so
-a failed CNC job is not red in the scene card or the panel's top line, and Emergency Stop is
-still only in the command palette.
+**Status: Done.** After a failure the Mission panel offers **Retry step** and **Restart
+mission**, and says why a retry is refused. A failed CNC job offers only **Restart mission**.
+Since wave 11A `MissionStatusView` reads the CNC player's failure instead of matching text, so a
+failed job is red in the scene card over the 3D view and in the panel's top line as well.
+Leftover: Emergency Stop is still only in the command palette.
 
 ### P0-11. Restart at line can do nothing without saying so
 
@@ -565,11 +567,11 @@ Today: 1, 2 and the lock in 3 should pass, as should docking in 5 and the first 
 - Line 130: speed override runs from 5% to 100%.
 - Lines 163-173: the camera uses assembly views; there is no **Selected part** or **Reset**.
 
-The same commit's fixes left two statements there to update:
+The same commit's fixes made two more statements there out of date. Both are now corrected:
 
-- Kinematic is called "the default". Preview now starts at the first level the project supports.
-- The camera's view list and **Reset view** are called locked while a simulation exists. Since
-  P0-8 they are not; only explode and procedures are.
+- Preview starts at the first level the project supports, not always at Kinematic (P0-2).
+- The camera's view list and **Reset view** work while a simulation exists; only explode and
+  procedures are locked (P0-8).
 
 ## Not covered
 

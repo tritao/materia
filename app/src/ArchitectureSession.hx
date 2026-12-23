@@ -1,11 +1,14 @@
 package app;
 
+import app.DraftInput.SizeInput;
 import archkit.Plan;
 import bimkit.geometry.LiveModel;
 import haxeon.ui.editing.EditHistory.EditOperation;
 import std.Observable;
+import std.document.Block;
+
 /** The session owns the BIM document. Its scene is a projection of the last accepted source. */
-class ArchitectureSession implements Observable {
+@:access(app.AssemblyPanel) @:access(app.OpeningLibrary) class ArchitectureSession implements Observable {
   public final live:LiveModel;
   public var frameSelection:Null<Void->Void>;
   public var frameRegion:Null<(Float, Float, Float, Float) -> Void>;
@@ -247,7 +250,9 @@ class ArchitectureSession implements Observable {
   public var fitScene:Bool = false;
   public final guides = new ConstructionGuides();
   public final wallTools = new WallTools();
-  public var wallLength:String = "";
+  public final wallLengthInput = new SizeInput("");
+  public var wallLength(get, never):String;
+  function get_wallLength():String return wallLengthInput.digits();
   public var wallAssembly:String = "";
   public var groupEdit = new TransformSelection();
   public var planClipboard:Null<{level:String, ids:Array<String>}>;
@@ -269,16 +274,32 @@ class ArchitectureSession implements Observable {
   public var stairGuard:Bool = true;
   public var stairStyle:String = "solid";
   public var stairLayout:String = "straight";
-  public var stairWidth:String = "1000";
+  public final stairWidthInput = new SizeInput("1000");
+  public var stairWidth(get, never):String;
+  function get_stairWidth():String return stairWidthInput.digits();
   public var stairRisers:String = "";
-  public var stairHeadroom:String = "2000";
-  public var roomWidth:String = "";
-  public var roomDepth:String = "";
-  public var beamWidth:String = "250";
-  public var beamDepth:String = "450";
+  public final stairHeadroomInput = new SizeInput("2000");
+  public var stairHeadroom(get, never):String;
+  function get_stairHeadroom():String return stairHeadroomInput.digits();
+  public final roomWidthInput = new SizeInput("");
+  public var roomWidth(get, never):String;
+  function get_roomWidth():String return roomWidthInput.digits();
+  public final roomDepthInput = new SizeInput("");
+  public var roomDepth(get, never):String;
+  function get_roomDepth():String return roomDepthInput.digits();
+  public final beamWidthInput = new SizeInput("250");
+  public var beamWidth(get, never):String;
+  function get_beamWidth():String return beamWidthInput.digits();
+  public final beamDepthInput = new SizeInput("450");
+  public var beamDepth(get, never):String;
+  function get_beamDepth():String return beamDepthInput.digits();
   public var beamStart(default, null):Null<String>;
-  public var columnWidth:String = "300";
-  public var columnDepth:String = "300";
+  public final columnWidthInput = new SizeInput("300");
+  public var columnWidth(get, never):String;
+  function get_columnWidth():String return columnWidthInput.digits();
+  public final columnDepthInput = new SizeInput("300");
+  public var columnDepth(get, never):String;
+  function get_columnDepth():String return columnDepthInput.digits();
   public var columnTop:String = "";
 
   public function reportSheetStatus(text:String):Void {
@@ -316,7 +337,10 @@ class ArchitectureSession implements Observable {
     drainEdit = null;
     if (drainageIssue >= 0) fit();
     if (tool == "Quantities") quantities.close(session.scene);
-    if (name != tool) openingQuantity = "1";
+    if (name != tool) {
+      openingQuantity = "1";
+      clearRoomSize();
+    }
     surveyReview = null;
     if (controlData != null) fit();
     controlData = null;
@@ -344,6 +368,12 @@ class ArchitectureSession implements Observable {
     wallStart = null;
     basis = drawing() ? plan.levels[floorIndex] : null;
     if (draft == accepted) status = "";
+  }
+
+  /** A typed room size is for one room. Kept, it would silently force the next drag to the old size. */
+  function clearRoomSize():Void {
+    roomWidthInput.text = "";
+    roomDepthInput.text = "";
   }
 
   function drawing():Bool return tool == "Room" || tool == "Extend" || tool == "Wall";
@@ -434,6 +464,13 @@ class ArchitectureSession implements Observable {
       showFloor(plan.levels.length - 1);
   }
 
+  /** Adds a level on top of the building and stays on the current one, for a stair that needs somewhere to go. */
+  public function addLevelAbove():Void {
+    final current = plan.levels[floorIndex].id;
+    addStorey(false);
+    selectFloor(current);
+  }
+
   var lastSelection:String = "";
 
   // Session-only. Resolve the ID against each accepted plan, including undo/redo.
@@ -471,11 +508,20 @@ class ArchitectureSession implements Observable {
     fit();
   }
 
+  /** A new selection brings its properties back, unless a library form is still being filled in. */
+  function closeIdleLibraries():Void {
+    if (openingLibrary.base != plan) openingLibrary.open = false;
+    if (assemblies.base != plan && !assemblies.library.open) assemblies.open = false;
+  }
+
   public function followSelection(selected:String):Void {
     if (lastSelection == selected) return;
     lastSelection = selected;
     typedDimension = null;
-    if (selected != "scene") code.localRoom = "";
+    if (selected != "scene") {
+      code.localRoom = "";
+      closeIdleLibraries();
+    }
     if (selected.startsWith("arch:storey:")) {
       selectFloor(selected.substr(12));
       return;
@@ -607,10 +653,11 @@ class ArchitectureSession implements Observable {
       status = "";
       return;
     }
-    if (create(stroke.result()) && tool == "Wall") {
+    if (!create(stroke.result())) return;
+    if (tool == "Wall") {
       wallStart = {x: stroke.x, y: stroke.y};
-      wallLength = "";
-    }
+      wallLengthInput.text = "";
+    } else if (tool == "Room" || tool == "Extend") clearRoomSize();
   }
 
   /** Unapplied text is one project history entry, so any undo reverts it alone and redo brings it back. */
@@ -750,12 +797,39 @@ class ArchitectureSession implements Observable {
     deadline = 0;
   }
 
+  /** Names a history entry after the one block it adds or deletes. */
+  static function editLabel(before:Plan, after:Plan):String {
+    final added = firstMissing(after.binding.document.roots, before);
+    final removed = firstMissing(before.binding.document.roots, after);
+    if (added != null && removed == null) return "Add " + blockName(added);
+    if (removed != null && added == null) return "Delete " + blockName(removed);
+    return "Edit building";
+  }
+
+  static function firstMissing(blocks:Array<Block>, from:Plan):Null<Block> {
+    for (block in blocks) {
+      final id = block.id;
+      if (id != null && from.binding.document.byId(id) == null) return block;
+      final inner = firstMissing(block.children, from);
+      if (inner != null) return inner;
+    }
+    return null;
+  }
+
+  static function blockName(block:Block):String return switch block.kind {
+    case "space", "polygonRoom": "room";
+    case "doorType": "door type";
+    case "windowType": "window type";
+    default: block.kind;
+  };
+
   /** Consecutive Code changes merge until they are applied. Returns false when the history cannot hold the edit. */
   function transact(target:Plan, text:String, code:Bool):Bool {
     final prior = plan, before = draft;
     function undo():Void restore(prior, before);
     var edit:Null<EditOperation> = null;
-    final operation = new EditOperation("Edit HXD", () -> restore(target, text), undo, code ? CODE_EDIT : null,
+    final operation = new EditOperation(code ? "Edit code" : editLabel(plan, target), () -> restore(target, text), undo,
+      code ? CODE_EDIT : null,
       later -> {
         edit?.replaceActions(() -> later.apply(), undo);
         return edit != null;

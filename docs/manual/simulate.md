@@ -39,7 +39,7 @@ scene owned by a setup script, the Sensors panel has them too, except Preview.
 |---|---|---|
 | **Play** | F5 | Builds the simulation if needed, runs it, and switches to Simulate. |
 | **Pause** | F5 | Freezes time and keeps the simulation. Shown in place of Play while running. |
-| **Preview** | none | Runs at the fidelity chosen under **PREVIEW FIDELITY** in the Sensors panel. Kinematic, the default, moves the geometry only, without physics, and currently supports only single-machine print jobs. |
+| **Preview** | none | Runs at the fidelity chosen under **PREVIEW FIDELITY** in the Sensors panel. It starts at the first level the project supports, in the order Kinematic, Ideal, Physical; levels it cannot use are disabled, with the reason below them. Kinematic moves the geometry only, without physics, and currently supports only single-machine print jobs. |
 | **Step** | F10 | Builds the simulation if needed and advances it by one step. Disabled while running. |
 | **Reset** | Shift+F5 | Returns the simulation to its starting state and stays in Simulate. |
 | **Stop** | F8 | Discards the simulation, returns the scene to its design pose, and switches back to the mode you were in before Play. |
@@ -165,13 +165,13 @@ In Simulate, **Camera** in the viewport toolbar opens a second live view of an
 assembly, docked with the right-hand panels. It needs a project with an
 assembly; other scenes show a message instead.
 
-- Choose one of the assembly's views from the list. The list is locked while a
-  simulation exists, so choose the view before Play. The camera does not follow
+- Choose one of the assembly's views from the list, before or during a
+  simulation. The main viewport keeps its own view. The camera does not follow
   the selected part.
 - Orbit and pan with the usual viewport gestures; the wheel or **Zoom +** and
-  **Zoom -** change the lens. **Explode & procedures** opens more controls,
-  including **Reset view**, which returns to the default view. They are locked
-  while a simulation exists too.
+  **Zoom -** change the lens. **Reset view** returns to the default view. It is
+  under **Explode & procedures** while editing, and beside the view list while a
+  simulation exists. Explode and procedures themselves need **Stop** first.
 - **Picture in picture** moves the view into a corner of the main viewport;
   **Dock** puts it back in a panel.
 - A view anchored to a part follows that part's position but keeps its own

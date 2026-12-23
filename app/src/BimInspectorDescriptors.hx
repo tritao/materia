@@ -19,10 +19,16 @@ import haxeon.ui.properties.PropertyValue.PropertyOption;
 
 /** Adapts persistent CadKit values into the shared typed property inspector. */
 class BimInspectorDescriptors {
+  static inline final ADVANCED = "Advanced";
+
+  /** The same properties with internal identifiers after the ones people edit. */
+  public static function advancedLast(properties:Array<PropertyDescriptor>):Array<PropertyDescriptor>
+    return properties.filter(p -> p.category != ADVANCED).concat(properties.filter(p -> p.category == ADVANCED));
+
   public static function forElement(element:Element, ?edit:BimProjectEdit):Array<PropertyDescriptor> {
     var result:Array<PropertyDescriptor> = [];
-    result.push(readOnly("element:" + element.id.value + ":id", "Identity", "ID", element.id.value));
-    result.push(readOnly("element:" + element.id.value + ":kind", "Identity", "Core kind", element.kind));
+    result.push(readOnly("element:" + element.id.value + ":id", ADVANCED, "ID", element.id.value));
+    result.push(readOnly("element:" + element.id.value + ":kind", ADVANCED, "Core kind", element.kind));
     result.push(nameDescriptor(element, edit));
     for (property in element.properties()) result.push(elementProperty(element, property, edit));
     return result;
@@ -30,8 +36,9 @@ class BimInspectorDescriptors {
 
   public static function forDefinition(definition:Definition, ?edit:BimProjectEdit):Array<PropertyDescriptor> {
     var result:Array<PropertyDescriptor> = [];
-    result.push(readOnly("definition:" + definition.id.value + ":id", "Identity", "ID", definition.id.value));
-    result.push(readOnly("definition:" + definition.id.value + ":recipe", "Identity", "Recipe", definition.recipe));
+    result.push(readOnly("definition:" + definition.id.value + ":name", "Identity", "Type name", definition.name));
+    result.push(readOnly("definition:" + definition.id.value + ":id", ADVANCED, "ID", definition.id.value));
+    result.push(readOnly("definition:" + definition.id.value + ":recipe", ADVANCED, "Recipe", definition.recipe));
     for (input in definition.inputs()) result.push(inputDescriptor(definition, input, edit));
     for (property in definition.properties()) result.push(definitionProperty(definition, property, edit));
     return result;
@@ -50,6 +57,13 @@ class BimInspectorDescriptors {
   private static function instanceInputDescriptor(instance:InstanceElement,
       input:DefinitionInput, ?edit:BimProjectEdit):PropertyDescriptor {
     var options = inputOptions(input, "Instance Inputs");
+    var typeValue = definitionValue(instance.document.definition(instance.definitionId), input);
+    var overridden = instance.typedOverrideValue(input.name) != null;
+    options.defaultValue = typeValue;
+    options.modified = () -> instance.typedOverrideValue(input.name) != null;
+    options.reset = () -> resetInstanceInput(edit, instance, input);
+    if (overridden) options.description = "Overrides the type's value, " + shown(typeValue, input.unit)
+      + ". Reset it to follow the type.";
     return new PropertyDescriptor("instance:" + instance.id.value + ":input:" + input.name,
       input.name, inputType(input), () -> switch input.kind {
         case TypedProperty.TypeBoolean:
@@ -89,32 +103,56 @@ class BimInspectorDescriptors {
       input:DefinitionInput, ?edit:BimProjectEdit):PropertyDescriptor {
     var options = inputOptions(input, "Type Inputs");
     return new PropertyDescriptor("definition:" + definition.id.value + ":input:" + input.name,
-      input.name, inputType(input), () -> switch input.kind {
-        case TypedProperty.TypeBoolean:
-          PropertyValue.Bool(cast definition.input(input.name).defaultValue);
-        case TypedProperty.TypeInteger:
-          PropertyValue.Int(cast definition.input(input.name).defaultValue);
-        case TypedProperty.TypeToken:
-          PropertyValue.Enum(cast definition.input(input.name).defaultValue);
-        default:
-          PropertyValue.Float(UnitConversion.fromCanonical(definition.input(input.name).defaultValue,
-            input.kind,
-            input.unit));
-      }, (_, value) -> setDefinitionInput(edit, definition, input, value), options);
+      input.name, inputType(input), () -> definitionValue(definition, input),
+      (_, value) -> setDefinitionInput(edit, definition, input, value), options);
   }
+
+  private static function definitionValue(definition:Definition, input:DefinitionInput):PropertyValue
+    return switch input.kind {
+      case TypedProperty.TypeBoolean:
+        PropertyValue.Bool(cast definition.input(input.name).defaultValue);
+      case TypedProperty.TypeInteger:
+        PropertyValue.Int(cast definition.input(input.name).defaultValue);
+      case TypedProperty.TypeToken:
+        PropertyValue.Enum(cast definition.input(input.name).defaultValue);
+      default:
+        PropertyValue.Float(UnitConversion.fromCanonical(definition.input(input.name).defaultValue,
+          input.kind,
+          input.unit));
+    };
+
+  private static function shown(value:PropertyValue, unit:Null<String>):String return switch value {
+    case PropertyValue.Bool(on): on ? "on" : "off";
+    case PropertyValue.Int(number): '$number';
+    case PropertyValue.Float(number): '${Math.fround(number * 1000) / 1000}' + (unit == null ? "" : " " + unit);
+    case PropertyValue.Enum(key): key;
+    default: "";
+  };
 
   private static function setInstanceInput(edit:Null<BimProjectEdit>,
       instance:InstanceElement,
       input:DefinitionInput,
       value:PropertyValue):Void {
     var before = instance.typedOverrideValue(input.name);
-    apply(edit, "Set " + input.name, () -> writeInstanceInput(instance, input, value), () -> {
-      if (before == null) instance.removeOverride(input.name);
-      else if (input.isNumeric()) instance.setOverride(input.name,
-        UnitConversion.fromCanonical(before, input.kind, input.unit),
-        input.unit);
-      else instance.setTypedOverride(input.name, before);
-    });
+    apply(edit, "Set " + input.name, () -> writeInstanceInput(instance, input, value),
+      () -> restoreOverride(instance, input, before));
+  }
+
+  private static function resetInstanceInput(edit:Null<BimProjectEdit>,
+      instance:InstanceElement,
+      input:DefinitionInput):Void {
+    var before = instance.typedOverrideValue(input.name);
+    if (before == null) return;
+    apply(edit, "Reset " + input.name + " to type", () -> instance.removeOverride(input.name),
+      () -> restoreOverride(instance, input, before));
+  }
+
+  private static function restoreOverride(instance:InstanceElement, input:DefinitionInput, before:Dynamic):Void {
+    if (before == null) instance.removeOverride(input.name);
+    else if (input.isNumeric()) instance.setOverride(input.name,
+      UnitConversion.fromCanonical(before, input.kind, input.unit),
+      input.unit);
+    else instance.setTypedOverride(input.name, before);
   }
 
   private static function writeInstanceInput(instance:InstanceElement,

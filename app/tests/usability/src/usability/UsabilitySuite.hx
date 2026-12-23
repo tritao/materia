@@ -58,7 +58,8 @@ class UsabilitySuite {
     {name: "cadNewPartAndDeleteFeature", run: suite -> suite.cadNewPartAndDeleteFeature()},
     {name: "cadSketchAndFeatureKeyboard", run: suite -> suite.cadSketchAndFeatureKeyboard()},
     {name: "bimAndTelemetryBasics", run: suite -> suite.bimAndTelemetryBasics()},
-    {name: "previewAvailabilityAndTelemetry", run: suite -> suite.previewAvailabilityAndTelemetry()}
+    {name: "previewAvailabilityAndTelemetry", run: suite -> suite.previewAvailabilityAndTelemetry()},
+    {name: "editorSettingsAndShortcuts", run: suite -> suite.editorSettingsAndShortcuts()}
   ];
 
   /** The accessible name of the open command palette. */
@@ -76,7 +77,7 @@ class UsabilitySuite {
   static inline var PARTS = "core/cadkit/examples/";
   /** The arrow of every open branch in a tree has this one name; the row it is in tells them apart. */
   static final TREE_REPEATS = ['button "Collapse"'];
-  /** The window sizes the part, BIM and telemetry screens are audited at. */
+  /** The window sizes the part, BIM, telemetry, settings and visibility screens are audited at. */
   static final PART_WINDOWS = [[1600.0, 1000.0], [900.0, 720.0]];
 
   final fonts:FontCollection;
@@ -935,6 +936,105 @@ class UsabilitySuite {
 
     editor.clickNode(editor.reveal("MuJoCo", AccessibilityRole.Button));
     check(editor.enabled(preview, AccessibilityRole.Button), "choosing MuJoCo makes Preview available again" + at);
+  }
+
+  /** Changes and finds settings, looks up a shortcut, and hides and isolates objects from over the 3D view. */
+  function editorSettingsAndShortcuts():Void {
+    var editor = launch(UiHostContext.detached(fonts, events));
+    addObject(editor, "Rectangle");
+    addObject(editor, "Mounting plate");
+    for (size in PART_WINDOWS) {
+      var at = resizePart(editor, size);
+      lookThroughSettings(editor, at);
+      changeVisibility(editor, at);
+    }
+  }
+
+  /** Editor Settings changes and resets a setting, searches settings and shortcuts, and closes on Escape. */
+  function lookThroughSettings(editor:UiDriver, at:String):Void {
+    fromMore(editor, "Editor Settings...");
+    check(editor.visible("Editor Settings", AccessibilityRole.Dialog), "More opens Editor Settings" + at);
+    // The dialog opens on the tab last used.
+    editor.click("General", AccessibilityRole.Tab);
+    var startPage = "Show at Startup", reset = "Reset Show at Startup to default";
+    check(editor.isOn(startPage, AccessibilityRole.Checkbox) && editor.find(reset) == null,
+      "the Start page setting is at its default" + at);
+    step("general settings" + at, TREE_REPEATS);
+    editor.click(startPage, AccessibilityRole.Checkbox);
+    check(!editor.isOn(startPage, AccessibilityRole.Checkbox), "a click changes the setting" + at);
+    step("setting changed" + at, TREE_REPEATS);
+    editor.click(reset, AccessibilityRole.Button);
+    check(editor.isOn(startPage, AccessibilityRole.Checkbox) && editor.find(reset) == null,
+      "the reset arrow restores the default and goes away" + at);
+
+    editor.replaceText("Filter Settings", "anti-aliasing");
+    check(editor.visible("Anti-Aliasing Samples", AccessibilityRole.Slider)
+      && !editor.visible(startPage, AccessibilityRole.Checkbox), "the filter finds a setting in another category" + at);
+    step("settings filtered" + at, TREE_REPEATS);
+    editor.replaceText("Filter Settings", "zzz");
+    check(editor.shows("No settings match"), "a filter without matches says so" + at);
+    step("no settings match" + at, TREE_REPEATS);
+
+    editor.click("Shortcuts", AccessibilityRole.Tab);
+    check(editor.isOn("Shortcuts", AccessibilityRole.Tab) && !editor.isOn("General", AccessibilityRole.Tab),
+      "Shortcuts is the tab shown" + at);
+    // The whole list is not audited: a shortcut's button is named by its keys, so every unbound command's is "None".
+    editor.replaceText("Filter by name or shortcut", "editor settings");
+    check(editor.visible("Ctrl+,", AccessibilityRole.Button)
+      && editor.visible("Remove the shortcuts of Editor Settings...", AccessibilityRole.Button),
+      "the shortcut of Editor Settings is listed and can be changed" + at);
+    step("shortcuts filtered" + at);
+
+    editor.pressKey(UiKey.Escape);
+    checkSettingsClosed(editor, at);
+    editor.pressKey(UiKey.Comma, UiModifier.Control);
+    check(editor.visible("Editor Settings", AccessibilityRole.Dialog), "the listed shortcut opens the dialog" + at);
+    editor.pressKey(UiKey.Escape);
+    checkSettingsClosed(editor, at);
+    step("settings closed" + at);
+  }
+
+  static function checkSettingsClosed(editor:UiDriver, at:String):Void {
+    check(editor.find("Editor Settings", AccessibilityRole.Dialog) == null, "Escape closes Editor Settings" + at);
+    check(editor.row("Rectangle") != null && editor.row("Mounting plate") != null,
+      "Escape from Editor Settings keeps the scene" + at);
+  }
+
+  /** The Visibility popup hides, isolates and shows objects as the Hierarchy does, and closes on Escape. */
+  function changeVisibility(editor:UiDriver, at:String):Void {
+    editor.clickNode(editor.requireRow("Rectangle"));
+    editor.click("Component visibility", AccessibilityRole.Button);
+    for (name in ["All components", "Rectangle", "Mounting plate"])
+      check(editor.isOn(name, AccessibilityRole.Checkbox), 'the popup lists "$name" as shown' + at);
+    step("visibility" + at, TREE_REPEATS);
+
+    editor.click("Rectangle", AccessibilityRole.Checkbox);
+    check(!editor.isOn("Rectangle", AccessibilityRole.Checkbox)
+      && editor.isOn("Mounting plate", AccessibilityRole.Checkbox), "a click hides only that object" + at);
+    check(editor.require("All components", AccessibilityRole.Checkbox).accessibleValue() == "mixed",
+      "All components says that some are hidden" + at);
+    check(editor.row("Rectangle (hidden)") != null, "the Hierarchy agrees that it is hidden" + at);
+    step("object hidden" + at, TREE_REPEATS);
+    editor.click("Rectangle", AccessibilityRole.Checkbox);
+    check(editor.isOn("Rectangle", AccessibilityRole.Checkbox) && editor.row("Rectangle (hidden)") == null,
+      "another click shows it again" + at);
+
+    editor.click("Isolate selected", AccessibilityRole.Button);
+    check(editor.isOn("Rectangle", AccessibilityRole.Checkbox)
+      && !editor.isOn("Mounting plate · Hidden by parent", AccessibilityRole.Checkbox),
+      "isolating hides all but the selected object" + at);
+    check(editor.row("Mounting plate (hidden)") != null, "the Hierarchy agrees on what is isolated" + at);
+    step("isolated" + at, TREE_REPEATS);
+    editor.click("Show all", AccessibilityRole.Button);
+    for (name in ["Rectangle", "Mounting plate"])
+      check(editor.isOn(name, AccessibilityRole.Checkbox), 'Show all shows "$name"' + at);
+
+    editor.pressKey(UiKey.Escape);
+    check(editor.find("Show all", AccessibilityRole.Button) == null, "Escape closes the popup" + at);
+    check(editor.row("Rectangle") != null && editor.row("Mounting plate") != null,
+      "Escape from the popup leaves both objects shown" + at);
+    check(editor.enabled("Delete", AccessibilityRole.Button), "the popup keeps the selection" + at);
+    step("visibility closed" + at);
   }
 
   // Checks of the audit itself

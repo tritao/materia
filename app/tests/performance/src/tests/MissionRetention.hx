@@ -116,7 +116,7 @@ import tests.HeadlessEditorProfile.Target;
         step("mission-unchanged", cycle);
         if (before == null || editor.ui.verifyRetentionEvery == 0 && text("MISSION") != before)
           throw "Unchanged mission panel rebuilt";
-        HeadlessEditorProfile.click(editor, Target.button(["○ beta", "● beta"]));
+        HeadlessEditorProfile.click(editor, Target.button(["beta"]));
         step("mission-program", cycle);
         if (editor.missionController.snapshot().selectedProgram != "beta")
           throw "Mission program selection did not change";

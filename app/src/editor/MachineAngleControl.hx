@@ -66,6 +66,12 @@ class MachineAngleControl implements Stateful<AngleControlState> {
   public var value:Float;
   public var enabled = true;
   public var style:LayoutStyle;
+  /** Where Reset returns the joint, marked on the dial; null marks nothing. */
+  public var initial:Null<Float> = null;
+  /** Called while a key is held down, before each step it repeats: the caller makes them one edit until `release`. */
+  public var hold:Null<UiEvent->Void> = null;
+  /** The held key was let go, or the control lost focus. */
+  public var release:Null<Void->Void> = null;
 
   public function new(label:String,
       value:Float,
@@ -208,14 +214,40 @@ class MachineAngleControl implements Stateful<AngleControlState> {
       control.drag = {active: false, x: 0.0, angle: 0.0, position: state.start, start: state.start};
       finish(false);
     });
-    node.on(UiEventKind.KeyDown, event -> {
-      if (!enabled) return;
+    // The value a key moves to; null for a key that does not turn the joint. Home and End need a limit to go to.
+    var target = (event:UiEvent) -> {
       var step = event.modifiers.contains(UiModifier.Shift) ? 0.1 : 1.0;
-      if (event.key == UiKey.Left || event.key == UiKey.Down) emit(stepped(control.value, -1, step));
-      else if (event.key == UiKey.Right || event.key == UiKey.Up) emit(stepped(control.value, 1, step));
-      else return;
+      var next:Null<Float> = null;
+      if (event.key == UiKey.Left || event.key == UiKey.Down) next = stepped(control.value, -1, step);
+      else if (event.key == UiKey.Right || event.key == UiKey.Up) next = stepped(control.value, 1, step);
+      else if (event.key == UiKey.PageDown) next = stepped(control.value, -1, 15);
+      else if (event.key == UiKey.PageUp) next = stepped(control.value, 1, 15);
+      else if (event.key == UiKey.Home) next = minimum;
+      else if (event.key == UiKey.End) next = maximum;
+      return next;
+    };
+    node.on(UiEventKind.KeyDown, event -> {
+      var next = enabled ? target(event) : null;
+      if (next == null) return;
+      emit(next);
       event.preventDefault();
     });
+    node.on(UiEventKind.KeyRepeat, event -> {
+      if (!enabled || target(event) == null) return;
+      final start = hold;
+      if (start != null) start(event);
+      // Starting an edit can end another one, which moves the joint: step from where it is now.
+      var next = target(event);
+      if (next != null) emit(next);
+      event.preventDefault();
+    });
+    var letGo = () -> {
+      final end = release;
+      if (end != null) end();
+    };
+    node.on(UiEventKind.KeyUp, event -> if (target(event) != null) letGo());
+    node.on(UiEventKind.Blur, _ -> letGo());
+    node.on(UiEventKind.FocusLost, _ -> letGo());
     node.on(UiEventKind.AccessibilityIncrement, _ -> emit(stepped(control.value, 1, 1)));
     node.on(UiEventKind.AccessibilityDecrement, _ -> emit(stepped(control.value, -1, 1)));
     node.on(UiEventKind.AccessibilitySetValue, event -> {
@@ -246,6 +278,38 @@ class MachineAngleControl implements Stateful<AngleControlState> {
             cy - r * Math.cos(a));
         }
         canvas.strokeTransient(marks.build(), tokens.textSecondary, 1);
+        // A spoke across the ring at an angle in degrees, from `inner` to `outer` pixels off the ring.
+        var spoke = (degrees:Float, inner:Float, outer:Float, color:haxeon.ui.Color, width:Float) -> {
+          var at = Degrees.of(degrees % 360).toRadians().value;
+          canvas.strokeTransient(new PathBuilder().moveTo(cx + (r + inner) * Math.sin(at),
+            cy - (r + inner) * Math.cos(at)).lineTo(cx + (r + outer) * Math.sin(at),
+            cy - (r + outer) * Math.cos(at)).build(),
+            color,
+            width);
+        };
+        // The part of the circle a limited joint can reach, between its two stops.
+        if (minimum != null && maximum != null && maximum > minimum && maximum - minimum < 360) {
+          var travel = new PathBuilder(),
+            from = Degrees.of(minimum).toRadians().value,
+            sweep = Degrees.of(maximum - minimum).toRadians().value;
+          for (i in 0...49) {
+            var at = from + sweep * i / 48;
+            var x = cx + r * Math.sin(at), y = cy - r * Math.cos(at);
+            if (i == 0) travel.moveTo(x, y);
+            else travel.lineTo(x, y);
+          }
+          canvas.strokeTransient(travel.build(), ink, 2);
+          spoke(minimum, -7, 5, tokens.textPrimary, 2);
+          spoke(maximum, -7, 5, tokens.textPrimary, 2);
+        }
+        // Detents too close together to tell apart would only thicken the ring.
+        if (detents.length <= 60) for (detent in detents) spoke(detent, 0, 4, ink, 2);
+        final home = initial;
+        if (home != null) {
+          var at = Degrees.of(home % 360).toRadians().value;
+          canvas.fillRoundedRect(new Rect(cx + r * Math.sin(at) - 3, cy - r * Math.cos(at) - 3, 6, 6), 3,
+            tokens.textPrimary);
+        }
         var a = Degrees.of(control.value % 360).toRadians().value;
         canvas.strokeTransient(new PathBuilder().moveTo(cx, cy).lineTo(cx + (r - 7) * Math.sin(a),
           cy - (r - 7) * Math.cos(a)).build(),
@@ -260,6 +324,16 @@ class MachineAngleControl implements Stateful<AngleControlState> {
           if (x > 0 && x < bounds.width) ticks.moveTo(x, 12).lineTo(x, 24);
         }
         canvas.strokeTransient(ticks.build(), tokens.textSecondary, 1);
+        // Past a limit the strip is blocked out, one pixel to the degree as it scrubs.
+        if (minimum != null) {
+          var stop = Math.min(bounds.width, bounds.width / 2 + minimum - control.value);
+          if (stop > 0) canvas.fillRect(new Rect(0, 0, stop, bounds.height), tokens.border);
+        }
+        if (maximum != null) {
+          var stop = Math.max(0.0, bounds.width / 2 + maximum - control.value);
+          if (stop < bounds.width) canvas.fillRect(new Rect(stop, 0, bounds.width - stop, bounds.height),
+            tokens.border);
+        }
         canvas.fillRect(new Rect(bounds.width / 2 - 1, 7, 2, bounds.height - 14), ink);
       }
     });

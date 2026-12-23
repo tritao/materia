@@ -1,7 +1,5 @@
 package app;
 
-import app.editor.EqualInputs;
-import std.Equatable;
 import std.Observable;
 
 import haxeon.ui.properties.PropertyDescriptor;
@@ -24,8 +22,7 @@ import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
-import haxeon.ui.widgets.controls.IconButton;
-import haxeon.ui.icons.IconName;
+import haxeon.ui.widgets.commands.CommandButton;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.properties.PropertyInspector;
@@ -38,10 +35,7 @@ import haxeon.ui.widgets.scroll.ScrollView;
 class BimModelEditor implements Observable {
   public final key:String;
   public final model:BimDocument;
-  final projectDocument:Null<EditorDocument>;
   final applyEdit:Null<BimProjectEdit>;
-  var undoButton:Null<View> = null;
-  var redoButton:Null<View> = null;
   public final spatialTree:BimSpatialTree;
   public final typeTree:BimTypeTree;
   public var showingTypes(default, null):Bool;
@@ -49,19 +43,17 @@ class BimModelEditor implements Observable {
   private var selectedDefinitionId:Null<String>;
   private static inline final COMPACT_WIDTH:Float = 620.0;
 
+  /** Edits go through `applyEdit` into the project's history, which the main toolbar undoes and redoes. */
   public function new(key:String, model:BimDocument, ?projectDocument:EditorDocument, ?applyEdit:BimProjectEdit) {
     if (key == null || key.length == 0 || model == null) throw "BIM editor requires a stable key and a document";
     this.key = key;
     this.model = model;
-    this.projectDocument = projectDocument;
     this.applyEdit = applyEdit;
     spatialTree = new BimSpatialTree(model);
     typeTree = new BimTypeTree(model);
     showingTypes = false;
     selectedElementId = null;
     selectedDefinitionId = null;
-    undoButton = new EqualInputs("bim-undo", new BimHistoryInput(this, false), historyButton);
-    redoButton = new EqualInputs("bim-redo", new BimHistoryInput(this, true), historyButton);
   }
 
   public function showSpatialTree():Void {
@@ -69,23 +61,13 @@ class BimModelEditor implements Observable {
     selectedDefinitionId = null;
   }
 
-  public function showTypeTree():Void {
-    showingTypes = true;
-    selectedElementId = null;
-  }
+  /** The selected element stays selected, and an instance is found again under its type. */
+  public function showTypeTree():Void showingTypes = true;
 
-  static function historyButton(input:BimHistoryInput):View {
-    var editor = input.editor;
-    var redo = input.redo;
-    return new IconButton(redo ? IconName.Redo : IconName.Undo, redo ? "Redo BIM" : "Undo BIM", () -> {
-      if (editor.projectDocument == null) {
-        if (redo) editor.model.redo();
-        else editor.model.undo();
-      } else {
-        if (redo) editor.projectDocument.redo();
-        else editor.projectDocument.undo();
-      }
-    });
+  function goToType(instance:InstanceElement):Void {
+    showingTypes = true;
+    selectedDefinitionId = instance.definitionId.value;
+    selectedElementId = null;
   }
 
   /** The editor laid out for `width`, its dock pane's width: narrow panes stack the tree above the inspector. */
@@ -99,17 +81,17 @@ class BimModelEditor implements Observable {
     toolbarStyle.childGap = 4.0;
     toolbarStyle.rowGap = 4.0;
     toolbarStyle.padding = new Insets(6.0, 4.0, 6.0, 4.0);
-    var undo = undoButton;
-    if (undo == null) undo = undoButton = new EqualInputs("bim-undo", new BimHistoryInput(this, false), historyButton);
-    var redo = redoButton;
-    if (redo == null) redo = redoButton = new EqualInputs("bim-redo", new BimHistoryInput(this, true), historyButton);
     var toolbar = new Row([
       new Keyed("spatial", modeButton("Spatial", false, context)),
       new Keyed("types",
-        modeButton("Types", true, context)),
-      new Keyed("undo", undo),
-      new Keyed("redo", redo)
+        modeButton("Types", true, context))
     ], toolbarStyle);
+    var rootStyle = new LayoutStyle();
+    rootStyle.width = LayoutAxis.stretch();
+    rootStyle.height = LayoutAxis.grow();
+    rootStyle.clipHorizontal = true;
+    if (spatialTree.rootCount() == 0 && typeTree.rootCount() == 0)
+      return new Column([new Keyed("empty", emptyState())], rootStyle).build(context);
     var treeStyle = new LayoutStyle();
     treeStyle.width = compact ? LayoutAxis.stretch() : LayoutAxis.fixed(280.0);
     treeStyle.height = LayoutAxis.grow();
@@ -147,12 +129,38 @@ class BimModelEditor implements Observable {
     ];
     var content:View = compact ? new Column(contentItems, contentStyle) : new Row(contentItems,
       contentStyle);
-    var rootStyle = new LayoutStyle();
-    rootStyle.width = LayoutAxis.stretch();
-    rootStyle.height = LayoutAxis.grow();
-    rootStyle.clipHorizontal = true;
     var root = new Column([new Keyed("mode", toolbar), new Keyed("content", content)], rootStyle).build(context);
     return root;
+  }
+
+  /** What the panel is for and where buildings come from, while the scene has nothing to list. */
+  private function emptyState():View {
+    var actionStyle = new LayoutStyle();
+    actionStyle.width = LayoutAxis.stretch();
+    actionStyle.wrapMode = LayoutWrapMode.Wrap;
+    actionStyle.childGap = 6.0;
+    actionStyle.rowGap = 6.0;
+    var style = new LayoutStyle();
+    style.width = LayoutAxis.stretch();
+    style.height = LayoutAxis.fit();
+    style.childGap = 8.0;
+    style.padding = new Insets(12.0, 12.0, 12.0, 12.0);
+    var scrollStyle = new LayoutStyle();
+    scrollStyle.width = LayoutAxis.stretch();
+    scrollStyle.height = LayoutAxis.grow();
+    return new ScrollView(new Column([
+      new Keyed("title", new Text("This scene has no BIM objects", null, null,
+        TextStyleOverride.paragraph(TextWrap.Word))),
+      new Keyed("purpose",
+        new Text("This panel lists and edits the storeys, walls, openings and types saved in a scene. "
+        + "It does not add new ones.", null, null, TextStyleOverride.paragraph(TextWrap.Word))),
+      new Keyed("building", new Text("To draw a building, choose Empty, House or Apartment on the Start page, "
+        + "or open an .hxd building.", null, null, TextStyleOverride.paragraph(TextWrap.Word))),
+      new Keyed("actions", new Row([
+        new Keyed("new", new CommandButton("start.show", displayLabel: "Go to Start page")),
+        new Keyed("open", new CommandButton("editor.open", displayLabel: "Open building"))
+      ], actionStyle))
+    ], style), scrollStyle);
   }
 
   private function modeButton(label:String, types:Bool, context:BuildContext):Button {
@@ -173,14 +181,35 @@ class BimModelEditor implements Observable {
     var style = new LayoutStyle();
     style.width = LayoutAxis.stretch();
     style.height = LayoutAxis.fit();
-    return new PropertyInspector(descriptors,
+    var properties = new PropertyInspector(BimInspectorDescriptors.advancedLast(descriptors),
       style,
       null,
       null,
       null,
-      showingTypes ? "BIM Type Properties" : "BIM Object Properties",
+      selectedDefinitionId != null ? "BIM Type Properties" : "BIM Object Properties",
       labelWidth: compact ? 84.0 : 108.0,
       scrollable: false);
+    var instance = selectedInstance();
+    if (instance == null) return properties;
+    var linkStyle = new LayoutStyle();
+    linkStyle.width = LayoutAxis.stretch();
+    linkStyle.wrapMode = LayoutWrapMode.Wrap;
+    linkStyle.childGap = 4.0;
+    linkStyle.rowGap = 4.0;
+    var links = [new Keyed("type", new Button("Go to type", null, () -> goToType(instance)))];
+    if (showingTypes) links.push(new Keyed("place", new Button("Show in Spatial", null, () -> showSpatialTree())));
+    var columnStyle = new LayoutStyle();
+    columnStyle.width = LayoutAxis.stretch();
+    columnStyle.height = LayoutAxis.fit();
+    columnStyle.childGap = 6.0;
+    return new Column([new Keyed("links", new Row(links, linkStyle)), new Keyed("properties", properties)],
+      columnStyle);
+  }
+
+  private function selectedInstance():Null<InstanceElement> {
+    var id = selectedElementId;
+    var element = id == null ? null : model.cad.findElement(new ElementId(id));
+    return element == null || element.kind != "instance" ? null : cast element;
   }
 
   private function inspectorDescriptors():Array<haxeon.ui.properties.PropertyDescriptor> {
@@ -206,7 +235,7 @@ class BimModelEditor implements Observable {
 
   private function selectedTypeKey():Null<String> return selectedDefinitionId != null
     ? BimTypeTree.DefinitionPrefix + selectedDefinitionId
-    : selectedElementId == null ? null : BimTypeTree.InstancePrefix + selectedElementId;
+    : selectedInstance() == null ? null : BimTypeTree.InstancePrefix + selectedElementId;
 
   private function findDefinition(id:String):Null<Definition> {
     for (definition in model.cad.allDefinitions()) if (definition.id.value == id) return definition;
@@ -222,16 +251,4 @@ private class BimEditorWidthView implements View {
     this.width = width;
   }
   public function build(context:BuildContext):ViewRoot return editor.build(context, width);
-}
-
-/** An editor replacement must replace its history callbacks even when its visible key is unchanged. */
-private struct BimHistoryInput implements Equatable {
-  public final editor:BimModelEditor;
-  public final redo:Bool;
-  public function new(editor:BimModelEditor, redo:Bool) {
-    this.editor = editor;
-    this.redo = redo;
-  }
-  public function equals(other:BimHistoryInput):Bool
-    return editor == other.editor && redo == other.redo;
 }

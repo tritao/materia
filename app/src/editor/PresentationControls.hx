@@ -4,6 +4,9 @@ import app.EditorPerspectiveViewport;
 import haxeon.ui.core.View;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.LayoutStyle.LayoutWrapMode;
+import haxeon.ui.TextStyle.TextWrap;
+import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Select;
@@ -11,15 +14,39 @@ import haxeon.ui.widgets.controls.Slider;
 import haxeon.ui.widgets.controls.Select.SelectOption;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.layout.Column;
+import haxeon.ui.widgets.overlays.Tooltip;
+import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.text.Text;
 
 /** Shared controls for the main viewport, dock and picture-in-picture. */
-class PresentationControls {
+@:access(app.EditorPerspectiveViewport) class PresentationControls {
   /**
    * Label of the assembly view the latest `build` showed, for the scene card's summary. Read from what build
    * already read, so the card adds no reads of the presentation of its own; empty without a presentation.
    */
   public static var lastViewLabel:String = "";
+
+  static function explained(anchor:View, text:String):View
+    return new Tooltip(anchor, new Text(text), placement: TooltipPlacement.Below);
+
+  static function paragraph(text:String, ?color:haxeon.ui.Color):Text
+    return new Text(text, null, color, TextStyleOverride.paragraph(TextWrap.WordCharacter));
+
+  static function rowStyle():LayoutStyle {
+    var style = new LayoutStyle();
+    style.width = LayoutAxis.grow();
+    style.childGap = 4;
+    style.rowGap = 4;
+    style.wrapMode = LayoutWrapMode.Wrap;
+    return style;
+  }
+
+  static function columnStyle():LayoutStyle {
+    var style = new LayoutStyle();
+    style.width = LayoutAxis.grow();
+    style.childGap = 4;
+    return style;
+  }
 
   public static function build(viewport:EditorPerspectiveViewport,
       changed:Void->Void,
@@ -27,8 +54,20 @@ class PresentationControls {
       ?addStep:Void->Void,
       ?editOffset:Void->Void):View {
     var controller = viewport.presentation;
-    var cells:Array<Keyed> = [];
     var rows:Array<Keyed> = [];
+    var enabled = viewport.presentationControlsEnabled();
+    final locked = "Stop the simulation first";
+    // The view's own actions stay beside its picker, whatever else is folded away.
+    var reset = new Button("Reset view", null, () -> {
+      viewport.resetPresentation();
+      changed();
+    }, enabled);
+    var cells = [new Keyed("reset",
+      explained(reset, enabled ? "Return to the default view and leave any procedure" : locked))];
+    if (save != null) cells.push(new Keyed("save",
+      explained(new Button("Save current view", null, save, enabled),
+      enabled ? "Save the camera and explode as an assembly view" : locked)));
+    var actions = new Keyed("actions", new Row(cells, rowStyle()));
     if (controller != null) {
       var options = [for (view in controller.record.views) new SelectOption<String>(view.id, view.label, view.id)];
       var selectStyle = new LayoutStyle();
@@ -42,21 +81,24 @@ class PresentationControls {
         changed();
       }, selectStyle, enabled: viewport.presentationControlsEnabled(), accessibilityLabel: "Assembly view");
       rows.push(new Keyed("views", select));
+      rows.push(actions);
+      if (!enabled) rows.push(new Keyed("locked",
+        paragraph("Views, explode and procedures are locked during a simulation. Stop it to change them.")));
       var expanded = viewport.presentationControlsExpanded || viewport.presentationOffsetEditing();
       var disclosure = new Button(expanded ? "Hide controls" : "Explode & procedures", null, () -> {
         viewport.presentationControlsExpanded = !expanded;
         changed();
       }, !viewport.presentationOffsetEditing());
       rows.push(new Keyed("disclosure", disclosure));
+      var percent = Math.round(controller.cursor.explode * 100);
       if (!expanded) {
-        var compactStyle = new LayoutStyle();
-        compactStyle.width = LayoutAxis.grow();
-        compactStyle.childGap = 4;
-        return new Column(rows, compactStyle);
+        // Folding the slider away leaves the parts where they are.
+        if (percent > 0) rows.push(new Keyed("exploded", new Text('Exploded $percent%')));
+        return new Column(rows, columnStyle());
       }
       if (controller.record.explode.length > 0) {
         rows.push(new Keyed("explode-label",
-          new Text("Explode · " + (controller.cursor.explode * 100).toInt() + "%")));
+          new Text('Explode · $percent%')));
         var slider = new Slider("Explode", controller.cursor.explode, 0, 1, 0.01, value -> {
           viewport.setPresentationExplode(value);
           changed();
@@ -97,13 +139,13 @@ class PresentationControls {
           "Restart",
           controller.cursor.step > 0 || controller.animating,
           viewport.restartPresentationProcedure);
-        rows.push(new Keyed("transport", new Row(transport)));
+        rows.push(new Keyed("transport", new Row(transport, rowStyle())));
         var frame = viewport.presentationFrame();
         if (frame != null && frame.activeStep != null) {
           var step = frame.activeStep;
           rows.push(new Keyed("step-title",
-            new Text((controller.cursor.step + 1) + " / " + procedure.steps.length + " · " + step.title)));
-          rows.push(new Keyed("instruction", new Text(step.instruction)));
+            paragraph((controller.cursor.step + 1) + " / " + procedure.steps.length + " · " + step.title)));
+          rows.push(new Keyed("instruction", paragraph(step.instruction)));
           if (frame.evidence != null) rows.push(new Keyed("evidence",
             new Text(frame.evidence,
             null,
@@ -114,30 +156,26 @@ class PresentationControls {
         } else rows.push(new Keyed("complete", new Text("Procedure complete")));
       }
     }
+    // Both edits act on the part selected in the scene.
+    var selected = viewport.scene.object(viewport.scene.selectedId);
+    var partSelected = selected != null && selected.id.startsWith("project:");
+    var needsPart = !enabled ? locked : partSelected ? null : "Select an assembly part first";
     if (editOffset != null) {
-      var button = new Button(viewport.presentationOffsetEditing() ? "Cancel offset edit" : "Edit explode offset", null,
-        editOffset, viewport.presentationControlsEnabled());
-      rows.push(new Keyed("edit-offset", button));
-      if (viewport.presentationOffsetEditing()) rows.push(new Keyed("offset-instruction",
-        new Text("Drag the orange handle along the offset direction. Escape cancels.")));
+      var editing = viewport.presentationOffsetEditing();
+      var button = new Button(editing ? "Cancel offset edit" : "Edit explode offset", null, editOffset,
+        enabled && (editing || partSelected));
+      rows.push(new Keyed("edit-offset",
+        explained(button, editing ? "Leave the offset as it was" : needsPart
+        ?? "Drag how far the selected part moves when exploded")));
+      if (editing) rows.push(new Keyed("offset-instruction",
+        paragraph("Drag the orange handle along the offset direction. Escape cancels.")));
     }
-    if (addStep != null) {
-      var button = new Button("Add step", null, addStep, viewport.presentationControlsEnabled());
-      rows.push(new Keyed("add-step", button));
-    }
-    var reset = new Button("Reset view", null, () -> {
-      viewport.resetPresentation();
-      changed();
-    }, viewport.presentationControlsEnabled());
-    cells.push(new Keyed("reset", reset));
-    if (save != null) {
-      var button = new Button("Save current view", null, save, viewport.presentationControlsEnabled());
-      cells.push(new Keyed("save", button));
-    }
-    var style = new LayoutStyle();
-    style.width = LayoutAxis.grow();
-    style.childGap = 4;
-    rows.push(new Keyed("actions", new Row(cells, style)));
-    return new Column(rows, style);
+    if (addStep != null) rows.push(new Keyed("add-step",
+      explained(new Button("Add step", null, addStep, needsPart == null),
+      needsPart ?? "Add a step that removes the selected part to the procedure")));
+    if ((editOffset != null || addStep != null) && enabled && !partSelected) rows.push(new Keyed("needs-part",
+      paragraph("Select an assembly part to edit its offset or add a step.")));
+    if (controller == null) rows.push(actions);
+    return new Column(rows, columnStyle());
   }
 }
