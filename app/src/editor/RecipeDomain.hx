@@ -74,7 +74,13 @@ private class RecipeHierarchy implements SceneHierarchyProvider {
       return members;
     }
     final types = group(assembly, root.labels[0], "Assembly");
-    for (block in root.children) if (source.binding.isMember(block.kind)) {
+    for (block in root.children) if (block.kind == "linkedPart") {
+      final id = RecipeScene.objectId(block.id ?? throw new Exception("Missing linked part ID"));
+      if (available.exists(id)) {
+        types.push(id);
+        parents.set(id, assembly);
+      }
+    } else if (source.binding.isMember(block.kind)) {
       final id = RecipeScene.objectId(block.id ?? throw new Exception("Missing member ID"));
       if (!available.exists(id)) continue;
       final family = source.binding.family(block.kind) ?? throw new Exception("Missing recipe");

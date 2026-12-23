@@ -1,6 +1,6 @@
 # Mechanical component authoring prototype
 
-This optional package binds MachineKit recipes to HXD types and occurrences. Use this package for generated hardware, inherited recipe parameters and fixed mates. General assembly and joint documents use ProjectKit’s `.assembly.hxd` schema. The desktop loader does not dispatch recipe fixtures. The [example](../tests/authoring/motor-plates.hxd) is a test fixture for the [component authoring decision](../../componentkit/ADR-001-component-authoring.md).
+This optional package binds MachineKit recipes to HXD types and occurrences. Use this package for generated hardware, inherited recipe parameters and fixed mates. General assembly and joint documents use ProjectKit’s `.assembly.hxd` schema. The desktop loader accepts registered recipes and project-scoped part references. The [example](../tests/authoring/motor-plates.hxd) is a test fixture for the [component authoring decision](../../componentkit/ADR-001-component-authoring.md).
 
 ```haxe
 final binding = RecipeContract.compile(MotorPlate.recipeType()).unwrap();
@@ -28,6 +28,10 @@ The [plate stack](../tests/authoring/plate-stack.hxd) uses the same component de
 - `snapshot.makeUnique("c2","a2","Independent")` copies the shared type into a new type and reassigns just the selected member. Expressions and local overrides survive. The member ID and mate endpoints stay the same.
 
 [RecipeAssembly](src/RecipeAssembly.hx) passes the graph to MachineKit's solver and assembly document writer. The exported CAD instances carry solved poses and the joint relationships can be read back through MachineKit. Persist the HXD source to retain type inheritance. The prototype currently supports fixed mates only.
+
+## Linked CAD parts
+
+For an assembly from ProjectKit, pass the saved source map to `RecipeDocument.loadRegistered(item.document, item.parts)`. The host supplies the document IDs and text. MachineKit performs no path lookup. Each referenced millimetre part becomes one CadKit feature graph definition, shared by its occurrences. The existing `placement` block positions each occurrence. Linked parts have no recipe connectors or purchase data, so they cannot participate in fixed mates and do not contribute to the purchase BOM. See the [lug pair](../../../app/examples/lug-pair.assembly.hxd).
 
 ## Mixed recipes
 

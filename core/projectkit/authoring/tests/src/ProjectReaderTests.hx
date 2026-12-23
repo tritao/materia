@@ -234,3 +234,24 @@ function rejects<T>(result:Result<T, String>, fragment:String):Void {
   Expect.equal(reopened.documents[1].link.id, updated.documents[1].link.id);
   rejects(ProjectFiles.edit(path, updated.source, change), "Duplicate");
 }
+
+@:test function assemblyPartReferences():Void {
+  scoped var temp = TempDir.create().unwrap();
+  final path = temp.path.join("Studio.project.hxd");
+  final part = ProjectFiles.create(path, "Studio", "Lug", "lug.part.hxd", 'part "Lug" {}').unwrap();
+  final id = part.documents[0].link.id;
+  final assembly = 'assembly "Frame" { version = 1 linkedPart "One" #10 { document = "$id" } }';
+  final added = ProjectFiles.edit(path, part.source, CreateLink("Frame", "frame.hxd", assembly)).unwrap();
+  final frame = added.documents[1].link.id;
+  final current = ProjectFiles.setRoot(path, added.source, frame).unwrap();
+  rejects(ProjectFiles.edit(path, current, RemoveLink(id)), "unknown document");
+  Expect.equal(Files.readText(path).unwrap(), current);
+  final renamed = ProjectFiles.edit(path, current, RenameLink(id, "Pivot")).unwrap();
+  Expect.that(renamed.documents[1].parts.get(id) == 'part "Lug" {}');
+  Files.writeText(temp.path.join("lug.part.hxd"), 'part "Edited" {}').unwrap();
+  Expect.that(ProjectFiles.reopen(path, renamed.source, frame).unwrap().parts.get(id) == 'part "Edited" {}');
+  Files.writeText(temp.path.join("frame.hxd"), assembly.replace(id, frame)).unwrap();
+  rejects(ProjectFiles.open(path), "expected a part");
+  Files.writeText(temp.path.join("frame.hxd"), assembly.replace(id, "../escape")).unwrap();
+  rejects(ProjectFiles.open(path), "unknown document");
+}

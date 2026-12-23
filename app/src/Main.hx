@@ -996,6 +996,10 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     for (i in 0...openTabs.length) {
       final existing = openTabs[i].session;
       if (existing.path != path) continue;
+      // The same assembly file can resolve its part IDs differently in another manifest.
+      final mechanical = existing.mechanical;
+      if (mechanical != null && existing.designProject?.path != project.path
+        && mechanical.current.source.document.roots[0].children.exists(block -> block.kind == "linkedPart")) continue;
       existing.attachProject(project);
       if (i != activeTabIndex) activateTab(i);
       else {

@@ -14,7 +14,8 @@ class RecipeScene {
     final records:Array<SceneObjectData> = [];
     final meshes = new Map<String, GeometryData>();
     final source = view.source;
-    for (block in source.document.roots[0].children) if (source.binding.isMember(block.kind)) {
+    for (block in source.document.roots[0].children) if (source.binding.isMember(block.kind)
+      || block.kind == "linkedPart") {
       final id = block.id ?? throw new Exception("Missing occurrence ID");
       records.push(CadSceneGeometry.preview(view.shape(id), objectId(id), block.labels[0],
         "recipe:" + generation + ":" + id, meshes));

@@ -9,7 +9,44 @@ import std.fs.TempDir;
 class DesignProjectTests {
   static function check(ok:Bool, message:String):Void if (!ok) throw new Exception(message);
 
+  static function linkedParts():Void {
+    scoped var temp = TempDir.create().unwrap();
+    final directory = Files.canonical(temp.path).unwrap().toString();
+    final path = directory + "/pair.project.hxd";
+    final assembly = directory + "/pair.hxd";
+    final part = directory + "/lug.part.hxd";
+    final lug = Embed.text("../../../../core/cadkit/examples/lug.part.hxd");
+    final pair = Embed.text("../../../examples/lug-pair.assembly.hxd");
+    Files.writeText(path, Embed.text("../../../../linked-parts.project.hxd")
+      .replace("app/examples/lug-pair.assembly.hxd", "pair.hxd")
+      .replace("core/cadkit/examples/lug.part.hxd", "lug.part.hxd")).unwrap();
+    Files.writeText(part, lug).unwrap();
+    Files.writeText(assembly, pair).unwrap();
+    final session = new app.ProjectDocumentSession(null, false);
+    defer session.dispose();
+    check(session.tryOpenDesign(path), "Linked assembly did not open");
+    final first = session.mechanical ?? throw new Exception("No linked projection");
+    final records = session.scene.records();
+    check(records.length == 2 && Math.abs(records[1].x - records[0].x - 0.1) < 0.00001, "Placement mismatch");
+    final volume = first.current.volume("c1");
+    check(volume > 0 && Math.abs(first.current.volume("c2") - volume) < 0.001, "Part instance mismatch");
+    Files.writeText(part, lug.replace("amount = 12mm", "amount = 24mm")).unwrap();
+    check(session.tryOpenDesign(path), "Refresh failed");
+    final next = session.mechanical ?? throw new Exception("Missing refreshed projection");
+    check(Math.abs(next.current.volume("c1") - volume * 2) < 0.01, "Refresh ignored saved part");
+    final motor = Embed.text("../../../templates/motor.assembly.hxd");
+    Files.writeText(assembly,
+      motor.replace("version = 1\n", 'version = 1\n  linkedPart "Lug" #f1 { document = "b1" }\n')).unwrap();
+    check(session.tryOpenDesign(path) && session.scene.records().length == 3, "Mixed assembly failed");
+    final previous = session.mechanical;
+    Files.writeText(part, 'part "Broken" {}').unwrap();
+    var failed = false;
+    try session.tryOpenDesign(path) catch (_:Exception) failed = true;
+    check(failed && session.mechanical == previous, "Bad reference replaced working assembly");
+  }
+
   public static function run():Void {
+    linkedParts();
     scoped var temp = TempDir.create().unwrap();
     final directory = Files.canonical(temp.path).unwrap().toString();
     final manifest = directory + "/sample.project.hxd";

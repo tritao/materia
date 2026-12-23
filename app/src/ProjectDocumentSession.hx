@@ -249,7 +249,7 @@ class ProjectDocumentSession implements Observable {
 
   public var mechanical(default, null):Null<RecipeProject>;
 
-  function openDesign(absolute:Null<String>, source:String):Void {
+  function openDesign(absolute:Null<String>, source:String, ?parts:Map<String, String>):Void {
     final parsed = std.document.Document.parse(source).unwrap();
     if (parsed.roots.length != 1) throw new Exception("Expected one HXD document root");
     final root = parsed.roots[0];
@@ -259,7 +259,7 @@ class ProjectDocumentSession implements Observable {
     }
     if (root.kind != "assembly" && root.kind != "components")
       throw new Exception("Unsupported design document " + root.kind);
-    final recipe = switch machinekit.authoring.RecipeDocument.loadRegistered(parsed) {
+    final recipe = switch machinekit.authoring.RecipeDocument.loadRegistered(parsed, parts) {
       case Ok(value): value;
       case Err(reason): throw new Exception(reason);
     };
@@ -304,7 +304,7 @@ class ProjectDocumentSession implements Observable {
     final absolute = selection.project.location(item.link);
     switch item.link.kind {
       case Part: openPart(absolute, item.document.source);
-      case Assembly, Building: openDesign(absolute, item.document.source);
+      case Assembly, Building: openDesign(absolute, item.document.source, item.parts);
     }
     designProject = selection.project;
   }

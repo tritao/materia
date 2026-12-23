@@ -28,6 +28,10 @@ Name the file `materia.project.hxd` or use another name ending in `.project.hxd`
 
 Use distinct, slash-separated paths relative to the manifest directory. Absolute paths, empty segments, backslashes, colons, `.` and `..` are rejected. The loader reserves `.part.hxd` for parts and excludes project and schema files. It uses `std.fs.Root` so symlinks cannot lead outside the project. Platforms without bounded filesystem access can still parse manifest text.
 
+## Assembly dependencies
+
+An assembly can reference a part in the same manifest with `linkedPart "Left lug" #c1 { document = "b1" }`. The literal ID identifies the manifest link. Each occurrence has a separate local ID. ProjectKit rejects missing links and targets of the wrong kind before publishing a manifest edit. `ProjectFiles.reopen` reads only the selected design and its direct part dependencies through the bounded project directory. The assembly's `LinkedDocument.parts` map holds the saved HXD source for each referenced part.
+
 ## API
 
 ```haxe

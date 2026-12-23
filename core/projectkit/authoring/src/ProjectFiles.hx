@@ -18,6 +18,8 @@ private typedef PendingDesign = {
 typedef LinkedDocument = {
   final link:ProjectLink;
   final document:Document;
+  /** Saved HXD snapshots keyed by manifest ID, limited to parts this assembly uses. */
+  final parts:Map<String, String>;
 }
 
 /** All linked syntax trees are staged before a project is returned. Domain validation belongs to the consuming kit. */
@@ -51,10 +53,32 @@ class ProjectFiles {
     };
     if (doc.roots.length != 1 || doc.roots[0].kind != expected)
       return Err(prefix + "expected one " + expected + " block");
-    return Ok({link: link, document: doc});
+    return Ok({link: link, document: doc, parts: []});
   }
 
-  /** Refresh one closed document without reading the rest of the project again. */
+  static function resolveParts(root:Root, item:LinkedDocument, links:Array<ProjectLink>,
+      ?staged:Map<String, LinkedDocument>):Result<LinkedDocument, String> {
+    if (item.link.kind != Assembly) return Ok(item);
+    for (block in item.document.roots[0].children) if (block.kind == "linkedPart") {
+      final prefix = 'Assembly #${item.link.id}, linkedPart at byte ${block.start}: ';
+      final field = block.field("document");
+      if (field == null) return Err(prefix + "missing document ID");
+      final id = switch field.expression {
+        case Text(value): value;
+        default: return Err(prefix + "expected a literal document ID");
+      };
+      if (item.parts.exists(id)) continue;
+      final target = links.find(link -> link.id == id);
+      if (target == null) return Err(prefix + "unknown document #" + id);
+      if (target.kind != Part) return Err(prefix + "expected a part for #" + id);
+      final part = staged == null ? (try readLink(root, target).mapErr(e -> prefix + e)) : staged.get(id);
+      if (part == null) return Err(prefix + "missing staged part #" + id);
+      item.parts.set(id, part.document.source);
+    }
+    return Ok(item);
+  }
+
+  /** Refresh a closed design and its direct part dependencies only. */
   public static function reopen(path:Path, expectedSource:String, id:String):Result<LinkedDocument, String> {
     final directory = path.parent();
     if (directory == null) return Err("Expected a project file");
@@ -65,7 +89,9 @@ class ProjectFiles {
     return switch model.content {
       case Documents(_, links):
         final link = links.find(candidate -> candidate.id == id);
-        if (link == null) Err("Unknown project document #" + id) else readLink(root, link);
+        if (link == null) return Err("Unknown project document #" + id);
+        final item = try readLink(root, link);
+        resolveParts(root, item, links);
       case Generator(_): Err("Expected a document project");
     };
   }
@@ -117,7 +143,9 @@ class ProjectFiles {
       case Documents(first, _): first;
       case Generator(_): return Err("Expected a design project");
     };
-    final files = new ProjectFiles(model, text, [{link: startup, document: design}]);
+    final item:LinkedDocument = {link: startup, document: design, parts: []};
+    _ = try resolveParts(root, item, [startup]);
+    final files = new ProjectFiles(model, text, [item]);
     return publish(root, path, files, null, template == null ? null : {source: source, text: template});
   }
 
@@ -212,6 +240,8 @@ class ProjectFiles {
           final template = pending != null && pending.source == link.source ? pending.text : null;
           docs.push(try readLink(root, link, template));
         }
+        final index = [for (item in docs) item.link.id => item];
+        for (item in docs) _ = try resolveParts(root, item, links, index);
       case Generator(_):
         // Generator metadata is inspectable even when the SDK and generator are absent.
     }

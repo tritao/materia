@@ -3,7 +3,6 @@ package machinekit.authoring;
 import componentkit.ComponentContract;
 import componentkit.ComponentContract.ParameterState;
 import componentkit.ComponentDiagnostic;
-import machinekit.assembly.MachineAssembly;
 import machinekit.authoring.RecipeContract.RecipeFamily;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
@@ -24,7 +23,7 @@ class RecipeDocument {
   final model:Evaluator;
   // Hand the validated graph to the first export only. History retains the
   // source and evaluator after projection, without a graph per undo entry.
-  var pendingAssembly:Null<MachineAssembly>;
+  var pendingAssembly:Null<RecipeAssembly>;
 
   function new(binding:RecipeContract, document:Document, model:Evaluator) {
     this.binding = binding;
@@ -58,7 +57,7 @@ class RecipeDocument {
 
   /** Desktop hosts can opt into the built-in generator registry. Explicit contracts
       remain available for hosts with a narrower allowlist or custom validation. */
-  public static function loadRegistered(doc:Document):Result<RecipeDocument, String> {
+  public static function loadRegistered(doc:Document, ?parts:Map<String, String>):Result<RecipeDocument, String> {
     if (doc.roots.length != 1) return Err("Expected one recipe project root");
     final root = doc.roots[0];
     var binding:RecipeContract;
@@ -77,7 +76,9 @@ class RecipeDocument {
         if (recipe == null) return Err("Unknown assembly recipe " + block.labels[1]);
         recipes.set(alias, recipe);
       }
-      binding = try RecipeContract.compileAssembly(recipes);
+      final linked = root.children.exists(block -> block.kind == "linkedPart");
+      if (linked && parts == null) return Err("Open the project manifest to resolve linked parts");
+      binding = try RecipeContract.compileAssembly(recipes, null, linked ? parts : null);
     } else return Err("Unknown recipe root " + root.kind);
     return validate(binding, doc, null);
   }
@@ -114,7 +115,7 @@ class RecipeDocument {
       }
       if (assembled) {
         final assembly = RecipeAssembly.build(snapshot, model);
-        _ = try RecipeAssembly.validate(binding.validation, assembly, issues);
+        _ = try assembly.validate(binding.validation, issues);
         snapshot.pendingAssembly = assembly;
       }
     } catch (failure:RecipeFailure) {
@@ -269,7 +270,7 @@ class RecipeDocument {
     return false;
   }
 
-  function takeAssembly():MachineAssembly {
+  function takeAssembly():RecipeAssembly {
     // Drop the reference before writing so even a failed export retries from source.
     final prepared = pendingAssembly;
     pendingAssembly = null;

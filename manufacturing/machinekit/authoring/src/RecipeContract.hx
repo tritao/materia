@@ -24,9 +24,11 @@ class RecipeContract {
   public final schema:Schema;
   public final mixed:Bool;
   public final validation:AssemblyValidation;
+  internal final partSources:Map<String, String>;
   final families:Map<String, RecipeFamily> = [];
 
-  function new(schema:Schema, mixed:Bool, validation:Null<AssemblyValidation>) {
+  function new(schema:Schema, mixed:Bool, validation:Null<AssemblyValidation>, ?parts:Map<String, String>) {
+    partSources = parts == null ? [] : parts.copy();
     this.validation = validation ?? new AssemblyValidation();
     this.schema = schema;
     this.mixed = mixed;
@@ -116,8 +118,8 @@ class RecipeContract {
   /** Aliases are host-defined HXD identifiers. A document must pin each used
       alias to its generator ID and version before any recipe runs. */
   public static function compileAssembly(recipes:Map<String, ComponentType>,
-      ?validation:AssemblyValidation):Result<RecipeContract, String>
-    return build(recipes, true, validation);
+      ?validation:AssemblyValidation, ?parts:Map<String, String>):Result<RecipeContract, String>
+    return build(recipes, true, validation, parts);
 
   static function declarations(recipe:ComponentType, family:TypeFamily):Result<String, String> {
     final fields:Array<String> = [];
@@ -135,14 +137,18 @@ class RecipeContract {
   }
 
   static function build(recipes:Map<String, ComponentType>, mixed:Bool,
-      validation:Null<AssemblyValidation>):Result<RecipeContract, String> {
+      validation:Null<AssemblyValidation>, ?parts:Map<String, String>):Result<RecipeContract, String> {
     final names = [for (name in recipes.keys()) name];
-    if (names.length == 0) return Err("Missing recipes");
+    if (names.length == 0 && parts == null) return Err("Missing recipes");
     names.sort((a, b) -> std.Comparison.compare(a, b));
     final root = mixed ? "assembly" : "components";
     final children = ["placement", "fixedMate"];
     final rules:Array<String> = [];
     if (mixed) {
+      if (parts != null) {
+        children.push("linkedPart");
+        rules.push('block "linkedPart" { labels = 1 field "document" { type = "String" } }');
+      }
       children.push("recipe");
       rules.push('block "recipe" { labels = 2 field "version" { type = "Int" } }');
     }
@@ -189,7 +195,7 @@ class RecipeContract {
       final family = specs.get(block.kind);
       return family == null ? null : family.inherited(schema, block, key, (kind, id) -> [kind, "id_" + id]);
     });
-    final result = new RecipeContract(contextual, mixed, validation);
+    final result = new RecipeContract(contextual, mixed, validation, parts);
     for (name in names) {
       final family = specs.get(name) ?? throw new Exception("Missing family");
       _ = try family.check(schema);

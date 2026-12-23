@@ -1,7 +1,11 @@
 package machinekit.authoring;
 
+import cadkit.parametric.Definition;
+import cadkit.parametric.DefinitionOutput;
 import cadkit.parametric.Document;
+import cadkit.parametric.DocumentHxd;
 import cadkit.parametric.PlacementFrames;
+import cadkit.parametric.TypedProperty;
 import componentkit.ComponentContract;
 import componentkit.ComponentDiagnostic;
 import machinekit.assembly.AssemblyValidation;
@@ -16,10 +20,16 @@ import std.expression.Evaluator;
 /** Translate authored constraints into MachineKit's native assembly graph.
     A root can have a construction pose. A child is driven by its mate alone. */
 class RecipeAssembly {
-  internal static function build(source:RecipeDocument, model:Evaluator):MachineAssembly {
+  final machine = new MachineAssembly();
+  final linked:Array<{id:String, label:String, key:String, text:String, pose:AssemblyFrame}> = [];
+
+  function new() {}
+
+  internal static function build(source:RecipeDocument, model:Evaluator):RecipeAssembly {
     final blocks = source.document.roots[0].children;
     final poses = new Map<String, AssemblyFrame>();
-    final assembly = new MachineAssembly();
+    final result = new RecipeAssembly();
+    final assembly = result.machine;
     function text(block:Block,
         key:String):String return switch model.resolve(ComponentContract.path(block) + "." + key).unwrap() {
           case Text(value): value;
@@ -33,6 +43,10 @@ class RecipeAssembly {
     function member(block:Block, key:String):String {
       final id = text(block, key);
       final target = source.document.byId(id);
+      if (target != null && target.kind == "linkedPart") {
+        if (block.kind == "placement") return id;
+        throw new RecipeFailure("assembly.mate", id, "Linked parts support placement only: #" + id);
+      }
       if (target == null || !source.binding.isMember(target.kind)) throw new RecipeFailure("assembly.member",
         block.id ?? "", "Unknown member #" + id);
       return id;
@@ -50,6 +64,19 @@ class RecipeAssembly {
       final id = block.id ?? throw new Exception("Missing member ID");
       assembly.addComponent(id, source.createComponent(id), poses.get(id));
     }
+    for (block in blocks) if (block.kind == "linkedPart") {
+      final id = block.id ?? throw new Exception("Missing linked part ID");
+      final key = text(block, "document");
+      final part = source.binding.partSources.get(key)
+        ?? throw new RecipeFailure("assembly.part", id, "Unknown project part #" + key);
+      result.linked.push({
+        id: id,
+        label: block.labels[0],
+        key: key,
+        text: part,
+        pose: poses.get(id) ?? AssemblyFrames.identity()
+      });
+    }
     final driven = new Map<String, Bool>();
     for (block in blocks) if (block.kind == "fixedMate") {
       final child = member(block, "child");
@@ -64,13 +91,14 @@ class RecipeAssembly {
         throw new RecipeFailure("assembly.mate", id, error.message);
       }
     }
-    return assembly;
+    return result;
   }
 
-  internal static function validate(validation:AssemblyValidation, assembly:MachineAssembly,
+  internal function validate(validation:AssemblyValidation,
       issues:Null<Array<ComponentDiagnostic>>):Result<Void, String> {
+    if (linked.length > 0 && machine.components().length == 0) return Ok();
     final errors:Array<String> = [];
-    for (item in validation.check(assembly).items) {
+    for (item in validation.check(machine).items) {
       final diagnostic = new ComponentDiagnostic(item.code, item.subject, item.message,
         item.severity == Warning ? Warning : Error);
       if (issues != null) issues.push(diagnostic);
@@ -79,7 +107,35 @@ class RecipeAssembly {
     return errors.length == 0 ? Ok() : Err(errors.join("\n"));
   }
 
-  internal static function write(cad:Document, assembly:MachineAssembly):Void {
+  static function definePart(cad:Document, key:String, text:String):Definition {
+    final part = switch DocumentHxd.parse(text) {
+      case Ok(value): value;
+      case Err(reason): throw new RecipeFailure("assembly.part", key, 'Part #$key: $reason');
+    };
+    defer part.close();
+    final graph = part.document;
+    if (graph.metresPerUnit != cad.metresPerUnit)
+      throw new RecipeFailure("assembly.part", key, 'Part #$key must use millimetres');
+    final outputs = [new DefinitionOutput("body", DefinitionOutput.Geometry)];
+    return cad.createSubgraphDefinition("Part #" + key, graph, [], outputs, [],
+      ["body" => graph.outputFeature().id.toInt()]);
+  }
+
+  internal static function write(cad:Document, projection:RecipeAssembly):Void {
+    if (projection.machine.components().length != 0) writeMachine(cad, projection.machine);
+    final definitions = new Map<String, Definition>();
+    for (part in projection.linked) {
+      var definition = definitions.get(part.key);
+      if (definition == null) {
+        definition = definePart(cad, part.key, part.text);
+        definitions.set(part.key, definition);
+      }
+      final instance = cad.createInstance(part.label, definition, PlacementFrames.fromAssemblyFrame(part.pose));
+      instance.setProperty(TypedProperty.text(RecipeDocument.occurrenceProperty, part.id));
+    }
+  }
+
+  static function writeMachine(cad:Document, assembly:MachineAssembly):Void {
     final solved = assembly.solvedPoses();
     MachineAssemblyDocuments.defineAssembly(cad, assembly);
     // Publish solved placements together, with one dependency traversal.

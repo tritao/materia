@@ -154,6 +154,19 @@ To start with an existing HXD design, choose **New project...** and select the f
 
 The project opens with that design as its startup document. The original file stays in place. Use **Documents → Link existing…** to link other designs under the project folder.
 
+## Using a project part in an assembly
+
+Open [linked-parts.project.hxd](../linked-parts.project.hxd) to see two instances of one pivot lug, spaced 100 mm apart. The [assembly source](examples/lug-pair.assembly.hxd) refers to the part by its project link ID. Edit the assembly HXD to add an occurrence like this one.
+
+```hcl
+linkedPart "Left lug" #c1 { document = "b1" }
+placement #d1 { member = "c1" x = -50mm }
+```
+
+Look up `b1` in the project manifest. Give each occurrence and placement its own ID. Renaming a link keeps its references intact. Remove all occurrences before unlinking the part.
+
+The assembly reads saved parts when it opens. After saving a part, close the assembly tab and reopen it from **Documents** to refresh the geometry. The desktop assembly view is read-only. Linked parts currently use millimetres and support translation and yaw. Fixed mates and purchase BOM lines apply only to MachineKit recipe members.
+
 ## Browsing a design project
 
 Choose **Open** and select [examples.project.hxd](../examples.project.hxd), or launch the built editor from the repository root.

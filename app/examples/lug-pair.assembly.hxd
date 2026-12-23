@@ -1,0 +1,9 @@
+assembly "Lug pair" {
+  version = 1
+
+  // Both occurrences reference the same project document, #b1.
+  linkedPart "Left lug" #c1 { document = "b1" }
+  linkedPart "Right lug" #c2 { document = "b1" }
+  placement #d1 { member = "c1" x = -50mm }
+  placement #d2 { member = "c2" x = 50mm }
+}
