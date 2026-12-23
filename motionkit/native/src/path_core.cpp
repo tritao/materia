@@ -427,11 +427,11 @@ mk_result make_scalar_speed_transition(const mk_state_to_state_request& request,
     scalar_limits.max_velocity[0]=admission?admission->velocity:request.max_velocity[0];
     scalar_limits.max_acceleration[0]=admission?admission->acceleration:request.max_acceleration[0];
     scalar_limits.max_jerk[0]=admission?admission->jerk:request.max_jerk[0];
-    mk_validation_report scalar_report{};scalar_report.struct_size=sizeof(scalar_report);
-    status=mk_validate(scalar.value,&scalar_limits,&scalar_report);
+    auto scalar_report=std::make_unique<mk_validation_report>();scalar_report->struct_size=sizeof(*scalar_report);
+    status=mk_validate(scalar.value,&scalar_limits,scalar_report.get());
     if(status!=MK_OK)return status;
     for(auto check:{MK_CHECK_VELOCITY,MK_CHECK_ACCELERATION,MK_CHECK_JERK})
-        if(scalar_report.checks[check].status!=MK_CHECK_PASSED)return MK_ERROR_LIMIT;
+        if(scalar_report->checks[check].status!=MK_CHECK_PASSED)return MK_ERROR_LIMIT;
     uint32_t count=0;status=mk_trajectory_segment_count(scalar.value,&count);
     if(status!=MK_OK)return status;
     transition.reserve(count);

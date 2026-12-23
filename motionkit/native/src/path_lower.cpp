@@ -404,17 +404,17 @@ bool append_interval(const std::vector<mk_path_sample> &path, SpanCache &cache,
                 static_cast<long long>(t0),static_cast<long long>(t1));
             return false;
         }
-        mk_validation_report report{}; report.struct_size = sizeof(report);
-        if (motionkit::validate(*cache.certification_candidate,*physical_limits,report)!=MK_OK) {
+        auto report=std::make_unique<mk_validation_report>(); report->struct_size = sizeof(*report);
+        if (motionkit::validate(*cache.certification_candidate,*physical_limits,*report)!=MK_OK) {
             if(std::getenv("PROCESS_PATH_PROFILE"))std::fprintf(stderr,"PROCESS_AFFINE_LOWER_FAILURE candidate validation t0=%lld t1=%lld\n",
                 static_cast<long long>(t0),static_cast<long long>(t1));
             return false;
         }
-        position_failure=report.checks[MK_CHECK_POSITION].status==MK_CHECK_FAILED;
-        derivative_failure = report.checks[MK_CHECK_VELOCITY].status==MK_CHECK_FAILED ||
-            report.checks[MK_CHECK_ACCELERATION].status==MK_CHECK_FAILED ||
-            report.checks[MK_CHECK_JERK].status==MK_CHECK_FAILED;
-        const auto& failed_jerk=report.checks[MK_CHECK_JERK];
+        position_failure=report->checks[MK_CHECK_POSITION].status==MK_CHECK_FAILED;
+        derivative_failure = report->checks[MK_CHECK_VELOCITY].status==MK_CHECK_FAILED ||
+            report->checks[MK_CHECK_ACCELERATION].status==MK_CHECK_FAILED ||
+            report->checks[MK_CHECK_JERK].status==MK_CHECK_FAILED;
+        const auto& failed_jerk=report->checks[MK_CHECK_JERK];
         if(failed_jerk.status==MK_CHECK_FAILED && failed_jerk.joint<a.joint_count &&
                 cache.initial_state && cache.initial_end_ns>t0 && cache.exact[failed_jerk.joint]) {
             // This row is a directly composed degree-five polynomial, including
@@ -435,7 +435,7 @@ bool append_interval(const std::vector<mk_path_sample> &path, SpanCache &cache,
         }
         if((derivative_failure || position_failure) && (depth>=40 || t1-t0<2) && std::getenv("PROCESS_PATH_PROFILE")) {
             for(auto check:{MK_CHECK_POSITION,MK_CHECK_VELOCITY,MK_CHECK_ACCELERATION,MK_CHECK_JERK}) {
-                const auto& item=report.checks[check];
+                const auto& item=report->checks[check];
                 if(item.status!=MK_CHECK_FAILED || item.joint>=a.joint_count)continue;
                 std::fprintf(stderr,"PROCESS_AFFINE_LOWER_FAILURE check=%d joint=%u value=%.17g limit=%.17g t0=%lld t1=%lld s0=%.17g s1=%.17g span=%zu exact=%u spanStart=%.17g spanEnd=%.17g stageStart=%lld stageS=%.17g stageV=%.17g stageA=%.17g stageJ=%.17g coefficients=",
                     check,item.joint,item.value,item.limit,static_cast<long long>(t0),static_cast<long long>(t1),

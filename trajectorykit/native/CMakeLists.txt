@@ -14,8 +14,13 @@ target_include_directories(trajectory_core PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 target_compile_definitions(trajectory_core PRIVATE TC_BUILDING_LIBRARY)
+# ASan redzones inflate motionkit::validate from ~1 KB (Release) to ~44 KB; keep 32 KB strict for normal builds.
 if(NOT MSVC)
-    target_compile_options(trajectory_core PRIVATE -Wall -Wextra)
+    if(CMAKE_CXX_FLAGS MATCHES "fsanitize=address")
+        target_compile_options(trajectory_core PRIVATE -Wall -Wextra -Wframe-larger-than=65536)
+    else()
+        target_compile_options(trajectory_core PRIVATE -Wall -Wextra -Wframe-larger-than=32768)
+    endif()
 endif()
 if(EMSCRIPTEN)
     set(TC_WASM_EXCEPTION_FLAG -fexceptions)

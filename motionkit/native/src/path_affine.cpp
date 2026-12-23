@@ -101,11 +101,11 @@ std::unique_ptr<AffineTiming> prepare_stopped_affine(const std::vector<mk_path_s
     for (uint32_t j=0;j<a.joint_count;++j) {
         limits.derivative_claimed[j]=3;limits.max_velocity[j]=velocity[j];limits.max_acceleration[j]=acceleration[j];
     }
-    mk_validation_report report{};report.struct_size=sizeof(report);
-    if (mk_validate(result->trajectory.value,&limits,&report)!=MK_OK ||
-        report.checks[MK_CHECK_VELOCITY].status==MK_CHECK_FAILED ||
-        report.checks[MK_CHECK_ACCELERATION].status==MK_CHECK_FAILED ||
-        report.checks[MK_CHECK_POSITION].status==MK_CHECK_FAILED) return {};
+    auto report=std::make_unique<mk_validation_report>();report->struct_size=sizeof(*report);
+    if (mk_validate(result->trajectory.value,&limits,report.get())!=MK_OK ||
+        report->checks[MK_CHECK_VELOCITY].status==MK_CHECK_FAILED ||
+        report->checks[MK_CHECK_ACCELERATION].status==MK_CHECK_FAILED ||
+        report->checks[MK_CHECK_POSITION].status==MK_CHECK_FAILED) return {};
     return result;
 }
 
@@ -874,7 +874,9 @@ std::unique_ptr<AffineTiming> lower_affine_time_stages(const std::vector<mk_path
             lower_status,result->stages.size(),samples.size());
         return {};
     }
-    mk_validation_report report{};report.struct_size=sizeof(report);
+    auto report_ptr=std::make_unique<mk_validation_report>();
+    auto& report=*report_ptr;
+    report.struct_size=sizeof(report);
     if(mk_validate(result->trajectory.value,&physical,&report)!=MK_OK ||
         report.checks[MK_CHECK_POSITION].status==MK_CHECK_FAILED) return {};
     for(auto check:{MK_CHECK_VELOCITY,MK_CHECK_ACCELERATION,MK_CHECK_JERK})
@@ -915,8 +917,8 @@ std::unique_ptr<AffineTiming> lower_affine_time_stages(const std::vector<mk_path
                         [](long double value,const mk_path_sample& point){return value<point.s;});
                     const size_t center=std::min(samples.size()-2,at==samples.begin()?size_t(0):static_cast<size_t>(at-samples.begin()-1));
                     for(size_t span=center?center-1:0;span<std::min(samples.size()-1,center+2);++span) {
-                        SpanCache exact;exact.load(samples,span,tolerances);
-                        const auto& q=exact.poly[failed.joint];
+                        auto exact=std::make_unique<SpanCache>();exact->load(samples,span,tolerances);
+                        const auto& q=exact->poly[failed.joint];
                         const long double h=samples[span+1].s-samples[span].s;
                         const long double x=(distance-samples[span].s)/h;
                         long double derivative[4]{};
@@ -976,7 +978,8 @@ std::unique_ptr<AffineTiming> lower_affine_time_stages(const std::vector<mk_path
             }
         }
     }
-    SpanCache bindings_cache;
+    auto bindings_cache_ptr=std::make_unique<SpanCache>();
+    auto& bindings_cache=*bindings_cache_ptr;
     for(size_t index=0;index<result->stages.size();++index) {
         const auto& stage=result->stages[index];
         const long double t=stage.duration_ns*0.5e-9L;

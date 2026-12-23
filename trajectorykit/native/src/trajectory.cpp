@@ -18,9 +18,10 @@ std::unordered_map<uint32_t, std::shared_ptr<motionkit::Trajectory>> trajectorie
 uint32_t next_id = 1;
 
 struct Plan {
+    explicit Plan(const motionkit::Trajectory &t) : trajectory(t) {}
     motionkit::Trajectory trajectory;
-    mk_plan_spec spec;
-    mk_validation_report report;
+    mk_plan_spec spec{};
+    mk_validation_report report{};
     // The segments as flat arrays, read in place through mk_plan_segment_*.
     std::vector<int64_t> starts, durations;
     std::vector<int32_t> degrees;
@@ -579,10 +580,10 @@ mk_result MK_CALL mk_plan_create(mk_trajectory_handle trajectory, const mk_plan_
         if (result != MK_OK) return result;
         for (const auto &check : out_report->checks)
             if (check.status == MK_CHECK_FAILED) return MK_ERROR_LIMIT;
-        mk_plan_spec normalized{};
-        std::memcpy(&normalized, spec, std::min<size_t>(spec->struct_size, sizeof(normalized)));
-        normalized.struct_size = sizeof(normalized);
-        auto plan = std::make_unique<Plan>(Plan{*value, normalized, *out_report, {}, {}, {}, {}});
+        auto plan = std::make_unique<Plan>(*value);
+        std::memcpy(&plan->spec, spec, std::min<size_t>(spec->struct_size, sizeof(plan->spec)));
+        plan->spec.struct_size = sizeof(plan->spec);
+        plan->report = *out_report;
         flatten_segments(*plan);
         std::lock_guard lock(registry_mutex);
         if (plans.size() >= UINT32_MAX - 1) return MK_ERROR_OUT_OF_MEMORY;

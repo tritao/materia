@@ -20,7 +20,7 @@ target_compile_definitions(visionkit_core PRIVATE VK_BUILDING_LIBRARY
     VK_OPENCV_THREADS=${VK_OPENCV_THREADS})
 target_link_libraries(visionkit_core PRIVATE ${VK_OPENCV_LIBRARIES} ZLIB::ZLIB)
 if(NOT MSVC)
-    target_compile_options(visionkit_core PRIVATE -Wall -Wextra)
+    target_compile_options(visionkit_core PRIVATE -Wall -Wextra -Wframe-larger-than=32768)
 endif()
 set_target_properties(visionkit_core PROPERTIES
     CXX_VISIBILITY_PRESET hidden VISIBILITY_INLINES_HIDDEN YES

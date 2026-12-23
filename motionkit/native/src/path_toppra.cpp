@@ -947,7 +947,8 @@ mk_result lower_timed_profile(const PathProfileView& view, const PathProfileLimi
                 limits.max_velocity[j] = max_velocity[j];
                 limits.max_acceleration[j] = max_acceleration[j];
             }
-            mk_validation_report report{};
+            auto report_ptr = std::make_unique<mk_validation_report>();
+            auto& report = *report_ptr;
             report.struct_size = sizeof(report);
             stage_profile.mark("continuous_validation");
             const auto validation = mk_validate(lowered, &limits, &report);

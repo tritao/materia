@@ -6,7 +6,7 @@ add_library(nativekit_scene ${NK_LIBRARY_TYPE}
 add_library(NativeKit::scene ALIAS nativekit_scene)
 target_compile_features(nativekit_scene PRIVATE cxx_std_20)
 if(NOT MSVC)
-    target_compile_options(nativekit_scene PRIVATE -Wall -Wextra)
+    target_compile_options(nativekit_scene PRIVATE -Wall -Wextra -Wframe-larger-than=32768)
 endif()
 target_compile_definitions(nativekit_scene PRIVATE NKSCENE_BUILDING_LIBRARY)
 if(NK_SCENE_SANITIZER)

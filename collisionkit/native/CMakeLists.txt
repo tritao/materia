@@ -54,7 +54,7 @@ endif()
 if(MSVC)
     target_compile_options(collisionkit_core PRIVATE /W4)
 else()
-    target_compile_options(collisionkit_core PRIVATE -Wall -Wextra)
+    target_compile_options(collisionkit_core PRIVATE -Wall -Wextra -Wframe-larger-than=32768)
 endif()
 add_library(collisionkit::core ALIAS collisionkit_core)
 

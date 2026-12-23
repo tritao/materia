@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <limits>
+#include <memory>
 #include <vector>
 
 namespace motionkit {
@@ -295,16 +296,18 @@ using DerivativeMaxima = std::array<std::array<double, 5>, MK_MAX_JOINTS>;
 /** Extrema through snap: each check's clock tolerance reads the next derivative.
  * Exact jerk measurements need all four. An explicitly unclaimed hull summary
  * needs only through jerk for acceleration's clock tolerance. */
-DerivativeMaxima derivative_maxima(const Trajectory &trajectory, const mk_limits &limits, bool prove_monotonic) {
-    DerivativeMaxima maxima{};
+void compute_derivative_maxima(const Trajectory &trajectory, const mk_limits &limits, bool prove_monotonic,
+                               DerivativeMaxima &maxima) {
+    maxima = {};
     for (uint32_t index = 0; index < trajectory.segment_count(); ++index) {
-        const auto &segment = trajectory.segment(index);
-        const long double duration = static_cast<long double>(segment.duration_ns) / 1e9L;
+        const auto *coeffs = trajectory.segment_coefficients(index);
+        const uint32_t seg_degree = trajectory.segment_degree(index);
+        const long double duration = static_cast<long double>(trajectory.segment_duration(index)) / 1e9L;
         for (uint32_t joint = 0; joint < trajectory.joint_count(); ++joint) {
             Polynomial polynomial{};
-            for (uint32_t coefficient = 0; coefficient <= segment.degree; ++coefficient)
-                polynomial[coefficient] = segment.coefficients[joint].value[coefficient];
-            int degree = static_cast<int>(segment.degree);
+            for (uint32_t coefficient = 0; coefficient <= seg_degree; ++coefficient)
+                polynomial[coefficient] = coeffs[joint].value[coefficient];
+            int degree = static_cast<int>(seg_degree);
             int actual_degree = degree_of(polynomial, degree);
             for (uint32_t order = 1; order <= ((limits.derivative_claimed[joint] & MK_DERIVATIVE_JERK_SUMMARY_ONLY) ? 3u : 4u); ++order) {
                 polynomial = derivative(polynomial, degree);
@@ -337,7 +340,6 @@ DerivativeMaxima derivative_maxima(const Trajectory &trajectory, const mk_limits
             }
         }
     }
-    return maxima;
 }
 
 double comparison_tolerance(double magnitude_scale, double next_derivative_maximum,
@@ -474,11 +476,21 @@ void admit_start(const mk_limits &limits, uint32_t joint, double start, double t
 mk_result validate(const Trajectory &trajectory, const mk_limits &requested,
                    mk_validation_report &report) {
     if (!valid_limits(trajectory, requested)) return MK_ERROR_INVALID_ARGUMENT;
+    struct Scratch {
+        mk_limits limits{};
+        DerivativeMaxima maxima{};
+        mk_trajectory_state state_a{};
+        mk_trajectory_state state_b{};
+    };
+    auto scratch = std::make_unique<Scratch>();
     // A joint resting just outside a claimed bound within its start tolerance begins there.
-    mk_limits limits = requested;
+    mk_limits &limits = scratch->limits;
+    limits = requested;
     if (requested.struct_size >= sizeof(mk_limits)) {
-        mk_trajectory_state first{};
-        evaluate_segment(trajectory.segment(0), 0.0, first);
+        mk_trajectory_state &first = scratch->state_a;
+        first = {};
+        evaluate_coefficients(trajectory.segment_coefficients(0), trajectory.segment_degree(0),
+            trajectory.joint_count(), 0.0, first);
         for (uint32_t joint = 0; joint < limits.joint_count; ++joint)
             if (limits.position_claimed[joint])
                 admit_start(requested, joint, first.position[joint], requested.position_start_tolerance[joint],
@@ -497,7 +509,8 @@ mk_result validate(const Trajectory &trajectory, const mk_limits &requested,
         limits.executor_time_resolution_ns != 0 ? limits.executor_time_resolution_ns : 1;
     const char *audit=std::getenv("PROCESS_PATH_VERIFY_EXECUTION");
     const bool prove_monotonic=!(audit && audit[0]=='1' && audit[1]=='\0');
-    const auto maxima = derivative_maxima(trajectory,limits,prove_monotonic);
+    DerivativeMaxima &maxima = scratch->maxima;
+    compute_derivative_maxima(trajectory, limits, prove_monotonic, maxima);
     for (uint32_t joint = 0; joint < trajectory.joint_count(); ++joint)
         for (uint32_t order = 1; order <= ((limits.derivative_claimed[joint] & MK_DERIVATIVE_JERK_SUMMARY_ONLY) ? 3u : 4u); ++order)
             if (!std::isfinite(maxima[joint][order])) return MK_ERROR_INVALID_ARGUMENT;
@@ -546,13 +559,13 @@ mk_result validate(const Trajectory &trajectory, const mk_limits &requested,
     std::vector<uint32_t> clock_begin,clock_end;
     if(clock_window){clock_begin.resize(trajectory.segment_count());clock_end.resize(trajectory.segment_count());}
     if(clock_window)for(uint32_t first=0;first<trajectory.segment_count();) {
-        if(static_cast<uint64_t>(trajectory.segment(first).duration_ns)>clock_window){++first;continue;}
+        if(static_cast<uint64_t>(trajectory.segment_duration(first))>clock_window){++first;continue;}
         uint32_t last=first;uint64_t total=0;
         while(last<trajectory.segment_count() &&
-                static_cast<uint64_t>(trajectory.segment(last).duration_ns)<=clock_window &&
-                (last==first || trajectory.segment(last-1).t0_ns+trajectory.segment(last-1).duration_ns==
-                    trajectory.segment(last).t0_ns)) {
-            total+=static_cast<uint64_t>(trajectory.segment(last).duration_ns);++last;
+                static_cast<uint64_t>(trajectory.segment_duration(last))<=clock_window &&
+                (last==first || trajectory.segment_start(last-1)+trajectory.segment_duration(last-1)==
+                    trajectory.segment_start(last))) {
+            total+=static_cast<uint64_t>(trajectory.segment_duration(last));++last;
         }
         if(total<=clock_window)for(auto cell=first;cell<last;++cell) {
             clock_begin[cell]=first;clock_end[cell]=last;
@@ -561,8 +574,11 @@ mk_result validate(const Trajectory &trajectory, const mk_limits &requested,
     }
     uint32_t clock_step_count=0;
     for (uint32_t index = 0; index < trajectory.segment_count(); ++index) {
-        const auto &segment = trajectory.segment(index);
-        const long double duration = static_cast<long double>(segment.duration_ns) / 1e9L;
+        const auto *seg_coeffs = trajectory.segment_coefficients(index);
+        const int64_t seg_t0 = trajectory.segment_start(index);
+        const int64_t seg_dur = trajectory.segment_duration(index);
+        const uint32_t seg_deg = trajectory.segment_degree(index);
+        const long double duration = static_cast<long double>(seg_dur) / 1e9L;
         for (uint32_t joint = 0; joint < trajectory.joint_count(); ++joint) {
             double clock_jerk_extra=0;
             if(clock_window && limits.acceleration_step_allocation[joint]>0 &&
@@ -571,19 +587,22 @@ mk_result validate(const Trajectory &trajectory, const mk_limits &requested,
                 // net endpoint change or a fresh budget for every tiny cell.
                 long double change=0,local_bound=0;
                 for(auto cell=clock_begin[index];cell<clock_end[index];++cell) {
-                    const auto& part=trajectory.segment(cell);
-                    const long double dt=part.duration_ns*1e-9L;
+                    const auto *part_coeffs = trajectory.segment_coefficients(cell);
+                    const uint32_t part_deg = trajectory.segment_degree(cell);
+                    const long double dt=trajectory.segment_duration(cell)*1e-9L;
                     long double bound=0,power=1;
-                    for(uint32_t k=3;k<=part.degree;++k) {
-                        bound+=std::abs(static_cast<long double>(part.coefficients[joint].value[k]))*
+                    for(uint32_t k=3;k<=part_deg;++k) {
+                        bound+=std::abs(static_cast<long double>(part_coeffs[joint].value[k]))*
                             k*(k-1)*(k-2)*power;
                         power*=dt;
                     }
                     change+=bound*dt;
                     if(cell+1<clock_end[index]) {
-                        mk_trajectory_state end_state{};
-                        evaluate_segment(part,static_cast<double>(dt),end_state);
-                        const auto next_acceleration=2*trajectory.segment(cell+1).coefficients[joint].value[2];
+                        mk_trajectory_state &end_state = scratch->state_a;
+                        end_state = {};
+                        evaluate_coefficients(part_coeffs, part_deg, trajectory.joint_count(),
+                            static_cast<double>(dt), end_state);
+                        const auto next_acceleration=2*trajectory.segment_coefficients(cell+1)[joint].value[2];
                         change+=std::abs(end_state.acceleration[joint]-next_acceleration);
                     }
                     if(cell==index)local_bound=bound;
@@ -595,9 +614,9 @@ mk_result validate(const Trajectory &trajectory, const mk_limits &requested,
                 }
             }
             Polynomial polynomial{};
-            for (uint32_t coefficient = 0; coefficient <= segment.degree; ++coefficient)
-                polynomial[coefficient] = segment.coefficients[joint].value[coefficient];
-            int degree = static_cast<int>(segment.degree);
+            for (uint32_t coefficient = 0; coefficient <= seg_deg; ++coefficient)
+                polynomial[coefficient] = seg_coeffs[joint].value[coefficient];
+            int degree = static_cast<int>(seg_deg);
             int actual_degree = degree_of(polynomial, degree);
             for (uint32_t order = 0; order <= 3; ++order) {
                 const bool claimed = order == 0 ? limits.position_claimed[joint] != 0 :
@@ -664,7 +683,7 @@ mk_result validate(const Trajectory &trajectory, const mk_limits &requested,
                             point == 1 ? duration : critical[point - 2];
                         const double value = static_cast<double>(evaluate(polynomial, degree, local_time));
                         if (!std::isfinite(value)) return MK_ERROR_INVALID_ARGUMENT;
-                        const double time_seconds = static_cast<double>(segment.t0_ns) * 1e-9 +
+                        const double time_seconds = static_cast<double>(seg_t0) * 1e-9 +
                             static_cast<double>(local_time);
                         if (order == 0) {
                             const double upper = limits.position_upper[joint];
@@ -710,12 +729,20 @@ mk_result validate(const Trajectory &trajectory, const mk_limits &requested,
 
     uint32_t admitted_acceleration_seams=0;
     for (uint32_t index = 0; index + 1 < trajectory.segment_count(); ++index) {
-        const auto &before = trajectory.segment(index);
-        const auto &after = trajectory.segment(index + 1);
-        mk_trajectory_state left{}, right{};
-        evaluate_segment(before, static_cast<double>(before.duration_ns) / 1e9, left);
-        evaluate_segment(after, 0.0, right);
-        const double time = static_cast<double>(after.t0_ns) * 1e-9;
+        const auto *before_coeffs = trajectory.segment_coefficients(index);
+        const auto *after_coeffs = trajectory.segment_coefficients(index + 1);
+        const uint32_t before_deg = trajectory.segment_degree(index);
+        const uint32_t after_deg = trajectory.segment_degree(index + 1);
+        const int64_t before_t0 = trajectory.segment_start(index);
+        const int64_t before_dur = trajectory.segment_duration(index);
+        const int64_t after_t0 = trajectory.segment_start(index + 1);
+        const int64_t after_dur = trajectory.segment_duration(index + 1);
+        mk_trajectory_state &left = scratch->state_a, &right = scratch->state_b;
+        left = {}; right = {};
+        evaluate_coefficients(before_coeffs, before_deg, trajectory.joint_count(),
+            static_cast<double>(before_dur) / 1e9, left);
+        evaluate_coefficients(after_coeffs, after_deg, trajectory.joint_count(), 0.0, right);
+        const double time = static_cast<double>(after_t0) * 1e-9;
         for (uint32_t joint = 0; joint < trajectory.joint_count(); ++joint) {
             const double jumps[3] = {
                 std::abs(left.position[joint] - right.position[joint]),
@@ -763,11 +790,15 @@ mk_result validate(const Trajectory &trajectory, const mk_limits &requested,
                 if(std::getenv("MOTIONKIT_TRACE_JERK_JOIN") && (limits.derivative_claimed[joint]&4)) {
                     std::fprintf(stderr,"JERK_JOIN time=%.17g joint=%u order=%u left=%.17g right=%.17g jump=%.17g tolerance=%.17g\n",
                         time,joint,order,left_values[order],right_values[order],jumps[order],roundoff+clock);
-                    for(const auto* piece : {&before,&after}) {
+                    const struct { int64_t t0, dur; uint32_t deg; const mk_joint_coefficients *coeffs; } pieces[2] = {
+                        {before_t0, before_dur, before_deg, before_coeffs},
+                        {after_t0, after_dur, after_deg, after_coeffs}
+                    };
+                    for(const auto &piece : pieces) {
                         std::fprintf(stderr,"JERK_JOIN_POLY t=%lld duration=%lld joint=%u",
-                            static_cast<long long>(piece->t0_ns),static_cast<long long>(piece->duration_ns),joint);
-                        for(unsigned k=0;k<=piece->degree;++k)
-                            std::fprintf(stderr," c%u=%.17g",k,piece->coefficients[joint].value[k]);
+                            static_cast<long long>(piece.t0),static_cast<long long>(piece.dur),joint);
+                        for(unsigned k=0;k<=piece.deg;++k)
+                            std::fprintf(stderr," c%u=%.17g",k,piece.coeffs[joint].value[k]);
                         std::fprintf(stderr,"\n");
                     }
                 }

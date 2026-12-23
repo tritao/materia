@@ -3,7 +3,7 @@ add_library(NativeKit::sensor_sim ALIAS nativekit_sensor_sim)
 
 target_compile_features(nativekit_sensor_sim PRIVATE cxx_std_20)
 if(NOT MSVC)
-    target_compile_options(nativekit_sensor_sim PRIVATE -Wall -Wextra)
+    target_compile_options(nativekit_sensor_sim PRIVATE -Wall -Wextra -Wframe-larger-than=32768)
 endif()
 target_compile_definitions(nativekit_sensor_sim PRIVATE NKSENSOR_SIM_BUILDING_LIBRARY)
 target_include_directories(nativekit_sensor_sim
