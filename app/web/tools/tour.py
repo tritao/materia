@@ -112,6 +112,13 @@ class Editor:
         self.page.command("Input.insertText", {"text": text})
         self.settle(4)
 
+    def set_field(self, label, value):
+        """Replaces the text of a field and commits it, as a user does."""
+        self.click(role="textbox", label=label)
+        self.key("a", "KeyA", 65, modifiers=2)
+        self.type_text(value)
+        self.key("Enter", "Enter", 13, text="\r")
+
 
 def check(condition, message):
     if not condition:
@@ -155,10 +162,7 @@ def tour(editor):
 
     print("inspector")
     selected = editor.report()["selected"]
-    editor.click(role="textbox", label="Position X (m)")
-    editor.key("a", "KeyA", 65, modifiers=2)
-    editor.type_text("1.5")
-    editor.key("Enter", "Enter", 13, text="\r")
+    editor.set_field("Position X (m)", "1.5")
     moved = next(o for o in editor.report()["objects"] if o["id"] == selected)
     check(abs(moved["x"] - 1.5) < 1e-6, "editing Position X moves the rectangle")
     check(editor.widget(editor.report(), role="textbox", label="Position X (m)")["value"] == "1.5",
@@ -200,10 +204,15 @@ def tour(editor):
     check(editor.report()["state"]["perspective"] is not None, "the 3D view is open")
 
     print("collisions")
-    # A new rectangle lands where the scene's first one stands, so the two overlap. CollisionKit runs in the page
-    # (collisionkit_core is linked into the host); the 3D view's toolbar says what it found.
+    # A new rectangle lands clear of the others, so nothing collides until it is moved onto the first one.
+    # CollisionKit runs in the page (collisionkit_core is linked into the host); the 3D view's toolbar says what it found.
+    first = next(o for o in editor.report()["objects"] if o["id"].startswith("rectangle"))
     editor.click(role="button", label="Add")
     editor.click(role="menuitem", label="Rectangle")
+    editor.settle()
+    clear = editor.report()["collisions"]
+    check(clear is None or "collision" not in clear.lower(), f"a new rectangle lands clear of the others: {clear}")
+    editor.set_field("Position X (m)", str(first["x"]))
     editor.settle()
     found = editor.report()["collisions"]
     check(found is not None and not found.startswith("Collisions unavailable"), f"the browser checks collisions: {found}")
