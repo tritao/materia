@@ -1,7 +1,6 @@
 version = 1
 sourceRoots = ["."]
 rootPackage = "hobber"
-target = "host"
 
 [package]
 name = "flexspline-hobber-parts"

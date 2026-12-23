@@ -2,7 +2,6 @@ version = 1
 entry = "app.SheetPressIntegrationTests"
 sourceRoots = ["src", "tests/src", "${workspace}/robotics/processkit/tests/modbus"]
 unscopedSourceRoots = ["${workspace}/robotics/processkit/tests/modbus"]
-target = "host"
 outputDir = "build"
 
 [package]

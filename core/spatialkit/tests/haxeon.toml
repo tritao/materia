@@ -1,7 +1,6 @@
 version = 1
 entry = "SpatialKitTests"
 sourceRoots = ["src"]
-target = "host"
 outputDir = "build"
 
 [package]

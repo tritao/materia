@@ -2,7 +2,6 @@ version = 1
 entry = "GantryPickerPreview"
 sources = ["GantryPicker.hx", "GantryPickerPreview.hx"]
 sourceRoots = ["."]
-target = "host"
 outputDir = "build"
 
 [package]

@@ -1,7 +1,6 @@
 version = 1
 entry = "ReferenceArmsPreview"
 sourceRoots = [".", "build/assets"]
-target = "host"
 outputDir = "build"
 
 [package]

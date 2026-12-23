@@ -1,7 +1,6 @@
 version = 1
 entry = "CableHarnessCheck"
 sourceRoots = ["."]
-target = "host"
 outputDir = "../../../../build/suppliers/lcsccable/cad-check"
 
 [package]

@@ -1,7 +1,6 @@
 version = 1
 entry = "PanelToolingPreview"
 sourceRoots = ["."]
-target = "host"
 outputDir = "build/runner"
 
 [package]

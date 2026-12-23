@@ -1,7 +1,6 @@
 version = 1
 entry = "GearRackChecks"
 sourceRoots = ["../../tests/src", "."]
-target = "host"
 outputDir = "../../../../build/sheet-router-work/rack-proposal-build"
 
 [package]

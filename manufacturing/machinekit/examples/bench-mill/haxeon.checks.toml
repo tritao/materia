@@ -1,7 +1,6 @@
 version = 1
 entry = "BenchMillChecksRunner"
 sourceRoots = [".", "../../tests/src"]
-target = "host"
 outputDir = "build/checks"
 
 [package]

@@ -1,7 +1,6 @@
 version = 1
 entry = "ToolpathMotionTests"
 sourceRoots = ["src", "${workspace}/robotics/motionkit/tests/src"]
-target = "host"
 outputDir = "build"
 
 [package]

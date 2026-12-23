@@ -2,7 +2,6 @@ version = 1
 entry = "RobotScrewdriverChecks"
 sources = ["FasteningPreview.hx", "PickPlaceFastenCell.hx", "PickPlaceFastenMission.hx", "PickPlaceFastenPreview.hx", "RobotScrewdriverChecks.hx", "ScrewdrivingAccess.hx", "ScrewdrivingAccessTests.hx", "ScrewdrivingAssemblyPreview.hx", "ScrewdrivingCell.hx", "ScrewdrivingChecks.hx", "ScrewdrivingExecution.hx", "ScrewdrivingOnePreview.hx", "ScrewdrivingPreview.hx", "ThreadDrawingPreview.hx", "ThreadPreview.hx"]
 sourceRoots = ["."]
-target = "host"
 outputDir = "build"
 
 [package]

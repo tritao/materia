@@ -2,7 +2,6 @@ version = 1
 entry = "XyzStagePreview"
 sources = ["XyzStage.hx", "XyzStagePreview.hx"]
 sourceRoots = ["."]
-target = "host"
 outputDir = "build"
 
 [package]

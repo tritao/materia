@@ -1,7 +1,6 @@
 version = 1
 entry = "NativeKinematicsTests"
 sourceRoots = ["src", "step-limits"]
-target = "host"
 outputDir = "build"
 
 [package]

@@ -1,7 +1,6 @@
 version = 1
 entry = "DhGripperChecksRunner"
 sourceRoots = ["."]
-target = "host"
 outputDir = "build/checks"
 
 [package]

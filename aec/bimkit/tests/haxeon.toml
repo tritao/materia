@@ -1,7 +1,6 @@
 version = 1
 entry = "BimHxdTests"
 sourceRoots = ["../haxe/tests", "../examples"]
-target = "host"
 outputDir = "build/tests"
 
 [package]

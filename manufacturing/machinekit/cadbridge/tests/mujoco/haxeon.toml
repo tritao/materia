@@ -2,7 +2,6 @@ version = 1
 entry = "tests.EndEffectorContactMuJoCo"
 sources = ["src/tests/EndEffectorContactMuJoCo.hx"]
 sourceRoots = ["src"]
-target = "host"
 outputDir = "build"
 
 [package]

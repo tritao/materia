@@ -1,7 +1,6 @@
 version = 1
 entry = "MotionKitBootstrapTests"
 sourceRoots = ["src", "clearance-validation/src", "planner/src", "weave/src", "${workspace}/robotics/processkit/tests/src", "${workspace}/robotics/robotkit/tests/support", "${workspace}/manufacturing/machinekit/examples/sheet-router/fem/contour-sampler"]
-target = "host"
 outputDir = "build"
 
 [package]

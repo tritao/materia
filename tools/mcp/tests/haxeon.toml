@@ -1,6 +1,5 @@
 version = 1
 sourceRoots = ["src", "../src"]
-target = "host"
 
 [package]
 name = "materia-mcp-tests"

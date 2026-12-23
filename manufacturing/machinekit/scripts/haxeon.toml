@@ -1,7 +1,6 @@
 version = 1
 entry = "MachineKitScripts"
 sourceRoots = [".", "../tests/src", "../examples/robot-screwdriver", "../examples/sheet-router"]
-target = "host"
 outputDir = "build"
 
 [package]

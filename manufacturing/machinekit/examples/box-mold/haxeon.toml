@@ -1,7 +1,6 @@
 version = 1
 entry = "BoxMoldPreview"
 sourceRoots = ["."]
-target = "host"
 outputDir = "build/runner"
 
 [package]

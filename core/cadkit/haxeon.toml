@@ -1,7 +1,5 @@
 version = 1
 sourceRoots = ["haxe/src"]
-target = "host"
-nullSafety = "strict"
 [package]
 name = "cadkit"
 

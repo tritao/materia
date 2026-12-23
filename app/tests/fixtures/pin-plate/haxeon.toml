@@ -2,7 +2,6 @@ version = 1
 entry = "PinPlatePreview"
 sources = ["PinPlatePreview.hx"]
 sourceRoots = ["."]
-target = "host"
 outputDir = "build"
 
 [package]

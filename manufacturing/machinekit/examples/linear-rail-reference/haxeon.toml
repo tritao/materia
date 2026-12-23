@@ -1,7 +1,6 @@
 version = 1
 entry = "LinearRailReferenceChecks"
 sourceRoots = ["."]
-target = "host"
 outputDir = "build"
 
 [package]

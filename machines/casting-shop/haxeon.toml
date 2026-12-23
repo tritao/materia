@@ -1,6 +1,5 @@
 version = 1
 sourceRoots = ["."]
-target = "host"
 
 [package]
 name = "casting-shop"

@@ -1,7 +1,6 @@
 version = 1
 entry = "SheetSimulationChecks"
 sourceRoots = ["."]
-target = "host"
 outputDir = "../../../../robotics/robotkit/tests/mujoco/build"
 
 [package]

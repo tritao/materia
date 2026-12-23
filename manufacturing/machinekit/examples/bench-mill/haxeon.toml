@@ -2,7 +2,6 @@ version = 1
 entry = "MillProject"
 sources = ["BenchMill.hx", "BenchMillPreview.hx", "BearingBlock.hx", "BearingBlockJob.hx", "EnclosedBenchMill.hx", "MillProject.hx", "MillFramePreview.hx", "MillCapacityStudy.hx", "MillMotorStudy.hx", "MillMachiningSetup.hx", "BearingBlockJob.hx", "BenchMillFrame.hx", "MillCastingDetails.hx", "MillLiftingPattern.hx", "DrillTapLayout.hx", "DrillTapGuides.hx", "DrillTapStudy.hx", "DrillTapTooling.hx", "ReferenceHousing.hx", "DrillTapScene.hx", "DrillTapHousingProgram.hx", "DrillTapProcessPlan.hx", "DrillTapAtc.hx", "MillAxisSizing.hx"]
 sourceRoots = ["."]
-target = "host"
 outputDir = "build"
 
 [package]

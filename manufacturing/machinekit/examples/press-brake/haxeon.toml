@@ -55,7 +55,6 @@ sources = [
   "PressBrakeDeviceChecks.hx"
 ]
 sourceRoots = ["."]
-target = "host"
 outputDir = "build"
 
 [package]

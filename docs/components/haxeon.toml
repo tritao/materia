@@ -1,7 +1,6 @@
 version = 1
 entry = "DocsComponents"
 sourceRoots = ["src"]
-target = "host"
 [package]
 name = "materia-docs-components"
 

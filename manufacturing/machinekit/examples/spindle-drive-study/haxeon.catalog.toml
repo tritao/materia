@@ -1,7 +1,6 @@
 version = 1
 entry = "ExportLocalMotors"
 sourceRoots = ["."]
-target = "host"
 outputDir = "build/catalog"
 
 [package]

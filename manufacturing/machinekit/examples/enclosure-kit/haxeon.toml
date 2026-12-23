@@ -1,7 +1,6 @@
 version = 1
 entry = "EnclosureKitPreview"
 sourceRoots = ["."]
-target = "host"
 outputDir = "build"
 
 [package]

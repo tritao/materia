@@ -1,7 +1,6 @@
 version = 1
 entry = "MachineTendingChecksRunner"
 sourceRoots = ["."]
-target = "host"
 outputDir = "build/checks"
 
 [package]

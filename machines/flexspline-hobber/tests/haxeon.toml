@@ -1,7 +1,6 @@
 version = 1
 entry = "FlexsplineHobberTests"
 sourceRoots = ["src", "hobber/src", "hobbing/src"]
-target = "host"
 outputDir = "build"
 
 [package]

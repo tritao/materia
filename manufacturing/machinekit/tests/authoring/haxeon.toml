@@ -1,7 +1,6 @@
 version = 1
 entry = "MotorPlateAuthoring"
 sourceRoots = ["src"]
-target = "host"
 
 [package]
 name = "machinekit-authoring-tests"

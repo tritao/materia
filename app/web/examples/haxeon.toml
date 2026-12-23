@@ -1,7 +1,6 @@
 version = 1
 entry = "WebExampleExport"
 sourceRoots = ["."]
-target = "host"
 outputDir = "build"
 
 [package]

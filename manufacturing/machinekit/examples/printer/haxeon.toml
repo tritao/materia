@@ -2,7 +2,6 @@ version = 1
 entry = "CoreXyPrinterPreview"
 sources = ["CoreXyPrinter.hx", "CoreXyPrinterPreview.hx"]
 sourceRoots = ["."]
-target = "host"
 outputDir = "build"
 
 [package]

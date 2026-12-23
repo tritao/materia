@@ -1,7 +1,6 @@
 version = 1
 entry = "CamKitTests"
 sourceRoots = ["src", "hobbing/src", "nesting", "sheets"]
-target = "host"
 outputDir = "build"
 
 [package]

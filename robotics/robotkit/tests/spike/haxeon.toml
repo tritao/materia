@@ -1,7 +1,6 @@
 version = 1
 entry = "tests.spike.Main"
 sourceRoots = ["src", "${workspace}/robotics/sensorkit/sensor_io/haxe"]
-target = "host"
 outputDir = "build"
 
 [package]

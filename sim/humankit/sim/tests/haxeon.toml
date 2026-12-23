@@ -1,7 +1,6 @@
 version = 1
 entry = "HumanSimTests"
 sourceRoots = ["src"]
-target = "host"
 outputDir = "build"
 
 [package]

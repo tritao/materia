@@ -1,7 +1,6 @@
 version = 1
 entry = "ReferenceArmsChecksRunner"
 sourceRoots = [".", "build/assets"]
-target = "host"
 outputDir = "build/checks"
 
 [package]

@@ -1,7 +1,6 @@
 version = 1
 entry = "TranslationGizmoTests"
 sourceRoots = [".", "../../haxe/src"]
-target = "host"
 outputDir = "build"
 
 [package]

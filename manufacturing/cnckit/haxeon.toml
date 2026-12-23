@@ -1,6 +1,5 @@
 version = 1
 sourceRoots = ["haxe"]
-target = "host"
 [package]
 name = "cnckit"
 

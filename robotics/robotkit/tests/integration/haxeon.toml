@@ -1,7 +1,6 @@
 version = 1
 entry = "tests.IntegrationMain"
 sourceRoots = ["src"]
-target = "host"
 outputDir = "../build/integration"
 
 [package]

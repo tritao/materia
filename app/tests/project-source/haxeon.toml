@@ -1,7 +1,6 @@
 version = 1
 entry = "app.ProjectSourceTests"
 sourceRoots = ["../src", "${workspace}/robotics/processkit/tests/moonraker"]
-target = "host"
 outputDir = "build"
 
 [package]

@@ -1,7 +1,6 @@
 version = 1
 entry = "GearChecks"
 sourceRoots = ["src"]
-target = "host"
 outputDir = "build"
 
 [package]

@@ -1,7 +1,6 @@
 version = 1
 entry = "HobberTools"
 sourceRoots = ["src", "../fem", "../supplier-packages", "../supplier-packages/casting", "../supplier-packages/machined", "../supplier-packages/spindle", "../tests/hobber/src"]
-target = "host"
 outputDir = "build"
 
 [package]

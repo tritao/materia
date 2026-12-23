@@ -1,7 +1,6 @@
 version = 1
 entry = "DocsFigures"
 sourceRoots = ["src"]
-target = "host"
 [package]
 name = "materia-docs-figures"
 

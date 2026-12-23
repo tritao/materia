@@ -46,7 +46,6 @@ sources = [
   "studies/HobberXAssembly.hx",
 ]
 sourceRoots = ["machine", "scenes", "checks", "studies"]
-target = "host"
 outputDir = "build"
 
 [package]

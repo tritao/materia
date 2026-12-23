@@ -2,7 +2,6 @@ version = 1
 entry = "LinearModulePreview"
 sources = ["LinearModulePreview.hx"]
 sourceRoots = ["."]
-target = "host"
 outputDir = "build"
 
 [package]

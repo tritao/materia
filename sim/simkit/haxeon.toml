@@ -1,7 +1,5 @@
 version = 1
 sourceRoots = ["sim_core/bindings/haxe", "sim_mujoco/bindings/haxe"]
-target = "host"
-nullSafety = "strict"
 [package]
 name = "simkit"
 

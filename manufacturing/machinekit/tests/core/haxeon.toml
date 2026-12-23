@@ -42,7 +42,6 @@ sources = [
   "../src/WayCoverTests.hx",
 ]
 sourceRoots = ["src", "../src", "../belt-mesh", "../casting/src", "../enclosure/src", "../extrusion/src", "../feet/src", "../linear-module/src", "../mounting/src", "../power/src", "../tooling/src", "../welding-recipe/src", "../../examples/box-mold", "../../examples/enclosure-kit", "../../examples/extrusion-frame", "${workspace}/manufacturing/manufacturingkit/tests/tooling/src"]
-target = "host"
 outputDir = "build"
 
 [package]
