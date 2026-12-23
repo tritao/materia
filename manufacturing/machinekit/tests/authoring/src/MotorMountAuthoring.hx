@@ -66,11 +66,12 @@ class MotorMountAuthoring {
     check(original.pendingAssembly != null && edited.pendingAssembly != null
       && original.pendingAssembly != edited.pendingAssembly, "Candidates must own separate validated graphs");
 
-    // Substitute an empty graph to prove the writer consumes the prepared graph
-    // and that a failed projection cannot poison a retry or the original snapshot.
-    edited.pendingAssembly = new machinekit.assembly.MachineAssembly();
+    // Substitute a graph with a broken part. A retry must rebuild from the still-valid source.
+    final broken = std.document.Document
+      .parse('assembly "Broken" { version = 1 linkedPart "Broken" #c9 { document = "b9" } }').unwrap();
+    edited.pendingAssembly = RecipeDocument.loadRegistered(broken, ["b9" => "part {"]).unwrap().pendingAssembly;
     final issues:Array<componentkit.ComponentDiagnostic> = [];
-    check(edited.project(issues).isErr() && issues.length == 1 && issues[0].code == "recipe.projection",
+    check(edited.project(issues).isErr() && issues.length == 1 && issues[0].code == "assembly.part",
       "First projection bypassed the prepared assembly");
     check(edited.pendingAssembly == null && original.pendingAssembly != null,
       "Failed export leaked or consumed another graph");

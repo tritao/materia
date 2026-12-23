@@ -1,6 +1,5 @@
 package app;
 
-import cadkit.parametric.InstanceElement;
 import app.GeneratedAssemblyScene;
 import app.ProjectSceneRecord.ProjectFieldOverride;
 import app.ProjectSceneRecord.ProjectSceneInstance;
@@ -19,6 +18,7 @@ import cadkit.modeling.AssemblyState;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.GeometricConnectors.GeometricConnectorError;
 import cadkit.parametric.GeometricConnectors.PlanarFaceDescriptor;
+import cadkit.parametric.InstanceElement;
 import haxeon.ui.Path;
 import haxeon.ui.editing.EditHistory;
 import haxeon.ui.editing.EditHistory.EditOperation;
