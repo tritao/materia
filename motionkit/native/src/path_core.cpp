@@ -541,7 +541,7 @@ mk_result MK_CALL mk_time_law_create(const mk_time_stage *stages, uint32_t stage
         std::lock_guard lock(mutex);
         while (!next_law || laws.count(next_law)) ++next_law;
         const uint32_t id = next_law++;
-        laws.emplace(id, std::make_shared<Law>(Law{std::vector<mk_time_stage>(stages, stages + stage_count), {}}));
+        laws.emplace(id, std::make_shared<Law>(Law{std::vector<mk_time_stage>(stages, stages + stage_count), {}, {}, {}}));
         out_law->id = id;
         return MK_OK;
     } catch (const std::bad_alloc &) { return MK_ERROR_OUT_OF_MEMORY; }
@@ -597,7 +597,8 @@ mk_result MK_CALL mk_time_law_copy_trajectory(mk_time_law_handle law,mk_trajecto
 }
 
 mk_result MK_CALL mk_time_law_retain_geometry(mk_time_law_handle law,mk_path_handle* out_path) {
-    if(!out_path)return MK_ERROR_INVALID_ARGUMENT;out_path->id=0;
+    if(!out_path)return MK_ERROR_INVALID_ARGUMENT;
+    out_path->id=0;
     try {
         std::lock_guard lock(mutex);
         const auto found=laws.find(law.id);

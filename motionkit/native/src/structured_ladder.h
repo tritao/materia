@@ -142,9 +142,11 @@ inline LadderResult structured_ladder_with_key(const Layers &layers,
                 for(const auto &c:prior){lo=std::min(lo,c.joints[j]);hi=std::max(hi,c.joints[j]);}
                 spread.push_back({(hi-lo)/s.jump[j],j});}
             std::sort(spread.rbegin(),spread.rend());
-            unsigned nd=std::min(3u,s.joints);for(unsigned d=0;d<nd;++d)dimensions[d]=spread[d].second;
+            unsigned nd=std::min(3u,s.joints);
+            for(unsigned d=0;d<nd;++d)dimensions[d]=spread[d].second;
             auto joint_key=[&](const auto &c){JointKey k;
-                for(unsigned d=0;d<nd;++d)k.cell[d]=static_cast<int64_t>(std::floor(c.joints[dimensions[d]]/(s.jump[dimensions[d]]+1e-12)));return k;};
+                for(unsigned d=0;d<nd;++d)k.cell[d]=static_cast<int64_t>(std::floor(c.joints[dimensions[d]]/(s.jump[dimensions[d]]+1e-12)));
+                return k;};
             for(unsigned i=0;i<prior.size();++i)if(std::isfinite(previous[i])){
                 auto cell=lattice.emplace(lattice_key<Capacity>(prior[i],s.externals),i);
                 if(!cell.second){lattice_next[i]=cell.first->second;cell.first->second=i;}
@@ -194,7 +196,7 @@ inline LadderResult structured_ladder_with_key(const Layers &layers,
                 };visit(visit,0);
                 auto hash=joint_key(c);
                 auto flips=[&](auto &&self,unsigned d)->void{
-                    if(d==nd){auto found=joints.find(hash);if(found!=joints.end())for(unsigned p=found->second;p!=UINT32_MAX;p=joint_next[p])if(prior[p].branch!=c.branch)consider(p);return;}
+                    if(d==nd || d>=hash.cell.size()){auto found=joints.find(hash);if(found!=joints.end())for(unsigned p=found->second;p!=UINT32_MAX;p=joint_next[p])if(prior[p].branch!=c.branch)consider(p);return;}
                     auto original=hash.cell[d];for(int delta=-1;delta<=1;++delta){hash.cell[d]=original+delta;self(self,d+1);}hash.cell[d]=original;
                 };if(can_flip[c.branch])flips(flips,0);
             }

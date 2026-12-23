@@ -845,7 +845,8 @@ PathProfileSlice::PathProfileSlice(const std::shared_ptr<const std::vector<mk_pa
         stage_span = std::make_shared<const std::vector<uint32_t>>(std::move(spans));
         caps = std::make_shared<const PathSpeedCaps>(PathSpeedCaps{
             std::vector<double>(prepared.knots.begin() + first_span, prepared.knots.begin() + after_span + 1),
-            std::vector<double>(prepared.caps.begin() + first_span, prepared.caps.begin() + after_span)});
+            std::vector<double>(prepared.caps.begin() + first_span, prepared.caps.begin() + after_span),
+            {}, {}});
 }
 
 struct PathTimingSession {

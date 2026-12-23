@@ -14,6 +14,9 @@ target_include_directories(trajectory_core PUBLIC
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 target_compile_definitions(trajectory_core PRIVATE TC_BUILDING_LIBRARY)
+if(NOT MSVC)
+    target_compile_options(trajectory_core PRIVATE -Wall -Wextra)
+endif()
 if(EMSCRIPTEN)
     set(TC_WASM_EXCEPTION_FLAG -fexceptions)
     if(CMAKE_CXX_FLAGS MATCHES "-fwasm-exceptions")

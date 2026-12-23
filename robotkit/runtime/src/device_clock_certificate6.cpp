@@ -120,7 +120,9 @@ DeviceClockCertificate6 certify_device_clock6(std::span<const DeviceSegment6> se
             if(!motionkit::bound_polynomial_derivatives(values,header.degree,duration,bounds))
                 return reject(DeviceCompileFailure6::Limits,"unbounded converted actuator derivatives");
             for(unsigned d=0;d<3;++d)motor[a][d]=std::max(motor[a][d],bounds[d]);
-            const auto mapping=layout.empty()?DeviceActuator6{static_cast<std::uint8_t>(a)}:layout[a];
+            DeviceActuator6 default_mapping{};
+            default_mapping.joint=static_cast<std::uint8_t>(a);
+            const auto mapping=layout.empty()?default_mapping:layout[a];
             const double position=static_cast<double>(c.base_steps)/mapping.steps_per_unit+c.c0;
             if(first_piece)first_constant[a]=position;
             else if(std::abs(position-first_constant[a])>motionkit::endpoint_roundoff(position,first_constant[a]))
@@ -170,7 +172,9 @@ DeviceClockCertificate6 certify_device_clock6(std::span<const DeviceSegment6> se
     }
     for(std::uint32_t a=0;a<count;++a) {
         if(!moving(motor[a]))continue;
-        const auto mapping=layout.empty()?DeviceActuator6{static_cast<std::uint8_t>(a)}:layout[a];
+        DeviceActuator6 default_mapping{};
+        default_mapping.joint=static_cast<std::uint8_t>(a);
+        const auto mapping=layout.empty()?default_mapping:layout[a];
         const auto &limits=blueprint.joints[mapping.joint];
         if(!known(limits))return reject(DeviceCompileFailure6::Limits,"moving actuator has unknown physical V/A/J");
         const auto gain=std::abs(static_cast<long double>(mapping.ratio));
@@ -207,7 +211,9 @@ DeviceClockCertificate6 certify_device_clock6(std::span<const DeviceSegment6> se
         if(last.header.duration_ticks>=static_cast<std::uint64_t>(INT64_MAX)) {
             result.certified_final_rest=false;break;
         }
-        const auto mapping=layout.empty()?DeviceActuator6{static_cast<std::uint8_t>(a)}:layout[a];
+        DeviceActuator6 default_mapping{};
+        default_mapping.joint=static_cast<std::uint8_t>(a);
+        const auto mapping=layout.empty()?default_mapping:layout[a];
         const auto &rating=blueprint.joints[mapping.joint];
         const auto &row=last.coefficients[a];
         const double values[]{row.c0,row.c1,row.c2,row.c3,row.c4,row.c5};

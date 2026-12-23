@@ -71,7 +71,8 @@ PathClockRowCertificate certifyPathClockRow(const PathClockRowBounds& source,
         return converted;
     };
     const auto add=[&](Real a,Real b)->Real {
-        if(a==0)return b;if(b==0)return a;
+        if(a==0)return b;
+        if(b==0)return a;
         return std::nextafter(static_cast<Real>(a+b),infinity);
     };
     const auto multiply=[&](Real a,Real b)->Real {

@@ -187,7 +187,8 @@ mk_result MK_CALL mk_path_timing_stream_set_shaper(mk_path_timing_stream_handle 
         const double* delays,const double* amplitudes,uint32_t impulse_count,uint32_t max_stage_count,uint32_t max_refinement_passes) {
     std::shared_ptr<PathTimingStream> stream;
     {std::lock_guard lock(mutex);const auto found=timing_streams.find(handle.id);
-        if(found==timing_streams.end())return MK_ERROR_INVALID_HANDLE;stream=found->second;}
+        if(found==timing_streams.end())return MK_ERROR_INVALID_HANDLE;
+        stream=found->second;}
     std::lock_guard owner(stream->access);
     try {
         if(max_refinement_passes==0 || max_refinement_passes>64 || impulse_count==0 || impulse_count>MK_MAX_SHAPER_IMPULSES ||
@@ -847,7 +848,7 @@ mk_result MK_CALL mk_path_timing_stream_step(mk_path_timing_stream_handle handle
             status=mk_trajectory_slice(affine.trajectory.value,0,last.start_ns+last.duration_ns,&trajectory.value);
             if (status!=MK_OK) return status;
             auto revision=std::make_shared<const FastTimingRevision>();
-            auto token=std::make_shared<PathTimingPreview>(PathTimingPreview{std::nullopt,0,nullptr,revision});
+            auto token=std::make_shared<PathTimingPreview>(PathTimingPreview{std::nullopt,0,nullptr,revision,std::nullopt});
             uint32_t id;
             {
                 std::lock_guard lock(mutex);
@@ -963,7 +964,7 @@ mk_result MK_CALL mk_path_timing_stream_step(mk_path_timing_stream_handle handle
         if (status != MK_OK) return status;
         stream_profile.mark("stream_preview_registration");
         auto token = std::make_shared<PathTimingPreview>(PathTimingPreview{std::move(*candidate), stream->head,
-            std::move(next_clock),nullptr});
+            std::move(next_clock),nullptr,std::nullopt});
         uint32_t id;
         {
             std::lock_guard lock(mutex);

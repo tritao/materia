@@ -244,7 +244,7 @@ bool order_loop(const TopoDS_Wire& wire, const EdgeIndex& source, const std::vec
             continue;
         Raw item;
         item.edge = edge;
-        TopExp::Vertices(edge, item.first, item.last, Standard_True);
+        TopExp::Vertices(edge, item.first, item.last, true);
         raw.push_back(item);
     }
     // An edge walked in both directions is a spur reaching into the region: not part of its boundary.
@@ -361,7 +361,7 @@ bool compute(const std::vector<Curve>& all, double tolerance, RegionData& result
     polygon.Add(gp_Pnt(high_x + pad, high_y + pad, 0));
     polygon.Add(gp_Pnt(low_x - pad, high_y + pad, 0));
     polygon.Close();
-    BRepBuilderAPI_MakeFace maker(polygon.Wire(), Standard_True);
+    BRepBuilderAPI_MakeFace maker(polygon.Wire(), true);
     const TopoDS_Face big = maker.Face();
 
     BOPAlgo_Builder builder;
@@ -369,7 +369,7 @@ bool compute(const std::vector<Curve>& all, double tolerance, RegionData& result
     for (const auto& edge : edges)
         builder.AddArgument(edge);
     builder.SetFuzzyValue(tolerance);
-    builder.SetRunParallel(Standard_False);
+    builder.SetRunParallel(false);
     builder.Perform();
     if (builder.HasErrors()) {
         error = "splitting the plane by the sketch's curves failed";
@@ -441,7 +441,7 @@ bool compute(const std::vector<Curve>& all, double tolerance, RegionData& result
         BRepGProp::SurfaceProperties(face, properties);
         region.region.area = std::abs(properties.Mass());
         // A point strictly inside: the middle of the largest triangle of a mesh of the region.
-        BRepMesh_IncrementalMesh(face, std::max(extent / 100.0, 1e-9), Standard_False, 0.5, Standard_False);
+        BRepMesh_IncrementalMesh(face, std::max(extent / 100.0, 1e-9), false, 0.5, false);
         TopLoc_Location location;
         const auto& triangulation = BRep_Tool::Triangulation(face, location);
         double best = -1;

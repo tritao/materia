@@ -119,19 +119,21 @@ template<class Layers> LadderResult coarse_ladder(const Layers &source,const Lad
     uint64_t tested=coarse_tested;
     unsigned radius=options.corridor_radius;
     for(unsigned attempt=0;attempt<=options.widenings;++attempt){
-        CorridorLayers<Layers> corridor{source,settings,anchors,centres,radius};
+        CorridorLayers<Layers> corridor{source,settings,anchors,centres,radius,{},{}};
         std::vector<std::vector<double>> fine_costs;
         if(!state_cost.empty())for(unsigned i=0;i<source.size();++i){corridor[i];std::vector<double> prices;
             if(state_cost[i].size()!=source[i].size())throw std::invalid_argument("Fine state-cost candidate mismatch");
             for(auto price:state_cost[i])if(std::isnan(price) || price<0)throw std::invalid_argument("Invalid fine state cost");
-            for(auto index:corridor.mapping[i%2])prices.push_back(state_cost[i][index]);fine_costs.push_back(std::move(prices));}
+            for(auto index:corridor.mapping[i%2])prices.push_back(state_cost[i][index]);
+            fine_costs.push_back(std::move(prices));}
         auto fine_allowed=[&](unsigned layer,unsigned from,unsigned to){
             return !edge_allowed || edge_allowed(layer,corridor.all_mapping[layer-1][from],corridor.all_mapping[layer][to]);
         };
         auto fine=structured_ladder(corridor,settings,fine_costs,fine_allowed);tested+=fine.tested_edges;
         if(fine.failed==UINT32_MAX){for(unsigned i=0;i<fine.route.size();++i)fine.route[i]=corridor.all_mapping[i][fine.route[i]];
             fine.tested_edges=tested;fine.backend=2;return fine;}
-        if(radius>UINT32_MAX/2)break;radius*=2;
+        if(radius>UINT32_MAX/2)break;
+        radius*=2;
     }
     auto complete=structured_ladder(source,settings,state_cost,edge_allowed);complete.tested_edges+=tested;return complete;
 }

@@ -675,7 +675,7 @@ RobotRuntime::RobotRuntime(const rk_robot_runtime_blueprint &blueprint,
             blueprint_.brakes[i].feedback_max_age_ns);
     state_.struct_size = sizeof(state_);
     state_.joint_count = blueprint_.joint_count;
-    state_.safety = endpoint_ ? endpoint_->initial_safety_state() : RK_SAFETY_READY;
+    state_.safety = endpoint_ ? endpoint_->initial_safety_state() : static_cast<rk_safety_state>(RK_SAFETY_READY);
     state_.mode = state_.safety == RK_SAFETY_EMERGENCY_STOP ||
         state_.safety == RK_SAFETY_FAULT ? RK_ROBOT_MODE_FAULT : RK_ROBOT_MODE_IDLE;
 }
@@ -1016,7 +1016,7 @@ rk_result RobotRuntime::submit_plan(const PlanRequest &incoming) {
         const bool device=endpoint_->executes_trajectory_queue();
         if(device && incoming.path_clock.restart_from_held) {
             if(!pending_device_restart_ || pending_device_restart_->source->sequence!=incoming.sequence) {
-                pending_device_restart_.emplace(PendingDeviceRestart{std::make_shared<const PlanRequest>(incoming),{}});
+                pending_device_restart_.emplace(PendingDeviceRestart{std::make_shared<const PlanRequest>(incoming), {}, {}, false});
             }
         } else pending_device_restart_.reset();
         if(pending_device_restart_ && pending_device_restart_->source->plan_id!=incoming.plan_id)
@@ -2632,7 +2632,7 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
     output.timestamp_ns = has_command ? final_timestamp_ns : 0;
     if (lifecycle_command && !controlled_stop && final_kind != RK_COMMAND_HOLD &&
         final_kind != RK_COMMAND_RESUME) {
-        output.kind = final_kind == RK_COMMAND_ABORT ? RK_COMMAND_STOP : final_kind;
+        output.kind = final_kind == RK_COMMAND_ABORT ? static_cast<rk_command_kind>(RK_COMMAND_STOP) : final_kind;
         output.target_count = 0;
     } else if (!trajectory_.empty()) {
         while (trajectory_.size() > 1 &&
@@ -2963,7 +2963,7 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
         output.kind = RK_COMMAND_JOINT_TARGETS;
         output.target_count = 0;
     }
-    if ((servo_enabled || stop_holding && !endpoint_->executes_trajectory_queue()) &&
+    if ((servo_enabled || (stop_holding && !endpoint_->executes_trajectory_queue())) &&
         output.kind == RK_COMMAND_JOINT_TARGETS) {
         for (uint32_t i = 0; i < blueprint_.brake_count; ++i) {
             const auto joint = blueprint_.brakes[i].joint;
@@ -3043,7 +3043,7 @@ rk_result RobotRuntime::apply_pending_commands(uint64_t owner_time_ns) {
     }
     output.sequence = ++endpoint_command_sequence_;
     owner_output_dirty_targets_ = std::max(owner_output_dirty_targets_, output.target_count);
-    const bool device_executes = (device_plan_cycle || stop_holding && endpoint_->executes_trajectory_queue()) &&
+    const bool device_executes = (device_plan_cycle || (stop_holding && endpoint_->executes_trajectory_queue())) &&
         output.kind == RK_COMMAND_JOINT_TARGETS;
     const rk_robot_command *to_apply = &output;
     if (!device_executes && output.kind == RK_COMMAND_JOINT_TARGETS) {
@@ -3601,7 +3601,7 @@ void RobotRuntime::reset_state() noexcept {
     std::memset(&state_, 0, sizeof(state_));
     state_.struct_size = sizeof(state_);
     state_.joint_count = blueprint_.joint_count;
-    state_.safety = endpoint_ ? endpoint_->initial_safety_state() : RK_SAFETY_READY;
+    state_.safety = endpoint_ ? endpoint_->initial_safety_state() : static_cast<rk_safety_state>(RK_SAFETY_READY);
     state_.mode = state_.safety == RK_SAFETY_EMERGENCY_STOP ||
         state_.safety == RK_SAFETY_FAULT ? RK_ROBOT_MODE_FAULT : RK_ROBOT_MODE_IDLE;
     control_.reset();
