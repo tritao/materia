@@ -183,12 +183,7 @@ cross-package-source-roots = [
 # These still disable no-dynamic or no-unsafe-cast. An entry covers every denied rule, so it lets no-untyped by as well.
 lint-disable = [
   "app/haxeon.toml",
-  "app/scripted/haxeon.toml",
-  "app/tests/haxeon.toml",
-  "app/tests/performance/haxeon.toml",
   "manufacturing/machinekit/examples/foam-cutter/haxeon.toml",
-  "manufacturing/machinekit/examples/reference-arms/haxeon.toml",
-  "manufacturing/machinekit/examples/sheet-router/haxeon.toml",
 ]
 missing-root-package = [
   "aec/archkit/ifc/tests/haxeon.toml",
