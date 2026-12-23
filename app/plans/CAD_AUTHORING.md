@@ -46,15 +46,20 @@ must still refer to the intended geometry.
 - [x] Shell and draft one named planar face with live preview and reference repair.
 - [ ] Support sets of opening faces and drafted walls.
 - [x] Sweep along a profile or named edge and loft ordered profiles with smooth or ruled spans.
-- [ ] Review complete part workflows before expanding the tool set. Rebuild a
-  reducer and a bent tube from sketches, change upstream dimensions, break
-  and repair a pick, then save and reopen. Check whether section order,
-  guide alignment and failure recovery are clear in the viewport.
+- [x] [Review the reducer and tube elbow](CAD_WORKFLOW_REVIEW.md) through
+  upstream edits, reference failures, repair, save and reopen.
+- [x] Share typed HXD indexing between root and body features. Extract ordered
+  section editing while retaining the existing preview and transaction.
+- [ ] Highlight the selected guide curve and section origin during a sweep.
 - [ ] Support open multi-edge guides through the existing sketch geometry.
-- [ ] Group feature-specific draft construction and HXD indexing by operation
-  family while keeping one timeline and one preview transaction.
 
 ## 3. Regeneration and repair
+
+First, stage multiple repairs in a trial document. Use the
+[tube elbow](../../cadkit/examples/tube-elbow.part.hxd) as the acceptance case.
+Breaking the shared guide invalidates both sweeps. The user should be able
+to fix both, cancel without changing the saved file, or apply both in a
+single undo step. Keep a failed open recoverable without a valid output mesh.
 
 Apply [topological naming](../../cadkit/plans/TOPOLOGICAL_NAMING.md) as each new
 operation lands. Test upstream edits that split, remove or move a referenced face.

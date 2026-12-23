@@ -153,32 +153,39 @@ import haxeon.ui.widgets.text.TextField;
         if (solid != null) {
           final style = new LayoutStyle();
           style.width = haxeon.ui.LayoutAxis.stretch();
-          if (solid.sections.length > 0) {
-            final first = solid.sections[0];
-            rows.push(new Keyed("section-hint", new Text(first.editable ? "Pick a used section to swap" : "Sections driven by HXD")));
-            final options = [for (item in first.options) new SelectOption<String>(item.value, item.label, item.value)];
-            for (index => section in solid.sections) {
-              rows.push(new Keyed(section.key, new Select<String>(options, section.value, value -> {
-                solid.chooseSection(index, value);
-                queue();
-                app.invalidateView();
-              }, style, enabled && section.editable, section.label)));
+          final sections = solid.sections;
+          if (sections != null) {
+            final loft:app.PartLoftSections = sections;
+            rows.push(new Keyed("section-hint", new Text(loft.editable ? "Pick a used section to swap" : "Sections driven by HXD")));
+            final options = [for (item in loft.options) new SelectOption<String>(item.value, item.label, item.value)];
+            final sectionRow = new LayoutStyle();
+            final sectionStyle = new LayoutStyle();
+            sectionStyle.width = haxeon.ui.LayoutAxis.grow();
+            sectionRow.width = haxeon.ui.LayoutAxis.stretch();
+            sectionRow.childGap = 6;
+            sectionRow.childAlignY = haxeon.ui.LayoutStyle.LayoutAlignmentY.Center;
+            for (index => id in loft.values) {
+              final label = "Section " + (index + 1);
+              rows.push(new Keyed("section-" + index, new Row([
+                new Keyed("order", new Text("" + (index + 1))),
+                new Keyed("profile", new Select<String>(options, id, value -> {
+                  loft.choose(index, value);
+                  queue();
+                }, sectionStyle, enabled && loft.editable, label)),
+                new Keyed("remove", new Button("−", null, () -> {
+                  loft.remove(index);
+                  queue();
+                }, enabled && loft.editable && loft.values.length > 2))
+              ], sectionRow)));
             }
-            rows.push(new Keyed("sections", new Row([
-              new Keyed("more", new Button("Add section", null, () -> {
-                solid.addSection();
-                queue();
-                app.invalidateView();
-              }, enabled && first.editable && solid.sections.length < first.options.length)),
-              new Keyed("less", new Button("Remove last", null, () -> {
-                solid.sections.pop();
-                queue();
-                app.invalidateView();
-              }, enabled && first.editable && solid.sections.length > 2))
-            ], ReferenceEditorApp.actionRowStyle())));
+            rows.push(new Keyed("more", new Button("Add section", null, () -> {
+              loft.add();
+              queue();
+            }, enabled && loft.editable && loft.values.length < loft.options.length)));
           }
-          if (solid.kind == "sweep" && solid.choices.length == 1)
-            rows.push(new Keyed("path", new Text("Path from named edge")));
+          final path = solid.pathLabel;
+          if (path != null) rows.push(new Keyed("path", new Text("Edge on " + path)));
+          if (solid.kind == "sweep") rows.push(new Keyed("alignment", new Text("Place the section on the guide")));
           for (pick in solid.choices) {
             rows.push(new Keyed("label-" + pick.key, new Text(pick.label)));
             final options = [for (item in pick.options) new SelectOption<String>(item.value, item.label, item.value)];

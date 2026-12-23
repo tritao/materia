@@ -65,29 +65,8 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
   public final id:String;
   public final kind:String;
   public final choices:Array<SolidChoice> = [];
-  public final sections:Array<SolidChoice> = [];
-  final originalSections:Array<String> = [];
-
-  public function chooseSection(index:Int, value:String):Void {
-    final current = sections[index];
-    if (!current.editable) return;
-    final other = sections.find(item -> item.value == value);
-    if (other != null) other.value = current.value;
-    current.value = value;
-  }
-
-  public function addSection():Void {
-    if (sections.length == 0 || !sections[0].editable) return;
-    final options = sections[0].options;
-    final unused = options.find(option -> sections.find(item -> item.value == option.value) == null);
-    if (unused != null) appendSection(options, unused.value, true);
-  }
-
-  function appendSection(options:Array<SolidOption>, value:String, editable:Bool):Void {
-    final number = sections.length + 1;
-    sections.push(new SolidChoice("section-" + number, "Section " + number, options, value, editable));
-  }
-
+  public var sections(default, null):Null<PartLoftSections>;
+  public var pathLabel(default, null):Null<String>;
   public final dimensions:Array<SolidDimension> = [];
   final create:Null<String->Result<String,String>>;
 
@@ -118,7 +97,7 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
   }
 
   public function new(session:HxdDocumentSession, steps:Array<HxdTimelineStep>, id:String, kind:String,
-      ?create:String->Result<String,String>, ?preferred:String, ?support:HxdFaceSupport, edgePath:Bool = false) {
+      ?create:String->Result<String,String>, ?preferred:String, ?support:HxdFaceSupport, ?edgeSource:HxdTimelineStep) {
     this.id = id;
     this.kind = kind;
     this.create = create;
@@ -138,7 +117,14 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
     }
     if (kind == "sweep") {
       final sweep:Null<SweepFeature> = cast feature;
-      final named = edgePath || sweep?.pathEdge != null;
+      if (edgeSource != null) pathLabel = edgeSource.label + " #" + edgeSource.id;
+      if (sweep != null && sweep.pathEdge != null) {
+        final guide = sweep.path;
+        final step = steps.find(item -> doc.featureByBlockId(item.id) == guide)
+          ?? throw new Exception("Assign a persistent ID to the guide first");
+        pathLabel = step.label + " #" + step.id;
+      }
+      final named = pathLabel != null;
       if (options.length < (named ? 1 : 2)) throw new Exception("Choose a section and a path");
       final first = options.find(option -> option.value == preferred) ?? options[0];
       choice("profile", "Section", options, sweep == null ? first.value : reference(sweep.profile));
@@ -149,20 +135,8 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
       return;
     }
     if (kind == "loft") {
-      if (options.length < 2) throw new Exception("Choose at least two sections");
       final loft:Null<LoftFeature> = cast feature;
-      final field = block?.field("sections");
-      final editable = field == null || switch field.expression {
-        case Items(values): values.find(item -> !item.match(Text(_))) == null;
-        default: false;
-      };
-      if (loft == null) {
-        for (option in options.slice(0, 2)) appendSection(options, option.value, true);
-      } else for (section in loft.dependencyFeatures()) {
-        final value = reference(section);
-        originalSections.push(value);
-        appendSection(options, value, editable);
-      }
+      sections = new PartLoftSections(doc, id, loft, options, reference);
       final ruled = block?.field("ruled");
       choices.push(new SolidChoice("ruled", "Surface", [{value:"false", label:"Smooth"}, {value:"true", label:"Ruled"}],
         loft?.ruled == true ? "true" : "false", ruled == null || ruled.expression.match(Boolean(_))));
@@ -301,15 +275,10 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
     var next = doc.hxd;
     final fields:Array<String> = [];
     if (kind == "boolean" && choices[0].value == choices[1].value) return Err("Choose distinct target and tool solids");
-    if (kind == "loft") {
-      final values = [for (section in sections) section.value];
-      if (values.length < 2) return Err("Choose at least two sections");
-      if (values.join(",") != originalSections.join(",")) {
-        if (!sections[0].editable) return Err("Edit the driving expression in HXD");
-        final literal = "[" + [for (value in values) Json.print(Text(value))].join(", ") + "]";
-        if (insert == null) next = try next.setField(id, "sections", literal);
-        else fields.push("sections = " + literal);
-      }
+    final literal = sections?.change();
+    if (literal != null) {
+      if (insert == null) next = try next.setField(id, "sections", literal);
+      else fields.push("sections = " + literal);
     }
     for (pick in choices) {
       if (insert == null && pick.value == pick.original) continue;

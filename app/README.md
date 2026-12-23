@@ -198,8 +198,8 @@ solid. Edit sketches with the usual sketch tools.
 
 For a **Loft**, choose two or more earlier profiles in traversal order.
 Use **Add section** to append an unused profile. Selecting an existing section
-swaps its position with the current one. To remove an intermediate section,
-swap it to the end and choose **Remove last**. **Smooth** interpolates the
+swaps its position with the current one. Use **−** beside any section to
+remove it. At least two sections must remain. **Smooth** interpolates the
 sections and **Ruled** connects adjacent profiles with straight spans.
 Try the [three-section reducer](../cadkit/examples/transition.part.hxd).
 
@@ -209,6 +209,14 @@ Choose a section and a different closed guide profile, as in the
 straight or circular edge instead, select that edge on the current solid
 and choose **Sweep edge**. The resulting solid follows changes to the guide.
 The sweep does not automatically join the supporting solid.
+
+The [tube elbow](../cadkit/examples/tube-elbow.part.hxd) uses two sweeps
+along the same quarter-circle edge. A Boolean cut removes the bore.
+Change **Bend radius** to move both profiles and the guide together.
+**Wall** changes the bore while keeping the outside diameter fixed.
+The two sweep features retain separate references to the same edge.
+If both references break, the desktop editor cannot yet repair them
+together. Keep the last valid file and correct both references in HXD.
 
 For extrusions, type a depth in the hierarchy. Bare numbers use the part's
 length unit. **Reverse direction** is available for one-sided standalone

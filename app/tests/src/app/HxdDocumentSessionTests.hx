@@ -993,10 +993,11 @@ part "Mini Block" #c001 {
     final part = open(path);
     check(part.beginSolid("loft"), "start loft");
     final loft = part.featureDraft?.solid ?? throw new Exception("Missing loft");
-    loft.addSection();
-    loft.chooseSection(0, "a3");
-    check(loft.sections[2].value == "a1", "swap existing sections");
-    loft.chooseSection(0, "a1");
+    final sections = loft.sections ?? throw new Exception("Missing sections");
+    sections.add();
+    sections.choose(0, "a3");
+    check(sections.values[2] == "a1", "swap existing sections");
+    sections.choose(0, "a1");
     loft.choices[0].value = "true";
     check(part.previewFeature() && part.applyFeature().unwrap(), "apply loft " + part.sketchMessage);
     final expected = Math.PI / 3 * (14 * (625 + 525 + 441) + 36 * (441 + 252 + 144));
@@ -1006,10 +1007,13 @@ part "Mini Block" #c001 {
     final saved = open(path);
     check(saved.beginFeature(4), "edit saved loft");
     final edit = saved.featureDraft?.solid ?? throw new Exception("Missing saved loft");
-    edit.sections.pop();
+    edit.sections?.remove(2);
     check(saved.previewFeature() && saved.applyFeature().unwrap(), "remove last section");
     near(volume(saved), Math.PI / 3 * 14 * 1591, "shortened reducer");
     check(session.document.undo(), "restore reducer");
+    check(saved.edit("a3", "z", Units.lengthMm(60), saved.revision).unwrap(), "lengthen reducer");
+    session.save();
+    near(volume(open(path)), expected + Math.PI / 3 * 10 * 837, "reopen lengthened reducer");
     final ring = open(root + "/cadkit/examples/swept-ring.part.hxd");
     check(ring.beginFeature(2), "edit ring");
     final sweep = ring.featureDraft?.solid ?? throw new Exception("Missing sweep");
@@ -1032,6 +1036,56 @@ part "Mini Block" #c001 {
     near(volume(reopened), 40 * Math.PI, "edge sweep reopened");
     check(reopened.edit("b1", "z", Units.lengthMm(14), reopened.revision).unwrap(), "lengthen path");
     near(volume(reopened), 56 * Math.PI, "named path rebuild");
+  }
+
+  static function tubeElbow(root:String):Void {
+    final path = std.process.Environment.temporaryDirectory().join("elbow-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final source = Files.readText(root + "/cadkit/examples/tube-elbow.part.hxd").unwrap();
+    // Simulate losing the same named arc in both operations. A partial fix must not load as a valid elbow.
+    var trial = source.replace("hxd-b1:side", "hxd-dead:side");
+    check(cadkit.parametric.DocumentHxd.parse(trial).isErr(), "missing elbow guide");
+    for (id in ["b2", "b3"]) {
+      final repair = cadkit.parametric.HxdReferenceRepair.open(trial, id, id).unwrap();
+      defer repair.close();
+      final guide = repair.support.result();
+      var index = -1;
+      for (i in 0...guide.subshapeCount(CadKit.ShapeKind.Edge)) {
+        final edge = guide.subshape(CadKit.ShapeKind.Edge, i);
+        defer edge.close();
+        if (edge.curveKind() == CadKit.CurveKind.Circle && source.contains(edge.elementName(CadKit.ShapeKind.Edge, 0))) index = i;
+      }
+      check(index >= 0, "locate guide on rebuilt support");
+      trial = repair.replace(index).unwrap();
+      if (id == "b2") check(cadkit.parametric.DocumentHxd.parse(trial).isErr(), "still missing bore guide");
+    }
+    check(trial == source, "repair restores only the two lost references");
+    Files.writeText(path, trial).unwrap();
+    defer Files.delete(path).unwrap();
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    function open():HxdPartProject {
+      session.open(path);
+      return session.scene.part ?? throw new Exception("Missing elbow");
+    }
+    function verify(part:HxdPartProject, radius:Float, wall:Float):Void {
+      final doc = part.current.partDocument ?? throw new Exception("Missing tube");
+      final bore = 6 - wall;
+      near(doc.result().volume(), Math.PI * (36 - bore * bore) * Math.PI * radius / 2, "hollow quarter bend");
+    }
+    final part = open();
+    verify(part, 30, 1);
+    check(part.beginFeature(4) && part.featureDraft?.solid?.pathLabel == "Bend guide #b1", "identify named edge producer");
+    part.cancelFeature();
+    check(part.edit("a3", "width", Units.lengthMm(2), part.revision).isErr(), "protect bore expression");
+    check(part.edit("c1", "value", Units.lengthMm(40), part.revision).unwrap(), "change bend radius");
+    verify(part, 40, 1);
+    check(part.edit("c3", "value", Units.lengthMm(2), part.revision).unwrap(), "change wall");
+    verify(part, 40, 2);
+    check(session.document.undo(), "undo wall");
+    verify(part, 40, 1);
+    check(session.document.redo(), "redo wall");
+    session.save();
+    verify(open(), 40, 2);
   }
 
   static function solidPatterns(root:String):Void {
@@ -2653,6 +2707,7 @@ part "Mini Block" #c001 {
     edgeSets();
     solidFeatures(root);
     profileOperations(root);
+    tubeElbow(root);
     solidPatterns(root);
     faceFinishes();
     holeFeatures();

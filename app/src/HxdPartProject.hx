@@ -619,11 +619,12 @@ class HxdPartProject implements std.Observable {
       final preferred = focusedStep?.id ?? (kind == "revolve" ? activeSketch?.id : null);
       var attachment = "";
       var support:Null<HxdFaceSupport> = null;
-      final edgePath = kind == "sweep" && hasSweepEdge();
-      if (edgePath) {
+      var edgeSource:Null<HxdTimelineStep> = null;
+      if (kind == "sweep" && hasSweepEdge()) {
         final output = doc.document.outputFeature();
         final source = timeline.find(step -> doc.featureByBlockId(step.id) == output)
           ?? throw new Exception("Assign a persistent ID to the path solid first");
+        edgeSource = source;
         final shape = doc.result();
         final edge = shape.subshape(CadKit.ShapeKind.Edge, scene.partEdgeIndices[0]);
         defer edge.close();
@@ -636,7 +637,7 @@ class HxdPartProject implements std.Observable {
         attachment = 'source = "${source.id}" ${support.fields()} ';
       }
       final input = new PartSolidDraft(current, timeline, id, kind, fields ->
-        appendOutput(doc, id, '$kind "$label $number" #$id { $attachment$fields }'), preferred, support, edgePath);
+        appendOutput(doc, id, '$kind "$label $number" #$id { $attachment$fields }'), preferred, support, edgeSource);
       focusStep(-1);
       featureDraft = new PartFeatureDraft(input);
       previewFeature();
