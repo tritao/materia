@@ -1,0 +1,559 @@
+{
+ "kit": "materialkit",
+ "packages": [
+  {
+   "name": "materialkit",
+   "types": [
+    {
+     "name": "MaterialDef",
+     "kind": "typedef",
+     "file": "materialkit/src/materialkit/MaterialDef.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "machining",
+       "kind": "var",
+       "signature": ":Null<MaterialMachining>",
+       "optional": true
+      },
+      {
+       "name": "mechanical",
+       "kind": "var",
+       "signature": ":Null<MaterialMechanical>",
+       "optional": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "physical",
+       "kind": "var",
+       "signature": ":MaterialPhysical"
+      },
+      {
+       "name": "routerCutting",
+       "kind": "var",
+       "signature": ":Null<MaterialRouterCutting>",
+       "optional": true
+      },
+      {
+       "name": "sheet",
+       "kind": "var",
+       "signature": ":Null<MaterialSheet>",
+       "optional": true
+      },
+      {
+       "name": "visual",
+       "kind": "var",
+       "signature": ":MaterialVisual"
+      }
+     ],
+     "doc": "Visual and bulk properties; density is kg/m3, mechanical properties are MPa."
+    },
+    {
+     "name": "MaterialKFactorRow",
+     "kind": "typedef",
+     "file": "materialkit/src/materialkit/MaterialDef.hx",
+     "fields": [
+      {
+       "name": "k",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "ratio",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "ANSI K factor at one nonnegative inner-radius/thickness ratio."
+    },
+    {
+     "name": "MaterialLibrary",
+     "kind": "class",
+     "file": "materialkit/src/materialkit/MaterialLibrary.hx",
+     "doc": "Built-in material definitions shared by generators, the BOM, and the editor.\n\nVisuals are metallic-roughness PBR, as SceneKit and glTF read them: `baseColor` is sRGB. A bare metal has\nmetallic 1 and its base colour is its reflectance at normal incidence (steel about 0.56 linear, sRGB 0.78;\naluminium about 0.91 linear), so metal reads as metal under the viewport look's studio room. Coatings that\nhide the metal (black oxide, paint) are dark or dielectric instead.",
+     "fields": [
+      {
+       "name": "all",
+       "kind": "method",
+       "signature": "():Array<MaterialDef>",
+       "static": true,
+       "doc": "Friction values are assumed handbook figures for dry contact against steel (steel and aluminium 0.6, cast\niron 0.4, copper alloys and plastics 0.35, wood 0.45, polyurethane 0.8, rubber 1.0), not measured lots."
+      },
+      {
+       "name": "sheetMaterials",
+       "kind": "method",
+       "signature": "():Array<MaterialDef>",
+       "static": true
+      },
+      {
+       "name": "get",
+       "kind": "method",
+       "signature": "(id:String):Null<MaterialDef>",
+       "static": true
+      },
+      {
+       "name": "require",
+       "kind": "method",
+       "signature": "(id:String):MaterialDef",
+       "static": true
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(id:String, custom:Null<Array<MaterialDef>>):MaterialDef",
+       "static": true,
+       "doc": "A project's own material, or else a built-in one."
+      },
+      {
+       "name": "frictionOf",
+       "kind": "method",
+       "signature": "(item:MaterialDef):Float",
+       "static": true,
+       "doc": "Dry static friction coefficient against steel, defaulting to 0.5 when unset on legacy custom materials."
+      },
+      {
+       "name": "isInsulator",
+       "kind": "method",
+       "signature": "(item:MaterialDef):Bool",
+       "static": true,
+       "doc": "Whether the material is declared electrically insulating; unspecified materials count as conducting."
+      },
+      {
+       "name": "specs",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "static": true
+      },
+      {
+       "name": "validateCustom",
+       "kind": "method",
+       "signature": "(items:Array<MaterialDef>):Void",
+       "static": true
+      },
+      {
+       "name": "validateMachiningProperties",
+       "kind": "method",
+       "signature": "(item:MaterialDef):Void",
+       "static": true,
+       "doc": "Validate optional cutting data without assigning defaults."
+      },
+      {
+       "name": "validateSheetProperties",
+       "kind": "method",
+       "signature": "(item:MaterialDef):Void",
+       "static": true,
+       "doc": "Validate optional structural and development data without assigning defaults."
+      },
+      {
+       "name": "fromSpec",
+       "kind": "method",
+       "signature": "(spec:Null<String>):String",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "MaterialMachining",
+     "kind": "typedef",
+     "file": "materialkit/src/materialkit/MaterialDef.hx",
+     "fields": [
+      {
+       "name": "specificCuttingForce",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Cutting data for machining the material."
+    },
+    {
+     "name": "MaterialMechanical",
+     "kind": "typedef",
+     "file": "materialkit/src/materialkit/MaterialDef.hx",
+     "fields": [
+      {
+       "name": "uts",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "yield",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "youngs",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Strengths and elastic modulus in MPa. Optional for nonstructural materials."
+    },
+    {
+     "name": "MaterialOrigin",
+     "kind": "abstract",
+     "file": "materialkit/src/materialkit/MaterialRef.hx",
+     "underlying": "String",
+     "fields": [
+      {
+       "name": "Project",
+       "kind": "var",
+       "signature": ":MaterialOrigin",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Catalog",
+       "kind": "var",
+       "signature": ":MaterialOrigin",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
+     "name": "MaterialPhysical",
+     "kind": "typedef",
+     "file": "materialkit/src/materialkit/MaterialDef.hx",
+     "fields": [
+      {
+       "name": "conductive",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "optional": true
+      },
+      {
+       "name": "dampingLossFactor",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
+       "name": "density",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "friction",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
+       "name": "propertiesAssumed",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "optional": true
+      },
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "thermalConductivityWPerMK",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
+       "name": "thermalExpansionPerK",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
+       "name": "youngsModulusPa",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
+      }
+     ]
+    },
+    {
+     "name": "MaterialProperties",
+     "kind": "class",
+     "file": "materialkit/src/materialkit/MaterialProperties.hx",
+     "doc": "Unit and color conversions at the boundary of the portable material record.",
+     "fields": [
+      {
+       "name": "massKg",
+       "kind": "method",
+       "signature": "(item:MaterialDef, volumeMm3:Float):Float",
+       "static": true
+      },
+      {
+       "name": "rgb",
+       "kind": "method",
+       "signature": "(item:MaterialDef):Int",
+       "static": true
+      },
+      {
+       "name": "basic",
+       "kind": "method",
+       "signature": "(id:String, name:String, rgb:Int, density:Float):Result<MaterialDef, String>",
+       "static": true,
+       "doc": "A local material with only a measured density and a display color.\nNo mechanical grade or process data is inferred from its name."
+      }
+     ]
+    },
+    {
+     "name": "MaterialRef",
+     "kind": "class",
+     "file": "materialkit/src/materialkit/MaterialRef.hx",
+     "doc": "Identity belongs to the reference, separate from portable material properties.",
+     "fields": [
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":MaterialOrigin",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "key",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(value:String, local:Bool):MaterialRef",
+       "static": true,
+       "doc": "Unqualified legacy references resolve locally first."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(origin:MaterialOrigin, id:String)",
+       "doc": "Identity belongs to the reference, separate from portable material properties."
+      }
+     ]
+    },
+    {
+     "name": "MaterialRouterChipLoad",
+     "kind": "typedef",
+     "file": "materialkit/src/materialkit/MaterialDef.hx",
+     "fields": [
+      {
+       "name": "maxChipMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxDiameterMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minChipMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minDiameterMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "nominalChipMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "MaterialRouterCutting",
+     "kind": "typedef",
+     "file": "materialkit/src/materialkit/MaterialDef.hx",
+     "fields": [
+      {
+       "name": "assumed",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "chipLoads",
+       "kind": "var",
+       "signature": ":Array<MaterialRouterChipLoad>"
+      },
+      {
+       "name": "specificEnergyJPerMm3",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Assumed router ranges for stated diameter bands, not supplier recommendations."
+    },
+    {
+     "name": "MaterialSheet",
+     "kind": "typedef",
+     "file": "materialkit/src/materialkit/MaterialDef.hx",
+     "fields": [
+      {
+       "name": "defaultRadiusRatio",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "grain",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "kFactorTable",
+       "kind": "var",
+       "signature": ":Array<MaterialKFactorRow>"
+      },
+      {
+       "name": "minRadiusRatio",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Sheet development defaults; grain indicates that the authored rolling direction matters."
+    },
+    {
+     "name": "MaterialVisual",
+     "kind": "typedef",
+     "file": "materialkit/src/materialkit/MaterialDef.hx",
+     "fields": [
+      {
+       "name": "alpha",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "optional": true
+      },
+      {
+       "name": "baseColor",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "emissive",
+       "kind": "var",
+       "signature": ":Null<Array<Float>>",
+       "optional": true
+      },
+      {
+       "name": "metallic",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "roughness",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "materialkit.sheetmetal",
+   "types": [
+    {
+     "name": "KFactorTable",
+     "kind": "class",
+     "file": "materialkit/src/materialkit/sheetmetal/KFactorTable.hx",
+     "doc": "Published or calibrated neutral-axis positions. Values are stored in the ANSI convention.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(ratios:Array<Float>, factors:Array<Float>, din:Bool = false)"
+      },
+      {
+       "name": "at",
+       "kind": "method",
+       "signature": "(ratio:Float):Float"
+      },
+      {
+       "name": "rows",
+       "kind": "method",
+       "signature": "():Array<MaterialKFactorRow>",
+       "doc": "Canonical ANSI rows for saved stock specifications; callers cannot mutate the table."
+      }
+     ]
+    },
+    {
+     "name": "SheetDiagnosis",
+     "kind": "class",
+     "file": "materialkit/src/materialkit/sheetmetal/SheetDiagnosis.hx",
+     "extends": [
+      "Exception"
+     ],
+     "doc": "A sheet failure names the rule and the geometry that failed it.",
+     "fields": [
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "elements",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(code:String, message:String, ?elements:Array<String>)"
+      },
+      {
+       "name": "toString",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The message."
+      }
+     ]
+    },
+    {
+     "name": "SheetMechanical",
+     "kind": "class",
+     "file": "materialkit/src/materialkit/sheetmetal/SheetMechanical.hx",
+     "doc": "Validated sheet strengths and elastic modulus, in MPa.",
+     "fields": [
+      {
+       "name": "uts",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "yield",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "youngs",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(uts:Float, yield:Float, youngs:Float)"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

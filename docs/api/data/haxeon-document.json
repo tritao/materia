@@ -83,6 +83,18 @@
        "signature": "(id:String):Null<Block>"
       },
       {
+       "name": "swapSiblings",
+       "kind": "method",
+       "signature": "(first:Block, second:Block):Result<Document, Problem>",
+       "doc": "Exchange two sibling subtrees. Contiguous leading and trailing // comments travel with them."
+      },
+      {
+       "name": "reorderSiblings",
+       "kind": "method",
+       "signature": "(order:Array<Block>):Result<Document, Problem>",
+       "doc": "Fill the selected siblings' source slots in the given order, leaving other nodes in place."
+      },
+      {
        "name": "format",
        "kind": "method",
        "signature": "():Result<Document, Problem>",

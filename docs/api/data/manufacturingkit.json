@@ -519,7 +519,7 @@
       {
        "name": "records",
        "kind": "method",
-       "signature": "(features:Array<CastingFeature>):Array<Dynamic>",
+       "signature": "(features:Array<CastingFeature>):Array<JsonValue>",
        "static": true
       },
       {
@@ -543,7 +543,7 @@
       {
        "name": "snapshot",
        "kind": "method",
-       "signature": "(raw:Dynamic):Array<CastingFeature>",
+       "signature": "(raw:JsonValue):Array<CastingFeature>",
        "static": true
       },
       {
@@ -697,13 +697,13 @@
       {
        "name": "snapshot",
        "kind": "method",
-       "signature": "(raw:Dynamic):CastingGeometrySolid",
+       "signature": "(raw:JsonValue):CastingGeometrySolid",
        "static": true
       },
       {
        "name": "record",
        "kind": "method",
-       "signature": "(value:CastingGeometrySolid):Dynamic",
+       "signature": "(value:CastingGeometrySolid):JsonValue",
        "static": true
       },
       {
@@ -790,7 +790,7 @@
       {
        "name": "record",
        "kind": "method",
-       "signature": "(input:CastingInput):Dynamic",
+       "signature": "(input:CastingInput):JsonValue",
        "static": true
       },
       {
@@ -808,19 +808,19 @@
       {
        "name": "textRecord",
        "kind": "method",
-       "signature": "(input:CastingTextInput):Dynamic",
+       "signature": "(input:CastingTextInput):JsonValue",
        "static": true
       },
       {
        "name": "number",
        "kind": "method",
-       "signature": "(raw:Dynamic):CastingInput",
+       "signature": "(raw:JsonValue):CastingInput",
        "static": true
       },
       {
        "name": "text",
        "kind": "method",
-       "signature": "(raw:Dynamic):CastingTextInput",
+       "signature": "(raw:JsonValue):CastingTextInput",
        "static": true
       }
      ]
@@ -871,7 +871,7 @@
       {
        "name": "snapshot",
        "kind": "method",
-       "signature": "(raw:Dynamic):CastingInterfaceContext",
+       "signature": "(raw:JsonValue):CastingInterfaceContext",
        "static": true
       },
       {
@@ -883,7 +883,7 @@
       {
        "name": "record",
        "kind": "method",
-       "signature": "(context:CastingInterfaceContext):Dynamic",
+       "signature": "(context:CastingInterfaceContext):JsonValue",
        "static": true
       },
       {
@@ -895,7 +895,7 @@
       {
        "name": "sourceRecord",
        "kind": "method",
-       "signature": "(source:InterfaceContextSource):Dynamic",
+       "signature": "(source:InterfaceContextSource):JsonValue",
        "static": true
       }
      ]
@@ -931,13 +931,13 @@
       {
        "name": "records",
        "kind": "method",
-       "signature": "(points:Array<CastingLiftingPoint>):Array<Dynamic>",
+       "signature": "(points:Array<CastingLiftingPoint>):Array<CastingLiftingPoint>",
        "static": true
       },
       {
        "name": "snapshot",
        "kind": "method",
-       "signature": "(raw:Dynamic):Array<CastingLiftingPoint>",
+       "signature": "(raw:JsonValue):Array<CastingLiftingPoint>",
        "static": true
       },
       {
@@ -1135,7 +1135,7 @@
       {
        "name": "snapshot",
        "kind": "method",
-       "signature": "(raw:Dynamic):Array<CastingSegment>",
+       "signature": "(raw:JsonValue):Array<CastingSegment>",
        "static": true
       }
      ]
@@ -1354,13 +1354,6 @@
        "doc": "Require a `JsonValue` to be an object."
       },
       {
-       "name": "boundaryObject",
-       "kind": "method",
-       "signature": "(raw:Dynamic, label:String = \"casting record\"):JsonObject",
-       "static": true,
-       "doc": "Convert an arbitrary record value at a codec boundary into a `JsonObject`."
-      },
-      {
        "name": "jsonField",
        "kind": "method",
        "signature": "(obj:JsonObject, name:String):Null<JsonValue>",
@@ -1375,11 +1368,32 @@
        "doc": "A required finite number field of a `JsonObject`."
       },
       {
+       "name": "jsonOptionalNumber",
+       "kind": "method",
+       "signature": "(obj:JsonObject, name:String):Null<Float>",
+       "static": true,
+       "doc": "An optional finite number field of a `JsonObject`."
+      },
+      {
+       "name": "jsonInteger",
+       "kind": "method",
+       "signature": "(obj:JsonObject, name:String):Int",
+       "static": true,
+       "doc": "A required integer field of a `JsonObject`."
+      },
+      {
        "name": "jsonString",
        "kind": "method",
        "signature": "(obj:JsonObject, name:String):String",
        "static": true,
        "doc": "A required string field of a `JsonObject`."
+      },
+      {
+       "name": "jsonOptionalString",
+       "kind": "method",
+       "signature": "(obj:JsonObject, name:String):Null<String>",
+       "static": true,
+       "doc": "An optional string field of a `JsonObject`."
       },
       {
        "name": "jsonArray",
@@ -1396,11 +1410,60 @@
        "doc": "A required boolean field of a `JsonObject`."
       },
       {
+       "name": "jsonOptionalBool",
+       "kind": "method",
+       "signature": "(obj:JsonObject, name:String):Null<Bool>",
+       "static": true,
+       "doc": "An optional boolean field of a `JsonObject`."
+      },
+      {
+       "name": "requireArray",
+       "kind": "method",
+       "signature": "(value:JsonValue, label:String = \"casting record\"):Array<JsonValue>",
+       "static": true,
+       "doc": "Require a `JsonValue` to be an array."
+      },
+      {
+       "name": "jsonFields",
+       "kind": "method",
+       "signature": "(obj:JsonObject, names:Array<String>):Void",
+       "static": true,
+       "doc": "Require exact field names on a `JsonObject`."
+      },
+      {
+       "name": "jsonIdentifiers",
+       "kind": "method",
+       "signature": "(obj:JsonObject, name:String, maximum:Int = 512):Array<String>",
+       "static": true,
+       "doc": "Require a sorted bounded list of unique casting identifier strings."
+      },
+      {
+       "name": "jsonWithField",
+       "kind": "method",
+       "signature": "(obj:JsonObject, name:String, value:JsonValue):JsonValue",
+       "static": true,
+       "doc": "Return a copy of `obj` with field `name` set to `value`."
+      },
+      {
+       "name": "jsonWithoutField",
+       "kind": "method",
+       "signature": "(obj:JsonObject, name:String):JsonValue",
+       "static": true,
+       "doc": "Return a copy of `obj` without field `name`."
+      },
+      {
        "name": "jsonFrame",
        "kind": "method",
-       "signature": "(raw:JsonValue):AssemblyFrame",
+       "signature": "(raw:Null<JsonValue>):AssemblyFrame",
        "static": true,
        "doc": "Validate and decode a frame from a `JsonValue`."
+      },
+      {
+       "name": "requireFieldObject",
+       "kind": "method",
+       "signature": "(obj:JsonObject, name:String, label:String = \"casting record\"):JsonObject",
+       "static": true,
+       "doc": "Validate and return a required `JsonValue` field as a `JsonObject`."
       },
       {
        "name": "fromJson",
@@ -1419,30 +1482,6 @@
        "name": "asList",
        "kind": "method",
        "signature": "(raw:Dynamic):Null<Array<Dynamic>>",
-       "static": true
-      },
-      {
-       "name": "asString",
-       "kind": "method",
-       "signature": "(raw:Dynamic):Null<String>",
-       "static": true
-      },
-      {
-       "name": "asNumber",
-       "kind": "method",
-       "signature": "(raw:Dynamic):Null<Float>",
-       "static": true
-      },
-      {
-       "name": "asBool",
-       "kind": "method",
-       "signature": "(raw:Dynamic):Null<Bool>",
-       "static": true
-      },
-      {
-       "name": "isObject",
-       "kind": "method",
-       "signature": "(raw:Dynamic):Bool",
        "static": true
       },
       {
@@ -1495,18 +1534,6 @@
        "static": true
       },
       {
-       "name": "integer",
-       "kind": "method",
-       "signature": "(raw:Dynamic, name:String):Int",
-       "static": true
-      },
-      {
-       "name": "bool",
-       "kind": "method",
-       "signature": "(raw:Dynamic, name:String):Bool",
-       "static": true
-      },
-      {
        "name": "optionalBool",
        "kind": "method",
        "signature": "(raw:Dynamic, name:String):Null<Bool>",
@@ -1519,21 +1546,9 @@
        "static": true
       },
       {
-       "name": "optionalString",
-       "kind": "method",
-       "signature": "(raw:Dynamic, name:String):Null<String>",
-       "static": true
-      },
-      {
        "name": "array",
        "kind": "method",
        "signature": "(raw:Dynamic, name:String):Array<Dynamic>",
-       "static": true
-      },
-      {
-       "name": "identifiers",
-       "kind": "method",
-       "signature": "(row:Dynamic, field:String, maximum:Int = 512):Array<String>",
        "static": true
       },
       {
@@ -1612,7 +1627,7 @@
       {
        "name": "snapshot",
        "kind": "method",
-       "signature": "(raw:Dynamic):CastingRegion",
+       "signature": "(raw:JsonValue):CastingRegion",
        "static": true
       },
       {
@@ -1624,7 +1639,7 @@
       {
        "name": "record",
        "kind": "method",
-       "signature": "(region:CastingRegion):Dynamic",
+       "signature": "(region:CastingRegion):JsonValue",
        "static": true
       }
      ]
@@ -1778,13 +1793,13 @@
       {
        "name": "snapshot",
        "kind": "method",
-       "signature": "(raw:Dynamic):CastingSolid",
+       "signature": "(raw:JsonValue):CastingSolid",
        "static": true
       },
       {
        "name": "record",
        "kind": "method",
-       "signature": "(body:CastingSolid):Dynamic",
+       "signature": "(body:CastingSolid):JsonValue",
        "static": true
       },
       {
@@ -1935,13 +1950,13 @@
       {
        "name": "snapshot",
        "kind": "method",
-       "signature": "(raw:Dynamic):Array<EmbeddedInsertAnchors>",
+       "signature": "(raw:JsonValue):Array<EmbeddedInsertAnchors>",
        "static": true
       },
       {
        "name": "records",
        "kind": "method",
-       "signature": "(rows:Array<EmbeddedInsertAnchors>):Array<Dynamic>",
+       "signature": "(rows:Array<EmbeddedInsertAnchors>):Array<JsonValue>",
        "static": true
       }
      ]
@@ -2354,13 +2369,13 @@
       {
        "name": "snapshot",
        "kind": "method",
-       "signature": "(raw:Dynamic):FoundationDatumScheme",
+       "signature": "(raw:JsonValue):FoundationDatumScheme",
        "static": true
       },
       {
        "name": "record",
        "kind": "method",
-       "signature": "(scheme:FoundationDatumScheme):Dynamic",
+       "signature": "(scheme:FoundationDatumScheme):JsonValue",
        "static": true
       },
       {
@@ -2392,7 +2407,7 @@
       {
        "name": "referenceRecord",
        "kind": "method",
-       "signature": "(reference:DatumReference):Dynamic",
+       "signature": "(reference:DatumReference):JsonValue",
        "static": true
       }
      ]
@@ -2773,7 +2788,7 @@
       {
        "name": "snapshot",
        "kind": "method",
-       "signature": "(raw:Dynamic):FoundationJointSources",
+       "signature": "(raw:JsonValue):FoundationJointSources",
        "static": true
       },
       {
@@ -2785,13 +2800,13 @@
       {
        "name": "record",
        "kind": "method",
-       "signature": "(source:FoundationJointSources):Dynamic",
+       "signature": "(source:FoundationJointSources):JsonValue",
        "static": true
       },
       {
        "name": "occurrences",
        "kind": "method",
-       "signature": "(raw:Dynamic):Array<FoundationJointOccurrence>",
+       "signature": "(raw:JsonValue):Array<FoundationJointOccurrence>",
        "static": true
       }
      ]
@@ -2826,7 +2841,7 @@
       {
        "name": "snapshot",
        "kind": "method",
-       "signature": "(raw:Dynamic):FoundationJoint",
+       "signature": "(raw:JsonValue):FoundationJoint",
        "static": true
       },
       {
@@ -2931,13 +2946,13 @@
       {
        "name": "snapshot",
        "kind": "method",
-       "signature": "(raw:Dynamic):HoleClearanceBudget",
+       "signature": "(raw:JsonValue):HoleClearanceBudget",
        "static": true
       },
       {
        "name": "record",
        "kind": "method",
-       "signature": "(value:HoleClearanceBudget):Dynamic",
+       "signature": "(value:HoleClearanceBudget):JsonValue",
        "static": true
       },
       {
@@ -3507,19 +3522,19 @@
       {
        "name": "snapshot",
        "kind": "method",
-       "signature": "(raw:Dynamic):InsertAnchorage",
+       "signature": "(raw:JsonValue):InsertAnchorage",
        "static": true
       },
       {
        "name": "record",
        "kind": "method",
-       "signature": "(value:InsertAnchorage):Dynamic",
+       "signature": "(value:InsertAnchorage):JsonValue",
        "static": true
       },
       {
        "name": "lockingRecord",
        "kind": "method",
-       "signature": "(value:InsertAnchorLock):Dynamic",
+       "signature": "(value:InsertAnchorLock):JsonValue",
        "static": true
       },
       {
@@ -3693,13 +3708,13 @@
       {
        "name": "snapshot",
        "kind": "method",
-       "signature": "(raw:Dynamic):InsertBody",
+       "signature": "(raw:JsonValue):InsertBody",
        "static": true
       },
       {
        "name": "record",
        "kind": "method",
-       "signature": "(body:InsertBody):Dynamic",
+       "signature": "(body:InsertBody):JsonValue",
        "static": true
       },
       {
@@ -4103,7 +4118,7 @@
       {
        "name": "snapshot",
        "kind": "method",
-       "signature": "(raw:Dynamic):Array<InsertHole>",
+       "signature": "(raw:JsonValue):Array<InsertHole>",
        "static": true
       }
      ]
@@ -4301,13 +4316,13 @@
       {
        "name": "snapshot",
        "kind": "method",
-       "signature": "(raw:Dynamic):InsertManufacturing",
+       "signature": "(raw:JsonValue):InsertManufacturing",
        "static": true
       },
       {
        "name": "record",
        "kind": "method",
-       "signature": "(plan:InsertManufacturing):Dynamic",
+       "signature": "(plan:InsertManufacturing):JsonValue",
        "static": true
       },
       {
@@ -4319,13 +4334,13 @@
       {
        "name": "blankRecord",
        "kind": "method",
-       "signature": "(blank:InsertBlank):Dynamic",
+       "signature": "(blank:InsertBlank):JsonValue",
        "static": true
       },
       {
        "name": "inspectionRecord",
        "kind": "method",
-       "signature": "(inspection:InsertInspection):Dynamic",
+       "signature": "(inspection:InsertInspection):JsonValue",
        "static": true
       },
       {
@@ -4436,7 +4451,7 @@
       {
        "name": "snapshot",
        "kind": "method",
-       "signature": "(raw:Dynamic):InsertMaterialSpec",
+       "signature": "(raw:JsonValue):InsertMaterialSpec",
        "static": true
       }
      ]
@@ -4497,7 +4512,7 @@
       {
        "name": "records",
        "kind": "method",
-       "signature": "(rows:Array<InsertMountHoleRequirement>):Array<Dynamic>",
+       "signature": "(rows:Array<InsertMountHoleRequirement>):Array<JsonValue>",
        "static": true
       },
       {
@@ -4510,7 +4525,8 @@
        "name": "snapshot",
        "kind": "method",
        "signature": "(raw:Dynamic):Array<InsertMountHoleRequirement>",
-       "static": true
+       "static": true,
+       "doc": "Polymorphic boundary retained for Wave 34C `LinearMountSteel.hx` (`DocumentCodec.parseJson`)."
       },
       {
        "name": "references",
@@ -4559,13 +4575,13 @@
       {
        "name": "snapshot",
        "kind": "method",
-       "signature": "(raw:Dynamic, body:InsertBody, holes:Array<InsertHole>):InsertOrigin",
+       "signature": "(raw:Null<JsonValue>, body:InsertBody, holes:Array<InsertHole>):InsertOrigin",
        "static": true
       },
       {
        "name": "record",
        "kind": "method",
-       "signature": "(origin:InsertOrigin):Dynamic",
+       "signature": "(origin:InsertOrigin):JsonValue",
        "static": true
       }
      ]
@@ -4724,13 +4740,13 @@
       {
        "name": "snapshot",
        "kind": "method",
-       "signature": "(raw:Dynamic):InsertSpec",
+       "signature": "(raw:JsonValue):InsertSpec",
        "static": true
       },
       {
        "name": "record",
        "kind": "method",
-       "signature": "(spec:InsertSpec):Dynamic",
+       "signature": "(spec:InsertSpec):JsonValue",
        "static": true
       }
      ]
@@ -4853,7 +4869,7 @@
       {
        "name": "snapshot",
        "kind": "method",
-       "signature": "(t:Dynamic):InsertThread",
+       "signature": "(t:JsonValue):InsertThread",
        "static": true
       }
      ]
@@ -5152,13 +5168,13 @@
       {
        "name": "snapshot",
        "kind": "method",
-       "signature": "(raw:Dynamic):Array<InterfaceRelationship>",
+       "signature": "(raw:JsonValue):Array<InterfaceRelationship>",
        "static": true
       },
       {
        "name": "records",
        "kind": "method",
-       "signature": "(relationships:Array<InterfaceRelationship>):Array<Dynamic>",
+       "signature": "(relationships:Array<InterfaceRelationship>):Array<JsonValue>",
        "static": true
       },
       {
@@ -5196,25 +5212,25 @@
       {
        "name": "readMember",
        "kind": "method",
-       "signature": "(raw:Dynamic):InterfaceMember",
+       "signature": "(raw:JsonValue):InterfaceMember",
        "static": true
       },
       {
        "name": "memberRecord",
        "kind": "method",
-       "signature": "(m:InterfaceMember):Dynamic",
+       "signature": "(m:InterfaceMember):JsonValue",
        "static": true
       },
       {
        "name": "kindRecord",
        "kind": "method",
-       "signature": "(kind:InterfaceRelationshipKind):Dynamic",
+       "signature": "(kind:InterfaceRelationshipKind):JsonValue",
        "static": true
       },
       {
        "name": "toleranceRecord",
        "kind": "method",
-       "signature": "(t:RelationshipTolerance):Dynamic",
+       "signature": "(t:RelationshipTolerance):JsonValue",
        "static": true
       },
       {
@@ -5286,13 +5302,13 @@
       {
        "name": "snapshot",
        "kind": "method",
-       "signature": "(raw:Dynamic):Array<InterfaceRequirement>",
+       "signature": "(raw:JsonValue):Array<InterfaceRequirement>",
        "static": true
       },
       {
        "name": "records",
        "kind": "method",
-       "signature": "(requirements:Array<InterfaceRequirement>):Array<Dynamic>",
+       "signature": "(requirements:Array<InterfaceRequirement>):Array<JsonValue>",
        "static": true
       },
       {
@@ -5323,7 +5339,7 @@
       {
        "name": "geometryRecord",
        "kind": "method",
-       "signature": "(g:PrecisionGeometry):Dynamic",
+       "signature": "(g:PrecisionGeometry):JsonValue",
        "static": true
       },
       {
@@ -5573,13 +5589,13 @@
       {
        "name": "records",
        "kind": "method",
-       "signature": "(bonds:Array<PostCureBond>):Array<Dynamic>",
+       "signature": "(bonds:Array<PostCureBond>):Array<JsonValue>",
        "static": true
       },
       {
        "name": "snapshot",
        "kind": "method",
-       "signature": "(raw:Dynamic):Array<PostCureBond>",
+       "signature": "(raw:JsonValue):Array<PostCureBond>",
        "static": true
       }
      ]
@@ -7508,7 +7524,7 @@
       {
        "name": "record",
        "kind": "method",
-       "signature": "(plan:ReleasePlan):Dynamic",
+       "signature": "(plan:ReleasePlan):JsonValue",
        "static": true
       }
      ]
@@ -7675,13 +7691,13 @@
       {
        "name": "safety",
        "kind": "method",
-       "signature": "(raw:Dynamic):EPSReleaseSafety",
+       "signature": "(raw:JsonValue):EPSReleaseSafety",
        "static": true
       },
       {
        "name": "safetyRecord",
        "kind": "method",
-       "signature": "(value:EPSReleaseSafety):Dynamic",
+       "signature": "(value:EPSReleaseSafety):JsonValue",
        "static": true
       },
       {
@@ -7705,14 +7721,14 @@
       {
        "name": "snapshot",
        "kind": "method",
-       "signature": "(raw:Dynamic):ReleaseSystem",
+       "signature": "(raw:JsonValue):ReleaseSystem",
        "static": true,
        "doc": "Raw records only. Typed copies explicitly pass through record()."
       },
       {
        "name": "record",
        "kind": "method",
-       "signature": "(system:ReleaseSystem):Dynamic",
+       "signature": "(system:ReleaseSystem):JsonValue",
        "static": true
       },
       {
@@ -7853,7 +7869,7 @@
       {
        "name": "snapshot",
        "kind": "method",
-       "signature": "(raw:Dynamic):ToolingDocument",
+       "signature": "(raw:JsonValue):ToolingDocument",
        "static": true
       },
       {
@@ -7895,13 +7911,13 @@
       {
        "name": "inputSnapshot",
        "kind": "method",
-       "signature": "(raw:Dynamic):CastingToolingInput",
+       "signature": "(raw:JsonValue):CastingToolingInput",
        "static": true
       },
       {
        "name": "stockSnapshot",
        "kind": "method",
-       "signature": "(p:Dynamic):PanelStockSpec",
+       "signature": "(p:JsonValue):PanelStockSpec",
        "static": true
       },
       {
@@ -9256,7 +9272,7 @@
       {
        "name": "snapshotRules",
        "kind": "method",
-       "signature": "(raw:Dynamic):Array<CastingStrategyRule>",
+       "signature": "(raw:JsonValue):Array<CastingStrategyRule>",
        "static": true
       },
       {
@@ -10386,13 +10402,13 @@
       {
        "name": "recipeSnapshot",
        "kind": "method",
-       "signature": "(raw:Dynamic):FormerRecipe",
+       "signature": "(raw:JsonValue):FormerRecipe",
        "static": true
       },
       {
        "name": "buildRecord",
        "kind": "method",
-       "signature": "(value:FormerBuild):Dynamic",
+       "signature": "(value:FormerBuild):JsonValue",
        "static": true
       },
       {
@@ -11072,7 +11088,7 @@
       {
        "name": "record",
        "kind": "method",
-       "signature": "(job:InsertManufacturingJob):Dynamic",
+       "signature": "(job:InsertManufacturingJob):JsonValue",
        "static": true
       },
       {
@@ -11999,7 +12015,7 @@
       {
        "name": "singlePocketRecord",
        "kind": "method",
-       "signature": "(core:CastingMoldCore, recipe:ToolingRecipe):Dynamic",
+       "signature": "(core:CastingMoldCore, recipe:ToolingRecipe):JsonValue",
        "static": true,
        "doc": "The delivered single-pocket cutting sheet keeps its shop layout while the\nallocation uses the common region/layer/support records in memory."
       },
@@ -12019,7 +12035,7 @@
       {
        "name": "cuttingJobRecord",
        "kind": "method",
-       "signature": "(core:CastingMoldCore, cutting:CoreCutting):Dynamic",
+       "signature": "(core:CastingMoldCore, cutting:CoreCutting):{adhesiveThickness:Float, coreId:String, coveringThickness:Float, cutting:CoreCutting, featureId:String}",
        "static": true
       },
       {
@@ -12057,7 +12073,7 @@
       {
        "name": "cuttingRecord",
        "kind": "method",
-       "signature": "(core:CastingMoldCore, index:Int):Dynamic",
+       "signature": "(core:CastingMoldCore, index:Int):{adhesiveThickness:Float, coreId:String, coveringThickness:Float, cutting:CoreCutting, featureId:String}",
        "static": true
       },
       {
@@ -12386,7 +12402,7 @@
       {
        "name": "read",
        "kind": "method",
-       "signature": "(raw:Dynamic):CastingMoldOptions",
+       "signature": "(raw:JsonValue):CastingMoldOptions",
        "static": true
       }
      ]
@@ -12710,7 +12726,7 @@
       {
        "name": "snapshot",
        "kind": "method",
-       "signature": "(raw:Dynamic):MoldVolume",
+       "signature": "(raw:JsonValue):MoldVolume",
        "static": true
       }
      ]
@@ -13011,7 +13027,7 @@
       {
        "name": "snapshot",
        "kind": "method",
-       "signature": "(raw:Dynamic):Array<ReplicationJig>",
+       "signature": "(raw:JsonValue):Array<ReplicationJig>",
        "static": true
       },
       {
@@ -13023,7 +13039,7 @@
       {
        "name": "records",
        "kind": "method",
-       "signature": "(jigs:Array<ReplicationJig>):Array<Dynamic>",
+       "signature": "(jigs:Array<ReplicationJig>):Array<JsonValue>",
        "static": true
       }
      ]
@@ -14492,7 +14508,7 @@
       {
        "name": "snapshot",
        "kind": "method",
-       "signature": "(raw:Dynamic):PanelPlan",
+       "signature": "(raw:JsonValue):PanelPlan",
        "static": true
       },
       {
@@ -14523,13 +14539,13 @@
       {
        "name": "operationSnapshot",
        "kind": "method",
-       "signature": "(o:Dynamic):PanelOperation",
+       "signature": "(o:JsonValue):PanelOperation",
        "static": true
       },
       {
        "name": "contourSnapshot",
        "kind": "method",
-       "signature": "(raw:Dynamic):Array<CastingSegment>",
+       "signature": "(raw:JsonValue):Array<CastingSegment>",
        "static": true
       },
       {
@@ -16346,13 +16362,13 @@
       {
        "name": "pocket",
        "kind": "method",
-       "signature": "(value:FillPocketGeometry):Dynamic",
+       "signature": "(value:FillPocketGeometry):JsonValue",
        "static": true
       },
       {
        "name": "opening",
        "kind": "method",
-       "signature": "(value:FillOpeningGeometry):Dynamic",
+       "signature": "(value:FillOpeningGeometry):JsonValue",
        "static": true
       }
      ]
@@ -17088,13 +17104,13 @@
       {
        "name": "copyComposition",
        "kind": "method",
-       "signature": "(raw:Dynamic):MixComposition",
+       "signature": "(raw:JsonValue):MixComposition",
        "static": true
       },
       {
        "name": "copyMixer",
        "kind": "method",
-       "signature": "(raw:Dynamic):PourMixerSpec",
+       "signature": "(raw:JsonValue):PourMixerSpec",
        "static": true
       }
      ]
@@ -17152,7 +17168,7 @@
       {
        "name": "thicknessRecord",
        "kind": "method",
-       "signature": "(value:CompoundThicknessLimit):Dynamic",
+       "signature": "(value:CompoundThicknessLimit):JsonValue",
        "static": true
       },
       {
@@ -17165,7 +17181,8 @@
        "name": "fromRecord",
        "kind": "method",
        "signature": "(raw:Dynamic):CastingProcessSpec",
-       "static": true
+       "static": true,
+       "doc": "Polymorphic boundary retained for Wave 34C `CastingShopExport.hx` (`DocumentCodec.parseJson`)."
       }
      ]
     },

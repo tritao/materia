@@ -1634,7 +1634,7 @@
       {
        "name": "propose",
        "kind": "method",
-       "signature": "(space:ReducerSpace, load:ReducerLoad, opts:Dynamic):ReducerProposal"
+       "signature": "(space:ReducerSpace, load:ReducerLoad, opts:Null<JsonValue>):ReducerProposal"
       }
      ]
     },
@@ -1651,7 +1651,7 @@
       {
        "name": "design",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": ":Null<JsonValue>"
       },
       {
        "name": "efficiency",
@@ -1676,7 +1676,7 @@
       {
        "name": "inputInterface",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": ":Null<JsonValue>"
       },
       {
        "name": "kind",
@@ -1701,7 +1701,7 @@
       {
        "name": "outputInterface",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": ":Null<JsonValue>"
       },
       {
        "name": "peakTorqueNm",
@@ -1770,7 +1770,7 @@
       {
        "name": "propose",
        "kind": "method",
-       "signature": "(space:ReducerSpace, load:ReducerLoad, opts:Dynamic):ReducerProposal"
+       "signature": "(space:ReducerSpace, load:ReducerLoad, opts:Null<JsonValue>):ReducerProposal"
       }
      ]
     },
@@ -1809,7 +1809,7 @@
       {
        "name": "options",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": ":Null<JsonValue>"
       }
      ]
     },
@@ -2217,6 +2217,13 @@
      ]
     },
     {
+     "name": "AssemblyRule",
+     "kind": "typedef",
+     "file": "machinekit/haxe/src/machinekit/assembly/AssemblyValidation.hx",
+     "alias": "(MachineAssembly) -> Diagnostics",
+     "doc": "Rules inspect the same candidate without modifying it. Subjects are member or\njoint IDs, or the empty string for a finding about the entire assembly."
+    },
+    {
      "name": "AssemblySet",
      "kind": "typedef",
      "file": "machinekit/haxe/src/machinekit/assembly/AssemblySets.hx",
@@ -2270,6 +2277,24 @@
        "kind": "method",
        "signature": "(scene:SceneArtifactData, ids:Array<String>, preserveChildren:Bool = false):SceneArtifactData",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "AssemblyValidation",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/assembly/AssemblyValidation.hx",
+     "doc": "A fixed set of checks for one host. No process-wide registration.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?additional:Array<AssemblyRule>)"
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly):Diagnostics"
       }
      ]
     },
@@ -7372,6 +7397,20 @@
      ]
     },
     {
+     "name": "MotorMountChecks",
+     "kind": "class",
+     "file": "machinekit/haxe/src/machinekit/assembly/MotorMountChecks.hx",
+     "doc": "Nominal checks for direct, fixed motor-to-plate and plate-to-screw mates.\nUnoccupied holes are allowed during assembly authoring.",
+     "fields": [
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(assembly:MachineAssembly):Diagnostics",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "MotorPlate",
      "kind": "class",
      "file": "machinekit/haxe/src/machinekit/assembly/MotorPlate.hx",
@@ -7454,6 +7493,16 @@
        "kind": "method",
        "signature": "():SocketHeadCapScrew",
        "doc": "The motor screws into a tapped flange, by the MotorShaftBearings rule: 0.5 mm tip clearance and at least 1.3 diameters of engagement."
+      },
+      {
+       "name": "pilotBoreDiameter",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "boltBoreDiameter",
+       "kind": "method",
+       "signature": "():Float"
       },
       {
        "name": "hasGeometry",
@@ -10245,12 +10294,13 @@
        "name": "decode",
        "kind": "method",
        "signature": "(value:Dynamic):MotedisProduct",
-       "static": true
+       "static": true,
+       "doc": "Polymorphic boundary retained for `app/src/CadImportedModel.hx` (`DocumentCodec.fromJson`)."
       },
       {
        "name": "products",
        "kind": "method",
-       "signature": "(value:Dynamic):Array<MotedisProduct>",
+       "signature": "(value:JsonValue):Array<MotedisProduct>",
        "static": true
       }
      ]
@@ -15379,7 +15429,7 @@
       {
        "name": "requireHardwareReady",
        "kind": "method",
-       "signature": "(profile:Dynamic):Void",
+       "signature": "(profile:Null<ERobHardwareProfile>):Void",
        "static": true
       },
       {
@@ -15407,6 +15457,48 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
+     "name": "ERobHardwareProfile",
+     "kind": "typedef",
+     "file": "machinekit/haxe/src/machinekit/control/erob/ERobDriveStub.hx",
+     "fields": [
+      {
+       "name": "commandSigns",
+       "kind": "var",
+       "signature": ":Null<Array<Int>>"
+      },
+      {
+       "name": "driveCurvesConfirmed",
+       "kind": "var",
+       "signature": ":Null<Bool>"
+      },
+      {
+       "name": "encoderZeroCounts",
+       "kind": "var",
+       "signature": ":Null<Array<Int>>"
+      },
+      {
+       "name": "esiRevision",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "hardwareArmAllowed",
+       "kind": "var",
+       "signature": ":Null<Bool>"
+      },
+      {
+       "name": "limitsConfirmed",
+       "kind": "var",
+       "signature": ":Null<Bool>"
+      },
+      {
+       "name": "vendorPositionLimitsRad",
+       "kind": "var",
+       "signature": ":Null<Array<Array<Float>>>"
       }
      ]
     }
@@ -44552,13 +44644,13 @@
       {
        "name": "requireId",
        "kind": "method",
-       "signature": "(value:Dynamic, what:String):Void",
+       "signature": "(value:String, what:String):Void",
        "static": true
       },
       {
        "name": "requireLabel",
        "kind": "method",
-       "signature": "(value:Dynamic, max:Int, what:String):Void",
+       "signature": "(value:String, max:Int, what:String):Void",
        "static": true,
        "doc": "Printable ASCII only, since the pendant OLED has one small font."
       }
@@ -44585,13 +44677,13 @@
       {
        "name": "toRecord",
        "kind": "method",
-       "signature": "(p:OperatorProfile):Dynamic",
+       "signature": "(p:OperatorProfile):JsonValue",
        "static": true
       },
       {
        "name": "fromRecord",
        "kind": "method",
-       "signature": "(value:Dynamic):OperatorProfile",
+       "signature": "(value:JsonValue):OperatorProfile",
        "static": true
       }
      ]
@@ -68172,7 +68264,7 @@
       {
        "name": "connectionScreens",
        "kind": "var",
-       "signature": ":Array<Dynamic>",
+       "signature": ":Array<RackConnectionScreen>",
        "final": true
       },
       {
@@ -68804,6 +68896,120 @@
        "kind": "method",
        "signature": "():ComponentValues",
        "doc": "Snapshot of constructor inputs, with the current physical material. Existing components\nmay continue to compute their own values by overriding this method."
+      }
+     ]
+    },
+    {
+     "name": "RackConnectionResult",
+     "kind": "typedef",
+     "file": "machinekit/haxe/src/machinekit/structural/LinearRackMount.hx",
+     "fields": [
+      {
+       "name": "baseBearingMPa",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "baseTearoutCapacityN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "bearingMPa",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "boltInteraction",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "boltTensionCapacityN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "boltTensionN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "netMPa",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "pass",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "punchingCapacityN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "punchingDemandN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "slipCapacityN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "slipDemandN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "washerBearingLimitMPa",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "washerBearingMPa",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "webBendingMPa",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "webThreadEngagementMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "webThreadStrippingCapacityN",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "RackConnectionScreen",
+     "kind": "typedef",
+     "file": "machinekit/haxe/src/machinekit/structural/LinearRackMount.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "loadsN",
+       "kind": "var",
+       "signature": ":{axial:Float, radial:Float, tangential:Float}"
+      },
+      {
+       "name": "result",
+       "kind": "var",
+       "signature": ":RackConnectionResult"
       }
      ]
     },
@@ -70518,8 +70724,201 @@
       {
        "name": "bodies",
        "kind": "method",
-       "signature": "(assembly:MachineAssembly, state:AssemblyState, folder:String, exportSolid:(String) -> Bool):{materials:Array<Dynamic>, mounts:Array<Dynamic>, parts:Array<Dynamic>, solidMassKg:Float, totalMassKg:Float}",
+       "signature": "(assembly:MachineAssembly, state:AssemblyState, folder:String, exportSolid:(String) -> Bool):{materials:Array<FemMaterialRecord>, mounts:Array<FemMountRecord>, parts:Array<FemPartRecord>, solidMassKg:Float, totalMassKg:Float}",
        "static": true
+      }
+     ]
+    },
+    {
+     "name": "FemMaterialRecord",
+     "kind": "typedef",
+     "file": "machinekit/haxe/src/machinekit/structural/fem/AssemblyFemExport.hx",
+     "fields": [
+      {
+       "name": "densityKgPerM3",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "poissonRatio",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "propertiesAssumed",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "youngsModulusPa",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      }
+     ]
+    },
+    {
+     "name": "FemMountRecord",
+     "kind": "typedef",
+     "file": "machinekit/haxe/src/machinekit/structural/fem/AssemblyFemExport.hx",
+     "fields": [
+      {
+       "name": "elementId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "frameMm",
+       "kind": "var",
+       "signature": ":AssemblyFrame"
+      },
+      {
+       "name": "hostId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "massSource",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "model",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "receiverId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "stiffnessNPerMLocal",
+       "kind": "var",
+       "signature": ":{x:Float, y:Float, z:Float}"
+      },
+      {
+       "name": "terms",
+       "kind": "var",
+       "signature": ":Array<FemMountTermRecord>"
+      }
+     ]
+    },
+    {
+     "name": "FemMountTermRecord",
+     "kind": "typedef",
+     "file": "machinekit/haxe/src/machinekit/structural/fem/AssemblyFemExport.hx",
+     "fields": [
+      {
+       "name": "assumed",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "flexibilityMPerN",
+       "kind": "var",
+       "signature": ":{x:Float, y:Float, z:Float}"
+      },
+      {
+       "name": "members",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "reference",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "FemPartRecord",
+     "kind": "typedef",
+     "file": "machinekit/haxe/src/machinekit/structural/fem/AssemblyFemExport.hx",
+     "fields": [
+      {
+       "name": "boundsMm",
+       "kind": "var",
+       "signature": ":PartBox"
+      },
+      {
+       "name": "centreOfMassMm",
+       "kind": "var",
+       "signature": ":{x:Float, y:Float, z:Float}"
+      },
+      {
+       "name": "centroidalInertiaKgMm2World",
+       "kind": "var",
+       "signature": ":InertiaTensor"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "inertiaSource",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "massKg",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "massSource",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "materialId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "parentId",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "poseMm",
+       "kind": "var",
+       "signature": ":AssemblyFrame"
+      },
+      {
+       "name": "representation",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "stepFile",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "stepSha256",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "volumeMm3",
+       "kind": "var",
+       "signature": ":Float"
       }
      ]
     }
@@ -71310,7 +71709,7 @@
       {
        "name": "releaseSystem",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": ":JsonValue"
       },
       {
        "name": "sealSpec",
@@ -72492,25 +72891,25 @@
       {
        "name": "insertAnchorageReport",
        "kind": "method",
-       "signature": "(p:CastingMoldPlan, sourceFingerprint:String, spec:FabricationSpec):Dynamic",
+       "signature": "(p:CastingMoldPlan, sourceFingerprint:String, spec:FabricationSpec):{format:String, inputFingerprint:String, inserts:Array<{id:String, pose:AssemblyFrame, spec:JsonValue}>, materialInputs:{mixBearingStressMPa:Null<Float>, mixTensileStrengthMPa:Null<Float>}, sourceFingerprint:String, validation:Array<ToolingValidation>, version:Int}",
        "static": true
       },
       {
        "name": "foundationJointReport",
        "kind": "method",
-       "signature": "(p:CastingMoldPlan, sourceFingerprint:String):Dynamic",
+       "signature": "(p:CastingMoldPlan, sourceFingerprint:String):{format:String, inputFingerprint:String, processes:Array<FoundationJointProcess>, sourceFingerprint:String, validation:Array<ToolingValidation>, version:Int}",
        "static": true
       },
       {
        "name": "replicationReport",
        "kind": "method",
-       "signature": "(p:CastingMoldPlan, sourceFingerprint:String):Dynamic",
+       "signature": "(p:CastingMoldPlan, sourceFingerprint:String):{format:String, inputFingerprint:String, jigs:Array<JsonValue>, sourceFingerprint:String, validation:Array<ToolingValidation>, version:Int}",
        "static": true
       },
       {
        "name": "coreSupportRecords",
        "kind": "method",
-       "signature": "(cores:Array<CastingMoldCore>, panels:Array<PanelPlacement>):Array<Dynamic>",
+       "signature": "(cores:Array<CastingMoldCore>, panels:Array<PanelPlacement>):Array<{coreId:String, featureId:String, removal:CoreRemoval, support:CoreSupport, ?withdrawal:Null<{x:Float, y:Float, z:Float}>}>",
        "static": true,
        "doc": "Manual breakup does not claim an intact removal vector."
       },
@@ -72899,7 +73298,7 @@
       {
        "name": "record",
        "kind": "method",
-       "signature": "(review:ToolingSectionReviewResult, sourceFingerprint:String):Dynamic",
+       "signature": "(review:ToolingSectionReviewResult, sourceFingerprint:String):{drawings:Array<ToolingSectionRecord>, format:String, sourceFingerprint:String, validation:Array<ToolingValidation>, version:Int}",
        "static": true
       },
       {

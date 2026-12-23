@@ -4407,6 +4407,13 @@
        "signature": "(source:AssemblyDefinition):CompiledAssembly",
        "static": true,
        "doc": "Transfer an exclusively owned definition, such as a freshly decoded artifact. The caller must stop editing it."
+      },
+      {
+       "name": "solveDefaultPoses",
+       "kind": "method",
+       "signature": "(source:AssemblyDefinition):Map<String, AssemblyFrame>",
+       "static": true,
+       "doc": "Validate and solve the default configuration synchronously. A flat definition\nis borrowed only for this call. Only computed world frames escape."
       }
      ]
     },
@@ -5788,6 +5795,11 @@
        "signature": ":Map<String, FeatureEntry>"
       },
       {
+       "name": "hasProjections",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
        "name": "mmPerUnit",
        "kind": "var",
        "signature": ":Float"
@@ -5813,6 +5825,16 @@
        "name": "externals",
        "kind": "var",
        "signature": ":Null<Array<SketchExternalRecord>>"
+      },
+      {
+       "name": "openPath",
+       "kind": "var",
+       "signature": ":Null<Bool>"
+      },
+      {
+       "name": "patterns",
+       "kind": "var",
+       "signature": ":Null<Array<SketchPatternRecord>>"
       },
       {
        "name": "plane",
@@ -6344,6 +6366,31 @@
      ]
     },
     {
+     "name": "DefinitionRemoveChange",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/parametric/DefinitionChanges.hx",
+     "extends": [
+      "DefinitionCreateChange"
+     ],
+     "fields": [
+      {
+       "name": "undo",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "redo",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(document:Document, definition:Definition, index:Int)"
+      }
+     ]
+    },
+    {
      "name": "DefinitionSubgraph",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/parametric/DefinitionSubgraph.hx",
@@ -6574,6 +6621,12 @@
        "signature": "(id:DefinitionId):Definition"
       },
       {
+       "name": "removeUnusedDefinition",
+       "kind": "method",
+       "signature": "(target:Definition):Bool",
+       "doc": "Retire an unused definition and preserve its order on undo."
+      },
+      {
        "name": "allDefinitions",
        "kind": "method",
        "signature": "():Array<Definition>"
@@ -6581,7 +6634,7 @@
       {
        "name": "createInstance",
        "kind": "method",
-       "signature": "(name:String, definition:Definition):InstanceElement"
+       "signature": "(name:String, definition:Definition, ?placement:Placement):InstanceElement"
       },
       {
        "name": "installInstance",
@@ -7209,6 +7262,12 @@
        "name": "invalidate",
        "kind": "method",
        "signature": "(feature:Feature):Void"
+      },
+      {
+       "name": "batchInvalidations",
+       "kind": "method",
+       "signature": "(stage:() -> Void):Void",
+       "doc": "Collect mutations in an active transaction and traverse their combined reverse\ndependencies once against the resulting graph. The callback is write-only.\nFinish staging before reading derived geometry or recomputing. On failure,\ndrain pending roots before handing control back to the transaction owner."
       }
      ]
     },
@@ -7465,7 +7524,7 @@
       {
        "name": "createInstance",
        "kind": "method",
-       "signature": "(doc:Document, name:String, definition:Definition):InstanceElement",
+       "signature": "(doc:Document, name:String, definition:Definition, ?placement:Placement):InstanceElement",
        "static": true
       },
       {
@@ -7839,9 +7898,49 @@
        "doc": "Primary evaluated OCCT solid/shape output of the parametric document."
       },
       {
+       "name": "timeline",
+       "kind": "method",
+       "signature": "():Array<HxdTimelineStep>"
+      },
+      {
+       "name": "faceIndex",
+       "kind": "method",
+       "signature": "():HxdFaceIndex",
+       "doc": "A pick selects the consuming operation. An explicitly authored cutter can also show its contribution."
+      },
+      {
+       "name": "toggleSource",
+       "kind": "method",
+       "signature": "(id:String):Result<String, String>",
+       "doc": "Stage a literal activation edit. The caller publishes only after successful regeneration."
+      },
+      {
+       "name": "affectedSteps",
+       "kind": "method",
+       "signature": "(id:String):Array<String>",
+       "doc": "Transitive authored consumers, including geometry, generated tools and formula inputs."
+      },
+      {
+       "name": "moveTargets",
+       "kind": "method",
+       "signature": "(id:String):Array<Null<String>>",
+       "doc": "For each final index, null means reachable. A barrier also blocks every slot beyond it."
+      },
+      {
+       "name": "moveSource",
+       "kind": "method",
+       "signature": "(id:String, destination:Int):Result<{order:Array<String>, source:String}, String>",
+       "doc": "Stage one source edit for the whole drag, with no intermediate CAD rebuilds."
+      },
+      {
+       "name": "swapSource",
+       "kind": "method",
+       "signature": "(first:String, second:String):Result<String, String>"
+      },
+      {
        "name": "parse",
        "kind": "method",
-       "signature": "(source:String, ?schema:Schema, ?context:Context):Result<DocumentHxd, String>",
+       "signature": "(source:String, ?schema:Schema, ?context:Context, ?onFailure:(String) -> Void):Result<DocumentHxd, String>",
        "static": true,
        "doc": "Parse a `.part.hxd` source string and compile it to a live `cadkit.parametric.Document`."
       },
@@ -7870,6 +7969,12 @@
        "kind": "method",
        "signature": "(id:String):Null<Feature>",
        "doc": "Look up the compiled CadKit output `Feature` for an HXD feature block `#id`."
+      },
+      {
+       "name": "holeByBlockId",
+       "kind": "method",
+       "signature": "(id:String):Null<HoleFeature>",
+       "doc": "The editable drilling tool, including cuts whose displayed feature is a boolean."
       },
       {
        "name": "bodyOfBlockId",
@@ -7948,20 +8053,31 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
+       "name": "requireStableName",
+       "kind": "method",
+       "signature": "(name:String):Void",
+       "static": true,
+       "doc": "Generated feature numbers must not leak into a saved pick, even in a nested profile name."
+      },
+      {
+       "name": "holeXDirection",
+       "kind": "method",
+       "signature": "(normal:Vector):Vector",
+       "static": true
       }
      ]
     },
     {
      "name": "DocumentHxdCompiler",
      "kind": "class",
-     "file": "cadkit/haxe/src/cadkit/parametric/DocumentHxdCompiler.hx",
-     "doc": "Bound `.part.hxd` AST compiler producing a live `cadkit.parametric.Document`."
+     "file": "cadkit/haxe/src/cadkit/parametric/DocumentHxdCompiler.hx"
     },
     {
      "name": "DocumentHxdProjection",
      "kind": "class",
-     "file": "cadkit/haxe/src/cadkit/parametric/DocumentHxdProjection.hx",
-     "doc": "Incremental field projection and in-place CadKit feature parameter patching for `DocumentHxd`."
+     "file": "cadkit/haxe/src/cadkit/parametric/DocumentHxdProjection.hx"
     },
     {
      "name": "DocumentId",
@@ -8088,6 +8204,12 @@
        "name": "invalidateFrom",
        "kind": "method",
        "signature": "(doc:Document, source:DependencyNode):Void",
+       "static": true
+      },
+      {
+       "name": "propagate",
+       "kind": "method",
+       "signature": "(doc:Document, pending:Array<DependencyNode>):Void",
        "static": true
       }
      ]
@@ -8828,6 +8950,34 @@
      ]
     },
     {
+     "name": "FaceOrigin",
+     "kind": "typedef",
+     "file": "cadkit/haxe/src/cadkit/parametric/TimelineModel.hx",
+     "fields": [
+      {
+       "name": "creator",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "owner",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "The original maker and the operation that used it on the displayed solid."
+    },
+    {
      "name": "FaceRecord",
      "kind": "typedef",
      "file": "cadkit/haxe/src/cadkit/parametric/SolidFeatureRecord.hx",
@@ -9339,6 +9489,11 @@
        "name": "path",
        "kind": "var",
        "signature": ":String"
+      },
+      {
+       "name": "solid",
+       "kind": "var",
+       "signature": ":Bool"
       }
      ]
     },
@@ -9899,6 +10054,350 @@
       }
      ],
      "doc": "The internal thread of a tapped hole: `spec` (designation, major diameter, pitch, hand, starts), cut `length` mm from the\nmouth (to the bottom of the bore when absent). `engagement` is the thread the screw needs, mm: a bore that breaks into\na cavity or a cross hole keeps less thread than its length, and must keep at least this much."
+    },
+    {
+     "name": "HxdEdgePicks",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/parametric/HxdEdgePicks.hx",
+     "doc": "Indices belong only to this committed producer. Persist names and retain untouched child blocks.",
+     "fields": [
+      {
+       "name": "producer",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "indices",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(doc:DocumentHxd, producer:String, indices:Array<Int>)"
+      },
+      {
+       "name": "existing",
+       "kind": "method",
+       "signature": "(doc:DocumentHxd, id:String):Null<HxdEdgePicks>",
+       "static": true
+      },
+      {
+       "name": "select",
+       "kind": "method",
+       "signature": "(next:Array<Int>):Void"
+      },
+      {
+       "name": "source",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(next:HxdDocument<HxdPart>, id:String):Result<String, String>"
+      }
+     ]
+    },
+    {
+     "name": "HxdEdgeProjection",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/parametric/HxdEdgeProjection.hx",
+     "doc": "One unpublished edge selection. Only the query is written to HXD.",
+     "fields": [
+      {
+       "name": "external",
+       "kind": "var",
+       "signature": ":ExternalGeometry",
+       "final": true
+      },
+      {
+       "name": "block",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, sourceId:String, source:Feature, edge:Shape, sketch:ConstrainedSketch)"
+      },
+      {
+       "name": "append",
+       "kind": "method",
+       "signature": "(sketch:ConstrainedSketch):Void"
+      },
+      {
+       "name": "present",
+       "kind": "method",
+       "signature": "(sketch:ConstrainedSketch):Bool",
+       "doc": "Undo removes all generated items. Partial removal must still go through the read-only checks."
+      }
+     ]
+    },
+    {
+     "name": "HxdEdgeSelector",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/parametric/HxdEdgeSelector.hx",
+     "doc": "A single authored pick must resolve to exactly that edge on the source solid.",
+     "fields": [
+      {
+       "name": "recipe",
+       "kind": "method",
+       "signature": "(name:String, geometry:String):SelectionRecipe",
+       "static": true
+      },
+      {
+       "name": "capture",
+       "kind": "method",
+       "signature": "(shape:Shape, edge:Shape):{geometry:String, name:String}",
+       "static": true
+      },
+      {
+       "name": "fields",
+       "kind": "method",
+       "signature": "(shape:Shape, edge:Shape):String",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "HxdFaceIndex",
+     "kind": "typedef",
+     "file": "cadkit/haxe/src/cadkit/parametric/DocumentHxd.hx",
+     "fields": [
+      {
+       "name": "byStep",
+       "kind": "var",
+       "signature": ":Map<String, Array<Int>>"
+      },
+      {
+       "name": "names",
+       "kind": "var",
+       "signature": ":Map<Int, String>"
+      },
+      {
+       "name": "owners",
+       "kind": "var",
+       "signature": ":Map<Int, String>"
+      }
+     ],
+     "doc": "Face indices belong to exactly one evaluated display shape."
+    },
+    {
+     "name": "HxdFaceSupport",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/parametric/HxdFaceSupport.hx",
+     "doc": "Both sketch and hole authoring must resolve the same face when HXD is reopened.",
+     "fields": [
+      {
+       "name": "normal",
+       "kind": "var",
+       "signature": ":Vector",
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "plane",
+       "kind": "var",
+       "signature": ":Plane",
+       "final": true
+      },
+      {
+       "name": "recipe",
+       "kind": "method",
+       "signature": "(normal:Vector, name:Null<String>, position:String, explicitPosition:Bool):SelectionRecipe",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(doc:DocumentHxd, index:Int, xDirection:(Vector) -> Vector)"
+      },
+      {
+       "name": "fields",
+       "kind": "method",
+       "signature": "():String"
+      }
+     ]
+    },
+    {
+     "name": "HxdPickTarget",
+     "kind": "typedef",
+     "file": "cadkit/haxe/src/cadkit/parametric/HxdReferenceRepair.hx",
+     "fields": [
+      {
+       "name": "field",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "owner",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "producer",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "HxdReferenceRepair",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/parametric/HxdReferenceRepair.hx",
+     "doc": "Repair is scoped to the original input solid. Only literal named picks are replaceable.",
+     "fields": [
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":HxdPickTarget",
+       "final": true
+      },
+      {
+       "name": "support",
+       "kind": "var",
+       "signature": ":DocumentHxd",
+       "final": true
+      },
+      {
+       "name": "edge",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "targets",
+       "kind": "method",
+       "signature": "(owner:Block):Array<HxdPickTarget>",
+       "static": true
+      },
+      {
+       "name": "broken",
+       "kind": "method",
+       "signature": "(source:String):Array<HxdPickTarget>",
+       "static": true,
+       "doc": "Probe each available producer once. Blocked consumers are retried after upstream repairs."
+      },
+      {
+       "name": "preview",
+       "kind": "method",
+       "signature": "(source:String, feature:String):Result<DocumentHxd, String>",
+       "static": true,
+       "doc": "A temporary evaluation for display only. The caller owns the returned document."
+      },
+      {
+       "name": "open",
+       "kind": "method",
+       "signature": "(source:String, ownerId:String, id:String):Result<HxdReferenceRepair, String>",
+       "static": true
+      },
+      {
+       "name": "close",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "replace",
+       "kind": "method",
+       "signature": "(index:Int):Result<String, String>"
+      }
+     ]
+    },
+    {
+     "name": "HxdSketch",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/parametric/HxdSketch.hx",
+     "doc": "Project the typed part schema onto the same authored model used by SketchEditor.",
+     "fields": [
+      {
+       "name": "dimensionField",
+       "kind": "method",
+       "signature": "(kind:String):Null<String>",
+       "static": true
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(data:HxdPartConstrained, plane:Plane, units:String, projections:Array<{key:String, recipe:SelectionRecipe, source:Feature}>, ?attachment:{recipe:SelectionRecipe, source:Feature, x:Vector}, ?owner:Block):ConstrainedSketchFeature",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "HxdSketchPatch",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/parametric/HxdSketchPatch.hx",
+     "doc": "Translate an authored sketch delta once at Apply. Only previously unseen items receive new IDs.",
+     "fields": [
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(part:DocumentHxd, sketchId:String, original:ConstrainedSketch, candidate:ConstrainedSketch, solved:SolvedSketch, ?projections:Array<HxdEdgeProjection>, ?newBlock:String):Result<HxdSketchPatch, String>",
+       "static": true
+      },
+      {
+       "name": "matches",
+       "kind": "method",
+       "signature": "(actual:SolvedSketch):Bool"
+      }
+     ]
+    },
+    {
+     "name": "HxdTimelineStep",
+     "kind": "typedef",
+     "file": "cadkit/haxe/src/cadkit/parametric/DocumentHxd.hx",
+     "fields": [
+      {
+       "name": "active",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "nativeIndex",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "An authored operation ends at its output, after any generated tools."
     },
     {
      "name": "ImportedStepRecord",
@@ -11566,7 +12065,7 @@
      "name": "SelectionRecipe",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/parametric/SelectionRecipe.hx",
-     "doc": "Immutable geometric intent, evaluated afresh on each staged result.\nThis is a query, not a claim of persistent topological identity.",
+     "doc": "Resolve a named pick or a geometric query against each staged result.",
      "fields": [
       {
        "name": "kind",
@@ -11611,15 +12110,61 @@
        "final": true
       },
       {
+       "name": "selectionSet",
+       "kind": "var",
+       "signature": ":Null<SelectionSet>",
+       "final": true
+      },
+      {
+       "name": "elementName",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(kind:String, geometry:String = \"any\", ?parallel:Vector, position:String = \"all\", ?axis:Vector, expectedCount:Int = 1, tolerance:Float = 0.000001)"
+       "signature": "(kind:String, geometry:String = \"any\", ?parallel:Vector, position:String = \"all\", ?axis:Vector, expectedCount:Int = 1, tolerance:Float = 0.000001, ?elementName:String, ?selectionSet:SelectionSet)"
       },
       {
        "name": "resolve",
        "kind": "method",
        "signature": "(shape:Shape):Array<Shape>",
        "doc": "Returns owned shapes; throws on changed cardinality, preserving ambiguity."
+      }
+     ]
+    },
+    {
+     "name": "SelectionSet",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/parametric/SelectionSet.hx",
+     "doc": "Ordered, explicit picks on one producer. Each member keeps its own geometry guard.",
+     "fields": [
+      {
+       "name": "count",
+       "kind": "var",
+       "signature": "(get, never):Int"
+      },
+      {
+       "name": "members",
+       "kind": "method",
+       "signature": "():Array<SelectionRecipe>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(members:Array<SelectionRecipe>)"
+      },
+      {
+       "name": "recipe",
+       "kind": "method",
+       "signature": "():SelectionRecipe"
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(shape:Shape):Array<Shape>",
+       "doc": "Distinct saved aliases can converge to one edge during regeneration. Reject the entire operation."
       }
      ]
     },
@@ -11776,6 +12321,38 @@
        "name": "source",
        "kind": "var",
        "signature": ":Null<Int>"
+      }
+     ]
+    },
+    {
+     "name": "SketchPatternRecord",
+     "kind": "typedef",
+     "file": "cadkit/haxe/src/cadkit/parametric/SolidFeatureRecord.hx",
+     "fields": [
+      {
+       "name": "count",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "helpers",
+       "kind": "var",
+       "signature": ":Null<Array<String>>"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "links",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "members",
+       "kind": "var",
+       "signature": ":Array<String>"
       }
      ]
     },
@@ -12019,6 +12596,23 @@
      ]
     },
     {
+     "name": "SolidPickRecord",
+     "kind": "typedef",
+     "file": "cadkit/haxe/src/cadkit/parametric/SolidFeatureRecord.hx",
+     "fields": [
+      {
+       "name": "geometry",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
      "name": "SolidPlaneRecord",
      "kind": "typedef",
      "file": "cadkit/haxe/src/cadkit/parametric/SolidFeatureRecord.hx",
@@ -12052,6 +12646,11 @@
        "signature": ":AssemblyVector"
       },
       {
+       "name": "elementName",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
        "name": "expectedCount",
        "kind": "var",
        "signature": ":Int"
@@ -12072,6 +12671,11 @@
        "signature": ":Null<AssemblyVector>"
       },
       {
+       "name": "picks",
+       "kind": "var",
+       "signature": ":Null<Array<SolidPickRecord>>"
+      },
+      {
        "name": "position",
        "kind": "var",
        "signature": ":String"
@@ -12089,6 +12693,13 @@
      "file": "cadkit/haxe/src/cadkit/parametric/TimelineModel.hx",
      "doc": "A UI-free view of a document's history: one row per feature in authoring order (with the rollback marker applied), with each feature's group, the step\nthat owns it, and the output faces it created. Face ownership comes from the creating feature's tag in the element\nname (`block:box.-y`, `f12:box.-y` for a step with no name); a tool's faces belong to the boolean that consumed the tool, so a cut owns the walls it made.",
      "fields": [
+      {
+       "name": "faceOrigins",
+       "kind": "method",
+       "signature": "(document:Document):Array<FaceOrigin>",
+       "static": true,
+       "doc": "Index the displayed topology. Only booleans in this output's ancestry can own tool faces."
+      },
       {
        "name": "of",
        "kind": "method",
@@ -12673,6 +13284,13 @@
      "file": "cadkit/haxe/src/cadkit/parametric/TopologyResolver.hx",
      "doc": "One conservative resolution policy shared by features, references, and editor adapters (plans/TOPOLOGICAL_NAMING.md,\nTN-D9): the element's name first, its geometry as the tie-breaker among names and as the last resort. Ties are\nreported as ambiguous with their candidates, never guessed.",
      "fields": [
+      {
+       "name": "resolveName",
+       "kind": "method",
+       "signature": "(shape:Shape, kind:ShapeKind, name:String):TopologyResolution",
+       "static": true,
+       "doc": "A persistent pick may follow one strong name or alias. It must never choose a nearby replacement."
+      },
       {
        "name": "resolve",
        "kind": "method",
@@ -13279,6 +13897,12 @@
      "doc": "Serializable document feature backed by an authored constrained sketch.",
      "fields": [
       {
+       "name": "openPath",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
        "name": "lastDiagnostic",
        "kind": "var",
        "signature": "(default, null):Null<SolveDiagnostic>"
@@ -13331,7 +13955,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(authored:ConstrainedSketch, ?support:Feature, ?supportSelection:SelectionRecipe, ?supportXDirection:Vector, supportOffset:Float = 0, supportFlipped:Bool = false, ?supportFace:Shape, ?savedSupportFaceFingerprint:TopologyFingerprint)"
+       "signature": "(authored:ConstrainedSketch, ?support:Feature, ?supportSelection:SelectionRecipe, ?supportXDirection:Vector, supportOffset:Float = 0, supportFlipped:Bool = false, ?supportFace:Shape, ?savedSupportFaceFingerprint:TopologyFingerprint, openPath:Bool = false)"
       },
       {
        "name": "selectedRegions",
@@ -13975,6 +14599,70 @@
      ]
     },
     {
+     "name": "DraftFeature",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/parametric/features/DraftFeature.hx",
+     "extends": [
+      "Feature"
+     ],
+     "doc": "Taper a wall around its intersection with the plane pull · point = offset.",
+     "fields": [
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Feature",
+       "final": true
+      },
+      {
+       "name": "selection",
+       "kind": "var",
+       "signature": ":SelectionRecipe",
+       "final": true
+      },
+      {
+       "name": "pull",
+       "kind": "var",
+       "signature": ":Vector",
+       "final": true
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": "(get, never):Parameter"
+      },
+      {
+       "name": "angle",
+       "kind": "var",
+       "signature": "(get, never):Parameter"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(source:Feature, selection:SelectionRecipe, pull:Vector, offset:Float, angle:Float)"
+      },
+      {
+       "name": "serializationType",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "dependencies",
+       "kind": "method",
+       "signature": "():Array<FeatureId>"
+      },
+      {
+       "name": "dependencyFeatures",
+       "kind": "method",
+       "signature": "():Array<Feature>"
+      },
+      {
+       "name": "evaluate",
+       "kind": "method",
+       "signature": "(context:EvaluationContext):EvaluationResult"
+      }
+     ]
+    },
+    {
      "name": "ExternalGeometry",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/parametric/features/ExternalGeometry.hx",
@@ -14112,6 +14800,13 @@
        "signature": "(edge:Shape, plane:Plane, factor:Float):ProjectedCurve",
        "static": true,
        "doc": "A model edge on the sketch plane. Throws `ParametricError` for a curve that cannot be a line, circle or arc here."
+      },
+      {
+       "name": "withOutline",
+       "kind": "method",
+       "signature": "<T>(face:Shape, plane:Plane, factor:Float, use:(Array<Shape>) -> T):T",
+       "static": true,
+       "doc": "All boundary loops, including holes. The callback borrows the edges only for its duration."
       },
       {
        "name": "perpendicular",
@@ -16178,9 +16873,15 @@
        "final": true
       },
       {
+       "name": "pathEdge",
+       "kind": "var",
+       "signature": ":Null<SelectionRecipe>",
+       "final": true
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(profile:Feature, path:Feature)"
+       "signature": "(profile:Feature, path:Feature, ?pathEdge:SelectionRecipe)"
       },
       {
        "name": "serializationType",
@@ -16268,9 +16969,16 @@
        "final": true
       },
       {
+       "name": "refine",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Merge coplanar faces at construction seams after the final union."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(parts:Array<Feature>)"
+       "signature": "(parts:Array<Feature>, refine:Bool = false)"
       },
       {
        "name": "serializationType",
@@ -16328,6 +17036,13 @@
        "name": "dependencyFeatures",
        "kind": "method",
        "signature": "():Array<Feature>"
+      },
+      {
+       "name": "singleWire",
+       "kind": "method",
+       "signature": "(shape:Shape):Shape",
+       "static": true,
+       "doc": "Return an owned wire, rejecting ambiguous sections rather than discarding holes."
       },
       {
        "name": "evaluate",
@@ -16818,12 +17533,17 @@
       {
        "name": "sweep",
        "kind": "method",
-       "signature": "(profile:Feature, path:Feature):SweepFeature"
+       "signature": "(profile:Feature, path:Feature, ?pathEdge:SelectionRecipe):SweepFeature"
       },
       {
        "name": "offset",
        "kind": "method",
        "signature": "(source:Feature, distance:Dimension):OffsetFeature"
+      },
+      {
+       "name": "draft",
+       "kind": "method",
+       "signature": "(source:Feature, selection:SelectionRecipe, pull:Vector, offset:Dimension, angle:Dimension):DraftFeature"
       },
       {
        "name": "shell",
@@ -20899,6 +21619,26 @@
        "signature": "(?plane:Plane, units:String = \"mm\", ?settings:SolverSettings)"
       },
       {
+       "name": "patterns",
+       "kind": "method",
+       "signature": "():Array<SketchPattern>"
+      },
+      {
+       "name": "addPattern",
+       "kind": "method",
+       "signature": "(pattern:SketchPattern):Void"
+      },
+      {
+       "name": "removePattern",
+       "kind": "method",
+       "signature": "(id:String):Void"
+      },
+      {
+       "name": "replacePattern",
+       "kind": "method",
+       "signature": "(pattern:SketchPattern):Void"
+      },
+      {
        "name": "addPoint",
        "kind": "method",
        "signature": "(point:SketchPoint):ConstrainedSketch"
@@ -21086,9 +21826,22 @@
      "doc": "Derives an oriented workplane from exactly one selected planar face.",
      "fields": [
       {
+       "name": "xForNormal",
+       "kind": "method",
+       "signature": "(normal:Vector):Vector",
+       "static": true
+      },
+      {
+       "name": "selectionForFace",
+       "kind": "method",
+       "signature": "(support:Shape, face:Shape, normal:Vector):Null<SelectionRecipe>",
+       "static": true,
+       "doc": "Only offer a persistent query when it uniquely selects the picked face."
+      },
+      {
        "name": "resolve",
        "kind": "method",
-       "signature": "(shape:Shape, selection:SelectionRecipe, xDirection:Vector, offset:Float = 0, flip:Bool = false):Plane",
+       "signature": "(shape:Shape, selection:SelectionRecipe, xDirection:Vector, offset:Float = 0, flip:Bool = false, ?context:EvaluationContext):Plane",
        "static": true
       },
       {
@@ -21181,6 +21934,21 @@
       }
      ],
      "doc": "What a sketch part's structure fixes, kept in its `SolvedSketch` so a\nlater solve of the same structure (a drag) reuses it even when dimension\nvalues change: the solve's envelope ordering (`position`/`first`), the\ndiagnosis row graph and ordering, and the last diagnosis, which a solve\nwithout diagnosis reports as is."
+    },
+    {
+     "name": "PatternError",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/sketch/PatternError.hx",
+     "extends": [
+      "Exception"
+     ],
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(message:String)"
+      }
+     ]
     },
     {
      "name": "ProfileCurve",
@@ -23064,6 +23832,67 @@
      ]
     },
     {
+     "name": "SketchPattern",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/sketch/SketchPattern.hx",
+     "doc": "Persistent membership of a linked pattern. Members are entity IDs in instance\norder, starting with the seed. Links are the constraint IDs for each subsequent\ninstance, point transforms first and radius equalities last. Geometry, spacing\nand rotation stay authoritative in the sketch and its solver constraints.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "count",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "helpers",
+       "kind": "var",
+       "signature": "(get, never):Array<String>"
+      },
+      {
+       "name": "members",
+       "kind": "var",
+       "signature": "(get, never):Array<String>"
+      },
+      {
+       "name": "links",
+       "kind": "var",
+       "signature": "(get, never):Array<String>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, count:Int, members:Array<String>, links:Array<String>, ?helpers:Array<String>)"
+      },
+      {
+       "name": "width",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "stride",
+       "kind": "method",
+       "signature": "():Int"
+      },
+      {
+       "name": "first",
+       "kind": "method",
+       "signature": "(sketch:ConstrainedSketch):SketchConstraint"
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "(sketch:ConstrainedSketch):Void",
+       "doc": "Check ownership before any edit can detach a copy or silently repurpose a link."
+      }
+     ]
+    },
+    {
      "name": "SketchPoint",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sketch/SketchPoint.hx",
@@ -23112,6 +23941,13 @@
        "signature": "(authored:ConstrainedSketch, solved:SolvedSketch):ProfileGeometry",
        "static": true,
        "doc": "Validate once and expose exact, canonical regions without recognising a native face."
+      },
+      {
+       "name": "openPath",
+       "kind": "method",
+       "signature": "(authored:ConstrainedSketch, solved:SolvedSketch):Curve",
+       "static": true,
+       "doc": "Traverse one open chain from an endpoint. The first authored segment sets travel direction."
       },
       {
        "name": "fromRegions",
@@ -24232,7 +25068,7 @@
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sketch/edit/ChamferTool.hx",
      "implements": [
-      "SketchTool"
+      "SketchOperationTool"
      ],
      "doc": "Chamfer: each click on a corner applies `SketchOperations.chamfer` with `size` (<= 0: a quarter of the shorter line); the tool stays active.",
      "fields": [
@@ -24307,7 +25143,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(mode:String = \"center\")"
+       "signature": "(mode:String = \"center\", dimensioned:Bool = false)"
       },
       {
        "name": "name",
@@ -24387,6 +25223,106 @@
      ],
      "doc": "Conic arcs: click the start, the end, then the apex (where the tangents at the two ends meet); a fourth click, near the curve, sets rho (how far the\ncurve bulges towards the apex) by where it lies between the middle of the chord and the apex. Enter or a double click finishes with rho one half, a parabola.",
      "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "name",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "pointerDown",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, event:SketchPointerEvent):Void"
+      },
+      {
+       "name": "pointerMove",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, event:SketchPointerEvent):Void"
+      },
+      {
+       "name": "pointerUp",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, event:SketchPointerEvent):Void"
+      },
+      {
+       "name": "key",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, key:String):Bool",
+       "doc": "A key by name (\"Enter\", \"Delete\", …); true when the tool used it."
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "(editor:SketchEditor):Bool",
+       "doc": "Abandons a gesture in progress and returns true; false when there was nothing to abandon (the editor then steps back)."
+      },
+      {
+       "name": "preview",
+       "kind": "method",
+       "signature": "():SketchPreview"
+      }
+     ]
+    },
+    {
+     "name": "ContourRemoval",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/sketch/edit/ContourRemoval.hx",
+     "doc": "One closed contour or construction line, plus only its unshared dependencies.",
+     "fields": [
+      {
+       "name": "edges",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "points",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "constraints",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "plan",
+       "kind": "method",
+       "signature": "(sketch:ConstrainedSketch, selected:String):Result<ContourRemoval, String>",
+       "static": true
+      },
+      {
+       "name": "remove",
+       "kind": "method",
+       "signature": "(sketch:ConstrainedSketch):Void"
+      }
+     ]
+    },
+    {
+     "name": "ContourTool",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/sketch/edit/ContourTool.hx",
+     "implements": [
+      "SketchTool"
+     ],
+     "doc": "Confirm a complete contour or guide before removing it in one draft edit.",
+     "fields": [
+      {
+       "name": "removal",
+       "kind": "var",
+       "signature": "(default, null):Null<ContourRemoval>"
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
       {
        "name": "new",
        "kind": "method",
@@ -24616,7 +25552,7 @@
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sketch/edit/ExtendTool.hx",
      "implements": [
-      "SketchTool"
+      "SketchOperationTool"
      ],
      "doc": "Extend: each click applies `SketchOperations.extend` at the pointer; the tool stays active.",
      "fields": [
@@ -24674,7 +25610,7 @@
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sketch/edit/FilletTool.hx",
      "implements": [
-      "SketchTool"
+      "SketchOperationTool"
      ],
      "doc": "Fillet: each click on a corner applies `SketchOperations.fillet` with `size` (<= 0: a quarter of the shorter line); the tool stays active.",
      "fields": [
@@ -24691,7 +25627,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(size:Float = 0)"
+       "signature": "(size:Float = 0, keepCorner:Bool = false)"
       },
       {
        "name": "name",
@@ -24760,6 +25696,59 @@
        "name": "new",
        "kind": "method",
        "signature": "()"
+      }
+     ]
+    },
+    {
+     "name": "GuideTool",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/sketch/edit/GuideTool.hx",
+     "implements": [
+      "SketchTool"
+     ],
+     "doc": "Two snapped points define one construction segment.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "name",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "pointerDown",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, event:SketchPointerEvent):Void"
+      },
+      {
+       "name": "pointerMove",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, event:SketchPointerEvent):Void"
+      },
+      {
+       "name": "pointerUp",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, event:SketchPointerEvent):Void"
+      },
+      {
+       "name": "key",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, key:String):Bool",
+       "doc": "A key by name (\"Enter\", \"Delete\", …); true when the tool used it."
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "(editor:SketchEditor):Bool",
+       "doc": "Abandons a gesture in progress and returns true; false when there was nothing to abandon (the editor then steps back)."
+      },
+      {
+       "name": "preview",
+       "kind": "method",
+       "signature": "():SketchPreview"
       }
      ]
     },
@@ -24916,7 +25905,7 @@
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sketch/edit/MirrorTool.hx",
      "implements": [
-      "SketchTool"
+      "SketchOperationTool"
      ],
      "doc": "Mirror: select what to mirror, choose this tool, then click the line to mirror across (`SketchTransforms.mirror`).",
      "fields": [
@@ -24970,11 +25959,74 @@
      ]
     },
     {
+     "name": "MoveTool",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/sketch/edit/MoveTool.hx",
+     "implements": [
+      "SketchTool"
+     ],
+     "doc": "Pull a point or the two ends of a construction line. Shift relocates fixed anchors.",
+     "fields": [
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": "(default, null):String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "name",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "pose",
+       "kind": "method",
+       "signature": "():Null<SolvedSketch>"
+      },
+      {
+       "name": "pointerDown",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, event:SketchPointerEvent):Void"
+      },
+      {
+       "name": "pointerMove",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, event:SketchPointerEvent):Void"
+      },
+      {
+       "name": "pointerUp",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, event:SketchPointerEvent):Void"
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "(editor:SketchEditor):Bool",
+       "doc": "Abandons a gesture in progress and returns true; false when there was nothing to abandon (the editor then steps back)."
+      },
+      {
+       "name": "key",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, key:String):Bool",
+       "doc": "A key by name (\"Enter\", \"Delete\", …); true when the tool used it."
+      },
+      {
+       "name": "preview",
+       "kind": "method",
+       "signature": "():SketchPreview"
+      }
+     ]
+    },
+    {
      "name": "OffsetTool",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sketch/edit/OffsetTool.hx",
      "implements": [
-      "SketchTool"
+      "SketchOperationTool"
      ],
      "doc": "Offset: click a curve (it and everything joined to it is the chain), then click the side to offset to; the distance is how far that\nsecond click is from the chain, unless `distance` is set. Escape drops the chosen chain.",
      "fields": [
@@ -25024,6 +26076,249 @@
        "kind": "method",
        "signature": "(editor:SketchEditor):Bool",
        "doc": "Abandons a gesture in progress and returns true; false when there was nothing to abandon (the editor then steps back)."
+      },
+      {
+       "name": "preview",
+       "kind": "method",
+       "signature": "():SketchPreview"
+      }
+     ]
+    },
+    {
+     "name": "PatternDependency",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/sketch/edit/PatternDependency.hx",
+     "doc": "A reference from outside a pattern to one of its generated instances.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "constraint",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "instance",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, kind:String, constraint:Bool, instance:Int, target:String)"
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "():String"
+      }
+     ]
+    },
+    {
+     "name": "PatternPlacement",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/sketch/edit/PatternPlacement.hx",
+     "doc": "Rigid transform of a seed instance, shared by ghost geometry and committed copies.",
+     "fields": [
+      {
+       "name": "cosine",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sine",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, angle:Float, index:Int)"
+      },
+      {
+       "name": "x",
+       "kind": "method",
+       "signature": "(a:Float, b:Float):Float"
+      },
+      {
+       "name": "y",
+       "kind": "method",
+       "signature": "(a:Float, b:Float):Float"
+      },
+      {
+       "name": "point",
+       "kind": "method",
+       "signature": "(at:Array<Float>):Array<Float>"
+      }
+     ]
+    },
+    {
+     "name": "PatternPreview",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/sketch/edit/PatternPreview.hx",
+     "doc": "View-only placement of solved seed geometry. No edit, history entry or additional solve.",
+     "fields": [
+      {
+       "name": "seed",
+       "kind": "var",
+       "signature": ":Map<String, Bool>",
+       "final": true
+      },
+      {
+       "name": "points",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "replaced",
+       "kind": "var",
+       "signature": ":Map<String, Bool>",
+       "final": true
+      },
+      {
+       "name": "removed",
+       "kind": "var",
+       "signature": ":Map<String, Bool>",
+       "final": true
+      },
+      {
+       "name": "copies",
+       "kind": "var",
+       "signature": ":Array<PatternPlacement>",
+       "final": true
+      },
+      {
+       "name": "signature",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(entities:Array<String>, points:Array<String>, count:Int, x:Float, y:Float, angle:Float, ?existing:SketchPattern)"
+      },
+      {
+       "name": "field",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, group:String, command:String, key:String, text:String):Null<PatternPreview>",
+       "static": true,
+       "doc": "A prospective edit to the total, angle or one signed component of the step vector."
+      }
+     ]
+    },
+    {
+     "name": "PatternTool",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/sketch/edit/PatternTool.hx",
+     "implements": [
+      "SketchHudTool",
+      "SketchOperationTool"
+     ],
+     "doc": "Repeat a selection around a picked center or along a two-click displacement.",
+     "fields": [
+      {
+       "name": "lastResult",
+       "kind": "var",
+       "signature": ":Null<SketchActionResult>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(circular:Bool)"
+      },
+      {
+       "name": "name",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "hudFields",
+       "kind": "method",
+       "signature": "(editor:SketchEditor):Array<HudField>",
+       "doc": "The fields for the gesture in progress, with their live values; empty when there is no gesture."
+      },
+      {
+       "name": "lockField",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, index:Int, input:DimensionInput):Void",
+       "doc": "Holds field `index` at the typed value (`input.shown`, or `input.canonical` for an angle)."
+      },
+      {
+       "name": "unlockField",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, index:Int):Void"
+      },
+      {
+       "name": "commitFromHud",
+       "kind": "method",
+       "signature": "(editor:SketchEditor):Bool",
+       "doc": "Finishes the gesture as a click at the cursor would, with the locked numbers applied; false when it cannot."
+      },
+      {
+       "name": "pointerDown",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, event:SketchPointerEvent):Void"
+      },
+      {
+       "name": "pointerMove",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, event:SketchPointerEvent):Void"
+      },
+      {
+       "name": "pointerUp",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, event:SketchPointerEvent):Void"
+      },
+      {
+       "name": "key",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, key:String):Bool",
+       "doc": "A key by name (\"Enter\", \"Delete\", …); true when the tool used it."
+      },
+      {
+       "name": "cancel",
+       "kind": "method",
+       "signature": "(editor:SketchEditor):Bool",
+       "doc": "Abandons a gesture in progress and returns true; false when there was nothing to abandon (the editor then steps back)."
+      },
+      {
+       "name": "placements",
+       "kind": "method",
+       "signature": "(editor:SketchEditor):Null<PatternPreview>"
       },
       {
        "name": "preview",
@@ -25189,7 +26484,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "()"
+       "signature": "(dimensioned:Bool = false)"
       },
       {
        "name": "name",
@@ -25511,7 +26806,7 @@
      "name": "SketchArrays",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sketch/edit/SketchArrays.hx",
-     "doc": "Patterns of the selection: copies that stay tied to the original, so editing the original moves them all.\nEach copy's points are held a fixed step from the previous copy's by a constraint (`translated` along a construction line that is the\nstep, which can be dimensioned like any line; `rotated` about a centre point by a fixed angle), and circles are held equal. The\nconstraints of an array share the id prefix `arrN.`, which is how an array is found again.",
+     "doc": "Patterns of the selection: copies that stay tied to the original, so editing the original moves them all.\nEach copy's points are held a fixed step from the previous copy's by a constraint (`translated` along a construction line that is the\nstep, which can be dimensioned like any line; `rotated` about a centre point by a fixed angle), and circles are held equal. Membership lives in SketchPattern.",
      "fields": [
       {
        "name": "linear",
@@ -25535,18 +26830,29 @@
        "doc": "The angle between neighbours that spreads `count` copies evenly round a full circle."
       },
       {
-       "name": "setStep",
+       "name": "respaced",
        "kind": "method",
-       "signature": "(editor:SketchEditor, group:String, step:Float):SketchActionResult",
-       "static": true,
-       "doc": "Changes the step of a polar array (every rotation constraint of the array takes the new angle)."
+       "signature": "(angle:Float, oldCount:Int, count:Int):Float",
+       "static": true
       },
       {
        "name": "arrays",
        "kind": "method",
        "signature": "(sketch:ConstrainedSketch):Array<String>",
+       "static": true
+      },
+      {
+       "name": "resize",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, group:String, count:Int):SketchActionResult",
        "static": true,
-       "doc": "The ids of the arrays in a sketch (`arr0`, …)."
+       "doc": "Keep IDs of surviving instances. Only the tail can be removed or appended."
+      },
+      {
+       "name": "setStep",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, group:String, step:Float, ?center:String):SketchActionResult",
+       "static": true
       }
      ]
     },
@@ -25723,6 +27029,17 @@
        "doc": "The point a snap stands for: the existing point it snapped to, or a new one at its position, held on the\nline's midpoint or on the curve it snapped to."
       },
       {
+       "name": "attached",
+       "kind": "method",
+       "signature": "(snap:SketchSnap):Bool",
+       "static": true
+      },
+      {
+       "name": "fixFree",
+       "kind": "method",
+       "signature": "(id:String, snap:SketchSnap):Void"
+      },
+      {
        "name": "line",
        "kind": "method",
        "signature": "(start:String, end:String, construction:Bool = false):String"
@@ -25852,6 +27169,17 @@
        "kind": "var",
        "signature": ":Bool",
        "doc": "Snapping on or off (Ctrl on a pointer event turns it off for that event)."
+      },
+      {
+       "name": "dragOnSelect",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "solveFromAuthored",
+       "kind": "var",
+       "signature": ":Bool",
+       "doc": "Use authored coordinates when the document reproduces edits without a prior solution."
       },
       {
        "name": "session",
@@ -26321,9 +27649,54 @@
       {
        "name": "toolFor",
        "kind": "method",
-       "signature": "(action:String):Null<SketchTool>",
+       "signature": "(action:String, dimensioned:Bool = false):Null<SketchTool>",
        "static": true,
        "doc": "A new tool for a \"tool:\" action, or null."
+      }
+     ]
+    },
+    {
+     "name": "SketchMove",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/sketch/edit/SketchMove.hx",
+     "doc": "One gesture in sketch coordinates. Solver previews never mutate the feature or document.",
+     "fields": [
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": "(default, null):Null<SolvedSketch>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(sketch:ConstrainedSketch, initial:SolvedSketch, ids:Array<String>, x:Float, y:Float, relocate:Bool)"
+      },
+      {
+       "name": "update",
+       "kind": "method",
+       "signature": "(u:Float, v:Float):Void"
+      },
+      {
+       "name": "commit",
+       "kind": "method",
+       "signature": "(editor:SketchEditor):SketchActionResult",
+       "doc": "Preserve authored seeds on unchanged axes, even when a seed differs from its solution."
+      }
+     ]
+    },
+    {
+     "name": "SketchOperationTool",
+     "kind": "interface",
+     "file": "cadkit/haxe/src/cadkit/sketch/edit/SketchOperationTool.hx",
+     "extends": [
+      "SketchTool"
+     ],
+     "doc": "A tool that reports the outcome of a sketch operation to its host.",
+     "fields": [
+      {
+       "name": "lastResult",
+       "kind": "var",
+       "signature": ":Null<SketchActionResult>"
       }
      ]
     },
@@ -26402,6 +27775,53 @@
        "signature": "(draft:ConstrainedSketch, pointId:String):Void",
        "static": true,
        "doc": "Removes a point that no entity uses, with the constraints that name it; leaves it when an entity still does."
+      }
+     ]
+    },
+    {
+     "name": "SketchPatternActions",
+     "kind": "class",
+     "file": "cadkit/haxe/src/cadkit/sketch/edit/SketchPatternActions.hx",
+     "doc": "Selection and lifetime of a pattern, shared by document and desktop editors.",
+     "fields": [
+      {
+       "name": "related",
+       "kind": "method",
+       "signature": "(editor:SketchEditor):Array<SketchPattern>",
+       "static": true,
+       "doc": "Related members are highlighted without widening the input to other sketch tools."
+      },
+      {
+       "name": "select",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, group:String):SketchActionResult",
+       "static": true
+      },
+      {
+       "name": "blockers",
+       "kind": "method",
+       "signature": "(draft:ConstrainedSketch, p:SketchPattern, keep:Int = 1):Array<PatternDependency>",
+       "static": true,
+       "doc": "Source instances are numbered from one. A reduction keeps the first keep instances."
+      },
+      {
+       "name": "releaseHelpers",
+       "kind": "method",
+       "signature": "(draft:ConstrainedSketch, p:SketchPattern):Void",
+       "static": true,
+       "doc": "Keep a helper when it has acquired other users, including another pattern."
+      },
+      {
+       "name": "deletePattern",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, group:String):SketchActionResult",
+       "static": true
+      },
+      {
+       "name": "dissolve",
+       "kind": "method",
+       "signature": "(editor:SketchEditor, group:String):SketchActionResult",
+       "static": true
       }
      ]
     },
@@ -26574,11 +27994,16 @@
      "doc": "What the active tool wants drawn over the sketch: ghost lines, a selection box, a hint. Sketch coordinates.",
      "fields": [
       {
+       "name": "pattern",
+       "kind": "var",
+       "signature": ":Null<PatternPreview>",
+       "doc": "Line segments as x0, y0, x1, y1 groups."
+      },
+      {
        "name": "lines",
        "kind": "var",
        "signature": ":Array<Float>",
-       "final": true,
-       "doc": "Line segments as x0, y0, x1, y1 groups."
+       "final": true
       },
       {
        "name": "box",
@@ -27136,7 +28561,7 @@
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sketch/edit/SplitTool.hx",
      "implements": [
-      "SketchTool"
+      "SketchOperationTool"
      ],
      "doc": "Split: each click applies `SketchOperations.split` at the pointer; the tool stays active.",
      "fields": [
@@ -27194,7 +28619,7 @@
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sketch/edit/TrimTool.hx",
      "implements": [
-      "SketchTool"
+      "SketchOperationTool"
      ],
      "doc": "Trim: each click applies `SketchOperations.trim` at the pointer; the tool stays active.",
      "fields": [

@@ -328,7 +328,7 @@ class ElementSmoke {
     try relativeDocument.batchInvalidations(() -> {
       rootLevel.setElevation(1900);
       relativeDocument.recompute();
-    }) catch (error:Exception) failed = true;
+    }) catch (_:Exception) failed = true;
     check(failed && relativeExtrude.dirty, "failed batch drains invalidations and rejects early recompute");
     rejected.cancel();
     relativeDocument.recompute();
