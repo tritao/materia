@@ -1,3 +1,4 @@
+import app.EditorStyles;
 import app.editor.HobberScenarioSelector;
 import haxeon.platform.app.Runtime;
 import haxeon.ui.FontCollection;
@@ -27,6 +28,8 @@ class HobberScenarioTests {
     fonts.addDefaultFonts();
     for (theme in [Theme.light(), Theme.dark()]) for (width in [200, 260, 439, 440, 640, 1000]) {
       var ui = new UiContext(null, fonts, theme);
+      // The selector's flat buttons are drawn by the editor's sheet, which the editor layers over the theme.
+      ui.setStyleSheet(EditorStyles.styles());
       ui.buildContext.environment.reducedMotion = true;
       var changes:Array<String> = [];
       var view = HobberScenarioSelector.build(theme.tokens, "cutting", true, id -> changes.push(id), width, null);
