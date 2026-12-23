@@ -1,0 +1,11 @@
+version = 1
+entry = "MoonrakerWebCompile"
+sourceRoots = ["."]
+outputDir = "build"
+
+[package]
+name = "processkit-moonraker-web"
+
+[dependencies]
+haxeon-platform = { workspace = true }
+processkit = { workspace = true }

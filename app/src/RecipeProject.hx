@@ -77,10 +77,10 @@ class RecipeProjection {
     this.assembly = assembly;
     this.cad = cad;
     for (element in cad.allElements()) if (element.kind == "instance") {
-      final instance:InstanceElement = cast element;
+      final instance = cast(element, InstanceElement);
       final property = instance.property(RecipeDocument.occurrenceProperty)
         ?? throw new Exception("Missing occurrence");
-      final id:String = cast property.value;
+      final id = cast(property.value, String);
       if (instances.exists(id)) throw new Exception("Duplicate occurrence " + id);
       instances.set(id, instance);
     }

@@ -1,10 +1,11 @@
 import motionkit.path.PosePath;
 import motionkit.path.WeavePattern;
 import motionkit.path.WeaveProfile;
+import processkit.WeldCorner.WristLimits;
 import processkit.WeldingPlanRunner;
+import processkit.skill.WeldPlan;
 import processkit.skill.WeldPlan.WeldParameters;
 import processkit.skill.WeldPlan.WeldSegment;
-import processkit.skill.WeldPlan;
 import processkit.tool.WeldBead;
 import spatialkit.Quat;
 import spatialkit.Transform3;
@@ -34,7 +35,7 @@ class WeldWeaveTests {
     return new PosePath(WeldingPlanRunner.FRAME,
       WeldingPlanRunner.pathOf(new WeldPlan([segment], parameters(speed)),
       speed,
-      {angularSpeed: 3.0, angularAcceleration: 2.0},
+      new WristLimits(3.0, 2.0),
       [0]));
   }
   public static function run():Void {

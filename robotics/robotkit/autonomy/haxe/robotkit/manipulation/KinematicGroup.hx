@@ -28,6 +28,7 @@ import robotkit.model.LinkId;
 import robotkit.model.RobotModel;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 import std.thread.ThreadLocal;
 
 /** Typed inverse-kinematics outcomes returned by `KinematicGroup.trySolveIK`. */
@@ -196,13 +197,13 @@ class KinematicGroup {
 
   public function dofCount():Int return dofs.length;
 
-  public function jointIds():Array<JointId> return group.jointIds.copy();
+  public function jointIds():ReadonlyArray<JointId> return group.jointIds;
 
   /** The runtime (compiled `RobotModel.joints`) index of each group DOF's driving joint, in `q` order. */
   public function jointIndices():Array<Int> return jointModelIndices.copy();
 
   /** Every joint from the root link to the flange link (fixed ones included), root first. */
-  public function pathJoints():Array<Joint> return path.copy();
+  public function pathJoints():ReadonlyArray<Joint> return path;
 
   /** True when an arm has more DOFs than a tool pose fixes and a swivel names the extra one. */
   public function redundant():Bool {

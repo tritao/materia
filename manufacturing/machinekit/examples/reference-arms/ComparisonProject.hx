@@ -30,47 +30,44 @@ class ComparisonProject {
     if (id == "zeroerr-original") {
       var directory = ROOT + "/../../zeroerr-arm", stem = directory + "/build/zeroerr5";
       var bytes = std.fs.Files.read(stem + ".mtrg").unwrap();
-      var record:Dynamic =
-        cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(stem + ".provenance.json").unwrap());
+      var record = StudyInput.read(stem + ".provenance.json");
       var hash = std.crypto.Sha256.digest(bytes), hex = new StringBuilder();
       for (i in 0...hash.length) hex.append(std.text.Format.hex(hash.get(i), 2));
-      if ('${record.artifactSha256}' != hex.toString() || '${record.layoutSha256}'
+      if (record.string("artifactSha256") != hex.toString() || record.string("layoutSha256")
         != std.crypto.Sha256
         .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory + "/reference-layout.json").unwrap())).toHex()
-        || '${record.exporterSha256}'
+        || record.string("exporterSha256")
         != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory
-        + "/ZeroErrArmPreview.hx").unwrap())).toHex() || record.planningWindowSha256
-        != null) throw "Original supplier arm is stale or carries modified-arm restrictions";
+        + "/ZeroErrArmPreview.hx").unwrap())).toHex() || StudyInput.has(record,
+        "planningWindowSha256")) throw "Original supplier arm is stale or carries modified-arm restrictions";
       return SceneArtifact.decode(bytes);
     }
     if (id == "zeroerr") {
       var directory = ROOT + "/../../zeroerr-arm";
       var stem = directory + "/build/straight/zeroerr5-straight80";
       var bytes = std.fs.Files.read(stem + ".mtrg").unwrap();
-      var record:Dynamic =
-        cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(stem + ".provenance.json").unwrap());
-      var current:Dynamic = cadkit.parametric.DocumentCodec
-        .parseJson(std.fs.Files.readText(directory + "/build/straight/current.json").unwrap());
-      var preparation:Dynamic =
-        cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText('${current.preparationPath}').unwrap());
+      var record = StudyInput.read(stem + ".provenance.json");
+      var current = StudyInput.read(directory + "/build/straight/current.json");
+      var prepared = StudyInput.object(StudyInput.read(StudyInput.text(current, "preparationPath")), "inputs");
       var hash = std.crypto.Sha256.digest(bytes), hex = new StringBuilder();
       for (i in 0...hash.length) hex.append(std.text.Format.hex(hash.get(i), 2));
-      if ('${record.artifactSha256}' != hex.toString() || '${record.layoutSha256}'
+      if (record.string("artifactSha256") != hex.toString() || record.string("layoutSha256")
         != std.crypto.Sha256
-        .digest(std.bytes.Bytes.ofString(std.fs.Files.readText('${current.layoutPath}').unwrap())).toHex()
-        || '${record.exporterSha256}'
+        .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(StudyInput.text(current, "layoutPath")).unwrap()))
+        .toHex()
+        || record.string("exporterSha256")
         != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory
-        + "/ZeroErrArmPreview.hx").unwrap())).toHex() || '${record.planningWindowSha256}'
+        + "/ZeroErrArmPreview.hx").unwrap())).toHex() || record.string("planningWindowSha256")
         != std.crypto.Sha256.digest(std.bytes.Bytes
         .ofString(std.fs.Files.readText(directory + "/straight-planning-window.json").unwrap())).toHex()
-        || '${preparation.inputs.configSha256}'
+        || prepared.string("configSha256")
         != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory
-        + "/straight-link-config.json").unwrap())).toHex() || '${preparation.inputs.generatorSha256}'
+        + "/straight-link-config.json").unwrap())).toHex() || prepared.string("generatorSha256")
         != std.crypto.Sha256
         .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory + "/straight-link.cpp").unwrap())).toHex()
-        || '${preparation.inputs.preparerSha256}'
+        || prepared.string("preparerSha256")
         != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory
-        + "/prepare-straight.py").unwrap())).toHex() || '${preparation.inputs.baselineLayoutSha256}'
+        + "/prepare-straight.py").unwrap())).toHex() || prepared.string("baselineLayoutSha256")
         != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(directory
         + "/revised-layout.json").unwrap())).toHex())
         throw "Straight comparison source is stale; prepare and export it again";
@@ -79,10 +76,8 @@ class ComparisonProject {
     return new ReferenceRobot(ROOT + "/" + id).scene;
   }
   public static function taskSamples(id:String):Array<Array<Float>> {
-    var raw:Dynamic = cadkit.parametric.DocumentCodec
-      .parseJson(std.fs.Files.readText(ROOT + "/comparison/" + id + "-task.json").unwrap());
-    var rows:Array<Array<Float>> = StudyInput.table(raw.samples, "samples");
-    if (rows == null || rows.length != 21) throw "Comparison task requires 21 samples";
+    var rows = StudyInput.table(StudyInput.read(ROOT + "/comparison/" + id + "-task.json"), "samples");
+    if (rows.length != 21) throw "Comparison task requires 21 samples";
     for (row in rows) {
       if (row.length != 6) throw "Comparison task requires six coordinates";
       for (value in row) if (!Math.isFinite(value)) throw "Nonfinite comparison coordinate";
@@ -321,10 +316,8 @@ class ComparisonProject {
     var ids = ["zeroerr", "ur5e", "fairino5_v6"];
     for (i in 0...ids.length) {
       var raw = source(ids[i]);
-      var report:Dynamic =
-        cadkit.parametric.DocumentCodec
-        .parseJson(std.fs.Files.readText(ROOT + "/comparison/" + ids[i] + "-task.json").unwrap());
-      if ('${report.sourceFingerprint}'
+      var report = StudyInput.read(ROOT + "/comparison/" + ids[i] + "-task.json");
+      if (report.string("sourceFingerprint")
         != ComparisonReview.fingerprint(raw)) throw "Stale comparison task; rerun --comparison";
       var source = withTool(raw);
       var placement = new AssemblyFrame(rotation.x + (i - 1) * 1.2, rotation.y, rotation.z, rotation.qx, rotation.qy,

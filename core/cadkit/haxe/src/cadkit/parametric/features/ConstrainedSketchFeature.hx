@@ -32,6 +32,7 @@ import cadkit.sketch.SketchSolveError;
 import cadkit.sketch.SolveDiagnostic;
 import cadkit.sketch.SolvedSketch;
 import spatialkit.LengthUnit;
+import std.collections.ReadonlyArray;
 
 /** Serializable document feature backed by an authored constrained sketch. */
 class ConstrainedSketchFeature extends Feature {
@@ -138,7 +139,7 @@ class ConstrainedSketchFeature extends Feature {
 		solution that solved when there is one, and from solving the current sketch otherwise, so they can be listed before
 		anything has been chosen (or evaluated). Empty when the sketch does not solve.
 	*/
-  public function availableRegions():Array<SketchRegion> {
+  public function availableRegions():ReadonlyArray<SketchRegion> {
     if (openPath) return [];
     var solved = committedSolution;
     var solvedFrom = authored;
@@ -164,8 +165,7 @@ class ConstrainedSketchFeature extends Feature {
     if (currentSolved == null) return [];
     var geometry = SketchGeometry.build(solvedFrom, currentSolved);
     defer geometry.close();
-    var found = geometry.regions();
-    return found;
+    return geometry.regions();
   }
 
   public function sketch():ConstrainedSketch {
@@ -889,7 +889,7 @@ class ConstrainedSketchFeature extends Feature {
   }
 
   /** What a dangling external could mean, best first (empty when the model element is simply gone). */
-  public function externalCandidates(id:String):Array<TopologyFingerprint> {
+  public function externalCandidates(id:String):ReadonlyArray<TopologyFingerprint> {
     var reference = externalList[externalIndex(id)].reference;
     return reference == null ? [] : reference.candidates();
   }
@@ -988,7 +988,7 @@ class ConstrainedSketchFeature extends Feature {
   private function regionProfile(candidate:ConstrainedSketch, solved:SolvedSketch,
       names:Array<String>):cadkit.modeling.Sketch {
     var geometry = SketchGeometry.build(candidate, solved);
-    var regions:Array<SketchRegion>;
+    var regions:ReadonlyArray<SketchRegion>;
     {
       defer geometry.close();
       regions = geometry.regions();

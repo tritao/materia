@@ -6,12 +6,13 @@ import robotkit.model.JointType;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 
 /** Geometric labels do not depend on EAIK's solution ordering. */
 class EaikConfiguration {
   public final spherical:Bool;
   public final native:mk_eaik_configuration;
-  final path:Array<Joint>;
+  final path:ReadonlyArray<Joint>;
   final reference:Array<Float>;
   final signs:Array<Float>;
   final base:Transform3;
@@ -73,7 +74,7 @@ class EaikConfiguration {
     if (a.norm() < 1e-12 || b.norm() < 1e-12) throw "Degenerate six-axis configuration reference";
     return Math.atan2(axis.dot(a.cross(b)), a.dot(b));
   }
-  static function geometryOf(path:Array<Joint>, q:Array<Float>):{origins:Array<Vec3>, axes:Array<Vec3>} {
+  static function geometryOf(path:ReadonlyArray<Joint>, q:Array<Float>):{origins:Array<Vec3>, axes:Array<Vec3>} {
     var at = Transform3.identity(), origins:Array<Vec3> = [], axes:Array<Vec3> = [], i = 0;
     for (joint in path) {
       var frame = at.compose(Transform3.fromArrays(joint.parentFramePosition, joint.parentFrameRotation));

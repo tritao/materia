@@ -262,7 +262,10 @@ class OpCache {
   }
 }
 
-typedef OpGap = {count:Int, seconds:Float};
+struct OpGap {
+  public final count:Int;
+  public final seconds:Float;
+}
 
 typedef OpStats = {
   var hits:Int;
@@ -280,7 +283,12 @@ typedef OpStats = {
   var queries:Map<String, OpQuery>;
 }
 
-typedef OpQuery = {hits:Int, misses:Int, verified:Int, seconds:Float};
+struct OpQuery {
+  public final hits:Int;
+  public final misses:Int;
+  public final verified:Int;
+  public final seconds:Float;
+}
 
 private class Counters {
   var hitCount = 0;
@@ -314,10 +322,8 @@ private class Counters {
     missCount++;
     missTime += seconds;
     var entry = sizes.get(bucket(faces));
-    sizes.set(bucket(faces), entry == null ? {count: 1, seconds: seconds} : {
-      count: entry.count + 1,
-      seconds: entry.seconds + seconds
-    });
+    sizes.set(bucket(faces), entry == null ? new OpGap(1, seconds)
+      : entry with {count: entry.count + 1, seconds: entry.seconds + seconds});
     lock.release();
   }
 
@@ -332,10 +338,8 @@ private class Counters {
     unkeyedCount++;
     unkeyedTime += seconds;
     var entry = gaps.get(gap);
-    gaps.set(gap, entry == null ? {count: 1, seconds: seconds} : {
-      count: entry.count + 1,
-      seconds: entry.seconds + seconds
-    });
+    gaps.set(gap, entry == null ? new OpGap(1, seconds)
+      : entry with {count: entry.count + 1, seconds: entry.seconds + seconds});
     lock.release();
   }
 
@@ -344,10 +348,8 @@ private class Counters {
     if (gap != null) {
       historyUnkeyed++;
       var entry = historyGaps.get(gap);
-      historyGaps.set(gap, entry == null ? {count: 1, seconds: seconds} : {
-        count: entry.count + 1,
-        seconds: entry.seconds + seconds
-      });
+      historyGaps.set(gap, entry == null ? new OpGap(1, seconds)
+        : entry with {count: entry.count + 1, seconds: entry.seconds + seconds});
     } else historyKeyed++;
     historyTime += seconds;
     lock.release();
@@ -355,32 +357,27 @@ private class Counters {
 
   function queryEntry(name:String):OpQuery {
     var entry = queries.get(name);
-    return entry == null ? {hits: 0, misses: 0, verified: 0, seconds: 0.0} : entry;
+    return entry == null ? new OpQuery(0, 0, 0, 0.0) : entry;
   }
 
   public function queryHit(name:String):Void {
     lock.acquire();
     var entry = queryEntry(name);
-    queries.set(name, {hits: entry.hits + 1, misses: entry.misses, verified: entry.verified, seconds: entry.seconds});
+    queries.set(name, entry with {hits: entry.hits + 1});
     lock.release();
   }
 
   public function queryMiss(name:String, seconds:Float):Void {
     lock.acquire();
     var entry = queryEntry(name);
-    queries.set(name, {
-      hits: entry.hits,
-      misses: entry.misses + 1,
-      verified: entry.verified,
-      seconds: entry.seconds + seconds
-    });
+    queries.set(name, entry with {misses: entry.misses + 1, seconds: entry.seconds + seconds});
     lock.release();
   }
 
   public function queryVerified(name:String):Void {
     lock.acquire();
     var entry = queryEntry(name);
-    queries.set(name, {hits: entry.hits, misses: entry.misses, verified: entry.verified + 1, seconds: entry.seconds});
+    queries.set(name, entry with {verified: entry.verified + 1});
     lock.release();
   }
 
@@ -396,18 +393,10 @@ private class Counters {
       historyKeyed: historyKeyed,
       historyUnkeyed: historyUnkeyed,
       historySeconds: historyTime,
-      gaps: [for (k => v in gaps) k => {
-        count: v.count, seconds: v.seconds
-      }],
-      sizes: [for (k => v in sizes) k => {
-        count: v.count, seconds: v.seconds
-      }],
-      historyGaps: [for (k => v in historyGaps) k => {
-        count: v.count, seconds: v.seconds
-      }],
-      queries: [for (k => v in queries) k => {
-        hits: v.hits, misses: v.misses, verified: v.verified, seconds: v.seconds
-      }]
+      gaps: gaps.copy(),
+      sizes: sizes.copy(),
+      historyGaps: historyGaps.copy(),
+      queries: queries.copy()
     };
     lock.release();
     return result;

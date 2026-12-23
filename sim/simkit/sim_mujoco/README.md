@@ -55,9 +55,9 @@ Haxeon consumers use `bindings/nativekit-sim-mujoco.hxi` and the thin
 `nativekit.sim.MujocoSimWorld` façade. It creates a MuJoCo-backed world while
 returning the engine-neutral `Shape`, `Body`, `Joint`, `StepResult`, and
 `SimSnapshot` types from `sim_core`; joint targets are staged and sent in one
-native batch at the next step. Binding checks are available through
-`tools/update-haxeon-hxi.sh`, `tools/check-haxeon.sh`, and
-`tools/check-haxeon-runtime.sh`.
+native batch at the next step. `haxeon ffi sync` regenerates the bindings,
+`haxeon check --project tests/haxeon/haxeon.toml` type-checks their tests and
+`tools/check-haxeon-runtime.sh` runs them.
 
 With examples enabled, the headless falling-body/hinge and stacking demos are
 built as `nativekit_sim_mujoco_falling_hinge` and

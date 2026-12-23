@@ -560,7 +560,7 @@
       {
        "name": "styles",
        "kind": "var",
-       "signature": ":Array<Int>",
+       "signature": ":ReadonlyArray<Int>",
        "final": true,
        "doc": "How the torch turns into each segment (`WeldCorner.AROUND` and the like); the first segment has no turn."
       },
@@ -581,7 +581,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(plan:WeldPlan, rolls:Array<Float>, styles:Array<Int>, entry:WeldEntry, retreat:Transform3, exitName:String, checked:Int, endJoints:Array<Float>, selected:Bool = false)"
+       "signature": "(plan:WeldPlan, rolls:Array<Float>, styles:ReadonlyArray<Int>, entry:WeldEntry, retreat:Transform3, exitName:String, checked:Int, endJoints:Array<Float>, selected:Bool = false)"
       }
      ]
     },
@@ -2049,7 +2049,7 @@
       {
        "name": "cornerStyles",
        "kind": "method",
-       "signature": "():Array<Int>"
+       "signature": "():ReadonlyArray<Int>"
       },
       {
        "name": "withAirClearance",
@@ -3220,7 +3220,7 @@
       {
        "name": "pathOf",
        "kind": "method",
-       "signature": "(plan:WeldPlan, travel:Float, wrist:WristLimits, styles:Array<Int>, ?orientationPolicy:OrientationPolicy):Array<PosePrimitive>",
+       "signature": "(plan:WeldPlan, travel:Float, wrist:WristLimits, styles:ReadonlyArray<Int>, ?orientationPolicy:OrientationPolicy):Array<PosePrimitive>",
        "static": true,
        "doc": "The path the wire tip follows: a straight line per segment, the torch holding its orientation along it. Where\nthe next segment's orientation differs (a corner), the torch turns as it passes: along the last stretch of one\nsegment and the first of the next it turns half the way each, so that it meets the corner at the orientation midway\nbetween the two and has the next segment's own orientation once past it. The turn is part of the travel, at the\ntravel speed, so the wire feed that keeps the deposit per length constant stays right, and no metal is piled\nwhere the torch would otherwise stand still to turn. How long the stretch is comes from the angle and the wrist's\nlimits (`WeldCorner`), and a corner takes at most `WeldCorner.SHARE` of a segment."
       }
@@ -3228,21 +3228,29 @@
     },
     {
      "name": "WristLimits",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/processkit/haxe/processkit/WeldCorner.hx",
+     "doc": "What the arm's wrist can do, in radians per second and per second squared: the limits of the torch's turn.",
      "fields": [
-      {
-       "name": "angularAcceleration",
-       "kind": "var",
-       "signature": ":Float"
-      },
       {
        "name": "angularSpeed",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "angularAcceleration",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(angularSpeed:Float, angularAcceleration:Float)",
+       "doc": "What the arm's wrist can do, in radians per second and per second squared: the limits of the torch's turn."
       }
-     ],
-     "doc": "What the arm's wrist can do, in radians per second and per second squared: the limits of the torch's turn."
+     ]
     }
    ]
   },
@@ -5853,7 +5861,7 @@
       {
        "name": "jointIndices",
        "kind": "method",
-       "signature": "():Array<Int>"
+       "signature": "():ReadonlyArray<Int>"
       }
      ]
     },
@@ -11553,7 +11561,7 @@
       {
        "name": "obstacles",
        "kind": "var",
-       "signature": ":Array<Obstacle>"
+       "signature": ":ReadonlyArray<Obstacle>"
       },
       {
        "name": "odometry",
@@ -17541,7 +17549,7 @@
       {
        "name": "jointIndices",
        "kind": "method",
-       "signature": "():Array<Int>"
+       "signature": "():ReadonlyArray<Int>"
       }
      ]
     },
@@ -18849,41 +18857,59 @@
     },
     {
      "name": "WeldReading",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/processkit/haxe/processkit/tool/WeldSensor.hx",
+     "doc": "One reading of a welder: what a `tool_weld` sensor frame carries.",
      "fields": [
       {
        "name": "arc",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Bool",
+       "final": true,
+       "doc": "The arc is established."
       },
       {
        "name": "currentA",
        "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "fault",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "powerW",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "touch",
-       "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Float",
+       "final": true,
+       "doc": "Welding current, in amperes."
       },
       {
        "name": "voltageV",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true,
+       "doc": "Voltage across the arc, in volts: the arc voltage while it burns, the sensing voltage while it is off (it collapses on touch)."
+      },
+      {
+       "name": "touch",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "The wire touches the work with the arc off."
+      },
+      {
+       "name": "fault",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "A `WeldFault` code; 0 is none."
+      },
+      {
+       "name": "powerW",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Power the supply draws from the mains, in watts."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(arc:Bool, currentA:Float, voltageV:Float, touch:Bool, fault:Int, powerW:Float)",
+       "doc": "One reading of a welder: what a `tool_weld` sensor frame carries."
       }
-     ],
-     "doc": "One reading of a welder: what a `tool_weld` sensor frame carries."
+     ]
     },
     {
      "name": "WeldSensor",
@@ -18938,6 +18964,13 @@
        "kind": "var",
        "signature": ":Int",
        "static": true
+      },
+      {
+       "name": "idle",
+       "kind": "method",
+       "signature": "(fault:Int = WeldFault.None):WeldReading",
+       "static": true,
+       "doc": "A supply with no arc, no current and no touch, reporting `fault`."
       },
       {
        "name": "values",
@@ -19465,31 +19498,41 @@
     },
     {
      "name": "PolygonBounds",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/processkit/haxe/processkit/work/Polygon2.hx",
+     "doc": "Axis-aligned bounding box of a Polygon2, in its own plane.",
      "fields": [
-      {
-       "name": "maxX",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxY",
-       "kind": "var",
-       "signature": ":Float"
-      },
       {
        "name": "minX",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "minY",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "maxY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(minX:Float, minY:Float, maxX:Float, maxY:Float)",
+       "doc": "Axis-aligned bounding box of a Polygon2, in its own plane."
       }
-     ],
-     "doc": "Axis-aligned bounding box of a Polygon2, in its own plane."
+     ]
     },
     {
      "name": "Provenance",

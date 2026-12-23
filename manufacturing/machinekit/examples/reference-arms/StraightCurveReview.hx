@@ -30,10 +30,10 @@ class StraightCurveReview {
     for (i in 0...6) if (arm.group.jointIds[i] != 'j${i+1}') throw "Unexpected cycle joint order";
     var configPath = original
       ? directory + "/../original-comparison-config.json" : directory + "/../../revised-engineering-config.json";
-    var config:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(configPath).unwrap());
-    var rows:Array<Array<Float>> = StudyInput.table(config.missionStudy.waypointsRad, "waypointsRad");
-    var speed:Float = config.application.jointSpeedDegS;
-    var acceleration:Float = config.application.jointAccelerationDegS2;
+    var config = StudyInput.read(configPath), application = StudyInput.object(config, "application");
+    var rows = StudyInput.table(StudyInput.object(config, "missionStudy"), "waypointsRad");
+    var speed = StudyInput.number(application, "jointSpeedDegS");
+    var acceleration = StudyInput.number(application, "jointAccelerationDegS2");
     speed *= Math.PI / 180;
     acceleration *= Math.PI / 180;
     var knots = [0.0];

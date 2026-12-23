@@ -2,6 +2,7 @@ package componentkit;
 
 import componentkit.TypeFamily;
 import std.bytes.Bytes;
+import std.collections.ReadonlyArray;
 import std.document.Document;
 import std.expression.Evaluator;
 import std.expression.Expression;
@@ -44,7 +45,7 @@ struct ParameterState {
 class ComponentContract {
   public final family:TypeFamily;
   public final schema:Schema;
-  public final parameters:Array<ParameterSpec>;
+  public final parameters:ReadonlyArray<ParameterSpec>;
   final byKey = new Map<String, ParameterSpec>();
   final unit:String->Null<String>;
 

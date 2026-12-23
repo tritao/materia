@@ -37,7 +37,7 @@ class ProjectUiExtension {
   final command:String;
   final temporaryDirectory:std.fs.Path;
   #end
-  final actions:Array<Dynamic> = [];
+  final actions:Array<{kind:String, id:String}> = [];
   var response:Null<JsonObject> = null;
   var lastSelection:String = "";
 

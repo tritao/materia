@@ -1,22 +1,22 @@
 package robotkit.tool;
 
 /** One reading of a heater: what a `tool_heater` sensor frame carries. */
-typedef HeaterReading = {
+struct HeaterReading {
   /** The thermistor's temperature in degrees Celsius; 0 when it cannot be read (a fault says why). */
-  var celsius:Float;
+  public final celsius:Float;
   /**
    * Temperature target, 0 when off. For a sensorless virtual output this
    * legacy field carries the command in output units; celsius is zero and
    * atTarget is false. The wire plant owns its true temperature.
    */
-  var targetCelsius:Float;
+  public final targetCelsius:Float;
   /** The fraction of the supply applied, 0 to 1. */
-  var duty:Float;
+  public final duty:Float;
   /** The temperature is within the controller's band of a target above zero. */
-  var atTarget:Bool;
+  public final atTarget:Bool;
   /** A `HeaterSensor.faultMessage` code; 0 is none. */
-  var fault:Int;
-};
+  public final fault:Int;
+}
 
 /**
  * The `tool_heater` sensor: one frame of five values in a fixed order, so a reading is one consistent snapshot of
@@ -40,6 +40,10 @@ class HeaterSensor {
   public static inline var LEFT_BAND:Int = 5;
   public static inline var COLD_EXTRUSION:Int = 6;
   public static inline var INVALID:Int = 7;
+
+  /** A heater that is off and has reported nothing yet. */
+  public static function off():HeaterReading return new HeaterReading(celsius: 0, targetCelsius: 0, duty: 0,
+    atTarget: false, fault: 0);
 
   public static function values(reading:HeaterReading):Array<Float> return [
     reading.celsius,
@@ -67,13 +71,11 @@ class HeaterSensor {
 
   public static function reading(values:Array<Float>):HeaterReading {
     if (values == null || values.length != COUNT) throw 'A tool_heater frame has $COUNT values';
-    return {
-      celsius: values[TEMPERATURE],
+    return new HeaterReading(celsius: values[TEMPERATURE],
       targetCelsius: values[TARGET],
       duty: values[DUTY],
       atTarget: values[AT_TARGET] != 0.0,
-      fault: values[FAULT].toInt()
-    };
+      fault: values[FAULT].toInt());
   }
 
   /** Whether `values` is a well-formed frame: five finite values, a duty from 0 to 1, a flag of 0 or 1, a known fault code. */

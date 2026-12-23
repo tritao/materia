@@ -55,7 +55,7 @@ import materia.project.SceneArtifact;
     if (settings(session) == null) return ["This project is not a rectangular extrusion frame"];
     var result:Array<String> = [], members:Map<String, ExtrusionMember> = [];
     for (entry in proposed.build().components()) if ((entry.component is ExtrusionMember))
-      members.set("project:" + entry.id, cast entry.component);
+      members.set("project:" + entry.id, cast(entry.component, ExtrusionMember));
     for (item in session.scene.items()) {
       var mate = session.scene.extrusionPlacement.mate(item.id);
       if (mate == null || !mate.parent.startsWith("project:")) continue;
@@ -70,7 +70,7 @@ import materia.project.SceneArtifact;
         result.push(item.label + ": unsupported attachment");
         continue;
       }
-      try ExtrusionMount.placement(parent, cast component, mate) catch (failure:Exception)
+      try ExtrusionMount.placement(parent, cast(component, ExtrusionAccessory), mate) catch (failure:Exception)
         result.push(item.label + ": " + '$failure');
     }
     return result;

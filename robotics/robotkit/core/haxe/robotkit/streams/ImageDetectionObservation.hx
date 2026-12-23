@@ -1,5 +1,7 @@
 package robotkit.streams;
 
+import std.collections.ReadonlyArray;
+
 
 /** Immutable model output with the source image's identity and distinct clocks. */
 class ImageDetectionObservation {
@@ -18,7 +20,7 @@ class ImageDetectionObservation {
   public final completedClockId:String;
   public final droppedFrames:Int;
   final values:Array<ImageDetection>;
-  public var detections(get, never):Array<ImageDetection>;
+  public var detections(get, never):ReadonlyArray<ImageDetection>;
 
   public function new(producerId:String,
       pipelineId:String,
@@ -59,5 +61,5 @@ class ImageDetectionObservation {
     this.values = detections.copy();
     this.droppedFrames = droppedFrames;
   }
-  function get_detections():Array<ImageDetection> return values.copy();
+  function get_detections():ReadonlyArray<ImageDetection> return values;
 }

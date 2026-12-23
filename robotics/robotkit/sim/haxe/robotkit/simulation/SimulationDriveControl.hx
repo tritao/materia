@@ -38,15 +38,13 @@ class SimulationDriveControl {
     state.set_struct_size(rk_simulation_differential_drive_state.byteSize());
     var result = RobotKitSimKit.rk_simulation_get_differential_drive_state(owner.borrow(), robotIndex, state);
     Simulation.check(result.status, "simulation.differentialDriveState");
-    return {
-      enabled: state.get_enabled() != 0,
+    return new SimulationDifferentialDriveState(enabled: state.get_enabled() != 0,
       x: state.get_x(),
       y: state.get_y(),
       yaw: state.get_yaw(),
       height: state.get_height(),
       leftWheelRate: state.get_left_wheel_rate(),
-      rightWheelRate: state.get_right_wheel_rate()
-    };
+      rightWheelRate: state.get_right_wheel_rate());
   }
 
   static function setOmniDrive(owner:Ownedrk_simulation,
@@ -75,14 +73,12 @@ class SimulationDriveControl {
     state.set_struct_size(rk_simulation_omni_drive_state.byteSize());
     var result = RobotKitSimKit.rk_simulation_get_omni_drive_state(owner.borrow(), robotIndex, state);
     Simulation.check(result.status, "simulation.omniDriveState");
-    return {
-      enabled: state.get_enabled() != 0,
+    return new SimulationOmniDriveState(enabled: state.get_enabled() != 0,
       x: state.get_x(),
       y: state.get_y(),
       yaw: state.get_yaw(),
       height: state.get_height(),
-      wheelRates: [for (index in 0...3) state.get_wheel_rates(index)]
-    };
+      wheelRates: [for (index in 0...3) state.get_wheel_rates(index)]);
   }
 
   static function applyRobotForce(owner:Ownedrk_simulation,

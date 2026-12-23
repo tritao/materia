@@ -471,6 +471,7 @@ import std.json.JsonValue;
    */
   public function nameFeature(feature:Feature, name:String):Void DocumentRecompute.nameFeature(this, feature, name);
 
+  /** Attaches a feature to the document, which closes it, and returns the same feature. */
   @:borrowed public function add<T:Feature>(feature:T):T {
     ensureOpen();
     if (feature.document != null) throw new ParametricError("feature is already attached to a document");

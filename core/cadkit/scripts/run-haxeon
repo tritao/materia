@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Builds the Haxeon program of a CadKit manifest and runs it against an existing CadKit native build, which it does not
+# rebuild: run-haxeon MANIFEST [PROGRAM ARGUMENTS].
+# CADKIT_BUILD_ROOT is that build: a CMake build directory (default: build/debug) or the directory of a built app.
+set -euo pipefail
+
+repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
+haxeon_root="${HAXEON_ROOT:-$repo_root/../../haxeon}"
+cadkit_build="${CADKIT_BUILD_ROOT:-$repo_root/build/debug}"
+manifest="$1"
+shift
+
+cadkit_library="$cadkit_build"
+if [[ -d "$cadkit_build/core" ]]; then cadkit_library="$cadkit_build/core"; fi
+if [[ ! -e "$cadkit_library/libcadkit-core.so" && ! -e "$cadkit_library/libcadkit-core.dylib" ]]; then
+	echo "missing CadKit native build in $cadkit_build; build cadkit or set CADKIT_BUILD_ROOT" >&2
+	exit 1
+fi
+
+module="$(cd -- "$(dirname -- "$manifest")" && pwd)/build/program.hl"
+"$haxeon_root/scripts/haxeon" build --compiler-only --quiet --project "$manifest" --output "$module"
+
+native_paths="$cadkit_library:$cadkit_build/lin64/gcc/libd${CADKIT_OCCT_DIR:+:$CADKIT_OCCT_DIR/lib}:$haxeon_root/out"
+export LD_LIBRARY_PATH="$native_paths${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export DYLD_LIBRARY_PATH="$native_paths${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}"
+exec "$("$haxeon_root/scripts/hashlink-path.sh")/hl" "$module" "$@"

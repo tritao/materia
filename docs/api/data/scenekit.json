@@ -1643,7 +1643,7 @@
       {
        "name": "nodes",
        "kind": "method",
-       "signature": "():Array<SceneNode>",
+       "signature": "():ReadonlyArray<SceneNode>",
        "doc": "Returns all published scene nodes."
       },
       {
@@ -1654,24 +1654,24 @@
       {
        "name": "childrenOf",
        "kind": "method",
-       "signature": "(parent:NodeId):Array<NodeId>"
+       "signature": "(parent:NodeId):ReadonlyArray<NodeId>"
       },
       {
        "name": "nodesForSource",
        "kind": "method",
-       "signature": "(source:std.Int64):Array<NodeId>",
+       "signature": "(source:std.Int64):ReadonlyArray<NodeId>",
        "doc": "Returns nodes associated with one source entity."
       },
       {
        "name": "nodesForGeometry",
        "kind": "method",
-       "signature": "(geometry:Geometry):Array<NodeId>",
+       "signature": "(geometry:Geometry):ReadonlyArray<NodeId>",
        "doc": "Returns nodes associated with one geometry resource."
       },
       {
        "name": "nodesForMaterial",
        "kind": "method",
-       "signature": "(material:Material):Array<NodeId>",
+       "signature": "(material:Material):ReadonlyArray<NodeId>",
        "doc": "Returns nodes associated with one material resource."
       },
       {
@@ -2849,7 +2849,7 @@
       {
        "name": "shapes",
        "kind": "method",
-       "signature": "():Array<RotationShape>"
+       "signature": "():ReadonlyArray<RotationShape>"
       },
       {
        "name": "pick",
@@ -2889,7 +2889,7 @@
       {
        "name": "points",
        "kind": "method",
-       "signature": "():Array<GizmoPoint>"
+       "signature": "():ReadonlyArray<GizmoPoint>"
       },
       {
        "name": "distance",
@@ -2980,7 +2980,7 @@
       {
        "name": "shapes",
        "kind": "method",
-       "signature": "():Array<ScaleShape>"
+       "signature": "():ReadonlyArray<ScaleShape>"
       },
       {
        "name": "pick",
@@ -3054,7 +3054,7 @@
       {
        "name": "points",
        "kind": "method",
-       "signature": "():Array<GizmoPoint>"
+       "signature": "():ReadonlyArray<GizmoPoint>"
       },
       {
        "name": "distance",
@@ -3146,7 +3146,7 @@
       {
        "name": "shapes",
        "kind": "method",
-       "signature": "():Array<TranslationShape>"
+       "signature": "():ReadonlyArray<TranslationShape>"
       },
       {
        "name": "translatedShapes",
@@ -3247,7 +3247,7 @@
       {
        "name": "points",
        "kind": "method",
-       "signature": "():Array<GizmoPoint>"
+       "signature": "():ReadonlyArray<GizmoPoint>"
       },
       {
        "name": "depth",

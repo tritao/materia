@@ -4,6 +4,7 @@ import cadkit.modeling.Curve;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
+import std.collections.ReadonlyArray;
 
 /** Validated exact regions; native profiles and downstream models consume this same solved geometry. */
 class ProfileGeometry {
@@ -13,8 +14,8 @@ class ProfileGeometry {
     this.plane = plane;
     regionData = regions.copy();
   }
-  public function regions():Array<ProfileRegion> {
-    return regionData.copy();
+  public function regions():ReadonlyArray<ProfileRegion> {
+    return regionData;
   }
 
   public function build():Sketch {
@@ -59,7 +60,7 @@ class ProfileGeometry {
       throw new ProfileError("invalid", ids, "native profile construction failed: " + '$error');
     }
   }
-  function wire(data:Array<ProfileCurve>):Curve {
+  function wire(data:ReadonlyArray<ProfileCurve>):Curve {
     var parts:Array<Curve> = [];
     defer {
       for (part in parts) part.close();

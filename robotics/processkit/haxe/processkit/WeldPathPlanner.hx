@@ -10,6 +10,7 @@ import robotkit.manipulation.ClearanceWorld;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 
 /** How the torch comes in to the start of a weld: a joint move to `joints`, then straight moves through `moves` (the last is the approach pose). */
 class WeldEntry {
@@ -36,7 +37,7 @@ class PlannedWeld {
   public final retreat:Transform3;
   public final exitName:String;
   /** How the torch turns into each segment (`WeldCorner.AROUND` and the like); the first segment has no turn. */
-  public final styles:Array<Int>;
+  public final styles:ReadonlyArray<Int>;
   /** How many poses of the motion were checked for reach, and for clearance. */
   public final checked:Int;
   /** Verified joint configuration after retreat, for planning the next motion on the same branch. */
@@ -44,7 +45,7 @@ class PlannedWeld {
 
   public function new(plan:WeldPlan,
       rolls:Array<Float>,
-      styles:Array<Int>,
+      styles:ReadonlyArray<Int>,
       entry:WeldEntry,
       retreat:Transform3,
       exitName:String,

@@ -187,7 +187,7 @@ class BimModelEditor implements Observable {
     if (element == null) return result;
     result = BimInspectorDescriptors.forElement(element, applyEdit);
     if (element.kind == "instance") {
-      var instance:InstanceElement = cast element;
+      var instance = cast(element, InstanceElement);
       result = result.concat(BimInspectorDescriptors.forInstanceInputs(instance, applyEdit));
     }
     return result;

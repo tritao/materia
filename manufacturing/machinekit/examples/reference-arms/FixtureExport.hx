@@ -12,6 +12,7 @@ import materia.project.SceneArtifact;
 import robotkit.collision.CollisionClearance;
 import robotkit.manipulation.Grasp;
 import spatialkit.Vec3;
+import std.json.JsonObject;
 import std.text.StringBuilder;
 
 /** Current tending fixtures/tool only; never imports or regenerates the generic arm certificate. */
@@ -25,7 +26,7 @@ class FixtureExport {
     var directory = ReferenceAssetLocation.DIRECTORY + "/cell-registration";
     std.fs.Files.createDirectory(directory).unwrap();
     var configPath = ReferenceAssetLocation.DIRECTORY + "/../tending-registration-config.json";
-    var config:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(configPath).unwrap());
+    var config = StudyInput.read(configPath);
     var mill = new EnclosedBenchMill();
     var scene = AssemblyPreview.scene(mill, "tending-fixture-reference");
     var sceneDef = scene.assemblyDefinition;
@@ -55,7 +56,7 @@ class FixtureExport {
     var toolScene = AssemblyPreview.scene(assembly, "tending-dual-tool-template");
     var toolBytes = SceneArtifact.encode(toolScene);
     std.fs.Files.write(directory + "/tool.mtrg", toolBytes).unwrap();
-    var toolStates:Array<Dynamic> = [];
+    var toolStates:Array<JsonObject> = [];
     for (holding in ["empty", "A", "B", "AB"]) {
       var toolDef = toolScene.assemblyDefinition;
       if (toolDef == null) throw "Missing tool scene assembly definition";
@@ -67,7 +68,7 @@ class FixtureExport {
       var packed = SceneArtifact.encode(toolScene);
       var name = 'tool-$holding.mtrg';
       std.fs.Files.write(directory + "/" + name, packed).unwrap();
-      toolStates.push({holding: holding, file: name, sha256: digest(packed)});
+      toolStates.push(StudyReport.row(["holding" => holding, "file" => name, "sha256" => digest(packed)]));
     }
     toolScene.assemblyState = null;
     var toolDef = toolScene.assemblyDefinition;
@@ -131,12 +132,11 @@ class FixtureExport {
       0));
     var graspLocal = new AssemblyFrame(grasp.contact.x, grasp.contact.y, grasp.contact.z, grasp.toolRotation.x,
       grasp.toolRotation.y, grasp.toolRotation.z, grasp.toolRotation.w);
-    var trays = new MachineAssembly(), seats:Array<Dynamic> = [];
+    var trays = new MachineAssembly(), seats:Array<JsonObject> = [];
     trays.group("Tool and fixtures");
-    var pitch:Null<Array<Float>> = config.trayPitchMm, centre:Null<Array<Float>> = config.trayTableCenterMm;
-    if (pitch == null || centre == null) throw "Registration config needs its tray pitch and table centre";
-    var top:Float = config.trayTableTopMm, offset:Float = config.trayBankOffsetMm;
-    var rows:Int = config.trayRows, columns:Int = config.trayColumns;
+    var pitch = StudyInput.numbers(config, "trayPitchMm"), centre = StudyInput.numbers(config, "trayTableCenterMm");
+    var top = StudyInput.number(config, "trayTableTopMm"), offset = StudyInput.number(config, "trayBankOffsetMm");
+    var rows = StudyInput.integer(config, "trayRows"), columns = StudyInput.integer(config, "trayColumns");
     var bank = new PartTray(rows, columns, BenchMill.STOCK_WIDTH, BenchMill.STOCK_DEPTH, pitch[0], pitch[1], 0);
     trays.include("table",
       new TendingCellTable(bank.width, bank.depth, top, offset),
@@ -147,10 +147,10 @@ class FixtureExport {
       trays.include(name,
         new PartTray(rows, columns, BenchMill.STOCK_WIDTH, BenchMill.STOCK_DEPTH, pitch[0], pitch[1], index * 4),
         placement);
-      for (row in 0...rows) for (column in 0...columns) seats.push({
-        name: '$name-$row-$column',
-        frame: AssemblyFrames.record(AssemblyFrames.compose(placement, bank.seat(row, column)))
-      });
+      for (row in 0...rows) for (column in 0...columns) seats.push(StudyReport.row([
+        "name" => '$name-$row-$column',
+        "frame" => AssemblyFrames.record(AssemblyFrames.compose(placement, bank.seat(row, column)))
+      ]));
     }
     var trayBytes = SceneArtifact.encode(AssemblyPreview.scene(trays, "candidate-tending-trays"));
     std.fs.Files.write(directory + "/trays.mtrg", trayBytes).unwrap();

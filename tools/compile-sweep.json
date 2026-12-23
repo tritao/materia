@@ -5,8 +5,6 @@
      "before": ["manufacturing/machinekit/examples/reference-arms"]}
   ],
   "commands": [
-    {"name": "simkit/sim_core bindings", "command": ["sim/simkit/sim_core/tools/check-haxeon.sh"]},
-    {"name": "simkit/sim_mujoco bindings", "command": ["sim/simkit/sim_mujoco/tools/check-haxeon.sh"]},
     {"name": "uikit showcase (script build)", "command": ["haxeon/packages/ui/tools/showcase.sh", "--build-only"], "slow": true}
   ]
 }

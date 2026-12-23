@@ -1,0 +1,12 @@
+version = 1
+entry = "MujocoBindingTests"
+sourceRoots = ["."]
+outputDir = "build"
+
+[package]
+name = "simkit-mujoco-binding-tests"
+
+[dependencies]
+scenekit = { workspace = true }
+simkit = { workspace = true }
+spatialkit = { workspace = true }

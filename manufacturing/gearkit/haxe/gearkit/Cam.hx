@@ -1,5 +1,7 @@
 package gearkit;
 
+import std.collections.ReadonlyArray;
+
 /** A wave-generator cam seen as the radial displacement `w(phi)` of the flexspline neutral line,
     with `phi` the angle from the major axis. Two-lobe: even about both axes, period pi, zero mean
     (so the tangential displacement closes), `w(0) = +w0` at the major axis. */
@@ -11,5 +13,5 @@ interface Cam {
   /** dw/dphi, mm per radian. */
   function dw(phi:Float):Float;
   /** Angles in (0, pi/2) where w is only piecewise smooth (arc joins). */
-  function breakpoints():Array<Float>;
+  function breakpoints():ReadonlyArray<Float>;
 }

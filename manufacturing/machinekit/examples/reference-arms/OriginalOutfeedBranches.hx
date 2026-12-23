@@ -1,5 +1,13 @@
 import motionkit.kinematics.IkTolerance;
 import motionkit.path.PoseMath;
+import std.json.JsonObject;
+
+/** The chosen branches, null when no pair is clear, and the record of the search. */
+typedef OutfeedSelection = {
+  var clearance:Null<Array<Float>>;
+  var approach:Null<Array<Float>>;
+  var report:JsonObject;
+}
 
 /** Select compatible clearance/approach IK branches for the same physical targets. */
 class OriginalOutfeedBranches {
@@ -32,47 +40,56 @@ class OriginalOutfeedBranches {
       start:Array<Float>,
       clearance:Array<Float>,
       approach:Array<Float>,
-      worlds:Array<robotkit.collision.CollisionClearance>):Dynamic {
+      worlds:Array<robotkit.collision.CollisionClearance>):OutfeedSelection {
     var upper = options(solver, clearance, worlds), lower = options(solver, approach, worlds);
     upper.sort((a,
       b) -> distance(start, a) < distance(start, b) ? -1 : distance(start, a) > distance(start, b) ? 1 : 0);
-    var checks = 0, failures:Array<Dynamic> = [];
+    var checks = 0, failures:Array<JsonObject> = [];
     for (a in upper) {
       var near = lower.copy();
       near.sort((c, d) -> distance(a, c) < distance(a, d) ? -1 : distance(a, c) > distance(a, d) ? 1 : 0);
       for (b in near.slice(0, 2)) {
         var descent = CellRegistration.curveReview(worlds, [a, b]);
         checks++;
-        if (descent.clear != true) {
-          failures.push({leg: "descent", proof: descent});
+        if (!descent.clear) {
+          failures.push(StudyReport.row(["leg" => "descent", "proof" => descent]));
           continue;
         }
         var transfer = CellRegistration.curveReview(worlds, [start, a]);
         checks++;
-        if (transfer.clear == true) return {
+        if (transfer.clear) return {
           clearance: a,
           approach: b,
-          clearanceCandidates: upper.length,
-          approachCandidates: lower.length,
-          checks: checks,
-          transfer: transfer,
-          descent: descent,
-          clearancePositionError: PoseMath.distance(solver.forward(a), solver.forward(clearance)),
-          clearanceAngleError: PoseMath.angle(solver.forward(a), solver.forward(clearance)),
-          approachPositionError: PoseMath.distance(solver.forward(b), solver.forward(approach)),
-          approachAngleError: PoseMath.angle(solver.forward(b), solver.forward(approach)),
-          scope: "Same Cartesian target frames; both segments continuously checked in all four closed-door holding states"
+          report: StudyReport.row([
+            "clearance" => a,
+            "approach" => b,
+            "clearanceCandidates" => upper.length,
+            "approachCandidates" => lower.length,
+            "checks" => checks,
+            "transfer" => transfer,
+            "descent" => descent,
+            "clearancePositionError" => PoseMath.distance(solver.forward(a), solver.forward(clearance)),
+            "clearanceAngleError" => PoseMath.angle(solver.forward(a), solver.forward(clearance)),
+            "approachPositionError" => PoseMath.distance(solver.forward(b), solver.forward(approach)),
+            "approachAngleError" => PoseMath.angle(solver.forward(b), solver.forward(approach)),
+            "scope"
+              => "Same Cartesian target frames; both segments continuously checked in all four closed-door holding states"
+          ])
         };
-        failures.push({leg: "transfer", proof: transfer});
+        failures.push(StudyReport.row(["leg" => "transfer", "proof" => transfer]));
       }
     }
     return {
       clearance: null,
       approach: null,
-      clearanceCandidates: upper.length,
-      approachCandidates: lower.length,
-      checks: checks,
-      failures: failures
+      report: StudyReport.row([
+        "clearance" => null,
+        "approach" => null,
+        "clearanceCandidates" => upper.length,
+        "approachCandidates" => lower.length,
+        "checks" => checks,
+        "failures" => failures
+      ])
     };
   }
 }

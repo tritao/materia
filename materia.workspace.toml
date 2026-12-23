@@ -150,7 +150,7 @@ split-packages = true
 null-safety-downgrade = true
 warnings-as-errors-opt-out = true
 unscoped-source-roots = true
-lint-disable = ["no-untyped"]
+lint-disable = ["no-dynamic", "no-unsafe-cast", "no-untyped"]
 missing-root-package = true
 cross-package-source-roots = true
 redundant-defaults = true
@@ -180,6 +180,10 @@ cross-package-source-roots = [
   "robotics/robotkit/tests/mujoco/haxeon.toml",
   "tools/humanoid/tests/haxeon.toml",
 ]
+# These still disable no-dynamic or no-unsafe-cast. An entry covers every denied rule, so it lets no-untyped by as well.
+lint-disable = [
+  "manufacturing/machinekit/examples/foam-cutter/haxeon.toml",
+]
 missing-root-package = [
   "aec/archkit/ifc/tests/haxeon.toml",
   "aec/archkit/tests/haxeon.toml",
@@ -206,6 +210,9 @@ shadowed-local = [
   "foam-cutter/**",
   "manufacturing/machinekit/examples/reference-arms/CellRegistration.hx",
 ]
+# The workspace types these through the humanoid tests, which leave out the machinekit-motion the mixed scene needs.
+discarded-result = ["tools/humanoid/src/humanoid/Main.hx", "tools/humanoid/src/humanoid/MixedScene.hx"]
+unclosed-disposable = ["tools/humanoid/src/humanoid/Main.hx", "tools/humanoid/src/humanoid/MixedScene.hx"]
 
 [[projects]]
 path = "aec/archkit/tests/haxeon.toml"

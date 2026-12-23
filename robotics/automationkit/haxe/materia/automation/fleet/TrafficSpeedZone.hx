@@ -1,5 +1,7 @@
 package materia.automation.fleet;
 
+import std.collections.ReadonlyArray;
+
 /** Temporary speed cap applied to the configured facility lanes. */
 class TrafficSpeedZone {
   public final id:String;
@@ -20,5 +22,5 @@ class TrafficSpeedZone {
     this.maximumSpeedMetersPerSecond = maximumSpeedMetersPerSecond;
   }
 
-  public function lanes():Array<String> return laneValues.copy();
+  public function lanes():ReadonlyArray<String> return laneValues;
 }

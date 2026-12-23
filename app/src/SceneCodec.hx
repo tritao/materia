@@ -122,10 +122,10 @@ class SceneCodec {
     return false;
   }
 
-  static function asObject(value:Dynamic):Null<JsonObject> {
+  static function asObject(value:Null<Any>):Null<JsonObject> {
     if (value == null) return null;
-    if ((value is JsonObject)) return cast value;
-    if ((value is JsonValue)) return (cast value:JsonValue).asObject();
+    if ((value is JsonObject)) return cast(value, JsonObject);
+    if ((value is JsonValue)) return cast(value, JsonValue).asObject();
     return DocumentCodec.toJsonValue(value).asObject();
   }
 
@@ -139,7 +139,7 @@ class SceneCodec {
 
   public static function decodeProject(text:String):Null<ProjectSceneRecord> return decodeProjectRoot(parse(text));
 
-  public static function decodeCustomMaterialsRoot(root:Dynamic):Array<MaterialDef> {
+  public static function decodeCustomMaterialsRoot(root:Null<Any>):Array<MaterialDef> {
     var obj = asObject(root);
     var raw = obj == null ? null : obj.field("materials");
     if (raw == null || raw.match(JsonValue.Null)) return [];
@@ -160,7 +160,7 @@ class SceneCodec {
     return custom;
   }
 
-  public static function decodeProjectRoot(root:Dynamic):Null<ProjectSceneRecord> {
+  public static function decodeProjectRoot(root:Null<Any>):Null<ProjectSceneRecord> {
     var rootObj = asObject(root);
     var valueField = rootObj == null ? null : rootObj.field("project");
     if (valueField == null || valueField.match(JsonValue.Null)) return null;
@@ -265,7 +265,7 @@ class SceneCodec {
 
   public static function decodeScript(text:String):Null<ScriptOwnershipRecord> return decodeScriptRoot(parse(text));
 
-  public static function decodeScriptRoot(root:Dynamic):Null<ScriptOwnershipRecord> {
+  public static function decodeScriptRoot(root:Null<Any>):Null<ScriptOwnershipRecord> {
     var rootObj = asObject(root);
     var valueField = rootObj == null ? null : rootObj.field("script");
     if (valueField == null || valueField.match(JsonValue.Null)) return null;
@@ -284,7 +284,7 @@ class SceneCodec {
     for (entry in items) {
       var item = requireObject(entry, "overrides");
       var kind = overrideVersion == 1 ? "number" : stringField(item, "kind");
-      var overrideValue:Dynamic;
+      var overrideValue:Null<Any>;
       if (overrideVersion == 1) overrideValue = DocumentCodec.fromJson(field(item, "value"));
       else {
         var encoded = stringField(item, "encodedValue");
@@ -331,7 +331,7 @@ class SceneCodec {
   /** Optional versioned BimKit section; absent sections migrate to an empty BIM model. */
   public static function decodeBim(text:String):BimDocument return decodeBimRoot(parse(text));
 
-  public static function decodeBimRoot(root:Dynamic):BimDocument {
+  public static function decodeBimRoot(root:Null<Any>):BimDocument {
     var rootObj = asObject(root);
     var value = rootObj == null ? null : rootObj.field("bim");
     return value == null || value.match(JsonValue.Null) ? new BimDocument() : BimCodec.decode(Json.print(value));
@@ -350,28 +350,29 @@ class SceneCodec {
     return Json.print(raw);
   }
 
-  static function validateOverrideValue(kind:String, value:Dynamic):Void switch kind {
+  static function validateOverrideValue(kind:String, value:Null<Any>):Void switch kind {
     case "number":
-      if ((!(value is Float) && !(value is Int)) || !Math.isFinite(cast value)) throw "Invalid numeric script override";
+      if (value == null || !(value is Float)
+        || !Math.isFinite(cast(value, Float))) throw "Invalid numeric script override";
     case "integer":
       if (!(value is Int)) throw "Invalid integer script override";
     case "boolean":
       if (!(value is Bool)) throw "Invalid boolean script override";
     case "text":
-      if (!(value is String) || containsNul(cast value)) throw "Invalid text script override";
+      if (value == null || !(value is String) || containsNul(cast(value, String))) throw "Invalid text script override";
     case "vector":
-      if (!(value is Array)) throw "Invalid vector script override";
-      var values:Array<Dynamic> = cast value;
+      if (value == null || !(value is Array)) throw "Invalid vector script override";
+      var values = cast(value, Array<Null<Any>>);
       if (values.length < 2 || values.length > 4) throw "Invalid vector script override";
-      for (item in values) if ((!(item is Float) && !(item is Int))
-        || !Math.isFinite(cast item)) throw "Invalid vector script override";
+      for (item in values) if (item == null || !(item is Float)
+        || !Math.isFinite(cast(item, Float))) throw "Invalid vector script override";
     default:
       throw "Unsupported script override type";
   }
 
   public static function decodeSensors(text:String):Null<JsonValue> return decodeSensorsRoot(parse(text));
 
-  public static function decodeSensorsRoot(root:Dynamic):Null<JsonValue> {
+  public static function decodeSensorsRoot(root:Null<Any>):Null<JsonValue> {
     var rootObj = asObject(root);
     var value = rootObj == null ? null : rootObj.field("sensors");
     return value == null || value.match(JsonValue.Null) ? null : value;
@@ -380,7 +381,7 @@ class SceneCodec {
   /** Validate the entire file before allocating native scene resources. */
   public static function decode(text:String):Array<SceneObjectData> return decodeRoot(parse(text));
 
-  public static function decodeRoot(root:Dynamic):Array<SceneObjectData> {
+  public static function decodeRoot(root:Null<Any>):Array<SceneObjectData> {
     var rootObj = asObject(root);
     if (rootObj == null) throw "Scene document must be an object";
     var values = field(rootObj, "objects").asList();

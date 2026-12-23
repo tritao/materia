@@ -252,7 +252,7 @@ Tests (kinematicskit, fast loop):
 
 Acceptance: RobotKit `KinematicsTests` and the CadKit assembly smokes
 (`AssemblyModelSmoke`, `AssemblyNestingSmoke`, `AssemblyDocumentsSmoke`,
-`AssemblyFocused`) pass unchanged; the machinekit robot-arm preview still
+`AssemblyCouplingSmoke`, `AssemblyLoopSmoke`, `AssemblyDragSmoke`) pass unchanged; the machinekit robot-arm preview still
 builds and its FK check passes.
 
 ## K1 — Tasks, limits, solver, diagnostics; migrate all three engines

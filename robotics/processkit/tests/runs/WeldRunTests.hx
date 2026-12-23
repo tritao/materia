@@ -1,7 +1,8 @@
+import processkit.WeldCorner.WristLimits;
 import processkit.WeldPassPath;
 import processkit.WeldRunPlanner;
-import processkit.skill.WeldPlan.WeldSegment;
 import processkit.skill.WeldPlan;
+import processkit.skill.WeldPlan.WeldSegment;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
@@ -154,7 +155,7 @@ class WeldRunTests {
     }) && rejected(() -> {
       pass.portion(0, 5);
     }), "Invalid run cuts cannot silently lose or duplicate segments");
-    var wrist = {angularSpeed: 3.0, angularAcceleration: 2.0};
+    var wrist = new WristLimits(3.0, 2.0);
     var fullPath = new motionkit.path.PosePath("task", processkit.WeldingPlanRunner.pathOf(pass, 0.01, wrist, [
       0,
       0,

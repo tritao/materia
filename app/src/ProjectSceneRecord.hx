@@ -28,5 +28,5 @@ typedef ProjectFieldOverride = {
   var targetId:String;
   var property:String;
   var kind:String;
-  var value:Dynamic;
+  var value:Null<Any>;
 }

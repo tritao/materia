@@ -10,16 +10,18 @@ import robotkit.skill.Skill;
 import robotkit.skill.SkillLifecycle;
 import robotkit.skill.SkillResult;
 import robotkit.skill.SkillStatus;
+import std.collections.ReadonlyArray;
 
 /** Tracks a caller-supplied path without planning or replanning it. */
 class FollowPath implements Skill {
   public final navigation:Navigation;
   public final path:Path;
   public final goal:Null<NavigationGoal>;
-  final speedLimits:Null<Array<PathSpeedLimit>>;
+  final speedLimits:Null<ReadonlyArray<PathSpeedLimit>>;
   final lifecycle:SkillLifecycle = new SkillLifecycle();
 
-  public function new(navigation:Navigation, path:Path, ?goal:NavigationGoal, ?speedLimits:Array<PathSpeedLimit>) {
+  public function new(navigation:Navigation, path:Path, ?goal:NavigationGoal,
+      ?speedLimits:ReadonlyArray<PathSpeedLimit>) {
     if (navigation == null || path == null) throw "FollowPath requires navigation and a path";
     this.navigation = navigation;
     this.path = path;

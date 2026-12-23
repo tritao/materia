@@ -10,6 +10,7 @@ import cadkit.parametric.features.ExtrudeFeature;
 import cadkit.parametric.features.ProfileFeature;
 import cadkit.parametric.features.ProfileFeature.ProfileEdge;
 import cadkit.parametric.features.RevolveFeature;
+import std.collections.ReadonlyArray;
 
 /** Named outline edges: every swept face is named after its edge, whatever other edges the outline has. Nothing is solved. */
 class OutlineSmoke {
@@ -17,8 +18,12 @@ class OutlineSmoke {
     if (!value) throw "outline: " + message;
   }
 
-  static function faces(build:DocumentBuilder->Feature):{names:Array<String>, swept:Feature, volume:Float,
-    saved:String} {
+  static function faces(build:DocumentBuilder->Feature):{
+    names:ReadonlyArray<String>,
+    swept:Feature,
+    volume:Float,
+    saved:String
+  } {
     var swept:Null<Feature> = null;
     var document = DocumentBuilder.build(b -> {
       var built = build(b);
@@ -52,7 +57,8 @@ class OutlineSmoke {
   }
 
   /** Whether the result names a face that `swept` made from `edge`; a result's names carry the sweep's own tag. */
-  static function named(result:{names:Array<String>, swept:Feature, volume:Float, saved:String}, edge:String):Bool
+  static function named(result:{names:ReadonlyArray<String>, swept:Feature, volume:Float, saved:String},
+      edge:String):Bool
     return result.names.indexOf(Document.tagOf(result.swept) + ":" + DocumentBuilder.sweptFace(result.swept, edge))
       >= 0;
 

@@ -5,6 +5,7 @@ import cadkit.modeling.Vector;
 import cadkit.sketch.ProfileCurve;
 import cadkit.sketch.ProfileRegion;
 import spatialkit.Vec2;
+import std.collections.ReadonlyArray;
 
 /** One solved sketch region mapped exactly into a parallel sheet-wall frame, preserving authored curve identities. */
 class SheetProfile {
@@ -58,7 +59,7 @@ class SheetProfile {
     }
     return new WallOutline(mapped[0], mapped.slice(1), identities, origins);
   }
-  static function loop(curves:Array<ProfileCurve>, source:Plane, target:Plane, clockwise:Bool):{
+  static function loop(curves:ReadonlyArray<ProfileCurve>, source:Plane, target:Plane, clockwise:Bool):{
     segments:Array<Segment>,
     identities:Array<String>
   } {

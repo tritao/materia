@@ -1,5 +1,7 @@
 package gearkit;
 
+import std.collections.ReadonlyArray;
+
 /** Resal's thin ring under two opposed point loads (two rollers): Gravagno, Mucino, Pennestri 2016,
     eq 18. With theta measured from the minor axis (the rollers sit at theta = +-pi/2),
     `u(theta) = delta (1/pi - theta sin(theta)/4 - cos(theta)/4) / (1/pi - pi/8)` for |theta| <= pi/2, period pi.
@@ -26,5 +28,5 @@ class ResalCam implements Cam {
     var t = theta(phi);
     return amplitude * (-t * Math.cos(t) / 4) / DENOMINATOR;
   }
-  public function breakpoints():Array<Float> return [];
+  public function breakpoints():ReadonlyArray<Float> return [];
 }

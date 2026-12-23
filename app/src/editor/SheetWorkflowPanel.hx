@@ -48,7 +48,7 @@ import materia.sheet.SheetPlanValidator;
         new Keyed("error", new Text("Could not open sheet records: " + '$error'))
       ]);
     }
-    var inventory:SheetInventory = cast app.sheetInventory;
+    var inventory = app.sheetInventory ?? throw "Sheet records are not open";
     if (inventory.record.plans.length == 0) return new Column([
       new Keyed("heading", new Text("SHEET CUTTING PLAN")),
       new Keyed("empty", new Text("This project has no cutting plans."))

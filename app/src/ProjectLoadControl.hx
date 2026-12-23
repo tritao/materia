@@ -36,7 +36,11 @@ class ProjectLoadControl {
     mutex.release();
   }
 
-  public function profile():Dynamic {
+  public function profile():{
+    measurements:Array<{name:String, milliseconds:Float}>,
+    totalMilliseconds:Float,
+    phases:Array<{phase:String, milliseconds:Float}>
+  } {
     mutex.acquire();
     var values = timings.copy();
     values.push({phase: phaseText, milliseconds: (std.time.Clock.unixTime() - phaseStartedAt) * 1000.0});

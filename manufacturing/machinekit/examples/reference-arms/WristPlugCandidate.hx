@@ -13,6 +13,7 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactPart;
 import spatialkit.Transform3;
+import std.json.JsonObject;
 
 typedef WristPlugStudy = {
   var id:String;
@@ -146,12 +147,12 @@ class WristPlugCandidate {
       println("Exterior envelope guard passed for " + config.id + "; sideways elbow and strain relief retained");
       return;
     }
-    var cad:Array<Dynamic> = [], nominalPlug:Null<Shape> = null;
+    var cad:Array<JsonObject> = [], nominalPlug:Null<Shape> = null;
     for (offset in config.offsetsMm) {
       var angle = config.preferredClockDeg * Math.PI / 180;
       var at = AssemblyFrames.compose(nominal,
         new AssemblyFrame(0, 0, offset, 0, 0, Math.sin(angle / 2), Math.cos(angle / 2)));
-      var exterior = pose(body, at), complete = pose(plug, at), checks:Array<Dynamic> = [];
+      var exterior = pose(body, at), complete = pose(plug, at), checks:Array<JsonObject> = [];
       for (i in 0...step.subshapeCount(CadKit.ShapeKind.Solid)) {
         var original = step.subshape(CadKit.ShapeKind.Solid, i), obstacle = original.translate(shift.native());
         original.close();
@@ -172,12 +173,12 @@ class WristPlugCandidate {
           if (shared.subshapeCount(CadKit.ShapeKind.Solid) > 0) volume = shared.volume();
           shared.close();
         }
-        checks.push({
-          supplierSolid: i,
-          externalBodyGapMm: gap,
-          externalBodyOverlapMm3: volume,
-          distanceKind: exact ? "exact-BRep-distance" : "conservative-AABB-separation-lower-bound"
-        });
+        checks.push(StudyReport.row([
+          "supplierSolid" => i,
+          "externalBodyGapMm" => gap,
+          "externalBodyOverlapMm3" => volume,
+          "distanceKind" => exact ? "exact-BRep-distance" : "conservative-AABB-separation-lower-bound"
+        ]));
         obstacle.close();
       }
       var wholeGap:Null<Float> = null, wholeVolume:Null<Float> = null;
@@ -187,17 +188,17 @@ class WristPlugCandidate {
         wholeVolume = wholeCommon.subshapeCount(CadKit.ShapeKind.Solid) > 0 ? wholeCommon.volume() : 0;
         wholeCommon.close();
       }
-      cad.push({
-        assumedLeadingFaceOffsetMm: offset,
-        clockDeg: config.preferredClockDeg,
-        externalBodySourceZMinMm: config.externalBodyStartZMm,
-        pairs: checks,
-        entirePlugToWristGapMm: wholeGap,
-        entirePlugToWristOverlapMm3: wholeVolume,
-        note: config.inspectMatingZone
+      cad.push(StudyReport.row([
+        "assumedLeadingFaceOffsetMm" => offset,
+        "clockDeg" => config.preferredClockDeg,
+        "externalBodySourceZMinMm" => config.externalBodyStartZMm,
+        "pairs" => checks,
+        "entirePlugToWristGapMm" => wholeGap,
+        "entirePlugToWristOverlapMm3" => wholeVolume,
+        "note" => config.inspectMatingZone
           ? "Whole-plug overlap includes unqualified mating region; it is not a functional fit test."
           : "Mating zone intentionally unevaluated; seating/key interface is unqualified."
-      });
+      ]));
       writeScene(directory + "/fr5-candidate-offset-" + offset.toInt() + ".mtrg",
         [
           rendered("fr5-wrist", "Supplier FR5 terminal wrist", wrist, [0.55, 0.57, 0.6]),
@@ -234,7 +235,7 @@ class WristPlugCandidate {
     var definition = robot.scene.assemblyDefinition;
     if (definition == null) throw "Missing robot assembly definition";
     var state = new AssemblyState(definition), joints = [for (j in robot.manifest.joints) if (j.type != "fixed") j];
-    var screens:Array<Dynamic> = [];
+    var screens:Array<JsonObject> = [];
     for (probeIndex in 0...robot.manifest.probes.length) {
       var probe = robot.manifest.probes[probeIndex];
       for (i in 0...joints.length) state.setJoint(joints[i].id, probe.q[i]);
@@ -245,19 +246,19 @@ class WristPlugCandidate {
           new AssemblyFrame(0, 0, offset * 0.001, 0, 0, Math.sin(angle / 2), Math.cos(angle / 2)));
         world.setBodyPose(candidateBody, cp(AssemblyFrames.compose(robot.linkPose(state, binding.parentLink), local)));
         var pairs = [for (o in objects) new CollisionPair(candidateObject, o.object, candidateBody, o.body)];
-        var distances = world.pairDistances(pairs), results:Array<Dynamic> = [];
+        var distances = world.pairDistances(pairs), results:Array<JsonObject> = [];
         for (i in 0...distances.length) {
           var distance = distances[i].distance;
           if (!Math.isFinite(distance)) throw "Nonfinite mesh distance";
-          results.push({link: objects[i].id, surfaceDistanceMm: distance * 1000});
+          results.push(StudyReport.row(["link" => objects[i].id, "surfaceDistanceMm" => distance * 1000]));
         }
-        screens.push({
-          sourceProbe: probeIndex,
-          q: probe.q,
-          assumedLeadingFaceOffsetMm: offset,
-          clockDeg: clock,
-          pairs: results
-        });
+        screens.push(StudyReport.row([
+          "sourceProbe" => probeIndex,
+          "q" => probe.q,
+          "assumedLeadingFaceOffsetMm" => offset,
+          "clockDeg" => clock,
+          "pairs" => results
+        ]));
       }
     }
     world.dispose();
@@ -291,28 +292,28 @@ class WristPlugCandidate {
       name:String = "Binder five-pin M12-A straight plug candidate"):Shape {
     std.fs.Files.createDirectory(directory).unwrap();
     var source = Shape.importStep(file), bounds = source.bounds();
-    var cylinders:Array<Dynamic> = [], planes:Array<Dynamic> = [];
+    var cylinders:Array<JsonObject> = [], planes:Array<JsonObject> = [];
     for (i in 0...source.subshapeCount(CadKit.ShapeKind.Face)) {
       var face = source.subshape(CadKit.ShapeKind.Face, i), fb = face.bounds();
       if (face.surfaceKind() == CadKit.SurfaceKind.Cylinder) {
         var axis = face.faceAxis();
-        cylinders.push({
-          face: i,
-          radius: axis.get_radius(),
-          origin: vector(axis.get_origin()),
-          direction: vector(axis.get_direction()),
-          low: vector(fb.get_min()),
-          high: vector(fb.get_max())
-        });
+        cylinders.push(StudyReport.row([
+          "face" => i,
+          "radius" => axis.get_radius(),
+          "origin" => vector(axis.get_origin()),
+          "direction" => vector(axis.get_direction()),
+          "low" => vector(fb.get_min()),
+          "high" => vector(fb.get_max())
+        ]));
       }
-      if (face.surfaceKind() == CadKit.SurfaceKind.Plane) planes.push({
-        face: i,
-        centre: vector(face.center()),
-        normal: vector(face.faceNormal()),
-        area: face.faceArea(),
-        low: vector(fb.get_min()),
-        high: vector(fb.get_max())
-      });
+      if (face.surfaceKind() == CadKit.SurfaceKind.Plane) planes.push(StudyReport.row([
+        "face" => i,
+        "centre" => vector(face.center()),
+        "normal" => vector(face.faceNormal()),
+        "area" => face.faceArea(),
+        "low" => vector(fb.get_min()),
+        "high" => vector(fb.get_max())
+      ]));
       face.close();
     }
     var mesh = source.tessellate(0.1);

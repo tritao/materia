@@ -155,9 +155,9 @@ def haxe_vector_check(norm: dict[str, Any]) -> str:
     lines = [
         *(f"import {item};" for item in imports),
         "",
-        "/** Generated interop check. Compile with Haxeon and pass the generated TSV path. */",
+        "/** Generated interop check. Takes the path of the generated vectors; `run_vectors.sh` passes it. */",
         "class SensorWireVectorCheck {",
-        "  static function main():Int {",
+        "  static function main():Void {",
         "    var expected = readVectors(std.process.Environment.arguments()[0]);",
     ]
     for message_name, example in examples.items():
@@ -188,7 +188,7 @@ def haxe_vector_check(norm: dict[str, Any]) -> str:
         vector_key = message_name
         lines.append(f'    var {var_name}Bytes = SensorWireCodec.encode{message_name}({var_name});')
         lines.append(f'    verify(expected, "{vector_key}", MessagePackFrame.pack({var_name}Bytes));')
-        lines.append(f'    SensorWireCodec.decode{message_name}(MessagePackFrame.unpack(getVector(expected, "{vector_key}")));')
+        lines.append(f'    SensorWireCodec.decode{message_name}(decoded(expected, "{vector_key}"));')
         for field in fields_by_message[message_name]["fields"]:
             if field["constant"] or field["nonnegative"]:
                 key = f"{message_name}.invalid.{field['name']}"
@@ -200,13 +200,11 @@ def haxe_vector_check(norm: dict[str, Any]) -> str:
         lines.append(f'    expectRejected(expected, "{message_name}.invalid.missing_field", "{message_name}");')
         lines.append(f'    expectRejected(expected, "{message_name}.invalid.trailing_data", "{message_name}");')
         if message_name == "PackedFrameMessage":
-            lines.append('    SensorWireCodec.decodePackedFrameMessage(MessagePackFrame.unpack(getVector(expected,')
-            lines.append('      "PackedFrameMessage.unknown_field")));')
-            lines.append('    SensorWireCodec.decodePackedFrameMessage(MessagePackFrame.unpack(getVector(expected,')
-            lines.append('      "PackedFrameMessage.uint32_max_width")));')
+            lines.append('    SensorWireCodec.decodePackedFrameMessage(decoded(expected, "PackedFrameMessage.unknown_field"));')
+            lines.append('    SensorWireCodec.decodePackedFrameMessage(decoded(expected, "PackedFrameMessage.uint32_max_width"));')
             lines.append('    expectRejected(expected, "PackedFrameMessage.invalid.width_range", "PackedFrameMessage");')
     lines.extend([
-        "    return 42;",
+        "    println(\"Sensor wire vectors passed\");",
         "  }",
         "",
         "  static function readVectors(path:String):Map<String, Bytes> {",
@@ -231,8 +229,12 @@ def haxe_vector_check(norm: dict[str, Any]) -> str:
         "    return value;",
         "  }",
         "",
+        "  /** The payload of a vector's frame. Every vector is framed correctly, also those whose message is invalid. */",
+        "  static function decoded(expected:Map<String, Bytes>, name:String):Bytes",
+        "    return MessagePackFrame.unpack(getVector(expected, name)).unwrap();",
+        "",
         "  static function expectRejected(expected:Map<String, Bytes>, name:String, message:String):Void {",
-        "    var bytes = MessagePackFrame.unpack(getVector(expected, name));",
+        "    var bytes = decoded(expected, name);",
         "    var rejected = false;",
         "    try {",
         "      switch (message) {",
@@ -245,7 +247,7 @@ def haxe_vector_check(norm: dict[str, Any]) -> str:
         "        default:",
         "          throw 'Unknown Sensor wire message: $message';",
         "      }",
-        "    } catch (error:Exception) {",
+        "    } catch (_:Exception) {",
         "      rejected = true;",
         "    }",
         "    if (!rejected) throw 'Sensor wire decoder accepted invalid vector: $name';",

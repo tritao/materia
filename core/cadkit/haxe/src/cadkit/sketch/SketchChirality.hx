@@ -1,6 +1,7 @@
 package cadkit.sketch;
 
 import std.collections.HashMap;
+import std.collections.ReadonlyArray;
 
 /**
 	Which way a sketch's shape is facing: for every pair of lines that share an end
@@ -103,7 +104,7 @@ class SketchChirality {
     list.push(entity);
   }
 
-  private static function entityNamed(entities:Array<SketchEntity>, id:String):Null<SketchEntity> {
+  private static function entityNamed(entities:ReadonlyArray<SketchEntity>, id:String):Null<SketchEntity> {
     for (entity in entities)
       if (entity.id == id)
         return entity;

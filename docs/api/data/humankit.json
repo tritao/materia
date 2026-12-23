@@ -3037,8 +3037,8 @@
       {
        "name": "orderedActions",
        "kind": "method",
-       "signature": "():Array<HumanAction>",
-       "doc": "Read-only copy of the ordered actions, for physics bindings."
+       "signature": "():ReadonlyArray<HumanAction>",
+       "doc": "Read-only view of the ordered actions, for physics bindings."
       },
       {
        "name": "currentAction",
@@ -3303,61 +3303,85 @@
    "types": [
     {
      "name": "ArmQuality",
-     "kind": "typedef",
+     "kind": "class",
      "file": "sim/humankit/haxe/humankit/quality/MotionQuality.hx",
+     "doc": "What a run of poses did to one arm, in model space (+Z up, +X forward).",
      "fields": [
+      {
+       "name": "planeTurnRate",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Fastest turn of the elbow's bend plane, in radians per second; a flip shows as a spike."
+      },
       {
        "name": "elbowAboveShoulder",
        "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "handAccelerationAt",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "handAheadOfChest",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "handSpeedAt",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "maxHandAcceleration",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "maxHandSpeed",
-       "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true,
+       "doc": "Highest the elbow rose above the shoulder, in metres (negative while it stays below)."
       },
       {
        "name": "minElbowAngle",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true,
+       "doc": "Sharpest elbow bend, as the angle between upper arm and forearm in degrees (180 is straight)."
       },
       {
-       "name": "minElbowAt",
+       "name": "maxHandSpeed",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Float",
+       "final": true,
+       "doc": "Fastest wrist, in metres per second."
+      },
+      {
+       "name": "maxHandAcceleration",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Hardest wrist acceleration, in metres per second squared."
+      },
+      {
+       "name": "handAheadOfChest",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Closest the wrist came to the front of the chest, in metres; negative is behind it."
       },
       {
        "name": "planeTurnAt",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "final": true,
+       "doc": "The sample index at which the plane turn, hand speed and hand acceleration peaked."
       },
       {
-       "name": "planeTurnRate",
+       "name": "handSpeedAt",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "handAccelerationAt",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "minElbowAt",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The sample index at which the elbow bent sharpest."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(planeTurnRate:Float, elbowAboveShoulder:Float, minElbowAngle:Float, maxHandSpeed:Float, maxHandAcceleration:Float, handAheadOfChest:Float, planeTurnAt:Int, handSpeedAt:Int, handAccelerationAt:Int, minElbowAt:Int)",
+       "doc": "What a run of poses did to one arm, in model space (+Z up, +X forward)."
       }
-     ],
-     "doc": "What a run of poses did to one arm, in model space (+Z up, +X forward)."
+     ]
     },
     {
      "name": "MotionQuality",

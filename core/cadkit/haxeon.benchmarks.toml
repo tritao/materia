@@ -1,0 +1,11 @@
+version = 1
+entry = "SketchBenchmarks"
+sourceRoots = ["haxe/benchmarks", "examples/modeling"]
+outputDir = "build/benchmarks"
+
+[package]
+name = "cadkit-benchmarks"
+
+[dependencies]
+cadkit = { workspace = true }
+projectkit = { workspace = true }

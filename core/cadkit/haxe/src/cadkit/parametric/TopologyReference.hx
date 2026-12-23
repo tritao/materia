@@ -12,6 +12,7 @@ import cadkit.parametric.ReferenceState;
 import cadkit.parametric.TopologyFingerprint;
 import cadkit.parametric.TopologyReferenceUpdate;
 import cadkit.parametric.TopologyResolution.ResolutionMethod;
+import std.collections.ReadonlyArray;
 
 /** A document-owned topology selection that can be remapped after recompute. */
 class TopologyReference implements std.Disposable {
@@ -244,7 +245,7 @@ class TopologyReference implements std.Disposable {
 		against (a failed recompute discards that shape, so they are kept as fingerprints with their names). A repair
 		UI offers them; `retarget` to one. Empty otherwise.
 	*/
-  public function candidates():Array<TopologyFingerprint> return candidatesValue.copy();
+  public function candidates():ReadonlyArray<TopologyFingerprint> return candidatesValue;
 
   /**
 		Point this reference at `replacement` (one of `candidates()`, or a face or edge the user picked), as one undoable

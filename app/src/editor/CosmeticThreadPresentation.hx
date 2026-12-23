@@ -87,7 +87,7 @@ private typedef ThreadGroup = {
       } else if (item.kind == "cad-preview"
         && item.meshSnapshot != null) source = owner.previewGeometry(item.meshSnapshot);
       if (!(source is CadGeometryData)) continue;
-      var cad:CadGeometryData = cast source;
+      var cad = cast(source, CadGeometryData);
       if (cad.threads.length == 0 && cad.details.length == 0) continue;
       seen.set(item.id, true);
       var parent = owner.runtimeFor(item.id).node;
@@ -309,9 +309,8 @@ private typedef ThreadGroup = {
   }
 
   public function show(owner:EditorScene, view:SceneView, visible:Bool):Void {
-    for (id in groups.keys()) {
+    for (id => group in groups) {
       var item = owner.object(id);
-      var group:ThreadGroup = cast groups.get(id);
       for (entry in group.nodes) {
         view.setVisibility(entry.node, visible && item != null && SceneVisibility.shown(item.visible, item.hiddenBy));
       }

@@ -1,5 +1,7 @@
 package sensorkit;
 
+import std.collections.ReadonlyArray;
+
 /** Metric point in the calibrated camera frame: +X forward, +Z up. */
 class LaserPoint {
   public final x:Float;
@@ -22,12 +24,12 @@ class LaserProfile {
   public final deliveryTime:Float;
   public final clock:String;
   final samples:Array<LaserPoint>;
-  public var points(get, never):Array<LaserPoint>;
+  public var points(get, never):ReadonlyArray<LaserPoint>;
 
-  function get_points():Array<LaserPoint> return samples.copy();
+  function get_points():ReadonlyArray<LaserPoint> return samples;
 
   public function new(frame:String, sequence:Int, captureTime:Float, deliveryTime:Float, clock:String,
-      points:Array<LaserPoint>) {
+      points:ReadonlyArray<LaserPoint>) {
     if (frame.length == 0 || sequence < 0 || clock.length == 0 || !Math.isFinite(captureTime) || captureTime < 0
       || !Math.isFinite(deliveryTime) || deliveryTime < captureTime) throw "Invalid laser observation stamp";
     this.frame = frame;

@@ -5,9 +5,11 @@ on:
     branches: [main]
   pull_request:
 
+# A run of main finishes and the newest push waits for it: pushes that come faster than the tests would otherwise cancel
+# every one, and a broken kit would go unseen.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   HAXEON_UNIT_CACHE: "off"

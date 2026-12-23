@@ -2,6 +2,7 @@ package robotkit.safety;
 
 import robotkit.mobile.Footprint;
 import robotkit.mobile.MotionLimits;
+import std.collections.ReadonlyArray;
 
 /** Immutable operator-facing state and restrictions reported by safety policy. */
 class SafetyState {
@@ -45,5 +46,5 @@ class SafetyState {
     this.footprint = footprint;
   }
 
-  public function restrictions():Array<SafetyRestriction> return values.copy();
+  public function restrictions():ReadonlyArray<SafetyRestriction> return values;
 }

@@ -125,7 +125,7 @@ class SimulatedLaserProfiles implements SessionMember implements SessionOwnerThr
     failure = null;
     var clock = robot.robot.snapshot().sourceClockId;
     for (configuration in configurations) {
-      var c:SceneArtifactLaser = cast configuration.laser;
+      var c = configuration.laser ?? throw 'Laser source "${configuration.id}" has no calibration';
       var calibration = new LaserCalibration(c.width,
         c.height,
         c.fovY,
@@ -139,7 +139,7 @@ class SimulatedLaserProfiles implements SessionMember implements SessionOwnerThr
         new SceneLaserSource(new SceneLaserProfiler(calibration, 1),
         configuration.id,
         clock,
-        configuration.updateRate == null ? 0.0 : cast configuration.updateRate,
+        configuration.updateRate ?? 0.0,
         c.deliveryLatencySeconds));
     }
   }
@@ -171,7 +171,7 @@ class SimulatedLaserProfiles implements SessionMember implements SessionOwnerThr
       var plant:Null<Array<SimulationPoseVisual>> = null;
       for (configuration in configurations) {
         if (!subscribers.exists(configuration.id)) continue;
-        var source:SceneLaserSource<Transform3> = cast sources.get(configuration.id);
+        var source = sources.get(configuration.id) ?? throw 'Unknown laser source "${configuration.id}"';
         if (source.captureDue(now)) {
           if (plant == null) plant = poses();
           var frame = robot.sensorFrames.get(configuration.id);
@@ -203,11 +203,9 @@ class SimulatedLaserProfiles implements SessionMember implements SessionOwnerThr
   /** A configured source can have no delivered packet during initial acquisition. */
   public function latestObservation(id:String, workFrame:String, mapToWork:Transform3):Null<LaserProfileCapture> {
     if (failure != null) throw 'Laser source failed: $failure';
-    var found = latest.get(id), configured = sources.get(id);
-    if (configured == null) throw 'Unknown laser source "$id"';
-    if (found == null) return null;
-    var packet:LaserDeliverySample<Transform3> = cast found;
-    var source:SceneLaserSource<Transform3> = cast configured;
+    var packet = latest.get(id), source = sources.get(id);
+    if (source == null) throw 'Unknown laser source "$id"';
+    if (packet == null) return null;
     return new LaserProfileCapture(packet.profile,
       source.sensor.profiler.calibration,
       mapToWork.inverse().compose(packet.context),
@@ -220,7 +218,7 @@ class SimulatedLaserProfiles implements SessionMember implements SessionOwnerThr
   public function observation(id:String, workFrame:String, mapToWork:Transform3):LaserProfileCapture {
     var packet = latestObservation(id, workFrame, mapToWork);
     if (packet == null) throw 'Missing laser observation "$id"';
-    return cast packet;
+    return packet;
   }
 
   static function point(values:Array<Float>):LaserPoint return new LaserPoint(values[0], values[1], values[2]);

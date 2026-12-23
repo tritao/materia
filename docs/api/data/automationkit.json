@@ -181,12 +181,12 @@
       {
        "name": "legs",
        "kind": "method",
-       "signature": "():Array<FacilityRouteLeg>"
+       "signature": "():ReadonlyArray<FacilityRouteLeg>"
       },
       {
        "name": "speedLimits",
        "kind": "method",
-       "signature": "():Array<PathSpeedLimit>"
+       "signature": "():ReadonlyArray<PathSpeedLimit>"
       }
      ]
     },
@@ -296,7 +296,7 @@
       {
        "name": "lanes",
        "kind": "method",
-       "signature": "():Array<String>"
+       "signature": "():ReadonlyArray<String>"
       }
      ]
     },
@@ -911,7 +911,7 @@
       {
        "name": "lanes",
        "kind": "method",
-       "signature": "():Array<String>"
+       "signature": "():ReadonlyArray<String>"
       }
      ]
     }
@@ -951,7 +951,7 @@
       {
        "name": "tasks",
        "kind": "method",
-       "signature": "():Array<Task>"
+       "signature": "():ReadonlyArray<Task>"
       },
       {
        "name": "currentTask",

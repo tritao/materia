@@ -23,7 +23,7 @@ class ModbusWelder implements WelderOutputs implements WelderFeedback implements
   var dirty = true;
   var offAcknowledged = false;
   var nextPoll = 0.0;
-  var latest:WeldReading = {arc: false, currentA: 0.0, voltageV: 0.0, touch: false, fault: 0, powerW: 0.0};
+  var latest:WeldReading = WeldSensor.idle();
 
   public function new(client:ModbusTcpClient, map:ModbusWelderMap) {
     if (client == null || map == null || client.unit != map.unit) throw "Modbus welder needs matching client and map";
@@ -106,13 +106,13 @@ class ModbusWelder implements WelderOutputs implements WelderFeedback implements
     safe();
     client.close();
     faultMessage = "Modbus welder disconnected";
-    latest = {arc: false, currentA: 0.0, voltageV: 0.0, touch: false, fault: WeldFault.ArcLost, powerW: 0.0};
+    latest = WeldSensor.idle(WeldFault.ArcLost);
   }
   public function poll(now:Float):Void {
     client.poll(now);
     if (client.fault != null) {
       faultMessage = client.fault;
-      latest = {arc: false, currentA: 0.0, voltageV: 0.0, touch: false, fault: WeldFault.ArcLost, powerW: 0.0};
+      latest = WeldSensor.idle(WeldFault.ArcLost);
       return;
     }
     if (faultMessage != null || !client.idle() || (!dirty && now < nextPoll)) return;
@@ -132,14 +132,12 @@ class ModbusWelder implements WelderOutputs implements WelderFeedback implements
     });
     client.read(inputStart, inputCount, (registers:Array<Int>) -> {
       var status = registers[map.statusAddress - inputStart];
-      var reading:WeldReading = {
-        arc: (status & map.establishedMask) != 0,
+      var reading:WeldReading = new WeldReading(arc: (status & map.establishedMask) != 0,
         currentA: map.current.decode(registers[map.current.address - inputStart]),
         voltageV: map.measuredVoltage.decode(registers[map.measuredVoltage.address - inputStart]),
         touch: (status & map.touchMask) != 0,
         fault: (status & map.faultMask) != 0 ? WeldFault.ArcLost : WeldFault.None,
-        powerW: map.power.decode(registers[map.power.address - inputStart])
-      };
+        powerW: map.power.decode(registers[map.power.address - inputStart]));
       if (!WeldSensor.valid(WeldSensor.values(reading))) throw "Invalid Modbus welding feedback";
       latest = reading;
       initialized = true;

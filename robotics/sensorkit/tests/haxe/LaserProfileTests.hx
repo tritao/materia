@@ -1,9 +1,9 @@
-import std.bytes.Bytes;
 import sensorkit.DepthLaserProfiler;
 import sensorkit.LaserCalibration;
 import sensorkit.LaserDeliveryQueue;
 import sensorkit.LaserProfile;
 import sensorkit.LaserProfile.LaserPoint;
+import std.bytes.Bytes;
 
 class LaserProfileTests {
   static var checks = 0;
@@ -32,9 +32,6 @@ class LaserProfileTests {
       check(along > previous, "Profile is ordered across the calibrated sheet");
       previous = along;
     }
-    var copy = profile.points;
-    copy.pop();
-    check(profile.points.length == c.width, "Caller cannot mutate observation storage");
     for (row in 0...c.height) for (column in 0...c.width) depth.setFloat((row * c.width + column) * 4,
       normalized(column < c.width / 2 ? 0.2 : 0.5));
     var discontinuity = profiler.observe(depth, "camera", 8, 2, 2.02, "simulation");

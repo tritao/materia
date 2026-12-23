@@ -4,6 +4,7 @@ import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchPattern;
 import cadkit.sketch.SketchPoint;
 import cadkit.sketch.SolvedSketch;
+import std.collections.ReadonlyArray;
 
 /** Selection and lifetime of a pattern, shared by document and desktop editors. */
 class SketchPatternActions {
@@ -22,7 +23,7 @@ class SketchPatternActions {
         hits.set(c.id, true);
     var result:Array<SketchPattern> = [];
     for (p in patterns)
-      for (key in p.members.concat(p.links).concat(p.helpers))
+      for (key in p.members.concat(p.links.concat(p.helpers)))
         if (hits.exists(key)) {
           result.push(p);
           break;
@@ -88,7 +89,7 @@ class SketchPatternActions {
     return result;
   }
 
-  static function inUse(draft:ConstrainedSketch, geometry:Array<String>, rows:Array<String>):Bool
+  static function inUse(draft:ConstrainedSketch, geometry:ReadonlyArray<String>, rows:Array<String>):Bool
     return dependencies(draft, [for (id in geometry) id => 1], [for (id in rows) id => true]).length > 0;
 
   /** Keep a helper when it has acquired other users, including another pattern. */
@@ -101,7 +102,7 @@ class SketchPatternActions {
     }
     var vector = draft.viewEntities().find(e -> e.id == helpers[0]) ?? throw "missing step vector";
     var dimensions = helpers.slice(1);
-    if (inUse(draft, [vector.id].concat(vector.pointIds()), dimensions)) return;
+    if (inUse(draft, vector.pointIds().concat([vector.id]), dimensions)) return;
     for (id in dimensions) draft.removeConstraint(id);
     draft.removeEntity(vector.id);
     for (id in vector.pointIds()) draft.removePoint(id);

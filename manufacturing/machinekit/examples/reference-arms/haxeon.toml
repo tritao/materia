@@ -10,6 +10,3 @@ name = "machinekit-reference-arms"
 cadbridge = { workspace = true }
 motionkit-robot = { workspace = true }
 projectkit = { workspace = true }
-
-[lint]
-disable = ["no-dynamic"]

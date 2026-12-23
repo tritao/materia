@@ -1,5 +1,7 @@
 package cadkit.sheetmetal;
 
+import std.collections.ReadonlyArray;
+
 /** Target bend data and the material-covered fold-line intervals in the exported frame. */
 class FlatBend {
   public final id:Int;
@@ -27,8 +29,8 @@ class FlatBend {
     this.guide = guide;
     this.segments = segments.copy();
   }
-  public function lines():Array<Segment> {
-    return segments.copy();
+  public function lines():ReadonlyArray<Segment> {
+    return segments;
   }
   public function length():Float {
     var result = 0.0;

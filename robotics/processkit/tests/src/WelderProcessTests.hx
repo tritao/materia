@@ -19,6 +19,7 @@ import processkit.WelderOutputs;
 import processkit.WelderProcessDevice;
 import processkit.tool.WeldArcModel;
 import processkit.tool.WeldFault;
+import processkit.tool.WeldSensor;
 import processkit.tool.WeldSensor.WeldReading;
 import robotkit.execution.FiredProcessEvent;
 import robotkit.execution.ProcessEventValue;
@@ -74,14 +75,12 @@ class ModelWelder implements WelderOutputs implements WelderFeedback {
 class StuckWelder implements WelderFeedback {
   public function new() {}
 
-  public function reading():WeldReading return {
-    arc: false,
+  public function reading():WeldReading return new WeldReading(arc: false,
     currentA: 0.0,
     voltageV: 0.0,
     touch: true,
     fault: WeldFault.WireStuck,
-    powerW: 0.0
-  };
+    powerW: 0.0);
 }
 
 class WelderProcessTests {

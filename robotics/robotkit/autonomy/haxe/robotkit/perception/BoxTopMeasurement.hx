@@ -5,16 +5,16 @@ import spatialkit.Vec3;
 import std.bytes.Bytes;
 
 /** A box's top face measured in a region's frame: centre and yaw about the region's +Z, height and support. */
-typedef BoxTop = {
-  x:Float,
-  y:Float,
-  yaw:Float,
-  height:Float,
-  points:Int,
-  planeRms:Float,
-  length:Float,
-  width:Float
-};
+struct BoxTop {
+  public final x:Float;
+  public final y:Float;
+  public final yaw:Float;
+  public final height:Float;
+  public final points:Int;
+  public final planeRms:Float;
+  public final length:Float;
+  public final width:Float;
+}
 
 /**
  * Measures a rectangular part's top face from one depth image, inside a search region (an oriented box): the depth
@@ -111,15 +111,13 @@ class BoxTopMeasurement {
     var faceHeight = Math.abs(n.z) > 1e-9 ? (plane.offset - n.x * centreX - n.y * centreY) / n.z : top;
     if (maxB - minB > maxA - minA) yaw += Math.PI / 2;
     if (yaw > Math.PI / 2) yaw -= Math.PI;
-    return {
-      x: centreX,
+    return new BoxTop(x: centreX,
       y: centreY,
-      yaw: yaw,
+      yaw:,
       height: faceHeight,
       points: face.length,
       planeRms: plane.rmsResidual,
       length: maxA - minA,
-      width: maxB - minB
-    };
+      width: maxB - minB);
   }
 }

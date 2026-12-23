@@ -2,6 +2,7 @@ package nativekit.scene.gizmo;
 
 import nativekit.scene.gizmo.ScaleHandle;
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 
 /** Positive local-axis and uniform scale factors, using frozen screen geometry. */
 class ScaleGizmo {
@@ -45,7 +46,7 @@ class ScaleGizmo {
         new GizmoPoint(center.x - 6, center.y + 6, center.depth)
       ]));
   }
-  public function shapes():Array<ScaleShape> return geometry.copy();
+  public function shapes():ReadonlyArray<ScaleShape> return geometry;
   public function pick(x:Float, y:Float):Null<ScaleHandle> {
     if (!camera.contains(x, y)) return null;
     for (shape in geometry) if (shape.handle == Uniform && shape.distance(x, y) == 0) return Uniform;

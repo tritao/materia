@@ -113,8 +113,6 @@ class RuntimeEndpointTests {
     if (firstFrame.sequence == secondFrame.sequence || firstFrame.sourceTimestampNs
       == secondFrame.sourceTimestampNs) throw "Sensor frames must retain independent observation identity";
     var capabilities = runtime.capabilities("test/endpoint");
-    var modes = capabilities.controlModes;
-    modes.truncate(0);
     if (!capabilities.accepts(robotkit.core.JointTargetMode.Servo)
       || capabilities.jointCount != 1 || !capabilities.execution.plans
       || capabilities.execution.maximumPolynomialDegree != 5 || capabilities.execution.maximumJoints != 64

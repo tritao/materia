@@ -44,7 +44,7 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
 
   public function properties(scene:EditorScene, id:String, prefix:String):Array<PropertyDescriptor> {
     var result:Array<PropertyDescriptor> = [];
-    var model:CadExtrusionModel = cast scene.cadSession(id).model;
+    var model = cast(scene.cadSession(id).model, CadExtrusionModel);
     if (model.length() != null) {
       var options = new PropertyDescriptorOptions();
       options.category = "Extrusion";
@@ -56,7 +56,7 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
         default: "Cut length requires a number";
       };
       result.push(new PropertyDescriptor(prefix + "cut-length", "Cut length", PropertyType.Float, () -> {
-        var m:CadExtrusionModel = cast scene.cadSession(id).model;
+        var m = cast(scene.cadSession(id).model, CadExtrusionModel);
         var length = m.length();
         if (length == null) throw "This accessory has no cut length";
         return PropertyValue.Float(length);
@@ -67,7 +67,7 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
     }
     var component = model.component();
     if ((component is machinekit.extrusion.ExtrusionMember)) {
-      var member:machinekit.extrusion.ExtrusionMember = cast component;
+      var member = cast(component, machinekit.extrusion.ExtrusionMember);
       if (machinekit.extrusion.SupplierExtrusions.has(member.section.spec.designation)) {
         var source = machinekit.extrusion.SupplierSectionData.info(member.section.spec.designation);
         var info = new PropertyDescriptorOptions();

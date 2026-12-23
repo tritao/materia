@@ -5,7 +5,11 @@ import cadkit.drawing.DxfError.DxfErrors;
 import cadkit.sheetmetal.Segment;
 import spatialkit.Vec2;
 
-typedef DxfCurve = {layer:String, segment:Segment, entity:String};
+struct DxfCurve {
+  public final layer:String;
+  public final segment:Segment;
+  public final entity:String;
+}
 typedef DxfLabel = {layer:String, position:Vec2, height:Float, text:String, angle:Float};
 typedef DxfReadOptions = {
   /** Output is millimetres. Overrides $INSUNITS; unitless R12 defaults to 1 with assumedUnits=true. */
@@ -119,7 +123,7 @@ class DxfReader {
   static function emit(out:DxfDocument, t:Transform, segment:Segment, layer:String, source:String):Void {
     function push(s:Segment):Void {
       if (out.curves.length >= 1000000) throw "DXF expanded curve limit exceeded";
-      out.curves.push({layer: layer, segment: s, entity: source});
+      out.curves.push(new DxfCurve(layer, s, source));
     }
     if (segment.isLine()) {
       push(Segment.line(apply(t, segment.start), apply(t, segment.end)));

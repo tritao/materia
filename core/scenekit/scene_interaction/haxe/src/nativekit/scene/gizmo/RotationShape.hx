@@ -1,5 +1,7 @@
 package nativekit.scene.gizmo;
 
+import std.collections.ReadonlyArray;
+
 /** Owned projected ring polyline used identically by drawing and picking. */
 class RotationShape {
   public final handle:TranslationHandle;
@@ -10,7 +12,7 @@ class RotationShape {
     label = TranslationGizmo.label(handle);
     vertices = points.copy();
   }
-  public function points():Array<GizmoPoint> return vertices.copy();
+  public function points():ReadonlyArray<GizmoPoint> return vertices;
   public function distance(x:Float, y:Float):Float {
     var best = 1e300;
     for (i in 1...vertices.length) {

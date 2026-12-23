@@ -9,6 +9,7 @@ import robotkit.perception.Obstacle;
 import robotkit.perception.PerceptionSnapshot;
 import robotkit.safety.StoppingEnvelope;
 import spatialkit.Pose2;
+import std.collections.ReadonlyArray;
 
 /**
  * Software collision-avoidance filter for a path follower. Perception obstacles
@@ -99,7 +100,7 @@ class MotionGuard {
   }
 
   /** What the guard judges: the costmap's dynamic layer, which remembers, when it has one; else the latest observation. */
-  function obstacleSet(latest:PerceptionSnapshot):Array<Obstacle> return costmap == null
+  function obstacleSet(latest:PerceptionSnapshot):ReadonlyArray<Obstacle> return costmap == null
     ? latest.obstacles() : costmap.dynamicLayer();
 
   function filterCommand(desired:Twist2):Twist2 return evaluate(desired);

@@ -1,5 +1,7 @@
 package robotkit.tool;
 
+import std.collections.ReadonlyArray;
+
 /**
  * A convex solid made from the vertices of its hull, for geometric questions the physics engine's
  * contacts do not answer: how far a point is from it, and where a ray enters it. It keeps the
@@ -73,7 +75,7 @@ class ConvexSolid {
   }
 
   /** The solid's corners, as x, y, z triples in its own frame. */
-  public function cornerPoints():Array<Float> return corners.copy();
+  public function cornerPoints():ReadonlyArray<Float> return corners;
 
   function addPlane(nx:Float, ny:Float, nz:Float, offset:Float):Void {
     for (index in 0...offsets.length) {

@@ -3,6 +3,7 @@ import processkit.WelderDeviceOwner;
 import processkit.WelderFeedback;
 import processkit.WelderOutputs;
 import processkit.tool.WeldFault;
+import processkit.tool.WeldSensor;
 import processkit.tool.WeldSensor.WeldReading;
 
 private class FailingStopWelderDevice implements PolledWelderDevice implements WelderOutputs implements WelderFeedback {
@@ -24,14 +25,7 @@ private class FailingStopWelderDevice implements PolledWelderDevice implements W
   public function setArc(on:Bool):Void {}
   public function setWireSpeed(metresPerMinute:Float):Void {}
   public function setVoltage(volts:Float):Void {}
-  public function reading():WeldReading return {
-    arc: false,
-    currentA: 0.0,
-    voltageV: 0.0,
-    touch: false,
-    fault: WeldFault.None,
-    powerW: 0.0
-  };
+  public function reading():WeldReading return WeldSensor.idle();
   public function ready():Bool return true;
   public function faultDetail():Null<String> return null;
   public function safeAcknowledged():Bool return true;

@@ -1,5 +1,6 @@
 package app;
 
+import cadkit.parametric.InstanceElement;
 import app.GeneratedAssemblyScene;
 import app.ProjectSceneRecord.ProjectFieldOverride;
 import app.ProjectSceneRecord.ProjectSceneInstance;
@@ -983,11 +984,11 @@ class ProjectDocumentSession implements Observable {
     for (element in recipe.allElements()) {
       var identity = element.property("machinekit.occurrence");
       if (element.kind != "instance" || identity == null || identity.value != occurrence) continue;
-      var part = MachineKitRecipes.component(cast element);
+      var part = MachineKitRecipes.component(cast(element, InstanceElement));
       if (!(part is machinekit.extrusion.ExtrusionMember)) return null;
       var pose = state.worldPose(occurrence), factor = assemblyMetresPerUnit * 1000;
       return {
-        member: cast part,
+        member: cast(part, machinekit.extrusion.ExtrusionMember),
         pose: new AssemblyFrame(pose.x * factor, pose.y * factor, pose.z * factor, pose.qx, pose.qy, pose.qz, pose.qw)
       };
     }
@@ -1066,8 +1067,8 @@ class ProjectDocumentSession implements Observable {
       };
   }
 
-  static function describeMateError(error:Dynamic):String return (error is GeometricConnectorError)
-    ? (cast error:GeometricConnectorError).toString() : '$error';
+  static function describeMateError(error:Exception):String return (error is GeometricConnectorError)
+    ? cast(error, GeometricConnectorError).toString() : '$error';
 
   /** Places the parts by the mates after a (re)build (not an edit: it follows the source). */
   function layMates(state:AssemblyState):Void {
@@ -1347,7 +1348,7 @@ class ProjectDocumentSession implements Observable {
       for (element in recipe.allElements()) {
         var identity = element.property("machinekit.occurrence");
         if (element.kind != "instance" || identity == null || identity.value != occurrenceId) continue;
-        result = result.concat(BimInspectorDescriptors.forInstanceInputs(cast element,
+        result = result.concat(BimInspectorDescriptors.forInstanceInputs(cast(element, InstanceElement),
           (label, change, undo) -> applyRecipeEdit(label, change)));
         break;
       }
@@ -2243,17 +2244,15 @@ class ProjectDocumentSession implements Observable {
   ];
   static var VISUAL_FIELDS:Array<String> = ["visual.baseColor", "visual.finish", "visual.metallic", "visual.roughness"];
 
-  static function sameValue(property:String, a:Dynamic, b:Dynamic):Bool {
-    if (property == "rotation") return sameRotation(cast a, cast b);
-    if (property == "hiddenBy") return app.editor.SceneVisibility.same(cast a, cast b);
-    if ((a is Float) || (b is Float)) {
-      var first:Float = a, second:Float = b;
-      return Math.abs(first - second) < 1e-6;
-    }
+  static function sameValue(property:String, a:Null<Any>, b:Null<Any>):Bool {
+    if (property == "rotation") return sameRotation(cast(a, Null<Array<Float>>), cast(b, Null<Array<Float>>));
+    if (property == "hiddenBy") return app.editor.SceneVisibility.same(cast(a, Null<Array<String>>),
+      cast(b, Null<Array<String>>));
+    if (a != null && b != null && (a is Float) && (b is Float)) return Math.abs(cast(a, Float) - cast(b, Float)) < 1e-6;
     return a == b;
   }
 
-  static function readEditableField(item:SceneObjectData, property:String):Dynamic return switch property {
+  static function readEditableField(item:SceneObjectData, property:String):Null<Any> return switch property {
     case "label": item.label;
     case "x": item.x;
     case "y": item.y;
@@ -2368,28 +2367,28 @@ class ProjectDocumentSession implements Observable {
     return data;
   }
 
-  static function expectFloat(value:Dynamic):Float {
-    if ((!(value is Float) && !(value is Int)) || !Math.isFinite(cast value)) throw "Expected finite number";
-    return cast value;
+  static function expectFloat(value:Null<Any>):Float {
+    if (value == null || !(value is Float) || !Math.isFinite(cast(value, Float))) throw "Expected finite number";
+    return cast(value, Float);
   }
 
-  static function expectBool(value:Dynamic):Bool {
+  static function expectBool(value:Null<Any>):Bool {
     if (!(value is Bool)) throw "Expected boolean";
-    return cast value;
+    return cast(value, Bool);
   }
 
-  static function expectString(value:Dynamic):String {
+  static function expectString(value:Null<Any>):String {
     if (!(value is String)) throw "Expected text";
-    return cast value;
+    return cast(value, String);
   }
 
-  static function applyEditableOverride(candidate:SceneObjectData, property:String, raw:Dynamic):Void {
+  static function applyEditableOverride(candidate:SceneObjectData, property:String, raw:Null<Any>):Void {
     var appearance = candidate.appearance == null ? Appearances.neutral() : candidate.appearance;
     candidate.appearance = appearance;
     switch (property) {
       case "visual.baseColor":
-        if (!(raw is Array)) throw "Expected RGB array";
-        var color:Array<Dynamic> = cast raw;
+        if (raw == null || !(raw is Array)) throw "Expected RGB array";
+        var color = cast(raw, Array<Null<Any>>);
         if (color.length != 3) throw "Expected RGB array";
         candidate.red = expectFloat(color[0]);
         candidate.green = expectFloat(color[1]);
@@ -2421,15 +2420,15 @@ class ProjectDocumentSession implements Observable {
       case "rotation":
         if (raw == null) candidate.rotation = null;
         else {
-          if (!(raw is Array)) throw "Expected quaternion array";
-          var components:Array<Dynamic> = cast raw;
+          if (raw == null || !(raw is Array)) throw "Expected quaternion array";
+          var components = cast(raw, Array<Null<Any>>);
           candidate.rotation = [for (component in components) expectFloat(component)];
         }
       case "hiddenBy":
         if (raw == null) candidate.hiddenBy = null;
         else {
-          if (!(raw is Array)) throw "Expected string array";
-          var masks:Array<Dynamic> = cast raw;
+          if (raw == null || !(raw is Array)) throw "Expected string array";
+          var masks = cast(raw, Array<Null<Any>>);
           candidate.hiddenBy = [for (mask in masks) expectString(mask)];
         }
       default:

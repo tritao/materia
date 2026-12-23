@@ -348,7 +348,7 @@
       {
        "name": "match",
        "kind": "method",
-       "signature": "(reference:String, candidates:Array<String>):Array<ElementMatch>",
+       "signature": "(reference:String, candidates:ReadonlyArray<String>):Array<ElementMatch>",
        "static": true,
        "doc": "How `reference` matches each of `candidates`."
       },
@@ -1459,7 +1459,7 @@
       {
        "name": "elementNames",
        "kind": "method",
-       "signature": "(kind:ShapeKind):Array<String>",
+       "signature": "(kind:ShapeKind):ReadonlyArray<String>",
        "doc": "The topological names of this shape's faces, edges or vertices, indexed like `subshape(kind, index)`\n(plans/TOPOLOGICAL_NAMING.md). Names are opaque text that survives parametric edits."
       },
       {
@@ -1470,7 +1470,7 @@
       {
        "name": "elementAliases",
        "kind": "method",
-       "signature": "(kind:ShapeKind):Array<Array<String>>",
+       "signature": "(kind:ShapeKind):ReadonlyArray<ReadonlyArray<String>>",
        "doc": "Other names each face or solid also answers to, indexed like `elementNames`: a merge keeps the smallest name\nand the others as aliases. Edges and vertices have none."
       },
       {
@@ -2252,45 +2252,61 @@
     },
     {
      "name": "OpGap",
-     "kind": "typedef",
+     "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/cache/OpCache.hx",
      "fields": [
       {
        "name": "count",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "seconds",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(count:Int, seconds:Float)"
       }
      ]
     },
     {
      "name": "OpQuery",
-     "kind": "typedef",
+     "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/cache/OpCache.hx",
      "fields": [
       {
        "name": "hits",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "misses",
        "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "seconds",
-       "kind": "var",
-       "signature": ":Float"
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "verified",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "seconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(hits:Int, misses:Int, verified:Int, seconds:Float)"
       }
      ]
     },
@@ -4176,23 +4192,31 @@
     },
     {
      "name": "DxfCurve",
-     "kind": "typedef",
+     "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/drawing/DxfReader.hx",
      "fields": [
       {
-       "name": "entity",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
        "name": "layer",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":String",
+       "final": true
       },
       {
        "name": "segment",
        "kind": "var",
-       "signature": ":Segment"
+       "signature": ":Segment",
+       "final": true
+      },
+      {
+       "name": "entity",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(layer:String, segment:Segment, entity:String)"
       }
      ]
     },
@@ -7581,7 +7605,7 @@
       {
        "name": "inputs",
        "kind": "method",
-       "signature": "():Array<DefinitionInput>"
+       "signature": "():ReadonlyArray<DefinitionInput>"
       },
       {
        "name": "output",
@@ -7591,7 +7615,7 @@
       {
        "name": "outputs",
        "kind": "method",
-       "signature": "():Array<DefinitionOutput>"
+       "signature": "():ReadonlyArray<DefinitionOutput>"
       },
       {
        "name": "property",
@@ -8067,7 +8091,7 @@
       {
        "name": "dependents",
        "kind": "method",
-       "signature": "(source:DependencyNode):Array<DependencyNode>"
+       "signature": "(source:DependencyNode):ReadonlyArray<DependencyNode>"
       },
       {
        "name": "key",
@@ -8629,7 +8653,8 @@
       {
        "name": "add",
        "kind": "method",
-       "signature": "<T>(feature:T):T"
+       "signature": "<T>(feature:T):T",
+       "doc": "Attaches a feature to the document, which closes it, and returns the same feature."
       },
       {
        "name": "trackFeatureCreation",
@@ -10576,31 +10601,41 @@
     },
     {
      "name": "FaceOrigin",
-     "kind": "typedef",
+     "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/parametric/TimelineModel.hx",
+     "doc": "The original maker and the operation that used it on the displayed solid.",
      "fields": [
-      {
-       "name": "creator",
-       "kind": "var",
-       "signature": ":Int"
-      },
       {
        "name": "index",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "name",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "creator",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "owner",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(index:Int, name:String, creator:Int, owner:Int)",
+       "doc": "The original maker and the operation that used it on the displayed solid."
       }
-     ],
-     "doc": "The original maker and the operation that used it on the displayed solid."
+     ]
     },
     {
      "name": "FaceRecord",
@@ -12462,7 +12497,7 @@
       {
        "name": "dependencies",
        "kind": "method",
-       "signature": "():Array<String>"
+       "signature": "():ReadonlyArray<String>"
       },
       {
        "name": "contains",
@@ -13066,21 +13101,29 @@
     },
     {
      "name": "PlanarFaceDescriptor",
-     "kind": "typedef",
+     "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/parametric/GeometricConnectors.hx",
+     "doc": "A measured planar face in the owning part's local CAD coordinate frame.",
      "fields": [
-      {
-       "name": "normal",
-       "kind": "var",
-       "signature": ":Vector"
-      },
       {
        "name": "origin",
        "kind": "var",
-       "signature": ":Vector"
+       "signature": ":Vector",
+       "final": true
+      },
+      {
+       "name": "normal",
+       "kind": "var",
+       "signature": ":Vector",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(origin:Vector, normal:Vector)",
+       "doc": "A measured planar face in the owning part's local CAD coordinate frame."
       }
-     ],
-     "doc": "A measured planar face in the owning part's local CAD coordinate frame."
+     ]
     },
     {
      "name": "PocketRecord",
@@ -13773,7 +13816,7 @@
       {
        "name": "members",
        "kind": "method",
-       "signature": "():Array<SelectionRecipe>"
+       "signature": "():ReadonlyArray<SelectionRecipe>"
       },
       {
        "name": "new",
@@ -14638,7 +14681,7 @@
       {
        "name": "candidates",
        "kind": "method",
-       "signature": "():Array<TopologyFingerprint>",
+       "signature": "():ReadonlyArray<TopologyFingerprint>",
        "doc": "When ambiguous: the elements it could not choose between, best first, captured from the shape it was resolved\nagainst (a failed recompute discards that shape, so they are kept as fingerprints with their names). A repair\nUI offers them; `retarget` to one. Empty otherwise."
       },
       {
@@ -15610,7 +15653,7 @@
       {
        "name": "availableRegions",
        "kind": "method",
-       "signature": "():Array<SketchRegion>",
+       "signature": "():ReadonlyArray<SketchRegion>",
        "doc": "The regions of the sketch as it is now, named: what `selectRegions` can choose from. They come from the last\nsolution that solved when there is one, and from solving the current sketch otherwise, so they can be listed before\nanything has been chosen (or evaluated). Empty when the sketch does not solve."
       },
       {
@@ -15847,7 +15890,7 @@
       {
        "name": "externalCandidates",
        "kind": "method",
-       "signature": "(id:String):Array<TopologyFingerprint>",
+       "signature": "(id:String):ReadonlyArray<TopologyFingerprint>",
        "doc": "What a dangling external could mean, best first (empty when the model element is simply gone)."
       },
       {
@@ -19362,12 +19405,12 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:Int, wallA:Int, edgeA:BendAttachment, wallB:Int, edgeB:BendAttachment, angle:Float, radius:Float, ?cuts:Array<BendCut>)"
+       "signature": "(id:Int, wallA:Int, edgeA:BendAttachment, wallB:Int, edgeB:BendAttachment, angle:Float, radius:Float, ?cuts:ReadonlyArray<BendCut>)"
       },
       {
        "name": "cutTools",
        "kind": "method",
-       "signature": "():Array<BendCut>"
+       "signature": "():ReadonlyArray<BendCut>"
       },
       {
        "name": "hasCuts",
@@ -19885,7 +19928,7 @@
       {
        "name": "lines",
        "kind": "method",
-       "signature": "():Array<Segment>"
+       "signature": "():ReadonlyArray<Segment>"
       },
       {
        "name": "length",
@@ -19968,17 +20011,17 @@
       {
        "name": "domains",
        "kind": "method",
-       "signature": "():Array<FlatDomain>"
+       "signature": "():ReadonlyArray<FlatDomain>"
       },
       {
        "name": "regions",
        "kind": "method",
-       "signature": "():Array<WallOutline>"
+       "signature": "():ReadonlyArray<WallOutline>"
       },
       {
        "name": "bends",
        "kind": "method",
-       "signature": "():Array<FlatBend>"
+       "signature": "():ReadonlyArray<FlatBend>"
       },
       {
        "name": "area",
@@ -20188,21 +20231,29 @@
     },
     {
      "name": "RadialCutEvent",
-     "kind": "typedef",
+     "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/sheetmetal/BendRadialCuts.hx",
+     "doc": "An authored vertex or arc extremum names each partition boundary independently of its coordinate.",
      "fields": [
-      {
-       "name": "identity",
-       "kind": "var",
-       "signature": ":String"
-      },
       {
        "name": "value",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "identity",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(value:Float, identity:String)",
+       "doc": "An authored vertex or arc extremum names each partition boundary independently of its coordinate."
       }
-     ],
-     "doc": "An authored vertex or arc extremum names each partition boundary independently of its coordinate."
+     ]
     },
     {
      "name": "ReliefGeometry",
@@ -20925,7 +20976,7 @@
       {
        "name": "findings",
        "kind": "method",
-       "signature": "():Array<SheetFinding>"
+       "signature": "():ReadonlyArray<SheetFinding>"
       },
       {
        "name": "has",
@@ -21379,17 +21430,17 @@
       {
        "name": "wallIds",
        "kind": "method",
-       "signature": "():Array<Int>"
+       "signature": "():ReadonlyArray<Int>"
       },
       {
        "name": "bendIds",
        "kind": "method",
-       "signature": "():Array<Int>"
+       "signature": "():ReadonlyArray<Int>"
       },
       {
        "name": "edges",
        "kind": "method",
-       "signature": "():Array<SheetEdgeReference>"
+       "signature": "():ReadonlyArray<SheetEdgeReference>"
       },
       {
        "name": "dependencies",
@@ -21701,7 +21752,7 @@
       {
        "name": "encodeEdges",
        "kind": "method",
-       "signature": "(edges:Array<SheetEdgeReference>):Array<SheetEdgeRecord>",
+       "signature": "(edges:ReadonlyArray<SheetEdgeReference>):Array<SheetEdgeRecord>",
        "static": true
       },
       {
@@ -21762,7 +21813,7 @@
       {
        "name": "geometry",
        "kind": "method",
-       "signature": "():Array<SheetCheckGeometry>"
+       "signature": "():ReadonlyArray<SheetCheckGeometry>"
       }
      ]
     },
@@ -22710,104 +22761,136 @@
     },
     {
      "name": "BendProcessResult",
-     "kind": "typedef",
+     "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/sheetmetal/process/BendProcessResult.hx",
+     "doc": "Predicted dimensions are mm, angles radians and force kN. Radii refer to the inner surface.",
      "fields": [
-      {
-       "name": "analyticDepth",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "calibrated",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "depth",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "depthOffset",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "force",
-       "kind": "var",
-       "signature": ":Float"
-      },
       {
        "name": "innerRadius",
        "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "loadedAngle",
-       "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "loadedRadius",
        "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "minimumFlange",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "overbend",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "radiusBend",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "recommendedOpening",
-       "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "targetAngle",
        "kind": "var",
-       "signature": ":Float"
-      }
-     ],
-     "doc": "Predicted dimensions are mm, angles radians and force kN. Radii refer to the inner surface."
-    },
-    {
-     "name": "BendRadii",
-     "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/process/BendRadii.hx",
-     "fields": [
-      {
-       "name": "calibration",
-       "kind": "var",
-       "signature": ":Null<CalibrationEntry>"
+       "signature": ":Float",
+       "final": true
       },
       {
-       "name": "innerRadius",
+       "name": "loadedAngle",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
-       "name": "loadedRadius",
+       "name": "overbend",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "analyticDepth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "depthOffset",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "calibrated",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "A radius/depth measurement applied; force and flange minimum remain assumed."
+      },
+      {
+       "name": "force",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "minimumFlange",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "radiusBend",
        "kind": "var",
-       "signature": ":Bool"
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "recommendedOpening",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(innerRadius:Float, loadedRadius:Float, targetAngle:Float, loadedAngle:Float, overbend:Float, depth:Float, analyticDepth:Float, depthOffset:Float, calibrated:Bool, force:Float, minimumFlange:Float, radiusBend:Bool, recommendedOpening:Bool)",
+       "doc": "Predicted dimensions are mm, angles radians and force kN. Radii refer to the inner surface."
       }
-     ],
-     "doc": "Inner radii of one air bend in mm: released (the part) and loaded (under the punch)."
+     ]
+    },
+    {
+     "name": "BendRadii",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/process/BendRadii.hx",
+     "doc": "Inner radii of one air bend in mm: released (the part) and loaded (under the punch).",
+     "fields": [
+      {
+       "name": "innerRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "loadedRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "calibration",
+       "kind": "var",
+       "signature": ":Null<CalibrationEntry>",
+       "final": true,
+       "doc": "The measurement that set the released radius, when a lot was given and matched."
+      },
+      {
+       "name": "radiusBend",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "The punch tip, not the die opening, governs the radius."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(innerRadius:Float, loadedRadius:Float, calibration:Null<CalibrationEntry>, radiusBend:Bool)",
+       "doc": "Inner radii of one air bend in mm: released (the part) and loaded (under the punch)."
+      }
+     ]
     },
     {
      "name": "CalibrationEntry",
@@ -22884,7 +22967,7 @@
       {
        "name": "entries",
        "kind": "method",
-       "signature": "():Array<CalibrationEntry>"
+       "signature": "():ReadonlyArray<CalibrationEntry>"
       },
       {
        "name": "find",
@@ -23227,19 +23310,19 @@
       {
        "name": "viewPoints",
        "kind": "method",
-       "signature": "():Array<SketchPoint>",
-       "doc": "The points without copying them, for loops that run on every pointer move: the array is the sketch's own, so\nread it and do not change it. Everything else should use `points()`."
+       "signature": "():ReadonlyArray<SketchPoint>",
+       "doc": "The points without copying them, for loops that run on every pointer move: the sketch's own\narray, which later edits change. Use `points()` to keep a list across edits."
       },
       {
        "name": "viewEntities",
        "kind": "method",
-       "signature": "():Array<SketchEntity>",
+       "signature": "():ReadonlyArray<SketchEntity>",
        "doc": "The entities without copying them (see `viewPoints`)."
       },
       {
        "name": "viewConstraints",
        "kind": "method",
-       "signature": "():Array<SketchConstraint>",
+       "signature": "():ReadonlyArray<SketchConstraint>",
        "doc": "The constraints without copying them (see `viewPoints`)."
       },
       {
@@ -23641,7 +23724,7 @@
       {
        "name": "regions",
        "kind": "method",
-       "signature": "():Array<ProfileRegion>"
+       "signature": "():ReadonlyArray<ProfileRegion>"
       },
       {
        "name": "build",
@@ -23670,7 +23753,7 @@
       {
        "name": "outer",
        "kind": "method",
-       "signature": "():Array<ProfileCurve>"
+       "signature": "():ReadonlyArray<ProfileCurve>"
       },
       {
        "name": "holes",
@@ -24675,7 +24758,7 @@
       {
        "name": "pointIds",
        "kind": "method",
-       "signature": "():Array<String>",
+       "signature": "():ReadonlyArray<String>",
        "doc": "The entity's point ids, in the order of `first`, `second`, `third`."
       }
      ]
@@ -24778,13 +24861,13 @@
       {
        "name": "intersections",
        "kind": "method",
-       "signature": "():Array<SketchIntersection>",
+       "signature": "():ReadonlyArray<SketchIntersection>",
        "doc": "Every meeting of two entities, ordered by the entities' positions in the sketch."
       },
       {
        "name": "regions",
        "kind": "method",
-       "signature": "():Array<SketchRegion>",
+       "signature": "():ReadonlyArray<SketchRegion>",
        "doc": "The bounded regions the non-construction entities enclose, each with its boundary in pieces and a name (see\n`SketchRegionNames`). Found once and kept. Curves that cross or overlap split each other, so overlapping shapes give\nseveral regions; curves that enclose nothing give none."
       },
       {
@@ -25447,22 +25530,22 @@
       {
        "name": "helpers",
        "kind": "var",
-       "signature": "(get, never):Array<String>"
+       "signature": "(get, never):ReadonlyArray<String>"
       },
       {
        "name": "members",
        "kind": "var",
-       "signature": "(get, never):Array<String>"
+       "signature": "(get, never):ReadonlyArray<String>"
       },
       {
        "name": "links",
        "kind": "var",
-       "signature": "(get, never):Array<String>"
+       "signature": "(get, never):ReadonlyArray<String>"
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, count:Int, members:Array<String>, links:Array<String>, ?helpers:Array<String>)"
+       "signature": "(id:String, count:Int, members:ReadonlyArray<String>, links:ReadonlyArray<String>, ?helpers:ReadonlyArray<String>)"
       },
       {
        "name": "width",
@@ -25547,7 +25630,7 @@
       {
        "name": "fromRegions",
        "kind": "method",
-       "signature": "(authored:ConstrainedSketch, solved:SolvedSketch, regions:Array<SketchRegion>):Sketch",
+       "signature": "(authored:ConstrainedSketch, solved:SolvedSketch, regions:ReadonlyArray<SketchRegion>):Sketch",
        "static": true,
        "doc": "The face (or faces, combined) of the given regions of a solved sketch (see `SketchGeometry.regions`), with holes\nwhere a region has them. Unlike `build`, curves may cross and overlap: each region is a face of its own. Edges are\nnamed `e.<entity>` (with `.k` where the entity is split) and each face by its region's name."
       }
@@ -25859,7 +25942,7 @@
       {
        "name": "conflictingConstraintIds",
        "kind": "var",
-       "signature": "(get, never):Array<String>"
+       "signature": "(get, never):ReadonlyArray<String>"
       },
       {
        "name": "isSolved",
@@ -28518,7 +28601,7 @@
       {
        "name": "culprits",
        "kind": "method",
-       "signature": "(editor:SketchEditor):Array<String>",
+       "signature": "(editor:SketchEditor):ReadonlyArray<String>",
        "static": true,
        "doc": "The constraints the solver blames (in conflict, or redundant), visible ones only."
       },
@@ -29270,7 +29353,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(sketch:ConstrainedSketch, initial:SolvedSketch, ids:Array<String>, x:Float, y:Float, relocate:Bool)"
+       "signature": "(sketch:ConstrainedSketch, initial:SolvedSketch, ids:ReadonlyArray<String>, x:Float, y:Float, relocate:Bool)"
       },
       {
        "name": "update",

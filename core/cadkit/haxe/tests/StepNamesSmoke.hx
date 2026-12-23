@@ -5,6 +5,7 @@ import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.Feature;
 import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.parametric.recording.Outline;
+import std.collections.ReadonlyArray;
 
 /** Steps named by their author: faces are tagged with the step's name, so steps added elsewhere leave them alone. */
 class StepNamesSmoke {
@@ -13,7 +14,7 @@ class StepNamesSmoke {
   }
 
   /** A labelled plate, with `extra` unlabelled steps recorded before it; its faces and the swept face of its `top` edge. */
-  static function plate(extra:Int):{names:Array<String>, top:String, saved:String} {
+  static function plate(extra:Int):{names:ReadonlyArray<String>, top:String, saved:String} {
     var top = "";
     var document = DocumentBuilder.build(b -> {
       for (_ in 0...extra) b.boxBetween(100, 101, 0, 1, 0, 1);

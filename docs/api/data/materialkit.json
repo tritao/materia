@@ -506,13 +506,13 @@
       {
        "name": "elements",
        "kind": "var",
-       "signature": ":Array<String>",
+       "signature": ":ReadonlyArray<String>",
        "final": true
       },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(code:String, message:String, ?elements:Array<String>)"
+       "signature": "(code:String, message:String, ?elements:ReadonlyArray<String>)"
       },
       {
        "name": "toString",

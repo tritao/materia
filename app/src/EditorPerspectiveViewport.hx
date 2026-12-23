@@ -4,6 +4,7 @@ import haxeon.ui.core.Component;
 import haxeon.ui.core.Key;
 import haxeon.ui.style.StyleType;
 import std.Observable;
+import std.json.JsonValue;
 
 import app.editor.PresentationController;
 import materia.assembly.AssemblyDefinition;
@@ -101,7 +102,15 @@ class EditorPerspectiveViewport implements View implements Observable {
   @:unobservable var benchmarkDragging = false;
   @:unobservable var benchmarkX = 0.0;
   @:unobservable var benchmarkY = 0.0;
-  @:unobservable var benchmarkInputs:Array<Dynamic> = [];
+  @:unobservable var benchmarkInputs:Array<{
+    startedAtSeconds:Float,
+    inputMilliseconds:Float,
+    yaw:Float,
+    pitch:Float,
+    orbiting:Bool,
+    viewSetupMilliseconds:Float,
+    planPrepareMilliseconds:Float
+  }> = [];
   static inline var BENCHMARK_POINTER_ID:Int = 2147483646;
 
   /** Route one degree of captured middle-drag through the same UI handlers as desktop input. */
@@ -1046,7 +1055,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     canvas.strokeTransient(path.build(), Color.rgba(1.0, 1.0, 1.0, 0.95), 1.5);
   }
 
-  public function diagnosticState():Dynamic return {
+  public function diagnosticState():JsonValue return cadkit.parametric.DocumentCodec.toJsonValue({
     width: renderedWidth,
     height: renderedHeight,
     viewportWidth: viewportWidth,
@@ -1068,7 +1077,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       pitch: camera.pitch,
       distance: camera.distance
     }
-  };
+  });
 
   public function sectionActive():Bool {
     var frame = presentationFrame();
@@ -2724,7 +2733,7 @@ class EditorPerspectiveViewport implements View implements Observable {
 
   function precisionDrag():Null<PrecisionDrag> {
     final tool = parameters;
-    return navigationMode == PARAMETER_DRAG && (tool is PrecisionDrag) ? cast tool : null;
+    return navigationMode == PARAMETER_DRAG && (tool is PrecisionDrag) ? cast(tool, PrecisionDrag) : null;
   }
 
   function updateDragSnap(modifiers:UiModifier):Void {

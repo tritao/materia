@@ -196,7 +196,7 @@ masking and control frames belong to NativeKit. The old wire helpers exist only 
 
 The Moonraker test's native provider builds NativeKit with HTTP enabled, without the robotd aggregate. Linux builds require
 libcurl development files. Run the loopback suite with `haxeon build --project processkit/tests/moonraker/haxeon.toml` and
-its generated binary. `bash processkit/tests/moonraker/web/check-compile.sh` checks the production client against ABI32.
+its generated binary. `bash robotics/processkit/tests/moonraker/web/check-compile.sh` checks the production client against ABI32.
 
 ## Enclosure guard interface
 

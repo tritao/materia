@@ -2,6 +2,7 @@ package robotkit.tool;
 
 import robotkit.execution.ProcessChannelDeclaration;
 import robotkit.execution.ProcessEventValue;
+import std.collections.ReadonlyArray;
 
 /**
  * One mounted tool and its independently controlled capabilities. A physical
@@ -72,7 +73,7 @@ class ToolRuntime {
     declaredChannels.push(declaration);
   }
 
-  public function channelDeclarations():Array<ProcessChannelDeclaration> return declaredChannels.copy();
+  public function channelDeclarations():ReadonlyArray<ProcessChannelDeclaration> return declaredChannels;
 
   @:allow(robotkit.tool.ToolRuntimeSelection) function apply(event:robotkit.execution.FiredProcessEvent):Void {
     adapter.apply(event);

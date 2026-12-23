@@ -18,7 +18,7 @@ class VirtualWelderSupply implements SimulationWelderSupply {
   final slot:Int;
   var sequence:Int64 = Int64.ofInt(0);
   var publicationSequence:Int64 = Int64.ofInt(0);
-  var latest:WeldReading = {arc: false, currentA: 0.0, voltageV: 0.0, touch: false, fault: 0, powerW: 0.0};
+  var latest:WeldReading = WeldSensor.idle();
 
   public function new(simulation:Simulation, runtime:RobotRuntime, robotIndex:Int, sensorId:String, slot:Int = 0) {
     this.simulation = simulation;
@@ -70,6 +70,6 @@ class VirtualWelderSupply implements SimulationWelderSupply {
   public function reset():Void {
     // The simulation recreates the board; preserve publication ordering across that device epoch.
     sequence = Int64.ofInt(0);
-    latest = {arc: false, currentA: 0.0, voltageV: 0.0, touch: false, fault: 0, powerW: 0.0};
+    latest = WeldSensor.idle();
   }
 }

@@ -30,9 +30,9 @@ enum abstract GeometricFeatureKind(String) to String {
 }
 
 /** A measured planar face in the owning part's local CAD coordinate frame. */
-typedef PlanarFaceDescriptor = {
-  var origin:cadkit.modeling.Vector;
-  var normal:cadkit.modeling.Vector;
+struct PlanarFaceDescriptor {
+  public final origin:cadkit.modeling.Vector;
+  public final normal:cadkit.modeling.Vector;
 }
 
 /**
@@ -311,10 +311,9 @@ class GeometricConnectors {
     for (candidate in parseDescriptors(descriptors)) {
       var feature = candidate.feature;
       if (feature.kind != Plane) continue;
-      result.push({
-        origin: new cadkit.modeling.Vector(feature.origin[0], feature.origin[1], feature.origin[2]),
-        normal: new cadkit.modeling.Vector(feature.direction[0], feature.direction[1], feature.direction[2])
-      });
+      result.push(new PlanarFaceDescriptor(origin: new cadkit.modeling.Vector(feature.origin[0], feature.origin[1],
+        feature.origin[2]),
+        normal: new cadkit.modeling.Vector(feature.direction[0], feature.direction[1], feature.direction[2])));
     }
     return result;
   }

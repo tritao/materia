@@ -5,6 +5,7 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
 import spatialkit.LengthUnit;
+import std.collections.ReadonlyArray;
 
 private class ProfileSegment {
   public final entity:SketchEntity;
@@ -236,7 +237,7 @@ class SketchProfile {
 		named `e.<entity>` (with `.k` where the entity is split) and each face by its region's name.
 	*/
   public static function fromRegions(authored:ConstrainedSketch, solved:SolvedSketch,
-      regions:Array<SketchRegion>):Sketch {
+      regions:ReadonlyArray<SketchRegion>):Sketch {
     var factor = LengthUnit.tryMillimetresPerUnit(authored.units);
     if (factor == null)
       throw new ProfileError("invalid", [], "unsupported sketch length unit: " + authored.units);

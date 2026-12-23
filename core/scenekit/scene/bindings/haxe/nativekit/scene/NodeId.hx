@@ -12,7 +12,8 @@ class NodeId {
 
   @:allow(nativekit.scene.PickResult, nativekit.scene.SceneNode,
     nativekit.scene.SpatialIndex,
-    nativekit.scene.SceneSnapshot) static function fromNative(value:nkscene_node_id):NodeId return new NodeId(value);
+    nativekit.scene.SceneSnapshot,
+    nativekit.scene.SceneInteraction) static function fromNative(value:nkscene_node_id):NodeId return new NodeId(value);
 
   /** Returns the stable 64-bit node value for logging or maps. */
   public function stableValue():Int64 return value.get_value();
@@ -22,5 +23,5 @@ class NodeId {
   @:allow(nativekit.scene.Transaction, nativekit.scene.SceneView,
     nativekit.scene.VisibilityFilter, nativekit.scene.SelectionSet, nativekit.scene.SceneRenderer,
     nativekit.scene.SceneSnapshot, nativekit.scene.TransformUpdate,
-    nativekit.scene.SpatialIndex) function nativeValue():nkscene_node_id return value;
+    nativekit.scene.SpatialIndex, nativekit.scene.SceneInteraction) function nativeValue():nkscene_node_id return value;
 }

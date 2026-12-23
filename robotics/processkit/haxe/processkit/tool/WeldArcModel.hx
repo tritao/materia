@@ -97,14 +97,7 @@ class WeldArcModel {
 
   public final config:WeldArcConfig;
   /** The latest reading. */
-  public var reading(default, null):WeldReading = {
-    arc: false,
-    currentA: 0.0,
-    voltageV: 0.0,
-    touch: false,
-    fault: 0,
-    powerW: 0.0
-  };
+  public var reading(default, null):WeldReading = WeldSensor.idle();
 
   var arc = false;
   var fault:Int = WeldFault.None;
@@ -141,7 +134,7 @@ class WeldArcModel {
     fault = WeldFault.None;
     ignition = 0.0;
     waiting = 0.0;
-    reading = {arc: false, currentA: 0.0, voltageV: 0.0, touch: false, fault: 0, powerW: 0.0};
+    reading = WeldSensor.idle();
   }
 
   /** Advances the circuit by `dt` seconds under `input` and returns the new reading. */
@@ -181,14 +174,12 @@ class WeldArcModel {
     if (fault != WeldFault.None) arc = false;
     var current = arc ? currentFor(input.wireSpeed) : 0.0;
     var voltage = arc ? arcVoltage(input.voltageSet, arcLength) : input.supplyReady && !touching ? SENSE_VOLTAGE : 0.0;
-    reading = {
-      arc: arc,
+    reading = new WeldReading(arc:,
       currentA: current,
       voltageV: voltage,
       touch: touching && !arc && input.supplyReady,
-      fault: fault,
-      powerW: arc ? current * voltage / config.efficiency : 0.0
-    };
+      fault:,
+      powerW: arc ? current * voltage / config.efficiency : 0.0);
     return reading;
   }
 }

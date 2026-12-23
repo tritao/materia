@@ -1,5 +1,7 @@
 package nativekit.scene.gizmo;
 
+import std.collections.ReadonlyArray;
+
 /** Two points draw an axis; four draw a plane pad. Picking uses these same primitives. */
 class TranslationShape {
   public final handle:TranslationHandle;
@@ -12,7 +14,7 @@ class TranslationShape {
     this.label = label;
     this.vertices = vertices.copy();
   }
-  public function points():Array<GizmoPoint> return vertices.copy();
+  public function points():ReadonlyArray<GizmoPoint> return vertices;
   public function depth():Float {
     var value = 0.0;
     for (point in vertices) value += point.depth / vertices.length;

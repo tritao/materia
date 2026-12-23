@@ -1,11 +1,11 @@
 package robotkit.simulation;
 
-import std.Int64;
-import robotkit.tool.HeaterSensor;
-import robotkit.tool.HeaterSensor.HeaterReading;
 import robotkit.runtime.RobotRuntime;
 import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.VirtualDeviceOptions;
+import robotkit.tool.HeaterSensor;
+import robotkit.tool.HeaterSensor.HeaterReading;
+import std.Int64;
 
 /**
  * Everything a heater's board and thermal plant are told, none of it defaulted: the thermistor and its front end, the PID
@@ -117,9 +117,7 @@ class VirtualHeaters {
     this.setups = setups.copy();
     sequences = [for (_ in setups) Int64.ofInt(0)];
     publications = [for (_ in setups) Int64.ofInt(0)];
-    latest = [for (_ in setups) {
-      celsius: 0.0, targetCelsius: 0.0, duty: 0.0, atTarget: false, fault: 0
-    }];
+    latest = [for (_ in setups) HeaterSensor.off()];
   }
 
   /** Sets up the board's heater profile (peripheral 2) and the sensor slots it feeds; before the robot is added. */
@@ -209,7 +207,7 @@ class VirtualHeaters {
   public function reset():Void {
     for (index in 0...setups.length) {
       sequences[index] = Int64.ofInt(0);
-      latest[index] = {celsius: 0.0, targetCelsius: 0.0, duty: 0.0, atTarget: false, fault: 0};
+      latest[index] = HeaterSensor.off();
     }
   }
 

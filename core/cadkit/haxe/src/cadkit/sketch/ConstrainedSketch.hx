@@ -4,6 +4,7 @@ import cadkit.modeling.Plane;
 import cadkit.sketch.SketchSolver;
 import spatialkit.LengthUnit;
 import std.collections.HashMap;
+import std.collections.ReadonlyArray;
 
 /** Authored constraint system. Successful solutions are snapshots and never mutate this model. */
 class ConstrainedSketch {
@@ -68,14 +69,14 @@ class ConstrainedSketch {
     return this;
   }
   /**
-		The points without copying them, for loops that run on every pointer move: the array is the sketch's own, so
-		read it and do not change it. Everything else should use `points()`.
+		The points without copying them, for loops that run on every pointer move: the sketch's own
+		array, which later edits change. Use `points()` to keep a list across edits.
 	*/
-  public function viewPoints():Array<SketchPoint> return pointValues;
+  public function viewPoints():ReadonlyArray<SketchPoint> return pointValues;
   /** The entities without copying them (see `viewPoints`). */
-  public function viewEntities():Array<SketchEntity> return entityValues;
+  public function viewEntities():ReadonlyArray<SketchEntity> return entityValues;
   /** The constraints without copying them (see `viewPoints`). */
-  public function viewConstraints():Array<SketchConstraint> return constraintValues;
+  public function viewConstraints():ReadonlyArray<SketchConstraint> return constraintValues;
   public function points():Array<SketchPoint> return pointValues.copy();
   public function entities():Array<SketchEntity> return entityValues.copy();
   public function constraints():Array<SketchConstraint> return constraintValues.copy();

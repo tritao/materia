@@ -15,6 +15,7 @@ import cadkit.sheetmetal.SheetFeatureRecord.SheetFlangeRecord;
 import cadkit.sheetmetal.SheetFeatureRecord.SheetHemRecord;
 import cadkit.sheetmetal.SheetFeatureRecord.SheetRipRecord;
 import std.Int64;
+import std.collections.ReadonlyArray;
 import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
@@ -56,7 +57,7 @@ class SheetFeatureTypes {
   public static function encodeEdge(edge:SheetEdgeReference):SheetEdgeRecord
     return {wall: edge.wall, identity: edge.identity};
 
-  public static function encodeEdges(edges:Array<SheetEdgeReference>):Array<SheetEdgeRecord>
+  public static function encodeEdges(edges:ReadonlyArray<SheetEdgeReference>):Array<SheetEdgeRecord>
     return [for (edge in edges) encodeEdge(edge)];
 
   public static function decodeEdge(edge:SheetEdgeRecord):SheetEdgeReference
@@ -137,8 +138,8 @@ private class SheetEdgeFlangeCodec extends SheetCodec {
       gap2: flange.gap2.value,
       extend1: flange.extend1.value,
       extend2: flange.extend2.value,
-      walls: flange.wallIds(),
-      bends: flange.bendIds(),
+      walls: flange.wallIds().copy(),
+      bends: flange.bendIds().copy(),
       edges: SheetFeatureTypes.encodeEdges(flange.edges()),
       reliefType: flange.reliefType,
       reliefSizing: flange.reliefSizing,
@@ -187,8 +188,8 @@ private class SheetHemCodec extends SheetCodec {
       length: hem.length.value,
       spec: hem.authoredSpec(),
       side: hem.side,
-      walls: hem.wallIds(),
-      bends: hem.bendIds(),
+      walls: hem.wallIds().copy(),
+      bends: hem.bendIds().copy(),
       edges: SheetFeatureTypes.encodeEdges(hem.edges())
     };
     return SheetFeatureTypes.payload(JsonWire.encode(data));

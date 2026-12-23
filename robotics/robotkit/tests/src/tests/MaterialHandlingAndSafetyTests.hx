@@ -312,8 +312,6 @@ class MaterialHandlingAndSafetyTests {
       "a LiDAR map filter drops the returns the map explains and keeps the rest");
     equal(mappedFrame.values.get(0), 1.0, "the map filter does not change the frame it was given");
 
-    var detections = observed.detections();
-    detections.pop();
     var scanRanges = [for (_ in 0...64) 10.0];
     scanRanges[0] = 2.0;
     scanRanges[63] = 2.0;
@@ -352,7 +350,7 @@ class MaterialHandlingAndSafetyTests {
     check(Math.abs(partialScan.obstacles()[0].detection.pose.x) < 1e-9
       && Math.abs(partialScan.obstacles()[0].detection.pose.y + 1.0) < 1e-9,
       "LiDAR perception respects configured start angle and partial field of view");
-    equal(observed.detections().length, 2, "perception snapshot returns owned collections");
+    equal(observed.detections().length, 2, "a perception snapshot keeps its detections across later scans");
 
     var palletDetection = new Detection("pallet-1",
       "pallet",

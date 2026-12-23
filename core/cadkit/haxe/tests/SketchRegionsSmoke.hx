@@ -3,6 +3,7 @@ import cadkit.sketch.SketchBuilder;
 import cadkit.sketch.SketchGeometry;
 import cadkit.sketch.SketchProfile;
 import cadkit.sketch.SketchRegion;
+import std.collections.ReadonlyArray;
 
 /**
 	the regions a sketch's curves enclose, found natively and named by the
@@ -17,11 +18,10 @@ class SketchRegionsSmoke {
     faces();
   }
 
-  static function regionsOf(sketch:ConstrainedSketch):Array<SketchRegion> {
+  static function regionsOf(sketch:ConstrainedSketch):ReadonlyArray<SketchRegion> {
     var geometry = SketchGeometry.build(sketch, sketch.solve());
     defer geometry.close();
-    var result = geometry.regions();
-    return result;
+    return geometry.regions();
   }
 
   static function box(s:SketchBuilder, x0:Float, y0:Float, x1:Float, y1:Float):Void

@@ -373,7 +373,7 @@ class AssemblyRobotBuilder {
       if (lidar != null) {
         var sensor = converted.model.addSensor(new robotkit.model.Sensor(declared.id,
           declared.kind,
-          declared.updateRate == null ? 0.0 : cast declared.updateRate,
+          declared.updateRate ?? 0.0,
           declared.id));
         sensor.rayCount = lidar.rayCount;
         sensor.maxRange = lidar.maxRange;
@@ -383,7 +383,7 @@ class AssemblyRobotBuilder {
         var id = declared.id + "/" + stream;
         var sensor = converted.model.addSensor(new robotkit.model.Sensor(id,
           "camera",
-          declared.updateRate == null ? 0.0 : cast declared.updateRate,
+          declared.updateRate ?? 0.0,
           id));
         sensor.camera = new robotkit.model.Sensor.CameraIntrinsics(camera.width,
           camera.height,
@@ -396,7 +396,7 @@ class AssemblyRobotBuilder {
       if (lidar == null && camera == null) {
         var sensor = converted.model.addSensor(new robotkit.model.Sensor(declared.id,
           declared.kind,
-          declared.updateRate == null ? 0.0 : cast declared.updateRate,
+          declared.updateRate ?? 0.0,
           declared.id));
         sensor.frame = frame;
       }

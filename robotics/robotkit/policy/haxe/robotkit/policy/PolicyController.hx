@@ -9,6 +9,7 @@ import robotkit.model.Sensor;
 import robotkit.policy.ObservationBuilder.Observed;
 import robotkit.policy.VelocityReference.VelocityCommand;
 import std.Int64;
+import std.collections.ReadonlyArray;
 
 /** Privileged simulator state, for debugging only; see PolicyController.debugTruth. */
 typedef DebugTruth = {down:Array<Float>, angularVelocity:Array<Float>};
@@ -163,7 +164,7 @@ class PolicyController {
   public function ready():Bool return imuReady;
 
   /** The estimator's current down vector in the base frame. */
-  public function estimatedDown():Array<Float> return down.copy();
+  public function estimatedDown():ReadonlyArray<Float> return down;
 
   /** Servo targets that hold every joint at the default (and hold) pose. */
   public function standTargets():Array<JointTarget> {

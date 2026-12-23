@@ -30,7 +30,7 @@ import std.Int64;
  * 2. The G1 is dropped onto the gantry's bed and onto the arm's base. Its feet
  *    must land on them, as they land on the floor.
  *
- * Usage: haxeon run --project tools/humanoid/haxeon.json -- mixed <g1 robot.json>
+ * Usage: haxeon run --project tools/humanoid/haxeon.toml -- mixed <g1 robot.json>
  */
 class MixedScene {
   static inline var TIMESTEP = 0.01;

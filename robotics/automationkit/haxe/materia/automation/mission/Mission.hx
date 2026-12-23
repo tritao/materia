@@ -1,6 +1,7 @@
 package materia.automation.mission;
 
 import materia.automation.task.Task;
+import std.collections.ReadonlyArray;
 
 /** Ordered facility-level task sequence with an explicit terminal lifecycle. */
 class Mission {
@@ -24,7 +25,7 @@ class Mission {
     }
   }
 
-  public function tasks():Array<Task> return work.copy();
+  public function tasks():ReadonlyArray<Task> return work;
   public function currentTask():Null<Task> return isTerminal() ? null : work[taskIndex];
   public function completedTaskCount():Int return taskIndex;
 

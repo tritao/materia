@@ -382,8 +382,7 @@ class ProjectArtifactLoader {
     var materialId = component.materialId == null ? "neutral" : component.materialId;
     var density = component.materialDensity
       == null ? MaterialLibrary.require(materialId).physical.density : component.materialDensity;
-    var mass = component.physicalMassKg
-      == null ? volume * scale * scale * scale * density : cast component.physicalMassKg;
+    var mass = component.physicalMassKg ?? volume * scale * scale * scale * density;
     if (!Math.isFinite(mass) || mass < 0) throw 'Invalid mass for generated part "$occurrenceId"';
     records.push({
       id: "project:" + occurrenceId,

@@ -8,6 +8,7 @@ import robotkit.localization.LocalizationQuality;
 import robotkit.localization.LocalizationState;
 import robotkit.mobile.Twist2;
 import spatialkit.Pose2;
+import std.collections.ReadonlyArray;
 
 /** Application-frequency pure-pursuit path follower over localization and MobileBase. */
 class Navigation {
@@ -74,7 +75,7 @@ class Navigation {
    * default goal. Use startDistance to resume on a path after its first pose.
    */
   public function follow(path:Path,
-      ?goal:NavigationGoal, ?speedLimits:Array<PathSpeedLimit>, ?startDistance:Float):Void {
+      ?goal:NavigationGoal, ?speedLimits:ReadonlyArray<PathSpeedLimit>, ?startDistance:Float):Void {
     if (path == null) throw "Navigation.follow requires a path";
     if (startDistance != null && (!Math.isFinite(startDistance) || startDistance < 0.0
       || startDistance > path.length)) throw "Navigation start distance must be finite and lie on the path";
