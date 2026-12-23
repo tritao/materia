@@ -12556,6 +12556,39 @@
      ]
     },
     {
+     "name": "ProjectEdit",
+     "kind": "enum",
+     "file": "core/projectkit/authoring/src/ProjectEdit.hx",
+     "doc": "One manifest change. Existing document files are never modified.",
+     "fields": [
+      {
+       "name": "SetStartup",
+       "kind": "case",
+       "signature": "(id:String)"
+      },
+      {
+       "name": "AddLink",
+       "kind": "case",
+       "signature": "(label:String, source:String)"
+      },
+      {
+       "name": "CreateLink",
+       "kind": "case",
+       "signature": "(label:String, source:String, template:String)"
+      },
+      {
+       "name": "RenameLink",
+       "kind": "case",
+       "signature": "(id:String, label:String)"
+      },
+      {
+       "name": "RemoveLink",
+       "kind": "case",
+       "signature": "(id:String)"
+      }
+     ]
+    },
+    {
      "name": "ProjectEntry",
      "kind": "typedef",
      "file": "core/projectkit/authoring/src/ProjectModel.hx",
@@ -12633,6 +12666,26 @@
        "kind": "method",
        "signature": "(path:Path):Result<ProjectFiles, String>",
        "static": true
+      },
+      {
+       "name": "setRoot",
+       "kind": "method",
+       "signature": "(path:Path, expectedSource:String, id:String):Result<String, String>",
+       "static": true
+      },
+      {
+       "name": "edit",
+       "kind": "method",
+       "signature": "(path:Path, expectedSource:String, change:ProjectEdit):Result<ProjectFiles, String>",
+       "static": true,
+       "doc": "Validate all links before publishing a source-preserving change to the reviewed manifest."
+      },
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(path:Path, name:String, label:String, source:String, ?template:String):Result<ProjectFiles, String>",
+       "static": true,
+       "doc": "Link an existing design or create it from template text. Both writes use exclusive creation."
       }
      ]
     },
