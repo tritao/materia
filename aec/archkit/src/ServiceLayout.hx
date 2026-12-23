@@ -27,6 +27,8 @@ struct ServiceSegment {
     return Math.sqrt(x * x + y * y + z * z);
   }
 
+  public function vertical():Bool return a.x == b.x && a.y == b.y;
+
   public function visible(group:String):Bool
     return group == "all" || group == system || group == "waste-extract" && (system == "waste" || system == "extract")
       || group == "water" && (system == "hot" || system == "cold");
@@ -36,6 +38,7 @@ struct ServiceSegment {
     case "cold": "#1167ae";
     case "hot": "#c73d26";
     case "waste": "#784327";
+    case "rain": "#3b6f8f";
     default: "#008471";
   }
 }
@@ -67,7 +70,7 @@ class ServiceLayout {
     for (run in input.serviceRun) {
       final id = try Plan.identity(run.header);
       final diameter = try Plan.mm(run.diameter, id, true);
-      if (!["hot", "cold", "waste", "extract", "electrical"].contains(run.system))
+      if (!["hot", "cold", "waste", "extract", "electrical", "rain"].contains(run.system))
         return Err('Unknown system for #$id');
       if (run.path.length < 2) return Err('Service run #$id needs two or more points');
       var prior:Null<ServicePoint> = null;
@@ -83,7 +86,8 @@ class ServiceLayout {
           edges.set(edge, true);
           final segment = new ServiceSegment(id, run.header.labels[0], run.system, diameter, i, prior, p);
           if (p.level != prior.level || segment.length() == 0) return Err('Invalid service span on #$id');
-          if (run.system == "waste" && p.z >= prior.z) return Err('Waste run #$id must descend towards its outlet');
+          if ((run.system == "waste" || run.system == "rain") && p.z >= prior.z)
+            return Err('${run.system == "waste" ? "Waste" : "Rain"} run #$id must descend towards its outlet');
           result.push(segment);
         }
         prior = p;

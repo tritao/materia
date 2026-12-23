@@ -189,6 +189,7 @@ class Authoring {
       "downpipe",
       "downpipeSize",
       "downpipeInset",
+      "downpipeGap",
       "downpipeMaterial"
     ].contains(name);
 

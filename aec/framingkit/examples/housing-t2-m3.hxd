@@ -191,8 +191,8 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     cassetteCover = "da1" ventGap = 0mm
     fascia = true fasciaThickness = 20mm fasciaDrop = 40mm fasciaMaterial = "dc5"
     soffit = "horizontal" soffitThickness = 12mm soffitMaterial = "dc4"
-    gutter = "rectangular" gutterWidth = 140mm gutterDepth = 90mm gutterMaterial = "dc6"
-    downpipe = "auto" downpipeSize = 80mm downpipeInset = 350mm downpipeMaterial = "dc7"
+    gutter = "rectangular" gutterWidth = 150mm gutterDepth = 100mm gutterMaterial = "dc6"
+    downpipe = "auto" downpipeSize = 80mm downpipeInset = 350mm downpipeGap = 100mm downpipeMaterial = "dc7"
   }
   section "Cross section" #f3 { plane = "yz" offset = 3690mm }
   section "Long section" #f4 { plane = "xz" offset = 910mm }
@@ -513,5 +513,17 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   sheet "Electrical coordination study" #ef91 {
     number = "E101"
     viewport "DB board    L light    S switch    P socket    A appliance    /    Numbers indicate circuit groups" #ef92 { view = "10" services = "electrical" scale = 50 x = 87mm y = 16mm }
+  }
+  servicePoint "South gully" #af200 { level = "10" x = 176mm y = -315mm z = 0mm }
+  servicePoint "South gully outlet" #af201 { level = "10" x = 176mm y = -315mm z = -404mm }
+  servicePoint "Rainwater chamber SW" #af202 { level = "10" x = -1000mm y = -1000mm z = -418mm }
+  servicePoint "North gully" #af203 { level = "10" x = 176mm y = 8715mm z = 0mm }
+  servicePoint "North gully outlet" #af204 { level = "10" x = 176mm y = 8715mm z = -300mm }
+  servicePoint "Rainwater chamber NW" #af205 { level = "10" x = -1000mm y = 9400mm z = -314mm }
+  serviceRun "South roof drain" #af206 { system = "rain" diameter = 110mm path = ["af200", "af201", "af202"] }
+  serviceRun "North roof drain" #af207 { system = "rain" diameter = 110mm path = ["af203", "af204", "af205", "af202"] }
+  sheet "Rainwater coordination study" #af208 {
+    number = "M102"
+    viewport "Gullies, buried drains and chambers" #af209 { view = "10" services = "rain" scale = 60 x = 100mm y = 20mm }
   }
 }

@@ -58,11 +58,13 @@ servicePoint "Below raft" #ad2 { level = "10" fixture = "f103" z = -580mm }
 serviceRun "Sink waste" #ae1 { system = "waste" diameter = 50mm path = ["ad1", "ad2"] }
 ```
 
-Use cold, hot, waste, extract or electrical. Diameter defines a circular coordination
+Use cold, hot, waste, extract, electrical or rain. Diameter defines a circular coordination
 envelope. Share point IDs at junctions within a system. Runs stay on one
-level, each edge must be unique and waste descends in path order.
+level, each edge must be unique, and waste and rain descend in path order. Start a rain run with a
+vertical drop at a downpipe foot. The FramingKit example checks gutters,
+downpipes and buried drains with `--rainwater`.
 A floor viewport accepts `services = "water"` for both supplies,
-`"waste-extract"`, `"waste"`, `"extract"`, `"electrical"` or `"all"`. Omit the field for a
+`"waste-extract"`, `"waste"`, `"extract"`, `"electrical"`, `"rain"` or `"all"`. Omit the field for a
 normal plan. A square marks a vertical segment. The FramingKit example
 exports world coordinates and centreline lengths in mm with `--services`.
 These runs never generate steel operations.
@@ -544,6 +546,9 @@ The downpipe inset is measured along the wall from the lower coordinate
 for `start` and the higher one for `end`. Automatic placement tries the
 inset and alternatives clear of doors, windows and corners. A fixed
 position that clashes is rejected.
+
+`downpipeGap` is the clear distance from the finished wall to the lower leg of
+any downpipe. It defaults to 25 mm. Increase it to clear a raft or footing.
 
 ### Downpipes and finished ground
 

@@ -1,6 +1,6 @@
 # Casa Pátio cost comparisons
 
-The [editable house](examples/housing-t2.hxd) is the baseline. The [Portugal rate catalogue](../archkit/catalogs/pataias-pt.tsv) contains 65 gross cost lines and three assumptions. Prices come from the [December feasibility study](examples/housing-budget.html), including its provisional allowances. Confirm actual quotes, tax treatment and site conditions before procurement.
+The [editable house](examples/housing-t2.hxd) is the baseline. The [Portugal rate catalogue](../archkit/catalogs/pataias-pt.tsv) contains 68 gross cost lines and three assumptions. Prices come from the [December feasibility study](examples/housing-budget.html), including its provisional allowances. Confirm actual quotes, tax treatment and site conditions before procurement.
 
 ## Compare in Materia
 
@@ -11,9 +11,11 @@ The [editable house](examples/housing-t2.hxd) is the baseline. The [Portugal rat
 
 ## Price entry
 
-Use the [roof study](HOUSING-ROOFS.md) for panel and accessory rates. If you have a 54- or 63-line TSV, save a new template and transfer your offers. Review PT19–21 and PT55–63 together to avoid double counting.
+Use the [roof study](HOUSING-ROOFS.md) for panel and accessory rates. If you have a 54-, 63- or 65-line TSV, save a new template and transfer your offers. Review PT19–21 and PT55–63 together to avoid double counting.
 
 See the [wall study](HOUSING-WALLS.md) for PT17 and PT31 and the new PT64 and PT65 allowances. Transfer rates by ID into the updated template. PT17 now measures only 80 mm EPS and PT31 covers partition fill and 140 mm exterior fill.
+
+PT66–68 cover the [buried rainwater drains](HOUSING-M3-RAINWATER.md). They are zero for models without a rain run.
 
 Keep the header and first five columns intact. Preserve every ID exactly once. Use UTF-8, tab delimiters and decimal points. Enter gross unit prices in euros, including the applicable tax. Use the basis field for supplier, offer date and inclusions. Replace the three input values in the gross_eur column to change the reserve percentage, unpaid crew hours for the original 1,027 members and hourly time value.
 

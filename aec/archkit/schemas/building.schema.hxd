@@ -207,6 +207,7 @@ schema "Building" {
     field "downpipe" { type = "String" default = "auto" }
     field "downpipeSize" { type = "quantity:length" default = 80mm }
     field "downpipeInset" { type = "quantity:length" default = 250mm }
+    field "downpipeGap" { type = "quantity:length" default = 25mm }
     field "downpipeMaterial" { type = "String" default = "" }
     field "parapet" { type = "Bool" default = false }
     field "parapetHeight" { type = "quantity:length" default = 600mm }

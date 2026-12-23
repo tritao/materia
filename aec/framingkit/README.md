@@ -7,6 +7,7 @@ Review [M3 foundation, sleeves, drainage and waterproofing](HOUSING-M3-FOUNDATIO
 Review [M3 external insulation, openings, terrace and roof junctions](HOUSING-M3-ENVELOPE.md).
 Review [M3-C01 window and door installation](HOUSING-M3-INSTALLATION.md).
 Review [M3-D01 exterior floors, thresholds and passive drainage](HOUSING-M3-OUTDOORS.md).
+Review [M3-E01 gutters, downpipes and buried rainwater drains](HOUSING-M3-RAINWATER.md).
 Review [M2 manufacturing families and standardisation options](HOUSING-MANUFACTURING.md).
 Compare [steel purchasing, cut batches and delivery limits](HOUSING-PRODUCTION.md).
 Open the [assembly study](HOUSING-ASSEMBLY.md) and [generate](HOUSING-ASSEMBLY.md#regenerate) the kit labels, whole-house manual and illustrated south wall review.

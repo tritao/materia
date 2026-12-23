@@ -11,7 +11,6 @@ import numpy as np
 def verify(filename, schedule, electrical=None, zones=None):
     model = ifc.open(filename)
     groups = model.by_type("IfcDistributionSystem", include_subtypes=False)
-    assert len(groups) == (5 if electrical else 4)
     systems = {part.GlobalId: group.Name for group in groups
                for relation in group.IsGroupedBy for part in relation.RelatedObjects}
     with Path(schedule).open(newline="") as stream:

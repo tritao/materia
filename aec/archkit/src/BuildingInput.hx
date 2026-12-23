@@ -535,6 +535,7 @@ struct RoofInput {
   public final downpipe:String;
   public final downpipeSize:Quantity;
   public final downpipeInset:Quantity;
+  public final downpipeGap:Quantity;
   public final downpipeMaterial:String;
   public final parapet:Bool;
   public final parapetHeight:Quantity;

@@ -22,9 +22,9 @@ class Sheets {
         _ = try Plan.mm(v.x, 'Viewport #$id x');
         _ = try Plan.mm(v.y, 'Viewport #$id y');
         if (v.services != ""
-          && (!["water", "waste-extract", "waste", "extract", "electrical", "all"].contains(v.services)
+          && (!["water", "waste-extract", "waste", "extract", "electrical", "rain", "all"].contains(v.services)
           || !plan.levels.exists(l -> l.id == v.view)))
-          return Err('Choose water, waste-extract, waste, extract, electrical or all on a floor viewport #$id');
+          return Err('Choose water, waste-extract, waste, extract, electrical, rain or all on a floor viewport #$id');
         if (v.dimensions && !plan.levels.exists(l -> l.id == v.view))
           return Err('Dimension chains require a floor plan on viewport #$id');
         if (Schedules.find(plan, v.view) != null) {

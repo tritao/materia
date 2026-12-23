@@ -21,7 +21,7 @@ Before construction, use surveyed ground and approach levels to check edge trans
 
 ## Allowance
 
-The terrace and landing total 11.34 m² in plan and 2.0412 m³ of concrete. Applying PT44 at €215/m² to the extra 2.70 m² adds €580.50, bringing exterior paving, base and drainage to €2,438.10. The house subtotal stays at €124,588.37. The funding estimate including allowances rises by €667.57 to €169,310.44. The bespoke joint and site discharge still need quotes.
+The terrace and landing total 11.34 m² in plan and 2.0412 m³ of concrete. Applying PT44 at €215/m² to the extra 2.70 m² adds €580.50, bringing exterior paving, base and drainage to €2,438.10. The house subtotal stays at €124,588.37. The funding estimate including allowances rises by €667.57 to €169,310.44. The bespoke joint and site discharge still need quotes. The [roof drainage](HOUSING-M3-RAINWATER.md) study supersedes the funding figure.
 
 ## Reproduce
 

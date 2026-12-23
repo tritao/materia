@@ -138,6 +138,7 @@ def add_services(model, runs, devices=()):
     systems = {"cold": ("DOMESTICCOLDWATER", (.07,.40,.68)),
                "hot": ("DOMESTICHOTWATER", (.78,.24,.15)),
                "waste": ("WASTEWATER", (.47,.26,.15)),
+               "rain": ("STORMWATER", (.23,.44,.56)),
                "extract": ("VENTILATION", (.0,.52,.44)),
                "electrical": ("ELECTRICAL", (.40,.20,.63))}
     products = []

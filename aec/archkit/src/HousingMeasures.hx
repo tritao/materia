@@ -210,7 +210,15 @@ class HousingMeasures {
       m.add("worktop_m2", top.width * 1.0 * top.depth / 1e6);
     }
     final services = try ServiceLayout.resolve(plan);
-    for (segment in services) m.add(segment.system + "_m", segment.length() / 1000);
+    final chambers:Array<String> = [];
+    for (segment in services) {
+      m.add(segment.system + "_m", segment.length() / 1000);
+      if (segment.system != "rain") continue;
+      // A drop starts at an open gully. Each buried run ends at an access chamber.
+      if (segment.vertical()) m.add("rain_gullies", 1);
+      else if (!chambers.contains(segment.b.id)) chambers.push(segment.b.id);
+    }
+    m.add("rain_chambers", chambers.length);
     final review = new ServiceReview(services);
     m.add("shared_containment_m", review.shared);
     m.add("peak_circuit_groups", review.peak);

@@ -1676,6 +1676,24 @@
        "final": true
       },
       {
+       "name": "jointWidth",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "outwardFall",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "wallGap",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
        "name": "drop",
        "kind": "var",
        "signature": ":Quantity",
@@ -1714,7 +1732,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(header:BlockHeader, kind:String, along:Quantity, width:Quantity, depth:Quantity, thickness:Quantity, drop:Quantity, surface:String, guard:String, guardHeight:Quantity, guardThickness:Quantity, postSpacing:Quantity)"
+       "signature": "(header:BlockHeader, kind:String, along:Quantity, width:Quantity, depth:Quantity, thickness:Quantity, jointWidth:Quantity, outwardFall:Quantity, wallGap:Quantity, drop:Quantity, surface:String, guard:String, guardHeight:Quantity, guardThickness:Quantity, postSpacing:Quantity)"
       }
      ]
     },
@@ -1945,6 +1963,18 @@
        "final": true
       },
       {
+       "name": "bracketPitch",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "installationGap",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
        "name": "steelReinforced",
        "kind": "var",
        "signature": ":Bool",
@@ -2019,7 +2049,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(frameMaterial:String, panelMaterial:String, trimMaterial:String, casingMaterial:String, thresholdMaterial:String, mark:String, tagNumber:Int, tagX:Quantity, tagY:Quantity, interiorCasing:String, exteriorCasing:String, casingWidth:Quantity, casingDepth:Quantity, casingFinish:String, threshold:String, thresholdThickness:Quantity, thresholdRecess:Quantity, thresholdFinish:String, type:String, shadeProjection:Quantity, panelThickness:Quantity, frameDepth:Quantity, framePosition:String, setback:Quantity, lintelHeight:Quantity, lintelBearing:Quantity, steelReinforced:Bool, frameFinish:String, handle:String, operation:String, openPercent:Int, frameWidth:Quantity, header:BlockHeader, along:Quantity, width:Quantity, height:Quantity, hinge:String, swing:String)"
+       "signature": "(frameMaterial:String, panelMaterial:String, trimMaterial:String, casingMaterial:String, thresholdMaterial:String, mark:String, tagNumber:Int, tagX:Quantity, tagY:Quantity, interiorCasing:String, exteriorCasing:String, casingWidth:Quantity, casingDepth:Quantity, casingFinish:String, threshold:String, thresholdThickness:Quantity, thresholdRecess:Quantity, thresholdFinish:String, type:String, shadeProjection:Quantity, panelThickness:Quantity, frameDepth:Quantity, framePosition:String, setback:Quantity, lintelHeight:Quantity, lintelBearing:Quantity, bracketPitch:Quantity, installationGap:Quantity, steelReinforced:Bool, frameFinish:String, handle:String, operation:String, openPercent:Int, frameWidth:Quantity, header:BlockHeader, along:Quantity, width:Quantity, height:Quantity, hinge:String, swing:String)"
       }
      ]
     },
@@ -6147,6 +6177,81 @@
      ]
     },
     {
+     "name": "RainwaterBasis",
+     "kind": "class",
+     "file": "aec/archkit/src/RainwaterReview.hx",
+     "doc": "The storm a gutter and its drains are checked against.",
+     "fields": [
+      {
+       "name": "intensity",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Rainfall region A of Decreto Regulamentar 23/95, five year return, five minutes."
+      },
+      {
+       "name": "fill",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Art. 227 limits the water in a gutter to this part of its depth."
+      },
+      {
+       "name": "strickler",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Manning–Strickler coefficient for the buried drains."
+      },
+      {
+       "name": "pipeWall",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(intensity:Float = 104.93, fill:Float = 0.7, strickler:Float = 80, pipeWall:Float = 3.2)",
+       "doc": "The storm a gutter and its drains are checked against."
+      }
+     ]
+    },
+    {
+     "name": "RainwaterReview",
+     "kind": "class",
+     "file": "aec/archkit/src/RainwaterReview.hx",
+     "doc": "Advisory sizes and clearances from the eaves to the last chamber. Gutters\nfollow EN 12056-3 for level rectangular eaves gutters, downpipes its\nWyly-Eaton limit at one third full. No outfall or soakaway is assessed.",
+     "fields": [
+      {
+       "name": "gutterCapacity",
+       "kind": "method",
+       "signature": "(width:Float, depth:Float, length:Float):Float",
+       "static": true,
+       "doc": "Design capacity in l/s of a level channel, `length` from its outlet to the farther stop end."
+      },
+      {
+       "name": "downpipeCapacity",
+       "kind": "method",
+       "signature": "(bore:Float):Float",
+       "static": true
+      },
+      {
+       "name": "drainCapacity",
+       "kind": "method",
+       "signature": "(bore:Float, fall:Float, strickler:Float):Float",
+       "static": true,
+       "doc": "Full-bore flow in l/s. `fall` is in mm per m."
+      },
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "(plan:Plan, ?basis:RainwaterBasis):Result<String, String>",
+       "static": true
+      }
+     ]
+    },
+    {
      "name": "ResizeRoomRequest",
      "kind": "class",
      "file": "aec/archkit/src/ArchCommandService.hx",
@@ -6436,6 +6541,12 @@
        "final": true
       },
       {
+       "name": "downpipeGap",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
        "name": "downpipeMaterial",
        "kind": "var",
        "signature": ":String",
@@ -6540,7 +6651,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(penetration:Array<PenetrationInput>, dormer:Array<DormerInput>, skylight:Array<SkylightInput>, eave:Array<EaveInput>, slope:Array<SlopeInput>, gable:Array<GableInput>, header:BlockHeader, level:String, form:String, ridge:String, pitch:Int, assembly:String, thickness:Quantity, overhang:Quantity, gutter:String, scupperEdge:String, gutterWidth:Quantity, gutterDepth:Quantity, gutterMaterial:String, downpipe:String, downpipeSize:Quantity, downpipeInset:Quantity, downpipeMaterial:String, parapet:Bool, parapetHeight:Quantity, parapetThickness:Quantity, parapetMaterial:String, parapetOpen:String, fascia:Bool, fasciaThickness:Quantity, fasciaDrop:Quantity, fasciaMaterial:String, soffit:String, soffitThickness:Quantity, soffitMaterial:String, cassetteCover:String, ventGap:Quantity, cassettePattern:String, cassetteSpacing:Quantity)"
+       "signature": "(penetration:Array<PenetrationInput>, dormer:Array<DormerInput>, skylight:Array<SkylightInput>, eave:Array<EaveInput>, slope:Array<SlopeInput>, gable:Array<GableInput>, header:BlockHeader, level:String, form:String, ridge:String, pitch:Int, assembly:String, thickness:Quantity, overhang:Quantity, gutter:String, scupperEdge:String, gutterWidth:Quantity, gutterDepth:Quantity, gutterMaterial:String, downpipe:String, downpipeSize:Quantity, downpipeInset:Quantity, downpipeGap:Quantity, downpipeMaterial:String, parapet:Bool, parapetHeight:Quantity, parapetThickness:Quantity, parapetMaterial:String, parapetOpen:String, fascia:Bool, fasciaThickness:Quantity, fasciaDrop:Quantity, fasciaMaterial:String, soffit:String, soffitThickness:Quantity, soffitMaterial:String, cassetteCover:String, ventGap:Quantity, cassettePattern:String, cassetteSpacing:Quantity)"
       }
      ]
     },
@@ -7562,6 +7673,11 @@
        "name": "length",
        "kind": "method",
        "signature": "():Float"
+      },
+      {
+       "name": "vertical",
+       "kind": "method",
+       "signature": "():Bool"
       },
       {
        "name": "visible",
@@ -10130,6 +10246,18 @@
        "final": true
       },
       {
+       "name": "bracketPitch",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "installationGap",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
        "name": "steelReinforced",
        "kind": "var",
        "signature": ":Bool",
@@ -10228,7 +10356,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(frameMaterial:String, panelMaterial:String, trimMaterial:String, mark:String, tagNumber:Int, tagX:Quantity, tagY:Quantity, type:String, shadeProjection:Quantity, panelThickness:Quantity, frameDepth:Quantity, framePosition:String, setback:Quantity, lintelHeight:Quantity, lintelBearing:Quantity, steelReinforced:Bool, sillThickness:Quantity, sillProjection:Quantity, frameFinish:String, hinge:String, openingMode:String, operation:String, openPercent:Int, frameWidth:Quantity, mullions:Int, transoms:Int, header:BlockHeader, along:Quantity, width:Quantity, height:Quantity, sill:Quantity)"
+       "signature": "(frameMaterial:String, panelMaterial:String, trimMaterial:String, mark:String, tagNumber:Int, tagX:Quantity, tagY:Quantity, type:String, shadeProjection:Quantity, panelThickness:Quantity, frameDepth:Quantity, framePosition:String, setback:Quantity, lintelHeight:Quantity, lintelBearing:Quantity, bracketPitch:Quantity, installationGap:Quantity, steelReinforced:Bool, sillThickness:Quantity, sillProjection:Quantity, frameFinish:String, hinge:String, openingMode:String, operation:String, openPercent:Int, frameWidth:Quantity, mullions:Int, transoms:Int, header:BlockHeader, along:Quantity, width:Quantity, height:Quantity, sill:Quantity)"
       }
      ]
     },

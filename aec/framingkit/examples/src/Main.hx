@@ -60,6 +60,12 @@ function main():Void {
     print(framingkit.OpeningInstallation.csv(plan.building));
     return;
   }
+  if (args.length > 0 && args[0] == "--rainwater") {
+    if (args.length != 2) throw new Exception("Usage: --rainwater building.hxd");
+    final plan = archkit.Plan.load(std.fs.Files.readText(args[1]).unwrap()).unwrap();
+    print(archkit.RainwaterReview.csv(plan).unwrap());
+    return;
+  }
   if (args.length > 0 && args[0] == "--deck-raft") {
     if (args.length != 2) throw new Exception("Usage: --deck-raft building.hxd");
     final plan = archkit.Plan.load(std.fs.Files.readText(args[1]).unwrap()).unwrap();

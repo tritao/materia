@@ -598,7 +598,7 @@ internal class Construction {
           try Plan.mm(r.gutterDepth, key + ".gutterDepth", true),
           r.downpipe, try Plan.mm(r.downpipeSize, key + ".downpipeSize", true),
           try Plan.mm(r.downpipeInset, key + ".downpipeInset"),
-          r.gutter == "scupper" ? r.scupperEdge : "");
+          r.gutter == "scupper" ? r.scupperEdge : "", try Plan.mm(r.downpipeGap, key + ".downpipeGap"));
         final parapet = !r.parapet ? null : new bimkit.core.Parapet(board("Parapet",
           try Plan.mm(r.parapetThickness, key + ".parapetThickness", true), r.parapetMaterial),
           try Plan.mm(r.parapetHeight, key + ".parapetHeight", true),

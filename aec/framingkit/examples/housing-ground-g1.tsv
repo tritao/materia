@@ -58,6 +58,9 @@ PT41	08	Fitted wardrobes	units	fixed	2	1100	Allowance
 PT42	08	Bathroom fixtures and laundry fittings	lot	fixed	1	3100	Allowance
 PT43	08	Final checks, clean and handover	lot	fixed	1	950	Allowance
 PT44	09	Terrace, base and drainage	m²	terrace_m2	1	215	Allowance
+PT66	09	Buried rainwater drains	m	rain_m	1	32	Allowance
+PT67	09	Rainwater gullies	units	rain_gullies	1	95	Allowance
+PT68	09	Rainwater access chambers	units	rain_chambers	1	180	Allowance
 PT45	10	Survey and ground investigation	lot	fixed	1	1800	Allowance
 PT46	10	Architecture, engineering and site oversight	lot	fixed	1	7200	Allowance
 PT47	10	Municipal fees, inspections and certificates	lot	fixed	1	2200	Allowance

@@ -2435,6 +2435,24 @@
        "final": true
       },
       {
+       "name": "outwardFall",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "jointWidth",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "wallGap",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
        "name": "framed",
        "kind": "method",
        "signature": "():Bool"
@@ -2462,7 +2480,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, label:String, kind:String, wall:String, west:Float, south:Float, east:Float, north:Float, top:Float, guardLength:Float, parts:Array<PolygonPart>)",
+       "signature": "(id:String, label:String, kind:String, wall:String, west:Float, south:Float, east:Float, north:Float, top:Float, guardLength:Float, parts:Array<PolygonPart>, outwardFall:Int = 0, jointWidth:Int = 0, wallGap:Int = 0)",
        "doc": "A wall-hosted outdoor floor. Coordinates are in building space, in mm."
       }
      ]
@@ -3030,6 +3048,24 @@
        "final": true
       },
       {
+       "name": "installationGap",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "bracketPitch",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "framingCut",
+       "kind": "method",
+       "signature": "():Opening",
+       "doc": "Lined aperture used for steel, sheathing and insulation only. Keep the product dimensions nominal."
+      },
+      {
        "name": "shadeHeight",
        "kind": "method",
        "signature": "():Int"
@@ -3241,7 +3277,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, label:String, kind:String, along:Int, width:Int, height:Int, sill:Int, frameWidth:Int = 0, mullions:Int = 0, transoms:Int = 0, operation:String = \"\", openPercent:Int = 0, frameFinish:String = \"aluminium\", hinge:String = \"start\", openingMode:String = \"turn\", inside:Int = 1, handle:String = \"none\", frameDepth:Int = 0, framePosition:String = \"centre\", setback:Int = 0, lintelHeight:Int = 0, lintelBearing:Int = 0, sillThickness:Int = 0, sillProjection:Int = 0, trim:Null<DoorTrim> = null, steelReinforced:Bool = false, materials:Null<OpeningMaterials> = null, floorStep:Int = 0, shadeProjection:Int = 0, panelThickness:Int = 0)"
+       "signature": "(id:String, label:String, kind:String, along:Int, width:Int, height:Int, sill:Int, frameWidth:Int = 0, mullions:Int = 0, transoms:Int = 0, operation:String = \"\", openPercent:Int = 0, frameFinish:String = \"aluminium\", hinge:String = \"start\", openingMode:String = \"turn\", inside:Int = 1, handle:String = \"none\", frameDepth:Int = 0, framePosition:String = \"centre\", setback:Int = 0, lintelHeight:Int = 0, lintelBearing:Int = 0, sillThickness:Int = 0, sillProjection:Int = 0, trim:Null<DoorTrim> = null, steelReinforced:Bool = false, materials:Null<OpeningMaterials> = null, floorStep:Int = 0, shadeProjection:Int = 0, panelThickness:Int = 0, installationGap:Int = 0, bracketPitch:Int = 0)"
       }
      ]
     },
@@ -3748,6 +3784,35 @@
        "final": true
       },
       {
+       "name": "slopeX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Vertical rise per horizontal mm, referenced to the first path vertex."
+      },
+      {
+       "name": "slopeY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "role",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "rise",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Float"
+      },
+      {
+       "name": "sloping",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
        "name": "layers",
        "kind": "method",
        "signature": "():Array<PanelLayer>"
@@ -3800,7 +3865,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, label:String, floor:Bool, path:Array<Corner>, bottom:Float, height:Float, start:Corner, end:Corner, depth:Float, openings:Array<Opening> = [], assembly:Null<Assembly> = null)"
+       "signature": "(id:String, label:String, floor:Bool, path:Array<Corner>, bottom:Float, height:Float, start:Corner, end:Corner, depth:Float, openings:Array<Opening> = [], assembly:Null<Assembly> = null, slopeX:Float = 0, slopeY:Float = 0, role:String = \"\")"
       }
      ]
     },
@@ -4583,6 +4648,13 @@
        "final": true
       },
       {
+       "name": "wallGap",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Clear distance between the finished wall and the lower leg."
+      },
+      {
        "name": "build",
        "kind": "method",
        "signature": "(s:RoofSpec, surface:RoofSurface, low:Float, level:Storey, levels:Array<Storey>, ends:Array<RoofEnd>, ?ground:Earthworks, ?flow:Drainage):Result<Array<RoofTrim>, String>"
@@ -4590,7 +4662,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(gutter:Layer, pipe:Layer, round:Bool, width:Int, depth:Int, position:String, size:Int, inset:Int, scupperEdge:String = \"\")",
+       "signature": "(gutter:Layer, pipe:Layer, round:Bool, width:Int, depth:Int, position:String, size:Int, inset:Int, scupperEdge:String = \"\", wallGap:Int = 25)",
        "doc": "Level channels and hollow square drops. Work in a local section with U\npositive outwards and Z zero at the channel rim."
       }
      ]
