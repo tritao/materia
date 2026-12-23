@@ -3,6 +3,7 @@ package tests;
 import app.Main.ReferenceEditorApp;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
+import haxeon.ui.core.UiKey;
 import projectkit.authoring.ProjectFiles;
 import std.expression.Units;
 import std.fs.Files;
@@ -50,12 +51,44 @@ class DesignProjectTests {
     final moved = preview ?? throw new Exception("Missing translation preview");
     check(Math.abs(moved.position[0] - left.x + 0.025) < 0.00001 && first.current.source.document.source == pair
       && !session.isDirty() && !session.document.canUndo, "Preview mutated assembly");
+    handles.snapTo(0.02);
+    final snapped = preview ?? throw new Exception("Missing grid preview");
+    check(Math.abs(snapped.position[0] - left.x + 0.030) < 0.00001, "Expected -80 mm on 20 mm grid");
+    handles.snapTo(0);
+    final unsnapped = preview ?? throw new Exception("Missing free preview");
+    check(Math.abs(unsnapped.position[0] - moved.position[0]) < 0.00001, "Snap bypass lost pointer position");
+    handles.typeValue(UiKey.Minus);
+    check(!handles.canAccept(), "Incomplete number accepted");
+    handles.finish(true);
+    check(!session.isDirty() && !session.document.canUndo, "Partial input committed old preview");
+    check(handles.begin(camera, 800, 600, at.x, at.y), "Missing arrow after incomplete entry");
+    handles.snapTo(0.02);
+    for (key in [
+      UiKey.Minus,
+      UiKey.Value6,
+      UiKey.Kp2,
+      UiKey.Comma,
+      UiKey.Value7,
+      UiKey.Value4,
+      UiKey.Backspace,
+      UiKey.Value5
+    ]) check(handles.typeValue(key), "Numeric key rejected");
+    handles.move(40, 0);
+    final exact = preview ?? throw new Exception("Missing typed preview");
+    check(Math.abs(exact.position[0] - left.x + 0.01275) < 0.00001, "Pointer or snap overrode exact value");
+    handles.finish(true);
+    check(first.current.source.placementValue("c1", "x") == -62.75, "Exact placement lost");
+    session.document.undo();
+    check(handles.begin(camera, 800, 600, at.x, at.y), "Missing arrow after undo");
+    handles.move(to.x - at.x, to.y - at.y);
     handles.finish(false);
     check(preview == null && !session.isDirty() && !session.document.canUndo, "Cancelled drag entered history");
     final r = 68 * scale / Math.sqrt(2);
-    final start = point(r, r), end = point(-r, r);
+    final start = point(r, r);
     check(handles.begin(camera, 800, 600, start.x, start.y), "Missing yaw ring");
-    handles.move(end.x - start.x, end.y - start.y);
+    handles.snapTo(0.001);
+    final almost = point(-r, r * 1.1);
+    handles.move(almost.x - start.x, almost.y - start.y);
     final rotated = preview ?? throw new Exception("Missing yaw preview");
     check(Math.abs(rotated.position[0] + 0.05 + left.y) < 0.00001
       && Math.abs(rotated.position[1] - left.x - 0.05) < 0.00001

@@ -91,7 +91,7 @@ class PlacementGizmo {
   }
 
   public function paint(canvas:Canvas, fonts:Null<FontCollection>, surface:DrawingSurface, active:Int,
-      value:Float):Void {
+      value:Float, input:String, step:Float):Void {
     final at = center;
     if (at == null) return;
     final colors = [
@@ -125,10 +125,14 @@ class PlacementGizmo {
     canvas.fillRoundedRect(new Rect(at.x - 5, at.y - 5, 10, 10), 5, ink);
     canvas.fillRoundedRect(new Rect(at.x - 3, at.y - 3, 6, 6), 3, white);
     if (active >= 0) {
-      final y = at.y + 86;
-      canvas.fillRoundedRect(new Rect(at.x - 58, y - 13, 116, 26), 6, ink);
-      surface.label(canvas, fonts, axes[active].toUpperCase() + " " + value + (active == 3 ? "°" : " mm"), at.x, y, 110,
-        white, 13);
+      final x = Math.max(105, Math.min(width - 105, at.x));
+      final y = Math.max(20, Math.min(height - 20, at.y + 86));
+      final unit = active == 3 ? "°" : " mm";
+      final amount = input == "" ? "" + value : input + "|";
+      final suffix = input == "" && step > 0 ? " · Snap " + step + unit : "";
+      canvas.fillRoundedRect(new Rect(x - 102, y - 13, 204, 26), 6, ink);
+      surface.label(canvas, fonts, axes[active].toUpperCase() + " " + amount + unit + suffix, x, y, 198,
+        input == "" ? white : Color.rgba(0.55, 0.87, 1, 1), 13);
     }
   }
 }

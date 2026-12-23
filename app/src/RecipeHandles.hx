@@ -1,18 +1,20 @@
 package app;
 
 import app.ApplicationSimulation.SimulationPoseVisual;
+import app.ViewportParameters.PrecisionDrag;
 import app.drawing.DrawingSurface;
 import haxeon.ui.Canvas;
 import haxeon.ui.FontCollection;
+import haxeon.ui.core.UiKey;
 import machinekit.authoring.RecipeDocument;
 
 private typedef PlacementDrag = {
   base:RecipeDocument, id:String, axis:Int, gizmo:PlacementGizmo, x:Float, y:Float,
-  start:Float, initial:Float, value:Float, center:Array<Float>
+  start:Float, initial:Float, value:Float, center:Array<Float>, pointerDelta:Float, step:Float, input:String
 }
 
 /** The mesh is already placed in world space. Preview a relative motion about the authored origin. */
-class RecipeHandles implements ViewportParameters {
+class RecipeHandles implements ViewportParameters implements PrecisionDrag {
   final session:ProjectDocumentSession;
   final scene:EditorScene;
   final project:RecipeProject;
@@ -27,7 +29,8 @@ class RecipeHandles implements ViewportParameters {
     scene = session.scene;
   }
 
-  public function key():String return scene.selectedId + ":" + scene.contentRevision + ":" + drag?.value;
+  public function key():String return scene.selectedId + ":" + scene.contentRevision + ":" + drag?.value + ":"
+    + drag?.input + ":" + drag?.step;
 
   function selected():Null<String> {
     if (!session.canSaveAssembly() || session.mechanical != project || !scene.isVisible(scene.selectedId)) return null;
@@ -49,7 +52,8 @@ class RecipeHandles implements ViewportParameters {
       height:Float):Void {
     surface.beginPaint();
     final id = selected();
-    if (id != null) gizmo(id, camera, width, height).paint(canvas, fonts, surface, drag?.axis ?? -1, drag?.value ?? 0);
+    if (id != null) gizmo(id, camera, width, height).paint(canvas, fonts, surface, drag?.axis ?? -1, drag?.value ?? 0,
+      drag?.input ?? "", drag?.step ?? 0);
   }
 
   public function begin(camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool {
@@ -72,6 +76,7 @@ class RecipeHandles implements ViewportParameters {
       y: y,
       start: start,
       initial: initial,
+      pointerDelta: 0, step: 0, input: "",
       value: initial,
       center: [item.x, item.y, item.z]
     };
@@ -89,10 +94,46 @@ class RecipeHandles implements ViewportParameters {
     final next = active.gizmo.coordinate(axis, active.x + dx, active.y + dy);
     if (next == null) return;
     var delta = next - active.start;
-    if (axis == 3) delta += 360 * Math.round((active.value - active.initial - delta) / 360);
-    delta = Math.round(delta * 10) / 10;
-    if (active.value == active.initial + delta) return;
-    active.value = active.initial + delta;
+    if (axis == 3) delta += 360 * Math.round((active.pointerDelta - delta) / 360);
+    active.pointerDelta = delta;
+    if (active.input == "") updatePreview(active);
+  }
+
+  public function snapTo(stepMetres:Float):Void {
+    final active = drag;
+    if (active == null) return;
+    final step = stepMetres <= 0 ? 0.0 : active.axis == 3 ? 15.0 : stepMetres * 1000;
+    if (active.step == step) return;
+    active.step = step;
+    if (active.input == "") updatePreview(active);
+  }
+
+  public function typeValue(key:UiKey):Bool {
+    final active = drag;
+    if (active == null) return false;
+    final next = DraftInput.decimal(active.input, key);
+    if (next == null) return false;
+    active.input = next;
+    updatePreview(active);
+    return true;
+  }
+
+  static function typed(text:String):Float return text.endsWith(".") ? Math.NaN : Float.parse(text).unwrapOr(Math.NaN);
+
+  public function canAccept():Bool {
+    final active = drag;
+    return active != null && (active.input == "" || Math.isFinite(typed(active.input)));
+  }
+
+  function updatePreview(active:PlacementDrag):Void {
+    final axis = active.axis;
+    final target = if (active.input != "") typed(active.input)
+      else if (active.pointerDelta == 0) active.initial
+      else if (active.step > 0) Math.round((active.initial + active.pointerDelta) / active.step) * active.step
+      else active.initial + Math.round(active.pointerDelta * 10) / 10;
+    if (!Math.isFinite(target) || active.value == target) return;
+    active.value = target;
+    final delta = target - active.initial;
     final p = active.center.copy();
     final radians = axis == 3 ? delta * Math.PI / 180 : 0.0;
     if (axis < 3) p[axis] += delta / 1000;
@@ -111,10 +152,11 @@ class RecipeHandles implements ViewportParameters {
 
   public function finish(commit:Bool):Void {
     final active = drag;
+    final valid = canAccept();
     drag = null;
     if (active == null) return;
     preview(null);
-    if (!commit || selected() != active.id || active.base != project.current.source
+    if (!commit || !valid || selected() != active.id || active.base != project.current.source
       || active.value == active.initial) return;
     switch project.apply(active.base,
       active.base.setPlacement(active.id, PlacementGizmo.axes[active.axis], active.value)) {

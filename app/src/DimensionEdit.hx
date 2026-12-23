@@ -113,9 +113,6 @@ class DimensionEdit implements Observable {
   }
 
   public function type(key:UiKey):Bool {
-    final code:Int = cast key;
-    final zero:Int = cast UiKey.Value0;
-    final keypad:Int = cast UiKey.Kp0;
     if (key == UiKey.M && dimension.position != null) {
       midpoint = !midpoint;
       locked = midpoint;
@@ -128,15 +125,10 @@ class DimensionEdit implements Observable {
     else if (key == UiKey.C && dimension.position != null) centre = !centre;
     else if (key == UiKey.Space && dimension.position != null) dimension = dimension.oppositeOffset(scale);
     else if (key == UiKey.Space && dimension.canFlip()) side = RoomResize.opposite(side);
-    else if (key == UiKey.Backspace) input = input.substr(0, (Math.max(0, input.length - 1)).toInt());
-    else if (key == UiKey.Minus || key == UiKey.KpSubtract)
-      input = input.startsWith("-") ? input.substr(1) : "-" + input;
-    else if (key == UiKey.Period || key == UiKey.Comma) {
-      if (!input.contains(".")) input += ".";
-    } else {
-      final digit = code >= keypad ? code - keypad : code - zero;
-      if (digit < 0 || digit > 9) return false;
-      if (input.length < 12) input += '${digit}';
+    else {
+      final next = DraftInput.decimal(input, key);
+      if (next == null) return false;
+      input = next;
     }
     refresh();
     return true;

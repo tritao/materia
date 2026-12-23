@@ -167,7 +167,13 @@ Look up `b1` in the project manifest. Give each occurrence and placement its own
 
 Saving a part in Materia refreshes its occurrences in open assemblies with no pending edits. If an assembly has pending edits, save it and reopen the project to load the updated part. Unsaved edits stay in the part tab. If a rebuild fails or the assembly or its manifest changed on disk, the assembly keeps its previous geometry and displays a warning in the inspector. Reopen the project to load external changes. Closed assemblies read the latest saved parts when opened.
 
-Select a linked part in the assembly viewport. Drag a red X, green Y or blue Z arrow to translate along a world axis. Drag the purple ring to rotate about the part’s placement origin around world Z. The viewport previews the selected part at 0.1 mm or 0.1 degree increments. Press Escape to cancel or release to rebuild the assembly in one undoable step. Orbit to reveal axes or a ring viewed edge-on. Expression-driven axes have no drag control. A first edit adds a placement block if needed. Save writes the original assembly HXD file and preserves comments and unrelated fields. MachineKit recipe members remain read-only. Fixed mates and purchase BOM lines apply only to MachineKit recipe members.
+Select a linked part in the assembly viewport. Drag a red X, green Y or blue Z arrow to translate along a world axis. Drag the purple ring to rotate about the part’s placement origin around world Z. Free dragging previews the selected part in 0.1 mm or 0.1 degree increments. Orbit to reveal axes or a ring viewed edge-on.
+
+- Enable **Snap** to align coordinates to the viewport grid and yaw to 15° increments. Hold Shift during a drag for 1 mm or 15° snapping. Hold Alt after starting a drag to bypass snapping.
+- While dragging, type an absolute coordinate in millimetres or a yaw in degrees. For example, typing `-62.75` on X places the origin at −62.75 mm. Typed values override snapping. Backspace clears one character at a time and returns to pointer control when empty.
+- Press Enter or release to commit one undoable edit. Escape cancels. Releasing with an incomplete number cancels the edit.
+
+Expression-driven axes have no drag control. A first edit adds a placement block if needed. Save writes the original assembly HXD file and preserves comments and unrelated fields. MachineKit recipe members remain read-only. Fixed mates and purchase BOM lines apply only to MachineKit recipe members.
 
 ## Browsing a design project
 

@@ -18,6 +18,7 @@ import app.ApplicationSimulation.SimulationPoseVisual;
 import app.ApplicationSimulation.SimulationRobotVisual;
 import app.EditorScene.EditorSceneObject;
 import app.PerspectiveCamera.PerspectiveScreenPoint;
+import app.ViewportParameters.PrecisionDrag;
 import cadkit.modeling.Vector;
 import haxeon.editor.ViewportLook;
 import haxeon.platform.window.SurfaceFrameStep;
@@ -2721,6 +2722,35 @@ class EditorPerspectiveViewport implements View implements Observable {
     else if (orbitPivot == null) orbitPivot = [camera.targetX, camera.targetY, camera.targetZ];
   }
 
+  function precisionDrag():Null<PrecisionDrag> {
+    final tool = parameters;
+    return navigationMode == PARAMETER_DRAG && (tool is PrecisionDrag) ? cast tool : null;
+  }
+
+  function updateDragSnap(modifiers:UiModifier):Void {
+    final tool = precisionDrag();
+    if (tool == null) return;
+    tool.snapTo(modifiers.contains(UiModifier.Alt) ? 0 : modifiers.contains(UiModifier.Shift) ? 0.001
+      : gridSnapEnabled ? gridStep : 0);
+  }
+
+  function parameterKeyDown(event:UiEvent):Void {
+    final tool = precisionDrag();
+    if (tool == null || !editingEnabled()) return;
+    updateDragSnap(event.modifiers);
+    if (event.modifiers.contains(UiModifier.Control) || event.modifiers.contains(UiModifier.Super)) return;
+    if (event.key == UiKey.Enter || event.key == UiKey.KpEnter) {
+      if (tool.canAccept()) {
+        commitDrag();
+        event.releasePointer();
+      }
+    } else if (!tool.typeValue(event.key)) return;
+    parameterRevision++;
+    host.requestFrame();
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
   function installNavigation(node:RenderNode):Void {
     node.on(UiEventKind.KeyDown, event -> {
       if (event.key == UiKey.Escape && (offsetOriginal != null || navigationMode == PARAMETER_DRAG)) {
@@ -2728,7 +2758,7 @@ class EditorPerspectiveViewport implements View implements Observable {
         event.releasePointer();
         event.preventDefault();
         event.stopPropagation();
-      }
+      } else parameterKeyDown(event);
     });
     node.on(UiEventKind.PointerDown, (event:UiEvent) -> {
       if (navigationPointer != null) return;
@@ -2778,6 +2808,7 @@ class EditorPerspectiveViewport implements View implements Observable {
         && parameters.begin(camera, viewportWidth, viewportHeight, event.localX, event.localY)) {
         navigationPointer = event.pointerId;
         navigationMode = PARAMETER_DRAG;
+        updateDragSnap(event.modifiers);
         pointerX = pointerStartX = event.x;
         pointerY = pointerStartY = event.y;
         parameterRevision++;
@@ -2937,6 +2968,7 @@ class EditorPerspectiveViewport implements View implements Observable {
         pointerX = event.x;
         pointerY = event.y;
         final tool = parameters;
+        updateDragSnap(event.modifiers);
         if (tool != null && editingEnabled()) tool.move(pointerX - pointerStartX, pointerY - pointerStartY);
         parameterRevision++;
         host.requestFrame();
@@ -3027,6 +3059,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       if (navigationMode == PARAMETER_DRAG) {
         final tool = parameters;
         final accept = event.kind == UiEventKind.PointerUp && editingEnabled();
+        if (accept) updateDragSnap(event.modifiers);
         if (accept && tool != null) tool.move(event.x - pointerStartX, event.y - pointerStartY);
         finishParameter(accept);
       } else if (navigationMode == 9) finishPresentationOffsetEdit(event.kind == UiEventKind.PointerUp);
@@ -3112,10 +3145,12 @@ class EditorPerspectiveViewport implements View implements Observable {
       event.stopPropagation();
     });
     node.on(UiEventKind.KeyUp, (event:UiEvent) -> {
+      updateDragSnap(event.modifiers);
       if (!visibilityKey(event)) flyKey(event, false);
     });
     node.on(UiEventKind.KeyRepeat, (event:UiEvent) -> {
-      if (!visibilityKey(event)) flyKey(event, true);
+      if (precisionDrag() != null) parameterKeyDown(event);
+      else if (!visibilityKey(event)) flyKey(event, true);
     });
     node.on(UiEventKind.Blur, _ -> {
       clearFlyKeys();
