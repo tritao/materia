@@ -1,6 +1,9 @@
 #include "components.hpp"
 #include "material_domain.hpp"
+#include <algorithm>
+#include <bit>
 #include <cmath>
+#include <cstring>
 #include <numeric>
 #include <stdexcept>
 
@@ -8,73 +11,99 @@ namespace stockkit {
 namespace {
 constexpr uint32_t no_interval = UINT32_MAX;
 
-// A uniform subtree represents active Z intervals already in one union-find
-// component. Joining one representative is exactly the same set of graph edges
-// as visiting every leaf. Union can only make this cached fact more true; a
-// changed active interval invalidates its ancestors. Sampling has a separate
-// cache, so skipped leaves still receive their original shared-node flag.
-template<class Find, class Join>
+// The Z interval active in each column of a row as the row is swept through the
+// sampled heights. Linking a transverse interval joins every Z interval active in
+// its columns. Two neighbouring occupied columns once joined stay joined until
+// either changes, so only the pairs marked `loose` still need a join and only the
+// columns marked `fresh` their shared-node flag: the graph is the one visiting
+// every column would build, in words of 64 columns instead.
+template<class Join>
 class IntervalSweep {
-    struct Node {
-        uint32_t representative=no_interval;
-        bool uniform=true, sampled=true;
-        uint32_t first=0,end=0; // Occupied leaves only; empty margins need no join.
-    };
-    uint32_t count_;
-    Find &find_;
     Join &join_;
     std::vector<uint8_t> &sampled_;
-    std::vector<Node> tree_;
-    void refresh(uint32_t n) {
-        auto &out=tree_[n];const auto &a=tree_[2*n], &b=tree_[2*n+1];
-        if (a.representative==no_interval) out=b;
-        else if (b.representative==no_interval) out=a;
-        else {
-            out.representative=a.representative;
-            out.uniform=a.uniform && b.uniform && find_(a.representative)==find_(b.representative);
-            out.sampled=a.sampled && b.sampled;
-            out.first=a.first;out.end=b.end;
-        }
+    std::vector<uint32_t> active_;
+    std::vector<uint64_t> occupied_, loose_, fresh_; // loose: not known joined to the occupied column before it
+    static uint64_t bit(uint32_t column) {return uint64_t(1)<<(column&63);}
+    /** The first occupied column from `first` on, or `end`. */
+    uint32_t next_occupied(uint32_t first,uint32_t end) const {
+        if(first>=end) return end;
+        size_t word=first>>6;uint64_t bits=occupied_[word]&(~uint64_t(0)<<(first&63));
+        while(!bits) {if((++word<<6)>=end) return end;bits=occupied_[word];}
+        return std::min(end,uint32_t(word<<6)+uint32_t(std::countr_zero(bits)));
     }
-    template<class Iterator>
-    void set_many(uint32_t n,uint32_t lo,uint32_t hi,Iterator &next,Iterator end) {
-        if(next==end || next->column>=hi) return;
-        if (hi-lo==1) {
-            uint32_t id=no_interval;
-            // Coincident leave/enter events are sorted in that order. Only
-            // their final value is observable at this sampled height.
-            while(next!=end && next->column==lo) {id=next->interval;++next;}
-            tree_[n]={id,true,id==no_interval || sampled_[id]!=0,lo,hi};return;
-        }
-        uint32_t middle=lo+(hi-lo)/2;
-        set_many(2*n,lo,middle,next,end);
-        set_many(2*n+1,middle,hi,next,end);
-        refresh(n);
+    /** The last occupied column before `column`, which has one. */
+    uint32_t previous_occupied(uint32_t column) const {
+        size_t word=column>>6;uint64_t bits=occupied_[word]&(bit(column)-1);
+        while(!bits) bits=occupied_[--word];
+        return uint32_t(word<<6)+63-uint32_t(std::countl_zero(bits));
     }
-    void mark(uint32_t n,uint32_t lo,uint32_t hi) {
-        if (tree_[n].sampled) return;
-        if (hi-lo==1) sampled_[tree_[n].representative]=1;
-        else {uint32_t middle=lo+(hi-lo)/2;mark(2*n,lo,middle);mark(2*n+1,middle,hi);}
-        tree_[n].sampled=true;
-    }
-    bool link(uint32_t n,uint32_t lo,uint32_t hi,uint32_t first,uint32_t end,uint32_t source) {
-        if (end<=lo || first>=hi || tree_[n].representative==no_interval) return false;
-        if (first<=tree_[n].first && tree_[n].end<=end && tree_[n].uniform) {
-            join_(source,tree_[n].representative);mark(n,lo,hi);return true;
+    /** Visits the columns of [first,end) in both sets, clearing them from `marks`. */
+    template<class Visit>
+    void take(std::vector<uint64_t> &marks,uint32_t first,uint32_t end,Visit visit) {
+        for(size_t word=first>>6;(word<<6)<end;++word) {
+            uint64_t bits=marks[word]&occupied_[word];
+            if(word==first>>6) bits&=~uint64_t(0)<<(first&63);
+            if(end-(word<<6)<64) bits&=bit(end)-1;
+            marks[word]&=~bits;
+            for(;bits;bits&=bits-1) visit(uint32_t(word<<6)+uint32_t(std::countr_zero(bits)));
         }
-        uint32_t middle=lo+(hi-lo)/2;
-        bool a=link(2*n,lo,middle,first,end,source);
-        bool b=link(2*n+1,middle,hi,first,end,source);
-        refresh(n);return a || b;
     }
 public:
-    IntervalSweep(uint32_t count,Find &find,Join &join,std::vector<uint8_t> &sampled)
-        :count_(count),find_(find),join_(join),sampled_(sampled),tree_(size_t(count)*4) {}
-    void reset() { std::fill(tree_.begin(), tree_.end(), Node{}); }
-    template<class Iterator>
-    void set_many(Iterator begin,Iterator end) {set_many(1,0,count_,begin,end);}
-    bool link(uint32_t first,uint32_t end,uint32_t source) {return link(1,0,count_,first,end,source);}
+    IntervalSweep(uint32_t count,Join &join,std::vector<uint8_t> &sampled)
+        :join_(join),sampled_(sampled),active_(count,no_interval),
+         occupied_((size_t(count)+63)/64),loose_(occupied_.size()),fresh_(occupied_.size()) {}
+    void reset() {
+        std::fill(occupied_.begin(),occupied_.end(),0);
+        std::fill(loose_.begin(),loose_.end(),0);std::fill(fresh_.begin(),fresh_.end(),0);
+    }
+    void set(uint32_t column,uint32_t interval) {
+        active_[column]=interval;uint64_t mark=bit(column);size_t word=column>>6;
+        if(interval==no_interval) occupied_[word]&=~mark;
+        else {
+            occupied_[word]|=mark;loose_[word]|=mark;
+            if(sampled_[interval]) fresh_[word]&=~mark; else fresh_[word]|=mark;
+        }
+        uint32_t next=next_occupied(column+1,uint32_t(active_.size()));
+        if(next<active_.size()) loose_[next>>6]|=bit(next);
+    }
+    /** Joins `source` with every interval active in [first,end); false when there is none. */
+    bool link(uint32_t first,uint32_t end,uint32_t source) {
+        first=next_occupied(first,end);
+        if(first==end) return false;
+        join_(source,active_[first]);
+        take(loose_,first+1,end,[&](uint32_t column) {join_(active_[previous_occupied(column)],active_[column]);});
+        take(fresh_,first,end,[&](uint32_t column) {sampled_[active_[column]]=1;});
+        return true;
+    }
 };
+// std::ceil, without a library call per interval on targets that have no rounding instruction.
+double ceiling(double value) {
+    if(!(std::fabs(value)<1e15)) return std::ceil(value);
+    double whole=double(int64_t(value));
+    return whole<value?whole+1:whole;
+}
+/** The first sampled height not below `z`, or above it when `upper`; the count of heights when there is none. */
+uint32_t sample_bound(const Lattice &l,double z,bool upper) {
+    auto before=[&](uint32_t index) {
+        double point=l.origin[2]+index*l.spacing;
+        return point<z || (upper && point==z);
+    };
+    // Division usually locates the exact grid bracket immediately. Check
+    // that bracket using the original coordinate arithmetic before using
+    // it; large origins and rounded-on-plane cases retain binary search.
+    double position=(z-l.origin[2])/l.spacing;
+    if(std::isfinite(position)) {
+        double estimate=upper?-ceiling(-position)+1:ceiling(position);
+        uint32_t candidate=uint32_t(std::max(0.0,std::min(estimate,double(l.count[2]))));
+        if((candidate==0 || before(candidate-1)) && (candidate==l.count[2] || !before(candidate))) return candidate;
+    }
+    uint32_t lo=0,hi=l.count[2];
+    while(lo<hi) {
+        uint32_t middle=lo+(hi-lo)/2;
+        if (before(middle)) lo=middle+1; else hi=middle;
+    }
+    return lo;
+}
 }
 uint32_t Components::find(uint32_t id) {
     while(parent_[id]!=id) { parent_[id]=parent_[parent_[id]]; id=parent_[id]; }
@@ -88,123 +117,179 @@ void Components::join(uint32_t a,uint32_t b) {
 Components::Components(const Stock &stock):stock_(stock) {
     if(stock.lattice().axes!=7) throw std::invalid_argument("components need tri-dexel stock");
     uint64_t total=0;
+    for(uint32_t axis=0;axis<3;++axis) total+=stock.grid(axis)->interval_count();
+    if(total>UINT32_MAX) throw std::length_error("too many intervals");
+    const auto &l=stock.lattice();
+    // Threads share every stage by rows. Nothing depends on which thread takes
+    // a row: rows are numbered and joined in order afterwards.
+    const unsigned sharers=stock.sharers();
+    // The lattice samples each interval holds along its own axis, by raw ID.
+    // They are all the graph depends on: an interval holding no sample has {0,0}.
+    struct Samples {uint32_t first,end;};
+    std::vector<Samples> samples(total);
+    uint32_t assigned=0;
     for(uint32_t axis=0;axis<3;++axis) {
         const auto &g=*stock.grid(axis); auto &offset=offsets_[axis];
-        uint32_t nu=g.grid().count[0], nv=g.grid().count[1];
-        offset.reserve(size_t(nu)*nv+1);
-        for(uint32_t j=0;j<nv;++j) for(uint32_t i=0;i<nu;++i) {
-            if(total>UINT32_MAX) throw std::length_error("too many intervals");
-            offset.push_back(uint32_t(total)); total+=g.count(i,j);
-        }
-        if(total>UINT32_MAX) throw std::length_error("too many intervals");
-        offset.push_back(uint32_t(total));
-    }
-    parent_.resize(total);
-    for(uint32_t i=0;i<total;++i) parent_[i]=i;
-    std::vector<uint8_t> sampled(total, 0);
-    const auto &l=stock.lattice();
-    // Sweep each row's Z intervals through the sampled heights. The old
-    // node-by-node intersection walks the entire 3D volume even for an uncut
-    // box. Here each Z interval enters/leaves once, and range joins skip
-    // already-unified interiors while preserving every shared-node edge.
-    auto root=[&](uint32_t id) {return find(id);};
-    auto unite=[&](uint32_t a,uint32_t b) {join(a,b);};
-    auto sample_bound=[&](double z,bool upper) {
-        auto before=[&](uint32_t index) {
-            double point=l.origin[2]+index*l.spacing;
-            return point<z || (upper && point==z);
+        const uint32_t nu=g.grid().count[0], nv=g.grid().count[1], along=l.count[axis];
+        offset.resize(size_t(nu)*nv+1);
+        std::vector<uint32_t> start(nv);
+        stock.share(nv,[&](unsigned,uint32_t j) {
+            uint32_t count=0;
+            for(uint32_t i=0;i<nu;++i) {offset[size_t(j)*nu+i]=count;count+=g.count(i,j);}
+            start[j]=count;
+        });
+        for(auto &row:start) {uint32_t count=row;row=assigned;assigned+=count;}
+        offset.back()=assigned;
+        auto held=[&](double lo,double hi) {
+            if(axis==2) return Samples{sample_bound(l,lo,false),sample_bound(l,hi,true)};
+            double first=(lo-l.origin[axis])/l.spacing,last=(hi-l.origin[axis])/l.spacing;
+            uint32_t a=uint32_t(std::max(0.0,std::min(ceiling(first),double(along))));
+            int64_t b=int64_t(std::max(-1.0,std::min(-ceiling(-last),double(along)-1)));
+            return b>=int64_t(a)?Samples{a,uint32_t(b)+1}:Samples{0,0};
         };
-        // Division usually locates the exact grid bracket immediately. Check
-        // that bracket using the original coordinate arithmetic before using
-        // it; large origins and rounded-on-plane cases retain binary search.
-        double position=(z-l.origin[2])/l.spacing;
-        if(std::isfinite(position)) {
-            double estimate=upper?std::floor(position)+1:std::ceil(position);
-            uint32_t candidate=uint32_t(std::max(0.0,std::min(estimate,double(l.count[2]))));
-            if((candidate==0 || before(candidate-1)) && (candidate==l.count[2] || !before(candidate))) return candidate;
-        }
-        uint32_t lo=0,hi=l.count[2];
-        while(lo<hi) {
-            uint32_t middle=lo+(hi-lo)/2;
-            if (before(middle)) lo=middle+1; else hi=middle;
-        }
-        return lo;
-    };
-    struct Event {uint32_t sample,column,interval;};
-    std::vector<Event> events, ordered;
-    std::vector<size_t> next;
-    for(uint32_t axis=0;axis<2;++axis) {
-        const auto &g=*stock.grid(axis);uint32_t nu=g.grid().count[0],nv=g.grid().count[1];
-        uint32_t across=l.count[axis];
-        IntervalSweep<decltype(root),decltype(unite)> active(across,root,unite,sampled);
-        for(uint32_t i=0;i<nu;++i) {
-            events.clear();
-            for(uint32_t k=0;k<across;++k) {
-                uint32_t x=axis==0?k:i,y=axis==0?i:k;
-                auto ray=stock.z().view(x,y);uint32_t previous_end=0;
-                for(uint32_t m=0;m<ray.count;++m) {
-                    uint32_t first=std::max(previous_end,sample_bound(ray.lo[m],false));
-                    uint32_t end=sample_bound(ray.hi[m],true);previous_end=std::max(previous_end,end);
-                    if(first>=end) continue;
-                    uint32_t id=offsets_[2][size_t(y)*l.count[0]+x]+m;
-                    events.push_back({first,k,id});
-                    if(end<nv) events.push_back({end,k,no_interval});
-                }
-            }
-            if(events.empty()) continue; // No Z-sampled node can join this row.
-            // Events are emitted by increasing column and interval; the
-            // previous_end clamp emits a coincident leave before the next
-            // enter. Stable buckets by height preserve that total order in
-            // linear time, including the shared-sample ownership rule.
-            next.assign(nv,0);
-            for(const auto &event:events) ++next[event.sample];
-            size_t through=0;
-            for(auto &count:next) {size_t n=count;count=through;through+=n;}
-            ordered.resize(events.size());
-            for(const auto &event:events) ordered[next[event.sample]++]=event;
-            events.swap(ordered);
-            active.reset();
-            size_t event=0;
-            for(uint32_t j=0;j<nv;++j) {
-                auto end=event;
-                while(end<events.size() && events[end].sample==j) ++end;
-                if(end!=event) {active.set_many(events.begin()+event,events.begin()+end);event=end;}
-                auto ray=g.view(i,j);
+        stock.share(nv,[&](unsigned,uint32_t j) {
+            // Neighbouring rays mostly repeat the same interval.
+            double lo=NAN,hi=NAN;Samples repeated{0,0};
+            for(uint32_t i=0;i<nu;++i) {
+                Samples *out=samples.data()+(offset[size_t(j)*nu+i]+=start[j]);
+                auto ray=g.view(i,j);uint32_t previous_end=0;
                 for(uint32_t n=0;n<ray.count;++n) {
-                    double first=std::ceil((ray.lo[n]-l.origin[axis])/l.spacing);
-                    double last=std::floor((ray.hi[n]-l.origin[axis])/l.spacing);
-                    uint32_t a=uint32_t(std::max(0.0,std::min(first,double(across))));
-                    int64_t b=int64_t(std::max(-1.0,std::min(last,double(across)-1)));
-                    uint32_t id=offsets_[axis][size_t(j)*nu+i]+n;
-                    if(b>=int64_t(a) && active.link(a,uint32_t(b)+1,id)) sampled[id]=1;
+                    if(ray.lo[n]!=lo || ray.hi[n]!=hi) {lo=ray.lo[n];hi=ray.hi[n];repeated=held(lo,hi);}
+                    Samples own=repeated;
+                    if(axis==2) { // A sample two Z intervals share belongs to the lower one.
+                        own.first=std::max(own.first,previous_end);
+                        previous_end=std::max(previous_end,own.end);
+                        if(own.first>=own.end) own={0,0};
+                    }
+                    out[n]=own;
                 }
             }
+        });
+    }
+    // Raw intervals meet at lattice nodes, and every node lies in one row of
+    // X rays and one of Y rays. Connect each row's intervals on their own: a
+    // row's Z intervals enter and leave as it is swept through the sampled
+    // heights, and each transverse interval joins those active along it.
+    // `labels_` holds each interval's part of its row; a Z interval lies in a
+    // row of each kind, and `across_part` is its part of the second.
+    labels_.resize(total);
+    const uint32_t z_first=offsets_[2].front();
+    std::vector<uint32_t> across_part(total-z_first);
+    std::vector<uint8_t> sampled(total, 0);
+    // Each row's parts, as the least raw ID in each; the rows' first parts.
+    std::array<std::vector<std::vector<uint32_t>>,2> least;
+    std::array<std::vector<uint32_t>,2> base;
+    struct Event {uint32_t sample,column,interval;};
+    struct Sweeper {
+        std::vector<Event> events, ordered;
+        std::vector<size_t> next;
+        std::vector<uint32_t> row,previous,raw,local,part;
+        std::vector<uint8_t> row_sampled;
+        uint32_t parts=0;
+        uint32_t root(uint32_t id) {
+            while(local[id]!=id) {local[id]=local[local[id]];id=local[id];}
+            return id;
         }
+        void operator()(uint32_t a,uint32_t b) {a=root(a);b=root(b);if(a!=b) local[std::max(a,b)]=std::min(a,b);}
+    };
+    for(uint32_t axis=0;axis<2;++axis) {
+        const auto &g=*stock.grid(axis);const uint32_t nu=g.grid().count[0],nv=g.grid().count[1];
+        const uint32_t across=l.count[axis];
+        least[axis].resize(nu);
+        std::vector<Sweeper> sweepers(sharers);
+        std::vector<IntervalSweep<Sweeper>> sweeps;sweeps.reserve(sharers);
+        for(auto &each:sweepers) sweeps.emplace_back(across,each,each.row_sampled);
+        stock.share(nu,[&](unsigned worker,uint32_t i) {
+            auto &[events,ordered,next,row,previous,raw,local,part,row_sampled,parts]=sweepers[worker];
+            auto &active=sweeps[worker];
+            row.clear();raw.clear();
+            auto append=[&](uint32_t grid,size_t ray) {
+                uint32_t id=offsets_[grid][ray],end=offsets_[grid][ray+1];
+                row.push_back(end-id);
+                for(;id<end;++id) {row.push_back(samples[id].first);row.push_back(samples[id].end);raw.push_back(id);}
+            };
+            for(uint32_t k=0;k<across;++k) append(2,axis==0?size_t(i)*l.count[0]+k:size_t(k)*l.count[0]+i);
+            const size_t columns=row.size();
+            for(uint32_t j=0;j<nv;++j) append(axis,size_t(j)*nu+i);
+            // Rows along a straight cut hold the same samples one after another,
+            // and so have the same parts.
+            if(row!=previous) {
+                local.resize(raw.size());std::iota(local.begin(),local.end(),0);
+                row_sampled.assign(raw.size(),0);
+                events.clear();size_t at=0;uint32_t id=0;
+                for(uint32_t k=0;k<across;++k) for(uint32_t count=row[at++];count;--count,++id,at+=2) {
+                    if(row[at]==row[at+1]) continue;
+                    events.push_back({row[at],k,id});
+                    if(row[at+1]<nv) events.push_back({row[at+1],k,no_interval});
+                }
+                // Events are emitted by increasing column and interval; the
+                // shared-sample rule emits a coincident leave before the next
+                // enter. Stable buckets by height preserve that total order in
+                // linear time.
+                next.assign(nv,0);
+                for(const auto &event:events) ++next[event.sample];
+                size_t through=0;
+                for(auto &count:next) {size_t n=count;count=through;through+=n;}
+                ordered.resize(events.size());
+                for(const auto &event:events) ordered[next[event.sample]++]=event;
+                active.reset();
+                size_t event=0;at=columns;
+                for(uint32_t j=0;j<nv;++j) {
+                    // Coincident leave/enter events of a column are in that order. Only
+                    // their final value is observable at this sampled height.
+                    for(;event<ordered.size() && ordered[event].sample==j;++event) {
+                        const auto &change=ordered[event];
+                        if(event+1<ordered.size() && ordered[event+1].sample==j && ordered[event+1].column==change.column) continue;
+                        active.set(change.column,change.interval);
+                    }
+                    for(uint32_t count=row[at++];count;--count,++id,at+=2)
+                        if(row[at]<row[at+1] && active.link(row[at],row[at+1],id)) row_sampled[id]=1;
+                }
+                // Number the parts by first interval; a root is its part's least ID.
+                part.resize(raw.size());parts=0;
+                for(uint32_t n=0;n<raw.size();++n) part[n]=local[n]==n?parts++:part[sweepers[worker].root(n)];
+                previous.swap(row);
+            }
+            auto &lowest=least[axis][i];lowest.assign(parts,UINT32_MAX);
+            for(uint32_t n=0;n<raw.size();++n) {
+                const uint32_t id=raw[n];
+                if(row_sampled[n]) sampled[id]=1;
+                lowest[part[n]]=std::min(lowest[part[n]],id);
+                (axis==1 && id>=z_first?across_part[id-z_first]:labels_[id])=part[n];
+            }
+        });
+        base[axis].reserve(nu);
+        for(const auto &lowest:least[axis]) {
+            base[axis].push_back(uint32_t(parent_.size()));
+            for(size_t n=0;n<lowest.size();++n) parent_.push_back(uint32_t(parent_.size()));
+        }
+    }
+    // The row a ray's intervals were numbered in: X and Y rays by U, Z rays by Y.
+    auto part_base=[&](uint32_t axis,uint32_t i,uint32_t j) {return axis==2?base[0][j]:base[axis][i];};
+    for(uint32_t j=0;j<l.count[1];++j) for(uint32_t i=0;i<l.count[0];++i) {
+        const size_t ray=size_t(j)*l.count[0]+i;
+        for(uint32_t id=offsets_[2][ray];id<offsets_[2][ray+1];++id) join(base[0][j]+labels_[id],base[1][i]+across_part[id-z_first]);
     }
     // Attach sub-cell fringes with no transverse node when neighbouring
     // intervals have the very same two boundary planes.
     // Their linear strip is connected; opposite kerf faces have opposite
     // normals and cannot pass this test. Do not infer links for unmatched
     // or curved surfaces that the lattice did not sample.
+    std::vector<std::vector<std::pair<uint32_t,uint32_t>>> attached(sharers);
     for (uint32_t axis=0; axis<3; ++axis) {
         const auto &g=*stock.grid(axis); const auto &d=g.grid();
         uint32_t nu=d.count[0], nv=d.count[1];
         const auto &off=offsets_[axis];
-        bool any_unsampled=false;
-        for (uint32_t id=off.front(); id<off.back(); ++id) {
-            if (!sampled[id]) { any_unsampled=true; break; }
-        }
-        if (!any_unsampled) continue;
+        if (!std::memchr(sampled.data()+off.front(), 0, off.back()-off.front())) continue;
         std::vector<uint8_t> ray_mask(size_t(nu)*nv, 0);
-        for (size_t idx=0; idx<size_t(nu)*nv; ++idx) {
-            uint8_t m=0;
-            for (uint32_t id=off[idx]; id<off[idx+1]; ++id) {
-                m |= sampled[id] ? 1u : 2u;
-                if (m==3u) break;
+        stock.share(nv, [&](unsigned, uint32_t j) {
+            for (size_t idx=size_t(j)*nu; idx<size_t(j+1)*nu; ++idx) {
+                uint8_t m=0;
+                for (uint32_t id=off[idx]; id<off[idx+1]; ++id) m |= sampled[id] ? 1u : 2u;
+                ray_mask[idx]=m;
             }
-            ray_mask[idx]=m;
-        }
-        auto link=[&](uint32_t i, uint32_t j, uint32_t ni, uint32_t nj) {
+        });
+        auto link=[&](std::vector<std::pair<uint32_t,uint32_t>> &joins, uint32_t i, uint32_t j, uint32_t ni, uint32_t nj) {
             size_t a_idx=size_t(j)*nu+i, b_idx=size_t(nj)*nu+ni;
             if (((ray_mask[a_idx] | ray_mask[b_idx]) != 3u) || !ray_mask[a_idx] || !ray_mask[b_idx]) return;
             auto a=g.view(i,j), b=g.view(ni,nj);
@@ -230,38 +315,75 @@ Components::Components(const Stock &stock):stock_(stock) {
                 if (sampled[a_id]!=sampled[b_id] &&
                     std::min(a.hi[x],b.hi[y])>std::max(a.lo[x],b.lo[y]) &&
                     plane(x,y,false) && plane(x,y,true))
-                    join(a_id,b_id);
+                    joins.push_back({part_base(axis,i,j)+labels_[a_id],part_base(axis,ni,nj)+labels_[b_id]});
                 if (a.hi[x]<b.hi[y]) ++x; else ++y;
             }
         };
-        for (uint32_t j=0;j<nv;++j) for (uint32_t i=0;i<nu;++i) {
-            if(i+1<nu) link(i,j,i+1,j);
-            if(j+1<nv) link(i,j,i,j+1);
-        }
-    }
-    labels_.resize(total); std::vector<uint32_t> ids(total,UINT32_MAX);
-    for(uint32_t i=0;i<total;++i) {
-        uint32_t root=find(i);
-        if(ids[root]==UINT32_MAX) {
-            ids[root]=uint32_t(pieces.size()); Piece p;
-            for(int k=0;k<3;++k) { p.bounds.min[k]=INFINITY; p.bounds.max[k]=-INFINITY; }
-            pieces.push_back(p);
-        }
-        labels_[i]=ids[root];
-    }
-    for(uint32_t axis=0;axis<3;++axis) {
-        const auto &g=*stock.grid(axis); uint32_t nu=g.grid().count[0],nv=g.grid().count[1];
-        for(uint32_t j=0;j<nv;++j) for(uint32_t i=0;i<nu;++i) {
-            auto r=g.view(i,j);
-            for(uint32_t n=0;n<r.count;++n) {
-                auto &p=pieces[labels_[offsets_[axis][size_t(j)*nu+i]+n]];
-                double lo[3]{},hi[3]{}; lo[axis]=r.lo[n];hi[axis]=r.hi[n];
-                lo[g.grid().u_axis()]=hi[g.grid().u_axis()]=g.ray_u(i);
-                lo[g.grid().v_axis()]=hi[g.grid().v_axis()]=g.ray_v(j);
-                for(int k=0;k<3;++k) { p.bounds.min[k]=std::min(p.bounds.min[k],lo[k]);p.bounds.max[k]=std::max(p.bounds.max[k],hi[k]); }
-                if(axis==2) p.volume+=(r.hi[n]-r.lo[n])*l.spacing*l.spacing;
+        stock.share(nv, [&](unsigned worker, uint32_t j) {
+            for (uint32_t i=0;i<nu;++i) {
+                if(i+1<nu) link(attached[worker],i,j,i+1,j);
+                if(j+1<nv) link(attached[worker],i,j,i,j+1);
             }
-        }
+        });
+    }
+    for(const auto &joins:attached) for(const auto &[a,b]:joins) join(a,b);
+    // A part's parent never has the higher number, so one pass finds every
+    // root. Pieces are numbered by their least raw ID.
+    for(auto &part_of:parent_) part_of=parent_[part_of];
+    std::vector<uint32_t> piece_of(parent_.size(),UINT32_MAX);
+    for(uint32_t axis=0,node=0;axis<2;++axis) for(const auto &lowest:least[axis]) for(uint32_t id:lowest) {
+        uint32_t &first=piece_of[parent_[node++]];first=std::min(first,id);
+    }
+    std::vector<std::pair<uint32_t,uint32_t>> roots;
+    for(uint32_t node=0;node<parent_.size();++node) if(parent_[node]==node) roots.push_back({piece_of[node],node});
+    std::sort(roots.begin(),roots.end());
+    pieces.resize(roots.size());
+    for(auto &p:pieces) for(int k=0;k<3;++k) { p.bounds.min[k]=INFINITY; p.bounds.max[k]=-INFINITY; }
+    for(uint32_t n=0;n<roots.size();++n) piece_of[roots[n].second]=n;
+    for(uint32_t node=0;node<parent_.size();++node) piece_of[node]=piece_of[parent_[node]];
+    std::vector<uint32_t>().swap(parent_);
+    std::vector<std::vector<Bounds>> widened(sharers);
+    for(uint32_t axis=0;axis<3;++axis) {
+        const auto &g=*stock.grid(axis); const uint32_t nu=g.grid().count[0],nv=g.grid().count[1];
+        const uint32_t u=g.grid().u_axis(),v=g.grid().v_axis();
+        stock.share(nv,[&](unsigned worker,uint32_t j) {
+            auto &bounds=widened[worker];
+            if(bounds.empty()) {
+                bounds.resize(pieces.size());
+                for(size_t n=0;n<pieces.size();++n) bounds[n]=pieces[n].bounds;
+            }
+            // Neighbouring intervals of a row are mostly of one piece: gather
+            // each stretch of them before widening the piece's bounds.
+            uint32_t current=UINT32_MAX,first=0,last=0;double lo=0,hi=0;
+            auto finish=[&] {
+                if(current==UINT32_MAX) return;
+                auto widen=[&](uint32_t k,double low,double high) {
+                    auto &box=bounds[current];box.min[k]=std::min(box.min[k],low);box.max[k]=std::max(box.max[k],high);
+                };
+                widen(axis,lo,hi);widen(u,g.ray_u(first),g.ray_u(last));widen(v,g.ray_v(j),g.ray_v(j));
+            };
+            for(uint32_t i=0;i<nu;++i) {
+                auto r=g.view(i,j);const uint32_t from=part_base(axis,i,j);
+                uint32_t *label=labels_.data()+offsets_[axis][size_t(j)*nu+i];
+                for(uint32_t n=0;n<r.count;++n) {
+                    label[n]=piece_of[from+label[n]];
+                    if(label[n]!=current) {finish();current=label[n];first=i;lo=r.lo[n];hi=r.hi[n];}
+                    else {lo=std::min(lo,r.lo[n]);hi=std::max(hi,r.hi[n]);}
+                    last=i;
+                }
+            }
+            finish();
+        });
+    }
+    for(const auto &bounds:widened) for(size_t n=0;n<bounds.size();++n) for(int k=0;k<3;++k) {
+        pieces[n].bounds.min[k]=std::min(pieces[n].bounds.min[k],bounds[n].min[k]);
+        pieces[n].bounds.max[k]=std::max(pieces[n].bounds.max[k],bounds[n].max[k]);
+    }
+    // One sum per piece in ray order, whatever the thread count.
+    const auto &z=stock.z();const uint32_t *label=labels_.data()+z_first;
+    for(uint32_t j=0;j<l.count[1];++j) for(uint32_t i=0;i<l.count[0];++i) {
+        auto r=z.view(i,j);
+        for(uint32_t n=0;n<r.count;++n) pieces[*label++].volume+=(r.hi[n]-r.lo[n])*l.spacing*l.spacing;
     }
 }
 bool Components::at(const double point[3],uint32_t &component) const {
@@ -334,6 +456,11 @@ double Components::retain_set(Stock &stock,const std::vector<uint8_t> &selected)
     return before-stock.z().volume();
 }
 void Components::groups(WitnessBudget &budget,std::vector<uint32_t> &out) const {
+    // A cut can add history without changing this graph, so compare both.
+    if(!grouped_.groups.empty() && grouped_.source==stock_.material_source() && grouped_.trace==stock_.material_trace()) {
+        budget.take(grouped_.work);out=grouped_.groups;return;
+    }
+    const uint32_t before=budget.used;
     budget.take(pieces.size());
     std::vector<uint32_t> parent(pieces.size());std::iota(parent.begin(),parent.end(),0);
     uint32_t remaining=uint32_t(pieces.size());
@@ -352,30 +479,52 @@ void Components::groups(WitnessBudget &budget,std::vector<uint32_t> &out) const 
     for(uint32_t pass=0;pass<3 && remaining>1;++pass) {
         uint32_t axis=(pass+2)%3;
         const auto &g=*stock_.grid(axis);const auto &d=g.grid();
-        auto link=[&](uint32_t i,uint32_t j,uint32_t ni,uint32_t nj,uint32_t across) {
-            // The outer column visit covers these constant-time rejects.
+        // Only overlapping intervals of two raw pieces can need a proof, and
+        // almost no pair of neighbouring rays has any. Collect those pairs, and
+        // the work of ruling the others out, before the ordered proofs.
+        struct Pair {uint32_t i;bool along_v;uint64_t work_before;};
+        struct Row {std::vector<Pair> pairs;uint64_t ruled_out=0;};
+        std::vector<Row> rows(d.count[1]);
+        const uint32_t *ids=labels_.data();const auto &offset=offsets_[axis];
+        auto survey=[&](uint32_t i,uint32_t j,uint32_t ni,uint32_t nj,Row &row) {
             // Empty rays cannot connect anything. Two single intervals with
             // the same raw label already belong to one component, regardless
-            // of their depths; no overlap walk or witness is needed. Do not
-            // generalise this to matching multi-interval label sequences:
-            // their off-diagonal overlaps can still join distinct pieces.
+            // of their depths. Do not generalise this to matching
+            // multi-interval label sequences: their off-diagonal overlaps can
+            // still join distinct pieces.
             size_t a_index=size_t(j)*d.count[0]+i,b_index=size_t(nj)*d.count[0]+ni;
-            uint32_t a_count=offsets_[axis][a_index+1]-offsets_[axis][a_index];
-            uint32_t b_count=offsets_[axis][b_index+1]-offsets_[axis][b_index];
+            uint32_t a_first=offset[a_index],a_count=offset[a_index+1]-a_first;
+            uint32_t b_first=offset[b_index],b_count=offset[b_index+1]-b_first;
             if(!a_count || !b_count) return;
-            if(a_count==1 && b_count==1 &&
-                labels_[offsets_[axis][a_index]]==labels_[offsets_[axis][b_index]]) return;
+            if(a_count==1 && b_count==1 && ids[a_first]==ids[b_first]) return;
+            auto a=g.view(i,j),b=g.view(ni,nj);uint32_t x=0,y=0;uint64_t work=1;
+            while(x<a.count && y<b.count) {
+                ++work;
+                if(ids[a_first+x]!=ids[b_first+y] && std::max(a.lo[x],b.lo[y])<std::min(a.hi[x],b.hi[y])) {
+                    row.pairs.push_back({i,nj!=j,uint64_t(i)+1+row.ruled_out});return;
+                }
+                if(a.hi[x]<b.hi[y]) ++x;else ++y;
+            }
+            row.ruled_out+=work;
+        };
+        stock_.share(d.count[1],[&](unsigned,uint32_t j) {
+            for(uint32_t i=0;i<d.count[0];++i) {
+                if(i+1<d.count[0]) survey(i,j,i+1,j,rows[j]);
+                if(j+1<d.count[1]) survey(i,j,i,j+1,rows[j]);
+            }
+        });
+        auto link=[&](uint32_t i,uint32_t j,uint32_t ni,uint32_t nj,uint32_t across) {
             budget.take();auto a=g.view(i,j),b=g.view(ni,nj);uint32_t x=0,y=0;
             while(x<a.count && y<b.count) {
-                budget.take();uint32_t first=root(labels_[offsets_[axis][size_t(j)*d.count[0]+i]+x]);
-                uint32_t second=root(labels_[offsets_[axis][size_t(nj)*d.count[0]+ni]+y]);
+                budget.take();uint32_t first=root(ids[offset[size_t(j)*d.count[0]+i]+x]);
+                uint32_t second=root(ids[offset[size_t(nj)*d.count[0]+ni]+y]);
                 double low=std::max(a.lo[x],b.lo[y]),high=std::min(a.hi[x],b.hi[y]);
                 if(first!=second && low<high) {
                     double midpoint=low+(high-low)/2;
                     if(midpoint>low && midpoint<high) {
                         double point[3];point[axis]=midpoint;point[d.u_axis()]=g.ray_u(i);point[d.v_axis()]=g.ray_v(j);
                         double end=across==d.u_axis()?g.ray_u(ni):g.ray_v(nj);
-                        if(witness.segment(across,point,end)) {
+                        if(witness.remembered_segment(across,point,end)) {
                             parent[std::max(first,second)]=std::min(first,second);
                             if(--remaining==1) return;
                         }
@@ -384,10 +533,15 @@ void Components::groups(WitnessBudget &budget,std::vector<uint32_t> &out) const 
                 if(a.hi[x]<b.hi[y]) ++x;else ++y;
             }
         };
-        for(uint32_t j=0;j<d.count[1] && remaining>1;++j) for(uint32_t i=0;i<d.count[0] && remaining>1;++i) {
-            budget.take();
-            if(i+1<d.count[0]) link(i,j,i+1,j,d.u_axis());
-            if(j+1<d.count[1] && remaining>1) link(i,j,i,j+1,d.v_axis());
+        for(uint32_t j=0;j<d.count[1] && remaining>1;++j) {
+            uint64_t charged=0;
+            for(const auto &pair:rows[j].pairs) {
+                if(remaining<=1) break;
+                budget.take(pair.work_before-charged);charged=pair.work_before;
+                if(pair.along_v) link(pair.i,j,pair.i,j+1,d.v_axis());
+                else link(pair.i,j,pair.i+1,j,d.u_axis());
+            }
+            if(remaining>1) budget.take(d.count[0]+rows[j].ruled_out-charged);
         }
     }
     // Second pass for small still-disconnected features (e.g. sharp sloped or
@@ -755,6 +909,8 @@ void Components::groups(WitnessBudget &budget,std::vector<uint32_t> &out) const 
     }
     std::vector<uint32_t> result(pieces.size());
     for(uint32_t i=0;i<pieces.size();++i) {budget.take();result[i]=root(i);}
+    witness.publish();
+    grouped_={stock_.material_source(),stock_.material_trace(),result,budget.used-before};
     out=std::move(result);
 }
 }

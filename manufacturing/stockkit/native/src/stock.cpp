@@ -688,26 +688,52 @@ bool Stock::mass_properties(double density, MassProperties &result) const {
                 }
             }
     };
+    // Every sum adds its columns in the same order on one thread, so how the
+    // sums are split among threads leaves their rounding alone.
     long double weight = 0, first[3] = {};
-    columns([&](long double x, long double y, long double z, long double height) {
-        weight += height;
-        first[0] += height * x;
-        first[1] += height * y;
-        first[2] += height * z;
+    share(2, 1, [&](unsigned, uint32_t part) {
+        long double one = 0, other = 0;
+        if (part == 0)
+            columns([&](long double x, long double y, long double, long double height) {
+                one += height * x;
+                other += height * y;
+            });
+        else
+            columns([&](long double, long double, long double z, long double height) {
+                one += height;
+                other += height * z;
+            });
+        (part == 0 ? first[0] : weight) = one;
+        first[part == 0 ? 1 : 2] = other;
     });
     if (weight == 0) return true;
     long double center[3];
     for (int k = 0; k < 3; ++k) center[k] = first[k] / weight;
     long double tensor[6] = {};
-    columns([&](long double x, long double y, long double z, long double height) {
-        const auto dx = x - center[0], dy = y - center[1], dz = z - center[2];
-        const auto transverse = spacing * spacing / 12, axial = height * height / 12;
-        tensor[0] += height * (dy * dy + dz * dz + transverse + axial);
-        tensor[1] += height * (dx * dx + dz * dz + transverse + axial);
-        tensor[2] += height * (dx * dx + dy * dy + 2 * transverse);
-        tensor[3] -= height * dx * dy;
-        tensor[4] -= height * dx * dz;
-        tensor[5] -= height * dy * dz;
+    share(3, 1, [&](unsigned, uint32_t part) {
+        const auto transverse = spacing * spacing / 12;
+        long double one = 0, other = 0;
+        if (part == 0)
+            columns([&](long double x, long double y, long double z, long double height) {
+                const auto dx = x - center[0], dy = y - center[1], dz = z - center[2];
+                const auto axial = height * height / 12;
+                one += height * (dy * dy + dz * dz + transverse + axial);
+                other += height * (dx * dx + dz * dz + transverse + axial);
+            });
+        else if (part == 1)
+            columns([&](long double x, long double y, long double, long double height) {
+                const auto dx = x - center[0], dy = y - center[1];
+                one += height * (dx * dx + dy * dy + 2 * transverse);
+                other -= height * dx * dy;
+            });
+        else
+            columns([&](long double x, long double y, long double z, long double height) {
+                const auto dx = x - center[0], dy = y - center[1], dz = z - center[2];
+                one -= height * dx * dz;
+                other -= height * dy * dz;
+            });
+        tensor[2 * part] = one;
+        tensor[2 * part + 1] = other;
     });
     result.volume = double(weight * area);
     result.mass = double(weight * area * density);
@@ -822,6 +848,27 @@ void Stock::pack() {
     cached_components_.reset();
     for (const auto &grid : grids_)
         if (grid) grid->pack();
+}
+
+unsigned Stock::sharers() const {
+    // Reading intervals is bound by memory, which a few threads already fill, and a small stock is done before they wake.
+    constexpr unsigned most = 8;
+    constexpr uint64_t least_intervals = 1 << 16;
+    uint64_t intervals = 0;
+    for (const auto &grid : grids_)
+        if (grid) intervals += grid->interval_count();
+    if (intervals < least_intervals) return 1;
+    return std::min(most, threads_ == 0 ? Pool::hardware() : threads_);
+}
+
+void Stock::share(uint32_t rows, uint32_t grain, const std::function<void(unsigned, uint32_t)> &job) const {
+    const unsigned workers = std::min(sharers(), (rows + grain - 1) / grain);
+    pool_.resize(std::max(pool_.size(), workers));
+    std::atomic<uint32_t> next{0};
+    pool_.run(workers, [&](unsigned worker) {
+        for (uint32_t begin; (begin = next.fetch_add(grain, std::memory_order_relaxed)) < rows;)
+            for (uint32_t row = begin; row < std::min(begin + grain, rows); ++row) job(worker, row);
+    });
 }
 
 std::shared_ptr<const Components> Stock::components() const {

@@ -502,6 +502,117 @@ std::vector<uint32_t> witnessed_groups(sk_stock_handle stock, uint32_t *used = n
     return groups;
 }
 
+/** A stock large enough to share its graph among threads builds what one thread does, to the bit. */
+void shared_graph() {
+    auto tool = flat(1, 10);
+    auto analyse = [&](uint32_t threads) {
+        auto stock = box_stock(lattice(-.5, -.5, -.5, 1, 162, 162, 162), 0, 0, 0, 160, 160, 160);
+        sk_stock_set_threads(stock, threads);
+        std::vector<double> facts;
+        const std::vector<sk_move> moves = {
+            wire_move({-1, -1, 80}, {-1, 161, 80}, {159.6, -1, 80}, {159.6, 161, 80}, .6),
+            wire_move({41.2, -1, -1}, {41.2, 161, -1}, {47.9, -1, 161}, {47.9, 161, 161}, .7),
+            wire_move({-1, 23.4, 161}, {161, 23.4, 161}, {-1, 61.7, 40.6}, {161, 61.7, 40.6}, .6),
+        };
+        for (const auto &move : moves) {
+            cut(stock, tool, {move}, "shared graph cut");
+            for (const auto &piece : components_of(stock)) {
+                facts.insert(facts.end(), {double(piece.id), piece.volume});
+                facts.insert(facts.end(), piece.min, piece.min + 3);
+                facts.insert(facts.end(), piece.max, piece.max + 3);
+            }
+            uint32_t used = 0;
+            for (uint32_t group : witnessed_groups(stock, &used)) facts.push_back(group);
+            facts.push_back(used);
+            sk_mass_properties mass{};
+            check(sk_stock_mass_properties(stock, 20, &mass) == SK_OK, "shared graph mass");
+            facts.insert(facts.end(), {mass.volume, mass.mass});
+            facts.insert(facts.end(), mass.center, mass.center + 3);
+            facts.insert(facts.end(), mass.inertia, mass.inertia + 9);
+            facts.push_back(info_of(stock).volume);
+        }
+        sk_stock_destroy(stock);
+        return facts;
+    };
+    const auto one = analyse(1);
+    check(one.size() > 1000, "shared graph has fragments to agree on");
+    for (uint32_t threads : {2u, 3u, 8u}) check(analyse(threads) == one, "graph on " + std::to_string(threads) + " threads matches one");
+    sk_tool_destroy(tool);
+}
+
+/** A stock grouped after every edit reuses earlier proofs; a copy grouped once has none to reuse. */
+void remembered_witnesses() {
+    auto grid = lattice(-.5, -.5, -.5, 1, 12, 12, 12);
+    auto tool = flat(1, 10);
+    auto stock = box_stock(grid, 0, 0, 0, 10, 10, 10);
+    auto distinct = [](std::vector<uint32_t> groups) {
+        std::sort(groups.begin(), groups.end());
+        return std::unique(groups.begin(), groups.end()) - groups.begin();
+    };
+    auto agree = [&](const std::string &when) {
+        uint32_t used = 0, again = 0, unaided = 0;
+        auto groups = witnessed_groups(stock, &used);
+        sk_snapshot_handle state{};
+        sk_stock_handle fresh{};
+        check(sk_stock_snapshot(stock, &state) == SK_OK && sk_stock_create_empty(&grid, &fresh) == SK_OK &&
+            sk_stock_restore(fresh, state) == SK_OK, "unremembering copy " + when);
+        check(witnessed_groups(fresh, &unaided) == groups, "remembered proofs group as fresh ones do " + when);
+        check(used <= unaided, "remembered proofs never take more work than fresh ones " + when);
+        check(witnessed_groups(stock, &again) == groups && again == used, "a repeated grouping charges the same work " + when);
+        std::vector<uint32_t> output(groups.size());
+        uint32_t n = uint32_t(output.size()), work = 0;
+        check(used < 3 || (sk_stock_component_groups(stock, used - 1, &work, output.data(), &n) == SK_ERROR_LIMIT && work == used - 1),
+            "remembered proofs still refuse at their work boundary " + when);
+        check(witnessed_groups(stock, &again) == groups && again == used, "an exhausted grouping forgets nothing " + when);
+        sk_stock_destroy(fresh);
+        sk_snapshot_destroy(state);
+        return groups;
+    };
+    auto front = [](double z, double x, double radius) {
+        return wire_move({-1, -1, z}, {-1, 11, z}, {x, -1, z}, {x, 11, z}, radius);
+    };
+    // Rounded fronts leave fringes that only proofs attach to their bodies.
+    cut(stock, tool, {front(5, 9.6, .6)}, "first remembered front");
+    auto once = agree("after the first front");
+    check(distinct(once) == 2 && once.size() > 2, "the first front leaves two bodies and their fringes");
+    sk_snapshot_handle first{};
+    check(sk_stock_snapshot(stock, &first) == SK_OK, "first front snapshot");
+    cut(stock, tool, {front(2, 4.6, .6)}, "distant remembered front");
+    agree("after a front elsewhere");
+    // This one removes the material the first front's upper fringes were proved through.
+    cut(stock, tool, {wire_move({8.75, -1, 6}, {8.75, 11, 6}, {11, -1, 6}, {11, 11, 6}, .3)}, "front through proved links");
+    agree("after a cut through proved links");
+    cut(stock, tool, {wire_move({4.5, -1, -1}, {4.5, 11, -1}, {4.5, -1, 11}, {4.5, 11, 11}, .2)}, "remembered upright cut");
+    agree("after an upright cut");
+    auto split = witnessed_groups(stock);
+    std::vector<uint32_t> kept;
+    for (uint32_t id = 0; id < split.size(); ++id)
+        if (split[id] == split[0]) kept.push_back(id);
+    double removed = 0;
+    check(kept.size() < split.size() && sk_stock_retain_components(stock, kept.data(), uint32_t(kept.size()), &removed) == SK_OK,
+        "retain one remembered body");
+    agree("after discarding the other bodies");
+    cut(stock, tool, {front(8, 3.6, .6)}, "front in the retained body");
+    agree("after cutting the retained body");
+    check(sk_stock_restore(stock, first) == SK_OK && agree("after restoring the first front") == once,
+        "a restore forgets proofs of the history it left");
+    cut(stock, tool, {front(3, 9.6, .6)}, "front in another history");
+    agree("in another history");
+    // A program groups after every advance of its wire. The work of proofs
+    // carried through all of them must not add up, least of all what it takes
+    // to build the many strips of a twisted cut.
+    for (uint32_t step = 0; step < 24; ++step) {
+        double x = 1 + step * .25, z = 6.5;
+        auto advance = wire_move({x, -1, z}, {x, 11, z + 1}, {x + .25, -1, z + .2}, {x + .25, 11, z + .8}, .3);
+        advance.wire_tolerance = 1e-4;
+        cut(stock, tool, {advance}, "advancing twisted front");
+        agree("after advance " + std::to_string(step));
+    }
+    sk_snapshot_destroy(first);
+    sk_stock_destroy(stock);
+    sk_tool_destroy(tool);
+}
+
 void material_witnesses() {
     {
         auto stock = box_stock(lattice(0, 0, 0, 1, 128, 128, 128), 1, 1, 1, 126, 126, 126);
@@ -1362,6 +1473,8 @@ int main() {
     component_grid_brackets();
     component_union_retention();
     material_witnesses();
+    remembered_witnesses();
+    shared_graph();
     wire_frustum();
     return finish();
 }
