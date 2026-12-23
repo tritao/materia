@@ -239,7 +239,7 @@ class SceneDocumentController implements Observable {
     }
   }
 
-  internal function fail(failure:Dynamic):Void {
+  internal function fail(failure:Any):Void {
     error = '$failure';
     changed();
   }

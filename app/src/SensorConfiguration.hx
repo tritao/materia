@@ -20,6 +20,7 @@ import robotkit.model.RobotModelCodec;
 import robotkit.model.Sensor;
 import robotkit.runtime.RobotRuntimeCompiler;
 import std.json.Json;
+import std.json.JsonField;
 import std.json.JsonObject;
 import std.json.JsonValue;
 
@@ -35,7 +36,7 @@ class SensorConfiguration implements Observable {
   public var robotId(default, null):String = "materia/robot";
   var nextId:Int = 1;
   var empty:Bool = false;
-  final configurations:Map<String, Dynamic> = new Map();
+  final configurations:Map<String, JsonValue> = new Map();
   final liveModels:Map<String, robotkit.model.RobotDefinition> = new Map();
   final selections:Map<String, Int> = new Map();
   final nextIds:Map<String, Int> = new Map();
@@ -43,7 +44,7 @@ class SensorConfiguration implements Observable {
   final rotations:Map<String, Array<Float>> = new Map();
   final readOnlyRobots:Map<String, Bool> = new Map();
 
-  public function new(?data:Dynamic, ?sharedDocument:EditorDocument, empty:Bool = false) {
+  public function new(?data:Any, ?sharedDocument:EditorDocument, empty:Bool = false) {
     document = sharedDocument == null ? new EditorDocument("sensors") : sharedDocument;
     active = new robotkit.model.RobotDefinition(new RobotModel("Materia robot"), new robotkit.profile.RobotProfile());
     var base = model.addLink(new Link("Base", "base"));
@@ -74,7 +75,7 @@ class SensorConfiguration implements Observable {
         loadRobot(record);
       }
     } else {
-      loadRobot(dataObj);
+      loadRobot(JsonValue.Object(dataObj));
     }
     if (!this.empty) {
       configurations.set(robotId, singleRecord());
@@ -240,15 +241,17 @@ class SensorConfiguration implements Observable {
     return sensor;
   }
 
-  public function records():Dynamic {
+  public function records():JsonValue {
     var values = robotRecords();
-    var result:Dynamic = {selectedRobotId: robotId, robots: values};
-    return result;
+    return JsonValue.Object(JsonObject.of([
+      new JsonField("selectedRobotId", JsonValue.Text(robotId)),
+      new JsonField("robots", JsonValue.List(values))
+    ]));
   }
-  public function robotRecords():Array<Dynamic> {
+  public function robotRecords():Array<JsonValue> {
     captureCurrent();
-    for (id in liveModels.keys()) configurations.set(id, singleRecordFor(id, liveModels.get(id)));
-    return [for (id in configuredRobotIds()) configurations.get(id)];
+    for (id => live in liveModels) configurations.set(id, singleRecordFor(id, live));
+    return [for (id in configuredRobotIds()) configurations.get(id) ?? throw 'Robot "$id" has no configuration'];
   }
   public function robotModels():Array<{
     id:String,
@@ -282,14 +285,15 @@ class SensorConfiguration implements Observable {
     activate(selected, configurations.get(selected));
     return result;
   }
-  function singleRecord():Dynamic return singleRecordFor(robotId, active);
-  function singleRecordFor(id:String, value:robotkit.model.RobotDefinition):Dynamic return {
-    schemaVersion: 1,
-    robotId: id,
-    model: cadkit.parametric.DocumentCodec.parseJson(RobotModelCodec.encode(value.model).toString()),
-    profile: robotkit.profile.RobotProfileCodec.toRecord(value.profile),
-    pose: {position: robotPosition(id), rotation: robotRotation(id)}
-  };
+  function singleRecord():JsonValue return singleRecordFor(robotId, active);
+  function singleRecordFor(id:String, value:robotkit.model.RobotDefinition):JsonValue
+    return cadkit.parametric.DocumentCodec.toJsonValue({
+      schemaVersion: 1,
+      robotId: id,
+      model: cadkit.parametric.DocumentCodec.parseJsonValue(RobotModelCodec.encode(value.model).toString()),
+      profile: robotkit.profile.RobotProfileCodec.toRecord(value.profile),
+      pose: {position: robotPosition(id), rotation: robotRotation(id)}
+    });
 
   function captureCurrent():Void {
     if (empty) return;
@@ -298,7 +302,7 @@ class SensorConfiguration implements Observable {
     selections.set(robotId, selectedIndex);
     nextIds.set(robotId, nextId);
   }
-  function activate(id:String, record:Dynamic):Void {
+  function activate(id:String, record:Null<JsonValue>):Void {
     var live = liveModels.get(id);
     if (live == null) loadRobot(record);
     else {
@@ -346,25 +350,24 @@ class SensorConfiguration implements Observable {
     }));
   }
 
-  static function asObject(value:Dynamic):Null<JsonObject> {
+  static function asObject(value:Null<Any>):Null<JsonObject> {
     if (value == null) return null;
-    if ((value is JsonObject)) return cast value;
-    if ((value is JsonValue)) return (cast value:JsonValue).asObject();
+    if ((value is JsonObject)) return cast(value, JsonObject);
+    if ((value is JsonValue)) return cast(value, JsonValue).asObject();
     return cadkit.parametric.DocumentCodec.toJsonValue(value).asObject();
   }
 
-  function loadRobot(data:Dynamic):Void {
-    var obj = asObject(data);
+  function loadRobot(data:Null<JsonValue>):Void {
+    var obj = data == null ? null : data.asObject();
     if (obj == null) throw "Invalid robot authoring record";
     robotId = requiredString(obj, "robotId");
     if (obj.int("schemaVersion") != 1) throw "Unsupported robot authoring schema version";
     var modelField = obj.field("model");
     if (modelField == null) throw "Invalid sensor document field model";
     var profileField = obj.field("profile");
-    var profileValue:Dynamic = profileField == null ? null : cadkit.parametric.DocumentCodec.fromJson(profileField);
     active = new robotkit.model.RobotDefinition(RobotModelCodec.decode(std.bytes.Bytes
       .ofString(Json.print(modelField))),
-      robotkit.profile.RobotProfileCodec.fromRecord(profileValue));
+      robotkit.profile.RobotProfileCodec.fromJson(profileField));
     var pose = obj.object("pose");
     if (pose == null) throw "Invalid sensor document field pose";
     var loadedPosition = vector(pose, "position", 3);

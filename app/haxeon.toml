@@ -68,6 +68,3 @@ cmake = { target = "haxeon_app_native", inputs = ["native/CMakeLists.txt", "${wo
 indent = "spaces"
 indentWidth = 2
 lineWidth = 120
-
-[lint]
-disable = ["no-unsafe-cast", "no-dynamic"]

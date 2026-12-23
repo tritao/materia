@@ -39,7 +39,7 @@ class ProjectEditCoordinator {
         completed++;
       }
     } catch (failure:Exception) {
-      var compensationFailure:Null<Dynamic> = null;
+      var compensationFailure:Null<Exception> = null;
       while (completed > 0) {
         completed--;
         try steps[completed].undo() catch (error:Exception) compensationFailure = error;
@@ -60,7 +60,7 @@ class ProjectEditCoordinator {
         index--;
       }
     } catch (failure:Exception) {
-      var compensationFailure:Null<Dynamic> = null;
+      var compensationFailure:Null<Exception> = null;
       var compensationIndex = undone.length - 1;
       while (compensationIndex >= 0) {
         try steps[undone[compensationIndex]].apply() catch (error:Exception) compensationFailure = error;

@@ -113,9 +113,9 @@ class DimensionEdit implements Observable {
   }
 
   public function type(key:UiKey):Bool {
-    final code:Int = cast key;
-    final zero:Int = cast UiKey.Value0;
-    final keypad:Int = cast UiKey.Kp0;
+    final code = key.rawValue;
+    final zero = UiKey.Value0.rawValue;
+    final keypad = UiKey.Kp0.rawValue;
     if (key == UiKey.M && dimension.position != null) {
       midpoint = !midpoint;
       locked = midpoint;

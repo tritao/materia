@@ -90,11 +90,11 @@ class BimInspectorDescriptors {
     return new PropertyDescriptor("definition:" + definition.id.value + ":input:" + input.name,
       input.name, inputType(input), () -> switch input.kind {
         case TypedProperty.TypeBoolean:
-          PropertyValue.Bool(cast definition.input(input.name).defaultValue);
+          PropertyValue.Bool(cast(definition.input(input.name).defaultValue, Bool));
         case TypedProperty.TypeInteger:
-          PropertyValue.Int(cast definition.input(input.name).defaultValue);
+          PropertyValue.Int(cast(definition.input(input.name).defaultValue, Int));
         case TypedProperty.TypeToken:
-          PropertyValue.Enum(cast definition.input(input.name).defaultValue);
+          PropertyValue.Enum(cast(definition.input(input.name).defaultValue, String));
         default:
           PropertyValue.Float(UnitConversion.fromCanonical(definition.input(input.name).defaultValue.toFloat(),
             input.kind,
@@ -250,20 +250,20 @@ class BimInspectorDescriptors {
   private static function editableValue(property:TypedProperty):PropertyValue {
     return switch property.type {
       case TypedProperty.TypeBoolean:
-        PropertyValue.Bool(cast property.value);
+        PropertyValue.Bool(cast(property.value, Bool));
       case TypedProperty.TypeInteger:
-        PropertyValue.Int(cast property.value);
+        PropertyValue.Int(cast(property.value, Int));
       case TypedProperty.TypeText, TypedProperty.TypeToken:
-        PropertyValue.Text(cast property.value);
+        PropertyValue.Text(cast(property.value, String));
       case QuantityKind.Scalar, QuantityKind.Length, QuantityKind.Angle, QuantityKind.Area, QuantityKind.Volume:
-        PropertyValue.Float(cast property.value);
+        PropertyValue.Float(cast(property.value, Float));
       default:
         PropertyValue.Unavailable;
     };
   }
 
   private static function edited(schema:TypedProperty, value:PropertyValue):TypedProperty {
-    var next:Dynamic;
+    var next:Any;
     switch schema.type {
       case TypedProperty.TypeBoolean:
         switch value {
@@ -312,7 +312,7 @@ class BimInspectorDescriptors {
 
   private static function display(property:TypedProperty):String {
     if (property.type == TypedProperty.TypePlacement) {
-      var value:cadkit.parametric.Placement = cast property.value;
+      var value = cast(property.value, cadkit.parametric.Placement);
       var origin = value.location.plane.origin;
       return "(" + origin.x + ", " + origin.y + ", " + origin.z + ")";
     }

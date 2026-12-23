@@ -222,7 +222,7 @@ import materia.project.MaterialLibrary;
     scene.appendSheetProperties(result, id, prefix);
     var selectedFeature = scene.selectedCadFeature(id);
     if (selectedFeature != null && selectedFeature.active && (selectedFeature is ExtrudeFeature)) {
-      var extrusion:ExtrudeFeature = cast selectedFeature;
+      var extrusion = cast(selectedFeature, ExtrudeFeature);
       if (extrusion.amount != null) result.push(scene.extrusionDepthProperty(id, extrusion.id.toInt(), prefix));
     }
     if (selectedFeature != null && selectedFeature.active

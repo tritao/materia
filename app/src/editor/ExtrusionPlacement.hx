@@ -27,14 +27,14 @@ typedef ExtrusionTarget = {
   public function model(id:String):Null<CadExtrusionModel> {
     var session = scene.cadSessions.get(id);
     if (session == null || !(session.model is CadExtrusionModel)) return null;
-    return cast session.model;
+    return cast(session.model, CadExtrusionModel);
   }
 
   public function target(id:String):ExtrusionTarget {
     var authored = model(id);
     if (authored != null) {
       var part = authored.component();
-      if ((part is ExtrusionMember)) return {member: cast part, pose: objectPose(id)};
+      if ((part is ExtrusionMember)) return {member: cast(part, ExtrusionMember), pose: objectPose(id)};
     }
     var provider = scene.extrusionTargetProvider;
     var external = provider == null ? null : provider(id);
@@ -76,7 +76,7 @@ typedef ExtrusionTarget = {
     for (id in dependents(parentId)) {
       var spec = mate(id), child = model(id);
       if (spec == null || child == null) continue;
-      var accessory:ExtrusionAccessory = cast child.component();
+      var accessory = cast(child.component(), ExtrusionAccessory);
       ExtrusionMount.placement(proposed, accessory, spec);
     }
   }
@@ -139,7 +139,7 @@ typedef ExtrusionTarget = {
       if (spec == null || child == null) continue;
       var part = child.component();
       if (!(part is ExtrusionAccessory)) throw "Only accessories can own a slot mate";
-      var accessory:ExtrusionAccessory = cast part;
+      var accessory = cast(part, ExtrusionAccessory);
       accessory.addTo(result, item.id, objectPose(item.id));
       ExtrusionMount.addMate(result, target(spec.parent).member, accessory, item.id, spec);
     }

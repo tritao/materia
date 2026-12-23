@@ -754,7 +754,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
       cameras = candidateCameras;
       var cellCameras = cameras;
       for (member in membersOf(MissionSessionProvider.ID)) {
-        var program:MissionPlayer = cast member;
+        var program = cast(member, MissionPlayer);
         program.perception.trigger = cellCameras == null ? null : cellCameras.trigger;
       }
       fluidSupplies = candidateSupplies;
@@ -1053,7 +1053,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     if (robot == null) return false;
     robot.stop(robotkit.core.StopMode.Emergency);
     for (member in membersOf(MissionSessionProvider.ID)) {
-      var program:MissionPlayer = cast member;
+      var program = cast(member, MissionPlayer);
       if (program.robotId() == id) program.emergencyStopped();
     }
     return true;
@@ -1272,7 +1272,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
   function presentMembers(?frame:ApplicationPresentationSnapshot):Void {
     for (member in members) {
       if (frame != null && (member is SimulatedSheetStock)) {
-        var stock:SimulatedSheetStock = cast member;
+        var stock = cast(member, SimulatedSheetStock);
         var snapshots = [for (sheet in frame.sheets) if (sheet.id == stock.id) sheet];
         if (snapshots.length != 1) throw "Playback frame lost its physical sheet presentation";
         stock.presentSnapshot(snapshots[0]);

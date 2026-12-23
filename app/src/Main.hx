@@ -386,8 +386,8 @@ class Main {
       }
       var frameEditor = activeEditor;
       var frameViewport = frameEditor == null ? null : frameEditor.perspectiveViewport;
-      if (ready && frameId != null && frameEditor != null && frameViewport != null) {
-        var id:String = cast frameId;
+      final id = frameId;
+      if (ready && id != null && frameEditor != null && frameViewport != null) {
         frameId = null;
         if (frameEditor.scene.select(id)) {
           frameViewport.frameSelected();
@@ -1269,8 +1269,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
   /** The selected sensor's rows, made again when it or the sensor model changes. */
   @:unobservable var sensorProperties:Null<Array<haxeon.ui.properties.PropertyDescriptor>> = null;
-  @:unobservable var sensorInspectorSensor:Dynamic = null;
-  @:unobservable var sensorInspectorModel:Dynamic = null;
+  @:unobservable var sensorInspectorSensor:Null<robotkit.model.Sensor> = null;
+  @:unobservable var sensorInspectorModel:Null<robotkit.model.RobotModel> = null;
   /** Companion sheet-manufacturing record for projects that include one. */
   @:allow(app.editor.SheetWorkflowPanel) var sheetInventory:Null<SheetInventory> = null;
   @:allow(app.editor.SheetWorkflowPanel) var sheetInventoryPath:Null<String> = null;
@@ -1294,7 +1294,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   var refinementFrameSubmitted:Bool = false;
   final semanticRecordPath:Null<String>;
   var lastRecordedSelection:String = "";
-  var lastSemanticAction:Dynamic = null;
+  var lastSemanticAction:Null<{action:String, data:Any}> = null;
   public var sensors(get, never):SensorConfiguration;
   function get_sensors():SensorConfiguration return session.sensors;
 
@@ -2311,10 +2311,10 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         new JsonField("lab", lab.diagnosticState())
       ]));
     // The editor's state is gathered as plain records from its parts; it becomes one JSON value here.
-    return DocumentCodec.toJsonValue(editorState());
+    return editorState();
   }
 
-  function editorState():Dynamic return {
+  function editorState():JsonValue return DocumentCodec.toJsonValue({
     lastSemanticAction: lastSemanticAction, selectedNode: scene.selectedId, scene: scene.diagnosticState(), document: {
       path: session.path,
       label: session.label(),
@@ -2329,7 +2329,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     robot: robotDiagnosticState(), panels: workspace.panelIds(),
     workspace: Json.parse(workspace.snapshotJson()).unwrap(), recentLog: logLines.slice(Math.max(0,
       logLines.length - 8).toInt())
-  };
+  });
 
   public function resetWorkspace():Void {
     modeSnapshots.remove(mode.id);
@@ -2338,16 +2338,16 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     invalidateView();
   }
 
-  function robotDiagnosticState():Dynamic {
+  function robotDiagnosticState():JsonValue {
     var currentWorld = world;
-    if (currentWorld == null) return null;
+    if (currentWorld == null) return JsonValue.Null;
     var snapshot = currentWorld.snapshot();
-    var robots:Array<Dynamic> = [];
+    var robots:Array<JsonValue> = [];
     for (id in snapshot.robotIds()) {
       var instance = currentWorld.robot(id);
       var state = snapshot.robot(id);
       var fault = instance == null ? null : instance.fault();
-      robots.push({
+      robots.push(DocumentCodec.toJsonValue({
         id: id,
         status: instance == null ? "missing" : '${instance.status()}',
         state: state == null ? null : {
@@ -2366,15 +2366,15 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
           message: fault.message,
           fatal: fault.fatal
         }
-      });
+      }));
     }
-    return {
+    return DocumentCodec.toJsonValue({
       status: '${currentWorld.status()}',
       sequence: snapshot.sequence,
       topologyRevision: snapshot.topologyRevision,
       timestampNs: '${snapshot.sourceTimestampNs}',
       robots: robots
-    };
+    });
   }
 
   /** Two tiers: file and document actions above, mode and simulation controls below. */
@@ -3804,7 +3804,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (semanticRecordPath != null) scene.onSemanticAction = (action, data) -> recordSemantic(action, data);
   }
 
-  function recordSemantic(action:String, data:Dynamic):Void {
+  function recordSemantic(action:String, data:Any):Void {
     if (semanticRecordPath == null) return;
     lastSemanticAction = {action: action, data: data};
     try std.fs.Files.appendText(semanticRecordPath,

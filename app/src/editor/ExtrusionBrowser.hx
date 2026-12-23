@@ -228,7 +228,7 @@ class ExtrusionBrowser implements Observable {
     if (model == null) throw "Select an extrusion accessory";
     var part = model.component();
     if (!(part is ExtrusionAccessory)) throw "Select an extrusion accessory";
-    existingAccessory = cast part;
+    existingAccessory = cast(part, ExtrusionAccessory);
     mountExistingId = id;
     mountTarget = "";
     mountEnabled = true;
@@ -241,7 +241,7 @@ class ExtrusionBrowser implements Observable {
     var selected = selection();
     if (selected == null || selected.kind != "nut" && selected.kind != "bracket" && selected.kind != "cap")
       throw "Choose a nut, bracket or end cap";
-    return cast ExtrusionLibrary.component(selected.id);
+    return cast(ExtrusionLibrary.component(selected.id), ExtrusionAccessory);
   }
 
   public function useTarget(scene:EditorScene, id:String):Void {

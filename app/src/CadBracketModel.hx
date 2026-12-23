@@ -100,12 +100,12 @@ class CadBracketModel implements CadSessionModel {
     var document = DocumentCodec.decode(graph);
     try {
       if (document.featureCount() < 5) throw "CAD bracket graph is missing its modeling features";
-      var base:ConstrainedSketchFeature = cast document.featureAt(0);
-      var hole:ConstrainedSketchFeature = cast document.featureAt(2);
+      var base = cast(document.featureAt(0), ConstrainedSketchFeature);
+      var hole = cast(document.featureAt(2), ConstrainedSketchFeature);
       var fillet:Null<FilletFeature> = null;
       for (index in 0...document.featureCount()) {
         var candidate = document.featureAt(index);
-        if (candidate.serializationType() == "fillet") fillet = cast candidate;
+        if (candidate.serializationType() == "fillet") fillet = cast(candidate, FilletFeature);
       }
       if (fillet == null) throw "CAD bracket graph is missing its edge fillet";
       var points = base.sketch().points();
