@@ -7,7 +7,13 @@ name = "materia-mcp"
 
 [dependencies]
 archkit = { workspace = true }
+cadkit = { workspace = true }
+haxeon-platform = { workspace = true }
 projectkit = { workspace = true }
+simkit = { workspace = true }
+
+[native]
+cmake = { target = "materia_mcp_native", inputs = ["native/CMakeLists.txt", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt", "${workspace}/core/scenekit/scene", "${workspace}/sim/simkit/CMakeLists.txt", "${workspace}/sim/simkit/sim_core/CMakeLists.txt"], libraries = ["nativekit", "nativekit_scene", "nativekit_sim_core"], source = "native" }
 
 [format]
 indent = "spaces"

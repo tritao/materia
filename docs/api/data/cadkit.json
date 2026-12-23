@@ -2369,6 +2369,1601 @@
    ]
   },
   {
+   "name": "cadkit.commands",
+   "types": [
+    {
+     "name": "AddBoxRequest",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "doc": "A box centred on x and y that rests on z = 0.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float, label:String = \"Box\")",
+       "doc": "A box centred on x and y that rests on z = 0."
+      }
+     ]
+    },
+    {
+     "name": "AddCylinderRequest",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "doc": "A cylinder up z from the origin.",
+     "fields": [
+      {
+       "name": "radius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(radius:Float, height:Float, label:String = \"Cylinder\")",
+       "doc": "A cylinder up z from the origin."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyAxis",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float)"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyCommandHandler",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandHandler.hx",
+     "implements": [
+      "AssemblyCommandService"
+     ],
+     "doc": "Holds the open assembly definition and carries out the assembly commands on it.",
+     "fields": [
+      {
+       "name": "definition",
+       "kind": "var",
+       "signature": "(default, null):Null<AssemblyDefinition>",
+       "doc": "The open assembly, for a caller to show or save. A change replaces it and never edits it in place."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?definition:AssemblyDefinition)",
+       "doc": "Opens `definition`, which is valid and which the caller no longer edits."
+      },
+      {
+       "name": "open",
+       "kind": "method",
+       "signature": "(next:AssemblyDefinition):Void",
+       "doc": "Opens `next` in place of the current assembly, as the constructor does."
+      },
+      {
+       "name": "newAssembly",
+       "kind": "method",
+       "signature": "(request:NewAssemblyRequest):Result<AssemblySummary, CadCommandError>",
+       "doc": "Opens an empty assembly in millimetres in place of the current one."
+      },
+      {
+       "name": "openDefinition",
+       "kind": "method",
+       "signature": "(request:AssemblyDefinitionSource):Result<AssemblySummary, CadCommandError>",
+       "doc": "Opens the JSON of an assembly definition in place of the current one."
+      },
+      {
+       "name": "readDefinition",
+       "kind": "method",
+       "signature": "():Result<AssemblyDefinitionSource, CadCommandError>",
+       "doc": "Returns the open assembly as JSON, which `assembly.open_definition` takes."
+      },
+      {
+       "name": "listOccurrences",
+       "kind": "method",
+       "signature": "():Result<AssemblySummary, CadCommandError>",
+       "doc": "Lists the occurrences and mates of the open assembly."
+      },
+      {
+       "name": "inspectOccurrence",
+       "kind": "method",
+       "signature": "(request:AssemblyOccurrenceRequest):Result<AssemblyOccurrenceDetails, CadCommandError>",
+       "doc": "Reports where an occurrence and its connectors are in the world, and what holds it."
+      },
+      {
+       "name": "setOccurrence",
+       "kind": "method",
+       "signature": "(request:SetAssemblyOccurrenceRequest):Result<AssemblyOccurrenceSummary, CadCommandError>",
+       "doc": "Adds an occurrence, or changes what is given of one the assembly has."
+      },
+      {
+       "name": "setConnector",
+       "kind": "method",
+       "signature": "(request:SetAssemblyConnectorRequest):Result<AssemblySummary, CadCommandError>",
+       "doc": "Adds a connector to a component, or moves one it has."
+      },
+      {
+       "name": "setMate",
+       "kind": "method",
+       "signature": "(request:SetAssemblyMateRequest):Result<AssemblyMateRecord, CadCommandError>",
+       "doc": "Adds a mate or replaces one. It places nothing until `assembly.solve`."
+      },
+      {
+       "name": "removeMate",
+       "kind": "method",
+       "signature": "(request:RemoveAssemblyMateRequest):Result<AssemblySummary, CadCommandError>",
+       "doc": "Removes a mate."
+      },
+      {
+       "name": "checkMates",
+       "kind": "method",
+       "signature": "():Result<AssemblyMateReport, CadCommandError>",
+       "doc": "Solves the mates without moving anything, and reports what they leave free and which conflict."
+      },
+      {
+       "name": "solve",
+       "kind": "method",
+       "signature": "():Result<AssemblyMateReport, CadCommandError>",
+       "doc": "Solves the mates and moves the occurrences to where they put them; moves nothing when the mates do not hold."
+      },
+      {
+       "name": "undo",
+       "kind": "method",
+       "signature": "():Result<AssemblySummary, CadCommandError>",
+       "doc": "Takes back the last change to the open assembly."
+      },
+      {
+       "name": "redo",
+       "kind": "method",
+       "signature": "():Result<AssemblySummary, CadCommandError>",
+       "doc": "Repeats the change last undone."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyCommandService",
+     "kind": "interface",
+     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "doc": "What can be asked of an open assembly definition and done to it, without a user interface. Each change leaves a valid\ndefinition or is refused; `assembly.undo` takes it back.",
+     "fields": [
+      {
+       "name": "newAssembly",
+       "kind": "method",
+       "signature": "(request:NewAssemblyRequest):Result<AssemblySummary, CadCommandError>",
+       "doc": "Opens an empty assembly in millimetres in place of the current one."
+      },
+      {
+       "name": "openDefinition",
+       "kind": "method",
+       "signature": "(request:AssemblyDefinitionSource):Result<AssemblySummary, CadCommandError>",
+       "doc": "Opens the JSON of an assembly definition in place of the current one."
+      },
+      {
+       "name": "readDefinition",
+       "kind": "method",
+       "signature": "():Result<AssemblyDefinitionSource, CadCommandError>",
+       "doc": "Returns the open assembly as JSON, which `assembly.open_definition` takes."
+      },
+      {
+       "name": "listOccurrences",
+       "kind": "method",
+       "signature": "():Result<AssemblySummary, CadCommandError>",
+       "doc": "Lists the occurrences and mates of the open assembly."
+      },
+      {
+       "name": "inspectOccurrence",
+       "kind": "method",
+       "signature": "(request:AssemblyOccurrenceRequest):Result<AssemblyOccurrenceDetails, CadCommandError>",
+       "doc": "Reports where an occurrence and its connectors are in the world, and what holds it."
+      },
+      {
+       "name": "setOccurrence",
+       "kind": "method",
+       "signature": "(request:SetAssemblyOccurrenceRequest):Result<AssemblyOccurrenceSummary, CadCommandError>",
+       "doc": "Adds an occurrence, or changes what is given of one the assembly has."
+      },
+      {
+       "name": "setConnector",
+       "kind": "method",
+       "signature": "(request:SetAssemblyConnectorRequest):Result<AssemblySummary, CadCommandError>",
+       "doc": "Adds a connector to a component, or moves one it has."
+      },
+      {
+       "name": "setMate",
+       "kind": "method",
+       "signature": "(request:SetAssemblyMateRequest):Result<AssemblyMateRecord, CadCommandError>",
+       "doc": "Adds a mate or replaces one. It places nothing until `assembly.solve`."
+      },
+      {
+       "name": "removeMate",
+       "kind": "method",
+       "signature": "(request:RemoveAssemblyMateRequest):Result<AssemblySummary, CadCommandError>",
+       "doc": "Removes a mate."
+      },
+      {
+       "name": "checkMates",
+       "kind": "method",
+       "signature": "():Result<AssemblyMateReport, CadCommandError>",
+       "doc": "Solves the mates without moving anything, and reports what they leave free and which conflict."
+      },
+      {
+       "name": "solve",
+       "kind": "method",
+       "signature": "():Result<AssemblyMateReport, CadCommandError>",
+       "doc": "Solves the mates and moves the occurrences to where they put them; moves nothing when the mates do not hold."
+      },
+      {
+       "name": "undo",
+       "kind": "method",
+       "signature": "():Result<AssemblySummary, CadCommandError>",
+       "doc": "Takes back the last change to the open assembly."
+      },
+      {
+       "name": "redo",
+       "kind": "method",
+       "signature": "():Result<AssemblySummary, CadCommandError>",
+       "doc": "Repeats the change last undone."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyCommandService",
+     "kind": "module",
+     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "fields": [
+      {
+       "name": "assemblyCommands",
+       "kind": "method",
+       "signature": "(service:AssemblyCommandService):Array<ServiceMethodInfo>",
+       "static": true,
+       "doc": "The assembly commands as a table for a registry of commands called by name."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyConnectorPose",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": ":AssemblyPose",
+       "final": true,
+       "doc": "In the world."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, pose:AssemblyPose)"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyDefinitionSource",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "fields": [
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The JSON text of an assembly definition."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(source:String)"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyMateRecord",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":MateKind",
+       "final": true
+      },
+      {
+       "name": "first",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "firstConnector",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "second",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "secondConnector",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":AssemblyAxis",
+       "final": true,
+       "doc": "In each connector's frame."
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, kind:MateKind, first:String, firstConnector:String, second:String, secondConnector:String, axis:AssemblyAxis, value:Null<Float>)"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyMateReport",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "doc": "What solving the mates found.",
+     "fields": [
+      {
+       "name": "status",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "`converged`, `conflicting`, `limit-blocked` or `nonconvergent`."
+      },
+      {
+       "name": "converged",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "degreesOfFreedom",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The motions the mates leave free."
+      },
+      {
+       "name": "movable",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "The occurrences that can still move."
+      },
+      {
+       "name": "unsatisfied",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "The mates and loops that do not hold."
+      },
+      {
+       "name": "redundant",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "The mates that add nothing to the others."
+      },
+      {
+       "name": "conflicting",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "The mates that contradict each other."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(status:String, converged:Bool, message:String, degreesOfFreedom:Int, movable:Array<String>, unsatisfied:Array<String>, redundant:Array<String>, conflicting:Array<String>)",
+       "doc": "What solving the mates found."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyOccurrenceDetails",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "component",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "worldPose",
+       "kind": "var",
+       "signature": ":AssemblyPose",
+       "final": true,
+       "doc": "Where the joints' default values put it in the world."
+      },
+      {
+       "name": "connectors",
+       "kind": "var",
+       "signature": ":Array<AssemblyConnectorPose>",
+       "final": true
+      },
+      {
+       "name": "mates",
+       "kind": "var",
+       "signature": ":Array<AssemblyMateRecord>",
+       "final": true,
+       "doc": "The mates that hold it."
+      },
+      {
+       "name": "joints",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "The IDs of the joints it is part of."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, component:String, worldPose:AssemblyPose, connectors:Array<AssemblyConnectorPose>, mates:Array<AssemblyMateRecord>, joints:Array<String>)"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyOccurrenceRequest",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "fields": [
+      {
+       "name": "occurrence",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The occurrence's ID; one inside a nested assembly has the path to it, such as `gripper/finger`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(occurrence:String)"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyOccurrenceSummary",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "component",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The component it places, or the nested assembly."
+      },
+      {
+       "name": "initialPose",
+       "kind": "var",
+       "signature": ":AssemblyPose",
+       "final": true,
+       "doc": "Its pose before joints and mates place it."
+      },
+      {
+       "name": "grounded",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Whether mates must leave it where it is."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, component:String, initialPose:AssemblyPose, grounded:Bool)"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyPose",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "doc": "A position in the assembly's length unit and a rotation as a unit quaternion.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "qx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "qy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "qz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "qw",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float, qx:Float = 0, qy:Float = 0, qz:Float = 0, qw:Float = 1)",
+       "doc": "A position in the assembly's length unit and a rotation as a unit quaternion."
+      }
+     ]
+    },
+    {
+     "name": "AssemblySummary",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "lengthUnit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The unit of every position and distance."
+      },
+      {
+       "name": "occurrences",
+       "kind": "var",
+       "signature": ":Array<AssemblyOccurrenceSummary>",
+       "final": true,
+       "doc": "The occurrences the assembly itself has, not those inside nested assemblies."
+      },
+      {
+       "name": "mates",
+       "kind": "var",
+       "signature": ":Array<AssemblyMateRecord>",
+       "final": true
+      },
+      {
+       "name": "joints",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, lengthUnit:String, occurrences:Array<AssemblyOccurrenceSummary>, mates:Array<AssemblyMateRecord>, joints:Int)"
+      }
+     ]
+    },
+    {
+     "name": "CadBounds",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "fields": [
+      {
+       "name": "minimum",
+       "kind": "var",
+       "signature": ":CadPoint",
+       "final": true
+      },
+      {
+       "name": "maximum",
+       "kind": "var",
+       "signature": ":CadPoint",
+       "final": true
+      },
+      {
+       "name": "size",
+       "kind": "var",
+       "signature": ":CadPoint",
+       "final": true,
+       "doc": "The extent along each axis."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(minimum:CadPoint, maximum:CadPoint, size:CadPoint)"
+      }
+     ]
+    },
+    {
+     "name": "CadCommandError",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "doc": "Why a CAD or assembly command refused: a stable `code` for programs, and a `message` for people.",
+     "fields": [
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "details",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "toString",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "What a caller over JSON reads, such as `unknown_feature: No feature 7`."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(code:String, message:String, details:Null<String> = null)",
+       "doc": "Why a CAD or assembly command refused: a stable `code` for programs, and a `message` for people."
+      }
+     ]
+    },
+    {
+     "name": "CadCommandHandler",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandHandler.hx",
+     "implements": [
+      "CadCommandService",
+      "Disposable"
+     ],
+     "doc": "Holds the open parametric document and carries out the CAD commands on it. It owns the document, and closes it.",
+     "fields": [
+      {
+       "name": "document",
+       "kind": "var",
+       "signature": "(default, null):Null<Document>",
+       "doc": "The open document, for a caller to show or save."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?document:Document)",
+       "doc": "Takes over `document`, whose features have been evaluated."
+      },
+      {
+       "name": "open",
+       "kind": "method",
+       "signature": "(next:Document):Void",
+       "doc": "Closes the open document and takes over `next`, whose features have been evaluated."
+      },
+      {
+       "name": "dispose",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      },
+      {
+       "name": "newDocument",
+       "kind": "method",
+       "signature": "():Result<CadDocumentSummary, CadCommandError>",
+       "doc": "Opens an empty document in millimetres in place of the current one."
+      },
+      {
+       "name": "openDocument",
+       "kind": "method",
+       "signature": "(request:CadDocumentSource):Result<CadDocumentSummary, CadCommandError>",
+       "doc": "Opens the JSON of a parametric document in place of the current one."
+      },
+      {
+       "name": "readDocument",
+       "kind": "method",
+       "signature": "():Result<CadDocumentSource, CadCommandError>",
+       "doc": "Returns the open document as JSON, which `cad.open_document` takes."
+      },
+      {
+       "name": "inspectDocument",
+       "kind": "method",
+       "signature": "():Result<CadDocumentSummary, CadCommandError>",
+       "doc": "Lists the features of the open document and every parameter that sizes them."
+      },
+      {
+       "name": "setParameter",
+       "kind": "method",
+       "signature": "(request:SetCadParameterRequest):Result<CadParameter, CadCommandError>",
+       "doc": "Sets a parameter and evaluates what depends on it."
+      },
+      {
+       "name": "addBox",
+       "kind": "method",
+       "signature": "(request:AddBoxRequest):Result<CadFeature, CadCommandError>",
+       "doc": "Adds a box, which becomes the document's result."
+      },
+      {
+       "name": "addCylinder",
+       "kind": "method",
+       "signature": "(request:AddCylinderRequest):Result<CadFeature, CadCommandError>",
+       "doc": "Adds a cylinder, which becomes the document's result."
+      },
+      {
+       "name": "measureBounds",
+       "kind": "method",
+       "signature": "(request:CadShapeRequest):Result<CadBounds, CadCommandError>",
+       "doc": "Measures the axis-aligned box around a shape."
+      },
+      {
+       "name": "measureMass",
+       "kind": "method",
+       "signature": "(request:CadMassRequest):Result<CadMassProperties, CadCommandError>",
+       "doc": "Measures the mass, volume, centre of mass and inertia of a solid of one density."
+      },
+      {
+       "name": "exportStep",
+       "kind": "method",
+       "signature": "(request:ExportStepRequest):Result<ExportedFile, CadCommandError>",
+       "doc": "Writes the document's result to a STEP file."
+      },
+      {
+       "name": "undo",
+       "kind": "method",
+       "signature": "():Result<CadDocumentSummary, CadCommandError>",
+       "doc": "Takes back the last change to the open document."
+      },
+      {
+       "name": "redo",
+       "kind": "method",
+       "signature": "():Result<CadDocumentSummary, CadCommandError>",
+       "doc": "Repeats the change last undone."
+      }
+     ]
+    },
+    {
+     "name": "CadCommandService",
+     "kind": "interface",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "doc": "What can be asked of an open parametric document and done to it, without a user interface. A change applies whole, with its\nshapes evaluated, or not at all; `cad.undo` takes it back.",
+     "fields": [
+      {
+       "name": "newDocument",
+       "kind": "method",
+       "signature": "():Result<CadDocumentSummary, CadCommandError>",
+       "doc": "Opens an empty document in millimetres in place of the current one."
+      },
+      {
+       "name": "openDocument",
+       "kind": "method",
+       "signature": "(request:CadDocumentSource):Result<CadDocumentSummary, CadCommandError>",
+       "doc": "Opens the JSON of a parametric document in place of the current one."
+      },
+      {
+       "name": "readDocument",
+       "kind": "method",
+       "signature": "():Result<CadDocumentSource, CadCommandError>",
+       "doc": "Returns the open document as JSON, which `cad.open_document` takes."
+      },
+      {
+       "name": "inspectDocument",
+       "kind": "method",
+       "signature": "():Result<CadDocumentSummary, CadCommandError>",
+       "doc": "Lists the features of the open document and every parameter that sizes them."
+      },
+      {
+       "name": "setParameter",
+       "kind": "method",
+       "signature": "(request:SetCadParameterRequest):Result<CadParameter, CadCommandError>",
+       "doc": "Sets a parameter and evaluates what depends on it."
+      },
+      {
+       "name": "addBox",
+       "kind": "method",
+       "signature": "(request:AddBoxRequest):Result<CadFeature, CadCommandError>",
+       "doc": "Adds a box, which becomes the document's result."
+      },
+      {
+       "name": "addCylinder",
+       "kind": "method",
+       "signature": "(request:AddCylinderRequest):Result<CadFeature, CadCommandError>",
+       "doc": "Adds a cylinder, which becomes the document's result."
+      },
+      {
+       "name": "measureBounds",
+       "kind": "method",
+       "signature": "(request:CadShapeRequest):Result<CadBounds, CadCommandError>",
+       "doc": "Measures the axis-aligned box around a shape."
+      },
+      {
+       "name": "measureMass",
+       "kind": "method",
+       "signature": "(request:CadMassRequest):Result<CadMassProperties, CadCommandError>",
+       "doc": "Measures the mass, volume, centre of mass and inertia of a solid of one density."
+      },
+      {
+       "name": "exportStep",
+       "kind": "method",
+       "signature": "(request:ExportStepRequest):Result<ExportedFile, CadCommandError>",
+       "doc": "Writes the document's result to a STEP file."
+      },
+      {
+       "name": "undo",
+       "kind": "method",
+       "signature": "():Result<CadDocumentSummary, CadCommandError>",
+       "doc": "Takes back the last change to the open document."
+      },
+      {
+       "name": "redo",
+       "kind": "method",
+       "signature": "():Result<CadDocumentSummary, CadCommandError>",
+       "doc": "Repeats the change last undone."
+      }
+     ]
+    },
+    {
+     "name": "CadCommandService",
+     "kind": "module",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "fields": [
+      {
+       "name": "cadCommands",
+       "kind": "method",
+       "signature": "(service:CadCommandService):Array<ServiceMethodInfo>",
+       "static": true,
+       "doc": "The CAD commands as a table for a registry of commands called by name."
+      }
+     ]
+    },
+    {
+     "name": "CadDocumentSource",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "fields": [
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The JSON text of a parametric CadKit document."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(source:String)"
+      }
+     ]
+    },
+    {
+     "name": "CadDocumentSummary",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "fields": [
+      {
+       "name": "lengthUnit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The unit of every length, position and bound."
+      },
+      {
+       "name": "features",
+       "kind": "var",
+       "signature": ":Array<CadFeature>",
+       "final": true,
+       "doc": "The active features, in the order they are evaluated."
+      },
+      {
+       "name": "parameters",
+       "kind": "var",
+       "signature": ":Array<CadParameter>",
+       "final": true,
+       "doc": "The parameters of the document, which may size several features."
+      },
+      {
+       "name": "output",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "The feature whose shape is the document's result; null while there is none."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(lengthUnit:String, features:Array<CadFeature>, parameters:Array<CadParameter>, output:Null<Int>)"
+      }
+     ]
+    },
+    {
+     "name": "CadFeature",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "type",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "What it makes, such as `block`."
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "inputs",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true,
+       "doc": "The features it is built from."
+      },
+      {
+       "name": "parameters",
+       "kind": "var",
+       "signature": ":Array<CadParameter>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:Int, type:String, label:String, inputs:Array<Int>, parameters:Array<CadParameter>)"
+      }
+     ]
+    },
+    {
+     "name": "CadInertia",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "doc": "Moments and products of inertia about the centre of mass, in kg m².",
+     "fields": [
+      {
+       "name": "xx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "yy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "zz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "xy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "xz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "yz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(xx:Float, yy:Float, zz:Float, xy:Float, xz:Float, yz:Float)",
+       "doc": "Moments and products of inertia about the centre of mass, in kg m²."
+      }
+     ]
+    },
+    {
+     "name": "CadMassProperties",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "fields": [
+      {
+       "name": "massKg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "volumeM3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "surfaceAreaM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "centerOfMass",
+       "kind": "var",
+       "signature": ":CadPoint",
+       "final": true,
+       "doc": "In the document's length unit."
+      },
+      {
+       "name": "inertia",
+       "kind": "var",
+       "signature": ":CadInertia",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(massKg:Float, volumeM3:Float, surfaceAreaM2:Float, centerOfMass:CadPoint, inertia:CadInertia)"
+      }
+     ]
+    },
+    {
+     "name": "CadMassRequest",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "fields": [
+      {
+       "name": "density",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Kilograms per cubic metre: steel is about 7850, aluminium 2700."
+      },
+      {
+       "name": "feature",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "The feature to measure; the document's result when left out."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(density:Float, feature:Null<Int> = null)"
+      }
+     ]
+    },
+    {
+     "name": "CadParameter",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "doc": "A number of the model that can be read, and set unless it is derived or fixed.",
+     "fields": [
+      {
+       "name": "feature",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "The feature it sizes; null for a parameter of the document."
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "What it measures: `length`, `angle`, `count`, `area`, `volume` or `scalar`."
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "unit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The unit of `value`."
+      },
+      {
+       "name": "editable",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(feature:Null<Int>, name:String, kind:String, value:Float, unit:String, editable:Bool)",
+       "doc": "A number of the model that can be read, and set unless it is derived or fixed."
+      }
+     ]
+    },
+    {
+     "name": "CadPoint",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float)"
+      }
+     ]
+    },
+    {
+     "name": "CadShapeRequest",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "fields": [
+      {
+       "name": "feature",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "The feature to measure; the document's result when left out."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(feature:Null<Int> = null)"
+      }
+     ]
+    },
+    {
+     "name": "ExportStepRequest",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The file to write, ending in `.step` or `.stp`."
+      },
+      {
+       "name": "overwrite",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Replace a file that is already there."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:String, overwrite:Bool = false)"
+      }
+     ]
+    },
+    {
+     "name": "ExportedFile",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:String)"
+      }
+     ]
+    },
+    {
+     "name": "MateKind",
+     "kind": "enum",
+     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "doc": "How a mate places its second connector against its first.",
+     "fields": [
+      {
+       "name": "Coincident",
+       "kind": "case",
+       "signature": "",
+       "doc": "Origins together."
+      },
+      {
+       "name": "Coaxial",
+       "kind": "case",
+       "signature": "",
+       "doc": "The second origin on the first axis, axes parallel."
+      },
+      {
+       "name": "Planar",
+       "kind": "case",
+       "signature": "",
+       "doc": "The second origin on the plane normal to the first axis, `value` along it; axes parallel."
+      },
+      {
+       "name": "Parallel",
+       "kind": "case",
+       "signature": "",
+       "doc": "Axes parallel, either way round."
+      },
+      {
+       "name": "Perpendicular",
+       "kind": "case",
+       "signature": "",
+       "doc": "Axes perpendicular."
+      },
+      {
+       "name": "Distance",
+       "kind": "case",
+       "signature": "",
+       "doc": "Origins `value` apart, which is more than zero."
+      },
+      {
+       "name": "Angle",
+       "kind": "case",
+       "signature": "",
+       "doc": "`value` radians between the axes, from 0 to π."
+      },
+      {
+       "name": "Lock",
+       "kind": "case",
+       "signature": "",
+       "doc": "The second frame on the first."
+      }
+     ]
+    },
+    {
+     "name": "NewAssemblyRequest",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String)"
+      }
+     ]
+    },
+    {
+     "name": "RemoveAssemblyMateRequest",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "fields": [
+      {
+       "name": "mate",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(mate:String)"
+      }
+     ]
+    },
+    {
+     "name": "SetAssemblyConnectorRequest",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "doc": "A named frame of a component, which every occurrence of it has.",
+     "fields": [
+      {
+       "name": "component",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "connector",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": ":AssemblyPose",
+       "final": true,
+       "doc": "In the component's frame."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(component:String, connector:String, pose:AssemblyPose)",
+       "doc": "A named frame of a component, which every occurrence of it has."
+      }
+     ]
+    },
+    {
+     "name": "SetAssemblyMateRequest",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "fields": [
+      {
+       "name": "mate",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The ID of a new mate, or of the one to replace."
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":MateKind",
+       "final": true
+      },
+      {
+       "name": "first",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The occurrence placed against."
+      },
+      {
+       "name": "firstConnector",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "second",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "secondConnector",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":Null<AssemblyAxis>",
+       "final": true,
+       "doc": "A unit vector in each connector's frame; z when left out."
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true,
+       "doc": "The offset, distance or angle, for the kinds that take one."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(mate:String, kind:MateKind, first:String, firstConnector:String, second:String, secondConnector:String, axis:Null<AssemblyAxis> = null, value:Null<Float> = null)"
+      }
+     ]
+    },
+    {
+     "name": "SetAssemblyOccurrenceRequest",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
+     "fields": [
+      {
+       "name": "occurrence",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The ID of a new occurrence, or of the one to change."
+      },
+      {
+       "name": "component",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "The component to place, which is added without connectors when new; left out, an occurrence keeps its own."
+      },
+      {
+       "name": "pose",
+       "kind": "var",
+       "signature": ":Null<AssemblyPose>",
+       "final": true,
+       "doc": "Left out, an occurrence keeps its pose and a new one starts at the origin."
+      },
+      {
+       "name": "grounded",
+       "kind": "var",
+       "signature": ":Null<Bool>",
+       "final": true,
+       "doc": "Left out, an occurrence stays as it was and a new one is free."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(occurrence:String, component:Null<String> = null, pose:Null<AssemblyPose> = null, grounded:Null<Bool> = null)"
+      }
+     ]
+    },
+    {
+     "name": "SetCadParameterRequest",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The parameter's name, as `cad.inspect_document` lists it."
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "The new value, in the unit the parameter is listed with."
+      },
+      {
+       "name": "feature",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true,
+       "doc": "The feature it belongs to; left out for a parameter of the document."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, value:Float, feature:Null<Int> = null)"
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "cadkit.drawing",
    "types": [
     {

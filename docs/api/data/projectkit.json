@@ -2335,8 +2335,8 @@
       {
        "name": "dispatchJson",
        "kind": "method",
-       "signature": "(name:String, args:JsonValue):Result<JsonValue, String>",
-       "doc": "Calls a command with a JSON object of arguments. The `Err` is an unknown name, a bad argument or the command's own refusal."
+       "signature": "(name:String, args:JsonValue):Result<JsonValue, DispatchError>",
+       "doc": "Calls a command with a JSON object of arguments. The `Err` is `InvalidArgs` for an unknown name or a bad argument, which\ncalls nothing, and `HandlerError` for the command's own refusal."
       }
      ]
     },

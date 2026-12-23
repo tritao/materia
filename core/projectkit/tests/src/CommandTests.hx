@@ -71,6 +71,13 @@ class CommandTests {
     same(response.field("id")?.toString() ?? "missing", id, 'id echoed for $message');
   }
 
+  /** Why the protocol refuses the arguments of a call. */
+  static function refusedCall(server:McpProtocol, name:String, args:String):String {
+    final message = '{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"$name","arguments":$args}}';
+    failure(server, message, -32602, "8");
+    return ask(server, message).field("error")?.field("message")?.asText() ?? "";
+  }
+
   static function registry():Void {
     final commands = new CommandRegistry();
     final methods = projectCommands(opened());
@@ -81,7 +88,8 @@ class CommandTests {
     var duplicate = false;
     try commands.register(methods) catch (_:Exception) duplicate = true;
     check(duplicate && commands.list().length == methods.length, "a taken name is refused");
-    same(commands.dispatchJson("nope", object([])).match(Err('Unknown command "nope"')) ? "refused" : "called",
+    same(commands.dispatchJson("nope", object([])).match(Err(InvalidArgs('Unknown command "nope"')))
+      ? "refused" : "called",
       "refused", "unknown command");
     check(commands.dispatchJson("project.summarize_scene", object([])).isOk(), "dispatch by name");
   }
@@ -127,7 +135,7 @@ class CommandTests {
       "project.compile_assembly_hxd project.set_occurrence_visibility project.apply_presentation_edit project.undo "
       + "project.redo", "the tools without readOnlyHint");
     same(byName.get("project.set_occurrence_visibility")?.field("inputSchema")?.toString() ?? "",
-      '{"type":"object","properties":{"occurrence":{"type":"string","description":"An occurrence of the document\'s own '
+      '{"type":"object","properties":{"occurrence":{"type":"string","minLength":1,"description":"An occurrence of the document\'s own '
       + 'assembly, not of one nested in it."},"visible":{"type":"boolean"}},"required":["occurrence","visible"],'
       + '"additionalProperties":false}', "input schema");
   }
@@ -144,11 +152,14 @@ class CommandTests {
 
     same(tool(mcp, "project.inspect_occurrence", object([JsonField("occurrence", Text("leg"))]), true),
       'unknown_occurrence: No occurrence "leg"', "a refusal");
-    same(tool(mcp, "project.inspect_occurrence", object([]), true), 'Missing required argument "occurrence"',
+    // Arguments that do not fit the schema are the caller's mistake, not an answer of the tool.
+    same(refusedCall(mcp, "project.inspect_occurrence", "{}"), 'Missing required argument "occurrence"',
       "a missing argument");
-    check(tool(mcp, "project.set_occurrence_visibility",
-      object([JsonField("occurrence", Text("arm")), JsonField("visible", Text("no"))]), true)
-      .startsWith("Invalid arguments"), "an argument of the wrong type");
+    for (args in ['{"occurrence":"arm","visible":"no"}', '{"occurrence":"","visible":true}'])
+      check(refusedCall(mcp, "project.set_occurrence_visibility", args) != "", 'explains why it refuses $args');
+    for (args in ['{"offset":-1}', '{"limit":1001}'])
+      check(refusedCall(mcp, "project.list_occurrences", args) != "", 'explains why it refuses $args');
+    check(handler.summarizeScene().unwrap().hiddenOccurrences == 0, "a refused call changes nothing");
 
     // One handler serves both: a change made over MCP is there for the program, and the other way round.
     tool(mcp, "project.set_occurrence_visibility",

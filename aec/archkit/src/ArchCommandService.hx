@@ -3,104 +3,104 @@ package archkit;
 import std.rpc.ServiceDispatch;
 
 /** A side of a rectangular room, by compass point. */
-enum RoomSide:String {
-  South = "south";
-  East = "east";
-  North = "north";
-  West = "west";
+@:wire(string) enum RoomSide {
+  South;
+  East;
+  North;
+  West;
 }
 
 @:wire struct ListRoomsRequest {
   /** Only the rooms of this storey ID. */
-  @:id(1) public final level:Null<String> = null;
+  @:minLength(1) public final level:Null<String> = null;
 }
 
 /** The rectangle around a room in building coordinates, in millimetres. */
 @:wire struct RoomBounds implements Equatable {
-  @:id(1) public final west:Int;
-  @:id(2) public final south:Int;
-  @:id(3) public final east:Int;
-  @:id(4) public final north:Int;
+  public final west:Int;
+  public final south:Int;
+  public final east:Int;
+  public final north:Int;
 }
 
 @:wire struct RoomSummary {
-  @:id(1) public final id:String;
-  @:id(2) public final label:String;
+  public final id:String;
+  public final label:String;
   /** The room number, empty when it has none. */
-  @:id(3) public final number:String;
+  public final number:String;
   /** The storey's ID. */
-  @:id(4) public final level:String;
-  @:id(5) public final areaM2:Float;
+  public final level:String;
+  public final areaM2:Float;
   /** Null for a room drawn as a polygon, which `arch.resize_room` does not resize. */
-  @:id(6) public final bounds:Null<RoomBounds>;
+  public final bounds:Null<RoomBounds>;
 }
 
 @:wire struct RoomList {
-  @:id(1) public final rooms:Array<RoomSummary>;
+  public final rooms:Array<RoomSummary>;
 }
 
 @:wire struct LevelSummary {
-  @:id(1) public final id:String;
-  @:id(2) public final label:String;
+  public final id:String;
+  public final label:String;
   /** Millimetres. */
-  @:id(3) public final elevation:Int;
+  public final elevation:Int;
   /** Millimetres. */
-  @:id(4) public final height:Int;
-  @:id(5) public final rooms:Int;
-  @:id(6) public final walls:Int;
-  @:id(7) public final openings:Int;
-  @:id(8) public final areaM2:Float;
+  public final height:Int;
+  public final rooms:Int;
+  public final walls:Int;
+  public final openings:Int;
+  public final areaM2:Float;
 }
 
 @:wire struct PlanSummary {
-  @:id(1) public final id:String;
-  @:id(2) public final label:String;
+  public final id:String;
+  public final label:String;
   /** Floor area inside the walls. */
-  @:id(3) public final usableAreaM2:Float;
-  @:id(4) public final levels:Array<LevelSummary>;
+  public final usableAreaM2:Float;
+  public final levels:Array<LevelSummary>;
 }
 
 @:wire struct ValidatePlanRequest {
   /** The HXD text to check; the open plan when left out. */
-  @:id(1) public final source:Null<String> = null;
+  @:minLength(1) public final source:Null<String> = null;
 }
 
 /** Advice about a valid plan, such as a door whose swing is blocked. */
 @:wire struct PlanWarning {
   /** The storey's ID. */
-  @:id(1) public final level:String;
+  public final level:String;
   /** The ID of the room or opening. */
-  @:id(2) public final element:String;
-  @:id(3) public final message:String;
+  public final element:String;
+  public final message:String;
 }
 
 @:wire struct PlanCheck {
-  @:id(1) public final valid:Bool;
+  public final valid:Bool;
   /** What is wrong with an invalid plan. */
-  @:id(2) public final problem:Null<String>;
-  @:id(3) public final warnings:Array<PlanWarning>;
+  public final problem:Null<String>;
+  public final warnings:Array<PlanWarning>;
 }
 
 @:wire struct PlanSource {
   /** The text of a building `.hxd` file. */
-  @:id(1) public final source:String;
+  @:minLength(1) public final source:String;
 }
 
 @:wire struct ResizeRoomRequest {
   /** The room's ID. */
-  @:id(1) public final room:String;
+  @:minLength(1) public final room:String;
   /** The side to move. */
-  @:id(2) public final side:RoomSide;
+  public final side:RoomSide;
   /** Where the side goes: its x (east, west) or y (north, south) in building coordinates, in millimetres. */
-  @:id(3) public final target:Int;
+  public final target:Int;
   /** Move only a side shared with other rooms, and refuse a move that changes the building's outline. */
-  @:id(4) public final keepOutline:Bool = false;
+  public final keepOutline:Bool = false;
 }
 
 @:wire struct ResizeRoomResult {
-  @:id(1) public final room:RoomSummary;
+  public final room:RoomSummary;
   /** The other rooms that moved or changed size with it. */
-  @:id(2) public final alsoChanged:Array<RoomSummary>;
+  public final alsoChanged:Array<RoomSummary>;
 }
 
 /**

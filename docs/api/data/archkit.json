@@ -7008,19 +7008,6 @@
        "name": "West",
        "kind": "case",
        "signature": ""
-      },
-      {
-       "name": "rawValue",
-       "kind": "var",
-       "signature": "(get, never):String",
-       "doc": "The case's code."
-      },
-      {
-       "name": "fromRaw",
-       "kind": "method",
-       "signature": "(raw:String):Null<RoomSide>",
-       "static": true,
-       "doc": "The case whose code is `raw`, or null when no case has it."
       }
      ]
     },
