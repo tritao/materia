@@ -1,4 +1,4 @@
-package tests;
+package robotkit.scenarios;
 
 import robotkit.model.Actuator;
 import robotkit.model.ActuatorDrive.ServoDrive;

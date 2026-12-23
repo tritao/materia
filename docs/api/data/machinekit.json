@@ -18437,158 +18437,6 @@
      ]
     },
     {
-     "name": "EnclosureProcess",
-     "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/EnclosureRules.hx",
-     "fields": [
-      {
-       "name": "WetMachining",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "DryDust",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "HeatedChamber",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Press",
-       "kind": "case",
-       "signature": ""
-      }
-     ]
-    },
-    {
-     "name": "EnclosureRequirements",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/EnclosureRules.hx",
-     "fields": [
-      {
-       "name": "boundaryGuardProvided",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "chamberControlProvided",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "drainageProvided",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "extractionProvided",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "maximumTemperatureC",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "oilMist",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "process",
-       "kind": "var",
-       "signature": ":EnclosureProcess"
-      }
-     ]
-    },
-    {
-     "name": "EnclosureRules",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/EnclosureRules.hx",
-     "doc": "Catalogue validation reports unknown qualifications as unresolved, never as passing protection.",
-     "fields": [
-      {
-       "name": "check",
-       "kind": "method",
-       "signature": "(panels:Array<PanelUse>, needs:EnclosureRequirements):Array<EnclosureViolation>",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "EnclosureViolation",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/EnclosureRules.hx",
-     "fields": [
-      {
-       "name": "message",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "panelId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "rule",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "zone",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ]
-    },
-    {
-     "name": "EnclosureZone",
-     "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/EnclosureRules.hx",
-     "fields": [
-      {
-       "name": "WetChip",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Splash",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Chute",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Impact",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Window",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Cladding",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Thermal",
-       "kind": "case",
-       "signature": ""
-      }
-     ]
-    },
-    {
      "name": "GeneratedEnclosure",
      "kind": "class",
      "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/GeneratedEnclosure.hx",
@@ -18629,88 +18477,6 @@
      ]
     },
     {
-     "name": "LaminatedPanel",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/LaminatedPanel.hx",
-     "doc": "A layer stack with planning mass, explicit provenance and no inferred protective properties.",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "layers",
-       "kind": "var",
-       "signature": ":Array<PanelLayer>",
-       "final": true
-      },
-      {
-       "name": "fabrication",
-       "kind": "var",
-       "signature": ":PanelFabrication",
-       "final": true
-      },
-      {
-       "name": "jointMethod",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "coating",
-       "kind": "var",
-       "signature": ":PanelCoating",
-       "final": true
-      },
-      {
-       "name": "qualifications",
-       "kind": "var",
-       "signature": ":PanelQualifications",
-       "final": true
-      },
-      {
-       "name": "stiffnessPa",
-       "kind": "var",
-       "signature": ":Null<PanelProperty>",
-       "final": true
-      },
-      {
-       "name": "costPerM2",
-       "kind": "var",
-       "signature": ":Null<PanelProperty>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(id:String, layers:Array<PanelLayer>, fabrication:PanelFabrication, jointMethod:String, coating:PanelCoating = None, ?qualifications:PanelQualifications, ?stiffnessPa:PanelProperty, ?costPerM2:PanelProperty)"
-      },
-      {
-       "name": "validate",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "thicknessMm",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "arealMassKgM2",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "bomProperties",
-       "kind": "method",
-       "signature": "():PanelBomProperties",
-       "doc": "Detailed fabrication/BOM payload; no qualification is promoted from a material name."
-      }
-     ]
-    },
-    {
      "name": "OpposedSlidingDoor",
      "kind": "class",
      "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/OpposedSlidingDoor.hx",
@@ -18729,271 +18495,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(width:Float, height:Float, constructionId:String = \"polycarbonate-6\", gap:Float = 10)"
-      }
-     ]
-    },
-    {
-     "name": "PanelBomProperties",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/LaminatedPanel.hx",
-     "fields": [
-      {
-       "name": "arealMassKgM2",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "coating",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "constructionId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "costPerM2",
-       "kind": "var",
-       "signature": ":Null<PanelProperty>"
-      },
-      {
-       "name": "fabrication",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "jointMethod",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "layers",
-       "kind": "var",
-       "signature": ":Array<PanelLayer>"
-      },
-      {
-       "name": "massBasis",
-       "kind": "var",
-       "signature": ":ValueBasis"
-      },
-      {
-       "name": "qualifications",
-       "kind": "var",
-       "signature": ":PanelQualifications"
-      },
-      {
-       "name": "stiffnessPa",
-       "kind": "var",
-       "signature": ":Null<PanelProperty>"
-      },
-      {
-       "name": "thicknessBasis",
-       "kind": "var",
-       "signature": ":ValueBasis"
-      },
-      {
-       "name": "thicknessMm",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "PanelCatalogue",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/PanelCatalogue.hx",
-     "doc": "Initial planning constructions. Thicknesses/densities are assumed; qualification is unfilled.",
-     "fields": [
-      {
-       "name": "all",
-       "kind": "method",
-       "signature": "():Array<LaminatedPanel>",
-       "static": true
-      },
-      {
-       "name": "require",
-       "kind": "method",
-       "signature": "(id:String):LaminatedPanel",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "PanelCoating",
-     "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/LaminatedPanel.hx",
-     "fields": [
-      {
-       "name": "None",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Epoxy",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Polyurethane",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "PolyureaWithPolyurethane",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "CeramicFilledEpoxy",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "PowderCoat",
-       "kind": "case",
-       "signature": ""
-      }
-     ]
-    },
-    {
-     "name": "PanelFabrication",
-     "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/LaminatedPanel.hx",
-     "fields": [
-      {
-       "name": "RouterCut",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "VGrooveFold",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "PressBrakeFold",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "HotGasWeld",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "WetLayup",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "BoughtFinished",
-       "kind": "case",
-       "signature": ""
-      }
-     ]
-    },
-    {
-     "name": "PanelLayer",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/LaminatedPanel.hx",
-     "fields": [
-      {
-       "name": "materialId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "thicknessMm",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "PanelProperty",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/LaminatedPanel.hx",
-     "fields": [
-      {
-       "name": "basis",
-       "kind": "var",
-       "signature": ":ValueBasis"
-      },
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "value",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "PanelQualifications",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/LaminatedPanel.hx",
-     "fields": [
-      {
-       "name": "coolantRecord",
-       "kind": "var",
-       "signature": ":Null<String>"
-      },
-      {
-       "name": "fireClass",
-       "kind": "var",
-       "signature": ":Null<String>"
-      },
-      {
-       "name": "fireRecord",
-       "kind": "var",
-       "signature": ":Null<String>"
-      },
-      {
-       "name": "heatLimitC",
-       "kind": "var",
-       "signature": ":Null<PanelProperty>"
-      },
-      {
-       "name": "impactRecord",
-       "kind": "var",
-       "signature": ":Null<String>"
-      }
-     ],
-     "doc": "Unknown qualification stays null; nominal material names never establish a rating."
-    },
-    {
-     "name": "PanelUse",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/EnclosureRules.hx",
-     "fields": [
-      {
-       "name": "construction",
-       "kind": "var",
-       "signature": ":LaminatedPanel"
-      },
-      {
-       "name": "edgesSealed",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "panelId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "seamsSealed",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "zones",
-       "kind": "var",
-       "signature": ":Array<EnclosureZone>"
       }
      ]
     },
@@ -45718,6 +45219,510 @@
        "kind": "method",
        "signature": "(input:Bytes):PendantState",
        "static": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "machinekit.panels",
+   "types": [
+    {
+     "name": "EnclosureProcess",
+     "kind": "enum",
+     "file": "manufacturing/machinekit/panels/src/EnclosureRules.hx",
+     "fields": [
+      {
+       "name": "WetMachining",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "DryDust",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "HeatedChamber",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Press",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "EnclosureRequirements",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/panels/src/EnclosureRules.hx",
+     "fields": [
+      {
+       "name": "boundaryGuardProvided",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "chamberControlProvided",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "drainageProvided",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "extractionProvided",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "maximumTemperatureC",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "oilMist",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "process",
+       "kind": "var",
+       "signature": ":EnclosureProcess"
+      }
+     ]
+    },
+    {
+     "name": "EnclosureRules",
+     "kind": "class",
+     "file": "manufacturing/machinekit/panels/src/EnclosureRules.hx",
+     "doc": "Catalogue validation reports unknown qualifications as unresolved, never as passing protection.",
+     "fields": [
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(panels:Array<PanelUse>, needs:EnclosureRequirements):Array<EnclosureViolation>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "EnclosureViolation",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/panels/src/EnclosureRules.hx",
+     "fields": [
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "panelId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "rule",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "zone",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "EnclosureZone",
+     "kind": "enum",
+     "file": "manufacturing/machinekit/panels/src/EnclosureRules.hx",
+     "fields": [
+      {
+       "name": "WetChip",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Splash",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Chute",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Impact",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Window",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Cladding",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Thermal",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "LaminatedPanel",
+     "kind": "class",
+     "file": "manufacturing/machinekit/panels/src/LaminatedPanel.hx",
+     "doc": "A layer stack with planning mass, explicit provenance and no inferred protective properties.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "layers",
+       "kind": "var",
+       "signature": ":Array<PanelLayer>",
+       "final": true
+      },
+      {
+       "name": "fabrication",
+       "kind": "var",
+       "signature": ":PanelFabrication",
+       "final": true
+      },
+      {
+       "name": "jointMethod",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "coating",
+       "kind": "var",
+       "signature": ":PanelCoating",
+       "final": true
+      },
+      {
+       "name": "qualifications",
+       "kind": "var",
+       "signature": ":PanelQualifications",
+       "final": true
+      },
+      {
+       "name": "stiffnessPa",
+       "kind": "var",
+       "signature": ":Null<PanelProperty>",
+       "final": true
+      },
+      {
+       "name": "costPerM2",
+       "kind": "var",
+       "signature": ":Null<PanelProperty>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, layers:Array<PanelLayer>, fabrication:PanelFabrication, jointMethod:String, coating:PanelCoating = None, ?qualifications:PanelQualifications, ?stiffnessPa:PanelProperty, ?costPerM2:PanelProperty)"
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "arealMassKgM2",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "bomProperties",
+       "kind": "method",
+       "signature": "():PanelBomProperties",
+       "doc": "Detailed fabrication/BOM payload; no qualification is promoted from a material name."
+      }
+     ]
+    },
+    {
+     "name": "PanelBomProperties",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/panels/src/LaminatedPanel.hx",
+     "fields": [
+      {
+       "name": "arealMassKgM2",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "coating",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "constructionId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "costPerM2",
+       "kind": "var",
+       "signature": ":Null<PanelProperty>"
+      },
+      {
+       "name": "fabrication",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "jointMethod",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "layers",
+       "kind": "var",
+       "signature": ":Array<PanelLayer>"
+      },
+      {
+       "name": "massBasis",
+       "kind": "var",
+       "signature": ":ValueBasis"
+      },
+      {
+       "name": "qualifications",
+       "kind": "var",
+       "signature": ":PanelQualifications"
+      },
+      {
+       "name": "stiffnessPa",
+       "kind": "var",
+       "signature": ":Null<PanelProperty>"
+      },
+      {
+       "name": "thicknessBasis",
+       "kind": "var",
+       "signature": ":ValueBasis"
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "PanelCatalogue",
+     "kind": "class",
+     "file": "manufacturing/machinekit/panels/src/PanelCatalogue.hx",
+     "doc": "Initial planning constructions. Thicknesses/densities are assumed; qualification is unfilled.",
+     "fields": [
+      {
+       "name": "all",
+       "kind": "method",
+       "signature": "():Array<LaminatedPanel>",
+       "static": true
+      },
+      {
+       "name": "require",
+       "kind": "method",
+       "signature": "(id:String):LaminatedPanel",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "PanelCoating",
+     "kind": "enum",
+     "file": "manufacturing/machinekit/panels/src/LaminatedPanel.hx",
+     "fields": [
+      {
+       "name": "None",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Epoxy",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Polyurethane",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "PolyureaWithPolyurethane",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "CeramicFilledEpoxy",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "PowderCoat",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "PanelFabrication",
+     "kind": "enum",
+     "file": "manufacturing/machinekit/panels/src/LaminatedPanel.hx",
+     "fields": [
+      {
+       "name": "RouterCut",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "VGrooveFold",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "PressBrakeFold",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "HotGasWeld",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "WetLayup",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "BoughtFinished",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "PanelLayer",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/panels/src/LaminatedPanel.hx",
+     "fields": [
+      {
+       "name": "materialId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "PanelProperty",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/panels/src/LaminatedPanel.hx",
+     "fields": [
+      {
+       "name": "basis",
+       "kind": "var",
+       "signature": ":ValueBasis"
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "PanelQualifications",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/panels/src/LaminatedPanel.hx",
+     "fields": [
+      {
+       "name": "coolantRecord",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "fireClass",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "fireRecord",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "heatLimitC",
+       "kind": "var",
+       "signature": ":Null<PanelProperty>"
+      },
+      {
+       "name": "impactRecord",
+       "kind": "var",
+       "signature": ":Null<String>"
+      }
+     ],
+     "doc": "Unknown qualification stays null; nominal material names never establish a rating."
+    },
+    {
+     "name": "PanelUse",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/panels/src/EnclosureRules.hx",
+     "fields": [
+      {
+       "name": "construction",
+       "kind": "var",
+       "signature": ":LaminatedPanel"
+      },
+      {
+       "name": "edgesSealed",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "panelId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "seamsSealed",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "zones",
+       "kind": "var",
+       "signature": ":Array<EnclosureZone>"
       }
      ]
     }
@@ -76172,39 +76177,6 @@
        "signature": "(source:Transmission, map:(String) -> String):Transmission",
        "static": true,
        "doc": "Keep member references with an included or extracted assembly's namespace."
-      }
-     ]
-    },
-    {
-     "name": "ValueBasis",
-     "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/ValueBasis.hx",
-     "doc": "Where an engineering value comes from; the IDs are part of the wire schema.",
-     "fields": [
-      {
-       "name": "Derived",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Catalog",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Stated",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Assumed",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Measured",
-       "kind": "case",
-       "signature": ""
       }
      ]
     }

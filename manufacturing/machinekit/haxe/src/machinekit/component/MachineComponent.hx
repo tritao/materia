@@ -316,7 +316,7 @@ class MachineComponent {
   }
 
   /** Rating maturity is supplied by engineering metadata when available. */
-  public function engineeringMaturity():Null<machinekit.transmission.ValueBasis> {
+  public function engineeringMaturity():Null<materialkit.ValueBasis> {
     var metadata = EngineeringMetadata.of(this);
     return metadata == null ? null : metadata.ratingsBasis;
   }

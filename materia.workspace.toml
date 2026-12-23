@@ -71,7 +71,9 @@ machinekit-linear-stage-example = { path = "manufacturing/machinekit/examples/li
 machinekit-machine-tending-example = { path = "manufacturing/machinekit/examples/machine-tending" }
 machinekit-mobile-base-example = { path = "manufacturing/machinekit/examples/mobile-base" }
 machinekit-motion = { path = "manufacturing/machinekit/motion" }
+machinekit-motor-shaft-example = { path = "manufacturing/machinekit/examples" }
 machinekit-overhead-arm-example = { path = "manufacturing/machinekit/examples/overhead-arm" }
+machinekit-panels = { path = "manufacturing/machinekit/panels" }
 machinekit-pendant-native = { path = "manufacturing/machinekit/pendant_virtual" }
 machinekit-picking-station-example = { path = "manufacturing/machinekit/examples/picking-station" }
 machinekit-press-brake-example = { path = "manufacturing/machinekit/examples/press-brake" }
@@ -108,6 +110,7 @@ robotkit-inference = { path = "robotics/robotkit/inference" }
 robotkit-policy = { path = "robotics/robotkit/policy" }
 robotkit-recording = { path = "robotics/robotkit/recording" }
 robotkit-remote = { path = "robotics/robotkit/remote" }
+robotkit-scenarios = { path = "robotics/robotkit/tests/scenarios" }
 robotkit-serial = { path = "robotics/robotkit/serial" }
 robotkit-sim = { path = "robotics/robotkit/sim" }
 robotkit-testing = { path = "robotics/robotkit/tests/support" }
@@ -139,7 +142,7 @@ lineWidth = 120
 layers = [
   ["core/*", "geokit", "steelkit", "sensorkit-laser", "sensorkit-wire"],
   ["terrainkit", "projectkit", "kinematicskit", "gearkit", "toolpathkit", "trajectorykit", "visionkit", "scenekit", "machinekit-actuator"],
-  ["manufacturing/*", "robotics/*", "sim/*", "bimkit.core", "collisionkit", "kinematicskit-native", "sensorkit-render"],
+  ["manufacturing/*", "machinekit-panels", "robotics/*", "sim/*", "bimkit.core", "collisionkit", "kinematicskit-native", "sensorkit-render"],
   ["aec/*", "collisionkit-native", "cadkit", "robotkit-core", "humankit"],
   ["robotics/robotkit/*", "archkit", "framingkit.geometry", "bimkit", "camkit", "stockkit-cad"],
   ["bimkit.geometry", "robotkit-recording", "robotkit-autonomy", "machinekit"],
@@ -147,7 +150,7 @@ layers = [
   ["robotkit-inference", "processkit", "humankit-facility", "cadbridge"],
   ["processkit-session", "cadbridge-process", "machinekit-motion"],
   ["humankit-sim", "machinekit-process", "toolpathkit-motion", "cadbridge-bim"],
-  ["flexspline-hobber-session", "machinekit-testing", "manufacturingkit-testing", "motionkit-testing", "processkit-testing", "robotkit-testing"],
+  ["flexspline-hobber-session", "machinekit-testing", "manufacturingkit-testing", "motionkit-testing", "processkit-testing", "robotkit-scenarios", "robotkit-testing"],
 ]
 applicationOnly = ["robotkit"]
 
@@ -175,9 +178,6 @@ cross-package-source-roots = [
   "app/tests/haxeon.toml",
   "app/tests/performance/haxeon.toml",
   "app/tests/project-source/haxeon.toml",
-  "manufacturing/machinekit/tests/enclosure/haxeon.toml",
-  "manufacturing/machinekit/tests/haxeon.toml",
-  "robotics/robotkit/tests/mujoco/haxeon.toml",
 ]
 # These still disable no-dynamic or no-unsafe-cast. An entry covers every denied rule, so it lets no-untyped by as well.
 lint-disable = [

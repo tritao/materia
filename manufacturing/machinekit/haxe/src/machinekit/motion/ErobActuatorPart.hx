@@ -19,7 +19,7 @@ import machinekit.motion.ErobActuatorData.ErobInput;
 import machinekit.motion.PrecisionErrors;
 import machinekit.standard.ClearanceFit;
 import machinekit.standard.SocketHeadCapScrew;
-import machinekit.transmission.ValueBasis;
+import materialkit.ValueBasis;
 import materia.assembly.AssemblyDefinition.AssemblyActuator;
 import materia.assembly.AssemblyDefinition.AssemblyEncoder;
 import materia.assembly.AssemblyFrames;

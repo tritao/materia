@@ -1,6 +1,6 @@
 package machinekit.component;
 
-import machinekit.transmission.ValueBasis;
+import materialkit.ValueBasis;
 import machinekit.catalog.Catalog;
 import machinekit.component.ComponentRecipeSupport as P;
 

@@ -7,6 +7,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.Procurement;
 import materia.assembly.AssemblyFrames;
+import materialkit.ValueBasis;
 
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
@@ -45,7 +46,7 @@ class Sprocket extends MachineComponent {
       DEFAULT_DRAG);
     result.setBasis("efficiency", ValueBasis.Assumed, "chain efficiency");
     result.setBasis("drag", ValueBasis.Assumed, "chain drag");
-    result.setBasis("stiffness", machinekit.transmission.ValueBasis.Assumed, "rigid");
+    result.setBasis("stiffness", materialkit.ValueBasis.Assumed, "rigid");
     return result;
   }
 

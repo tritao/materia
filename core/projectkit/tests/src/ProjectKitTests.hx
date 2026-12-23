@@ -27,6 +27,7 @@ class ProjectKitTests {
     SceneMissionTests.perControllerPrograms();
     SceneProcessToolTests.torchTool();
     AssemblyDefinitionTests.bodies();
+    AssemblyLargePartsTests.main();
     MaterialLibraryTests.library();
     SceneArtifactTests.typedDecode();
     AssemblyDefinitionTests.homeSwitchLimit();

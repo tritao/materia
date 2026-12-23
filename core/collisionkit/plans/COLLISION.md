@@ -1774,7 +1774,7 @@ Done as planned, with these choices:
   `RobotCollision.simulationHulls` gives the description's convex objects
   on links (link hulls, CAD hulls, decomposed pieces) as the simulation's
   link hulls, without inflation (MuJoCo has no swept-sphere radius).
-- **Test** (`robotkit/tests/collision-mujoco`, MuJoCo backend, 59
+- **Test** (`robotkit/tests/mujoco`, MuJoCo backend, 59
   assertions): an arm with link boxes and a hull, and two environment
   boxes, in one description. Folded back, the forearm reaches over the
   base: SimKit's own rule excludes that pair (its bounding-radius test

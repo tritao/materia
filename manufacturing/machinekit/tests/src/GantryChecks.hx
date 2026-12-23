@@ -13,7 +13,7 @@ import machinekit.testing.GantryClearanceChecks;
 import machinekit.transmission.SpurGear;
 import machinekit.transmission.TimingBeltProfile;
 import machinekit.transmission.TimingPulley;
-import machinekit.transmission.ValueBasis;
+import materialkit.ValueBasis;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;

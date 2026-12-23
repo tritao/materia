@@ -1,4 +1,4 @@
-package tests;
+package robotkit.scenarios;
 
 import robotkit.core.JointTarget;
 import robotkit.model.Joint;

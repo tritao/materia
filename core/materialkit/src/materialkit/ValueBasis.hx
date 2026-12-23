@@ -1,4 +1,4 @@
-package machinekit.transmission;
+package materialkit;
 
 /** Where an engineering value comes from; the IDs are part of the wire schema. */
 @:wire enum ValueBasis {

@@ -770,13 +770,13 @@ class MachineAssemblyDescriptionTests {
     var resolved = LeadScrew.relation(long, new LeadScrewNut(thread), 1);
     near(resolved.ratio, 2 * Math.PI / thread.signedLead(), "the screw resolves its ratio and efficiency together");
     near(resolved.efficiency, thread.efficiency(), "the resolved efficiency comes from the thread");
-    if (resolved.basis("ratio") != machinekit.transmission.ValueBasis.Derived
-      || resolved.basis("backlash") != machinekit.transmission.ValueBasis.Assumed)
+    if (resolved.basis("ratio") != materialkit.ValueBasis.Derived
+      || resolved.basis("backlash") != materialkit.ValueBasis.Assumed)
       throw "A relation distinguishes derived motion from assumed nut allowances";
-    var basis = machinekit.transmission.ValueBasis.Catalog;
+    var basis = materialkit.ValueBasis.Catalog;
     var savedBasis = std.wire.JsonWire.encode(basis);
-    var restoredBasis:machinekit.transmission.ValueBasis =
-      switch std.wire.JsonWire.decode<machinekit.transmission.ValueBasis>(savedBasis) {
+    var restoredBasis:materialkit.ValueBasis =
+      switch std.wire.JsonWire.decode<materialkit.ValueBasis>(savedBasis) {
         case Ok(value): value;
         case Err(error): throw new WireFailure(error);
       };

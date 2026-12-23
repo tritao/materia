@@ -1,7 +1,7 @@
 package machinekit.component;
 
 import machinekit.component.BomItem.BomProperties;
-import machinekit.enclosure.LaminatedPanel.PanelProperty;
+import machinekit.panels.LaminatedPanel.PanelProperty;
 
 /** Aggregates bill-of-materials lines by part number. */
 class Bom {

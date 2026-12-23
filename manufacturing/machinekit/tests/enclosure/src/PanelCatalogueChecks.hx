@@ -1,5 +1,5 @@
-import machinekit.enclosure.LaminatedPanel;
-import machinekit.enclosure.PanelCatalogue;
+import machinekit.panels.LaminatedPanel;
+import machinekit.panels.PanelCatalogue;
 import materia.project.MaterialLibrary;
 
 class PanelCatalogueChecks {
@@ -60,7 +60,7 @@ class PanelCatalogueChecks {
         "trim",
         None,
         null,
-        {value: 1e9, basis: machinekit.transmission.ValueBasis.Measured, source: ""});
+        {value: 1e9, basis: materialkit.ValueBasis.Measured, source: ""});
     }, "missing source");
     rejected(() -> {
       PanelCatalogue.require("missing");

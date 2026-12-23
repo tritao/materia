@@ -1,7 +1,7 @@
-package machinekit.enclosure;
+package machinekit.panels;
 
-import machinekit.transmission.ValueBasis;
 import materia.project.MaterialLibrary;
+import materialkit.ValueBasis;
 
 @:wire typedef PanelLayer = {
   @:id(1) var materialId:String;

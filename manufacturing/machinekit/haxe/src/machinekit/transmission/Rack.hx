@@ -15,6 +15,7 @@ import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import materia.assembly.AssemblyFrames;
+import materialkit.ValueBasis;
 
 /** Involute rack: the straight-flank limit of a spur gear's tooth profile (infinite pitch
  * radius), for meshing with a `SpurGear` of the same module and pressure angle.
@@ -41,7 +42,7 @@ class Rack extends MachineComponent {
       null,
       pinion.backlash + (rack == null ? 0 : rack.backlash));
     result.setBasis("efficiency", ValueBasis.Assumed, "rack efficiency");
-    result.setBasis("stiffness", machinekit.transmission.ValueBasis.Assumed, "rigid");
+    result.setBasis("stiffness", materialkit.ValueBasis.Assumed, "rigid");
     return result;
   }
 

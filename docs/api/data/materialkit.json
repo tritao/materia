@@ -458,6 +458,39 @@
        "signature": ":Float"
       }
      ]
+    },
+    {
+     "name": "ValueBasis",
+     "kind": "enum",
+     "file": "core/materialkit/src/materialkit/ValueBasis.hx",
+     "doc": "Where an engineering value comes from; the IDs are part of the wire schema.",
+     "fields": [
+      {
+       "name": "Derived",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Catalog",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Stated",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Assumed",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Measured",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
     }
    ]
   },

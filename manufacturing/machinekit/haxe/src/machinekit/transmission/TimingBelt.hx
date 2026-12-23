@@ -9,6 +9,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.component.Solids;
+import materialkit.ValueBasis;
 
 /**
  * A pulley or idler a belt runs around, in the belt's plane: its pitch-circle centre and radius,

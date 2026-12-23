@@ -1,5 +1,6 @@
 package machinekit.transmission;
 
+import materialkit.ValueBasis;
 import machinekit.transmission.TimingBelt;
 import machinekit.assembly.Transmission;
 import machinekit.assembly.Sense.SenseTools;

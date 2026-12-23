@@ -11,7 +11,6 @@ class RouterRackMountChecks {
   public static function run(mode:String = "contracts", bed:Float = 2600.0):Void {
     switch mode {
       case "contracts":
-        AssemblyLargePartsTests.main();
         AxisBuilderChecks.run();
         AssemblyIntegrityTests.run();
         RealRackMountTests.main();

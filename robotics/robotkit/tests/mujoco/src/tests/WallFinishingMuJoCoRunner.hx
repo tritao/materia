@@ -1,5 +1,9 @@
 package tests;
 
+import robotkit.scenarios.HydraulicRuntimeTests;
+import robotkit.scenarios.PassiveJointRuntimeTests;
+import robotkit.scenarios.SimulationPoseResetTests;
+import robotkit.scenarios.WallFinishingScenarioTests;
 import std.test.Shards;
 
 /**
@@ -17,7 +21,7 @@ class WallFinishingMuJoCoRunner {
         var strokeAssertions = HydraulicRuntimeTests.run(1);
         var pressureAssertions = HydraulicRuntimeTests.pressureLoss(1);
         println('Hydraulic MuJoCo runtime tests passed (${strokeAssertions + pressureAssertions} assertions)');
-        RobotWorldTests.testPneumaticLoadChecksMuJoCo();
+        PneumaticLoadCheckTests.run();
         println("Pneumatic load-check MuJoCo test passed");
         WallFinishingScenarioTests.runMuJoCo();
       }

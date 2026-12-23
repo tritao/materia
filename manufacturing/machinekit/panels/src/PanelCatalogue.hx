@@ -1,4 +1,4 @@
-package machinekit.enclosure;
+package machinekit.panels;
 
 /** Initial planning constructions. Thicknesses/densities are assumed; qualification is unfilled. */
 class PanelCatalogue {

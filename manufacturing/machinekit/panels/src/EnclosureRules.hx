@@ -1,4 +1,4 @@
-package machinekit.enclosure;
+package machinekit.panels;
 
 enum EnclosureZone {
   WetChip;
@@ -86,7 +86,7 @@ class EnclosureRules {
         if (layer.materialId == "polycarbonate") polycarbonate = true;
       }
       // Only a sourced heat limit is acceptance evidence. An assumed value remains planning data.
-      if (q.heatLimitC == null || q.heatLimitC.basis == machinekit.transmission.ValueBasis.Assumed) issue(use.panelId,
+      if (q.heatLimitC == null || q.heatLimitC.basis == materialkit.ValueBasis.Assumed) issue(use.panelId,
         "all",
         "heat-qualification",
         "Supply a sourced construction heat limit");

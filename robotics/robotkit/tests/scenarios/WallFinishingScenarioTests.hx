@@ -1,4 +1,4 @@
-package tests;
+package robotkit.scenarios;
 
 import RobotKitRuntime;
 import motionkit.planner.SimplePathTiming;

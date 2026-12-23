@@ -3,7 +3,7 @@ package machinekit.gantry;
 import machinekit.motion.LeadScrewThread;
 import machinekit.motion.LeadScrewThread.LeadScrewThreadFamily;
 import machinekit.transmission.TimingBeltProfile;
-import machinekit.transmission.ValueBasis;
+import materialkit.ValueBasis;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
 
 /** Mechanical drive choice: ratios are derived from these physical parts. */

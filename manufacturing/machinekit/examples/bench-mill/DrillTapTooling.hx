@@ -4,7 +4,7 @@ import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.parametric.recording.Outline;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
-import machinekit.transmission.ValueBasis;
+import materialkit.ValueBasis;
 import toolpathkit.tool.CutterProfile;
 import toolpathkit.tool.CutterSegment;
 import toolpathkit.tool.CutterZone;

@@ -96,7 +96,7 @@ same assembly drives simulation, plan checks and the bill of materials.
 |---|---|
 | Real drive joints and couplings | `MachineAssembly.addTransmission`, `addMotor`; `machinekit.assembly.Transmission` |
 | Couplings a transmission owns are read-only | `MachineAssembly.addCoupling` refuses them; edit the parts or `setTransmissionOverrides` |
-| Value provenance | `machinekit.transmission.ValueBasis` (`Derived`, `Catalog`, `Stated`, `Assumed`, `Measured`), `TransmissionRelation.basis`, `EngineeringMetadata` |
+| Value provenance | `materialkit.ValueBasis` (`Derived`, `Catalog`, `Stated`, `Assumed`, `Measured`), `TransmissionRelation.basis`, `EngineeringMetadata` |
 | Assumptions made visible | `TransmissionRelation.assumptions()`, `AssumedCatalogComponent` |
 | Measured values | `MachineAssembly.calibrateBelts`, `clearBeltCalibration` |
 | Joint kinds | `KinematicJoint.driven`, `passive`; `MachineAssembly.setPassive`; `AssemblyJointRole.Closure` |

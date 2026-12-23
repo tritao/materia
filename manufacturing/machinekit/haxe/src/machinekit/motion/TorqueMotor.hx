@@ -67,8 +67,8 @@ class TorqueMotor extends MachineComponent implements machinekit.motion.MotorDri
       "backEmfConstant", "phaseResistance"]) if (parameterNumber(k) <= 0) throw "motor rating must be positive";
   }
   override public function componentType():Null<ComponentType> return recipeType();
-  public var ratingsBasis(get, never):machinekit.transmission.ValueBasis;
-  function get_ratingsBasis():machinekit.transmission.ValueBasis {
+  public var ratingsBasis(get, never):materialkit.ValueBasis;
+  function get_ratingsBasis():materialkit.ValueBasis {
     var metadata = EngineeringMetadata.of(this);
     if (metadata == null) throw "Motor engineering metadata missing";
     return metadata.ratingsBasis;

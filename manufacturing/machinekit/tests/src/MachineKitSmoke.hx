@@ -220,14 +220,6 @@ class MachineKitSmoke {
       run: () -> MobileWelderChecks.run(false),
       weight: 1.0
     }, {
-      name: "FlexsplineHobberChecks",
-      run: () -> FlexsplineHobberChecks.run(),
-      weight: 0.1
-    }, {
-      name: "HobberPartTests",
-      run: () -> HobberPartTests.run(),
-      weight: 0.1
-    }, {
       name: "MillPartTests",
       run: () -> MillPartTests.run(),
       weight: 1.0
