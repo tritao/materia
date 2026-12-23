@@ -1846,6 +1846,68 @@
        "final": true
       }
      ]
+    },
+    {
+     "name": "SheetBlank",
+     "kind": "class",
+     "file": "manufacturing/camkit/haxe/camkit/SheetBlank.hx",
+     "doc": "Rectangular stock requirement derived from the exact flat pattern and explicit production context.",
+     "fields": [
+      {
+       "name": "requirement",
+       "kind": "method",
+       "signature": "(flat:FlatPattern, order:SheetBlankOrder):SheetPartRequirement",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SheetBlankOrder",
+     "kind": "typedef",
+     "file": "manufacturing/camkit/haxe/camkit/SheetBlank.hx",
+     "fields": [
+      {
+       "name": "heightTolerance",
+       "kind": "var",
+       "signature": ":SheetTolerance"
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "partId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "partRevision",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "quantity",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "revision",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "thicknessTolerance",
+       "kind": "var",
+       "signature": ":SheetTolerance"
+      },
+      {
+       "name": "widthTolerance",
+       "kind": "var",
+       "signature": ":SheetTolerance"
+      }
+     ],
+     "doc": "Caller-owned part/order identities and tolerances; geometry never invents production identity."
     }
    ]
   },

@@ -802,12 +802,13 @@ setbacks; these define new fixtures, with no existing baseline-number changes.
   - a bend ending inside an outline without relief;
   - inner radius below the material minimum;
   - bend line within 15° of the grain direction, when the material has grain.
-- `SheetBlank.requirement(flat, order)` → `manufacturingkit` `SheetPartRequirement`.
+- `camkit.SheetBlank.requirement(flat, order)` → `manufacturingkit` `SheetPartRequirement`.
   Material and thickness come only from the flat snapshot; typed `SheetBlankOrder` supplies
   caller-owned requirement/part identities, revisions, quantity and explicit dimensional tolerances.
   This completes the original signature, which omitted the production context required by the DTO.
-  Grain-aligned export permits rotation 0; ungrained stock permits 0/90 degrees. The pure DTO
-  dependency from CadKit to ManufacturingKit is acyclic and introduces no inventory state.
+  Grain-aligned export permits rotation 0; ungrained stock permits 0/90 degrees. The
+  adapter lives in CamKit, which already depends on both kits, so CadKit does not depend on
+  ManufacturingKit.
 - Tests: DXF parses back (write a minimal reader in the test) to the same loops and bend lines;
   P5 flat pattern matches a hand-computed outline; each check fires on a crafted bad sheet and
   stays silent on P1–P5.

@@ -65,7 +65,7 @@ set(BUILD_TESTING OFF CACHE BOOL "" FORCE)
 set(MK_BUILD_SHARED OFF CACHE BOOL "" FORCE)
 add_subdirectory("${MATERIA_SOURCE_ROOT}/robotics/motionkit/native" motionkit)
 set(KK_BUILD_SHARED OFF CACHE BOOL "" FORCE)
-add_subdirectory("${MATERIA_SOURCE_ROOT}/robotics/kinematicskit/native" kinematicskit)
+add_subdirectory("${MATERIA_SOURCE_ROOT}/core/kinematicskit/native" kinematicskit)
 
 # AnimKit (ozz-animation, glTF import) and StockKit (stock removal). StockKit's worker pool runs every job on the
 # calling thread in a build without threads.

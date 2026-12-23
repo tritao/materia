@@ -125,7 +125,7 @@ Product names and a trademark policy are not decided yet.
 Sources: docs/OPEN_CORE.md; LICENSE, NOTICE, CONTRIBUTING.md; haxeon/LICENSE;
 haxeon/vendor/nativekit/LICENSE (Apache-2.0, nativekit 2489d27f);
 core/cadkit/third_party/occt/README.md and OCCT_LGPL_EXCEPTION.txt; core/cadkit/README.md
-(OCCT V8_0_1); robotics/motionkit/native/THIRD_PARTY.md; robotics/kinematicskit/native/THIRD_PARTY.md;
+(OCCT V8_0_1); robotics/motionkit/native/THIRD_PARTY.md; core/kinematicskit/native/THIRD_PARTY.md;
 core/collisionkit/native/THIRD_PARTY.md; robotics/visionkit/native/THIRD_PARTY.md;
 haxeon/packages/animation/native/THIRD_PARTY.md; sim/simkit/vendor/mujoco/LICENSE;
 robotics/robotkit/vendor/mcap/LICENSE, robotics/robotkit/vendor/lz4/LICENSE and robotics/robotkit/CMakeLists.txt;

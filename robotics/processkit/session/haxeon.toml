@@ -1,6 +1,6 @@
 version = 1
 sourceRoots = ["haxe"]
-scopeSourceRoots = false
+rootPackage = "processkit.session"
 target = "host"
 nullSafety = "strict"
 [package]

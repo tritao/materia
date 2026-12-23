@@ -28,7 +28,7 @@ jobs:
       # packages build from.
       - run: |
           git submodule update --init --depth 1 core/collisionkit/native/vendor/coal core/collisionkit/native/vendor/v-hacd \
-            robotics/kinematicskit/native/vendor/proxsuite robotics/motionkit/native/vendor/eaik
+            core/kinematicskit/native/vendor/proxsuite robotics/motionkit/native/vendor/eaik
           git -C robotics/motionkit/native/vendor/eaik submodule update --init --depth 1 CPP/external/ik-geo
         working-directory: .
       # Fails when docs/api/data no longer matches the kits' public API. Regenerate it in the same change with

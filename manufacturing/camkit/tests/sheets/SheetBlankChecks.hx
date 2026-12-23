@@ -1,16 +1,16 @@
 import cadkit.sheetmetal.FlatPattern;
-import cadkit.sheetmetal.SheetBlank;
-import cadkit.sheetmetal.SheetBlank.SheetBlankOrder;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
 import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.SheetTolerance;
 import cadkit.sheetmetal.WallOutline;
+import camkit.SheetBlank;
+import camkit.SheetBlank.SheetBlankOrder;
 import materia.sheet.SheetProjectCodec;
 
 /** Derived blanks enter ManufacturingKit's actual saved requirement format with authored identity and tolerances. */
-class SheetBlankSmoke {
+class SheetBlankChecks {
   static var checks:Int = 0;
   static function check(value:Bool, label:String):Void {
     checks++;
@@ -127,8 +127,5 @@ class SheetBlankSmoke {
     }
     check(refused, "invalid nominal size has a distinct diagnosis from invalid tolerance");
     return checks;
-  }
-  static function main():Void {
-    trace("Sheet blank smoke passed (" + run() + " assertions)");
   }
 }

@@ -19061,68 +19061,6 @@
      "doc": "Typed document payloads; JSON validation ends here before constructing sheet features."
     },
     {
-     "name": "SheetBlank",
-     "kind": "class",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetBlank.hx",
-     "doc": "Rectangular stock requirement derived from the exact flat pattern and explicit production context.",
-     "fields": [
-      {
-       "name": "requirement",
-       "kind": "method",
-       "signature": "(flat:FlatPattern, order:SheetBlankOrder):SheetPartRequirement",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "SheetBlankOrder",
-     "kind": "typedef",
-     "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetBlank.hx",
-     "fields": [
-      {
-       "name": "heightTolerance",
-       "kind": "var",
-       "signature": ":SheetTolerance"
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "partId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "partRevision",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "quantity",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "revision",
-       "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "thicknessTolerance",
-       "kind": "var",
-       "signature": ":SheetTolerance"
-      },
-      {
-       "name": "widthTolerance",
-       "kind": "var",
-       "signature": ":SheetTolerance"
-      }
-     ],
-     "doc": "Caller-owned part/order identities and tolerances; geometry never invents production identity."
-    },
-    {
      "name": "SheetBounds",
      "kind": "class",
      "file": "core/cadkit/haxe/src/cadkit/sheetmetal/SheetBounds.hx",

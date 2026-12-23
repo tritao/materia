@@ -99,7 +99,7 @@ CamKit turns them into programs.
 | Sheet requirements, stock, plans, validation | `materia.sheet`: `SheetPartRequirement`, `SheetStockSpec`, `SheetCutPlan`, `SheetPlanValidator`, `SheetPlanValidation` |
 | Sheet inventory and cut records | `materia.sheet`: `SheetInventory`, `StockPiece`, `SheetCutExecution`, `SheetBlankOutput`, `SheetProjectCodec` (`.sheet.json`) |
 | Sheet exports | `SheetPlanExporter.csv` / `.svg` (refuse an invalid plan) |
-| Sheet-metal blanks | `cadkit.sheetmetal.SheetBlank.requirement` (flat pattern to `SheetPartRequirement`) |
+| Sheet-metal blanks | `camkit.SheetBlank.requirement` (flat pattern to `SheetPartRequirement`) |
 | Casting inputs and fingerprints | `materia.tooling`: `CastingToolingInput`, `CastingSetup`, `ToolingRecipe`, `ToolingDocument`, `ToolingCodec` |
 | Panels and joints | `materia.tooling.panel`: `PanelPlan`, `PanelOperation`, `PanelContours`, `PanelJoints`, `PanelCoupon` |
 | Mold planning | `materia.tooling.casting`: `CastingMoldPlanner` (including single-pocket construction), `CastingMoldPlan` |

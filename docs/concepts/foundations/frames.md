@@ -166,7 +166,7 @@ units (the assembly's length unit vs. metres) and in which kit owns them.
   `WorkSurface.frame_T_surface` and `ToolpathPoint.work_T_tcp` use the
   underscored form; `Tool.flangeTTcp` (`robotics/robotkit/core/haxe/robotkit/tool/Tool.hx:15`)
   and `KinematicModel.jointParentTJoint` / `jointJointTChild`
-  (`robotics/kinematicskit/haxe/kinematicskit/KinematicModel.hx:30`) use camel case.
+  (`core/kinematicskit/haxe/kinematicskit/KinematicModel.hx:30`) use camel case.
 - **Many pose types despite "one 3D pose type".** `robotics/robotkit/CONSTRUCTION_ROADMAP.md:67`
   asks for `Transform3` only, but `motionkit.kinematics.Pose3`,
   `visionkit.Pose3` and `robotkit.mobile.Pose3` also exist, alongside

@@ -135,7 +135,7 @@ walks into and is never pushed back.
 | Sheet graph, states, evaluation | `cadkit.sheetmetal`: `Sheet`, `Wall`, `Bend`, `Rip`, `SheetState`, `SheetEvaluation` |
 | Bend rules and process | `BendRule` (`KFactor`, `Process`), `KFactorTable`; `cadkit.sheetmetal.process`: `AirBending`, `CalibrationTable` |
 | Sheet features in a document | `SheetFeature` and subclasses: `SheetBaseFeature`, `SheetEdgeFlangeFeature`, `SheetHemFeature`, `SheetCutFeature`, `SheetRipFeature`, `SheetCornerFeature` |
-| Solid, flat pattern, checks, blank | `SheetSolid`, `FlatPattern`, `SheetChecks`, `SheetBlank`; drawings in `cadkit.drawing` (`Drawing2D`, `Dxf`, `Svg`) |
+| Solid, flat pattern, checks, blank | `SheetSolid`, `FlatPattern`, `SheetChecks`; `camkit.SheetBlank`; drawings in `cadkit.drawing` (`Drawing2D`, `Dxf`, `Svg`) |
 | Press brake and bend planning | `machinekit.pressbrake`, `machinekit.pressbrake.planning` |
 | Gear teeth, hobs, inspection | `gearkit`: `GearSpec`, `ToothProfile`, `ConjugateRack`, `HobDesign`, `GearMeasurement`, `Iso1328` |
 | Transmission gears as parts | `machinekit.transmission`: `SpurGear`, `HelicalPinion` |

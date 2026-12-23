@@ -480,7 +480,7 @@ class NativeKinematicsTests {
       "mink_oracle.py",
       "tests/mink_oracle.py",
       "native/tests/mink_oracle.py",
-      "robotics/kinematicskit/native/tests/mink_oracle.py"
+      "core/kinematicskit/native/tests/mink_oracle.py"
     ]) if (std.fs.Files.metadata(candidate).isOk()) candidate][0];
     if (script == null) throw "mink oracle script not found from the working directory";
     var dir = ({var _p = std.fs.Path.of(script).parent();

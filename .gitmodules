@@ -13,7 +13,7 @@
 	url = https://github.com/tritao/toppra.git
 	branch = materia
 [submodule "kinematicskit/native/vendor/proxsuite"]
-	path = robotics/kinematicskit/native/vendor/proxsuite
+	path = core/kinematicskit/native/vendor/proxsuite
 	url = https://github.com/Simple-Robotics/proxsuite.git
 [submodule "kinematicskit/native/vendor/coal"]
 	path = core/collisionkit/native/vendor/coal
