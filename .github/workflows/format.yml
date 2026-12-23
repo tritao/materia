@@ -55,15 +55,15 @@ jobs:
             | xargs -0 haxeon/scripts/haxeon lint --only no-null-safety-off,nan-comparison,duplicate-branch,redundant-boolean --no-server
       # Guards against `.unwrap()` inside `try`/`catch`, uncommented empty `catch` blocks, and boilerplate Result propagation switches across non-app kits.
       - run: |
-          git ls-files -z '*.hx' ':!exosuit/*' ':!app/*' ':!manufacturing/stockkit/*' ':!foam-cutter/*' ':!haxeon/*' \
+          git ls-files -z '*.hx' ':!exosuit/*' ':!app/*' ':!foam-cutter/*' ':!haxeon/*' \
             | xargs -0 haxeon/scripts/haxeon lint --only unwrap-in-try,silent-catch,result-try --no-server
       # Guards against `public function dispose():Void` without `implements std.Disposable` across non-app kits.
       - run: |
-          git ls-files -z '*.hx' ':!exosuit/*' ':!app/*' ':!manufacturing/stockkit/*' ':!foam-cutter/*' ':!haxeon/*' \
+          git ls-files -z '*.hx' ':!exosuit/*' ':!app/*' ':!foam-cutter/*' ':!haxeon/*' \
             | xargs -0 haxeon/scripts/haxeon lint --only disposable-interface --no-server
       # Guards against shadowed local bindings across non-app kits; CellRegistration.hx is provenance-hashed.
       - run: |
-          git ls-files -z '*.hx' ':!exosuit/*' ':!app/*' ':!manufacturing/stockkit/*' ':!foam-cutter/*' ':!haxeon/*' \
+          git ls-files -z '*.hx' ':!exosuit/*' ':!app/*' ':!foam-cutter/*' ':!haxeon/*' \
             ':!manufacturing/machinekit/examples/reference-arms/CellRegistration.hx' \
             | xargs -0 haxeon/scripts/haxeon lint --only shadowed-local --no-server
       # Guards against a Mutex acquired and never released in the same function. Only a file that calls `.acquire()` can break
