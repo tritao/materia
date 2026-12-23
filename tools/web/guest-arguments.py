@@ -11,11 +11,15 @@ projection maps of its interface.
 --omit=PACKAGE leaves a package out of the guest: its sources, its interfaces and its own
 dependencies (unless something else reaches them). It is for native packages the browser build
 cannot provide yet; the application must keep their uses behind `#if !wasm`.
+
+--generated=DIR is where the modules of the packages' `[[generate]]` entries are written, with the
+generator `haxeon build` runs.
 """
 
 import json
 import os
 import re
+import subprocess
 import sys
 import tomllib
 
@@ -29,33 +33,51 @@ def load_manifest(directory: str) -> dict:
         return json.load(handle)
 
 
-def own_paths(roots: list[str], files: list[str]) -> list[str]:
-    """The dot paths that reach only these roots' modules: each top-level module, and for each top-level directory
-    the longest package all its modules share."""
+def own_paths(files: list[str]) -> list[str]:
+    """The dot paths that reach only these files' modules, as `haxeon build` finds them: each file that declares no
+    package as a module, and for each top-level package the longest package all its files share. The declarations
+    decide, not the package's name, which may be no dot path."""
     identifier = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
     entries: set[str] = set()
     groups: dict[str, list[list[str]]] = {}
     for file in files:
-        root = max((root for root in roots if file.startswith(root.rstrip("/") + "/")), key=len)
-        parts = os.path.relpath(file, root).split(os.sep)
-        if len(parts) == 1:
-            module = parts[0][:-len(".hx")]
+        with open(file, encoding="utf-8") as handle:
+            declared = re.search(r"^\s*package\s+([\w.]+)\s*;", handle.read(), re.MULTILINE)
+        if declared is None:
+            module = os.path.basename(file)[:-len(".hx")]
             if identifier.match(module):
                 entries.add(module)
-        elif all(identifier.match(part) for part in parts[:-1]):
-            groups.setdefault(parts[0], []).append(parts[:-1])
+        else:
+            parts = declared.group(1).split(".")
+            groups.setdefault(parts[0], []).append(parts)
     for group in groups.values():
-        prefix = os.path.commonprefix(group)
-        entries.add(".".join(prefix))
+        entries.add(".".join(os.path.commonprefix(group)))
     return sorted(entries)
+
+
+def generate(directory: str, package: str, entry: dict, output: str) -> tuple[str, str]:
+    """Runs one `[[generate]]` entry of the package in `directory`; its source root and module."""
+    haxeon = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "haxeon", "scripts", "haxeon")
+    base = os.path.join(output, package, entry["name"])
+    root = os.path.join(base, "src")
+    module = os.path.join(root, *entry["package"].split("."), entry["name"] + ".hx")
+    os.makedirs(os.path.dirname(module), exist_ok=True)
+    command = [haxeon, "__generate", entry["kind"], os.path.join(directory, entry["input"]), entry["package"],
+               entry["name"], module, os.path.join(base, "generated.sources")]
+    if "prefix" in entry:
+        command.append(entry["prefix"])
+    command.extend(f"--unit-type={kind}={type}" for kind, type in sorted(entry.get("unitTypes", {}).items()))
+    subprocess.run(command, check=True, stdout=sys.stderr)
+    return root, module
 
 
 def main() -> int:
     options = [argument for argument in sys.argv[1:] if argument.startswith("--")]
     positional = [argument for argument in sys.argv[1:] if not argument.startswith("--")]
     omitted = {option[len("--omit="):] for option in options if option.startswith("--omit=")}
-    if len(positional) != 1 or len(omitted) != len(options):
-        print("usage: guest-arguments.py APP_MANIFEST [--omit=PACKAGE ...]", file=sys.stderr)
+    generated = [option[len("--generated="):] for option in options if option.startswith("--generated=")]
+    if len(positional) != 1 or len(generated) != 1 or len(omitted) + 1 != len(options):
+        print("usage: guest-arguments.py APP_MANIFEST --generated=DIR [--omit=PACKAGE ...]", file=sys.stderr)
         return 2
     manifest_path = os.path.abspath(positional[0])
     unused_omissions = set(omitted)
@@ -100,10 +122,13 @@ def main() -> int:
         # compiler's default, needs none) and escaping closure parameters unless it borrows them.
         mode = manifest.get("nullSafety", "strict")
         if mode != "strict":
-            paths = [root_package] if root_package else ([name] if scoped else own_paths(roots, below))
-            arguments.extend(f"--null-safety={mode}:{path}" for path in paths)
+            arguments.extend(f"--null-safety={mode}:{path}" for path in own_paths(below))
         if manifest.get("closureParameters", "escaping") == "escaping":
             arguments.extend("--escaping-closures=" + root for root in roots)
+        for entry in manifest.get("generate", []):
+            root, module = generate(directory, name, entry, os.path.abspath(generated[0]))
+            arguments.extend(["--root=" + root, "--dependency-root=" + root])
+            sources.append(module)
         ffi = manifest.get("ffi", {})
         skipped: set[str] = set()
         for entry in ffi.get("interfaces", []):

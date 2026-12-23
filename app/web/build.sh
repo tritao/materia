@@ -71,7 +71,7 @@ JSON
 compiler=$("$haxeon_dir/scripts/haxeon" dev tool-path compiler.driver.CompilerMain)
 # The pendant's firmware core is Rust with no wasm32 build yet; Main registers its drivers only off wasm.
 python3 "$materia_dir/tools/web/guest-arguments.py" "$app_dir/haxeon.toml" \
-	--omit=machinekit-pendant-native > "$build_dir/guest-arguments.txt"
+	--generated="$build_dir/generated" --omit=machinekit-pendant-native > "$build_dir/guest-arguments.txt"
 guest_arguments=()
 while IFS= read -r argument; do
   [[ "$argument" == "$app_dir/src/PreparationWorkerMain.hx" ]] || guest_arguments+=("$argument")
@@ -115,12 +115,12 @@ node - "$guest" "$exports" <<'NODE'
 const fs = require("fs");
 const [guestPath, exportsPath] = process.argv.slice(2);
 const linked = new Set(["nativekit", "nativekit_gpu", "nativekit_canvas", "nativekit_ui", "nativekit_scene", "nativekit_scene_render",
-  "nativekit_sim_core", "nativekit_sim_mujoco", "robotkit_runtime", "animkit_core", "stockkit_core", "motionkit_core", "trajectory_core", "kinematicskit_core",
+  "nativekit_sim_core", "nativekit_sim_mujoco", "nativekit_sensor_sim", "robotkit_runtime", "animkit_core", "stockkit_core", "motionkit_core", "trajectory_core", "kinematicskit_core",
   "collisionkit_core"]);
 // CadKit links only with a browser build of OCCT (MATERIA_WEB_OCCT_DIR); otherwise it stays unavailable.
 if (process.env.MATERIA_WEB_OCCT_DIR) linked.add("cadkit-core");
 const module = new WebAssembly.Module(fs.readFileSync(guestPath));
-// haxeon-host.js allocates with malloc/free to hand the guest a host error message (haxeon.wasm.HostError).
+// haxeon-host.js allocates with malloc/free to hand the guest a host error message (runtime.wasm.HostError).
 // haxeon-host.js reads the memory contract through the SDK host's haxeon_memory_contract_* exports.
 const names = new Set(["_main", "_malloc", "_free", "_nk_last_error", "_nkgpu_last_error", "_haxeon_memory_contract_status",
   "_haxeon_memory_contract_version", "_haxeon_memory_contract_page_size",
@@ -161,8 +161,8 @@ mkdir -p "$site_dir/host"
 cp "$build_dir/host/host/host.js" "$build_dir/host/host/host.wasm" "$site_dir/host/"
 cp "$guest" "$guest.build-id" "$site_dir/"
 cp "$worker_guest" "$worker_guest.build-id" "$app_dir/web/preparation-worker.js" "$site_dir/"
-cp "$app_dir/web/index.html" "$app_dir/web/materia.js" "$app_dir/web/examples.js" "$haxeon_dir/stdlib/haxeon/wasm/haxeon-host.js" "$site_dir/"
-fonts="$materia_dir/haxeon/packages/ui/native/vendor/skribidi/example/data"
+cp "$app_dir/web/index.html" "$app_dir/web/materia.js" "$app_dir/web/examples.js" "$haxeon_dir/stdlib/runtime/wasm/haxeon-host.js" "$site_dir/"
+fonts="$materia_dir/haxeon/vendor/nativekit/modules/canvas/vendor/skribidi/example/data"
 cp "$fonts/IBMPlexSans-Regular.ttf" "$fonts/NotoEmoji-Regular.ttf" "$site_dir/assets/"
 echo "Built $site_dir"
 echo "Serve it with: python3 -m http.server --directory \"$site_dir\" 8080"

@@ -91,7 +91,8 @@ and startup (under half a second to the first frame) were about the same.
 
 1. Compiles the guest with arguments derived from `app/haxeon.toml`
    (`tools/web/guest-arguments.py`). `haxeon build` cannot target wasm32 yet,
-   because native providers only build for the host and Android. The guest
+   because native providers only build for the host and Android. The script
+   also runs the packages' `[[generate]]` entries, as `haxeon build` does. The guest
    loads the kits' committed interfaces, the same files as desktop: each is
    generated with `@target("portable")` (every kit's `update-haxeon-hxi.sh`
    audits the desktop and wasm32 targets), so it describes the host's C ABI for
@@ -150,15 +151,16 @@ Materia" links use this. An unknown id is logged and ignored. Check it with
 The editor shell, docking, inspector, console, 3D viewport, primitive editing,
 published examples and standalone prebuilt projects work. Files are mirrored to
 OPFS when the browser supports it. The native host includes AnimKit and StockKit;
-CadKit requires OCCT (see [CadKit and OCCT](#cadkit-and-occt)). Unavailable native
-imports throw `haxeon.wasm.HostError`; `window.materia.unavailable` lists them.
+CadKit requires OCCT (see [CadKit and OCCT](#cadkit-and-occt)). VisionKit is not linked,
+as the host has no OpenCV: marker detection and printed marker textures need the desktop
+editor. Unavailable native imports throw `runtime.wasm.HostError`; `window.materia.unavailable` lists them.
 
 Simulation steps and workspace saves run on the UI thread. RobotKit's self-driven
 runtimes and recordings, and its serial and simulated-board devices, are not built.
 
 Robot missions link MotionKit, KinematicsKit and TrajectoryKit into the browser
 host, using the host's exception model. The browser import check rejects missing
-native functions except the optional CadKit backend, so scene-only smoke tests
+native functions except those of CadKit and VisionKit, so scene-only smoke tests
 cannot conceal an unlinked planning kernel. Run `./app/web/test.sh --missions` to
 open the Six-axis robot arm, exercise pause/resume and complete a pick/place cycle.
 Published binary artifacts bypass source-only project UI extension discovery.

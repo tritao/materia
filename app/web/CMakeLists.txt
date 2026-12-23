@@ -80,8 +80,12 @@ add_subdirectory("${MATERIA_SOURCE_ROOT}/stockkit/native" stockkit)
 set(CK_BUILD_SHARED OFF CACHE BOOL "" FORCE)
 add_subdirectory("${MATERIA_SOURCE_ROOT}/collisionkit/native" collisionkit)
 
+# SensorKit's simulated cameras, which see the simulation's bodies.
+add_subdirectory("${MATERIA_SOURCE_ROOT}/sensorkit/sensor_core" sensor_core)
+add_subdirectory("${MATERIA_SOURCE_ROOT}/sensorkit/sensor_sim" sensor_sim)
+
 # CadKit, when given an Emscripten install of the pinned OCCT source (static, built with -fwasm-exceptions like
-# everything here). Without one CadKit stays unavailable and the guest's calls throw haxeon.wasm.HostError.
+# everything here). Without one CadKit stays unavailable and the guest's calls throw runtime.wasm.HostError.
 set(MATERIA_WEB_OCCT_DIR "" CACHE PATH "Prefix of an Emscripten install of CadKit's pinned OCCT")
 if(MATERIA_WEB_OCCT_DIR)
     # Emscripten confines find_package to its sysroot, so name the package directory itself.
@@ -98,16 +102,16 @@ endif()
 include("${MATERIA_SOURCE_ROOT}/haxeon/cmake/sdk/HaxeonWebHost.cmake")
 set(materia_web_libraries
     NativeKit::nativekit NativeKit::gpu NativeKit::canvas NativeKit::ui NativeKit::scene NativeKit::scene_render
-    NativeKit::sim_core NativeKit::sim_mujoco RobotKit::runtime motionkit_core kinematicskit_core animkit_core stockkit::core
+    NativeKit::sim_core NativeKit::sim_mujoco NativeKit::sensor_sim RobotKit::runtime motionkit_core kinematicskit_core animkit_core stockkit::core
     collisionkit::core)
 if(MATERIA_WEB_OCCT_DIR)
     list(APPEND materia_web_libraries cadkit::core)
 endif()
 haxeon_add_web_host(materia_web EXPORTS "${MATERIA_WEB_EXPORTS_FILE}" NATIVE_TARGETS ${materia_web_libraries})
 target_link_options(materia_web PRIVATE
-    # The page mirrors the editor's files into Emscripten's filesystem (materia.js) and the guest's native callbacks
-    # go into the function table.
-    "-sEXPORTED_RUNTIME_METHODS=addFunction,removeFunction,FS"
+    # The page puts downloaded native assets into Emscripten's filesystem (materia.js) and the guest's native callbacks
+    # go into the function table. The FS object itself is no use to the page: a release link renames its methods.
+    "-sEXPORTED_RUNTIME_METHODS=addFunction,removeFunction,FS_createPath,FS_createDataFile,FS_unlink"
     "-fwasm-exceptions"
     # Emscripten defaults to 64 KiB; 1 MiB matches the smallest desktop main thread (Windows). The cookie check
     # turns an overflow into an abort instead of silent corruption of static data.

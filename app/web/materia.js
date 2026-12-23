@@ -6,7 +6,7 @@
 
 const canvas = document.getElementById("canvas");
 const statusLine = document.getElementById("status");
-const report = window.materia = {state: "loading", frames: 0, error: null, unavailable: [], restoredFiles: 0,
+const report = window.materia = {state: "loading", frames: 0, error: null, unavailable: [], restoredFiles: 0, nativeAssets: {},
   // The host heap in bytes (NativeKit's allocator): {arena, inUse, peak, largestFree, freeBlocks}.
   memory: () => {
     const statistic = Module._nk_wasm_host_allocator_statistic;
@@ -40,6 +40,11 @@ function nativeError() {
 // The guest's app loop (haxeon.platform.app.BrowserHost): Starting, Presented once a frame is on screen, Stopped.
 const APP_PRESENTED = 1, APP_STOPPED = 2;
 
+// What `error` says: the text of an exception the editor threw, else a JavaScript error's own.
+function errorText(error) {
+  return HaxeonWasmHost.uncaughtText(guest, error) ?? (error.stack || error.message);
+}
+
 function frame() {
   try {
     const status = guest["haxeon.platform.app.BrowserHost.tick"]();
@@ -56,7 +61,7 @@ function frame() {
     if (status !== APP_STOPPED) requestAnimationFrame(frame);
     else report.state = "stopped";
   } catch (error) {
-    fail("The editor failed: " + (error.stack || error.message));
+    fail("The editor failed: " + errorText(error));
   }
 }
 
@@ -107,8 +112,12 @@ const files = (() => {
   };
   const installAsset = (path, data) => {
     if (!path.startsWith("/animkit/assets/")) return;
-    Module.FS.mkdirTree(path.slice(0, path.lastIndexOf("/")));
-    Module.FS.writeFile(path, data);
+    const slash = path.lastIndexOf("/"), directory = path.slice(0, slash);
+    // The host may embed the asset, or an earlier download have put it there.
+    try { Module.FS_unlink(path); } catch { /* Not there yet. */ }
+    Module.FS_createPath("/", directory, true, true);
+    Module.FS_createDataFile(directory, path.slice(slash + 1), data, true, true, false);
+    report.nativeAssets[path] = data.length;
   };
   async function load() {
     if (!navigator.storage?.getDirectory) return;
@@ -315,7 +324,7 @@ var Module = {
       fail("The NativeKit host did not export its memory");
       return;
     }
-    startGuest().catch(error => fail("The editor failed to start: " + (error.stack || error.message)));
+    startGuest().catch(error => fail("The editor failed to start: " + errorText(error)));
   },
   print: printGuest,
   printErr: text => console.error(text),
