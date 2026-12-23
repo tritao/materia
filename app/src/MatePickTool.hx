@@ -20,16 +20,49 @@ class MatePickTool {
   final session:ProjectDocumentSession;
   var firstId:Null<String> = null;
   var firstFace:Int = -1;
+  final projection:Null<app.RecipeProject.RecipeProjection>;
+  var cylinder:Null<machinekit.authoring.CoaxialMate.CylinderPick>;
 
   public function new(session:ProjectDocumentSession, kind:AssemblyMateKind) {
     this.session = session;
     this.kind = kind;
-    message = 'Pick the first face for a $kind mate (Esc cancels)';
+    projection = kind == AssemblyMateKind.Coaxial ? session.mechanical?.current : null;
+    message = projection == null
+      ? 'Pick the first face for a $kind mate (Esc cancels)' : "Pick the parent cylinder (Esc cancels)";
   }
 
   /** Offers a clicked face (`sceneId` null or `faceIndex` < 0 for a click on nothing usable). */
   public function pick(sceneId:Null<String>, faceIndex:Int):Void {
     if (finished) return;
+    if (projection != null) {
+      final project = session.mechanical;
+      if (project == null || project.current != projection || !session.canSaveAssembly()) {
+        message = "Assembly changed. Restart the mate tool.";
+        return;
+      }
+      try {
+        if (sceneId == null) throw new Exception("Pick a cylindrical face");
+        final picked = project.current.cylinder(sceneId, faceIndex);
+        final parent = cylinder;
+        if (parent == null) {
+          cylinder = picked;
+          message = "Pick a parallel cylinder on the linked part to move (Esc cancels)";
+          return;
+        }
+        final source = project.current.source;
+        switch project.apply(source, source.constrainCylinders(parent, picked)) {
+          case Err(reason): message = reason;
+          case Ok(_):
+            mateId = project.current.source.coaxialMates().find(m -> m.child == picked.member
+              && m.axis == picked.axis)?.id;
+            session.scene.select(sceneId);
+            session.placementError = null;
+            finished = true;
+            message = "Concentric mate added";
+        }
+      } catch (error:Exception) message = error.message;
+      return;
+    }
     if (sceneId == null || faceIndex < 0 || !sceneId.startsWith("project:")) {
       message = "Pick a face of an assembly part";
       return;

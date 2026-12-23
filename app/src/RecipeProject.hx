@@ -109,6 +109,12 @@ class RecipeProjection {
   }
 
   @:allow(app.RecipeScene, app.FaceAlignment) function shape(id:String):cadkit.Shape return instance(id).shape();
+  public function cylinder(sceneId:String, index:Int):machinekit.authoring.CoaxialMate.CylinderPick {
+    final block = source.document.roots[0].children.find(b -> b.id != null && RecipeScene.objectId(b.id) == sceneId);
+    final id = block?.id ?? throw new Exception("Pick an assembly occurrence");
+    return machinekit.authoring.CoaxialMate.capture(id, shape(id), index);
+  }
+
   public function placementOrigin(id:String):Array<Float> {
     final origin = cad.worldPlacement(instance(id)).location.plane.origin;
     return [origin.x, origin.y, origin.z];

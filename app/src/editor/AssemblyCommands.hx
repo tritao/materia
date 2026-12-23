@@ -36,6 +36,8 @@ import materia.assembly.AssemblyDefinition.AssemblyMateKind;
       if (viewport == null) return;
       viewport.beginMatePick(new MatePickTool(app.session, kind));
 
-    }, null, () -> app.canEditObjects() && app.perspectiveViewport != null && app.session.canMateFaces()));
+    }, null, () -> app.perspectiveViewport != null && !app.documents.blocked()
+      && ((app.canEditObjects() && app.session.canMateFaces())
+      || (kind == AssemblyMateKind.Coaxial && app.session.canSaveAssembly()))));
   }
 }

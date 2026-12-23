@@ -18,9 +18,11 @@ import std.document.Block;
 import std.expression.Evaluator;
 
 /** Translate authored constraints into MachineKit's native assembly graph.
-    A root can have a construction pose. A child is driven by its mate alone. */
+    Linked parts can combine independent constraints on different world axes. */
 class RecipeAssembly {
-  internal var mates:Array<FaceMate> = [];
+  internal final mates:Array<FaceMate> = [];
+  internal final coaxial:Array<CoaxialMate> = [];
+  var drivers:Array<AxisDriver> = [];
   final machine = new MachineAssembly();
   final linked:Array<{id:String, label:String, key:String, text:String, pose:AssemblyFrame}> = [];
 
@@ -94,7 +96,23 @@ class RecipeAssembly {
         throw new RecipeFailure("assembly.driver", id, 'Placement already drives #$child.$axis');
       result.mates.push(new FaceMate(id, parent, child, axis, side == "max" ? 1 : -1, gap));
     }
-    result.mates = FaceMate.ordered(result.mates);
+    for (mate in result.mates) result.drivers.push(mate.driver());
+    for (block in blocks) if (block.kind == "coaxialMate") {
+      final id = block.id ?? throw new Exception("Missing coaxial mate ID");
+      final parent = text(block, "parent"), child = text(block, "child"), axis = text(block, "axis");
+      final owner = source.document.byId(parent);
+      if (owner == null || (owner.kind != "linkedPart" && !source.binding.isMember(owner.kind))
+        || source.document.byId(child)?.kind != "linkedPart" || !["x", "y", "z"].contains(axis))
+        throw new RecipeFailure("assembly.axis", id, "Invalid coaxial mate members or direction");
+      final mate = new CoaxialMate(id, parent, child, axis, text(block, "parentFace"), text(block, "childFace"));
+      result.coaxial.push(mate);
+      for (driver in mate.drivers()) {
+        if (source.placement(child)?.field(driver.axis) != null)
+          throw new RecipeFailure("assembly.driver", id, 'Placement already drives #$child.${driver.axis}');
+        result.drivers.push(driver);
+      }
+    }
+    result.drivers = AxisDriver.ordered(result.drivers);
     final driven = new Map<String, Bool>();
     for (block in blocks) if (block.kind == "fixedMate") {
       final child = member(block, "child");
@@ -151,7 +169,7 @@ class RecipeAssembly {
       final instance = cad.createInstance(part.label, definition, PlacementFrames.fromAssemblyFrame(part.pose));
       instance.setProperty(TypedProperty.text(RecipeDocument.occurrenceProperty, part.id));
     }
-    FaceMate.solve(cad, projection.mates);
+    AxisDriver.solve(cad, projection.drivers);
   }
 
   static function writeMachine(cad:Document, assembly:MachineAssembly):Void {

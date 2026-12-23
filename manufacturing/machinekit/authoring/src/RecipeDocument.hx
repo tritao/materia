@@ -3,6 +3,7 @@ package machinekit.authoring;
 import componentkit.ComponentContract;
 import componentkit.ComponentContract.ParameterState;
 import componentkit.ComponentDiagnostic;
+import machinekit.authoring.CoaxialMate.CylinderPick;
 import machinekit.authoring.FaceMate.FaceMateEdit;
 import machinekit.authoring.RecipeContract.RecipeFamily;
 import machinekit.component.ComponentType;
@@ -15,6 +16,7 @@ import std.document.Document;
 import std.expression.Context;
 import std.expression.Evaluator;
 import std.expression.Value;
+import std.json.Json;
 
 /** Snapshots contain authoring intent. CAD output can be dropped, regenerated or exported independently. */
 class RecipeDocument {
@@ -97,6 +99,50 @@ class RecipeDocument {
       }
     }
     return null;
+  }
+
+  var coaxial:Array<CoaxialMate> = [];
+  public function coaxialMates():Array<CoaxialMate> return coaxial.copy();
+
+  public function constrainCylinders(parent:CylinderPick, child:CylinderPick):Result<RecipeDocument, String> {
+    if (parent.member == child.member || document.byId(parent.member) == null
+      || document.byId(child.member)?.kind != "linkedPart")
+      return Err("Choose a different linked part to move");
+    if (parent.axis != child.axis || !["x", "y", "z"].contains(parent.axis)) return Err("Choose parallel cylinders");
+    var next = document;
+    final placementId = placement(child.member)?.id;
+    for (axis in ["x", "y", "z"]) if (axis != child.axis) {
+      if (placementValue(child.member, axis) == null)
+        return Err('The $axis axis of #${child.member} is already driven');
+      final field = placementId == null ? null : next.byId(placementId)?.field(axis);
+      if (field != null) switch next.removeField(field) {
+        case Ok(doc): next = doc;
+        case Err(problem): return Err(problem.describe(next.source));
+      }
+    }
+    var index = 1;
+    while (next.byId("e" + index) != null) index++;
+    final line =
+      'coaxialMate #e$index {
+  parent = "${parent.member}" child = "${child.member}" axis = "${child.axis}"
+  parentFace = ${Json.print(Text(parent.name))}
+  childFace = ${Json.print(Text(child.name))}
+}';
+    return switch next.restructure([Insert(next.roots[0], line)], ComponentContract.path) {
+      case Ok(doc): validate(binding, doc);
+      case Err(problem): Err(problem.describe(next.source));
+    };
+  }
+
+  public function releaseCoaxial(mate:CoaxialMate, origin:Array<Float>):Result<RecipeDocument, String> {
+    final block = document.byId(mate.id);
+    if (!coaxial.contains(mate) || block == null || origin.length != 3) return Err("Stale coaxial mate");
+    var free = switch document.restructure([Delete(block)], ComponentContract.path) {
+      case Err(problem): return Err(problem.describe(document.source));
+      case Ok(doc): try validate(binding, doc);
+    };
+    for (i => axis in ["x", "y", "z"]) if (axis != mate.axis) free = try free.setPlacement(mate.child, axis, origin[i]);
+    return Ok(free);
   }
 
   var mates:Array<FaceMate> = [];
@@ -194,6 +240,7 @@ class RecipeDocument {
   public function placementValue(id:String, axis:String):Null<Float> {
     if (document.byId(id)?.kind != "linkedPart" || !["x", "y", "z", "yaw"].contains(axis)) return null;
     if (mates.exists(mate -> mate.child == id && mate.axis == axis)) return null;
+    if (axis != "yaw" && coaxial.exists(mate -> mate.child == id && mate.axis != axis)) return null;
     final block = placement(id);
     if (block == null) return 0;
     final field = block.field(axis);
@@ -260,6 +307,7 @@ class RecipeDocument {
         final assembly = RecipeAssembly.build(snapshot, model);
         _ = try assembly.validate(binding.validation, issues);
         snapshot.mates = assembly.mates;
+        snapshot.coaxial = assembly.coaxial;
         snapshot.pendingAssembly = assembly;
       }
     } catch (failure:RecipeFailure) {

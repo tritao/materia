@@ -198,6 +198,12 @@ If an edit fails, the inspector reports the conflict and keeps the previous asse
 
 The parent side is the minimum or maximum outer plane (`min` or `max`) along a world axis. The child supplies the opposite plane. The solver finds these planes again from the current CAD geometry on every rebuild. It rejects missing flat supports, negative gaps, duplicate drivers and cycles along an axis. Omit the driven coordinate from the child's `placement` block. Other axes remain independent. This constrains plane separation only. It does not check lateral overlap or collisions with other components.
 
+### Concentric mates
+
+In the assembly inspector choose **Concentric mate**. Pick the cylindrical wall of the parent hole or shaft, then a parallel cylinder on the linked part to move. Both axes must be parallel to X, Y or Z. The mate aligns the two centre lines. It leaves axial travel free, so a face mate can set the insertion depth. It does not rotate parts or check the fit.
+
+HXD stores both persistent CAD face names in a `coaxialMate` block. A missing or ambiguous face stops regeneration. The same dependency graph handles face and concentric mates, so each coordinate can have only one driver. **Release concentric mate** writes the two solved coordinates back to the placement and preserves any axial mate.
+
 ## Browsing a design project
 
 Choose **Open** and select [examples.project.hxd](../examples.project.hxd), or launch the built editor from the repository root.

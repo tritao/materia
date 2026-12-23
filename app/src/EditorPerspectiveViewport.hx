@@ -845,7 +845,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     final fonts = context.fonts;
     node.onPaint((canvas, bounds) -> {
       paint(canvas, bounds);
-      if (editingEnabled() && offsetOriginal == null && parameters != null)
+      if (matePick == null && editingEnabled() && offsetOriginal == null && parameters != null)
         parameters.paint(canvas, fonts, camera, bounds.width, bounds.height);
     });
     installNavigation(node);
@@ -2804,7 +2804,7 @@ class EditorPerspectiveViewport implements View implements Observable {
         event.stopPropagation();
         return;
       }
-      if (event.button == 0 && editingEnabled() && offsetOriginal == null && parameters != null
+      if (event.button == 0 && matePick == null && editingEnabled() && offsetOriginal == null && parameters != null
         && parameters.begin(camera, viewportWidth, viewportHeight, event.localX, event.localY)) {
         navigationPointer = event.pointerId;
         navigationMode = PARAMETER_DRAG;

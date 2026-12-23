@@ -148,6 +148,15 @@ class RecipeContract {
       if (parts != null) {
         children.push("linkedPart");
         children.push("faceMate");
+        children.push("coaxialMate");
+        rules.push('block "coaxialMate" {
+          labels = 0
+          field "parent" { type = "String" }
+          field "child" { type = "String" }
+          field "axis" { type = "String" }
+          field "parentFace" { type = "String" }
+          field "childFace" { type = "String" }
+        }');
         rules.push('block "faceMate" {
           labels = 0
           field "parent" { type = "String" }

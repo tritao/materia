@@ -55,6 +55,47 @@ class DesignProjectTests {
       "Missing edge snap: " + edge?.kind);
     final centre = pick(right.x, right.y, right.z);
     check(centre != null && centre.kind == "Centre", "Missing centre snap");
+    final atBore = screen(0.05, 0.008, 0.008);
+    final bore = app.PlacementSnap.pick(session.scene, camera, 800, 600, "recipe:c1", atBore.x, atBore.y, true)
+      ?? throw new Exception("Missing cylinder");
+    final tool = new app.MatePickTool(session, materia.assembly.AssemblyDefinition.AssemblyMateKind.Coaxial);
+    tool.pick("recipe:c2", face?.face ?? -1);
+    check(!tool.finished && tool.message.contains("cylindrical"), "Accepted plane as cylinder");
+    tool.pick("recipe:c2", bore.face);
+    tool.pick("recipe:c1", bore.face);
+    check(tool.finished, "Coaxial picks: " + tool.message);
+    final coax = first.current.source;
+    final origin = first.current.placementOrigin("c1");
+    check(coax.coaxialMates().length == 1 && coax.placementValue("c1", "x") == null
+      && coax.placementValue("c1", "y") == null && coax.placementValue("c1", "z") == 0
+      && Math.abs(origin[0] - 50) < 0.00001, "Wrong concentric placement");
+    final free = coax.releaseCoaxial(coax.coaxialMates()[0], origin).unwrap();
+    check(Math.abs((free.placementValue("c1", "x") ?? 0) - 50) < 0.00001 && free.coaxialMates().length == 0,
+      "Release lost pose");
+    switch coax.constrainFace("c1", "c2", "x", 1, 0) {
+      case Ok(_): throw new Exception("Overwrote transverse driver");
+      case Err(_):
+    }
+    final stale = coax.document.source.replace(coax.coaxialMates()[0].parentFace, "missing");
+    final broken = machinekit.authoring.RecipeDocument.loadRegistered(std.document.Document.parse(stale).unwrap(),
+      ["b1" => lug]).unwrap();
+    switch broken.project() {
+      case Ok(cad): cad.close();
+        throw new Exception("Rebound a missing cylinder");
+      case Err(reason): check(reason.contains("Missing or ambiguous cylinder"), "Unexpected cylinder error: " + reason);
+    }
+    final combined = coax.constrainFace("c1", "c2", "z", 1, 2.5).unwrap().setPlacement("c2", "y", 20).unwrap();
+    final resized =
+      machinekit.authoring.RecipeDocument.loadRegistered(std.document.Document.parse(combined.document.source).unwrap(),
+      ["b1" => lug.replace("amount = 12mm", "amount = 24mm").replace("length = 8mm", "length = 9mm")]).unwrap();
+    final roundtrip = new app.RecipeProject("coax", resized);
+    defer roundtrip.close();
+    final stacked = roundtrip.current.placementOrigin("c1");
+    check(Math.abs(stacked[0] - 50) < 0.00001 && Math.abs(stacked[1] - 20) < 0.00001
+      && Math.abs(stacked[2] - 26.5) < 0.00001,
+      "Resize lost concentric or face mate");
+    session.document.undo();
+    check(!session.isDirty() && !session.document.canUndo, "Concentric mate was not one undo");
     final grip = screen(-0.05 + 90 * camera.pixelSizeAt(camera.distance, 600), 0, 0);
     final top = screen(0.008, 0, 0.012);
     final vertical = screen(-0.05, 0, 90 * camera.pixelSizeAt(camera.distance, 600));
