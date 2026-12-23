@@ -9381,6 +9381,189 @@
    ]
   },
   {
+   "name": "machinekit.authoring",
+   "types": [
+    {
+     "name": "RecipeAssembly",
+     "kind": "class",
+     "file": "machinekit/authoring/src/RecipeAssembly.hx",
+     "doc": "Translate authored constraints into MachineKit's native assembly graph.\nA root can have a construction pose. A child is driven by its mate alone."
+    },
+    {
+     "name": "RecipeContract",
+     "kind": "class",
+     "file": "machinekit/authoring/src/RecipeContract.hx",
+     "doc": "One schema and evaluator for the host's allowlist. Each recipe owns\na distinct pair of type and occurrence rules and its own parameter hints.",
+     "fields": [
+      {
+       "name": "schema",
+       "kind": "var",
+       "signature": ":Schema",
+       "final": true
+      },
+      {
+       "name": "mixed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "validation",
+       "kind": "var",
+       "signature": ":AssemblyValidation",
+       "final": true
+      },
+      {
+       "name": "recipe",
+       "kind": "var",
+       "signature": "(get, never):ComponentType",
+       "doc": "Single-recipe accessors for existing callers. A mixed document must\nselect its recipe by block kind or persistent member ID."
+      },
+      {
+       "name": "contract",
+       "kind": "var",
+       "signature": "(get, never):ComponentContract"
+      },
+      {
+       "name": "family",
+       "kind": "method",
+       "signature": "(kind:String):Null<RecipeFamily>"
+      },
+      {
+       "name": "isMember",
+       "kind": "method",
+       "signature": "(kind:String):Bool"
+      },
+      {
+       "name": "compile",
+       "kind": "method",
+       "signature": "(recipe:ComponentType, ?validation:AssemblyValidation):Result<RecipeContract, String>",
+       "static": true
+      },
+      {
+       "name": "compileAssembly",
+       "kind": "method",
+       "signature": "(recipes:Map<String, ComponentType>, ?validation:AssemblyValidation):Result<RecipeContract, String>",
+       "static": true,
+       "doc": "Aliases are host-defined HXD identifiers. A document must pin each used\nalias to its generator ID and version before any recipe runs."
+      }
+     ]
+    },
+    {
+     "name": "RecipeDocument",
+     "kind": "class",
+     "file": "machinekit/authoring/src/RecipeDocument.hx",
+     "doc": "Snapshots contain authoring intent. CAD output can be dropped, regenerated or exported independently.",
+     "fields": [
+      {
+       "name": "occurrenceProperty",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "binding",
+       "kind": "var",
+       "signature": ":RecipeContract",
+       "final": true
+      },
+      {
+       "name": "document",
+       "kind": "var",
+       "signature": ":Document",
+       "final": true
+      },
+      {
+       "name": "load",
+       "kind": "method",
+       "signature": "(binding:RecipeContract, source:String, ?issues:Array<ComponentDiagnostic>):Result<RecipeDocument, String>",
+       "static": true
+      },
+      {
+       "name": "loadRegistered",
+       "kind": "method",
+       "signature": "(doc:Document):Result<RecipeDocument, String>",
+       "static": true,
+       "doc": "Desktop hosts can opt into the built-in generator registry. Explicit contracts\nremain available for hosts with a narrower allowlist or custom validation."
+      },
+      {
+       "name": "family",
+       "kind": "method",
+       "signature": "(id:String, ?issues:Array<ComponentDiagnostic>):Result<RecipeFamily, String>"
+      },
+      {
+       "name": "inspect",
+       "kind": "method",
+       "signature": "(id:String, key:String, ?issues:Array<ComponentDiagnostic>):Result<ParameterState, String>"
+      },
+      {
+       "name": "edit",
+       "kind": "method",
+       "signature": "(id:String, changes:Map<String, Value>, ?issues:Array<ComponentDiagnostic>):Result<RecipeDocument, String>"
+      },
+      {
+       "name": "affectedMembers",
+       "kind": "method",
+       "signature": "(id:String, keys:Array<String>):Array<String>",
+       "doc": "Members whose current parameter expressions depend on these fields.\nThis preview excludes placement and validation effects of a future assembly."
+      },
+      {
+       "name": "patch",
+       "kind": "method",
+       "signature": "(id:String, changes:Map<String, Null<Value>>, ?issues:Array<ComponentDiagnostic>):Result<RecipeDocument, String>"
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "(id:String, key:String, ?issues:Array<ComponentDiagnostic>):Result<RecipeDocument, String>"
+      },
+      {
+       "name": "makeUnique",
+       "kind": "method",
+       "signature": "(id:String, typeId:String, label:String, ?issues:Array<ComponentDiagnostic>):Result<RecipeDocument, String>"
+      },
+      {
+       "name": "values",
+       "kind": "method",
+       "signature": "(id:String, ?issues:Array<ComponentDiagnostic>):Result<ComponentValues, String>",
+       "doc": "A fresh value bag for the existing MachineKit API, never a writable mirror."
+      },
+      {
+       "name": "project",
+       "kind": "method",
+       "signature": "(?issues:Array<ComponentDiagnostic>):Result<Document, String>",
+       "doc": "Caller owns the export. No changes to it flow back into the HXD source."
+      }
+     ]
+    },
+    {
+     "name": "RecipeFamily",
+     "kind": "class",
+     "file": "machinekit/authoring/src/RecipeContract.hx",
+     "fields": [
+      {
+       "name": "recipe",
+       "kind": "var",
+       "signature": ":ComponentType",
+       "final": true
+      },
+      {
+       "name": "contract",
+       "kind": "var",
+       "signature": ":ComponentContract",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(recipe:ComponentType, contract:ComponentContract)"
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "machinekit.bomschema",
    "types": [
     {

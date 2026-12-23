@@ -1,0 +1,277 @@
+{
+ "kit": "drawingkit",
+ "packages": [
+  {
+   "name": "drawingkit",
+   "types": [
+    {
+     "name": "Mark",
+     "kind": "enum",
+     "file": "drawingkit/src/Sheet.hx",
+     "doc": "Paper millimetres, origin at the upper left.",
+     "fields": [
+      {
+       "name": "Polygon",
+       "kind": "case",
+       "signature": "(points:Array<{x:Float, y:Float}>, ink:String, stroke:Float)"
+      },
+      {
+       "name": "Box",
+       "kind": "case",
+       "signature": "(x:Float, y:Float, w:Float, h:Float, ink:String, stroke:Float)"
+      },
+      {
+       "name": "Line",
+       "kind": "case",
+       "signature": "(x:Float, y:Float, endX:Float, endY:Float, ink:String, stroke:Float)"
+      },
+      {
+       "name": "VerticalLabel",
+       "kind": "case",
+       "signature": "(x:Float, y:Float, text:String, size:Float, ink:String)"
+      },
+      {
+       "name": "Label",
+       "kind": "case",
+       "signature": "(x:Float, y:Float, text:String, size:Float, ink:String)"
+      }
+     ]
+    },
+    {
+     "name": "PaperContent",
+     "kind": "typedef",
+     "file": "drawingkit/src/Sheet.hx",
+     "fields": [
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "marks",
+       "kind": "var",
+       "signature": ":Array<Mark>"
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "Already laid out in local paper millimetres."
+    },
+    {
+     "name": "Sheet",
+     "kind": "class",
+     "file": "drawingkit/src/Sheet.hx",
+     "fields": [
+      {
+       "name": "dark",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "accent",
+       "kind": "var",
+       "signature": ":String",
+       "static": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "views",
+       "kind": "var",
+       "signature": ":Array<Viewport>",
+       "final": true
+      },
+      {
+       "name": "marks",
+       "kind": "var",
+       "signature": ":Array<Mark>",
+       "final": true
+      },
+      {
+       "name": "size",
+       "kind": "method",
+       "signature": "(format:String):Result<{h:Int, w:Int}, String>",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, project:String, title:String, number:String, format:String, portrait:Bool)"
+      },
+      {
+       "name": "problem",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Check at issue time. Model growth must never prevent an otherwise valid building edit."
+      },
+      {
+       "name": "available",
+       "kind": "method",
+       "signature": "(w:Float, h:Float):Null<{x:Int, y:Int}>",
+       "doc": "Search the free corners in reading order, with a 3 mm gap between drawings."
+      },
+      {
+       "name": "align",
+       "kind": "method",
+       "signature": "(item:Viewport, x:Float, y:Float, tolerance:Float):{x:Int, y:Int}",
+       "doc": "Match like edges and centres. Each axis is independent and rounds to paper millimetres."
+      },
+      {
+       "name": "pick",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Null<Viewport>"
+      }
+     ]
+    },
+    {
+     "name": "SheetPdf",
+     "kind": "class",
+     "file": "drawingkit/src/SheetPdf.hx",
+     "doc": "Host-only adapter. Validate every page before starting the renderer or touching the destination.",
+     "fields": [
+      {
+       "name": "write",
+       "kind": "method",
+       "signature": "(pages:Array<Sheet>, destination:String):Result<Void, String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SheetSvg",
+     "kind": "class",
+     "file": "drawingkit/src/SheetSvg.hx",
+     "fields": [
+      {
+       "name": "render",
+       "kind": "method",
+       "signature": "(sheet:Sheet):Result<String, String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "Table",
+     "kind": "class",
+     "file": "drawingkit/src/Table.hx",
+     "doc": "A paper-space table. All fragments share column widths, repeat the title\nand headings, and put the optional totals on the final fragment only.",
+     "fields": [
+      {
+       "name": "layout",
+       "kind": "method",
+       "signature": "(title:String, headings:Array<String>, rows:Array<Array<String>>, ?footer:Array<String>, ?maxHeight:Float, compact:Bool = false):Result<Array<PaperContent>, String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "Viewport",
+     "kind": "class",
+     "file": "drawingkit/src/Sheet.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "scale",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "marks",
+       "kind": "var",
+       "signature": ":Array<Mark>",
+       "final": true
+      },
+      {
+       "name": "paper",
+       "kind": "method",
+       "signature": "(id:String, x:Float, y:Float, content:PaperContent):Viewport",
+       "static": true,
+       "doc": "Paper content has no model scale, dimension margins or drawing caption."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, title:String, x:Float, y:Float, scale:Int, left:Float, bottom:Float, right:Float, top:Float, extraRight:Float = 0, extraBottom:Float = 0, ?content:PaperContent)",
+       "doc": "Bounds are in model millimetres with Y up. Keep annotations in paper units."
+      },
+      {
+       "name": "px",
+       "kind": "method",
+       "signature": "(value:Float):Float"
+      },
+      {
+       "name": "py",
+       "kind": "method",
+       "signature": "(value:Float):Float"
+      },
+      {
+       "name": "label",
+       "kind": "method",
+       "signature": "(cx:Float, cy:Float, text:String, size:Float, limit:Float, ink:String = Sheet.dark):Void"
+      },
+      {
+       "name": "rect",
+       "kind": "method",
+       "signature": "(west:Float, south:Float, east:Float, north:Float, ink:String, stroke:Float = 0.18):Void"
+      },
+      {
+       "name": "contains",
+       "kind": "method",
+       "signature": "(u:Float, v:Float):Bool"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -23141,6 +23141,12 @@
        "doc": "Residuals of the given constraints (ascending indices), only shape constraints when `shapeOnly`; lengths divided by the scale."
       },
       {
+       "name": "residualsInto",
+       "kind": "method",
+       "signature": "(x:Array<Float>, constraints:Array<Int>, shapeOnly:Bool, values:Array<Float>, owners:Array<String>):SketchResidualSet",
+       "doc": "Same as `residuals`, reusing caller-owned `values` and `owners` buffers."
+      },
+      {
        "name": "fixTangentBranches",
        "kind": "method",
        "signature": "(x:Array<Float>):Void",
@@ -23535,11 +23541,17 @@
        "doc": "The constraints the layout adds itself (an arc's end points on its circle); diagnoses never report them."
       },
       {
-       "name": "variableNames",
+       "name": "radiusEntityIds",
        "kind": "var",
        "signature": ":Array<String>",
        "final": true,
-       "doc": "Each variable's name (point id with #x/#y, entity id with #r), so a part's key pins its variable order."
+       "doc": "Entity ids for radius variables, in variable order starting at `sketch.viewPoints().length * 2`."
+      },
+      {
+       "name": "variableNames",
+       "kind": "var",
+       "signature": "(get, never):Array<String>",
+       "doc": "Each variable's name (point id with #x/#y, entity id with #r), built lazily so solves that only hash ids avoid allocating strings."
       },
       {
        "name": "variableCount",
@@ -23721,15 +23733,21 @@
        "signature": "(layout:SketchLayout, equations:SketchEquations, partition:SketchPartition, solver:SketchPartSolver)"
       },
       {
+       "name": "localRows",
+       "kind": "method",
+       "signature": "(at:Array<Float>, part:SketchPart, rowCount:Int):Array<SketchSparseRow>",
+       "doc": "Local Jacobian rows of `part` at `at`, reused across `diagnose` and `freeVariables` when the pose is the same."
+      },
+      {
        "name": "diagnose",
        "kind": "method",
-       "signature": "(at:Array<Float>, part:SketchPart, set:SketchResidualSet, ?rows:RowStructure):DiagnosisReport",
+       "signature": "(at:Array<Float>, part:SketchPart, set:SketchResidualSet, ?rows:RowStructure, ?precomputed:Array<SketchSparseRow>):DiagnosisReport",
        "doc": "Diagnoses a part with its Jacobian taken at `at` (the solution, or a\nwitness pose) and feasibility judged from `set`, the residuals at the\nsolution; rows count as satisfied within ten times the solve tolerance."
       },
       {
        "name": "freeVariables",
        "kind": "method",
-       "signature": "(at:Array<Float>, part:SketchPart, set:SketchResidualSet, ?rows:RowStructure):Array<Int>",
+       "signature": "(at:Array<Float>, part:SketchPart, set:SketchResidualSet, ?rows:RowStructure, ?precomputed:Array<SketchSparseRow>):Array<Int>",
        "doc": "The part's variables (sketch-wide indices) its constraints leave free at `at` (see\n`ConstraintDiagnosis.freedom`): what still moves the part's geometry."
       },
       {
@@ -23766,7 +23784,7 @@
       {
        "name": "solve",
        "kind": "method",
-       "signature": "(start:Array<Float>, part:SketchPart, shapeOnly:Bool, warm:Bool):{iterations:Int, norm:Float, set:SketchResidualSet, x:Array<Float>}",
+       "signature": "(start:Array<Float>, part:SketchPart, shapeOnly:Bool, warm:Bool, reuseBuffers:Bool = false):{iterations:Int, norm:Float, set:SketchResidualSet, x:Array<Float>}",
        "doc": "Levenberg-Marquardt from `start` (the part's shape constraints only when\n`shapeOnly`), then up to three Gauss-Newton polish steps while each\nhalves the residual: converging only to the tolerance leaves a visible\nlength error. With `warm` (seeded from a previous solution) it starts as\nGauss-Newton: the authored damping would swamp the soft modes of a long\nchain; a rejected step still raises the damping."
       },
       {
@@ -23828,6 +23846,12 @@
        "kind": "method",
        "signature": "(row:SketchSparseRow, part:SketchPart):SketchSparseRow",
        "doc": "A row's entries in the part's local numbering, repeated variables added together."
+      },
+      {
+       "name": "localEntriesInto",
+       "kind": "method",
+       "signature": "(row:SketchSparseRow, part:SketchPart, outIndex:Array<Int>, outValue:Array<Float>):Void",
+       "doc": "Writes a row's entries in the part's local numbering into reused `outIndex`/`outValue` arrays."
       }
      ]
     },
@@ -24318,14 +24342,14 @@
      "name": "SketchSolveCache",
      "kind": "class",
      "file": "cadkit/haxe/src/cadkit/sketch/SketchSolveCache.hx",
-     "doc": "How a part is recognised across solves (see `CachedPart`, `PartStructure`):\nits structure as a string key, and the numbers its solution depends on,\ncompared exactly rather than through strings.",
+     "doc": "How a part is recognised across solves (see `CachedPart`, `PartStructure`):\nits structure as a compact 128-bit digest string, and the numbers its\nsolution depends on, compared exactly rather than through strings.",
      "fields": [
       {
        "name": "key",
        "kind": "method",
        "signature": "(layout:SketchLayout, part:SketchPart):String",
        "static": true,
-       "doc": "The part's variables in order, constraint IDs, kinds and references, and the entities they reach."
+       "doc": "A 128-bit digest of the part's variables in order, constraint IDs, kinds and references, and the entities they reach."
       },
       {
        "name": "values",
@@ -24686,6 +24710,12 @@
        "kind": "method",
        "signature": "(id:String):Array<Float>",
        "doc": "A point's coordinates without copying them, for loops that run on every pointer move: read, do not change."
+      },
+      {
+       "name": "tryViewPoint",
+       "kind": "method",
+       "signature": "(id:String):Null<Array<Float>>",
+       "doc": "A point's coordinates without copying them, or null if absent: read, do not change."
       },
       {
        "name": "point",

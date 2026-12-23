@@ -1,0 +1,92 @@
+{
+ "kit": "cabinetrykit",
+ "packages": [
+  {
+   "name": "cabinetrykit",
+   "types": [
+    {
+     "name": "BaseCabinets",
+     "kind": "class",
+     "file": "cabinetrykit/src/BaseCabinets.hx",
+     "implements": [
+      "WallContribution"
+     ],
+     "doc": "One straight run of frameless base carcasses using Cabinetry's panel defaults.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(wall:Wall, storey:Storey):Array<WallComponent>"
+      },
+      {
+       "name": "parts",
+       "kind": "method",
+       "signature": "(wall:Wall, storey:Storey):Array<CabinetPart>",
+       "static": true
+      },
+      {
+       "name": "standardParts",
+       "kind": "method",
+       "signature": "(id:String, label:String):Array<CabinetPart>",
+       "static": true,
+       "doc": "A single standard cabinet in local coordinates for independent cut schedules."
+      },
+      {
+       "name": "cutList",
+       "kind": "method",
+       "signature": "(building:Building):String",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "CabinetPart",
+     "kind": "class",
+     "file": "cabinetrykit/src/BaseCabinets.hx",
+     "fields": [
+      {
+       "name": "component",
+       "kind": "var",
+       "signature": ":WallComponent",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(component:WallComponent, length:Float, width:Float, thickness:Float, material:String)"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

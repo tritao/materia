@@ -1,0 +1,1315 @@
+{
+ "kit": "terrainkit",
+ "packages": [
+  {
+   "name": "terrainkit",
+   "types": [
+    {
+     "name": "ChannelCut",
+     "kind": "class",
+     "file": "terrainkit/src/ChannelCut.hx",
+     "doc": "A sweep along validated finished-grade edges. Shared mitres keep bed\nelevations continuous even when successive legs have different falls.",
+     "fields": [
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(paths:Array<Array<Vertex>>, spec:ChannelProfile):Result<ChannelCut, String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "ChannelProfile",
+     "kind": "class",
+     "file": "terrainkit/src/ChannelCut.hx",
+     "doc": "Shared dimensions in mm. Batter is horizontal run per unit rise on each bank.",
+     "fields": [
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "batter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(width:Float, depth:Float, batter:Float)",
+       "doc": "Shared dimensions in mm. Batter is horizontal run per unit rise on each bank."
+      }
+     ]
+    },
+    {
+     "name": "ChannelVolume",
+     "kind": "class",
+     "file": "terrainkit/src/ChannelVolume.hx",
+     "doc": "A convex volume between two affine surfaces. Channel zero denotes a non-channel volume.\nPolygon vertices retain survey Z for affine interpolation on the original facet.",
+     "fields": [
+      {
+       "name": "channel",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "poly",
+       "kind": "var",
+       "signature": ":Array<Vertex>",
+       "final": true
+      },
+      {
+       "name": "area",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "centre",
+       "kind": "method",
+       "signature": "():Vertex"
+      },
+      {
+       "name": "intersect",
+       "kind": "method",
+       "signature": "(shape:GradeFootprint, ?bottom:Float, ?top:Float):Array<ChannelVolume>",
+       "doc": "Intersect a footprint or a finite prism. Split at height changes so\nevery resulting top and bottom remains planar for transverse sections."
+      },
+      {
+       "name": "intersectBase",
+       "kind": "method",
+       "signature": "(panel:ChannelVolume):Array<ChannelVolume>"
+      },
+      {
+       "name": "section",
+       "kind": "method",
+       "signature": "(alongX:Bool, at:Float):Array<Vertex>",
+       "doc": "Vertical slice in model coordinates. A shared edge belongs to one side."
+      }
+     ]
+    },
+    {
+     "name": "DrainSpec",
+     "kind": "class",
+     "file": "terrainkit/src/Drainage.hx",
+     "fields": [
+      {
+       "name": "outlets",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "channels",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":Null<ChannelProfile>",
+       "final": true
+      },
+      {
+       "name": "visible",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(outlets:String, channels:String, profile:Null<ChannelProfile> = null, visible:Bool = true)"
+      }
+     ]
+    },
+    {
+     "name": "Drainage",
+     "kind": "class",
+     "file": "terrainkit/src/Drainage.hx",
+     "doc": "Single-direction routing on the finished TIN. Area is horizontal catchment, not discharge.",
+     "fields": [
+      {
+       "name": "nodes",
+       "kind": "var",
+       "signature": ":Array<FlowNode>",
+       "final": true
+      },
+      {
+       "name": "outlets",
+       "kind": "var",
+       "signature": ":Array<FlowNode>",
+       "final": true
+      },
+      {
+       "name": "lows",
+       "kind": "var",
+       "signature": ":Array<FlowNode>",
+       "final": true
+      },
+      {
+       "name": "trappedM2",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "cut",
+       "kind": "var",
+       "signature": "(default, null):Null<ChannelCut>"
+      },
+      {
+       "name": "channelM",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "route",
+       "kind": "method",
+       "signature": "(sample:GradeSample, blocked:(Vertex, Vertex) -> Bool):Array<FlowNode>",
+       "doc": "Connect within a containing face, then follow existing downhill links.\nA roof discharge does not add a second copy of the ground catchment."
+      },
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(site:Terrain, surface:Earthworks, spec:DrainSpec):Result<Drainage, String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "Earthworks",
+     "kind": "class",
+     "file": "terrainkit/src/Earthworks.hx",
+     "doc": "Proposed formation, independent of the surveyed vertices. Coordinates in local mm.",
+     "fields": [
+      {
+       "name": "vertices",
+       "kind": "var",
+       "signature": ":Array<Vertex>",
+       "final": true
+      },
+      {
+       "name": "faces",
+       "kind": "var",
+       "signature": ":Array<Triangle>",
+       "final": true
+      },
+      {
+       "name": "edges",
+       "kind": "var",
+       "signature": ":Array<Segment>",
+       "final": true
+      },
+      {
+       "name": "cutZones",
+       "kind": "var",
+       "signature": ":Array<ChannelVolume>",
+       "final": true
+      },
+      {
+       "name": "fillZones",
+       "kind": "var",
+       "signature": ":Array<ChannelVolume>",
+       "final": true
+      },
+      {
+       "name": "cutM3",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "channelM3",
+       "kind": "var",
+       "signature": "(default, null):Float",
+       "doc": "Net removal from finished grade, already included in the site balance."
+      },
+      {
+       "name": "channelVolumes",
+       "kind": "var",
+       "signature": "(default, null):Array<ChannelVolume>"
+      },
+      {
+       "name": "fillM3",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "excavationAreaM2",
+       "kind": "var",
+       "signature": "(default, null):Float",
+       "doc": "Surveyed union of pit and trench bases including working clearance, excluding batters."
+      },
+      {
+       "name": "outsideM2",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "low",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "high",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "soil",
+       "kind": "var",
+       "signature": "(default, null):Null<SoilMesh>"
+      },
+      {
+       "name": "stages",
+       "kind": "var",
+       "signature": "(default, null):Null<StageVolumes>"
+      },
+      {
+       "name": "finished",
+       "kind": "var",
+       "signature": "(default, null):Bool"
+      },
+      {
+       "name": "wallVertices",
+       "kind": "var",
+       "signature": ":Array<Vertex>",
+       "final": true
+      },
+      {
+       "name": "wallFaces",
+       "kind": "var",
+       "signature": ":Array<Triangle>",
+       "final": true
+      },
+      {
+       "name": "wallLines",
+       "kind": "var",
+       "signature": ":Array<Segment>",
+       "final": true
+      },
+      {
+       "name": "wallBases",
+       "kind": "var",
+       "signature": ":Array<ChannelVolume>",
+       "final": true
+      },
+      {
+       "name": "wallBaseM3",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "wallBaseCutM3",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "wallM2",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "wallM3",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "wallLength",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "footprint",
+       "kind": "var",
+       "signature": "(default, null):Null<GradeFootprint>"
+      },
+      {
+       "name": "platforms",
+       "kind": "var",
+       "signature": ":Array<Platform>",
+       "final": true
+      },
+      {
+       "name": "areas",
+       "kind": "var",
+       "signature": ":Map<String, Float>",
+       "final": true
+      },
+      {
+       "name": "platformM2",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "platformOutsideM2",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "label",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "balanceM3",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "sample",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Null<GradeSample>",
+       "doc": "Local height and reachable mesh vertices. At a vertical break the\nupper surface controls clearance, without joining the two grades."
+      },
+      {
+       "name": "section",
+       "kind": "method",
+       "signature": "(alongX:Bool, offset:Float):Array<Segment>"
+      },
+      {
+       "name": "wallSection",
+       "kind": "method",
+       "signature": "(alongX:Bool, offset:Float):Array<Segment>"
+      },
+      {
+       "name": "minimumGrade",
+       "kind": "method",
+       "signature": "(west:Float, south:Float, east:Float, north:Float, ?shape:GradeFootprint):Result<Float, String>",
+       "doc": "Lowest design elevation under a rectangle, including interior survey\nvertices and grade breaks. Missing survey coverage is never extrapolated."
+      },
+      {
+       "name": "staged",
+       "kind": "method",
+       "signature": "(site:Terrain, pits:Array<Excavation>, grade:Null<Float>, settings:Null<Grading>, additional:Null<Array<Platform>>, solids:Array<FoundationSolid>, stage:String, ?trench:PolygonTrench, ?channels:ChannelCut):Result<Earthworks, String>",
+       "static": true,
+       "doc": "The dig and final surface use identical survey and grading inputs.\nTheir signed volume difference includes working clearance and pit\nbatters, even where an excavation crosses from cut to fill."
+      },
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(site:Terrain, pits:Array<Excavation>, grade:Null<Float>, ?settings:Grading, ?additional:Array<Platform>, ?trench:PolygonTrench, ?channels:ChannelCut):Result<Earthworks, String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "Excavation",
+     "kind": "class",
+     "file": "terrainkit/src/Earthworks.hx",
+     "fields": [
+      {
+       "name": "west",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "south",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "east",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "north",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "bottom",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(west:Float, south:Float, east:Float, north:Float, bottom:Float)"
+      }
+     ]
+    },
+    {
+     "name": "FlowNode",
+     "kind": "class",
+     "file": "terrainkit/src/Drainage.hx",
+     "fields": [
+      {
+       "name": "point",
+       "kind": "var",
+       "signature": ":Vertex",
+       "final": true
+      },
+      {
+       "name": "neighbors",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
+       "name": "next",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "surveyId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "assigned",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "channel",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "outlet",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "areaM2",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(p:Vertex)"
+      }
+     ]
+    },
+    {
+     "name": "FoundationSolid",
+     "kind": "class",
+     "file": "terrainkit/src/Earthworks.hx",
+     "doc": "Disjoint portions of the foundation, in local mm.",
+     "fields": [
+      {
+       "name": "west",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "south",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "bottom",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "east",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "north",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "top",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "shape",
+       "kind": "var",
+       "signature": ":Null<GradeFootprint>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(west:Float, south:Float, bottom:Float, east:Float, north:Float, top:Float, shape:Null<GradeFootprint> = null)",
+       "doc": "Disjoint portions of the foundation, in local mm."
+      }
+     ]
+    },
+    {
+     "name": "GradeFootprint",
+     "kind": "class",
+     "file": "terrainkit/src/GradeFootprint.hx",
+     "doc": "Local millimetres. The first ring bounds the formation, subsequent rings\nleave the surveyed surface in place. Winding is immaterial.",
+     "fields": [
+      {
+       "name": "rings",
+       "kind": "var",
+       "signature": ":Array<Array<Vertex>>",
+       "final": true
+      },
+      {
+       "name": "edges",
+       "kind": "var",
+       "signature": ":Array<Segment>",
+       "final": true
+      },
+      {
+       "name": "treatments",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "owners",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
+       "name": "west",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "south",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "areaM2",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(rings:Array<Array<Vertex>>, ?modes:Array<String>, disjoint:Bool = false)"
+      },
+      {
+       "name": "band",
+       "kind": "method",
+       "signature": "(x:Bool, lo:Float, hi:Float):GradeFootprint",
+       "doc": "Partition a strip footprint at vertex stations so every interval\ncontains only straight, non-crossing boundaries. A concave cut can\nyield multiple isolated trapezoids, including triangular end pieces."
+      },
+      {
+       "name": "treatment",
+       "kind": "method",
+       "signature": "(i:Int, fallback:String):String"
+      },
+      {
+       "name": "uses",
+       "kind": "method",
+       "signature": "(mode:String, fallback:String):Bool"
+      },
+      {
+       "name": "mitre",
+       "kind": "method",
+       "signature": "(ring:Array<Vertex>, i:Int, w:Float):Vertex",
+       "static": true
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "():Result<Bool, String>"
+      },
+      {
+       "name": "region",
+       "kind": "method",
+       "signature": "(poly:Array<Vertex>):Int"
+      },
+      {
+       "name": "split",
+       "kind": "method",
+       "signature": "(poly:Array<Vertex>):Array<Array<Vertex>>"
+      }
+     ]
+    },
+    {
+     "name": "GradeSample",
+     "kind": "class",
+     "file": "terrainkit/src/Earthworks.hx",
+     "fields": [
+      {
+       "name": "point",
+       "kind": "var",
+       "signature": ":Vertex",
+       "final": true
+      },
+      {
+       "name": "corners",
+       "kind": "var",
+       "signature": ":Array<Vertex>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(point:Vertex, corners:Array<Vertex>)"
+      }
+     ]
+    },
+    {
+     "name": "Grading",
+     "kind": "class",
+     "file": "terrainkit/src/Grading.hx",
+     "doc": "Local bounds in mm. Slopes in percent. Batter ratios are horizontal / vertical.",
+     "fields": [
+      {
+       "name": "bounded",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "west",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "south",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "slopeX",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "slopeY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "edge",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "batter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "pitBatter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "footprint",
+       "kind": "var",
+       "signature": ":Null<GradeFootprint>",
+       "final": true
+      },
+      {
+       "name": "base",
+       "kind": "var",
+       "signature": ":Null<WallBaseSpec>",
+       "final": true
+      },
+      {
+       "name": "envelope",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "east",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "north",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "():Result<Bool, String>"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(bounded:Bool, west:Float, south:Float, width:Float, depth:Float, slopeX:Float, slopeY:Float, edge:String, batter:Float, thickness:Float, pitBatter:Float, footprint:Null<GradeFootprint> = null, base:Null<WallBaseSpec> = null)",
+       "doc": "Local bounds in mm. Slopes in percent. Batter ratios are horizontal / vertical."
+      }
+     ]
+    },
+    {
+     "name": "Parcel",
+     "kind": "class",
+     "file": "terrainkit/src/Parcel.hx",
+     "doc": "A local property outline. Each setback belongs to the outgoing edge.",
+     "fields": [
+      {
+       "name": "boundary",
+       "kind": "var",
+       "signature": ":GradeFootprint",
+       "final": true
+      },
+      {
+       "name": "buildable",
+       "kind": "var",
+       "signature": ":GradeFootprint",
+       "final": true
+      },
+      {
+       "name": "setbacks",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(points:Array<Vertex>, distances:Array<Float>):Result<Parcel, String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "Platform",
+     "kind": "class",
+     "file": "terrainkit/src/Grading.hx",
+     "doc": "One bounded grade in the project frame.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":Grading",
+       "final": true
+      },
+      {
+       "name": "shape",
+       "kind": "var",
+       "signature": ":GradeFootprint",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, level:Float, g:Grading)"
+      }
+     ]
+    },
+    {
+     "name": "PolygonTrench",
+     "kind": "class",
+     "file": "terrainkit/src/Earthworks.hx",
+     "doc": "One polygon strip network. The dig includes working clearance.\nBoth outlines consist of mitred profiles with disjoint interiors.",
+     "fields": [
+      {
+       "name": "dig",
+       "kind": "var",
+       "signature": ":GradeFootprint",
+       "final": true
+      },
+      {
+       "name": "concrete",
+       "kind": "var",
+       "signature": ":GradeFootprint",
+       "final": true
+      },
+      {
+       "name": "bottom",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "top",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "alongX",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "bands",
+       "kind": "var",
+       "signature": ":Array<TrenchBand>",
+       "final": true
+      },
+      {
+       "name": "rim",
+       "kind": "var",
+       "signature": ":Null<GradeFootprint>",
+       "final": true
+      },
+      {
+       "name": "rimBase",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(dig:GradeFootprint, concrete:GradeFootprint, bottom:Float, top:Float, alongX:Bool = true, bands:Array<TrenchBand> = [], rim:Null<GradeFootprint> = null, rimBase:Float = 0)",
+       "doc": "One polygon strip network. The dig includes working clearance.\nBoth outlines consist of mitred profiles with disjoint interiors."
+      }
+     ]
+    },
+    {
+     "name": "Segment",
+     "kind": "class",
+     "file": "terrainkit/src/Terrain.hx",
+     "fields": [
+      {
+       "name": "a",
+       "kind": "var",
+       "signature": ":Vertex",
+       "final": true
+      },
+      {
+       "name": "b",
+       "kind": "var",
+       "signature": ":Vertex",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(a:Vertex, b:Vertex)"
+      }
+     ]
+    },
+    {
+     "name": "SoilMesh",
+     "kind": "class",
+     "file": "terrainkit/src/Earthworks.hx",
+     "doc": "Renderable ground after subtracting exposed concrete.",
+     "fields": [
+      {
+       "name": "vertices",
+       "kind": "var",
+       "signature": ":Array<Vertex>",
+       "final": true
+      },
+      {
+       "name": "faces",
+       "kind": "var",
+       "signature": ":Array<Triangle>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(vertices:Array<Vertex>, faces:Array<Triangle>)",
+       "doc": "Renderable ground after subtracting exposed concrete."
+      }
+     ]
+    },
+    {
+     "name": "StageVolumes",
+     "kind": "class",
+     "file": "terrainkit/src/Earthworks.hx",
+     "doc": "Whole-site geometric quantities. These stay fixed when the displayed stage changes.",
+     "fields": [
+      {
+       "name": "excavationM3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "formationFillM3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "gradingCutM3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "foundationM3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "backfillM3",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "extraCutM3",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "placedM3",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(excavationM3:Float, formationFillM3:Float, gradingCutM3:Float, foundationM3:Float, backfillM3:Float)",
+       "doc": "Whole-site geometric quantities. These stay fixed when the displayed stage changes."
+      }
+     ]
+    },
+    {
+     "name": "SurveyPoint",
+     "kind": "class",
+     "file": "terrainkit/src/Terrain.hx",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "easting",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "northing",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "elevation",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, easting:Float, northing:Float, elevation:Float)"
+      }
+     ]
+    },
+    {
+     "name": "Terrain",
+     "kind": "class",
+     "file": "terrainkit/src/Terrain.hx",
+     "doc": "Existing ground. All lengths are mm. Only local coordinates reach the renderer.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "frame",
+       "kind": "var",
+       "signature": ":SurveyFrame",
+       "final": true,
+       "doc": "Building coordinates to survey grid, and building coordinates to the local site."
+      },
+      {
+       "name": "placement",
+       "kind": "var",
+       "signature": ":SurveyFrame",
+       "final": true
+      },
+      {
+       "name": "points",
+       "kind": "var",
+       "signature": ":Array<SurveyPoint>",
+       "final": true
+      },
+      {
+       "name": "vertices",
+       "kind": "var",
+       "signature": ":Array<Vertex>",
+       "final": true
+      },
+      {
+       "name": "faces",
+       "kind": "var",
+       "signature": ":Array<Triangle>",
+       "final": true
+      },
+      {
+       "name": "parcel",
+       "kind": "var",
+       "signature": "(default, null):Null<Parcel>"
+      },
+      {
+       "name": "boundary",
+       "kind": "var",
+       "signature": ":Array<Int>",
+       "final": true
+      },
+      {
+       "name": "exclusions",
+       "kind": "var",
+       "signature": ":Array<Array<Int>>",
+       "final": true
+      },
+      {
+       "name": "breaklines",
+       "kind": "var",
+       "signature": ":Array<Array<Int>>",
+       "final": true
+      },
+      {
+       "name": "meshLimits",
+       "kind": "var",
+       "signature": ":Array<Segment>",
+       "final": true
+      },
+      {
+       "name": "areaM2",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "contours",
+       "kind": "var",
+       "signature": ":Array<Segment>",
+       "final": true
+      },
+      {
+       "name": "interval",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "low",
+       "kind": "var",
+       "signature": ":Vertex",
+       "final": true
+      },
+      {
+       "name": "high",
+       "kind": "var",
+       "signature": ":Vertex",
+       "final": true
+      },
+      {
+       "name": "create",
+       "kind": "method",
+       "signature": "(id:String, frame:SurveyFrame, points:Array<SurveyPoint>, interval:Float, connectivity:String = \"\", boundary:String = \"\", breaklines:String = \"\", ?parcel:Parcel, ?placement:SurveyFrame, exclusions:String = \"\"):Result<Terrain, String>",
+       "static": true
+      },
+      {
+       "name": "section",
+       "kind": "method",
+       "signature": "(alongX:Bool, offset:Float):Array<Segment>"
+      },
+      {
+       "name": "elevationAt",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Null<Float>"
+      }
+     ]
+    },
+    {
+     "name": "TrenchBand",
+     "kind": "class",
+     "file": "terrainkit/src/Earthworks.hx",
+     "doc": "A constant-depth portion of a stepped strip. Dig bands can overlap\nwhere a deeper run needs clearance across a step.",
+     "fields": [
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "bottom",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dig",
+       "kind": "var",
+       "signature": ":GradeFootprint",
+       "final": true
+      },
+      {
+       "name": "concrete",
+       "kind": "var",
+       "signature": ":GradeFootprint",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(start:Float, end:Float, bottom:Float, dig:GradeFootprint, concrete:GradeFootprint)",
+       "doc": "A constant-depth portion of a stepped strip. Dig bands can overlap\nwhere a deeper run needs clearance across a step."
+      }
+     ]
+    },
+    {
+     "name": "Triangle",
+     "kind": "class",
+     "file": "terrainkit/src/Terrain.hx",
+     "fields": [
+      {
+       "name": "a",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "b",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "c",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(a:Int, b:Int, c:Int)"
+      }
+     ]
+    },
+    {
+     "name": "Vertex",
+     "kind": "class",
+     "file": "terrainkit/src/Terrain.hx",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, y:Float, z:Float)"
+      }
+     ]
+    },
+    {
+     "name": "WallBaseSpec",
+     "kind": "class",
+     "file": "terrainkit/src/Grading.hx",
+     "fields": [
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "toe",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "heel",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(thickness:Float, toe:Float, heel:Float)"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

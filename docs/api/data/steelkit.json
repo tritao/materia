@@ -1,0 +1,175 @@
+{
+ "kit": "steelkit",
+ "packages": [
+  {
+   "name": "steelkit",
+   "types": [
+    {
+     "name": "Channel",
+     "kind": "class",
+     "file": "steelkit/src/Channel.hx",
+     "doc": "Symmetric sharp-corner channel, outside dimensions in mm. Zero lip denotes a U.",
+     "fields": [
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "web",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "flange",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "lip",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "grade",
+       "kind": "var",
+       "signature": ":SteelGrade",
+       "final": true
+      },
+      {
+       "name": "manufacturer",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "product",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(profile:String, web:Float, flange:Float, lip:Float, thickness:Float, ?grade:SteelGrade, manufacturer:String = \"\", product:String = \"\")"
+      },
+      {
+       "name": "lipped",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "inside",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "stockKg",
+       "kind": "method",
+       "signature": "(lengthMm:Float):Float",
+       "doc": "Nominal coil convention used by FreeCAD Materia, before bend deductions."
+      },
+      {
+       "name": "grossKg",
+       "kind": "method",
+       "signature": "(lengthMm:Float):Float"
+      },
+      {
+       "name": "properties",
+       "kind": "method",
+       "signature": "():{area:Float, centroidX:Float, ix:Float, iy:Float}",
+       "doc": "X runs from the outer web face towards the lips. Y is parallel to the web.\nGross area in mm² and centroidal second moments in mm⁴."
+      }
+     ]
+    },
+    {
+     "name": "ChannelCatalog",
+     "kind": "class",
+     "file": "steelkit/src/ChannelCatalog.hx",
+     "doc": "An isolated set of products. Names are unique within each catalog.",
+     "fields": [
+      {
+       "name": "fermac",
+       "kind": "var",
+       "signature": ":ChannelCatalog",
+       "static": true,
+       "final": true,
+       "doc": "FERMAC Light Steel Framing catalog p. 3, https://fermac.pt/download/Catalogo.pdf.\nNominal dimensions only. Grade and coating depend on the order."
+      },
+      {
+       "name": "freecad",
+       "kind": "var",
+       "signature": ":ChannelCatalog",
+       "static": true,
+       "final": true,
+       "doc": "Dimensions transcribed from FreeCAD-LightSteelFraming Settings.py at 48e841d."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(sections:Array<Channel>)"
+      },
+      {
+       "name": "all",
+       "kind": "method",
+       "signature": "():Array<Channel>"
+      },
+      {
+       "name": "find",
+       "kind": "method",
+       "signature": "(name:String):Null<Channel>"
+      }
+     ]
+    },
+    {
+     "name": "SteelGrade",
+     "kind": "class",
+     "file": "steelkit/src/SteelGrade.hx",
+     "doc": "Density in kg/m³. Strength is optional and must be supplied by the catalog owner.",
+     "fields": [
+      {
+       "name": "unspecified",
+       "kind": "var",
+       "signature": ":SteelGrade",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "density",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "yieldMPa",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, density:Float = 7850, ?yieldMPa:Float)"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

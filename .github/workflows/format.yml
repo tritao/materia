@@ -58,21 +58,8 @@ jobs:
           git ls-files -z '*.hx' ':!exosuit/*' ':!app/*' ':!stockkit/*' ':!foam-cutter/*' ':!haxeon/*' \
             | xargs -0 haxeon/scripts/haxeon lint --only unwrap-in-try,silent-catch,result-try --no-server
       # Guards against `public function dispose():Void` without `implements std.Disposable` across non-app kits.
-      # SessionMember implementors declare `dispose(?releases:Array<Void->Void>):Void`, which Haxeon E1003 rejects against std.Disposable.
       - run: |
           git ls-files -z '*.hx' ':!exosuit/*' ':!app/*' ':!stockkit/*' ':!foam-cutter/*' ':!haxeon/*' \
-            ':!humankit/sim/haxe/humankit/sim/HumanWorkforce.hx' \
-            ':!machinekit/process/haxe/machinekit/process/guard/EnclosureGuardPlayer.hx' \
-            ':!machinekit/process/haxe/machinekit/process/pressbrake/PressBrakeControllerPlayer.hx' \
-            ':!machinekit/process/haxe/machinekit/process/program/MachineDigitalProgramPlayer.hx' \
-            ':!machinekit/process/haxe/machinekit/process/program/MachineProgramPlayer.hx' \
-            ':!machines/flexspline-hobber/session/haxe/hobber/session/HobbingProgramPlayer.hx' \
-            ':!processkit/session/haxe/processkit/session/CellSignals.hx' \
-            ':!processkit/session/haxe/processkit/session/MissionPlayer.hx' \
-            ':!processkit/session/haxe/processkit/session/RobotMotionPlayer.hx' \
-            ':!processkit/session/haxe/processkit/session/SimulatedTools.hx' \
-            ':!processkit/session/haxe/processkit/session/WeldBeads.hx' \
-            ':!toolpathkit/motion/haxe/toolpathkit/motion/ToolpathPlayer.hx' \
             | xargs -0 haxeon/scripts/haxeon lint --only disposable-interface --no-server
       # Guards against shadowed local bindings across non-app kits; CellRegistration.hx is provenance-hashed.
       - run: |

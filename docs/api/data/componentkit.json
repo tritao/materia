@@ -1,0 +1,430 @@
+{
+ "kit": "componentkit",
+ "packages": [
+  {
+   "name": "componentkit",
+   "types": [
+    {
+     "name": "ComponentContract",
+     "kind": "class",
+     "file": "componentkit/src/ComponentContract.hx",
+     "doc": "One family in an HXD schema. The host owns the binding and transaction.",
+     "fields": [
+      {
+       "name": "family",
+       "kind": "var",
+       "signature": ":TypeFamily",
+       "final": true
+      },
+      {
+       "name": "schema",
+       "kind": "var",
+       "signature": ":Schema",
+       "final": true
+      },
+      {
+       "name": "parameters",
+       "kind": "var",
+       "signature": ":Array<ParameterSpec>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(family:TypeFamily, schema:Schema, unit:(String) -> Null<String>, hints:(String) -> ParameterHints)"
+      },
+      {
+       "name": "unitSuffix",
+       "kind": "method",
+       "signature": "(dimension:String):Null<String>"
+      },
+      {
+       "name": "path",
+       "kind": "method",
+       "signature": "(block:Block):String",
+       "static": true
+      },
+      {
+       "name": "inspect",
+       "kind": "method",
+       "signature": "(doc:Document, model:Evaluator, id:String, key:String):Result<ParameterState, String>"
+      },
+      {
+       "name": "edit",
+       "kind": "method",
+       "signature": "(doc:Document, id:String, changes:Map<String, Value>):Result<Document, String>",
+       "doc": "No candidate is published here. Hosts validate the entire result once."
+      },
+      {
+       "name": "patch",
+       "kind": "method",
+       "signature": "(doc:Document, id:String, changes:Map<String, Null<Value>>):Result<Document, String>",
+       "doc": "A null entry removes an assignment. Value.Nil writes an explicit null."
+      },
+      {
+       "name": "makeUnique",
+       "kind": "method",
+       "signature": "(document:Document, id:String, typeId:String, label:String):Result<Document, String>",
+       "doc": "Fork a named, flat type under the document root, retaining authored expressions and local overrides.\nThe member ID stays stable, so all constraints still address the same part."
+      },
+      {
+       "name": "reset",
+       "kind": "method",
+       "signature": "(doc:Document, id:String, key:String):Result<Document, String>"
+      }
+     ]
+    },
+    {
+     "name": "ComponentDiagnostic",
+     "kind": "class",
+     "file": "componentkit/src/ComponentDiagnostic.hx",
+     "doc": "An empty ID denotes a document-wide finding. Offsets are source bytes.",
+     "fields": [
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "severity",
+       "kind": "var",
+       "signature": ":ComponentSeverity",
+       "final": true
+      },
+      {
+       "name": "offset",
+       "kind": "var",
+       "signature": ":Null<Int>",
+       "final": true
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(code:String, id:String, message:String, severity:ComponentSeverity = Error, offset:Null<Int> = null)",
+       "doc": "An empty ID denotes a document-wide finding. Offsets are source bytes."
+      }
+     ]
+    },
+    {
+     "name": "ComponentSeverity",
+     "kind": "abstract",
+     "file": "componentkit/src/ComponentDiagnostic.hx",
+     "underlying": "String",
+     "fields": [
+      {
+       "name": "Error",
+       "kind": "var",
+       "signature": ":ComponentSeverity",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Warning",
+       "kind": "var",
+       "signature": ":ComponentSeverity",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
+     "name": "ParameterHints",
+     "kind": "class",
+     "file": "componentkit/src/ComponentContract.hx",
+     "doc": "Domain metadata absent from a structural HXD field rule.",
+     "fields": [
+      {
+       "name": "choices",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "minimum",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "maximum",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "catalog",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(choices:Array<String> = [], minimum:Null<Float> = null, maximum:Null<Float> = null, catalog:Bool = false)",
+       "doc": "Domain metadata absent from a structural HXD field rule."
+      }
+     ]
+    },
+    {
+     "name": "ParameterSource",
+     "kind": "enum",
+     "file": "componentkit/src/ComponentContract.hx",
+     "fields": [
+      {
+       "name": "SchemaDefault",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Authored",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Inherited",
+       "kind": "case",
+       "signature": "(definitionId:String)"
+      }
+     ]
+    },
+    {
+     "name": "ParameterSpec",
+     "kind": "class",
+     "file": "componentkit/src/ComponentContract.hx",
+     "doc": "The fallback is schema syntax, not a second evaluated default.",
+     "fields": [
+      {
+       "name": "key",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "type",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "fallback",
+       "kind": "var",
+       "signature": ":Null<Expression>",
+       "final": true
+      },
+      {
+       "name": "hints",
+       "kind": "var",
+       "signature": ":ParameterHints",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(key:String, type:String, fallback:Null<Expression>, hints:ParameterHints)",
+       "doc": "The fallback is schema syntax, not a second evaluated default."
+      }
+     ]
+    },
+    {
+     "name": "ParameterState",
+     "kind": "class",
+     "file": "componentkit/src/ComponentContract.hx",
+     "doc": "A read from a validated binding. Presence is independent of value equality.",
+     "fields": [
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":ParameterSpec",
+       "final": true
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Value",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":ParameterSource",
+       "final": true
+      },
+      {
+       "name": "formula",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "canReset",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(spec:ParameterSpec, value:Value, source:ParameterSource, formula:Bool, canReset:Bool)",
+       "doc": "A read from a validated binding. Presence is independent of value equality."
+      }
+     ]
+    },
+    {
+     "name": "TypeEntry",
+     "kind": "class",
+     "file": "componentkit/src/TypeIndex.hx",
+     "doc": "A root-level specification and its explicitly assigned instances.\nA fully overridden instance still counts as a user.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "users",
+       "kind": "var",
+       "signature": ":Array<Block>",
+       "final": true
+      }
+     ]
+    },
+    {
+     "name": "TypeFamily",
+     "kind": "class",
+     "file": "componentkit/src/TypeFamily.hx",
+     "doc": "A flat HXD definition supplies defaults for matching instance fields.\nThe host owns reference paths, units, validation and publication.",
+     "fields": [
+      {
+       "name": "definition",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "instance",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "field",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(schema:Schema):Result<Void, String>"
+      },
+      {
+       "name": "properties",
+       "kind": "method",
+       "signature": "(schema:Schema):Array<String>"
+      },
+      {
+       "name": "contains",
+       "kind": "method",
+       "signature": "(schema:Schema, name:String):Bool"
+      },
+      {
+       "name": "reference",
+       "kind": "method",
+       "signature": "(block:Block):Result<String, String>"
+      },
+      {
+       "name": "inherited",
+       "kind": "method",
+       "signature": "(schema:Schema, block:Block, name:String, path:(String, String) -> Array<String>):Null<Expression>"
+      },
+      {
+       "name": "literal",
+       "kind": "method",
+       "signature": "(expr:Expression):Bool",
+       "static": true
+      },
+      {
+       "name": "encode",
+       "kind": "method",
+       "signature": "(value:Value, unit:(String) -> Null<String>):Result<String, String>",
+       "static": true
+      },
+      {
+       "name": "set",
+       "kind": "method",
+       "signature": "(schema:Schema, doc:Document, id:String, name:String, value:Null<Value>, unit:(String) -> Null<String>):Result<Document, String>",
+       "doc": "Null removes an override. The caller must bind and validate the candidate."
+      },
+      {
+       "name": "assign",
+       "kind": "method",
+       "signature": "(schema:Schema, doc:Document, id:String, type:String, resolved:(String) -> Result<String, String>):Result<Document, String>",
+       "doc": "First assignment adopts literals. Switching keeps overrides. Detaching\nsnapshots only inherited values from the original evaluated document."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(definition:String, instance:String, field:String = \"type\")",
+       "doc": "A flat HXD definition supplies defaults for matching instance fields.\nThe host owns reference paths, units, validation and publication."
+      }
+     ]
+    },
+    {
+     "name": "TypeIndex",
+     "kind": "class",
+     "file": "componentkit/src/TypeIndex.hx",
+     "doc": "Index flat, named specifications with literal ID assignments. Domain code\nsupplies the families and owns validation of each specification's fields.",
+     "fields": [
+      {
+       "name": "entries",
+       "kind": "var",
+       "signature": ":Array<TypeEntry>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(root:Block, families:Array<TypeFamily>)"
+      },
+      {
+       "name": "find",
+       "kind": "method",
+       "signature": "(id:String):Null<TypeEntry>"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

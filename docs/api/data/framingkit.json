@@ -1,0 +1,3780 @@
+{
+ "kit": "framingkit",
+ "packages": [
+  {
+   "name": "framingkit",
+   "types": [
+    {
+     "name": "AuditFinding",
+     "kind": "class",
+     "file": "framingkit/src/ConnectionAudit.hx",
+     "fields": [
+      {
+       "name": "severity",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "host",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "member",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "connection",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "detail",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(severity:String, code:String, host:String, member:String, connection:String, detail:String)"
+      }
+     ]
+    },
+    {
+     "name": "BaseAnchor",
+     "kind": "class",
+     "file": "framingkit/src/BaseAnchor.hx",
+     "doc": "World X/Y at the wall datum. Both mating bores originate on this plane.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "run",
+       "kind": "var",
+       "signature": ":ResolvedWallFraming",
+       "final": true
+      },
+      {
+       "name": "track",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "supportId",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "upper",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "lower",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "edge",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "minimumDepth",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "embed",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "drillDepth",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "bit",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "shaft",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "concrete",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "diameter",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "grip",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "key",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "description",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "report",
+       "kind": "method",
+       "signature": "(anchors:Array<BaseAnchor>, ?floors:Array<ResolvedFloorFraming>, ?bearings:Array<FrameBearing>):String",
+       "static": true
+      },
+      {
+       "name": "present",
+       "kind": "method",
+       "signature": "(building:Building):Bool",
+       "static": true
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(result:ResolvedFraming):Void",
+       "static": true
+      },
+      {
+       "name": "suggest",
+       "kind": "method",
+       "signature": "(result:ResolvedFraming, run:ResolvedWallFraming, reserved:Array<BaseAnchor>):Result<String, String>",
+       "static": true,
+       "doc": "Probe complete rows without drilling either schedule. Reserve positions\nonly when every bottom track has support. Never infer concrete upstairs."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, run:ResolvedWallFraming, track:String, supportId:String, target:String, x:Float, y:Float, upper:Float, lower:Float)",
+       "doc": "World X/Y at the wall datum. Both mating bores originate on this plane."
+      }
+     ]
+    },
+    {
+     "name": "BayConnections",
+     "kind": "class",
+     "file": "framingkit/src/BayConnections.hx",
+     "doc": "Join touching perimeter webs in the same authored horizontal frame.\nU runs across the joists, V along them. Both axes rotate with the panel.",
+     "fields": [
+      {
+       "name": "apply",
+       "kind": "method",
+       "signature": "(frames:Array<ResolvedFloorFraming>):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "BlockFixing",
+     "kind": "class",
+     "file": "framingkit/src/WallBlocking.hx",
+     "fields": [
+      {
+       "name": "pin",
+       "kind": "var",
+       "signature": ":Rivet",
+       "final": true
+      },
+      {
+       "name": "targets",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(pin:Rivet, targets:Array<String>)"
+      }
+     ]
+    },
+    {
+     "name": "BoardPlacement",
+     "kind": "class",
+     "file": "framingkit/src/WallBoardLayout.hx",
+     "fields": [
+      {
+       "name": "blank",
+       "kind": "var",
+       "signature": ":WallBoardBlank",
+       "final": true
+      },
+      {
+       "name": "sheet",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(blank:WallBoardBlank, sheet:Int, x:Float, y:Float)"
+      }
+     ]
+    },
+    {
+     "name": "BoardSlot",
+     "kind": "class",
+     "file": "framingkit/src/WallBoardLayout.hx",
+     "fields": [
+      {
+       "name": "sheet",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(sheet:Int, x:Float, y:Float, width:Float, height:Float)"
+      }
+     ]
+    },
+    {
+     "name": "Bore",
+     "kind": "class",
+     "file": "framingkit/src/ConnectionPattern.hx",
+     "doc": "Bore offsets from the member centre. Studs use X/Y and vertical stations. Tracks use Y/Z.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "seat",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "seatRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "key",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, y:Float, z:Float, dy:Float, dz:Float, seat:Float = 0, x:Float = 0, dx:Float = 0, seatRadius:Float = 4.5)",
+       "doc": "Bore offsets from the member centre. Studs use X/Y and vertical stations. Tracks use Y/Z."
+      }
+     ]
+    },
+    {
+     "name": "CassetteOpening",
+     "kind": "class",
+     "file": "framingkit/src/CassetteOpening.hx",
+     "doc": "Developed clearance for a vertical roof opening including its flashing.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "left",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "right",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "low",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "high",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "report",
+       "kind": "method",
+       "signature": "(units:Array<RoofCassette>):String",
+       "static": true
+      },
+      {
+       "name": "project",
+       "kind": "method",
+       "signature": "(unit:RoofCassette, cut:RoofOpening):Null<CassetteOpening>",
+       "static": true
+      },
+      {
+       "name": "frame",
+       "kind": "method",
+       "signature": "(u:RoofCassette, first:Float, last:Float):Array<MemberSchedule>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "CeilingLining",
+     "kind": "class",
+     "file": "framingkit/src/CeilingLining.hx",
+     "doc": "XY stock rectangles. Offset is the centre height relative to the frame underside.",
+     "fields": [
+      {
+       "name": "pieces",
+       "kind": "method",
+       "signature": "(panel:Slab, schedule:Array<MemberSchedule>):Array<SheathingPiece>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "ConcreteJoint",
+     "kind": "class",
+     "file": "framingkit/src/ConcreteJoint.hx",
+     "doc": "One joint at a concrete face. World axes and millimetres.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "host",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "axis",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "hole",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "embed",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "drill",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "touches",
+       "kind": "method",
+       "signature": "(key:String):Bool"
+      },
+      {
+       "name": "key",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "matches",
+       "kind": "method",
+       "signature": "(other:ConcreteJoint):Bool"
+      },
+      {
+       "name": "layout",
+       "kind": "method",
+       "signature": "(building:Building):Array<ConcreteJoint>",
+       "static": true
+      },
+      {
+       "name": "report",
+       "kind": "method",
+       "signature": "(pins:Array<ConcreteJoint>):String",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, host:String, target:String, axis:String, x:Float, y:Float, z:Float)",
+       "doc": "One joint at a concrete face. World axes and millimetres."
+      }
+     ]
+    },
+    {
+     "name": "ConnectionAudit",
+     "kind": "class",
+     "file": "framingkit/src/ConnectionAudit.hx",
+     "doc": "Snapshot connectivity, independent of capacity and of the native solid checks.\nFollow support downwards at interfaces. Within a panel links work both ways.",
+     "fields": [
+      {
+       "name": "findings",
+       "kind": "var",
+       "signature": ":Array<AuditFinding>",
+       "final": true
+      },
+      {
+       "name": "errors",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "reviews",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "verifiedPins",
+       "kind": "var",
+       "signature": "(default, null):Int"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(frame:ResolvedFraming)"
+      },
+      {
+       "name": "steps",
+       "kind": "method",
+       "signature": "(key:String):Array<SupportStep>",
+       "doc": "A verified route includes its final anchor. Never return an inferred prefix."
+      },
+      {
+       "name": "route",
+       "kind": "method",
+       "signature": "(key:String):Array<String>"
+      },
+      {
+       "name": "hasMember",
+       "kind": "method",
+       "signature": "(key:String):Bool"
+      },
+      {
+       "name": "memberAxis",
+       "kind": "method",
+       "signature": "(key:String):Array<RoofVertex>",
+       "doc": "Use the same host transform as the bore audit, including turned floors and roof slopes."
+      },
+      {
+       "name": "borePoint",
+       "kind": "method",
+       "signature": "(id:String):Null<RoofVertex>"
+      },
+      {
+       "name": "fixingPoint",
+       "kind": "method",
+       "signature": "(id:String):Null<RoofVertex>",
+       "doc": "A missing joint may still have a planned station. It grants no connectivity."
+      },
+      {
+       "name": "drilledMember",
+       "kind": "method",
+       "signature": "(id:String):Null<String>"
+      },
+      {
+       "name": "summary",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "():String"
+      }
+     ]
+    },
+    {
+     "name": "ConnectionPattern",
+     "kind": "class",
+     "file": "framingkit/src/ConnectionPattern.hx",
+     "fields": [
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "hole",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "headRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "headHeight",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "apply",
+       "kind": "method",
+       "signature": "(unit:RoofCassette, other:Null<RoofCassette>, walls:Array<ResolvedWallFraming>):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "CutMember",
+     "kind": "class",
+     "file": "framingkit/src/SteelFraming.hx",
+     "fields": [
+      {
+       "name": "component",
+       "kind": "var",
+       "signature": ":WallComponent",
+       "final": true
+      },
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "role",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "elevation",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "flipped",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "panel",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "bayEnd",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "trackSlope",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "headSlope",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "lattice",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "A lattice uses an X/Z elevation at component.offset along Y."
+      },
+      {
+       "name": "braceRise",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "sheetPiece",
+       "kind": "var",
+       "signature": ":Null<SheetPiece>",
+       "final": true
+      },
+      {
+       "name": "strap",
+       "kind": "var",
+       "signature": ":Null<StrapLine>",
+       "final": true
+      },
+      {
+       "name": "braceRun",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "centerX",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "centerZ",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "extentX",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "extentZ",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "trackFactor",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "flangeStation",
+       "kind": "method",
+       "signature": "(x:Float):Float",
+       "doc": "Mid-flange drilling line. A raking track is placed about its web datum."
+      },
+      {
+       "name": "flangeX",
+       "kind": "method",
+       "signature": "(station:Float):Float"
+      },
+      {
+       "name": "flangeZ",
+       "kind": "method",
+       "signature": "(station:Float):Float"
+      },
+      {
+       "name": "trackBottomAt",
+       "kind": "method",
+       "signature": "(x:Float):Float"
+      },
+      {
+       "name": "mark",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "Shop marks are scoped to a framing host and follow component identity through edits."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(component:WallComponent, profile:String, length:Float, role:String, elevation:Float, flipped:Bool, panel:String = \"\", bayEnd:String = \"\", trackSlope:Float = 0, headSlope:Float = 0, lattice:Bool = false, braceRise:Float = 0, sheetPiece:Null<SheetPiece> = null, strap:Null<StrapLine> = null)"
+      }
+     ]
+    },
+    {
+     "name": "EaveBearing",
+     "kind": "class",
+     "file": "framingkit/src/EaveBearing.hx",
+     "doc": "Section in horizontal uphill distance and height above the wall top track.",
+     "fields": [
+      {
+       "name": "wall",
+       "kind": "var",
+       "signature": ":Wall",
+       "final": true
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "center",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "row",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "high",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "section",
+       "kind": "var",
+       "signature": ":SheetPiece",
+       "final": true
+      },
+      {
+       "name": "tie",
+       "kind": "var",
+       "signature": ":SheetPiece",
+       "final": true
+      },
+      {
+       "name": "tieStations",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "tieWidth",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "drop",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "stations",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "bays",
+       "kind": "var",
+       "signature": ":Array<{hi:Float, index:Int, lo:Float, slot:Int}>",
+       "final": true
+      },
+      {
+       "name": "clipLength",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "clearance",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "panel",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(unit:RoofCassette, wall:Wall, center:Float, ?extension:{end:Float, start:Float}, high:Bool = false)"
+      },
+      {
+       "name": "addTie",
+       "kind": "method",
+       "signature": "(id:String, x:Float, gauge:Float):MemberSchedule"
+      },
+      {
+       "name": "append",
+       "kind": "method",
+       "signature": "(schedule:Array<MemberSchedule>, gauge:Float):Void"
+      }
+     ]
+    },
+    {
+     "name": "FabricationSheets",
+     "kind": "class",
+     "file": "framingkit/src/FabricationSheets.hx",
+     "doc": "Printable floor plans and wall elevations from the same member schedule as the machining CSV.",
+     "fields": [
+      {
+       "name": "pages",
+       "kind": "method",
+       "signature": "(building:Building, ?resolved:ResolvedFraming):Array<Sheet>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "FlangeConnections",
+     "kind": "class",
+     "file": "framingkit/src/FlangeConnections.hx",
+     "doc": "Resolve one fixing on the selected transverse face of each aligned flange pair.\nThe existing punches cut both faces. Only the outer track gets a flush seat.",
+     "fields": [
+      {
+       "name": "clearance",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "apply",
+       "kind": "method",
+       "signature": "(host:String, schedule:Array<MemberSchedule>, pins:Array<Rivet>, ?settings:WallFastening):Void",
+       "static": true
+      },
+      {
+       "name": "spacer",
+       "kind": "method",
+       "signature": "(entry:MemberSchedule, station:Float, gauge:Float, edge:Int = 8):Float",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "FloorAnchor",
+     "kind": "class",
+     "file": "framingkit/src/FloorAnchor.hx",
+     "doc": "Floor-local XY, with the steel underside at Z zero.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "member",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "gauge",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "gap",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "clearance",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "grip",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "key",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "description",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(building:Building, floor:ResolvedFloorFraming):Void",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, member:String, x:Float, y:Float, gauge:Float, gap:Float)",
+       "doc": "Floor-local XY, with the steel underside at Z zero."
+      }
+     ]
+    },
+    {
+     "name": "FloorFraming",
+     "kind": "class",
+     "file": "framingkit/src/FloorFraming.hx",
+     "doc": "Panel coordinates are measured from the low X/Y corner. Joists span local Y.",
+     "fields": [
+      {
+       "name": "problem",
+       "kind": "method",
+       "signature": "(panel:Slab):Null<String>",
+       "static": true
+      },
+      {
+       "name": "machining",
+       "kind": "method",
+       "signature": "(panel:Slab):Array<MemberSchedule>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "FoundationSupport",
+     "kind": "class",
+     "file": "framingkit/src/FoundationSupport.hx",
+     "doc": "Direct concrete supports for orthogonal wall tracks. Coordinates are in\nbuilding space. The rectangular courses may share internal boundaries.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "mode",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "top",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "bottom",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "boxes",
+       "kind": "var",
+       "signature": ":Array<ConcreteBox>",
+       "final": true
+      },
+      {
+       "name": "key",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "from",
+       "kind": "method",
+       "signature": "(building:Building):Null<FoundationSupport>",
+       "static": true
+      },
+      {
+       "name": "covers",
+       "kind": "method",
+       "signature": "(x:Float, y:Float):Bool",
+       "doc": "Subtract the union of the concrete courses from the required clearance\nprism. A seam between courses is not an exposed concrete edge."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, level:String, mode:String, top:Float, bottom:Float, boxes:Array<ConcreteBox>, key:String)",
+       "doc": "Direct concrete supports for orthogonal wall tracks. Coordinates are in\nbuilding space. The rectangular courses may share internal boundaries."
+      }
+     ]
+    },
+    {
+     "name": "FrameBearing",
+     "kind": "class",
+     "file": "framingkit/src/FrameBearing.hx",
+     "doc": "World coordinates at the outside face of the supported rim flange.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":FrameFixing",
+       "final": true
+      },
+      {
+       "name": "member",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "gauge",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "other",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "drop",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "beam",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "hanger",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "bit",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "diameter",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "grip",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "key",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "description",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "stations",
+       "kind": "method",
+       "signature": "(width:Float):Int",
+       "static": true
+      },
+      {
+       "name": "fixingId",
+       "kind": "method",
+       "signature": "(spec:FrameFixing, index:Int):String",
+       "static": true
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(frame:ResolvedFraming):Void",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, spec:FrameFixing, member:String, x:Float, y:Float, z:Float, gauge:Float, other:Float, drop:Float)",
+       "doc": "World coordinates at the outside face of the supported rim flange."
+      }
+     ]
+    },
+    {
+     "name": "FramingMachining",
+     "kind": "class",
+     "file": "framingkit/src/FramingMachining.hx",
+     "doc": "FreeCAD C+C connection features. Geometry projection can still use the nominal section.",
+     "fields": [
+      {
+       "name": "applyAuthored",
+       "kind": "method",
+       "signature": "(schedule:Array<MemberSchedule>, wall:Wall, program:WallMachining, flange:Float):Void",
+       "static": true
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(members:Array<CutMember>, flange:Float, thickness:Float):Array<MemberSchedule>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "HorizontalFraming",
+     "kind": "class",
+     "file": "framingkit/src/HorizontalFraming.hx",
+     "doc": "Shared floor and ceiling frame, local XY in mm. Joists span Y.",
+     "fields": [
+      {
+       "name": "machining",
+       "kind": "method",
+       "signature": "(width:Int, depth:Int, spacing:Int, system:SteelPreset):Array<MemberSchedule>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "InsulationPanel",
+     "kind": "class",
+     "file": "framingkit/src/RoofCassette.hx",
+     "fields": [
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "low",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "high",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "area",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "volume",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(index:Int, x:Float, y:Float, length:Float, width:Float, low:Float, high:Float)"
+      }
+     ]
+    },
+    {
+     "name": "JunctionPart",
+     "kind": "class",
+     "file": "framingkit/src/WallClash.hx",
+     "doc": "Component IDs are wall-local. Fastener IDs already include the wall ID.",
+     "fields": [
+      {
+       "name": "host",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "member",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "pin",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(host:String, member:String, pin:String = \"\")",
+       "doc": "Component IDs are wall-local. Fastener IDs already include the wall ID."
+      }
+     ]
+    },
+    {
+     "name": "LatticeConnections",
+     "kind": "class",
+     "file": "framingkit/src/LatticeConnections.hx",
+     "doc": "Lattice X/Z elevations. Rivet coordinates are relative to the host underside.",
+     "fields": [
+      {
+       "name": "braces",
+       "kind": "method",
+       "signature": "(host:String, schedule:Array<MemberSchedule>, pins:Array<Rivet>):Void",
+       "static": true
+      },
+      {
+       "name": "straps",
+       "kind": "method",
+       "signature": "(unit:RoofCassette):Void",
+       "static": true
+      },
+      {
+       "name": "lowerTips",
+       "kind": "method",
+       "signature": "(schedule:Array<MemberSchedule>, t:Float):Array<{left:Float, right:Float}>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "LatticeJoist",
+     "kind": "class",
+     "file": "framingkit/src/LatticeJoist.hx",
+     "doc": "FreeCAD C+C lattice elevations. The cut origin of a diagonal is on its web.",
+     "fields": [
+      {
+       "name": "present",
+       "kind": "method",
+       "signature": "(building:Building):Bool",
+       "static": true
+      },
+      {
+       "name": "patterns",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "static": true
+      },
+      {
+       "name": "problem",
+       "kind": "method",
+       "signature": "(panel:Slab, system:SteelPreset):Null<String>",
+       "static": true
+      },
+      {
+       "name": "floor",
+       "kind": "method",
+       "signature": "(panel:Slab, system:SteelPreset):Array<MemberSchedule>",
+       "static": true
+      },
+      {
+       "name": "rows",
+       "kind": "method",
+       "signature": "(system:SteelPreset, length:Float, width:Float, depth:Float, spacing:Float, pitch:Float, pattern:String, inset:Float = 0, ridge:Bool = false):Array<MemberSchedule>",
+       "static": true
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(system:SteelPreset, span:Float, depth:Float, spacing:Float, pattern:String, slot:String = \"start\", offset:Float = 0, ridge:Bool = false):Array<MemberSchedule>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "MachiningOperation",
+     "kind": "class",
+     "file": "framingkit/src/FramingMachining.hx",
+     "doc": "Profile-local station measured from the member origin, before orientation.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":OperationKind",
+       "final": true
+      },
+      {
+       "name": "station",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "step",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "lead",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "reversed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "bore",
+       "kind": "var",
+       "signature": ":Null<Bore>",
+       "final": true
+      },
+      {
+       "name": "mate",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Local counterpart of a paired dimple. This records fit-up intent only."
+      },
+      {
+       "name": "flangeLift",
+       "kind": "method",
+       "signature": "():Float",
+       "doc": "Offset along an upright header flange. Floor bore Z is a web coordinate."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(kind:OperationKind, station:Float, length:Null<Float> = null, diameter:Null<Float> = null, step:Null<Float> = null, lead:Null<Float> = null, reversed:Bool = false, bore:Null<Bore> = null, mate:String = \"\")",
+       "doc": "Profile-local station measured from the member origin, before orientation."
+      }
+     ]
+    },
+    {
+     "name": "MemberSchedule",
+     "kind": "class",
+     "file": "framingkit/src/FramingMachining.hx",
+     "fields": [
+      {
+       "name": "member",
+       "kind": "var",
+       "signature": ":CutMember",
+       "final": true
+      },
+      {
+       "name": "operations",
+       "kind": "var",
+       "signature": ":Array<MachiningOperation>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(member:CutMember, operations:Array<MachiningOperation>)"
+      }
+     ]
+    },
+    {
+     "name": "OpeningReinforcement",
+     "kind": "class",
+     "file": "framingkit/src/OpeningReinforcement.hx",
+     "doc": "Web-to-web stitch rows on paired jambs and horizontal opening members.",
+     "fields": [
+      {
+       "name": "plan",
+       "kind": "method",
+       "signature": "(run:ResolvedWallFraming):Array<Rivet>",
+       "static": true
+      },
+      {
+       "name": "apply",
+       "kind": "method",
+       "signature": "(run:ResolvedWallFraming):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "OperationKind",
+     "kind": "abstract",
+     "file": "framingkit/src/FramingMachining.hx",
+     "underlying": "String",
+     "fields": [
+      {
+       "name": "ConnectionHole",
+       "kind": "var",
+       "signature": ":OperationKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "WebNotch",
+       "kind": "var",
+       "signature": ":OperationKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "LipNotch",
+       "kind": "var",
+       "signature": ":OperationKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "FlangeDimple",
+       "kind": "var",
+       "signature": ":OperationKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Swage",
+       "kind": "var",
+       "signature": ":OperationKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "Chamfer",
+       "kind": "var",
+       "signature": ":OperationKind",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "ServiceHole",
+       "kind": "var",
+       "signature": ":OperationKind",
+       "static": true,
+       "final": true
+      }
+     ]
+    },
+    {
+     "name": "PanelConnections",
+     "kind": "class",
+     "file": "framingkit/src/PanelConnections.hx",
+     "doc": "Proposed field joint between the touching webs of two shop panels.",
+     "fields": [
+      {
+       "name": "clear",
+       "kind": "method",
+       "signature": "(entry:MemberSchedule, station:Float, edge:Int):Bool",
+       "static": true
+      },
+      {
+       "name": "plan",
+       "kind": "method",
+       "signature": "(run:ResolvedWallFraming):Array<Rivet>",
+       "static": true
+      },
+      {
+       "name": "row",
+       "kind": "method",
+       "signature": "(left:MemberSchedule, right:MemberSchedule, rule:WallFastening):Array<Float>",
+       "static": true,
+       "doc": "Shared longitudinal layout for panel seams and perpendicular wall joints."
+      },
+      {
+       "name": "stations",
+       "kind": "method",
+       "signature": "(low:Float, high:Float, rule:WallFastening, available:(Float) -> Bool):Array<Float>",
+       "static": true
+      },
+      {
+       "name": "apply",
+       "kind": "method",
+       "signature": "(run:ResolvedWallFraming):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "PanelCut",
+     "kind": "class",
+     "file": "framingkit/src/RoofPanelLayout.hx",
+     "fields": [
+      {
+       "name": "face",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "column",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "course",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "lap",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "orderLength",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(face:String, column:Int, course:Int, x:Float, start:Float, width:Float, length:Float, lap:Int, orderLength:Int)"
+      }
+     ]
+    },
+    {
+     "name": "PanelProduct",
+     "kind": "class",
+     "file": "framingkit/src/RoofPanelLayout.hx",
+     "doc": "Alaço C5-1000 data sheet, 6 Dec 2024. Width is effective cover after side laps.",
+     "fields": [
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "kgM2",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "cover",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "longest",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(material:String, thickness:Int, kgM2:Float, cover:Int = 1000, longest:Int = 20000)",
+       "doc": "Alaço C5-1000 data sheet, 6 Dec 2024. Width is effective cover after side laps."
+      }
+     ]
+    },
+    {
+     "name": "RaftDetail",
+     "kind": "class",
+     "file": "framingkit/src/RaftDetail.hx",
+     "doc": "Local transverse cut at a real anchor, viewed with the room on the right.",
+     "fields": [
+      {
+       "name": "svg",
+       "kind": "method",
+       "signature": "(frame:ResolvedFraming, wallId:String):String",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "ResolvedFloorFraming",
+     "kind": "class",
+     "file": "framingkit/src/ResolvedFraming.hx",
+     "fields": [
+      {
+       "name": "storey",
+       "kind": "var",
+       "signature": ":Storey",
+       "final": true
+      },
+      {
+       "name": "panel",
+       "kind": "var",
+       "signature": ":Slab",
+       "final": true
+      },
+      {
+       "name": "foundations",
+       "kind": "var",
+       "signature": ":Array<FloorAnchor>",
+       "final": true
+      },
+      {
+       "name": "rivets",
+       "kind": "var",
+       "signature": ":Array<Rivet>",
+       "final": true
+      },
+      {
+       "name": "schedule",
+       "kind": "var",
+       "signature": ":Array<MemberSchedule>",
+       "final": true
+      },
+      {
+       "name": "finishes",
+       "kind": "var",
+       "signature": ":Array<SheathingPiece>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(storey:Storey, panel:Slab, foundations:Array<FloorAnchor>, rivets:Array<Rivet>, schedule:Array<MemberSchedule>, finishes:Array<SheathingPiece> = [])"
+      }
+     ]
+    },
+    {
+     "name": "ResolvedFraming",
+     "kind": "class",
+     "file": "framingkit/src/ResolvedFraming.hx",
+     "doc": "Framing and finishes resolved once for an accepted building snapshot.",
+     "fields": [
+      {
+       "name": "bearings",
+       "kind": "var",
+       "signature": ":Array<FrameBearing>",
+       "final": true
+      },
+      {
+       "name": "bearingCounts",
+       "kind": "var",
+       "signature": ":Map<String, Int>",
+       "final": true
+      },
+      {
+       "name": "dowels",
+       "kind": "var",
+       "signature": ":Array<ConcreteJoint>",
+       "final": true
+      },
+      {
+       "name": "anchors",
+       "kind": "var",
+       "signature": ":Array<BaseAnchor>",
+       "final": true
+      },
+      {
+       "name": "building",
+       "kind": "var",
+       "signature": ":Building",
+       "final": true
+      },
+      {
+       "name": "foundationSupport",
+       "kind": "var",
+       "signature": ":Null<FoundationSupport>",
+       "final": true
+      },
+      {
+       "name": "walls",
+       "kind": "var",
+       "signature": ":Array<ResolvedWallFraming>",
+       "final": true
+      },
+      {
+       "name": "floors",
+       "kind": "var",
+       "signature": ":Array<ResolvedFloorFraming>",
+       "final": true
+      },
+      {
+       "name": "cassettes",
+       "kind": "var",
+       "signature": ":Array<RoofCassette>",
+       "final": true
+      },
+      {
+       "name": "connected",
+       "kind": "method",
+       "signature": "(building:Building):Bool",
+       "static": true
+      },
+      {
+       "name": "requiresValidation",
+       "kind": "method",
+       "signature": "(building:Building):Bool",
+       "static": true
+      },
+      {
+       "name": "resolveCassettes",
+       "kind": "method",
+       "signature": "(building:Building):Array<RoofCassette>",
+       "static": true
+      },
+      {
+       "name": "resolveFloors",
+       "kind": "method",
+       "signature": "(building:Building):Array<ResolvedFloorFraming>",
+       "static": true
+      },
+      {
+       "name": "requireSnapshot",
+       "kind": "method",
+       "signature": "(source:Building):Void"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(building:Building)"
+      }
+     ]
+    },
+    {
+     "name": "ResolvedWallFraming",
+     "kind": "class",
+     "file": "framingkit/src/ResolvedFraming.hx",
+     "fields": [
+      {
+       "name": "storey",
+       "kind": "var",
+       "signature": ":Storey",
+       "final": true
+      },
+      {
+       "name": "wall",
+       "kind": "var",
+       "signature": ":Wall",
+       "final": true
+      },
+      {
+       "name": "rivets",
+       "kind": "var",
+       "signature": ":Array<Rivet>",
+       "final": true
+      },
+      {
+       "name": "schedule",
+       "kind": "var",
+       "signature": ":Array<MemberSchedule>",
+       "final": true
+      },
+      {
+       "name": "sheathing",
+       "kind": "var",
+       "signature": ":Array<SheathingPiece>",
+       "final": true
+      },
+      {
+       "name": "junctions",
+       "kind": "var",
+       "signature": ":Array<WallJunction>",
+       "final": true
+      },
+      {
+       "name": "blockFixings",
+       "kind": "var",
+       "signature": ":Array<BlockFixing>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(storey:Storey, wall:Wall, rivets:Array<Rivet>, schedule:Array<MemberSchedule>, sheathing:Array<SheathingPiece>, junctions:Array<WallJunction>, blockFixings:Array<BlockFixing>)"
+      }
+     ]
+    },
+    {
+     "name": "RidgeJoint",
+     "kind": "class",
+     "file": "framingkit/src/RidgeJoint.hx",
+     "doc": "Symmetric joint. Positive Y runs uphill and positive Z points out of the roof.",
+     "fields": [
+      {
+       "name": "clearance",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "setback",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "epsTrim",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "gauge",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "leg",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "angle",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "track",
+       "kind": "var",
+       "signature": ":SheetPiece",
+       "final": true
+      },
+      {
+       "name": "plate",
+       "kind": "var",
+       "signature": ":SheetPiece",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(pitch:Int, depth:Float, system:SteelPreset)"
+      },
+      {
+       "name": "append",
+       "kind": "method",
+       "signature": "(schedule:Array<MemberSchedule>, length:Float, width:Float, depth:Float):Void"
+      }
+     ]
+    },
+    {
+     "name": "RimContact",
+     "kind": "typedef",
+     "file": "framingkit/src/RimLayout.hx",
+     "fields": [
+      {
+       "name": "across",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "rail",
+       "kind": "var",
+       "signature": ":Null<MemberSchedule>"
+      },
+      {
+       "name": "station",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "u",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "RimDiagnostic",
+     "kind": "class",
+     "file": "framingkit/src/RimDiagnostic.hx",
+     "doc": "Snapshot in world millimetres. Mark one rejected station per contiguous obstruction.",
+     "fields": [
+      {
+       "name": "panel",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "rim",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "issue",
+       "kind": "var",
+       "signature": ":RimIssue",
+       "final": true
+      },
+      {
+       "name": "a",
+       "kind": "var",
+       "signature": ":RoofVertex",
+       "final": true
+      },
+      {
+       "name": "b",
+       "kind": "var",
+       "signature": ":RoofVertex",
+       "final": true
+      },
+      {
+       "name": "marks",
+       "kind": "var",
+       "signature": ":Array<{member:String, point:RoofVertex}>",
+       "final": true
+      },
+      {
+       "name": "inspect",
+       "kind": "method",
+       "signature": "(frame:ResolvedFraming, run:ResolvedFloorFraming, rim:String, targets:Array<RimSupport>):Null<RimDiagnostic>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "RimIssue",
+     "kind": "class",
+     "file": "framingkit/src/RimLayout.hx",
+     "fields": [
+      {
+       "name": "lo",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "hi",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "reason",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "blocked",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(lo:Float, hi:Float, reason:String, blocked:Bool = false)"
+      }
+     ]
+    },
+    {
+     "name": "RimLayout",
+     "kind": "class",
+     "file": "framingkit/src/RimLayout.hx",
+     "doc": "All spans and stations are measured along the rim, including reversed X-span decks.",
+     "fields": [
+      {
+       "name": "pitch",
+       "kind": "var",
+       "signature": ":Int",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "supports",
+       "kind": "method",
+       "signature": "(frame:ResolvedFraming, run:ResolvedFloorFraming, rim:String, ?selected:Map<String, String>):Array<RimSupport>",
+       "static": true
+      },
+      {
+       "name": "coverage",
+       "kind": "method",
+       "signature": "(list:Array<RimSupport>, length:Float, rim:String):Null<RimIssue>",
+       "static": true
+      },
+      {
+       "name": "plan",
+       "kind": "method",
+       "signature": "(frame:ResolvedFraming, run:ResolvedFloorFraming, specs:Array<FrameFixing>):Array<RimContact>",
+       "static": true
+      },
+      {
+       "name": "assess",
+       "kind": "method",
+       "signature": "(frame:ResolvedFraming, run:ResolvedFloorFraming, rim:String, list:Array<RimSupport>, ?blocked:(Float, String) -> Void):Result<Array<RimContact>, RimIssue>",
+       "static": true,
+       "doc": "Run exactly the same non-mutating checks for a preview and for authored fixings."
+      }
+     ]
+    },
+    {
+     "name": "RimSupport",
+     "kind": "typedef",
+     "file": "framingkit/src/RimLayout.hx",
+     "fields": [
+      {
+       "name": "hi",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "lo",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "mode",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "target",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "wall",
+       "kind": "var",
+       "signature": ":Null<ResolvedWallFraming>"
+      }
+     ]
+    },
+    {
+     "name": "Rivet",
+     "kind": "class",
+     "file": "framingkit/src/ConnectionPattern.hx",
+     "doc": "The mating point (x,y,z) is in the host frame. Cassette Z starts at its underside.\nThe axis points from the backing sheet into the first sheet.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dy",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "front",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "back",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "first",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "second",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "spacer",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "secondHost",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "Only populated for a second member in a different host frame."
+      },
+      {
+       "name": "code",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "jointOffset",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Signed offset to the receiving stud along the installed pin axis."
+      },
+      {
+       "name": "junctionShim",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Installed collar thickness, independent of the measured joint gap."
+      },
+      {
+       "name": "recessed",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "A flush head can also seat directly against a nested stud without a collar."
+      },
+      {
+       "name": "spec",
+       "kind": "method",
+       "signature": "():RivetSpec"
+      },
+      {
+       "name": "grip",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "key",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, x:Float, y:Float, z:Float, dy:Float, dz:Float, front:Float, back:Float, first:String = \"\", second:String = \"\", spacer:Float = 0, dx:Float = 0, secondHost:String = \"\", code:String = \"R48\", jointOffset:Float = 0, junctionShim:Float = 0, recessed:Bool = false)",
+       "doc": "The mating point (x,y,z) is in the host frame. Cassette Z starts at its underside.\nThe axis points from the backing sheet into the first sheet."
+      }
+     ]
+    },
+    {
+     "name": "RivetSpec",
+     "kind": "class",
+     "file": "framingkit/src/WallFasteners.hx",
+     "fields": [
+      {
+       "name": "diameter",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "hole",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "headRadius",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "headHeight",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(diameter:Float, hole:Float, headRadius:Float, headHeight:Float)"
+      }
+     ]
+    },
+    {
+     "name": "RoofCassette",
+     "kind": "class",
+     "file": "framingkit/src/RoofCassette.hx",
+     "doc": "One right-handed frame, with its datum at the outer eave and Y running up the slope.",
+     "fields": [
+      {
+       "name": "roof",
+       "kind": "var",
+       "signature": ":Roof",
+       "final": true
+      },
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "neighbor",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": "(default, null):RoofVertex"
+      },
+      {
+       "name": "bearings",
+       "kind": "var",
+       "signature": ":Array<EaveBearing>",
+       "final": true
+      },
+      {
+       "name": "rivets",
+       "kind": "var",
+       "signature": ":Array<Rivet>",
+       "final": true
+      },
+      {
+       "name": "lift",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":RoofVertex",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":RoofVertex",
+       "final": true
+      },
+      {
+       "name": "normal",
+       "kind": "var",
+       "signature": ":RoofVertex",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "schedule",
+       "kind": "var",
+       "signature": ":Array<MemberSchedule>",
+       "final": true
+      },
+      {
+       "name": "joint",
+       "kind": "var",
+       "signature": ":RidgeJoint",
+       "final": true
+      },
+      {
+       "name": "cuts",
+       "kind": "var",
+       "signature": ":Array<CassetteOpening>",
+       "final": true
+      },
+      {
+       "name": "panels",
+       "kind": "var",
+       "signature": ":Array<InsulationPanel>",
+       "final": true
+      },
+      {
+       "name": "edges",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "supported",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "problem",
+       "kind": "method",
+       "signature": "(roof:Roof):Null<String>",
+       "static": true
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(roof:Roof, ?building:Building):Array<RoofCassette>",
+       "static": true
+      },
+      {
+       "name": "report",
+       "kind": "method",
+       "signature": "(units:Array<RoofCassette>):String",
+       "static": true
+      },
+      {
+       "name": "point",
+       "kind": "method",
+       "signature": "(u:Float, v:Float, w:Float):RoofVertex"
+      }
+     ]
+    },
+    {
+     "name": "RoofPanelLayout",
+     "kind": "class",
+     "file": "framingkit/src/RoofPanelLayout.hx",
+     "doc": "Cassette-local X follows the eave and Y climbs the slope. No offcut reuse assumed.",
+     "fields": [
+      {
+       "name": "product",
+       "kind": "var",
+       "signature": ":PanelProduct",
+       "final": true
+      },
+      {
+       "name": "pieces",
+       "kind": "var",
+       "signature": ":Array<PanelCut>",
+       "final": true
+      },
+      {
+       "name": "ordered",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "net",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "endLaps",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "sideSeams",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "catalog",
+       "kind": "method",
+       "signature": "():Array<PanelProduct>",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(product:PanelProduct)"
+      },
+      {
+       "name": "supports",
+       "kind": "method",
+       "signature": "(unit:RoofCassette):Array<Float>",
+       "static": true
+      },
+      {
+       "name": "add",
+       "kind": "method",
+       "signature": "(unit:RoofCassette, limit:Int = 20000, lap:Int = 150):Result<Bool, String>"
+      },
+      {
+       "name": "csv",
+       "kind": "method",
+       "signature": "():String"
+      }
+     ]
+    },
+    {
+     "name": "RoomCourse",
+     "kind": "class",
+     "file": "framingkit/src/RoomCourse.hx",
+     "doc": "A room finish has a horizontal footprint even for mitred skirting.\nBoard thickness is measured across the trim, sweep height vertically.",
+     "fields": [
+      {
+       "name": "level",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "role",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "part",
+       "kind": "var",
+       "signature": ":PolygonPart",
+       "final": true
+      },
+      {
+       "name": "course",
+       "kind": "var",
+       "signature": ":PanelLayer",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "thickness",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "area",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "length",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(building:Building):Array<RoomCourse>",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(level:String, role:String, part:PolygonPart, course:PanelLayer)",
+       "doc": "A room finish has a horizontal footprint even for mitred skirting.\nBoard thickness is measured across the trim, sweep height vertically."
+      }
+     ]
+    },
+    {
+     "name": "SectionPoint",
+     "kind": "typedef",
+     "file": "framingkit/src/SheetPiece.hx",
+     "fields": [
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "SheathingPiece",
+     "kind": "class",
+     "file": "framingkit/src/WallSheathing.hx",
+     "fields": [
+      {
+       "name": "component",
+       "kind": "var",
+       "signature": ":WallComponent",
+       "final": true
+      },
+      {
+       "name": "material",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "thickness",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "face",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "rise",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":Null<Layer>",
+       "final": true
+      },
+      {
+       "name": "area",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "outline",
+       "kind": "method",
+       "signature": "():Array<Array<Float>>",
+       "doc": "Elevation outline relative to the bounding box centre, counterclockwise."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(component:WallComponent, material:String, thickness:Float, face:String, rise:Float = 0, source:Null<Layer> = null)"
+      }
+     ]
+    },
+    {
+     "name": "SheetPiece",
+     "kind": "class",
+     "file": "framingkit/src/SheetPiece.hx",
+     "doc": "Sharp-corner design section in the cassette Y/Z plane, relative to the connection datum.",
+     "fields": [
+      {
+       "name": "points",
+       "kind": "var",
+       "signature": ":Array<SectionPoint>",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "centerY",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "centerZ",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "area",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "bevel",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "blank",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "fold",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(points:Array<SectionPoint>, bevel:Float, blank:Float, fold:Float = 0, gauge:Float = 0)"
+      }
+     ]
+    },
+    {
+     "name": "SteelAssembly",
+     "kind": "class",
+     "file": "framingkit/src/SteelAssembly.hx",
+     "doc": "Face layers are ordered from the steel core outwards, as in FreeCAD.",
+     "fields": [
+      {
+       "name": "CUSTOM",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "names",
+       "kind": "method",
+       "signature": "():Array<String>",
+       "static": true
+      },
+      {
+       "name": "custom",
+       "kind": "method",
+       "signature": "(id:String, label:String, core:Float, layers:Array<Layer>):Result<Assembly, String>",
+       "static": true
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(id:String, label:String, name:String, core:Float):Result<Assembly, String>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SteelFraming",
+     "kind": "class",
+     "file": "framingkit/src/SteelFraming.hx",
+     "implements": [
+      "WallContribution"
+     ],
+     "doc": "FreeCAD's C+C chamfered framing layout for straight, non-load-bearing walls.",
+     "fields": [
+      {
+       "name": "ID",
+       "kind": "var",
+       "signature": ":String",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "preset",
+       "kind": "method",
+       "signature": "(wall:Wall):SteelPreset",
+       "static": true
+      },
+      {
+       "name": "track",
+       "kind": "method",
+       "signature": "(wall:Wall):SteelPreset",
+       "static": true
+      },
+      {
+       "name": "selectTrack",
+       "kind": "method",
+       "signature": "(id:String, assembly:Assembly, profile:String, trackName:String):SteelPreset",
+       "static": true
+      },
+      {
+       "name": "intermediate",
+       "kind": "method",
+       "signature": "(distance:Float, spacing:Float, flange:Float, add:(Float, String) -> Void):Void",
+       "static": true,
+       "doc": "Keep a full flange clearance at the far anchor and split an oversized last bay."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(wall:Wall, storey:Storey):Array<WallComponent>"
+      },
+      {
+       "name": "frameExtensions",
+       "kind": "method",
+       "signature": "(wall:Wall, storey:Storey, network:Null<WallNetwork>):{end:Float, start:Float}",
+       "static": true
+      },
+      {
+       "name": "members",
+       "kind": "method",
+       "signature": "(wall:Wall, storey:Storey, ?network:WallNetwork, ?head:SteelRoofHead, junctions:Bool = false):Array<CutMember>",
+       "static": true
+      },
+      {
+       "name": "cutList",
+       "kind": "method",
+       "signature": "(building:Building, ?resolved:ResolvedFraming):String",
+       "static": true
+      },
+      {
+       "name": "machining",
+       "kind": "method",
+       "signature": "(wall:Wall, storey:Storey, ?network:WallNetwork, ?head:SteelRoofHead, junctions:Bool = false):Array<MemberSchedule>",
+       "static": true
+      },
+      {
+       "name": "formingOperation",
+       "kind": "method",
+       "signature": "(member:CutMember):String",
+       "static": true
+      },
+      {
+       "name": "machiningSchedule",
+       "kind": "method",
+       "signature": "(building:Building, ?resolved:ResolvedFraming):String",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SteelPreset",
+     "kind": "class",
+     "file": "framingkit/src/SteelPreset.hx",
+     "extends": [
+      "Channel"
+     ],
+     "doc": "Section stock with the framing layout defaults used by this workbench.",
+     "fields": [
+      {
+       "name": "spacing",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "DEFAULT",
+       "kind": "var",
+       "signature": ":SteelPreset",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(profile:String, web:Float, flange:Float, lip:Float, thickness:Float, spacing:Float, manufacturer:String = \"\", product:String = \"\")"
+      },
+      {
+       "name": "sku",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "catalog",
+       "kind": "method",
+       "signature": "():Array<SteelPreset>",
+       "static": true
+      },
+      {
+       "name": "studs",
+       "kind": "method",
+       "signature": "():Array<SteelPreset>",
+       "static": true
+      },
+      {
+       "name": "floors",
+       "kind": "method",
+       "signature": "():Array<SteelPreset>",
+       "static": true
+      },
+      {
+       "name": "compatible",
+       "kind": "method",
+       "signature": "(stud:SteelPreset, track:SteelPreset):Bool",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SteelRoofHead",
+     "kind": "class",
+     "file": "framingkit/src/SteelRoofHead.hx",
+     "doc": "The roof underside along the wall run, in trimmed wall coordinates.",
+     "fields": [
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "slope",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "ridge",
+       "kind": "var",
+       "signature": ":Null<Float>",
+       "final": true
+      },
+      {
+       "name": "ridgeHeight",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "rightSlope",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "highTop",
+       "kind": "method",
+       "signature": "(roof:Roof, wall:Wall):Float",
+       "static": true
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(building:Building, wall:Wall, storey:Storey):Null<SteelRoofHead>",
+       "static": true
+      },
+      {
+       "name": "at",
+       "kind": "method",
+       "signature": "(x:Float):Float"
+      },
+      {
+       "name": "fit",
+       "kind": "method",
+       "signature": "(member:CutMember, thickness:Float, wall:Wall):CutMember"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(start:Float, slope:Float, ridge:Null<Float> = null, ridgeHeight:Float = 0, rightSlope:Float = 0)",
+       "doc": "The roof underside along the wall run, in trimmed wall coordinates."
+      }
+     ]
+    },
+    {
+     "name": "StrapLine",
+     "kind": "class",
+     "file": "framingkit/src/WallStraps.hx",
+     "doc": "Developed strip centreline in wall elevation. Stations start at the left cut.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "z",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dx",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "dz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "targets",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "along",
+       "kind": "method",
+       "signature": "(s:Float, offset:Float = 0):Float"
+      },
+      {
+       "name": "height",
+       "kind": "method",
+       "signature": "(s:Float, offset:Float = 0):Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(x:Float, z:Float, dx:Float, dz:Float, width:Float, targets:Array<String>)",
+       "doc": "Developed strip centreline in wall elevation. Stations start at the left cut."
+      }
+     ]
+    },
+    {
+     "name": "SupportStep",
+     "kind": "typedef",
+     "file": "framingkit/src/ConnectionAudit.hx",
+     "fields": [
+      {
+       "name": "fastener",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "from",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "to",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "WallBlocking",
+     "kind": "class",
+     "file": "framingkit/src/WallBlocking.hx",
+     "doc": "Internal C60 blocking with opposed angle clips. All positions are wall-local mm.",
+     "fields": [
+      {
+       "name": "apply",
+       "kind": "method",
+       "signature": "(run:ResolvedWallFraming):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "WallBoardBlank",
+     "kind": "class",
+     "file": "framingkit/src/WallBoardLayout.hx",
+     "doc": "Rectangular purchasing blanks. Retain the source mark for trimming gables.",
+     "fields": [
+      {
+       "name": "mark",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "height",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "net",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "fromPiece",
+       "kind": "method",
+       "signature": "(mark:String, p:SheathingPiece):WallBoardBlank",
+       "static": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(mark:String, width:Float, height:Float, net:Float)",
+       "doc": "Rectangular purchasing blanks. Retain the source mark for trimming gables."
+      }
+     ]
+    },
+    {
+     "name": "WallBoardLayout",
+     "kind": "class",
+     "file": "framingkit/src/WallBoardLayout.hx",
+     "doc": "Fixed orientation, two guillotine cuts per placement. No sharing between products.",
+     "fields": [
+      {
+       "name": "cuts",
+       "kind": "var",
+       "signature": ":Array<BoardPlacement>",
+       "final": true
+      },
+      {
+       "name": "used",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "stockLength",
+       "kind": "method",
+       "signature": "(sheet:Int, short:Float):Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(width:Float, length:Float)"
+      },
+      {
+       "name": "pack",
+       "kind": "method",
+       "signature": "(parts:Array<WallBoardBlank>, width:Float, length:Float, gap:Float):Result<WallBoardLayout, String>",
+       "static": true
+      },
+      {
+       "name": "mixed",
+       "kind": "method",
+       "signature": "(parts:Array<WallBoardBlank>, width:Float, short:Float, length:Float, gap:Float):Result<WallBoardLayout, String>",
+       "static": true,
+       "doc": "Minimise purchased area at equal rates per m². Try several strip orders."
+      }
+     ]
+    },
+    {
+     "name": "WallClash",
+     "kind": "class",
+     "file": "framingkit/src/WallClash.hx",
+     "fields": [
+      {
+       "name": "a",
+       "kind": "var",
+       "signature": ":JunctionPart",
+       "final": true
+      },
+      {
+       "name": "b",
+       "kind": "var",
+       "signature": ":JunctionPart",
+       "final": true
+      },
+      {
+       "name": "volume",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "key",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "detail",
+       "kind": "method",
+       "signature": "():String"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(a:JunctionPart, b:JunctionPart, volume:Float)"
+      }
+     ]
+    },
+    {
+     "name": "WallConnections",
+     "kind": "class",
+     "file": "framingkit/src/WallConnections.hx",
+     "doc": "The terminating wall owns the pins. Each stud is drilled in its own wall frame.",
+     "fields": [
+      {
+       "name": "visit",
+       "kind": "method",
+       "signature": "(walls:Array<ResolvedWallFraming>, accept:(ResolvedWallFraming, ResolvedWallFraming, String, Array<Rivet>) -> Void):Void",
+       "static": true
+      },
+      {
+       "name": "apply",
+       "kind": "method",
+       "signature": "(walls:Array<ResolvedWallFraming>):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "WallFasteners",
+     "kind": "class",
+     "file": "framingkit/src/WallFasteners.hx",
+     "doc": "Proposed hardware dimensions, independent of capacity or supplier approval.",
+     "fields": [
+      {
+       "name": "shimThickness",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "junctionShim",
+       "kind": "method",
+       "signature": "(gap:Float):Float",
+       "static": true
+      },
+      {
+       "name": "spec",
+       "kind": "method",
+       "signature": "(code:String):RivetSpec",
+       "static": true
+      },
+      {
+       "name": "problem",
+       "kind": "method",
+       "signature": "(rule:WallFastening):String",
+       "static": true
+      },
+      {
+       "name": "install",
+       "kind": "method",
+       "signature": "(pin:Rivet, rule:WallFastening):Rivet",
+       "static": true,
+       "doc": "Reverse the axis and exchange grip lengths together on mixed-gauge joints."
+      }
+     ]
+    },
+    {
+     "name": "WallInfill",
+     "kind": "class",
+     "file": "framingkit/src/WallInfill.hx",
+     "doc": "Sweep between framing edges, subtracting occupied intervals in each vertical strip.",
+     "fields": [
+      {
+       "name": "append",
+       "kind": "method",
+       "signature": "(out:Array<SheathingPiece>, wall:Wall, layer:Layer, height:Float, members:Array<CutMember>, ?head:SteelRoofHead):Void",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "WallSheathing",
+     "kind": "class",
+     "file": "framingkit/src/WallSheathing.hx",
+     "doc": "Rectangular stock panels with FreeCAD's opening bands and minimum end width.",
+     "fields": [
+      {
+       "name": "pieces",
+       "kind": "method",
+       "signature": "(wall:Wall, storey:Storey, ?network:WallNetwork, ?head:SteelRoofHead):Array<SheathingPiece>",
+       "static": true
+      },
+      {
+       "name": "heightAtPeak",
+       "kind": "method",
+       "signature": "(wall:Wall, storey:Storey, ?head:SteelRoofHead):Float",
+       "static": true
+      },
+      {
+       "name": "faces",
+       "kind": "method",
+       "signature": "(wall:Wall, storey:Storey, ?network:WallNetwork, ?head:SteelRoofHead):Array<SheathingPiece>",
+       "static": true
+      },
+      {
+       "name": "clip",
+       "kind": "method",
+       "signature": "(out:Array<SheathingPiece>, piece:SheathingPiece, head:SteelRoofHead, inset:Float = 0):Void",
+       "static": true,
+       "doc": "Split at the ridge and sheet-edge intersections so each cut has a single straight top."
+      },
+      {
+       "name": "takeoff",
+       "kind": "method",
+       "signature": "(building:Building, ?resolved:ResolvedFraming):String",
+       "static": true,
+       "doc": "Net installed quantities grouped by wall, material and nominal section or thickness."
+      }
+     ]
+    },
+    {
+     "name": "WallStraps",
+     "kind": "class",
+     "file": "framingkit/src/WallStraps.hx",
+     "fields": [
+      {
+       "name": "apply",
+       "kind": "method",
+       "signature": "(run:ResolvedWallFraming):Void",
+       "static": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "framingkit.geometry",
+   "types": [
+    {
+     "name": "AnchorGeometry",
+     "kind": "class",
+     "file": "framingkit/geometry/src/AnchorGeometry.hx",
+     "doc": "Local origin is the top of the supporting panel.",
+     "fields": [
+      {
+       "name": "hardware",
+       "kind": "method",
+       "signature": "(a:BaseAnchor):Part",
+       "static": true
+      },
+      {
+       "name": "bearing",
+       "kind": "method",
+       "signature": "(a:FrameBearing):Part",
+       "static": true
+      },
+      {
+       "name": "drilledBeam",
+       "kind": "method",
+       "signature": "(b:Beam, anchors:Array<FrameBearing>):Part",
+       "static": true
+      },
+      {
+       "name": "floorBolt",
+       "kind": "method",
+       "signature": "(a:FloorAnchor):Part",
+       "static": true
+      },
+      {
+       "name": "drilled",
+       "kind": "method",
+       "signature": "(panel:Slab, anchors:Array<BaseAnchor>):Part",
+       "static": true,
+       "doc": "Bottom corner origin, matching the IFC slab placement."
+      },
+      {
+       "name": "drilledSupport",
+       "kind": "method",
+       "signature": "(s:FoundationSupport, anchors:Array<BaseAnchor>):Part",
+       "static": true,
+       "doc": "The BIM foundation origin is (0,0,bottom). Fuse the courses before\ndrilling so a bore can cross a band seam or enter a raft downstand."
+      },
+      {
+       "name": "floorBase",
+       "kind": "method",
+       "signature": "(floor:ResolvedFloorFraming):Part",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "CassetteGeometry",
+     "kind": "class",
+     "file": "framingkit/geometry/src/CassetteGeometry.hx",
+     "doc": "Rotation shared by centred editor meshes and the roof-relative IFC placements.",
+     "fields": [
+      {
+       "name": "rivet",
+       "kind": "method",
+       "signature": "(r:Rivet):Part",
+       "static": true
+      },
+      {
+       "name": "rivetAxes",
+       "kind": "method",
+       "signature": "(r:Rivet):Plane",
+       "static": true
+      },
+      {
+       "name": "rotate",
+       "kind": "method",
+       "signature": "(unit:RoofCassette, v:Vector):Vector",
+       "static": true
+      },
+      {
+       "name": "orient",
+       "kind": "method",
+       "signature": "(unit:RoofCassette, plane:Plane):Plane",
+       "static": true
+      },
+      {
+       "name": "size",
+       "kind": "method",
+       "signature": "(unit:RoofCassette, length:Float, width:Float, height:Float):Vector",
+       "static": true
+      },
+      {
+       "name": "insulation",
+       "kind": "method",
+       "signature": "(panel:InsulationPanel):Part",
+       "static": true,
+       "doc": "Centred tapered prism with the extrusion along the eave."
+      }
+     ]
+    },
+    {
+     "name": "HorizontalPlacement",
+     "kind": "class",
+     "file": "framingkit/geometry/src/HorizontalPlacement.hx",
+     "doc": "Map shop coordinates to plan coordinates. Mesh instances rotate about their own centre.",
+     "fields": [
+      {
+       "name": "axes",
+       "kind": "method",
+       "signature": "(p:Plane):Plane",
+       "static": true
+      },
+      {
+       "name": "place",
+       "kind": "method",
+       "signature": "(panel:Slab, p:Plane):Plane",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "JointGeometry",
+     "kind": "class",
+     "file": "framingkit/geometry/src/JointGeometry.hx",
+     "doc": "Shared machining for editor meshes and the fabrication IFC.",
+     "fields": [
+      {
+       "name": "dowel",
+       "kind": "method",
+       "signature": "(p:ConcreteJoint):Part",
+       "static": true
+      },
+      {
+       "name": "column",
+       "kind": "method",
+       "signature": "(c:Column):ConcreteBox",
+       "static": true
+      },
+      {
+       "name": "drilled",
+       "kind": "method",
+       "signature": "(box:ConcreteBox, pins:Array<ConcreteJoint>, ?beam:Beam, ?anchors:Array<FrameBearing>):Part",
+       "static": true
+      },
+      {
+       "name": "bounds",
+       "kind": "method",
+       "signature": "(b:Beam):ConcreteBox",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "MachinedProfile",
+     "kind": "class",
+     "file": "framingkit/geometry/src/MachinedProfile.hx",
+     "doc": "Local profile axes are across the web, along the member, and up the flange.",
+     "fields": [
+      {
+       "name": "placement",
+       "kind": "method",
+       "signature": "(web:Float, flange:Float, length:Float, horizontal:Bool, flipped:Bool, verticalWall:Bool, floor:Bool = false):Plane",
+       "static": true,
+       "doc": "Orient a profile about the centre of its nominal box in a wall or horizontal frame."
+      },
+      {
+       "name": "placementFor",
+       "kind": "method",
+       "signature": "(member:CutMember, verticalWall:Bool):Plane",
+       "static": true
+      },
+      {
+       "name": "forMember",
+       "kind": "method",
+       "signature": "(entry:MemberSchedule):Part",
+       "static": true
+      },
+      {
+       "name": "build",
+       "kind": "method",
+       "signature": "(web:Float, flange:Float, lip:Float, thickness:Float, length:Float, operations:Array<MachiningOperation>):Part",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "SolidInterference",
+     "kind": "class",
+     "file": "framingkit/geometry/src/SolidInterference.hx",
+     "doc": "Check interfaces between groups of machined parts in one coordinate system.\nOwns the placed copies. A face or edge contact has no common solid volume.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "overlap",
+       "kind": "method",
+       "signature": "(a:Part, b:Part):Float",
+       "static": true,
+       "doc": "Shared by fabrication and the editor. Inputs must be in world coordinates."
+      },
+      {
+       "name": "close",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "add",
+       "kind": "method",
+       "signature": "(id:String, group:String, source:Part, plane:Plane):Void"
+      }
+     ]
+    },
+    {
+     "name": "WallInterference",
+     "kind": "class",
+     "file": "framingkit/geometry/src/WallInterference.hx",
+     "fields": [
+      {
+       "name": "world",
+       "kind": "method",
+       "signature": "(origin:Vector, vertical:Bool, local:Plane):Plane",
+       "static": true
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(frame:ResolvedFraming, changed:Map<String, String>):Array<WallClash>",
+       "static": true,
+       "doc": "Check both sides of each affected junction, including unchanged neighbours."
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
