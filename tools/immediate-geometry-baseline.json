@@ -30,7 +30,7 @@
  "machines/flexspline-hobber/tests/hobbing/src/HobGeometryTests.hx": 1,
  "machines/flexspline-hobber/tests/hobbing/src/HobberPartTests.hx": 2,
  "manufacturing/machinekit/cadbridge/tests/mujoco/src/tests/EndEffectorContactMuJoCo.hx": 1,
- "manufacturing/machinekit/cadbridge/tests/src/tests/CadBridgeTests.hx": 6,
+ "manufacturing/machinekit/cadbridge/tests/src/tests/CadBridgeFixtures.hx": 6,
  "manufacturing/machinekit/examples/bench-mill/BearingBlock.hx": 12,
  "manufacturing/machinekit/examples/bench-mill/BenchMillPreview.hx": 2,
  "manufacturing/machinekit/examples/bench-mill/DrillTapHousingCut.hx": 2,
