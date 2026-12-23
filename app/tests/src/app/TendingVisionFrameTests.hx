@@ -51,7 +51,8 @@ class TendingVisionFrameTests {
         "Unregistered placements retain their ordinary carrier heading");
       // Advance the camera clock without running or triggering the mission.
       Present.of(cell.simulation.activeSession()).step();
-      var looks = [for (step in mission.mission.steps) if (step.kind == "look" && step.look != null) step.look];
+      var looks = [for (planned in mission.mission.steps) if (planned.kind == "look"
+        && planned.look != null) planned.look];
       if (looks.length == 0) throw "Vision frame fixture needs a look";
       checkFrames(perception, looks[0]);
     } catch (error:Exception) {

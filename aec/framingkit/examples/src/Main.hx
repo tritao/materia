@@ -1,6 +1,10 @@
 import archkit.HousingCost;
 import archkit.HousingCost.HousingPrices;
 import archkit.HousingMeasures;
+import projectkit.authoring.DocumentVariant;
+
+/** Every command accepts a complete house or a variant of one. */
+function loadHouse(path:String):archkit.Plan return archkit.Plan.load(DocumentVariant.open(path).unwrap()).unwrap();
 
 function productionLimits(options:Array<String>):framingkit.ProductionPlan.ProductionLimits {
   final values:Map<String, Float> = [];
@@ -36,7 +40,7 @@ function assembly(args:Array<String>):Void {
   final limits = new framingkit.AssemblyPlan.KitLimits(Float.parse(opts.get("kitKg") ?? '${defaults.mass}').unwrap(),
     Int.parse(opts.get("kitCount") ?? '${defaults.count}').unwrap(),
     Float.parse(opts.get("kitSpan") ?? '${defaults.span}').unwrap(), opts.get("revision") ?? defaults.revision);
-  final building = archkit.Plan.load(std.fs.Files.readText(args[1]).unwrap()).unwrap().building;
+  final building = loadHouse(args[1]).building;
   final plan = new framingkit.AssemblyPlan(new framingkit.ResolvedFraming(building), limits, productionLimits(prod));
   if (guide) {
     final sheet = new framingkit.WallGuide(plan, args[2]);
@@ -56,19 +60,19 @@ function main():Void {
   final args = std.process.Environment.arguments();
   if (args.length > 0 && args[0] == "--installation") {
     if (args.length != 2) throw new Exception("Usage: --installation building.hxd");
-    final plan = archkit.Plan.load(std.fs.Files.readText(args[1]).unwrap()).unwrap();
+    final plan = loadHouse(args[1]);
     print(framingkit.OpeningInstallation.csv(plan.building));
     return;
   }
   if (args.length > 0 && args[0] == "--rainwater") {
     if (args.length != 2) throw new Exception("Usage: --rainwater building.hxd");
-    final plan = archkit.Plan.load(std.fs.Files.readText(args[1]).unwrap()).unwrap();
+    final plan = loadHouse(args[1]);
     print(archkit.RainwaterReview.csv(plan).unwrap());
     return;
   }
   if (args.length > 0 && args[0] == "--roof-moisture") {
     if (args.length != 2) throw new Exception("Usage: --roof-moisture building.hxd");
-    final plan = archkit.Plan.load(std.fs.Files.readText(args[1]).unwrap()).unwrap();
+    final plan = loadHouse(args[1]);
     print(archkit.RoofMoistureReview.csv(plan).unwrap());
     return;
   }
@@ -82,7 +86,7 @@ function main():Void {
   }
   if (args.length > 0 && args[0] == "--deck-raft") {
     if (args.length != 2) throw new Exception("Usage: --deck-raft building.hxd");
-    final plan = archkit.Plan.load(std.fs.Files.readText(args[1]).unwrap()).unwrap();
+    final plan = loadHouse(args[1]);
     print(framingkit.DeckRaftReview.csv(plan.building));
     return;
   }
@@ -102,7 +106,7 @@ function main():Void {
   if (args.length > 0 && ["--production", "--batch-plan"].contains(args[0])) {
     if (args.length < 2) throw new Exception("Usage: --production|--batch-plan building.hxd [key=value ...]");
     final limits = productionLimits(args.slice(2));
-    final building = archkit.Plan.load(std.fs.Files.readText(args[1]).unwrap()).unwrap().building;
+    final building = loadHouse(args[1]).building;
     final audit = framingkit.ManufacturingAudit.resolve(new framingkit.ResolvedFraming(building));
     final plan = new framingkit.ProductionPlan(audit, limits);
     print(args[0] == "--batch-plan" ? plan.schedule() : framingkit.ProductionReport.read(building.label, plan));
@@ -111,7 +115,7 @@ function main():Void {
   if (args.length > 0 && ["--manufacturing", "--part-register", "--standardisation"].contains(args[0])) {
     if (args.length != 2 && args.length != 3)
       throw new Exception("Usage: --manufacturing|--part-register|--standardisation building.hxd [window_mm]");
-    final plan = archkit.Plan.load(std.fs.Files.readText(args[1]).unwrap()).unwrap();
+    final plan = loadHouse(args[1]);
     final window = args.length == 3 ? Float.parse(args[2]).unwrap() : 15.0;
     final frame = new framingkit.ResolvedFraming(plan.building);
     if (args[0] == "--manufacturing") {
@@ -130,8 +134,7 @@ function main():Void {
       throw new Exception("Usage: --costs [--prices catalogue.tsv] baseline.hxd [variant.hxd]");
     final prices = HousingPrices.parse(custom
       ? std.fs.Files.readText(args.shift() ?? "").unwrap() : HousingPrices.defaults()).unwrap();
-    function load(path:String):HousingMeasures
-      return HousingMeasures.read(archkit.Plan.load(std.fs.Files.readText(path).unwrap()).unwrap()).unwrap();
+    function load(path:String):HousingMeasures return HousingMeasures.read(loadHouse(path)).unwrap();
     final base = load(args[0]);
     final current = args.length == 1 ? base : load(args[1]);
     print(new HousingCost(current, prices).csv(base));
@@ -153,8 +156,7 @@ function main():Void {
   if (detail && (args.length != 2 || machining || takeoff))
     throw new Exception("Usage: --base-detail wall-id building.hxd");
   final wall = detail ? args.shift() : "";
-  final source = args.length == 0 ? Embed.text("../wall.hxd") : std.fs.Files.readText(args[0]).unwrap();
-  final plan = archkit.Plan.load(source).unwrap();
+  final plan = args.length == 0 ? archkit.Plan.load(Embed.text("../wall.hxd")).unwrap() : loadHouse(args[0]);
   if (fitout) {
     print(new archkit.HousingFitout(plan.building).csv().unwrap());
     return;

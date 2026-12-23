@@ -3,6 +3,7 @@ import archkit.HousingCost.HousingPrices;
 import archkit.HousingMeasures;
 import archkit.Plan;
 import archkit.SheetExport;
+import projectkit.authoring.DocumentVariant;
 import std.bytes.Bytes;
 import std.crypto.Sha256;
 import std.fs.Files;
@@ -17,7 +18,7 @@ struct PackageFile {
 /** One review issue of a house. Every file is resolved from the same source, whose hash is the revision. */
 class HousingPackage {
   public static function write(house:String, directory:String):Result<String, String> {
-    final source = try Files.readText(house).mapErr(e -> 'Cannot read $house: ${e.describe()}');
+    final source = try DocumentVariant.open(house);
     final plan = try Plan.load(source);
     final revision = "R-" + Sha256.digest(Bytes.ofString(source)).toHex().substr(0, 10);
     final files = try registers(plan, revision);
@@ -61,6 +62,8 @@ class HousingPackage {
         try archkit.RoofMoistureReview.csv(plan)),
       new PackageFile("costs.csv", "Quantities, rates and totals", cost.csv(measures))
     ];
+    for (steel in framing.purlins)
+      result.push(new PackageFile("roof-steel.csv", "Purlins, beams, posts and ceiling carriers", steel.report()));
     final panels = measures.panels;
     if (panels != null) result.push(new PackageFile("roof-panels.csv", "Roof panel pieces and lengths", panels.csv()));
     return Ok(result);

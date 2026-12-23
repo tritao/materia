@@ -20,7 +20,7 @@ private typedef ScriptSettings = {
 }
 
 /** Owns a script baseline plus stable-ID document overrides. Scripts are unsandboxed compiled Haxe. */
-class ScriptOwnership {
+class ScriptOwnership implements std.Disposable {
   public static inline var OVERRIDE_VERSION:Int = 2;
   public static inline var SIMULATION_TARGET:String = "simulation";
   public final document:EditorDocument;

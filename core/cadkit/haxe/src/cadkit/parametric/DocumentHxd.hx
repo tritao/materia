@@ -275,12 +275,10 @@ class DocumentHxd implements std.Disposable {
           case Items(items):
             var changed = false;
             final next:Array<String> = [];
-            for (item in items) switch item {
-              case Text(text):
-                final renamed = refers(text);
-                if (renamed) changed = true;
-                next.push(Json.print(Text(renamed ? id : text)));
-              default:
+            for (item in items) if (item is Text(text)) {
+              final renamed = refers(text);
+              if (renamed) changed = true;
+              next.push(Json.print(Text(renamed ? id : text)));
             }
             if (changed && next.length != items.length) unclear = true;
             if (changed) lists.push({

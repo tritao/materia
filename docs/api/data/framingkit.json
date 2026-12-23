@@ -2942,6 +2942,62 @@
      ]
     },
     {
+     "name": "PurlinRoof",
+     "kind": "class",
+     "file": "aec/framingkit/src/PurlinRoof.hx",
+     "doc": "Purlins, the beams and posts that carry them, and the ceiling carriers they hold up.\nThis places and measures the steel. Connections, bracing and sizes stay with the engineer.",
+     "fields": [
+      {
+       "name": "roof",
+       "kind": "var",
+       "signature": ":Roof",
+       "final": true
+      },
+      {
+       "name": "spec",
+       "kind": "var",
+       "signature": ":PurlinSpec",
+       "final": true
+      },
+      {
+       "name": "faces",
+       "kind": "var",
+       "signature": ":Array<RoofFace>",
+       "final": true
+      },
+      {
+       "name": "rows",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true,
+       "doc": "Upslope position of each line, shared by both slopes."
+      },
+      {
+       "name": "parts",
+       "kind": "var",
+       "signature": ":Array<RoofSteelPart>",
+       "final": true
+      },
+      {
+       "name": "bay",
+       "kind": "var",
+       "signature": "(default, null):Float",
+       "doc": "Longest purlin bay between supports."
+      },
+      {
+       "name": "resolve",
+       "kind": "method",
+       "signature": "(building:Building):Array<PurlinRoof>",
+       "static": true
+      },
+      {
+       "name": "report",
+       "kind": "method",
+       "signature": "():String"
+      }
+     ]
+    },
+    {
      "name": "RaftDetail",
      "kind": "class",
      "file": "aec/framingkit/src/RaftDetail.hx",
@@ -3061,6 +3117,12 @@
        "name": "cassettes",
        "kind": "var",
        "signature": ":Array<RoofCassette>",
+       "final": true
+      },
+      {
+       "name": "purlins",
+       "kind": "var",
+       "signature": ":Array<PurlinRoof>",
        "final": true
       },
       {
@@ -3623,36 +3685,16 @@
      "name": "RoofCassette",
      "kind": "class",
      "file": "aec/framingkit/src/RoofCassette.hx",
+     "extends": [
+      "RoofFace"
+     ],
      "doc": "One right-handed frame, with its datum at the outer eave and Y running up the slope.",
      "fields": [
-      {
-       "name": "roof",
-       "kind": "var",
-       "signature": ":Roof",
-       "final": true
-      },
-      {
-       "name": "index",
-       "kind": "var",
-       "signature": ":Int",
-       "final": true
-      },
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
       {
        "name": "neighbor",
        "kind": "var",
        "signature": ":Int",
        "final": true
-      },
-      {
-       "name": "origin",
-       "kind": "var",
-       "signature": "(default, null):RoofVertex"
       },
       {
        "name": "bearings",
@@ -3670,36 +3712,6 @@
        "name": "lift",
        "kind": "var",
        "signature": "(default, null):Float"
-      },
-      {
-       "name": "x",
-       "kind": "var",
-       "signature": ":RoofVertex",
-       "final": true
-      },
-      {
-       "name": "y",
-       "kind": "var",
-       "signature": ":RoofVertex",
-       "final": true
-      },
-      {
-       "name": "normal",
-       "kind": "var",
-       "signature": ":RoofVertex",
-       "final": true
-      },
-      {
-       "name": "length",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "width",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
       },
       {
        "name": "schedule",
@@ -3753,6 +3765,84 @@
        "name": "report",
        "kind": "method",
        "signature": "(units:Array<RoofCassette>):String",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "RoofFace",
+     "kind": "class",
+     "file": "aec/framingkit/src/RoofFace.hx",
+     "doc": "Right-handed axes of one rectangular slope. X follows the eave and Y climbs from the outer eave.",
+     "fields": [
+      {
+       "name": "roof",
+       "kind": "var",
+       "signature": ":Roof",
+       "final": true
+      },
+      {
+       "name": "index",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": "(default, null):RoofVertex"
+      },
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": ":RoofVertex",
+       "final": true
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": ":RoofVertex",
+       "final": true
+      },
+      {
+       "name": "normal",
+       "kind": "var",
+       "signature": ":RoofVertex",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(roof:Roof, index:Int, id:String)"
+      },
+      {
+       "name": "corners",
+       "kind": "method",
+       "signature": "(roof:Roof, face:Array<Int>):Array<RoofVertex>",
+       "static": true
+      },
+      {
+       "name": "distance",
+       "kind": "method",
+       "signature": "(a:RoofVertex, b:RoofVertex):Float",
        "static": true
       },
       {
@@ -3820,12 +3910,152 @@
       {
        "name": "add",
        "kind": "method",
-       "signature": "(unit:RoofCassette, limit:Int = 20000, lap:Int = 150):Result<Bool, String>"
+       "signature": "(unit:RoofFace, rows:Array<Float>, limit:Int = 20000, lap:Int = 150):Result<Bool, String>",
+       "doc": "Cover one slope. Rows are the upslope positions of the steel that can carry an end lap."
       },
       {
        "name": "csv",
        "kind": "method",
        "signature": "():String"
+      }
+     ]
+    },
+    {
+     "name": "RoofSection",
+     "kind": "class",
+     "file": "aec/framingkit/src/RoofSection.hx",
+     "doc": "Bought-in roof section. The outline is centred on the web, with its underside at zero.",
+     "fields": [
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "depth",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "width",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "kgM",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "reach",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Longest bay in mm accepted before an engineer sizes the member."
+      },
+      {
+       "name": "outline",
+       "kind": "var",
+       "signature": ":Array<SectionPoint>",
+       "final": true
+      },
+      {
+       "name": "purlins",
+       "kind": "var",
+       "signature": ":Array<RoofSection>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "girders",
+       "kind": "var",
+       "signature": ":Array<RoofSection>",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "carrier",
+       "kind": "var",
+       "signature": ":RoofSection",
+       "static": true,
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(profile:String, depth:Float, width:Float, kgM:Float, reach:Float, outline:Array<SectionPoint>)",
+       "doc": "Bought-in roof section. The outline is centred on the web, with its underside at zero."
+      }
+     ]
+    },
+    {
+     "name": "RoofSteelPart",
+     "kind": "class",
+     "file": "aec/framingkit/src/PurlinRoof.hx",
+     "doc": "One straight member. Its section lies in the plane of across and up, and is swept from origin along the third axis.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "role",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "section",
+       "kind": "var",
+       "signature": ":RoofSection",
+       "final": true
+      },
+      {
+       "name": "origin",
+       "kind": "var",
+       "signature": ":RoofVertex",
+       "final": true
+      },
+      {
+       "name": "across",
+       "kind": "var",
+       "signature": ":RoofVertex",
+       "final": true
+      },
+      {
+       "name": "along",
+       "kind": "var",
+       "signature": ":RoofVertex",
+       "final": true
+      },
+      {
+       "name": "length",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "kg",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, role:String, section:RoofSection, origin:RoofVertex, across:RoofVertex, along:RoofVertex, length:Float)",
+       "doc": "One straight member. Its section lies in the plane of across and up, and is swept from origin along the third axis."
       }
      ]
     },

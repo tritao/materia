@@ -47,16 +47,16 @@ import materia.assembly.AssemblyDefinition;
     if (feature != null) return [feature];
     var id = scene.selectedId.startsWith(PROJECT) ? scene.selectedId.substr(PROJECT.length) : scene.selectedId;
     if (scene.selectedCadFaceIndex >= 0) {
-      var matches = map.features.filter(feature -> feature.occurrence == id
-        && feature.faces.indexOf(scene.selectedCadFaceIndex) >= 0);
+      var matches = map.features.filter(candidate -> candidate.occurrence == id
+        && candidate.faces.indexOf(scene.selectedCadFaceIndex) >= 0);
       if (matches.length > 1) {
         var rootIds = materia.project.SceneSourceMap.SceneSourceMaps.sources(map, id);
-        matches = matches.filter(feature -> rootIds.indexOf(feature.id) < 0);
+        matches = matches.filter(candidate -> rootIds.indexOf(candidate.id) < 0);
       }
       if (matches.length > 0) return matches;
     }
     var ids = materia.project.SceneSourceMap.SceneSourceMaps.sources(map, id);
-    return map.features.filter(feature -> ids.indexOf(feature.id) >= 0);
+    return map.features.filter(candidate -> ids.indexOf(candidate.id) >= 0);
   }
   public function objectPath(key:String):Array<String> {
     syncProvider();
@@ -297,8 +297,8 @@ import materia.assembly.AssemblyDefinition;
         || item.kind.toLowerCase().indexOf(filter) >= 0) return true;
       if (group != null) for (child in group) if (matches(child)) return true;
       var map = scene.sourceMap;
-      if (map != null) for (source in map.features) if (PROJECT + source.occurrence == key
-        && source.label.toLowerCase().indexOf(filter) >= 0) return true;
+      if (map != null) for (mapped in map.features) if (PROJECT + mapped.occurrence == key
+        && mapped.label.toLowerCase().indexOf(filter) >= 0) return true;
       for (index in 0...scene.cadFeatureCount(key)) if (scene.cadFeatureNameAt(key,
         index).toLowerCase().indexOf(filter) >= 0) return true;
       return false;

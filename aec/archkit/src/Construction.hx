@@ -646,10 +646,24 @@ internal class Construction {
           component(lightId, "Frame", s.frameMaterial, try Plan.mm(s.frameWidth, lightId, true)),
           component(lightId, "Glass", s.glassMaterial, 24)));
       }
+      if (r.purlins.length > 1) return Err('Roof #$key needs one purlins block');
+      var purlins:Null<bimkit.core.PurlinSpec> = null;
+      for (p in r.purlins) {
+        final girders:Array<bimkit.core.PurlinSpec.RoofGirder> = [];
+        for (g in p.girder) {
+          final girderId = try Plan.identity(g.header);
+          girders.push(new bimkit.core.PurlinSpec.RoofGirder(girderId, g.header.labels[0], g.profile,
+            try Plan.mm(g.at, girderId), try Plan.mm(g.start, girderId), try Plan.mm(g.end, girderId)));
+        }
+        final purlinId = try Plan.identity(p.header);
+        purlins = new bimkit.core.PurlinSpec(purlinId, p.header.labels[0], p.profile, p.lines, p.walls, girders,
+          try Plan.mm(p.carrierSpacing, purlinId, true), try Plan.mm(p.carrierRise, purlinId));
+      }
       roofs.push(new bimkit.core.Roof.RoofSpec(key, r.header.labels[0], r.level, r.form, r.ridge, r.pitch,
         thickness, try Plan.mm(r.overhang, key), gables, slopes, eaves, assembly, r.cassettePattern,
         try Plan.mm(r.cassetteSpacing, key + ".cassetteSpacing", true), trim, lights, dormers, penetrations,
-        cover, try Plan.mm(r.ventGap, key + ".ventGap"), cover == null ? 0 : framingkit.EaveBearing.clearance));
+        cover, try Plan.mm(r.ventGap, key + ".ventGap"),
+        cover == null || purlins != null ? 0 : framingkit.EaveBearing.clearance, purlins:));
     }
     final stairs:Array<bimkit.core.Stair.StairSpec> = [];
     for (s in input.stair) {

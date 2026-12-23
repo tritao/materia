@@ -12867,6 +12867,35 @@
      ]
     },
     {
+     "name": "DocumentVariant",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/DocumentVariant.hx",
+     "doc": "A small file that starts from another HXD document and changes identified blocks.\nIt knows nothing about the kind of document. The owning kit validates the composed text\nexactly as it validates a document written by hand.",
+     "fields": [
+      {
+       "name": "open",
+       "kind": "method",
+       "signature": "(path:String):Result<String, String>",
+       "static": true,
+       "doc": "Read a document, composing it first when the file is a variant."
+      },
+      {
+       "name": "baseOf",
+       "kind": "method",
+       "signature": "(source:String):Result<Null<String>, String>",
+       "static": true,
+       "doc": "The base file a variant names, or null for an ordinary document."
+      },
+      {
+       "name": "compose",
+       "kind": "method",
+       "signature": "(variant:String, base:String):Result<String, String>",
+       "static": true,
+       "doc": "Apply the changes in file order. Every target must still exist in the base."
+      }
+     ]
+    },
+    {
      "name": "LinkedDocument",
      "kind": "typedef",
      "file": "core/projectkit/authoring/src/ProjectFiles.hx",
@@ -13222,6 +13251,89 @@
        "name": "summary",
        "kind": "var",
        "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "VariantBlock",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/DocumentVariant.hx",
+     "doc": "One block of the composed document. Expressions keep their source text.",
+     "fields": [
+      {
+       "name": "kind",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "labels",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true
+      },
+      {
+       "name": "fields",
+       "kind": "var",
+       "signature": ":Array<VariantField>",
+       "final": true
+      },
+      {
+       "name": "children",
+       "kind": "var",
+       "signature": ":Array<VariantBlock>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(source:String, block:Block)"
+      },
+      {
+       "name": "assign",
+       "kind": "method",
+       "signature": "(field:VariantField):Void"
+      },
+      {
+       "name": "locate",
+       "kind": "method",
+       "signature": "(target:String):Null<{at:Int, owner:VariantBlock}>",
+       "doc": "The list that holds the identified block, and its position there."
+      },
+      {
+       "name": "write",
+       "kind": "method",
+       "signature": "(out:StringBuilder, indent:String):Void"
+      }
+     ]
+    },
+    {
+     "name": "VariantField",
+     "kind": "class",
+     "file": "core/projectkit/authoring/src/DocumentVariant.hx",
+     "fields": [
+      {
+       "name": "name",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "text",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, text:String)"
       }
      ]
     }

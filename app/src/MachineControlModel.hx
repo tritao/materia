@@ -4,6 +4,7 @@ import materia.assembly.AssemblyDefinition.AssemblyJointRole;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.JointDetents;
+import materia.project.Patterns;
 import spatialkit.Metres;
 import spatialkit.Radians;
 
@@ -72,7 +73,7 @@ class MachineControlModel {
 
   public static function parsePosition(text:String):Float {
     var clean = text.trim();
-    if (!std.regex.Regex.compile("^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$").unwrap()
+    if (!Patterns.compile("^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][+-]?[0-9]+)?$")
       .isMatch(clean)) throw "Enter a numeric axis position";
     var value = Float.parse(clean.trim()).unwrapOr(Math.NaN);
     if (!Math.isFinite(value)) throw "Enter a finite axis position";

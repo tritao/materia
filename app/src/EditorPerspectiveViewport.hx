@@ -51,7 +51,7 @@ import processkit.session.MissionPlayer.MissionOverlay;
 import spatialkit.Transform3;
 
 /** Interactive SceneKit GPU viewport composited into the editor UI. */
-class EditorPerspectiveViewport implements View implements Observable {
+class EditorPerspectiveViewport implements View implements Observable implements std.Disposable {
   /** The kind of the component every viewport mounts. */
   public static final Kind = new StyleType("editor-perspective-viewport");
 
@@ -186,7 +186,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     };
     for (offset in controller.record.explode) if (offset.select.occurrence == occurrence
       && !offset.select.subtree) draft =
-      std.wire.JsonWire.decode<ExplodeOffset>(std.wire.JsonWire.encode(offset)).unwrap();
+      PresentationCopies.explodeOffset(offset);
     draft.source = Authored;
     offsetOriginal = controller;
     offsetSelectionRevision = scene.selectionRevision;
@@ -228,10 +228,10 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (original == null || draft == null) return;
     draft.distance = distance;
     var record:AssemblyPresentation =
-      std.wire.JsonWire.decode<AssemblyPresentation>(std.wire.JsonWire.encode(original.record)).unwrap();
+      PresentationCopies.presentation(original.record);
     record.explode = [for (offset in record.explode) if (offset.select.occurrence != draft.select.occurrence
       || offset.select.subtree != draft.select.subtree) offset];
-    record.explode.push(std.wire.JsonWire.decode<ExplodeOffset>(std.wire.JsonWire.encode(draft)).unwrap());
+    record.explode.push(PresentationCopies.explodeOffset(draft));
     var next = new PresentationController(original.definition, record);
     next.retainCursor(original);
     next.selectProcedure(null);
@@ -428,7 +428,7 @@ class EditorPerspectiveViewport implements View implements Observable {
       camera.yaw,
       camera.pitch), selected.visibility, sourceSections(frame.sections), controller.cursor.explode, Authored);
     if (selected.displayTransform != null) value.displayTransform = selected.displayTransform;
-    return std.wire.JsonWire.decode<PresentationView>(std.wire.JsonWire.encode(value)).unwrap();
+    return PresentationCopies.view(value);
   }
   /** Read-only result of the last owner preparation; safe inside reactive builds. */
   public function presentationFrame():Null<PresentationFrame> {
@@ -2414,7 +2414,9 @@ class EditorPerspectiveViewport implements View implements Observable {
     for (point in sketch.points()) {
       var at = [point.x, point.y];
       if (solution != null) {
-        try at = solution.point(point.id) catch (_:Exception) {}
+        try at = solution.point(point.id) catch (_:Exception) {
+          // A point the solution does not hold is drawn where the sketch has it.
+        }
       }
       var projected = project(at[0], at[1]);
       if (projected == null) continue;

@@ -7,6 +7,7 @@ outputDir = "build/smoke"
 name = "cadkit-smoke"
 
 [dependencies]
+"projectkit.authoring" = { workspace = true }
 cadkit = { workspace = true }
 materialkit = { workspace = true }
 procedural-excavator-example = { workspace = true }

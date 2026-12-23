@@ -48,6 +48,8 @@ import materia.project.Appearance;
 import materia.project.Appearance.Appearances;
 import materia.project.AtomicWrite;
 import materia.project.CanonicalJson;
+import materia.project.FileAccess;
+import materia.project.JsonText;
 import materia.project.MaterialDef;
 import materia.project.MaterialLibrary;
 import materia.project.SceneArtifact.SceneArtifactMission;
@@ -66,7 +68,7 @@ import std.wire.JsonWire;
 import toolpathkit.motion.CncJob;
 
 /** Owns the current document; unsuccessful I/O leaves it and its history intact. */
-class ProjectDocumentSession implements Observable {
+class ProjectDocumentSession implements Observable implements std.Disposable {
   public static inline var MAX_HISTORY_OPERATIONS:Int = 1000;
   public static inline var MAX_HISTORY_ESTIMATED_BYTES:Int = 64 * 1024 * 1024;
 
@@ -237,7 +239,7 @@ class ProjectDocumentSession implements Observable {
   }
 
   public function newBuilding(name:String):Void {
-    openBuilding(null, archkit.Authoring.template(name).unwrap().binding.document.source);
+    openBuilding(null, DesignProject.buildingTemplate(name));
   }
 
   function openBuilding(absolute:Null<String>, source:String):Void {
@@ -261,7 +263,10 @@ class ProjectDocumentSession implements Observable {
   public var mechanical(default, null):Null<RecipeProject>;
 
   function openDesign(absolute:Null<String>, source:String):Void {
-    final parsed = std.document.Document.parse(source).unwrap();
+    final parsed = switch std.document.Document.parse(source) {
+      case Ok(document): document;
+      case Err(problem): throw new Exception('Could not read the design: ${problem.describe(source)}');
+    };
     if (parsed.roots.length != 1) throw new Exception("Expected one HXD document root");
     final root = parsed.roots[0];
     if (root.kind == "Building") {
@@ -337,14 +342,14 @@ class ProjectDocumentSession implements Observable {
   public function open(file:String):Void {
     var absolute = checkedPath(file);
     if (absolute.endsWith(".part.hxd")) {
-      openPart(absolute, std.fs.Files.readText(absolute).unwrap());
+      openPart(absolute, FileAccess.readText(absolute));
       return;
     }
     if (openArtifact(absolute)) return;
-    var text:String;
-    try text =
-      std.fs.Files.readText(absolute).unwrap() catch (error:Exception)
-      throw 'Could not read scene "$absolute": ${error}';
+    var text = switch std.fs.Files.readText(absolute) {
+      case Ok(content): content;
+      case Err(error): throw 'Could not read scene "$absolute": ${error.describe()}';
+    };
     if (absolute.endsWith(".hxd")) openDesign(absolute, text);
     else openContent(absolute, text);
   }
@@ -358,9 +363,10 @@ class ProjectDocumentSession implements Observable {
     }
     var absolute = checkedPath(file);
     if (openArtifact(absolute)) return;
-    var text:String;
-    try text = std.fs.Files.readText(absolute).unwrap() catch (error:Exception)
-      throw 'Could not read scene example "$absolute": ${error}';
+    var text = switch std.fs.Files.readText(absolute) {
+      case Ok(content): content;
+      case Err(error): throw 'Could not read scene example "$absolute": ${error.describe()}';
+    };
     if (absolute.endsWith(".hxd")) openDesign(absolute, text);
     else openContent(absolute, text);
     path = null;
@@ -412,7 +418,7 @@ class ProjectDocumentSession implements Observable {
   }
 
   public function restoreLiveState(value:String):Void {
-    var state = Json.parse(value).unwrap().asObject();
+    var state = JsonText.parse(value, "the live document state").asObject();
     if (state == null) throw "Live document state must be a JSON object";
     var destination = state.string("destination");
     var content = state.string("content");
@@ -582,7 +588,7 @@ class ProjectDocumentSession implements Observable {
     if (data == null || data.length == 0) throw "Generated project preview contains no scene objects";
     // A generated project with no manifest on disk (a preview, a test's artifact) has no reference to save or reload.
     var reference = manifestPath == null
-      || !std.fs.Files.metadata(manifestPath).isOk() ? null : std.fs.Files.canonical(manifestPath).unwrap().toString();
+      || !std.fs.Files.metadata(manifestPath).isOk() ? null : FileAccess.canonical(manifestPath).toString();
     var nextDocument = createDocument();
     var next = new EditorScene(data, nextDocument, null, geometryBySnapshot);
     if (reference != null) next.configureComponentFinishes(data);
@@ -647,7 +653,7 @@ class ProjectDocumentSession implements Observable {
   function openProjectDocument(absolute:String,
       root:std.json.JsonObject, project:ProjectSceneRecord, materials:Array<MaterialDef>,
       ?snapshot:ProjectManifestSnapshot):Void {
-    final reference = std.fs.Files.canonical(projectFile(absolute, project.reference)).unwrap().toString();
+    final reference = FileAccess.canonical(projectFile(absolute, project.reference)).toString();
     if (ProjectSourceLoader.isPrebuilt(project.reference) != ProjectSourceLoader.isPrebuilt(reference))
       throw new Exception("Resolved project type differs from the scene reference");
     if (snapshot != null) snapshot.verify(reference);
@@ -1349,7 +1355,7 @@ class ProjectDocumentSession implements Observable {
     var next:AuthoredPresentation = prior
       == null ? PresentationEdits.empty(definition.id) : PresentationEdits.decode(PresentationEdits.encode(prior));
     var copy:materia.presentation.AssemblyPresentation.Procedure =
-      JsonWire.decode<materia.presentation.AssemblyPresentation.Procedure>(JsonWire.encode(procedure)).unwrap();
+      PresentationCopies.procedure(procedure);
     copy.source = Authored;
     var found = false;
     for (index in 0...next.procedures.length) if (next.procedures[index].id == copy.id) {
@@ -1375,7 +1381,7 @@ class ProjectDocumentSession implements Observable {
     var next = prior
       == null ? PresentationEdits.empty(definition.id) : PresentationEdits.decode(PresentationEdits.encode(prior));
     var copy:materia.presentation.AssemblyPresentation.ExplodeOffset =
-      JsonWire.decode<materia.presentation.AssemblyPresentation.ExplodeOffset>(JsonWire.encode(offset)).unwrap();
+      PresentationCopies.explodeOffset(offset);
     copy.source = Authored;
     next.explode = [for (item in next.explode) if (item.select.occurrence != copy.select.occurrence
       || item.select.subtree != copy.select.subtree) item];
@@ -1397,7 +1403,7 @@ class ProjectDocumentSession implements Observable {
     var prior = authoredPresentation;
     var next:AuthoredPresentation = prior
       == null ? PresentationEdits.empty(definition.id) : PresentationEdits.decode(PresentationEdits.encode(prior));
-    var copy:PresentationView = JsonWire.decode<PresentationView>(JsonWire.encode(view)).unwrap();
+    var copy:PresentationView = PresentationCopies.view(view);
     copy.source = Authored;
     var found = false;
     for (index in 0...next.views.length) if (next.views[index].id == copy.id) {
@@ -1844,7 +1850,9 @@ class ProjectDocumentSession implements Observable {
     } catch (error:Exception) {
       if (!first) {
         activeRecipe.undo();
-        try refreshRecipeScene() catch (_:Exception) {}
+        try refreshRecipeScene() catch (_:Exception) {
+          // `error` is what is reported; the recipe is already back to its last good state.
+        }
       }
       throw error;
     }
@@ -2245,7 +2253,7 @@ class ProjectDocumentSession implements Observable {
     var result = SceneCodec.decode(Json.print(DocumentCodec.toJsonValue({
       format: SceneCodec.FORMAT,
       version: SceneCodec.VERSION,
-      materials: Json.parse(JsonWire.encode(MaterialLibrary.all().concat(materials))).unwrap(),
+      materials: JsonText.parse(JsonWire.encode(MaterialLibrary.all().concat(materials)), "the material library"),
       objects: [SceneCodec.encodeObject(candidate, materials)]
     })))[0];
     result.meshSnapshot = snapshot;
@@ -2290,10 +2298,8 @@ class ProjectDocumentSession implements Observable {
   }
 
   static function relativeReference(destination:String, target:String):String {
-    var from =
-      materia.project.LaunchPaths.normalize(std.fs.Files.canonical(({var _p = std.fs.Path.of(destination).parent();
-    _p == null ? "" : _p.toString();
-    })).unwrap().toString()).split("/");
+    var folder = std.fs.Path.of(destination).parent()?.toString() ?? "";
+    var from = materia.project.LaunchPaths.normalize(FileAccess.canonical(folder).toString()).split("/");
     var to = materia.project.LaunchPaths.normalize(target).split("/");
     if (from.length == 0 || to.length == 0 || from[0] != to[0]) return target;
     var index = 0;

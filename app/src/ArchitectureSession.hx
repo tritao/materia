@@ -643,7 +643,10 @@ import std.document.Block;
   public function new(session:ProjectDocumentSession, source:String) {
     this.session = session;
     geometry = new ArchitectureGeometry(workbenches);
-    plan = Plan.load(source).unwrap();
+    plan = switch Plan.load(source) {
+      case Ok(loaded): loaded;
+      case Err(reason): throw new Exception('Could not load the building: $reason');
+    };
     live = new LiveModel(plan.building);
     accepted = source;
     draft = source;

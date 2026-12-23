@@ -1,5 +1,7 @@
 package app;
 
+import materia.project.FileAccess;
+
 
 /**
  * Files that ship in the Materia repository (examples, worker documents, animation assets), named by their path from the
@@ -15,13 +17,10 @@ class RepositoryFiles {
   public static function root():Null<String> {
     #if !wasm
     if (found == null) found =
-      search(({var _p = std.fs.Path
-      .of(std.fs.Files.canonical(std.process.Environment.programPath().toString()).unwrap().toString()).parent();
-    _p == null ? "" : _p.toString();
-    }));
+      search(FileAccess.canonical(std.process.Environment.programPath().toString()).parent()?.toString() ?? "");
     #end
     if (found == null) found =
-      search(std.fs.Files.canonical(std.fs.Files.workingDirectory().toString()).unwrap().toString());
+      search(FileAccess.canonical(std.fs.Files.workingDirectory().toString()).toString());
     return found;
   }
 

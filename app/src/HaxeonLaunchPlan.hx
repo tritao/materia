@@ -1,6 +1,7 @@
 package app;
 
 #if !wasm
+import materia.project.JsonText;
 import std.fs.Files;
 import std.fs.Path;
 import std.json.Json;
@@ -64,7 +65,7 @@ class HaxeonLaunchPlan {
   }
 
   static function parse(json:String):HaxeonLaunchPlan {
-    var parsed = Json.parse(json).unwrap().asObject();
+    var parsed = JsonText.parse(json, "the Haxeon launch plan").asObject();
     if (parsed == null) throw "Haxeon launch plan must be a JSON object";
     final value = parsed;
     function text(name:String):String {

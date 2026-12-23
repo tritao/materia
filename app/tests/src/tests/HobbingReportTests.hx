@@ -216,7 +216,7 @@ import haxeon.ui.host.*;
   }
 }
 
-private class ReportPreview implements UiApplication implements UiDiagnosticsProvider {
+private class ReportPreview implements UiApplication implements UiDiagnosticsProvider implements std.Disposable {
   final ui:UiContext;
   final data:HobbingReportData;
   public function new(fonts:FontCollection, data:HobbingReportData) {

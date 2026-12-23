@@ -44,7 +44,8 @@ class MissionController implements Observable {
   public function selectedProgram():String {
     var authored = session.missions;
     if (authored == null || authored.length == 0) return "";
-    if (program != null) for (work in authored) if ((work.controllerId ?? "") == program) return program;
+    final followed = program;
+    if (followed != null) for (work in authored) if ((work.controllerId ?? "") == followed) return followed;
     return authored[0].controllerId ?? "";
   }
 

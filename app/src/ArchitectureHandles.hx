@@ -5,7 +5,7 @@ import haxeon.ui.Canvas;
 import haxeon.ui.FontCollection;
 
 /** Route a captured gesture to its original owner until release or cancellation. */
-class ArchitectureHandles implements ViewportParameters {
+class ArchitectureHandles implements ViewportParameters implements std.Disposable {
   final tools:Array<ViewportParameters> = [];
   var owner:Null<ViewportParameters>;
 

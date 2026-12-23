@@ -1,0 +1,63 @@
+# Casa Pátio · M3 with a Z purlin roof
+
+[Variant file](examples/housing-t2-m3-z-roof.hxd) · [Quantities and costs against M3](examples/housing-m3-z-roof-costs.csv) · [M3 house](examples/housing-t2-m3.hxd) · [Savings review](HOUSING-M3-SAVINGS.md)
+
+**This roof saves about €5,900 with a hired crew, or €2,100 if the team assembles the frame.** It replaces 604 light roof members with 8 purlin pieces, 2 beams, 6 posts and 12 ceiling carriers. The rooms, walls, panels and roof slope stay the same. An engineer has not checked it.
+
+## The roof
+
+| Part | Section | Quantity |
+| --- | --- | ---: |
+| Purlins, three lines on each slope | Z 150 × 2.0 mm galvanised | 69.1 m · 336 kg |
+| Beams over the living room, at x = 3.6 and 7.2 m | IPE 160, 4.35 m each | 137 kg |
+| Posts between beams or walls and purlins | IPE 160 offcuts | 6 · 44 kg |
+| Ceiling carriers, about every 1.2 m | C 90 × 0.84 mm | 49.0 m |
+
+- Purlins span 3.6 m between the gables, the beams and the two bedroom walls. The panels span about 2.1 m between purlins.
+- The beams sit on the wall heads above the ceiling, so no room loses height. They miss the window and door below.
+- The roof edge drops by about 150 mm. Less fascia is needed, and the insulated rim halves to 6.0 m².
+- Small omega sections were too flexible for the 2.1 m between purlin lines. The ceiling uses the light C section already used in the house.
+- Two living room cable trunks bridge the beams. The kitchen pipes and one telecom run move sideways to miss the posts.
+
+## Cost
+
+Gross, with 23% VAT.
+
+| Line | M3 | Z purlins | Change |
+| --- | ---: | ---: | ---: |
+| Lattice roof steel and its stock loss | €4,874 + €235 | — | −€5,109 |
+| Purlins, fitted, at €6.26/kg | — | €2,106 | +€2,106 |
+| Beams and posts, fitted, at €3.77/kg | — | €684 | +€684 |
+| Ceiling carriers, fitted, at €12/m | — | €588 | +€588 |
+| Roof rim | €784 | €362 | −€422 |
+| Pipes and conduit | | | +€24 |
+| **House, team assembles** | **€128,723** | **€126,594** | **−€2,129** |
+| Hired assembly | €5,091 | €1,327 | −€3,764 |
+| **House, hired crew** | **€131,834** | **€125,941** | **−€5,893** |
+
+Under the 6% VAT route in the [savings review](HOUSING-M3-SAVINGS.md), the finished house comes to about **€108,950**, or €107,050 without wardrobes. That is under the €110,000 target with the appliances included.
+
+**Most of the hired saving is labour, and that part is the least certain.** The catalogue spreads assembly hours evenly over every steel member. It leaves only 41 hours for the 213 wall members. If the crew saved no hours at all, the 6% price would be about €112,200. Ask for one price to supply and erect the walls and this roof together.
+
+Purlin and beam rates come from CYPE's Portuguese price generator for [cold-formed roof steel](https://geradordeprecos.info/obra_nova/Estruturas/Metalicas/Estruturas_para_coberturas/EAT010_Aco_enformado_em_frio__em_estrutura.html) at €4.07/kg and [hot-rolled beams](https://geradordeprecos.info/obra_nova/Estruturas/Metalicas/Vigas/Aco_em_vigas.html) at €2.45/kg, before VAT. Both add 25% for a small job. The carrier rate is an allowance. Engineering, lifting and fixing lots are unchanged.
+
+## Before choosing it
+
+1. An engineer must size the purlins, beams and posts, and check uplift, twisting and roof bracing. The lattice roof braced the walls in ways this model does not replace.
+2. The beams and posts put point loads on the wall frames. Those walls may need extra studs.
+3. Connections, packers, hangers and the cuts through the roof rim are not modelled. The assembly manual and fixing lists cover the walls only.
+4. Hold the steel quote request until the roof is chosen, or ask for both.
+
+The service screen finds no clashes in 219 route segments. The only steel overlaps are the purlin ends passing through the roof rim, which is cut around them.
+
+## Reproduce
+
+```sh
+base="$PWD/aec/framingkit/examples/housing-t2-m3.hxd"
+house="$PWD/aec/framingkit/examples/housing-t2-m3-z-roof.hxd"
+haxeon/scripts/haxeon run --project aec/framingkit/examples -- --costs "$base" "$house"
+haxeon/scripts/haxeon run --project aec/framingkit/examples -- --package "$house" "$(mktemp -d)"
+haxeon/scripts/haxeon run --project aec/archkit/ifc -- "$house" z-roof.ifc
+```
+
+`roof-steel.csv` in the package lists every purlin, beam, post and carrier. The [variant format](../../core/projectkit/authoring/README.md#document-variants) works for any HXD design.

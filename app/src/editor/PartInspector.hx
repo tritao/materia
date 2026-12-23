@@ -49,8 +49,8 @@ class PartInspector {
             options.recordHistory = false;
             final field = row.fieldName;
             options.commit = (_, value, _) -> switch value {
-              case Float(amount): switch project.edit(node.id, field,
-                angular ? Units.angleDeg(amount) : Units.lengthMm(amount), revision) {
+              case Float(entered): switch project.edit(node.id, field,
+                angular ? Units.angleDeg(entered) : Units.lengthMm(entered), revision) {
                   case Ok(true): Applied;
                   case Ok(false): Unchanged;
                   case Err(reason): Rejected(reason);

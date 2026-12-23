@@ -19,7 +19,7 @@ import toolpathkit.motion.ToolpathChannels;
 /** CAD poses from the project's normal certified print stream. Owns no device,
  * dynamics world, heater or contact observations. Other process kinds must have
  * an explicit timed-program adapter before they can be previewed this way. */
-class ProjectKinematicPreview implements Observable {
+class ProjectKinematicPreview implements Observable implements std.Disposable {
   public final cursor:KinematicPreview;
   public final geometry:KinematicGeometry;
   public var stock(default, null):Null<PrintingStock> = null;

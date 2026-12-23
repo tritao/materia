@@ -2,6 +2,7 @@ package app;
 
 import haxeon.ui.Color;
 import haxeon.ui.TextStyle.TextPaintRun;
+import materia.project.Patterns;
 
 enum HxdCodeTokenKind {
   Comment;
@@ -55,9 +56,8 @@ class HxdCodeIndex {
   final blocks:Array<HxdCodeBlock> = [];
   final definitions:Map<String, HxdCodeBlock> = [];
 
-  static final scan = std.regex.Regex
-    .compile('\\s+|//[^\\r\\n]*|/\\*[\\s\\S]*?(?:\\*/|$)|"(?:\\\\[\\s\\S]|[^"\\\\\\r\\n])*"?|#[0-9a-f]+|[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?|[A-Za-z_][A-Za-z_0-9]*|[\\s\\S]')
-    .unwrap();
+  static final scan =
+    Patterns.compile('\\s+|//[^\\r\\n]*|/\\*[\\s\\S]*?(?:\\*/|$)|"(?:\\\\[\\s\\S]|[^"\\\\\\r\\n])*"?|#[0-9a-f]+|[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?|[A-Za-z_][A-Za-z_0-9]*|[\\s\\S]');
 
   public function new(source:String) {
     this.source = source;

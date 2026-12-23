@@ -7,6 +7,7 @@ import cadkit.parametric.InstanceElement;
 import cadkit.parametric.features.DefinitionOutputFeature;
 import machinekit.document.MachineKitRecipes;
 import machinekit.extrusion.ExtrusionLibrary;
+import materia.project.FileAccess;
 import std.fs.Files;
 
 /** One self-contained extrusion-library occurrence, persisted as an editable recipe graph. */
@@ -16,7 +17,7 @@ class CadExtrusionModel extends CadImportedModel {
   var hardwareCache:Null<machinekit.extrusion.SupplierHardware>;
 
   public static function createSupplierHardware(path:String, id:String):CadExtrusionModel {
-    var text = Files.readText(path).unwrap();
+    var text = FileAccess.readText(path);
     machinekit.extrusion.SupplierHardware.verify(id, text);
     var document = new Document();
     try {
@@ -143,7 +144,9 @@ class CadExtrusionModel extends CadImportedModel {
       transaction.commit();
     } catch (failure:Exception) {
       transaction.cancel();
-      try document.recompute() catch (_:Exception) {}
+      try document.recompute() catch (_:Exception) {
+        // `failure` is what is reported; the parameters are back to what they were.
+      }
       throw failure;
     }
   }

@@ -134,7 +134,9 @@ class ViewportRobotAnnotations {
             }
         ]
       });
-    } catch (_:Exception) {}
+    } catch (_:Exception) {
+      // Skip incomplete or invalid robot assembly definitions in viewport annotations.
+    }
     return result;
   }
 

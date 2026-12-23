@@ -116,9 +116,10 @@ class HxdCodePanel implements View {
 
   /** Register the source font explicitly, so the platform's fallback cannot substitute a proportional face. */
   public static function loadFont(fonts:haxeon.ui.FontCollection):Void
-    fonts.addData("Liberation Mono",
-      std.encoding.Base64.decode(Embed.text("../assets/fonts/LiberationMono-Regular.ttf.base64")).unwrap(),
-      FontFamily.Monospace);
+    switch std.encoding.Base64.decode(Embed.text("../assets/fonts/LiberationMono-Regular.ttf.base64")) {
+      case Ok(data): fonts.addData("Liberation Mono", data, FontFamily.Monospace);
+      case Err(error): throw new Exception('The embedded source font is not Base64: $error');
+    }
 
   public function new(session:ProjectDocumentSession, state:ArchitectureSession) {
     this.session = session;
@@ -251,10 +252,10 @@ class HxdCodePanel implements View {
       tokens.textSecondary)));
     if (state.status != "") rows.push(new Keyed("message", messageText(state.status, tokens.textPrimary)));
 
-    function selectCaret(selection:TextSelection):Void {
+    function selectCaret(caret:TextSelection):Void {
       code.clearJump();
       final draft = code.index(state.draft);
-      selectBlock(draft.blockAt(selection.focus));
+      selectBlock(draft.blockAt(caret.focus));
       code.reveal(selectedKey(), null);
     }
 
@@ -280,13 +281,13 @@ class HxdCodePanel implements View {
     function showHover(position:Int, _:UiEvent):Void {
       final token = index.tokenAt(position);
       final id = token?.target;
-      var hint = "";
+      var hoverText = "";
       if (id != null) {
         final definition = index.definition(id);
-        hint = definition == null
+        hoverText = definition == null
           ? 'Unresolved reference #${id}' : definition.description() + "  ·  Ctrl-click to jump";
-      } else if (token?.kind == Id) hint = index.blockAt(position)?.description() ?? "";
-      if (code.hover != hint) code.hover = hint;
+      } else if (token?.kind == Id) hoverText = index.blockAt(position)?.description() ?? "";
+      if (code.hover != hoverText) code.hover = hoverText;
     }
 
     final sourceEvents = new RootModifier().on(HoverLeave, _ -> code.hover = "").onRoot(root -> field = root.id);

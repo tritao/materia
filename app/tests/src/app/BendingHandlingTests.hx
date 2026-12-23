@@ -121,8 +121,8 @@ class BendingHandlingTests {
       if (record.sensor == null || model == null) throw "Bending handling lost its pressure model";
       var pressure:Null<Float> = null, measured = robot.runtime.snapshot();
       for (index in 0...measured.sensors.length) {
-        var frame = measured.sensors.get(index);
-        if (frame.sensorId == record.sensor && frame.values.length == 1) pressure = frame.values.get(0);
+        var reading = measured.sensors.get(index);
+        if (reading.sensorId == record.sensor && reading.values.length == 1) pressure = reading.values.get(0);
       }
       if (pressure == null) throw 'Bending handling lost its vacuum frame "${record.sensor}"';
       check(pressure < model.graspThresholdKpa,

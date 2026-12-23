@@ -54,7 +54,10 @@ class SheetCache {
   public function page(plan:Plan, id:String):Sheet {
     final current = cached;
     if (previous == plan && current != null && current.id == id) return current;
-    final result = Sheets.compose(plan, id).unwrap();
+    final result = switch Sheets.compose(plan, id) {
+      case Ok(sheet): sheet;
+      case Err(reason): throw new Exception('Could not compose sheet #$id: $reason');
+    };
     previous = plan;
     cached = result;
     return result;

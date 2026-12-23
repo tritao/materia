@@ -75,7 +75,14 @@ MaterialWitness::MaterialWitness(const Stock &stock,WitnessBudget &budget):stock
         }
     }
     margin_=64*std::numeric_limits<double>::epsilon()*scale;
+    known_=stock.proofs();
+    if(known_ && (known_->source!=stock.material_source() || known_->margin!=margin_)) known_.reset();
+    bool shared=known_ && !known_->trace;
+    if(shared) later_sweeps_=later_masks_=UINT32_MAX;
     for(auto trace=stock.material_trace();trace;trace=trace->previous) {
+        if(known_ && trace==known_->trace) {
+            shared=true;later_sweeps_=uint32_t(sweeps_.size());later_masks_=uint32_t(masks_.size());
+        }
         budget_.take();
         for(const auto &grid:trace->discarded) if(grid) {budget_.take();masks_.push_back(grid.get());}
         for(const auto &original:trace->cuts) {
@@ -96,6 +103,14 @@ MaterialWitness::MaterialWitness(const Stock &stock,WitnessBudget &budget):stock
             sweeps_.push_back({nullptr,original,bounds,uint64_t(n),inflated,twist_norm,deviation});
         }
     }
+    if(!shared) known_.reset(); // Another history, such as one a restore left behind.
+    later_sweeps_=std::min(later_sweeps_,uint32_t(sweeps_.size()));later_masks_=std::min(later_masks_,uint32_t(masks_.size()));
+    for(int k=0;k<3;++k) {later_bounds_.min[k]=INFINITY;later_bounds_.max[k]=-INFINITY;}
+    for(uint32_t i=0;i<later_sweeps_;++i) for(int k=0;k<3;++k) {
+        later_bounds_.min[k]=std::min(later_bounds_.min[k],sweeps_[i].bounds.min[k]);
+        later_bounds_.max[k]=std::max(later_bounds_.max[k],sweeps_[i].bounds.max[k]);
+    }
+    proofs_->source=stock.material_source();proofs_->trace=stock.material_trace();proofs_->margin=margin_;
     budget_.take(sweeps_.size());order_.resize(sweeps_.size());std::iota(order_.begin(),order_.end(),0);
     if(!order_.empty()) build(0,uint32_t(order_.size()));
 }
@@ -187,24 +202,33 @@ bool MaterialWitness::refine_hit(const Sweep &sweep,uint32_t axis,const double l
     };
     return visit(visit,0.0,1.0,0.0,1.0,0);
 }
+bool MaterialWitness::sweep_hits(Sweep &sweep,uint32_t axis,const double low[3],const double high[3],std::vector<Span> &spans) {
+    budget_.take();const auto &box=sweep.bounds;
+    for(int k=0;k<3;++k) if(low[k]>box.max[k]||high[k]<box.min[k]) return false;
+    uint32_t u=axis==0?1:0,v=axis==2?1:2;
+    budget_.take(2*sweep.strips);solid_of(sweep).intersect(axis,low[u],low[v],spans);
+    for(const auto &span:spans) {
+        budget_.take();
+        if(span.lo<=high[axis] && span.hi>=low[axis]) return refine_hit(sweep,axis,low,high);
+    }
+    return false;
+}
 bool MaterialWitness::cut_hits(uint32_t id,uint32_t axis,const double low[3],const double high[3]) {
     budget_.take();const auto &node=nodes_[id];
     for(int k=0;k<3;++k) if(low[k]>node.bounds.max[k] || high[k]<node.bounds.min[k]) return false;
     if(node.end-node.begin>4) return cut_hits(node.left,axis,low,high)||cut_hits(node.right,axis,low,high);
-    std::vector<Span> spans;uint32_t u=axis==0?1:0,v=axis==2?1:2;
-    for(uint32_t i=node.begin;i<node.end;++i) {
-        budget_.take();auto &sweep=sweeps_[order_[i]];const auto &box=sweep.bounds;bool nearby=true;
-        for(int k=0;k<3;++k) if(low[k]>box.max[k]||high[k]<box.min[k]) nearby=false;
-        if(!nearby) continue;
-        budget_.take(2*sweep.strips);solid_of(sweep).intersect(axis,low[u],low[v],spans);
-        for(const auto &span:spans) {
-            budget_.take();
-            if(span.lo<=high[axis] && span.hi>=low[axis]) {
-                if(refine_hit(sweep,axis,low,high)) return true;
-                break;
-            }
-        }
+    std::vector<Span> spans;
+    for(uint32_t i=node.begin;i<node.end;++i) if(sweep_hits(sweeps_[order_[i]],axis,low,high,spans)) return true;
+    return false;
+}
+bool MaterialWitness::later_hits(uint32_t axis,const double low[3],const double high[3]) {
+    bool nearby=true;
+    for(int k=0;k<3;++k) if(low[k]>later_bounds_.max[k] || high[k]<later_bounds_.min[k]) nearby=false;
+    if(nearby) {
+        std::vector<Span> spans;
+        for(uint32_t i=0;i<later_sweeps_;++i) if(sweep_hits(sweeps_[i],axis,low,high,spans)) return true;
     }
+    for(uint32_t i=0;i<later_masks_;++i) if(mask_hits(*masks_[i],low,high)) return true;
     return false;
 }
 bool MaterialWitness::mask_hits(const DexelGrid &mask,const double low[3],const double high[3]) {
@@ -242,6 +266,23 @@ bool MaterialWitness::segment(uint32_t axis,const double point[3],double end) {
     for(const auto *mask:masks_) if(mask_hits(*mask,low,high)) return false;
     return true;
 }
+bool MaterialWitness::remembered_segment(uint32_t axis,const double point[3],double end) {
+    const WitnessProofs::Segment key{axis,{point[0],point[1],point[2],end}};
+    bool inside=false,known=false;
+    if(known_) if(auto found=known_->segments.find(key);found!=known_->segments.end()) {known=true;inside=found->second;}
+    if(!known) inside=segment(axis,point,end);
+    else {
+        budget_.take();
+        if(inside) {
+            double low[3],high[3];std::copy_n(point,3,low);std::copy_n(point,3,high);
+            low[axis]=std::min(point[axis],end);high[axis]=std::max(point[axis],end);
+            inside=!later_hits(axis,low,high);
+        }
+    }
+    proofs_->segments.insert_or_assign(key,inside);
+    return inside;
+}
+void MaterialWitness::publish() {stock_.proofs()=std::move(proofs_);}
 double MaterialWitness::chordal_ghost_margin(const double point[3],uint32_t axis) {
     budget_.take();
     const auto &source=*stock_.material_source();

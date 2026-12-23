@@ -3,13 +3,11 @@ import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
 import machinekit.assembly.AssemblyIntegrity;
 import machinekit.assembly.AssemblyPreview;
-import machinekit.foam.WireSupply;
 import machinekit.structural.FrameAnalysis;
 import machinekit.structural.FrameAnalysis.NodeLoad;
 import machinekit.structural.FrameAssembly.StructuralProfile;
 import machinekit.structural.RectTube;
 import machinekit.structural.Sections;
-import machinekit.structural.StructuralFrame;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
@@ -35,8 +33,10 @@ class FoamCutterPreview {
     var model = cadbridge.AssemblySimulationBridge.toRobotModel(definition, physical, scene.assemblyState).model;
     var motors = new Map<String, machinekit.motion.NemaStepper>();
     for (row in cutter.components())
-      if ((row.component is machinekit.motion.NemaStepper)) motors.set(row.id,
-        cast(row.component, machinekit.motion.NemaStepper));
+      switch row.component {
+        case motor is machinekit.motion.NemaStepper: motors.set(row.id, motor);
+        case _:
+      }
     cadbridge.StepperJerkAssumptions.apply(definition,
       model,
       motors,
@@ -170,8 +170,7 @@ class FoamCutterChecks {
     // the frame.
     var integrity = AssemblyIntegrity.check(cutter, {floorZ: 0, electricallyApart: liveApart(cutter)});
     integrity.require();
-    var frame:StructuralFrame = cast cutter.component("frame");
-    frame.requireJoints();
+    cutter.structuralFrame().requireJoints();
 
     var model = new AssemblyModel("mm");
     cutter.addTo(model, "");
@@ -213,7 +212,7 @@ class FoamCutterChecks {
       throw "The spring's full pull must stay under half the wire's breaking load";
     var hot = wire.thermalElongation(FoamCutter.WORKING_CELSIUS);
     if (!(hot < spring.spec.maxExtension)) throw "The spring must take up the wire's growth when hot";
-    var supply:WireSupply = cast cutter.component("wireSupply");
+    var supply = cutter.wireSupply();
     var watts = 30 * wire.length / 1000;
     var one = supply.setting(watts, wire.resistance(), 1);
     var six = supply.setting(watts, wire.resistance(), 6);
@@ -265,7 +264,7 @@ class FoamCutterChecks {
       throw 'The contactor\'s coil must be held through the emergency stop by the controller\'s enable: $coil';
     var mainsAmps = supply.spec.maxVolts * supply.spec.ratedCurrent / supply.spec.mainsVolts;
     for (id in ["isolator", "contactor", "regulator"]) {
-      var device:machinekit.power.PowerSwitch = cast cutter.component(id);
+      var device = cutter.component(id) as? machinekit.power.PowerSwitch ?? throw '$id is not a power switch';
       if (device.ratedCurrent < mainsAmps)
         throw '$id is rated ${device.ratedCurrent} A, under the transformer\'s $mainsAmps A';
     }
@@ -292,8 +291,7 @@ class FoamCutterChecks {
     // The aluminium extrusion frame: put together and joined like the steel one, and measured the same way.
     var extrusion = new FoamCutter(null, BoltedAluminium);
     AssemblyIntegrity.check(extrusion, {floorZ: 0, sweepStates: [], electricallyApart: liveApart(extrusion)}).require();
-    var extruded:StructuralFrame = cast extrusion.component("frame");
-    extruded.requireJoints();
+    extrusion.structuralFrame().requireJoints();
     // By the numbers it misses the budget: its open sections twist under the columns' moment. The generic profiles have
     // solid cores, stiffer than real extrusions', so a real frame of these sizes would miss it by more; the welded steel
     // frame is the one chosen.
@@ -362,7 +360,7 @@ class FoamCutterChecks {
     bar.addMass("load", carried);
     var firstMode = bar.firstFrequency();
     // The base: both sides pulled in at once, at carriage positions along the travel; its feet stand pinned on the floor.
-    var structure:StructuralFrame = cast cutter.component("frame");
+    var structure = cutter.structuralFrame();
     var material = cutter.frameFamily == WeldedSteel ? FrameAnalysis.STEEL : FrameAnalysis.ALUMINIUM;
     var base = FrameAnalysis.joined(structure.frame, [for (joint in structure.joints) {a: joint.a, b: joint.b}],
       material);

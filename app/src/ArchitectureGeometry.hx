@@ -295,7 +295,7 @@ class ArchitectureGeometry {
     final connected = framingkit.ResolvedFraming.connected(building)
       ? new framingkit.ResolvedFraming(building) : null;
     for (r in building.roofs) {
-      add(r.spec.id, r.spec.label + " / roof", finish(r.spec.assembly, true, 0x526b80), r.spec.cassettePattern == "");
+      add(r.spec.id, r.spec.label + " / roof", finish(r.spec.assembly, true, 0x526b80), !r.spec.framed());
       for (part in r.trim) {
         final material = part.layer.definition;
         final glass = part.id.endsWith(":derived:glass");

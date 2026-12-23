@@ -4,6 +4,7 @@ import haxeon.ui.Path;
 
 #if !wasm
 import app.HaxeonLaunchPlan;
+import materia.project.JsonText;
 import std.process.Environment;
 #end
 import app.Main.ReferenceEditorApp;
@@ -30,7 +31,7 @@ typedef ProjectUiColour = {
  * The project's program owns its state and view description; the editor owns widgets. Haxeon builds the program when the
  * project opens and says how to run it (its launch plan), native libraries included.
  */
-class ProjectUiExtension {
+class ProjectUiExtension implements std.Disposable {
   public final projectPath:String;
   #if !wasm
   final program:HaxeonLaunchPlan;
@@ -193,7 +194,7 @@ class ProjectUiExtension {
     }
     program.run([command, input.toString(), output.toString()], "Could not run project UI extension");
     var value = switch Files.readText(output) {
-      case Ok(text): Json.parse(text).unwrap().asObject();
+      case Ok(text): JsonText.parse(text, "the project UI extension's response").asObject();
       case Err(_): throw "Project UI extension did not write a response";
     };
     if (value == null || value.string("protocol") != "materia.project-ui.v1"

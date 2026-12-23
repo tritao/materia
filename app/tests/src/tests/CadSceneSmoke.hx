@@ -105,7 +105,10 @@ class CadSceneSmoke {
       var imported = Shape.importStep(stepPath);
       if (imported.volume() <= 0) throw "STEP export did not contain a solid";
       imported.close();
-      std.fs.Files.delete(stepPath).unwrap();
+      switch std.fs.Files.delete(stepPath) {
+        case Ok(_):
+        case Err(error): throw 'Could not delete $stepPath: ${error.describe()}';
+      }
       editor.dispose();
       println("CAD SceneKit mesh smoke passed");
       scene.dispose();

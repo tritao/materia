@@ -24,7 +24,7 @@ class HousingMeasures {
     final m = new HousingMeasures(), b = plan.building;
     final raft = b.raft;
     if (raft == null || b.storeys.length != 1 || b.roofs.length != 1 || b.roofs[0].spec.cassetteCover == null)
-      return Err("Pataias prices require one storey, a raft and a cassette roof");
+      return Err("Pataias prices require one storey, a raft and a covered steel roof");
     m.add("grid_m2", plan.areaM2());
     m.add("usable_m2", plan.usableAreaM2());
     m.add("raft_m3", raft.volume() / 1e9);
@@ -123,7 +123,7 @@ class HousingMeasures {
       m.add("wall_" + key, m.get(key));
     m.add("anchors", frame.anchors.length);
     final roof = b.roofs[0], cover = roof.spec.cassetteCover;
-    if (cover == null || frame.cassettes.length == 0) return Err("Missing cassette roof");
+    if (cover == null || (frame.cassettes.length == 0 && frame.purlins.length == 0)) return Err("Missing roof steel");
     final product = RoofPanelLayout.catalog().find(p -> cover.layers.length == 1
       && cover.layers[0].material == p.material);
     final layout = product == null ? null : new RoofPanelLayout(product);
@@ -141,7 +141,22 @@ class HousingMeasures {
       m.add("rake_m", 2 * unit.width / 1000);
       if (unit.neighbor == 0) m.add("high_edge_m", unit.length / 1000);
       else if (unit.index < unit.neighbor) m.add("ridge_m", unit.length / 1000);
-      if (layout != null) _ = try layout.add(unit);
+      if (layout != null) _ = try layout.add(unit, RoofPanelLayout.supports(unit));
+    }
+    for (purlins in frame.purlins) {
+      m.add("purlin_bay_mm", purlins.bay);
+      for (part in purlins.parts) switch part.role {
+        case "purlin": m.add("purlin_kg", part.kg());
+          m.add("purlin_m", part.length / 1000);
+        case "carrier": m.add("ceiling_carrier_m", part.length / 1000);
+        default: m.add("roof_beam_kg", part.kg());
+      }
+      m.add("ridge_m", purlins.faces[0].length / 1000);
+      for (face in purlins.faces) {
+        m.add("roof_rows", purlins.rows.length);
+        m.add("rake_m", 2 * face.width / 1000);
+        if (layout != null) _ = try layout.add(face, purlins.rows);
+      }
     }
     for (part in roof.trim) {
       if (part.covering && part.layer.id == cover.layers[cover.layers.length - 1].id)
@@ -241,7 +256,6 @@ class HousingMeasures {
     for (key in [
       "grid_m2",
       "wall_kg",
-      "roof_kg",
       "board_m2",
       "eps_m2",
       "lining_m2",

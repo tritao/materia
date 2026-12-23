@@ -1063,7 +1063,7 @@ class FloorPlanRenderer {
       final fallback = selectedPad == null ? plan.binding.value.terrain[0].platformEdge : selectedPad.spec.edge;
       for (i in 0...outline.edges.length) {
         final e = outline.edges[i];
-        final active = view.pickedEdge == i || (view.wholeRing && view.pickedEdge >= 0
+        final picked = view.pickedEdge == i || (view.wholeRing && view.pickedEdge >= 0
           && view.pickedEdge < outline.edges.length && outline.owners[view.pickedEdge] == outline.owners[i]);
         final color = switch outline.treatment(i, fallback) {
           case "retained": Color.rgba(0.35, 0.22, 0.61, 1);
@@ -1073,7 +1073,7 @@ class FloorPlanRenderer {
         final edge = new PathBuilder();
         edge.moveTo(frame.x(e.a.x), frame.y(e.a.y));
         edge.lineTo(frame.x(e.b.x), frame.y(e.b.y));
-        canvas.strokeTransient(edge.build(), active || !view.editingEdges ? t.accent : color, active ? 6 : 3);
+        canvas.strokeTransient(edge.build(), picked || !view.editingEdges ? t.accent : color, picked ? 6 : 3);
       }
     }
     if (survey && view.ringIndex >= 0 && view.ringDraft.length > 0) {
@@ -1281,13 +1281,13 @@ class FloorPlanRenderer {
       if (anchor != null) canvas.fillRoundedRect(new Rect(frame.x(anchor.x) - 5, frame.y(anchor.y) - 5, 10, 10), 5,
         t.accent);
       if (creation != null) {
-        final outline = creation.outline;
-        if (outline.width > 0 && outline.height > 0) {
+        final drawn = creation.outline;
+        if (drawn.width > 0 && drawn.height > 0) {
           final flight = creation.stair;
           if (flight != null) drawStair(flight, false, t.accent);
-          else if (creation.tool == "Stair") canvas.drawRectBorder(outline, 2, t.danger);
-          else if (creation.tool == "Partition" || creation.tool == "Wall") canvas.fillRect(outline, t.accent);
-          else canvas.drawRectBorder(outline, 2, t.accent);
+          else if (creation.tool == "Stair") canvas.drawRectBorder(drawn, 2, t.danger);
+          else if (creation.tool == "Partition" || creation.tool == "Wall") canvas.fillRect(drawn, t.accent);
+          else canvas.drawRectBorder(drawn, 2, t.accent);
         }
         caption = creation.caption;
         final gx = creation.guideX, gy = creation.guideY;
@@ -1511,19 +1511,19 @@ class FloorPlanRenderer {
     if (tool == "Terrain" && controls != null) {
       // Draw the selected point last so its label stays readable in dense surveys.
       for (pass in 0...2) for (i in 0...controls.samples.length) {
-        final active = view.controlIndex == i;
-        if (active != (pass == 1)) continue;
+        final grabbed = view.controlIndex == i;
+        if (grabbed != (pass == 1)) continue;
         final p = controls.samples[i];
         final x = frame.x(p.x), y = frame.y(p.y);
         if (x < -10 || y < -10 || x > width + 10 || y > height + 10) continue;
         final d = p.delta;
         final color = d == null ? t.textSecondary : Math.fround(d * 10) == 0 ? t.success
           : d > 0 ? Color.rgba(0.82, 0.31, 0.05, 1) : t.accent;
-        final radius = active ? 9 : 6;
+        final radius = grabbed ? 9 : 6;
         canvas.fillRoundedRect(new Rect(x - radius - 2, y - radius - 2, 2 * radius + 4, 2 * radius + 4), radius + 2,
           t.surfaceRaised);
         canvas.fillRoundedRect(new Rect(x - radius, y - radius, 2 * radius, 2 * radius), radius, color);
-        if (active || controls.samples.length <= 30 || i == controls.worst) {
+        if (grabbed || controls.samples.length <= 30 || i == controls.worst) {
           final u = Math.max(75, Math.min(width - 75, x)), v = y < 38 ? y + 22 : y - 22;
           canvas.fillRoundedRect(new Rect(u - 74, v - 10, 148, 20), 4, t.surfaceRaised);
           surface.label(canvas, fonts, p.label + " · " + archkit.SurveyCheck.difference(d), u, v, 144, color, 12);
@@ -1537,12 +1537,12 @@ class FloorPlanRenderer {
         final issue = issues[i];
         if (issue.volumes.length == 0 || (issue.kind == "channelFoundation") != concrete) continue;
         final color = concrete ? t.danger : t.warning;
-        final ink = Color.rgba(color.red, color.green, color.blue, i == view.drainageIssue ? 0.85 : 0.55);
+        final issueInk = Color.rgba(color.red, color.green, color.blue, i == view.drainageIssue ? 0.85 : 0.55);
         for (piece in issue.volumes) {
           final path = new PathBuilder();
           path.moveTo(frame.x(piece.poly[0].x), frame.y(piece.poly[0].y));
           for (j in 1...piece.poly.length) path.lineTo(frame.x(piece.poly[j].x), frame.y(piece.poly[j].y));
-          canvas.fillTransient(path.close().build(), ink);
+          canvas.fillTransient(path.close().build(), issueInk);
         }
       }
       for (i in 0...issues.length) {

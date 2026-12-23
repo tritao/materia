@@ -25,7 +25,7 @@ private typedef StudDrag = {
 
 /** Project the pointer onto the baseline through the stud centre. All positions
     are measured from the untrimmed wall start, as in the layout inspector. */
-class StudHandles implements ViewportParameters {
+class StudHandles implements ViewportParameters implements std.Disposable {
   final state:ArchitectureSession;
   final scene:EditorScene;
   final bench:LgsWorkbench;

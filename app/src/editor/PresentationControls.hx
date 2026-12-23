@@ -120,11 +120,11 @@ import haxeon.ui.widgets.text.Text;
       var procedure = controller.selectedProcedure();
       if (procedure != null) {
         var transport:Array<Keyed> = [];
-        function action(id:String, label:String, enabled:Bool, run:Void->Void):Void {
+        function action(id:String, label:String, active:Bool, run:Void->Void):Void {
           var button = new Button(label, null, () -> {
             run();
             changed();
-          }, viewport.presentationControlsEnabled() && enabled);
+          }, viewport.presentationControlsEnabled() && active);
           transport.push(new Keyed(id, button));
         }
         action("previous",

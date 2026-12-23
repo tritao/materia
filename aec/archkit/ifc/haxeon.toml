@@ -6,6 +6,7 @@ entry = "Main"
 name = "archkit-ifc"
 
 [dependencies]
+"projectkit.authoring" = { workspace = true }
 "framingkit.geometry" = { workspace = true }
 "archkit" = { workspace = true }
 "bimkit.geometry" = { workspace = true }

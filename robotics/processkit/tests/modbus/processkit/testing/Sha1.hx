@@ -1,4 +1,4 @@
-package processkit.moonraker;
+package processkit.testing;
 
 import std.bytes.Bytes;
 /** SHA-1 (RFC 3174), which the WebSocket handshake needs to prove the server understood the upgrade. Not for security. */

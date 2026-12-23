@@ -42,7 +42,10 @@ class OpeningTypeInspector {
     final contract = OpeningTypes.parameters(o.kind);
     for (spec in contract.parameters) {
       final name = spec.key;
-      final field = contract.inspect(plan.binding.document, plan.binding.model, o.id, name).unwrap();
+      final field = switch contract.inspect(plan.binding.document, plan.binding.model, o.id, name) {
+        case Ok(found): found;
+        case Err(reason): throw new Exception('Could not read $name of #${o.id}: $reason');
+      };
       result.push(ComponentInspector.pin(field, "opening.override." + o.id + "." + name,
         "Override " + OpeningFields.label(name), "Overrides · " + OpeningFields.group(name),
         state.draft != state.accepted, value -> {

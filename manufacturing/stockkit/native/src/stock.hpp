@@ -16,6 +16,7 @@ namespace stockkit {
 
 struct MaterialSource;
 struct MaterialTrace;
+struct WitnessProofs;
 class Components;
 
 constexpr uint32_t kSourceStock = 0xFFFFFFFFu;
@@ -406,6 +407,17 @@ public:
     void pack();
     uint64_t bytes() const;
     std::shared_ptr<const Components> components() const;
+    /** What the last grouping proved, for the next one to start from; it never affects the stock itself. */
+    std::shared_ptr<const WitnessProofs> &proofs() const { return proofs_; }
+
+    /** Threads `share` splits a stage among, the caller's included. */
+    unsigned sharers() const;
+    /**
+     * Calls job(worker, row) once for each of `rows`, `grain` rows at a time on whichever of `sharers()` threads is
+     * free, and returns when all are done. The result must not depend on which worker took a row.
+     */
+    void share(uint32_t rows, uint32_t grain, const std::function<void(unsigned, uint32_t)> &job) const;
+    void share(uint32_t rows, const std::function<void(unsigned, uint32_t)> &job) const { share(rows, 16, job); }
 
 private:
     void run(const std::vector<MoveSweep> &moves, MoveResult *results, CutStats *summary, bool adding);
@@ -416,12 +428,13 @@ private:
     std::array<std::unique_ptr<DexelGrid>, 3> grids_;
     CutStats stats_;
     uint32_t threads_ = 0;
-    Pool pool_;
+    mutable Pool pool_;
     std::vector<CutWorker> workers_;
     std::shared_ptr<const MaterialSource> material_source_;
     std::shared_ptr<MaterialTrace> material_trace_;
     mutable std::shared_ptr<const Components> cached_components_;
     mutable std::array<uint64_t, 3> cached_components_gen_ = {0, 0, 0};
+    mutable std::shared_ptr<const WitnessProofs> proofs_;
     void record_cuts(const std::vector<MoveSweep> &moves);
     uint64_t domain_bytes() const;
 };

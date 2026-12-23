@@ -1,6 +1,6 @@
 version = 1
 entry = "tests.AppTests"
-sourceRoots = ["src", "../cad-tests/src", "add-menu", "belt-display", "insets-escape", "machine-groups", "project-loading", "scenario-selector", "selection-reference", "sheet-machining", "tree-hover", "tree-reference", "viewport-annotations", "${workspace}/robotics/processkit/tests/modbus", "${workspace}/robotics/processkit/tests/moonraker"]
+sourceRoots = ["src", "add-menu", "belt-display", "insets-escape", "machine-groups", "project-loading", "scenario-selector", "selection-reference", "sheet-machining", "tree-hover", "tree-reference", "viewport-annotations"]
 outputDir = "build"
 
 [package]
@@ -19,4 +19,5 @@ machinekit-press-brake-example = { workspace = true }
 machinekit-robot-arm-example = { workspace = true }
 materialkit = { workspace = true }
 processkit = { workspace = true }
+processkit-testing = { workspace = true }
 robotkit-autonomy = { workspace = true }

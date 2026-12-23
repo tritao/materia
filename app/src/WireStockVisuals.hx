@@ -30,7 +30,7 @@ private typedef WireStockDisplay = {
  * owner touches pieces or preview workers. The UI consumes a replaced array of
  * ready source IDs and owns only its authored-geometry overrides.
  */
-class WireStockVisuals {
+class WireStockVisuals implements std.Disposable {
   final editor:EditorScene;
   final scene:Scene;
   final material:Material;
@@ -223,6 +223,7 @@ class WireStockVisuals {
   function release(view:WirePieceView):Void {
     if (!scene.isDisposed()) {
       var transaction = scene.beginTransaction();
+      defer transaction.dispose();
       for (node in view.nodes) transaction.destroyNode(node);
       var changes = transaction.commitWithChanges();
       editor.publishRuntimeNodes([], changes);

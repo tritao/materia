@@ -217,6 +217,19 @@ class BuildingIfc {
       }
       parts.set(key, children);
     }
+    for (steel in framing.purlins) {
+      final roof = steel.roof, key = live.element(roof.spec.id).id.value;
+      final base = new Vector(roof.west, roof.panels != null || roof.alongX() ? roof.south : roof.north, roof.low);
+      parts.set(key, [for (p in steel.parts) {
+        final across = new Vector(p.across.x, p.across.y, p.across.z);
+        final along = new Vector(p.along.x, p.along.y, p.along.z);
+        final origin = new Vector(p.origin.x, p.origin.y, p.origin.z).subtract(base);
+        final outline = [for (v in p.section.outline) new Vector(v.y, v.z)];
+        new IfcWallPart(IfcExporter.guidFor('archkit:${building.id}:roof-steel:${p.id}'), p.id, p.label, p.role,
+          Member, "Steel", new Plane(origin, across, along), Sweep(outline, p.length),
+          profile: p.section.profile, length: p.length, volume: p.kg() / 7850 * 1e9);
+      }]);
+    }
     release();
     final bases = new framingkit.geometry.SolidInterference();
     defer bases.close();

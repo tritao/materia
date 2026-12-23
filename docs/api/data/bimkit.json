@@ -4008,6 +4008,71 @@
      ]
     },
     {
+     "name": "PurlinSpec",
+     "kind": "class",
+     "file": "aec/bimkit/core/src/PurlinSpec.hx",
+     "doc": "Purlins along the ridge in place of lattice cassettes. The framing kit resolves the sections.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "lines",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Lines on each slope, counting the eave and the ridge."
+      },
+      {
+       "name": "walls",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true,
+       "doc": "Cross walls that carry the lines passing over them."
+      },
+      {
+       "name": "girders",
+       "kind": "var",
+       "signature": ":Array<RoofGirder>",
+       "final": true
+      },
+      {
+       "name": "carrierSpacing",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "carrierRise",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Underside of the ceiling carriers above the wall head. Leaves services room to pass below."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, profile:String, lines:Int, walls:Array<String>, girders:Array<RoofGirder>, carrierSpacing:Int, carrierRise:Int)",
+       "doc": "Purlins along the ridge in place of lattice cassettes. The framing kit resolves the sections."
+      }
+     ]
+    },
+    {
      "name": "QuantityOption",
      "kind": "class",
      "file": "aec/bimkit/core/src/QuantitySchedule.hx",
@@ -4827,6 +4892,57 @@
      ]
     },
     {
+     "name": "RoofGirder",
+     "kind": "class",
+     "file": "aec/bimkit/core/src/PurlinSpec.hx",
+     "doc": "A level steel beam across the building. It carries purlins where no wall can.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "at",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Position along the ridge, then the two ends across it, in storey coordinates."
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, profile:String, at:Int, start:Int, end:Int)",
+       "doc": "A level steel beam across the building. It carries purlins where no wall can."
+      }
+     ]
+    },
+    {
      "name": "RoofLayer",
      "kind": "typedef",
      "file": "aec/bimkit/core/src/Roof.hx",
@@ -5387,6 +5503,19 @@
        "final": true
       },
       {
+       "name": "purlins",
+       "kind": "var",
+       "signature": ":Null<PurlinSpec>",
+       "final": true,
+       "doc": "Replaces cassettes. The roof thickness is then the purlin depth."
+      },
+      {
+       "name": "framed",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Steel members resolved by the framing kit replace the solid roof body."
+      },
+      {
        "name": "slopeFactor",
        "kind": "method",
        "signature": "():Float"
@@ -5404,7 +5533,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(id:String, label:String, level:String, form:String, ridge:String, pitch:Int, thickness:Int, overhang:Int, gables:Null<Array<GableSpec>> = null, slopes:Null<Array<SlopeSpec>> = null, eaves:Null<Array<EaveSpec>> = null, assembly:Null<Assembly> = null, cassettePattern:String = \"\", cassetteSpacing:Int = 600, trim:Null<TrimSpec> = null, skylights:Array<Skylight> = [], dormers:Array<Dormer> = [], penetrations:Array<RoofPenetration> = [], cassetteCover:Null<Assembly> = null, ventGap:Int = 0, seatClearance:Float = 0)",
+       "signature": "(id:String, label:String, level:String, form:String, ridge:String, pitch:Int, thickness:Int, overhang:Int, gables:Null<Array<GableSpec>> = null, slopes:Null<Array<SlopeSpec>> = null, eaves:Null<Array<EaveSpec>> = null, assembly:Null<Assembly> = null, cassettePattern:String = \"\", cassetteSpacing:Int = 600, trim:Null<TrimSpec> = null, skylights:Array<Skylight> = [], dormers:Array<Dormer> = [], penetrations:Array<RoofPenetration> = [], cassetteCover:Null<Assembly> = null, ventGap:Int = 0, seatClearance:Float = 0, purlins:Null<PurlinSpec> = null)",
        "doc": "Pitch is rise per 100 horizontal units. Thickness is measured vertically."
       }
      ]

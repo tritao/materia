@@ -5,6 +5,8 @@ import cadkit.parametric.Document;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.TopologyFingerprint;
 import cadkit.parametric.features.ImportedShapeFeature;
+import materia.project.FileAccess;
+import materia.project.JsonText;
 import nativekit.scene.GeometryData;
 
 /** Adapter for a self-contained STEP-import feature graph in an editor session. */
@@ -16,7 +18,7 @@ class CadImportedModel implements CadSessionModel {
   public function new(document:Document) this.document = document;
 
   public static function create(path:String):CadImportedModel {
-    var stepText = std.fs.Files.readText(path).unwrap();
+    var stepText = FileAccess.readText(path);
     var document = new Document();
     try {
       document.setOutput(document.add(new ImportedShapeFeature(stepText)));
@@ -42,7 +44,7 @@ class CadImportedModel implements CadSessionModel {
     for (element in document.allElements()) {
       var property = element.property(PRODUCT);
       if (property != null) {
-        var payload = std.json.Json.parse(cast(property.value, String)).unwrap().asObject();
+        var payload = JsonText.parse(cast(property.value, String), "the supplier identity snapshot").asObject();
         if (payload == null || payload.int("version") != 1) throw "Unsupported supplier identity snapshot";
         var product = payload.object("product");
         var sku = product == null ? null : product.string("sku");

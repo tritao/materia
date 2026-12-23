@@ -1,5 +1,6 @@
 package app;
 
+import materia.project.FileAccess;
 import std.Observable;
 
 /** Document workflow shared by commands, native close requests and confirmation UI. */
@@ -149,7 +150,7 @@ import std.Observable;
         return;
       }
       final absolute = ProjectDocumentSession.checkedPath(path);
-      final source = std.fs.Files.readText(absolute).unwrap();
+      final source = FileAccess.readText(absolute);
       final root = SceneCodec.parse(source);
       final project = SceneCodec.decodeProjectRoot(root);
       final script = project == null ? SceneCodec.decodeScriptRoot(root) : null;
@@ -160,7 +161,7 @@ import std.Observable;
         trustReference = project != null ? (manifest == null ? project.reference : manifest.describe(project.variantId))
           : script?.reference;
         trustedOpen = () -> {
-          if (std.fs.Files.readText(absolute).unwrap() != source)
+          if (FileAccess.readText(absolute) != source)
             throw new Exception("Scene changed. Open the scene again to review it.");
           if (reference != null
             && manifest == null) throw new Exception("Project was unavailable. Open the scene again.");

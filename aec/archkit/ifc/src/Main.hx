@@ -1,5 +1,6 @@
 import archkit.Plan;
 import bimkit.geometry.LiveModel;
+import projectkit.authoring.DocumentVariant;
 import std.fs.Files;
 import std.process.Environment;
 
@@ -17,9 +18,9 @@ function main():Void {
   if (args.length != 2 || !args[0].endsWith(".hxd")
     || !args[1].endsWith(fabrication ? ".zip" : audit ? ".csv" : ".ifc"))
     throw new Exception("Expected building.hxd output.ifc, --audit building.hxd report.csv or --fabrication building.hxd issue.zip");
-  final source = switch Files.readText(args[0]) {
+  final source = switch DocumentVariant.open(args[0]) {
     case Ok(text): text;
-    case Err(error): throw new Exception('Could not read ${args[0]}: ${error.describe()}');
+    case Err(error): throw new Exception(error);
   };
   final plan = switch Plan.load(source) {
     case Ok(loaded): loaded;

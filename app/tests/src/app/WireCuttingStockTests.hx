@@ -481,7 +481,7 @@ class WireCuttingStockTests {
         ];
         for (i in 0...entry.rays.length) {
           var intervals = [for (piece in rays) for (interval in piece[i]) interval];
-          intervals.sort((a, b) -> a.lo < b.lo ? -1 : a.lo > b.lo ? 1 : 0);
+          intervals.sort((left, right) -> left.lo < right.lo ? -1 : left.lo > right.lo ? 1 : 0);
           var before = entry.rays[i];
           check(intervals.length == before.length, "split partitions every material interval on every axis");
           for (j in 0...before.length)

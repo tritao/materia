@@ -227,7 +227,7 @@ schema "Building" {
     field "ventGap" { type = "quantity:length" default = 0mm }
     field "cassettePattern" { type = "String" default = "" }
     field "cassetteSpacing" { type = "quantity:length" default = 600mm }
-    children = ["gable", "slope", "eave", "skylight", "dormer", "penetration"]
+    children = ["gable", "slope", "eave", "skylight", "dormer", "penetration", "purlins"]
     field "level" { type = "String" }
     field "form" { type = "String" }
     field "ridge" { type = "String" }
@@ -235,6 +235,22 @@ schema "Building" {
     field "assembly" { type = "String" default = "" }
     field "thickness" { type = "quantity:length" default = 0mm }
     field "overhang" { type = "quantity:length" }
+  }
+  block "purlins" {
+    labels = 1
+    children = ["girder"]
+    field "profile" { type = "String" }
+    field "lines" { type = "Int" default = 3 }
+    field "walls" { type = "List<String>" default = [] }
+    field "carrierSpacing" { type = "quantity:length" default = 1200mm }
+    field "carrierRise" { type = "quantity:length" default = 0mm }
+  }
+  block "girder" {
+    labels = 1
+    field "profile" { type = "String" }
+    field "at" { type = "quantity:length" }
+    field "start" { type = "quantity:length" }
+    field "end" { type = "quantity:length" }
   }
   block "schedule" {
     labels = 1

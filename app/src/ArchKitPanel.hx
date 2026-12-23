@@ -40,6 +40,7 @@ import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
+import materia.project.FileAccess;
 import std.Exception;
 
 class ArchKitPanel {
@@ -1123,11 +1124,11 @@ class ArchKitPanel {
                 return;
               }
               try {
-                switch archkit.SurveyImport.read(before, std.fs.Files.readText(path).unwrap(), path, controls) {
+                switch archkit.SurveyImport.read(before, FileAccess.readText(path), path, controls) {
                   case Err(problem): state.reportPreviewError(problem);
-                  case Ok(review):
-                    review.refresh();
-                    state.surveyReview = review;
+                  case Ok(imported):
+                    imported.refresh();
+                    state.surveyReview = imported;
                 }
               } catch (e:Exception) state.reportPreviewError("Survey import failed: " + '${e}');
             });

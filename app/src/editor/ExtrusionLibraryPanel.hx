@@ -229,7 +229,9 @@ import materia.project.AtomicWrite;
           browser.mountEnabled = true;
           browser.previewPending = false;
           browser.error = null;
-          try browser.useTarget(app.scene, app.scene.selectedId) catch (_:Exception) {}
+          try browser.useTarget(app.scene, app.scene.selectedId) catch (_:Exception) {
+            // The selection is not an extrusion; the panel asks for a target.
+          }
           app.invalidateView();
         }, lock)));
     }
@@ -574,7 +576,9 @@ import materia.project.AtomicWrite;
         var count = profile.slotCount(browser.mountFace) - units + 1;
         for (slot in 0...count) slotOptions.push(new SelectOption<Int>('$slot',
           units == 1 ? "Slot " + (slot + 1) : "Slots " + (slot + 1) + " + " + (slot + 2), slot));
-      } catch (_:Exception) {}
+      } catch (_:Exception) {
+        // No profile to mount to yet: the face and slot lists stay empty.
+      }
       rows.push(new Keyed("face", new Select<Int>(faceOptions, browser.mountFace, value -> {
         browser.mountFace = value;
         browser.mountSlot = 0;

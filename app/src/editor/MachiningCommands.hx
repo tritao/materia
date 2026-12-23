@@ -4,6 +4,7 @@ import app.workbench.Workbench.WorkbenchHost;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.CommandRegistry;
 import machinekit.printing.KlipperConfig;
+import materia.project.FileAccess;
 
 /**
  * The CNC workbench's commands: stock to cut, and a printer running Klipper behind Moonraker, to connect to, send the
@@ -93,7 +94,7 @@ class MachiningCommands {
     commands.register(new Command("printer.install-config", "Printer: Install Klipper config…", guarded(() -> {
       var path = host.preferences.store.getString(AppSettings.PRINTER_CONFIG).trim();
       if (path.length == 0) throw "Set the Klipper config file under Editor Settings > Machine > Printer first";
-      var text = std.fs.Files.readText(path).unwrap();
+      var text = FileAccess.readText(path);
       var expected = KlipperConfig.parse(text);
       var where = address();
       ask("Install the Klipper config?",

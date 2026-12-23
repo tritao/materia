@@ -69,7 +69,9 @@ class ProjectLoadControl {
     cancelRequested = true;
     var process = running;
     mutex.release();
-    if (process != null) try process() catch (_:Exception) {}
+    if (process != null) try process() catch (_:Exception) {
+      // The run has already ended; the worker still sees the cancellation.
+    }
   }
 
   public function throwIfCancelled():Void {
@@ -82,7 +84,9 @@ class ProjectLoadControl {
     running = action;
     var stop = cancelRequested;
     mutex.release();
-    if (stop) try action() catch (_:Exception) {}
+    if (stop) try action() catch (_:Exception) {
+      // The run has already ended; the worker still sees the cancellation.
+    }
   }
 
   public function detach():Void {
@@ -97,7 +101,9 @@ class ProjectLoadControl {
     running = () -> process.terminate();
     var stop = cancelRequested;
     mutex.release();
-    if (stop) try process.terminate() catch (_:Exception) {}
+    if (stop) try process.terminate() catch (_:Exception) {
+      // The child has already exited; the worker still sees the cancellation.
+    }
   }
 
   #end

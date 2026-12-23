@@ -475,6 +475,18 @@ Pitch is an integer percentage. A rise of 40 mm per 100 mm of run is 40. Use zer
 
 For a rectangular gable or mono roof without openings, `cassettePattern = "WARREN" cassetteSpacing = 600mm` uses the explicit roof thickness for steel framing. Set `cassetteCover` to a separate assembly ID to replace the default tapered insulation with layers above the steel. Only a covered cassette accepts `ventGap`, an optional clearance measured perpendicular to the face. See [Casa Pátio](../framingkit/examples/housing-t2.hxd).
 
+A covered gable roof can use purlins along the ridge instead of cassettes. Leave `cassettePattern` empty, set `thickness` to the purlin depth and add one `purlins` block to the roof.
+
+```hcl
+purlins "Z purlins" #ff1 {
+  profile = "Z150-2.0" lines = 3 walls = ["b14", "b16"]
+  carrierSpacing = 1200mm carrierRise = 115mm
+  girder "West beam" #ff2 { profile = "IPE160" at = 3600mm start = -50mm end = 4300mm }
+}
+```
+
+`lines` counts the lines on each slope, including the eave and ridge. The gable walls, the listed cross walls and any `girder` carry them, with posts filling the height in between. `at` is the position along the ridge. `start` and `end` run across it. Each beam must end on two steel walls. A bay or beam longer than its section allows is rejected. Ceiling carriers hang `carrierRise` above the wall head so that services can pass below. The model does not design connections, bracing or member strength. See the [Z purlin roof](../framingkit/HOUSING-M3-Z-ROOF.md).
+
 On a rectangle, set `form = "hip"` with a positive pitch for four equally pitched faces. The ridge follows the longer dimension automatically. A square produces a pyramid with a single apex. The required `ridge` field is retained for switching back to a mono or gable roof and has no effect on a hip roof.
 
 The exposed boundaries of a level form perimeter loops. Outer loops run counterclockwise, courtyard loops clockwise. Each loop retains the original room spans even where a straight side crosses a room seam. For stepped levels and multiple loops the roof follows the union of room parts and boundary wall footprints. Standalone walls and columns do not create extra wings. Overhang can bridge gaps or close a courtyard when opposing eaves meet.

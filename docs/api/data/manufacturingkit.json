@@ -6194,7 +6194,10 @@
      "name": "SheetInventory",
      "kind": "class",
      "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetInventory.hx",
-     "doc": "Local, atomic inventory workflow for registering, allocating, previewing and executing cuts.",
+     "implements": [
+      "Observable"
+     ],
+     "doc": "Local, atomic inventory workflow for registering, allocating, previewing and executing cuts. Every change is saved at\nonce and replaces `record`, so a view that reads `record` follows every change, undo and redo.",
      "fields": [
       {
        "name": "record",
@@ -6261,13 +6264,13 @@
       {
        "name": "editPlan",
        "kind": "method",
-       "signature": "(planId:String, edit:(SheetCutPlan) -> Void):Void",
-       "doc": "Persist a manual layout edit and advance its plan revision."
+       "signature": "(planId:String, edit:(SheetCutPlan) -> Void, ?coalesceKey:String):Void",
+       "doc": "Persist a manual layout edit and advance its plan revision. Edits in a row with one `coalesceKey` undo together."
       },
       {
        "name": "editRequirement",
        "kind": "method",
-       "signature": "(requirementId:String, edit:(SheetPartRequirement) -> Void):Void",
+       "signature": "(requirementId:String, edit:(SheetPartRequirement) -> Void, ?coalesceKey:String):Void",
        "doc": "Persist changed part requirements. Existing plan fingerprints then report as stale."
       },
       {
@@ -6287,6 +6290,36 @@
        "kind": "method",
        "signature": "(planId:String, pieceId:String, executionId:String, confirmed:Bool):SheetCutExecution",
        "doc": "Confirmed execution consumes the allocated source and creates all outputs in one atomic save."
+      },
+      {
+       "name": "revertLastExecution",
+       "kind": "method",
+       "signature": "():SheetCutExecution",
+       "doc": "Takes back the newest recorded cut: its source is allocated to the plan again and its remnants are removed."
+      },
+      {
+       "name": "undoLabel",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "What `undo` would take back, or null."
+      },
+      {
+       "name": "redoLabel",
+       "kind": "method",
+       "signature": "():Null<String>",
+       "doc": "What `redo` would repeat, or null."
+      },
+      {
+       "name": "undo",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Restores and saves the record from before the newest change."
+      },
+      {
+       "name": "redo",
+       "kind": "method",
+       "signature": "():Void",
+       "doc": "Restores and saves the record the last `undo` left."
       }
      ]
     },

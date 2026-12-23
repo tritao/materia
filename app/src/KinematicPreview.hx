@@ -11,7 +11,7 @@ import std.Observable;
 
 /** Bounded replay cursor. Backward seeks restart the same compiler; no history of
  * whole-program plans is retained. Pump work is capped to keep the editor live. */
-class KinematicPreview implements Observable {
+class KinematicPreview implements Observable implements std.Disposable {
   public final fidelity:SimulationFidelity = SimulationFidelity.Kinematic;
   public var revision(default, null):Int = 0;
   public var time(default, null):Float = 0.0;

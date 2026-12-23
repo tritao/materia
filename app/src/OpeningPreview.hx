@@ -55,10 +55,10 @@ class OpeningPreview implements Stateful<PreviewState> {
         canvas.strokeTransient(path.build(), t.textSecondary, 1);
       }
       line(12, floor, w - 12, floor);
-      function box(a:Float, b:Float, c:Float, width:Float, depth:Float, height:Float, rgb:Int):Void {
+      function box(a:Float, b:Float, c:Float, width:Float, thickness:Float, height:Float, rgb:Int):Void {
         if (height <= 0 || width <= 0) return;
         final l = x(a, b), r = x(a + width, b), u = y(b, c + height), v = y(b, c);
-        final run = depth * dx * scale, rise = depth * dy * scale;
+        final run = thickness * dx * scale, rise = thickness * dy * scale;
         function face(p:PathBuilder, f:Float):Void {
           final shape = p.close().build();
           canvas.fillTransient(shape,

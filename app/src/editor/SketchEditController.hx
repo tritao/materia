@@ -193,7 +193,7 @@ class SketchEditController implements Observable {
   }
 
   /** The headless editor over the active draft (tools, selection, undo), or null outside sketch edit. */
-  public function editor():Null<SketchEditor> {
+  @:borrowed public function editor():Null<SketchEditor> {
     return draft == null ? null : draft.editor;
   }
 

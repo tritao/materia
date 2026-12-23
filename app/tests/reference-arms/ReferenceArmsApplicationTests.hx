@@ -173,8 +173,8 @@ class ReferenceArmsApplicationTests {
       var links = manifest.array("links") ?? throw 'Manifest of $id has no links',
         expectedVisuals = 0,
         expectedMass = 0.0;
-      for (entry in links) {
-        var link = entry.asObject() ?? throw 'Manifest of $id has a link that is not an object';
+      for (listed in links) {
+        var link = listed.asObject() ?? throw 'Manifest of $id has a link that is not an object';
         var visuals = link.array("visuals") ?? throw 'Manifest of $id has a link without visuals';
         expectedVisuals += visuals.length;
         if (visuals.length > 0) expectedMass += link.number("massKg")

@@ -1,5 +1,6 @@
 package humanoid;
 
+import materia.project.FileAccess;
 import robotkit.core.JointTarget;
 import robotkit.model.RobotModelCodec;
 import robotkit.runtime.RobotRuntimeCompiler;
@@ -22,17 +23,17 @@ class StandCheck {
         + "<integrator> <solver-iterations> <line-search-iterations>");
       std.process.Environment.exit(2);
     }
-    var model = RobotModelCodec.decode(std.fs.Files.read(args[0]).unwrap());
+    var model = RobotModelCodec.decode(FileAccess.read(args[0]));
     var pose = Pose.load(args[1], args[2]);
     var seconds = Float.parse(args[3].trim()).unwrapOr(Float.NaN),
       period = Float.parse(args[4].trim()).unwrapOr(Float.NaN);
     var harness = new SimulationHarness(period,
-      Int.parse(args[5].trim()).unwrap(),
+      Arguments.int(args[5], "substeps"),
       SimulationSpace.MUJOCO,
       {
-        integrator: Int.parse(args[6].trim()).unwrap(),
-        solverIterations: Int.parse(args[7].trim()).unwrap(),
-        lineSearchIterations: Int.parse(args[8].trim()).unwrap()
+        integrator: Arguments.int(args[6], "integrator"),
+        solverIterations: Arguments.int(args[7], "solver-iterations"),
+        lineSearchIterations: Arguments.int(args[8], "line-search-iterations")
       });
     var simulation = harness.simulation;
     var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());

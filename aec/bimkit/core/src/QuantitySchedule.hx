@@ -188,7 +188,7 @@ class QuantitySchedule {
       for (s in level.slabs) if (s.floorProfile == "") panel(level.id, Slabs, s.id, s.assembly, s.layers, s.thickness,
         s.volume(), 0);
     }
-    for (r in building.roofs) if (r.spec.cassettePattern == "") panel(r.spec.level, Roofs, r.spec.id, r.spec.assembly,
+    for (r in building.roofs) if (!r.spec.framed()) panel(r.spec.level, Roofs, r.spec.id, r.spec.assembly,
       r.layers, r.spec.thickness, r.volume(), r.netSurfaceM2);
     for (r in building.roofs) for (part in r.trim) {
       if (part.covering) {

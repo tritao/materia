@@ -12,7 +12,7 @@ import std.bytes.Bytes;
  * The native file chooser. Documents are files the editor reads and writes by path: a desktop chooser gives a local
  * path, and in the browser a picked file or save target is kept in the editor's own storage (BrowserFiles).
  */
-class SceneFileDialogs {
+class SceneFileDialogs implements std.Disposable {
   final host:DesktopUiHostContext;
   /** Cancels and stops observing the chooser in flight; the ticket tells a stale completion from the current one. */
   var stopPending:Null<Void->Void> = null;

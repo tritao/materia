@@ -319,8 +319,8 @@ class AssemblyRobotBuilder {
       var carrier = converted.partLinks.get(tool.contact.occurrence);
       if (carrier == null) throw 'Robot tool "${tool.contact.occurrence}" is not part of the robot';
       if (tool.kind == "gripper") {
-        var physical = [for (sensor in converted.model.sensors) if (sensor.id == sensorId) sensor];
-        if (physical.length != 1 || physical[0].kind
+        var jointSwitches = [for (sensor in converted.model.sensors) if (sensor.id == sensorId) sensor];
+        if (jointSwitches.length != 1 || jointSwitches[0].kind
           != "joint_switch") throw 'Gripper sensor "$sensorId" must be a joint switch in the robot assembly';
       } else {
         var kind = tool.kind == "screwdriver" ? robotkit.tool.ScrewdriverContract.SENSOR_KIND

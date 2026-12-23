@@ -459,7 +459,7 @@ private class StubKind implements ObjectKindProvider {
   public function isPrimitive():Bool return false;
 }
 
-private class StubHandles implements ViewportParameters {
+private class StubHandles implements ViewportParameters implements std.Disposable {
   final name:String;
 
   /** A read-only inspector row. */

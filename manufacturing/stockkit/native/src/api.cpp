@@ -332,18 +332,17 @@ SK_API sk_result SK_CALL sk_stock_get_info(sk_stock_handle stock, sk_stock_info 
         *out_info = sk_stock_info{};
         out_info->struct_size = sizeof(sk_stock_info);
         from_lattice(s->lattice(), out_info->lattice);
-        out_info->volume = s->z().volume();
         out_info->bytes = s->bytes();
         const CutStats &stats = s->stats();
         out_info->rays_tested = stats.rays_tested;
         out_info->rays_changed = stats.rays_changed;
         out_info->tiles_skipped = stats.tiles_skipped;
         out_info->threads = s->threads();
-        for (uint32_t axis = 0; axis < 3; ++axis) {
+        s->share(3, 1, [&](unsigned, uint32_t axis) {
             sk_grid_info &info = out_info->grids[axis];
             info.struct_size = sizeof(sk_grid_info);
             const DexelGrid *grid = s->grid(axis);
-            if (!grid) continue;
+            if (!grid) return;
             info.present = 1;
             info.count[0] = grid->grid().count[0];
             info.count[1] = grid->grid().count[1];
@@ -351,7 +350,8 @@ SK_API sk_result SK_CALL sk_stock_get_info(sk_stock_handle stock, sk_stock_info 
             info.tiles[1] = grid->tiles_down();
             info.interval_count = grid->interval_count();
             info.volume = grid->volume();
-        }
+        });
+        out_info->volume = out_info->grids[2].volume;
         return SK_OK;
     });
 }

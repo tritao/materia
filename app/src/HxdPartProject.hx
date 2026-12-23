@@ -189,7 +189,10 @@ class HxdPartProject implements std.Observable {
   }
 
   static function openSupport(source:String, issues:Array<HxdPickTarget>):HxdDocumentSession {
-    final support = HxdReferenceRepair.preview(source, issues[0].producer).unwrap();
+    final support = switch HxdReferenceRepair.preview(source, issues[0].producer) {
+      case Ok(part): part;
+      case Err(reason): throw new Exception('Could not open the part before ${issues[0].producer}: $reason');
+    };
     return HxdDocumentSession.adoptPart(support);
   }
 
@@ -303,9 +306,9 @@ class HxdPartProject implements std.Observable {
     var activeSketch:Null<PartSketch> = null;
     if (withSketch) for (node in session.sceneTree()) {
       if (node.kind != "constrained" || (preferred != null && preferred != node.id)) continue;
-      final feature = solvedFeature(session, node.id);
-      if (feature == null) continue;
-      activeSketch = PartSketch.fromFeature(node.id, feature, part.part.length_unit, revision);
+      final solved = solvedFeature(session, node.id);
+      if (solved == null) continue;
+      activeSketch = PartSketch.fromFeature(node.id, solved, part.part.length_unit, revision);
       break;
     }
     if (preferred != null && activeSketch == null) throw new Exception("The active sketch is no longer solved");

@@ -192,7 +192,10 @@ class OpeningLibrary implements std.Observable {
           error = "";
         },
           field(280), accessibilityLabel: "Opening type")));
-        final model = OpeningTypes.prototype(plan, item.id).unwrap();
+        final model = switch OpeningTypes.prototype(plan, item.id) {
+          case Ok(opening): opening;
+          case Err(reason): throw new Exception('Could not build opening type #${item.id}: $reason');
+        };
         rows.push(new Keyed("preview", new OpeningPreview(model, axon)));
         text("size", model.width + " × " + model.height + " mm · " + model.operation
           + (item.kind == "window" ? " · Sill " + model.sill + " mm" : ""));

@@ -3141,6 +3141,48 @@
      ]
     },
     {
+     "name": "GirderInput",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingInput.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "at",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "start",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "end",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, profile:String, at:Quantity, start:Quantity, end:Quantity)"
+      }
+     ]
+    },
+    {
      "name": "HorizontalLayout",
      "kind": "class",
      "file": "aec/archkit/src/HorizontalLayout.hx",
@@ -6268,6 +6310,60 @@
      ]
     },
     {
+     "name": "PurlinsInput",
+     "kind": "class",
+     "file": "aec/archkit/src/BuildingInput.hx",
+     "fields": [
+      {
+       "name": "header",
+       "kind": "var",
+       "signature": ":BlockHeader",
+       "final": true
+      },
+      {
+       "name": "profile",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "lines",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "walls",
+       "kind": "var",
+       "signature": ":Array<String>",
+       "final": true
+      },
+      {
+       "name": "carrierSpacing",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "carrierRise",
+       "kind": "var",
+       "signature": ":Quantity",
+       "final": true
+      },
+      {
+       "name": "girder",
+       "kind": "var",
+       "signature": ":Array<GirderInput>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(header:BlockHeader, profile:String, lines:Int, walls:Array<String>, carrierSpacing:Quantity, carrierRise:Quantity, girder:Array<GirderInput>)"
+      }
+     ]
+    },
+    {
      "name": "QuantityExport",
      "kind": "class",
      "file": "aec/archkit/src/QuantityExport.hx",
@@ -6563,6 +6659,12 @@
      "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
+       "name": "purlins",
+       "kind": "var",
+       "signature": ":Array<PurlinsInput>",
+       "final": true
+      },
+      {
        "name": "penetration",
        "kind": "var",
        "signature": ":Array<PenetrationInput>",
@@ -6817,7 +6919,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(penetration:Array<PenetrationInput>, dormer:Array<DormerInput>, skylight:Array<SkylightInput>, eave:Array<EaveInput>, slope:Array<SlopeInput>, gable:Array<GableInput>, header:BlockHeader, level:String, form:String, ridge:String, pitch:Int, assembly:String, thickness:Quantity, overhang:Quantity, gutter:String, scupperEdge:String, gutterWidth:Quantity, gutterDepth:Quantity, gutterMaterial:String, downpipe:String, downpipeSize:Quantity, downpipeInset:Quantity, downpipeGap:Quantity, downpipeMaterial:String, parapet:Bool, parapetHeight:Quantity, parapetThickness:Quantity, parapetMaterial:String, parapetOpen:String, fascia:Bool, fasciaThickness:Quantity, fasciaDrop:Quantity, fasciaMaterial:String, soffit:String, soffitThickness:Quantity, soffitMaterial:String, rimAssembly:String, rimInset:Quantity, cassetteCover:String, ventGap:Quantity, cassettePattern:String, cassetteSpacing:Quantity)"
+       "signature": "(purlins:Array<PurlinsInput>, penetration:Array<PenetrationInput>, dormer:Array<DormerInput>, skylight:Array<SkylightInput>, eave:Array<EaveInput>, slope:Array<SlopeInput>, gable:Array<GableInput>, header:BlockHeader, level:String, form:String, ridge:String, pitch:Int, assembly:String, thickness:Quantity, overhang:Quantity, gutter:String, scupperEdge:String, gutterWidth:Quantity, gutterDepth:Quantity, gutterMaterial:String, downpipe:String, downpipeSize:Quantity, downpipeInset:Quantity, downpipeGap:Quantity, downpipeMaterial:String, parapet:Bool, parapetHeight:Quantity, parapetThickness:Quantity, parapetMaterial:String, parapetOpen:String, fascia:Bool, fasciaThickness:Quantity, fasciaDrop:Quantity, fasciaMaterial:String, soffit:String, soffitThickness:Quantity, soffitMaterial:String, rimAssembly:String, rimInset:Quantity, cassetteCover:String, ventGap:Quantity, cassettePattern:String, cassetteSpacing:Quantity)"
       }
      ]
     },

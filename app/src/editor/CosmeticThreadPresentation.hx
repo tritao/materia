@@ -137,6 +137,7 @@ private typedef ThreadGroup = {
             item.green, item.blue, item.appearance, item.kind).setBaseColorTexture(pair.color,
             sampler).setNormalTexture(pair.normal));
           var transaction = owner.scene.beginTransaction();
+          defer transaction.dispose();
           var node = transaction.createNode();
           transaction.setName(node, "Thread " + thread.source.faceName);
           transaction.setParent(node, parent);
@@ -177,6 +178,7 @@ private typedef ThreadGroup = {
             item.green, item.blue, item.appearance, item.kind).setBaseColorTexture(pair.color,
             sampler).setNormalTexture(pair.normal));
           var transaction = owner.scene.beginTransaction();
+          defer transaction.dispose();
           var node = transaction.createNode();
           transaction.setName(node, "Detail " + detail.source.faceName);
           transaction.setParent(node, parent);
@@ -249,6 +251,7 @@ private typedef ThreadGroup = {
     var material = owner.scene.createMaterial();
     owner.scene.setMaterialData(material, displayMaterial(texture));
     var transaction = owner.scene.beginTransaction();
+    defer transaction.dispose();
     var node = transaction.createNode();
     transaction.setName(node, "Display " + detail.source.faceName);
     transaction.setParent(node, parent);
@@ -423,10 +426,16 @@ private typedef ThreadGroup = {
       var colorImage = owner.scene.createImage(), normalImage = owner.scene.createImage();
       owner.scene.setImageData(colorImage, color());
       owner.scene.setImageData(normalImage, normal());
-      var color = owner.scene.createTexture(), normal = owner.scene.createTexture();
-      owner.scene.setTextureData(color, new TextureData(colorImage));
-      owner.scene.setTextureData(normal, new TextureData(normalImage));
-      pair = {color: color, normal: normal, colorImage: colorImage, normalImage: normalImage, references: 0};
+      var colorTexture = owner.scene.createTexture(), normalTexture = owner.scene.createTexture();
+      owner.scene.setTextureData(colorTexture, new TextureData(colorImage));
+      owner.scene.setTextureData(normalTexture, new TextureData(normalImage));
+      pair = {
+        color: colorTexture,
+        normal: normalTexture,
+        colorImage: colorImage,
+        normalImage: normalImage,
+        references: 0
+      };
       textures.set(key, pair);
     }
     pair.references++;
@@ -438,6 +447,7 @@ private typedef ThreadGroup = {
     if (group == null) return;
     var snapshot = owner.scene.snapshot();
     var transaction = owner.scene.beginTransaction();
+    defer transaction.dispose();
     for (entry in group.nodes) {
       if (snapshot.findNode(entry.node) != null) transaction.destroyNode(entry.node);
       owner.bridge.unmapNode(entry.node);

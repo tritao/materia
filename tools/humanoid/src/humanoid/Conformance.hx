@@ -1,5 +1,6 @@
 package humanoid;
 
+import materia.project.FileAccess;
 import robotkit.core.JointTarget;
 import robotkit.model.RobotModelCodec;
 import robotkit.runtime.RobotRuntimeCompiler;
@@ -30,19 +31,19 @@ class Conformance {
         + "<position-tolerance-m> <angle-tolerance-rad> [<poses.json> <pose>]");
       std.process.Environment.exit(2);
     }
-    var model = RobotModelCodec.decode(std.fs.Files.read(args[0]).unwrap());
+    var model = RobotModelCodec.decode(FileAccess.read(args[0]));
     var rows =
-      [for (line in std.fs.Files.readText(args[1]).unwrap().split("\n")) if (line.trim() != "") line];
+      [for (line in FileAccess.readText(args[1]).split("\n")) if (line.trim() != "") line];
     var headerLine = rows.shift();
     if (headerLine == null) throw 'reference CSV ${args[1]} is empty';
     var header = headerLine.split(",");
     var reference = [for (row in rows)[for (value in row.split(",")) Float.parse(value.trim()).unwrapOr(Float.NaN)]];
     var period = Float.parse(args[2].trim()).unwrapOr(Float.NaN);
-    var substeps = Int.parse(args[3].trim()).unwrap();
+    var substeps = Arguments.int(args[3], "substeps");
     var amplitude = Float.parse(args[4].trim()).unwrapOr(Float.NaN);
-    var integrator = Int.parse(args[5].trim()).unwrap();
-    var solverIterations = Int.parse(args[6].trim()).unwrap(),
-      lineSearchIterations = Int.parse(args[7].trim()).unwrap();
+    var integrator = Arguments.int(args[5], "integrator");
+    var solverIterations = Arguments.int(args[6], "solver-iterations"),
+      lineSearchIterations = Arguments.int(args[7], "line-search-iterations");
     var positionTolerance = Float.parse(args[8].trim()).unwrapOr(Float.NaN);
     var angleTolerance = Float.parse(args[9].trim()).unwrapOr(Float.NaN);
 

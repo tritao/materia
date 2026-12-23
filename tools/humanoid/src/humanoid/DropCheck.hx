@@ -1,6 +1,7 @@
 package humanoid;
 
 import RobotKitRuntime;
+import materia.project.FileAccess;
 import robotkit.model.RobotModelCodec;
 import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.simulation.SimulationHarness;
@@ -28,7 +29,7 @@ class DropCheck {
       println("usage: drop <robot.json> [drop-height]");
       std.process.Environment.exit(2);
     }
-    var model = RobotModelCodec.decode(std.fs.Files.read(args[0]).unwrap());
+    var model = RobotModelCodec.decode(FileAccess.read(args[0]));
     if (!model.floatingBase) throw "DropCheck needs a floating-base robot";
     var height = args.length > 1 ? Float.parse(args[1].trim()).unwrapOr(Float.NaN) : 0.8;
     var blueprint = RobotRuntimeCompiler.compile(model, new robotkit.profile.RobotProfile());
