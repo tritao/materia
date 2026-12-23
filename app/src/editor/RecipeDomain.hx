@@ -33,7 +33,7 @@ class RecipeDomain implements EditorDomain {
     if (project == null) return null;
     return project.current.source.document.roots[0].labels[0] + " · " + session.scene.items().length
       + (session.canSaveAssembly()
-      ? " parts · Select a linked part and drag a value horizontally" : " parts · Read-only");
+      ? " parts · Select a linked part and drag an axis or the yaw ring" : " parts · Read-only");
   }
   public function tick(session:ProjectDocumentSession, viewport:Null<EditorPerspectiveViewport>,
       requestFrame:Void->Void):Void {}
@@ -47,7 +47,7 @@ class RecipeDomain implements EditorDomain {
       scene:EditorScene):Void {
     final project = session.mechanical;
     if (viewport.parameters == null && project != null && project.current.source.hasLinkedParts())
-      viewport.parameters = new RecipeHandles(session, project);
+      viewport.parameters = new RecipeHandles(session, project, viewport.previewPlacement);
   }
   public function showPanel(workspace:DockWorkspaceModel, session:ProjectDocumentSession, id:String):Bool return false;
   public function projectSections(session:ProjectDocumentSession,

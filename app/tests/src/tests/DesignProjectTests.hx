@@ -33,19 +33,39 @@ class DesignProjectTests {
     final volume = first.current.volume("c1");
     check(volume > 0 && Math.abs(first.current.volume("c2") - volume) < 0.001, "Part instance mismatch");
     final camera = new app.PerspectiveCamera();
-    final handles = new app.RecipeHandles(session, first);
+    camera.setAngle(-Math.PI / 2, 0.65);
+    camera.setOrthographic(true);
+    var preview:Null<app.ApplicationSimulation.SimulationPoseVisual> = null;
+    final handles = new app.RecipeHandles(session, first, pose -> preview = pose);
     session.scene.select("recipe:c1");
     session.scene.setVisible("recipe:c2", false);
     final left = records[0];
-    final at = camera.project(left.x, left.y, left.z, 800, 600) ?? throw new Exception("Missing handle anchor");
-    check(handles.begin(camera, 800, 600, at.x - 48, at.y - 92), "Missing X handle");
-    handles.move(-25, 0);
+    final scale = camera.pixelSizeAt(camera.distance, 600);
+    function point(x:Float, y:Float) return camera.project(-0.05 + x, y, 0, 800,
+      600) ?? throw new Exception("Missing handle anchor");
+    final at = point(90 * scale, 0);
+    final to = point(90 * scale - 0.025, 0);
+    check(handles.begin(camera, 800, 600, at.x, at.y), "Missing X arrow");
+    handles.move(to.x - at.x, to.y - at.y);
+    final moved = preview ?? throw new Exception("Missing translation preview");
+    check(Math.abs(moved.position[0] - left.x + 0.025) < 0.00001 && first.current.source.document.source == pair
+      && !session.isDirty() && !session.document.canUndo, "Preview mutated assembly");
     handles.finish(false);
-    check(!session.isDirty() && !session.document.canUndo, "Cancelled drag entered history");
-    check(handles.begin(camera, 800, 600, at.x - 48, at.y - 92), "Missing X handle after cancel");
+    check(preview == null && !session.isDirty() && !session.document.canUndo, "Cancelled drag entered history");
+    final r = 68 * scale / Math.sqrt(2);
+    final start = point(r, r), end = point(-r, r);
+    check(handles.begin(camera, 800, 600, start.x, start.y), "Missing yaw ring");
+    handles.move(end.x - start.x, end.y - start.y);
+    final rotated = preview ?? throw new Exception("Missing yaw preview");
+    check(Math.abs(rotated.position[0] + 0.05 + left.y) < 0.00001
+      && Math.abs(rotated.position[1] - left.x - 0.05) < 0.00001
+      && Math.abs(rotated.rotation[2] - Math.sqrt(0.5)) < 0.00001, "Wrong yaw pivot");
+    handles.finish(false);
+    check(handles.begin(camera, 800, 600, at.x, at.y), "Missing X arrow after cancel");
     handles.move(-10, 0);
-    handles.move(-25, 0);
+    handles.move(to.x - at.x, to.y - at.y);
     handles.finish(true);
+    check(preview == null, "Preview survived commit");
     handles.dispose();
     check(session.isDirty() && first.current.source.document.source == pair.replace("-50mm", "-75mm")
       && Math.abs(session.scene.records()[0].x - left.x + 0.025) < 0.00001

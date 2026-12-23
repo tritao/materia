@@ -98,6 +98,16 @@ class RecipeDocument {
     return null;
   }
 
+  /** Evaluated origin in millimetres, including expression-driven coordinates. */
+  public function placementOrigin(id:String):Array<Float> {
+    final block = placement(id);
+    return block == null ? [0.0, 0.0, 0.0] : [for (axis in ["x", "y", "z"])
+      switch model.resolve(ComponentContract.path(block) + "." + axis).unwrap() {
+        case Number(value, _): value;
+        default: throw new Exception("Invalid placement coordinate");
+      }];
+  }
+
   /** Only literal placement fields on project occurrences are directly manipulable. */
   public function placementValue(id:String, axis:String):Null<Float> {
     if (document.byId(id)?.kind != "linkedPart" || !["x", "y", "z", "yaw"].contains(axis)) return null;

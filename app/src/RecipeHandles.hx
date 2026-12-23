@@ -1,94 +1,123 @@
 package app;
 
+import app.ApplicationSimulation.SimulationPoseVisual;
 import app.drawing.DrawingSurface;
 import haxeon.ui.Canvas;
-import haxeon.ui.Color;
 import haxeon.ui.FontCollection;
-import haxeon.ui.Rect;
 import machinekit.authoring.RecipeDocument;
 
-private typedef PlacementGrip = {
-  id:String, axis:String, x:Float, y:Float, initial:Float
+private typedef PlacementDrag = {
+  base:RecipeDocument, id:String, axis:Int, gizmo:PlacementGizmo, x:Float, y:Float,
+  start:Float, initial:Float, value:Float, center:Array<Float>
 }
 
-/** Scrub one placement dimension. Keep the candidate local until pointer release. */
+/** The mesh is already placed in world space. Preview a relative motion about the authored origin. */
 class RecipeHandles implements ViewportParameters {
   final session:ProjectDocumentSession;
   final scene:EditorScene;
   final project:RecipeProject;
+  final preview:Null<SimulationPoseVisual>->Void;
   final surface = new DrawingSurface();
-  var drag:Null<{base:RecipeDocument, grip:PlacementGrip, value:Float}>;
+  var drag:Null<PlacementDrag>;
 
-  public function new(session:ProjectDocumentSession, project:RecipeProject) {
+  public function new(session:ProjectDocumentSession, project:RecipeProject, preview:Null<SimulationPoseVisual>->Void) {
     this.session = session;
     this.project = project;
+    this.preview = preview;
     scene = session.scene;
   }
 
   public function key():String return scene.selectedId + ":" + scene.contentRevision + ":" + drag?.value;
 
-  function grips(camera:PerspectiveCamera, width:Float, height:Float):Array<PlacementGrip> {
-    final result:Array<PlacementGrip> = [];
-    if (!session.canSaveAssembly() || session.mechanical != project) return result;
-    final item = scene.object(scene.selectedId);
-    if (item == null || !scene.isVisible(scene.selectedId)) return result;
-    final base = project.current.source;
-    final member = base.document.roots[0].children.find(b -> b.kind == "linkedPart" && b.id != null
+  function selected():Null<String> {
+    if (!session.canSaveAssembly() || session.mechanical != project || !scene.isVisible(scene.selectedId)) return null;
+    final member = project.current.source.document.roots[0].children.find(b -> b.kind == "linkedPart" && b.id != null
       && RecipeScene.objectId(b.id) == scene.selectedId);
-    final id = member?.id;
-    if (id == null) return result;
-    final at = camera.project(item.x, item.y, item.z, width, height);
-    if (at == null || at.x < 0 || at.x > width || at.y < 0 || at.y > height) return result;
-    final cx = Math.max(100, Math.min(width - 100, at.x));
-    final cy = at.y < 126 ? at.y + 64 : at.y - 78;
-    final axes = ["x", "y", "z", "yaw"];
-    for (i in 0...axes.length) {
-      final axis = axes[i];
-      final initial = base.placementValue(id, axis);
-      if (initial != null) result.push({
-        id: id,
-        axis: axis,
-        initial: initial,
-        x: cx + (i % 2 == 0 ? -48 : 48),
-        y: cy + (i < 2 ? -14 : 14)
-      });
-    }
-    return result;
+    return member?.id;
+  }
+
+  function gizmo(id:String, camera:PerspectiveCamera, width:Float, height:Float):PlacementGizmo {
+    final base = project.current.source;
+    final origin = [for (v in base.placementOrigin(id)) v / 1000];
+    final active = drag;
+    if (active != null && active.axis < 3) origin[active.axis] = active.value / 1000;
+    return new PlacementGizmo(camera, width, height, origin,
+      [for (axis in PlacementGizmo.axes) base.placementValue(id, axis) != null]);
   }
 
   public function paint(canvas:Canvas, fonts:Null<FontCollection>, camera:PerspectiveCamera, width:Float,
       height:Float):Void {
     surface.beginPaint();
-    for (g in grips(camera, width, height)) {
-      final active = drag;
-      final selected = active != null && active.grip.axis == g.axis;
-      final color = selected ? Color.rgba(0.06, 0.34, 0.8, 1) : Color.rgba(0.09, 0.16, 0.25, 0.96);
-      canvas.fillRoundedRect(new Rect(g.x - 46, g.y - 12, 92, 24), 6, color);
-      final value = active != null && selected ? active.value : g.initial;
-      final label = g.axis.toUpperCase() + " " + value + (g.axis == "yaw" ? "°" : " mm");
-      surface.label(canvas, fonts, label, g.x, g.y, 86, Color.rgba(1, 1, 1, 1));
-    }
+    final id = selected();
+    if (id != null) gizmo(id, camera, width, height).paint(canvas, fonts, surface, drag?.axis ?? -1, drag?.value ?? 0);
   }
 
   public function begin(camera:PerspectiveCamera, width:Float, height:Float, x:Float, y:Float):Bool {
-    for (g in grips(camera, width, height)) if (Math.abs(x - g.x) <= 46 && Math.abs(y - g.y) <= 12) {
-      drag = {base: project.current.source, grip: g, value: g.initial};
-      return true;
-    }
-    return false;
+    final id = selected();
+    final item = scene.object(scene.selectedId);
+    if (id == null || item == null || drag != null) return false;
+    final tool = gizmo(id, camera, width, height);
+    final axis = tool.hit(x, y);
+    if (axis < 0) return false;
+    final base = project.current.source;
+    final start = tool.coordinate(axis, x, y);
+    final initial = base.placementValue(id, PlacementGizmo.axes[axis]);
+    if (start == null || initial == null) return false;
+    drag = {
+      base: base,
+      id: id,
+      axis: axis,
+      gizmo: tool,
+      x: x,
+      y: y,
+      start: start,
+      initial: initial,
+      value: initial,
+      center: [item.x, item.y, item.z]
+    };
+    return true;
   }
 
   public function move(dx:Float, dy:Float):Void {
     final active = drag;
-    if (active != null) active.value = active.grip.initial + Math.round(dx);
+    if (active == null) return;
+    if (selected() != active.id || active.base != project.current.source) {
+      finish(false);
+      return;
+    }
+    final axis = active.axis;
+    final next = active.gizmo.coordinate(axis, active.x + dx, active.y + dy);
+    if (next == null) return;
+    var delta = next - active.start;
+    if (axis == 3) delta += 360 * Math.round((active.value - active.initial - delta) / 360);
+    delta = Math.round(delta * 10) / 10;
+    if (active.value == active.initial + delta) return;
+    active.value = active.initial + delta;
+    final p = active.center.copy();
+    final radians = axis == 3 ? delta * Math.PI / 180 : 0.0;
+    if (axis < 3) p[axis] += delta / 1000;
+    else {
+      final origin = active.gizmo.origin;
+      final x = p[0] - origin[0], y = p[1] - origin[1];
+      p[0] = origin[0] + x * Math.cos(radians) - y * Math.sin(radians);
+      p[1] = origin[1] + x * Math.sin(radians) + y * Math.cos(radians);
+    }
+    preview({
+      id: RecipeScene.objectId(active.id),
+      position: p,
+      rotation: [0, 0, Math.sin(radians / 2), Math.cos(radians / 2)]
+    });
   }
 
   public function finish(commit:Bool):Void {
     final active = drag;
     drag = null;
-    if (!commit || active == null || session.mechanical != project || !session.canSaveAssembly()
-      || scene.selectedId != RecipeScene.objectId(active.grip.id) || active.value == active.grip.initial) return;
-    switch project.apply(active.base, active.base.setPlacement(active.grip.id, active.grip.axis, active.value)) {
+    if (active == null) return;
+    preview(null);
+    if (!commit || selected() != active.id || active.base != project.current.source
+      || active.value == active.initial) return;
+    switch project.apply(active.base,
+      active.base.setPlacement(active.id, PlacementGizmo.axes[active.axis], active.value)) {
       case Err(reason): session.placementError = reason;
       case Ok(_): session.placementError = null;
     }

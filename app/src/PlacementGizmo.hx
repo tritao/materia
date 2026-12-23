@@ -1,0 +1,134 @@
+package app;
+
+import app.PerspectiveCamera.PerspectiveScreenPoint;
+import app.drawing.DrawingSurface;
+import haxeon.ui.Canvas;
+import haxeon.ui.Color;
+import haxeon.ui.FontCollection;
+import haxeon.ui.Path.PathBuilder;
+import haxeon.ui.Rect;
+
+/** World axes and a horizontal rotation ring. Geometry and picking share the same projection. */
+class PlacementGizmo {
+  public static final axes = ["x", "y", "z", "yaw"];
+  public final origin:Array<Float>;
+  final camera:PerspectiveCamera;
+  final width:Float;
+  final height:Float;
+  final center:Null<PerspectiveScreenPoint>;
+  final tips:Map<Int, PerspectiveScreenPoint> = [];
+  final ring:Array<PerspectiveScreenPoint> = [];
+
+  public function new(camera:PerspectiveCamera, width:Float, height:Float, origin:Array<Float>, enabled:Array<Bool>) {
+    this.camera = camera;
+    this.width = width;
+    this.height = height;
+    this.origin = origin;
+    final matrix = camera.viewProjection(width / Math.max(1, height));
+    function point(x:Float, y:Float, z:Float) return camera.projectWithMatrix(matrix, origin[0] + x, origin[1] + y,
+      origin[2] + z, width, height);
+    final at = point(0, 0, 0);
+    center = at;
+    if (at == null) return;
+    final eye = camera.eyePosition(), back = camera.viewDirection();
+    var depth = 0.0;
+    for (i in 0...3) depth += (eye[i] - origin[i]) * back[i];
+    final scale = camera.pixelSizeAt(camera.orthographic ? camera.distance : depth, height);
+    final size = 108 * scale;
+    for (i in 0...3) if (enabled[i]) {
+      final tip = point(i == 0 ? size : 0, i == 1 ? size : 0, i == 2 ? size : 0);
+      if (tip != null && distance(tip.x, tip.y, at, at) > 26) tips.set(i, tip);
+    }
+    if (enabled[3] && Math.abs(camera.orthographic ? back[2] : (eye[2] - origin[2]) / depth) > 0.08) {
+      for (i in 0...65) {
+        final angle = i * Math.PI / 32;
+        final p = point(68 * scale * Math.cos(angle), 68 * scale * Math.sin(angle), 0);
+        if (p == null) {
+          ring.truncate(0);
+          break;
+        }
+        ring.push(p);
+      }
+    }
+  }
+
+  static function distance(x:Float, y:Float, a:PerspectiveScreenPoint, b:PerspectiveScreenPoint):Float {
+    final dx = b.x - a.x, dy = b.y - a.y;
+    final t = Math.min(1, Math.max(0, ((x - a.x) * dx + (y - a.y) * dy) / Math.max(0.00001, dx * dx + dy * dy)));
+    final u = x - a.x - t * dx, v = y - a.y - t * dy;
+    return Math.sqrt(u * u + v * v);
+  }
+
+  public function hit(x:Float, y:Float):Int {
+    final at = center;
+    if (at == null || distance(x, y, at, at) < 10) return -1;
+    var best = 9.0;
+    var axis = -1;
+    for (i => tip in tips) {
+      final d = distance(x, y, at, tip);
+      if (d < best) {
+        best = d;
+        axis = i;
+      }
+    }
+    for (i in 1...ring.length) if (distance(x, y, ring[i - 1], ring[i]) < best) return 3;
+    return axis;
+  }
+
+  /** Closest point of the pointer ray on an axis, or polar angle on the yaw plane. */
+  public function coordinate(axis:Int, x:Float, y:Float):Null<Float> {
+    if (axis == 3) {
+      final p = camera.intersectPlaneZ(x, y, width, height, origin[2]);
+      if (p == null) return null;
+      return Math.atan2(p.y - origin[1], p.x - origin[0]) * 180 / Math.PI;
+    }
+    final ray = camera.screenRay(x, y, width, height);
+    final o = [ray.originX - origin[0], ray.originY - origin[1], ray.originZ - origin[2]];
+    final d = [ray.directionX, ray.directionY, ray.directionZ];
+    final denom = 1 - d[axis] * d[axis];
+    if (denom < 0.0001) return null;
+    return 1000 * (o[axis] - d[axis] * (o[0] * d[0] + o[1] * d[1] + o[2] * d[2])) / denom;
+  }
+
+  public function paint(canvas:Canvas, fonts:Null<FontCollection>, surface:DrawingSurface, active:Int,
+      value:Float):Void {
+    final at = center;
+    if (at == null) return;
+    final colors = [
+      Color.rgba(0.84, 0.17, 0.19, 1),
+      Color.rgba(0.03, 0.55, 0.31, 1),
+      Color.rgba(0.1, 0.37, 0.91, 1),
+      Color.rgba(0.48, 0.24, 0.78, 1)
+    ];
+    final white = Color.rgba(1, 1, 1, 1);
+    final ink = Color.rgba(0.07, 0.12, 0.21, 1);
+    function stroke(path:PathBuilder, i:Int) {
+      final line = path.build();
+      canvas.strokeTransient(line, colors[i], active == i ? 5 : 3);
+    }
+    if (ring.length > 0) {
+      final path = new PathBuilder();
+      path.moveTo(ring[0].x, ring[0].y);
+      for (i in 1...ring.length) path.lineTo(ring[i].x, ring[i].y);
+      stroke(path, 3);
+    }
+    for (i => tip in tips) {
+      final dx = tip.x - at.x, dy = tip.y - at.y;
+      final length = Math.sqrt(dx * dx + dy * dy);
+      final u = dx / length, v = dy / length;
+      final x = tip.x - 13 * u, y = tip.y - 13 * v;
+      stroke(new PathBuilder().moveTo(at.x, at.y).lineTo(x, y), i);
+      canvas.fillTransient(new PathBuilder().moveTo(tip.x, tip.y).lineTo(x - 6 * v, y + 6 * u).lineTo(x + 6 * v,
+        y - 6 * u).close().build(), colors[i]);
+      surface.label(canvas, fonts, axes[i].toUpperCase(), tip.x + 12 * u, tip.y + 12 * v, 22, ink, 13);
+    }
+    canvas.fillRoundedRect(new Rect(at.x - 5, at.y - 5, 10, 10), 5, ink);
+    canvas.fillRoundedRect(new Rect(at.x - 3, at.y - 3, 6, 6), 3, white);
+    if (active >= 0) {
+      final y = at.y + 86;
+      canvas.fillRoundedRect(new Rect(at.x - 58, y - 13, 116, 26), 6, ink);
+      surface.label(canvas, fonts, axes[active].toUpperCase() + " " + value + (active == 3 ? "°" : " mm"), at.x, y, 110,
+        white, 13);
+    }
+  }
+}

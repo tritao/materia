@@ -506,7 +506,19 @@ class EditorPerspectiveViewport implements View implements Observable {
     presentationInputAnimating = animating;
     presentationRevision = key + ":" + ++presentationFrameSerial;
   }
+  @:unobservable var editPose:Null<SimulationPoseVisual>;
+  var editPoseRevision = 0;
+
+  /** A gesture owns this display override until release. The document and scene stay unchanged. */
+  public function previewPlacement(pose:Null<SimulationPoseVisual>):Void {
+    editPose = pose;
+    editPoseRevision++;
+    host.requestFrame();
+  }
+
   function displayPoses():Null<Array<SimulationPoseVisual>> {
+    final preview = editPose;
+    if (preview != null && !simulationActive && presentation == null) return [preview];
     return presentation == null ? (simulationActive ? simulationPoses : null) : presentationPoses;
   }
   function presentationHidden(id:String):Bool {
@@ -849,7 +861,8 @@ class EditorPerspectiveViewport implements View implements Observable {
     ensureRenderer();
     var width = Math.max(1.0, Math.min(2048.0, Math.ceil(geometry.width))).toInt();
     var height = Math.max(1.0, Math.min(2048.0, Math.ceil(geometry.height))).toInt();
-    var displayRevision = scene.visualRevision + ":" + runtimeRevision + ":" + presentationRevision;
+    var displayRevision = editPoseRevision + ":" + scene.visualRevision + ":" + runtimeRevision + ":"
+      + presentationRevision;
     var activeRenderer = renderer;
     if (activeRenderer != null && (surface == null || renderedRevision != displayRevision
       || renderedCameraRevision != camera.revision || renderedLightingRevision != lightingRevision
@@ -1173,7 +1186,8 @@ class EditorPerspectiveViewport implements View implements Observable {
   }
 
   function renderViewKey():String {
-    return scene.visualRevision + ":" + scene.selectionRevision + ":" + runtimeRevision + ":" + simulationActive
+    return editPoseRevision + ":" + scene.visualRevision + ":" + scene.selectionRevision + ":" + runtimeRevision + ":"
+      + simulationActive
       + ":" + presentationRevision + ":" + lightingRevision + ":" + sliceRevision + ":" + camera.orthographic + ":"
       + scene.hasActiveSketchEdit() + ":" + hoverRevision + ":" + collisionRevision
       + ":" + cosmeticThreadsVisible + ":" + readOnly + ":" + gridVisible + ":" + gridStep;
@@ -1799,7 +1813,8 @@ class EditorPerspectiveViewport implements View implements Observable {
 
   /** World bounds change with the displayed scene, not with the camera. */
   function updateClipBounds():Void {
-    var revision = scene.visualRevision + ":" + runtimeRevision + ":" + simulationActive + ":" + presentationRevision;
+    var revision = editPoseRevision + ":" + scene.visualRevision + ":" + runtimeRevision + ":" + simulationActive + ":"
+      + presentationRevision;
     if (clipBoundsRevision == revision) return;
     clipBounds.truncate(0);
     for (item in scene.items()) {
@@ -1996,6 +2011,9 @@ class EditorPerspectiveViewport implements View implements Observable {
   }
 
   function displayTransform(item:EditorSceneObject):Transform {
+    final preview = editPose;
+    if (preview != null && !simulationActive && presentation == null && preview.id == item.id)
+      return poseTransform(preview.position, preview.rotation);
     if (simulationActive || presentation != null) {
       var cached = simulationTransforms.get(item.id);
       if (cached != null) return cached;
