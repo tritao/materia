@@ -1,6 +1,6 @@
 # Mechanical component authoring prototype
 
-This optional package binds MachineKit recipes to HXD types and occurrences. Use this package for generated hardware, inherited recipe parameters and fixed mates. General assembly and joint documents use ProjectKit’s `.assembly.hxd` schema. The desktop loader accepts registered recipes and project-scoped part references. The [example](../tests/authoring/motor-plates.hxd) is a test fixture for the [component authoring decision](../../componentkit/ADR-001-component-authoring.md).
+This optional package binds MachineKit recipes to HXD types and occurrences. Use this package for generated hardware, inherited recipe parameters and fixed mates. ProjectKit’s [structural assembly contract](../../../core/projectkit/schemas/assembly.schema.hxd) also uses `.assembly.hxd`. The two contracts have different loaders. See the [assembly consolidation plan](../../../app/plans/ASSEMBLY_CONSOLIDATION.md). The desktop loader accepts registered recipes and project-scoped part references. The [example](../tests/authoring/motor-plates.hxd) is a test fixture for the [component authoring decision](../../../core/componentkit/ADR-001-component-authoring.md).
 
 ```haxe
 final binding = RecipeContract.compile(MotorPlate.recipeType()).unwrap();
@@ -23,11 +23,11 @@ Projection requires the registered recipe. It returns an independent CAD documen
 
 The [plate stack](../tests/authoring/plate-stack.hxd) uses the same component declarations as the standalone fixture. Adding a placement or a fixed mate selects the assembly writer. Give each block a persistent hexadecimal ID.
 
-- A `placement` names a root occurrence in `member`. The optional lengths `x`, `y`, `z` and angle `yaw` default to zero. Yaw rotates about the local Z axis before translation.
+- A `placement` names a root occurrence in `member`. The optional lengths `x`, `y`, `z` and angles `roll`, `pitch`, `yaw` default to zero. Rotation applies about X, then Y, then Z before translation.
 - A `fixedMate` identifies `parent` and `child` occurrences and their named `parentConnector` and `childConnector`. A driven child takes its pose from one mate. Explicit child placements, duplicate drivers, cycles and missing endpoints fail validation.
 - `snapshot.makeUnique("c2","a2","Independent")` copies the shared type into a new type and reassigns just the selected member. Expressions and local overrides survive. The member ID and mate endpoints stay the same.
 
-[RecipeAssembly](src/RecipeAssembly.hx) passes the graph to MachineKit's solver and assembly document writer. The exported CAD instances carry solved poses and the joint relationships can be read back through MachineKit. Persist the HXD source to retain type inheritance. The prototype currently supports fixed mates only.
+[RecipeAssembly](src/RecipeAssembly.hx) passes the graph to MachineKit's solver and assembly document writer. The exported CAD instances carry solved poses and the joint relationships can be read back through MachineKit. Persist the HXD source to retain type inheritance. Recipe-to-recipe connections currently support fixed mates. Linked CAD parts also support [face and concentric mates](../../../app/README.md#persistent-face-mates), evaluated by [AxisDriver](src/AxisDriver.hx) after the machine instances have been placed.
 
 ## Linked CAD parts
 
@@ -77,7 +77,7 @@ The checker compares the motor's mounting pattern and pilot against the plate. I
 
 ## Diagnostics
 
-Pass an optional final array to `RecipeDocument.load`, `edit`, `reset`, `makeUnique`, `family`, `inspect`, `values` or `project`. Each call appends [diagnostics](../../componentkit/src/ComponentDiagnostic.hx) to that array. Existing callers can still use the string in `Err`. Assembly warnings appear only in the array. Parse and schema failures can be document-wide. Literal type references are checked before evaluating dependent defaults so errors identify the offending member.
+Pass an optional final array to `RecipeDocument.load`, `edit`, `reset`, `makeUnique`, `family`, `inspect`, `values` or `project`. Each call appends [diagnostics](../../../core/componentkit/src/ComponentDiagnostic.hx) to that array. Existing callers can still use the string in `Err`. Assembly warnings appear only in the array. Parse and schema failures can be document-wide. Literal type references are checked before evaluating dependent defaults so errors identify the offending member.
 
 ```haxe
 final issues:Array<componentkit.ComponentDiagnostic> = [];

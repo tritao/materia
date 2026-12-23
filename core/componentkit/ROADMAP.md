@@ -1,5 +1,7 @@
 # Shared component authoring
 
+For linked CAD parts, generated machines and the two HXD assembly contracts, see the [assembly audit and migration plan](../../app/plans/ASSEMBLY_CONSOLIDATION.md).
+
 **Status** — Phase 3 baseline complete. Phase 4 is in progress. Verified single and mixed mechanical recipes and a window type across three wall depths. [ADR 001](ADR-001-component-authoring.md) supersedes the earlier plan for two permanent authoring engines behind a common inspector.
 
 ## Decision
