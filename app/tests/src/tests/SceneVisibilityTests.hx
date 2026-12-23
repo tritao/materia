@@ -209,6 +209,7 @@ import materia.assembly.AssemblyFrames;
         "derived set crosses functional ownership");
       check(tree.visibilityMembers(moves).join(",") == "project:slide,project:tool",
         "moves-with contains descendants in other groups");
+      check(tree.itemName(moves) == "Moves: slide-moving", "a joint's set leads with a short prefix");
       check(tree.visibilityChildren(tree.setKey("all")).indexOf(fasteners) >= 0, "Sets section lists derived sets");
       var setInfo = tree.groupInfo(fasteners), axisInfo = tree.groupInfo(axis);
       check(setInfo != null && setInfo.kind == "Set" && setInfo.path == "Fasteners",

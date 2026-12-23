@@ -66,7 +66,7 @@ class BimInspectorDescriptors {
     if (overridden) options.description = "Overrides the type's value, " + shown(typeValue, input.unit)
       + ". Reset it to follow the type.";
     return new PropertyDescriptor("instance:" + instance.id.value + ":input:" + input.name,
-      input.name, inputType(input), () -> switch input.kind {
+      fieldLabel(input.name), inputType(input), () -> switch input.kind {
         case TypedProperty.TypeBoolean:
           PropertyValue.Bool(instance.resolvedBoolean(input.name));
         case TypedProperty.TypeInteger:
@@ -104,7 +104,7 @@ class BimInspectorDescriptors {
       input:DefinitionInput, ?edit:BimProjectEdit):PropertyDescriptor {
     var options = inputOptions(input, "Type Inputs");
     return new PropertyDescriptor("definition:" + definition.id.value + ":input:" + input.name,
-      input.name, inputType(input), () -> definitionValue(definition, input),
+      fieldLabel(input.name), inputType(input), () -> definitionValue(definition, input),
       (_, value) -> setDefinitionInput(edit, definition, input, value), options);
   }
 
@@ -251,6 +251,12 @@ class BimInspectorDescriptors {
     else edit(label, change, undo);
   }
 
+  /** An identifier in words ("frameThickness" as "frame thickness"). A schema key such as "bim.class" stays as written. */
+  static function fieldLabel(name:String):String {
+    final first = name.charAt(0);
+    return name.contains(".") || first == first.toUpperCase() ? name : first + OpeningFields.label(name).substr(1);
+  }
+
   private static function propertyDescriptor(prefix:String,
       schema:TypedProperty, write:TypedProperty->Void):PropertyDescriptor {
     var options = new PropertyDescriptorOptions();
@@ -263,11 +269,11 @@ class BimInspectorDescriptors {
       options.readOnly = true;
       if (structural) options.description = "Set when the object is created. The Spatial and Types trees depend on it.";
       return new PropertyDescriptor(prefix + ":property:" + schema.name,
-        schema.name, PropertyType.Text, () -> PropertyValue.Text(display(schema)), (_,
+        fieldLabel(schema.name), PropertyType.Text, () -> PropertyValue.Text(display(schema)), (_,
         _) -> {}, options);
     }
     return new PropertyDescriptor(prefix + ":property:" + schema.name,
-      schema.name,
+      fieldLabel(schema.name),
       editorType,
       () -> editableValue(schema),
       (_, value) -> write(edited(schema, value)),

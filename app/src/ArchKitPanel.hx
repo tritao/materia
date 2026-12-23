@@ -1467,7 +1467,8 @@ class ArchKitPanel {
 
   static function metricCard(label:String, value:String, tokens:ThemeTokens):View {
     var box = new LayoutStyle();
-    box.width = LayoutAxis.grow();
+    // Wide enough for a word of the label, so that a wrapping row moves the card down before the word would break.
+    box.width = LayoutAxis.grow(76.0);
     box.direction = LayoutDirection.TopToBottom;
     box.childGap = 2.0;
     box.padding = new Insets(8.0, 6.0, 8.0, 6.0);
@@ -1563,7 +1564,9 @@ class ArchKitPanel {
       final kpiStyle = new LayoutStyle();
       kpiStyle.width = LayoutAxis.grow();
       kpiStyle.direction = LayoutDirection.LeftToRight;
+      kpiStyle.wrapMode = LayoutWrapMode.Wrap;
       kpiStyle.childGap = 6.0;
+      kpiStyle.rowGap = 6.0;
       bodyRows.push(new Keyed("kpi", new Row([
         new Keyed("usable", metricCard(level.label + " usable", fmtArea(levelUsable), tokens)),
         new Keyed("gross", metricCard("Gross", fmtArea(level.areaM2()), tokens)),

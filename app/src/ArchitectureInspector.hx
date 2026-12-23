@@ -401,7 +401,7 @@ class ArchitectureInspector {
           default: continue;
         };
         if (inherited && field == null) options.readOnly = true;
-        final prettyName = name.length > 0 ? name.substr(0, 1).toUpperCase() + name.substr(1) : name;
+        final prettyName = OpeningFields.label(name);
         final label = scuppers && drainage ? (switch name {
           case "gutter": "Drainage";
           case "scupperEdge": "Scupper edge";

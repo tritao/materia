@@ -208,6 +208,13 @@ import materia.assembly.AssemblyDefinition;
   var providerRootOrder:Array<String> = [];
   final setMembers:Map<String, Array<String>> = [];
   var setsRoot:Null<String>;
+
+  /** A derived set's name as the narrow Hierarchy shows it, with room left for the joint it is about. */
+  static function setLabel(label:String):String {
+    final prefix = "Moves with ";
+    return label.startsWith(prefix) ? "Moves: " + label.substr(prefix.length) : label;
+  }
+
   public function setKey(id:String):String return hierarchy == null ? "" : "set:" + hierarchy.definition.id + ":" + id;
   /** Body root to the kind of moving joint that carries it. */
   final jointOf:Map<String, String> = [];
@@ -419,9 +426,10 @@ import materia.assembly.AssemblyDefinition;
         var key = setKey(selection.id);
         setMembers.set(key, members);
         for (id in members) if (all.indexOf(id) < 0) all.push(id);
+        final label = setLabel(selection.label);
         groups.set(key, {
-          label: selection.label,
-          path: selection.label,
+          label: label,
+          path: label,
           kind: "Set",
           icon: IconName.Hierarchy,
           defaultExpanded: false,

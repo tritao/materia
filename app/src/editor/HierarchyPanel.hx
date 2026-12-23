@@ -15,6 +15,7 @@ import haxeon.ui.core.UiKey;
 import haxeon.ui.core.View;
 import haxeon.ui.core.ViewRoot;
 import haxeon.ui.icons.IconName;
+import haxeon.ui.style.StyleEnvironment.ScrollbarVisibility;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.collections.TreeView;
 import haxeon.ui.widgets.controls.Button;
@@ -514,7 +515,9 @@ import haxeon.ui.widgets.text.TextField;
       final toolsViewport = new LayoutStyle();
       toolsViewport.width = LayoutAxis.grow();
       toolsViewport.height = LayoutAxis.fit();
-      panel.push(new Keyed("tools", new ScrollView(new Column(rows, toolsStyle), toolsViewport, label: "Part tools")));
+      // The scrollbar shows without hovering: it is all that tells of the tools below the panel's edge.
+      panel.push(new Keyed("tools", new ScrollView(new Column(rows, toolsStyle), toolsViewport, label: "Part tools",
+        scrollbarVisibility: ScrollbarVisibility.Always)));
       return new Column(panel, treeStyle);
     }
     var rows:Array<Keyed> = [new Keyed("heading", app.sectionHeading("SCENE"))];

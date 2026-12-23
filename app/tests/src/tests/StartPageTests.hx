@@ -126,6 +126,8 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     var startRoot = startContent(root);
     check(startRoot != null && UiQuery.find(startRoot, "Search examples...", AccessibilityRole.TextField) != null,
       "search is present");
+    checkFirstScreen(editor.submit(new LayoutFrame(1600, 1000)));
+    root = editor.submit(frame);
     click(editor, frame, "Welding");
     check(editor.startExamples.category == "Welding", "category button updates navigation");
     root = editor.submit(frame);
@@ -229,6 +231,18 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
   static function startContent(root:RenderNode):Null<RenderNode> {
     var heading = UiQuery.find(root, "EXAMPLES", AccessibilityRole.Text);
     return heading == null ? null : UiQuery.ancestor(heading, AccessibilityRole.ScrollArea);
+  }
+
+  /** In a 1600 x 1000 window the new-file cards share one row, and the first examples' pictures show unscrolled. */
+  static function checkFirstScreen(root:RenderNode):Void {
+    var first = Present.of(UiQuery.find(root, "Empty scene", AccessibilityRole.Button)).globalBounds();
+    var last = Present.of(UiQuery.find(root, "New project...", AccessibilityRole.Button)).globalBounds();
+    check(Math.abs(first.y - last.y) < 1.0, "the new-file cards fit on one row");
+    var content = Present.of(startContent(root)).globalBounds();
+    var card = Present.of(UiQuery.find(root, openLabel("picking-station"), AccessibilityRole.Button));
+    var preview = Present.of(UiQuery.first(card, node -> node.visualKind == LayoutVisualKind.Custom)).globalBounds();
+    check(preview.height > 0 && preview.y + preview.height <= content.y + content.height,
+      'the first example picture ends at ${preview.y + preview.height}, inside ${content.y + content.height}');
   }
 
   /** The accessible label of the card that opens example `id`. */

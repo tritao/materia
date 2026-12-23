@@ -1,5 +1,6 @@
 package app.editor;
 
+import app.EditorStyles;
 import app.Main.ReferenceEditorApp;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchNumbers;
@@ -8,6 +9,7 @@ import cadkit.sketch.edit.SketchEditor;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.LayoutStyle.LayoutAlignmentY;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.View;
@@ -17,7 +19,9 @@ import haxeon.ui.widgets.commands.CommandButton;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.layout.Column;
+import haxeon.ui.widgets.layout.Divider;
 import haxeon.ui.widgets.layout.Row;
+import haxeon.ui.widgets.layout.SizedBox;
 import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.scroll.ScrollView;
@@ -47,18 +51,21 @@ import haxeon.ui.widgets.text.TextField;
     var cancel = new CommandButton("scene.cancel-sketch", app.commands, displayLabel: "Cancel",
       leadingIcon: IconName.Close);
     var style = ReferenceEditorApp.actionRowStyle();
-    style.childGap = 6.0;
+    style.childGap = 10.0;
+    style.childAlignY = LayoutAlignmentY.Center;
+    final tokens = app.appearance.theme.tokens;
     final conflict = inConflict(editor);
     final items = [
       new Keyed("label", new Text(label)),
-      new Keyed("status",
-        new Text(statusText(editor), null, conflict ? app.appearance.theme.tokens.danger : null)),
+      new Keyed("divider",
+        new SizedBox(new Divider(true, 1.0, tokens.borderStrong), LayoutAxis.fixed(1.0), LayoutAxis.fixed(16.0))),
+      new Keyed("status", new Text(statusText(editor), null, conflict ? tokens.danger : tokens.textSecondary)),
       new Keyed("apply", apply),
       new Keyed("cancel", cancel)
     ];
     final problem = scene.part?.sketchMessage ?? "";
     if (problem != "")
-      items.push(new Keyed("problem", new Text(problem, null, app.appearance.theme.tokens.danger)));
+      items.push(new Keyed("problem", new Text(problem, null, tokens.danger)));
     // Last, so that a hint changing with the pointer does not move the buttons; in its own scope, so that only it is rebuilt.
     items.push(new Keyed("hint", new ReadScope("sketch-hint", _ -> hint(app))));
     return new Row(items, style);
@@ -296,15 +303,19 @@ import haxeon.ui.widgets.text.TextField;
     }
   }
 
-  /** A heading that folds the rows under it away; what is folded is kept on the app by section name. */
+  /** A flat heading, set as the other panels' are, that folds the rows under it away; what is folded is kept on the app by section name. */
   static function sectionHeader(app:ReferenceEditorApp, name:String, title:String):Keyed {
     var folded = app.sketchFolded.exists(name);
-    var header = new Button((folded ? "+ " : "- ") + title, null, () -> {
+    var label = (folded ? "+ " : "- ") + title;
+    var style = new LayoutStyle();
+    style.width = LayoutAxis.stretch();
+    var header = new Button(label, style, () -> {
       if (app.sketchFolded.exists(name)) app.sketchFolded.remove(name);
       else app.sketchFolded.set(name, true);
       app.sketchPanelRevision++;
       app.invalidateView();
-    }, true, ButtonVariant.Navigation);
+    }, true, ButtonVariant.Navigation, classes: [EditorStyles.ToolbarButton],
+      labelView: app.sectionHeading(label));
     return new Keyed("sketch-section-" + name, header);
   }
 

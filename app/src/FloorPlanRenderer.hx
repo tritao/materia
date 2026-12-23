@@ -114,7 +114,12 @@ class FloorPlanRenderer {
     this.view = view;
   }
 
+  /** About the width of a letter of a room's name, in pixels; it errs on the wide side. */
+  static inline var NAME_ADVANCE = 8.0;
+
   final labelBounds:Array<Rect> = [];
+  /** Where each room's name and area are drawn, by room id, for its warning badge to keep clear of. */
+  final roomLabelBounds = new Map<String, Rect>();
 
   function drawGuide(line:archkit.PlanGuide, color:Color, preview:Bool = false):Void {
     final frame = view.frame;
@@ -268,9 +273,16 @@ class FloorPlanRenderer {
         final half = Math.min(labelWidth / 2, 80);
         labelBounds.push(new Rect(cx - half, cy - (area ? 20 : 10), half * 2, area ? 40 : 20));
       }
-      if (label.showName) surface.label(canvas, fonts, plan.roomTag(s.id, plan.roomLabel(level, s)), cx,
-        cy - (area ? 9 : 0),
-        labelWidth - 12, picked ? t.accent : t.textPrimary, 13);
+      if (label.showName) {
+        final name = plan.roomTag(s.id, plan.roomLabel(level, s));
+        // A narrow room takes a smaller name before a shortened one.
+        final tight = name.length * NAME_ADVANCE > labelWidth - 12;
+        final space = labelWidth - (tight ? 6 : 12);
+        final half = Math.min(name.length * NAME_ADVANCE, space) / 2;
+        roomLabelBounds.set(s.id, new Rect(cx - half, cy - (area ? 18 : 9), half * 2, area ? 37 : 18));
+        surface.label(canvas, fonts, name, cx, cy - (area ? 9 : 0), space, picked ? t.accent : t.textPrimary,
+          tight ? 11 : 13);
+      }
       if (area) surface.label(canvas, fonts,
         Math.round((measure == null ? s.areaM2() : measure.areaM2) * 100) / 100 + " m²", cx, cy + 10,
         labelWidth - 10, t.textSecondary, 12);
@@ -1374,8 +1386,7 @@ class FloorPlanRenderer {
           final issue = checks.get(room.id);
           if (issue == null) continue;
           final span = plan.roomMeasure(level, room).anchor;
-          if (span != null) badge(frame.x(span.centreX()),
-            frame.y(span.north) + Math.min(16, span.depth() * scale / 4));
+          if (span != null) roomBadge(span, roomLabelBounds.get(room.id));
           if (hovered != null && level.slabs.exists(panel -> panel.id == hovered && panel.space.id == room.id))
             reason = issue;
         }
@@ -1570,6 +1581,15 @@ class FloorPlanRenderer {
     }
     canvas.restore();
     surface.label(canvas, fonts, caption, width / 2, height - 14, width - 4, ink);
+  }
+
+  /** A room's warning, in the top right corner of its clear floor: moved out over the walls as far as `label` needs. */
+  function roomBadge(floor:FloorSpan, label:Null<Rect>):Void {
+    final east = view.frame.x(floor.east), north = view.frame.y(floor.north);
+    var inset = 12.0;
+    if (label != null) while (inset > 0 && east - inset - 9 < label.x + label.width
+      && north + inset + 9 > label.y) inset -= 3;
+    badge(east - inset, north + inset);
   }
 
   function badge(x:Float, y:Float):Void {

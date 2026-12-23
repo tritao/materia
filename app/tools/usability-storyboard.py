@@ -26,6 +26,11 @@ LAUNCHER = ROOT / "app/run-built.sh"
 BUILT_APP = ROOT / "app/build/linux/app/app"
 OUTPUT = ROOT / "app/build/usability-storyboard"
 LUG = ROOT / "core/cadkit/examples/lug.part.hxd"
+APARTMENT = ROOT / "aec/archkit/examples/apartment.hxd"
+PICKING_STATION = ROOT / "manufacturing/machinekit/examples/picking-station/materia.project.hxd"
+BENCH_MILL = ROOT / "manufacturing/machinekit/examples/bench-mill/materia.project.hxd"
+FOAM_CUTTER = ROOT / "manufacturing/machinekit/examples/foam-cutter/materia.project.hxd"
+EXTRUSION_FRAME = ROOT / "manufacturing/machinekit/examples/extrusion-frame/materia.project.hxd"
 CAPTURED = ("frame.png", "app-state.json", "ui-tree.txt")
 # Everything a run writes to a shot's directory; removed first, so a failed run cannot pass off an old capture.
 WRITTEN = CAPTURED + ("layout.json", "frame-metrics.json", "events.jsonl", "frame-timeline.jsonl", "launch.log")
@@ -59,6 +64,23 @@ SHOTS = (
     Shot("lab-buttons", 1280, 800, story="button/states"),
     Shot("lab-text-field", 1280, 800, story="text-field/editing"),
 )
+
+# Broader visual-review scenarios across domains, narrow widths, and dark theme (selected with --all or --only).
+EXTENDED_SHOTS = (
+    Shot("start-dark", 1600, 1000, ("--dark",)),
+    Shot("cad-sketch", 1600, 1000, ("--sketch-demo",)),
+    Shot("dark-cad-lug", 1600, 1000, ("--dark",), document=LUG, needs_objects=True),
+    Shot("bim-apartment-wide", 1600, 1000, document=APARTMENT, needs_objects=True),
+    Shot("bim-apartment-narrow", 900, 720, document=APARTMENT, needs_objects=True),
+    Shot("inspection-camera", 1600, 1000, ("--simulate", "--inspection-camera"), document=EXTRUSION_FRAME,
+         needs_objects=True),
+    Shot("worker-sim", 1600, 1000, ("--worker-demo=rack-to-table",), needs_objects=True),
+    Shot("machine-mill", 1600, 1000, document=BENCH_MILL, needs_objects=True),
+    Shot("machine-picking-station", 1600, 1000, document=PICKING_STATION, needs_objects=True),
+    Shot("machine-foam-cutter", 1600, 1000, document=FOAM_CUTTER, needs_objects=True),
+    Shot("machine-extrusion-frame", 1600, 1000, document=EXTRUSION_FRAME, needs_objects=True),
+)
+ALL_SHOTS = SHOTS + EXTENDED_SHOTS
 
 
 @dataclass(frozen=True)
@@ -406,23 +428,26 @@ def positive(kind):
     return parse
 
 
-def selected_shots(values):
+def selected_shots(values, include_all=False):
     names = [name.strip() for value in values or [] for name in value.split(",") if name.strip()]
-    known = {shot.name for shot in SHOTS}
+    known = {shot.name for shot in ALL_SHOTS}
     unknown = [name for name in names if name not in known]
     if unknown:
-        raise ValueError(f"unknown shot {', '.join(unknown)}; choose from {', '.join(shot.name for shot in SHOTS)}")
+        raise ValueError(f"unknown shot {', '.join(unknown)}; choose from {', '.join(shot.name for shot in ALL_SHOTS)}")
     if values and not names:
         raise ValueError("--only names no shot")
-    return [shot for shot in SHOTS if not names or shot.name in names]
+    if names:
+        return [shot for shot in ALL_SHOTS if shot.name in names]
+    return list(ALL_SHOTS if include_all else SHOTS)
 
 
 def main():
     parser = argparse.ArgumentParser(
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="shots:\n" + "\n".join(f"  {shot.name:<20} {' '.join(shot.app_arguments())}" for shot in SHOTS)
+        epilog="shots:\n" + "\n".join(f"  {shot.name:<24} {' '.join(shot.app_arguments())}" for shot in ALL_SHOTS)
         + "\n\nexit status: 0 captured, 1 a shot has errors (with --strict, also warnings), 2 could not start")
     parser.add_argument("--only", action="append", metavar="NAME[,NAME]", help="capture only these shots; repeatable")
+    parser.add_argument("--all", action="store_true", help="include extended visual-review scenarios across all domains")
     parser.add_argument("--bin", type=Path, metavar="PATH", help="editor to run instead of app/run-built.sh")
     parser.add_argument("--frames", type=positive(int), default=12, help="frames before a capture (default: 12)")
     parser.add_argument("--timeout", type=positive(float), default=120, help="seconds allowed per shot (default: 120)")
@@ -431,7 +456,7 @@ def main():
     parser.add_argument("--strict", action="store_true", help="also exit 1 when there are warnings")
     options = parser.parse_args()
     try:
-        shots = selected_shots(options.only)
+        shots = selected_shots(options.only, options.all)
     except ValueError as error:
         parser.error(str(error))
 

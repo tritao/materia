@@ -30,7 +30,11 @@ import haxeon.ui.widgets.text.Text;
 
 /** Start page dock panel: new document shortcuts, recent files, and bundled examples. */
 @:access(app.Main.ReferenceEditorApp) class StartPanel {
+  /** The width of a card with a picture: an example or a recent file. */
   static inline var CARD_WIDTH:Float = 250.0;
+
+  /** The width of a card that starts something new: four fit side by side in the pane of a 1600 px window. */
+  static inline var ACTION_CARD_WIDTH:Float = 210.0;
 
   /** Opening is allowed only while nothing loads and the document is not blocked. */
   public static function build(app:ReferenceEditorApp, context:BuildContext, width:Float = 1000.0):View {
@@ -46,13 +50,13 @@ import haxeon.ui.widgets.text.Text;
     rows.push(new Keyed("new-heading", app.sectionHeading("NEW FILE")));
     final shortcuts = [
       commandCard("empty", "editor.new", "Empty scene", IconName.NewFile, ["Start with a blank scene"], app),
-      commandCard("part", "editor.new-part", "New part", IconName.Cube, ["Sketch a profile and pad it into a solid"],
+      commandCard("part", "editor.new-part", "New part", IconName.Cube, ["Sketch and pad a solid"],
         app),
       commandCard("open", "editor.open", "Open file...", IconName.FolderOpen, ["Open a saved scene or project"], app)
     ];
     #if !wasm
     shortcuts.push(new Keyed("new-project", card(app, "New project...", IconName.NewFile,
-      ["Start from an existing HXD design"], null, interactive && app.files != null && !app.simulation.isActive(),
+      ["Start from an HXD design"], null, interactive && app.files != null && !app.simulation.isActive(),
       app.requestNewProject)));
     #end
     rows.push(new Keyed("new", cardRow(shortcuts)));
@@ -239,7 +243,7 @@ import haxeon.ui.widgets.text.Text;
     var lines = [shorten(parent == null ? "" : parent.toString(), 34)];
     var open = () -> app.requestOpenPath(path);
     var image = app.thumbnails.load(path);
-    if (image == null) return card(app, name, IconName.NewFile, lines, null, enabled, open);
+    if (image == null) return card(app, name, IconName.NewFile, lines, null, enabled, open, CARD_WIDTH);
     var tokens = app.appearance.theme.tokens, title = shorten(name, 28);
     var details = [new Keyed("title",
       new Text(title, null, tokens.textPrimary, TextStyleOverride.text(Length.px(14.0))))];
@@ -326,8 +330,9 @@ import haxeon.ui.widgets.text.Text;
     style.width = LayoutAxis.grow();
     style.height = LayoutAxis.fit();
     style.direction = LayoutDirection.TopToBottom;
-    style.childGap = 12.0;
-    style.padding = new Insets(24.0, 20.0, 24.0, 20.0);
+    // Tight enough for the first examples to show without scrolling in a 1600 x 1000 window.
+    style.childGap = 8.0;
+    style.padding = new Insets(24.0, 12.0, 24.0, 20.0);
     style.background = app.appearance.theme.tokens.surface;
     return style;
   }
@@ -342,12 +347,12 @@ import haxeon.ui.widgets.text.Text;
     return new Row(cards, style);
   }
 
-  static function cardStyle(app:ReferenceEditorApp):LayoutStyle {
+  static function cardStyle(app:ReferenceEditorApp, width:Float):LayoutStyle {
     var style = new LayoutStyle();
-    style.width = LayoutAxis.fixed(CARD_WIDTH);
+    style.width = LayoutAxis.fixed(width);
     style.direction = LayoutDirection.TopToBottom;
     style.childGap = 4.0;
-    style.padding = new Insets(10.0, 10.0, 10.0, 10.0);
+    style.padding = new Insets(10.0, 8.0, 10.0, 8.0);
     style.background = app.appearance.theme.tokens.surfaceRaised;
     return style;
   }
@@ -368,10 +373,11 @@ import haxeon.ui.widgets.text.Text;
       lines:Array<String>,
       tag:Null<String>,
       enabled:Bool,
-      onClick:Void->Void):View {
+      onClick:Void->Void,
+      width:Float = ACTION_CARD_WIDTH):View {
     var button = new Button(shorten(title, 28), null, onClick, enabled, ButtonVariant.Secondary, null, null, icon);
     var rows = [new Keyed("action", button)].concat(description(app, lines, tag));
-    return new Column(rows, cardStyle(app));
+    return new Column(rows, cardStyle(app, width));
   }
 
   static function commandCard(key:String,
@@ -383,7 +389,7 @@ import haxeon.ui.widgets.text.Text;
     var button = new CommandButton(commandId, app.commands, variant: ButtonVariant.Secondary, displayLabel: title,
       leadingIcon: icon);
     var rows = [new Keyed("action", button)].concat(description(app, lines, null));
-    return new Keyed(key, new Column(rows, cardStyle(app)));
+    return new Keyed(key, new Column(rows, cardStyle(app, ACTION_CARD_WIDTH)));
   }
 
   static function exampleIcon(entry:ExampleEntry):IconName return switch (entry.kind) {

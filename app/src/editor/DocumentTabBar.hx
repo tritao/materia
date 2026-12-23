@@ -35,6 +35,9 @@ typedef DocumentTab = {
  * each open file is a unified tab container with icon, title, dirty indicator, and close button inside.
  */
 class DocumentTabBar {
+  /** The file name most projects share, which says nothing without its folder. */
+  static inline final PROJECT_FILE_NAME = "materia.project.hxd";
+
   /** The widest a tab's label button gets; a longer title is shortened in the middle. */
   static inline final MAX_LABEL_WIDTH = 200.0;
 
@@ -152,7 +155,10 @@ class DocumentTabBar {
     return compactPath(path ?? tab.untitledLabel) + (path == null || tab.session.isDirty() ? " (unsaved)" : "");
   }
 
-  /** Each tab's file name, with as many parent folders as it takes to tell it from the other tabs. */
+  /**
+   * Each tab's file name, with as many parent folders as it takes to tell it from the other tabs. A project file with
+   * the usual name always has its folder.
+   */
   static function tabTitles(tabs:Array<DocumentTab>):Array<String> {
     final paths = [for (tab in tabs) documentPath(tab)];
     return [for (i in 0...tabs.length) {
@@ -160,7 +166,7 @@ class DocumentTabBar {
       if (path == null) tabs[i].untitledLabel;
       else {
         final others = [for (other in paths) if (other != null && other != path) other];
-        var depth = 1;
+        var depth = pathTail(path, 1) == PROJECT_FILE_NAME ? 2 : 1;
         var title = pathTail(path, depth);
         while (others.exists(other -> pathTail(other, depth) == title)) {
           final longer = pathTail(path, depth + 1);

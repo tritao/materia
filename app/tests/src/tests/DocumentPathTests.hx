@@ -52,6 +52,11 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
       check(UiQuery.visible(button(root, "Close no-guards-mechanical-preview.mtrg (Ctrl+W)")),
         "the only document's tab has a close button");
 
+      editor.session.path = "/home/user/work/foam-cutter/materia.project.hxd";
+      root = bar(1600);
+      check(UiQuery.visible(button(root, "Close foam-cutter/materia.project.hxd (Ctrl+W)")),
+        "the only tab of a project names the project's folder");
+
       editor.session.path = "/home/user/saved/frame.part.hxd";
       editor.openNewTab();
       editor.session.path = "/home/user/other/frame.part.hxd";

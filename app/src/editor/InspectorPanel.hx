@@ -325,6 +325,7 @@ import spatialkit.Radians;
     if (selected.kind == "cad-preview" && scene.selectedCadEdgeIndex >= 0) rows.push(new Keyed("edge-selection",
       new Text("Selected edge " + (scene.selectedCadEdgeIndex + 1))));
     var kindProvider = ObjectKindRegistry.find(selected.kind);
+    var jobSteps:Array<Keyed> = [];
     if (kindProvider != null) for (commandId in kindProvider.commands(scene, selected.id)) {
       switch (commandId) {
         case "scene.create-sketch":
@@ -358,19 +359,21 @@ import spatialkit.Radians;
           rows.push(new Keyed("create-vertical-fillet",
             sceneAction(commandId, "Fillet vertical edges", IconName.Plus)));
         case "scene.worker-add-step":
-          rows.push(new Keyed("worker-add-step",
-            sceneAction(commandId, "Add step", IconName.Plus)));
+          jobSteps.push(new Keyed("worker-add-step", sceneAction(commandId, "Add step", IconName.Plus)));
         case "scene.worker-remove-step":
-          rows.push(new Keyed("worker-remove-step",
-            sceneAction(commandId, "Remove step", IconName.Close)));
+          jobSteps.push(new Keyed("worker-remove-step", sceneAction(commandId, "Remove step", IconName.Close)));
         case "scene.worker-step-up":
-          rows.push(new Keyed("worker-step-up",
-            sceneAction(commandId, "Move step up", IconName.Plus)));
+          jobSteps.push(new Keyed("worker-step-up", sceneAction(commandId, "Move step up", IconName.ArrowUp)));
         case "scene.worker-step-down":
-          rows.push(new Keyed("worker-step-down",
-            sceneAction(commandId, "Move step down", IconName.Plus)));
+          jobSteps.push(new Keyed("worker-step-down", sceneAction(commandId, "Move step down", IconName.ArrowDown)));
         default:
       }
+    }
+    if (jobSteps.length > 0) {
+      var stepStyle = actionRowStyle();
+      stepStyle.childGap = 6.0;
+      stepStyle.rowGap = 6.0;
+      rows.push(new Keyed("worker-steps", new Row(jobSteps, stepStyle)));
     }
     if (ownership != null) {
       rows.push(new Keyed("origin",
