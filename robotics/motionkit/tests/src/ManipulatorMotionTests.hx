@@ -1,5 +1,6 @@
-import MotionKitTestSupport.FaultingArmRobot;
-import MotionKitTestSupport.SaggingArmRobot;
+import motionkit.testing.MotionKitTestSupport;
+import motionkit.testing.MotionKitTestSupport.FaultingArmRobot;
+import motionkit.testing.MotionKitTestSupport.SaggingArmRobot;
 import RobotKitRuntime;
 import TrajectoryCore;
 import motionkit.MotionOptions;

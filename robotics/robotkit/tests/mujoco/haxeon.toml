@@ -1,6 +1,6 @@
 version = 1
 entry = "tests.WallFinishingMuJoCoRunner"
-sourceRoots = ["../src", "../collision-mujoco/src", "../clock-observations", "../drive-loads", "../floor-map", "../joint-route", "../tool-capabilities/src", "${workspace}/robotics/sensorkit/sensor_io/haxe", "../support"]
+sourceRoots = ["../src", "../collision-mujoco/src", "../clock-observations", "../drive-loads", "../floor-map", "../joint-route", "../tool-capabilities/src"]
 outputDir = "build"
 
 [package]
@@ -13,6 +13,8 @@ motionkit-robot = { workspace = true }
 processkit = { workspace = true }
 robotkit = { workspace = true }
 robotkit-inference = { workspace = true }
+robotkit-testing = { workspace = true }
+sensorkit-wire = { workspace = true }
 spatialkit = { workspace = true }
 
 [native]

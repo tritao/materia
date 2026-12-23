@@ -1,4 +1,5 @@
-import CollisionFixture;
+import robotkit.testing.ArmFixture;
+import robotkit.testing.CollisionFixture;
 import collisionkit.native.NativeCollisionWorld;
 import motionkit.robot.ManipulatorMotion;
 import motionkit.robot.ServoSession;
@@ -27,7 +28,7 @@ import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.Int64;
 
-@:access(WeldPlanningTests) @:access(processkit.ContactRegistrationRunner) @:access(processkit.ContactProbeRunner) class ContactSearchMotionTests {
+@:access(processkit.ContactRegistrationRunner) @:access(processkit.ContactProbeRunner) class ContactSearchMotionTests {
   static var checks = 0;
   static function check(ok:Bool, message:String):Void {
     checks++;
@@ -557,7 +558,7 @@ import std.Int64;
     harness.dispose();
   }
   static function sixAxisPreparation():Void {
-    var fixture = WeldPlanningTests.arm();
+    var fixture = ArmFixture.arm();
     var planning = WeldingPlanRunner.planning(fixture.arm, 1.0);
     var prepared = new processkit.ProbePosePlanner(new ProbeMotionPlanner(fixture.arm, planning.compiler));
     var start = [0.0, -1.5708, 1.5708, -1.5708, -1.5708, 0.0];

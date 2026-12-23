@@ -1,4 +1,5 @@
-import CollisionFixture;
+import motionkit.testing.MotionKitTestSupport;
+import robotkit.testing.CollisionFixture;
 import RobotKitRuntime;
 import motionkit.MotionOptions;
 import motionkit.event.ChannelKind;

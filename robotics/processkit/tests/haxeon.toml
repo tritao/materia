@@ -1,6 +1,6 @@
 version = 1
 entry = "ProcessKitTests"
-sourceRoots = ["src", "contact-clock", "contact-registration", "contact-search-motion", "device", "guard", "laser", "modbus", "planning", "runs", "stations", "${workspace}/robotics/robotkit/tests/support"]
+sourceRoots = ["src", "contact-clock", "contact-registration", "contact-search-motion", "device", "guard", "laser", "modbus", "planning", "runs", "stations"]
 outputDir = "build"
 
 [package]
@@ -9,6 +9,7 @@ name = "processkit-tests"
 [dependencies]
 collisionkit-native = { workspace = true }
 processkit = { workspace = true }
+robotkit-testing = { workspace = true }
 sensorkit-laser = { workspace = true }
 spatialkit = { workspace = true }
 stockkit = { workspace = true }

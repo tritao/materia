@@ -16,6 +16,7 @@ import motionkit.robot.ManipulatorMotion;
 import motionkit.robot.ProgramCompiler;
 import motionkit.robot.ProgramPlanner;
 import motionkit.robot.StartTolerances;
+import motionkit.testing.MotionKitTestSupport;
 import motionkit.trajectory.ValidationLimits;
 import robotkit.core.RobotCommand;
 import robotkit.model.JointType;

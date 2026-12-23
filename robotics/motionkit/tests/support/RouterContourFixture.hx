@@ -1,3 +1,5 @@
+package motionkit.testing;
+
 import motionkit.path.ArcSegment;
 import motionkit.path.CornerBlender.BlendedGeometry;
 import motionkit.path.CornerBlender;
@@ -83,25 +85,5 @@ class RouterContourFixture {
       if (!GeometricPath.joinsC2(blended.path.primitives[i - 1],
       blended.path.primitives[i])) i]);
     return {authored: authored, motion: motion, blended: blended, path: path, arcs: arcs, blends: blends};
-  }
-
-  /** Authored XY geometry for the existing modal-history CSV consumer. */
-  public static function describe(path:GeometricPath):Array<Dynamic> {
-    return [for (piece in path.primitives) switch piece.kind() {
-      case Line:
-        var a = piece.pointAt(0), b = piece.pointAt(piece.length());
-        {
-          kind: "line", start: [a.x, a.y], end: [b.x, b.y]
-        };
-      case Arc:
-        var arc:ArcSegment = cast piece;
-        {
-          kind: "arc",
-          center: [arc.center.x, arc.center.y], radius: arc.radius, startAngle: arc.startAngle,
-          sweepAngle: arc.sweepAngle
-        };
-      default:
-        throw "Router authored export requires lines and XY arcs";
-    }];
   }
 }

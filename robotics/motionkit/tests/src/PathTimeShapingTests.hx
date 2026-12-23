@@ -1,3 +1,4 @@
+import motionkit.testing.MotionKitTestSupport;
 import std.Int64;
 import motionkit.path.PathTimeLaw;
 import motionkit.path.PathTimeLaw.PathTimeStage;

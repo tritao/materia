@@ -1,6 +1,6 @@
 version = 1
 entry = "ToolpathMotionTests"
-sourceRoots = ["src", "${workspace}/robotics/motionkit/tests/src"]
+sourceRoots = ["src"]
 outputDir = "build"
 
 [package]
@@ -13,6 +13,7 @@ cnckit = { workspace = true }
 haxeon-platform = { workspace = true }
 machinekit = { workspace = true }
 machinekit-motion = { workspace = true }
+motionkit-testing = { workspace = true }
 processkit = { workspace = true }
 robotkit = { workspace = true }
 spatialkit = { workspace = true }

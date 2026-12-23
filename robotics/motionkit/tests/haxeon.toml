@@ -1,6 +1,6 @@
 version = 1
 entry = "MotionKitBootstrapTests"
-sourceRoots = ["src", "clearance-validation/src", "planner/src", "weave/src", "${workspace}/robotics/processkit/tests/src", "${workspace}/robotics/robotkit/tests/support", "${workspace}/manufacturing/machinekit/examples/sheet-router/fem/contour-sampler"]
+sourceRoots = ["src", "clearance-validation/src", "planner/src", "weave/src"]
 outputDir = "build"
 
 [package]
@@ -14,8 +14,10 @@ machinekit = { workspace = true }
 machinekit-corexy-plotter-example = { workspace = true }
 machinekit-motion = { workspace = true }
 motionkit-robot = { workspace = true }
+motionkit-testing = { workspace = true }
 processkit = { workspace = true }
 robotkit = { workspace = true }
+robotkit-testing = { workspace = true }
 simkit = { workspace = true }
 spatialkit = { workspace = true }
 

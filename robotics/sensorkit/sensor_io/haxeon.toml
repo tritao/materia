@@ -1,0 +1,7 @@
+version = 1
+sourceRoots = ["haxe"]
+rootPackage = "materia.sensor.wire"
+[package]
+name = "sensorkit-wire"
+
+[dependencies]

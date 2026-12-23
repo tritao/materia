@@ -1,3 +1,4 @@
+import motionkit.testing.MotionKitTestSupport;
 import std.Int64;
 import cnckit.CncCompiler;
 import motionkit.event.ChannelKind;

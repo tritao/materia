@@ -1,3 +1,4 @@
+import motionkit.testing.MotionKitTestSupport;
 import machinekit.assembly.LinearAxis;
 import machinekit.motionbridge.MachineKitRobotCompiler;
 import motionkit.MotionOptions;

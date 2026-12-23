@@ -1,6 +1,6 @@
 version = 1
 entry = "tests.CadBridgeTests"
-sourceRoots = ["src", "collision/src", "${workspace}/robotics/processkit/tests/moonraker"]
+sourceRoots = ["src", "collision/src"]
 outputDir = "build"
 
 [package]
@@ -25,6 +25,7 @@ machinekit-robot-arm-example = { workspace = true }
 machinekit-robot-welder-example = { workspace = true }
 machinekit-track-arm-example = { workspace = true }
 processkit = { workspace = true }
+processkit-testing = { workspace = true }
 projectkit = { workspace = true }
 robotkit = { workspace = true }
 

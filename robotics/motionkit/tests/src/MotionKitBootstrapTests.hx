@@ -1,3 +1,4 @@
+import motionkit.testing.MotionKitTestSupport;
 import std.test.Shards;
 
 class MotionKitBootstrapTests {

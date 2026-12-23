@@ -1,3 +1,4 @@
+import motionkit.testing.MotionKitTestSupport;
 import std.Int64;
 import machinekit.assembly.LinearAxis;
 import motionkit.AxisTarget;

@@ -1,3 +1,4 @@
+import motionkit.testing.MotionKitTestSupport;
 import RobotKitRuntime;
 import kinematicskit.KinematicSnapshot;
 import kinematicskit.KinematicState;

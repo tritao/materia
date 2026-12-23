@@ -1,3 +1,4 @@
+import motionkit.testing.MotionKitTestSupport;
 import RobotKitRuntime;
 import kinematicskit.LinearAlgebra;
 import motionkit.event.ChannelKind;

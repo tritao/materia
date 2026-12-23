@@ -1,3 +1,5 @@
+package robotkit.testing;
+
 import collisionkit.CollisionGeometry;
 import collisionkit.CollisionMarginClass;
 import robotkit.collision.CollisionClearance;

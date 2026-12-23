@@ -1,3 +1,4 @@
+import motionkit.testing.MotionKitTestSupport;
 import std.Equality;
 import std.Int64;
 import machinekit.assembly.LinearAxis;
@@ -32,10 +33,10 @@ import robotkit.core.RobotCommand;
 import robotkit.execution.ProcessChannelDeclaration;
 import robotkit.execution.ProcessEventValue;
 
-import MotionKitTestSupport.LaggingRobot;
-import MotionKitTestSupport.PendingRestartRuntime;
-import MotionKitTestSupport.SessionTransitionRig;
 import TrajectoryCore;
+import motionkit.testing.MotionKitTestSupport.LaggingRobot;
+import motionkit.testing.MotionKitTestSupport.PendingRestartRuntime;
+import motionkit.testing.MotionKitTestSupport.SessionTransitionRig;
 
 class SessionTests extends MotionKitTestSupport {
   public function new() {

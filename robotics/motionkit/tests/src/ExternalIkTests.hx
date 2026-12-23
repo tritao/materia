@@ -9,6 +9,7 @@ import motionkit.planner.PathTimingLimits;
 import motionkit.planner.ToppraPathTiming;
 import motionkit.robot.EaikKinematics;
 import motionkit.robot.ManipulatorKinematics;
+import motionkit.testing.MotionKitTestSupport;
 import motionkit.trajectory.ValidationLimits;
 import robotkit.model.Frame;
 import robotkit.model.Joint;

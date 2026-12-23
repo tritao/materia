@@ -1,3 +1,4 @@
+import motionkit.testing.MotionKitTestSupport;
 import MotionKitNative;
 import RobotKitRuntime;
 import TrajectoryCore;

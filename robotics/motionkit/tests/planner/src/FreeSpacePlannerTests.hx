@@ -17,6 +17,7 @@ import motionkit.robot.CollisionPlannerSpace;
 import motionkit.robot.StructuredJointPathPlanner;
 import robotkit.collision.CollisionClearance;
 import robotkit.manipulation.Manipulator;
+import robotkit.testing.ArmFixture;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.Int64;
@@ -58,7 +59,7 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
  * move around a post whose timed path runs along the checked edges and
  * passes validation.
  */
-@:access(WeldPlanningTests) class FreeSpacePlannerTests {
+class FreeSpacePlannerTests {
   static inline var D6 = 0.0823;
   static final START = [0.0, -1.5708, 1.5708, -1.5708, -1.5708, 0.0];
   static var assertions = 0;
@@ -611,7 +612,7 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
     lower:Array<Float>,
     upper:Array<Float>
   } {
-    var arm:Manipulator = WeldPlanningTests.arm().arm;
+    var arm:Manipulator = ArmFixture.arm().arm;
     var model = arm.model;
     var goal = START.copy();
     goal[0] += 1.2;
@@ -623,15 +624,15 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
     description.addObject("torch",
       bodies.bodies[model.bodyIndex("wrist_3_link")],
       Transform3.identity(),
-      CollisionGeometry.Convex(WeldPlanningTests.box(-0.012, 0.012, D6 - 0.012, D6 + 0.012, -0.14, -0.03)));
+      CollisionGeometry.Convex(ArmFixture.box(-0.012, 0.012, D6 - 0.012, D6 + 0.012, -0.14, -0.03)));
     bodies.declare();
     description.addFixed("table",
       Transform3.identity(),
-      CollisionGeometry.Convex(WeldPlanningTests.box(-0.8, 0.8, -0.8, 0.8, -0.1, 0.0)),
+      CollisionGeometry.Convex(ArmFixture.box(-0.8, 0.8, -0.8, 0.8, -0.1, 0.0)),
       1);
     description.addFixed("post",
       Transform3.identity(),
-      CollisionGeometry.Convex(WeldPlanningTests.box(tip.x - 0.03,
+      CollisionGeometry.Convex(ArmFixture.box(tip.x - 0.03,
       tip.x + 0.03,
       tip.y - 0.03,
       tip.y + 0.03,
@@ -715,17 +716,17 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
 
   /** Main's weld arm turns its base 1.2 rad past a post its torch would sweep through: planned, timed and validated. */
   static function testPlannedMoveThroughValidation():Void {
-    var arm:Manipulator = WeldPlanningTests.arm().arm;
+    var arm:Manipulator = ArmFixture.arm().arm;
     var model = arm.model;
     var goal = START.copy();
     goal[0] += 1.2;
     var torch:collisionkit.CollisionDescription = CollisionClearance.convex("torch",
       "wrist_3_link",
-      WeldPlanningTests.box(-0.012, 0.012, D6 - 0.012, D6 + 0.012, -0.14, -0.03),
+      ArmFixture.box(-0.012, 0.012, D6 - 0.012, D6 + 0.012, -0.14, -0.03),
       true);
     var table:collisionkit.CollisionDescription = CollisionClearance.convex("table",
       "base_link",
-      WeldPlanningTests.box(-0.8, 0.8, -0.8, 0.8, -0.1, 0.0),
+      ArmFixture.box(-0.8, 0.8, -0.8, 0.8, -0.1, 0.0),
       false);
     // The post stands where the torch passes halfway round.
     var halfway = START.copy();
@@ -733,7 +734,7 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
     var tip = arm.linkPoses(halfway, ["wrist_3_link"])[0].transformPointVec(new Vec3(0, D6, -0.09));
     var post:collisionkit.CollisionDescription = CollisionClearance.convex("post",
       "base_link",
-      WeldPlanningTests.box(tip.x - 0.03, tip.x + 0.03, tip.y - 0.03, tip.y + 0.03, 0.0, tip.z + 0.05),
+      ArmFixture.box(tip.x - 0.03, tip.x + 0.03, tip.y - 0.03, tip.y + 0.03, 0.0, tip.z + 0.05),
       false);
     // The planner's world: the arm's bodies from its model, the same hulls.
     var description = new CollisionDescription(0.005);

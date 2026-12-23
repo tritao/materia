@@ -1,3 +1,5 @@
+package motionkit.testing;
+
 import RobotKitRuntime;
 import machinekit.assembly.LinearAxis;
 import machinekit.motionbridge.MachineKitRobotCompiler;

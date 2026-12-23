@@ -1,3 +1,4 @@
+import motionkit.testing.MotionKitTestSupport;
 import RobotKitRuntime;
 import motionkit.MotionOptions;
 import motionkit.kinematics.IkTolerance;

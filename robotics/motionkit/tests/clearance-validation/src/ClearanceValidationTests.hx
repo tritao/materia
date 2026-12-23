@@ -1,5 +1,4 @@
 import ClearanceBodyData;
-import CollisionFixture;
 import TrajectoryCore;
 import collisionkit.native.NativeCollisionWorld;
 import motionkit.MotionOptions;
@@ -16,6 +15,8 @@ import motionkit.trajectory.ValidationReport;
 import robotkit.manipulation.ClearanceChange;
 import robotkit.manipulation.ClearanceWorld;
 import robotkit.manipulation.Manipulator;
+import robotkit.testing.ArmFixture;
+import robotkit.testing.CollisionFixture;
 import spatialkit.Vec3;
 import std.Int64;
 
@@ -26,7 +27,7 @@ import std.Int64;
  * depth limit reported as sampled; a grasp and a place replayed; and a torch
  * window with its approach margin.
  */
-@:access(WeldPlanningTests) class ClearanceValidationTests {
+class ClearanceValidationTests {
   static inline var D6 = 0.0823;
   static final START = [0.0, -1.5708, 1.5708, -1.5708, -1.5708, 0.0];
   static var assertions = 0;
@@ -40,7 +41,7 @@ import std.Int64;
   }
 
   public static function main():Void {
-    armValue = WeldPlanningTests.arm().arm;
+    armValue = ArmFixture.arm().arm;
     testPassingAndFailingCells();
     testBoundCatchesWhatSamplesMiss();
     testDepthLimitIsSampled();
@@ -54,21 +55,21 @@ import std.Int64;
   static function torch():ClearanceBodyData return {
     name: "torch",
     link: "wrist_3_link",
-    vertices: WeldPlanningTests.box(-0.012, 0.012, D6 - 0.012, D6 + 0.012, -0.14, -0.03),
+    vertices: ArmFixture.box(-0.012, 0.012, D6 - 0.012, D6 + 0.012, -0.14, -0.03),
     tool: true
   };
 
   static function neck():ClearanceBodyData return {
     name: "neck",
     link: "wrist_3_link",
-    vertices: WeldPlanningTests.box(0.0, 0.10, D6 - 0.012, D6 + 0.012, -0.14, -0.10),
+    vertices: ArmFixture.box(0.0, 0.10, D6 - 0.012, D6 + 0.012, -0.14, -0.10),
     tool: true
   };
 
   static function table():ClearanceBodyData return {
     name: "table",
     link: "base_link",
-    vertices: WeldPlanningTests.box(-0.8, 0.8, -0.8, 0.8, -0.1, 0.0),
+    vertices: ArmFixture.box(-0.8, 0.8, -0.8, 0.8, -0.1, 0.0),
     tool: false
   };
 
@@ -94,7 +95,7 @@ import std.Int64;
   /** A box given in the wrist frame at `q`, as base-frame vertices. */
   static function inWrist(q:Array<Float>, x0:Float, x1:Float, y0:Float, y1:Float, z0:Float, z1:Float):Array<Float> {
     var wrist = arm.linkPoses(q, ["wrist_3_link"])[0];
-    var local = WeldPlanningTests.box(x0, x1, y0, y1, z0, z1), out:Array<Float> = [];
+    var local = ArmFixture.box(x0, x1, y0, y1, z0, z1), out:Array<Float> = [];
     for (i in 0...8) {
       var p = wrist.transformPointVec(new Vec3(local[3 * i], local[3 * i + 1], local[3 * i + 2]));
       out.push(p.x);
@@ -159,7 +160,7 @@ import std.Int64;
     var bead:ClearanceBodyData = {
       name: "bead",
       link: "wrist_3_link",
-      vertices: WeldPlanningTests.box(-0.0005, 0.0005, D6 - 0.0005, D6 + 0.0005, -0.1405, -0.1395),
+      vertices: ArmFixture.box(-0.0005, 0.0005, D6 - 0.0005, D6 + 0.0005, -0.1405, -0.1395),
       tool: true
     };
     // The arm reaches out, so the base's turn moves the bead about 12 mm between the sampled check's samples.

@@ -5,11 +5,15 @@ import motionkit.planner.PathTimingStream.TimingStreamStep;
 import motionkit.planner.ToppraPathTiming;
 import motionkit.robot.TimedMotionBuffer;
 import motionkit.robot.TimedMotionTransforms.MotionFilterSettings;
+import motionkit.testing.MotionKitTestSupport;
+import motionkit.testing.MotionKitTestSupport.PlanarSolver;
+import motionkit.testing.MotionKitTestSupport.SessionTransitionRobot;
+import motionkit.testing.MotionKitTestSupport.WristBranchSolver;
 import motionkit.trajectory.ShaperImpulses;
 import motionkit.trajectory.Trajectory;
 import std.Int64;
 
-private class DeclaredAffinePlanarSolver extends MotionKitTestSupport.PlanarSolver {
+private class DeclaredAffinePlanarSolver extends PlanarSolver {
   public override function affineMap():Null<motionkit.kinematics.AffineJointMap> return new motionkit.kinematics
     .AffineJointMap([
       0,
@@ -176,7 +180,7 @@ class PathTimingStreamTests extends MotionKitTestSupport {
   }
   function authoredGeometryBound():Void {
     var limits = new motionkit.trajectory.ValidationLimits(6, Int64.ofInt(1), Int64.ofInt(0));
-    var compiler = new motionkit.robot.ProgramCompiler(new MotionKitTestSupport.PlanarSolver(),
+    var compiler = new motionkit.robot.ProgramCompiler(new PlanarSolver(),
       limits,
       "work",
       [for (_ in 0...6) 1.0],
@@ -233,7 +237,7 @@ class PathTimingStreamTests extends MotionKitTestSupport {
       new robotkit.model.JointCoupling("x-difference", "x", "difference", 1, 0),
       new robotkit.model.JointCoupling("y-difference", "y", "difference", -1, 0)
     ];
-    var compiler = new motionkit.robot.ProgramCompiler(new MotionKitTestSupport.PlanarSolver(),
+    var compiler = new motionkit.robot.ProgramCompiler(new PlanarSolver(),
       limits,
       "work",
       velocity,
@@ -285,14 +289,14 @@ class PathTimingStreamTests extends MotionKitTestSupport {
         fixture.model.name,
         [for (link in fixture.model.links) link.name],
         [for (joint in fixture.model.joints) joint.name]);
-      var stale:Null<MotionKitTestSupport.SessionTransitionRobot> = null;
+      var stale:Null<SessionTransitionRobot> = null;
       if (mode == 5) {
-        stale = new MotionKitTestSupport.SessionTransitionRobot(robot);
+        stale = new SessionTransitionRobot(robot);
         stale.tagOverride = Int64.ofInt(200000011);
         robot = stale;
       }
       var limits = new motionkit.trajectory.ValidationLimits(6, Int64.ofInt(1), Int64.ofInt(0));
-      var compiler = new motionkit.robot.ProgramCompiler(new MotionKitTestSupport.PlanarSolver(),
+      var compiler = new motionkit.robot.ProgramCompiler(new PlanarSolver(),
         limits,
         "work",
         [for (_ in 0...6) 2.0],
@@ -459,7 +463,7 @@ class PathTimingStreamTests extends MotionKitTestSupport {
       "final certification rejects an acceleration-step candidate even if its producer claims bounded jerk");
   }
   function compilation():Void {
-    var solver = new MotionKitTestSupport.WristBranchSolver(false);
+    var solver = new WristBranchSolver(false);
     var limits = new motionkit.trajectory.ValidationLimits(6, Int64.ofInt(1), Int64.ofInt(1));
     for (i in 0...6) {
       limits.velocity(i, 2.0);
@@ -848,7 +852,7 @@ class PathTimingStreamTests extends MotionKitTestSupport {
       limits.acceleration(i, acceleration[i]);
       limits.jerk(i, jerk[i]);
     }
-    var compiler = new motionkit.robot.ProgramCompiler(new MotionKitTestSupport.PlanarSolver(),
+    var compiler = new motionkit.robot.ProgramCompiler(new PlanarSolver(),
       limits,
       "work",
       velocity,

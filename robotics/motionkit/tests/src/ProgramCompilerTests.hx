@@ -1,5 +1,6 @@
-import MotionKitTestSupport.PlanarSolver;
-import MotionKitTestSupport.WristBranchSolver;
+import motionkit.testing.MotionKitTestSupport;
+import motionkit.testing.MotionKitTestSupport.PlanarSolver;
+import motionkit.testing.MotionKitTestSupport.WristBranchSolver;
 import RobotKitRuntime;
 import TrajectoryCore;
 import machinekit.motionbridge.MachineKitRobotCompiler;

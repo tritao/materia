@@ -1,3 +1,4 @@
+import motionkit.testing.MotionKitTestSupport;
 import motionkit.path.CornerBlender;
 import motionkit.path.GeometricPath;
 import motionkit.path.PathPoint;
