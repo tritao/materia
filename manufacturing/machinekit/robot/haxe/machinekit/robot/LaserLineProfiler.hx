@@ -4,6 +4,7 @@ import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
+import machinekit.component.ProcurementIntent;
 import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 import sensorkit.LaserCalibration;
@@ -23,6 +24,7 @@ class LaserLineProfiler extends MachineComponent {
   public function new(?calibration:LaserCalibration) {
     super(calibration == null ? "LASER-PROFILER-256X64" : 'LASER-PROFILER-${calibration.width}X${calibration.height}',
       "Calibrated laser line profiler", "aluminium 6061", true);
+    addFacet(new ProcurementIntent(Buy(null, null, null)));
     addConnector("mount", Mount, AssemblyFrames.identity());
     addConnector("camera", Mount, AssemblyFrames.identity());
     var optical = calibration == null ? new LaserCalibration(256, 64, 0.4, 0.02, 0.25, new LaserPoint(0, 0, 1), 0,
