@@ -176,7 +176,7 @@
     },
     "machineDesignRefresh": {
       "status": "Regression baseline of the committed November 2026 machine design, not a new geometry approval. The casting freeze gate in machines/flexspline-hobber/docs/FRAME_PLAN.md stays open.",
-      "openFinding": "CastingAggregateReview reports 12 failing hobber-column locations: 5-6 mm of resin between the head recesses and the sole, rail and lifting steel, where the 2026-10-28 aggregate decision asks for 10 mm.",
+      "openFinding": "CastingAggregateReview reports 12 failing hobber-column locations: 5-6 mm of resin between the head recesses and the sole, rail and lifting steel, where the 2026-10-28 aggregate decision asks for 10 mm. It also reports 4 plinth locations: the wall between the X drive channel and the work well is 20.5 mm, where the decision asks for 25 mm, since the channel front moved 5.5 mm.",
       "previousFiles": [
         {
           "id": "hobber-bed",
