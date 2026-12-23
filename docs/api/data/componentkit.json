@@ -7,7 +7,7 @@
     {
      "name": "ComponentContract",
      "kind": "class",
-     "file": "componentkit/src/ComponentContract.hx",
+     "file": "core/componentkit/src/ComponentContract.hx",
      "doc": "One family in an HXD schema. The host owns the binding and transaction.",
      "fields": [
       {
@@ -77,7 +77,7 @@
     {
      "name": "ComponentDiagnostic",
      "kind": "class",
-     "file": "componentkit/src/ComponentDiagnostic.hx",
+     "file": "core/componentkit/src/ComponentDiagnostic.hx",
      "doc": "An empty ID denotes a document-wide finding. Offsets are source bytes.",
      "fields": [
       {
@@ -126,7 +126,7 @@
     {
      "name": "ComponentSeverity",
      "kind": "abstract",
-     "file": "componentkit/src/ComponentDiagnostic.hx",
+     "file": "core/componentkit/src/ComponentDiagnostic.hx",
      "underlying": "String",
      "fields": [
       {
@@ -148,7 +148,7 @@
     {
      "name": "ParameterHints",
      "kind": "class",
-     "file": "componentkit/src/ComponentContract.hx",
+     "file": "core/componentkit/src/ComponentContract.hx",
      "doc": "Domain metadata absent from a structural HXD field rule.",
      "fields": [
       {
@@ -186,7 +186,7 @@
     {
      "name": "ParameterSource",
      "kind": "enum",
-     "file": "componentkit/src/ComponentContract.hx",
+     "file": "core/componentkit/src/ComponentContract.hx",
      "fields": [
       {
        "name": "SchemaDefault",
@@ -208,7 +208,7 @@
     {
      "name": "ParameterSpec",
      "kind": "class",
-     "file": "componentkit/src/ComponentContract.hx",
+     "file": "core/componentkit/src/ComponentContract.hx",
      "doc": "The fallback is schema syntax, not a second evaluated default.",
      "fields": [
       {
@@ -246,7 +246,7 @@
     {
      "name": "ParameterState",
      "kind": "class",
-     "file": "componentkit/src/ComponentContract.hx",
+     "file": "core/componentkit/src/ComponentContract.hx",
      "doc": "A read from a validated binding. Presence is independent of value equality.",
      "fields": [
       {
@@ -290,7 +290,7 @@
     {
      "name": "TypeEntry",
      "kind": "class",
-     "file": "componentkit/src/TypeIndex.hx",
+     "file": "core/componentkit/src/TypeIndex.hx",
      "doc": "A root-level specification and its explicitly assigned instances.\nA fully overridden instance still counts as a user.",
      "fields": [
       {
@@ -322,7 +322,7 @@
     {
      "name": "TypeFamily",
      "kind": "class",
-     "file": "componentkit/src/TypeFamily.hx",
+     "file": "core/componentkit/src/TypeFamily.hx",
      "doc": "A flat HXD definition supplies defaults for matching instance fields.\nThe host owns reference paths, units, validation and publication.",
      "fields": [
       {
@@ -403,7 +403,7 @@
     {
      "name": "TypeIndex",
      "kind": "class",
-     "file": "componentkit/src/TypeIndex.hx",
+     "file": "core/componentkit/src/TypeIndex.hx",
      "doc": "Index flat, named specifications with literal ID assignments. Domain code\nsupplies the families and owns validation of each specification's fields.",
      "fields": [
       {

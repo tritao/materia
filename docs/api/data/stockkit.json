@@ -7,7 +7,7 @@
     {
      "name": "CutFrame",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/CutFrame.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/CutFrame.hx",
      "doc": "A rigid frame in the workpiece: its origin and its unit, right-handed axes, in workpiece coordinates (metres). A\npoint given in the frame sits at origin + x px + y py + z pz.",
      "fields": [
       {
@@ -63,7 +63,7 @@
     {
      "name": "CutMotion",
      "kind": "enum",
-     "file": "stockkit/haxe/stockkit/CutMotion.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/CutMotion.hx",
      "doc": "How the tool moves during one cut, in the workpiece frame.",
      "fields": [
       {
@@ -89,7 +89,7 @@
     {
      "name": "CutMove",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/CutMove.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/CutMove.hx",
      "doc": "One tool motion through the stock, with where it came from.",
      "fields": [
       {
@@ -157,7 +157,7 @@
     {
      "name": "CutMoves",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/CutMoves.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/CutMoves.hx",
      "doc": "Builds stock moves from a controller-independent toolpath.",
      "fields": [
       {
@@ -172,7 +172,7 @@
     {
      "name": "CutReport",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/CutReport.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/CutReport.hx",
      "doc": "What one `Stock.cut` call did, move by move.",
      "fields": [
       {
@@ -227,7 +227,7 @@
     {
      "name": "MoveOutcome",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/MoveOutcome.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/MoveOutcome.hx",
      "doc": "What one move did to the stock, in cubic metres: the material its flutes\nremoved, and the stock left after that cut which its shank and holder\noverlapped. Contact is measured after the move's own cut, so a climbing\nmove whose shank meets material its flutes remove later is not reported.",
      "fields": [
       {
@@ -271,7 +271,7 @@
     {
      "name": "OperationTotals",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/OperationTotals.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/OperationTotals.hx",
      "doc": "Removal and contact summed over the moves of one source operation.",
      "fields": [
       {
@@ -327,7 +327,7 @@
     {
      "name": "Stock",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/Stock.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/Stock.hx",
      "implements": [
       "Disposable"
      ],
@@ -573,7 +573,7 @@
     {
      "name": "StockAxis",
      "kind": "enum",
-     "file": "stockkit/haxe/stockkit/StockAxis.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/StockAxis.hx",
      "doc": "The direction a ray runs along: Z rays pass through (x, y), X rays through\n(y, z) and Y rays through (x, z).",
      "fields": [
       {
@@ -596,7 +596,7 @@
     {
      "name": "StockColoring",
      "kind": "enum",
-     "file": "stockkit/haxe/stockkit/StockColoring.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/StockColoring.hx",
      "doc": "How a stock preview colours its surfaces. Colours are 0xRRGGBBAA.",
      "fields": [
       {
@@ -616,7 +616,7 @@
     {
      "name": "StockComparison",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/StockComparison.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/StockComparison.hx",
      "doc": "Stock compared with a target part ray by ray along one grid's rays.\nLeftover is stock outside the target and gouge is target missing from the\nstock, as lengths along each ray; volumes multiply by the ray spacing\nsquared. Z rays see floors and ceilings; X and Y rays see walls, so a wall\ngouged sideways shows on them.",
      "fields": [
       {
@@ -695,7 +695,7 @@
     {
      "name": "StockComponent",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/StockComponent.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/StockComponent.hx",
      "doc": "One material component on the dexel lattice. Areas/volumes are sampled,\njust as Stock.volume is; supportArea is material crossing supportPlaneZ.",
      "fields": [
       {
@@ -756,7 +756,7 @@
     {
      "name": "StockComponents",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/StockComponents.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/StockComponents.hx",
      "doc": "Four-neighbour XY connectivity, joining only intervals with positive Z\noverlap. A thin onion skin connects a part; stacked layers and diagonal-only\ncontact do not. Streams two rows instead of materialising a sheet's rays.",
      "fields": [
       {
@@ -777,7 +777,7 @@
     {
      "name": "StockExposure",
      "kind": "typedef",
-     "file": "stockkit/haxe/stockkit/StockExposure.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/StockExposure.hx",
      "fields": [
       {
        "name": "axis",
@@ -810,7 +810,7 @@
     {
      "name": "StockExposureInterval",
      "kind": "typedef",
-     "file": "stockkit/haxe/stockkit/StockExposure.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/StockExposure.hx",
      "fields": [
       {
        "name": "from",
@@ -827,7 +827,7 @@
     {
      "name": "StockExposureLimit",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/StockExposure.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/StockExposure.hx",
      "extends": [
       "Exception"
      ],
@@ -843,7 +843,7 @@
     {
      "name": "StockGrid",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/StockGrid.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/StockGrid.hx",
      "doc": "The rays of a `StockLattice` along one axis: ray (i, j) passes through\n(u, v) = (originU + i * spacing, originV + j * spacing), where u and v are\nthe other two axes in order: (x, y) for Z rays, (y, z) for X rays and\n(x, z) for Y rays. Units are metres.",
      "fields": [
       {
@@ -907,7 +907,7 @@
     {
      "name": "StockInterval",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/StockInterval.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/StockInterval.hx",
      "doc": "Material along a ray between heights `lo` and `hi`. Each end keeps the\noutward normal of the material there and the source of the move that made\nit: an index into the stock's move history, or `Stock.ORIGINAL` for\nsurfaces no move has touched.",
      "fields": [
       {
@@ -956,7 +956,7 @@
     {
      "name": "StockLattice",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/StockLattice.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/StockLattice.hx",
      "doc": "A lattice of nodes (originX + i * spacing, originY + j * spacing, originZ +\nk * spacing) and a grid of rays through them along each of its axes:\nZ rays through (x_i, y_j), X rays through (y_j, z_k) and Y rays through\n(x_i, z_k). The Z grid is always present; `triDexel` adds X and Y, which\nevery cut then updates too. Units are metres.",
      "fields": [
       {
@@ -1050,7 +1050,7 @@
     {
      "name": "StockMassProperties",
      "kind": "typedef",
-     "file": "stockkit/haxe/stockkit/StockMassProperties.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/StockMassProperties.hx",
      "fields": [
       {
        "name": "center",
@@ -1078,7 +1078,7 @@
     {
      "name": "StockMaterialBox",
      "kind": "typedef",
-     "file": "stockkit/haxe/stockkit/StockMaterialBoxes.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/StockMaterialBoxes.hx",
      "fields": [
       {
        "name": "max",
@@ -1095,7 +1095,7 @@
     {
      "name": "StockMaterialBoxes",
      "kind": "typedef",
-     "file": "stockkit/haxe/stockkit/StockMaterialBoxes.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/StockMaterialBoxes.hx",
      "fields": [
       {
        "name": "axialMargin",
@@ -1123,7 +1123,7 @@
     {
      "name": "StockMesh",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/StockMesh.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/StockMesh.hx",
      "doc": "A display mesh of part of a stock, as byte streams ready for a renderer:\nfloat xyz positions and normals per vertex, uint32 triangle indices, RGBA8\ncolours per vertex, and the source move of each triangle for picking: a\ncolumn mesh (`Stock.mesh`) or a contoured surface (`Stock.contour`).",
      "fields": [
       {
@@ -1184,7 +1184,7 @@
     {
      "name": "StockPiece",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/StockPiece.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/StockPiece.hx",
      "doc": "A sampled connected piece from the native tri-dexel interval graph. ID is\nvalid until stock changes; volume is measured on Z rays and bounds enclose\nthe sampled intervals.",
      "fields": [
       {
@@ -1221,7 +1221,7 @@
     {
      "name": "StockPreview",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/StockPreview.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/StockPreview.hx",
      "doc": "Keeps display meshes of a stock in chunks of tiles and rebuilds only the\nchunks whose tiles changed since the last `update`: contoured surfaces for\na tri-dexel stock, else columns. A chunk also depends on the tiles just\npast its +x and +y edges, whose rays it reads. Headless: hand the meshes to\na renderer.",
      "fields": [
       {
@@ -1288,7 +1288,7 @@
     {
      "name": "StockPreviewUpdate",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/StockPreviewUpdate.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/StockPreviewUpdate.hx",
      "doc": "The chunks one refresh rebuilt: chunk `chunks[k]` now has mesh `meshes[k]`.",
      "fields": [
       {
@@ -1325,7 +1325,7 @@
     {
      "name": "StockPreviewWorker",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/StockPreviewWorker.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/StockPreviewWorker.hx",
      "implements": [
       "Disposable"
      ],
@@ -1371,7 +1371,7 @@
     {
      "name": "StockSnapshot",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/StockSnapshot.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/StockSnapshot.hx",
      "implements": [
       "Disposable"
      ],
@@ -1411,7 +1411,7 @@
     {
      "name": "StockTimeline",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/StockTimeline.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/StockTimeline.hx",
      "implements": [
       "Disposable"
      ],
@@ -1471,7 +1471,7 @@
     {
      "name": "WireSweep",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/WireSweep.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/WireSweep.hx",
      "doc": "A wire piece at the start and end of a move, thickened by its kerf radius.\nUse several CutMoves for a bowed wire or a radius varying along it.\nNonplanar sweeps have at most `tolerance` metres of surface error.",
      "fields": [
       {
@@ -1525,7 +1525,7 @@
     {
      "name": "CadStock",
      "kind": "class",
-     "file": "stockkit/cad/haxe/stockkit/cad/CadStock.hx",
+     "file": "manufacturing/stockkit/cad/haxe/stockkit/cad/CadStock.hx",
      "doc": "Stock from CadKit geometry; the runtime stock model itself does not depend on CadKit.",
      "fields": [
       {
@@ -1545,7 +1545,7 @@
     {
      "name": "GashPass",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/hobbing/GashPass.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/hobbing/GashPass.hx",
      "doc": "An exact master-phase crossing and its engagement window (seconds).\nA window may straddle many controller ticks. center may lie outside the\nrequested run when an already engaged edge crosses a run boundary.",
      "fields": [
       {
@@ -1602,7 +1602,7 @@
     {
      "name": "HobbingAxes",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/hobbing/HobbingAxes.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/hobbing/HobbingAxes.hx",
      "doc": "mm/radians. X is the work/hob centre distance, Y shift along the hob axis,\nZ the hob head height. A is signed tilt from -Y towards +Z. B and C are\nright-hand, unwrapped spindle and table angles.",
      "fields": [
       {
@@ -1680,7 +1680,7 @@
     {
      "name": "HobbingKeyframe",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/hobbing/HobbingKeyframe.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/hobbing/HobbingKeyframe.hx",
      "doc": "Controller sample. Rotary positions are unwrapped radians.",
      "fields": [
       {
@@ -1705,7 +1705,7 @@
     {
      "name": "HobbingMotion",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/hobbing/HobbingMotion.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/hobbing/HobbingMotion.hx",
      "doc": "Linear interpolation of measured/controller axis samples, without coupling C\nrigidly to B. Gash events can therefore use measured master phase while C keeps\nits independent actual following error.",
      "fields": [
       {
@@ -1739,7 +1739,7 @@
     {
      "name": "HobbingPoseOffset",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/hobbing/HobbingPoseOffset.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/hobbing/HobbingPoseOffset.hx",
      "doc": "Rigid translations in mm and work-table tilts in radians. Work offsets rotate with C; tool offsets\nrotate with B. Separate frames prevent radial hob error becoming an X-only wobble.",
      "fields": [
       {
@@ -1802,7 +1802,7 @@
     {
      "name": "HobbingReport",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/hobbing/HobbingReport.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/hobbing/HobbingReport.hx",
      "doc": "Numerical convergence is observed on the sampled circles, not a machine accuracy grade.",
      "fields": [
       {
@@ -1839,7 +1839,7 @@
     {
      "name": "HobbingStream",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/hobbing/HobbingStream.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/hobbing/HobbingStream.hx",
      "doc": "Bounded measured-motion window. Finishes each complete gash window exactly once,\nretaining the bracketing controller samples until all overlapping windows are cut.",
      "fields": [
       {
@@ -1905,7 +1905,7 @@
     {
      "name": "HobbingSweep",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/hobbing/HobbingSweep.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/hobbing/HobbingSweep.hx",
      "implements": [
       "Disposable"
      ],
@@ -1963,7 +1963,7 @@
     {
      "name": "IdealHobbingJob",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/hobbing/IdealHobbingJob.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/hobbing/IdealHobbingJob.hx",
      "doc": "External spur-gear driver, no machine/runtime coupling or error sources.\nReference rack module/pressure angle must match; positive feed advances +Z.",
      "fields": [
       {
@@ -2051,7 +2051,7 @@
     {
      "name": "FaceEndpointStock",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/hobbing/errors/FaceEndpointStock.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/hobbing/errors/FaceEndpointStock.hx",
      "implements": [
       "GearRings"
      ],
@@ -2088,7 +2088,7 @@
     {
      "name": "HobbingErrorJob",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/hobbing/errors/HobbingErrorJob.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/hobbing/errors/HobbingErrorJob.hx",
      "doc": "Repeats physical rake subtraction and HB4 inspection from a fresh blank for\nevery budget run. at() may be ideal motion or recorded HB7 actual observations;\nmeasured sync must not be injected a second time. No target-boundary shortcuts.",
      "fields": [
       {
@@ -2123,7 +2123,7 @@
     {
      "name": "HobbingErrorSource",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/hobbing/errors/HobbingErrorSource.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/hobbing/errors/HobbingErrorSource.hx",
      "doc": "Identified error with provenance. Perturbs tool/work motion before cutting,\nnever metrology values after the fact. Dimensions mm/rad/s; phases explicit.",
      "fields": [
       {
@@ -2235,7 +2235,7 @@
     {
      "name": "InspectionRingStock",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/hobbing/errors/InspectionRingStock.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/hobbing/errors/InspectionRingStock.hx",
      "implements": [
       "GearRings",
       "Disposable"
@@ -2301,7 +2301,7 @@
     {
      "name": "InspectionSlice",
      "kind": "typedef",
-     "file": "stockkit/haxe/stockkit/hobbing/errors/InspectionRingStock.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/hobbing/errors/InspectionRingStock.hx",
      "fields": [
       {
        "name": "first",
@@ -2328,7 +2328,7 @@
     {
      "name": "RingCompliance",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/hobbing/errors/RingCompliance.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/hobbing/errors/RingCompliance.hx",
      "doc": "Quasistatic in-plane n=2 thin-ring model. mm, N, Young's modulus N/mm².\nw=d*cos(2 theta), U=9*pi*E*I*d²/(2R³), I=width*wall³/12.\nMandrel support is a separately stated generalized stiffness in parallel.\nHigher modes, local tooth bending, contact lift-off and dynamics are omitted.",
      "fields": [
       {
@@ -2404,7 +2404,7 @@
     {
      "name": "HobbingForceHistory",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/hobbing/forces/HobbingForceHistory.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/hobbing/forces/HobbingForceHistory.hx",
      "doc": "Opt-in per-gash history, separate from the bounded online force observer.\nReconstructs the same overlapping rectangular window-mean radial loads.\nThis is not instantaneous tooth force. Times seconds, forces N.",
      "fields": [
       {
@@ -2444,7 +2444,7 @@
     {
      "name": "HobbingForceSample",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/hobbing/forces/HobbingForceSample.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/hobbing/forces/HobbingForceSample.hx",
      "doc": "One gash's window-AVERAGE loads, not an instantaneous tooth peak.\nmm³/mm²/mm inputs; N, Nm, W, J outputs. Table torque is a magnitude bound\n(resultant force at work radius), not a signed force-vector prediction.",
      "fields": [
       {
@@ -2523,7 +2523,7 @@
     {
      "name": "HobbingForces",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/hobbing/forces/HobbingForces.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/hobbing/forces/HobbingForces.hx",
      "implements": [
       "Disposable"
      ],
@@ -2635,7 +2635,7 @@
     {
      "name": "KienzleMaterial",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/hobbing/forces/KienzleMaterial.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/hobbing/forces/KienzleMaterial.hx",
      "doc": "Empirical coefficients, NOT a hardness/material database. kc11 is N/mm² at\nh=1 mm, mc dimensionless. No rake, speed, wear or ploughing correction.",
      "fields": [
       {
@@ -2689,7 +2689,7 @@
     {
      "name": "RingComparison",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/ring/RingComparison.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/ring/RingComparison.hx",
      "doc": "Per-circle angular errors (radians), axial-major, radial index fastest.\nArc lengths and cell-volume estimates use mm and cubic mm. This is geometric\nleftover/gouge, not an ISO gear grade; HB4 supplies metrology evaluation.",
      "fields": [
       {
@@ -2740,7 +2740,7 @@
     {
      "name": "RingCut",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/ring/RingCut.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/ring/RingCut.hx",
      "doc": "Remove one counterclockwise angular span on a radial circle and consecutive Z cells.\nstart wraps; sweep is in [0,2*pi]. Gash/pass identifiers must be non-negative.",
      "fields": [
       {
@@ -2795,7 +2795,7 @@
     {
      "name": "RingGearTarget",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/ring/RingGearTarget.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/ring/RingGearTarget.hx",
      "doc": "Samples an ideal, undeformed spur gear on an existing ring lattice.\nOnly angular crossings are solved; there is no angular tessellation error.",
      "fields": [
       {
@@ -2809,7 +2809,7 @@
     {
      "name": "RingGrid",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/ring/RingGrid.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/ring/RingGrid.hx",
      "doc": "Cell-centred circumferential grid. Millimetres; angles about +Z from +X.\nBounds are exact; cell sizes divide the bounds and never exceed requested spacing.",
      "fields": [
       {
@@ -2886,7 +2886,7 @@
     {
      "name": "RingInterval",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/ring/RingInterval.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/ring/RingInterval.hx",
      "doc": "Sorted material arc [lo,hi] in [0,2*pi]. Artificial seam boundaries are not surfaces.\nEach real exposed endpoint retains its gash and pass; -1 means original stock.",
      "fields": [
       {
@@ -2935,7 +2935,7 @@
     {
      "name": "RingPreviewWorker",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/ring/RingPreviewWorker.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/ring/RingPreviewWorker.hx",
      "implements": [
       "Disposable"
      ],
@@ -2972,7 +2972,7 @@
     {
      "name": "RingSnapshot",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/ring/RingSnapshot.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/ring/RingSnapshot.hx",
      "implements": [
       "Disposable"
      ],
@@ -2999,7 +2999,7 @@
     {
      "name": "RingStock",
      "kind": "class",
-     "file": "stockkit/haxe/stockkit/ring/RingStock.hx",
+     "file": "manufacturing/stockkit/haxe/stockkit/ring/RingStock.hx",
      "implements": [
       "GearRings",
       "Disposable"

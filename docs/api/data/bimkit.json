@@ -7,7 +7,7 @@
     {
      "name": "BimCodec",
      "kind": "class",
-     "file": "bimkit/haxe/src/bimkit/BimCodec.hx",
+     "file": "aec/bimkit/haxe/src/bimkit/BimCodec.hx",
      "doc": "BIM documents share CadKit's current document schema.",
      "fields": [
       {
@@ -39,7 +39,7 @@
     {
      "name": "BimDocument",
      "kind": "class",
-     "file": "bimkit/haxe/src/bimkit/BimDocument.hx",
+     "file": "aec/bimkit/haxe/src/bimkit/BimDocument.hx",
      "implements": [
       "Observable",
       "Disposable"
@@ -362,7 +362,7 @@
     {
      "name": "BimDoorDefinition",
      "kind": "class",
-     "file": "bimkit/haxe/src/bimkit/BimDoorDefinition.hx",
+     "file": "aec/bimkit/haxe/src/bimkit/BimDoorDefinition.hx",
      "doc": "Factory for an authored reusable door type with a panel body and hosted opening tool.",
      "fields": [
       {
@@ -376,7 +376,7 @@
     {
      "name": "BimError",
      "kind": "class",
-     "file": "bimkit/haxe/src/bimkit/BimError.hx",
+     "file": "aec/bimkit/haxe/src/bimkit/BimError.hx",
      "extends": [
       "Exception"
      ],
@@ -391,7 +391,7 @@
     {
      "name": "BimHxdDocument",
      "kind": "class",
-     "file": "bimkit/haxe/src/bimkit/BimHxdDocument.hx",
+     "file": "aec/bimkit/haxe/src/bimkit/BimHxdDocument.hx",
      "implements": [
       "Disposable"
      ],
@@ -540,7 +540,7 @@
     {
      "name": "BimSchema",
      "kind": "class",
-     "file": "bimkit/haxe/src/bimkit/BimSchema.hx",
+     "file": "aec/bimkit/haxe/src/bimkit/BimSchema.hx",
      "doc": "Stable names for the BIM domain vocabulary stored in generic CadKit data.",
      "fields": [
       {
@@ -692,7 +692,7 @@
     {
      "name": "BimWindowDefinition",
      "kind": "class",
-     "file": "bimkit/haxe/src/bimkit/BimWindowDefinition.hx",
+     "file": "aec/bimkit/haxe/src/bimkit/BimWindowDefinition.hx",
      "doc": "Factory for an authored reusable window type built from a CadKit feature subgraph.",
      "fields": [
       {
@@ -706,7 +706,7 @@
     {
      "name": "HostRelationship",
      "kind": "class",
-     "file": "bimkit/haxe/src/bimkit/HostRelationship.hx",
+     "file": "aec/bimkit/haxe/src/bimkit/HostRelationship.hx",
      "doc": "Authoritative authored coordinates for one opening on one wall baseline.",
      "fields": [
       {
@@ -767,7 +767,7 @@
     {
      "name": "IfcCeiling",
      "kind": "class",
-     "file": "bimkit/haxe/src/bimkit/IfcCeiling.hx",
+     "file": "aec/bimkit/haxe/src/bimkit/IfcCeiling.hx",
      "doc": "A decomposed IfcCovering positioned relative to its building storey.",
      "fields": [
       {
@@ -811,7 +811,7 @@
     {
      "name": "IfcExporter",
      "kind": "class",
-     "file": "bimkit/haxe/src/bimkit/IfcExporter.hx",
+     "file": "aec/bimkit/haxe/src/bimkit/IfcExporter.hx",
      "doc": "IFC4 STEP export for the BIM object, type, spatial, containment, and hosting subset.",
      "fields": [
       {
@@ -838,7 +838,7 @@
     {
      "name": "IfcPartGeometry",
      "kind": "enum",
-     "file": "bimkit/haxe/src/bimkit/IfcWallPart.hx",
+     "file": "aec/bimkit/haxe/src/bimkit/IfcWallPart.hx",
      "fields": [
       {
        "name": "Box",
@@ -860,7 +860,7 @@
     {
      "name": "IfcSolidMesh",
      "kind": "class",
-     "file": "bimkit/haxe/src/bimkit/IfcSolidMesh.hx",
+     "file": "aec/bimkit/haxe/src/bimkit/IfcSolidMesh.hx",
      "doc": "Join CadKit's face-local tessellation vertices into a closed IFC shell.",
      "fields": [
       {
@@ -874,7 +874,7 @@
     {
      "name": "IfcWallPart",
      "kind": "class",
-     "file": "bimkit/haxe/src/bimkit/IfcWallPart.hx",
+     "file": "aec/bimkit/haxe/src/bimkit/IfcWallPart.hx",
      "doc": "Optional IFC decomposition of a source wall. Placement is relative to that wall.",
      "fields": [
       {
@@ -997,7 +997,7 @@
     {
      "name": "IfcWallPartKind",
      "kind": "enum",
-     "file": "bimkit/haxe/src/bimkit/IfcWallPart.hx",
+     "file": "aec/bimkit/haxe/src/bimkit/IfcWallPart.hx",
      "fields": [
       {
        "name": "Rivet",
@@ -1044,7 +1044,7 @@
     {
      "name": "WallLayers",
      "kind": "class",
-     "file": "bimkit/haxe/src/bimkit/WallLayers.hx",
+     "file": "aec/bimkit/haxe/src/bimkit/WallLayers.hx",
      "doc": "Partition the finished host after extensions and opening cuts. Only the\nmasks and intersections belong to this projection. The host is shared.",
      "fields": [
       {
@@ -1064,7 +1064,7 @@
     {
      "name": "WallRole",
      "kind": "class",
-     "file": "bimkit/haxe/src/bimkit/WallRole.hx",
+     "file": "aec/bimkit/haxe/src/bimkit/WallRole.hx",
      "doc": "BIM metadata for a straight vertical wall; geometry stays in CadKit.",
      "fields": [
       {
@@ -1132,7 +1132,7 @@
     {
      "name": "Assembly",
      "kind": "class",
-     "file": "bimkit/core/src/Assembly.hx",
+     "file": "aec/bimkit/core/src/Assembly.hx",
      "fields": [
       {
        "name": "id",
@@ -1212,7 +1212,7 @@
     {
      "name": "Beam",
      "kind": "class",
-     "file": "bimkit/core/src/Beam.hx",
+     "file": "aec/bimkit/core/src/Beam.hx",
      "doc": "Geometry derived from the current storey and column faces. Half-millimetre ends are preserved.",
      "fields": [
       {
@@ -1277,7 +1277,7 @@
     {
      "name": "BeamSpec",
      "kind": "class",
-     "file": "bimkit/core/src/Beam.hx",
+     "file": "aec/bimkit/core/src/Beam.hx",
      "doc": "A horizontal rectangular beam. Width runs across the span and depth down from the clear ceiling.",
      "fields": [
       {
@@ -1333,7 +1333,7 @@
     {
      "name": "BearingSpan",
      "kind": "class",
-     "file": "bimkit/core/src/PolygonRoom.hx",
+     "file": "aec/bimkit/core/src/PolygonRoom.hx",
      "fields": [
       {
        "name": "owner",
@@ -1386,7 +1386,7 @@
     {
      "name": "Boundary",
      "kind": "class",
-     "file": "bimkit/core/src/Boundary.hx",
+     "file": "aec/bimkit/core/src/Boundary.hx",
      "doc": "One span oriented west to east or south to north. A null neighbor denotes exposure.",
      "fields": [
       {
@@ -1453,7 +1453,7 @@
     {
      "name": "Building",
      "kind": "class",
-     "file": "bimkit/core/src/Building.hx",
+     "file": "aec/bimkit/core/src/Building.hx",
      "doc": "Shared building snapshot. Lengths are millimetres. Treat the collections as read-only.",
      "fields": [
       {
@@ -1579,7 +1579,7 @@
     {
      "name": "CabinetRun",
      "kind": "class",
-     "file": "bimkit/core/src/CabinetRun.hx",
+     "file": "aec/bimkit/core/src/CabinetRun.hx",
      "doc": "A straight row of standard base cabinets authored against a wall baseline.",
      "fields": [
       {
@@ -1623,7 +1623,7 @@
     {
      "name": "Ceiling",
      "kind": "class",
-     "file": "bimkit/core/src/Ceiling.hx",
+     "file": "aec/bimkit/core/src/Ceiling.hx",
      "doc": "A ceiling frame's underside is measured above its storey datum, in mm.",
      "fields": [
       {
@@ -1672,7 +1672,7 @@
     {
      "name": "Column",
      "kind": "class",
-     "file": "bimkit/core/src/Column.hx",
+     "file": "aec/bimkit/core/src/Column.hx",
      "doc": "A single rectangular member from the base datum to the clear ceiling of the last storey.",
      "fields": [
       {
@@ -1771,7 +1771,7 @@
     {
      "name": "ConcreteBox",
      "kind": "class",
-     "file": "bimkit/core/src/PadFooting.hx",
+     "file": "aec/bimkit/core/src/PadFooting.hx",
      "doc": "A concrete prism. For clipped pads the bounds enclose a convex CCW path.",
      "fields": [
       {
@@ -1842,7 +1842,7 @@
     {
      "name": "Corner",
      "kind": "class",
-     "file": "bimkit/core/src/PolygonRoom.hx",
+     "file": "aec/bimkit/core/src/PolygonRoom.hx",
      "doc": "Local XY in millimetres. A corner owns its outgoing wall.",
      "fields": [
       {
@@ -1892,7 +1892,7 @@
     {
      "name": "DoorTrim",
      "kind": "class",
-     "file": "bimkit/core/src/DoorTrim.hx",
+     "file": "aec/bimkit/core/src/DoorTrim.hx",
      "fields": [
       {
        "name": "interior",
@@ -2009,7 +2009,7 @@
     {
      "name": "Dormer",
      "kind": "class",
-     "file": "bimkit/core/src/Dormer.hx",
+     "file": "aec/bimkit/core/src/Dormer.hx",
      "doc": "Width runs across the slope. Height is measured at the downhill face\nfrom the host finish to the underside of the dormer eaves.",
      "fields": [
       {
@@ -2128,7 +2128,7 @@
     {
      "name": "DormerJunction",
      "kind": "class",
-     "file": "bimkit/core/src/DormerJunction.hx",
+     "file": "aec/bimkit/core/src/DormerJunction.hx",
      "doc": "u measures across the dormer, v uphill from its front wall.",
      "fields": [
       {
@@ -2156,7 +2156,7 @@
     {
      "name": "DownpipeEnd",
      "kind": "class",
-     "file": "bimkit/core/src/RoofDrainage.hx",
+     "file": "aec/bimkit/core/src/RoofDrainage.hx",
      "fields": [
       {
        "name": "foot",
@@ -2191,7 +2191,7 @@
     {
      "name": "DrainageIssue",
      "kind": "class",
-     "file": "bimkit/core/src/DrainageReview.hx",
+     "file": "aec/bimkit/core/src/DrainageReview.hx",
      "fields": [
       {
        "name": "kind",
@@ -2245,7 +2245,7 @@
     {
      "name": "DrainageReview",
      "kind": "class",
-     "file": "bimkit/core/src/DrainageReview.hx",
+     "file": "aec/bimkit/core/src/DrainageReview.hx",
      "doc": "Advisory checks against the resolved model. The runoff graph stays unchanged.",
      "fields": [
       {
@@ -2265,7 +2265,7 @@
     {
      "name": "EaveSpec",
      "kind": "class",
-     "file": "bimkit/core/src/RoofEnd.hx",
+     "file": "aec/bimkit/core/src/RoofEnd.hx",
      "fields": [
       {
        "name": "id",
@@ -2301,7 +2301,7 @@
     {
      "name": "ElementCategory",
      "kind": "abstract",
-     "file": "bimkit/core/src/QuantityQuery.hx",
+     "file": "aec/bimkit/core/src/QuantityQuery.hx",
      "underlying": "String",
      "fields": [
       {
@@ -2365,7 +2365,7 @@
     {
      "name": "ExteriorDeck",
      "kind": "class",
-     "file": "bimkit/core/src/ExteriorDeck.hx",
+     "file": "aec/bimkit/core/src/ExteriorDeck.hx",
      "doc": "A wall-hosted outdoor floor. Coordinates are in building space, in mm.",
      "fields": [
       {
@@ -2470,7 +2470,7 @@
     {
      "name": "Face",
      "kind": "enum",
-     "file": "bimkit/core/src/Boundary.hx",
+     "file": "aec/bimkit/core/src/Boundary.hx",
      "fields": [
       {
        "name": "South",
@@ -2497,7 +2497,7 @@
     {
      "name": "FootprintPart",
      "kind": "class",
-     "file": "bimkit/core/src/FootprintPart.hx",
+     "file": "aec/bimkit/core/src/FootprintPart.hx",
      "implements": [
       "Equatable"
      ],
@@ -2575,7 +2575,7 @@
     {
      "name": "FrameFixing",
      "kind": "class",
-     "file": "bimkit/core/src/Storey.hx",
+     "file": "aec/bimkit/core/src/Storey.hx",
      "fields": [
       {
        "name": "id",
@@ -2617,7 +2617,7 @@
     {
      "name": "GableSpec",
      "kind": "class",
-     "file": "bimkit/core/src/RoofEnd.hx",
+     "file": "aec/bimkit/core/src/RoofEnd.hx",
      "fields": [
       {
        "name": "id",
@@ -2647,7 +2647,7 @@
     {
      "name": "GutterRun",
      "kind": "class",
-     "file": "bimkit/core/src/RoofDrainage.hx",
+     "file": "aec/bimkit/core/src/RoofDrainage.hx",
      "fields": [
       {
        "name": "horizontal",
@@ -2701,7 +2701,7 @@
     {
      "name": "HostPlane",
      "kind": "typedef",
-     "file": "bimkit/core/src/RoofOpening.hx",
+     "file": "aec/bimkit/core/src/RoofOpening.hx",
      "fields": [
       {
        "name": "dx",
@@ -2723,7 +2723,7 @@
     {
      "name": "JunctionKind",
      "kind": "enum",
-     "file": "bimkit/core/src/WallNetwork.hx",
+     "file": "aec/bimkit/core/src/WallNetwork.hx",
      "fields": [
       {
        "name": "FreeEnd",
@@ -2755,7 +2755,7 @@
     {
      "name": "Layer",
      "kind": "class",
-     "file": "bimkit/core/src/Layer.hx",
+     "file": "aec/bimkit/core/src/Layer.hx",
      "fields": [
       {
        "name": "id",
@@ -2803,14 +2803,14 @@
     {
      "name": "Material",
      "kind": "typedef",
-     "file": "bimkit/core/src/Material.hx",
+     "file": "aec/bimkit/core/src/Material.hx",
      "alias": "MaterialDef",
      "doc": "Compatibility name for the shared portable material definition."
     },
     {
      "name": "MemberEndChamfer",
      "kind": "class",
-     "file": "bimkit/core/src/WallMachining.hx",
+     "file": "aec/bimkit/core/src/WallMachining.hx",
      "fields": [
       {
        "name": "id",
@@ -2846,7 +2846,7 @@
     {
      "name": "Opening",
      "kind": "class",
-     "file": "bimkit/core/src/Opening.hx",
+     "file": "aec/bimkit/core/src/Opening.hx",
      "fields": [
       {
        "name": "id",
@@ -3248,7 +3248,7 @@
     {
      "name": "OpeningMaterials",
      "kind": "class",
-     "file": "bimkit/core/src/OpeningMaterials.hx",
+     "file": "aec/bimkit/core/src/OpeningMaterials.hx",
      "doc": "Optional materials for the independently rendered parts of an opening.",
      "fields": [
       {
@@ -3292,7 +3292,7 @@
     {
      "name": "Orthographic",
      "kind": "class",
-     "file": "bimkit/core/src/Orthographic.hx",
+     "file": "aec/bimkit/core/src/Orthographic.hx",
      "doc": "Projected faces in paint order. A null outline denotes a rectangle.",
      "fields": [
       {
@@ -3355,7 +3355,7 @@
     {
      "name": "PadFooting",
      "kind": "class",
-     "file": "bimkit/core/src/PadFooting.hx",
+     "file": "aec/bimkit/core/src/PadFooting.hx",
      "fields": [
       {
        "name": "id",
@@ -3409,7 +3409,7 @@
     {
      "name": "PadSpec",
      "kind": "class",
-     "file": "bimkit/core/src/PadFooting.hx",
+     "file": "aec/bimkit/core/src/PadFooting.hx",
      "fields": [
       {
        "name": "width",
@@ -3451,7 +3451,7 @@
     {
      "name": "PanelLayer",
      "kind": "class",
-     "file": "bimkit/core/src/PanelLayer.hx",
+     "file": "aec/bimkit/core/src/PanelLayer.hx",
      "doc": "A vertical course over a plan area. Offset from the underside in mm, volume in mm³.",
      "fields": [
       {
@@ -3489,7 +3489,7 @@
     {
      "name": "Parapet",
      "kind": "class",
-     "file": "bimkit/core/src/Parapet.hx",
+     "file": "aec/bimkit/core/src/Parapet.hx",
      "doc": "Full straight runs of an orthogonal flat roof, including courtyard edges.",
      "fields": [
       {
@@ -3532,7 +3532,7 @@
     {
      "name": "ParapetEdge",
      "kind": "class",
-     "file": "bimkit/core/src/Parapet.hx",
+     "file": "aec/bimkit/core/src/Parapet.hx",
      "fields": [
       {
        "name": "name",
@@ -3562,7 +3562,7 @@
     {
      "name": "Perimeter",
      "kind": "class",
-     "file": "bimkit/core/src/Perimeter.hx",
+     "file": "aec/bimkit/core/src/Perimeter.hx",
      "doc": "A closed loop of exposed room boundaries, with occupied space to the left.\nPoints omit collinear seams. Spans retain every original owner and face.",
      "fields": [
       {
@@ -3599,7 +3599,7 @@
     {
      "name": "PlanPoint",
      "kind": "typedef",
-     "file": "bimkit/core/src/Perimeter.hx",
+     "file": "aec/bimkit/core/src/Perimeter.hx",
      "fields": [
       {
        "name": "x",
@@ -3616,7 +3616,7 @@
     {
      "name": "PolygonMat",
      "kind": "class",
-     "file": "bimkit/core/src/PolygonMat.hx",
+     "file": "aec/bimkit/core/src/PolygonMat.hx",
      "doc": "Only exposed centrelines bound the raft. Orient each with occupied\nspace on the left so the same offset works around courtyards.",
      "fields": [
       {
@@ -3665,7 +3665,7 @@
     {
      "name": "PolygonNetwork",
      "kind": "class",
-     "file": "bimkit/core/src/PolygonNetwork.hx",
+     "file": "aec/bimkit/core/src/PolygonNetwork.hx",
      "doc": "Split centrelines only for incidence. Each span has two directed rays,\none physical owner and at most one room on either side.",
      "fields": [
       {
@@ -3679,7 +3679,7 @@
     {
      "name": "PolygonPart",
      "kind": "class",
-     "file": "bimkit/core/src/PolygonRoom.hx",
+     "file": "aec/bimkit/core/src/PolygonRoom.hx",
      "fields": [
       {
        "name": "id",
@@ -3807,7 +3807,7 @@
     {
      "name": "PolygonRoom",
      "kind": "class",
-     "file": "bimkit/core/src/PolygonRoom.hx",
+     "file": "aec/bimkit/core/src/PolygonRoom.hx",
      "doc": "Simple closed centreline, symmetric constant-thickness wall offsets.",
      "fields": [
       {
@@ -3899,7 +3899,7 @@
     {
      "name": "ProfilePoint",
      "kind": "typedef",
-     "file": "bimkit/core/src/Roof.hx",
+     "file": "aec/bimkit/core/src/Roof.hx",
      "fields": [
       {
        "name": "u",
@@ -3916,7 +3916,7 @@
     {
      "name": "Projection",
      "kind": "enum",
-     "file": "bimkit/core/src/Orthographic.hx",
+     "file": "aec/bimkit/core/src/Orthographic.hx",
      "fields": [
       {
        "name": "Cut",
@@ -3933,7 +3933,7 @@
     {
      "name": "QuantityOption",
      "kind": "class",
-     "file": "bimkit/core/src/QuantitySchedule.hx",
+     "file": "aec/bimkit/core/src/QuantitySchedule.hx",
      "fields": [
       {
        "name": "id",
@@ -3957,7 +3957,7 @@
     {
      "name": "QuantityQuery",
      "kind": "class",
-     "file": "bimkit/core/src/QuantityQuery.hx",
+     "file": "aec/bimkit/core/src/QuantityQuery.hx",
      "doc": "Empty IDs and a null category leave the corresponding dimension unrestricted.\nMaterial keys include the source so project and catalog IDs can overlap.",
      "fields": [
       {
@@ -3995,7 +3995,7 @@
     {
      "name": "QuantityRow",
      "kind": "class",
-     "file": "bimkit/core/src/QuantitySchedule.hx",
+     "file": "aec/bimkit/core/src/QuantitySchedule.hx",
      "doc": "All areas count each layer. Roof-only areas exclude walls and floors.",
      "fields": [
       {
@@ -4075,7 +4075,7 @@
     {
      "name": "QuantitySchedule",
      "kind": "class",
-     "file": "bimkit/core/src/QuantitySchedule.hx",
+     "file": "aec/bimkit/core/src/QuantitySchedule.hx",
      "doc": "Net layer area is volume divided by thickness. The geometric roof surface\nis measured separately and never used to inflate vertical layer volumes.",
      "fields": [
       {
@@ -4117,7 +4117,7 @@
     {
      "name": "QuantitySummary",
      "kind": "class",
-     "file": "bimkit/core/src/QuantitySchedule.hx",
+     "file": "aec/bimkit/core/src/QuantitySchedule.hx",
      "fields": [
       {
        "name": "rows",
@@ -4136,7 +4136,7 @@
     {
      "name": "RaftFoundation",
      "kind": "class",
-     "file": "bimkit/core/src/RaftFoundation.hx",
+     "file": "aec/bimkit/core/src/RaftFoundation.hx",
      "doc": "A continuous mat below the floor, with a downstand around exposed edges.\nBoth courses use disjoint plan rectangles, including around courtyards.",
      "fields": [
       {
@@ -4220,7 +4220,7 @@
     {
      "name": "RaftSpec",
      "kind": "class",
-     "file": "bimkit/core/src/RaftFoundation.hx",
+     "file": "aec/bimkit/core/src/RaftFoundation.hx",
      "fields": [
       {
        "name": "level",
@@ -4268,7 +4268,7 @@
     {
      "name": "RailingSpec",
      "kind": "class",
-     "file": "bimkit/core/src/Stair.hx",
+     "file": "aec/bimkit/core/src/Stair.hx",
      "fields": [
       {
        "name": "railSides",
@@ -4339,7 +4339,7 @@
     {
      "name": "Roof",
      "kind": "class",
-     "file": "bimkit/core/src/Roof.hx",
+     "file": "aec/bimkit/core/src/Roof.hx",
      "doc": "A panel with vertical thickness above a shared planar subdivision.",
      "fields": [
       {
@@ -4525,7 +4525,7 @@
     {
      "name": "RoofDrainage",
      "kind": "class",
-     "file": "bimkit/core/src/RoofDrainage.hx",
+     "file": "aec/bimkit/core/src/RoofDrainage.hx",
      "doc": "Level channels and hollow square drops. Work in a local section with U\npositive outwards and Z zero at the channel rim.",
      "fields": [
       {
@@ -4598,7 +4598,7 @@
     {
      "name": "RoofEdge",
      "kind": "class",
-     "file": "bimkit/core/src/RoofSurface.hx",
+     "file": "aec/bimkit/core/src/RoofSurface.hx",
      "fields": [
       {
        "name": "a",
@@ -4628,7 +4628,7 @@
     {
      "name": "RoofEdgeKind",
      "kind": "enum",
-     "file": "bimkit/core/src/RoofSurface.hx",
+     "file": "aec/bimkit/core/src/RoofSurface.hx",
      "fields": [
       {
        "name": "Perimeter",
@@ -4660,7 +4660,7 @@
     {
      "name": "RoofEnd",
      "kind": "class",
-     "file": "bimkit/core/src/RoofEnd.hx",
+     "file": "aec/bimkit/core/src/RoofEnd.hx",
      "doc": "A full straight eave between two convex corners. A room on that eave\nanchors its treatment independently of coordinates and face ordering.",
      "fields": [
       {
@@ -4738,13 +4738,13 @@
     {
      "name": "RoofLayer",
      "kind": "typedef",
-     "file": "bimkit/core/src/Roof.hx",
+     "file": "aec/bimkit/core/src/Roof.hx",
      "alias": "PanelLayer"
     },
     {
      "name": "RoofOpening",
      "kind": "class",
-     "file": "bimkit/core/src/RoofOpening.hx",
+     "file": "aec/bimkit/core/src/RoofOpening.hx",
      "doc": "Convex plan cut shared by CAD, drawing sections and quantities.",
      "fields": [
       {
@@ -4867,7 +4867,7 @@
     {
      "name": "RoofPanels",
      "kind": "class",
-     "file": "bimkit/core/src/RoofPanels.hx",
+     "file": "aec/bimkit/core/src/RoofPanels.hx",
      "doc": "Convex, counterclockwise patches of a piecewise planar height field.",
      "fields": [
       {
@@ -4922,7 +4922,7 @@
     {
      "name": "RoofPenetration",
      "kind": "class",
-     "file": "bimkit/core/src/RoofPenetration.hx",
+     "file": "aec/bimkit/core/src/RoofPenetration.hx",
      "doc": "Short roof terminal. Height is measured above the highest finished\nroof contact. The sleeve continues below the lowest deck contact.",
      "fields": [
       {
@@ -5022,7 +5022,7 @@
     {
      "name": "RoofPrism",
      "kind": "class",
-     "file": "bimkit/core/src/RoofTrim.hx",
+     "file": "aec/bimkit/core/src/RoofTrim.hx",
      "doc": "Cross-section in YZ when vertical, XZ otherwise. Swept along the other axis.",
      "fields": [
       {
@@ -5065,7 +5065,7 @@
     {
      "name": "RoofSleeve",
      "kind": "class",
-     "file": "bimkit/core/src/RoofPenetration.hx",
+     "file": "aec/bimkit/core/src/RoofPenetration.hx",
      "doc": "A straight vertical sleeve between two parallel planes. Width and depth\nare outside dimensions. A zero bore denotes a solid plate.",
      "fields": [
       {
@@ -5165,7 +5165,7 @@
     {
      "name": "RoofSpec",
      "kind": "class",
-     "file": "bimkit/core/src/Roof.hx",
+     "file": "aec/bimkit/core/src/Roof.hx",
      "doc": "Pitch is rise per 100 horizontal units. Thickness is measured vertically.",
      "fields": [
       {
@@ -5321,7 +5321,7 @@
     {
      "name": "RoofSurface",
      "kind": "class",
-     "file": "bimkit/core/src/RoofSurface.hx",
+     "file": "aec/bimkit/core/src/RoofSurface.hx",
      "doc": "Panel underside in absolute millimetres. Counterclockwise faces reference\nshared vertices. Each edge occurs once, including at a pyramid apex.",
      "fields": [
       {
@@ -5365,7 +5365,7 @@
     {
      "name": "RoofTrim",
      "kind": "class",
-     "file": "bimkit/core/src/RoofTrim.hx",
+     "file": "aec/bimkit/core/src/RoofTrim.hx",
      "doc": "Bottom polygons in world millimetres. Each is swept vertically by height.",
      "fields": [
       {
@@ -5449,7 +5449,7 @@
     {
      "name": "RoofVertex",
      "kind": "typedef",
-     "file": "bimkit/core/src/RoofSurface.hx",
+     "file": "aec/bimkit/core/src/RoofSurface.hx",
      "fields": [
       {
        "name": "x",
@@ -5471,7 +5471,7 @@
     {
      "name": "RoofWedge",
      "kind": "class",
-     "file": "bimkit/core/src/RoofTrim.hx",
+     "file": "aec/bimkit/core/src/RoofTrim.hx",
      "doc": "A convex footprint bounded vertically by two non-parallel planes.",
      "fields": [
       {
@@ -5502,7 +5502,7 @@
     {
      "name": "Section",
      "kind": "class",
-     "file": "bimkit/core/src/Section.hx",
+     "file": "aec/bimkit/core/src/Section.hx",
      "extends": [
       "Orthographic"
      ],
@@ -5518,7 +5518,7 @@
     {
      "name": "SectionFace",
      "kind": "class",
-     "file": "bimkit/core/src/Section.hx",
+     "file": "aec/bimkit/core/src/Section.hx",
      "doc": "A projected face in horizontal distance and absolute elevation, in millimetres.",
      "fields": [
       {
@@ -5591,7 +5591,7 @@
     {
      "name": "SectionKind",
      "kind": "enum",
-     "file": "bimkit/core/src/Section.hx",
+     "file": "aec/bimkit/core/src/Section.hx",
      "fields": [
       {
        "name": "Floor",
@@ -5638,7 +5638,7 @@
     {
      "name": "Skylight",
      "kind": "class",
-     "file": "bimkit/core/src/Skylight.hx",
+     "file": "aec/bimkit/core/src/Skylight.hx",
      "doc": "Centre and outside frame dimensions in plan, in world millimetres.",
      "fields": [
       {
@@ -5715,7 +5715,7 @@
     {
      "name": "Slab",
      "kind": "class",
-     "file": "bimkit/core/src/Slab.hx",
+     "file": "aec/bimkit/core/src/Slab.hx",
      "doc": "One rectangular floor panel below its storey datum.",
      "fields": [
       {
@@ -5891,7 +5891,7 @@
     {
      "name": "SlopeSpec",
      "kind": "class",
-     "file": "bimkit/core/src/RoofEnd.hx",
+     "file": "aec/bimkit/core/src/RoofEnd.hx",
      "fields": [
       {
        "name": "id",
@@ -5927,7 +5927,7 @@
     {
      "name": "Space",
      "kind": "class",
-     "file": "bimkit/core/src/Space.hx",
+     "file": "aec/bimkit/core/src/Space.hx",
      "doc": "One spatial identity. The public dimensions bound the union of its footprint parts.",
      "fields": [
       {
@@ -6020,7 +6020,7 @@
     {
      "name": "Stair",
      "kind": "class",
-     "file": "bimkit/core/src/Stair.hx",
+     "file": "aec/bimkit/core/src/Stair.hx",
      "fields": [
       {
        "name": "spec",
@@ -6182,7 +6182,7 @@
     {
      "name": "StairGuard",
      "kind": "class",
-     "file": "bimkit/core/src/StairGuard.hx",
+     "file": "aec/bimkit/core/src/StairGuard.hx",
      "doc": "Tile the slab-side rim of the union. Occupied cells and the exit never receive a guard.",
      "fields": [
       {
@@ -6196,7 +6196,7 @@
     {
      "name": "StairPiece",
      "kind": "class",
-     "file": "bimkit/core/src/StairPiece.hx",
+     "file": "aec/bimkit/core/src/StairPiece.hx",
      "doc": "One prism shared by the CAD model and section views. Profiles are in XZ or YZ,\nexcept for horizontal profiles whose XY polygons are swept upwards.",
      "fields": [
       {
@@ -6257,7 +6257,7 @@
     {
      "name": "StairSpec",
      "kind": "class",
-     "file": "bimkit/core/src/Stair.hx",
+     "file": "aec/bimkit/core/src/Stair.hx",
      "doc": "The origin is the centre of the first riser. Zero risers selects automatic sizing.",
      "fields": [
       {
@@ -6391,7 +6391,7 @@
     {
      "name": "StairStrip",
      "kind": "class",
-     "file": "bimkit/core/src/Stair.hx",
+     "file": "aec/bimkit/core/src/Stair.hx",
      "doc": "A directed strip of treads, or a single flat landing. Heights count from the lower floor.",
      "fields": [
       {
@@ -6479,7 +6479,7 @@
     {
      "name": "Storey",
      "kind": "class",
-     "file": "bimkit/core/src/Storey.hx",
+     "file": "aec/bimkit/core/src/Storey.hx",
      "fields": [
       {
        "name": "id",
@@ -6599,7 +6599,7 @@
     {
      "name": "StripFoundation",
      "kind": "class",
-     "file": "bimkit/core/src/StripFoundation.hx",
+     "file": "aec/bimkit/core/src/StripFoundation.hx",
      "doc": "One concrete pour. Rectangular bands or mitred polygon profiles partition\nthe footprint so CAD, sections and takeoff share the same junctions.",
      "fields": [
       {
@@ -6688,7 +6688,7 @@
     {
      "name": "StripRect",
      "kind": "class",
-     "file": "bimkit/core/src/StripFoundation.hx",
+     "file": "aec/bimkit/core/src/StripFoundation.hx",
      "fields": [
       {
        "name": "west",
@@ -6724,7 +6724,7 @@
     {
      "name": "StripSpec",
      "kind": "class",
-     "file": "bimkit/core/src/StripFoundation.hx",
+     "file": "aec/bimkit/core/src/StripFoundation.hx",
      "fields": [
       {
        "name": "level",
@@ -6784,7 +6784,7 @@
     {
      "name": "StudServiceRun",
      "kind": "class",
-     "file": "bimkit/core/src/WallMachining.hx",
+     "file": "aec/bimkit/core/src/WallMachining.hx",
      "doc": "Authored stations use the wall baseline and storey base, in millimetres.",
      "fields": [
       {
@@ -6822,7 +6822,7 @@
     {
      "name": "ThresholdPocket",
      "kind": "class",
-     "file": "bimkit/core/src/Slab.hx",
+     "file": "aec/bimkit/core/src/Slab.hx",
      "doc": "Intersection of a door threshold with this floor, in slab-local coordinates.",
      "fields": [
       {
@@ -6866,7 +6866,7 @@
     {
      "name": "TrackServiceRun",
      "kind": "class",
-     "file": "bimkit/core/src/WallMachining.hx",
+     "file": "aec/bimkit/core/src/WallMachining.hx",
      "fields": [
       {
        "name": "id",
@@ -6902,7 +6902,7 @@
     {
      "name": "TrimBox",
      "kind": "class",
-     "file": "bimkit/core/src/DoorTrim.hx",
+     "file": "aec/bimkit/core/src/DoorTrim.hx",
      "doc": "Local boxes measured from the opening start, wall low-Y face and floor datum.",
      "fields": [
       {
@@ -6952,7 +6952,7 @@
     {
      "name": "TrimSpec",
      "kind": "class",
-     "file": "bimkit/core/src/RoofTrim.hx",
+     "file": "aec/bimkit/core/src/RoofTrim.hx",
      "fields": [
       {
        "name": "fascia",
@@ -7000,7 +7000,7 @@
     {
      "name": "Wall",
      "kind": "class",
-     "file": "bimkit/core/src/Wall.hx",
+     "file": "aec/bimkit/core/src/Wall.hx",
      "fields": [
       {
        "name": "id",
@@ -7220,7 +7220,7 @@
     {
      "name": "WallBackingStud",
      "kind": "class",
-     "file": "bimkit/core/src/WallBackingStud.hx",
+     "file": "aec/bimkit/core/src/WallBackingStud.hx",
      "doc": "A full-height backing stud located by the low station of its section on the normalized baseline.",
      "fields": [
       {
@@ -7258,7 +7258,7 @@
     {
      "name": "WallBracing",
      "kind": "class",
-     "file": "bimkit/core/src/WallBracing.hx",
+     "file": "aec/bimkit/core/src/WallBracing.hx",
      "doc": "Wall straps and internal blocking. Dimensions in millimetres.",
      "fields": [
       {
@@ -7325,7 +7325,7 @@
     {
      "name": "WallComponent",
      "kind": "class",
-     "file": "bimkit/core/src/WallContribution.hx",
+     "file": "aec/bimkit/core/src/WallContribution.hx",
      "doc": "A derived component in a wall's trimmed local coordinate system, in millimetres.",
      "fields": [
       {
@@ -7394,7 +7394,7 @@
     {
      "name": "WallContact",
      "kind": "class",
-     "file": "bimkit/core/src/WallNetwork.hx",
+     "file": "aec/bimkit/core/src/WallNetwork.hx",
      "doc": "One incident wall at a junction. Through walls contribute two directions.",
      "fields": [
       {
@@ -7430,7 +7430,7 @@
     {
      "name": "WallContribution",
      "kind": "interface",
-     "file": "bimkit/core/src/WallContribution.hx",
+     "file": "aec/bimkit/core/src/WallContribution.hx",
      "doc": "Resolves derived wall components from the candidate building snapshot.",
      "fields": [
       {
@@ -7443,7 +7443,7 @@
     {
      "name": "WallFastening",
      "kind": "class",
-     "file": "bimkit/core/src/WallFastening.hx",
+     "file": "aec/bimkit/core/src/WallFastening.hx",
      "doc": "Wall-local steel connection settings. Dimensions in millimetres.",
      "fields": [
       {
@@ -7505,7 +7505,7 @@
     {
      "name": "WallHead",
      "kind": "class",
-     "file": "bimkit/core/src/WallHead.hx",
+     "file": "aec/bimkit/core/src/WallHead.hx",
      "doc": "Roof underside over a trimmed wall rectangle. For the supported roof forms,\nheight is the minimum of the two perpendicular upper profiles. Coordinates\nare absolute mm. Each profile is the maximum across the other dimension.",
      "fields": [
       {
@@ -7565,7 +7565,7 @@
     {
      "name": "WallJunction",
      "kind": "class",
-     "file": "bimkit/core/src/WallNetwork.hx",
+     "file": "aec/bimkit/core/src/WallNetwork.hx",
      "fields": [
       {
        "name": "x",
@@ -7613,7 +7613,7 @@
     {
      "name": "WallLayer",
      "kind": "class",
-     "file": "bimkit/core/src/WallLayer.hx",
+     "file": "aec/bimkit/core/src/WallLayer.hx",
      "doc": "Layers in wall-local Y order. Positive Y points north for horizontal walls\nand west for vertical walls. Room boundaries run from outside toward the owner.",
      "fields": [
       {
@@ -7655,7 +7655,7 @@
     {
      "name": "WallMachining",
      "kind": "class",
-     "file": "bimkit/core/src/WallMachining.hx",
+     "file": "aec/bimkit/core/src/WallMachining.hx",
      "fields": [
       {
        "name": "id",
@@ -7691,7 +7691,7 @@
     {
      "name": "WallNetwork",
      "kind": "class",
-     "file": "bimkit/core/src/WallNetwork.hx",
+     "file": "aec/bimkit/core/src/WallNetwork.hx",
      "doc": "Storey-local incidence on untrimmed baselines. No wall is split at a through contact.",
      "fields": [
       {
@@ -7726,7 +7726,7 @@
     {
      "name": "WallPanelBreak",
      "kind": "class",
-     "file": "bimkit/core/src/WallPanelBreak.hx",
+     "file": "aec/bimkit/core/src/WallPanelBreak.hx",
      "doc": "A steel panel boundary measured from the normalized wall start.",
      "fields": [
       {
@@ -7752,7 +7752,7 @@
     {
      "name": "WallSection",
      "kind": "class",
-     "file": "bimkit/core/src/WallContribution.hx",
+     "file": "aec/bimkit/core/src/WallContribution.hx",
      "doc": "A lipped channel extruded along either local wall axis.",
      "fields": [
       {
@@ -7796,7 +7796,7 @@
     {
      "name": "WallStudOverride",
      "kind": "class",
-     "file": "bimkit/core/src/WallStudOverride.hx",
+     "file": "aec/bimkit/core/src/WallStudOverride.hx",
      "doc": "A change to a full-height generated stud, guarded by its original bay's end anchor.",
      "fields": [
       {
@@ -7840,7 +7840,7 @@
     {
      "name": "GeometryIndex",
      "kind": "class",
-     "file": "bimkit/geometry/src/GeometryIndex.hx",
+     "file": "aec/bimkit/geometry/src/GeometryIndex.hx",
      "doc": "Geometry inputs in millimetres. Labels and finish names never invalidate a mesh.",
      "fields": [
       {
@@ -7864,7 +7864,7 @@
     {
      "name": "LiveModel",
      "kind": "class",
-     "file": "bimkit/geometry/src/LiveModel.hx",
+     "file": "aec/bimkit/geometry/src/LiveModel.hx",
      "doc": "A session owns its BIM document and retains the building snapshot on its undo stack.",
      "fields": [
       {
@@ -7904,7 +7904,7 @@
     {
      "name": "Materialize",
      "kind": "class",
-     "file": "bimkit/geometry/src/Materialize.hx",
+     "file": "aec/bimkit/geometry/src/Materialize.hx",
      "fields": [
       {
        "name": "SourceProperty",
@@ -7960,7 +7960,7 @@
     {
      "name": "OpeningDefinition",
      "kind": "class",
-     "file": "bimkit/geometry/src/OpeningDefinition.hx",
+     "file": "aec/bimkit/geometry/src/OpeningDefinition.hx",
      "doc": "Hosted joinery. The rectangular wall cutter is independent of the frame and infill.",
      "fields": [
       {

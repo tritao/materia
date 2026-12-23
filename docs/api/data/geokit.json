@@ -7,7 +7,7 @@
     {
      "name": "SurveyFrame",
      "kind": "class",
-     "file": "geokit/src/SurveyFrame.hx",
+     "file": "aec/geokit/src/SurveyFrame.hx",
      "doc": "Survey coordinates of project (0,0,0), in mm. Local X turns counterclockwise from grid east.",
      "fields": [
       {

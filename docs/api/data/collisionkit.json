@@ -7,7 +7,7 @@
     {
      "name": "CollisionBounds",
      "kind": "class",
-     "file": "collisionkit/haxe/collisionkit/CollisionBounds.hx",
+     "file": "core/collisionkit/haxe/collisionkit/CollisionBounds.hx",
      "doc": "Axis-aligned bounds after a shape pose, with a conservative radius about its origin.",
      "fields": [
       {
@@ -52,7 +52,7 @@
     {
      "name": "CollisionBuild",
      "kind": "class",
-     "file": "collisionkit/haxe/collisionkit/CollisionBuild.hx",
+     "file": "core/collisionkit/haxe/collisionkit/CollisionBuild.hx",
      "doc": "A `CollisionDescription` built into a world: the world's id of every\ndescribed body and object, how many pairs overlapped at their\narticulation's reference, and the layout errors: pairs colliding at the\nreference between an articulation and anything outside it (CL-D3).",
      "fields": [
       {
@@ -150,7 +150,7 @@
     {
      "name": "CollisionDescription",
      "kind": "class",
-     "file": "collisionkit/haxe/collisionkit/CollisionDescription.hx",
+     "file": "core/collisionkit/haxe/collisionkit/CollisionDescription.hx",
      "doc": "A cell's collision description (COLLISION.md CL3): bodies with their\ngroups and poses, shapes on them, rules with their reasons, the\narticulations and their reference configurations, and the assumptions the\ngeometry makes (CL-D8). Geometry sources (RobotKit, CadKit through\ncadbridge, terrain) add to it; `build` turns it into a `CollisionWorld`.\nIt is plain data, so the same description can feed other consumers (the\nsimulation, CL3b).",
      "fields": [
       {
@@ -348,7 +348,7 @@
     {
      "name": "CollisionDistance",
      "kind": "class",
-     "file": "collisionkit/haxe/collisionkit/CollisionDistance.hx",
+     "file": "core/collisionkit/haxe/collisionkit/CollisionDistance.hx",
      "doc": "A pair's closest approach in world coordinates: the objects and their\nbodies (-1: the world), the signed distance (negative when penetrating),\nthe closest point on each object (x, y, z), and the unit normal from `a`\ntoward `b`.",
      "fields": [
       {
@@ -409,7 +409,7 @@
     {
      "name": "CollisionGeometry",
      "kind": "enum",
-     "file": "collisionkit/haxe/collisionkit/CollisionGeometry.hx",
+     "file": "core/collisionkit/haxe/collisionkit/CollisionGeometry.hx",
      "doc": "A collision shape, in its body's frame after the offset it is added with\n(COLLISION.md CL-D1). Lengths are in the caller's unit; axial shapes run\nalong local z. Primitives and convex sets can be inflated\n(`CollisionWorld.setInflation`); meshes are surfaces (CL-D8).",
      "fields": [
       {
@@ -462,7 +462,7 @@
     {
      "name": "CollisionMarginClass",
      "kind": "abstract",
-     "file": "collisionkit/haxe/collisionkit/CollisionMarginClass.hx",
+     "file": "core/collisionkit/haxe/collisionkit/CollisionMarginClass.hx",
      "underlying": "Int",
      "doc": "Cell margin classes; exact process-interface margins are sparse object-pair overrides.",
      "fields": [
@@ -506,7 +506,7 @@
     {
      "name": "CollisionMargins",
      "kind": "class",
-     "file": "collisionkit/haxe/collisionkit/CollisionMargins.hx",
+     "file": "core/collisionkit/haxe/collisionkit/CollisionMargins.hx",
      "doc": "The clearance required between bodies, per pair of body groups (CL-D4's\npair classes: a robot's links, its tool, held parts, the environment).\nGroups are numbered from 0; every pair starts at `initial`.",
      "fields": [
       {
@@ -561,7 +561,7 @@
     {
      "name": "CollisionPair",
      "kind": "class",
-     "file": "collisionkit/haxe/collisionkit/CollisionPair.hx",
+     "file": "core/collisionkit/haxe/collisionkit/CollisionPair.hx",
      "implements": [
       "Hashable"
      ],
@@ -601,7 +601,7 @@
     {
      "name": "CollisionPairRule",
      "kind": "abstract",
-     "file": "collisionkit/haxe/collisionkit/CollisionPairRule.hx",
+     "file": "core/collisionkit/haxe/collisionkit/CollisionPairRule.hx",
      "underlying": "Int",
      "doc": "A declared rule for a pair of bodies or of objects.",
      "fields": [
@@ -642,7 +642,7 @@
     {
      "name": "CollisionPairStatus",
      "kind": "abstract",
-     "file": "collisionkit/haxe/collisionkit/CollisionPairStatus.hx",
+     "file": "core/collisionkit/haxe/collisionkit/CollisionPairStatus.hx",
      "underlying": "Int",
      "doc": "Whether a pair of collision objects is checked, and why not\n(COLLISION.md CL-D3). An allow rule records one of the reasons here.",
      "fields": [
@@ -730,7 +730,7 @@
     {
      "name": "CollisionViolation",
      "kind": "class",
-     "file": "collisionkit/haxe/collisionkit/CollisionViolation.hx",
+     "file": "core/collisionkit/haxe/collisionkit/CollisionViolation.hx",
      "implements": [
       "Hashable"
      ],
@@ -788,7 +788,7 @@
     {
      "name": "CollisionWorld",
      "kind": "interface",
-     "file": "collisionkit/haxe/collisionkit/CollisionWorld.hx",
+     "file": "core/collisionkit/haxe/collisionkit/CollisionWorld.hx",
      "extends": [
       "Disposable"
      ],
@@ -932,7 +932,7 @@
     {
      "name": "ConvexDecomposer",
      "kind": "interface",
-     "file": "collisionkit/haxe/collisionkit/ConvexDecomposer.hx",
+     "file": "core/collisionkit/haxe/collisionkit/ConvexDecomposer.hx",
      "doc": "Splits a closed triangle mesh into convex pieces whose union, inflated by\nthe decomposition's `inflation`, encloses it (CL-D11).\n`collisionkit.native.NativeConvexDecomposer` implements it with V-HACD 4.",
      "fields": [
       {
@@ -946,7 +946,7 @@
     {
      "name": "ConvexDecomposition",
      "kind": "class",
-     "file": "collisionkit/haxe/collisionkit/ConvexDecomposition.hx",
+     "file": "core/collisionkit/haxe/collisionkit/ConvexDecomposition.hx",
      "doc": "A mesh split into convex pieces (CL-D11): each piece's vertices (x, y, z\neach), and the inflation after which their union encloses the mesh:\n`measured` (the farthest a sample of the mesh lies outside every piece)\nplus `spacing` (no point of the mesh is farther than that from a sample).",
      "fields": [
       {
@@ -983,7 +983,7 @@
     {
      "name": "DescribedArticulation",
      "kind": "class",
-     "file": "collisionkit/haxe/collisionkit/DescribedArticulation.hx",
+     "file": "core/collisionkit/haxe/collisionkit/DescribedArticulation.hx",
      "doc": "One articulation of a `CollisionDescription` (a robot, a CAD mechanism):\nits bodies, and the reference configuration they are posed at when the\ndescription is built (CL-D3: overlap at reference applies among them).",
      "fields": [
       {
@@ -1015,7 +1015,7 @@
     {
      "name": "DescribedBody",
      "kind": "class",
-     "file": "collisionkit/haxe/collisionkit/DescribedBody.hx",
+     "file": "core/collisionkit/haxe/collisionkit/DescribedBody.hx",
      "doc": "A body of a `CollisionDescription`: its name, pair-class group (CL-D4), whether it is fixed in the cell, and its pose.",
      "fields": [
       {
@@ -1051,7 +1051,7 @@
     {
      "name": "DescribedObject",
      "kind": "class",
-     "file": "collisionkit/haxe/collisionkit/DescribedObject.hx",
+     "file": "core/collisionkit/haxe/collisionkit/DescribedObject.hx",
      "doc": "A shape of a `CollisionDescription` on a body (-1: the world), at an\noffset in the body's frame, with its inflation and what it approximates\n(`source`, e.g. \"primitive\", \"hull\", \"enclosing hull\", \"surface mesh\",\n\"decomposed piece\"), for the report's assumptions (CL-D8).",
      "fields": [
       {
@@ -1114,7 +1114,7 @@
     {
      "name": "DescribedRule",
      "kind": "class",
-     "file": "collisionkit/haxe/collisionkit/DescribedRule.hx",
+     "file": "core/collisionkit/haxe/collisionkit/DescribedRule.hx",
      "doc": "A declared rule between two bodies (-1: the world) or two objects of a `CollisionDescription`, with its reason.",
      "fields": [
       {
@@ -1151,7 +1151,7 @@
     {
      "name": "RelativeMotionCollisionWorld",
      "kind": "interface",
-     "file": "collisionkit/haxe/collisionkit/RelativeMotionCollisionWorld.hx",
+     "file": "core/collisionkit/haxe/collisionkit/RelativeMotionCollisionWorld.hx",
      "extends": [
       "RigidMotionCollisionWorld"
      ],
@@ -1168,7 +1168,7 @@
     {
      "name": "RigidMotionCollisionWorld",
      "kind": "interface",
-     "file": "collisionkit/haxe/collisionkit/RigidMotionCollisionWorld.hx",
+     "file": "core/collisionkit/haxe/collisionkit/RigidMotionCollisionWorld.hx",
      "extends": [
       "CollisionWorld"
      ],
@@ -1185,7 +1185,7 @@
     {
      "name": "UniformContactPolicy",
      "kind": "class",
-     "file": "collisionkit/haxe/collisionkit/UniformContactPolicy.hx",
+     "file": "core/collisionkit/haxe/collisionkit/UniformContactPolicy.hx",
      "doc": "Whole-member interfaces on one completed query description. Isolated body\nmargin rows preserve every unrelated pair; shared mechanism bodies retain\nexact object exceptions instead. Authored object rules/margins keep precedence\nover this uniform default. Collect geometry before using this helper;\nbuild/project this query afterwards, rather than appending another query or\nassigning new margin classes. Transfer-capable source descriptions stay separate.",
      "fields": [
       {
@@ -1209,7 +1209,7 @@
     {
      "name": "ModelBodies",
      "kind": "class",
-     "file": "collisionkit/haxe/collisionkit/kinematics/ModelBodies.hx",
+     "file": "core/collisionkit/haxe/collisionkit/kinematics/ModelBodies.hx",
      "doc": "A `KinematicModel`'s bodies in a `CollisionDescription` (CL-D1, CL-D3):\none described body per model body, the kit's rigid, adjacent and closure\npairs as rules, posed at a reference configuration and declared as one\narticulation. Extra bodies can follow a model body rigidly (a tool in its\nown group); they take that body's rules. `place` poses them all from a\nsnapshot of the model.",
      "fields": [
       {
@@ -1358,7 +1358,7 @@
     {
      "name": "NativeCollisionWorld",
      "kind": "class",
-     "file": "collisionkit/native/haxe/collisionkit/native/NativeCollisionWorld.hx",
+     "file": "core/collisionkit/native/haxe/collisionkit/native/NativeCollisionWorld.hx",
      "implements": [
       "RelativeMotionCollisionWorld",
       "Disposable"
@@ -1526,7 +1526,7 @@
     {
      "name": "NativeConvexDecomposer",
      "kind": "class",
-     "file": "collisionkit/native/haxe/collisionkit/native/NativeConvexDecomposer.hx",
+     "file": "core/collisionkit/native/haxe/collisionkit/native/NativeConvexDecomposer.hx",
      "implements": [
       "ConvexDecomposer"
      ],

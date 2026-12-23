@@ -7,7 +7,7 @@
     {
      "name": "TrajectoryKit",
      "kind": "class",
-     "file": "trajectorykit/haxe/TrajectoryKit.hx",
+     "file": "robotics/trajectorykit/haxe/TrajectoryKit.hx",
      "doc": "Shared native polynomial evaluation, validation and immutable execution plans."
     }
    ]
@@ -18,7 +18,7 @@
     {
      "name": "ClockStepAdmission",
      "kind": "class",
-     "file": "trajectorykit/haxe/trajectorykit/validation/ClockStepAdmission.hx",
+     "file": "robotics/trajectorykit/haxe/trajectorykit/validation/ClockStepAdmission.hx",
      "doc": "Explicit executor/modal allocation for isolated unresolved clock cells.\nPhysical V/A/J limits stay separate; sustained spans use pointwise jerk.",
      "fields": [
       {
@@ -72,7 +72,7 @@
     {
      "name": "ClockStepCoordinate",
      "kind": "class",
-     "file": "trajectorykit/haxe/trajectorykit/validation/ClockStepCoordinate.hx",
+     "file": "robotics/trajectorykit/haxe/trajectorykit/validation/ClockStepCoordinate.hx",
      "doc": "Sourced allocation in one joint coordinate, never an inferred drive rating.\nThe coefficient quantum is a floor; full decoded endpoint/clock arithmetic\nmust still pass the ordinary continuous certificate against accelerationStep.",
      "fields": [
       {
@@ -115,7 +115,7 @@
     {
      "name": "ValidationGuarantee",
      "kind": "enum",
-     "file": "trajectorykit/haxe/trajectorykit/validation/ValidationGuarantee.hx",
+     "file": "robotics/trajectorykit/haxe/trajectorykit/validation/ValidationGuarantee.hx",
      "implements": [
       "Equatable"
      ],

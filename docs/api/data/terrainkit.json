@@ -7,7 +7,7 @@
     {
      "name": "ChannelCut",
      "kind": "class",
-     "file": "terrainkit/src/ChannelCut.hx",
+     "file": "aec/terrainkit/src/ChannelCut.hx",
      "doc": "A sweep along validated finished-grade edges. Shared mitres keep bed\nelevations continuous even when successive legs have different falls.",
      "fields": [
       {
@@ -21,7 +21,7 @@
     {
      "name": "ChannelProfile",
      "kind": "class",
-     "file": "terrainkit/src/ChannelCut.hx",
+     "file": "aec/terrainkit/src/ChannelCut.hx",
      "doc": "Shared dimensions in mm. Batter is horizontal run per unit rise on each bank.",
      "fields": [
       {
@@ -53,7 +53,7 @@
     {
      "name": "ChannelVolume",
      "kind": "class",
-     "file": "terrainkit/src/ChannelVolume.hx",
+     "file": "aec/terrainkit/src/ChannelVolume.hx",
      "doc": "A convex volume between two affine surfaces. Channel zero denotes a non-channel volume.\nPolygon vertices retain survey Z for affine interpolation on the original facet.",
      "fields": [
       {
@@ -100,7 +100,7 @@
     {
      "name": "DrainSpec",
      "kind": "class",
-     "file": "terrainkit/src/Drainage.hx",
+     "file": "aec/terrainkit/src/Drainage.hx",
      "fields": [
       {
        "name": "outlets",
@@ -136,7 +136,7 @@
     {
      "name": "Drainage",
      "kind": "class",
-     "file": "terrainkit/src/Drainage.hx",
+     "file": "aec/terrainkit/src/Drainage.hx",
      "doc": "Single-direction routing on the finished TIN. Area is horizontal catchment, not discharge.",
      "fields": [
       {
@@ -189,7 +189,7 @@
     {
      "name": "Earthworks",
      "kind": "class",
-     "file": "terrainkit/src/Earthworks.hx",
+     "file": "aec/terrainkit/src/Earthworks.hx",
      "doc": "Proposed formation, independent of the surveyed vertices. Coordinates in local mm.",
      "fields": [
       {
@@ -405,7 +405,7 @@
     {
      "name": "Excavation",
      "kind": "class",
-     "file": "terrainkit/src/Earthworks.hx",
+     "file": "aec/terrainkit/src/Earthworks.hx",
      "fields": [
       {
        "name": "west",
@@ -447,7 +447,7 @@
     {
      "name": "FlowNode",
      "kind": "class",
-     "file": "terrainkit/src/Drainage.hx",
+     "file": "aec/terrainkit/src/Drainage.hx",
      "fields": [
       {
        "name": "point",
@@ -501,7 +501,7 @@
     {
      "name": "FoundationSolid",
      "kind": "class",
-     "file": "terrainkit/src/Earthworks.hx",
+     "file": "aec/terrainkit/src/Earthworks.hx",
      "doc": "Disjoint portions of the foundation, in local mm.",
      "fields": [
       {
@@ -557,7 +557,7 @@
     {
      "name": "GradeFootprint",
      "kind": "class",
-     "file": "terrainkit/src/GradeFootprint.hx",
+     "file": "aec/terrainkit/src/GradeFootprint.hx",
      "doc": "Local millimetres. The first ring bounds the formation, subsequent rings\nleave the surveyed surface in place. Winding is immaterial.",
      "fields": [
       {
@@ -646,7 +646,7 @@
     {
      "name": "GradeSample",
      "kind": "class",
-     "file": "terrainkit/src/Earthworks.hx",
+     "file": "aec/terrainkit/src/Earthworks.hx",
      "fields": [
       {
        "name": "point",
@@ -670,7 +670,7 @@
     {
      "name": "Grading",
      "kind": "class",
-     "file": "terrainkit/src/Grading.hx",
+     "file": "aec/terrainkit/src/Grading.hx",
      "doc": "Local bounds in mm. Slopes in percent. Batter ratios are horizontal / vertical.",
      "fields": [
       {
@@ -782,7 +782,7 @@
     {
      "name": "Parcel",
      "kind": "class",
-     "file": "terrainkit/src/Parcel.hx",
+     "file": "aec/terrainkit/src/Parcel.hx",
      "doc": "A local property outline. Each setback belongs to the outgoing edge.",
      "fields": [
       {
@@ -814,7 +814,7 @@
     {
      "name": "Platform",
      "kind": "class",
-     "file": "terrainkit/src/Grading.hx",
+     "file": "aec/terrainkit/src/Grading.hx",
      "doc": "One bounded grade in the project frame.",
      "fields": [
       {
@@ -851,7 +851,7 @@
     {
      "name": "PolygonTrench",
      "kind": "class",
-     "file": "terrainkit/src/Earthworks.hx",
+     "file": "aec/terrainkit/src/Earthworks.hx",
      "doc": "One polygon strip network. The dig includes working clearance.\nBoth outlines consist of mitred profiles with disjoint interiors.",
      "fields": [
       {
@@ -913,7 +913,7 @@
     {
      "name": "Segment",
      "kind": "class",
-     "file": "terrainkit/src/Terrain.hx",
+     "file": "aec/terrainkit/src/Terrain.hx",
      "fields": [
       {
        "name": "a",
@@ -937,7 +937,7 @@
     {
      "name": "SoilMesh",
      "kind": "class",
-     "file": "terrainkit/src/Earthworks.hx",
+     "file": "aec/terrainkit/src/Earthworks.hx",
      "doc": "Renderable ground after subtracting exposed concrete.",
      "fields": [
       {
@@ -963,7 +963,7 @@
     {
      "name": "StageVolumes",
      "kind": "class",
-     "file": "terrainkit/src/Earthworks.hx",
+     "file": "aec/terrainkit/src/Earthworks.hx",
      "doc": "Whole-site geometric quantities. These stay fixed when the displayed stage changes.",
      "fields": [
       {
@@ -1017,7 +1017,7 @@
     {
      "name": "SurveyPoint",
      "kind": "class",
-     "file": "terrainkit/src/Terrain.hx",
+     "file": "aec/terrainkit/src/Terrain.hx",
      "fields": [
       {
        "name": "id",
@@ -1059,7 +1059,7 @@
     {
      "name": "Terrain",
      "kind": "class",
-     "file": "terrainkit/src/Terrain.hx",
+     "file": "aec/terrainkit/src/Terrain.hx",
      "doc": "Existing ground. All lengths are mm. Only local coordinates reach the renderer.",
      "fields": [
       {
@@ -1178,7 +1178,7 @@
     {
      "name": "TrenchBand",
      "kind": "class",
-     "file": "terrainkit/src/Earthworks.hx",
+     "file": "aec/terrainkit/src/Earthworks.hx",
      "doc": "A constant-depth portion of a stepped strip. Dig bands can overlap\nwhere a deeper run needs clearance across a step.",
      "fields": [
       {
@@ -1222,7 +1222,7 @@
     {
      "name": "Triangle",
      "kind": "class",
-     "file": "terrainkit/src/Terrain.hx",
+     "file": "aec/terrainkit/src/Terrain.hx",
      "fields": [
       {
        "name": "a",
@@ -1252,7 +1252,7 @@
     {
      "name": "Vertex",
      "kind": "class",
-     "file": "terrainkit/src/Terrain.hx",
+     "file": "aec/terrainkit/src/Terrain.hx",
      "fields": [
       {
        "name": "x",
@@ -1282,7 +1282,7 @@
     {
      "name": "WallBaseSpec",
      "kind": "class",
-     "file": "terrainkit/src/Grading.hx",
+     "file": "aec/terrainkit/src/Grading.hx",
      "fields": [
       {
        "name": "thickness",

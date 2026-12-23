@@ -7,7 +7,7 @@
     {
      "name": "MaterialDef",
      "kind": "typedef",
-     "file": "materialkit/src/materialkit/MaterialDef.hx",
+     "file": "core/materialkit/src/materialkit/MaterialDef.hx",
      "fields": [
       {
        "name": "id",
@@ -59,7 +59,7 @@
     {
      "name": "MaterialKFactorRow",
      "kind": "typedef",
-     "file": "materialkit/src/materialkit/MaterialDef.hx",
+     "file": "core/materialkit/src/materialkit/MaterialDef.hx",
      "fields": [
       {
        "name": "k",
@@ -77,7 +77,7 @@
     {
      "name": "MaterialLibrary",
      "kind": "class",
-     "file": "materialkit/src/materialkit/MaterialLibrary.hx",
+     "file": "core/materialkit/src/materialkit/MaterialLibrary.hx",
      "doc": "Built-in material definitions shared by generators, the BOM, and the editor.\n\nVisuals are metallic-roughness PBR, as SceneKit and glTF read them: `baseColor` is sRGB. A bare metal has\nmetallic 1 and its base colour is its reflectance at normal incidence (steel about 0.56 linear, sRGB 0.78;\naluminium about 0.91 linear), so metal reads as metal under the viewport look's studio room. Coatings that\nhide the metal (black oxide, paint) are dark or dielectric instead.",
      "fields": [
       {
@@ -163,7 +163,7 @@
     {
      "name": "MaterialMachining",
      "kind": "typedef",
-     "file": "materialkit/src/materialkit/MaterialDef.hx",
+     "file": "core/materialkit/src/materialkit/MaterialDef.hx",
      "fields": [
       {
        "name": "specificCuttingForce",
@@ -176,7 +176,7 @@
     {
      "name": "MaterialMechanical",
      "kind": "typedef",
-     "file": "materialkit/src/materialkit/MaterialDef.hx",
+     "file": "core/materialkit/src/materialkit/MaterialDef.hx",
      "fields": [
       {
        "name": "uts",
@@ -199,7 +199,7 @@
     {
      "name": "MaterialOrigin",
      "kind": "abstract",
-     "file": "materialkit/src/materialkit/MaterialRef.hx",
+     "file": "core/materialkit/src/materialkit/MaterialRef.hx",
      "underlying": "String",
      "fields": [
       {
@@ -221,7 +221,7 @@
     {
      "name": "MaterialPhysical",
      "kind": "typedef",
-     "file": "materialkit/src/materialkit/MaterialDef.hx",
+     "file": "core/materialkit/src/materialkit/MaterialDef.hx",
      "fields": [
       {
        "name": "conductive",
@@ -280,7 +280,7 @@
     {
      "name": "MaterialProperties",
      "kind": "class",
-     "file": "materialkit/src/materialkit/MaterialProperties.hx",
+     "file": "core/materialkit/src/materialkit/MaterialProperties.hx",
      "doc": "Unit and color conversions at the boundary of the portable material record.",
      "fields": [
       {
@@ -307,7 +307,7 @@
     {
      "name": "MaterialRef",
      "kind": "class",
-     "file": "materialkit/src/materialkit/MaterialRef.hx",
+     "file": "core/materialkit/src/materialkit/MaterialRef.hx",
      "doc": "Identity belongs to the reference, separate from portable material properties.",
      "fields": [
       {
@@ -345,7 +345,7 @@
     {
      "name": "MaterialRouterChipLoad",
      "kind": "typedef",
-     "file": "materialkit/src/materialkit/MaterialDef.hx",
+     "file": "core/materialkit/src/materialkit/MaterialDef.hx",
      "fields": [
       {
        "name": "maxChipMm",
@@ -377,7 +377,7 @@
     {
      "name": "MaterialRouterCutting",
      "kind": "typedef",
-     "file": "materialkit/src/materialkit/MaterialDef.hx",
+     "file": "core/materialkit/src/materialkit/MaterialDef.hx",
      "fields": [
       {
        "name": "assumed",
@@ -400,7 +400,7 @@
     {
      "name": "MaterialSheet",
      "kind": "typedef",
-     "file": "materialkit/src/materialkit/MaterialDef.hx",
+     "file": "core/materialkit/src/materialkit/MaterialDef.hx",
      "fields": [
       {
        "name": "defaultRadiusRatio",
@@ -428,7 +428,7 @@
     {
      "name": "MaterialVisual",
      "kind": "typedef",
-     "file": "materialkit/src/materialkit/MaterialDef.hx",
+     "file": "core/materialkit/src/materialkit/MaterialDef.hx",
      "fields": [
       {
        "name": "alpha",
@@ -467,7 +467,7 @@
     {
      "name": "KFactorTable",
      "kind": "class",
-     "file": "materialkit/src/materialkit/sheetmetal/KFactorTable.hx",
+     "file": "core/materialkit/src/materialkit/sheetmetal/KFactorTable.hx",
      "doc": "Published or calibrated neutral-axis positions. Values are stored in the ANSI convention.",
      "fields": [
       {
@@ -491,7 +491,7 @@
     {
      "name": "SheetDiagnosis",
      "kind": "class",
-     "file": "materialkit/src/materialkit/sheetmetal/SheetDiagnosis.hx",
+     "file": "core/materialkit/src/materialkit/sheetmetal/SheetDiagnosis.hx",
      "extends": [
       "Exception"
      ],
@@ -525,7 +525,7 @@
     {
      "name": "SheetMechanical",
      "kind": "class",
-     "file": "materialkit/src/materialkit/sheetmetal/SheetMechanical.hx",
+     "file": "core/materialkit/src/materialkit/sheetmetal/SheetMechanical.hx",
      "doc": "Validated sheet strengths and elastic modulus, in MPa.",
      "fields": [
       {

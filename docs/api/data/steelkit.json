@@ -7,7 +7,7 @@
     {
      "name": "Channel",
      "kind": "class",
-     "file": "steelkit/src/Channel.hx",
+     "file": "aec/steelkit/src/Channel.hx",
      "doc": "Symmetric sharp-corner channel, outside dimensions in mm. Zero lip denotes a U.",
      "fields": [
       {
@@ -95,7 +95,7 @@
     {
      "name": "ChannelCatalog",
      "kind": "class",
-     "file": "steelkit/src/ChannelCatalog.hx",
+     "file": "aec/steelkit/src/ChannelCatalog.hx",
      "doc": "An isolated set of products. Names are unique within each catalog.",
      "fields": [
       {
@@ -134,7 +134,7 @@
     {
      "name": "SteelGrade",
      "kind": "class",
-     "file": "steelkit/src/SteelGrade.hx",
+     "file": "aec/steelkit/src/SteelGrade.hx",
      "doc": "Density in kg/m³. Strength is optional and must be supplied by the catalog owner.",
      "fields": [
       {

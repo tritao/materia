@@ -7,7 +7,7 @@
     {
      "name": "AnchorEdge",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
      "fields": [
       {
        "name": "a",
@@ -24,7 +24,7 @@
     {
      "name": "AnchorFace",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
      "fields": [
       {
        "name": "edges",
@@ -41,7 +41,7 @@
     {
      "name": "AnchorPoint",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
      "fields": [
       {
        "name": "x",
@@ -63,7 +63,7 @@
     {
      "name": "Box3",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/Box3.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/Box3.hx",
      "fields": [
       {
        "name": "depth",
@@ -101,7 +101,7 @@
     {
      "name": "BoxAlgebra",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/BoxAlgebra.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/BoxAlgebra.hx",
      "doc": "Exact orthogonal box set operations. Outputs are disjoint finished volumes, not meshes.",
      "fields": [
       {
@@ -202,7 +202,7 @@
     {
      "name": "CastingBounds",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingBounds.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingBounds.hx",
      "doc": "Exact bounds of axis-permuted box features. General profiles are not approximated.",
      "fields": [
       {
@@ -228,7 +228,7 @@
     {
      "name": "CastingCavities",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingCavities.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingCavities.hx",
      "doc": "Single source of cut ∩ body. Supported envelopes are disjoint convex prisms\nextruded along a coordinate axis (box, chamfered body, flared foot).",
      "fields": [
       {
@@ -300,7 +300,7 @@
     {
      "name": "CastingCurveKind",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingProfile.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingProfile.hx",
      "underlying": "String",
      "fields": [
       {
@@ -322,7 +322,7 @@
     {
      "name": "CastingDimension",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingFeature.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingFeature.hx",
      "underlying": "String",
      "fields": [
       {
@@ -365,7 +365,7 @@
     {
      "name": "CastingDimensions",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingFeature.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingFeature.hx",
      "fields": [
       {
        "name": "values",
@@ -384,7 +384,7 @@
     {
      "name": "CastingDraft",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingFeature.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingFeature.hx",
      "fields": [
       {
        "name": "axis",
@@ -401,7 +401,7 @@
     {
      "name": "CastingDraftSections",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingDraftSections.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingDraftSections.hx",
      "doc": "Authored dimensions belong to the declared opening, never the narrow end.\nThis neutral construction is shared by CAD, former drawings and machining.",
      "fields": [
       {
@@ -428,7 +428,7 @@
     {
      "name": "CastingEnvelope",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingEnvelope.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingEnvelope.hx",
      "doc": "Disjoint convex envelope pieces for the supported planar body family.",
      "fields": [
       {
@@ -442,7 +442,7 @@
     {
      "name": "CastingFace3",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingCavities.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingCavities.hx",
      "fields": [
       {
        "name": "id",
@@ -459,7 +459,7 @@
     {
      "name": "CastingFeature",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingFeature.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingFeature.hx",
      "fields": [
       {
        "name": "adjustable",
@@ -507,7 +507,7 @@
     {
      "name": "CastingFeatureCodec",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingFeatureCodec.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingFeatureCodec.hx",
      "doc": "Strict source schema; no old box-list encoding is accepted.",
      "fields": [
       {
@@ -570,7 +570,7 @@
     {
      "name": "CastingFeatureContours",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingFeatureContours.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingFeatureContours.hx",
      "doc": "One finished wall contour for source CAD, former drawings and CAM. Positive\ncornerRadius fillets a line polygon; an authored arc profile already carries\nits exact radii and must not also request an implicit second fillet.",
      "fields": [
       {
@@ -584,7 +584,7 @@
     {
      "name": "CastingFeatureKind",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingFeature.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingFeature.hx",
      "underlying": "String",
      "fields": [
       {
@@ -627,7 +627,7 @@
     {
      "name": "CastingFeatureKinds",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingFeature.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingFeature.hx",
      "fields": [
       {
        "name": "values",
@@ -646,7 +646,7 @@
     {
      "name": "CastingGeometry",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingFeature.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingFeature.hx",
      "fields": [
       {
        "name": "pose",
@@ -663,7 +663,7 @@
     {
      "name": "CastingGeometrySolid",
      "kind": "enum",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingFeature.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingFeature.hx",
      "doc": "Insert recesses preserve their complete source exterior; design cuts stay primitive.",
      "fields": [
       {
@@ -686,7 +686,7 @@
     {
      "name": "CastingGeometrySolids",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingFeature.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingFeature.hx",
      "fields": [
       {
        "name": "copy",
@@ -735,7 +735,7 @@
     {
      "name": "CastingHoleExits",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingHoleExits.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingHoleExits.hx",
      "doc": "Exact planar exit-disk/material intersection, with contact-only faces excluded.\nSections use the authoritative finished cavities; no design cut is clipped here.",
      "fields": [
       {
@@ -749,7 +749,7 @@
     {
      "name": "CastingInput",
      "kind": "enum",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingInput.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingInput.hx",
      "doc": "An input is either supplied or explicitly unresolved. Design-rule limits\nremain ordinary numbers; this type carries missing accuracy/evidence inputs.",
      "fields": [
       {
@@ -767,7 +767,7 @@
     {
      "name": "CastingInputs",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingInput.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingInput.hx",
      "fields": [
       {
        "name": "require",
@@ -828,7 +828,7 @@
     {
      "name": "CastingInterfaceContext",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingInterfaceContext.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingInterfaceContext.hx",
      "fields": [
       {
        "name": "bodyMember",
@@ -866,7 +866,7 @@
     {
      "name": "CastingInterfaceContexts",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingInterfaceContext.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingInterfaceContext.hx",
      "fields": [
       {
        "name": "snapshot",
@@ -903,7 +903,7 @@
     {
      "name": "CastingLiftingPoint",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingLiftingPoint.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingLiftingPoint.hx",
      "fields": [
       {
        "name": "holeId",
@@ -926,7 +926,7 @@
     {
      "name": "CastingLiftingPoints",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingLiftingPoint.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingLiftingPoint.hx",
      "fields": [
       {
        "name": "records",
@@ -951,7 +951,7 @@
     {
      "name": "CastingOpening",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingFeature.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingFeature.hx",
      "fields": [
       {
        "name": "kind",
@@ -969,7 +969,7 @@
     {
      "name": "CastingOpeningKind",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingFeature.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingFeature.hx",
      "underlying": "String",
      "fields": [
       {
@@ -991,7 +991,7 @@
     {
      "name": "CastingPatterns",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingPatterns.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingPatterns.hx",
      "doc": "Shared design patterns. Cuts carry design intent; openings are explicit.",
      "fields": [
       {
@@ -1035,7 +1035,7 @@
     {
      "name": "CastingPoint2",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingPrism.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingPrism.hx",
      "fields": [
       {
        "name": "x",
@@ -1052,7 +1052,7 @@
     {
      "name": "CastingPolygons",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingPolygons.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingPolygons.hx",
      "doc": "Exact line intersections; tolerance is used only for coincident geometry.",
      "fields": [
       {
@@ -1078,7 +1078,7 @@
     {
      "name": "CastingPrism",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingPrism.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingPrism.hx",
      "fields": [
       {
        "name": "height",
@@ -1106,7 +1106,7 @@
     {
      "name": "CastingPrismSection",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingSection.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingSection.hx",
      "fields": [
       {
        "name": "contours",
@@ -1129,7 +1129,7 @@
     {
      "name": "CastingProfileCodec",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingProfile.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingProfile.hx",
      "doc": "Strict neutral records. The containing feature owns schema versioning.",
      "fields": [
       {
@@ -1143,7 +1143,7 @@
     {
      "name": "CastingProfileGeometry",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingProfileGeometry.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingProfileGeometry.hx",
      "doc": "Exact line/circle predicates. No tessellation and no cutter compensation.",
      "fields": [
       {
@@ -1226,7 +1226,7 @@
     {
      "name": "CastingProfileOffsets",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingProfileOffsets.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingProfileOffsets.hx",
      "doc": "Parallel wall sections for draft and core covering. This changes finished geometry; it is not\nrouter compensation. A positive distance moves the contour into its interior.\nTopology changes (vanishing arcs, reversed edges, crossing walls) are errors.",
      "fields": [
       {
@@ -1247,7 +1247,7 @@
     {
      "name": "CastingProfiles",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingProfiles.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingProfiles.hx",
      "doc": "Exact closed profiles, without cutter compensation or tessellation.",
      "fields": [
       {
@@ -1323,7 +1323,7 @@
     {
      "name": "CastingRecordCodec",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingRecordCodec.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingRecordCodec.hx",
      "fields": [
       {
        "name": "parseJson",
@@ -1562,7 +1562,7 @@
     {
      "name": "CastingRegion",
      "kind": "enum",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingRegion.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingRegion.hx",
      "doc": "Exact finished-region expression. Bounds are stock/layout data only; these\noperations are evaluated by the geometry backend, without box substitution.",
      "fields": [
       {
@@ -1595,7 +1595,7 @@
     {
      "name": "CastingRegionBounds",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingRegionBounds.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingRegionBounds.hx",
      "doc": "Conservative bounds for blanks and broad-phase checks only. A boolean\nregion's bounds never substitute for its material, cavity or displaced volume.",
      "fields": [
       {
@@ -1609,7 +1609,7 @@
     {
      "name": "CastingRegionCodec",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingRegion.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingRegion.hx",
      "doc": "Strict expression records; the containing document owns its schema version.\nCommutative operands have canonical order. Size/depth budgets apply across\nthe whole tree, including typed enum inputs, before recursive serialization.",
      "fields": [
       {
@@ -1647,7 +1647,7 @@
     {
      "name": "CastingSection",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingSection.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingSection.hx",
      "fields": [
       {
        "name": "contours",
@@ -1665,7 +1665,7 @@
     {
      "name": "CastingSectionBand",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingSection.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingSection.hx",
      "fields": [
       {
        "name": "bottomMm",
@@ -1688,7 +1688,7 @@
     {
      "name": "CastingSectionContour",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingSection.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingSection.hx",
      "fields": [
       {
        "name": "contour",
@@ -1705,7 +1705,7 @@
     {
      "name": "CastingSegment",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingProfile.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingProfile.hx",
      "fields": [
       {
        "name": "center",
@@ -1738,7 +1738,7 @@
     {
      "name": "CastingSolid",
      "kind": "enum",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingSolid.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingSolid.hx",
      "doc": "Solid primitive in its own frame: centred in XY, from Z=0 to height.\nInsert bodies and design cuts share this geometry. Insert holes remain separate.\nA cylinder is exact geometry, never its bounding box for box-only analysis.",
      "fields": [
       {
@@ -1756,7 +1756,7 @@
     {
      "name": "CastingSolidCodec",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingSolid.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingSolid.hx",
      "doc": "One neutral encoding for solid primitives. The containing document owns versioning.",
      "fields": [
       {
@@ -1813,7 +1813,7 @@
     {
      "name": "CastingTextInput",
      "kind": "enum",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingInput.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingInput.hx",
      "doc": "Text evidence uses the same states, with a concrete wire-safe value type.",
      "fields": [
       {
@@ -1831,7 +1831,7 @@
     {
      "name": "CatalogueInsert",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertOrigin.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertOrigin.hx",
      "fields": [
       {
        "name": "document",
@@ -1878,7 +1878,7 @@
     {
      "name": "DatumReference",
      "kind": "enum",
-     "file": "manufacturingkit/haxe/src/materia/casting/FoundationDatumScheme.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FoundationDatumScheme.hx",
      "fields": [
       {
        "name": "BodyFace",
@@ -1905,7 +1905,7 @@
     {
      "name": "DraftedCastingSections",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingDraftSections.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingDraftSections.hx",
      "fields": [
       {
        "name": "depth",
@@ -1937,7 +1937,7 @@
     {
      "name": "EmbeddedAnchors",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
      "doc": "Derived source occupancy, copied from the owning inserts when a foundation\nis built. It is never a second independent anchor layout or a box substitute.",
      "fields": [
       {
@@ -1964,7 +1964,7 @@
     {
      "name": "EmbeddedInsertAnchors",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
      "fields": [
       {
        "name": "owner",
@@ -1986,7 +1986,7 @@
     {
      "name": "FinishedCastingCavity",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingCavities.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingCavities.hx",
      "fields": [
       {
        "name": "featureId",
@@ -2003,7 +2003,7 @@
     {
      "name": "FinishedCavityGeometry",
      "kind": "enum",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingCavities.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingCavities.hx",
      "fields": [
       {
        "name": "Prisms",
@@ -2026,7 +2026,7 @@
     {
      "name": "FixtureConstraint",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/FixtureConstraints.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FixtureConstraints.hx",
      "fields": [
       {
        "name": "id",
@@ -2059,7 +2059,7 @@
     {
      "name": "FixtureConstraintReport",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/FixtureConstraints.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FixtureConstraints.hx",
      "fields": [
       {
        "name": "freeMotions",
@@ -2086,7 +2086,7 @@
     {
      "name": "FixtureConstraintRole",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/casting/FixtureConstraints.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FixtureConstraints.hx",
      "underlying": "String",
      "fields": [
       {
@@ -2108,7 +2108,7 @@
     {
      "name": "FixtureConstraints",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/FixtureConstraints.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FixtureConstraints.hx",
      "doc": "Infinitesimal six-DOF location check. Rows are n·(t + rotation × lever).\nRotation coordinates are scaled by the declared reference length before\nelimination; output converts them back to radians. This is a location/rank\ncheck, not proof of preload, strength, pour access or post-cure removal.",
      "fields": [
       {
@@ -2122,7 +2122,7 @@
     {
      "name": "FixtureCoordinate",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/casting/FixtureConstraints.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FixtureConstraints.hx",
      "underlying": "String",
      "fields": [
       {
@@ -2172,7 +2172,7 @@
     {
      "name": "FixtureDependency",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/FixtureConstraints.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FixtureConstraints.hx",
      "fields": [
       {
        "name": "affectedCoordinates",
@@ -2194,7 +2194,7 @@
     {
      "name": "FixtureMotion",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/FixtureConstraints.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FixtureConstraints.hx",
      "fields": [
       {
        "name": "affectedCoordinates",
@@ -2216,7 +2216,7 @@
     {
      "name": "FixtureVector",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/FixtureConstraints.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FixtureConstraints.hx",
      "fields": [
       {
        "name": "x",
@@ -2238,7 +2238,7 @@
     {
      "name": "FoundationDatum",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/FoundationDatumScheme.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FoundationDatumScheme.hx",
      "fields": [
       {
        "name": "frame",
@@ -2260,13 +2260,13 @@
     {
      "name": "FoundationDatumGeometry",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/FoundationDatumGeometry.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FoundationDatumGeometry.hx",
      "doc": "Nominal reference-frame consistency, in source coordinates. These numerical\ntolerances are identity checks, not manufacturing tolerances or proof that a\nphysical contact patch is available after cutting, lining or finishing."
     },
     {
      "name": "FoundationDatumInsert",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/FoundationDatumScheme.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FoundationDatumScheme.hx",
      "fields": [
       {
        "name": "holes",
@@ -2293,7 +2293,7 @@
     {
      "name": "FoundationDatumScheme",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/FoundationDatumScheme.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FoundationDatumScheme.hx",
      "fields": [
       {
        "name": "foundationId",
@@ -2325,7 +2325,7 @@
     {
      "name": "FoundationDatumSources",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/FoundationDatumScheme.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FoundationDatumScheme.hx",
      "fields": [
       {
        "name": "bodyFaces",
@@ -2358,7 +2358,7 @@
     {
      "name": "FoundationDatums",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/FoundationDatumScheme.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FoundationDatumScheme.hx",
      "fields": [
       {
        "name": "copy",
@@ -2415,7 +2415,7 @@
     {
      "name": "FoundationJoint",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/FoundationJoint.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FoundationJoint.hx",
      "fields": [
       {
        "name": "anchors",
@@ -2473,7 +2473,7 @@
     {
      "name": "FoundationJointAnalysis",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/FoundationJointAnalysis.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FoundationJointAnalysis.hx",
      "doc": "Shared source-reference resolver and nominal geometry checks. Results are\nrecomputed from facts, never accepted as evidence encoded in a source file.",
      "fields": [
       {
@@ -2535,7 +2535,7 @@
     {
      "name": "FoundationJointAnchor",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/FoundationJoint.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FoundationJoint.hx",
      "fields": [
       {
        "name": "id",
@@ -2562,7 +2562,7 @@
     {
      "name": "FoundationJointBody",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/FoundationJointSources.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FoundationJointSources.hx",
      "fields": [
       {
        "name": "insertMembers",
@@ -2590,13 +2590,13 @@
     {
      "name": "FoundationJointFinding",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/FoundationJointAnalysis.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FoundationJointAnalysis.hx",
      "alias": "NominalThreadFinding"
     },
     {
      "name": "FoundationJointInsert",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/FoundationJointSources.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FoundationJointSources.hx",
      "fields": [
       {
        "name": "member",
@@ -2618,7 +2618,7 @@
     {
      "name": "FoundationJointJack",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/FoundationJoint.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FoundationJoint.hx",
      "fields": [
       {
        "name": "bearing",
@@ -2645,7 +2645,7 @@
     {
      "name": "FoundationJointOccurrence",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/FoundationJointSources.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FoundationJointSources.hx",
      "fields": [
       {
        "name": "id",
@@ -2662,14 +2662,14 @@
     {
      "name": "FoundationJointReference",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/FoundationJoint.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FoundationJoint.hx",
      "alias": "AssemblyFeatureReference",
      "doc": "Assembly-scoped source interface or hole, never a display label. The field\nusing the reference determines whether it must resolve to a plane or a bore."
     },
     {
      "name": "FoundationJointRoute",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/casting/FoundationJoint.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FoundationJoint.hx",
      "underlying": "String",
      "fields": [
       {
@@ -2691,7 +2691,7 @@
     {
      "name": "FoundationJointScrew",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/FoundationJointSources.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FoundationJointSources.hx",
      "fields": [
       {
        "name": "bearingFrame",
@@ -2733,7 +2733,7 @@
     {
      "name": "FoundationJointScrewKind",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/casting/FoundationJointSources.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FoundationJointSources.hx",
      "underlying": "String",
      "fields": [
       {
@@ -2755,7 +2755,7 @@
     {
      "name": "FoundationJointSeat",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/FoundationJoint.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FoundationJoint.hx",
      "fields": [
       {
        "name": "id",
@@ -2777,7 +2777,7 @@
     {
      "name": "FoundationJointSourceCodec",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/FoundationJointSources.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FoundationJointSources.hx",
      "fields": [
       {
        "name": "empty",
@@ -2814,7 +2814,7 @@
     {
      "name": "FoundationJointSources",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/FoundationJointSources.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FoundationJointSources.hx",
      "fields": [
       {
        "name": "bodies",
@@ -2836,7 +2836,7 @@
     {
      "name": "FoundationJoints",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/FoundationJoint.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FoundationJoint.hx",
      "fields": [
       {
        "name": "snapshot",
@@ -2856,7 +2856,7 @@
     {
      "name": "HoleClearanceAssessment",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/HoleClearanceBudget.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/HoleClearanceBudget.hx",
      "fields": [
       {
        "name": "beforeCastingMarginMm",
@@ -2883,7 +2883,7 @@
     {
      "name": "HoleClearanceBudget",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/HoleClearanceBudget.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/HoleClearanceBudget.hx",
      "fields": [
       {
        "name": "assemblyAdjustmentMm",
@@ -2941,7 +2941,7 @@
     {
      "name": "HoleClearanceBudgets",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/HoleClearanceBudget.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/HoleClearanceBudget.hx",
      "fields": [
       {
        "name": "snapshot",
@@ -2979,7 +2979,7 @@
     {
      "name": "HoleExtent",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertHole.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertHole.hx",
      "underlying": "String",
      "fields": [
       {
@@ -3001,7 +3001,7 @@
     {
      "name": "HoleRouteDecision",
      "kind": "enum",
-     "file": "manufacturingkit/haxe/src/materia/casting/HoleClearanceBudget.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/HoleClearanceBudget.hx",
      "fields": [
       {
        "name": "UsePreCast",
@@ -3033,7 +3033,7 @@
     {
      "name": "InsertAnchorCandidate",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
      "fields": [
       {
        "name": "diameter",
@@ -3075,7 +3075,7 @@
     {
      "name": "InsertAnchorChoice",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
      "fields": [
       {
        "name": "holeId",
@@ -3107,7 +3107,7 @@
     {
      "name": "InsertAnchorDemand",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
      "fields": [
       {
        "name": "factor",
@@ -3139,7 +3139,7 @@
     {
      "name": "InsertAnchorLock",
      "kind": "enum",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
      "fields": [
       {
        "name": "Shoulder",
@@ -3156,7 +3156,7 @@
     {
      "name": "InsertAnchorPatternRule",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
      "fields": [
       {
        "name": "allowedNominalDiametersMm",
@@ -3223,7 +3223,7 @@
     {
      "name": "InsertAnchorRules",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
      "fields": [
       {
        "name": "demand",
@@ -3256,7 +3256,7 @@
     {
      "name": "InsertAnchorScreen",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
      "doc": "Exact primitive screen against finite planar boundary faces. Edges are the\nactual trimmed face edges, including inner loops. No mesh or pose sampling.\nNative CAD confirms the one selected complete pattern.",
      "fields": [
       {
@@ -3294,7 +3294,7 @@
     {
      "name": "InsertAnchorScrew",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
      "fields": [
       {
        "name": "assemblyPreloadN",
@@ -3362,7 +3362,7 @@
     {
      "name": "InsertAnchorSelection",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
      "fields": [
       {
        "name": "sourceDemandRule",
@@ -3401,7 +3401,7 @@
     {
      "name": "InsertAnchorStockChoice",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
      "fields": [
       {
        "name": "assemblyPreloadN",
@@ -3449,7 +3449,7 @@
     {
      "name": "InsertAnchorage",
      "kind": "enum",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
      "fields": [
       {
        "name": "Undeclared",
@@ -3471,7 +3471,7 @@
     {
      "name": "InsertAnchorageChecks",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
      "doc": "Source geometry/rules are independent of pull-out capacity and process evidence.",
      "fields": [
       {
@@ -3511,7 +3511,7 @@
     {
      "name": "InsertAnchorageCodec",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
      "fields": [
       {
        "name": "copy",
@@ -3572,7 +3572,7 @@
     {
      "name": "InsertBackAnchorChoice",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
      "fields": [
       {
        "name": "id",
@@ -3609,7 +3609,7 @@
     {
      "name": "InsertBlank",
      "kind": "enum",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertManufacturing.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertManufacturing.hx",
      "doc": "A stock selection is a source design choice, not evidence of delivered stock.",
      "fields": [
       {
@@ -3627,7 +3627,7 @@
     {
      "name": "InsertBlankFit",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertBlankFit.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertBlankFit.hx",
      "doc": "Exact containment for primitive stock. Vertex tests are exact for a convex\nbox inside convex stock; cylinder supports are analytic, never box volumes.",
      "fields": [
       {
@@ -3641,7 +3641,7 @@
     {
      "name": "InsertBlankFitResult",
      "kind": "enum",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertBlankFit.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertBlankFit.hx",
      "fields": [
       {
        "name": "Unselected",
@@ -3668,7 +3668,7 @@
     {
      "name": "InsertBody",
      "kind": "enum",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertSpec.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertSpec.hx",
      "fields": [
       {
        "name": "Primitive",
@@ -3685,7 +3685,7 @@
     {
      "name": "InsertBodyCodec",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertSpec.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertSpec.hx",
      "fields": [
       {
        "name": "copy",
@@ -3754,7 +3754,7 @@
     {
      "name": "InsertBoltAnchor",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertAnchorage.hx",
      "fields": [
       {
        "name": "holeId",
@@ -3786,7 +3786,7 @@
     {
      "name": "InsertBoreRelief",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertHole.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertHole.hx",
      "fields": [
       {
        "name": "diameter",
@@ -3804,7 +3804,7 @@
     {
      "name": "InsertCounterbore",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertHole.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertHole.hx",
      "fields": [
       {
        "name": "depth",
@@ -3821,7 +3821,7 @@
     {
      "name": "InsertCrimpedTail",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertSpec.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertSpec.hx",
      "fields": [
       {
        "name": "blend",
@@ -3854,7 +3854,7 @@
     {
      "name": "InsertFinish",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertSpec.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertSpec.hx",
      "underlying": "String",
      "fields": [
       {
@@ -3897,7 +3897,7 @@
     {
      "name": "InsertFinishIssue",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertFinishing.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertFinishing.hx",
      "fields": [
       {
        "name": "interfaceIds",
@@ -3914,7 +3914,7 @@
     {
      "name": "InsertFinishResult",
      "kind": "enum",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertFinishing.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertFinishing.hx",
      "fields": [
       {
        "name": "Resolved",
@@ -3936,7 +3936,7 @@
     {
      "name": "InsertFinishedSteel",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertFinishing.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertFinishing.hx",
      "fields": [
       {
        "name": "body",
@@ -3964,7 +3964,7 @@
     {
      "name": "InsertFinishes",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertSpec.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertSpec.hx",
      "fields": [
       {
        "name": "values",
@@ -3983,7 +3983,7 @@
     {
      "name": "InsertFinishing",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertFinishing.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertFinishing.hx",
      "doc": "One exact stock-to-service realization. Plane removals constrain the finished\nbox; replication thickness is measured from that finished steel, not raw stock.\nAll coordinates remain in the insert's authored frame.",
      "fields": [
       {
@@ -4009,7 +4009,7 @@
     {
      "name": "InsertGeometryBasis",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertOrigin.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertOrigin.hx",
      "underlying": "String",
      "fields": [
       {
@@ -4038,7 +4038,7 @@
     {
      "name": "InsertHole",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertHole.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertHole.hx",
      "fields": [
       {
        "name": "clearanceDiameter",
@@ -4106,7 +4106,7 @@
     {
      "name": "InsertHoleCodec",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertHole.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertHole.hx",
      "fields": [
       {
        "name": "threadLimits",
@@ -4126,7 +4126,7 @@
     {
      "name": "InsertHoleGeometry",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertHoleGeometry.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertHoleGeometry.hx",
      "doc": "Exact stock geometry and mass properties for neutral hole patterns.",
      "fields": [
       {
@@ -4154,7 +4154,7 @@
     {
      "name": "InsertHoleLimits",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertHole.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertHole.hx",
      "fields": [
       {
        "name": "minBack",
@@ -4191,7 +4191,7 @@
     {
      "name": "InsertHoleRoute",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertManufacturing.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertManufacturing.hx",
      "underlying": "String",
      "fields": [
       {
@@ -4213,7 +4213,7 @@
     {
      "name": "InsertInspection",
      "kind": "enum",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertManufacturing.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertManufacturing.hx",
      "doc": "Limits are authored numbers when the inspection is declared. An absent\ninspection remains a missing requirement; it never becomes a zero tolerance.",
      "fields": [
       {
@@ -4251,7 +4251,7 @@
     {
      "name": "InsertMakeProcess",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertManufacturing.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertManufacturing.hx",
      "underlying": "String",
      "fields": [
       {
@@ -4266,7 +4266,7 @@
     {
      "name": "InsertManufacturing",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertManufacturing.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertManufacturing.hx",
      "fields": [
       {
        "name": "blank",
@@ -4304,7 +4304,7 @@
     {
      "name": "InsertManufacturingCodec",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertManufacturing.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertManufacturing.hx",
      "fields": [
       {
        "name": "draft",
@@ -4354,7 +4354,7 @@
     {
      "name": "InsertMaterial",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertMaterial.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertMaterial.hx",
      "underlying": "String",
      "doc": "Stock condition is part of the design, not inferred by the tooling adapter.",
      "fields": [
@@ -4391,7 +4391,7 @@
     {
      "name": "InsertMaterialSpec",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertMaterial.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertMaterial.hx",
      "fields": [
       {
        "name": "grade",
@@ -4408,7 +4408,7 @@
     {
      "name": "InsertMaterials",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertMaterial.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertMaterial.hx",
      "fields": [
       {
        "name": "C45_MINIMUM_TENSILE_MPA",
@@ -4459,7 +4459,7 @@
     {
      "name": "InsertMountHoleRequirement",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertMountHoleRequirement.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertMountHoleRequirement.hx",
      "fields": [
       {
        "name": "budget",
@@ -4507,7 +4507,7 @@
     {
      "name": "InsertMountHoleRequirements",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertMountHoleRequirement.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertMountHoleRequirement.hx",
      "fields": [
       {
        "name": "records",
@@ -4540,7 +4540,7 @@
     {
      "name": "InsertOrigin",
      "kind": "enum",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertOrigin.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertOrigin.hx",
      "doc": "Product identity is separate from its display label and geometry evidence.",
      "fields": [
       {
@@ -4558,7 +4558,7 @@
     {
      "name": "InsertOriginCodec",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertOrigin.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertOrigin.hx",
      "fields": [
       {
        "name": "copy",
@@ -4589,7 +4589,7 @@
     {
      "name": "InsertRole",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertSpec.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertSpec.hx",
      "underlying": "String",
      "fields": [
       {
@@ -4681,7 +4681,7 @@
     {
      "name": "InsertRoles",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertSpec.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertSpec.hx",
      "doc": "Typed role vocabulary shared by source schemas and neutral validation.",
      "fields": [
       {
@@ -4701,7 +4701,7 @@
     {
      "name": "InsertSpec",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertSpec.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertSpec.hx",
      "fields": [
       {
        "name": "anchorage",
@@ -4734,7 +4734,7 @@
     {
      "name": "InsertSpecCodec",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertSpec.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertSpec.hx",
      "doc": "Source and tooling use the same body and holes; document codecs own versions.",
      "fields": [
       {
@@ -4754,7 +4754,7 @@
     {
      "name": "InsertStage",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertStages.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertStages.hx",
      "underlying": "String",
      "doc": "Physical construction state. The source body contains its declared stock;\nhole frames and usable depths describe the finished steel.",
      "fields": [
@@ -4777,7 +4777,7 @@
     {
      "name": "InsertStages",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertStages.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertStages.hx",
      "fields": [
       {
        "name": "read",
@@ -4816,7 +4816,7 @@
     {
      "name": "InsertThread",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertHole.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertHole.hx",
      "fields": [
       {
        "name": "designation",
@@ -4863,7 +4863,7 @@
     {
      "name": "InsertThreadCodec",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertThreadCodec.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertThreadCodec.hx",
      "doc": "Shared nominal thread encoding for source bores and real external screws.",
      "fields": [
       {
@@ -4877,7 +4877,7 @@
     {
      "name": "InsertThreadHand",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertHole.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertHole.hx",
      "underlying": "String",
      "doc": "Drilling frame +Z points into the insert from its entry face.",
      "fields": [
@@ -4900,7 +4900,7 @@
     {
      "name": "InsertThreadProfile",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/casting/InsertHole.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InsertHole.hx",
      "underlying": "String",
      "fields": [
       {
@@ -4936,7 +4936,7 @@
     {
      "name": "InterfaceContextSource",
      "kind": "enum",
-     "file": "manufacturingkit/haxe/src/materia/casting/CastingInterfaceContext.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/CastingInterfaceContext.hx",
      "fields": [
       {
        "name": "Precision",
@@ -4953,7 +4953,7 @@
     {
      "name": "InterfaceFinish",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/casting/InterfaceRequirement.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InterfaceRequirement.hx",
      "underlying": "String",
      "fields": [
       {
@@ -5038,7 +5038,7 @@
     {
      "name": "InterfaceMember",
      "kind": "enum",
-     "file": "manufacturingkit/haxe/src/materia/casting/InterfaceRelationship.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InterfaceRelationship.hx",
      "doc": "Component paths name the part owning the interface; machine axes name joints.\nBoth can be qualified when an assembly is nested, without interpreting labels.",
      "fields": [
       {
@@ -5056,7 +5056,7 @@
     {
      "name": "InterfaceMetrology",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/InterfaceRelationship.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InterfaceRelationship.hx",
      "fields": [
       {
        "name": "instrumentReference",
@@ -5078,7 +5078,7 @@
     {
      "name": "InterfaceRelationship",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/InterfaceRelationship.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InterfaceRelationship.hx",
      "fields": [
       {
        "name": "id",
@@ -5110,7 +5110,7 @@
     {
      "name": "InterfaceRelationshipKind",
      "kind": "enum",
-     "file": "manufacturingkit/haxe/src/materia/casting/InterfaceRelationship.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InterfaceRelationship.hx",
      "implements": [
       "Equatable"
      ],
@@ -5156,7 +5156,7 @@
     {
      "name": "InterfaceRelationships",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/InterfaceRelationship.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InterfaceRelationship.hx",
      "fields": [
       {
        "name": "validateReferences",
@@ -5244,7 +5244,7 @@
     {
      "name": "InterfaceRequirement",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/InterfaceRequirement.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InterfaceRequirement.hx",
      "fields": [
       {
        "name": "allowanceMm",
@@ -5296,7 +5296,7 @@
     {
      "name": "InterfaceRequirements",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/InterfaceRequirement.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InterfaceRequirement.hx",
      "doc": "Defensive source records, with no CAD handles or process evidence. The owning\ncasting document versions these embedded records together with its source geometry.",
      "fields": [
       {
@@ -5365,7 +5365,7 @@
     {
      "name": "InterfaceRoute",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/casting/InterfaceRequirement.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InterfaceRequirement.hx",
      "underlying": "String",
      "doc": "The design owns the route; tooling chooses only one of its permitted finishes.",
      "fields": [
@@ -5416,7 +5416,7 @@
     {
      "name": "InterfaceStockResult",
      "kind": "enum",
-     "file": "manufacturingkit/haxe/src/materia/casting/InterfaceStock.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InterfaceStock.hx",
      "doc": "Verified nominal layer over the complete matched stock face, in insert coordinates. Hole manufacturing, finishing\nprocess capability and physical inspection are separate qualifications.",
      "fields": [
       {
@@ -5449,7 +5449,7 @@
     {
      "name": "InterfaceStocks",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/InterfaceStock.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InterfaceStock.hx",
      "fields": [
       {
        "name": "assess",
@@ -5462,7 +5462,7 @@
     {
      "name": "MetrologyMethod",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/casting/InterfaceRelationship.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InterfaceRelationship.hx",
      "underlying": "String",
      "fields": [
       {
@@ -5512,7 +5512,7 @@
     {
      "name": "NominalThreadFinding",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/ThreadedFastenerFit.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/ThreadedFastenerFit.hx",
      "fields": [
       {
        "name": "code",
@@ -5539,7 +5539,7 @@
     {
      "name": "NominalThreadedFastener",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/ThreadedFastenerFit.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/ThreadedFastenerFit.hx",
      "fields": [
       {
        "name": "bearingFrame",
@@ -5561,7 +5561,7 @@
     {
      "name": "PostCureBond",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/PostCureBond.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/PostCureBond.hx",
      "fields": [
       {
        "name": "adhesive",
@@ -5584,7 +5584,7 @@
     {
      "name": "PostCureBonds",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/PostCureBond.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/PostCureBond.hx",
      "fields": [
       {
        "name": "records",
@@ -5603,7 +5603,7 @@
     {
      "name": "PrecisionGeometry",
      "kind": "enum",
-     "file": "manufacturingkit/haxe/src/materia/casting/InterfaceRequirement.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InterfaceRequirement.hx",
      "doc": "A plane uses frame +Z as normal; a straight reference edge uses frame +X.\nFrames describe the finished design interface, in the owning part's coordinates.",
      "fields": [
       {
@@ -5621,7 +5621,7 @@
     {
      "name": "RelationshipTolerance",
      "kind": "enum",
-     "file": "manufacturingkit/haxe/src/materia/casting/InterfaceRelationship.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InterfaceRelationship.hx",
      "doc": "Angular budgets retain their declared measurement length rather than silently\ninterpreting micrometres per 300 mm as an absolute position tolerance.",
      "fields": [
       {
@@ -5640,7 +5640,7 @@
     {
      "name": "ScopedInterfaceRequirement",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/InterfaceRelationship.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/InterfaceRelationship.hx",
      "fields": [
       {
        "name": "member",
@@ -5658,7 +5658,7 @@
     {
      "name": "ThreadedFastenerFit",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/casting/ThreadedFastenerFit.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/ThreadedFastenerFit.hx",
      "doc": "Shared nominal interval checks for actual source screws and selected fixture\nstock. Callers establish matching thread specifications; this function checks\nplacement, full-thread overlap, smooth shank and the source tip-gap limits.\nIt does not establish physical strength, torque or manufacturing evidence.",
      "fields": [
       {
@@ -5672,7 +5672,7 @@
     {
      "name": "UnresolvedFoundationDatum",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/casting/FoundationDatumScheme.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/casting/FoundationDatumScheme.hx",
      "fields": [
       {
        "name": "datumId",
@@ -5699,7 +5699,7 @@
     {
      "name": "SheetBlankOutput",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/sheet/SheetCutExecution.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetCutExecution.hx",
      "fields": [
       {
        "name": "heightMm",
@@ -5761,7 +5761,7 @@
     {
      "name": "SheetBounds2",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/sheet/SheetPolygon.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPolygon.hx",
      "fields": [
       {
        "name": "maxX",
@@ -5788,7 +5788,7 @@
     {
      "name": "SheetCut",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/sheet/SheetCut.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetCut.hx",
      "fields": [
       {
        "name": "axis",
@@ -5826,7 +5826,7 @@
     {
      "name": "SheetCutExecution",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/sheet/SheetCutExecution.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetCutExecution.hx",
      "fields": [
       {
        "name": "blanks",
@@ -5889,7 +5889,7 @@
     {
      "name": "SheetCutLine",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/sheet/SheetCutLine.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetCutLine.hx",
      "fields": [
       {
        "name": "axis",
@@ -5931,7 +5931,7 @@
     {
      "name": "SheetCutPlan",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/sheet/SheetCutPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetCutPlan.hx",
      "fields": [
       {
        "name": "batchId",
@@ -6040,7 +6040,7 @@
     {
      "name": "SheetCutRegion",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/sheet/SheetCutRegion.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetCutRegion.hx",
      "fields": [
       {
        "name": "heightMm",
@@ -6083,7 +6083,7 @@
     {
      "name": "SheetFreeLayout",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/sheet/SheetFreeLayout.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetFreeLayout.hx",
      "doc": "Independent polygon validation for version-2 free-form layouts; no nesting heuristic is trusted here.",
      "fields": [
       {
@@ -6127,7 +6127,7 @@
     {
      "name": "SheetInventory",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/sheet/SheetInventory.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetInventory.hx",
      "doc": "Local, atomic inventory workflow for registering, allocating, previewing and executing cuts.",
      "fields": [
       {
@@ -6227,7 +6227,7 @@
     {
      "name": "SheetPartPlacement",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/sheet/SheetPartPlacement.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPartPlacement.hx",
      "fields": [
       {
        "name": "height",
@@ -6275,7 +6275,7 @@
     {
      "name": "SheetPartRequirement",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/sheet/SheetPartRequirement.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPartRequirement.hx",
      "fields": [
       {
        "name": "allowedAngles",
@@ -6385,7 +6385,7 @@
     {
      "name": "SheetPlanExporter",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/sheet/SheetPlanExporter.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPlanExporter.hx",
      "doc": "CSV cut list and SVG planning drawing. Exports require a currently valid cut plan.",
      "fields": [
       {
@@ -6405,7 +6405,7 @@
     {
      "name": "SheetPlanValidation",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/sheet/SheetPlanValidation.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPlanValidation.hx",
      "fields": [
       {
        "name": "areaBalanceErrorMm2",
@@ -6467,7 +6467,7 @@
     {
      "name": "SheetPlanValidator",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/sheet/SheetPlanValidator.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPlanValidator.hx",
      "doc": "Pure rectangular sheet-plan validation and guillotine-cut geometry. All result dimensions\nare normalized to millimetres. Plan coordinates use a lower-left origin on the full sheet.\nThe numerical acceptance tolerance is 1e-7 mm for coordinates and max(1e-6 mm²,\nsourceArea × 1e-9) for area balance.",
      "fields": [
       {
@@ -6517,7 +6517,7 @@
     {
      "name": "SheetPoint",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/sheet/SheetPolygon.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPolygon.hx",
      "fields": [
       {
        "name": "x",
@@ -6534,7 +6534,7 @@
     {
      "name": "SheetPolygon",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/sheet/SheetPolygon.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPolygon.hx",
      "doc": "Polygonal layouts in mm on a 1 µm grid. Predicates use exact integer products within the bounded domain.",
      "fields": [
       {
@@ -6658,7 +6658,7 @@
     {
      "name": "SheetProjectCodec",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/sheet/SheetProjectCodec.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetProjectCodec.hx",
      "doc": "Versioned JSON codec for authored sheet plans and separate physical inventory history.",
      "fields": [
       {
@@ -6702,7 +6702,7 @@
     {
      "name": "SheetProjectRecord",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/sheet/SheetProjectRecord.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetProjectRecord.hx",
      "fields": [
       {
        "name": "customMaterials",
@@ -6746,7 +6746,7 @@
     {
      "name": "SheetRemnant",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/sheet/SheetPolygon.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPolygon.hx",
      "fields": [
       {
        "name": "height",
@@ -6778,7 +6778,7 @@
     {
      "name": "SheetRequirementReference",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/sheet/SheetRequirementReference.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetRequirementReference.hx",
      "fields": [
       {
        "name": "fingerprint",
@@ -6800,13 +6800,13 @@
     {
      "name": "SheetShape",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/sheet/SheetPolygon.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPolygon.hx",
      "alias": "Array<Array<SheetPoint>>"
     },
     {
      "name": "SheetShapePlacement",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/sheet/SheetPolygon.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetPolygon.hx",
      "fields": [
       {
        "name": "angle",
@@ -6843,7 +6843,7 @@
     {
      "name": "SheetStockSpec",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/sheet/SheetStockSpec.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/SheetStockSpec.hx",
      "fields": [
       {
        "name": "height",
@@ -6898,7 +6898,7 @@
     {
      "name": "StockPiece",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/sheet/StockPiece.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/sheet/StockPiece.hx",
      "fields": [
       {
        "name": "allocationFingerprint",
@@ -6987,7 +6987,7 @@
     {
      "name": "CastingReviewLimits",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ToolingRecipe.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ToolingRecipe.hx",
      "fields": [
       {
        "name": "minimumCornerRadiusMm",
@@ -7024,7 +7024,7 @@
     {
      "name": "CoatedFace",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ToolingEnums.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ToolingEnums.hx",
      "underlying": "String",
      "fields": [
       {
@@ -7060,7 +7060,7 @@
     {
      "name": "ContactFace",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ToolingEnums.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ToolingEnums.hx",
      "underlying": "String",
      "fields": [
       {
@@ -7089,7 +7089,7 @@
     {
      "name": "CoreWireAxis",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ToolingRecipe.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ToolingRecipe.hx",
      "underlying": "String",
      "doc": "Initial manufacturing inputs; panel joints and load models are added with their planners.\nAll lengths are mm. Evidence references record provenance, not automatic qualification.",
      "fields": [
@@ -7119,7 +7119,7 @@
     {
      "name": "EPSCoveringKind",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ReleaseSystem.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ReleaseSystem.hx",
      "underlying": "String",
      "fields": [
       {
@@ -7141,7 +7141,7 @@
     {
      "name": "EPSReleaseSafety",
      "kind": "enum",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ReleaseSystem.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ReleaseSystem.hx",
      "fields": [
       {
        "name": "DeclaredSafe",
@@ -7163,7 +7163,7 @@
     {
      "name": "FabricationReadiness",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ToolingValidation.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ToolingValidation.hx",
      "fields": [
       {
        "name": "blockingRules",
@@ -7180,7 +7180,7 @@
     {
      "name": "FixtureReceiver",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ToolingRecipe.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ToolingRecipe.hx",
      "underlying": "String",
      "doc": "Coplanar steel can use the real shell face; raised faces still need datums.",
      "fields": [
@@ -7203,7 +7203,7 @@
     {
      "name": "FixtureReceivers",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ToolingRecipe.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ToolingRecipe.hx",
      "fields": [
       {
        "name": "decode",
@@ -7216,7 +7216,7 @@
     {
      "name": "MachiningSide",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ToolingEnums.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ToolingEnums.hx",
      "underlying": "String",
      "fields": [
       {
@@ -7238,7 +7238,7 @@
     {
      "name": "ReleaseAction",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ReleasePlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ReleasePlan.hx",
      "underlying": "String",
      "fields": [
       {
@@ -7337,7 +7337,7 @@
     {
      "name": "ReleaseAgent",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ReleaseSystem.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ReleaseSystem.hx",
      "fields": [
       {
        "name": "buffSeconds",
@@ -7374,7 +7374,7 @@
     {
      "name": "ReleaseFace",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ReleasePlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ReleasePlan.hx",
      "fields": [
       {
        "name": "adjacentCoatedFaceIds",
@@ -7432,7 +7432,7 @@
     {
      "name": "ReleaseFilm",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ReleaseSystem.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ReleaseSystem.hx",
      "fields": [
       {
        "name": "coats",
@@ -7454,7 +7454,7 @@
     {
      "name": "ReleasePlan",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ReleasePlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ReleasePlan.hx",
      "fields": [
       {
        "name": "coatedFaceIds",
@@ -7501,7 +7501,7 @@
     {
      "name": "ReleasePlans",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ReleasePlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ReleasePlan.hx",
      "fields": [
       {
        "name": "isBonding",
@@ -7532,7 +7532,7 @@
     {
      "name": "ReleaseSealer",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ReleaseSystem.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ReleaseSystem.hx",
      "fields": [
       {
        "name": "coats",
@@ -7559,7 +7559,7 @@
     {
      "name": "ReleaseStep",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ReleasePlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ReleasePlan.hx",
      "fields": [
       {
        "name": "action",
@@ -7596,7 +7596,7 @@
     {
      "name": "ReleaseSubstrate",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ReleasePlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ReleasePlan.hx",
      "underlying": "String",
      "fields": [
       {
@@ -7646,7 +7646,7 @@
     {
      "name": "ReleaseSystem",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ReleaseSystem.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ReleaseSystem.hx",
      "fields": [
       {
        "name": "agent",
@@ -7679,7 +7679,7 @@
     {
      "name": "ReleaseSystems",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ReleaseSystem.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ReleaseSystem.hx",
      "fields": [
       {
        "name": "unresolved",
@@ -7749,7 +7749,7 @@
     {
      "name": "StockDirection",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ToolingEnums.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ToolingEnums.hx",
      "underlying": "String",
      "fields": [
       {
@@ -7771,7 +7771,7 @@
     {
      "name": "ToolingCheckStatus",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ToolingDiagnostic.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ToolingDiagnostic.hx",
      "underlying": "String",
      "fields": [
       {
@@ -7807,7 +7807,7 @@
     {
      "name": "ToolingCodec",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ToolingCodec.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ToolingCodec.hx",
      "doc": "Strict, detached and deterministic records. No native geometry or inventory effects.\nNamed collections are sorted by ID; profile vertices retain their geometric order.\nInputs are explicitly millimetres; other units require conversion before this boundary.",
      "fields": [
       {
@@ -7982,7 +7982,7 @@
     {
      "name": "ToolingDiagnostic",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ToolingDiagnostic.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ToolingDiagnostic.hx",
      "fields": [
       {
        "name": "evidence",
@@ -8020,7 +8020,7 @@
     {
      "name": "ToolingDocument",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ToolingDocument.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ToolingDocument.hx",
      "fields": [
       {
        "name": "input",
@@ -8043,7 +8043,7 @@
     {
      "name": "ToolingHardware",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ToolingRecipe.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ToolingRecipe.hx",
      "fields": [
       {
        "name": "datumPostWidth",
@@ -8150,7 +8150,7 @@
     {
      "name": "ToolingIds",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ToolingIds.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ToolingIds.hx",
      "doc": "IDs share one ASCII vocabulary across source and generated tooling records.",
      "fields": [
       {
@@ -8171,7 +8171,7 @@
     {
      "name": "ToolingLengthUnit",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ToolingEnums.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ToolingEnums.hx",
      "underlying": "String",
      "fields": [
       {
@@ -8186,7 +8186,7 @@
     {
      "name": "ToolingReadiness",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ToolingValidation.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ToolingValidation.hx",
      "doc": "Qualification is separate from successful planning and CAD reconstruction.",
      "fields": [
       {
@@ -8212,7 +8212,7 @@
     {
      "name": "ToolingRecipe",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ToolingRecipe.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ToolingRecipe.hx",
      "fields": [
       {
        "name": "adhesiveLineThickness",
@@ -8334,7 +8334,7 @@
     {
      "name": "ToolingReview",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ToolingReview.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ToolingReview.hx",
      "doc": "Input-contract review only. Passing the codec never establishes fabrication readiness.",
      "fields": [
       {
@@ -8348,7 +8348,7 @@
     {
      "name": "ToolingSeverity",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ToolingDiagnostic.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ToolingDiagnostic.hx",
      "underlying": "String",
      "fields": [
       {
@@ -8377,7 +8377,7 @@
     {
      "name": "ToolingValidation",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/ToolingValidation.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/ToolingValidation.hx",
      "fields": [
       {
        "name": "affectedIds",
@@ -8419,7 +8419,7 @@
     {
      "name": "BoreMaskProtection",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "fields": [
       {
        "name": "farEndId",
@@ -8451,7 +8451,7 @@
     {
      "name": "CastHandling",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastHandling.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastHandling.hx",
      "doc": "Exact box moments retain their algebraic path. Non-box source geometry\nuses the application kernel, with results expressed in mm/kg.",
      "fields": [
       {
@@ -8498,7 +8498,7 @@
     {
      "name": "CastingBoxRegions",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingSourceRegions.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingSourceRegions.hx",
      "fields": [
       {
        "name": "documentFingerprint",
@@ -8525,7 +8525,7 @@
     {
      "name": "CastingBoxSupport",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingBoxSupport.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingBoxSupport.hx",
      "doc": "Box-only consumers qualify the exact derived cavities before projecting any region.",
      "fields": [
       {
@@ -8539,7 +8539,7 @@
     {
      "name": "CastingCoreUnit",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "fields": [
       {
        "name": "coreIds",
@@ -8562,7 +8562,7 @@
     {
      "name": "CastingMassProperties",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldKernel.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldKernel.hx",
      "fields": [
       {
        "name": "centerOfMassMoldMm",
@@ -8579,7 +8579,7 @@
     {
      "name": "CastingMoldAssembly",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldAssembly.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldAssembly.hx",
      "doc": "Multi-core bridge, EPS access, and rigid-former allocation builder for `CastingMoldPlanner`.",
      "fields": [
       {
@@ -8593,7 +8593,7 @@
     {
      "name": "CastingMoldAssessment",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlanner.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlanner.hx",
      "fields": [
       {
        "name": "changeRequests",
@@ -8626,7 +8626,7 @@
     {
      "name": "CastingMoldCore",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "fields": [
       {
        "name": "cavity",
@@ -8668,7 +8668,7 @@
     {
      "name": "CastingMoldFormers",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldFormers.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldFormers.hx",
      "doc": "Datum fixture placement, board-contact splitting, envelope filler formers, and final readiness assembly.",
      "fields": [
       {
@@ -8700,7 +8700,7 @@
     {
      "name": "CastingMoldKernel",
      "kind": "interface",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldKernel.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldKernel.hx",
      "doc": "An application supplies exact boolean geometry for the non-box planning\npath. ManufacturingKit stays independent of CAD libraries. The orthogonal\npath retains its existing exact algebra and does not need this service.",
      "fields": [
       {
@@ -8747,7 +8747,7 @@
     {
      "name": "CastingMoldOptions",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "fields": [
       {
        "name": "compaction",
@@ -8789,7 +8789,7 @@
     {
      "name": "CastingMoldPlan",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "fields": [
       {
        "name": "cavity",
@@ -8901,7 +8901,7 @@
     {
      "name": "CastingMoldPlanner",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlanner.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlanner.hx",
      "doc": "Orthogonal review template for multiple explicit EPS/former strategies.\nAll casting dimensions come from the source document. It never adds design cuts.",
      "fields": [
       {
@@ -9028,7 +9028,7 @@
     {
      "name": "CastingMoldSinglePocket",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldSinglePocket.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldSinglePocket.hx",
      "doc": "Single-pocket bridge/bed-socket mold template planner.",
      "fields": [
       {
@@ -9042,7 +9042,7 @@
     {
      "name": "CastingMoldSupport",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldSupport.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldSupport.hx",
      "doc": "Box/region geometry helpers, source queries, plan seeding, ownership ordering, and change-request helpers.",
      "fields": [
       {
@@ -9170,7 +9170,7 @@
     {
      "name": "CastingMoldValidation",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldValidation.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldValidation.hx",
      "doc": "Full multi-core and single-pocket validation for `CastingMoldPlan`.",
      "fields": [
       {
@@ -9184,7 +9184,7 @@
     {
      "name": "CastingRegionMoments",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldKernel.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldKernel.hx",
      "fields": [
       {
        "name": "firstMomentMm4",
@@ -9202,7 +9202,7 @@
     {
      "name": "CastingSetup",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingSetup.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingSetup.hx",
      "fields": [
       {
        "name": "fillHeightMm",
@@ -9240,7 +9240,7 @@
     {
      "name": "CastingSourceRegions",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingSourceRegions.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingSourceRegions.hx",
      "doc": "One source-to-analysis projection. Unsupported geometry has no box substitute.",
      "fields": [
       {
@@ -9260,7 +9260,7 @@
     {
      "name": "CastingStrategies",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingStrategies.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingStrategies.hx",
      "doc": "Source intent and recipe rules choose tooling; source axes select withdrawal.",
      "fields": [
       {
@@ -9286,7 +9286,7 @@
     {
      "name": "CastingStrategyRule",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingStrategies.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingStrategies.hx",
      "fields": [
       {
        "name": "kind",
@@ -9323,7 +9323,7 @@
     {
      "name": "CastingToolingInput",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingToolingInput.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingToolingInput.hx",
      "fields": [
       {
        "name": "datumScheme",
@@ -9386,7 +9386,7 @@
     {
      "name": "CastingToolingInsert",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingToolingInput.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingToolingInput.hx",
      "fields": [
       {
        "name": "anchorage",
@@ -9454,7 +9454,7 @@
     {
      "name": "CompactionMethod",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "underlying": "String",
      "fields": [
       {
@@ -9497,7 +9497,7 @@
     {
      "name": "CompactionSpec",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "fields": [
       {
        "name": "amplitudeMm",
@@ -9534,7 +9534,7 @@
     {
      "name": "CoreCutting",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CoreSupport.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CoreSupport.hx",
      "fields": [
       {
        "name": "block",
@@ -9571,7 +9571,7 @@
     {
      "name": "CoreDraftSection",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/MoldCoreDrafts.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/MoldCoreDrafts.hx",
      "fields": [
       {
        "name": "degrees",
@@ -9608,7 +9608,7 @@
     {
      "name": "CoreFoot",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CoreSupport.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CoreSupport.hx",
      "fields": [
       {
        "name": "cutting",
@@ -9625,7 +9625,7 @@
     {
      "name": "CoreRemoval",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "underlying": "String",
      "fields": [
       {
@@ -9654,7 +9654,7 @@
     {
      "name": "CoreStockSpec",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CoreStockSpec.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CoreStockSpec.hx",
      "fields": [
       {
        "name": "compressionStrainFraction",
@@ -9707,7 +9707,7 @@
     {
      "name": "CoreStrategies",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingSetup.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingSetup.hx",
      "fields": [
       {
        "name": "values",
@@ -9726,7 +9726,7 @@
     {
      "name": "CoreStrategy",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingSetup.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingSetup.hx",
      "underlying": "String",
      "fields": [
       {
@@ -9755,7 +9755,7 @@
     {
      "name": "CoreSupport",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CoreSupport.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CoreSupport.hx",
      "fields": [
       {
        "name": "adhesiveSpec",
@@ -9847,7 +9847,7 @@
     {
      "name": "CoreSupportKind",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CoreSupport.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CoreSupport.hx",
      "underlying": "String",
      "fields": [
       {
@@ -9876,7 +9876,7 @@
     {
      "name": "CoreSupports",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CoreSupports.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CoreSupports.hx",
      "doc": "Two explicit support templates; neither establishes adhesive or structural qualification.",
      "fields": [
       {
@@ -9959,7 +9959,7 @@
     {
      "name": "DatumFixtureLocation",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/DatumFixtureLocation.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/DatumFixtureLocation.hx",
      "doc": "Checks insert-to-datum location. Bed pins locate the datum, never the insert.\nRectangular subsets outside conservative hole/cut bounds certify contact witnesses;\nthey do not approximate a drilled solid or infer a press fit from a clearance screw.",
      "fields": [
       {
@@ -9986,7 +9986,7 @@
     {
      "name": "DatumFixtures",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/DatumFixtures.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/DatumFixtures.hx",
      "doc": "Nominal supports, located by pins and clamped into source steel threads.\nLoose pins/screws/masks must be released before the solid-only removal graphs.\nNo source insert thread or pin hole is invented.",
      "fields": [
       {
@@ -10052,7 +10052,7 @@
     {
      "name": "DatumLocationInput",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/DatumFixtureLocation.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/DatumFixtureLocation.hx",
      "fields": [
       {
        "name": "datum",
@@ -10074,7 +10074,7 @@
     {
      "name": "DatumLocationPlan",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/DatumFixtureLocation.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/DatumFixtureLocation.hx",
      "fields": [
       {
        "name": "contacts",
@@ -10106,7 +10106,7 @@
     {
      "name": "DesignChangeKind",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "underlying": "String",
      "fields": [
       {
@@ -10156,7 +10156,7 @@
     {
      "name": "DesignChangeRequest",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "fields": [
       {
        "name": "blockingChecks",
@@ -10188,7 +10188,7 @@
     {
      "name": "EPSAccessNetwork",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/EPSAccessNetworks.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/EPSAccessNetworks.hx",
      "fields": [
       {
        "name": "cavity",
@@ -10225,7 +10225,7 @@
     {
      "name": "EPSAccessNetworks",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/EPSAccessNetworks.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/EPSAccessNetworks.hx",
      "doc": "Connected EPS cuts can share a declared opening. A service branch does not\nneed a new breakout merely because its own cut is inside the body. This box\npath never substitutes a stock envelope for curved material.",
      "fields": [
       {
@@ -10253,7 +10253,7 @@
     {
      "name": "FeatureTooling",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "fields": [
       {
        "name": "featureId",
@@ -10275,7 +10275,7 @@
     {
      "name": "FeatureToolingKind",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "underlying": "String",
      "fields": [
       {
@@ -10311,7 +10311,7 @@
     {
      "name": "FixtureScrewStock",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/InsertFixturePlanner.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/InsertFixturePlanner.hx",
      "fields": [
       {
        "name": "driverDiameter",
@@ -10348,7 +10348,7 @@
     {
      "name": "FormerBoxExtent",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/FormerConstruction.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/FormerConstruction.hx",
      "fields": [
       {
        "name": "depthMm",
@@ -10375,7 +10375,7 @@
     {
      "name": "FormerBuild",
      "kind": "enum",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/FormerConstruction.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/FormerConstruction.hx",
      "fields": [
       {
        "name": "Solid",
@@ -10397,7 +10397,7 @@
     {
      "name": "FormerConstruction",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/FormerConstruction.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/FormerConstruction.hx",
      "fields": [
       {
        "name": "recipeSnapshot",
@@ -10429,7 +10429,7 @@
     {
      "name": "FormerConstructionPlan",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/FormerConstruction.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/FormerConstruction.hx",
      "fields": [
       {
        "name": "airRegions",
@@ -10477,7 +10477,7 @@
     {
      "name": "FormerCutter",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/FormerConstruction.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/FormerConstruction.hx",
      "fields": [
       {
        "name": "fluteLengthMm",
@@ -10510,7 +10510,7 @@
     {
      "name": "FormerMachiningPlan",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/FormerConstruction.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/FormerConstruction.hx",
      "fields": [
       {
        "name": "bands",
@@ -10578,7 +10578,7 @@
     {
      "name": "FormerPocketScrew",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/FormerConstruction.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/FormerConstruction.hx",
      "fields": [
       {
        "name": "diameterMm",
@@ -10610,7 +10610,7 @@
     {
      "name": "FormerRecipe",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/FormerConstruction.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/FormerConstruction.hx",
      "fields": [
       {
        "name": "cutters",
@@ -10642,7 +10642,7 @@
     {
      "name": "FormerSheetAttachment",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/FormerConstruction.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/FormerConstruction.hx",
      "fields": [
       {
        "name": "id",
@@ -10669,7 +10669,7 @@
     {
      "name": "FormerWithdrawal",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/MoldFormerAccess.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/MoldFormerAccess.hx",
      "fields": [
       {
        "name": "x",
@@ -10691,7 +10691,7 @@
     {
      "name": "FoundationJointProcess",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "fields": [
       {
        "name": "cureEvidence",
@@ -10714,7 +10714,7 @@
     {
      "name": "FoundationJointQualification",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/FoundationJointQualification.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/FoundationJointQualification.hx",
      "doc": "Source intent and recomputed nominal checks are separate from joint process\nevidence. No material name or cure-reference string alone releases a joint.",
      "fields": [
       {
@@ -10746,7 +10746,7 @@
     {
      "name": "HandlingPlan",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "fields": [
       {
        "name": "castingMassKg",
@@ -10778,7 +10778,7 @@
     {
      "name": "InsertFixtureFixing",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "fields": [
       {
        "name": "engagement",
@@ -10820,7 +10820,7 @@
     {
      "name": "InsertFixturePlanner",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/InsertFixturePlanner.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/InsertFixturePlanner.hx",
      "doc": "All mold constructions use the same source-thread access and axial depth budget.",
      "fields": [
       {
@@ -10929,7 +10929,7 @@
     {
      "name": "InsertInspectionKind",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/InsertManufacturingPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/InsertManufacturingPlan.hx",
      "underlying": "String",
      "fields": [
       {
@@ -10979,7 +10979,7 @@
     {
      "name": "InsertInspectionRequirement",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/InsertManufacturingPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/InsertManufacturingPlan.hx",
      "fields": [
       {
        "name": "declared",
@@ -11016,7 +11016,7 @@
     {
      "name": "InsertInspectionStage",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/InsertManufacturingPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/InsertManufacturingPlan.hx",
      "underlying": "String",
      "fields": [
       {
@@ -11045,7 +11045,7 @@
     {
      "name": "InsertManufacturingJob",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/InsertManufacturingPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/InsertManufacturingPlan.hx",
      "fields": [
       {
        "name": "holeBudgets",
@@ -11082,7 +11082,7 @@
     {
      "name": "InsertManufacturingPlan",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/InsertManufacturingPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/InsertManufacturingPlan.hx",
      "doc": "Source choices generate the shop sequence. An undecided hole produces no\ndrilling operation; neither geometry nor a fixture screw decides its route.",
      "fields": [
       {
@@ -11120,7 +11120,7 @@
     {
      "name": "InsertMountHoleReport",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/InsertManufacturingPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/InsertManufacturingPlan.hx",
      "fields": [
       {
        "name": "beforeCastingMarginMm",
@@ -11177,7 +11177,7 @@
     {
      "name": "InsertOperationKind",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/InsertManufacturingPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/InsertManufacturingPlan.hx",
      "underlying": "String",
      "fields": [
       {
@@ -11283,7 +11283,7 @@
     {
      "name": "InsertOperationRecord",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/InsertManufacturingPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/InsertManufacturingPlan.hx",
      "fields": [
       {
        "name": "id",
@@ -11310,7 +11310,7 @@
     {
      "name": "InsertOperationStage",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/InsertManufacturingPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/InsertManufacturingPlan.hx",
      "underlying": "String",
      "fields": [
       {
@@ -11332,7 +11332,7 @@
     {
      "name": "InsertPlateOptions",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/InsertFixturePlanner.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/InsertFixturePlanner.hx",
      "fields": [
       {
        "name": "contactZ",
@@ -11374,7 +11374,7 @@
     {
      "name": "InsertPlatePlan",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/InsertFixturePlanner.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/InsertFixturePlanner.hx",
      "fields": [
       {
        "name": "assembly",
@@ -11436,7 +11436,7 @@
     {
      "name": "InsertPlateSite",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/InsertFixturePlanner.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/InsertFixturePlanner.hx",
      "fields": [
       {
        "name": "clearanceDiameter",
@@ -11503,7 +11503,7 @@
     {
      "name": "InsertQualifications",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/InsertQualifications.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/InsertQualifications.hx",
      "doc": "Product provenance survives every planner; nominal geometry data never clears readiness.",
      "fields": [
       {
@@ -11541,7 +11541,7 @@
     {
      "name": "InterfaceQualification",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/InterfaceQualification.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/InterfaceQualification.hx",
      "doc": "A measurement-chain budget check, independent of measured geometry and\ninstrument acceptance. Passing this rule does not qualify a precision interface.",
      "fields": [
       {
@@ -11605,7 +11605,7 @@
     {
      "name": "LiftingMethod",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "underlying": "String",
      "fields": [
       {
@@ -11627,7 +11627,7 @@
     {
      "name": "LiftingQualification",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "fields": [
       {
        "name": "attachmentIds",
@@ -11674,7 +11674,7 @@
     {
      "name": "MoldAssemblyEvidence",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/MoldAssemblyPlanner.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/MoldAssemblyPlanner.hx",
      "fields": [
       {
        "name": "blockers",
@@ -11706,7 +11706,7 @@
     {
      "name": "MoldAssemblyEvidenceKind",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/MoldAssemblyPlanner.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/MoldAssemblyPlanner.hx",
      "underlying": "String",
      "fields": [
       {
@@ -11728,7 +11728,7 @@
     {
      "name": "MoldAssemblyPlan",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/MoldAssemblyPlanner.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/MoldAssemblyPlanner.hx",
      "fields": [
       {
        "name": "steps",
@@ -11740,7 +11740,7 @@
     {
      "name": "MoldAssemblyPlanner",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/MoldAssemblyPlanner.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/MoldAssemblyPlanner.hx",
      "doc": "Neutral manufacturing plan. CAD supplies checked sweeps; presentations only adapt this explicit record.",
      "fields": [
       {
@@ -11761,7 +11761,7 @@
     {
      "name": "MoldAssemblyStep",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/MoldAssemblyPlanner.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/MoldAssemblyPlanner.hx",
      "fields": [
       {
        "name": "clearance",
@@ -11813,7 +11813,7 @@
     {
      "name": "MoldAssemblyStepKind",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/MoldAssemblyPlanner.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/MoldAssemblyPlanner.hx",
      "underlying": "String",
      "fields": [
       {
@@ -11877,13 +11877,13 @@
     {
      "name": "MoldBox",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "alias": "Box3"
     },
     {
      "name": "MoldConstruction",
      "kind": "enum",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "fields": [
       {
        "name": "SharedBridges",
@@ -11900,7 +11900,7 @@
     {
      "name": "MoldCoreDrafts",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/MoldCoreDrafts.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/MoldCoreDrafts.hx",
      "doc": "Supported ruled draft intent, proven against the whole finished cavity.",
      "fields": [
       {
@@ -11926,7 +11926,7 @@
     {
      "name": "MoldCoreLayers",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/MoldCoreLayers.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/MoldCoreLayers.hx",
      "doc": "Exact ruled cores, with lining and explicit glue gaps between stock pieces.",
      "fields": [
       {
@@ -11966,7 +11966,7 @@
     {
      "name": "MoldCores",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/MoldCores.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/MoldCores.hx",
      "doc": "Finished foam and gross cavity occupancy are distinct from cutting stock.",
      "fields": [
       {
@@ -12131,7 +12131,7 @@
     {
      "name": "MoldFixtureSupport",
      "kind": "enum",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "fields": [
       {
        "name": "OnPanel",
@@ -12148,7 +12148,7 @@
     {
      "name": "MoldFixtures",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "doc": "Access explicit support variants; a direct panel fixture has no independent volume.",
      "fields": [
       {
@@ -12192,7 +12192,7 @@
     {
      "name": "MoldFormer",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "fields": [
       {
        "name": "draftDegrees",
@@ -12219,7 +12219,7 @@
     {
      "name": "MoldFormerAccess",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/MoldFormerAccess.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/MoldFormerAccess.hx",
      "doc": "Source-section access through a planar panel wall. Source dimensions remain\nfinished geometry; cutter compensation belongs to CamKit.",
      "fields": [
       {
@@ -12246,7 +12246,7 @@
     {
      "name": "MoldInsertFixture",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "fields": [
       {
        "name": "assemblyClearance",
@@ -12293,7 +12293,7 @@
     {
      "name": "MoldOpening",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "fields": [
       {
        "name": "kind",
@@ -12330,7 +12330,7 @@
     {
      "name": "MoldOpeningKind",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "underlying": "String",
      "fields": [
       {
@@ -12352,7 +12352,7 @@
     {
      "name": "MoldOpenings",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "doc": "One canonical opening table. Physical penetration records are read-only\ncompositions for sealing checks, not a second stored plan or encoding.",
      "fields": [
       {
@@ -12384,7 +12384,7 @@
     {
      "name": "MoldOptions",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "doc": "Strict authored process inputs. Missing physical evidence stays explicit, never inferred.",
      "fields": [
       {
@@ -12410,7 +12410,7 @@
     {
      "name": "MoldPanelReceivers",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/MoldPanelReceivers.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/MoldPanelReceivers.hx",
      "doc": "Proud raw steel sits in a routed shell-panel rebate. The matched cured closure fills\nthe cutter relief and clearance, so no resin-side gap is silently ignored.",
      "fields": [
       {
@@ -12431,7 +12431,7 @@
     {
      "name": "MoldPanels",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/MoldPanels.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/MoldPanels.hx",
      "doc": "Shared removable five-panel shell; no feature classification or machine dimensions.",
      "fields": [
       {
@@ -12452,7 +12452,7 @@
     {
      "name": "MoldPartMaterial",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "underlying": "String",
      "fields": [
       {
@@ -12488,7 +12488,7 @@
     {
      "name": "MoldRegions",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/MoldRegions.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/MoldRegions.hx",
      "doc": "Exact planning queries. Orthogonal expressions retain the shared box algebra;\nother expressions require the application's exact kernel. Stock bounds never\nenter material moments or interior-overlap decisions.",
      "fields": [
       {
@@ -12576,7 +12576,7 @@
     {
      "name": "MoldSeal",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "fields": [
       {
        "name": "insertId",
@@ -12604,7 +12604,7 @@
     {
      "name": "MoldVolume",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "fields": [
       {
        "name": "cuts",
@@ -12641,7 +12641,7 @@
     {
      "name": "MoldVolumeBounds",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/MoldVolumeBounds.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/MoldVolumeBounds.hx",
      "doc": "Conservative occupied boxes for loads/broad-phase checks. Curved profiles use\ntheir complete bounds and cuts are deliberately not credited as displaced volume.\nNever use these boxes to assert exact reconstruction or collision.",
      "fields": [
       {
@@ -12655,7 +12655,7 @@
     {
      "name": "MoldVolumeCut",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "fields": [
       {
        "name": "operation",
@@ -12672,7 +12672,7 @@
     {
      "name": "MoldVolumeProfile",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "fields": [
       {
        "name": "contour",
@@ -12709,7 +12709,7 @@
     {
      "name": "MoldVolumeRecords",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/MoldRegions.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/MoldRegions.hx",
      "fields": [
       {
        "name": "copy",
@@ -12734,7 +12734,7 @@
     {
      "name": "OpeningProtection",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "fields": [
       {
        "name": "coreId",
@@ -12777,7 +12777,7 @@
     {
      "name": "OverlapRule",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "underlying": "String",
      "fields": [
       {
@@ -12792,7 +12792,7 @@
     {
      "name": "PanelBoxKit",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/MoldPanels.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/MoldPanels.hx",
      "fields": [
       {
        "name": "panels",
@@ -12809,7 +12809,7 @@
     {
      "name": "PenetrationClass",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "underlying": "String",
      "fields": [
       {
@@ -12838,7 +12838,7 @@
     {
      "name": "PenetrationPlan",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "fields": [
       {
        "name": "coreId",
@@ -12896,7 +12896,7 @@
     {
      "name": "PrecisionInterface",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingMoldPlan.hx",
      "fields": [
       {
        "name": "evidence",
@@ -12938,7 +12938,7 @@
     {
      "name": "RaisedWalls",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/MoldPanels.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/MoldPanels.hx",
      "underlying": "String",
      "fields": [
       {
@@ -12967,7 +12967,7 @@
     {
      "name": "ReplicationJack",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/ReplicationJig.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/ReplicationJig.hx",
      "fields": [
       {
        "name": "id",
@@ -12989,7 +12989,7 @@
     {
      "name": "ReplicationJig",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/ReplicationJig.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/ReplicationJig.hx",
      "fields": [
       {
        "name": "datumSchemeId",
@@ -13021,7 +13021,7 @@
     {
      "name": "ReplicationJigCodec",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/ReplicationJig.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/ReplicationJig.hx",
      "doc": "Authored process geometry, never a second design interface or tolerance.\nRecords alone do not qualify rigidity, support hardware or measured alignment.",
      "fields": [
       {
@@ -13047,7 +13047,7 @@
     {
      "name": "ReplicationJigs",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/ReplicationJigs.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/ReplicationJigs.hx",
      "doc": "Explicit jig inventory and prerequisites. Numeric support and reference checks\nnever stand in for rigidity, contact coverage or measured relationship evidence.",
      "fields": [
       {
@@ -13067,7 +13067,7 @@
     {
      "name": "ReplicationMaster",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/ReplicationJig.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/ReplicationJig.hx",
      "fields": [
       {
        "name": "body",
@@ -13129,7 +13129,7 @@
     {
      "name": "ReplicationMasterKind",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/ReplicationJig.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/ReplicationJig.hx",
      "underlying": "String",
      "fields": [
       {
@@ -13179,7 +13179,7 @@
     {
      "name": "ReplicationPlacement",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/ReplicationPlacement.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/ReplicationPlacement.hx",
      "doc": "A conservative analytic bound on nominal master placement, not a contact,\nflatness, metrology or physical relationship qualification. Angular error is\nevaluated over the recorded plane/edge stock or the source's declared axis spans.\nEvery acceptance limit comes from the source; no fixture accuracy is assumed.",
      "fields": [
       {
@@ -13200,7 +13200,7 @@
     {
      "name": "ReplicationRelationships",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/ReplicationRelationships.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/ReplicationRelationships.hx",
      "doc": "Nominal jig relationships. Angular limits retain the source reference span;\ncoplanarity/distance use conservative bounds over the recorded finite stock.\nThese are design prerequisites, never flatness traces or measured qualification.",
      "fields": [
       {
@@ -13220,7 +13220,7 @@
     {
      "name": "ResolvedFeatureStrategy",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingStrategies.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingStrategies.hx",
      "fields": [
       {
        "name": "featureId",
@@ -13248,7 +13248,7 @@
     {
      "name": "StrategyOpening",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingStrategies.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingStrategies.hx",
      "underlying": "String",
      "fields": [
       {
@@ -13270,7 +13270,7 @@
     {
      "name": "StrategyOpenings",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingStrategies.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingStrategies.hx",
      "fields": [
       {
        "name": "values",
@@ -13289,7 +13289,7 @@
     {
      "name": "SupportHardware",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CoreSupport.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CoreSupport.hx",
      "fields": [
       {
        "name": "attachmentIds",
@@ -13327,7 +13327,7 @@
     {
      "name": "SupportHardwareKind",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CoreSupport.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CoreSupport.hx",
      "underlying": "String",
      "fields": [
       {
@@ -13377,7 +13377,7 @@
     {
      "name": "ToolingHardwareMembers",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/ToolingHardwareMembers.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/ToolingHardwareMembers.hx",
      "doc": "Shared occurrence contract for the planner and the CAD fastener producer.",
      "fields": [
       {
@@ -13403,7 +13403,7 @@
     {
      "name": "ToolingSweepReport",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/ToolingSweepReport.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/ToolingSweepReport.hx",
      "fields": [
       {
        "name": "assemblyOrder",
@@ -13436,7 +13436,7 @@
     {
      "name": "WithdrawalAxes",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingStrategies.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingStrategies.hx",
      "fields": [
       {
        "name": "values",
@@ -13455,7 +13455,7 @@
     {
      "name": "WithdrawalAxis",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/casting/CastingStrategies.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/casting/CastingStrategies.hx",
      "underlying": "String",
      "fields": [
       {
@@ -13489,7 +13489,7 @@
     {
      "name": "BlankPlacement",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/export/ToolingFabrication.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/export/ToolingFabrication.hx",
      "fields": [
       {
        "name": "heightMm",
@@ -13531,7 +13531,7 @@
     {
      "name": "BraceSupport",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/export/FabricationSpec.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/export/FabricationSpec.hx",
      "fields": [
       {
        "name": "allowableStressPa",
@@ -13588,7 +13588,7 @@
     {
      "name": "CoreRestraint",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/export/FabricationSpec.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/export/FabricationSpec.hx",
      "fields": [
       {
        "name": "allowableBearingPa",
@@ -13620,7 +13620,7 @@
     {
      "name": "FabricationPlan",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/export/ToolingFabrication.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/export/ToolingFabrication.hx",
      "fields": [
       {
        "name": "blankPlacements",
@@ -13692,7 +13692,7 @@
     {
      "name": "FabricationSpec",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/export/FabricationSpec.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/export/FabricationSpec.hx",
      "fields": [
       {
        "name": "adhesiveContainsEPS",
@@ -13799,7 +13799,7 @@
     {
      "name": "FabricationSpecs",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/export/FabricationSpec.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/export/FabricationSpec.hx",
      "doc": "Validate and copy the in-memory shop inputs; no independent storage format.",
      "fields": [
       {
@@ -13813,7 +13813,7 @@
     {
      "name": "FastenerCapacity",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/export/FabricationSpec.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/export/FabricationSpec.hx",
      "fields": [
       {
        "name": "allowableN",
@@ -13845,7 +13845,7 @@
     {
      "name": "LoadEstimate",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/export/ToolingLoads.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/export/ToolingLoads.hx",
      "fields": [
       {
        "name": "deflectionMm",
@@ -13887,7 +13887,7 @@
     {
      "name": "LoadEstimateKind",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/export/ToolingLoads.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/export/ToolingLoads.hx",
      "underlying": "String",
      "fields": [
       {
@@ -13951,7 +13951,7 @@
     {
      "name": "LoadReport",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/export/ToolingLoads.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/export/ToolingLoads.hx",
      "fields": [
       {
        "name": "estimates",
@@ -13968,7 +13968,7 @@
     {
      "name": "MoldEffortMetrics",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/export/ToolingFabrication.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/export/ToolingFabrication.hx",
      "fields": [
       {
        "name": "blankSheetUtilization",
@@ -14035,7 +14035,7 @@
     {
      "name": "PlateSupport",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/export/FabricationSpec.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/export/FabricationSpec.hx",
      "fields": [
       {
        "name": "allowableStressPa",
@@ -14083,7 +14083,7 @@
     {
      "name": "ReplacementGroup",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/export/ToolingFabrication.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/export/ToolingFabrication.hx",
      "fields": [
       {
        "name": "id",
@@ -14105,7 +14105,7 @@
     {
      "name": "ReplacementUse",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/export/ToolingFabrication.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/export/ToolingFabrication.hx",
      "underlying": "String",
      "fields": [
       {
@@ -14127,7 +14127,7 @@
     {
      "name": "ResinSolvent",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/export/FabricationSpec.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/export/FabricationSpec.hx",
      "underlying": "String",
      "fields": [
       {
@@ -14156,7 +14156,7 @@
     {
      "name": "RigidToolingRestraint",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/export/FabricationSpec.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/export/FabricationSpec.hx",
      "fields": [
       {
        "name": "evidence",
@@ -14188,7 +14188,7 @@
     {
      "name": "ToolingArtifact",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/export/ToolingManifest.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/export/ToolingManifest.hx",
      "fields": [
       {
        "name": "bytes",
@@ -14210,7 +14210,7 @@
     {
      "name": "ToolingFabrication",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/export/ToolingFabrication.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/export/ToolingFabrication.hx",
      "doc": "Pure fabrication inputs and reports. No CAD, CAM, drawing writers or inventory mutations.",
      "fields": [
       {
@@ -14249,7 +14249,7 @@
     {
      "name": "ToolingLoads",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/export/ToolingLoads.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/export/ToolingLoads.hx",
      "doc": "Baseline liquid pressure; conservative peak-pressure structural demand, not paste flow.",
      "fields": [
       {
@@ -14288,7 +14288,7 @@
     {
      "name": "ToolingManifest",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/export/ToolingManifest.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/export/ToolingManifest.hx",
      "fields": [
       {
        "name": "fabrication",
@@ -14356,7 +14356,7 @@
     {
      "name": "PanelAssemblyPlan",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/panel/PanelAssemblyPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/panel/PanelAssemblyPlan.hx",
      "doc": "Neutral reference checks and graph ordering. All blocking relations come from 3D sweeps.",
      "fields": [
       {
@@ -14395,7 +14395,7 @@
     {
      "name": "PanelAssemblyRecord",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/panel/PanelAssemblyPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/panel/PanelAssemblyPlan.hx",
      "fields": [
       {
        "name": "id",
@@ -14417,7 +14417,7 @@
     {
      "name": "PanelBlockingRelation",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/panel/PanelAssemblyPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/panel/PanelAssemblyPlan.hx",
      "fields": [
       {
        "name": "blockerId",
@@ -14435,7 +14435,7 @@
     {
      "name": "PanelClosure",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/panel/PanelJoints.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/panel/PanelJoints.hx",
      "underlying": "String",
      "fields": [
       {
@@ -14464,7 +14464,7 @@
     {
      "name": "PanelCodec",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/panel/PanelCodec.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/panel/PanelCodec.hx",
      "doc": "Strict exact local-part recipe, separate from occurrence placement and qualification.",
      "fields": [
       {
@@ -14559,7 +14559,7 @@
     {
      "name": "PanelContours",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/panel/PanelContours.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/panel/PanelContours.hx",
      "doc": "Single exact-contour boundary used by CAD, drawings and the future CAM bridge.",
      "fields": [
       {
@@ -14653,7 +14653,7 @@
     {
      "name": "PanelCoupon",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/panel/PanelCoupon.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/panel/PanelCoupon.hx",
      "doc": "Neutral fit coupon: a shared plug and slots marked by total fit allowance.",
      "fields": [
       {
@@ -14667,7 +14667,7 @@
     {
      "name": "PanelCouponPlan",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/panel/PanelCoupon.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/panel/PanelCoupon.hx",
      "fields": [
       {
        "name": "clearances",
@@ -14689,7 +14689,7 @@
     {
      "name": "PanelJoint",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/panel/PanelJoints.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/panel/PanelJoints.hx",
      "fields": [
       {
        "name": "clearance",
@@ -14761,7 +14761,7 @@
     {
      "name": "PanelJointKind",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/panel/PanelJoints.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/panel/PanelJoints.hx",
      "underlying": "String",
      "fields": [
       {
@@ -14790,7 +14790,7 @@
     {
      "name": "PanelJointPair",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/panel/PanelJoints.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/panel/PanelJoints.hx",
      "fields": [
       {
        "name": "fixed",
@@ -14812,7 +14812,7 @@
     {
      "name": "PanelJoints",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/panel/PanelJoints.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/panel/PanelJoints.hx",
      "doc": "One constructor owns both finished mating geometries and their assembly datums.",
      "fields": [
       {
@@ -14868,7 +14868,7 @@
     {
      "name": "PanelMatingFit",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/panel/PanelJoints.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/panel/PanelJoints.hx",
      "fields": [
       {
        "name": "fixedOperationId",
@@ -14915,7 +14915,7 @@
     {
      "name": "PanelOperation",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/panel/PanelPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/panel/PanelPlan.hx",
      "fields": [
       {
        "name": "accessVia",
@@ -14973,7 +14973,7 @@
     {
      "name": "PanelOperationKind",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/panel/PanelPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/panel/PanelPlan.hx",
      "underlying": "String",
      "fields": [
       {
@@ -15016,7 +15016,7 @@
     {
      "name": "PanelPinFit",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/panel/PanelJoints.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/panel/PanelJoints.hx",
      "fields": [
       {
        "name": "angle",
@@ -15048,7 +15048,7 @@
     {
      "name": "PanelPlacement",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/panel/PanelAssemblyPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/panel/PanelAssemblyPlan.hx",
      "fields": [
       {
        "name": "panel",
@@ -15070,7 +15070,7 @@
     {
      "name": "PanelPlan",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/panel/PanelPlan.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/panel/PanelPlan.hx",
      "fields": [
       {
        "name": "contactFace",
@@ -15128,7 +15128,7 @@
     {
      "name": "PanelSeatFit",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/panel/PanelJoints.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/panel/PanelJoints.hx",
      "fields": [
       {
        "name": "acrossX",
@@ -15185,7 +15185,7 @@
     {
      "name": "PanelStockSpec",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/panel/PanelStockSpec.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/panel/PanelStockSpec.hx",
      "fields": [
       {
        "name": "allowedRotations",
@@ -15238,7 +15238,7 @@
     {
      "name": "PinBoltLayout",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/panel/PanelJoints.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/panel/PanelJoints.hx",
      "fields": [
       {
        "name": "bolt",
@@ -15270,7 +15270,7 @@
     {
      "name": "TabJointSpec",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/panel/PanelJoints.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/panel/PanelJoints.hx",
      "fields": [
       {
        "name": "bodyHeight",
@@ -15359,7 +15359,7 @@
     {
      "name": "AggregateBoundary",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/AggregateGate.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/AggregateGate.hx",
      "fields": [
       {
        "name": "assemblyIds",
@@ -15391,7 +15391,7 @@
     {
      "name": "AggregateFinding",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/AggregateGate.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/AggregateGate.hx",
      "fields": [
       {
        "name": "gap",
@@ -15408,7 +15408,7 @@
     {
      "name": "AggregateGap",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/AggregateGate.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/AggregateGate.hx",
      "fields": [
       {
        "name": "axis",
@@ -15470,7 +15470,7 @@
     {
      "name": "AggregateGapKind",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/AggregateGate.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/AggregateGate.hx",
      "underlying": "String",
      "fields": [
       {
@@ -15513,7 +15513,7 @@
     {
      "name": "AggregateGate",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/AggregateGate.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/AggregateGate.hx",
      "doc": "Aggregate-related recipe terms; these are not full reinforced-concrete code checks.",
      "fields": [
       {
@@ -15576,7 +15576,7 @@
     {
      "name": "AggregateGroup",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/AggregateGate.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/AggregateGate.hx",
      "fields": [
       {
        "name": "criterion",
@@ -15628,7 +15628,7 @@
     {
      "name": "AggregateReport",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/AggregateGate.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/AggregateGate.hx",
      "fields": [
       {
        "name": "failures",
@@ -15665,7 +15665,7 @@
     {
      "name": "AirPocket",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/FillAnalysis.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/FillAnalysis.hx",
      "fields": [
       {
        "name": "geometry",
@@ -15702,7 +15702,7 @@
     {
      "name": "CastabilityAction",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/CastabilityAnalysis.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/CastabilityAnalysis.hx",
      "underlying": "String",
      "fields": [
       {
@@ -15773,7 +15773,7 @@
     {
      "name": "CastabilityAnalysis",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/CastabilityAnalysis.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/CastabilityAnalysis.hx",
      "doc": "Cheap screening over exact shared section/fill records. No CFD, adhesion,\ngeometry edits or duplicate sweep solver.",
      "fields": [
       {
@@ -15807,7 +15807,7 @@
     {
      "name": "CastabilityLimits",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/CastingProcessSpec.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/CastingProcessSpec.hx",
      "fields": [
       {
        "name": "evidence",
@@ -15844,7 +15844,7 @@
     {
      "name": "CastabilityProposal",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/CastabilityAnalysis.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/CastabilityAnalysis.hx",
      "fields": [
       {
        "name": "action",
@@ -15917,7 +15917,7 @@
     {
      "name": "CastabilityReport",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/CastabilityAnalysis.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/CastabilityAnalysis.hx",
      "fields": [
       {
        "name": "designMetrics",
@@ -15969,7 +15969,7 @@
     {
      "name": "CastingDesignMetrics",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/CastabilityAnalysis.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/CastabilityAnalysis.hx",
      "fields": [
       {
        "name": "blockedRemovalDirections",
@@ -16011,7 +16011,7 @@
     {
      "name": "CastingDesignReport",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/CastabilityAnalysis.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/CastabilityAnalysis.hx",
      "fields": [
       {
        "name": "metrics",
@@ -16033,7 +16033,7 @@
     {
      "name": "CastingProcessAnalysis",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/CastingProcessAnalysis.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/CastingProcessAnalysis.hx",
      "doc": "One source-bound fill, geometric screening and supplier-datasheet pass.",
      "fields": [
       {
@@ -16072,7 +16072,7 @@
     {
      "name": "CastingProcessReport",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/CastingProcessAnalysis.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/CastingProcessAnalysis.hx",
      "fields": [
       {
        "name": "aggregate",
@@ -16134,7 +16134,7 @@
     {
      "name": "CastingProcessSpec",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/CastingProcessSpec.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/CastingProcessSpec.hx",
      "fields": [
       {
        "name": "castability",
@@ -16187,7 +16187,7 @@
     {
      "name": "CompoundDatasheet",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/CastingProcessSpec.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/CastingProcessSpec.hx",
      "fields": [
       {
        "name": "maximumMassPerLiftKg",
@@ -16209,7 +16209,7 @@
     {
      "name": "CompoundThicknessLimit",
      "kind": "enum",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/CastingProcessSpec.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/CastingProcessSpec.hx",
      "doc": "The supplier specifies a full section limit or a poured-layer limit.\nNo thermal conductivity, kinetics or heat-transfer data are inferred.",
      "fields": [
       {
@@ -16232,20 +16232,20 @@
     {
      "name": "ExactAggregateBackend",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/CastingProcessAnalysis.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/CastingProcessAnalysis.hx",
      "alias": "(CastingMoldPlan, CastabilityLimits) -> AggregateReport"
     },
     {
      "name": "ExactFillBackend",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/CastingProcessAnalysis.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/CastingProcessAnalysis.hx",
      "alias": "(CastingMoldPlan, FillSourceSettings) -> FillAssessment",
      "doc": "Native exact fill at the same critical levels used by the box path."
     },
     {
      "name": "FillAnalysis",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/FillAnalysis.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/FillAnalysis.hx",
      "doc": "Exact rectilinear event-plane analysis. Air connectivity is evaluated in the\nright-hand limit at each critical height: boxes ending there disappear,\nsurviving boxes retain their limiting volume. No offset height or pose sampling.\nPositive-area faces connect cells; edge/point contacts never vent a pocket.",
      "fields": [
       {
@@ -16289,7 +16289,7 @@
     {
      "name": "FillAssessment",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/FillAnalysis.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/FillAnalysis.hx",
      "fields": [
       {
        "name": "report",
@@ -16306,7 +16306,7 @@
     {
      "name": "FillBoundary",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/FillAnalysis.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/FillAnalysis.hx",
      "fields": [
       {
        "name": "box",
@@ -16323,7 +16323,7 @@
     {
      "name": "FillCeiling",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/FillAnalysis.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/FillAnalysis.hx",
      "fields": [
       {
        "name": "box",
@@ -16340,7 +16340,7 @@
     {
      "name": "FillCore",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/FillAnalysis.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/FillAnalysis.hx",
      "fields": [
       {
        "name": "geometry",
@@ -16357,7 +16357,7 @@
     {
      "name": "FillGeometryRecords",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/FillAnalysis.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/FillAnalysis.hx",
      "fields": [
       {
        "name": "pocket",
@@ -16376,7 +16376,7 @@
     {
      "name": "FillLevel",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/FillAnalysis.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/FillAnalysis.hx",
      "fields": [
       {
        "name": "cores",
@@ -16418,7 +16418,7 @@
     {
      "name": "FillModel",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/FillAnalysis.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/FillAnalysis.hx",
      "underlying": "String",
      "fields": [
       {
@@ -16440,7 +16440,7 @@
     {
      "name": "FillOpeningGeometry",
      "kind": "enum",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/FillAnalysis.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/FillAnalysis.hx",
      "fields": [
       {
        "name": "RectilinearOpening",
@@ -16457,7 +16457,7 @@
     {
      "name": "FillPanel",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/FillAnalysis.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/FillAnalysis.hx",
      "fields": [
       {
        "name": "bottomMm",
@@ -16474,7 +16474,7 @@
     {
      "name": "FillPocketGeometry",
      "kind": "enum",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/FillAnalysis.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/FillAnalysis.hx",
      "doc": "Native references are reproducible from the report's bound source plan.\nThe component key selects the exact connected solid above the sealing plane;\na native region never supplies an invented array of boxes.",
      "fields": [
       {
@@ -16492,7 +16492,7 @@
     {
      "name": "FillReport",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/FillAnalysis.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/FillAnalysis.hx",
      "fields": [
       {
        "name": "criticalHeightsMm",
@@ -16554,7 +16554,7 @@
     {
      "name": "FillSourceSettings",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/FillAnalysis.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/FillAnalysis.hx",
      "fields": [
       {
        "name": "cores",
@@ -16611,7 +16611,7 @@
     {
      "name": "FillTooling",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/FillTooling.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/FillTooling.hx",
      "doc": "Orthogonal material projection. Curved openings are never credited without\nan exact model: affected footprints stay blocked and explicitly Unsupported.",
      "fields": [
       {
@@ -16625,7 +16625,7 @@
     {
      "name": "JunctionSearchSettings",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/JunctionThickness.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/JunctionThickness.hx",
      "fields": [
       {
        "name": "diameterToleranceMm",
@@ -16642,7 +16642,7 @@
     {
      "name": "JunctionThickness",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/JunctionThickness.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/JunctionThickness.hx",
      "doc": "Largest Euclidean inscribed sphere in an exact orthogonal union. Exposed\nrectangles are exact. Branch-and-bound uses the 1-Lipschitz distance field;\nevery live cell retains an upper bound, including when the budget is exhausted.\nNumerical diameter tolerance is not a recipe/process acceptance threshold.",
      "fields": [
       {
@@ -16668,7 +16668,7 @@
     {
      "name": "JunctionThicknessReport",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/JunctionThickness.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/JunctionThickness.hx",
      "fields": [
       {
        "name": "converged",
@@ -16720,7 +16720,7 @@
     {
      "name": "MixComposition",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/PourPlanning.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/PourPlanning.hx",
      "fields": [
       {
        "name": "compoundReference",
@@ -16742,7 +16742,7 @@
     {
      "name": "MixIngredient",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/PourPlanning.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/PourPlanning.hx",
      "fields": [
       {
        "name": "id",
@@ -16769,7 +16769,7 @@
     {
      "name": "MixIngredientKind",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/PourPlanning.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/PourPlanning.hx",
      "underlying": "String",
      "fields": [
       {
@@ -16805,7 +16805,7 @@
     {
      "name": "OrthogonalSectionAssessment",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/OrthogonalSections.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/OrthogonalSections.hx",
      "fields": [
       {
        "name": "report",
@@ -16822,7 +16822,7 @@
     {
      "name": "OrthogonalSectionReport",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/OrthogonalSections.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/OrthogonalSections.hx",
      "fields": [
       {
        "name": "coveredVolumeByAxisMm3",
@@ -16869,7 +16869,7 @@
     {
      "name": "OrthogonalSections",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/OrthogonalSections.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/OrthogonalSections.hx",
      "doc": "Coordinate-compressed rays span the entire material interval between opposite\nphysical faces. Boolean partition sizes are never mistaken for wall thickness.",
      "fields": [
       {
@@ -16901,7 +16901,7 @@
     {
      "name": "PlanarSectionSpan",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/OrthogonalSections.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/OrthogonalSections.hx",
      "fields": [
       {
        "name": "areaMm2",
@@ -16958,7 +16958,7 @@
     {
      "name": "PourAssessment",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/PourPlanning.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/PourPlanning.hx",
      "fields": [
       {
        "name": "fillProcessFingerprint",
@@ -17000,7 +17000,7 @@
     {
      "name": "PourBatch",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/PourPlanning.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/PourPlanning.hx",
      "fields": [
       {
        "name": "index",
@@ -17047,7 +17047,7 @@
     {
      "name": "PourMixerSpec",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/PourPlanning.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/PourPlanning.hx",
      "fields": [
       {
        "name": "capacityKg",
@@ -17085,7 +17085,7 @@
     {
      "name": "PourPlanning",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/PourPlanning.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/PourPlanning.hx",
      "doc": "Uses the existing corrected fill curve, not another geometry/fill pipeline.\nThese are planning checks; the process pipeline retains fill, compound and physical\nqualification checks. No supplier mix ratio, mixer or working time is defaulted.",
      "fields": [
       {
@@ -17118,7 +17118,7 @@
     {
      "name": "PourQuantity",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/PourPlanning.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/PourPlanning.hx",
      "fields": [
       {
        "name": "ingredientId",
@@ -17140,7 +17140,7 @@
     {
      "name": "PourSchedule",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/PourPlanning.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/PourPlanning.hx",
      "fields": [
       {
        "name": "batches",
@@ -17162,7 +17162,7 @@
     {
      "name": "ProcessSpecs",
      "kind": "class",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/CastingProcessSpec.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/CastingProcessSpec.hx",
      "doc": "Value checks and explicit copies for in-memory process choices.",
      "fields": [
       {
@@ -17189,7 +17189,7 @@
     {
      "name": "ProposalOwner",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/CastabilityAnalysis.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/CastabilityAnalysis.hx",
      "underlying": "String",
      "fields": [
       {
@@ -17218,7 +17218,7 @@
     {
      "name": "SectionAxis",
      "kind": "abstract",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/OrthogonalSections.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/OrthogonalSections.hx",
      "underlying": "String",
      "fields": [
       {
@@ -17247,7 +17247,7 @@
     {
      "name": "ThicknessFace",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/JunctionThickness.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/JunctionThickness.hx",
      "fields": [
       {
        "name": "axis",
@@ -17274,7 +17274,7 @@
     {
      "name": "ThicknessPoint",
      "kind": "typedef",
-     "file": "manufacturingkit/haxe/src/materia/tooling/process/JunctionThickness.hx",
+     "file": "manufacturing/manufacturingkit/haxe/src/materia/tooling/process/JunctionThickness.hx",
      "fields": [
       {
        "name": "x",

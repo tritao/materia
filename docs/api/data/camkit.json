@@ -7,7 +7,7 @@
     {
      "name": "CamCastingContours",
      "kind": "class",
-     "file": "camkit/haxe/camkit/CamCastingContours.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamCastingContours.hx",
      "doc": "Neutral finished line/arc profiles -> CAM contours, without compensation.\nProfile coordinates and XY normalization are mm; tolerance, margin and Z are m.\nThe same conversion accepts panel operations and filled tooling sections.",
      "fields": [
       {
@@ -21,7 +21,7 @@
     {
      "name": "CamContour",
      "kind": "class",
-     "file": "camkit/haxe/camkit/CamContour.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamContour.hx",
      "doc": "One simple closed XY boundary, in machine metres.",
      "fields": [
       {
@@ -97,7 +97,7 @@
     {
      "name": "CamCutDirection",
      "kind": "abstract",
-     "file": "camkit/haxe/camkit/CamCutDirection.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamCutDirection.hx",
      "underlying": "String",
      "doc": "Relative to a clockwise spindle. Outside climb is CW; inside climb is CCW.",
      "fields": [
@@ -120,7 +120,7 @@
     {
      "name": "CamExactBoundary",
      "kind": "class",
-     "file": "camkit/haxe/camkit/CamExactBoundary.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamExactBoundary.hx",
      "doc": "Exact compensation belongs to CamKit. Native geometry uses mm for its tolerance.\nOffset edges stay exact lines/arcs in metres; chord samples only check area.",
      "fields": [
       {
@@ -141,7 +141,7 @@
     {
      "name": "CamGuidePoint",
      "kind": "class",
-     "file": "camkit/haxe/camkit/CamSurface.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamSurface.hx",
      "implements": [
       "Hashable"
      ],
@@ -169,7 +169,7 @@
     {
      "name": "CamJob",
      "kind": "class",
-     "file": "camkit/haxe/camkit/CamJob.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamJob.hx",
      "doc": "2.5D toolpath producer. All inputs here are metres and metres/second.",
      "fields": [
       {
@@ -338,7 +338,7 @@
     {
      "name": "CamLevel",
      "kind": "typedef",
-     "file": "camkit/haxe/camkit/CamWaterline.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamWaterline.hx",
      "fields": [
       {
        "name": "loops",
@@ -361,7 +361,7 @@
     {
      "name": "CamLevelLoop",
      "kind": "typedef",
-     "file": "camkit/haxe/camkit/CamWaterline.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamWaterline.hx",
      "fields": [
       {
        "name": "entry",
@@ -391,7 +391,7 @@
     {
      "name": "CamNestOptions",
      "kind": "typedef",
-     "file": "camkit/haxe/camkit/CamSheetNester.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamSheetNester.hx",
      "fields": [
       {
        "name": "batchId",
@@ -437,7 +437,7 @@
     {
      "name": "CamNestPlaced",
      "kind": "typedef",
-     "file": "camkit/haxe/camkit/CamSheetNfp.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamSheetNfp.hx",
      "fields": [
       {
        "name": "id",
@@ -479,7 +479,7 @@
     {
      "name": "CamNestResult",
      "kind": "typedef",
-     "file": "camkit/haxe/camkit/CamSheetNester.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamSheetNester.hx",
      "fields": [
       {
        "name": "elapsedSeconds",
@@ -526,7 +526,7 @@
     {
      "name": "CamNestStock",
      "kind": "typedef",
-     "file": "camkit/haxe/camkit/CamSheetNester.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamSheetNester.hx",
      "fields": [
       {
        "name": "quantity",
@@ -543,7 +543,7 @@
     {
      "name": "CamNestVariant",
      "kind": "typedef",
-     "file": "camkit/haxe/camkit/CamSheetNfp.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamSheetNfp.hx",
      "fields": [
       {
        "name": "angle",
@@ -565,7 +565,7 @@
     {
      "name": "CamNfpStats",
      "kind": "class",
-     "file": "camkit/haxe/camkit/CamSheetNfp.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamSheetNfp.hx",
      "fields": [
       {
        "name": "pairs",
@@ -592,7 +592,7 @@
     {
      "name": "CamPocketPass",
      "kind": "class",
-     "file": "camkit/haxe/camkit/CamPocketPlanner.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamPocketPlanner.hx",
      "implements": [
       "Hashable"
      ],
@@ -625,7 +625,7 @@
     {
      "name": "CamPocketPlanner",
      "kind": "class",
-     "file": "camkit/haxe/camkit/CamPocketPlanner.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamPocketPlanner.hx",
      "doc": "Horizontal cutter-centre passes inside a face eroded by a disk.",
      "fields": [
       {
@@ -653,7 +653,7 @@
     {
      "name": "CamProfileTab",
      "kind": "typedef",
-     "file": "camkit/haxe/camkit/CamSheetProfile.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamSheetProfile.hx",
      "fields": [
       {
        "name": "centre",
@@ -685,7 +685,7 @@
     {
      "name": "CamSheetNester",
      "kind": "class",
-     "file": "camkit/haxe/camkit/CamSheetNester.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamSheetNester.hx",
      "doc": "Deterministic bottom-left no-fit nesting over material polygons, including holes and concavity. Dimensions are mm.",
      "fields": [
       {
@@ -705,7 +705,7 @@
     {
      "name": "CamSheetNfp",
      "kind": "class",
-     "file": "camkit/haxe/camkit/CamSheetNfp.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamSheetNfp.hx",
      "doc": "Configuration obstacles are unions of convex Minkowski sums, with exact rounded clearance offsets.",
      "fields": [
       {
@@ -749,7 +749,7 @@
     {
      "name": "CamSheetOperation",
      "kind": "typedef",
-     "file": "camkit/haxe/camkit/CamSheetOrder.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamSheetOrder.hx",
      "fields": [
       {
        "name": "area",
@@ -787,7 +787,7 @@
     {
      "name": "CamSheetOrder",
      "kind": "class",
-     "file": "camkit/haxe/camkit/CamSheetOrder.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamSheetOrder.hx",
      "fields": [
       {
        "name": "order",
@@ -801,7 +801,7 @@
     {
      "name": "CamSheetOrderResult",
      "kind": "typedef",
-     "file": "camkit/haxe/camkit/CamSheetOrder.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamSheetOrder.hx",
      "fields": [
       {
        "name": "deferred",
@@ -818,7 +818,7 @@
     {
      "name": "CamSheetProfile",
      "kind": "class",
-     "file": "camkit/haxe/camkit/CamSheetProfile.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamSheetProfile.hx",
      "doc": "Exact compensated paths with explicit retained webs. All dimensions are SI.",
      "fields": [
       {
@@ -863,7 +863,7 @@
     {
      "name": "CamSheetProfilePlan",
      "kind": "typedef",
-     "file": "camkit/haxe/camkit/CamSheetProfile.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamSheetProfile.hx",
      "fields": [
       {
        "name": "leadRadius",
@@ -895,7 +895,7 @@
     {
      "name": "CamSheetProfileSettings",
      "kind": "typedef",
-     "file": "camkit/haxe/camkit/CamSheetProfile.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamSheetProfile.hx",
      "fields": [
       {
        "name": "autoTabs",
@@ -992,7 +992,7 @@
     {
      "name": "CamSheetProfiles",
      "kind": "class",
-     "file": "camkit/haxe/camkit/CamSheetProfiles.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamSheetProfiles.hx",
      "doc": "Rectangular MachineKit sheet blanks as CNC profile inputs.",
      "fields": [
       {
@@ -1026,7 +1026,7 @@
     {
      "name": "CamSurface",
      "kind": "class",
-     "file": "camkit/haxe/camkit/CamSurface.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamSurface.hx",
      "doc": "Finishing over a part's surface, in work coordinates with the tool along +Z: guide curves drawn in XY are dropped onto\nthe part, the cutter's tip coming to rest at each point where it first touches the part from above (the drop-cutter).\n\n- A ball finishes the surface it rests on; it covers its shank, so a tip height clear of the part is clear for the\nwhole cutter.\n- A flat end mill run just off a wall rests on whatever stands below the wall's foot, and its side takes what is left\non the wall above (a rest lap) at the lowest height the part lets it.\n\nHolders are left to the caller's stock simulation. The part is tessellated once (`deflection` chordal tolerance) and its\ntriangles bucketed by XY; each drop tests the facets, edges and vertices within the cutter's reach. Solids and guides\nare in millimetres; paths come out in metres.",
      "fields": [
       {
@@ -1069,7 +1069,7 @@
     {
      "name": "CamSurfaceCutter",
      "kind": "enum",
-     "file": "camkit/haxe/camkit/CamSurface.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamSurface.hx",
      "doc": "The cutting end dropped onto the part: a ball, or a flat end mill whose bottom rests on what is under it.",
      "fields": [
       {
@@ -1087,7 +1087,7 @@
     {
      "name": "CamSurfacePath",
      "kind": "typedef",
-     "file": "camkit/haxe/camkit/CamSurface.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamSurface.hx",
      "fields": [
       {
        "name": "above",
@@ -1105,7 +1105,7 @@
     {
      "name": "CamToolingFormers",
      "kind": "class",
-     "file": "camkit/haxe/camkit/CamToolingFormers.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamToolingFormers.hx",
      "doc": "Board former machining through the same contour conversion, compensated\nprofiles and island clearing as panels. There is no separate CAM engine.\nCoordinates in the neutral record are mm; CamJob receives metres.",
      "fields": [
       {
@@ -1119,7 +1119,7 @@
     {
      "name": "CamToolingPanels",
      "kind": "class",
-     "file": "camkit/haxe/camkit/CamToolingPanels.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamToolingPanels.hx",
      "doc": "Finished panel contours -> one CamJob operation per record. Compensation stays in CamJob.",
      "fields": [
       {
@@ -1146,7 +1146,7 @@
     {
      "name": "CamWaterline",
      "kind": "class",
-     "file": "camkit/haxe/camkit/CamWaterline.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamWaterline.hx",
      "doc": "Z-level (waterline) machining of `stock` around `part` with a flat end mill, in work coordinates with the tool along +Z.\n\nAt each level the tool centre keeps out of the part's shadow from above (every section of it at or above the level) grown\nby the cutter radius and an allowance, and the holder keeps out of the shadow above the stickout. A `fixture` (what holds\nthe part) is kept out of the same way but never machined. That is gouge-free whatever the part's shape; what lies under\nan overhang is left for another setup or index. `clear` covers the stock's section with contour-parallel rings; `finish`\nruns the part's grown shadow. Solids are in millimetres; levels and paths come out in metres.",
      "fields": [
       {
@@ -1175,7 +1175,7 @@
     {
      "name": "CamWaterlineTool",
      "kind": "typedef",
-     "file": "camkit/haxe/camkit/CamWaterline.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamWaterline.hx",
      "fields": [
       {
        "name": "holderRadius",
@@ -1198,7 +1198,7 @@
     {
      "name": "FormerCamProgram",
      "kind": "typedef",
-     "file": "camkit/haxe/camkit/CamToolingFormers.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamToolingFormers.hx",
      "fields": [
       {
        "name": "id",
@@ -1215,7 +1215,7 @@
     {
      "name": "HobbingEngagement",
      "kind": "class",
-     "file": "camkit/haxe/camkit/HobbingEngagement.hx",
+     "file": "manufacturing/camkit/haxe/camkit/HobbingEngagement.hx",
      "doc": "Exact continuous cylindrical-envelope bounds for two skew cutter/blank cylinders.\nLengths in mm. Cutter tooth/gash gaps can only reduce this envelope.\nRequires the finite hob to cover the returned axial half-span at the selected shift.",
      "fields": [
       {
@@ -1240,7 +1240,7 @@
     {
      "name": "HobbingJob",
      "kind": "class",
-     "file": "camkit/haxe/camkit/HobbingJob.hx",
+     "file": "manufacturing/camkit/haxe/camkit/HobbingJob.hx",
      "doc": "External spur-gear CAM for a right-hand hob. No machine solids, native CAD or stock subtraction.\nGear/hob geometry is mm; exported machine-axis coordinates and feeds are metres and m/s.\nThe setup is the logical X/Y/Z hobber axes, not a tool-tip Cartesian frame.",
      "fields": [
       {
@@ -1326,7 +1326,7 @@
     {
      "name": "HobbingLimits",
      "kind": "class",
-     "file": "camkit/haxe/camkit/HobbingLimits.hx",
+     "file": "manufacturing/camkit/haxe/camkit/HobbingLimits.hx",
      "doc": "Installed logical-axis travel in mm/radians plus speed limits. Supplied by the machine adapter.",
      "fields": [
       {
@@ -1380,7 +1380,7 @@
     {
      "name": "HobbingPass",
      "kind": "class",
-     "file": "camkit/haxe/camkit/HobbingPass.hx",
+     "file": "manufacturing/camkit/haxe/camkit/HobbingPass.hx",
      "doc": "Planned cutting pass, mm/radians/seconds. Excludes positioning and spindle settling.",
      "fields": [
       {
@@ -1447,7 +1447,7 @@
     {
      "name": "HobbingSettings",
      "kind": "class",
-     "file": "camkit/haxe/camkit/HobbingSettings.hx",
+     "file": "manufacturing/camkit/haxe/camkit/HobbingSettings.hx",
      "doc": "Hobbing inputs use GearKit's mm, radians, rpm and m/min; ToolpathKit output uses SI.",
      "fields": [
       {
@@ -1574,7 +1574,7 @@
     {
      "name": "MillingForces",
      "kind": "class",
-     "file": "camkit/haxe/camkit/MillingForces.hx",
+     "file": "manufacturing/camkit/haxe/camkit/MillingForces.hx",
      "doc": "Cutting forces of milling, estimated from the chip section each tooth removes.",
      "fields": [
       {
@@ -1589,7 +1589,7 @@
     {
      "name": "PanelCamSettings",
      "kind": "typedef",
-     "file": "camkit/haxe/camkit/CamToolingPanels.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamToolingPanels.hx",
      "fields": [
       {
        "name": "approachClearance",
@@ -1747,7 +1747,7 @@
     {
      "name": "PanelCamSetup",
      "kind": "typedef",
-     "file": "camkit/haxe/camkit/CamToolingPanels.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamToolingPanels.hx",
      "fields": [
       {
        "name": "heightMm",
@@ -1814,7 +1814,7 @@
     {
      "name": "PanelToolOrder",
      "kind": "class",
-     "file": "camkit/haxe/camkit/PanelToolOrder.hx",
+     "file": "manufacturing/camkit/haxe/camkit/PanelToolOrder.hx",
      "doc": "Breadth-first tool-block scheduling. Saturating a tool's ready operations\ncannot worsen a precedence-only schedule; every level is exactly one load.",
      "fields": [
       {
@@ -1828,7 +1828,7 @@
     {
      "name": "PanelTravelSpace",
      "kind": "abstract",
-     "file": "camkit/haxe/camkit/CamToolingPanels.hx",
+     "file": "manufacturing/camkit/haxe/camkit/CamToolingPanels.hx",
      "underlying": "String",
      "fields": [
       {
@@ -1855,7 +1855,7 @@
     {
      "name": "PrinterProfile",
      "kind": "class",
-     "file": "camkit/haxe/camkit/additive/PrinterProfile.hx",
+     "file": "manufacturing/camkit/haxe/camkit/additive/PrinterProfile.hx",
      "doc": "The machine the slicer writes for: where the bed is and the start and end sequences. Positions are\nmachine metres. A model is centred on `bedCenterX/Y` and sits on the bed at z = 0.",
      "fields": [
       {
@@ -1939,7 +1939,7 @@
     {
      "name": "SliceReport",
      "kind": "class",
-     "file": "camkit/haxe/camkit/additive/Slicer.hx",
+     "file": "manufacturing/camkit/haxe/camkit/additive/Slicer.hx",
      "doc": "What a slice came to, for reports and tests. Lengths in metres, volumes in m^3.",
      "fields": [
       {
@@ -1988,7 +1988,7 @@
     {
      "name": "SliceResult",
      "kind": "class",
-     "file": "camkit/haxe/camkit/additive/Slicer.hx",
+     "file": "manufacturing/camkit/haxe/camkit/additive/Slicer.hx",
      "fields": [
       {
        "name": "program",
@@ -2012,7 +2012,7 @@
     {
      "name": "Slicer",
      "kind": "class",
-     "file": "camkit/haxe/camkit/additive/Slicer.hx",
+     "file": "manufacturing/camkit/haxe/camkit/additive/Slicer.hx",
      "doc": "Slices a part into a toolpath program, from the B-rep: each layer is a planar section of the solid,\nperimeters are offsets of it, top and bottom skins are what the layers above and below do not cover,\nand infill is scanlines across the rest. Boundaries stay exact lines and arcs, so a circle is an arc.\n\nThe part is placed on the bed at z = 0, centred on the profile's bed centre. Geometry is in the\npart's millimetres; the program is in metres.",
      "fields": [
       {
@@ -2026,7 +2026,7 @@
     {
      "name": "SlicerSettings",
      "kind": "class",
-     "file": "camkit/haxe/camkit/additive/SlicerSettings.hx",
+     "file": "manufacturing/camkit/haxe/camkit/additive/SlicerSettings.hx",
      "doc": "What the slicer is told, in metres and metres per second. The defaults are an ordinary 0.4 mm nozzle\nat 0.2 mm layers; every value is checked, so a bad one fails before anything is sliced.",
      "fields": [
       {
@@ -2203,7 +2203,7 @@
     {
      "name": "TestParts",
      "kind": "class",
-     "file": "camkit/haxe/camkit/additive/TestParts.hx",
+     "file": "manufacturing/camkit/haxe/camkit/additive/TestParts.hx",
      "doc": "Parts to print for testing, built in code so tests need no files. Millimetres, standing on z = 0 and\ncentred on the origin; the caller closes them.",
      "fields": [
       {
@@ -2237,7 +2237,7 @@
     {
      "name": "FoamBoards",
      "kind": "class",
-     "file": "camkit/haxe/camkit/foam/FoamBoards.hx",
+     "file": "manufacturing/camkit/haxe/camkit/foam/FoamBoards.hx",
      "doc": "One shared horizontal pass makes one finished board beneath each wire.\nComb pitch equals finished thickness plus kerf. The first wire includes\nonly half a kerf above the bottom board; material above the last is waste.",
      "fields": [
       {
@@ -2268,7 +2268,7 @@
     {
      "name": "FoamBoundaryDistance",
      "kind": "class",
-     "file": "camkit/haxe/camkit/foam/FoamBoundaryDistance.hx",
+     "file": "manufacturing/camkit/haxe/camkit/foam/FoamBoundaryDistance.hx",
      "doc": "Planar distances for validating compensated polylines against exact\nnominal lines/arcs. Units are metres. Intersection includes endpoints\nand collinear overlap, unlike a proper-crossing-only polygon test.",
      "fields": [
       {
@@ -2307,7 +2307,7 @@
     {
      "name": "FoamCompensation",
      "kind": "class",
-     "file": "camkit/haxe/camkit/foam/FoamCompensation.hx",
+     "file": "manufacturing/camkit/haxe/camkit/foam/FoamCompensation.hx",
      "doc": "Compensate at both material faces, retaining the authored feature pairs.\nEach synchronized vertex projects to a normal-biased nearest point on\nits offset boundary. The result splits exactly there, then pairs intervening curves\nby local arc-length fraction. Collapsed or reordered anchors are refused;\nkernel edge indices and arbitrary CAD seams never become correspondence.\nOffsets are signed normal distances in metres (typically half the kerf).",
      "fields": [
       {
@@ -2344,7 +2344,7 @@
     {
      "name": "FoamCopies",
      "kind": "class",
-     "file": "camkit/haxe/camkit/foam/FoamCopies.hx",
+     "file": "manufacturing/camkit/haxe/camkit/foam/FoamCopies.hx",
      "doc": "Stacked copies from a shared wire program, optionally over several\nindexed passes. Per-wire protected target boxes prevent one wire or lead\nfrom cutting another copy. Mandatory stops permit removal between passes.\nBounds are conservative: interlocking target boxes are refused.",
      "fields": [
       {
@@ -2369,7 +2369,7 @@
     {
      "name": "FoamCutSettings",
      "kind": "class",
-     "file": "camkit/haxe/camkit/foam/FoamCutSettings.hx",
+     "file": "manufacturing/camkit/haxe/camkit/foam/FoamCutSettings.hx",
      "doc": "SI cutting settings. Power is watts per wire. Null kerfs compensate the\nphysical wire diameter; explicit zero traces nominal geometry. Calibrated\nthermal kerfs can be supplied independently at the two material faces.",
      "fields": [
       {
@@ -2467,7 +2467,7 @@
     {
      "name": "FoamJob",
      "kind": "class",
-     "file": "camkit/haxe/camkit/foam/FoamJob.hx",
+     "file": "manufacturing/camkit/haxe/camkit/foam/FoamJob.hx",
      "doc": "Closed-profile hot-wire CAM. All authored geometry is local to the setup's\nwire frame, in metres. Initial points are measured station coordinates in\nthat same frame; setup.workOrigin places the program in machine space.\nFailed operations leave the job unchanged. Returned programs keep exact\npaired lines/arcs, with cold traverses, power waits and heated leads.",
      "fields": [
       {
@@ -2538,7 +2538,7 @@
     {
      "name": "FoamKerfChord",
      "kind": "typedef",
-     "file": "camkit/haxe/camkit/foam/FoamKerfTrace.hx",
+     "file": "manufacturing/camkit/haxe/camkit/foam/FoamKerfTrace.hx",
      "fields": [
       {
        "name": "end",
@@ -2575,7 +2575,7 @@
     {
      "name": "FoamKerfField",
      "kind": "class",
-     "file": "camkit/haxe/camkit/foam/FoamKerfField.hx",
+     "file": "manufacturing/camkit/haxe/camkit/foam/FoamKerfField.hx",
      "doc": "Local station-face compensation targets from the shared material law.\nPower is effective cutting watts per metre of wire, supplied by a model\nor calibration, not total heater watts divided by stock thickness.\nSamples use the supplied common path speed; authored feed is only a\nnominal forecast until actual compiled timing is supplied. Corners need\njoins and continuous profile validation before these targets can emit.",
      "fields": [
       {
@@ -2612,7 +2612,7 @@
     {
      "name": "FoamKerfSample",
      "kind": "typedef",
-     "file": "camkit/haxe/camkit/foam/FoamKerfField.hx",
+     "file": "manufacturing/camkit/haxe/camkit/foam/FoamKerfField.hx",
      "fields": [
       {
        "name": "centerA",
@@ -2654,7 +2654,7 @@
     {
      "name": "FoamKerfTrace",
      "kind": "class",
-     "file": "camkit/haxe/camkit/foam/FoamKerfTrace.hx",
+     "file": "manufacturing/camkit/haxe/camkit/foam/FoamKerfTrace.hx",
      "doc": "Bounded linear approximation of the local variable-offset field on\nexact paired lines/arcs. Fractions retain the original correspondence.\nAdjacent source spans remain separate: sharp corners require joins;\nthese chords alone are not a closed executable compensation path.\nBounds concern the nominal-speed field, not transient thermal accuracy.",
      "fields": [
       {
@@ -2685,7 +2685,7 @@
     {
      "name": "FoamLeadRoute",
      "kind": "class",
-     "file": "camkit/haxe/camkit/foam/FoamLeadRoute.hx",
+     "file": "manufacturing/camkit/haxe/camkit/foam/FoamLeadRoute.hx",
      "doc": "A cyclic seam and a certified waste-side lead, with cold approach points.\nCandidate normals follow each face separately. The continuous-station\nverifier decides whether their interpolation clears the ruled contour.",
      "fields": [
       {
@@ -2728,7 +2728,7 @@
     {
      "name": "FoamOffset",
      "kind": "class",
-     "file": "camkit/haxe/camkit/foam/FoamOffset.hx",
+     "file": "manufacturing/camkit/haxe/camkit/foam/FoamOffset.hx",
      "doc": "Exact planar compensation at a material station, before tower\nextrapolation. Positive distance grows the retained section. Distances\nare metres; only the CAD boundary converts to millimetres. Offsetting\ncan change features and seams: callers must establish correspondence\non the resulting profiles, not reuse their old segment indices.",
      "fields": [
       {
@@ -2742,7 +2742,7 @@
     {
      "name": "FoamProfile",
      "kind": "class",
-     "file": "camkit/haxe/camkit/foam/FoamProfile.hx",
+     "file": "manufacturing/camkit/haxe/camkit/foam/FoamProfile.hx",
      "doc": "Closed section in local XY, at station Z. Exact lines/arcs, SI units.\nCAD section input uses millimetres; its noncircular curves are sampled by\nCadKit to the requested chord tolerance. No native handles are retained.",
      "fields": [
       {
@@ -2819,7 +2819,7 @@
     {
      "name": "FoamProfileAlignment",
      "kind": "class",
-     "file": "camkit/haxe/camkit/foam/FoamProfileAlignment.hx",
+     "file": "manufacturing/camkit/haxe/camkit/foam/FoamProfileAlignment.hx",
      "doc": "Restore authored features on an offset boundary, independently of the\nboundary producer's new joins and seams. Collapsed/reordered anchors fail.",
      "fields": [
       {
@@ -2850,7 +2850,7 @@
     {
      "name": "FoamVariableCompensation",
      "kind": "class",
-     "file": "camkit/haxe/camkit/foam/FoamVariableCompensation.hx",
+     "file": "manufacturing/camkit/haxe/camkit/foam/FoamVariableCompensation.hx",
      "doc": "Nominal-feed material compensation with bounded body/join chords.\nRe-entrant corners trim intersecting offset branches; convex corners\ninterpolate endpoint radii around the original vertex. Each resulting\nstation boundary is simple, outside the nominal part, and checked for\nkerf-radius clearance. Lost features or unresolved calculations refuse.\nActual acceleration/heat/corner transients require process simulation.",
      "fields": [
       {
@@ -2899,7 +2899,7 @@
     {
      "name": "PairedProfileSpan",
      "kind": "class",
-     "file": "camkit/haxe/camkit/foam/RuledProfiles.hx",
+     "file": "manufacturing/camkit/haxe/camkit/foam/RuledProfiles.hx",
      "implements": [
       "Hashable"
      ],
@@ -2938,7 +2938,7 @@
     {
      "name": "ProfileSync",
      "kind": "class",
-     "file": "camkit/haxe/camkit/foam/RuledProfiles.hx",
+     "file": "manufacturing/camkit/haxe/camkit/foam/RuledProfiles.hx",
      "implements": [
       "Hashable"
      ],
@@ -2965,7 +2965,7 @@
     {
      "name": "RuledCurves",
      "kind": "class",
-     "file": "camkit/haxe/camkit/foam/RuledCurves.hx",
+     "file": "manufacturing/camkit/haxe/camkit/foam/RuledCurves.hx",
      "doc": "Exact paired station curves for CAM output. Sync points name segment\nstarts, not polygon samples. Matching segment counts synchronize every\nfeature by default; otherwise both closed profiles start together and\nadvance by local arc-length fraction. Every boundary on either side\nsplits the other side, preserving lines and circular arcs exactly.\nThis constructs a correspondence; it does not certify a CAD solid.",
      "fields": [
       {
@@ -2984,7 +2984,7 @@
     {
      "name": "RuledLeadClearance",
      "kind": "class",
-     "file": "camkit/haxe/camkit/foam/RuledLeadClearance.hx",
+     "file": "manufacturing/camkit/haxe/camkit/foam/RuledLeadClearance.hx",
      "doc": "Certify a straight paired lead from the closed contour's seam to two\noutside points. Bounds cover every station, including twisted parts.\nFalse means obstructed or unresolved within tolerance; exhausting the\nexplicit calculation budget throws. This checks centerlines against the\nsupplied contour; the producer supplies compensation and stock/fixtures.\nAll coordinates are local SI station coordinates.",
      "fields": [
       {
@@ -2998,7 +2998,7 @@
     {
      "name": "RuledProfiles",
      "kind": "class",
-     "file": "camkit/haxe/camkit/foam/RuledProfiles.hx",
+     "file": "manufacturing/camkit/haxe/camkit/foam/RuledProfiles.hx",
      "doc": "Pair closed polygonal profiles without skipping either profile's corners.\nEqual vertex counts pair vertex to vertex by default. Otherwise both\nprofiles start together and explicit sync points can align features.\nSync points name matching vertices, in increasing contour order, starting\nat (0,0). Within each synchronized region, both sides use the same local\narc-length fraction. Input winding and starting vertices are deliberate;\npairing never guesses an orientation or rotates a contour.",
      "fields": [
       {
@@ -3023,7 +3023,7 @@
     {
      "name": "RuledSolid",
      "kind": "class",
-     "file": "camkit/haxe/camkit/foam/RuledSolid.hx",
+     "file": "manufacturing/camkit/haxe/camkit/foam/RuledSolid.hx",
      "doc": "CAD section profiles and a correspondence checked against the solid.\nOwns pure geometry only; the caller retains its CAD part.",
      "fields": [
       {
@@ -3068,7 +3068,7 @@
     {
      "name": "Ruledness",
      "kind": "class",
-     "file": "camkit/haxe/camkit/foam/Ruledness.hx",
+     "file": "manufacturing/camkit/haxe/camkit/foam/Ruledness.hx",
      "doc": "Compare a proposed ruled surface against independent B-rep sections.\nThe CAD part and frame origin use millimetres; profiles and tolerance use\nmetres. Profiles lie in local XY at their two local Z stations.",
      "fields": [
       {
@@ -3088,7 +3088,7 @@
     {
      "name": "RulednessReport",
      "kind": "class",
-     "file": "camkit/haxe/camkit/foam/Ruledness.hx",
+     "file": "manufacturing/camkit/haxe/camkit/foam/Ruledness.hx",
      "doc": "Evidence at the checked section planes, not a proof between those planes.\nLengths are metres in the supplied section frame.",
      "fields": [
       {
@@ -3143,7 +3143,7 @@
     {
      "name": "SampledFoamProfile",
      "kind": "typedef",
-     "file": "camkit/haxe/camkit/foam/FoamProfile.hx",
+     "file": "manufacturing/camkit/haxe/camkit/foam/FoamProfile.hx",
      "fields": [
       {
        "name": "contour",
@@ -3165,7 +3165,7 @@
     {
      "name": "HotWireTestParts",
      "kind": "class",
-     "file": "camkit/haxe/camkit/hotwire/HotWireTestParts.hx",
+     "file": "manufacturing/camkit/haxe/camkit/hotwire/HotWireTestParts.hx",
      "doc": "Parts to cut with a hot wire for testing, built in code so tests need no files. Millimetres. The wire runs along +Y,\nso each part's profiles lie in XZ planes and the part runs along +Y from y = 0; a straight extrusion is a ruled loft\nbetween two equal profiles. The caller closes them.",
      "fields": [
       {
@@ -3243,7 +3243,7 @@
     {
      "name": "Naca4",
      "kind": "class",
-     "file": "camkit/haxe/camkit/hotwire/Naca4.hx",
+     "file": "manufacturing/camkit/haxe/camkit/hotwire/Naca4.hx",
      "doc": "A NACA 4-digit aerofoil: maximum camber `camber` at `camberPosition` along the chord and maximum thickness\n`thickness`, each a share of the chord (\"2412\": 2 % camber at 40 %, 12 % thick). Sections use the closed trailing\nedge form (its last thickness coefficient -0.1036 instead of -0.1015), so the outline meets itself there.",
      "fields": [
       {

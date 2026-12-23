@@ -7,7 +7,7 @@
     {
      "name": "Charger",
      "kind": "class",
-     "file": "automationkit/haxe/materia/automation/facility/Charger.hx",
+     "file": "robotics/automationkit/haxe/materia/automation/facility/Charger.hx",
      "extends": [
       "Station"
      ],
@@ -35,7 +35,7 @@
     {
      "name": "Facility",
      "kind": "class",
-     "file": "automationkit/haxe/materia/automation/facility/Facility.hx",
+     "file": "robotics/automationkit/haxe/materia/automation/facility/Facility.hx",
      "doc": "Facility topology kept above RobotWorld and RobotKit's live robot model.",
      "fields": [
       {
@@ -140,7 +140,7 @@
     {
      "name": "FacilityRoute",
      "kind": "class",
-     "file": "automationkit/haxe/materia/automation/facility/FacilityRoute.hx",
+     "file": "robotics/automationkit/haxe/materia/automation/facility/FacilityRoute.hx",
      "doc": "Shortest-time lane sequence and composed path through one facility frame.",
      "fields": [
       {
@@ -193,7 +193,7 @@
     {
      "name": "FacilityRouteLeg",
      "kind": "class",
-     "file": "automationkit/haxe/materia/automation/facility/FacilityRouteLeg.hx",
+     "file": "robotics/automationkit/haxe/materia/automation/facility/FacilityRouteLeg.hx",
      "doc": "One directed traversal of a facility lane.",
      "fields": [
       {
@@ -230,7 +230,7 @@
     {
      "name": "FacilityRouter",
      "kind": "class",
-     "file": "automationkit/haxe/materia/automation/facility/FacilityRouter.hx",
+     "file": "robotics/automationkit/haxe/materia/automation/facility/FacilityRouter.hx",
      "doc": "Plans the minimum-travel-time lane route between named facility stations.",
      "fields": [
       {
@@ -261,7 +261,7 @@
     {
      "name": "Intersection",
      "kind": "class",
-     "file": "automationkit/haxe/materia/automation/facility/Intersection.hx",
+     "file": "robotics/automationkit/haxe/materia/automation/facility/Intersection.hx",
      "doc": "Shared conflict region whose configured lanes require exclusive passage.",
      "fields": [
       {
@@ -303,7 +303,7 @@
     {
      "name": "Lane",
      "kind": "class",
-     "file": "automationkit/haxe/materia/automation/facility/Lane.hx",
+     "file": "robotics/automationkit/haxe/materia/automation/facility/Lane.hx",
      "doc": "Directed travel corridor connecting two facility stations.",
      "fields": [
       {
@@ -358,7 +358,7 @@
     {
      "name": "Rack",
      "kind": "class",
-     "file": "automationkit/haxe/materia/automation/facility/Rack.hx",
+     "file": "robotics/automationkit/haxe/materia/automation/facility/Rack.hx",
      "extends": [
       "Station"
      ],
@@ -397,7 +397,7 @@
     {
      "name": "RackSlot",
      "kind": "class",
-     "file": "automationkit/haxe/materia/automation/facility/RackSlot.hx",
+     "file": "robotics/automationkit/haxe/materia/automation/facility/RackSlot.hx",
      "doc": "Identified slot with a pose relative to its rack, and optionally the size of what it holds.",
      "fields": [
       {
@@ -429,7 +429,7 @@
     {
      "name": "RackSlotPose",
      "kind": "class",
-     "file": "automationkit/haxe/materia/automation/facility/RackSlotPose.hx",
+     "file": "robotics/automationkit/haxe/materia/automation/facility/RackSlotPose.hx",
      "doc": "Rack slot pose in a named facility frame, metres and yaw radians.",
      "fields": [
       {
@@ -466,7 +466,7 @@
     {
      "name": "Station",
      "kind": "class",
-     "file": "automationkit/haxe/materia/automation/facility/Station.hx",
+     "file": "robotics/automationkit/haxe/materia/automation/facility/Station.hx",
      "doc": "A named operational location in a zone. A station's pose is where a person stands to work at it; the\noptional surface is the top they work over, placed relative to that pose.",
      "fields": [
       {
@@ -516,7 +516,7 @@
     {
      "name": "Surface",
      "kind": "class",
-     "file": "automationkit/haxe/materia/automation/facility/Surface.hx",
+     "file": "robotics/automationkit/haxe/materia/automation/facility/Surface.hx",
      "doc": "The flat, rectangular top of a rack or table: what a person reaches over and must stand clear of.\nIts position is relative to the pose of whatever owns it. A rack's pose is the rack itself, so its\ntop is usually centred on it; a station's pose is where a person stands, so its table sits ahead of\nthat pose. Metres and radians.",
      "fields": [
       {
@@ -574,7 +574,7 @@
     {
      "name": "Zone",
      "kind": "class",
-     "file": "automationkit/haxe/materia/automation/facility/Zone.hx",
+     "file": "robotics/automationkit/haxe/materia/automation/facility/Zone.hx",
      "doc": "Named planar work area with a boundary expressed in a facility frame.",
      "fields": [
       {
@@ -616,7 +616,7 @@
     {
      "name": "Dispatcher",
      "kind": "class",
-     "file": "automationkit/haxe/materia/automation/fleet/Dispatcher.hx",
+     "file": "robotics/automationkit/haxe/materia/automation/fleet/Dispatcher.hx",
      "doc": "Deterministic first-available assignment policy for a single fleet.",
      "fields": [
       {
@@ -646,7 +646,7 @@
     {
      "name": "Fleet",
      "kind": "class",
-     "file": "automationkit/haxe/materia/automation/fleet/Fleet.hx",
+     "file": "robotics/automationkit/haxe/materia/automation/fleet/Fleet.hx",
      "doc": "Fleet roster and mission reservations composed over a live RobotWorld.",
      "fields": [
       {
@@ -716,7 +716,7 @@
     {
      "name": "FleetAssignment",
      "kind": "class",
-     "file": "automationkit/haxe/materia/automation/fleet/FleetAssignment.hx",
+     "file": "robotics/automationkit/haxe/materia/automation/fleet/FleetAssignment.hx",
      "doc": "One mission reservation on one RobotWorld member.",
      "fields": [
       {
@@ -741,7 +741,7 @@
     {
      "name": "TrafficManager",
      "kind": "class",
-     "file": "automationkit/haxe/materia/automation/fleet/TrafficManager.hx",
+     "file": "robotics/automationkit/haxe/materia/automation/fleet/TrafficManager.hx",
      "doc": "Priority reservations for facility lanes and route intersections.",
      "fields": [
       {
@@ -888,7 +888,7 @@
     {
      "name": "TrafficSpeedZone",
      "kind": "class",
-     "file": "automationkit/haxe/materia/automation/fleet/TrafficSpeedZone.hx",
+     "file": "robotics/automationkit/haxe/materia/automation/fleet/TrafficSpeedZone.hx",
      "doc": "Temporary speed cap applied to the configured facility lanes.",
      "fields": [
       {
@@ -923,7 +923,7 @@
     {
      "name": "Mission",
      "kind": "class",
-     "file": "automationkit/haxe/materia/automation/mission/Mission.hx",
+     "file": "robotics/automationkit/haxe/materia/automation/mission/Mission.hx",
      "doc": "Ordered facility-level task sequence with an explicit terminal lifecycle.",
      "fields": [
       {
@@ -993,7 +993,7 @@
     {
      "name": "MissionExecutionStatus",
      "kind": "enum",
-     "file": "automationkit/haxe/materia/automation/mission/MissionExecutionStatus.hx",
+     "file": "robotics/automationkit/haxe/materia/automation/mission/MissionExecutionStatus.hx",
      "doc": "Runtime result of advancing a mission through RobotKit skills.",
      "fields": [
       {
@@ -1026,7 +1026,7 @@
     {
      "name": "MissionExecutor",
      "kind": "class",
-     "file": "automationkit/haxe/materia/automation/mission/MissionExecutor.hx",
+     "file": "robotics/automationkit/haxe/materia/automation/mission/MissionExecutor.hx",
      "doc": "Advances one assigned mission by composing its ordered tasks from RobotKit skills.",
      "fields": [
       {
@@ -1101,7 +1101,7 @@
     {
      "name": "MissionStatus",
      "kind": "enum",
-     "file": "automationkit/haxe/materia/automation/mission/MissionStatus.hx",
+     "file": "robotics/automationkit/haxe/materia/automation/mission/MissionStatus.hx",
      "fields": [
       {
        "name": "Pending",
@@ -1133,7 +1133,7 @@
     {
      "name": "TaskSkillFactory",
      "kind": "interface",
-     "file": "automationkit/haxe/materia/automation/mission/TaskSkillFactory.hx",
+     "file": "robotics/automationkit/haxe/materia/automation/mission/TaskSkillFactory.hx",
      "doc": "Explicit application adapter from facility task data to configured RobotKit skills.",
      "fields": [
       {
@@ -1151,7 +1151,7 @@
     {
      "name": "Charge",
      "kind": "class",
-     "file": "automationkit/haxe/materia/automation/task/Charge.hx",
+     "file": "robotics/automationkit/haxe/materia/automation/task/Charge.hx",
      "extends": [
       "Task"
      ],
@@ -1179,7 +1179,7 @@
     {
      "name": "Pick",
      "kind": "class",
-     "file": "automationkit/haxe/materia/automation/task/Pick.hx",
+     "file": "robotics/automationkit/haxe/materia/automation/task/Pick.hx",
      "extends": [
       "Task"
      ],
@@ -1213,7 +1213,7 @@
     {
      "name": "Place",
      "kind": "class",
-     "file": "automationkit/haxe/materia/automation/task/Place.hx",
+     "file": "robotics/automationkit/haxe/materia/automation/task/Place.hx",
      "extends": [
       "Task"
      ],
@@ -1247,7 +1247,7 @@
     {
      "name": "Task",
      "kind": "class",
-     "file": "automationkit/haxe/materia/automation/task/Task.hx",
+     "file": "robotics/automationkit/haxe/materia/automation/task/Task.hx",
      "doc": "Immutable identity and kind shared by declarative facility tasks.",
      "fields": [
       {
@@ -1272,7 +1272,7 @@
     {
      "name": "TaskKind",
      "kind": "abstract",
-     "file": "automationkit/haxe/materia/automation/task/TaskKind.hx",
+     "file": "robotics/automationkit/haxe/materia/automation/task/TaskKind.hx",
      "underlying": "String",
      "fields": [
       {
@@ -1308,7 +1308,7 @@
     {
      "name": "Transport",
      "kind": "class",
-     "file": "automationkit/haxe/materia/automation/task/Transport.hx",
+     "file": "robotics/automationkit/haxe/materia/automation/task/Transport.hx",
      "extends": [
       "Task"
      ],

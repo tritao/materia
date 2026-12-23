@@ -7,7 +7,7 @@
     {
      "name": "BaseCabinets",
      "kind": "class",
-     "file": "cabinetrykit/src/BaseCabinets.hx",
+     "file": "aec/cabinetrykit/src/BaseCabinets.hx",
      "implements": [
       "WallContribution"
      ],
@@ -47,7 +47,7 @@
     {
      "name": "CabinetPart",
      "kind": "class",
-     "file": "cabinetrykit/src/BaseCabinets.hx",
+     "file": "aec/cabinetrykit/src/BaseCabinets.hx",
      "fields": [
       {
        "name": "component",

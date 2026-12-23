@@ -7,7 +7,7 @@
     {
      "name": "ChannelProcessDevice",
      "kind": "class",
-     "file": "processkit/haxe/processkit/ChannelProcessDevice.hx",
+     "file": "robotics/processkit/haxe/processkit/ChannelProcessDevice.hx",
      "implements": [
       "ProcessDevice"
      ],
@@ -65,7 +65,7 @@
     {
      "name": "ChannelWelderOutputs",
      "kind": "class",
-     "file": "processkit/haxe/processkit/ChannelWelderOutputs.hx",
+     "file": "robotics/processkit/haxe/processkit/ChannelWelderOutputs.hx",
      "implements": [
       "WelderOutputs"
      ],
@@ -110,7 +110,7 @@
     {
      "name": "CheckedProbeMove",
      "kind": "class",
-     "file": "processkit/haxe/processkit/ProbeMotionPlanner.hx",
+     "file": "robotics/processkit/haxe/processkit/ProbeMotionPlanner.hx",
      "doc": "A complete checked air move; its end state comes from the compiled trajectory.",
      "fields": [
       {
@@ -135,7 +135,7 @@
     {
      "name": "CheckedWeldRun",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WeldRunPlanner.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldRunPlanner.hx",
      "doc": "A contiguous part of an authored run, with its checked final joint posture.",
      "fields": [
       {
@@ -166,7 +166,7 @@
     {
      "name": "ContactProbeRequest",
      "kind": "class",
-     "file": "processkit/haxe/processkit/ContactProbeRunner.hx",
+     "file": "robotics/processkit/haxe/processkit/ContactProbeRunner.hx",
      "doc": "A prepared nominal search pose and bounded arc-off sensing parameters, in metres and seconds.",
      "fields": [
       {
@@ -264,7 +264,7 @@
     {
      "name": "ContactProbeRunner",
      "kind": "class",
-     "file": "processkit/haxe/processkit/ContactProbeRunner.hx",
+     "file": "robotics/processkit/haxe/processkit/ContactProbeRunner.hx",
      "doc": "One exclusive owner alternates checked motion programs with contact servo searches.",
      "fields": [
       {
@@ -359,7 +359,7 @@
     {
      "name": "ContactRegistrationRunner",
      "kind": "class",
-     "file": "processkit/haxe/processkit/ContactRegistrationRunner.hx",
+     "file": "robotics/processkit/haxe/processkit/ContactRegistrationRunner.hx",
      "doc": "Execute all contact stages through one exclusive probe owner and expose only a fully accepted work frame.",
      "fields": [
       {
@@ -419,7 +419,7 @@
     {
      "name": "ContactSearchRunner",
      "kind": "class",
-     "file": "processkit/haxe/processkit/ContactSearchRunner.hx",
+     "file": "robotics/processkit/haxe/processkit/ContactSearchRunner.hx",
      "doc": "Executes one prepared arc-off probe through the arm's exclusive servo owner.",
      "fields": [
       {
@@ -472,7 +472,7 @@
     {
      "name": "FeedChangePolicy",
      "kind": "enum",
-     "file": "processkit/haxe/processkit/FeedChangePolicy.hx",
+     "file": "robotics/processkit/haxe/processkit/FeedChangePolicy.hx",
      "fields": [
       {
        "name": "Adapt",
@@ -494,7 +494,7 @@
     {
      "name": "HandlingCollisionPolicy",
      "kind": "class",
-     "file": "processkit/haxe/processkit/HandlingCollisionPolicy.hx",
+     "file": "robotics/processkit/haxe/processkit/HandlingCollisionPolicy.hx",
      "doc": "Handling permissions name physical object sets, never assembly path conventions.",
      "fields": [
       {
@@ -515,7 +515,7 @@
     {
      "name": "PlannedWeld",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WeldPathPlanner.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldPathPlanner.hx",
      "doc": "A weld planned for an arm: the plan with the torch's rolls chosen, and how it comes in and leaves.",
      "fields": [
       {
@@ -588,7 +588,7 @@
     {
      "name": "PolledWelderDevice",
      "kind": "interface",
-     "file": "processkit/haxe/processkit/PolledWelderDevice.hx",
+     "file": "robotics/processkit/haxe/processkit/PolledWelderDevice.hx",
      "doc": "A nonblocking supply serviced exclusively by its device owner.",
      "fields": [
       {
@@ -636,7 +636,7 @@
     {
      "name": "ProbeMotionError",
      "kind": "enum",
-     "file": "processkit/haxe/processkit/ProbeMotionError.hx",
+     "file": "robotics/processkit/haxe/processkit/ProbeMotionError.hx",
      "doc": "Typed planning failures returned by `ProbeMotionPlanner.try*`.",
      "fields": [
       {
@@ -664,7 +664,7 @@
     {
      "name": "ProbeMotionErrors",
      "kind": "class",
-     "file": "processkit/haxe/processkit/ProbeMotionError.hx",
+     "file": "robotics/processkit/haxe/processkit/ProbeMotionError.hx",
      "doc": "Human-readable formatting helpers for `ProbeMotionError`.",
      "fields": [
       {
@@ -678,7 +678,7 @@
     {
      "name": "ProbeMotionPlanner",
      "kind": "class",
-     "file": "processkit/haxe/processkit/ProbeMotionPlanner.hx",
+     "file": "robotics/processkit/haxe/processkit/ProbeMotionPlanner.hx",
      "doc": "Contact probing's approach/refinement/retreat checks, without weld deposition semantics.",
      "fields": [
       {
@@ -828,7 +828,7 @@
     {
      "name": "ProbePosePlanner",
      "kind": "class",
-     "file": "processkit/haxe/processkit/ProbePosePlanner.hx",
+     "file": "robotics/processkit/haxe/processkit/ProbePosePlanner.hx",
      "doc": "Prepare a normal contact search with checked air access and a reachable bounded sensing corridor.",
      "fields": [
       {
@@ -883,7 +883,7 @@
     {
      "name": "ProbeWire",
      "kind": "class",
-     "file": "processkit/haxe/processkit/ProbeWire.hx",
+     "file": "robotics/processkit/haxe/processkit/ProbeWire.hx",
      "doc": "The probe's wire in the shared collision description, with dimensions for stopping bounds.",
      "fields": [
       {
@@ -922,7 +922,7 @@
     {
      "name": "ProcessDevice",
      "kind": "interface",
-     "file": "processkit/haxe/processkit/ProcessDevice.hx",
+     "file": "robotics/processkit/haxe/processkit/ProcessDevice.hx",
      "doc": "Device readiness, fault and safe-output boundary for a process run.",
      "fields": [
       {
@@ -955,7 +955,7 @@
     {
      "name": "ProcessEngagement",
      "kind": "class",
-     "file": "processkit/haxe/processkit/ProcessEngagement.hx",
+     "file": "robotics/processkit/haxe/processkit/ProcessEngagement.hx",
      "doc": "What engages a process before its path and disengages it after: motion-program operations that run around the\nprocess span, and that a restart runs again, since each restart re-engages. A welder strikes its arc and waits for\nit to establish before the torch travels (`entry`), and fills the crater, ends the wire and the arc after (`exit`);\na sprayer or a dispenser needs neither, and has none.\n\n`entry` runs once the tool stands at the start of the span, so its outputs fire there; barriers such as a dwell\nor an input wait may follow them. `exit` runs once the path is done, with the tool still at its end.\n\nWith an `exit`, the process outputs the path's events drive are not zeroed at the path's end: the exit does that,\nin its own order, and the run ends when its caller says the program is done (`ProcessRun.finish`) rather than when\nthe path is. Without one, the run ends at the path's end, and the process output goes to zero there.",
      "fields": [
       {
@@ -987,7 +987,7 @@
     {
      "name": "ProcessMotionState",
      "kind": "class",
-     "file": "processkit/haxe/processkit/ProcessMotionState.hx",
+     "file": "robotics/processkit/haxe/processkit/ProcessMotionState.hx",
      "doc": "Recovery readiness belongs to the active motion owner, not the process device.",
      "fields": [
       {
@@ -1011,7 +1011,7 @@
     {
      "name": "ProcessPathSlice",
      "kind": "class",
-     "file": "processkit/haxe/processkit/ProcessPathSlice.hx",
+     "file": "robotics/processkit/haxe/processkit/ProcessPathSlice.hx",
      "doc": "Preserves authored primitive geometry when restarting inside a path.",
      "fields": [
       {
@@ -1025,7 +1025,7 @@
     {
      "name": "ProcessRateSchedule",
      "kind": "class",
-     "file": "processkit/haxe/processkit/ProcessRateSchedule.hx",
+     "file": "robotics/processkit/haxe/processkit/ProcessRateSchedule.hx",
      "doc": "Constant quantity per authored metre, scheduled against the validated motion's clock.",
      "fields": [
       {
@@ -1061,7 +1061,7 @@
     {
      "name": "ProcessRecipe",
      "kind": "class",
-     "file": "processkit/haxe/processkit/ProcessRecipe.hx",
+     "file": "robotics/processkit/haxe/processkit/ProcessRecipe.hx",
      "doc": "Process limits and the analog output rate required per path speed.",
      "fields": [
       {
@@ -1160,7 +1160,7 @@
     {
      "name": "ProcessRun",
      "kind": "class",
-     "file": "processkit/haxe/processkit/ProcessRun.hx",
+     "file": "robotics/processkit/haxe/processkit/ProcessRun.hx",
      "doc": "Plans process spans and logs interruption and recovery transitions.",
      "fields": [
       {
@@ -1294,7 +1294,7 @@
     {
      "name": "ProcessRunState",
      "kind": "enum",
-     "file": "processkit/haxe/processkit/ProcessRunState.hx",
+     "file": "robotics/processkit/haxe/processkit/ProcessRunState.hx",
      "fields": [
       {
        "name": "Preparation",
@@ -1337,7 +1337,7 @@
     {
      "name": "ProcessTransition",
      "kind": "class",
-     "file": "processkit/haxe/processkit/ProcessTransition.hx",
+     "file": "robotics/processkit/haxe/processkit/ProcessTransition.hx",
      "doc": "Logged process state and path distance at the transition.",
      "fields": [
       {
@@ -1368,7 +1368,7 @@
     {
      "name": "ToolWorkCollisionPolicy",
      "kind": "class",
-     "file": "processkit/haxe/processkit/ToolWorkCollisionPolicy.hx",
+     "file": "robotics/processkit/haxe/processkit/ToolWorkCollisionPolicy.hx",
      "doc": "Tool clearance keeps the scene margin, with separate margins for named work.",
      "fields": [
       {
@@ -1382,7 +1382,7 @@
     {
      "name": "TrackedWeldingRunner",
      "kind": "class",
-     "file": "processkit/haxe/processkit/TrackedWeldingRunner.hx",
+     "file": "robotics/processkit/haxe/processkit/TrackedWeldingRunner.hx",
      "implements": [
       "WeldRunner",
       "Disposable"
@@ -1510,7 +1510,7 @@
     {
      "name": "WeldCollisionPolicy",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WeldCollisionPolicy.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldCollisionPolicy.hx",
      "doc": "Installed interfaces share class margins; named work keeps sparse tool contact policy.",
      "fields": [
       {
@@ -1524,7 +1524,7 @@
     {
      "name": "WeldContactPath",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WeldContactPath.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldContactPath.hx",
      "doc": "A finite joint's ends need an interior observed section. Centre the wire\nhalf a projected contact radius inside each run end, retaining contact\ncoverage of the authored boundary and the original CAD root prior.",
      "fields": [
       {
@@ -1538,7 +1538,7 @@
     {
      "name": "WeldCorner",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WeldCorner.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldCorner.hx",
      "doc": "How the torch turns where one weld segment meets the next at an angle (a corner of a tube, the sides of a post). The\nturn is part of the travel: the torch turns half of the way on the last stretch of one segment and half on the first\nstretch of the next, at the travel speed, so the wire feed that keeps the deposit per length constant stays right and no\nmetal piles up where the torch would otherwise stand still to turn.\n\nThe length of the turn comes from the arm and the angle, not from a constant. The torch must reorient by the angle `a`\nbetween the two segments' orientations while the tip keeps its travel speed `v`, and the wrist can turn the torch at no\nmore than `HEADROOM` of its angular speed `w` and acceleration `α` (the rest is for the wrist's share of moving the tip).\nA rest-to-rest turn of `a` under those limits takes\n\nT = a / w' + w' / α'   if a ≥ w'² / α'   (the speed limit is reached),\nT = 2 · sqrt(a / α')   otherwise          (it is not),\n\nwith w' = HEADROOM · w and α' = HEADROOM · α, and the tip travels `v · T` while it does, half of it on each side of the\ncorner. A sharper corner is a longer turn; a straight join (no change of orientation) has none. The length is kept within\n`MIN_TURN` and `MAX_TURN` so that a sensible turn is never smeared along a whole seam or shorter than the path can\nfollow, and what a segment gives to a corner is at most `SHARE` of its own length.",
      "fields": [
       {
@@ -1641,7 +1641,7 @@
     {
      "name": "WeldEngagementPolicy",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WeldEngagementPolicy.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldEngagementPolicy.hx",
      "doc": "One process sequence shared by planned and observed welding motion owners.",
      "fields": [
       {
@@ -1681,7 +1681,7 @@
     {
      "name": "WeldEntry",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WeldPathPlanner.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldPathPlanner.hx",
      "doc": "How the torch comes in to the start of a weld: a joint move to `joints`, then straight moves through `moves` (the last is the approach pose).",
      "fields": [
       {
@@ -1712,7 +1712,7 @@
     {
      "name": "WeldExecutionPhase",
      "kind": "enum",
-     "file": "processkit/haxe/processkit/WeldPathProgram.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldPathProgram.hx",
      "fields": [
       {
        "name": "Approaching",
@@ -1759,7 +1759,7 @@
     {
      "name": "WeldJointGeometry",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WeldJointGeometry.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldJointGeometry.hx",
      "doc": "CAD joint prior, independent of the pass offset or woven torch reference.",
      "fields": [
       {
@@ -1806,7 +1806,7 @@
     {
      "name": "WeldLaserView",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WeldLaserView.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldLaserView.hx",
      "doc": "Optical mounting geometry, independent of the observed surface or IK solver.",
      "fields": [
       {
@@ -1821,7 +1821,7 @@
     {
      "name": "WeldPassPath",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WeldPassPath.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldPassPath.hx",
      "doc": "Offsets a CAD seam chain toward its faces and intersects neighbouring offset lines at their shared corner.",
      "fields": [
       {
@@ -1835,7 +1835,7 @@
     {
      "name": "WeldPathPhase",
      "kind": "enum",
-     "file": "processkit/haxe/processkit/WeldPathProblem.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldPathProblem.hx",
      "doc": "Engagement phase for each stopped timing section of a joined weld problem.",
      "fields": [
       {
@@ -1863,7 +1863,7 @@
     {
      "name": "WeldPathPlanner",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WeldPathPlanner.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldPathPlanner.hx",
      "doc": "Plans a weld for an arm before it runs: which roll of the torch about its wire each segment is welded at, and how the\ntorch comes in and leaves, so that every pose of the motion is reachable and the torch and arm are clear of the work.\n\nA seam's frame fixes the wire (the work and travel angles) and, by its +X along the travel, also the torch's roll about\nthe wire: the swan neck leads. That roll does not matter to the weld, but it decides whether the arm can hold the pose\nand what the neck and the arm come near, and the sides of a tube, with the travel turning a quarter at each corner, ask\nfor four different ones. So each segment is tried at the rolls in `ROLLS`, the one nearest the previous segment's first,\nand also tries a roll derived from the previous orientation to avoid extra wrist twist. It takes the first at which\nthe arm can follow the corner into it and the segment, every `STEP` metres, without leaving\nits branch, and at which `clearance` finds nothing near. If the segments after cannot be done from where that leaves the\narm, the search goes back and tries the next roll (at most `BUDGET` segment tries per entry configuration).\n\nThe first segment is entered, and the last left, along the first of these that is reachable and clear: out along the wire\nby the plan's approach distance, along the open side of the corner by that distance, and both again at twice the\ndistance. If a joint move from where the arm stands to the entry would sweep the arm through the work, the entry is made\nfrom over it: a joint move to `VIA_HEIGHT` above the approach pose, then straight down.\n\nThe search checks a joint-space sweep to the entry, the straight moves, the segments with their corner turns, the lift\nand the retreat, sampled every `STEP` metres of the tip (and every 0.02 rad of a joint in the joint move). Where the tip is\nwithin `CONTACT_ZONE` of the weld path the torch is held to the contact margin of the clearance, elsewhere to its margin.\n`compileMotion`, when supplied, then validates the complete program and its actual joint trajectories before a candidate\nis accepted. A weld no roll and no entry can do fails with the reasons: the part, its neighbour, the distance and where the tip was.",
      "fields": [
       {
@@ -1947,7 +1947,7 @@
     {
      "name": "WeldPathProblem",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WeldPathProblem.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldPathProblem.hx",
      "doc": "Authored geometry for one weld alternative. Construction performs no IK or\ncollision queries. select delegates the complete problem to the shared ladder;\ntiming and process engagement remain the caller's responsibilities.",
      "fields": [
       {
@@ -2109,7 +2109,7 @@
     {
      "name": "WeldPathProgram",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WeldPathProgram.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldPathProgram.hx",
      "doc": "One engagement program over globally selected weld sections. Construction\ndoes not solve, time or submit motion. Compilation reuses the selection.",
      "fields": [
       {
@@ -2158,7 +2158,7 @@
     {
      "name": "WeldPathProgress",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WeldPathProgram.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldPathProgram.hx",
      "doc": "Explicit engagement state and authored deposited distance for recovery.",
      "fields": [
       {
@@ -2183,7 +2183,7 @@
     {
      "name": "WeldPathSelection",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WeldPathProblem.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldPathProblem.hx",
      "doc": "One complete geometric choice and its ladder objective; no timing artifact.",
      "fields": [
       {
@@ -2214,7 +2214,7 @@
     {
      "name": "WeldPlanning",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WeldingPlanRunner.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldingPlanRunner.hx",
      "doc": "Complete welding motion checks shared by CAD station planning and runtime execution.",
      "fields": [
       {
@@ -2257,7 +2257,7 @@
     {
      "name": "WeldRunPlanner",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WeldRunPlanner.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldRunPlanner.hx",
      "doc": "Keep continuous deposition where it is feasible, otherwise prove a complete\npartition with the fewest ignitions. The checker owns geometry, timing,\nprocess passes and clearance; a rejected join does not reject its seams.",
      "fields": [
       {
@@ -2271,7 +2271,7 @@
     {
      "name": "WeldScenePlan",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WeldScenePlan.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldScenePlan.hx",
      "doc": "One current scene pass interpreted identically by CAD planning and mission execution.",
      "fields": [
       {
@@ -2285,7 +2285,7 @@
     {
      "name": "WeldServoSequence",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WeldServoSequence.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldServoSequence.hx",
      "doc": "Executes the shared welding engagement operations on the active servo stream.\nBarriers begin at acknowledged output execution, on the robot source clock.\nMotion stays with the tracking owner; move operations are deliberately rejected.",
      "fields": [
       {
@@ -2325,7 +2325,7 @@
     {
      "name": "WeldStationCandidate",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WeldStationPlanner.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldStationPlanner.hx",
      "doc": "A parking pose supplied by the CAD-derived candidate generator.",
      "fields": [
       {
@@ -2350,7 +2350,7 @@
     {
      "name": "WeldStationCandidates",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WeldStationCandidates.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldStationCandidates.hx",
      "doc": "Parking candidates around the bounds of CAD seam endpoints in their work frame.\nStandoff is measured from the mounted arm, not the chassis: a long carrier can park its\narm close to work while keeping its deck farther away. The work frame defines the grid's\naxes, so translating or rotating the work translates or rotates every candidate.\nThese are proposals only; navigation, reach and swept clearance decide their coverage.",
      "fields": [
       {
@@ -2371,7 +2371,7 @@
     {
      "name": "WeldStationPlan",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WeldStationPlanner.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldStationPlanner.hx",
      "doc": "Stations in navigation order, with each required seam assigned exactly once.",
      "fields": [
       {
@@ -2402,7 +2402,7 @@
     {
      "name": "WeldStationPlanFailure",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WeldStationPlanner.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldStationPlanner.hx",
      "doc": "A complete scheduled station group failed after its individual seam checks passed.",
      "fields": [
       {
@@ -2433,7 +2433,7 @@
     {
      "name": "WeldStationPlanner",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WeldStationPlanner.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldStationPlanner.hx",
      "doc": "Exact minimum station cover over a finite candidate set, then minimum directed route cost.\nAccess must check the complete weld motion at its torch angles, including entry and exit.\nRoute cost comes from navigation; null means no route. This policy owns neither CAD nor IK.\nThe caller orders weld runs within each returned station using the existing weld planner.",
      "fields": [
       {
@@ -2454,7 +2454,7 @@
     {
      "name": "WeldStowPlanner",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WeldStowPlanner.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldStowPlanner.hx",
      "doc": "Compile a live collision-checked return to the arm's CAD ready configuration.",
      "fields": [
       {
@@ -2469,7 +2469,7 @@
     {
      "name": "WeldTrackingMotion",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WeldTrackingMotion.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldTrackingMotion.hx",
      "doc": "Observed Cartesian motion owner used for alignment and deposition.\nReferences and measured capture context are expressed in the arm base frame.\nThe caller owns process phase/progress; this owner never substitutes a nominal\ncorrection when observation fails.",
      "fields": [
       {
@@ -2598,7 +2598,7 @@
     {
      "name": "WeldTrackingReference",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/WeldTrackingMotion.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldTrackingMotion.hx",
      "fields": [
       {
        "name": "angular",
@@ -2620,7 +2620,7 @@
     {
      "name": "WeldTrackingSchedule",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WeldTrackingSchedule.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldTrackingSchedule.hx",
      "implements": [
       "Disposable"
      ],
@@ -2670,7 +2670,7 @@
     {
      "name": "WeldTrackingTick",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WeldTrackingMotion.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldTrackingMotion.hx",
      "fields": [
       {
        "name": "capture",
@@ -2712,7 +2712,7 @@
     {
      "name": "WeldWireRate",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WeldWireRate.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldWireRate.hx",
      "doc": "Deposition follows seam progress, including the checked acceleration law.",
      "fields": [
       {
@@ -2726,7 +2726,7 @@
     {
      "name": "WelderChannelBinding",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WelderChannelBinding.hx",
+     "file": "robotics/processkit/haxe/processkit/WelderChannelBinding.hx",
      "doc": "Binds executed robot process channels to a supply without changing the authored weld program.",
      "fields": [
       {
@@ -2756,7 +2756,7 @@
     {
      "name": "WelderChannels",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/WelderProcessDevice.hx",
+     "file": "robotics/processkit/haxe/processkit/WelderProcessDevice.hx",
      "fields": [
       {
        "name": "arc",
@@ -2779,7 +2779,7 @@
     {
      "name": "WelderDeviceOwner",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WelderDeviceOwner.hx",
+     "file": "robotics/processkit/haxe/processkit/WelderDeviceOwner.hx",
      "implements": [
       "WelderOutputs",
       "WelderFeedback",
@@ -2852,7 +2852,7 @@
     {
      "name": "WelderFeedback",
      "kind": "interface",
-     "file": "processkit/haxe/processkit/WelderFeedback.hx",
+     "file": "robotics/processkit/haxe/processkit/WelderFeedback.hx",
      "doc": "What a welder reports: its latest `tool_weld` reading, however it was sensed.",
      "fields": [
       {
@@ -2865,7 +2865,7 @@
     {
      "name": "WelderOutputs",
      "kind": "interface",
-     "file": "processkit/haxe/processkit/WelderOutputs.hx",
+     "file": "robotics/processkit/haxe/processkit/WelderOutputs.hx",
      "doc": "What a welder is told: the three outputs of its arc channels. A real supply implements it over its I/O or Modbus registers.",
      "fields": [
       {
@@ -2890,7 +2890,7 @@
     {
      "name": "WelderProcessDevice",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WelderProcessDevice.hx",
+     "file": "robotics/processkit/haxe/processkit/WelderProcessDevice.hx",
      "implements": [
       "ProcessDevice"
      ],
@@ -2943,7 +2943,7 @@
     {
      "name": "WelderRuntimeBinding",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WelderRuntimeBinding.hx",
+     "file": "robotics/processkit/haxe/processkit/WelderRuntimeBinding.hx",
      "doc": "Process-owned bridge from executed channels and supply feedback to the authored tool sensor.",
      "fields": [
       {
@@ -2992,7 +2992,7 @@
     {
      "name": "WelderSetpoints",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/WelderProcessDevice.hx",
+     "file": "robotics/processkit/haxe/processkit/WelderProcessDevice.hx",
      "fields": [
       {
        "name": "voltage",
@@ -3005,7 +3005,7 @@
     {
      "name": "WeldingPlanRunner",
      "kind": "class",
-     "file": "processkit/haxe/processkit/WeldingPlanRunner.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldingPlanRunner.hx",
      "implements": [
       "WeldRunner"
      ],
@@ -3229,7 +3229,7 @@
     {
      "name": "WristLimits",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/WeldCorner.hx",
+     "file": "robotics/processkit/haxe/processkit/WeldCorner.hx",
      "fields": [
       {
        "name": "angularAcceleration",
@@ -3252,7 +3252,7 @@
     {
      "name": "KlipperResonance",
      "kind": "class",
-     "file": "processkit/haxe/processkit/calibration/KlipperResonance.hx",
+     "file": "robotics/processkit/haxe/processkit/calibration/KlipperResonance.hx",
      "fields": [
       {
        "name": "measure",
@@ -3271,7 +3271,7 @@
     {
      "name": "HeightMapCollision",
      "kind": "class",
-     "file": "processkit/haxe/processkit/collision/HeightMapCollision.hx",
+     "file": "robotics/processkit/haxe/processkit/collision/HeightMapCollision.hx",
      "doc": "A `HeightMap` as a collision height field (COLLISION.md CL3a, CL-D6). The\nmap's vertices run along +x by column and +y by row from its origin; a\ncollision height field is centred on its offset with rows along -y, so\nrows are flipped and the offset is the map's centre in its frame.\n\nThe field is a solid down to `floor`, which must lie below the deepest\ndig: the world refuses heights below it rather than clamp them.",
      "fields": [
       {
@@ -3311,7 +3311,7 @@
     {
      "name": "BlowFeedModel",
      "kind": "class",
-     "file": "processkit/haxe/processkit/feeding/BlowFeedModel.hx",
+     "file": "robotics/processkit/haxe/processkit/feeding/BlowFeedModel.hx",
      "implements": [
       "ScrewFeederDevice"
      ],
@@ -3399,7 +3399,7 @@
     {
      "name": "DiscreteBlowFeed",
      "kind": "class",
-     "file": "processkit/haxe/processkit/feeding/DiscreteBlowFeed.hx",
+     "file": "robotics/processkit/haxe/processkit/feeding/DiscreteBlowFeed.hx",
      "implements": [
       "ScrewFeederDevice"
      ],
@@ -3445,7 +3445,7 @@
     {
      "name": "DiscreteScrewFeeder",
      "kind": "class",
-     "file": "processkit/haxe/processkit/feeding/DiscreteScrewFeeder.hx",
+     "file": "robotics/processkit/haxe/processkit/feeding/DiscreteScrewFeeder.hx",
      "implements": [
       "ScrewFeederDevice"
      ],
@@ -3491,7 +3491,7 @@
     {
      "name": "ScrewFeederDevice",
      "kind": "interface",
-     "file": "processkit/haxe/processkit/feeding/ScrewFeederDevice.hx",
+     "file": "robotics/processkit/haxe/processkit/feeding/ScrewFeederDevice.hx",
      "doc": "One separated screw per request, with an occupied-nest interlock.",
      "fields": [
       {
@@ -3529,7 +3529,7 @@
     {
      "name": "ScrewFeederIo",
      "kind": "interface",
-     "file": "processkit/haxe/processkit/feeding/ScrewFeederIo.hx",
+     "file": "robotics/processkit/haxe/processkit/feeding/ScrewFeederIo.hx",
      "doc": "The host supplies atomic acquisitions and owns physical polarity/watchdogs.",
      "fields": [
       {
@@ -3547,7 +3547,7 @@
     {
      "name": "ScrewFeederIoProfile",
      "kind": "class",
-     "file": "processkit/haxe/processkit/feeding/ScrewFeederIoProfile.hx",
+     "file": "robotics/processkit/haxe/processkit/feeding/ScrewFeederIoProfile.hx",
      "doc": "Commissioned pins and timing; an uninstalled diagnostic input has no pin.",
      "fields": [
       {
@@ -3619,7 +3619,7 @@
     {
      "name": "ScrewFeederIoSample",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/feeding/ScrewFeederIo.hx",
+     "file": "robotics/processkit/haxe/processkit/feeding/ScrewFeederIo.hx",
      "fields": [
       {
        "name": "acquiredAt",
@@ -3646,7 +3646,7 @@
     {
      "name": "ScrewFeederModel",
      "kind": "class",
-     "file": "processkit/haxe/processkit/feeding/ScrewFeederModel.hx",
+     "file": "robotics/processkit/haxe/processkit/feeding/ScrewFeederModel.hx",
      "implements": [
       "ScrewFeederDevice"
      ],
@@ -3744,7 +3744,7 @@
     {
      "name": "ScrewFeederReading",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/feeding/ScrewFeederDevice.hx",
+     "file": "robotics/processkit/haxe/processkit/feeding/ScrewFeederDevice.hx",
      "fields": [
       {
        "name": "acquiredAt",
@@ -3792,7 +3792,7 @@
     {
      "name": "WireFoamThermalModel",
      "kind": "class",
-     "file": "processkit/haxe/processkit/foam/WireFoamThermalModel.hx",
+     "file": "robotics/processkit/haxe/processkit/foam/WireFoamThermalModel.hx",
      "doc": "Lumped, quasi-steady wire/foam boundary, with explicit calibration basis.\nConductance is W/(m K) of immersed wire. Foam is a reservoir at ambient;\nheat below the cutting-onset temperature is assigned to preheating, and\nthe excess supplies the calibrated kerf law. This does not resolve foam\ndiffusion, axial wire temperature, dwell duration or phase-change fronts.\nA coefficient inferred from electrical input alone is not a calibration.",
      "fields": [
       {
@@ -3842,7 +3842,7 @@
     {
      "name": "WireHeating",
      "kind": "class",
-     "file": "processkit/haxe/processkit/foam/WireHeating.hx",
+     "file": "robotics/processkit/haxe/processkit/foam/WireHeating.hx",
      "doc": "Runtime glue: board output duty drives simulation truth; an explicit foam\nboundary admits intact wires with cutting heat, including residual heat.\nWithout that boundary the legacy gate requires power. Motion is independent\nof wire continuity.",
      "fields": [
       {
@@ -3882,7 +3882,7 @@
     {
      "name": "WireKerfPiece",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/foam/WireSweepKerf.hx",
+     "file": "robotics/processkit/haxe/processkit/foam/WireSweepKerf.hx",
      "fields": [
       {
        "name": "end",
@@ -3919,7 +3919,7 @@
     {
      "name": "WireSupplyPlant",
      "kind": "class",
-     "file": "processkit/haxe/processkit/foam/WireSupplyPlant.hx",
+     "file": "robotics/processkit/haxe/processkit/foam/WireSupplyPlant.hx",
      "doc": "Simulation truth for parallel resistance wires on an open-loop transformer.\nNo wire temperature or continuity is fed back to the controller. The supply\nrating sets I² heating, and its own thermal cutout latches wire power off.",
      "fields": [
       {
@@ -4091,7 +4091,7 @@
     {
      "name": "WireSweepKerf",
      "kind": "class",
-     "file": "processkit/haxe/processkit/foam/WireSweepKerf.hx",
+     "file": "robotics/processkit/haxe/processkit/foam/WireSweepKerf.hx",
      "doc": "Kerf bounds for the bilinear surface between two observed straight wires.\nEndpoint displacements determine mean velocities; no authored feed enters.\nTemperature/cutting power is held at the caller's sampled value for this\ninterval. This is a spatial bound, not a transient thermal/dwell model.",
      "fields": [
       {
@@ -4116,7 +4116,7 @@
     {
      "name": "WireThermalSpec",
      "kind": "class",
-     "file": "processkit/haxe/processkit/foam/WireThermalSpec.hx",
+     "file": "robotics/processkit/haxe/processkit/foam/WireThermalSpec.hx",
      "doc": "Lumped wire properties. SI units; resistance is at referenceCelsius.",
      "fields": [
       {
@@ -4180,7 +4180,7 @@
     {
      "name": "DoorCommand",
      "kind": "enum",
-     "file": "processkit/haxe/processkit/guard/EnclosureGuard.hx",
+     "file": "robotics/processkit/haxe/processkit/guard/EnclosureGuard.hx",
      "fields": [
       {
        "name": "Hold",
@@ -4202,7 +4202,7 @@
     {
      "name": "DoorPhase",
      "kind": "enum",
-     "file": "processkit/haxe/processkit/guard/EnclosureGuard.hx",
+     "file": "robotics/processkit/haxe/processkit/guard/EnclosureGuard.hx",
      "fields": [
       {
        "name": "Idle",
@@ -4254,7 +4254,7 @@
     {
      "name": "EnclosureGuard",
      "kind": "class",
-     "file": "processkit/haxe/processkit/guard/EnclosureGuard.hx",
+     "file": "robotics/processkit/haxe/processkit/guard/EnclosureGuard.hx",
      "doc": "Simulation/control contract, not a certified safety controller. Faults latch until an explicit safe reset.",
      "fields": [
       {
@@ -4294,7 +4294,7 @@
     {
      "name": "GuardFault",
      "kind": "enum",
-     "file": "processkit/haxe/processkit/guard/EnclosureGuard.hx",
+     "file": "robotics/processkit/haxe/processkit/guard/EnclosureGuard.hx",
      "fields": [
       {
        "name": "None",
@@ -4341,7 +4341,7 @@
     {
      "name": "GuardInput",
      "kind": "class",
-     "file": "processkit/haxe/processkit/guard/EnclosureGuard.hx",
+     "file": "robotics/processkit/haxe/processkit/guard/EnclosureGuard.hx",
      "doc": "One sampled field/controller image. Standstill and lock feedback are observations, not commands.",
      "fields": [
       {
@@ -4429,7 +4429,7 @@
     {
      "name": "GuardOutput",
      "kind": "class",
-     "file": "processkit/haxe/processkit/guard/EnclosureGuard.hx",
+     "file": "robotics/processkit/haxe/processkit/guard/EnclosureGuard.hx",
      "fields": [
       {
        "name": "phase",
@@ -4495,7 +4495,7 @@
     {
      "name": "ReachabilityChecker",
      "kind": "class",
-     "file": "processkit/haxe/processkit/manipulation/ReachabilityChecker.hx",
+     "file": "robotics/processkit/haxe/processkit/manipulation/ReachabilityChecker.hx",
      "doc": "For one candidate base placement (folded into `base_T_work`, the\nmanipulator chain's base frame to the toolpath's own frame), solves IK for\nevery point of a `Toolpath` segment, seeded by continuation from the\nprevious point, and reports the reachable fraction rather than aborting\nat the first failure.",
      "fields": [
       {
@@ -4516,7 +4516,7 @@
     {
      "name": "ReachabilityResult",
      "kind": "class",
-     "file": "processkit/haxe/processkit/manipulation/ReachabilityChecker.hx",
+     "file": "robotics/processkit/haxe/processkit/manipulation/ReachabilityChecker.hx",
      "doc": "Outcome of `ReachabilityChecker.check`: the fraction of a `Toolpath`'s\npoints a `Manipulator` could reach from one base placement, the index of\nthe first unreachable point (`-1` if every point converged), and the\nfinal joint solution attempted (converged or not), so a caller can seed a\nfollowing check with it.",
      "fields": [
       {
@@ -4552,7 +4552,7 @@
     {
      "name": "WorkPatch",
      "kind": "class",
-     "file": "processkit/haxe/processkit/manipulation/WorkPatch.hx",
+     "file": "robotics/processkit/haxe/processkit/manipulation/WorkPatch.hx",
      "doc": "One planned patch: its own sub-`WorkSurface`, raster `Toolpath`, and the base pose it is reachable from.",
      "fields": [
       {
@@ -4589,7 +4589,7 @@
     {
      "name": "WorkPatchPlanResult",
      "kind": "class",
-     "file": "processkit/haxe/processkit/manipulation/WorkPatchPlanResult.hx",
+     "file": "robotics/processkit/haxe/processkit/manipulation/WorkPatchPlanResult.hx",
      "doc": "The ordered patch plan; `fullyPlanned` is false if any patch could not reach 100% from any searched candidate.",
      "fields": [
       {
@@ -4614,7 +4614,7 @@
     {
      "name": "WorkPatchPlanner",
      "kind": "class",
-     "file": "processkit/haxe/processkit/manipulation/WorkPatchPlanner.hx",
+     "file": "robotics/processkit/haxe/processkit/manipulation/WorkPatchPlanner.hx",
      "doc": "Splits a `WorkSurface` into axis-aligned column patches (no wider than\n`maxPatchWidth`, mirroring `RasterToolpathGenerator`'s axis-aligned\nscope), builds a raster `Toolpath` per patch, and searches a grid of\ncandidate base placements — in front of the wall, in a fixed standoff\nband, facing the wall, at least `clearance` from the authored obstacles — to\nfind one from which the whole patch toolpath is reachable\n(`ReachabilityChecker`). Base motion between the returned patches is the\nexisting planar `Navigator`/`GoTo`, driven by each patch's `basePose`;\nthis planner does no joint base+arm optimization.",
      "fields": [
       {
@@ -4633,7 +4633,7 @@
     {
      "name": "ModbusError",
      "kind": "enum",
-     "file": "processkit/haxe/processkit/modbus/ModbusError.hx",
+     "file": "robotics/processkit/haxe/processkit/modbus/ModbusError.hx",
      "doc": "Typed transport and protocol failures for `ModbusTcpClient`.",
      "fields": [
       {
@@ -4686,7 +4686,7 @@
     {
      "name": "ModbusErrors",
      "kind": "class",
-     "file": "processkit/haxe/processkit/modbus/ModbusError.hx",
+     "file": "robotics/processkit/haxe/processkit/modbus/ModbusError.hx",
      "doc": "Human-readable formatting helpers for `ModbusError`.",
      "fields": [
       {
@@ -4700,7 +4700,7 @@
     {
      "name": "ModbusFrame",
      "kind": "class",
-     "file": "processkit/haxe/processkit/modbus/ModbusFrame.hx",
+     "file": "robotics/processkit/haxe/processkit/modbus/ModbusFrame.hx",
      "doc": "Modbus TCP MBAP framing; register words are big endian.",
      "fields": [
       {
@@ -4772,7 +4772,7 @@
     {
      "name": "ModbusFrameStream",
      "kind": "class",
-     "file": "processkit/haxe/processkit/modbus/ModbusFrameStream.hx",
+     "file": "robotics/processkit/haxe/processkit/modbus/ModbusFrameStream.hx",
      "doc": "Bounded TCP reassembly; a receive can split or coalesce MBAP records.",
      "fields": [
       {
@@ -4795,7 +4795,7 @@
     {
      "name": "ModbusRegister",
      "kind": "class",
-     "file": "processkit/haxe/processkit/modbus/ModbusRegister.hx",
+     "file": "robotics/processkit/haxe/processkit/modbus/ModbusRegister.hx",
      "doc": "One unsigned holding/input register, with engineering units = raw * scale + offset.",
      "fields": [
       {
@@ -4836,7 +4836,7 @@
     {
      "name": "ModbusTcpClient",
      "kind": "class",
-     "file": "processkit/haxe/processkit/modbus/ModbusTcpClient.hx",
+     "file": "robotics/processkit/haxe/processkit/modbus/ModbusTcpClient.hx",
      "implements": [
       "Disposable"
      ],
@@ -4932,7 +4932,7 @@
     {
      "name": "ModbusWelder",
      "kind": "class",
-     "file": "processkit/haxe/processkit/modbus/ModbusWelder.hx",
+     "file": "robotics/processkit/haxe/processkit/modbus/ModbusWelder.hx",
      "implements": [
       "WelderOutputs",
       "WelderFeedback",
@@ -5052,7 +5052,7 @@
     {
      "name": "ModbusWelderMap",
      "kind": "class",
-     "file": "processkit/haxe/processkit/modbus/ModbusWelderMap.hx",
+     "file": "robotics/processkit/haxe/processkit/modbus/ModbusWelderMap.hx",
      "doc": "Vendor register addresses/scales and bit assignments; no addresses belong in the driver.",
      "fields": [
       {
@@ -5161,7 +5161,7 @@
     {
      "name": "ConfigInstaller",
      "kind": "class",
-     "file": "processkit/haxe/processkit/moonraker/ConfigInstaller.hx",
+     "file": "robotics/processkit/haxe/processkit/moonraker/ConfigInstaller.hx",
      "doc": "Puts a `printer.cfg` on a machine and finds out what Klipper made of it: uploads it to Moonraker's config root,\nrestarts the firmware (`printer/firmware_restart`), waits for Klippy to come back, reads the configuration it is running and\ncompares that with the file (see `ConfigReadback`). Polled with the client by whoever owns the clock; `mismatches` is\nset when `done`.",
      "fields": [
       {
@@ -5210,7 +5210,7 @@
     {
      "name": "ConfigReadback",
      "kind": "class",
-     "file": "processkit/haxe/processkit/moonraker/ConfigReadback.hx",
+     "file": "robotics/processkit/haxe/processkit/moonraker/ConfigReadback.hx",
      "doc": "Compares a Klipper configuration as written with the one Klipper reports running (`configfile.settings` and\n`configfile.warnings`). Klipper lower-cases keys and returns numbers and booleans as such, and adds defaults for what the\nfile leaves out; only what the file says is compared. A pin that is still a placeholder is for the user to replace, so a\ncaller passes the text it actually uploaded.",
      "fields": [
       {
@@ -5232,7 +5232,7 @@
     {
      "name": "HttpResponse",
      "kind": "class",
-     "file": "processkit/haxe/processkit/moonraker/HttpResponse.hx",
+     "file": "robotics/processkit/haxe/processkit/moonraker/HttpResponse.hx",
      "doc": "A response: status, headers and body.",
      "fields": [
       {
@@ -5280,7 +5280,7 @@
     {
      "name": "MoonrakerClient",
      "kind": "class",
-     "file": "processkit/haxe/processkit/moonraker/MoonrakerClient.hx",
+     "file": "robotics/processkit/haxe/processkit/moonraker/MoonrakerClient.hx",
      "implements": [
       "Disposable"
      ],
@@ -5458,7 +5458,7 @@
     {
      "name": "MoonrakerError",
      "kind": "enum",
-     "file": "processkit/haxe/processkit/moonraker/MoonrakerError.hx",
+     "file": "robotics/processkit/haxe/processkit/moonraker/MoonrakerError.hx",
      "doc": "Typed transport, HTTP, and protocol failures for `MoonrakerClient`.",
      "fields": [
       {
@@ -5506,7 +5506,7 @@
     {
      "name": "MoonrakerErrors",
      "kind": "class",
-     "file": "processkit/haxe/processkit/moonraker/MoonrakerError.hx",
+     "file": "robotics/processkit/haxe/processkit/moonraker/MoonrakerError.hx",
      "doc": "Human-readable formatting helpers for `MoonrakerError`.",
      "fields": [
       {
@@ -5520,7 +5520,7 @@
     {
      "name": "MoonrakerHeater",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/moonraker/MoonrakerStatus.hx",
+     "file": "robotics/processkit/haxe/processkit/moonraker/MoonrakerStatus.hx",
      "fields": [
       {
        "name": "target",
@@ -5538,7 +5538,7 @@
     {
      "name": "MoonrakerSocket",
      "kind": "class",
-     "file": "processkit/haxe/processkit/moonraker/MoonrakerSocket.hx",
+     "file": "robotics/processkit/haxe/processkit/moonraker/MoonrakerSocket.hx",
      "implements": [
       "Disposable"
      ],
@@ -5634,7 +5634,7 @@
     {
      "name": "MoonrakerStatus",
      "kind": "class",
-     "file": "processkit/haxe/processkit/moonraker/MoonrakerStatus.hx",
+     "file": "robotics/processkit/haxe/processkit/moonraker/MoonrakerStatus.hx",
      "doc": "What a Klipper machine reports through Moonraker (`printer/objects/query`, or the `printer.objects.subscribe`\nupdates over the WebSocket): where the toolhead is, the heaters and the state of the print. Lengths are the machine's,\nmillimetres.\n\nThe toolhead's position comes from `motion_report.live_position`, where the nozzle is now. `toolhead.position` is the\nend of the last move queued, which runs ahead of the nozzle by everything Klipper has planned but not yet stepped (a\nfraction of a second to seconds); it is kept apart as `queuedPosition` and a twin must not follow it.",
      "fields": [
       {
@@ -5740,7 +5740,7 @@
     {
      "name": "ResonanceImport",
      "kind": "class",
-     "file": "processkit/haxe/processkit/moonraker/ResonanceImport.hx",
+     "file": "robotics/processkit/haxe/processkit/moonraker/ResonanceImport.hx",
      "doc": "Read recorded artifacts through Moonraker. Acquisition/movement and publishing /tmp files are explicit external steps.\nNever run SHAPER_CALIBRATE or SAVE_CONFIG as a side effect of importing measurements.",
      "fields": [
       {
@@ -5759,7 +5759,7 @@
     {
      "name": "SurfacePlanRunner",
      "kind": "class",
-     "file": "processkit/haxe/processkit/motion/SurfacePlanRunner.hx",
+     "file": "robotics/processkit/haxe/processkit/motion/SurfacePlanRunner.hx",
      "implements": [
       "SurfacePlanRunner"
      ],
@@ -5860,7 +5860,7 @@
     {
      "name": "ToolpathPlanRunner",
      "kind": "class",
-     "file": "processkit/haxe/processkit/motion/ToolpathPlanRunner.hx",
+     "file": "robotics/processkit/haxe/processkit/motion/ToolpathPlanRunner.hx",
      "implements": [
       "ToolpathPlanRunner"
      ],
@@ -5959,7 +5959,7 @@
     {
      "name": "ToolpathPosePath",
      "kind": "class",
-     "file": "processkit/haxe/processkit/motion/ToolpathPosePath.hx",
+     "file": "robotics/processkit/haxe/processkit/motion/ToolpathPosePath.hx",
      "doc": "Converts RobotKit authoring points into a framed MotionKit process path.",
      "fields": [
       {
@@ -5978,7 +5978,7 @@
     {
      "name": "Toolpath",
      "kind": "class",
-     "file": "processkit/haxe/processkit/path/Toolpath.hx",
+     "file": "robotics/processkit/haxe/processkit/path/Toolpath.hx",
      "doc": "An ordered sequence of `ToolpathPoint`s expressed in one named frame\n(`frameId`; a `WorkSurface` frame, or any other frame a `FrameTree3` can\nresolve into the manipulator's base frame). Points may be empty only for\na segment produced by `segmentByProcess`.",
      "fields": [
       {
@@ -6021,7 +6021,7 @@
     {
      "name": "ToolpathPoint",
      "kind": "class",
-     "file": "processkit/haxe/processkit/path/ToolpathPoint.hx",
+     "file": "robotics/processkit/haxe/processkit/path/ToolpathPoint.hx",
      "doc": "One waypoint of a `Toolpath`: a TCP pose expressed in the toolpath's own\nframe (`work_T_tcp`, following `a_T_b`), the feed rate for the move that\nreaches it, whether the tool process is on for that move, and an optional\ndesired surface normal/standoff a generator may attach for downstream use\n(e.g. reachability or coverage checks).",
      "fields": [
       {
@@ -6076,7 +6076,7 @@
     {
      "name": "ToolpathSegments",
      "kind": "class",
-     "file": "processkit/haxe/processkit/path/Toolpath.hx",
+     "file": "robotics/processkit/haxe/processkit/path/Toolpath.hx",
      "doc": "Result of `Toolpath.segmentByProcess`; each part shares the source toolpath's frame.",
      "fields": [
       {
@@ -6112,7 +6112,7 @@
     {
      "name": "ContactMeasurement",
      "kind": "class",
-     "file": "processkit/haxe/processkit/perception/ContactMeasurement.hx",
+     "file": "robotics/processkit/haxe/processkit/perception/ContactMeasurement.hx",
      "doc": "One fresh contact observation, with the clock and coordinate facts used by registration.",
      "fields": [
       {
@@ -6197,7 +6197,7 @@
     {
      "name": "ContactPoseEnvelope",
      "kind": "class",
-     "file": "processkit/haxe/processkit/perception/ContactPoseEnvelope.hx",
+     "file": "robotics/processkit/haxe/processkit/perception/ContactPoseEnvelope.hx",
      "doc": "Set-valued contact registration. A bounded chassis-pose error transforms measured points back into\nthe nominal chassis frame. Interval constraints retain every pose consistent with calibrated\ncontact error; a search budget may leave wider boxes, never silently remove unknown components.\nEuler intervals are restricted to +/-90 degrees so their sine ranges are monotone.",
      "fields": [
       {
@@ -6288,7 +6288,7 @@
     {
      "name": "ContactRegionBounds",
      "kind": "class",
-     "file": "processkit/haxe/processkit/perception/ContactPoseEnvelope.hx",
+     "file": "robotics/processkit/haxe/processkit/perception/ContactPoseEnvelope.hx",
      "doc": "Conservative bounds of a search ray's intersection with its nominal CAD plane, in metres.",
      "fields": [
       {
@@ -6331,7 +6331,7 @@
     {
      "name": "ContactRegistration",
      "kind": "class",
-     "file": "processkit/haxe/processkit/perception/ContactRegistration.hx",
+     "file": "robotics/processkit/haxe/processkit/perception/ContactRegistration.hx",
      "doc": "Rigid point-to-plane registration. Inputs contain observations, never a live work-body pose.",
      "fields": [
       {
@@ -6345,7 +6345,7 @@
     {
      "name": "ContactRegistrationPrecision",
      "kind": "class",
-     "file": "processkit/haxe/processkit/perception/ContactRegistrationPrecision.hx",
+     "file": "robotics/processkit/haxe/processkit/perception/ContactRegistrationPrecision.hx",
      "doc": "Allocate a rigid-registration error budget over a measured 3-2-1 pattern and its work extent.",
      "fields": [
       {
@@ -6371,7 +6371,7 @@
     {
      "name": "ContactRegistrationResult",
      "kind": "class",
-     "file": "processkit/haxe/processkit/perception/ContactRegistration.hx",
+     "file": "robotics/processkit/haxe/processkit/perception/ContactRegistration.hx",
      "doc": "An incomplete estimate may guide another probe, but only an accepted frame can authorize welding.",
      "fields": [
       {
@@ -6425,7 +6425,7 @@
     {
      "name": "ContactRegistrationSequence",
      "kind": "class",
-     "file": "processkit/haxe/processkit/perception/ContactRegistrationSequence.hx",
+     "file": "robotics/processkit/haxe/processkit/perception/ContactRegistrationSequence.hx",
      "doc": "Measured 3-2-1 registration policy; selection receives only CAD/observed uncertainty, never physical work poses.",
      "fields": [
       {
@@ -6483,7 +6483,7 @@
     {
      "name": "ContactRegistrationStage",
      "kind": "class",
-     "file": "processkit/haxe/processkit/perception/ContactRegistrationSequence.hx",
+     "file": "robotics/processkit/haxe/processkit/perception/ContactRegistrationSequence.hx",
      "doc": "Prepared probes on one nominal work-frame plane; all lengths are in metres.",
      "fields": [
       {
@@ -6520,7 +6520,7 @@
     {
      "name": "ContactSearch",
      "kind": "class",
-     "file": "processkit/haxe/processkit/perception/ContactSearch.hx",
+     "file": "robotics/processkit/haxe/processkit/perception/ContactSearch.hx",
      "doc": "Bounded contact probing policy. Motion and joint FK remain with the caller.",
      "fields": [
       {
@@ -6619,7 +6619,7 @@
     {
      "name": "LaserProfileCapture",
      "kind": "class",
-     "file": "processkit/haxe/processkit/perception/LaserSeamTracker.hx",
+     "file": "robotics/processkit/haxe/processkit/perception/LaserSeamTracker.hx",
      "doc": "A delivered profile carries its pose at capture, on the same source clock.",
      "fields": [
       {
@@ -6662,7 +6662,7 @@
     {
      "name": "LaserSeamEstimator",
      "kind": "class",
-     "file": "processkit/haxe/processkit/perception/LaserSeamEstimator.hx",
+     "file": "robotics/processkit/haxe/processkit/perception/LaserSeamEstimator.hx",
      "doc": "Fits measured face traces; CAD supplies correspondence directions, not their measured offsets.",
      "fields": [
       {
@@ -6686,7 +6686,7 @@
     {
      "name": "LaserSeamLimits",
      "kind": "class",
-     "file": "processkit/haxe/processkit/perception/LaserSeamEstimator.hx",
+     "file": "robotics/processkit/haxe/processkit/perception/LaserSeamEstimator.hx",
      "doc": "Acceptance limits for measured two-face correspondence, in metres and radians.",
      "fields": [
       {
@@ -6748,7 +6748,7 @@
     {
      "name": "LaserSeamObservation",
      "kind": "class",
-     "file": "processkit/haxe/processkit/perception/LaserSeamEstimator.hx",
+     "file": "robotics/processkit/haxe/processkit/perception/LaserSeamEstimator.hx",
      "fields": [
       {
        "name": "profile",
@@ -6785,7 +6785,7 @@
     {
      "name": "LaserSeamTracker",
      "kind": "class",
-     "file": "processkit/haxe/processkit/perception/LaserSeamTracker.hx",
+     "file": "robotics/processkit/haxe/processkit/perception/LaserSeamTracker.hx",
      "doc": "Retains stamped measurements; missing or stale observations cannot produce nominal corrections.",
      "fields": [
       {
@@ -6845,7 +6845,7 @@
     {
      "name": "PlaneContact",
      "kind": "class",
-     "file": "processkit/haxe/processkit/perception/ContactRegistration.hx",
+     "file": "robotics/processkit/haxe/processkit/perception/ContactRegistration.hx",
      "doc": "A nominal work-frame plane and a measured contact point in the observer frame, in metres.",
      "fields": [
       {
@@ -6876,7 +6876,7 @@
     {
      "name": "SimulatedSurfaceScanner",
      "kind": "class",
-     "file": "processkit/haxe/processkit/perception/SimulatedSurfaceScanner.hx",
+     "file": "robotics/processkit/haxe/processkit/perception/SimulatedSurfaceScanner.hx",
      "doc": "Samples points from a \"true\" wall that differs from a design `WorkSurface`\nby a small rigid offset/rotation (`surface_T_trueSurface`, e.g. +14 mm\nalong the surface's local +Z and a small rotation about local +Y\nrepresenting an installation yaw error) plus a smooth bow, with seeded\nGaussian-like noise. Openings (the design surface's exclusions) are\nskipped, matching what a real scanner would see through a window/door.\n\nThe bow term is re-centered to zero mean over the actual sampled points\nbefore the rigid offset is applied, so `PlaneFit`/`SurfaceRegistration`\nrecovers the injected offset/rotation rather than a bow-biased plane; the\nbow itself remains visible as a spatial pattern in a `DeviationMap`.",
      "fields": [
       {
@@ -6890,7 +6890,7 @@
     {
      "name": "SurfaceRegistration",
      "kind": "class",
-     "file": "processkit/haxe/processkit/perception/SurfaceRegistration.hx",
+     "file": "robotics/processkit/haxe/processkit/perception/SurfaceRegistration.hx",
      "doc": "Registers a design `WorkSurface` against an observed point cloud: fits a\nplane (seeded RANSAC, robust to outliers), derives the minimal correction\ntransform between the design plane and the fitted plane, and — unless the\ncorrection exceeds the configured limits — derives a corrected `work`\n`WorkSurface` that carries the design surface's boundary/exclusions (their\nin-plane shape is unaffected by an out-of-plane correction) at the\ncorrected pose, with provenance pointing back at the design element.",
      "fields": [
       {
@@ -6904,7 +6904,7 @@
     {
      "name": "SurfaceRegistrationResult",
      "kind": "class",
-     "file": "processkit/haxe/processkit/perception/SurfaceRegistrationResult.hx",
+     "file": "robotics/processkit/haxe/processkit/perception/SurfaceRegistrationResult.hx",
      "doc": "Result of `SurfaceRegistration.register`. `correction` is the minimal\nrigid transform (`surface_T_correctedSurface`) that reconciles the design\nplane (`z = 0` in the surface's own frame) with the observed plane: a\nrotation tilting the design's `+Z` onto the fitted normal, about the axis\n`(0, 0, 1) x normal` (identity when they already agree), and a translation\nof `offset` along that normal — i.e. purely out-of-plane. In-plane\nshift/rotation about the normal is not observable from a plane fit alone\nand is left as identity. `registered` is the corrected `work` WorkSurface\n(`null` when `accepted` is false).",
      "fields": [
       {
@@ -6964,7 +6964,7 @@
     {
      "name": "PressBrakeAlarm",
      "kind": "enum",
-     "file": "processkit/haxe/processkit/pressbrake/PressBrakeAlarm.hx",
+     "file": "robotics/processkit/haxe/processkit/pressbrake/PressBrakeAlarm.hx",
      "doc": "Named failures retained until a safe, fresh fault-reset request.",
      "fields": [
       {
@@ -7087,7 +7087,7 @@
     {
      "name": "PressBrakeChannels",
      "kind": "class",
-     "file": "processkit/haxe/processkit/pressbrake/PressBrakeChannels.hx",
+     "file": "robotics/processkit/haxe/processkit/pressbrake/PressBrakeChannels.hx",
      "doc": "Press-side process outputs. Ram travel is millimetres downward from measured top.",
      "fields": [
       {
@@ -7276,7 +7276,7 @@
     {
      "name": "PressBrakeCommand",
      "kind": "enum",
-     "file": "processkit/haxe/processkit/pressbrake/PressBrakeCommand.hx",
+     "file": "robotics/processkit/haxe/processkit/pressbrake/PressBrakeCommand.hx",
      "doc": "Requests to the press hydraulic controller; hardware retains final valve authority.",
      "fields": [
       {
@@ -7309,7 +7309,7 @@
     {
      "name": "PressBrakeInput",
      "kind": "class",
-     "file": "processkit/haxe/processkit/pressbrake/PressBrakeInput.hx",
+     "file": "robotics/processkit/haxe/processkit/pressbrake/PressBrakeInput.hx",
      "doc": "One immutable controller image; ram travel is millimetres downward from top.",
      "fields": [
       {
@@ -7450,7 +7450,7 @@
     {
      "name": "PressBrakeInterface",
      "kind": "class",
-     "file": "processkit/haxe/processkit/pressbrake/PressBrakeInterface.hx",
+     "file": "robotics/processkit/haxe/processkit/pressbrake/PressBrakeInterface.hx",
      "doc": "Pure press-side handshake; progress follows observations, never nominal flow time.",
      "fields": [
       {
@@ -7486,7 +7486,7 @@
     {
      "name": "PressBrakeOutputs",
      "kind": "class",
-     "file": "processkit/haxe/processkit/pressbrake/PressBrakeOutputs.hx",
+     "file": "robotics/processkit/haxe/processkit/pressbrake/PressBrakeOutputs.hx",
      "doc": "The complete handshake image and requests after one controller update.",
      "fields": [
       {
@@ -7584,7 +7584,7 @@
     {
      "name": "PressBrakePhase",
      "kind": "enum",
-     "file": "processkit/haxe/processkit/pressbrake/PressBrakePhase.hx",
+     "file": "robotics/processkit/haxe/processkit/pressbrake/PressBrakePhase.hx",
      "doc": "Measured handshake phases, independent of controller or simulation hosting.",
      "fields": [
       {
@@ -7648,7 +7648,7 @@
     {
      "name": "PressBrakeRobotRequest",
      "kind": "class",
-     "file": "processkit/haxe/processkit/pressbrake/PressBrakeRobotRequest.hx",
+     "file": "robotics/processkit/haxe/processkit/pressbrake/PressBrakeRobotRequest.hx",
      "doc": "Immutable robot request image; the script and wired robot use the same handshake.",
      "fields": [
       {
@@ -7714,7 +7714,7 @@
     {
      "name": "ChannelScrewdriverOutputs",
      "kind": "class",
-     "file": "processkit/haxe/processkit/screwdriving/ChannelScrewdriverOutputs.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ChannelScrewdriverOutputs.hx",
      "implements": [
       "ScrewdriverOutputs"
      ],
@@ -7750,7 +7750,7 @@
     {
      "name": "DiscreteScrewdriver",
      "kind": "class",
-     "file": "processkit/haxe/processkit/screwdriving/DiscreteScrewdriver.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/DiscreteScrewdriver.hx",
      "implements": [
       "ScrewdriverOutputs",
       "ScrewdriverFeedback",
@@ -7847,7 +7847,7 @@
     {
      "name": "FasteningPass",
      "kind": "enum",
-     "file": "processkit/haxe/processkit/screwdriving/FasteningRunReport.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/FasteningRunReport.hx",
      "fields": [
       {
        "name": "SinglePass",
@@ -7869,7 +7869,7 @@
     {
      "name": "FasteningRunReport",
      "kind": "class",
-     "file": "processkit/haxe/processkit/screwdriving/FasteningRunReport.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/FasteningRunReport.hx",
      "doc": "Measured attempts and their disposition; exhausting a replacement does not become a motion fault or an OK.",
      "fields": [
       {
@@ -7963,7 +7963,7 @@
     {
      "name": "ForceGuidedScrewEntry",
      "kind": "class",
-     "file": "processkit/haxe/processkit/screwdriving/ForceGuidedScrewEntry.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ForceGuidedScrewEntry.hx",
      "implements": [
       "ScrewEntrySearch"
      ],
@@ -8167,7 +8167,7 @@
     {
      "name": "PolledScrewdriverDevice",
      "kind": "interface",
-     "file": "processkit/haxe/processkit/screwdriving/PolledScrewdriverDevice.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/PolledScrewdriverDevice.hx",
      "extends": [
       "ScrewdriverAcquisitionSource"
      ],
@@ -8218,7 +8218,7 @@
     {
      "name": "ScrewAttemptResult",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/screwdriving/FasteningRunReport.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/FasteningRunReport.hx",
      "fields": [
       {
        "name": "attempt",
@@ -8245,7 +8245,7 @@
     {
      "name": "ScrewCollisionPolicy",
      "kind": "class",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewCollisionPolicy.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewCollisionPolicy.hx",
      "doc": "Exact thread, clamp and driver contacts from one named CAD fastening.",
      "fields": [
       {
@@ -8259,7 +8259,7 @@
     {
      "name": "ScrewDisposition",
      "kind": "enum",
-     "file": "processkit/haxe/processkit/screwdriving/FasteningRunReport.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/FasteningRunReport.hx",
      "fields": [
       {
        "name": "Tightened",
@@ -8296,7 +8296,7 @@
     {
      "name": "ScrewEntryController",
      "kind": "class",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewEntryController.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewEntryController.hx",
      "doc": "Hybrid force/position screw entry, free of clocks, sensors and servos: measured TCP displacement and wrench in,\na TCP twist out. The advance axis `n` is force-controlled on a surface (the admittance regulates the compression\nto the commissioned force) and a guarded descent while unloaded between surfaces; the hole plane (`u`, `v`) is\nposition-controlled.\n\nWhenever the screw touches a surface it searches that surface with an Archimedean spiral around the lateral target,\nwhose parameter advances only while the tool tracks it. Dropping `entryAdvance` below the touched depth means a\nhole: the screw descends again with no lateral target of its own, so the bore it is in centres it. Reaching the\nCAD entry plane plus `entryAdvance`, touching or not, puts the screw in the registered hole: the tightening\nhandover. Whether a thread is there to engage is the tightening cycle's to measure.",
      "fields": [
       {
@@ -8393,7 +8393,7 @@
     {
      "name": "ScrewEntryLimits",
      "kind": "class",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewEntryController.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewEntryController.hx",
      "doc": "Commissioned numbers of one force-guided entry. Lengths are metres, speeds m/s, forces N.",
      "fields": [
       {
@@ -8486,7 +8486,7 @@
     {
      "name": "ScrewEntryPhase",
      "kind": "enum",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewEntryController.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewEntryController.hx",
      "fields": [
       {
        "name": "Approach",
@@ -8522,7 +8522,7 @@
     {
      "name": "ScrewEntrySearch",
      "kind": "interface",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewEntrySearch.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewEntrySearch.hx",
      "doc": "One bounded, measured entry attempt between the safe approach and tightening engage.",
      "fields": [
       {
@@ -8565,7 +8565,7 @@
     {
      "name": "ScrewFasteningEvidence",
      "kind": "class",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewFasteningEvidence.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewFasteningEvidence.hx",
      "doc": "Passive bridge from exactly-once shared device acquisitions to independent\nclamp-retention acceptance. Owns no outputs and cannot acknowledge drive stop.\nHardware and simulation producers must supply actual joint observations;\nfeed stroke and controller OK are deliberately unused.",
      "fields": [
       {
@@ -8606,7 +8606,7 @@
     {
      "name": "ScrewFasteningReceipt",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewFasteningEvidence.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewFasteningEvidence.hx",
      "fields": [
       {
        "name": "clockId",
@@ -8623,13 +8623,13 @@
     {
      "name": "ScrewFasteningSample",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewFasteningEvidence.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewFasteningEvidence.hx",
      "alias": "FasteningAcquisition"
     },
     {
      "name": "ScrewFinalContact",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewPlan.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewPlan.hx",
      "fields": [
       {
        "name": "advanceMm",
@@ -8647,7 +8647,7 @@
     {
      "name": "ScrewJointAcquisition",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewFasteningEvidence.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewFasteningEvidence.hx",
      "fields": [
       {
        "name": "acquiredAt",
@@ -8695,7 +8695,7 @@
     {
      "name": "ScrewPlan",
      "kind": "class",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewPlan.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewPlan.hx",
      "doc": "One qualified fastening in the arm's reference frame; distances are metres.",
      "fields": [
       {
@@ -8792,7 +8792,7 @@
     {
      "name": "ScrewScenePlan",
      "kind": "class",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewScenePlan.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewScenePlan.hx",
      "doc": "Interprets a current CAD packet in live occurrence frames; no geometry is guessed.",
      "fields": [
       {
@@ -8825,7 +8825,7 @@
     {
      "name": "ScrewStartBinding",
      "kind": "class",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewStartBinding.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewStartBinding.hx",
      "doc": "Bind travel to an observed start within the authored lead-in. No force,\ntorque, settling, freshness or geometric tolerance is relaxed. Replay uses\nthe same binding and first acquisition rather than accepting an edited policy.",
      "fields": [
       {
@@ -8845,7 +8845,7 @@
     {
      "name": "ScrewStartObservation",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewStartBinding.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewStartBinding.hx",
      "fields": [
       {
        "name": "axisMember",
@@ -8893,13 +8893,13 @@
     {
      "name": "ScrewTorqueSource",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewFasteningEvidence.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewFasteningEvidence.hx",
      "alias": "FasteningTorqueSource"
     },
     {
      "name": "ScrewdriverAcquisition",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewdriverAcquisitionSource.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewdriverAcquisitionSource.hx",
      "fields": [
       {
        "name": "acquiredAt",
@@ -8927,7 +8927,7 @@
     {
      "name": "ScrewdriverAcquisitionSource",
      "kind": "interface",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewdriverAcquisitionSource.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewdriverAcquisitionSource.hx",
      "doc": "Measured frames are copied, never refreshed by reading them again.",
      "fields": [
       {
@@ -8940,7 +8940,7 @@
     {
      "name": "ScrewdriverArmKinematics",
      "kind": "class",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewdriverArmKinematics.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewdriverArmKinematics.hx",
      "doc": "The arm plans the free bit position without commanding the process-owned slide or spindle.",
      "fields": [
       {
@@ -8968,7 +8968,7 @@
     {
      "name": "ScrewdriverChannelNames",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewdriverProcessDevice.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewdriverProcessDevice.hx",
      "fields": [
       {
        "name": "direction",
@@ -8996,7 +8996,7 @@
     {
      "name": "ScrewdriverDeviceControl",
      "kind": "interface",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewdriverDeviceControl.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewdriverDeviceControl.hx",
      "extends": [
       "ScrewdriverDeviceStatus"
      ],
@@ -9012,7 +9012,7 @@
     {
      "name": "ScrewdriverDeviceOwner",
      "kind": "class",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewdriverDeviceOwner.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewdriverDeviceOwner.hx",
      "implements": [
       "ScrewdriverOutputs",
       "ScrewdriverFeedback",
@@ -9089,7 +9089,7 @@
     {
      "name": "ScrewdriverDeviceStatus",
      "kind": "interface",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewdriverDeviceStatus.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewdriverDeviceStatus.hx",
      "doc": "Owner-serviced controller readiness, distinct from a tightening outcome.",
      "fields": [
       {
@@ -9107,7 +9107,7 @@
     {
      "name": "ScrewdriverFeedback",
      "kind": "interface",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewdriverFeedback.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewdriverFeedback.hx",
      "doc": "One consistent live/result frame from the tightening controller.",
      "fields": [
       {
@@ -9120,7 +9120,7 @@
     {
      "name": "ScrewdriverFrames",
      "kind": "class",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewdriverFrames.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewdriverFrames.hx",
      "doc": "Reads fresh frames from one declared tool, with the same timeout for driving and recovery.",
      "fields": [
       {
@@ -9149,7 +9149,7 @@
     {
      "name": "ScrewdriverIo",
      "kind": "interface",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewdriverIo.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewdriverIo.hx",
      "doc": "Commissioned digital control plus measured feedback; implementations own their watchdog.",
      "fields": [
       {
@@ -9167,7 +9167,7 @@
     {
      "name": "ScrewdriverIoProfile",
      "kind": "class",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewdriverIoProfile.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewdriverIoProfile.hx",
      "doc": "Active-high, binary program pins in least-significant-bit order.\nEach controller's physical polarity conversion belongs in its I/O implementation.",
      "fields": [
       {
@@ -9257,7 +9257,7 @@
     {
      "name": "ScrewdriverIoProgram",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewdriverIoProfile.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewdriverIoProfile.hx",
      "fields": [
       {
        "name": "code",
@@ -9275,7 +9275,7 @@
     {
      "name": "ScrewdriverIoSample",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewdriverIo.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewdriverIo.hx",
      "fields": [
       {
        "name": "acquiredAt",
@@ -9313,7 +9313,7 @@
     {
      "name": "ScrewdriverOutputs",
      "kind": "interface",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewdriverOutputs.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewdriverOutputs.hx",
      "doc": "Device outputs, implemented by channels or a real tightening controller.",
      "fields": [
       {
@@ -9341,7 +9341,7 @@
     {
      "name": "ScrewdriverProcessDevice",
      "kind": "class",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewdriverProcessDevice.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewdriverProcessDevice.hx",
      "implements": [
       "ProcessDevice"
      ],
@@ -9390,7 +9390,7 @@
     {
      "name": "ScrewdriverReading",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewdriverReading.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewdriverReading.hx",
      "fields": [
       {
        "name": "angle",
@@ -9433,7 +9433,7 @@
     {
      "name": "ScrewdriverRuntimeBinding",
      "kind": "class",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewdriverRuntimeBinding.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewdriverRuntimeBinding.hx",
      "implements": [
       "ProcessDevice",
       "Disposable"
@@ -9499,7 +9499,7 @@
     {
      "name": "ScrewdriverSensor",
      "kind": "class",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewdriverSensor.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewdriverSensor.hx",
      "doc": "Seven values in the canonical screwdriver contract.",
      "fields": [
       {
@@ -9537,7 +9537,7 @@
     {
      "name": "ScrewdrivingArmMotion",
      "kind": "class",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewdrivingArmMotion.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewdrivingArmMotion.hx",
      "implements": [
       "ScrewdrivingMotion"
      ],
@@ -9614,7 +9614,7 @@
     {
      "name": "ScrewdrivingMotion",
      "kind": "interface",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewdrivingMotion.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewdrivingMotion.hx",
      "doc": "Position motion of the arm alone; feed and spindle belong to the screwdriver.",
      "fields": [
       {
@@ -9671,7 +9671,7 @@
     {
      "name": "ScrewdrivingRunner",
      "kind": "class",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewdrivingRunner.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewdrivingRunner.hx",
      "doc": "Picks, drives and releases one screw using position motion and measured tool feedback.",
      "fields": [
       {
@@ -9765,7 +9765,7 @@
     {
      "name": "TighteningInput",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/screwdriving/TighteningModel.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/TighteningModel.hx",
      "fields": [
       {
        "name": "angle",
@@ -9818,7 +9818,7 @@
     {
      "name": "TighteningJoint",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/screwdriving/TighteningModel.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/TighteningModel.hx",
      "fields": [
       {
        "name": "leadInMm",
@@ -9866,7 +9866,7 @@
     {
      "name": "TighteningModel",
      "kind": "class",
-     "file": "processkit/haxe/processkit/screwdriving/TighteningModel.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/TighteningModel.hx",
      "doc": "Deterministic torque/angle process, independent of the arm and physics backend.",
      "fields": [
       {
@@ -9929,7 +9929,7 @@
     {
      "name": "TighteningProgram",
      "kind": "class",
-     "file": "processkit/haxe/processkit/screwdriving/TighteningProgram.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/TighteningProgram.hx",
      "doc": "A qualified program. A torque table alone cannot supply its angle or stroke windows.",
      "fields": [
       {
@@ -9955,7 +9955,7 @@
     {
      "name": "TighteningResult",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/screwdriving/ScrewdrivingRunner.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/ScrewdrivingRunner.hx",
      "fields": [
       {
        "name": "angle",
@@ -9994,7 +9994,7 @@
     {
      "name": "OpenProtocolClient",
      "kind": "class",
-     "file": "processkit/haxe/processkit/screwdriving/openprotocol/OpenProtocolClient.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/openprotocol/OpenProtocolClient.hx",
      "implements": [
       "Disposable"
      ],
@@ -10114,7 +10114,7 @@
     {
      "name": "OpenProtocolError",
      "kind": "enum",
-     "file": "processkit/haxe/processkit/screwdriving/openprotocol/OpenProtocolError.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/openprotocol/OpenProtocolError.hx",
      "doc": "Typed configuration, state, transport, and protocol failures for `OpenProtocolClient`.",
      "fields": [
       {
@@ -10167,7 +10167,7 @@
     {
      "name": "OpenProtocolErrors",
      "kind": "class",
-     "file": "processkit/haxe/processkit/screwdriving/openprotocol/OpenProtocolError.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/openprotocol/OpenProtocolError.hx",
      "doc": "Human-readable formatting helpers for `OpenProtocolError`.",
      "fields": [
       {
@@ -10181,7 +10181,7 @@
     {
      "name": "OpenProtocolFrame",
      "kind": "class",
-     "file": "processkit/haxe/processkit/screwdriving/openprotocol/OpenProtocolFrame.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/openprotocol/OpenProtocolFrame.hx",
      "doc": "Revision-1, single-station ASCII messages; length excludes the trailing NUL.\nAtlas Copco Open Protocol 2.16.0, section 2.2.2:\nhttps://asutp.org/Atlas_Copco/OpenProtocol_Specification_R_2.16.0.pdf",
      "fields": [
       {
@@ -10224,7 +10224,7 @@
     {
      "name": "OpenProtocolResult",
      "kind": "class",
-     "file": "processkit/haxe/processkit/screwdriving/openprotocol/OpenProtocolResult.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/openprotocol/OpenProtocolResult.hx",
      "doc": "MID 0061 revision 1, specification 2.16.0 section 5.8.2, table 98.\nThe reported angle is not an absolute spindle encoder or a run-down datum.\nNOK is deliberately unclassified; this packet cannot prove cross-thread or strip.",
      "fields": [
       {
@@ -10285,7 +10285,7 @@
     {
      "name": "OpenProtocolScrewdriver",
      "kind": "class",
-     "file": "processkit/haxe/processkit/screwdriving/openprotocol/OpenProtocolScrewdriver.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/openprotocol/OpenProtocolScrewdriver.hx",
      "implements": [
       "PolledScrewdriverDevice",
       "ScrewdriverOutputs",
@@ -10387,7 +10387,7 @@
     {
      "name": "OpenProtocolStream",
      "kind": "class",
-     "file": "processkit/haxe/processkit/screwdriving/openprotocol/OpenProtocolStream.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/openprotocol/OpenProtocolStream.hx",
      "doc": "Bounded byte reassembly for fragmented and coalesced TCP messages.",
      "fields": [
       {
@@ -10410,7 +10410,7 @@
     {
      "name": "OpenProtocolTcp",
      "kind": "class",
-     "file": "processkit/haxe/processkit/screwdriving/openprotocol/OpenProtocolTcp.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/openprotocol/OpenProtocolTcp.hx",
      "implements": [
       "OpenProtocolTransport",
       "Disposable"
@@ -10448,7 +10448,7 @@
     {
      "name": "OpenProtocolTransport",
      "kind": "interface",
-     "file": "processkit/haxe/processkit/screwdriving/openprotocol/OpenProtocolTransport.hx",
+     "file": "robotics/processkit/haxe/processkit/screwdriving/openprotocol/OpenProtocolTransport.hx",
      "doc": "Nonblocking owned byte transport, also implemented by scripted controllers.",
      "fields": [
       {
@@ -10476,7 +10476,7 @@
     {
      "name": "ArticulatedPartCarrier",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/SimulationAssemblyParts.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SimulationAssemblyParts.hx",
      "extends": [
       "NativePartFixture"
      ],
@@ -10528,7 +10528,7 @@
     {
      "name": "AssemblyPart",
      "kind": "typedef",
-     "file": "processkit/session/haxe/processkit/session/AssemblyRobot.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/AssemblyRobot.hx",
      "fields": [
       {
        "name": "center",
@@ -10561,7 +10561,7 @@
     {
      "name": "AssemblyRobot",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/AssemblyRobot.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/AssemblyRobot.hx",
      "doc": "The project's assembly as one simulated robot: a link per rigid body, with\nits parts' mass, collision hulls and closures taken from the project's\nphysical data and the scene's part objects.",
      "fields": [
       {
@@ -10722,7 +10722,7 @@
     {
      "name": "BendOperation",
      "kind": "interface",
-     "file": "processkit/session/haxe/processkit/session/MissionBending.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/MissionBending.hx",
      "extends": [
       "Skill"
      ],
@@ -10738,7 +10738,7 @@
     {
      "name": "CellCollisionCapture",
      "kind": "interface",
-     "file": "processkit/session/haxe/processkit/session/CellCollisionCapture.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/CellCollisionCapture.hx",
      "doc": "The cell's collision geometry as a mission captures it for planning: the controller's own\nmechanism, other mechanisms at their live poses, loose and held objects and fixed fixtures.\nThe application supplies it over the CAD bridge's cell snapshot.",
      "fields": [
       {
@@ -10776,7 +10776,7 @@
     {
      "name": "CellSignalInputOverride",
      "kind": "typedef",
-     "file": "processkit/session/haxe/processkit/session/CellSignals.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/CellSignals.hx",
      "fields": [
       {
        "name": "value",
@@ -10789,7 +10789,7 @@
     {
      "name": "CellSignals",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/CellSignals.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/CellSignals.hx",
      "implements": [
       "SessionMember"
      ],
@@ -10874,7 +10874,7 @@
     {
      "name": "FlatMesh",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/FlatMesh.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/FlatMesh.hx",
      "doc": "Flat-shaded triangles in one frame, published as SceneKit geometry. Points and normals are metres.",
      "fields": [
       {
@@ -10904,14 +10904,14 @@
     {
      "name": "FloorObstacle",
      "kind": "typedef",
-     "file": "processkit/session/haxe/processkit/session/MissionPlayer.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/MissionPlayer.hx",
      "alias": "FloorBox",
      "doc": "A box held where it stands: centre, half extents and heading, in metres and radians."
     },
     {
      "name": "GripObject",
      "kind": "typedef",
-     "file": "processkit/session/haxe/processkit/session/SimulatedTools.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SimulatedTools.hx",
      "fields": [
       {
        "name": "id",
@@ -10929,7 +10929,7 @@
     {
      "name": "HandlingToolKinematics",
      "kind": "typedef",
-     "file": "processkit/session/haxe/processkit/session/MissionHandling.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/MissionHandling.hx",
      "fields": [
       {
        "name": "link",
@@ -10947,7 +10947,7 @@
     {
      "name": "LookSkill",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/MissionPerception.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/MissionPerception.hx",
      "implements": [
       "Skill"
      ],
@@ -10993,7 +10993,7 @@
     {
      "name": "MissionAlarmClassifier",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/MissionAlarmClassifier.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/MissionAlarmClassifier.hx",
      "doc": "Maps a failed mission step and its retained physical state to an operator alarm.",
      "fields": [
       {
@@ -11008,7 +11008,7 @@
     {
      "name": "MissionBending",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/MissionBending.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/MissionBending.hx",
      "doc": "Press-brake bending and sheet regrip state for one mission robot: startup handshake image,\npress-owned vacuum release permissions, and latest physical bend/regrip diagnostics.",
      "fields": [
       {
@@ -11067,7 +11067,7 @@
     {
      "name": "MissionBendingAdapter",
      "kind": "interface",
-     "file": "processkit/session/haxe/processkit/session/MissionBending.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/MissionBending.hx",
      "doc": "Supplies press-brake bend and sheet-regrip skills backed by MachineKit's sheet-metal and stroke models.",
      "fields": [
       {
@@ -11085,7 +11085,7 @@
     {
      "name": "MissionBendingHost",
      "kind": "typedef",
-     "file": "processkit/session/haxe/processkit/session/MissionBending.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/MissionBending.hx",
      "fields": [
       {
        "name": "cellRobots",
@@ -11153,7 +11153,7 @@
     {
      "name": "MissionCellServices",
      "kind": "typedef",
-     "file": "processkit/session/haxe/processkit/session/MissionCellServices.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/MissionCellServices.hx",
      "fields": [
       {
        "name": "cellCollision",
@@ -11171,7 +11171,7 @@
     {
      "name": "MissionCellSignals",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/MissionCellSignals.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/MissionCellSignals.hx",
      "doc": "A mission robot's view of the cell's wires: the outputs it owns (all switched off together when the mission\nstops), the inputs wired to it from other cabinets, its own field sensors, and the machine alarm a CNC reports.",
      "fields": [
       {
@@ -11232,7 +11232,7 @@
     {
      "name": "MissionContactSelection",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/MissionCellServices.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/MissionCellServices.hx",
      "doc": "The contact registration of one work frame, built through `MissionCellServices.contactSequence`.",
      "fields": [
       {
@@ -11251,7 +11251,7 @@
     {
      "name": "MissionEnergyTransfer",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/MissionEnergyTransfer.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/MissionEnergyTransfer.hx",
      "doc": "A mobile welder's trips to its charging dock. Before a weld it reserves the seam's energy and both navigation legs;\nwhen the pack cannot cover them it stows the torch, drives to the CAD dock, charges to that reserve and returns to\nthe station, re-anchoring odometry to the map before the weld resumes. The weld step itself is left to the mission.",
      "fields": [
       {
@@ -11314,7 +11314,7 @@
     {
      "name": "MissionHandling",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/MissionHandling.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/MissionHandling.hx",
      "doc": "A mission robot's handling tools: suction cups or physical grippers on logical channels, each planning its arm moves,\nand what each one carries. A gripper's grasp is planned from the part's faces; each jaw keeps its own workpiece and\nthe tool-to-part transform measured when it picked it up, so a part that slipped is set down where it belongs.",
      "fields": [
       {
@@ -11507,7 +11507,7 @@
     {
      "name": "MissionLaserHost",
      "kind": "interface",
-     "file": "processkit/session/haxe/processkit/session/MissionLaserHost.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/MissionLaserHost.hx",
      "doc": "Host for rendered laser profile observations consumed by tracked welding missions.",
      "fields": [
       {
@@ -11525,7 +11525,7 @@
     {
      "name": "MissionLaserSubscription",
      "kind": "interface",
-     "file": "processkit/session/haxe/processkit/session/MissionLaserHost.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/MissionLaserHost.hx",
      "doc": "Active subscription to a simulated laser profiler source.",
      "fields": [
       {
@@ -11538,7 +11538,7 @@
     {
      "name": "MissionOverlay",
      "kind": "typedef",
-     "file": "processkit/session/haxe/processkit/session/MissionPlayer.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/MissionPlayer.hx",
      "fields": [
       {
        "name": "costmap",
@@ -11576,7 +11576,7 @@
     {
      "name": "MissionPerception",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/MissionPerception.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/MissionPerception.hx",
      "doc": "What the robot's cameras have seen. A `calibrate` look adds a hand-eye view; `solveCamera` solves the camera's\nmount on its link from them; a `measure` look registers a marker target through that solved mount and measures\nthe part at each site from depth. Handling then picks a measured part where it was measured and sets parts down\non a registered target's places where the target really is. Design geometry (the target's own layout, its places\nand a part's size) comes from the assembly; where things are comes only from the camera.",
      "fields": [
       {
@@ -11697,7 +11697,7 @@
     {
      "name": "MissionPlayer",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/MissionPlayer.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/MissionPlayer.hx",
      "implements": [
       "SessionMember",
       "SessionRetry",
@@ -12123,7 +12123,7 @@
     {
      "name": "MissionPower",
      "kind": "interface",
-     "file": "processkit/session/haxe/processkit/session/MissionCellServices.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/MissionCellServices.hx",
      "doc": "A mobile robot's battery as a mission reads and charges it.",
      "fields": [
       {
@@ -12149,14 +12149,14 @@
     {
      "name": "MissionPowerFactory",
      "kind": "typedef",
-     "file": "processkit/session/haxe/processkit/session/MissionSessionProvider.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/MissionSessionProvider.hx",
      "alias": "(SceneArtifactMobileEnergy, SceneArtifactMobileBase, AssemblyRobot, Int, SimulatedWelder) -> MissionPowerMember",
      "doc": "Builds the battery model of a mobile welding robot."
     },
     {
      "name": "MissionPowerMember",
      "kind": "interface",
-     "file": "processkit/session/haxe/processkit/session/MissionSessionProvider.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/MissionSessionProvider.hx",
      "extends": [
       "SessionMember"
      ],
@@ -12172,7 +12172,7 @@
     {
      "name": "MissionProgress",
      "kind": "typedef",
-     "file": "processkit/session/haxe/processkit/session/MissionPlayer.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/MissionPlayer.hx",
      "fields": [
       {
        "name": "completedInLoop",
@@ -12204,7 +12204,7 @@
     {
      "name": "MissionSessionProvider",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/MissionSessionProvider.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/MissionSessionProvider.hx",
      "implements": [
       "SessionProvider"
      ],
@@ -12332,7 +12332,7 @@
     {
      "name": "MissionWelding",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/MissionWelding.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/MissionWelding.hx",
      "doc": "A mission robot's welding torch: each pass planned clear of the cell by a fresh welding runner, touch registration of\nwork that is not where it was designed, the clearance-checked stow, and the work frames registered at this station.\nWelds are planned clear of everything the simulation collides with except the weld metal, which is the bead.",
      "fields": [
       {
@@ -12447,7 +12447,7 @@
     {
      "name": "NativePartFixture",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/SimulationAssemblyParts.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SimulationAssemblyParts.hx",
      "implements": [
       "SimulationObjectFixture"
      ],
@@ -12511,7 +12511,7 @@
     {
      "name": "PerceptionFailure",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/MissionPerception.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/MissionPerception.hx",
      "doc": "A failed look: what went wrong, and whether a part was expected but missing.",
      "fields": [
       {
@@ -12542,7 +12542,7 @@
     {
      "name": "RigidObjectCarrier",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/SimulationAssemblyParts.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SimulationAssemblyParts.hx",
      "extends": [
       "NativePartFixture"
      ],
@@ -12594,7 +12594,7 @@
     {
      "name": "RobotMotionPlayer",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/RobotMotionPlayer.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/RobotMotionPlayer.hx",
      "implements": [
       "SessionMember",
       "SessionWorldBinding",
@@ -12661,7 +12661,7 @@
     {
      "name": "RobotMotionSessionProvider",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/RobotMotionSessionProvider.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/RobotMotionSessionProvider.hx",
      "implements": [
       "SessionProvider"
      ],
@@ -12714,7 +12714,7 @@
     {
      "name": "RobotMotionTrack",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/RobotMotionTrack.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/RobotMotionTrack.hx",
      "doc": "A document-owned, time-based position track for one simulated robot joint.",
      "fields": [
       {
@@ -12775,7 +12775,7 @@
     {
      "name": "ScrewEscapeMargin",
      "kind": "typedef",
-     "file": "processkit/session/haxe/processkit/session/ScrewEscapePlanner.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/ScrewEscapePlanner.hx",
      "fields": [
       {
        "name": "air",
@@ -12807,7 +12807,7 @@
     {
      "name": "ScrewEscapePlanner",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/ScrewEscapePlanner.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/ScrewEscapePlanner.hx",
      "implements": [
       "MotionPlanner"
      ],
@@ -12828,7 +12828,7 @@
     {
      "name": "SeamBead",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/WeldBeads.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/WeldBeads.hx",
      "doc": "The weld metal laid along one seam of the mission, and where it is shown.",
      "fields": [
       {
@@ -12890,7 +12890,7 @@
     {
      "name": "SessionAssemblyPlacement",
      "kind": "interface",
-     "file": "processkit/session/haxe/processkit/session/SessionAssemblyPlacement.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SessionAssemblyPlacement.hx",
      "doc": "The project's assembly in its saved state: joint coordinates and occurrence poses, in CAD units.",
      "fields": [
       {
@@ -12910,7 +12910,7 @@
     {
      "name": "SessionBuild",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/SessionBuild.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SessionBuild.hx",
      "doc": "One session being built: what providers read (the project, the simulation and the robots built so far)\nand where they put what they build. The session's builder fills it in phase by phase; nothing in it is\nlive until the builder installs the finished session.",
      "fields": [
       {
@@ -13138,7 +13138,7 @@
     {
      "name": "SessionBuildContext",
      "kind": "interface",
-     "file": "processkit/session/haxe/processkit/session/SessionBuildContext.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SessionBuildContext.hx",
      "doc": "What a session member reads from the project it simulates: the generated assembly, its physical\ndata and saved placement, the document's process settings and the scene objects it presents on.\nThe application implements it over its document session; members never see the editor.",
      "fields": [
       {
@@ -13255,7 +13255,7 @@
     {
      "name": "SessionClaimConflict",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/SessionClaim.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SessionClaim.hx",
      "extends": [
       "Exception"
      ],
@@ -13290,7 +13290,7 @@
     {
      "name": "SessionClaimKind",
      "kind": "enum",
-     "file": "processkit/session/haxe/processkit/session/SessionClaim.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SessionClaim.hx",
      "doc": "What a provider runs on a robot, or once in the cell.",
      "fields": [
       {
@@ -13338,7 +13338,7 @@
     {
      "name": "SessionClaims",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/SessionClaim.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SessionClaim.hx",
      "doc": "Which claims exclude each other.",
      "fields": [
       {
@@ -13375,7 +13375,7 @@
     {
      "name": "SessionController",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/SessionController.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SessionController.hx",
      "doc": "One robot controller of the project's assembly, as it is being built.",
      "fields": [
       {
@@ -13428,7 +13428,7 @@
     {
      "name": "SessionEntry",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/SessionBuild.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SessionBuild.hx",
      "doc": "A member a provider added to a session, under the provider's id and its kind's place in `SessionOrder`.",
      "fields": [
       {
@@ -13462,7 +13462,7 @@
      "params": [
       "T"
      ],
-     "file": "processkit/session/haxe/processkit/session/SessionKey.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SessionKey.hx",
      "doc": "A typed slot in a session build: one provider (or the builder) puts a value under it and others read\nit back with its type, so providers share what they built without naming each other.",
      "fields": [
       {
@@ -13481,7 +13481,7 @@
     {
      "name": "SessionMember",
      "kind": "interface",
-     "file": "processkit/session/haxe/processkit/session/SessionMember.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SessionMember.hx",
      "doc": "Something that lives in the application simulation's session and follows its\nlifecycle: it is fed before every tick, presented once per frame, reset\nwith the session, and retired when the session is replaced or cleared. The simulation drives every member the same way, so a new\nkind of member needs no special case there.",
      "fields": [
       {
@@ -13519,7 +13519,7 @@
     {
      "name": "SessionMembers",
      "kind": "interface",
-     "file": "processkit/session/haxe/processkit/session/SessionMembers.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SessionMembers.hx",
      "doc": "The members of a live session, by the id of the provider that added them.",
      "fields": [
       {
@@ -13533,7 +13533,7 @@
     {
      "name": "SessionOrder",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/SessionOrder.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SessionOrder.hx",
      "doc": "Where each kind of session member stands in its session's lifecycle: the order members are fed and\npresented in, and when each is retired as its session is replaced, cleared or abandoned half built.\nThis is the one place those orders are declared; providers add their members under these kinds.",
      "fields": [
       {
@@ -13726,7 +13726,7 @@
     {
      "name": "SessionOwnerThread",
      "kind": "interface",
-     "file": "processkit/session/haxe/processkit/session/SessionCapabilities.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SessionCapabilities.hx",
      "doc": "A member that must run on the session owner's thread, so the session cannot play back in the background.",
      "fields": [
       {
@@ -13739,7 +13739,7 @@
     {
      "name": "SessionPhysicsPresentation",
      "kind": "interface",
-     "file": "processkit/session/haxe/processkit/session/SessionCapabilities.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SessionCapabilities.hx",
      "doc": "A member presented with whether the scene shows live physics rather than through `present()`.",
      "fields": [
       {
@@ -13752,7 +13752,7 @@
     {
      "name": "SessionPlanAhead",
      "kind": "interface",
-     "file": "processkit/session/haxe/processkit/session/SessionCapabilities.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SessionCapabilities.hx",
      "doc": "A member that may plan ahead beside a realtime run; told before each feed whether the session runs in realtime.",
      "fields": [
       {
@@ -13765,7 +13765,7 @@
     {
      "name": "SessionPlanarFace",
      "kind": "typedef",
-     "file": "processkit/session/haxe/processkit/session/SessionBuildContext.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SessionBuildContext.hx",
      "fields": [
       {
        "name": "normal",
@@ -13783,7 +13783,7 @@
     {
      "name": "SessionProvider",
      "kind": "interface",
-     "file": "processkit/session/haxe/processkit/session/SessionProvider.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SessionProvider.hx",
      "doc": "Builds one kind of session member from the project it reads, in the phases of a session build. Each hook\nmay add members (`build.add`), claim what it runs (`build.claim`) and share what it built (`build.put`).",
      "fields": [
       {
@@ -13821,7 +13821,7 @@
     {
      "name": "SessionRetry",
      "kind": "interface",
-     "file": "processkit/session/haxe/processkit/session/SessionCapabilities.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SessionCapabilities.hx",
      "doc": "A member that can retry a failed step on its own robot.",
      "fields": [
       {
@@ -13840,7 +13840,7 @@
     {
      "name": "SessionRunState",
      "kind": "interface",
-     "file": "processkit/session/haxe/processkit/session/SessionCapabilities.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SessionCapabilities.hx",
      "doc": "A member that follows the session starting and stopping in realtime.",
      "fields": [
       {
@@ -13853,7 +13853,7 @@
     {
      "name": "SessionRuntimeGeometry",
      "kind": "interface",
-     "file": "processkit/session/haxe/processkit/session/SessionRuntimeGeometry.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SessionRuntimeGeometry.hx",
      "doc": "The scene's runtime geometry, which session members replace while they run (cut stock, laid weld\nmetal, printed layers): view state, never saved and never undoable.",
      "fields": [
       {
@@ -13885,7 +13885,7 @@
     {
      "name": "SessionStopSafety",
      "kind": "interface",
-     "file": "processkit/session/haxe/processkit/session/SessionCapabilities.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SessionCapabilities.hx",
      "doc": "A member with equipment to make safe when the session stops.",
      "fields": [
       {
@@ -13898,7 +13898,7 @@
     {
      "name": "SessionTimestep",
      "kind": "interface",
-     "file": "processkit/session/haxe/processkit/session/SessionCapabilities.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SessionCapabilities.hx",
      "doc": "A provider that fixes the session's tick rate for the project it reads.",
      "fields": [
       {
@@ -13912,13 +13912,13 @@
     {
      "name": "SessionVirtualDeviceWait",
      "kind": "interface",
-     "file": "processkit/session/haxe/processkit/session/SessionCapabilities.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SessionCapabilities.hx",
      "doc": "A member that is not fed until the session's virtual devices are ready."
     },
     {
      "name": "SessionVirtualDevices",
      "kind": "interface",
-     "file": "processkit/session/haxe/processkit/session/SessionCapabilities.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SessionCapabilities.hx",
      "doc": "A member whose simulated devices may be virtual: the robots to wait on before such members are fed.",
      "fields": [
       {
@@ -13938,7 +13938,7 @@
     {
      "name": "SessionWallClock",
      "kind": "interface",
-     "file": "processkit/session/haxe/processkit/session/SessionCapabilities.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SessionCapabilities.hx",
      "doc": "A member that also advances on the wall clock (or the fixed tick of a deterministic step) before it is fed.",
      "fields": [
       {
@@ -13951,7 +13951,7 @@
     {
      "name": "SessionWorldBinding",
      "kind": "interface",
-     "file": "processkit/session/haxe/processkit/session/SessionCapabilities.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SessionCapabilities.hx",
      "doc": "A member bound to the world it was prepared in, rebound when its session is installed in another.",
      "fields": [
       {
@@ -13964,7 +13964,7 @@
     {
      "name": "SimulatedBlowFeed",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/SimulatedBlowFeed.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SimulatedBlowFeed.hx",
      "implements": [
       "ScrewFeederDevice",
       "SimulationStepObserver"
@@ -14044,7 +14044,7 @@
     {
      "name": "SimulatedScrewFeeder",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/SimulatedScrewFeeder.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SimulatedScrewFeeder.hx",
      "implements": [
       "SimulationStepObserver",
       "ScrewFeederDevice"
@@ -14118,7 +14118,7 @@
     {
      "name": "SimulatedToolContact",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/SimulatedToolContact.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SimulatedToolContact.hx",
      "implements": [
       "SimulationStepObserver"
      ],
@@ -14144,7 +14144,7 @@
     {
      "name": "SimulatedToolForceTorque",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/SimulatedToolForceTorque.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SimulatedToolForceTorque.hx",
      "implements": [
       "SimulationStepObserver"
      ],
@@ -14182,7 +14182,7 @@
     {
      "name": "SimulatedTools",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/SimulatedTools.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SimulatedTools.hx",
      "implements": [
       "SessionMember",
       "SessionStopSafety",
@@ -14352,7 +14352,7 @@
     {
      "name": "SimulatedToolsSessionProvider",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/SimulatedToolsSessionProvider.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SimulatedToolsSessionProvider.hx",
      "implements": [
       "SessionProvider"
      ],
@@ -14457,7 +14457,7 @@
     {
      "name": "SimulationAssemblyPart",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/SimulationAssemblyParts.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SimulationAssemblyParts.hx",
      "implements": [
       "SimulationObjectFixture",
       "StockPoseSource"
@@ -14566,7 +14566,7 @@
     {
      "name": "SimulationAssemblyParts",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/SimulationAssemblyParts.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SimulationAssemblyParts.hx",
      "doc": "Resolves stable CAD occurrence ids without confusing robot membership with physical ownership.",
      "fields": [
       {
@@ -14590,7 +14590,7 @@
     {
      "name": "SimulationPartCarrier",
      "kind": "interface",
-     "file": "processkit/session/haxe/processkit/session/SimulationAssemblyParts.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/SimulationAssemblyParts.hx",
      "extends": [
       "SimulationObjectFixture"
      ],
@@ -14655,7 +14655,7 @@
     {
      "name": "SolveCameraSkill",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/MissionPerception.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/MissionPerception.hx",
      "implements": [
       "Skill"
      ],
@@ -14701,7 +14701,7 @@
     {
      "name": "StockPoseSource",
      "kind": "interface",
-     "file": "processkit/session/haxe/processkit/session/StockPoseSource.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/StockPoseSource.hx",
      "doc": "A part frame, from observed dynamics or explicit Kinematic replay. Metres,\nxyzw quaternion; geometry consumers do not own or step the source.",
      "fields": [
       {
@@ -14714,7 +14714,7 @@
     {
      "name": "WeldBeads",
      "kind": "class",
-     "file": "processkit/session/haxe/processkit/session/WeldBeads.hx",
+     "file": "robotics/processkit/session/haxe/processkit/session/WeldBeads.hx",
      "implements": [
       "SessionMember"
      ],
@@ -14811,7 +14811,7 @@
     {
      "name": "ClockedTighteningProcess",
      "kind": "class",
-     "file": "processkit/haxe/processkit/simulation/ClockedTighteningProcess.hx",
+     "file": "robotics/processkit/haxe/processkit/simulation/ClockedTighteningProcess.hx",
      "implements": [
       "ScrewdriverOutputs",
       "ScrewdriverFeedback"
@@ -14882,7 +14882,7 @@
     {
      "name": "JointScrewdrivingMotion",
      "kind": "class",
-     "file": "processkit/haxe/processkit/simulation/JointScrewdrivingMotion.hx",
+     "file": "robotics/processkit/haxe/processkit/simulation/JointScrewdrivingMotion.hx",
      "implements": [
       "ScrewdrivingMotion"
      ],
@@ -14953,7 +14953,7 @@
     {
      "name": "KinematicScrewdrivingMotion",
      "kind": "class",
-     "file": "processkit/haxe/processkit/simulation/KinematicScrewdrivingMotion.hx",
+     "file": "robotics/processkit/haxe/processkit/simulation/KinematicScrewdrivingMotion.hx",
      "implements": [
       "ScrewdrivingMotion"
      ],
@@ -15018,7 +15018,7 @@
     {
      "name": "ModbusWelderSupply",
      "kind": "class",
-     "file": "processkit/haxe/processkit/simulation/ModbusWelderSupply.hx",
+     "file": "robotics/processkit/haxe/processkit/simulation/ModbusWelderSupply.hx",
      "implements": [
       "SimulationWelderSupply"
      ],
@@ -15055,7 +15055,7 @@
     {
      "name": "PlanningScrewdriver",
      "kind": "class",
-     "file": "processkit/haxe/processkit/simulation/PlanningScrewdriver.hx",
+     "file": "robotics/processkit/haxe/processkit/simulation/PlanningScrewdriver.hx",
      "implements": [
       "ScrewdriverOutputs",
       "ScrewdriverFeedback"
@@ -15117,7 +15117,7 @@
     {
      "name": "PlanningScrewdriverCapacity",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/simulation/PlanningScrewdriver.hx",
+     "file": "robotics/processkit/haxe/processkit/simulation/PlanningScrewdriver.hx",
      "fields": [
       {
        "name": "maxSpeed",
@@ -15145,7 +15145,7 @@
     {
      "name": "PlanningScrewdriverSetup",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/simulation/PlanningScrewdriver.hx",
+     "file": "robotics/processkit/haxe/processkit/simulation/PlanningScrewdriver.hx",
      "fields": [
       {
        "name": "advance",
@@ -15198,7 +15198,7 @@
     {
      "name": "ScrewdriverControlState",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/simulation/SimulationScrewdriverSupply.hx",
+     "file": "robotics/processkit/haxe/processkit/simulation/SimulationScrewdriverSupply.hx",
      "fields": [
       {
        "name": "program",
@@ -15225,7 +15225,7 @@
     {
      "name": "ScrewdriverJointState",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/simulation/SimulationScrewdriverSupply.hx",
+     "file": "robotics/processkit/haxe/processkit/simulation/SimulationScrewdriverSupply.hx",
      "fields": [
       {
        "name": "feedPosition",
@@ -15247,7 +15247,7 @@
     {
      "name": "ScrewdriverSetup",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/simulation/SimulatedScrewdriver.hx",
+     "file": "robotics/processkit/haxe/processkit/simulation/SimulatedScrewdriver.hx",
      "fields": [
       {
        "name": "armOwnsAxialMotion",
@@ -15334,7 +15334,7 @@
     {
      "name": "ScrewdriverWorkState",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/simulation/SimulatedScrewdriver.hx",
+     "file": "robotics/processkit/haxe/processkit/simulation/SimulatedScrewdriver.hx",
      "fields": [
       {
        "name": "damagedLeadIn",
@@ -15372,7 +15372,7 @@
     {
      "name": "SimulatedScrewdriver",
      "kind": "class",
-     "file": "processkit/haxe/processkit/simulation/SimulatedScrewdriver.hx",
+     "file": "robotics/processkit/haxe/processkit/simulation/SimulatedScrewdriver.hx",
      "implements": [
       "SimulationStepObserver",
       "ScrewdriverFeedback"
@@ -15491,7 +15491,7 @@
     {
      "name": "SimulatedWelder",
      "kind": "class",
-     "file": "processkit/haxe/processkit/simulation/SimulatedWelder.hx",
+     "file": "robotics/processkit/haxe/processkit/simulation/SimulatedWelder.hx",
      "implements": [
       "SimulationStepObserver"
      ],
@@ -15608,7 +15608,7 @@
     {
      "name": "SimulationScrewdriverSupply",
      "kind": "interface",
-     "file": "processkit/haxe/processkit/simulation/SimulationScrewdriverSupply.hx",
+     "file": "robotics/processkit/haxe/processkit/simulation/SimulationScrewdriverSupply.hx",
      "doc": "Hardware-in-loop boundary: executed controls, physical encoders and acquired process frames.",
      "fields": [
       {
@@ -15646,7 +15646,7 @@
     {
      "name": "SimulationWelderSupply",
      "kind": "interface",
-     "file": "processkit/haxe/processkit/simulation/SimulationWelderSupply.hx",
+     "file": "robotics/processkit/haxe/processkit/simulation/SimulationWelderSupply.hx",
      "doc": "A supply exercised by the CAD simulation; its feedback drives both the process and deposited metal.",
      "fields": [
       {
@@ -15669,7 +15669,7 @@
     {
      "name": "VirtualNutrunnerSupply",
      "kind": "class",
-     "file": "processkit/haxe/processkit/simulation/VirtualNutrunnerSupply.hx",
+     "file": "robotics/processkit/haxe/processkit/simulation/VirtualNutrunnerSupply.hx",
      "implements": [
       "SimulationScrewdriverSupply"
      ],
@@ -15721,7 +15721,7 @@
     {
      "name": "VirtualWelderSupply",
      "kind": "class",
-     "file": "processkit/haxe/processkit/simulation/VirtualWelderSupply.hx",
+     "file": "robotics/processkit/haxe/processkit/simulation/VirtualWelderSupply.hx",
      "implements": [
       "SimulationWelderSupply"
      ],
@@ -15763,7 +15763,7 @@
     {
      "name": "BendFollow",
      "kind": "class",
-     "file": "processkit/haxe/processkit/skill/BendFollow.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/BendFollow.hx",
      "implements": [
       "Disposable"
      ],
@@ -15836,7 +15836,7 @@
     {
      "name": "BendFollowObservation",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/skill/BendFollow.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/BendFollow.hx",
      "fields": [
       {
        "name": "angularDeviationRadians",
@@ -15904,7 +15904,7 @@
     {
      "name": "BendRunner",
      "kind": "class",
-     "file": "processkit/haxe/processkit/skill/BendRunner.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/BendRunner.hx",
      "implements": [
       "Skill"
      ],
@@ -16000,7 +16000,7 @@
     {
      "name": "BendRunnerSettings",
      "kind": "class",
-     "file": "processkit/haxe/processkit/skill/BendRunner.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/BendRunner.hx",
      "doc": "Explicit registration bounds and streamed follow settings, in metres and seconds.",
      "fields": [
       {
@@ -16079,7 +16079,7 @@
     {
      "name": "ClampRegrip",
      "kind": "class",
-     "file": "processkit/haxe/processkit/skill/ClampRegrip.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/ClampRegrip.hx",
      "implements": [
       "Skill"
      ],
@@ -16121,7 +16121,7 @@
     {
      "name": "DigTrench",
      "kind": "class",
-     "file": "processkit/haxe/processkit/skill/DigTrench.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/DigTrench.hx",
      "implements": [
       "Skill"
      ],
@@ -16264,7 +16264,7 @@
     {
      "name": "DigTrenchSpec",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/skill/DigTrench.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/DigTrench.hx",
      "fields": [
       {
        "name": "clearanceZ",
@@ -16357,7 +16357,7 @@
     {
      "name": "DriveFastening",
      "kind": "class",
-     "file": "processkit/haxe/processkit/skill/DriveFastening.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/DriveFastening.hx",
      "implements": [
       "FasteningExecution",
       "ResumableSkill"
@@ -16415,7 +16415,7 @@
     {
      "name": "DriveScrew",
      "kind": "class",
-     "file": "processkit/haxe/processkit/skill/DriveScrew.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/DriveScrew.hx",
      "implements": [
       "ResumableSkill"
      ],
@@ -16467,7 +16467,7 @@
     {
      "name": "DumpAt",
      "kind": "class",
-     "file": "processkit/haxe/processkit/skill/DumpAt.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/DumpAt.hx",
      "implements": [
       "Skill"
      ],
@@ -16580,7 +16580,7 @@
     {
      "name": "FasteningExecution",
      "kind": "interface",
-     "file": "processkit/haxe/processkit/skill/FasteningExecution.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/FasteningExecution.hx",
      "extends": [
       "Skill"
      ],
@@ -16596,7 +16596,7 @@
     {
      "name": "FindContactWork",
      "kind": "class",
-     "file": "processkit/haxe/processkit/skill/FindContactWork.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/FindContactWork.hx",
      "implements": [
       "Skill"
      ],
@@ -16637,7 +16637,7 @@
     {
      "name": "FinishSpec",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/skill/FinishSurface.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/FinishSurface.hx",
      "fields": [
       {
        "name": "coverageCellSize",
@@ -16705,7 +16705,7 @@
     {
      "name": "FinishSurface",
      "kind": "class",
-     "file": "processkit/haxe/processkit/skill/FinishSurface.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/FinishSurface.hx",
      "implements": [
       "Skill"
      ],
@@ -16840,7 +16840,7 @@
     {
      "name": "GradeRegion",
      "kind": "class",
-     "file": "processkit/haxe/processkit/skill/GradeRegion.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/GradeRegion.hx",
      "implements": [
       "Skill"
      ],
@@ -16927,7 +16927,7 @@
     {
      "name": "GradeRegionSpec",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/skill/GradeRegion.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/GradeRegion.hx",
      "fields": [
       {
        "name": "bucketHalfWidth",
@@ -17020,7 +17020,7 @@
     {
      "name": "Paint",
      "kind": "class",
-     "file": "processkit/haxe/processkit/skill/Paint.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/Paint.hx",
      "implements": [
       "Skill"
      ],
@@ -17082,7 +17082,7 @@
     {
      "name": "ReceiveBlownScrew",
      "kind": "class",
-     "file": "processkit/haxe/processkit/skill/ReceiveBlownScrew.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/ReceiveBlownScrew.hx",
      "implements": [
       "Skill"
      ],
@@ -17123,7 +17123,7 @@
     {
      "name": "RecoverScrew",
      "kind": "class",
-     "file": "processkit/haxe/processkit/skill/RecoverScrew.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/RecoverScrew.hx",
      "implements": [
       "Skill"
      ],
@@ -17164,7 +17164,7 @@
     {
      "name": "RegisterSurface",
      "kind": "class",
-     "file": "processkit/haxe/processkit/skill/RegisterSurface.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/RegisterSurface.hx",
      "implements": [
       "Skill"
      ],
@@ -17253,7 +17253,7 @@
     {
      "name": "Regrip",
      "kind": "class",
-     "file": "processkit/haxe/processkit/skill/Regrip.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/Regrip.hx",
      "implements": [
       "Skill"
      ],
@@ -17300,7 +17300,7 @@
     {
      "name": "Sand",
      "kind": "class",
-     "file": "processkit/haxe/processkit/skill/Sand.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/Sand.hx",
      "implements": [
       "Skill"
      ],
@@ -17362,7 +17362,7 @@
     {
      "name": "ScanSurface",
      "kind": "class",
-     "file": "processkit/haxe/processkit/skill/ScanSurface.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/ScanSurface.hx",
      "implements": [
       "Skill"
      ],
@@ -17421,7 +17421,7 @@
     {
      "name": "ScrewAttempt",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/skill/DriveFastening.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/DriveFastening.hx",
      "fields": [
       {
        "name": "runner",
@@ -17444,7 +17444,7 @@
     {
      "name": "SkippedFinalFastening",
      "kind": "class",
-     "file": "processkit/haxe/processkit/skill/SkippedFinalFastening.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/SkippedFinalFastening.hx",
      "implements": [
       "FasteningExecution"
      ],
@@ -17490,7 +17490,7 @@
     {
      "name": "SurfacePlanRunner",
      "kind": "interface",
-     "file": "processkit/haxe/processkit/skill/SurfacePlanRunner.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/SurfacePlanRunner.hx",
      "doc": "Plan execution boundary used by finishing skills without a MotionKit dependency.",
      "fields": [
       {
@@ -17548,7 +17548,7 @@
     {
      "name": "ToolpathPlanRunner",
      "kind": "interface",
-     "file": "processkit/haxe/processkit/skill/ToolpathPlanRunner.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/ToolpathPlanRunner.hx",
      "doc": "Plan execution boundary for toolpath skills without a MotionKit dependency.",
      "fields": [
       {
@@ -17591,7 +17591,7 @@
     {
      "name": "WaitForScrewFeeder",
      "kind": "class",
-     "file": "processkit/haxe/processkit/skill/WaitForScrewFeeder.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/WaitForScrewFeeder.hx",
      "implements": [
       "Skill"
      ],
@@ -17632,7 +17632,7 @@
     {
      "name": "WeldParameters",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/skill/WeldPlan.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/WeldPlan.hx",
      "fields": [
       {
        "name": "approach",
@@ -17681,7 +17681,7 @@
     {
      "name": "WeldPasses",
      "kind": "class",
-     "file": "processkit/haxe/processkit/skill/WeldPasses.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/WeldPasses.hx",
      "implements": [
       "Skill"
      ],
@@ -17722,7 +17722,7 @@
     {
      "name": "WeldPlan",
      "kind": "class",
-     "file": "processkit/haxe/processkit/skill/WeldPlan.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/WeldPlan.hx",
      "doc": "A weld to run: a path of segments, each starting where the one before ends (a straight seam is one segment, the four\nsides of a tube four), and the parameters. The arc is struck at the start of the first segment, stays up along the\nwhole path and ends at the end of the last; where one segment's orientation differs from the next one's the torch\nturns between them as it passes the corner.",
      "fields": [
       {
@@ -17822,7 +17822,7 @@
     {
      "name": "WeldRunner",
      "kind": "interface",
-     "file": "processkit/haxe/processkit/skill/WeldRunner.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/WeldRunner.hx",
      "doc": "Arm motion and process control for welding one seam. RobotKit names the work; ProcessKit implements it\n(`processkit.WeldingPlanRunner`, a MotionKit program driven by a process run), so RobotKit itself stays free of\nboth, as with `HandlingRunner`. It works through the robot alone: the torch's channels and the motion, and the\nwelder's reading, which the caller hands in each tick from whatever reports it.",
      "fields": [
       {
@@ -17869,7 +17869,7 @@
     {
      "name": "WeldSeam",
      "kind": "class",
-     "file": "processkit/haxe/processkit/skill/WeldSeam.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/WeldSeam.hx",
      "implements": [
       "Skill"
      ],
@@ -17929,7 +17929,7 @@
     {
      "name": "WeldSegment",
      "kind": "class",
-     "file": "processkit/haxe/processkit/skill/WeldPlan.hx",
+     "file": "robotics/processkit/haxe/processkit/skill/WeldPlan.hx",
      "doc": "One straight piece of a weld path: the poses of the wire tip at its two ends (+Z along the wire out of the torch, +X\nalong the direction of travel), in the plan's frame. The torch holds its orientation from `start` to `stop`. `name` says\nwhich seam it lies along, for messages; `open`, when given, is the unit vector pointing out of the corner into the open\nside (the bisector of the two faces' outward normals), along which the torch can also come in and leave.",
      "fields": [
       {
@@ -17982,7 +17982,7 @@
     {
      "name": "BendFollowTarget",
      "kind": "interface",
-     "file": "processkit/haxe/processkit/tool/BendFollowTarget.hx",
+     "file": "robotics/processkit/haxe/processkit/tool/BendFollowTarget.hx",
      "doc": "Tool target in the arm's base frame, derived from measured ram travel in millimetres.",
      "fields": [
       {
@@ -17995,7 +17995,7 @@
     {
      "name": "GroundedWork",
      "kind": "class",
-     "file": "processkit/haxe/processkit/tool/GroundedWork.hx",
+     "file": "robotics/processkit/haxe/processkit/tool/GroundedWork.hx",
      "implements": [
       "WeldWork"
      ],
@@ -18046,7 +18046,7 @@
     {
      "name": "PressBrakeDevice",
      "kind": "class",
-     "file": "processkit/haxe/processkit/tool/PressBrakeDevice.hx",
+     "file": "robotics/processkit/haxe/processkit/tool/PressBrakeDevice.hx",
      "doc": "Works the press through its declared cabinet wires, never through ram actuator commands.",
      "fields": [
       {
@@ -18076,7 +18076,7 @@
     {
      "name": "PressBrakeFeedback",
      "kind": "class",
-     "file": "processkit/haxe/processkit/tool/PressBrakeDevice.hx",
+     "file": "robotics/processkit/haxe/processkit/tool/PressBrakeDevice.hx",
      "doc": "The wired press image, without an inferred PLC phase or a fabricated ram reading.",
      "fields": [
       {
@@ -18167,7 +18167,7 @@
     {
      "name": "ToolContactProfile",
      "kind": "class",
-     "file": "processkit/haxe/processkit/tool/ToolContactProfile.hx",
+     "file": "robotics/processkit/haxe/processkit/tool/ToolContactProfile.hx",
      "doc": "Radial contact patch of the screwdriver's bit-front contact switch, in metres.",
      "fields": [
       {
@@ -18182,7 +18182,7 @@
     {
      "name": "WeldArcConfig",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/tool/WeldArcModel.hx",
+     "file": "robotics/processkit/haxe/processkit/tool/WeldArcModel.hx",
      "fields": [
       {
        "name": "efficiency",
@@ -18210,7 +18210,7 @@
     {
      "name": "WeldArcInput",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/tool/WeldArcModel.hx",
+     "file": "robotics/processkit/haxe/processkit/tool/WeldArcModel.hx",
      "fields": [
       {
        "name": "arcCommanded",
@@ -18248,7 +18248,7 @@
     {
      "name": "WeldArcModel",
      "kind": "class",
-     "file": "processkit/haxe/processkit/tool/WeldArcModel.hx",
+     "file": "robotics/processkit/haxe/processkit/tool/WeldArcModel.hx",
      "doc": "The electrical and process behaviour of a MIG/MAG welder, without any geometry: it is told how far the wire\ntip is from the grounded work and what the controller commands, and says what the circuit does. Time\nadvances by `step`, so the model is deterministic and runs the same under any physics backend.\n\n**Arc.** With the arc commanded on, the supply ready and the wire fed (`MIN_WIRE_SPEED`), the arc strikes when\nthe work is within `STRIKE_REACH` ahead of the wire tip, as the wire advances to scratch it, and is\nestablished after `IGNITION_DELAY` of that. It burns while the arc length stays within `MAX_ARC_LENGTH`. The arc\nlength is the tip's distance from the work plus `NOMINAL_ARC_LENGTH`: a torch held at its tool point, the\nprogrammed wire tip on the joint, burns an arc of nominal length. It goes out when the torch is pulled away\n(arc lost, a fault), when the arc is commanded off, or when the wire stops feeding (burnback).\n\n**Current** follows the wire speed by the burn-off law: the wire melts at a rate\n`MR = α·I·A0/A + β·l·I²·(A0/A)²` (mm/s), the first term the heat at the arc root, the second the resistive\nheating of the stickout `l` (mm) of wire of cross-section `A` (mm²), against the reference 1.2 mm wire's `A0`. α\nand β are calibrated for mild steel solid wire to 250 A at 8 m/min, 1.2 mm wire, 15 mm stickout. The supply\ncannot deliver more than its rating, so the current is capped there. For a given wire speed the current is the\npositive root of that quadratic.\n\n**Voltage** is the setpoint plus `ARC_VOLTAGE_GRADIENT` per millimetre of arc length beyond the nominal, so\nlifting the torch raises it, never below `MIN_ARC_VOLTAGE`. With the arc off it is the sensing voltage\n(`SENSE_VOLTAGE`, open circuit), which collapses to nothing when the wire touches the work.\n\n**Touch** closes while the wire tip touches grounded work (within `TOUCH_TOLERANCE`) with the arc off and the\nsupply ready.\n\n**Faults** latch and clear once the arc is commanded off (a wire stuck in the pool also needs the torch freed).\n- `NoArc`: the arc was commanded for `NO_ARC_TIMEOUT` without striking;\n- `ArcLost`: the arc went out while commanded on, other than by burnback;\n- `WireStuck`: the arc was commanded off while the wire touched the work and was still feeding, so no burnback\nfreed it. A process avoids it by stopping the wire a moment before the arc, or by retracting.\nA fault turns the arc off.\n\n**Power** drawn from the mains is the arc power divided by the supply's efficiency: `I·U/η`.\n\nUnits: metres for distances, m/min for wire speed, volts, amperes, watts, seconds.",
      "fields": [
       {
@@ -18367,7 +18367,7 @@
     {
      "name": "WeldBead",
      "kind": "class",
-     "file": "processkit/haxe/processkit/tool/WeldBead.hx",
+     "file": "robotics/processkit/haxe/processkit/tool/WeldBead.hx",
      "doc": "The weld metal laid along one straight seam, as the wire actually deposited it. It is told every step whether the arc\nis established, how fast the wire feeds and where the wire tip is, and keeps the metal deposited at each station along\nthe seam. Nothing here is a plan: the bead is what the torch did, so a stop, a slow-down, a restart's overlap or an\narc that went out show in it.\n\n**Deposition.** The wire melts into the joint as it is fed: in `dt` seconds the arc melts `wireSpeed · A · dt` of wire\n(`A` the wire's cross-section), and `depositionEfficiency` of it reaches the bead, the rest being spatter and fume. The\nefficiency is a property of the wire and its gas, given with the wire (the scene's torch block).\nThat metal goes to the station of the seam the wire tip is over. Moving at travel speed `v`, a station receives the\nmetal of the time the tip is over it, so the cross-section is the deposition rate over travel speed:\n`area = wireSpeed · A · efficiency / v`. Standing still piles it into one station, as a crater does.\n\n**Section.** A fillet's section is a triangle against the two faces, an equal-leg one here: legs of\n`sqrt(2 · area)`, a straight face (a concave or convex profile would shift the leg for the same area, by a few\npercent). `leg(i)` is that leg at station `i`, and the achieved leg of a weld is a result compared with the leg the\nweldment asked for.\n\nThe seam is cut into stations of `BIN` metres. The tip counts as welding it when it is within `REACH` of the seam\nline and not more than `OVERRUN` past either end; metal deposited while it is elsewhere (an arc held in the air above\nthe work, say) is `stray`. Lengths are metres, wire speed metres per minute, the wire's diameter millimetres.",
      "fields": [
       {
@@ -18575,7 +18575,7 @@
     {
      "name": "WeldBeadWork",
      "kind": "class",
-     "file": "processkit/haxe/processkit/tool/WeldBeadWork.hx",
+     "file": "robotics/processkit/haxe/processkit/tool/WeldBeadWork.hx",
      "implements": [
       "WeldWork"
      ],
@@ -18615,7 +18615,7 @@
     {
      "name": "WeldChannelPolicy",
      "kind": "class",
-     "file": "processkit/haxe/processkit/tool/WeldChannelPolicy.hx",
+     "file": "robotics/processkit/haxe/processkit/tool/WeldChannelPolicy.hx",
      "doc": "Whether each of a welder's channels keeps its output through a commanded stop or an aborted motion. The arc is off\nand the wire stopped at their safe values, and neither keeps its output: a robot that stops must not leave an arc\nburning or the wire feeding. The voltage setpoint harmlessly keeps its value, so a restarted process need not write\nit again. Faults and emergency stops take every channel to its safe value regardless.",
      "fields": [
       {
@@ -18641,7 +18641,7 @@
     {
      "name": "WeldChannels",
      "kind": "class",
-     "file": "processkit/haxe/processkit/tool/WeldChannels.hx",
+     "file": "robotics/processkit/haxe/processkit/tool/WeldChannels.hx",
      "implements": [
       "ToolChannels"
      ],
@@ -18686,7 +18686,7 @@
     {
      "name": "WeldContract",
      "kind": "class",
-     "file": "processkit/haxe/processkit/tool/WeldContract.hx",
+     "file": "robotics/processkit/haxe/processkit/tool/WeldContract.hx",
      "doc": "Device-neutral welding units, feedback layout and safe output declarations.",
      "fields": [
       {
@@ -18749,7 +18749,7 @@
     {
      "name": "WeldFault",
      "kind": "abstract",
-     "file": "processkit/haxe/processkit/tool/WeldFault.hx",
+     "file": "robotics/processkit/haxe/processkit/tool/WeldFault.hx",
      "underlying": "Int",
      "doc": "Why a welder stopped, as the `tool_weld` sensor's fault code carries it. `WeldSensor.faultMessage` puts it in words.",
      "fields": [
@@ -18789,7 +18789,7 @@
     {
      "name": "WeldPathBead",
      "kind": "class",
-     "file": "processkit/haxe/processkit/tool/WeldPathBead.hx",
+     "file": "robotics/processkit/haxe/processkit/tool/WeldPathBead.hx",
      "doc": "The weld metal laid along a path of straight seams, as the wire deposited it: one `WeldBead` per segment, each with\nthe faces' normals of its own seam (the sides of a tube lie between different faces). Each step the metal goes to\nthe segment whose line the wire tip is nearest, among those the tip is over (`WeldBead.over`); at a corner the tip is\non both lines and the earlier segment keeps it until the tip has left that one's end. Metal the tip puts down\nwhile it is over no segment is `stray`.",
      "fields": [
       {
@@ -18850,7 +18850,7 @@
     {
      "name": "WeldReading",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/tool/WeldSensor.hx",
+     "file": "robotics/processkit/haxe/processkit/tool/WeldSensor.hx",
      "fields": [
       {
        "name": "arc",
@@ -18888,7 +18888,7 @@
     {
      "name": "WeldSensor",
      "kind": "class",
-     "file": "processkit/haxe/processkit/tool/WeldSensor.hx",
+     "file": "robotics/processkit/haxe/processkit/tool/WeldSensor.hx",
      "doc": "The `tool_weld` sensor: one frame of six values in a fixed order, so a reading is a consistent snapshot of\nthe circuit rather than six sensors sampled at different moments. A real welder (a retrofit I/O board or\na Modbus supply) publishes the same frame.",
      "fields": [
       {
@@ -18970,7 +18970,7 @@
     {
      "name": "WeldWork",
      "kind": "interface",
-     "file": "processkit/haxe/processkit/tool/WeldWork.hx",
+     "file": "robotics/processkit/haxe/processkit/tool/WeldWork.hx",
      "doc": "The grounded work of a weld: the metal the circuit returns through, which is all an arc can strike\nto. Points and rays are in the world frame, in metres.",
      "fields": [
       {
@@ -18995,7 +18995,7 @@
     {
      "name": "BucketSweep",
      "kind": "class",
-     "file": "processkit/haxe/processkit/work/BucketSweep.hx",
+     "file": "robotics/processkit/haxe/processkit/work/BucketSweep.hx",
      "doc": "Approximate material removal for a `HeightMap`: a straight cutting-edge\nsweep from `from` to `to`, `halfWidth` wide, lowers every grid vertex\nwithin that capsule footprint (perpendicular distance to the swept\nsegment `<= halfWidth`) that is currently higher than `edgeHeight` down to\n`edgeHeight`. An optional design map clamps the cut at each vertex so the\nsweep cannot remove material below design, and an optional footprint limits\nthe cut to the work region. The reported volume is the integrated height-map\ndifference before and after the sweep, rather than a per-vertex estimate.",
      "fields": [
       {
@@ -19009,7 +19009,7 @@
     {
      "name": "BucketSweepResult",
      "kind": "class",
-     "file": "processkit/haxe/processkit/work/BucketSweepResult.hx",
+     "file": "robotics/processkit/haxe/processkit/work/BucketSweepResult.hx",
      "doc": "Outcome of one `BucketSweep.apply` call.",
      "fields": [
       {
@@ -19034,7 +19034,7 @@
     {
      "name": "CoverageMap",
      "kind": "class",
-     "file": "processkit/haxe/processkit/work/CoverageMap.hx",
+     "file": "robotics/processkit/haxe/processkit/work/CoverageMap.hx",
      "doc": "A regular grid over a `WorkSurface`'s boundary bounding box, tracking\nwhich cells a process-on TCP footprint has covered. Each cell is\nclassified once at construction, by its center, as `allowed` (inside the\nboundary and no exclusion), `excluded` (inside the boundary and inside an\nexclusion), or neither (outside the boundary entirely).\n`coverageFraction` reports allowed coverage; `exclusionCoverageFraction`\nreports whether the process ever touched an excluded cell, independent of\nsimply falling outside the boundary.",
      "fields": [
       {
@@ -19099,7 +19099,7 @@
     {
      "name": "DeviationMap",
      "kind": "class",
-     "file": "processkit/haxe/processkit/work/DeviationMap.hx",
+     "file": "robotics/processkit/haxe/processkit/work/DeviationMap.hx",
      "doc": "A regular grid over a `WorkSurface`'s boundary bounding box (mirroring\n`CoverageMap`'s grid), accumulating the mean signed out-of-plane deviation\n(surface-vs-design, meters) reported for each cell. A caller adds samples\nalready expressed in the surface's own local plane (`x, y` in-plane,\n`deviation` the signed distance from the design/registered plane at that\n`x, y` — e.g. a registered point cloud's residual `z` after removing the\nrigid registration correction), so a smooth bow shows up as a spatial\npattern across cells rather than a single scalar.",
      "fields": [
       {
@@ -19157,7 +19157,7 @@
     {
      "name": "DigCyclePlan",
      "kind": "class",
-     "file": "processkit/haxe/processkit/work/DigCyclePlan.hx",
+     "file": "robotics/processkit/haxe/processkit/work/DigCyclePlan.hx",
      "doc": "A planned dig cycle's `Toolpath`, plus the sweep to apply to a `HeightMap` once it executes.",
      "fields": [
       {
@@ -19213,7 +19213,7 @@
     {
      "name": "DigCyclePlanner",
      "kind": "class",
-     "file": "processkit/haxe/processkit/work/DigCyclePlanner.hx",
+     "file": "robotics/processkit/haxe/processkit/work/DigCyclePlanner.hx",
      "doc": "Plans one excavator dig cycle (entry -> cut -> curl -> lift -> swing ->\ndump) as a `Toolpath`, for a 4-DOF chain shaped like `slew (Z) -> boom (Y)\n-> stick (Y) -> bucket (Y)`: because every non-slew joint turns about a\nparallel axis, the chain's *only* reachable tip orientations are\n`Rz(slew) * Ry(totalPitch)` (see `poseAt`, and ARCHITECTURE.md's\n\"Simulated excavator (M12)\" section for the derivation from\nthe joint-frame composition order in `kinematicskit.KinematicSnapshot`). Every waypoint this\nplanner emits sets its orientation from `poseAt`, so it always lies\nexactly on that manifold; the generic numerical IK\n(`Manipulator.solveIkForTcp`) then converges to near-zero\nposition *and* orientation error with no weighting or closed-form solver\nof its own, since a target already on the manifold leaves the \"extra\" two\n6-DOF error components at zero by construction.",
      "fields": [
       {
@@ -19235,7 +19235,7 @@
     {
      "name": "EarthworkRegion",
      "kind": "class",
-     "file": "processkit/haxe/processkit/work/EarthworkRegion.hx",
+     "file": "robotics/processkit/haxe/processkit/work/EarthworkRegion.hx",
      "doc": "A grading task: an `existing` and `design` `HeightMap` sharing one grid\n(see `HeightMap.ensureSameGrid`), exclusion polygons (in the height maps'\nown XY plane, e.g. an existing utility or structure to leave undisturbed),\nand the grade tolerance a vertex must be within to count as \"at grade\".",
      "fields": [
       {
@@ -19313,7 +19313,7 @@
     {
      "name": "HeightMap",
      "kind": "class",
-     "file": "processkit/haxe/processkit/work/HeightMap.hx",
+     "file": "robotics/processkit/haxe/processkit/work/HeightMap.hx",
      "doc": "A regular grid of terrain elevation samples in a named frame (mirroring\n`CoverageMap`/`DeviationMap`'s grid conventions), used by the excavator\nmilestone. Unlike `CoverageMap`, samples live at grid *vertices*\n(`columns x rows` points spaced `cellSize` apart, starting at\n`(originX, originY)`), which is what makes `bilinearSample` and\n`volumeBetween`'s per-cell trapezoidal average well defined. Elevation is\nmutable state (like `CoverageMap.covered`), not an immutable value type:\nit models terrain that a `BucketSweep` physically lowers over time.",
      "fields": [
       {
@@ -19420,7 +19420,7 @@
     {
      "name": "Polygon2",
      "kind": "class",
-     "file": "processkit/haxe/processkit/work/Polygon2.hx",
+     "file": "robotics/processkit/haxe/processkit/work/Polygon2.hx",
      "doc": "Immutable simple polygon in a WorkSurface's own XY plane; vertices counter-clockwise.",
      "fields": [
       {
@@ -19466,7 +19466,7 @@
     {
      "name": "PolygonBounds",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/work/Polygon2.hx",
+     "file": "robotics/processkit/haxe/processkit/work/Polygon2.hx",
      "fields": [
       {
        "name": "maxX",
@@ -19494,7 +19494,7 @@
     {
      "name": "Provenance",
      "kind": "class",
-     "file": "processkit/haxe/processkit/work/Provenance.hx",
+     "file": "robotics/processkit/haxe/processkit/work/Provenance.hx",
      "doc": "Traces a WorkSurface back to the design element (and derivation kind) it came from.",
      "fields": [
       {
@@ -19519,7 +19519,7 @@
     {
      "name": "RasterToolpathGenerator",
      "kind": "class",
-     "file": "processkit/haxe/processkit/work/RasterToolpathGenerator.hx",
+     "file": "robotics/processkit/haxe/processkit/work/RasterToolpathGenerator.hx",
      "doc": "Boustrophedon raster over a `WorkSurface`'s boundary minus its exclusions,\nclipped row by row with polygon scanline intersection. Each exclusion is\nexpanded by the tool radius before its intervals are removed. The expanded\nintervals are the exact horizontal slices of the polygon's Minkowski sum\nwith a disk: the polygon interior, an offset strip around every edge, and a\ndisk around every vertex are unioned. This handles rotated and concave\nexclusions without relying on their bounding boxes. The tool is off while\ntransiting between rows and across exclusion gaps; lead-in/lead-out points\nbracket the whole path off-process. Curved surfaces are out of scope;\ngeometry stays planar.",
      "fields": [
       {
@@ -19533,7 +19533,7 @@
     {
      "name": "SourceKind",
      "kind": "abstract",
-     "file": "processkit/haxe/processkit/work/SourceKind.hx",
+     "file": "robotics/processkit/haxe/processkit/work/SourceKind.hx",
      "underlying": "String",
      "doc": "Where a WorkSurface's geometry came from.",
      "fields": [
@@ -19563,7 +19563,7 @@
     {
      "name": "VolumeResult",
      "kind": "class",
-     "file": "processkit/haxe/processkit/work/VolumeResult.hx",
+     "file": "robotics/processkit/haxe/processkit/work/VolumeResult.hx",
      "doc": "Cut/fill volume in cubic meters, e.g. from `HeightMap.volumeBetween`.",
      "fields": [
       {
@@ -19594,7 +19594,7 @@
     {
      "name": "WorkSurface",
      "kind": "class",
-     "file": "processkit/haxe/processkit/work/WorkSurface.hx",
+     "file": "robotics/processkit/haxe/processkit/work/WorkSurface.hx",
      "doc": "A planar region of design/observed/work geometry to run a surface process\nover. `frameId` is the frame this surface is registered against (e.g. a\nBIM wall's frame or a robot's world frame); `surfaceFrameId` names this\nsurface's own local plane frame (+Z outward normal), and `frame_T_surface`\nis the `frameId -> surfaceFrameId` edge a caller registers into a\n`FrameTree3` (see `frameEdge()`). `boundary`/`exclusions`, and every\n`Toolpath` a generator builds over this surface, are expressed directly\nin `surfaceFrameId`.",
      "fields": [
       {
@@ -19667,7 +19667,7 @@
     {
      "name": "WorkSurfaceId",
      "kind": "typedef",
-     "file": "processkit/haxe/processkit/work/WorkSurfaceId.hx",
+     "file": "robotics/processkit/haxe/processkit/work/WorkSurfaceId.hx",
      "alias": "String",
      "doc": "Stable work surface identity; never a runtime index."
     }

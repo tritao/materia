@@ -7,7 +7,7 @@
     {
      "name": "Mark",
      "kind": "enum",
-     "file": "drawingkit/src/Sheet.hx",
+     "file": "core/drawingkit/src/Sheet.hx",
      "doc": "Paper millimetres, origin at the upper left.",
      "fields": [
       {
@@ -40,7 +40,7 @@
     {
      "name": "PaperContent",
      "kind": "typedef",
-     "file": "drawingkit/src/Sheet.hx",
+     "file": "core/drawingkit/src/Sheet.hx",
      "fields": [
       {
        "name": "height",
@@ -63,7 +63,7 @@
     {
      "name": "Sheet",
      "kind": "class",
-     "file": "drawingkit/src/Sheet.hx",
+     "file": "core/drawingkit/src/Sheet.hx",
      "fields": [
       {
        "name": "dark",
@@ -146,7 +146,7 @@
     {
      "name": "SheetPdf",
      "kind": "class",
-     "file": "drawingkit/src/SheetPdf.hx",
+     "file": "core/drawingkit/src/SheetPdf.hx",
      "doc": "Host-only adapter. Validate every page before starting the renderer or touching the destination.",
      "fields": [
       {
@@ -160,7 +160,7 @@
     {
      "name": "SheetSvg",
      "kind": "class",
-     "file": "drawingkit/src/SheetSvg.hx",
+     "file": "core/drawingkit/src/SheetSvg.hx",
      "fields": [
       {
        "name": "render",
@@ -173,7 +173,7 @@
     {
      "name": "Table",
      "kind": "class",
-     "file": "drawingkit/src/Table.hx",
+     "file": "core/drawingkit/src/Table.hx",
      "doc": "A paper-space table. All fragments share column widths, repeat the title\nand headings, and put the optional totals on the final fragment only.",
      "fields": [
       {
@@ -187,7 +187,7 @@
     {
      "name": "Viewport",
      "kind": "class",
-     "file": "drawingkit/src/Sheet.hx",
+     "file": "core/drawingkit/src/Sheet.hx",
      "fields": [
       {
        "name": "id",

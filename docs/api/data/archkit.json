@@ -7,7 +7,7 @@
     {
      "name": "Alignment",
      "kind": "class",
-     "file": "archkit/src/Alignment.hx",
+     "file": "aec/archkit/src/Alignment.hx",
      "doc": "Directed offsets of rectangular room edges in building coordinates.",
      "fields": [
       {
@@ -34,7 +34,7 @@
     {
      "name": "AlignmentInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "offset",
@@ -76,7 +76,7 @@
     {
      "name": "AssemblyEdit",
      "kind": "class",
-     "file": "archkit/src/AssemblyEdit.hx",
+     "file": "aec/archkit/src/AssemblyEdit.hx",
      "doc": "Assembly and layer IDs survive renames and reordering. Resolve the whole\nbuilding before publishing a change to any of the shared users.",
      "fields": [
       {
@@ -182,7 +182,7 @@
     {
      "name": "AssemblyInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -314,7 +314,7 @@
     {
      "name": "Authoring",
      "kind": "class",
-     "file": "archkit/src/Authoring.hx",
+     "file": "aec/archkit/src/Authoring.hx",
      "doc": "Structural edits build one validated snapshot. Keep the original plan for undo.",
      "fields": [
       {
@@ -593,7 +593,7 @@
     {
      "name": "BackingStudInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -623,7 +623,7 @@
     {
      "name": "BaseRunInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -659,7 +659,7 @@
     {
      "name": "BeamInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -707,7 +707,7 @@
     {
      "name": "BearingPlan",
      "kind": "class",
-     "file": "archkit/src/BearingPlan.hx",
+     "file": "aec/archkit/src/BearingPlan.hx",
      "doc": "The display and hit test use the same physical spans, in plan millimetres.",
      "fields": [
       {
@@ -775,7 +775,7 @@
     {
      "name": "BenchmarkInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -811,7 +811,7 @@
     {
      "name": "BuildingInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "servicePoint",
@@ -943,7 +943,7 @@
     {
      "name": "CeilingInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "ceilingVoid",
@@ -1045,7 +1045,7 @@
     {
      "name": "CeilingLayout",
      "kind": "class",
-     "file": "archkit/src/CeilingLayout.hx",
+     "file": "aec/archkit/src/CeilingLayout.hx",
      "doc": "Resolve authored boundaries into independent, non-overlapping rectangular frames.",
      "fields": [
       {
@@ -1059,7 +1059,7 @@
     {
      "name": "CeilingSupportInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "x",
@@ -1089,7 +1089,7 @@
     {
      "name": "CeilingVoidInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -1131,7 +1131,7 @@
     {
      "name": "ClearDimension",
      "kind": "class",
-     "file": "archkit/src/ClearDimension.hx",
+     "file": "aec/archkit/src/ClearDimension.hx",
      "doc": "A clear dimension bound to the displayed section of one immutable plan.",
      "fields": [
       {
@@ -1200,7 +1200,7 @@
     {
      "name": "ColumnInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "pad",
@@ -1284,7 +1284,7 @@
     {
      "name": "ConstraintEntry",
      "kind": "class",
-     "file": "archkit/src/ConstraintIndex.hx",
+     "file": "aec/archkit/src/ConstraintIndex.hx",
      "fields": [
       {
        "name": "id",
@@ -1314,7 +1314,7 @@
     {
      "name": "ConstraintIndex",
      "kind": "class",
-     "file": "archkit/src/ConstraintIndex.hx",
+     "file": "aec/archkit/src/ConstraintIndex.hx",
      "doc": "Direct relationships in one validated snapshot. Keep both ends of a\ndirected link under the same source identity, even across storeys.",
      "fields": [
       {
@@ -1338,7 +1338,7 @@
     {
      "name": "ConstraintRole",
      "kind": "enum",
-     "file": "archkit/src/ConstraintIndex.hx",
+     "file": "aec/archkit/src/ConstraintIndex.hx",
      "fields": [
       {
        "name": "Locked",
@@ -1365,7 +1365,7 @@
     {
      "name": "ControlSample",
      "kind": "class",
-     "file": "archkit/src/SurveyCheck.hx",
+     "file": "aec/archkit/src/SurveyCheck.hx",
      "fields": [
       {
        "name": "label",
@@ -1413,7 +1413,7 @@
     {
      "name": "CornerInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "bearingSpans",
@@ -1479,7 +1479,7 @@
     {
      "name": "DeckInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -1563,7 +1563,7 @@
     {
      "name": "DimensionLock",
      "kind": "class",
-     "file": "archkit/src/DimensionLock.hx",
+     "file": "aec/archkit/src/DimensionLock.hx",
      "doc": "Persistent clear distances on room identities, validated at every public plan boundary.",
      "fields": [
       {
@@ -1596,7 +1596,7 @@
     {
      "name": "DimensionReference",
      "kind": "class",
-     "file": "archkit/src/DrivingDimension.hx",
+     "file": "aec/archkit/src/DrivingDimension.hx",
      "doc": "Identity and feature survive a rebuild. The solver supplies the motion\nkey, since several features can move together (a jamb or a shared seam).",
      "fields": [
       {
@@ -1628,7 +1628,7 @@
     {
      "name": "DoorInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "frameMaterial",
@@ -1868,7 +1868,7 @@
     {
      "name": "DoorTypeInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "doc": "HXD input contract. Physical and topological invariants are checked by Plan.",
      "fields": [
       {
@@ -2050,7 +2050,7 @@
     {
      "name": "DormerInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "junction",
@@ -2146,7 +2146,7 @@
     {
      "name": "DraftDistance",
      "kind": "class",
-     "file": "archkit/src/DraftDistance.hx",
+     "file": "aec/archkit/src/DraftDistance.hx",
      "doc": "A positive whole-millimetre length. A bare number is in mm.",
      "fields": [
       {
@@ -2173,7 +2173,7 @@
     {
      "name": "DraftVector",
      "kind": "class",
-     "file": "archkit/src/DraftVector.hx",
+     "file": "aec/archkit/src/DraftVector.hx",
      "doc": "One gesture in world coordinates. Hold the first dominant axis until Shift is released.",
      "fields": [
       {
@@ -2206,7 +2206,7 @@
     {
      "name": "DrainageEdit",
      "kind": "class",
-     "file": "archkit/src/DrainageEdit.hx",
+     "file": "aec/archkit/src/DrainageEdit.hx",
      "doc": "A drainage draft always resolves against the original plan. Only Apply enters history.",
      "fields": [
       {
@@ -2277,7 +2277,7 @@
     {
      "name": "DrivingDimension",
      "kind": "class",
-     "file": "archkit/src/DrivingDimension.hx",
+     "file": "aec/archkit/src/DrivingDimension.hx",
      "doc": "Signed separation measured in the reference's local direction.\nThe graph has no dependency on the shape or orientation of a host.",
      "fields": [
       {
@@ -2339,7 +2339,7 @@
     {
      "name": "DxfImportInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -2387,7 +2387,7 @@
     {
      "name": "DxfLayer",
      "kind": "class",
-     "file": "archkit/src/DxfSurvey.hx",
+     "file": "aec/archkit/src/DxfSurvey.hx",
      "fields": [
       {
        "name": "name",
@@ -2420,7 +2420,7 @@
     {
      "name": "DxfLayerInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -2444,7 +2444,7 @@
     {
      "name": "DxfSurvey",
      "kind": "class",
-     "file": "archkit/src/DxfSurvey.hx",
+     "file": "aec/archkit/src/DxfSurvey.hx",
      "doc": "Model-space survey entities. Keep raw rows so a mapping change can\nrebuild the candidate without touching the source file or the plan.",
      "fields": [
       {
@@ -2503,7 +2503,7 @@
     {
      "name": "EaveInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -2539,7 +2539,7 @@
     {
      "name": "ElectricalLayout",
      "kind": "class",
-     "file": "archkit/src/ElectricalLayout.hx",
+     "file": "aec/archkit/src/ElectricalLayout.hx",
      "doc": "Directed containment tree. Several circuit groups may use a common route.",
      "fields": [
       {
@@ -2559,7 +2559,7 @@
     {
      "name": "ElevationInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -2583,7 +2583,7 @@
     {
      "name": "Enclosure",
      "kind": "class",
-     "file": "archkit/src/Enclosure.hx",
+     "file": "aec/archkit/src/Enclosure.hx",
      "doc": "A derived bounded face. Never assigns a room identity or creates a slab.",
      "fields": [
       {
@@ -2624,7 +2624,7 @@
     {
      "name": "EndChamferInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -2654,7 +2654,7 @@
     {
      "name": "FloorMeasure",
      "kind": "class",
-     "file": "archkit/src/FloorMeasure.hx",
+     "file": "aec/archkit/src/FloorMeasure.hx",
      "doc": "Usable floor inside joined wall faces. Thresholds remain part of the wall.",
      "fields": [
       {
@@ -2710,7 +2710,7 @@
     {
      "name": "FloorSpan",
      "kind": "class",
-     "file": "archkit/src/FloorMeasure.hx",
+     "file": "aec/archkit/src/FloorMeasure.hx",
      "doc": "Clear floor strip or a pair of perpendicular measurement spans, in millimetres.",
      "fields": [
       {
@@ -2773,7 +2773,7 @@
     {
      "name": "FrameFixingInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -2815,7 +2815,7 @@
     {
      "name": "GableInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -2845,7 +2845,7 @@
     {
      "name": "HorizontalLayout",
      "kind": "class",
-     "file": "archkit/src/HorizontalLayout.hx",
+     "file": "aec/archkit/src/HorizontalLayout.hx",
      "doc": "Absolute plan coordinates shared by solid-web floor and ceiling bays.",
      "fields": [
       {
@@ -2871,7 +2871,7 @@
     {
      "name": "HousingBoards",
      "kind": "class",
-     "file": "archkit/src/HousingBoards.hx",
+     "file": "aec/archkit/src/HousingBoards.hx",
      "doc": "Pataias PT16 and PT32. Compare cutting by wall and batching the same stock.",
      "fields": [
       {
@@ -2885,7 +2885,7 @@
     {
      "name": "HousingCost",
      "kind": "class",
-     "file": "archkit/src/HousingCost.hx",
+     "file": "aec/archkit/src/HousingCost.hx",
      "fields": [
       {
        "name": "hours",
@@ -2945,7 +2945,7 @@
     {
      "name": "HousingFitout",
      "kind": "class",
-     "file": "archkit/src/HousingFitout.hx",
+     "file": "aec/archkit/src/HousingFitout.hx",
      "fields": [
       {
        "name": "fixtures",
@@ -2974,7 +2974,7 @@
     {
      "name": "HousingFixture",
      "kind": "class",
-     "file": "archkit/src/HousingFitout.hx",
+     "file": "aec/archkit/src/HousingFitout.hx",
      "doc": "Casa Pátio furniture IDs distinguish storage bases from appliance and wet bays.",
      "fields": [
       {
@@ -3017,7 +3017,7 @@
     {
      "name": "HousingFloor",
      "kind": "class",
-     "file": "archkit/src/HousingFloor.hx",
+     "file": "aec/archkit/src/HousingFloor.hx",
      "doc": "Net room outlines and skirting runs before ordering allowance.",
      "fields": [
       {
@@ -3038,7 +3038,7 @@
     {
      "name": "HousingMeasures",
      "kind": "class",
-     "file": "archkit/src/HousingMeasures.hx",
+     "file": "aec/archkit/src/HousingMeasures.hx",
      "doc": "Snapshot of the Casa Pátio assembly specification. No live plan references.",
      "fields": [
       {
@@ -3068,7 +3068,7 @@
     {
      "name": "HousingOpenings",
      "kind": "class",
-     "file": "archkit/src/HousingOpenings.hx",
+     "file": "aec/archkit/src/HousingOpenings.hx",
      "doc": "Pataias supplier lots. Keep handing, accessories and operation explicit.\nWindow glass is the sum of modelled pane faces, not a daylight rating.",
      "fields": [
       {
@@ -3088,7 +3088,7 @@
     {
      "name": "HousingPrices",
      "kind": "class",
-     "file": "archkit/src/HousingCost.hx",
+     "file": "aec/archkit/src/HousingCost.hx",
      "doc": "Keep the measurement contract stable across offers. Only factors, rates and provenance vary.",
      "fields": [
       {
@@ -3120,13 +3120,13 @@
     {
      "name": "JunctionCheck",
      "kind": "typedef",
-     "file": "archkit/src/SteelLayout.hx",
+     "file": "aec/archkit/src/SteelLayout.hx",
      "alias": "(ResolvedFraming, Map<String, String>) -> Array<WallClash>"
     },
     {
      "name": "LandImportInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -3168,7 +3168,7 @@
     {
      "name": "LandSurface",
      "kind": "class",
-     "file": "archkit/src/SurveyImport.hx",
+     "file": "aec/archkit/src/SurveyImport.hx",
      "fields": [
       {
        "name": "name",
@@ -3210,7 +3210,7 @@
     {
      "name": "LayerInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "face",
@@ -3246,7 +3246,7 @@
     {
      "name": "LevelInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "frameFixing",
@@ -3474,7 +3474,7 @@
     {
      "name": "LockInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "target",
@@ -3510,7 +3510,7 @@
     {
      "name": "MaterialInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -3540,7 +3540,7 @@
     {
      "name": "MaterialLibrary",
      "kind": "class",
-     "file": "archkit/src/MaterialLibrary.hx",
+     "file": "aec/archkit/src/MaterialLibrary.hx",
      "doc": "Material references are explicit. Matching an existing layer label never links it.",
      "fields": [
       {
@@ -3584,14 +3584,14 @@
     {
      "name": "MaterialSchedules",
      "kind": "typedef",
-     "file": "archkit/src/MaterialSchedules.hx",
+     "file": "aec/archkit/src/MaterialSchedules.hx",
      "alias": "Schedules",
      "doc": "Compatibility name for the original material-only schedule API."
     },
     {
      "name": "MoveStudInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -3627,7 +3627,7 @@
     {
      "name": "NamedElevation",
      "kind": "class",
-     "file": "archkit/src/NamedElevation.hx",
+     "file": "aec/archkit/src/NamedElevation.hx",
      "doc": "The direction names the side of the building where the observer stands.",
      "fields": [
       {
@@ -3689,7 +3689,7 @@
     {
      "name": "NamedSection",
      "kind": "class",
-     "file": "archkit/src/NamedSection.hx",
+     "file": "aec/archkit/src/NamedSection.hx",
      "doc": "Authored cutting planes belong to the drawing document, independently of physical BIM objects.",
      "fields": [
       {
@@ -3751,7 +3751,7 @@
     {
      "name": "OpeningAlignment",
      "kind": "class",
-     "file": "archkit/src/OpeningAlignment.hx",
+     "file": "aec/archkit/src/OpeningAlignment.hx",
      "doc": "Directed feature offsets in building coordinates. Each target has one driver,\nindependent of the order of the storeys and of the active underlay.",
      "fields": [
       {
@@ -3807,7 +3807,7 @@
     {
      "name": "OpeningAlignmentInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "offset",
@@ -3849,7 +3849,7 @@
     {
      "name": "OpeningArray",
      "kind": "class",
-     "file": "archkit/src/OpeningArray.hx",
+     "file": "aec/archkit/src/OpeningArray.hx",
      "doc": "Member order follows the baseline from west or south. The clear gaps,\nincluding both ends, share the remainder to whole-millimetre precision.",
      "fields": [
       {
@@ -3881,7 +3881,7 @@
     {
      "name": "OpeningArrayInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -3905,7 +3905,7 @@
     {
      "name": "OpeningLine",
      "kind": "class",
-     "file": "archkit/src/OpeningSchedule.hx",
+     "file": "aec/archkit/src/OpeningSchedule.hx",
      "doc": "One physical opening, or a summary when id is empty. Dimensions are millimetres.",
      "fields": [
       {
@@ -4003,7 +4003,7 @@
     {
      "name": "OpeningMarks",
      "kind": "class",
-     "file": "archkit/src/OpeningMarks.hx",
+     "file": "aec/archkit/src/OpeningMarks.hx",
      "doc": "Display marks belong to individual occurrences, never their shared type.",
      "fields": [
       {
@@ -4066,7 +4066,7 @@
     {
      "name": "OpeningPosition",
      "kind": "class",
-     "file": "archkit/src/OpeningPosition.hx",
+     "file": "aec/archkit/src/OpeningPosition.hx",
      "doc": "Offsets follow the host baseline, west to east or south to north.\nA centre may fall between millimetres. The authored jamb never does.",
      "fields": [
       {
@@ -4126,7 +4126,7 @@
     {
      "name": "OpeningQuery",
      "kind": "class",
-     "file": "archkit/src/OpeningSchedule.hx",
+     "file": "aec/archkit/src/OpeningSchedule.hx",
      "fields": [
       {
        "name": "type",
@@ -4161,7 +4161,7 @@
     {
      "name": "OpeningSchedule",
      "kind": "class",
-     "file": "archkit/src/OpeningSchedule.hx",
+     "file": "aec/archkit/src/OpeningSchedule.hx",
      "fields": [
       {
        "name": "lines",
@@ -4244,7 +4244,7 @@
     {
      "name": "OpeningSpec",
      "kind": "class",
-     "file": "archkit/src/OpeningSpec.hx",
+     "file": "aec/archkit/src/OpeningSpec.hx",
      "doc": "Resolved dimensions for one placement. Only the type ID is persisted for\ntyped instances, so a placement never freezes inherited dimensions.",
      "fields": [
       {
@@ -4317,7 +4317,7 @@
     {
      "name": "OpeningSymbol",
      "kind": "class",
-     "file": "archkit/src/PlanDrawing.hx",
+     "file": "aec/archkit/src/PlanDrawing.hx",
      "doc": "Plan symbols use baseline coordinates, before the wall's junction trims.",
      "fields": [
       {
@@ -4355,7 +4355,7 @@
     {
      "name": "OpeningTag",
      "kind": "class",
-     "file": "archkit/src/OpeningTag.hx",
+     "file": "aec/archkit/src/OpeningTag.hx",
      "doc": "Upright annotations in output coordinates (pixels or paper millimetres).",
      "fields": [
       {
@@ -4434,7 +4434,7 @@
     {
      "name": "OpeningTypes",
      "kind": "class",
-     "file": "archkit/src/OpeningTypes.hx",
+     "file": "aec/archkit/src/OpeningTypes.hx",
      "doc": "HXD evaluates shared properties as ordinary dependencies. Position,\nhanding and opening percentage stay on the individual opening.",
      "fields": [
       {
@@ -4541,7 +4541,7 @@
     {
      "name": "PanelBreakInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -4565,7 +4565,7 @@
     {
      "name": "PartInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -4607,7 +4607,7 @@
     {
      "name": "PartitionInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -4817,7 +4817,7 @@
     {
      "name": "PenetrationInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -4895,7 +4895,7 @@
     {
      "name": "Plan",
      "kind": "class",
-     "file": "archkit/src/Plan.hx",
+     "file": "aec/archkit/src/Plan.hx",
      "doc": "A validated spatial snapshot. Keep the prior plan until a replacement succeeds.",
      "fields": [
       {
@@ -5088,7 +5088,7 @@
     {
      "name": "PlanDrawing",
      "kind": "class",
-     "file": "archkit/src/PlanDrawing.hx",
+     "file": "aec/archkit/src/PlanDrawing.hx",
      "doc": "Drawing geometry and pick priority in building millimetres.",
      "fields": [
       {
@@ -5165,7 +5165,7 @@
     {
      "name": "PlanPoint",
      "kind": "typedef",
-     "file": "archkit/src/PlanTransform.hx",
+     "file": "aec/archkit/src/PlanTransform.hx",
      "fields": [
       {
        "name": "x",
@@ -5182,7 +5182,7 @@
     {
      "name": "PlanTransform",
      "kind": "class",
-     "file": "archkit/src/PlanTransform.hx",
+     "file": "aec/archkit/src/PlanTransform.hx",
      "doc": "One storey edit. Each selected object stays rigid through reflection,\nquarter turns, alignment in plan axes and the final translation.",
      "fields": [
       {
@@ -5297,7 +5297,7 @@
     {
      "name": "PlanWarnings",
      "kind": "class",
-     "file": "archkit/src/PlanWarnings.hx",
+     "file": "aec/archkit/src/PlanWarnings.hx",
      "doc": "Advisory checks on one immutable floor. Never reject a document during authoring.",
      "fields": [
       {
@@ -5320,7 +5320,7 @@
     {
      "name": "PlatformInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -5404,7 +5404,7 @@
     {
      "name": "PolygonAngle",
      "kind": "class",
-     "file": "archkit/src/PolygonAngle.hx",
+     "file": "aec/archkit/src/PolygonAngle.hx",
      "doc": "Interior sweep from the preceding wall back to the outgoing wall, in world XY.",
      "fields": [
       {
@@ -5457,7 +5457,7 @@
     {
      "name": "PolygonRoomInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "floorFinish",
@@ -5517,7 +5517,7 @@
     {
      "name": "PolygonSnap",
      "kind": "class",
-     "file": "archkit/src/PolygonSnap.hx",
+     "file": "aec/archkit/src/PolygonSnap.hx",
      "doc": "Whole-mm polygon target. Guide witnesses are the opposite coordinates\nof the corners that supplied the X and Y alignments.",
      "fields": [
       {
@@ -5580,7 +5580,7 @@
     {
      "name": "Preview",
      "kind": "class",
-     "file": "archkit/src/Preview.hx",
+     "file": "aec/archkit/src/Preview.hx",
      "doc": "Plan view with centreline walls and hosted openings.",
      "fields": [
       {
@@ -5594,7 +5594,7 @@
     {
      "name": "PriceLine",
      "kind": "class",
-     "file": "archkit/src/HousingCost.hx",
+     "file": "aec/archkit/src/HousingCost.hx",
      "fields": [
       {
        "name": "id",
@@ -5664,7 +5664,7 @@
     {
      "name": "QuantityExport",
      "kind": "class",
-     "file": "archkit/src/QuantityExport.hx",
+     "file": "aec/archkit/src/QuantityExport.hx",
      "fields": [
       {
        "name": "csv",
@@ -5689,7 +5689,7 @@
     {
      "name": "RoofEdit",
      "kind": "class",
-     "file": "archkit/src/RoofEdit.hx",
+     "file": "aec/archkit/src/RoofEdit.hx",
      "doc": "A change of form and pitch is one edit, including transitions to and from flat.",
      "fields": [
       {
@@ -5776,7 +5776,7 @@
     {
      "name": "RoofInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "penetration",
@@ -6022,7 +6022,7 @@
     {
      "name": "RoomCheck",
      "kind": "class",
-     "file": "archkit/src/RoomNumbering.hx",
+     "file": "aec/archkit/src/RoomNumbering.hx",
      "fields": [
       {
        "name": "problem",
@@ -6046,7 +6046,7 @@
     {
      "name": "RoomDetails",
      "kind": "class",
-     "file": "archkit/src/RoomDetails.hx",
+     "file": "aec/archkit/src/RoomDetails.hx",
      "doc": "Publish all room metadata changes as a single validated plan.",
      "fields": [
       {
@@ -6060,7 +6060,7 @@
     {
      "name": "RoomInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "floorFinish",
@@ -6132,7 +6132,7 @@
     {
      "name": "RoomLine",
      "kind": "class",
-     "file": "archkit/src/RoomSchedule.hx",
+     "file": "aec/archkit/src/RoomSchedule.hx",
      "doc": "Measurements are in metres, square metres and cubic metres. A blank ID\ndenotes a subtotal or grand total, never an editable spatial object.",
      "fields": [
       {
@@ -6212,7 +6212,7 @@
     {
      "name": "RoomNames",
      "kind": "class",
-     "file": "archkit/src/RoomNames.hx",
+     "file": "aec/archkit/src/RoomNames.hx",
      "doc": "Per-storey names. Older automatic labels are presented without changing their HXD blocks.",
      "fields": [
       {
@@ -6235,7 +6235,7 @@
     {
      "name": "RoomNumbering",
      "kind": "class",
-     "file": "archkit/src/RoomNumbering.hx",
+     "file": "aec/archkit/src/RoomNumbering.hx",
      "doc": "A preview belongs to one immutable building snapshot. Filters limit edits,\nbut all storeys participate in numbering and duplicate detection.",
      "fields": [
       {
@@ -6268,7 +6268,7 @@
     {
      "name": "RoomQuery",
      "kind": "class",
-     "file": "archkit/src/RoomSchedule.hx",
+     "file": "aec/archkit/src/RoomSchedule.hx",
      "fields": [
       {
        "name": "level",
@@ -6298,7 +6298,7 @@
     {
      "name": "RoomResize",
      "kind": "class",
-     "file": "archkit/src/RoomResize.hx",
+     "file": "aec/archkit/src/RoomResize.hx",
      "doc": "Move one rectangular edge in building coordinates. Every candidate starts from the same plan.",
      "fields": [
       {
@@ -6343,7 +6343,7 @@
     {
      "name": "RoomSchedule",
      "kind": "class",
-     "file": "archkit/src/RoomSchedule.hx",
+     "file": "aec/archkit/src/RoomSchedule.hx",
      "doc": "One row per spatial identity, including multi-part and wall-defined rooms.",
      "fields": [
       {
@@ -6414,7 +6414,7 @@
     {
      "name": "ScheduleInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -6480,7 +6480,7 @@
     {
      "name": "ScheduleTable",
      "kind": "class",
-     "file": "archkit/src/ScheduleTable.hx",
+     "file": "aec/archkit/src/ScheduleTable.hx",
      "doc": "Convert a resolved schedule to paper content without crossing into editor state.",
      "fields": [
       {
@@ -6494,7 +6494,7 @@
     {
      "name": "Schedules",
      "kind": "class",
-     "file": "archkit/src/Schedules.hx",
+     "file": "aec/archkit/src/Schedules.hx",
      "doc": "Named schedules persist a query and column order. Quantities always come from the current building.",
      "fields": [
       {
@@ -6556,7 +6556,7 @@
     {
      "name": "SectionInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -6586,7 +6586,7 @@
     {
      "name": "ServiceLayout",
      "kind": "class",
-     "file": "archkit/src/ServiceLayout.hx",
+     "file": "aec/archkit/src/ServiceLayout.hx",
      "fields": [
       {
        "name": "resolve",
@@ -6605,7 +6605,7 @@
     {
      "name": "ServicePoint",
      "kind": "class",
-     "file": "archkit/src/ServiceLayout.hx",
+     "file": "aec/archkit/src/ServiceLayout.hx",
      "fields": [
       {
        "name": "device",
@@ -6671,7 +6671,7 @@
     {
      "name": "ServicePointInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "device",
@@ -6731,7 +6731,7 @@
     {
      "name": "ServiceReview",
      "kind": "class",
-     "file": "archkit/src/ServiceReview.hx",
+     "file": "aec/archkit/src/ServiceReview.hx",
      "doc": "Route lengths in a validated containment tree. Each circuit uses a common\nsegment once regardless of downstream device count. No conductor sizing.",
      "fields": [
       {
@@ -6770,7 +6770,7 @@
     {
      "name": "ServiceRunInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -6806,7 +6806,7 @@
     {
      "name": "ServiceSegment",
      "kind": "class",
-     "file": "archkit/src/ServiceLayout.hx",
+     "file": "aec/archkit/src/ServiceLayout.hx",
      "doc": "Coordination envelopes. A segment never authorizes a machining operation.",
      "fields": [
       {
@@ -6877,7 +6877,7 @@
     {
      "name": "SheetDimensions",
      "kind": "class",
-     "file": "archkit/src/SheetDimensions.hx",
+     "file": "aec/archkit/src/SheetDimensions.hx",
      "doc": "Project jambs and wall axes separately. All offsets and pen widths are paper mm.",
      "fields": [
       {
@@ -6891,7 +6891,7 @@
     {
      "name": "SheetEdit",
      "kind": "class",
-     "file": "archkit/src/SheetEdit.hx",
+     "file": "aec/archkit/src/SheetEdit.hx",
      "doc": "Each operation returns one validated snapshot. IDs are independent of sheet numbers.",
      "fields": [
       {
@@ -6935,7 +6935,7 @@
     {
      "name": "SheetExport",
      "kind": "class",
-     "file": "archkit/src/SheetExport.hx",
+     "file": "aec/archkit/src/SheetExport.hx",
      "fields": [
       {
        "name": "pdf",
@@ -6949,7 +6949,7 @@
     {
      "name": "SheetInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -6991,7 +6991,7 @@
     {
      "name": "Sheets",
      "kind": "class",
-     "file": "archkit/src/Sheets.hx",
+     "file": "aec/archkit/src/Sheets.hx",
      "doc": "Resolve stable drawing IDs against one immutable building snapshot.",
      "fields": [
       {
@@ -7011,7 +7011,7 @@
     {
      "name": "SkylightInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -7071,7 +7071,7 @@
     {
      "name": "SlopeInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -7107,7 +7107,7 @@
     {
      "name": "SpaceInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "floorFinish",
@@ -7203,7 +7203,7 @@
     {
      "name": "StairDrawing",
      "kind": "class",
-     "file": "archkit/src/StairDrawing.hx",
+     "file": "aec/archkit/src/StairDrawing.hx",
      "doc": "Same plan strokes for the editor and paper output. Arrows point away from this level.",
      "fields": [
       {
@@ -7217,7 +7217,7 @@
     {
      "name": "StairInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -7385,7 +7385,7 @@
     {
      "name": "SteelEdit",
      "kind": "class",
-     "file": "archkit/src/SteelEdit.hx",
+     "file": "aec/archkit/src/SteelEdit.hx",
      "doc": "All selected walls are published in one validated document revision.",
      "fields": [
       {
@@ -7411,7 +7411,7 @@
     {
      "name": "SteelFloorLayout",
      "kind": "class",
-     "file": "archkit/src/SteelFloorLayout.hx",
+     "file": "aec/archkit/src/SteelFloorLayout.hx",
      "doc": "Each upper level has a single profile and direction. Resolve complete\ntrial models so cuts, beam elevations and actual fixing rows count.",
      "fields": [
       {
@@ -7425,7 +7425,7 @@
     {
      "name": "SteelLayout",
      "kind": "class",
-     "file": "archkit/src/SteelLayout.hx",
+     "file": "aec/archkit/src/SteelLayout.hx",
      "doc": "A read-only proposal based on one plan revision. Quantities describe the\nproposed walls, floors and roofs, while the connection audit covers the complete building.",
      "fields": [
       {
@@ -7550,7 +7550,7 @@
     {
      "name": "SteelMachiningInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -7586,7 +7586,7 @@
     {
      "name": "SteelRoofLayout",
      "kind": "class",
-     "file": "archkit/src/SteelRoofLayout.hx",
+     "file": "aec/archkit/src/SteelRoofLayout.hx",
      "doc": "Only attach cassettes to authored roofs after wall and floor supports resolve.",
      "fields": [
       {
@@ -7606,7 +7606,7 @@
     {
      "name": "SteelRules",
      "kind": "class",
-     "file": "archkit/src/SteelLayout.hx",
+     "file": "aec/archkit/src/SteelLayout.hx",
      "fields": [
       {
        "name": "exterior",
@@ -7707,7 +7707,7 @@
     {
      "name": "SteelSupports",
      "kind": "class",
-     "file": "archkit/src/SteelSupports.hx",
+     "file": "aec/archkit/src/SteelSupports.hx",
      "doc": "Base attachments are wall options. They are never inherited from a system.",
      "fields": [
       {
@@ -7767,7 +7767,7 @@
     {
      "name": "SteelSystem",
      "kind": "class",
-     "file": "archkit/src/SteelSystem.hx",
+     "file": "aec/archkit/src/SteelSystem.hx",
      "doc": "Assembly defaults. Authored wall fields win even when set to a schema default.",
      "fields": [
       {
@@ -7797,7 +7797,7 @@
     {
      "name": "SteelTemplates",
      "kind": "class",
-     "file": "archkit/src/SteelTemplates.hx",
+     "file": "aec/archkit/src/SteelTemplates.hx",
      "doc": "A template is a named HXD assembly. Its ID is the link shared by all users.",
      "fields": [
       {
@@ -7837,7 +7837,7 @@
     {
      "name": "Strip",
      "kind": "class",
-     "file": "archkit/src/Enclosure.hx",
+     "file": "aec/archkit/src/Enclosure.hx",
      "doc": "A horizontal strip of the centreline footprint, in model millimetres.",
      "fields": [
       {
@@ -7880,7 +7880,7 @@
     {
      "name": "StudServiceInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -7916,7 +7916,7 @@
     {
      "name": "SupportReview",
      "kind": "class",
-     "file": "archkit/src/SteelSupports.hx",
+     "file": "aec/archkit/src/SteelSupports.hx",
      "fields": [
       {
        "name": "wall",
@@ -7946,7 +7946,7 @@
     {
      "name": "SuppressStudInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -7976,7 +7976,7 @@
     {
      "name": "Survey",
      "kind": "class",
-     "file": "archkit/src/Survey.hx",
+     "file": "aec/archkit/src/Survey.hx",
      "fields": [
       {
        "name": "place",
@@ -8070,7 +8070,7 @@
     {
      "name": "SurveyCheck",
      "kind": "class",
-     "file": "archkit/src/SurveyCheck.hx",
+     "file": "aec/archkit/src/SurveyCheck.hx",
      "doc": "Independent checks of existing terrain. Absolute heights and residuals in mm.",
      "fields": [
       {
@@ -8127,7 +8127,7 @@
     {
      "name": "SurveyImport",
      "kind": "class",
-     "file": "archkit/src/SurveyImport.hx",
+     "file": "aec/archkit/src/SurveyImport.hx",
      "implements": [
       "Observable"
      ],
@@ -8309,7 +8309,7 @@
     {
      "name": "SurveyPointInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -8351,7 +8351,7 @@
     {
      "name": "TerrainInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "importLandXML",
@@ -8651,7 +8651,7 @@
     {
      "name": "TrackServiceInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -8687,7 +8687,7 @@
     {
      "name": "TransformBox",
      "kind": "class",
-     "file": "archkit/src/TransformBox.hx",
+     "file": "aec/archkit/src/TransformBox.hx",
      "doc": "Directional window selection in plan millimetres.",
      "fields": [
       {
@@ -8735,7 +8735,7 @@
     {
      "name": "TransformOffset",
      "kind": "class",
-     "file": "archkit/src/TransformSnap.hx",
+     "file": "aec/archkit/src/TransformSnap.hx",
      "fields": [
       {
        "name": "dx",
@@ -8777,7 +8777,7 @@
     {
      "name": "TransformSnap",
      "kind": "class",
-     "file": "archkit/src/TransformSnap.hx",
+     "file": "aec/archkit/src/TransformSnap.hx",
      "doc": "Cache the mirrored picking geometry at press time. Resolve the whole\nselection to one translation, never round the parts separately.",
      "fields": [
       {
@@ -8800,19 +8800,19 @@
     {
      "name": "TypeEntry",
      "kind": "typedef",
-     "file": "archkit/src/TypeLibrary.hx",
+     "file": "aec/archkit/src/TypeLibrary.hx",
      "alias": "TypeEntry"
     },
     {
      "name": "TypeFamily",
      "kind": "typedef",
-     "file": "archkit/src/TypeLibrary.hx",
+     "file": "aec/archkit/src/TypeLibrary.hx",
      "alias": "TypeFamily"
     },
     {
      "name": "TypeLibrary",
      "kind": "class",
-     "file": "archkit/src/TypeLibrary.hx",
+     "file": "aec/archkit/src/TypeLibrary.hx",
      "doc": "ArchKit owns ID allocation, naming and publication of building edits.",
      "fields": [
       {
@@ -8841,7 +8841,7 @@
     {
      "name": "ViewportInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "services",
@@ -8895,7 +8895,7 @@
     {
      "name": "WallDistance",
      "kind": "class",
-     "file": "archkit/src/WallDistance.hx",
+     "file": "aec/archkit/src/WallDistance.hx",
      "doc": "Clear span between facing surfaces of independent parallel walls.\n\"low\" and \"high\" follow the baseline normal, independent of stroke order.",
      "fields": [
       {
@@ -8916,7 +8916,7 @@
     {
      "name": "WallDistanceInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "header",
@@ -8952,7 +8952,7 @@
     {
      "name": "WallDraft",
      "kind": "class",
-     "file": "archkit/src/WallDraft.hx",
+     "file": "aec/archkit/src/WallDraft.hx",
      "doc": "Centreline geometry for a two-click wall edit on one storey.",
      "fields": [
       {
@@ -9004,7 +9004,7 @@
     {
      "name": "WallEdit",
      "kind": "class",
-     "file": "archkit/src/WallEdit.hx",
+     "file": "aec/archkit/src/WallEdit.hx",
      "doc": "Edit physical baselines in ascending order, regardless of authored stroke direction.",
      "fields": [
       {
@@ -9046,7 +9046,7 @@
     {
      "name": "WallInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "deck",
@@ -9262,7 +9262,7 @@
     {
      "name": "WindowInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "frameMaterial",
@@ -9460,7 +9460,7 @@
     {
      "name": "WindowTypeInput",
      "kind": "class",
-     "file": "archkit/src/BuildingInput.hx",
+     "file": "aec/archkit/src/BuildingInput.hx",
      "fields": [
       {
        "name": "operation",
@@ -9598,7 +9598,7 @@
     {
      "name": "XmlElement",
      "kind": "class",
-     "file": "archkit/src/SurveyImport.hx",
+     "file": "aec/archkit/src/SurveyImport.hx",
      "fields": [
       {
        "name": "name",

@@ -7,7 +7,7 @@
     {
      "name": "AuditFinding",
      "kind": "class",
-     "file": "framingkit/src/ConnectionAudit.hx",
+     "file": "aec/framingkit/src/ConnectionAudit.hx",
      "fields": [
       {
        "name": "severity",
@@ -55,7 +55,7 @@
     {
      "name": "BaseAnchor",
      "kind": "class",
-     "file": "framingkit/src/BaseAnchor.hx",
+     "file": "aec/framingkit/src/BaseAnchor.hx",
      "doc": "World X/Y at the wall datum. Both mating bores originate on this plane.",
      "fields": [
       {
@@ -215,7 +215,7 @@
     {
      "name": "BayConnections",
      "kind": "class",
-     "file": "framingkit/src/BayConnections.hx",
+     "file": "aec/framingkit/src/BayConnections.hx",
      "doc": "Join touching perimeter webs in the same authored horizontal frame.\nU runs across the joists, V along them. Both axes rotate with the panel.",
      "fields": [
       {
@@ -229,7 +229,7 @@
     {
      "name": "BlockFixing",
      "kind": "class",
-     "file": "framingkit/src/WallBlocking.hx",
+     "file": "aec/framingkit/src/WallBlocking.hx",
      "fields": [
       {
        "name": "pin",
@@ -253,7 +253,7 @@
     {
      "name": "BoardPlacement",
      "kind": "class",
-     "file": "framingkit/src/WallBoardLayout.hx",
+     "file": "aec/framingkit/src/WallBoardLayout.hx",
      "fields": [
       {
        "name": "blank",
@@ -289,7 +289,7 @@
     {
      "name": "BoardSlot",
      "kind": "class",
-     "file": "framingkit/src/WallBoardLayout.hx",
+     "file": "aec/framingkit/src/WallBoardLayout.hx",
      "fields": [
       {
        "name": "sheet",
@@ -331,7 +331,7 @@
     {
      "name": "Bore",
      "kind": "class",
-     "file": "framingkit/src/ConnectionPattern.hx",
+     "file": "aec/framingkit/src/ConnectionPattern.hx",
      "doc": "Bore offsets from the member centre. Studs use X/Y and vertical stations. Tracks use Y/Z.",
      "fields": [
       {
@@ -404,7 +404,7 @@
     {
      "name": "CassetteOpening",
      "kind": "class",
-     "file": "framingkit/src/CassetteOpening.hx",
+     "file": "aec/framingkit/src/CassetteOpening.hx",
      "doc": "Developed clearance for a vertical roof opening including its flashing.",
      "fields": [
       {
@@ -470,7 +470,7 @@
     {
      "name": "CeilingLining",
      "kind": "class",
-     "file": "framingkit/src/CeilingLining.hx",
+     "file": "aec/framingkit/src/CeilingLining.hx",
      "doc": "XY stock rectangles. Offset is the centre height relative to the frame underside.",
      "fields": [
       {
@@ -484,7 +484,7 @@
     {
      "name": "ConcreteJoint",
      "kind": "class",
-     "file": "framingkit/src/ConcreteJoint.hx",
+     "file": "aec/framingkit/src/ConcreteJoint.hx",
      "doc": "One joint at a concrete face. World axes and millimetres.",
      "fields": [
       {
@@ -602,7 +602,7 @@
     {
      "name": "ConnectionAudit",
      "kind": "class",
-     "file": "framingkit/src/ConnectionAudit.hx",
+     "file": "aec/framingkit/src/ConnectionAudit.hx",
      "doc": "Snapshot connectivity, independent of capacity and of the native solid checks.\nFollow support downwards at interfaces. Within a panel links work both ways.",
      "fields": [
       {
@@ -684,7 +684,7 @@
     {
      "name": "ConnectionPattern",
      "kind": "class",
-     "file": "framingkit/src/ConnectionPattern.hx",
+     "file": "aec/framingkit/src/ConnectionPattern.hx",
      "fields": [
       {
        "name": "diameter",
@@ -725,7 +725,7 @@
     {
      "name": "CutMember",
      "kind": "class",
-     "file": "framingkit/src/SteelFraming.hx",
+     "file": "aec/framingkit/src/SteelFraming.hx",
      "fields": [
       {
        "name": "component",
@@ -879,7 +879,7 @@
     {
      "name": "EaveBearing",
      "kind": "class",
-     "file": "framingkit/src/EaveBearing.hx",
+     "file": "aec/framingkit/src/EaveBearing.hx",
      "doc": "Section in horizontal uphill distance and height above the wall top track.",
      "fields": [
       {
@@ -1001,7 +1001,7 @@
     {
      "name": "FabricationSheets",
      "kind": "class",
-     "file": "framingkit/src/FabricationSheets.hx",
+     "file": "aec/framingkit/src/FabricationSheets.hx",
      "doc": "Printable floor plans and wall elevations from the same member schedule as the machining CSV.",
      "fields": [
       {
@@ -1015,7 +1015,7 @@
     {
      "name": "FlangeConnections",
      "kind": "class",
-     "file": "framingkit/src/FlangeConnections.hx",
+     "file": "aec/framingkit/src/FlangeConnections.hx",
      "doc": "Resolve one fixing on the selected transverse face of each aligned flange pair.\nThe existing punches cut both faces. Only the outer track gets a flush seat.",
      "fields": [
       {
@@ -1042,7 +1042,7 @@
     {
      "name": "FloorAnchor",
      "kind": "class",
-     "file": "framingkit/src/FloorAnchor.hx",
+     "file": "aec/framingkit/src/FloorAnchor.hx",
      "doc": "Floor-local XY, with the steel underside at Z zero.",
      "fields": [
       {
@@ -1120,7 +1120,7 @@
     {
      "name": "FloorFraming",
      "kind": "class",
-     "file": "framingkit/src/FloorFraming.hx",
+     "file": "aec/framingkit/src/FloorFraming.hx",
      "doc": "Panel coordinates are measured from the low X/Y corner. Joists span local Y.",
      "fields": [
       {
@@ -1140,7 +1140,7 @@
     {
      "name": "FoundationSupport",
      "kind": "class",
-     "file": "framingkit/src/FoundationSupport.hx",
+     "file": "aec/framingkit/src/FoundationSupport.hx",
      "doc": "Direct concrete supports for orthogonal wall tracks. Coordinates are in\nbuilding space. The rectangular courses may share internal boundaries.",
      "fields": [
       {
@@ -1208,7 +1208,7 @@
     {
      "name": "FrameBearing",
      "kind": "class",
-     "file": "framingkit/src/FrameBearing.hx",
+     "file": "aec/framingkit/src/FrameBearing.hx",
      "doc": "World coordinates at the outside face of the supported rim flange.",
      "fields": [
       {
@@ -1329,7 +1329,7 @@
     {
      "name": "FramingMachining",
      "kind": "class",
-     "file": "framingkit/src/FramingMachining.hx",
+     "file": "aec/framingkit/src/FramingMachining.hx",
      "doc": "FreeCAD C+C connection features. Geometry projection can still use the nominal section.",
      "fields": [
       {
@@ -1349,7 +1349,7 @@
     {
      "name": "HorizontalFraming",
      "kind": "class",
-     "file": "framingkit/src/HorizontalFraming.hx",
+     "file": "aec/framingkit/src/HorizontalFraming.hx",
      "doc": "Shared floor and ceiling frame, local XY in mm. Joists span Y.",
      "fields": [
       {
@@ -1363,7 +1363,7 @@
     {
      "name": "InsulationPanel",
      "kind": "class",
-     "file": "framingkit/src/RoofCassette.hx",
+     "file": "aec/framingkit/src/RoofCassette.hx",
      "fields": [
       {
        "name": "index",
@@ -1427,7 +1427,7 @@
     {
      "name": "JunctionPart",
      "kind": "class",
-     "file": "framingkit/src/WallClash.hx",
+     "file": "aec/framingkit/src/WallClash.hx",
      "doc": "Component IDs are wall-local. Fastener IDs already include the wall ID.",
      "fields": [
       {
@@ -1464,7 +1464,7 @@
     {
      "name": "LatticeConnections",
      "kind": "class",
-     "file": "framingkit/src/LatticeConnections.hx",
+     "file": "aec/framingkit/src/LatticeConnections.hx",
      "doc": "Lattice X/Z elevations. Rivet coordinates are relative to the host underside.",
      "fields": [
       {
@@ -1490,7 +1490,7 @@
     {
      "name": "LatticeJoist",
      "kind": "class",
-     "file": "framingkit/src/LatticeJoist.hx",
+     "file": "aec/framingkit/src/LatticeJoist.hx",
      "doc": "FreeCAD C+C lattice elevations. The cut origin of a diagonal is on its web.",
      "fields": [
       {
@@ -1534,7 +1534,7 @@
     {
      "name": "MachiningOperation",
      "kind": "class",
-     "file": "framingkit/src/FramingMachining.hx",
+     "file": "aec/framingkit/src/FramingMachining.hx",
      "doc": "Profile-local station measured from the member origin, before orientation.",
      "fields": [
       {
@@ -1609,7 +1609,7 @@
     {
      "name": "MemberSchedule",
      "kind": "class",
-     "file": "framingkit/src/FramingMachining.hx",
+     "file": "aec/framingkit/src/FramingMachining.hx",
      "fields": [
       {
        "name": "member",
@@ -1633,7 +1633,7 @@
     {
      "name": "OpeningReinforcement",
      "kind": "class",
-     "file": "framingkit/src/OpeningReinforcement.hx",
+     "file": "aec/framingkit/src/OpeningReinforcement.hx",
      "doc": "Web-to-web stitch rows on paired jambs and horizontal opening members.",
      "fields": [
       {
@@ -1653,7 +1653,7 @@
     {
      "name": "OperationKind",
      "kind": "abstract",
-     "file": "framingkit/src/FramingMachining.hx",
+     "file": "aec/framingkit/src/FramingMachining.hx",
      "underlying": "String",
      "fields": [
       {
@@ -1710,7 +1710,7 @@
     {
      "name": "PanelConnections",
      "kind": "class",
-     "file": "framingkit/src/PanelConnections.hx",
+     "file": "aec/framingkit/src/PanelConnections.hx",
      "doc": "Proposed field joint between the touching webs of two shop panels.",
      "fields": [
       {
@@ -1749,7 +1749,7 @@
     {
      "name": "PanelCut",
      "kind": "class",
-     "file": "framingkit/src/RoofPanelLayout.hx",
+     "file": "aec/framingkit/src/RoofPanelLayout.hx",
      "fields": [
       {
        "name": "face",
@@ -1815,7 +1815,7 @@
     {
      "name": "PanelProduct",
      "kind": "class",
-     "file": "framingkit/src/RoofPanelLayout.hx",
+     "file": "aec/framingkit/src/RoofPanelLayout.hx",
      "doc": "Alaço C5-1000 data sheet, 6 Dec 2024. Width is effective cover after side laps.",
      "fields": [
       {
@@ -1859,7 +1859,7 @@
     {
      "name": "RaftDetail",
      "kind": "class",
-     "file": "framingkit/src/RaftDetail.hx",
+     "file": "aec/framingkit/src/RaftDetail.hx",
      "doc": "Local transverse cut at a real anchor, viewed with the room on the right.",
      "fields": [
       {
@@ -1873,7 +1873,7 @@
     {
      "name": "ResolvedFloorFraming",
      "kind": "class",
-     "file": "framingkit/src/ResolvedFraming.hx",
+     "file": "aec/framingkit/src/ResolvedFraming.hx",
      "fields": [
       {
        "name": "storey",
@@ -1921,7 +1921,7 @@
     {
      "name": "ResolvedFraming",
      "kind": "class",
-     "file": "framingkit/src/ResolvedFraming.hx",
+     "file": "aec/framingkit/src/ResolvedFraming.hx",
      "doc": "Framing and finishes resolved once for an accepted building snapshot.",
      "fields": [
       {
@@ -2017,7 +2017,7 @@
     {
      "name": "ResolvedWallFraming",
      "kind": "class",
-     "file": "framingkit/src/ResolvedFraming.hx",
+     "file": "aec/framingkit/src/ResolvedFraming.hx",
      "fields": [
       {
        "name": "storey",
@@ -2071,7 +2071,7 @@
     {
      "name": "RidgeJoint",
      "kind": "class",
-     "file": "framingkit/src/RidgeJoint.hx",
+     "file": "aec/framingkit/src/RidgeJoint.hx",
      "doc": "Symmetric joint. Positive Y runs uphill and positive Z points out of the roof.",
      "fields": [
       {
@@ -2138,7 +2138,7 @@
     {
      "name": "RimContact",
      "kind": "typedef",
-     "file": "framingkit/src/RimLayout.hx",
+     "file": "aec/framingkit/src/RimLayout.hx",
      "fields": [
       {
        "name": "across",
@@ -2180,7 +2180,7 @@
     {
      "name": "RimDiagnostic",
      "kind": "class",
-     "file": "framingkit/src/RimDiagnostic.hx",
+     "file": "aec/framingkit/src/RimDiagnostic.hx",
      "doc": "Snapshot in world millimetres. Mark one rejected station per contiguous obstruction.",
      "fields": [
       {
@@ -2236,7 +2236,7 @@
     {
      "name": "RimIssue",
      "kind": "class",
-     "file": "framingkit/src/RimLayout.hx",
+     "file": "aec/framingkit/src/RimLayout.hx",
      "fields": [
       {
        "name": "lo",
@@ -2272,7 +2272,7 @@
     {
      "name": "RimLayout",
      "kind": "class",
-     "file": "framingkit/src/RimLayout.hx",
+     "file": "aec/framingkit/src/RimLayout.hx",
      "doc": "All spans and stations are measured along the rim, including reversed X-span decks.",
      "fields": [
       {
@@ -2312,7 +2312,7 @@
     {
      "name": "RimSupport",
      "kind": "typedef",
-     "file": "framingkit/src/RimLayout.hx",
+     "file": "aec/framingkit/src/RimLayout.hx",
      "fields": [
       {
        "name": "hi",
@@ -2344,7 +2344,7 @@
     {
      "name": "Rivet",
      "kind": "class",
-     "file": "framingkit/src/ConnectionPattern.hx",
+     "file": "aec/framingkit/src/ConnectionPattern.hx",
      "doc": "The mating point (x,y,z) is in the host frame. Cassette Z starts at its underside.\nThe axis points from the backing sheet into the first sheet.",
      "fields": [
       {
@@ -2479,7 +2479,7 @@
     {
      "name": "RivetSpec",
      "kind": "class",
-     "file": "framingkit/src/WallFasteners.hx",
+     "file": "aec/framingkit/src/WallFasteners.hx",
      "fields": [
       {
        "name": "diameter",
@@ -2515,7 +2515,7 @@
     {
      "name": "RoofCassette",
      "kind": "class",
-     "file": "framingkit/src/RoofCassette.hx",
+     "file": "aec/framingkit/src/RoofCassette.hx",
      "doc": "One right-handed frame, with its datum at the outer eave and Y running up the slope.",
      "fields": [
       {
@@ -2658,7 +2658,7 @@
     {
      "name": "RoofPanelLayout",
      "kind": "class",
-     "file": "framingkit/src/RoofPanelLayout.hx",
+     "file": "aec/framingkit/src/RoofPanelLayout.hx",
      "doc": "Cassette-local X follows the eave and Y climbs the slope. No offcut reuse assumed.",
      "fields": [
       {
@@ -2725,7 +2725,7 @@
     {
      "name": "RoomCourse",
      "kind": "class",
-     "file": "framingkit/src/RoomCourse.hx",
+     "file": "aec/framingkit/src/RoomCourse.hx",
      "doc": "A room finish has a horizontal footprint even for mitred skirting.\nBoard thickness is measured across the trim, sweep height vertically.",
      "fields": [
       {
@@ -2789,7 +2789,7 @@
     {
      "name": "SectionPoint",
      "kind": "typedef",
-     "file": "framingkit/src/SheetPiece.hx",
+     "file": "aec/framingkit/src/SheetPiece.hx",
      "fields": [
       {
        "name": "y",
@@ -2806,7 +2806,7 @@
     {
      "name": "SheathingPiece",
      "kind": "class",
-     "file": "framingkit/src/WallSheathing.hx",
+     "file": "aec/framingkit/src/WallSheathing.hx",
      "fields": [
       {
        "name": "component",
@@ -2865,7 +2865,7 @@
     {
      "name": "SheetPiece",
      "kind": "class",
-     "file": "framingkit/src/SheetPiece.hx",
+     "file": "aec/framingkit/src/SheetPiece.hx",
      "doc": "Sharp-corner design section in the cassette Y/Z plane, relative to the connection datum.",
      "fields": [
       {
@@ -2932,7 +2932,7 @@
     {
      "name": "SteelAssembly",
      "kind": "class",
-     "file": "framingkit/src/SteelAssembly.hx",
+     "file": "aec/framingkit/src/SteelAssembly.hx",
      "doc": "Face layers are ordered from the steel core outwards, as in FreeCAD.",
      "fields": [
       {
@@ -2965,7 +2965,7 @@
     {
      "name": "SteelFraming",
      "kind": "class",
-     "file": "framingkit/src/SteelFraming.hx",
+     "file": "aec/framingkit/src/SteelFraming.hx",
      "implements": [
       "WallContribution"
      ],
@@ -3054,7 +3054,7 @@
     {
      "name": "SteelPreset",
      "kind": "class",
-     "file": "framingkit/src/SteelPreset.hx",
+     "file": "aec/framingkit/src/SteelPreset.hx",
      "extends": [
       "Channel"
      ],
@@ -3112,7 +3112,7 @@
     {
      "name": "SteelRoofHead",
      "kind": "class",
-     "file": "framingkit/src/SteelRoofHead.hx",
+     "file": "aec/framingkit/src/SteelRoofHead.hx",
      "doc": "The roof underside along the wall run, in trimmed wall coordinates.",
      "fields": [
       {
@@ -3178,7 +3178,7 @@
     {
      "name": "StrapLine",
      "kind": "class",
-     "file": "framingkit/src/WallStraps.hx",
+     "file": "aec/framingkit/src/WallStraps.hx",
      "doc": "Developed strip centreline in wall elevation. Stations start at the left cut.",
      "fields": [
       {
@@ -3238,7 +3238,7 @@
     {
      "name": "SupportStep",
      "kind": "typedef",
-     "file": "framingkit/src/ConnectionAudit.hx",
+     "file": "aec/framingkit/src/ConnectionAudit.hx",
      "fields": [
       {
        "name": "fastener",
@@ -3260,7 +3260,7 @@
     {
      "name": "WallBlocking",
      "kind": "class",
-     "file": "framingkit/src/WallBlocking.hx",
+     "file": "aec/framingkit/src/WallBlocking.hx",
      "doc": "Internal C60 blocking with opposed angle clips. All positions are wall-local mm.",
      "fields": [
       {
@@ -3274,7 +3274,7 @@
     {
      "name": "WallBoardBlank",
      "kind": "class",
-     "file": "framingkit/src/WallBoardLayout.hx",
+     "file": "aec/framingkit/src/WallBoardLayout.hx",
      "doc": "Rectangular purchasing blanks. Retain the source mark for trimming gables.",
      "fields": [
       {
@@ -3318,7 +3318,7 @@
     {
      "name": "WallBoardLayout",
      "kind": "class",
-     "file": "framingkit/src/WallBoardLayout.hx",
+     "file": "aec/framingkit/src/WallBoardLayout.hx",
      "doc": "Fixed orientation, two guillotine cuts per placement. No sharing between products.",
      "fields": [
       {
@@ -3373,7 +3373,7 @@
     {
      "name": "WallClash",
      "kind": "class",
-     "file": "framingkit/src/WallClash.hx",
+     "file": "aec/framingkit/src/WallClash.hx",
      "fields": [
       {
        "name": "a",
@@ -3413,7 +3413,7 @@
     {
      "name": "WallConnections",
      "kind": "class",
-     "file": "framingkit/src/WallConnections.hx",
+     "file": "aec/framingkit/src/WallConnections.hx",
      "doc": "The terminating wall owns the pins. Each stud is drilled in its own wall frame.",
      "fields": [
       {
@@ -3433,7 +3433,7 @@
     {
      "name": "WallFasteners",
      "kind": "class",
-     "file": "framingkit/src/WallFasteners.hx",
+     "file": "aec/framingkit/src/WallFasteners.hx",
      "doc": "Proposed hardware dimensions, independent of capacity or supplier approval.",
      "fields": [
       {
@@ -3473,7 +3473,7 @@
     {
      "name": "WallInfill",
      "kind": "class",
-     "file": "framingkit/src/WallInfill.hx",
+     "file": "aec/framingkit/src/WallInfill.hx",
      "doc": "Sweep between framing edges, subtracting occupied intervals in each vertical strip.",
      "fields": [
       {
@@ -3487,7 +3487,7 @@
     {
      "name": "WallSheathing",
      "kind": "class",
-     "file": "framingkit/src/WallSheathing.hx",
+     "file": "aec/framingkit/src/WallSheathing.hx",
      "doc": "Rectangular stock panels with FreeCAD's opening bands and minimum end width.",
      "fields": [
       {
@@ -3527,7 +3527,7 @@
     {
      "name": "WallStraps",
      "kind": "class",
-     "file": "framingkit/src/WallStraps.hx",
+     "file": "aec/framingkit/src/WallStraps.hx",
      "fields": [
       {
        "name": "apply",
@@ -3545,7 +3545,7 @@
     {
      "name": "AnchorGeometry",
      "kind": "class",
-     "file": "framingkit/geometry/src/AnchorGeometry.hx",
+     "file": "aec/framingkit/geometry/src/AnchorGeometry.hx",
      "doc": "Local origin is the top of the supporting panel.",
      "fields": [
       {
@@ -3597,7 +3597,7 @@
     {
      "name": "CassetteGeometry",
      "kind": "class",
-     "file": "framingkit/geometry/src/CassetteGeometry.hx",
+     "file": "aec/framingkit/geometry/src/CassetteGeometry.hx",
      "doc": "Rotation shared by centred editor meshes and the roof-relative IFC placements.",
      "fields": [
       {
@@ -3642,7 +3642,7 @@
     {
      "name": "HorizontalPlacement",
      "kind": "class",
-     "file": "framingkit/geometry/src/HorizontalPlacement.hx",
+     "file": "aec/framingkit/geometry/src/HorizontalPlacement.hx",
      "doc": "Map shop coordinates to plan coordinates. Mesh instances rotate about their own centre.",
      "fields": [
       {
@@ -3662,7 +3662,7 @@
     {
      "name": "JointGeometry",
      "kind": "class",
-     "file": "framingkit/geometry/src/JointGeometry.hx",
+     "file": "aec/framingkit/geometry/src/JointGeometry.hx",
      "doc": "Shared machining for editor meshes and the fabrication IFC.",
      "fields": [
       {
@@ -3694,7 +3694,7 @@
     {
      "name": "MachinedProfile",
      "kind": "class",
-     "file": "framingkit/geometry/src/MachinedProfile.hx",
+     "file": "aec/framingkit/geometry/src/MachinedProfile.hx",
      "doc": "Local profile axes are across the web, along the member, and up the flange.",
      "fields": [
       {
@@ -3727,7 +3727,7 @@
     {
      "name": "SolidInterference",
      "kind": "class",
-     "file": "framingkit/geometry/src/SolidInterference.hx",
+     "file": "aec/framingkit/geometry/src/SolidInterference.hx",
      "doc": "Check interfaces between groups of machined parts in one coordinate system.\nOwns the placed copies. A face or edge contact has no common solid volume.",
      "fields": [
       {
@@ -3757,7 +3757,7 @@
     {
      "name": "WallInterference",
      "kind": "class",
-     "file": "framingkit/geometry/src/WallInterference.hx",
+     "file": "aec/framingkit/geometry/src/WallInterference.hx",
      "fields": [
       {
        "name": "world",

@@ -7,7 +7,7 @@
     {
      "name": "Body",
      "kind": "class",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/Body.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/Body.hx",
      "implements": [
       "Disposable"
      ],
@@ -39,7 +39,7 @@
     {
      "name": "BodyState",
      "kind": "class",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/BodyState.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/BodyState.hx",
      "doc": "Immutable copy of one simulated body's state.",
      "fields": [
       {
@@ -125,7 +125,7 @@
     {
      "name": "Joint",
      "kind": "class",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/Joint.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/Joint.hx",
      "implements": [
       "Disposable"
      ],
@@ -193,7 +193,7 @@
     {
      "name": "JointState",
      "kind": "class",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/JointState.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/JointState.hx",
      "doc": "Immutable copy of one simulated joint's state.",
      "fields": [
       {
@@ -237,7 +237,7 @@
     {
      "name": "JointTargetMode",
      "kind": "abstract",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/JointTargetMode.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/JointTargetMode.hx",
      "underlying": "Int",
      "fields": [
       {
@@ -273,7 +273,7 @@
     {
      "name": "JointType",
      "kind": "abstract",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/JointType.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/JointType.hx",
      "underlying": "Int",
      "fields": [
       {
@@ -305,7 +305,7 @@
      "params": [
       "T"
      ],
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/KinematicSession.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/KinematicSession.hx",
      "implements": [
       "Disposable"
      ],
@@ -360,7 +360,7 @@
     {
      "name": "MotionType",
      "kind": "abstract",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/MotionType.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/MotionType.hx",
      "underlying": "Int",
      "fields": [
       {
@@ -389,7 +389,7 @@
     {
      "name": "MujocoSimWorld",
      "kind": "class",
-     "file": "simkit/sim_mujoco/bindings/haxe/nativekit/sim/MujocoSimWorld.hx",
+     "file": "sim/simkit/sim_mujoco/bindings/haxe/nativekit/sim/MujocoSimWorld.hx",
      "implements": [
       "Disposable"
      ],
@@ -475,7 +475,7 @@
     {
      "name": "SceneChanges",
      "kind": "class",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SceneChanges.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SceneChanges.hx",
      "implements": [
       "Disposable"
      ],
@@ -507,7 +507,7 @@
     {
      "name": "Shape",
      "kind": "class",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/Shape.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/Shape.hx",
      "implements": [
       "Disposable"
      ],
@@ -534,7 +534,7 @@
     {
      "name": "ShapeType",
      "kind": "abstract",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/ShapeType.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/ShapeType.hx",
      "underlying": "Int",
      "fields": [
       {
@@ -591,7 +591,7 @@
     {
      "name": "SimActor",
      "kind": "class",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimActor.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimActor.hx",
      "implements": [
       "Disposable"
      ],
@@ -632,7 +632,7 @@
     {
      "name": "SimContact",
      "kind": "typedef",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimContact.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimContact.hx",
      "fields": [
       {
        "name": "active",
@@ -670,7 +670,7 @@
     {
      "name": "SimContactFilter",
      "kind": "abstract",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimContactFilter.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimContactFilter.hx",
      "underlying": "Int",
      "doc": "Selects how a shape participates in simulation contacts.",
      "fields": [
@@ -703,7 +703,7 @@
     {
      "name": "SimContactSurface",
      "kind": "class",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimContactSurface.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimContactSurface.hx",
      "doc": "Contact response for an environment shape. Lengths are seconds and friction is dimensionless.",
      "fields": [
       {
@@ -751,7 +751,7 @@
     {
      "name": "SimFixedJoint",
      "kind": "class",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimFixedJoint.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimFixedJoint.hx",
      "implements": [
       "Disposable"
      ],
@@ -768,7 +768,7 @@
     {
      "name": "SimFrame",
      "kind": "class",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimFrame.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimFrame.hx",
      "implements": [
       "Disposable"
      ],
@@ -815,7 +815,7 @@
     {
      "name": "SimInertialProperties",
      "kind": "class",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimInertialProperties.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimInertialProperties.hx",
      "doc": "Local centre in metres and centroidal row-major inertia in kg m².",
      "fields": [
       {
@@ -828,7 +828,7 @@
     {
      "name": "SimObject",
      "kind": "class",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimObject.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimObject.hx",
      "implements": [
       "Disposable"
      ],
@@ -916,7 +916,7 @@
     {
      "name": "SimObjectConfiguration",
      "kind": "class",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimObjectConfiguration.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimObjectConfiguration.hx",
      "doc": "Creation-time physical description, independent of later geometry changes.\nApplying it restores properties, while native pose/twist and reset poses\nremain owned by the object. Contact arrays are copied on capture.",
      "fields": [
       {
@@ -969,7 +969,7 @@
     {
      "name": "SimPoseNative",
      "kind": "class",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimPoseNative.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimPoseNative.hx",
      "doc": "Converts between `spatialkit.Transform3` and the native `nksim_pose` FFI struct.",
      "fields": [
       {
@@ -996,7 +996,7 @@
     {
      "name": "SimSession",
      "kind": "class",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimSession.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimSession.hx",
      "implements": [
       "Disposable"
      ],
@@ -1256,7 +1256,7 @@
     {
      "name": "SimShape",
      "kind": "class",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimShape.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimShape.hx",
      "doc": "A collision shape for session objects; actors currently use primitives.",
      "fields": [
       {
@@ -1344,7 +1344,7 @@
     {
      "name": "SimSnapshot",
      "kind": "class",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimSnapshot.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimSnapshot.hx",
      "implements": [
       "Disposable"
      ],
@@ -1376,7 +1376,7 @@
     {
      "name": "SimWorld",
      "kind": "class",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimWorld.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimWorld.hx",
      "implements": [
       "Disposable"
      ],
@@ -1456,7 +1456,7 @@
     {
      "name": "SimWorldOptions",
      "kind": "typedef",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimWorldOptions.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimWorldOptions.hx",
      "fields": [
       {
        "name": "arenaMemoryBytes",
@@ -1536,7 +1536,7 @@
     {
      "name": "SimulationAcceptance",
      "kind": "class",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimulationAcceptance.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimulationAcceptance.hx",
      "doc": "Harness boundary for a declared acceptance case. `Model` means model/data only:\nconstructing a simulation is then an error. Mixed cases may explicitly retain\nTest comparisons, but those observations never satisfy engineering minima.",
      "fields": [
       {
@@ -1563,7 +1563,7 @@
     {
      "name": "SimulationCheck",
      "kind": "class",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimulationCheck.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimulationCheck.hx",
      "doc": "One acceptance assertion bound to the concrete session that produced its\nevidence. Test is diagnostic and cannot satisfy an engineering requirement.\nNumeric enum values are deliberately not compared as an accuracy ordering.",
      "fields": [
       {
@@ -1616,7 +1616,7 @@
     {
      "name": "SimulationFidelity",
      "kind": "abstract",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimulationFidelity.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimulationFidelity.hx",
      "underlying": "Int",
      "doc": "Simulation semantics, independent of the numerical backend. A level that\nthe backend has not implemented is rejected when the world is constructed.",
      "fields": [
@@ -1657,7 +1657,7 @@
     {
      "name": "SimulationModelLayers",
      "kind": "class",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimulationModelLayers.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimulationModelLayers.hx",
      "doc": "Immutable layer selection read from the session's world. Backend capabilities\nstill govern individual observations; a layer is not a sensor capability.",
      "fields": [
       {
@@ -1690,7 +1690,7 @@
     {
      "name": "SimulationRequirement",
      "kind": "enum",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/SimulationRequirement.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/SimulationRequirement.hx",
      "doc": "Every acceptance case names its evidence contract. Model is an explicit\nsimulation-free check, never an absent or unclassified fidelity value.",
      "fields": [
       {
@@ -1708,7 +1708,7 @@
     {
      "name": "StepResult",
      "kind": "class",
-     "file": "simkit/sim_core/bindings/haxe/nativekit/sim/StepResult.hx",
+     "file": "sim/simkit/sim_core/bindings/haxe/nativekit/sim/StepResult.hx",
      "doc": "Result of one deterministic fixed-timestep simulation tick.",
      "fields": [
       {

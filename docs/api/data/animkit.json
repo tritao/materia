@@ -7,7 +7,7 @@
     {
      "name": "SkinnedModel",
      "kind": "class",
-     "file": "animkit/haxe/animkit/scene/SkinnedModel.hx",
+     "file": "sim/animkit/haxe/animkit/scene/SkinnedModel.hx",
      "doc": "Presents an animation instance in a SceneKit scene: one root node with a\nchild node per primitive. Skinning runs on the CPU, so update() republishes\neach primitive's deformed positions and normals after the instance is\nevaluated. Place the model by transforming root. The instance's asset must\nstill be live during construction, which reads its indices, UVs, and images.",
      "fields": [
       {

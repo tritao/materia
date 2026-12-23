@@ -7,7 +7,7 @@
     {
      "name": "RayCamera",
      "kind": "class",
-     "file": "sensorkit/sensor_sim/bindings/haxe/nativekit/sensor/RayCamera.hx",
+     "file": "robotics/sensorkit/sensor_sim/bindings/haxe/nativekit/sensor/RayCamera.hx",
      "implements": [
       "Disposable"
      ],
@@ -41,7 +41,7 @@
     {
      "name": "RayCameraFrame",
      "kind": "typedef",
-     "file": "sensorkit/sensor_sim/bindings/haxe/nativekit/sensor/RayCamera.hx",
+     "file": "robotics/sensorkit/sensor_sim/bindings/haxe/nativekit/sensor/RayCamera.hx",
      "fields": [
       {
        "name": "depth",
@@ -59,7 +59,7 @@
     {
      "name": "RayCameraSpec",
      "kind": "typedef",
-     "file": "sensorkit/sensor_sim/bindings/haxe/nativekit/sensor/RayCamera.hx",
+     "file": "robotics/sensorkit/sensor_sim/bindings/haxe/nativekit/sensor/RayCamera.hx",
      "fields": [
       {
        "name": "cx",
@@ -142,7 +142,7 @@
     {
      "name": "DepthLaserProfiler",
      "kind": "class",
-     "file": "sensorkit/laser/haxe/sensorkit/DepthLaserProfiler.hx",
+     "file": "robotics/sensorkit/laser/haxe/sensorkit/DepthLaserProfiler.hx",
      "doc": "Intersects the calibrated laser sheet with the measured depth surface.",
      "fields": [
       {
@@ -181,7 +181,7 @@
     {
      "name": "LaserCalibration",
      "kind": "class",
-     "file": "sensorkit/laser/haxe/sensorkit/LaserCalibration.hx",
+     "file": "robotics/sensorkit/laser/haxe/sensorkit/LaserCalibration.hx",
      "doc": "Pinhole and laser-sheet calibration, with all distances in metres.",
      "fields": [
       {
@@ -259,7 +259,7 @@
      "params": [
       "T"
      ],
-     "file": "sensorkit/laser/haxe/sensorkit/LaserDeliveryQueue.hx",
+     "file": "robotics/sensorkit/laser/haxe/sensorkit/LaserDeliveryQueue.hx",
      "doc": "Bounded source-clock delivery queue. It never recomputes a pose at delivery.",
      "fields": [
       {
@@ -309,7 +309,7 @@
      "params": [
       "T"
      ],
-     "file": "sensorkit/laser/haxe/sensorkit/LaserDeliveryQueue.hx",
+     "file": "robotics/sensorkit/laser/haxe/sensorkit/LaserDeliveryQueue.hx",
      "doc": "Measurement and its capture context travel together through delayed delivery.",
      "fields": [
       {
@@ -334,7 +334,7 @@
     {
      "name": "LaserPoint",
      "kind": "class",
-     "file": "sensorkit/laser/haxe/sensorkit/LaserProfile.hx",
+     "file": "robotics/sensorkit/laser/haxe/sensorkit/LaserProfile.hx",
      "doc": "Metric point in the calibrated camera frame: +X forward, +Z up.",
      "fields": [
       {
@@ -365,7 +365,7 @@
     {
      "name": "LaserProfile",
      "kind": "class",
-     "file": "sensorkit/laser/haxe/sensorkit/LaserProfile.hx",
+     "file": "robotics/sensorkit/laser/haxe/sensorkit/LaserProfile.hx",
      "doc": "One laser-sheet observation. Empty points mean no observed surface, never a nominal seam.",
      "fields": [
       {
@@ -418,7 +418,7 @@
     {
      "name": "SceneLaserProfiler",
      "kind": "class",
-     "file": "sensorkit/render/haxe/sensorkit/render/SceneLaserProfiler.hx",
+     "file": "robotics/sensorkit/render/haxe/sensorkit/render/SceneLaserProfiler.hx",
      "doc": "Calibrated laser capture from the actual rendered scene, independent of CAD seam data.",
      "fields": [
       {
@@ -458,7 +458,7 @@
      "params": [
       "T"
      ],
-     "file": "sensorkit/render/haxe/sensorkit/render/SceneLaserSource.hx",
+     "file": "robotics/sensorkit/render/haxe/sensorkit/render/SceneLaserSource.hx",
      "doc": "One rendered sensor epoch, paced and delivered on the host's source clock.",
      "fields": [
       {
