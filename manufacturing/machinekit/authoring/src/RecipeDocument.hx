@@ -510,12 +510,17 @@ class RecipeDocument {
 
   /** Only literal placement fields on project occurrences are directly manipulable. */
   public function placementValue(id:String, axis:String):Null<Float> {
-    if (document.byId(id)?.kind != "linkedPart" || !["x", "y", "z", "yaw", "pitch", "roll"].contains(axis)) return null;
+    if (document.byId(id)?.kind != "linkedPart" || !LinkedAssemblyEdit.AXES.contains(axis)) return null;
     // The placement of a jointed part is its joint zero; its position is what moves it.
     if (joints.exists(joint -> joint.mate.child == id) || turns.exists(joint -> joint.mate.child == id)) return null;
     if (["yaw", "pitch", "roll"].contains(axis) && coaxial.exists(m -> m.child == id && m.twist != null)) return null;
     if (mates.exists(mate -> mate.child == id && mate.axis == axis)) return null;
     if (["x", "y", "z"].contains(axis) && coaxial.exists(mate -> mate.child == id && mate.drives(axis))) return null;
+    return literalPlacement(id, axis);
+  }
+
+  /** The placement field of `id` when it is absent or a literal, else null. Relations are not considered. */
+  internal function literalPlacement(id:String, axis:String):Null<Float> {
     final block = placement(id);
     if (block == null) return 0;
     final field = block.field(axis);
@@ -533,9 +538,12 @@ class RecipeDocument {
   public function setPlacement(id:String, axis:String, value:Float):Result<RecipeDocument, String> {
     final initial = placementValue(id, axis);
     if (initial == null || !Math.isFinite(value)) return Err("Invalid or driven placement");
-    if (initial == value) return Ok(this);
-    final text = value + (["x", "y", "z"].contains(axis) ? "mm" : "deg");
+    return initial == value ? Ok(this) : writePlacement(id, axis, value);
+  }
+
+  internal function writePlacement(id:String, axis:String, value:Float):Result<RecipeDocument, String> {
     final block = placement(id);
+    final text = value + (["x", "y", "z"].contains(axis) ? "mm" : "deg");
     final change = if (block != null) document.setField(block, axis, text) else {
       var index = 1;
       while (document.byId("d" + index) != null) index++;

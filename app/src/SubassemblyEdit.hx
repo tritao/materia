@@ -1,0 +1,66 @@
+package app;
+
+import machinekit.authoring.LinkedAssemblyEdit;
+import machinekit.authoring.LinkedAssemblyEdit.LinkedAssemblyProposal;
+import machinekit.authoring.RecipeDocument;
+import projectkit.authoring.ProjectModel.ProjectLink;
+
+/**
+ * Linked assembly edits on the revision `base` they were chosen from. Each success is one undo step on the
+ * session's recipe project; each failure leaves the assembly unchanged.
+ */
+class SubassemblyEdit {
+  /** Assembly documents of the open project that the open assembly can name. Cycles are refused on use. */
+  public static function candidates(session:ProjectDocumentSession):Array<ProjectLink> {
+    final design = session.designProject;
+    final own = session.mechanicalDocumentId();
+    return design == null || own == null ? []
+      : design.links.filter(link -> link.kind == Assembly && link.id != own);
+  }
+
+  static function editable(session:ProjectDocumentSession, project:RecipeProject,
+      base:RecipeDocument):Result<Void, String> {
+    if (session.mechanical != project || project.current.isClosed() || project.current.source != base)
+      return Err("Stale linked assembly edit");
+    if (!session.canSaveRecipeAssembly()) return Err("Open the assembly from its project to edit links");
+    return Ok();
+  }
+
+  /** Insert the project assembly `link`. Returns the new block ID. */
+  public static function insert(session:ProjectDocumentSession, project:RecipeProject, base:RecipeDocument,
+      link:ProjectLink):Result<String, String> {
+    _ = try editable(session, project, base);
+    final proposal = try LinkedAssemblyEdit.insert(base, link.label, link.id);
+    _ = try apply(session, project, base, proposal);
+    return Ok(proposal.id);
+  }
+
+  /** Point `id` at another project assembly, keeping its placement. */
+  public static function retarget(session:ProjectDocumentSession, project:RecipeProject, base:RecipeDocument,
+      id:String, document:String):Result<Bool, String> {
+    _ = try editable(session, project, base);
+    if (LinkedAssemblyEdit.target(base, id) == document) return Ok(false);
+    final proposal = try LinkedAssemblyEdit.retarget(base, id, document);
+    return apply(session, project, base, proposal);
+  }
+
+  public static function place(session:ProjectDocumentSession, project:RecipeProject, base:RecipeDocument,
+      id:String, axis:String, value:Float):Result<Bool, String> {
+    _ = try editable(session, project, base);
+    return project.apply(base, LinkedAssemblyEdit.setPlacement(base, id, axis, value));
+  }
+
+  /** Read the documents the proposal needs as they are saved now, including ones not loaded before. */
+  static function apply(session:ProjectDocumentSession, project:RecipeProject, base:RecipeDocument,
+      proposal:LinkedAssemblyProposal):Result<Bool, String> {
+    final design = session.designProject;
+    final own = session.mechanicalDocumentId();
+    if (design == null || own == null) return Err("The assembly is not linked by the open project");
+    try {
+      final parts = design.read(own, proposal.document).item.parts;
+      return project.apply(base, LinkedAssemblyEdit.publish(base, proposal, parts));
+    } catch (error:Exception) {
+      return Err(error.message);
+    }
+  }
+}

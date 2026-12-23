@@ -222,9 +222,21 @@ Each part has a path. For example, `e1/c1` is part `c1` of the assembly placed b
 Select a linked part to see **Quantity in assembly** in the inspector. It counts every active occurrence of the same project part, including direct placements, pattern copies and nested parts.
 
 - A linked assembly may contain only `linkedPart`, `linkedAssembly` and `placement` blocks. Mates, joints and generated hardware are refused.
-- Mates, joints and drag handles do not apply to a linked assembly or the parts inside it. Edit its placement in HXD, or edit the linked file.
+- Mates, joints and drag handles do not apply to a linked assembly or the parts inside it. Place it with the inspector or in HXD, or edit the linked file.
 - At most 16 path segments and 1000 nested occurrences. Cycles, missing links and empty linked assemblies are refused, and the previous assembly stays open.
 - As with a `linkedPart`, the parts add no purchase lines.
+
+#### Editing links in the inspector
+
+Open an assembly from its project, for example `nested-parts.project.hxd`.
+
+- **Insert assembly** adds a `linkedAssembly` for another assembly document in the project, at the origin. It may cover parts that are already there until you move it.
+- Select a nested part, or its group in the hierarchy, to edit the top-level link that places it. **Reference** points the link at another assembly and keeps its placement.
+- **X**, **Y**, **Z** (mm) and **Roll**, **Pitch**, **Yaw** (°) write its `placement`. Press Enter to apply.
+
+Each change is one undo step, and only Save writes it to the file. Inserting or changing a reference reads every linked document of the assembly as it is saved on disk, so later saved changes to other links appear then too. Cycles, missing or unsupported documents and a changed project manifest are refused with the reason, and the assembly stays as it was. If several links name one broken document, no single change can repoint them; repair that file or edit HXD.
+
+Limitations: there is no removal, renaming or drag handle for links. Values written as HXD formulas are read-only. Deeper links are edited in their own file. Only documents already in the project can be linked. All assembly documents are listed, including ones that will be refused. A save of a linked file does not refresh an assembly with unsaved changes; reopen it after saving.
 
 ### Checking interference
 

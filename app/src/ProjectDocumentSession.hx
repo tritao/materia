@@ -262,8 +262,10 @@ class ProjectDocumentSession implements Observable {
   /** Reset optimistic inspector controls even when the same error repeats. */
   public var mateRejectionRevision(default, null):Int = 0;
 
-  public function rejectMateEdit(id:String, reason:String):Void {
-    placementError = 'Mate #$id · $reason';
+  public function rejectMateEdit(id:String, reason:String):Void rejectEdit('Mate #$id · $reason');
+
+  public function rejectEdit(message:String):Void {
+    placementError = message;
     mateRejectionRevision++;
   }
 
@@ -1893,7 +1895,9 @@ class ProjectDocumentSession implements Observable {
       if (!canSaveRecipeAssembly() || absolute != path || project == null)
         throw new Exception("Only linked assemblies can be saved to their original project path");
       final link = project.links.find(candidate -> project.location(candidate) == absolute);
-      if (link == null || project.read(link.id).item.document.source != savedAssembly)
+      // Check the links being saved, so that a repointed link can replace a broken one.
+      final revision = assembly.current.source.document;
+      if (link == null || project.read(link.id, revision).item.document.source != savedAssembly)
         throw new Exception("Assembly changed on disk. Reopen the project before saving.");
       final source = assembly.current.source.document.source;
       AtomicWrite.text(absolute, source);
