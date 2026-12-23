@@ -55,6 +55,8 @@ jobs:
         run: python3 -B tools/check-made-parts.py
       - name: Check immediate geometry calls against the baseline
         run: python3 -B tools/check-immediate-geometry.py
+      - name: Check that library code does not unwrap
+        run: python3 -B tools/check-library-unwrap.py
       # Follows RobotKit's dependencies into haxeon/packages.
       - name: Check out haxeon
         run: git submodule update --init --depth 1 haxeon
