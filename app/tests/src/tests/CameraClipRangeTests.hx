@@ -20,6 +20,61 @@ import nativekit.scene.SceneRenderer;
   }
   static function viewportBounds():Void {
     TestEventRuntime.withEvents(events -> viewportBoundsWithEvents(events));
+    TestEventRuntime.withEvents(events -> retainedFocusWithEvents(events));
+  }
+
+  /** A viewport that keeps its centre pick's view reads the same focus as one configuring it afresh. */
+  static function retainedFocusWithEvents(events:haxeon.platform.event.EventPump):Void {
+    var scene = new app.EditorScene([]);
+    defer scene.dispose();
+    scene.createRectangle();
+    var id = scene.selectedId;
+    scene.setDimensions(id, 1, 1, 1);
+    var host = haxeon.ui.host.UiHostContext.detached(TestPaths.hostFonts(), events);
+    var viewport = new app.EditorPerspectiveViewport("focus-retained", scene, host);
+    defer viewport.dispose();
+    var poses:Array<app.ApplicationSimulation.SimulationPoseVisual> = [], active = false, revision = 0;
+    function focus(label:String):Float {
+      viewport.updateClipBounds();
+      var read = viewport.centreFocusDepth();
+      var fresh = new app.EditorPerspectiveViewport("focus-fresh", scene, host);
+      defer fresh.dispose();
+      fresh.updateViewportSize(800, 600);
+      fresh.setSimulationState(active, poses, revision);
+      fresh.camera.setAngle(viewport.camera.yaw, viewport.camera.pitch);
+      fresh.camera.setTarget(viewport.camera.targetX, viewport.camera.targetY, viewport.camera.targetZ,
+        viewport.camera.distance);
+      fresh.updateClipBounds();
+      check(Math.abs(read - fresh.centreFocusDepth()) < 1e-9, '$label: the retained view reads the current focus');
+      return read;
+    }
+    viewport.updateViewportSize(800, 600);
+    viewport.camera.setAngle(0.3, 0.2);
+    viewport.camera.frame(0, 0, 0, 4, 3, 2, 4.0 / 3.0);
+    var first = focus("first");
+    check(first > 0.0, "the box is under the view centre");
+    var view = viewport.retainedFocusView;
+    for (step in 0...12) {
+      viewport.camera.orbit(25, step % 3 - 1);
+      focus('orbit $step');
+      check(viewport.retainedFocusView == view, "a camera move configures no view");
+    }
+    viewport.camera.pan(4000, 0, 600);
+    check(focus("pan away") == 0.0, "the centre shows background");
+    viewport.camera.frame(0, 0, 0, 4, 3, 2, 4.0 / 3.0);
+    check(focus("framed again") > 0.0, "the centre shows the box again");
+    scene.setVisible(id, false);
+    check(focus("hidden") == 0.0, "a hidden box has no focus");
+    scene.setVisible(id, true);
+    var authored = focus("shown");
+    var back = viewport.camera.viewDirection();
+    active = true;
+    poses = [{id: id, position: [for (value in back) value], rotation: [0, 0, 0, 1]}];
+    viewport.setSimulationState(active, poses, ++revision);
+    check(focus("posed") < authored - 0.5, "a pose moves the focus");
+    poses = [{id: id, position: [for (value in back) -value], rotation: [0, 0, 0, 1]}];
+    viewport.setSimulationState(active, poses, ++revision);
+    check(focus("posed again") > authored + 0.5, "a later pose moves it again");
   }
 
   static function viewportBoundsWithEvents(events:haxeon.platform.event.EventPump):Void {

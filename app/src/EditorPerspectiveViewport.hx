@@ -72,6 +72,8 @@ class EditorPerspectiveViewport implements View implements Observable implements
   @:unobservable var renderedRevision:String = "";
   @:unobservable var retainedRenderView:Null<SceneView>;
   @:unobservable var retainedRenderViewKey:String = "";
+  @:unobservable var retainedFocusView:Null<SceneView>;
+  @:unobservable var retainedFocusViewKey:String = "";
   // Input and overlays use layout pixels; the GPU texture can be smaller on large displays.
   @:unobservable var viewportWidth:Float = 1.0;
   @:unobservable var viewportHeight:Float = 1.0;
@@ -1435,18 +1437,25 @@ class EditorPerspectiveViewport implements View implements Observable implements
     // The pick frustum-culls with its projection's near and far planes. Those must not
     // come from the fitted clip range this depth sizes: a camera moved close to a part
     // would then cull that part behind the previous, farther near plane.
-    var view = sectionView(scene.configureRenderView(new SceneView(),
-      camera.viewProjection(aspect(), camera.distance * 1e-6, camera.distance * 1e6),
-      displayPoses(),
-      null,
-      -1,
-      null,
-      cosmeticThreadsVisible));
+    var view = prepareFocusView(camera.viewProjection(aspect(), camera.distance * 1e-6, camera.distance * 1e6));
     var hit = scene.surfaceHitRayWithView(view, eye[0], eye[1], eye[2], -back[0], -back[1], -back[2]);
     if (hit != null)
       focusDepth = Math.max(0.0,
         -((hit[0] - eye[0]) * back[0] + (hit[1] - eye[1]) * back[1] + (hit[2] - eye[2]) * back[2]));
     return focusDepth;
+  }
+
+  /** The centre pick's view. Configuring one walks every object, so a camera move only aims the one retained. */
+  function prepareFocusView(projection:Transform):SceneView {
+    var retained = retainedFocusView, key = renderViewKey();
+    // A slice cuts away the camera's side of its plane, which a camera move can change.
+    if (retained != null && retainedFocusViewKey == key && !isSliced()) return retained.setViewProjection(projection);
+    var view = sectionView(scene.configureRenderView(new SceneView(), projection, displayPoses(), null, -1, null,
+      cosmeticThreadsVisible));
+    retainedFocusView = view;
+    // Configuring can publish a new visual revision, as in prepareRenderView.
+    retainedFocusViewKey = renderViewKey();
+    return view;
   }
 
   function displayTransform(item:EditorSceneObject):Transform {
@@ -1482,6 +1491,8 @@ class EditorPerspectiveViewport implements View implements Observable implements
     clipBoundsRevision = "";
     retainedRenderView = null;
     retainedRenderViewKey = "";
+    retainedFocusView = null;
+    retainedFocusViewKey = "";
     paintNodeId = null;
     paintNode = null;
     submittedPaintKey = null;
