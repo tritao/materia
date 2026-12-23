@@ -121,6 +121,7 @@ class ModbusTests {
         throw 'expected InvalidConfig from ModbusTcpClient.tryConnect, got $other';
     }
     trace('Modbus tests passed ($count assertions)');
+    ModbusTransportTests.main();
     WelderBindingTests.run();
     ModbusTcpTests.run();
     WelderOwnerTests.run();

@@ -574,6 +574,10 @@ class KinematicsKitTests {
     var pose = snapshot.framePose(tip);
     var px = pose.x + 0.3, py = pose.y - 0.2, pz = pose.z + 0.4;
     var atPoint = snapshot.pointJacobian(model.frameBody[tip], px, py, pz);
+    var shortBuffer = [9.0];
+    var grown = snapshot.pointJacobian(model.frameBody[tip], px, py, pz, shortBuffer);
+    check(grown == shortBuffer && grown.length == 6 * n, "point Jacobian grows the supplied buffer in place");
+    for (i in 0...grown.length) check(grown[i] == atPoint[i], "grown point Jacobian matches a fresh result");
     var atFrame = snapshot.frameJacobian(tip);
     for (dof in 0...n) {
       var wx = atFrame[3 * n + dof], wy = atFrame[4 * n + dof], wz = atFrame[5 * n + dof];

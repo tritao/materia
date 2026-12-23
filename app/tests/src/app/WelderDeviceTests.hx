@@ -18,7 +18,7 @@ import robotkit.world.RobotWorld;
 
 /** Focused integration gate: an unchanged CAD weld mission with device feedback driving its bead. */
 class WelderDeviceTests {
-  public static function main():Void run(std.fs.Files.canonical(".").unwrap().toString());
+  public static function main():Void tests.TestPaths.fromRepository(() -> run(tests.TestPaths.repository()));
   public static function run(root:String):Void {
     var selected = std.process.Environment.variable("WELDER_DEVICE_ONLY");
     var onlyShutdown = std.process.Environment.variable("WELDER_DEVICE_SHUTDOWN_ONLY");
