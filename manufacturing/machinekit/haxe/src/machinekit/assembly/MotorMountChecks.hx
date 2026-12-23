@@ -4,6 +4,18 @@ import machinekit.motion.MotorFlange;
 import machinekit.standard.FastenerThreads;
 import machinekit.standard.ScrewFastener;
 import machinekit.standard.SocketHeadCapScrew;
+import materia.assembly.AssemblyFrames;
+
+/** A motor bolt hole of a plate that takes a socket head cap screw into the mounted motor's tapped flange. */
+typedef MotorScrewSeat = {
+  var connector:String;
+  /** The flange's thread, the only size the seat takes. */
+  var size:String;
+  /** ISO 4762 preferred lengths, mm, that pass `MotorMountChecks` at this seat; never empty. */
+  var lengths:Array<Float>;
+  /** The member already in the seat, or null. */
+  var occupant:Null<String>;
+};
 
 /** Nominal checks for direct, fixed motor-to-plate and plate-to-screw mates.
     Unoccupied holes are allowed during assembly authoring. */
@@ -73,6 +85,60 @@ class MotorMountChecks {
       checkScrew(out, link.member, cast(part, machinekit.standard.SocketHeadCapScrew), plate, flange);
     }
     return out;
+  }
+
+  /**
+   * The screw seats of plate `plateId`, or the reason it has none. Only the motor bolt holes (`bolt1`...) of a plate
+   * mounted on a tapped motor are seats; lengths come from the same checks that validate a placed screw.
+   */
+  public static function screwSeats(assembly:MachineAssembly,
+      plateId:String):Result<Array<MotorScrewSeat>, String> {
+    final flat = assembly.flat();
+    final members = [for (member in flat.members) member.id => member.component];
+    final part = members.get(plateId);
+    if (part == null || !(part is MotorPlate)) return Err("Screw placement supports motor plates only");
+    final plate = cast(part, MotorPlate);
+    final joints = flat.definition.joints.filter(joint -> joint.type == "fixed");
+    var flange:Null<MotorFlange> = null;
+    for (joint in joints) {
+      final other = joint.parent == plateId && joint.parentConnector == "motor" && joint.childConnector == "mountFace"
+        ? joint.child : joint.child == plateId && joint.childConnector == "motor"
+        && joint.parentConnector == "mountFace" ? joint.parent : null;
+      if (other != null) flange = flat.member(other).axisMotor()?.flange ?? flange;
+    }
+    if (flange == null) return Err("Mate the plate to its motor before placing screws");
+    final size = flange.thread;
+    if (size == null || flange.threadDepth == null)
+      return Err("This motor flange is not tapped. Through bolts and nuts are not supported");
+    final lengths = SocketHeadCapScrew.standardLengths().filter(length -> {
+      final out = new Diagnostics();
+      checkScrew(out, plateId, SocketHeadCapScrew.metric(size, length), plate, flange);
+      return !out.hasErrors();
+    });
+    if (lengths.length == 0) return Err('No standard $size screw length fits this plate thickness');
+    final poses = assembly.solvedPoses();
+    final screws = [for (member in flat.members) if (member.component is ScrewFastener) member.id];
+    final count = plate.flange.holes.length;
+    return Ok([for (i in 1...count + 1) {
+      final connector = 'bolt$i';
+      var occupant:Null<String> = null;
+      for (joint in joints) {
+        if (joint.parent == plateId && joint.parentConnector == connector) occupant = joint.child;
+        if (joint.child == plateId && joint.childConnector == connector) occupant = joint.parent;
+      }
+      // A screw positioned over the hole by a placement or another mate occupies it too.
+      final seat = AssemblyFrames.compose(poses.get(plateId) ?? throw new Exception("Missing plate pose"),
+        assembly.memberConnectorFrame(plateId, connector));
+      if (occupant == null) for (id in screws) {
+        final head = AssemblyFrames.compose(poses.get(id) ?? throw new Exception("Missing screw pose"),
+          assembly.memberConnectorFrame(id, "head"));
+        final dx = head.x - seat.x, dy = head.y - seat.y, dz = head.z - seat.z;
+        if (dx * dx + dy * dy + dz * dz < 0.01) occupant = id;
+      }
+      {
+        connector: connector, size: size, lengths: lengths, occupant: occupant
+      };
+    }]);
   }
 
   static function samePattern(a:MotorFlange, b:MotorFlange):Bool {

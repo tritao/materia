@@ -4,6 +4,10 @@ import cadkit.parametric.Placement;
 import componentkit.ComponentContract;
 import componentkit.ComponentContract.ParameterState;
 import componentkit.ComponentDiagnostic;
+import componentkit.TypeFamily;
+import machinekit.assembly.MotorMountChecks;
+import machinekit.assembly.MotorMountChecks.MotorScrewSeat;
+import machinekit.assembly.MotorPlate;
 import machinekit.authoring.CoaxialMate.CylinderPick;
 import machinekit.authoring.CoaxialMate.Insertion;
 import machinekit.authoring.FaceMate.FaceMateEdit;
@@ -13,6 +17,8 @@ import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import machinekit.document.MachineKitDocuments;
 import machinekit.document.MachineKitRecipes;
+import machinekit.standard.PropertyClass.PropertyClasses;
+import machinekit.standard.SocketHeadCapScrew;
 import std.document.Block;
 import std.document.Document;
 import std.expression.Context;
@@ -87,6 +93,7 @@ class RecipeDocument {
       final linked = root.children.exists(block -> block.kind == "linkedPart");
       if (linked && parts == null) return Err("Open the project manifest to resolve linked parts");
       binding = try RecipeContract.compileAssembly(recipes, null, linked ? parts : null);
+      binding.extensible = true;
     } else return Err("Unknown recipe root " + root.kind);
     return validate(binding, doc, null);
   }
@@ -101,6 +108,94 @@ class RecipeDocument {
       }
     }
     return null;
+  }
+
+  final seats = new Map<String, Result<Array<MotorScrewSeat>, String>>();
+
+  /** The motor screw seats of occurrence `plate`, or why it has none. */
+  public function screwSeats(plate:String):Result<Array<MotorScrewSeat>, String> {
+    final known = seats.get(plate);
+    if (known != null) return known;
+    final block = document.byId(plate);
+    if (document.roots[0].kind != "assembly" || block == null || !binding.isMember(block.kind)
+      || binding.family(block.kind)?.recipe != MotorPlate.recipeType())
+      return Err("Screw placement supports motor plates only");
+    final result:Result<Array<MotorScrewSeat>, String> = try MotorMountChecks.screwSeats(RecipeAssembly.build(this,
+      model).machine, plate)
+      catch (error:Exception) Err(error.message);
+    seats.set(plate, result);
+    return result;
+  }
+
+  /**
+   * Seat one catalogue socket head cap screw head-first in a motor bolt hole. The result adds the screw, its fixed mate
+   * and, where no compatible one exists, its recipe declaration and type. Existing source text is kept.
+   */
+  public function placeScrew(plate:String, connector:String, size:String,
+      length:Float):Result<RecipeDocument, String> {
+    final available = try screwSeats(plate);
+    final seat = available.find(candidate -> candidate.connector == connector);
+    if (seat == null) return Err('No screw seat "$connector" on #$plate');
+    if (seat.occupant != null) return Err('Seat $connector already holds #${seat.occupant}');
+    if (size != seat.size) return Err('Seat $connector takes ${seat.size} screws only');
+    if (!seat.lengths.contains(length))
+      return Err('Choose a ${seat.size} length of ${seat.lengths.join(", ")} mm');
+    final recipe = SocketHeadCapScrew.recipeType();
+    final propertyClass = PropertyClasses.token(Steel129);
+    final added:Array<String> = [];
+    final taken = new Map<String, Bool>();
+    function fresh(prefix:String):String {
+      var index = 1;
+      while (document.byId(prefix + index) != null || taken.exists(prefix + index)) index++;
+      taken.set(prefix + index, true);
+      return prefix + index;
+    }
+    final root = document.roots[0];
+    var contract = binding;
+    var alias = binding.aliasOf(recipe.id);
+    if (alias == null) {
+      var index = 1;
+      var candidate = "screw";
+      while (binding.family(candidate) != null || binding.family(candidate + "Type") != null
+        || root.children.exists(block -> block.kind == candidate || block.kind == candidate + "Type"))
+        candidate = "screw" + (++index);
+      alias = candidate;
+      contract = try binding.withRecipe(candidate, recipe);
+      added.push('recipe ${Json.print(Text(candidate))} ${Json.print(Text(recipe.id))} #${fresh("b")} '
+        + '{ version = ${recipe.generatorVersion} }');
+    }
+    final onPlate = [for (block in root.children) if (block.kind == "fixedMate"
+      && model.resolve(ComponentContract.path(block) + ".parent").unwrap().match(Text(_ == plate => true)))
+      switch model.resolve(ComponentContract.path(block) + ".child").unwrap() {
+        case Text(child): document.byId(child);
+        default: null;
+      }];
+    var type:Null<String> = null;
+    for (block in root.children) if (type == null && block.kind == alias + "Type") {
+      final id = block.id ?? continue;
+      // A formula may follow another part. Share it only where this plate already does.
+      if (block.fields.exists(field -> !TypeFamily.literal(field.expression)) && !onPlate.exists(screw -> screw
+        != null && screw.field("type")?.expression.match(Text(_ == id => true)) == true)) continue;
+      final current = try values(id);
+      if (current.token("size") == size && current.number("length") == length
+        && current.token("propertyClass") == propertyClass) type = id;
+    }
+    if (type == null) {
+      final id = fresh("a");
+      type = id;
+      added.push('${alias}Type ${Json.print(Text(size + " x " + length + " screw " + id))} #$id '
+        + '{ size = ${Json.print(Text(size))} length = ${length}mm }');
+    }
+    var number = 1;
+    while (root.children.exists(block -> block.labels.length > 0 && block.labels[0] == 'Screw $number')) number++;
+    final member = fresh("c");
+    added.push('$alias "Screw $number" #$member { type = ${Json.print(Text(type))} }');
+    added.push('fixedMate #${fresh("d")} { parent = ${Json.print(Text(plate))} parentConnector = '
+      + '${Json.print(Text(connector))} child = "$member" childConnector = "head" }');
+    return switch document.restructure([for (line in added) Insert(root, line)], ComponentContract.path) {
+      case Ok(next): validate(contract, next);
+      case Err(problem): Err(problem.describe(document.source));
+    };
   }
 
   var coaxial:Array<CoaxialMate> = [];

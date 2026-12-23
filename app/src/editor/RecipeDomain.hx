@@ -38,7 +38,8 @@ class RecipeDomain implements EditorDomain {
     if (project == null) return null;
     return project.current.source.document.roots[0].labels[0] + " · " + session.scene.items().length
       + (session.canSaveAssembly()
-      ? " parts · Select a linked part and drag an axis or the yaw ring" : " parts · Read-only");
+      ? " parts · Select a linked part and drag an axis or the yaw ring"
+      : session.canSaveRecipeAssembly() ? " parts · Select a motor plate to place screws" : " parts · Read-only");
   }
   public function tick(session:ProjectDocumentSession, viewport:Null<EditorPerspectiveViewport>,
       requestFrame:Void->Void):Void {}

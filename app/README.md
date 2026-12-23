@@ -188,6 +188,19 @@ In an open assembly, choose **Check interference** in the inspector or the comma
 
 The result is advisory. It is not saved or added to undo history, and any edit, undo, redo, reload or placement drag discards it. Run the check again afterwards. It does not check motion between positions or clearances. The editor waits while it runs, which can take a while for large assemblies.
 
+### Placing motor mounting screws
+
+In a recipe assembly opened from a design project, select a motor plate that is mated to its motor. The inspector shows **Socket head cap screw**. Choose a free seat and a length, then choose **Place screw**. The size is the motor flange's thread. Lengths are the ISO 4762 preferred lengths that pass the [motor mount checks](../manufacturing/machinekit/authoring/README.md#motor-mount-validation): minimum engagement, remaining tip clearance and threaded length.
+
+Each placement adds one screw occurrence and its fixed mate to the HXD source, as one undoable edit. It declares the screw recipe if the file has none, and reuses a screw type with the same size, length and property class (12.9). A type whose values are formulas is reused only on a plate that already uses it. Other source text, formulas and comments stay as written. The screw joins the purchase BOM once. **Save** writes the assembly and refuses if the file changed on disk.
+
+Limitations:
+
+- Only the motor bolt holes (`bolt1`, `bolt2`, …) of a motor plate on a tapped motor. Drilled servo flanges need through bolts and nuts, and profile rail holes, washers and other parts are not supported.
+- No picking of holes or connectors in the viewport, and no thread is inferred from geometry.
+- One screw at a time, with no property class choice. To remove or change a saved screw, undo or edit the HXD.
+- Assemblies opened outside a design project, and generated scenes, do not offer the action.
+
 ### Persistent face mates
 
 Inside an assembly, this constraint keeps the bottom of linked occurrence `c1` 2.5 mm above the top of `c2` when either part changes.

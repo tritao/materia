@@ -322,8 +322,35 @@ class ProjectDocumentSession implements Observable {
     return null;
   }
 
-  public function canSaveAssembly():Bool return mechanical != null && mechanical.current.source.hasLinkedParts()
-    && designProject != null && path != null;
+  /** Whether linked parts can be placed: a saveable assembly that has some. */
+  public function canSaveAssembly():Bool {
+    final project = mechanical;
+    return project != null && canSaveRecipeAssembly() && project.current.source.hasLinkedParts();
+  }
+
+  /** Whether the open recipe assembly is project-linked, so its source edits can be saved. */
+  public function canSaveRecipeAssembly():Bool {
+    final project = mechanical;
+    return project != null && project.current.source.document.roots[0].kind == "assembly" && designProject != null
+      && path != null;
+  }
+
+  /** Choices held by the screw inspector between rebuilds. */
+  public var screwSeatChoice:Null<String>;
+  public var screwLengthChoice:Null<Float>;
+
+  /**
+   * Seat one screw on the revision `base` the choice was made from, as one undoable source edit. Nothing changes
+   * when it is refused.
+   */
+  public function placeScrew(base:machinekit.authoring.RecipeDocument, plate:String, connector:String, size:String,
+      length:Float):Result<Bool, String> {
+    final project = mechanical;
+    if (project == null || !canSaveRecipeAssembly())
+      return Err("Screws can be placed only in a project-linked recipe assembly");
+    if (project.current.source != base) return Err("Stale screw placement");
+    return project.apply(base, base.placeScrew(plate, connector, size, length));
+  }
 
   function openDesign(absolute:Null<String>, source:String, ?parts:Map<String, String>):Void {
     final parsed = std.document.Document.parse(source).unwrap();
@@ -1811,7 +1838,7 @@ class ProjectDocumentSession implements Observable {
     final assembly = mechanical;
     if (assembly != null) {
       final project = designProject;
-      if (!canSaveAssembly() || absolute != path || project == null)
+      if (!canSaveRecipeAssembly() || absolute != path || project == null)
         throw new Exception("Only linked assemblies can be saved to their original project path");
       final link = project.links.find(candidate -> project.location(candidate) == absolute);
       if (link == null || project.read(link.id).item.document.source != savedAssembly)

@@ -86,7 +86,8 @@ import spatialkit.Radians;
       final selected = scene.object(scene.selectedId);
       final title = group != null ? group.label : selected == null ? "Mechanical assembly" : selected.label;
       final info = mechanical.current.lines().length
-        + (session.canSaveAssembly() ? " BOM lines · Linked placements" : " BOM lines · Read-only");
+        + (session.canSaveAssembly() ? " BOM lines · Linked placements"
+        : session.canSaveRecipeAssembly() ? " BOM lines" : " BOM lines · Read-only");
       final rows = [
         new Keyed("heading", sectionHeading(title)),
         new Keyed("recipe-summary", new Text(info))
@@ -105,6 +106,7 @@ import spatialkit.Radians;
         () -> app.session != session || app.documents.blocked());
       for (mate in mechanical.current.source.faceMates()) if (scene.selectedId == RecipeScene.objectId(mate.child))
         MateInspector.append(rows, session, mechanical, mate, () -> app.session != session || app.documents.blocked());
+      FastenerInspector.append(rows, session, mechanical, () -> app.session != session || app.documents.blocked());
       if (session.canCheckInterference()) {
         rows.push(new Keyed("interference", sceneAction("assembly.check-interference", "Check interference", null)));
         InterferenceResults.append(rows, session, () -> app.session != session || app.documents.blocked(),

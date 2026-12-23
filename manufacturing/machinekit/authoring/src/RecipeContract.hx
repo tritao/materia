@@ -25,6 +25,11 @@ class RecipeContract {
   public final mixed:Bool;
   public final validation:AssemblyValidation;
   internal final partSources:Map<String, String>;
+  /** Set for contracts built from the registry, which may gain registered recipes during an edit. */
+  internal var extensible = false;
+  var extended:Null<RecipeContract>;
+  final recipes:Map<String, ComponentType> = [];
+  var linkable = false;
   final families:Map<String, RecipeFamily> = [];
 
   function new(schema:Schema, mixed:Bool, validation:Null<AssemblyValidation>, ?parts:Map<String, String>) {
@@ -47,6 +52,28 @@ class RecipeContract {
   }
 
   public function family(kind:String):Null<RecipeFamily> return families.get(kind);
+
+  /** The alias already bound to generator `recipeId`, or null. */
+  internal function aliasOf(recipeId:String):Null<String> {
+    final names = [for (name => recipe in recipes) if (recipe.id == recipeId) name];
+    names.sort((a, b) -> std.Comparison.compare(a, b));
+    return names.length == 0 ? null : names[0];
+  }
+
+  /** A registry contract with one more recipe; this contract is unchanged. */
+  internal function withRecipe(alias:String, recipe:ComponentType):Result<RecipeContract, String> {
+    if (!mixed || !extensible || recipes.exists(alias)) return Err("This recipe contract cannot add " + alias);
+    final next = recipes.copy();
+    next.set(alias, recipe);
+    final result = try compileAssembly(next, validation, linkable ? partSources : null);
+    result.extensible = true;
+    result.extended = this;
+    return Ok(result);
+  }
+
+  /** Whether an edit under this contract may replace a snapshot under `base`, or the reverse through history. */
+  public function derivesFrom(base:RecipeContract):Bool
+    return this == base || (extended != null && extended.derivesFrom(base));
 
   public function isMember(kind:String):Bool {
     final entry = family(kind);
@@ -231,7 +258,9 @@ class RecipeContract {
         key -> metadata.get(key) ?? new ParameterHints()));
       result.families.set(family.instance, entry);
       result.families.set(family.definition, entry);
+      result.recipes.set(family.instance, recipe);
     }
+    result.linkable = parts != null;
     return Ok(result);
   }
 }

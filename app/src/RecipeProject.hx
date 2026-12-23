@@ -31,7 +31,7 @@ class RecipeProject {
     if (installing || current.isClosed()) return Err("Recipe project unavailable");
     if (current.source != base) return Err("Stale recipe edit");
     final next = try proposal;
-    if (next.binding != base.binding) return Err("Recipe contract changed");
+    if (!next.binding.derivesFrom(base.binding)) return Err("Recipe contract changed");
     if (next.document.source == base.document.source) return Ok(false);
     try {
       if (!edits.apply("Edit component", () -> install(base, next), () -> install(next, base),
