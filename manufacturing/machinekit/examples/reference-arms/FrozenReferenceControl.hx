@@ -52,12 +52,13 @@ class FrozenReferenceControl {
           .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(DIRECTORY + "/" + name).unwrap())).toHex(),
           "Changed approved dynamics/curve dependency: " + name);
       }
-      var runs:Array<Dynamic> = approved.runs, feedbacks:Array<Dynamic> = [], total = 0;
+      var runs:Array<Dynamic> = StudyInput.rows(approved.runs, "runs"), feedbacks:Array<Dynamic> = [], total = 0;
       for (run in runs) {
         stub = new ERobDriveStub();
         stub.configure(6);
-        var samples:Array<Dynamic> = run.commands;
-        for (sample in samples) stub.command(sample.t, sample.q, sample.velocity, sample.torqueNm);
+        var samples:Array<Dynamic> = StudyInput.rows(run.commands, "commands");
+        for (sample in samples) stub.command(sample.t, StudyInput.numbers(sample.q, "q"),
+          StudyInput.numbers(sample.velocity, "velocity"), StudyInput.numbers(sample.torqueNm, "torqueNm"));
         feedbacks.push({id: run.id, feedback: stub.feedback()});
         total += samples.length;
         stub.close();
@@ -69,13 +70,14 @@ class FrozenReferenceControl {
       return;
     }
     var scene = ComparisonProject.source("zeroerr-original");
-    var converted = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
+    var converted = AssemblySimulationBridge.toRobotModel(SceneDefinitions.of(scene),
       AssemblyPhysicalPartView.fromSceneArtifact(scene));
     var joints = [for (j in converted.model.joints) if (j.type != JointType.Fixed) j];
     check(joints.length == 6, "Frozen reference requires six joints");
-    var maxima:Array<Float> = profile.maximumVelocityDegS;
-    var acceleration:Array<Float> = profile.rampDerivedAccelerationCeilingDegS2;
-    var window:Array<Float> = profile.simulationJointWindowRad;
+    var maxima:Array<Float> = StudyInput.numbers(profile.maximumVelocityDegS, "maximumVelocityDegS");
+    var acceleration:Array<Float> = StudyInput.numbers(profile.rampDerivedAccelerationCeilingDegS2,
+      "rampDerivedAccelerationCeilingDegS2");
+    var window:Array<Float> = StudyInput.numbers(profile.simulationJointWindowRad, "simulationJointWindowRad");
     var rates:Array<motionkit.robot.JointMotionPolicy.JointMotionRates> = [];
     for (i in 0...6) {
       joints[i].limits.lower = window[0];
@@ -94,10 +96,10 @@ class FrozenReferenceControl {
       });
     }
     var source = read(ReferenceAssetLocation.DIRECTORY + "/arm-design/zeroerr-original-native.json");
-    var tasks:Array<Dynamic> = source.paths, output:Array<Dynamic> = [];
+    var tasks:Array<Dynamic> = StudyInput.rows(source.paths, "paths"), output:Array<Dynamic> = [];
     for (task in tasks) {
       check(task.complete == true && task.continuous.clear == true, "Missing original joint-path clearance");
-      var path:Array<Array<Float>> = task.path;
+      var path:Array<Array<Float>> = StudyInput.table(task.path, "path");
       for (q in path) for (i in 0...6) check(q[i] >= window[0] && q[i] <= window[1], "Path outside diagnostic window");
       var timing = new JointPathTiming(rates), trajectory = timing.trajectory(path), samples:Array<Dynamic> = [];
       var duration = trajectory.durationSeconds(), count = Math.ceil(duration / profile.commandPeriodSeconds);

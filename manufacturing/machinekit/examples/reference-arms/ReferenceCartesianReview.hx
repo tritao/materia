@@ -19,7 +19,7 @@ class ReferenceCartesianReview {
     var directory = ReferenceAssetLocation.DIRECTORY + "/" + id;
     var source = new ReferenceRobot(directory);
     var scene = ReferenceArmsProject.scene(id);
-    var converted = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
+    var converted = AssemblySimulationBridge.toRobotModel(SceneDefinitions.of(scene),
       AssemblyPhysicalPartView.fromSceneArtifact(scene));
     var tip = [for (f in converted.model.frames) if (f.name == source.tipOccurrence + " robot flange") f][0];
     var arm = new Manipulator(converted.model,
@@ -30,7 +30,7 @@ class ReferenceCartesianReview {
     var tolerance = new IkTolerance(1e-6, 1e-6, 400, 0.005);
     var start = new Transform3(0.45, 0.15, 0.45, 1, 0, 0, 0);
     var initial = solver.solvePose(start, [0.2, -0.8, 1.0, 0.1, -0.6, 0.2], tolerance);
-    check(initial != null, '$id cannot reach the common comparison start');
+    if (initial == null) throw '$id cannot reach the common comparison start';
     var poses = [for (i in 0...21) new Transform3(start.x + 0.001 * i,
       start.y,
       start.z,
@@ -50,7 +50,7 @@ class ReferenceCartesianReview {
     var positionError = 0.0, angleError = 0.0, maximumJump = 0.0;
     for (i in 0...path.length) {
       var q = path[i];
-      check(q != null, '$id lost Cartesian sample $i');
+      if (q == null) throw '$id lost Cartesian sample $i';
       var actual = solver.forward(q);
       positionError = Math.max(positionError, PoseMath.distance(actual, poses[i]));
       angleError = Math.max(angleError, PoseMath.angle(actual, poses[i]));
@@ -97,7 +97,7 @@ class ReferenceCartesianReview {
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
     // A prebuilt review artifact plays the checked joint samples slowly. Linear
     // key playback is an illustration, not a jerk-limited hardware trajectory.
-    var state = new cadkit.modeling.AssemblyState(scene.assemblyDefinition);
+    var state = new cadkit.modeling.AssemblyState(SceneDefinitions.of(scene));
     for (j in 0...6) state.setJoint(moving[j].id, samples[0][j]);
     scene.assemblyState = state.record();
     var loop = samples.copy();

@@ -24,7 +24,7 @@ class StraightBoundaryReview {
     var bytes = std.fs.Files.read(stem).unwrap();
     if (label == "baseline" && digest(bytes) != '${config.baselineArtifactSha256}') throw "Changed baseline arm";
     var scene = SceneArtifact.decode(bytes);
-    var definition:materia.assembly.AssemblyDefinition = scene.assemblyDefinition;
+    var definition:materia.assembly.AssemblyDefinition = SceneDefinitions.of(scene);
     var current:Dynamic = cadkit.parametric.DocumentCodec
       .parseJson(std.fs.Files.readText(directory + "/build/straight/current.json").unwrap());
     var layoutHash = label == "baseline" ? '${config.baselineLayoutSha256}'
@@ -35,7 +35,7 @@ class StraightBoundaryReview {
       joint.limits.lower = null;
       joint.limits.upper = null;
     }
-    var converted = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
+    var converted = AssemblySimulationBridge.toRobotModel(SceneDefinitions.of(scene),
       AssemblyPhysicalPartView.fromSceneArtifact(scene));
     var frames = [for (f in converted.model.frames) if (f.name == "toolFlange robot flange") f];
     if (frames.length != 1) throw "Missing semantic flange";
@@ -46,9 +46,13 @@ class StraightBoundaryReview {
     var scans:Array<Dynamic> = [], queries = 0;
     {
       defer clearance.world.dispose();
-      var definitions:Array<Dynamic> = config.scans;
+      var definitions:Array<Dynamic> = StudyInput.rows(config.scans, "scans");
       for (scan in definitions) {
-        var seed:Array<Float> = scan.seedRad, pairs:Array<Array<String>> = scan.pairs, index:Int = scan.joint;
+        var seed:Array<Float> = StudyInput.numbers(scan.seedRad, "seedRad"),
+          pairs:Null<Array<Array<String>>> = scan.pairs,
+          index:Int = scan.joint;
+        if (pairs == null) throw "Study input lacks pairs";
+        var linkPairs:Array<Array<String>> = pairs;
         var samples:Array<Dynamic> = [], boundaries:Array<Dynamic> = [], cache:Map<String, Dynamic> = [];
         function at(angle:Float):Dynamic {
           var key = '$angle';
@@ -56,7 +60,7 @@ class StraightBoundaryReview {
           var q = seed.copy();
           q[index] = angle * Math.PI / 180;
           var observations:Array<Dynamic> = [], clear = true;
-          for (pair in pairs) {
+          for (pair in linkPairs) {
             var distance = clearance.distanceBetween(q, "arm/" + pair[0], "arm/" + pair[1]) * 1000;
             if (!Math.isFinite(distance)) throw "Invalid hull distance";
             observations.push({a: pair[0], b: pair[1], distanceMm: distance});
@@ -67,7 +71,7 @@ class StraightBoundaryReview {
           cache.set(key, row);
           return row;
         }
-        var range:Array<Float> = config.rangeDeg,
+        var range:Array<Float> = StudyInput.numbers(config.rangeDeg, "rangeDeg"),
           count = Math.round((range[1] - range[0]) / config.coarseStepDeg);
         for (i in 0...count + 1) {
           var angle = range[0] + i * config.coarseStepDeg, row = at(angle);
