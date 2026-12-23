@@ -25,6 +25,8 @@ private typedef AngleDrag = {
   var active:Bool;
   var x:Float;
   var angle:Float;
+  /** Where the pointer has turned to; the joint may rest elsewhere, at a detent or where an edit was refused. */
+  var position:Float;
   /** The value before the gesture, which a cancelled one restores. */
   var start:Float;
 }
@@ -41,7 +43,7 @@ class AngleControlState implements Observable {
   public function new(value:Float) {
     this.value = value;
     given = value;
-    drag = {active: false, x: 0.0, angle: 0.0, start: value};
+    drag = {active: false, x: 0.0, angle: 0.0, position: value, start: value};
   }
 }
 
@@ -57,6 +59,10 @@ class MachineAngleControl implements Stateful<AngleControlState> {
   final finish:Bool->Void;
   final minimum:Null<Float>;
   final maximum:Null<Float>;
+  /** The joint's value now, read after each change; without it a change is shown as asked. */
+  final accepted:Null<Void->Float>;
+  /** Ascending positions the joint clicks into, which keys step between; empty when it turns freely. */
+  final detents:Array<Float>;
   public var value:Float;
   public var enabled = true;
   public var style:LayoutStyle;
@@ -68,7 +74,9 @@ class MachineAngleControl implements Stateful<AngleControlState> {
       begin:UiEvent->Void,
       finish:Bool->Void,
       ?minimum:Float,
-      ?maximum:Float) {
+      ?maximum:Float,
+      ?accepted:Void->Float,
+      ?detents:Array<Float>) {
     this.label = label;
     this.value = value;
     this.dial = dial;
@@ -77,6 +85,8 @@ class MachineAngleControl implements Stateful<AngleControlState> {
     this.finish = finish;
     this.minimum = minimum;
     this.maximum = maximum;
+    this.accepted = accepted;
+    this.detents = detents == null ? [] : detents;
     style = new LayoutStyle();
     style.width = dial ? LayoutAxis.fixed(72) : LayoutAxis.grow();
     style.height = LayoutAxis.fixed(dial ? 72 : 36);
@@ -84,6 +94,16 @@ class MachineAngleControl implements Stateful<AngleControlState> {
   public static function deltaAngle(from:Float, to:Float):Float {
     var delta = (to - from) % 360;
     return delta > 180 ? delta - 360 : delta < -180 ? delta + 360 : delta;
+  }
+  /** One key step from `from`: `step` degrees, or the next detent that way (`from` itself past the last one). */
+  function stepped(from:Float, direction:Int, step:Float):Float {
+    if (detents.length == 0) return from + direction * step;
+    var next = from;
+    for (detent in detents) {
+      if (direction < 0 && detent < from - 1e-3) next = detent;
+      if (direction > 0 && detent > from + 1e-3) return detent;
+    }
+    return next;
   }
   public function kind():StyleType
     return Kind;
@@ -114,14 +134,27 @@ class MachineAngleControl implements Stateful<AngleControlState> {
       actions: AccessibilityAction.Increment | AccessibilityAction.Decrement | AccessibilityAction.SetValue,
       numericValue: displayed, numericMinimum: wrapped ? 0 : minimum == null ? control.value - 360 : minimum,
       numericMaximum: wrapped ? 360 : maximum == null ? control.value + 360 : maximum);
-    var emit = (next:Float) -> {
-      if (!enabled || !Math.isFinite(next)) return;
+    var limited = (next:Float) -> {
       if (minimum != null) next = Math.max(minimum, next);
       if (maximum != null) next = Math.min(maximum, next);
-      next = Math.fround(next * 10000) / 10000;
-      if (next == control.value) return;
-      control.value = next;
+      return Math.fround(next * 10000) / 10000;
+    };
+    // The needle shows where the joint is, which a detent or a refused edit can keep from where it was asked to go.
+    var submit = (next:Float) -> {
       change(next);
+      control.value = accepted == null ? next : accepted();
+    };
+    var emit = (next:Float) -> {
+      if (!enabled || !Math.isFinite(next)) return;
+      next = limited(next);
+      if (next != control.value) submit(next);
+    };
+    // A drag adds up its own position, so small moves still carry the joint from one detent to the next.
+    var turn = (from:Float, next:Float) -> {
+      if (!Math.isFinite(next)) return from;
+      next = limited(next);
+      if (next != from) submit(next);
+      return next;
     };
     var point = function(event:UiEvent):{x:Float, y:Float} {
       var bounds = RenderNode.latest(node).resolved;
@@ -135,10 +168,12 @@ class MachineAngleControl implements Stateful<AngleControlState> {
       var p = point(event), fine = event.modifiers.contains(UiModifier.Shift) ? 0.1 : 1.0;
       var angle = Radians.of(Math.atan2(p.x - bounds.width / 2, bounds.height / 2 - p.y)).toDegrees().value;
       var delta = dial ? deltaAngle(state.angle, angle) : p.x - state.x;
-      var next = control.value + delta * fine;
+      var position = state.position;
       // A centre crossing has no reliable angular direction.
-      if (!dial || Math.pow(p.x - bounds.width / 2, 2) + Math.pow(p.y - bounds.height / 2, 2) > 16) emit(next);
-      control.drag = {active: true, x: p.x, angle: angle, start: state.start};
+      if (!dial
+        || Math.pow(p.x - bounds.width / 2, 2) + Math.pow(p.y - bounds.height / 2, 2) > 16) position = turn(position,
+        position + delta * fine);
+      control.drag = {active: true, x: p.x, angle: angle, position: position, start: state.start};
     };
     node.on(UiEventKind.PointerDown, event -> {
       if (!enabled || event.button != 0) return;
@@ -148,13 +183,13 @@ class MachineAngleControl implements Stateful<AngleControlState> {
       if (bounds == null) return;
       var p = point(event),
         angle = Radians.of(Math.atan2(p.x - bounds.width / 2, bounds.height / 2 - p.y)).toDegrees().value,
-        start = control.value;
+        start = control.value,
+        position = control.value;
       event.capturePointer();
       if (dial && !event.modifiers.contains(UiModifier.Shift)
         && Math.pow(p.x - bounds.width / 2, 2) + Math.pow(p.y - bounds.height / 2,
-        2) > 16) emit(control.value + deltaAngle(control.value,
-        angle));
-      control.drag = {active: true, x: p.x, angle: angle, start: start};
+        2) > 16) position = turn(position, position + deltaAngle(position, angle));
+      control.drag = {active: true, x: p.x, angle: angle, position: position, start: start};
       event.preventDefault();
     });
     node.on(UiEventKind.PointerMove, move);
@@ -162,7 +197,7 @@ class MachineAngleControl implements Stateful<AngleControlState> {
       var state:AngleDrag = control.drag;
       if (event.button != 0 || !state.active) return;
       move(event);
-      control.drag = {active: false, x: 0.0, angle: 0.0, start: control.value};
+      control.drag = {active: false, x: 0.0, angle: 0.0, position: control.value, start: control.value};
       finish(true);
     });
     node.on(UiEventKind.PointerCancel, _ -> {
@@ -170,19 +205,19 @@ class MachineAngleControl implements Stateful<AngleControlState> {
       if (!state.active) return;
       // The caller restores its value; the control shows it again, as no new description would say so.
       control.value = state.start;
-      control.drag = {active: false, x: 0.0, angle: 0.0, start: state.start};
+      control.drag = {active: false, x: 0.0, angle: 0.0, position: state.start, start: state.start};
       finish(false);
     });
     node.on(UiEventKind.KeyDown, event -> {
       if (!enabled) return;
       var step = event.modifiers.contains(UiModifier.Shift) ? 0.1 : 1.0;
-      if (event.key == UiKey.Left || event.key == UiKey.Down) emit(control.value - step);
-      else if (event.key == UiKey.Right || event.key == UiKey.Up) emit(control.value + step);
+      if (event.key == UiKey.Left || event.key == UiKey.Down) emit(stepped(control.value, -1, step));
+      else if (event.key == UiKey.Right || event.key == UiKey.Up) emit(stepped(control.value, 1, step));
       else return;
       event.preventDefault();
     });
-    node.on(UiEventKind.AccessibilityIncrement, _ -> emit(control.value + 1));
-    node.on(UiEventKind.AccessibilityDecrement, _ -> emit(control.value - 1));
+    node.on(UiEventKind.AccessibilityIncrement, _ -> emit(stepped(control.value, 1, 1)));
+    node.on(UiEventKind.AccessibilityDecrement, _ -> emit(stepped(control.value, -1, 1)));
     node.on(UiEventKind.AccessibilitySetValue, event -> {
       if (event.text != null) {
         try {

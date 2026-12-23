@@ -1,6 +1,5 @@
 package app.editor;
 
-import app.ApplicationSimulation;
 import app.Main.ReferenceEditorApp;
 import haxeon.ui.core.Command;
 import haxeon.ui.core.Shortcut;
@@ -20,7 +19,7 @@ import haxeon.ui.core.UiKey;
       else app.prepareSimulation(after);
     }
     function play():Void {
-      app.closeGeometryPreview();
+      app.closeGeometryPreview("starting the physical simulation");
       simulation.setFidelity(nativekit.sim.SimulationFidelity.Physical);
       ensureBuilt(() -> try {
         simulation.start();
@@ -32,13 +31,20 @@ import haxeon.ui.core.UiKey;
       });
     }
     function pause():Void {
-      var preview = app.kinematicPreview;
+      var preview = app.previewTransport;
       if (preview != null) {
-        preview.cursor.pause();
+        preview.pause();
         return;
       }
       simulation.stop();
       app.log("Simulation paused");
+    }
+    // Continues whatever is open, so pausing a geometry preview and playing again never replaces it with physics.
+    function toggle():Void {
+      var preview = app.previewTransport;
+      if (simulation.isRunning() || app.geometryPlaying()) pause();
+      else if (preview != null) preview.resume();
+      else play();
     }
     function transport(action:Void->Void):Void->Void return () -> {
       action();
@@ -50,15 +56,13 @@ import haxeon.ui.core.UiKey;
       transport(() -> {
         try {
           if (app.previewFidelity == nativekit.sim.SimulationFidelity.Kinematic) {
-            var preview = app.kinematicPreview;
+            var preview = app.previewTransport;
             if (preview == null) app.openGeometryPreview();
-            else preview.cursor.resume();
+            else preview.resume();
             app.lastFailure = null;
             app.log("Kinematic geometry preview; no forces, devices or contact observations");
           } else {
-            app.closeGeometryPreview();
-            if (simulation.backend != ApplicationSimulation.MUJOCO)
-              throw "Ideal/Physical preview requires MuJoCo; Test remains diagnostic";
+            app.closeGeometryPreview("starting the simulation preview");
             simulation.setFidelity(app.previewFidelity);
             ensureBuilt(() -> {
               simulation.start();
@@ -70,6 +74,7 @@ import haxeon.ui.core.UiKey;
       }),
         null,
         () -> available() && !simulation.isRunning()
+        && simulation.previewBlock(app.previewFidelity, app.session) == null
         && (!simulation.isActive() || (app.previewFidelity != nativekit.sim.SimulationFidelity.Kinematic
         && simulation.appliedFidelity == app.previewFidelity))));
     app.commands.register(new Command("sim.play",
@@ -84,14 +89,14 @@ import haxeon.ui.core.UiKey;
       () -> available() && (simulation.isRunning() || app.geometryPlaying())));
     app.commands.register(new Command("sim.toggle",
       "Simulation: Play / Pause",
-      transport(() -> if (simulation.isRunning() || app.geometryPlaying()) pause() else play()),
+      transport(toggle),
       new Shortcut(UiKey.F5),
       available,
       () -> simulation.isRunning() || app.geometryPlaying()));
     app.commands.register(new Command("sim.step", "Simulation: Step", transport(() -> {
-      var preview = app.kinematicPreview;
+      var preview = app.previewTransport;
       if (preview != null) {
-        preview.cursor.seek(preview.cursor.time + 0.02);
+        preview.step(0.02);
         return;
       }
       ensureBuilt(() -> try {
@@ -103,9 +108,9 @@ import haxeon.ui.core.UiKey;
       });
     }), new Shortcut(UiKey.F10), () -> available() && !simulation.isRunning()));
     app.commands.register(new Command("sim.reset", "Simulation: Reset", transport(() -> {
-      var preview = app.kinematicPreview;
+      var preview = app.previewTransport;
       if (preview != null) {
-        preview.cursor.seek(0.0);
+        preview.reset();
         return;
       }
       app.log(simulation.reset() ? "Shared simulation reset" : "No simulation to reset");

@@ -2,6 +2,7 @@ package app;
 
 import archkit.Plan;
 import bimkit.geometry.LiveModel;
+import haxeon.ui.editing.EditHistory.EditOperation;
 import std.Observable;
 /** The session owns the BIM document. Its scene is a projection of the last accepted source. */
 class ArchitectureSession implements Observable {
@@ -15,7 +16,19 @@ class ArchitectureSession implements Observable {
 
   public var draft(default, null):String;
   public var accepted(default, null):String;
-  public var message(default, null):String = "";
+
+  /** Why the unapplied Code text cannot be used. Only a change of that text clears it. */
+  public var draftError(default, null):String = "";
+
+  /** The last report of a tool, a panel or a refused edit. */
+  public var status(default, null):String = "";
+
+  /** What Code shows and a refused save reports: the draft's own problem before any tool status. */
+  public var message(get, never):String;
+
+  function get_message():String return draftError == "" ? status
+    : 'Not applied: $draftError  ·  Fix it in Code, or choose Revert there (Redo brings the text back)';
+
   public final code = new HxdCodePanel.HxdCodeState();
   public final section = new SectionSettings();
   public final elevation = new ElevationSettings();
@@ -145,7 +158,7 @@ class ArchitectureSession implements Observable {
 
   public function beginDrainage(index:Int):Void {
     if (draft != accepted) {
-      message = "Resolve or revert the HXD draft first.";
+      status = "Resolve or revert the text in Code first.";
       return;
     }
     beginSurveyPath(-2);
@@ -156,11 +169,11 @@ class ArchitectureSession implements Observable {
 
   public function previewDrainage(result:Result<archkit.DrainageEdit, String>):Void {
     switch result {
-      case Err(problem): message = problem;
+      case Err(problem): status = problem;
       case Ok(edit):
         if (edit.base != plan) return;
         drainEdit = edit;
-        message = "";
+        status = "";
     }
   }
 
@@ -169,10 +182,10 @@ class ArchitectureSession implements Observable {
     if (edit == null || edit.base != plan) return;
     if (remove) {
       switch edit.clear() {
-        case Err(problem): message = problem;
+        case Err(problem): status = problem;
         case Ok(empty): create(Ok(empty.preview));
       }
-    } else if (edit.index >= 0 && edit.ids.length < 2) message = "Choose at least two channel points";
+    } else if (edit.index >= 0 && edit.ids.length < 2) status = "Choose at least two channel points";
     else if (edit.preview.binding.document.source == accepted) beginSurveyPath(-2);
     else create(Ok(edit.preview));
   }
@@ -194,20 +207,20 @@ class ArchitectureSession implements Observable {
       : exclusion ? (index >= 0 && index < site.exclusions.length ? site.exclusions[index].copy() : [])
       : index >= 0 && index < site.breaklines.length ? site.breaklines[index].copy() : [];
     surveyPoint = "";
-    message = "";
+    status = "";
   }
 
   public function saveSurveyPath(remove:Bool = false):Void {
     final site = plan.building.terrain;
     if (ringIndex >= 0) {
-      if (!remove && ringDraft.length < 3) message = "Choose at least three corners";
+      if (!remove && ringDraft.length < 3) status = "Choose at least three corners";
       else if (editingParcel) create(archkit.Survey.setParcel(plan, remove ? [] : ringDraft));
       else if (addingPlatform) {
         final z = (switch Int.parse(platformLevel.trim()) {
           case Ok(n): n;
           case Err(_): null;
         });
-        if (z == null || '${z}' != platformLevel.trim()) message = "Use a whole number of millimetres for grade Z";
+        if (z == null || '${z}' != platformLevel.trim()) status = "Use a whole number of millimetres for grade Z";
         else if (create(archkit.Survey.addPlatform(plan, platformName, z, ringDraft))) {
           final pads = plan.binding.value.terrain[0].platform;
           platformId = pads[pads.length - 1].header.id ?? "";
@@ -217,7 +230,7 @@ class ArchitectureSession implements Observable {
     }
     if (site == null || lineIndex < -1) return;
     if (!remove && lineDraft.length < (editingExclusion || lineIndex == -1 ? 3 : 2)) {
-      message = editingExclusion ? "Choose at least three exclusion points" : lineIndex == -1
+      status = editingExclusion ? "Choose at least three exclusion points" : lineIndex == -1
         ? "Choose at least three boundary points" : "Choose at least two breakline points";
       return;
     }
@@ -269,17 +282,17 @@ class ArchitectureSession implements Observable {
   public var columnTop:String = "";
 
   public function reportSheetStatus(text:String):Void {
-    message = text;
+    status = text;
   }
 
   public function pickSupport(id:Null<String>):Void {
     if (tool != "Beam" || draft != accepted) return;
     final level = plan.levels[floorIndex];
     if (id == null || !plan.building.columns.exists(c -> c.id == id && c.crosses(level))) {
-      message = "Click a column on this storey";
+      status = "Click a column on this storey";
       return;
     }
-    message = "";
+    status = "";
     final start = beamStart;
     if (start == null || start == id) {
       beamStart = start == null ? id : null;
@@ -287,7 +300,7 @@ class ArchitectureSession implements Observable {
     }
     final width = PlanCreation.dimension(beamWidth), depth = PlanCreation.dimension(beamDepth);
     if (width <= 0 || depth <= 0) {
-      message = "Enter a positive beam width and depth in mm";
+      status = "Enter a positive beam width and depth in mm";
       return;
     }
     create(archkit.Authoring.beam(plan, level.id, start, id, width, depth));
@@ -330,7 +343,7 @@ class ArchitectureSession implements Observable {
     polygonDraft = [];
     wallStart = null;
     basis = drawing() ? plan.levels[floorIndex] : null;
-    if (draft == accepted) message = "";
+    if (draft == accepted) status = "";
   }
 
   function drawing():Bool return tool == "Room" || tool == "Extend" || tool == "Wall";
@@ -343,16 +356,77 @@ class ArchitectureSession implements Observable {
 
   public function create(result:Result<Plan, String>):Bool {
     if (draft != accepted) {
-      message = "Resolve or revert the HXD draft first.";
+      status = "Resolve or revert the text in Code first.";
       return false;
     }
     switch result {
-      case Err(problem): message = problem;
+      case Err(problem): status = problem;
       case Ok(candidate):
         commit(candidate);
         return plan == candidate;
     }
     return false;
+  }
+
+  /** The authored element behind the selection, or why that selection cannot be deleted by itself. */
+  function deletable():Result<String, String> {
+    final key = session.scene.treeSelectionKey();
+    if (key.startsWith("arch:space:")) return Ok(key.substr(key.lastIndexOf(":") + 1));
+    if (key.startsWith("arch:storey:")) return Err("Use Modify, Remove, Remove level to delete a level");
+    if (key == "scene" && code.localRoom != "") return Ok(code.localRoom);
+    if (!key.startsWith("hxd:")) return Err("Select an element to delete");
+    final id = ArchitectureGeometry.sourceId(key);
+    final part = key.substr(4 + id.length);
+    if (part != "" && ![":derived:frame", ":derived:trim", ":derived:casing", ":derived:threshold"].contains(part))
+      return Err("This part is generated. Select the element it belongs to, or change it in the Inspector");
+    for (level in plan.levels) {
+      final panel = level.slabs.find(p -> p.id == id);
+      if (panel != null) return Ok(panel.space.id);
+      final wall = level.walls.find(w -> w.id == id);
+      if (wall != null && !wall.independent()) {
+        final room = level.spaces.find(s -> s.id == wall.owner);
+        return Err("This wall belongs to " + (room == null ? "a room" : room.label)
+          + ". Delete the room, or use Modify, Merge to join two rooms");
+      }
+    }
+    return Ok(id);
+  }
+
+  /** Deletes the selected element as one undoable edit. A refusal is reported in the plan and Inspector. */
+  public function deleteSelected():Void {
+    if (tool != "Select") {
+      status = "Choose Select to delete the selected element";
+      return;
+    }
+    switch deletable() {
+      case Err(problem): status = problem;
+      case Ok(id):
+        final roof = plan.binding.document.byId(id)?.kind == "roof";
+        if (!create(roof ? archkit.RoofEdit.remove(plan, id) : archkit.Authoring.remove(plan, id))) return;
+        // The scene falls back to its first object, which a second Delete must not remove.
+        code.localRoom = "";
+        _ = session.scene.select("scene");
+    }
+  }
+
+  /** The plan dimension with a changed value that is not applied yet. */
+  public var typedDimension:Null<DimensionEdit>;
+
+  /** Applies the typed dimension before the plan leaves it. Returns false while its value is invalid. */
+  public function settleDimension():Bool {
+    final entry = typedDimension;
+    if (entry == null) return true;
+    if (!entry.pendingIn(this)) {
+      typedDimension = null;
+      return true;
+    }
+    if (entry.problem != "") {
+      status = entry.problem + "  ·  Correct the value or press Escape";
+      return false;
+    }
+    typedDimension = null;
+    if (entry.preview.binding.document.source != accepted) _ = create(Ok(entry.preview));
+    return true;
   }
 
   public function addStorey(duplicate:Bool):Void {
@@ -400,6 +474,7 @@ class ArchitectureSession implements Observable {
   public function followSelection(selected:String):Void {
     if (lastSelection == selected) return;
     lastSelection = selected;
+    typedDimension = null;
     if (selected != "scene") code.localRoom = "";
     if (selected.startsWith("arch:storey:")) {
       selectFloor(selected.substr(12));
@@ -453,7 +528,7 @@ class ArchitectureSession implements Observable {
   public function chooseOpening(door:Bool, id:String):Void {
     if (door) doorType = id;
     else windowType = id;
-    if (draft == accepted) message = "";
+    if (draft == accepted) status = "";
   }
 
   public function openingSpec():Result<archkit.OpeningSpec, String> {
@@ -463,6 +538,11 @@ class ArchitectureSession implements Observable {
   public final assemblies = new AssemblyPanel();
   public var pending(default, null):Bool = false;
   var deadline:Float = 0;
+  static inline final CODE_EDIT = "architecture-code";
+  /** The history state in which the current draft was typed. */
+  var draftToken:Int = -1;
+  /** The draft came back through undo or redo, so it is checked but not applied by itself. */
+  var restored:Bool = false;
   public final geometry = new ArchitectureGeometry();
 
   public function registerWorkbench(plugin:ArchitectureWorkbench):Void {
@@ -473,10 +553,10 @@ class ArchitectureSession implements Observable {
 
   public function refreshView():Bool {
     try geometry.prepare(live, plan.building, session.scene) catch (error:Exception) {
-      message = error.message;
+      status = error.message;
       return false;
     }
-    message = "";
+    status = "";
     return true;
   }
 
@@ -488,15 +568,15 @@ class ArchitectureSession implements Observable {
     try {
       geometry.prepare(live, plan.building, session.scene);
       detailedFramingWall = wallId;
-      message = "";
+      status = "";
     } catch (error:Exception) {
       geometry.detailedWall = previous;
-      message = error.message;
+      status = error.message;
     }
   }
 
   public function reportFramingStatus(text:String):Void {
-    message = text;
+    status = text;
   }
 
   public function new(session:ProjectDocumentSession, source:String) {
@@ -524,7 +604,7 @@ class ArchitectureSession implements Observable {
       || stroke.frame.level.id != plan.levels[floorIndex].id) return;
     if (tool == "Wall" && stroke.x == stroke.startX && stroke.y == stroke.startY) {
       wallStart = {x: stroke.x, y: stroke.y};
-      message = "";
+      status = "";
       return;
     }
     if (create(stroke.result()) && tool == "Wall") {
@@ -533,27 +613,67 @@ class ArchitectureSession implements Observable {
     }
   }
 
+  /** Unapplied text is one project history entry, so any undo reverts it alone and redo brings it back. */
   public function input(text:String):Void {
+    if (text == draft) return;
     beamStart = null;
     polygonDraft = [];
     wallStart = null;
-    draft = text;
-    pending = draft != accepted;
+    status = "";
+    if (text == accepted) {
+      _ = revertDraft();
+      return;
+    }
+    if (transact(plan, text, true)) draftToken = session.document.history.stateToken;
+    else {
+      draft = text;
+      draftError = "";
+    }
+    restored = false;
+    pending = true;
     deadline = std.time.Clock.unixTime() + 0.4;
-    message = "";
+  }
+
+  /** Returns true when the draft can come back with Redo, false when with Undo. */
+  function revertDraft():Bool {
+    if (session.document.history.stateToken == draftToken && session.document.undo()) return true;
+    _ = transact(plan, accepted, false);
+    return false;
+  }
+
+  /** Writes the accepted building to its file and keeps the unapplied text open in Code. */
+  public function saveLastValid():Void {
+    if (draft == accepted) return;
+    final undone = revertDraft();
+    var result = "Saved the last valid version. The text in Code is still not applied.";
+    try session.save() catch (error:Exception) result = "Could not save: " + error.message;
+    _ = undone ? session.document.redo() : session.document.undo();
+    status = result;
   }
 
   public function tick():Void {
-    if (pending && std.time.Clock.unixTime() >= deadline) submit();
+    if (!pending || std.time.Clock.unixTime() < deadline) return;
+    if (!restored) {
+      submit();
+      return;
+    }
+    // Applying text that undo or redo brought back would add an edit and drop the rest of the history.
+    pending = false;
+    draftError = switch resolveDraft() {
+      case Err(problem): problem;
+      case Ok(_): "choose Apply to use the restored text";
+    };
   }
+
+  function resolveDraft():Result<Plan, String>
+    return archkit.OpeningMarks.preserve(plan, try Plan.load(draft));
 
   public function submit():Void {
     pending = false;
     if (draft == accepted) return;
-    function resolveDraft():Result<Plan, String> return archkit.OpeningMarks.preserve(plan, try Plan.load(draft));
     switch resolveDraft() {
-      case Err(problem): message = problem;
-      case Ok(candidate): commit(candidate);
+      case Err(problem): draftError = problem;
+      case Ok(candidate): commit(candidate, true);
     }
   }
 
@@ -564,15 +684,15 @@ class ArchitectureSession implements Observable {
     live.model.cad.clearHistory();
   }
 
-  public function reportPreviewError(problem:String):Void message = problem;
+  public function reportPreviewError(problem:String):Void status = problem;
 
   /** Update the live solids only. Source, accepted plan and history remain unchanged. */
   public function previewGeometry(candidate:Plan, preserveError:Bool = false):Bool {
     try projectGeometry(candidate) catch (error:Exception) {
-      message = error.message;
+      status = error.message;
       return false;
     }
-    if (!preserveError) message = "";
+    if (!preserveError) status = "";
     return true;
   }
 
@@ -617,18 +737,43 @@ class ArchitectureSession implements Observable {
     if (referenceId != "" && referenceFloor() == null) setReference("");
     else if (plan.levels[floorIndex].id != storey) fit();
     accepted = candidate.binding.document.source;
-    draft = accepted;
-    pending = false;
-    message = "";
+    status = "";
   }
 
-  function commit(candidate:Plan):Void {
-    final prior = plan;
+  /** Every history entry restores the building and the Code text together. */
+  function restore(target:Plan, text:String):Void {
+    if (target != plan) install(target);
+    draft = text;
+    draftError = "";
+    pending = draft != accepted;
+    restored = pending;
+    deadline = 0;
+  }
+
+  /** Consecutive Code changes merge until they are applied. Returns false when the history cannot hold the edit. */
+  function transact(target:Plan, text:String, code:Bool):Bool {
+    final prior = plan, before = draft;
+    function undo():Void restore(prior, before);
+    var edit:Null<EditOperation> = null;
+    final operation = new EditOperation("Edit HXD", () -> restore(target, text), undo, code ? CODE_EDIT : null,
+      later -> {
+        edit?.replaceActions(() -> later.apply(), undo);
+        return edit != null;
+      }, null, before.length + text.length);
+    edit = operation;
+    return session.document.apply(operation);
+  }
+
+  function commit(candidate:Plan, code:Bool = false):Void {
+    var problem = "";
     try {
-      if (!session.edits.apply("Edit HXD", () -> install(candidate), () -> install(prior),
-        accepted.length + candidate.binding.document.source.length))
-        message = "This edit exceeds the project history budget.";
-    } catch (error:Exception) message = error.message;
+      if (!transact(candidate, candidate.binding.document.source, code))
+        problem = "This edit exceeds the project history budget.";
+      else if (code) session.document.history.breakCoalescing();
+    } catch (error:Exception) problem = error.message;
+    if (problem == "") return;
+    if (code) draftError = problem;
+    else status = problem;
   }
 
   public function current(edit:FloorPlanEdit):Bool
@@ -637,8 +782,8 @@ class ArchitectureSession implements Observable {
 
   public function finishPlanEdit(edit:FloorPlanEdit):Void {
     if (!current(edit)) return;
-    message = edit.problem;
-    if (message == "" && edit.preview != plan) commit(edit.preview);
+    status = edit.problem;
+    if (status == "" && edit.preview != plan) commit(edit.preview);
   }
 
   public function write(id:String, name:String, scalar:std.expression.Value):Void {
@@ -655,11 +800,11 @@ class ArchitectureSession implements Observable {
   /** Validates and commits an extension's proposed field edits together. */
   public function applyFields(base:Plan, changes:Array<{id:String, name:String, scalar:std.expression.Value}>):Void {
     if (draft != accepted) {
-      message = "Resolve or revert the HXD draft first.";
+      status = "Resolve or revert the text in Code first.";
       return;
     }
     if (base != plan) {
-      message = "The building changed before the proposed edit was applied.";
+      status = "The building changed before the proposed edit was applied.";
       return;
     }
     if (changes.length == 0) return;
@@ -667,15 +812,15 @@ class ArchitectureSession implements Observable {
     for (change in changes) {
       final field = plan.binding.document.byId(change.id)?.field(change.name);
       if (field == null) {
-        message = 'Unknown field ${change.name} on #${change.id}.';
+        status = 'Unknown field ${change.name} on #${change.id}.';
         return;
       }
       edits.push({field: field, value: change.scalar});
     }
     switch plan.binding.edit(edits) {
-      case Err(error): message = error;
+      case Err(error): status = error;
       case Ok(binding): switch plan.edited(binding) {
-          case Err(error): message = error;
+          case Err(error): status = error;
           case Ok(next): commit(next);
         }
     }

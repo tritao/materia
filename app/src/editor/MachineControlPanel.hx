@@ -2,12 +2,16 @@ package app.editor;
 
 import std.Observable;
 
+import app.EditorPerspectiveViewport;
 import app.Main.ReferenceEditorApp;
 import app.MachineControlModel;
+import materia.presentation.AssemblyPresentation.SectionPlane;
 import haxeon.ui.Length;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.TextStyle.TextWrap;
+import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.widgets.Keyed;
@@ -23,7 +27,8 @@ import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
 
 /** Manual travel testing in design mode, independent of the selected component. */
-@:access(app.Main.ReferenceEditorApp) class MachineControlPanel implements Observable {
+@:access(app.Main
+  .ReferenceEditorApp) @:access(app.EditorPerspectiveViewport) class MachineControlPanel implements Observable {
   var drafts:Map<String, String> = [];
   /** Axes with detents that the user has set to turn freely instead of clicking into their positions. */
   var freeAxes:Map<String, Bool> = [];
@@ -61,6 +66,37 @@ import haxeon.ui.widgets.text.TextField;
     var scope = leaf == "rotor-turn" ? path.slice(0, path.length - 1) : path;
     return scope.length == 0 ? title : scope.join(" / ") + " · " + title;
   }
+  /** Cuts through part `id` and frames it. Only this viewport's display changes; the document and its views do not. */
+  static function inspectSection(viewport:EditorPerspectiveViewport, id:String):Void {
+    if (viewport.presentation == null) throw "Section view needs an open assembly";
+    var before = viewport.camera.state();
+    viewport.onSectionEdit = planes -> showSection(viewport, planes, before);
+    viewport.inspectObject(id);
+  }
+
+  static function flipSection(viewport:EditorPerspectiveViewport):Void {
+    viewport.onSectionEdit = planes -> showSection(viewport, planes);
+    viewport.flipSection();
+  }
+
+  static function showSection(viewport:EditorPerspectiveViewport, planes:Array<SectionPlane>,
+      ?camera:Array<Float>):Void {
+    // Ends an offset edit's preview and drops the evaluated frame, so the next one takes the new section.
+    viewport.cancelPresentationOffsetEdit();
+    var controller = viewport.presentation;
+    if (controller != null) controller.showInspection(planes, camera);
+    viewport.preparePresentationFrame();
+  }
+
+  /** Returns to the view and camera from before the inspection. */
+  static function closeSection(viewport:EditorPerspectiveViewport):Void {
+    viewport.cancelPresentationOffsetEdit();
+    var controller = viewport.presentation;
+    var camera = controller == null ? null : controller.closeInspection();
+    if (camera != null) viewport.camera.restore(camera);
+    viewport.preparePresentationFrame();
+  }
+
   static function number(value:Float):String return '${Math.fround(value * 1000) / 1000}';
 
   /** Whether a typed entry names a position other than `shown`; text that does not parse counts as different. */
@@ -133,7 +169,7 @@ import haxeon.ui.widgets.text.TextField;
           app.simulation.stop();
           cup.inspectCup(name);
           if (viewport != null && viewport.sectionActive()) {
-            viewport.clearSection();
+            closeSection(viewport);
             viewport.fitAll();
           }
           app.invalidateView();
@@ -144,7 +180,7 @@ import haxeon.ui.widgets.text.TextField;
       var resume = new Button("Continue sequence", null, () -> {
         cup.inspectCup("sequence");
         if (viewport != null && viewport.sectionActive()) {
-          viewport.clearSection();
+          closeSection(viewport);
           viewport.fitAll();
         }
         app.simulation.start();
@@ -153,7 +189,7 @@ import haxeon.ui.widgets.text.TextField;
       var section = new Button("Clamped section", null, () -> {
         app.simulation.stop();
         cup.inspectCup("clamped");
-        if (viewport != null) viewport.inspectObject("project:" + cupId);
+        if (viewport != null) inspectSection(viewport, "project:" + cupId);
         app.invalidateView();
       }, safe);
       rows.push(new Keyed("cup-actions",
@@ -165,11 +201,11 @@ import haxeon.ui.widgets.text.TextField;
     }
     if (viewport != null && viewport.sectionActive()) {
       var close = new Button("Close section", null, () -> {
-        viewport.clearSection();
+        closeSection(viewport);
         app.invalidateView();
       });
       var flip = new Button("Flip side", null, () -> {
-        viewport.flipSection();
+        flipSection(viewport);
         app.invalidateView();
       });
       rows.push(new Keyed("section",
@@ -255,6 +291,11 @@ import haxeon.ui.widgets.text.TextField;
             app.invalidateView();
           }
         }
+        // Where the joint is after an edit: at a detent, at a limit, or where it was when the edit was refused.
+        function accepted():Float {
+          for (current in MachineControlModel.axes(app.session)) if (current.id == id) return current.value;
+          return axis.value;
+        }
         var finish = (commit:Bool) -> {
           finishGesture(commit);
 
@@ -276,6 +317,7 @@ import haxeon.ui.widgets.text.TextField;
           ? number(minimum) + "° to " + number(maximum) + "°" : null) : minimum != null && maximum != null
           && maximum > minimum ? number(minimum) + " to " + number(maximum) + " " + axis.unit : null;
         if (rotary) {
+          var clicks = freeAxes.exists(id) ? [] : axis.detents;
           var dial = new MachineAngleControl(title + " dial",
             axis.value,
             true,
@@ -283,7 +325,9 @@ import haxeon.ui.widgets.text.TextField;
             begin,
             finish,
             minimum,
-            maximum);
+            maximum,
+            accepted,
+            clicks);
           var scrub = new MachineAngleControl(title + " scrubber",
             axis.value,
             false,
@@ -291,7 +335,9 @@ import haxeon.ui.widgets.text.TextField;
             begin,
             finish,
             minimum,
-            maximum);
+            maximum,
+            accepted,
+            clicks);
           dial.enabled = editable;
           scrub.enabled = editable;
           scrub.style.width = LayoutAxis.fixed(120);
@@ -331,16 +377,16 @@ import haxeon.ui.widgets.text.TextField;
           controls.push(new Keyed("slider", slider));
         }
         if (axis.detents.length > 0) {
-          var at = 0, nearest = Math.POSITIVE_INFINITY;
-          for (i in 0...axis.detents.length) if (Math.abs(axis.detents[i] - axis.value) < nearest) {
-            nearest = Math.abs(axis.detents[i] - axis.value);
-            at = i;
-          }
-          var onDetent = nearest < 1e-3;
+          // Detents ascend, so the joint is at or past the last one not above it.
+          var count = axis.detents.length, at = -1;
+          for (i in 0...count) if (axis.detents[i] <= axis.value + 1e-3) at = i;
+          var onDetent = at >= 0 && Math.abs(axis.detents[at] - axis.value) < 1e-3;
+          var place = onDetent ? "Position " + (at + 1) + " of " + count
+            : at < 0 ? "Before position 1" : at == count - 1 ? "Past position " + count
+            : "Between positions " + (at + 1) + " and " + (at + 2);
           var free = freeAxes.exists(id);
           controls.push(new Keyed("detents",
-            new Text(onDetent ? "Position " + (at + 1) + " of " + axis.detents.length : "Between positions "
-            + (at + 1) + " and " + axis.detents.length + " · " + (free ? "turning freely" : "clicks to a position"))));
+            new Text(onDetent ? place : place + " · " + (free ? "turning freely" : "clicks to a position"))));
           var freeBox = new Checkbox("Turn freely", free, on -> {
             var next = copyFreeAxes(freeAxes);
             if (on) next.set(id, true);
@@ -401,7 +447,7 @@ import haxeon.ui.widgets.text.TextField;
             try {
               var definition = app.session.projectAssemblyDefinition;
               if (definition != null) for (joint in definition.joints) if (joint.id == id) {
-                viewport.inspectObject("project:" + joint.child);
+                inspectSection(viewport, "project:" + joint.child);
                 error = null;
                 app.invalidateView();
                 break;
@@ -426,13 +472,22 @@ import haxeon.ui.widgets.text.TextField;
       if (linked > 0) rows.push(new Keyed("linked",
         new Text('$linked linked or closure joints follow automatically.')));
     }
-    if (error != null) rows.push(new Keyed("error", new Text(error)));
+    // Above the scrolling axes, so a refused edit is seen wherever the panel is scrolled to.
+    var sections:Array<Keyed> = [];
+    var problem = error;
+    if (problem != null) {
+      var errorStyle = new LayoutStyle();
+      errorStyle.width = LayoutAxis.grow();
+      errorStyle.padding = new Insets(12, 8, 12, 8);
+      sections.push(new Keyed("error",
+        new Text(problem, errorStyle, app.appearance.theme.tokens.danger,
+        TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    }
+    sections.push(new Keyed("axes",
+      new ScrollView(new Column(rows, style), ReferenceEditorApp.fillStyle(), ScrollAxis.Vertical, scroll)));
     var fill = ReferenceEditorApp.fillStyle();
     fill.background = app.appearance.theme.tokens.surface;
-    return new ScrollView(new Column(rows, style),
-      fill,
-      ScrollAxis.Vertical,
-      scroll);
+    return new Column(sections, fill);
   }
 
   static function copyDrafts(source:Map<String, String>):Map<String, String> {

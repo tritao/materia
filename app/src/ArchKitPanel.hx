@@ -11,7 +11,13 @@ import haxeon.ui.LayoutStyle.LayoutDirection;
 import haxeon.ui.LayoutStyle.LayoutDistribution;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.TextStyle.TextWrap;
+import haxeon.ui.core.RootModifier;
 import haxeon.ui.core.TextStyleOverride;
+import haxeon.ui.core.UiEvent;
+import haxeon.ui.core.UiEvent.UiEventKind;
+import haxeon.ui.core.UiEvent.UiEventPhase;
+import haxeon.ui.core.UiEvent.UiModifier;
+import haxeon.ui.core.UiKey;
 import haxeon.ui.core.View;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.properties.PropertyInspector;
@@ -92,6 +98,59 @@ class ArchKitPanel {
 
   static function dividerH(tokens:ThemeTokens):View {
     return new StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(1.0), tokens.border);
+  }
+
+  /** The plan drops an open dimension on any press or loss of focus, so its typed value is settled first. */
+  static function planKeys(state:ArchitectureSession):RootModifier {
+    function settle(event:UiEvent):Void if (!state.settleDimension()) event.stopPropagation();
+    function drop(event:UiEvent):Void {
+      if (event.key != UiKey.Escape || state.typedDimension == null) return;
+      state.typedDimension = null;
+      state.reportPreviewError("");
+    }
+    function remove(event:UiEvent):Void {
+      // Num Lock and Caps Lock are modifiers too, and do not matter here.
+      final held = event.modifiers.remove(UiModifier.NumLock | UiModifier.CapsLock);
+      if (event.key != UiKey.Delete || event.defaultPrevented || !held.isEmpty()) return;
+      state.deleteSelected();
+      event.preventDefault();
+      event.stopPropagation();
+    }
+    return new RootModifier()
+      .on(UiEventKind.PointerDown, settle, UiEventPhase.Capture)
+      .on(UiEventKind.Blur, settle, UiEventPhase.Capture)
+      .on(UiEventKind.KeyDown, drop, UiEventPhase.Capture)
+      .on(UiEventKind.KeyDown, remove);
+  }
+
+  /** Code undoes its own typing only while that text is unapplied. Otherwise the project's history has the key. */
+  static function codeKeys(session:ProjectDocumentSession, state:ArchitectureSession):RootModifier {
+    function route(event:UiEvent):Void {
+      final command = event.modifiers.contains(UiModifier.Control) || event.modifiers.contains(UiModifier.Super);
+      if (!command || state.draft != state.accepted) return;
+      // Unhandled here, Ctrl+Z and Ctrl+Shift+Z reach the Undo and Redo commands.
+      if (event.key == UiKey.Z) event.stopPropagation();
+      else if (event.key == UiKey.Y) {
+        try _ = session.document.redo() catch (error:Exception) state.reportPreviewError(error.message);
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }
+    return new RootModifier()
+      .on(UiEventKind.KeyDown, route, UiEventPhase.Capture)
+      .on(UiEventKind.KeyRepeat, route, UiEventPhase.Capture);
+  }
+
+  static function codePanel(session:ProjectDocumentSession, state:ArchitectureSession, tokens:ThemeTokens):View {
+    final style = new LayoutStyle();
+    style.width = LayoutAxis.grow();
+    style.height = LayoutAxis.grow();
+    final rows:Array<Keyed> = [];
+    if (state.draftError != "" && session.path != null)
+      rows.push(new Keyed("save-valid", new Row([new Keyed("save", new Button("Save last valid version", null,
+        () -> state.saveLastValid()))], contextBarStyle(tokens))));
+    rows.push(new Keyed("code", new HxdCodePanel(session, state)));
+    return codeKeys(session, state).modify(new Column(rows, style));
   }
 
   static function primaryBarStyle(tokens:ThemeTokens):LayoutStyle {
@@ -1289,8 +1348,8 @@ class ArchKitPanel {
     railingControls(rows, state, selectedStair, picker, contextBar, tokens);
 
     final layers:Array<StackChild> = [
-      new StackChild("drawing", new FloorPlanView(state, session.scene), 0.0, 0.0, 0, LayoutAxis.grow(),
-        LayoutAxis.grow())
+      new StackChild("drawing", planKeys(state).modify(new SizedBox(new FloorPlanView(state, session.scene),
+        LayoutAxis.grow(), LayoutAxis.grow())), 0.0, 0.0, 0, LayoutAxis.grow(), LayoutAxis.grow())
     ];
     if (state.displayMenuOpen) {
       layers.push(new StackChild("display-popover", displayPopover(state, session, level, selectedStair, tokens),
@@ -1366,7 +1425,7 @@ class ArchKitPanel {
     final maybeState = session.architecture;
     if (maybeState == null) return new Text("No HXD document");
     final state:ArchitectureSession = maybeState;
-    if (source) return new HxdCodePanel(session, state);
+    if (source) return codePanel(session, state, themeTokens ?? Theme.light().tokens);
     if (state.openingLibrary.open) return state.openingLibrary.build(state, session.scene);
     if (state.assemblies.open) return state.assemblies.build(state, session.scene);
     final tokens = themeTokens ?? Theme.light().tokens;
@@ -1388,6 +1447,11 @@ class ArchKitPanel {
       new Keyed("types", toolbarButton("", IconName.FolderOpen, "Opening types",
         () -> state.openingLibrary.show(state.plan, scene.selectedId)))
     ];
+    if (scene.selectedId.startsWith("hxd:") || state.code.localRoom != "")
+      headerItems.push(new Keyed("delete", toolbarButton("", IconName.Trash, "Delete selected element", () -> {
+        if (state.tool != "Select") state.setTool("Select");
+        state.deleteSelected();
+      })));
     for (plugin in state.geometry.workbenches)
       headerItems.push(new Keyed("workbench-" + plugin.id(), toolbarButton(plugin.title(), null,
         plugin.title() + " workbench", () -> plugin.toggle(state, scene), plugin.active())));
@@ -1416,11 +1480,15 @@ class ArchKitPanel {
     final bodyRows:Array<Keyed> = [];
 
     if (state.message != "" || state.pending) {
-      final status = state.message != "" ? state.message : "Checking changes…";
-      bodyRows.push(new Keyed("status", new Text(status, null,
+      final report = state.message != "" ? state.message : "Checking changes…";
+      bodyRows.push(new Keyed("status", new Text(report, null,
         state.message != "" ? tokens.danger : tokens.textSecondary,
         TextStyleOverride.paragraph(TextWrap.Word))));
     }
+    // The draft's error comes first; the refusal of the last action still needs its own line.
+    if (state.draftError != "" && state.status != "")
+      bodyRows.push(new Keyed("action-status", new Text(state.status, null, tokens.textSecondary,
+        TextStyleOverride.paragraph(TextWrap.Word))));
 
     // Compact KPI readout strip for building-level measurements instead of disabled text boxes.
     final level = state.plan.levels[state.floorIndex];

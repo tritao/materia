@@ -9,6 +9,7 @@ import haxeon.ui.Color;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.component.LiveText;
 import haxeon.ui.component.TrackedScope;
 import haxeon.ui.core.BuildContext;
@@ -23,17 +24,21 @@ import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Slider;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
+import haxeon.ui.widgets.overlays.Tooltip;
+import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.scroll.ScrollController;
 import haxeon.ui.widgets.text.Text;
 import std.Diffable;
 import std.Equatable;
 import std.Observable;
+import toolpathkit.motion.CncProgramPlayer;
+import toolpathkit.motion.ToolpathPlayer;
 
 /**
  * The CNC dock panel: the running program's G-code with the executing line marked and followed,
  * feed hold and resume, restart from a chosen line, and a speed override.
  */
-class CncPanel implements Observable {
+@:access(toolpathkit.motion.ToolpathPlayer) class CncPanel implements Observable {
   public static inline final ROW_HEIGHT = 20.0;
   final scroll = new ScrollController();
   final model = new GcodeListModel();
@@ -44,6 +49,10 @@ class CncPanel implements Observable {
   var generation = -1;
   var errorDetails = false;
   var lastFailure:Null<String>;
+  /** What the last restart did, until another line is picked. */
+  var restartNotice:Null<String> = null;
+  /** The same, left by the simulation's own thread for `update` to show. */
+  @:unobservable var restartOutcome:Null<String> = null;
 
   @:unobservable var presentation = new CncPresentation();
   @:unobservable var nextPresentation = new CncPresentation();
@@ -75,7 +84,14 @@ class CncPanel implements Observable {
       generation = nextGeneration;
       selectedLine = 0;
       followedLine = 0;
+      restartNotice = null;
+      restartOutcome = null;
       scroll.jumpTo(0, 0);
+    }
+    var outcome = restartOutcome;
+    if (outcome != null) {
+      restartOutcome = null;
+      restartNotice = outcome;
     }
     var failure = nextPlayer == null ? null : nextPlayer.failure;
     if (failure != lastFailure) {
@@ -180,14 +196,21 @@ class CncPanel implements Observable {
         !controls.held && !controls.failed);
       var resume = new Button("Resume", null, () -> simulation.control(() -> activePlayer.resume()),
         controls.held && !controls.failed);
-      var restart = new Button(line > 0 ? 'Restart at line $line' : "Restart at line", null, () -> {
-        var selected = selectedLine;
-        if (selected > 0) simulation.control(() -> {
-          simulation.restartToolpath(selected);
-        });
-      }, line > 0 && controls.restart);
-      return new Row([new Keyed("hold", hold), new Keyed("resume", resume), new Keyed("restart", restart)],
-        buttonsStyle);
+      var move = line > 0 ? firstMoveFrom(activePlayer, line) : 0;
+      var blocked = restartBlocked(activePlayer, line, move, controls.restart);
+      var restart = new Tooltip(new Button(line > 0 ? 'Restart at line $line' : "Restart at line", null,
+        () -> restartAt(simulation, line, move), blocked == null),
+        new Text(blocked == null ? 'Run the program again from line $move' : blocked),
+        placement: TooltipPlacement.Below);
+      var rows = [new Keyed("actions",
+        new Row([new Keyed("hold", hold), new Keyed("resume", resume), new Keyed("restart", restart)], buttonsStyle))];
+      // A picked line that cannot restart says why without hovering; otherwise the last restart's result.
+      var note = line > 0 && blocked != null ? blocked : restartNotice;
+      if (note != null) rows.push(new Keyed("restart-note",
+        new Text(note, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+      var controlsStyle = wide();
+      controlsStyle.childGap = 6.0;
+      return new Column(rows, controlsStyle);
     }, wide()));
     var state = new Keyed("status", new LiveText("status", () -> statusText(statusState)));
     var speedReason = activePlayer.speedOverrideUnavailableReason();
@@ -221,6 +244,35 @@ class CncPanel implements Observable {
     return new Column(items, style);
   }
 
+  /** The first line from `line` on that moves the machine, where a restart there begins; 0 when none does. */
+  static function firstMoveFrom(player:ToolpathPlayer, line:Int):Int {
+    var first = 0;
+    for (entry in player.sourceMap.entries) {
+      var at = entry.provenance.line;
+      if (at >= line && entry.endDistance > entry.startDistance && (first == 0 || at < first)) first = at;
+    }
+    return first;
+  }
+
+  /** Why the program cannot restart at `line`, or null when it can. */
+  static function restartBlocked(player:ToolpathPlayer, line:Int, move:Int, ready:Bool):Null<String> {
+    if (!(player is CncProgramPlayer)) return "Print programs cannot restart at a line.";
+    if (line <= 0) return "Pick a program line to restart at.";
+    if (move == 0) return 'Nothing moves from line $line on. Pick an earlier line.';
+    return ready ? null : "Restart needs the door closed, the part clamped and detected, air pressure on, "
+      + "and the robot out of the machine.";
+  }
+
+  function restartAt(simulation:ApplicationSimulation, line:Int, move:Int):Void {
+    var where = move == line ? 'line $line' : 'line $move, the first move after line $line';
+    var next = simulation.isRunning() ? "" : " Press Play to run it.";
+    restartNotice = 'Restarting at $where…';
+    simulation.control(() -> {
+      restartOutcome = simulation.restartToolpath(line) ? 'Restarted at $where.$next'
+        : 'Could not restart at line $line: the machine is not ready.';
+    });
+  }
+
   static function statusText(value:CncStatus):String {
     var problem = value.failure == null ? null : ProgramErrorMessage.fromFailure(value.failure);
     return problem != null ? problem.title + (value.line > 0 ? ' · line ${value.line}' : "")
@@ -234,6 +286,7 @@ class CncPanel implements Observable {
     style.clipVertical = true;
     var list = new ListView(model, style, scroll, 300.0, selectedLine - 1, index -> {
       selectedLine = index + 1;
+      restartNotice = null;
     });
     return list;
   }

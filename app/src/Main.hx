@@ -14,6 +14,8 @@ import app.editor.CharacterPreview;
 import app.editor.ObjectKindRegistry;
 import app.editor.TelemetryPanel;
 import app.editor.SensorPanel;
+import app.editor.FidelityPanel;
+import app.editor.FidelityPanel.GeometryPreviewTransport;
 import app.editor.HierarchyPanel;
 import app.editor.InspectorPanel;
 import app.editor.ProjectUiExtension;
@@ -810,19 +812,36 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   final storage:FileDockWorkspacePersistence;
   @:allow(tests.HeadlessEditorProfile) final workspaceSaves:WorkspaceSaveWorker;
-  public var previewFidelity:nativekit.sim.SimulationFidelity = nativekit.sim.SimulationFidelity.Kinematic;
+  var chosenPreviewFidelity:Null<nativekit.sim.SimulationFidelity> = null;
+  /** The level Preview runs: the user's choice while the open project supports it, else the first level it supports. */
+  public var previewFidelity(get, set):nativekit.sim.SimulationFidelity;
+  function get_previewFidelity():nativekit.sim.SimulationFidelity {
+    var chosen = chosenPreviewFidelity;
+    if (chosen != null && simulation.previewBlock(chosen, session) == null) return chosen;
+    for (level in FidelityPanel.LEVELS) if (simulation.previewBlock(level, session) == null) return level;
+    return chosen ?? nativekit.sim.SimulationFidelity.Kinematic;
+  }
+  function set_previewFidelity(level:nativekit.sim.SimulationFidelity):nativekit.sim.SimulationFidelity {
+    chosenPreviewFidelity = level;
+    return level;
+  }
   public var kinematicPreview(default, null):Null<ProjectKinematicPreview> = null;
+  /** Play, pause and scrubbing of the open geometry preview; null exactly when `kinematicPreview` is. */
+  public var previewTransport(default, null):Null<GeometryPreviewTransport> = null;
 
   function geometryPlaying():Bool {
     var preview = kinematicPreview;
     return preview != null && preview.cursor.playing;
   }
 
-  public function closeGeometryPreview():Void {
+  /** Closes the geometry preview. `reason` tells the user why, when they did not ask for it themselves. */
+  public function closeGeometryPreview(?reason:String):Void {
     var old = kinematicPreview;
     kinematicPreview = null;
+    previewTransport = null;
     if (old != null) {
       old.dispose();
+      if (reason != null) log("Geometry preview closed: " + reason);
       if (sceneCollision != null) {
         sceneCollision.dispose();
         sceneCollision = null;
@@ -832,9 +851,11 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   public function openGeometryPreview():Void {
     if (simulation.isActive()) throw "Stop the current simulation before opening geometry preview";
+    machineControlPanel.commitGesture();
     var candidate = new ProjectKinematicPreview(session, scene, simulation.timestep);
     closeGeometryPreview();
     kinematicPreview = candidate;
+    previewTransport = new GeometryPreviewTransport(candidate.cursor, log);
     enterSimulationMode();
   }
 
@@ -862,7 +883,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       simulation, tabDocuments.requestRun, invalidateView, () -> {
         documentChanged();
         commands.execute("scene.fit-all");
-      }, () -> tabDocuments.blocked());
+      }, () -> tabDocuments.blocked() || kinematicPreview != null);
     var tabMission = new MissionController(tabSession, simulation, invalidateView, id -> {
       scene.selectTreeKey("project:" + id);
       invalidateView();
@@ -1396,7 +1417,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       documentChanged();
       commands.execute("scene.fit-all");
     };
-    onVariantBlocked = () -> documents.blocked();
+    onVariantBlocked = () -> documents.blocked() || kinematicPreview != null;
     onMissionSelect = id -> {
       scene.selectTreeKey("project:" + id);
       invalidateView();
@@ -1965,7 +1986,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     }
     var preview = kinematicPreview;
     if (preview != null) {
-      if (preview.cursor.playing) preview.cursor.pump();
+      var transport = previewTransport;
+      if (transport != null) transport.advance();
       preview.present();
       invalidateView();
       if (preview.needsFrame() && hostContext != null) hostContext.requestFrame();
@@ -2042,7 +2064,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   /** Prepare without blocking transport input; install only a complete candidate on this thread. */
   public function prepareSimulation(?after:Void->Void):Void {
     machineControlPanel.commitGesture();
-    closeGeometryPreview();
+    closeGeometryPreview("the simulation is being built");
     if (simulationBuild != null || simulationStop != null) return;
     #if !wasm
     if (simulation.supportsBackgroundBuild(scene, session)) {
@@ -2621,7 +2643,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       transportButton("sim.preview",
       "Preview",
       IconName.Play,
-      "Preview at the fidelity selected in Sensors; Kinematic is geometry only",
+      previewExplanation(),
       false,
       compact)));
     items.push(new Keyed("step",
@@ -2657,8 +2679,32 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       running ? ButtonVariant.Secondary : ButtonVariant.Primary, null,
       [running ? EditorStyles.ToolbarButton : EditorStyles.ToolbarPrimary], running ? IconName.Pause : IconName.Play,
       accessibilityLabel: compact ? "Simulation: " + label : null);
-    return new Tooltip(action, new Text(label + shortcutHint("sim.toggle") + (running
-      ? ": freeze time, keeping the simulation" : ": run the simulation")), 0.0, 36.0);
+    var effect = kinematicPreview != null
+      ? (running ? ": freeze the geometry preview" : ": resume the geometry preview")
+      : running ? ": freeze time, keeping the simulation" : ": run the simulation";
+    return new Tooltip(action, new Text(label + shortcutHint("sim.toggle") + effect), 0.0, 36.0);
+  }
+
+  /** What Preview does at the current level, or why the open project cannot use it. */
+  function previewExplanation():String {
+    var level = previewFidelity, label = nativekit.sim.SimulationCheck.label(level);
+    var blocked = simulation.previewBlock(level, session);
+    if (blocked != null) return label + " preview is unavailable: " + blocked;
+    return "Preview at " + label + " fidelity" + (level == nativekit.sim.SimulationFidelity.Kinematic
+      ? ", geometry only" : "") + "; the level is chosen in Sensors";
+  }
+
+  /** Stands in for the machine controls during a geometry preview: they edit the design, not the pose on show. */
+  function machinePreviewLock(context:haxeon.ui.core.BuildContext):View {
+    var style = new LayoutStyle();
+    style.width = LayoutAxis.grow();
+    style.childGap = 8.0;
+    style.padding = new Insets(12.0, 12.0, 12.0, 12.0);
+    return new Column([
+      new Keyed("heading", sectionHeading("MACHINE CONTROL")),
+      new Keyed("reason", new Text("Axis controls are locked during a geometry preview.")),
+      new Keyed("lock", HierarchyPanel.simulationLockHint(this, context))
+    ], style);
   }
 
   /** " (F5)" for the first key that runs a command now, following the user's bindings; empty when it has none. */
@@ -2901,7 +2947,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       context -> {
       return inspectionCamera.build(this);
     }), DockPanelContent.observing("machine-control",
-      context -> machineControlPanel.build(this, context)),
+      context -> kinematicPreview != null ? machinePreviewLock(context) : machineControlPanel.build(this, context)),
       DockPanelContent.observing("inspector", context -> InspectorPanel.build(this, context)),
       DockPanelContent.observing("sketch", context -> app.editor.SketchPanel.build(this, context)),
       DockPanelContent.observing("sensors", context -> scene.part == null ? SensorPanel.build(this, context)
@@ -3700,7 +3746,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     .AssemblyCommands) @:allow(app.editor
     .ExampleCatalog) @:allow(tests.CncRetention) @:allow(tests.ExtrusionLibraryTests) @:allow(tests.MachineControlRetention) @:allow(tests.MissionRetention) @:allow(tests.SupplierHardwareEditorTests) function documentChanged():Void {
     startFailure = null;
-    closeGeometryPreview();
+    closeGeometryPreview("the document changed");
     final recent = recentPath();
     if (preferences != null && recent != null && recent != lastRecordedPath) {
       lastRecordedPath = recent;
@@ -3988,7 +4034,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public function switchMode(next:EditorMode):Void {
     if (next == mode) return;
     machineControlPanel.cancelGesture();
-    if (next != EditorMode.Simulate) closeGeometryPreview();
+    if (next != EditorMode.Simulate) closeGeometryPreview("Simulate mode was left");
     modeSnapshots.set(mode.id, layoutSnapshot());
     mode = next;
     // The mode's default layout backs "Reset workspace" while it is active.

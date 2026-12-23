@@ -45,11 +45,26 @@ class DimensionEdit implements Observable {
 
   public var locked(default, null):Bool;
   public var side(default, null):Face;
-  public var input(default, null):String = "";
+  /** The value as typed, with an optional "m" or "mm" suffix. */
+  var typed:String = "";
+
+  /** The typed value in the dimension's own unit, which the plan draws after it. */
+  public var input(get, never):String;
+
+  function get_input():String {
+    if (typed.endsWith("mm")) return typed.substr(0, typed.length - 2);
+    if (!typed.endsWith("m")) return typed;
+    // Tenths of a millimetre hide the rounding error of the conversion.
+    return '${Math.fround(Float.parse(typed.substr(0, typed.length - 1)).unwrapOr(Math.NaN) * 10000) / 10}';
+  }
+
+  final owner:Null<ArchitectureSession>;
+  var room:String = "";
   public var problem(default, null):String = "";
   public var preview(default, null):Plan;
 
-  public function new(dimension:PlanDimension, scale:Float = 1.0) {
+  public function new(dimension:PlanDimension, scale:Float = 1.0, ?owner:ArchitectureSession) {
+    this.owner = owner;
     this.scale = scale;
     this.dimension = dimension;
     previous = dimension.positionLock();
@@ -66,11 +81,11 @@ class DimensionEdit implements Observable {
     final plan = editor.plan, index = editor.floorIndex;
     if (frame.level.polygons.length > 0) {
       for (item in PlanDimension.polygonLabels(plan, index, frame, selected))
-        if (item.hit(x, y, frame.view.scale)) return new DimensionEdit(item, frame.view.scale);
+        if (item.hit(x, y, frame.view.scale)) return new DimensionEdit(item, frame.view.scale, editor);
       return null;
     }
     final chain = PlanDimension.chain(plan, index, frame, selected, editor.showTags);
-    for (item in chain) if (item.hit(x, y, frame.view.scale)) return new DimensionEdit(item, frame.view.scale);
+    for (item in chain) if (item.hit(x, y, frame.view.scale)) return new DimensionEdit(item, frame.view.scale, editor);
     if (chain.length > 0) return null;
     final level = frame.level;
     final room = level.spaces.find(s -> s.id == id);
@@ -91,10 +106,10 @@ class DimensionEdit implements Observable {
       final item = new PlanDimension(plan, index, id, horizontal, horizontal ? section.width() : section.depth(),
         "extent", "", px, py, !horizontal && layout.onRight, selected);
       if (!item.hit(x, y, frame.view.scale)) continue;
-      if (!clear) return new DimensionEdit(item, frame.view.scale);
+      if (!clear) return new DimensionEdit(item, frame.view.scale, editor);
       return switch ClearDimension.bind(plan, index, id, horizontal) {
         case Err(_): null;
-        case Ok(value): new DimensionEdit(PlanDimension.room(value, px, py));
+        case Ok(value): new DimensionEdit(PlanDimension.room(value, px, py), frame.view.scale, editor);
       };
     }
     return null;
@@ -112,40 +127,61 @@ class DimensionEdit implements Observable {
       && (dimension.kind != "clear" || editor.clearFaces);
   }
 
+  /** Whether this changed value still belongs to the plan shown. A new selection drops it separately. */
+  public function pendingIn(editor:ArchitectureSession):Bool
+    return editor.typedDimension == this && editor.tool == "Select" && editor.draft == editor.accepted
+      && editor.plan == dimension.base && editor.floorIndex == dimension.index && editor.code.localRoom == room
+      && (dimension.kind != "clear" || editor.clearFaces);
+
   public function type(key:UiKey):Bool {
     final code:Int = cast key;
     final zero:Int = cast UiKey.Value0;
     final keypad:Int = cast UiKey.Kp0;
-    if (key == UiKey.M && dimension.position != null) {
+    if (key == UiKey.M && typed != "" && dimension.kind != "wallAngle") {
+      // After a number M is a unit, as it is while drawing a wall. "mm" is complete.
+      if (!typed.endsWith("mm") && Float.parse(typed.endsWith("m") ? typed.substr(0, typed.length - 1) : typed).isOk())
+        typed += "m";
+    } else if (key == UiKey.M && dimension.position != null) {
       midpoint = !midpoint;
       locked = midpoint;
       centre = true;
-      input = "";
     } else if (key == UiKey.L && dimension.canLock()) {
       locked = !locked;
       midpoint = false;
-    } else if (midpoint) return false;
-    else if (key == UiKey.C && dimension.position != null) centre = !centre;
-    else if (key == UiKey.Space && dimension.position != null) dimension = dimension.oppositeOffset(scale);
+    } else if (key == UiKey.C && dimension.position != null && !midpoint) centre = !centre;
+    else if (key == UiKey.Space && dimension.position != null && !midpoint) dimension = dimension.oppositeOffset(scale);
     else if (key == UiKey.Space && dimension.canFlip()) side = RoomResize.opposite(side);
-    else if (key == UiKey.Backspace) input = input.substr(0, (Math.max(0, input.length - 1)).toInt());
+    // Delete edits the value here, never the element behind it.
+    else if (key == UiKey.Delete) typed = "";
+    else if (key == UiKey.Backspace) typed = typed.substr(0, (Math.max(0, typed.length - 1)).toInt());
     else if (key == UiKey.Minus || key == UiKey.KpSubtract)
-      input = input.startsWith("-") ? input.substr(1) : "-" + input;
+      typed = typed.startsWith("-") ? typed.substr(1) : "-" + typed;
     else if (key == UiKey.Period || key == UiKey.Comma) {
-      if (!input.contains(".")) input += ".";
+      if (!typed.contains(".") && !typed.endsWith("m")) typed += ".";
     } else {
       final digit = code >= keypad ? code - keypad : code - zero;
       if (digit < 0 || digit > 9) return false;
-      if (input.length < 12) input += '${digit}';
+      if (typed.length < 12 && !typed.endsWith("m")) typed += '${digit}';
+    }
+    if (typed != "" && midpoint) {
+      // A typed distance replaces the centring.
+      midpoint = false;
+      locked = false;
     }
     refresh();
+    final editor = owner;
+    if (editor != null) {
+      room = editor.code.localRoom;
+      editor.typedDimension = this;
+      editor.reportPreviewError("");
+    }
     return true;
   }
 
   public function refresh():Void {
     preview = dimension.base;
     problem = "";
-    if (input.endsWith(".")) {
+    if (typed.endsWith(".") || typed == "-") {
       problem = dimension.kind == "wallAngle" ? "Complete the angle in degrees" : "Complete the size in mm";
       return;
     }

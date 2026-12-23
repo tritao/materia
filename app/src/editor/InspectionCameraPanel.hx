@@ -9,6 +9,8 @@ import haxeon.ui.LayoutStyle;
 import haxeon.ui.core.View;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
+import haxeon.ui.widgets.controls.Select;
+import haxeon.ui.widgets.controls.Select.SelectOption;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.layout.SizedBox;
@@ -79,6 +81,33 @@ import haxeon.ui.widgets.text.Text;
   public function requestPaintPatch():Bool {
     return viewport == null || viewport.updateRetainedPaint();
   }
+  /** View choice while the simulation is active. */
+  static function liveViews(viewport:EditorPerspectiveViewport, changed:Void->Void):View {
+    var style = new LayoutStyle();
+    style.width = LayoutAxis.grow();
+    style.childGap = 4;
+    var controller = viewport.presentation;
+    var rows:Array<Keyed> = [];
+    if (controller != null) {
+      var frame = viewport.presentationFrame();
+      var selectStyle = new LayoutStyle();
+      selectStyle.width = LayoutAxis.grow();
+      rows.push(new Keyed("view",
+        new Select<String>([for (view in controller.record.views) new SelectOption<String>(view.id, view.label,
+        view.id)],
+        frame == null ? controller.cursor.view : frame.view,
+        id -> {
+          viewport.selectPresentationView(id);
+          changed();
+        }, selectStyle, accessibilityLabel: "Assembly view")));
+    }
+    rows.push(new Keyed("reset", new Button("Reset view", null, () -> {
+      viewport.resetPresentation();
+      changed();
+    })));
+    rows.push(new Keyed("locked", new Text("Stop the simulation to explode the assembly or step through procedures.")));
+    return new Column(rows, style);
+  }
   public function build(app:ReferenceEditorApp, inOverlay:Bool = false):View {
     var style = new LayoutStyle();
     style.width = LayoutAxis.grow();
@@ -101,8 +130,10 @@ import haxeon.ui.widgets.text.Text;
     var currentViewport = viewport;
     if (currentViewport == null) return new Text("Inspection camera is not ready.");
     final activeViewport = currentViewport;
+    // The shared controls lock while a simulation is active, as explode and procedures move parts; a view only looks.
     rows.push(new Keyed("views",
-      PresentationControls.build(activeViewport, () -> app.invalidateView())));
+      activeViewport.presentationControlsEnabled() ? PresentationControls.build(activeViewport,
+      () -> app.invalidateView()) : liveViews(activeViewport, () -> app.invalidateView())));
     var tools:Array<Keyed> = [];
     function action(id:String, label:String, fn:Void->Void):Void tools.push(new Keyed(id,
       new Button(label, null, fn)));

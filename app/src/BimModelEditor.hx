@@ -14,6 +14,7 @@ import cadkit.parametric.ElementId;
 import cadkit.parametric.InstanceElement;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.LayoutStyle.LayoutWrapMode;
 import haxeon.ui.Insets;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.BuildContext;
@@ -93,8 +94,10 @@ class BimModelEditor implements Observable {
   public function build(context:BuildContext, width:Float):ViewRoot {
     var compact = width < COMPACT_WIDTH;
     var toolbarStyle = new LayoutStyle();
-    toolbarStyle.width = LayoutAxis.grow();
+    toolbarStyle.width = LayoutAxis.stretch();
+    toolbarStyle.wrapMode = LayoutWrapMode.Wrap;
     toolbarStyle.childGap = 4.0;
+    toolbarStyle.rowGap = 4.0;
     toolbarStyle.padding = new Insets(6.0, 4.0, 6.0, 4.0);
     var undo = undoButton;
     if (undo == null) undo = undoButton = new EqualInputs("bim-undo", new BimHistoryInput(this, false), historyButton);
@@ -108,7 +111,7 @@ class BimModelEditor implements Observable {
       new Keyed("redo", redo)
     ], toolbarStyle);
     var treeStyle = new LayoutStyle();
-    treeStyle.width = compact ? LayoutAxis.grow() : LayoutAxis.fixed(280.0);
+    treeStyle.width = compact ? LayoutAxis.stretch() : LayoutAxis.fixed(280.0);
     treeStyle.height = LayoutAxis.grow();
     var tree:TreeView;
     if (showingTypes) {
@@ -126,15 +129,15 @@ class BimModelEditor implements Observable {
         selectedDefinitionId = null;
       });
     }
-    var inspector = buildInspector();
+    var inspector = buildInspector(compact);
     var inspectorStyle = new LayoutStyle();
-    inspectorStyle.width = LayoutAxis.grow();
+    inspectorStyle.width = compact ? LayoutAxis.stretch() : LayoutAxis.grow();
     inspectorStyle.height = compact ? LayoutAxis.fixed(220.0) : LayoutAxis.grow();
     inspectorStyle.padding = new Insets(6.0, 6.0, 6.0, 6.0);
     inspectorStyle.clipHorizontal = true;
     var inspectorScroll = new ScrollView(inspector, inspectorStyle);
     var contentStyle = new LayoutStyle();
-    contentStyle.width = LayoutAxis.grow();
+    contentStyle.width = LayoutAxis.stretch();
     contentStyle.height = LayoutAxis.grow();
     contentStyle.childGap = 8.0;
     var contentItems:Array<Keyed> = [
@@ -145,7 +148,7 @@ class BimModelEditor implements Observable {
     var content:View = compact ? new Column(contentItems, contentStyle) : new Row(contentItems,
       contentStyle);
     var rootStyle = new LayoutStyle();
-    rootStyle.width = LayoutAxis.grow();
+    rootStyle.width = LayoutAxis.stretch();
     rootStyle.height = LayoutAxis.grow();
     rootStyle.clipHorizontal = true;
     var root = new Column([new Keyed("mode", toolbar), new Keyed("content", content)], rootStyle).build(context);
@@ -161,18 +164,23 @@ class BimModelEditor implements Observable {
     return result;
   }
 
-  private function buildInspector():View {
+  private function buildInspector(compact:Bool):View {
     var descriptors = inspectorDescriptors();
     if (descriptors.length == 0) return new Text("Select a BIM object or type.",
       null,
       null,
       TextStyleOverride.paragraph(TextWrap.Word));
+    var style = new LayoutStyle();
+    style.width = LayoutAxis.stretch();
+    style.height = LayoutAxis.fit();
     return new PropertyInspector(descriptors,
+      style,
       null,
       null,
       null,
-      null,
-      showingTypes ? "BIM Type Properties" : "BIM Object Properties");
+      showingTypes ? "BIM Type Properties" : "BIM Object Properties",
+      labelWidth: compact ? 84.0 : 108.0,
+      scrollable: false);
   }
 
   private function inspectorDescriptors():Array<haxeon.ui.properties.PropertyDescriptor> {

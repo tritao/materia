@@ -551,8 +551,8 @@ import materia.assembly.AssemblyFrames;
         editor.ui.pointerDown(bx, by, 0);
         editor.ui.pointerUp(bx, by, 0);
         check(viewport.sectionActive(), "axis Inspect opens a live section: " + test.id);
-        check(session.document.history.undoCount == inspectionHistory + 1,
-          "Inspect stores one undoable authored section view");
+        check(session.document.history.undoCount == inspectionHistory,
+          "Inspect opens a temporary section without editing the document");
         var before = [for (part in test.parts) nativePose(session.scene, "spindle/" + part)];
         var visual = session.scene.visualRevision, history = session.document.history.undoCount;
         var root = editor.ui.submit(panelView(panel, editor), frame), control = findControl(root, test.label);

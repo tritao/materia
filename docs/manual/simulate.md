@@ -39,7 +39,7 @@ scene owned by a setup script, the Sensors panel has them too, except Preview.
 |---|---|---|
 | **Play** | F5 | Builds the simulation if needed, runs it, and switches to Simulate. |
 | **Pause** | F5 | Freezes time and keeps the simulation. Shown in place of Play while running. |
-| **Preview** | none | Runs at the fidelity chosen under **PREVIEW FIDELITY** in the Sensors panel. Kinematic moves the geometry only, without physics. |
+| **Preview** | none | Runs at the fidelity chosen under **PREVIEW FIDELITY** in the Sensors panel. Kinematic, the default, moves the geometry only, without physics, and currently supports only single-machine print jobs. |
 | **Step** | F10 | Builds the simulation if needed and advances it by one step. Disabled while running. |
 | **Reset** | Shift+F5 | Returns the simulation to its starting state and stays in Simulate. |
 | **Stop** | F8 | Discards the simulation, returns the scene to its design pose, and switches back to the mode you were in before Play. |
@@ -127,7 +127,8 @@ Projects with a machining or print program show it in the **CNC** panel, under
   number and the speed override;
 - **Hold** and **Resume** pause and continue the feed without pausing time;
 - click a line, then **Restart at line N** to continue from there;
-- **Speed override** scales the feed from 5% to 200%;
+- the speed override slider scales the feed from 5% to 100%. It is disabled for
+  print programs, which show the reason;
 - after a failure the status names the problem and the line, with **Reset
   program** and **Technical details**.
 
@@ -160,17 +161,22 @@ The chosen variant is saved with the document.
 
 ## The inspection camera
 
-In Simulate, **Camera** in the viewport toolbar opens a second live view that
-follows one part, docked beside the right-hand panels.
+In Simulate, **Camera** in the viewport toolbar opens a second live view of an
+assembly, docked with the right-hand panels. It needs a project with an
+assembly; other scenes show a message instead.
 
-- Choose a preset (projects can define them); without presets, select a part
-  first and the camera follows it as **Selected part**.
+- Choose one of the assembly's views from the list. The list is locked while a
+  simulation exists, so choose the view before Play. The camera does not follow
+  the selected part.
 - Orbit and pan with the usual viewport gestures; the wheel or **Zoom +** and
-  **Zoom -** change the lens. **Reset** returns to the preset.
+  **Zoom -** change the lens. **Explode & procedures** opens more controls,
+  including **Reset view**, which returns to the default view. They are locked
+  while a simulation exists too.
 - **Picture in picture** moves the view into a corner of the main viewport;
   **Dock** puts it back in a panel.
-- The camera follows the part's position but keeps its own orientation, hides
-  its own set of parts, and never changes the selection or the document.
+- A view anchored to a part follows that part's position but keeps its own
+  orientation; other views stay where they are. Each view can hide its own set
+  of parts, and the camera never changes the selection or the document.
 
 The camera closes when you leave Simulate and reopens when you return.
 `--inspection-camera` opens it on entering Simulate.

@@ -3,6 +3,7 @@ package app;
 import haxeon.ui.widgets.text.Text;
 
 
+import bimkit.BimSchema;
 import cadkit.parametric.Definition;
 import cadkit.parametric.Element;
 import cadkit.parametric.InstanceElement;
@@ -217,8 +218,10 @@ class BimInspectorDescriptors {
     options.unit = schema.unit;
     options.recordHistory = false;
     var editorType = propertyType(schema);
-    if (editorType == null) {
+    final structural = classifies(schema);
+    if (editorType == null || structural) {
       options.readOnly = true;
+      if (structural) options.description = "Set when the object is created. The Spatial and Types trees depend on it.";
       return new PropertyDescriptor(prefix + ":property:" + schema.name,
         schema.name, PropertyType.Text, () -> PropertyValue.Text(display(schema)), (_,
         _) -> {}, options);
@@ -230,6 +233,11 @@ class BimInspectorDescriptors {
       (_, value) -> write(edited(schema, value)),
       options);
   }
+
+  /** Whether the model finds or relates objects by this value, so that editing it could hide them. */
+  private static function classifies(property:TypedProperty):Bool
+    return property.name == "bim.class" || property.tokenDomain == BimSchema.ElementClass
+      || property.tokenDomain == BimSchema.DefinitionClass || property.tokenDomain == BimSchema.HostOutput;
 
   private static function propertyType(property:TypedProperty):Null<PropertyType> {
     return switch property.type {

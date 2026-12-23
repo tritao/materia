@@ -56,7 +56,8 @@ class UsabilitySuite {
     {name: "cadPartHistoryAndRecovery", run: suite -> suite.cadPartHistoryAndRecovery()},
     {name: "cadPartBrokenReference", run: suite -> suite.cadPartBrokenReference()},
     {name: "cadNewPartAndDeleteFeature", run: suite -> suite.cadNewPartAndDeleteFeature()},
-    {name: "cadSketchAndFeatureKeyboard", run: suite -> suite.cadSketchAndFeatureKeyboard()}
+    {name: "cadSketchAndFeatureKeyboard", run: suite -> suite.cadSketchAndFeatureKeyboard()},
+    {name: "bimAndTelemetryBasics", run: suite -> suite.bimAndTelemetryBasics()}
   ];
 
   /** The accessible name of the open command palette. */
@@ -72,7 +73,9 @@ class UsabilitySuite {
   static final SKETCH_PANEL_REPEATS = [for (name in SKETCH_TOOLS.concat(["Undo", "Redo"])) 'button "$name"'];
   /** Where the example parts are, from the repository root. */
   static inline var PARTS = "core/cadkit/examples/";
-  /** The window sizes the part screens are audited at. */
+  /** The arrow of every open branch in a tree has this one name; the row it is in tells them apart. */
+  static final TREE_REPEATS = ['button "Collapse"'];
+  /** The window sizes the part, BIM and telemetry screens are audited at. */
   static final PART_WINDOWS = [[1600.0, 1000.0], [900.0, 720.0]];
 
   final fonts:FontCollection;
@@ -820,6 +823,67 @@ class UsabilitySuite {
       && !editor.enabled("Undo", AccessibilityRole.Button), action + " leaves the part as it was" + at);
   }
 
+  /** Finds a window in the demo building by place and by type, reads its properties, and looks at the telemetry. */
+  function bimAndTelemetryBasics():Void {
+    var editor = launch(null, true);
+    // The demo opens with a box selected, whose Name in the Inspector would be on screen beside the BIM object's.
+    editor.click("Machine", AccessibilityRole.Tab);
+    for (size in PART_WINDOWS) {
+      var at = resizePart(editor, size);
+      editor.click("BIM", AccessibilityRole.Tab);
+      findWindowByPlace(editor, at);
+      findWindowByType(editor, at);
+      editor.click("Telemetry", AccessibilityRole.Tab);
+      check(editor.visible("Frame telemetry", AccessibilityRole.Group), "Telemetry shows its plot" + at);
+      check(editor.visible("Demo frame time · GPU submission", AccessibilityRole.Text),
+        "Telemetry says what it plots" + at);
+      step("telemetry" + at, TREE_REPEATS);
+      editor.click("Console", AccessibilityRole.Tab);
+    }
+  }
+
+  /** The Spatial tree leads from the project to a window in its wall, and selecting it shows the window's own values. */
+  function findWindowByPlace(editor:UiDriver, at:String):Void {
+    editor.click("Spatial", AccessibilityRole.Button);
+    check(editor.isOn("Spatial", AccessibilityRole.Button) && !editor.isOn("Types", AccessibilityRole.Button),
+      "Spatial is the tree shown" + at);
+    check(editor.visible("Select a BIM object or type."), "the BIM Inspector says what to do first" + at);
+    for (name in ["Studio Project", "Demo Site", "Two Storey Studio", "Ground Storey", "North Exterior Wall"])
+      check(editor.visible(name, AccessibilityRole.TreeItem), 'the Spatial tree lists "$name"' + at);
+    step("spatial tree" + at, TREE_REPEATS);
+
+    editor.click("North Window 01", AccessibilityRole.TreeItem);
+    check(editor.isOn("North Window 01", AccessibilityRole.TreeItem), "the clicked window is selected" + at);
+    checkField(editor, "Name", "North Window 01", at);
+    checkField(editor, "bim.class", "window", at);
+    checkField(editor, "width (mm)", "1200", at);
+    checkField(editor, "height (mm)", "1400", at);
+    check(!editor.enabled("ID", AccessibilityRole.TextField), "a BIM object's ID is read only" + at);
+    step("spatial selection" + at, TREE_REPEATS);
+  }
+
+  /** The Types tree lists each type over its instances, and selecting a type shows the type's values. */
+  function findWindowByType(editor:UiDriver, at:String):Void {
+    editor.click("Types", AccessibilityRole.Button);
+    check(editor.isOn("Types", AccessibilityRole.Button) && !editor.isOn("Spatial", AccessibilityRole.Button),
+      "Types is the tree shown" + at);
+    check(!editor.visible("Studio Project", AccessibilityRole.TreeItem), "Types replaces the Spatial tree" + at);
+    for (name in ["Standard Window", "North Window 01", "North Window 02", "Standard Door", "Lobby Door"])
+      check(editor.visible(name, AccessibilityRole.TreeItem), 'the Types tree lists "$name"' + at);
+
+    editor.click("Standard Window", AccessibilityRole.TreeItem);
+    check(editor.isOn("Standard Window", AccessibilityRole.TreeItem), "the clicked type is selected" + at);
+    checkField(editor, "bim.class", "window-type", at);
+    checkField(editor, "width (mm)", "1200", at);
+    check(editor.find("Name", AccessibilityRole.TextField) == null, "the window's own fields are gone" + at);
+    step("type selection" + at, TREE_REPEATS);
+  }
+
+  static function checkField(editor:UiDriver, label:String, expected:String, at:String):Void {
+    var value = editor.fieldValue(label);
+    check(value == expected, '"$label" is "$expected"' + at + ', got "$value"');
+  }
+
   // Checks of the audit itself
 
   /** Each rule reports the mistake it is for, and a correct screen reports nothing. */
@@ -863,11 +927,14 @@ class UsabilitySuite {
 
   // Helpers
 
-  /** A fresh editor in a desktop-sized window, with a workspace of its own. Its 3D panel needs a `host`. */
-  function launch(?host:UiHostContext):UiDriver {
+  /**
+   * A fresh editor in a desktop-sized window, with a workspace of its own. Its 3D panel needs a `host`. With `demo` it
+   * opens the demo's scene and building.
+   */
+  function launch(?host:UiHostContext, demo:Bool = false):UiDriver {
     var workspace = directory + "/" + workspaces++;
     std.fs.Files.createDirectory(workspace).unwrap();
-    var editor = new UiDriver(fonts, workspace, 1600.0, 1000.0, null, host);
+    var editor = new UiDriver(fonts, workspace, 1600.0, 1000.0, null, host, demo);
     open = editor;
     step("launch");
     return editor;

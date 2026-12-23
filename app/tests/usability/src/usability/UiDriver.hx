@@ -48,15 +48,17 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
 
   /**
    * A new editor in a `width` by `height` window, with its workspace and preferences kept in `directory`, and showing
-   * `document` when given. The 3D panel needs a `host`; without one it is a line of text.
+   * `document` when given. The 3D panel needs a `host`; without one it is a line of text. With `demo` the editor opens
+   * the sample scene, building and telemetry of `materia --demo`.
    */
   public function new(fonts:FontCollection, directory:String, width:Float, height:Float, ?document:String,
-      ?host:UiHostContext) {
+      ?host:UiHostContext, demo:Bool = false) {
     this.fonts = fonts;
     documentPath = document;
     frame = new LayoutFrame(width, height);
     frame.deltaSeconds = FRAME_SECONDS;
-    app = new ReferenceEditorApp(fonts, directory + "/workspace.json", hostContext: host, projectPath: document);
+    app = new ReferenceEditorApp(fonts, directory + "/workspace.json", hostContext: host, projectPath: document,
+      demo: demo);
     ui = app.context();
     ui.buildContext.environment.reducedMotion = true;
     clock = PlatformClock.now();

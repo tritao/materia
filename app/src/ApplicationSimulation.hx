@@ -194,6 +194,43 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     return true;
   }
 
+  /** Why the open project cannot be previewed at `level`, or null when it can. */
+  public function previewBlock(level:nativekit.sim.SimulationFidelity, session:ProjectDocumentSession):Null<String> {
+    if (level != nativekit.sim.SimulationFidelity.Kinematic)
+      return backend == MUJOCO ? null : "it needs the MuJoCo backend; the Test backend is only diagnostic";
+    // The conditions `ProjectKinematicPreview` refuses, cheapest first because the interface asks on every build.
+    var definition = session.projectAssemblyDefinition;
+    if (definition == null || session.projectPhysical == null || session.printJob == null)
+      return "it needs a project with a generated print job";
+    var missions = session.missions, machine = session.machineMotion;
+    if (session.controllers.length > 1 || (missions != null && missions.length > 0) || session.mobileBase != null
+      || session.cncJob != null || session.sheets.length > 0 || session.robotMotions.length > 0
+      || (machine != null && (machine.program != null || machine.digitalProgram != null || machine.pressBrake != null
+      || machine.hobbing != null)))
+      return "it cannot replay coordinated, sheet or non-print programs";
+    return hasMovingClosure(definition) ? "it cannot solve assembly closures" : null;
+  }
+
+  /** Whether a closure joins separate rigid bodies. A fixed one between parts already fixed together does not. */
+  static function hasMovingClosure(definition:materia.assembly.AssemblyDefinition):Bool {
+    var closures = definition.joints.filter(joint -> joint.role == Closure);
+    if (closures.length == 0) return false;
+    if (closures.filter(joint -> joint.type != Fixed).length > 0) return true;
+    var fixedTo = new Map<String, String>();
+    for (joint in definition.joints) if (joint.role == Tree && joint.type == Fixed)
+      fixedTo.set(joint.child, joint.parent);
+    function body(part:String):String {
+      var root = part, parent = fixedTo.get(root);
+      while (parent != null) {
+        root = parent;
+        parent = fixedTo.get(root);
+      }
+      return root;
+    }
+    for (joint in closures) if (body(joint.parent) != body(joint.child)) return true;
+    return false;
+  }
+
   public function fidelityLabel():String {
     var active = activeSession();
     return active != null ? nativekit.sim.SimulationCheck.label(active.fidelity)

@@ -2,27 +2,31 @@ package app.editor;
 
 import std.Observable;
 
+import app.CncSessionProvider;
 import app.MissionController;
 import app.MissionStepPresentation;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.View;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.ViewRoot;
 import haxeon.ui.core.RenderNode;
+import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.theme.ThemeTokens;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.collections.ListView;
 import haxeon.ui.widgets.collections.ListView.ListViewModel;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.layout.Column;
+import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.scroll.ScrollController;
 import haxeon.ui.widgets.text.Text;
 
-/** Read-only mission monitor. Execution stays on the shared simulation transport. */
-class MissionPanel implements Observable {
+/** Mission monitor, with recovery from a failed step. Other execution stays on the shared simulation transport. */
+@:access(app.MissionController) class MissionPanel implements Observable {
   public static inline final ROW_HEIGHT = 32.0;
   final scroll = new ScrollController();
   final model = new MissionListModel();
@@ -32,6 +36,8 @@ class MissionPanel implements Observable {
   var followed = -1;
   var lastOffset = 0.0;
   var following = true;
+  /** What the last retry did, shown until the failure clears. */
+  var retryNotice:Null<String> = null;
 
   public function new() {}
 
@@ -44,8 +50,13 @@ class MissionPanel implements Observable {
       selected = -1;
       followed = -1;
       following = true;
+      retryNotice = null;
       scroll.jumpTo(0, 0);
       lastOffset = scroll.offsetY;
+    }
+    if (retryNotice != null) {
+      var player = controller.currentPlayer();
+      if (player == null || player.failure == null) retryNotice = null;
     }
     var active = controller.activeStep();
     if (following && Math.abs(scroll.offsetY - lastOffset) > 0.5) {
@@ -63,6 +74,41 @@ class MissionPanel implements Observable {
     return new MissionPanelView(this, controller, tokens, showProgram);
   }
 
+  /** Clears the failed robot's stop and runs its step again, keeping the finished steps. */
+  function retryStep(controller:MissionController):Void {
+    var simulation = controller.simulation;
+    retryNotice = !simulation.retryFailedStep()
+      ? "This step cannot be retried now: a retry is already under way, or more than one robot failed. "
+      + "Restart the mission instead."
+      : simulation.isRunning() ? "Retrying once the robot is ready…" : "Press Play to retry the step.";
+    controller.requestRefresh();
+  }
+
+  /** Runs the whole session again from its initial state. */
+  function restartMission(controller:MissionController):Void {
+    var simulation = controller.simulation;
+    retryNotice = null;
+    if (simulation.reset()) simulation.start();
+    controller.requestRefresh();
+  }
+
+  function recovery(controller:MissionController, retry:Bool, tokens:ThemeTokens):View {
+    var actionStyle = new LayoutStyle();
+    actionStyle.width = LayoutAxis.grow();
+    actionStyle.childGap = 6.0;
+    var actions:Array<Keyed> = [];
+    if (retry) actions.push(new Keyed("retry", new Button("Retry step", null, () -> retryStep(controller))));
+    actions.push(new Keyed("restart", new Button("Restart mission", null, () -> restartMission(controller))));
+    var rows = [new Keyed("actions", new Row(actions, actionStyle))];
+    var notice = retryNotice;
+    if (notice != null) rows.push(new Keyed("notice",
+      new Text(notice, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    var style = new LayoutStyle();
+    style.width = LayoutAxis.grow();
+    style.childGap = 6.0;
+    return new Column(rows, style);
+  }
+
   function describe(context:BuildContext, controller:MissionController, tokens:ThemeTokens,
       showProgram:Null<Void->Void>):View {
     var state = controller.snapshot();
@@ -73,6 +119,9 @@ class MissionPanel implements Observable {
     style.background = tokens.surface;
     var items = [new Keyed("heading", new Text("MISSION", null, tokens.textSecondary))];
     items.push(new Keyed("status", MissionStatusView.build(controller, tokens)));
+    var stepFailed = state.progress != null && state.progress.phase == "failed";
+    var machiningFailed = state.machining != null && CncSessionProvider.failure(controller.simulation) != null;
+    if (stepFailed || machiningFailed) items.push(new Keyed("recovery", recovery(controller, stepFailed, tokens)));
     // A cell with several robot controllers runs one program on each; the panel follows one at a time.
     if (state.programs.length > 1) for (id in state.programs) items.push(new Keyed("program-" + id,
       new Button((id == state.selectedProgram ? "● " : "○ ") + id,
@@ -80,7 +129,8 @@ class MissionPanel implements Observable {
       () -> controller.selectProgram(id))));
     if (state.machining != null) {
       items.push(new Keyed("machining-label", new Text(state.machining.label)));
-      items.push(new Keyed("machining-status", new Text(state.machiningStatus)));
+      items.push(new Keyed("machining-status", new Text(state.machiningStatus,
+        null, machiningFailed ? tokens.danger : tokens.textPrimary)));
       if (showProgram != null) items.push(new Keyed("program",
         new Button("Open CNC program", null, showProgram)));
       items.push(new Keyed("machining-task",
