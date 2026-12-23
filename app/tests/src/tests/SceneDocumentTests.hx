@@ -232,7 +232,13 @@ class SceneDocumentTests {
       controller.requestOpen();
       controller.resolveTrust(true);
       check(controller.error != null && session.scene == beforeTrust,
-        "trust confirmation reaches project loading without replacing on failure");
+        "missing project leaves the scene intact");
+      controller.dismissError();
+      controller.requestOpen();
+      std.fs.Files.writeText(codeOwned, std.fs.Files.readText(first).unwrap()).unwrap();
+      controller.resolveTrust(true);
+      check(controller.error?.contains("Scene changed") == true && session.scene == beforeTrust,
+        "approval is bound to the reviewed scene");
       controller.dismissError();
       chosen = first;
 

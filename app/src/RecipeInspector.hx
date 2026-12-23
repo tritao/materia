@@ -1,0 +1,88 @@
+package app;
+
+import componentkit.ComponentContract;
+import componentkit.ComponentContract.ParameterState;
+import haxeon.ui.properties.PropertyDescriptor;
+import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
+import machinekit.authoring.RecipeDocument;
+import std.expression.Value;
+
+/** One component draft. Rebuild rows after staging, regenerate the assembly only on Apply. */
+class RecipeInspector {
+  final project:RecipeProject;
+  final base:RecipeDocument;
+  final revision:Int;
+  final id:String;
+  final contract:ComponentContract;
+  final pending = new Map<String, Null<Value>>();
+  var closed = false;
+
+  public function new(project:RecipeProject, id:String) {
+    this.project = project;
+    this.id = id;
+    base = project.current.source;
+    revision = project.document.revision;
+    contract = base.family(id).unwrap().contract;
+  }
+
+  function stale():Bool return closed || project.current.isClosed() || project.current.source != base
+    || project.document.revision != revision;
+
+  function stage(key:String, value:Null<Value>):PropertyEditResult {
+    if (stale()) return Rejected("Reopen the component inspector");
+    pending.set(key, value);
+    return Applied;
+  }
+
+  public function rows():Array<PropertyDescriptor> {
+    final result:Array<PropertyDescriptor> = [];
+    final block = base.document.byId(id) ?? throw new Exception("Missing component #" + id);
+    final prefix = ComponentContract.path(block) + ".";
+    for (spec in contract.parameters) {
+      final key = spec.key;
+      final original = base.inspect(id, key).unwrap();
+      final value = pending.get(key);
+      final reset = pending.exists(key) && value == null;
+      final inherited = switch original.source {
+        case Inherited(_): true;
+        default: false;
+      };
+      final field = value == null ? original : new ParameterState(spec, value, Authored, false,
+        inherited || original.canReset || spec.fallback != null);
+      final label = key + (reset ? " (reset on Apply)" : "");
+      result.push(ComponentInspector.scalar(contract, field, prefix + key, label, block.kind,
+        stale() || reset, v -> stage(key, v)));
+      if (inherited || original.canReset || field.canReset) {
+        result.push(ComponentInspector.pin(field, prefix + key + ".override", "Override " + key, block.kind,
+          stale(), v -> {
+            if (stale()) return Rejected("Reopen the component inspector");
+            if (reset || (v == null && !original.canReset)) {
+              pending.remove(key);
+              return Applied;
+            }
+            return stage(key, v);
+          }, reset));
+      }
+    }
+    return result;
+  }
+
+  public function affectedMembers():Array<String>
+    return stale() ? [] : base.affectedMembers(id, [for (key in pending.keys()) key]);
+
+  public function cancel():Void {
+    pending.clear();
+    closed = true;
+  }
+
+  public function apply():PropertyEditResult {
+    if (stale()) return Rejected("Reopen the component inspector");
+    if (!pending.keys().hasNext()) return Unchanged;
+    return switch project.apply(base, base.patch(id, pending)) {
+      case Err(reason): Rejected(reason);
+      case Ok(changed):
+        cancel();
+        changed ? Applied : Unchanged;
+    };
+  }
+}

@@ -208,16 +208,83 @@ class ProjectDocumentSession implements Observable {
       nextDocument);
   }
 
+  public var architecture(default, null):Null<ArchitectureSession>;
+
+  public function newBuilding(name:String):Void {
+    openBuilding(null, archkit.Authoring.template(name).unwrap().binding.document.source);
+  }
+
+  function openBuilding(absolute:Null<String>, source:String):Void {
+    final editing = new ArchitectureSession(this, source);
+    final owner = createDocument();
+    var next:Null<EditorScene> = null;
+    var sensors:SensorConfiguration;
+    try {
+      final data = editing.geometry.prepare(editing.live, editing.live.building);
+      next = new EditorScene(data.records, owner, null, data.meshes);
+      sensors = new SensorConfiguration(null, owner);
+    } catch (error:Exception) {
+      if (next != null) next.dispose();
+      editing.live.close();
+      throw error;
+    }
+    replace(next, sensors, absolute, null, editing.live.model, owner);
+    architecture = editing;
+  }
+
+  public var mechanical(default, null):Null<RecipeProject>;
+
+  function openDesign(absolute:Null<String>, source:String):Void {
+    final parsed = std.document.Document.parse(source).unwrap();
+    if (parsed.roots.length != 1) throw new Exception("Expected one HXD document root");
+    final root = parsed.roots[0];
+    if (root.kind == "Building") {
+      openBuilding(absolute, source);
+      return;
+    }
+    if (root.kind != "assembly" && root.kind != "components")
+      throw new Exception("Unsupported design document " + root.kind);
+    final recipe = switch machinekit.authoring.RecipeDocument.loadRegistered(parsed) {
+      case Ok(value): value;
+      case Err(reason): throw new Exception(reason);
+    };
+    final project = new RecipeProject("project", recipe, null, MAX_HISTORY_ESTIMATED_BYTES);
+    var next:Null<EditorScene> = null;
+    var nextSensors:Null<SensorConfiguration> = null;
+    var handedOff = false;
+    try {
+      final data = RecipeScene.prepare(project.current, generation + 1);
+      next = new EditorScene(data.records, project.document, null, data.meshes, viewOnly: true);
+      next.prepareCadDetails();
+      nextSensors = new SensorConfiguration(null, project.document);
+      final empty = new BimDocument();
+      handedOff = true;
+      replace(next, nextSensors, absolute, null, empty, project.document);
+      mechanical = project;
+    } catch (error:Exception) {
+      if (!handedOff) {
+        if (next != null) next.dispose();
+        if (nextSensors != null) nextSensors.dispose();
+      }
+      project.close();
+      throw error;
+    }
+  }
+
+  function openPart(absolute:Null<String>, source:String):Void {
+    final owner = createDocument();
+    final part = HxdPartProject.open(source, owner);
+    try replace(part.scene, new SensorConfiguration(null, owner, true), absolute, null, new BimDocument(), owner)
+    catch (failure:Exception) {
+      part.close();
+      throw failure;
+    }
+  }
+
   public function open(file:String):Void {
     var absolute = checkedPath(file);
     if (absolute.endsWith(".part.hxd")) {
-      final owner = createDocument();
-      final part = HxdPartProject.open(std.fs.Files.readText(absolute).unwrap(), owner);
-      try replace(part.scene, new SensorConfiguration(null, owner, true), absolute, null, new BimDocument(), owner)
-      catch (failure:Exception) {
-        part.close();
-        throw failure;
-      }
+      openPart(absolute, std.fs.Files.readText(absolute).unwrap());
       return;
     }
     if (openArtifact(absolute)) return;
@@ -225,17 +292,24 @@ class ProjectDocumentSession implements Observable {
     try text =
       std.fs.Files.readText(absolute).unwrap() catch (error:Exception)
       throw 'Could not read scene "$absolute": ${error}';
-    openContent(absolute, text);
+    if (absolute.endsWith(".hxd")) openDesign(absolute, text);
+    else openContent(absolute, text);
   }
 
   /** Open a bundled example as an untitled document so Save requests a new path. */
   public function openExample(file:String):Void {
+    if (file.endsWith(".part.hxd")) {
+      open(file);
+      path = null;
+      return;
+    }
     var absolute = checkedPath(file);
     if (openArtifact(absolute)) return;
     var text:String;
     try text = std.fs.Files.readText(absolute).unwrap() catch (error:Exception)
       throw 'Could not read scene example "$absolute": ${error}';
-    openContent(absolute, text);
+    if (absolute.endsWith(".hxd")) openDesign(absolute, text);
+    else openContent(absolute, text);
     path = null;
   }
 
@@ -252,6 +326,18 @@ class ProjectDocumentSession implements Observable {
 
   /** Transfer an unsaved document across a development module reload. */
   public function liveState():String {
+    final editing = architecture;
+    final part = scene.part;
+    final assembly = mechanical;
+    final source = editing != null ? editing.accepted : part != null ? part.current.source
+      : assembly != null ? assembly.current.source.document.source : null;
+    if (source != null) return Json.print(JsonValue.Object(JsonObject.of([
+      new JsonField("path", path == null ? JsonValue.Null : JsonValue.Text(path)),
+      new JsonField("design", JsonValue.Text(part == null ? "design" : "part")),
+      new JsonField("content", JsonValue.Text(source)),
+      new JsonField("draft", editing == null ? JsonValue.Null : JsonValue.Text(editing.draft)),
+      new JsonField("dirty", JsonValue.Bool(document.isDirty))
+    ])));
     var destination = path
       != null ? path : projectReference != null
       ? projectReference + ".materia" : std.fs.Files.workingDirectory().toString() + "/untitled.materia";
@@ -277,14 +363,25 @@ class ProjectDocumentSession implements Observable {
     if (state == null) throw "Live document state must be a JSON object";
     var destination = state.string("destination");
     var content = state.string("content");
-    if (destination == null || content == null) throw "Live document state is incomplete";
-    var oldPath = state.string("path");
-    openContent(destination, content);
-    path = oldPath;
+    if (content == null) throw "Live document state is incomplete";
+    final oldPath = state.string("path");
+    switch state.string("design") {
+      case "part": openPart(oldPath, content);
+      case "design":
+        openDesign(oldPath, content);
+        final draft = state.string("draft");
+        if (draft != null && draft != content) architecture?.input(draft);
+      case null:
+        if (destination == null) throw "Live document state has no destination";
+        openContent(destination, content);
+        path = oldPath;
+      default: throw "Unknown live document type";
+    }
     if (state.bool("dirty") == true) document.markExternallyDirty();
   }
 
-  function openContent(absolute:String, text:String):Void {
+  @:allow(app.SceneDocumentController)
+  function openContent(absolute:String, text:String, ?snapshot:ProjectManifestSnapshot):Void {
     var root = SceneCodec.parse(text);
     var motionsField = root.field("robotMotions");
     var loadedMotions = RobotMotionTrack.decode(motionsField == null || motionsField.match(std.json.JsonValue.Null)
@@ -292,7 +389,7 @@ class ProjectDocumentSession implements Observable {
     var loadedMaterials = SceneCodec.decodeCustomMaterialsRoot(root);
     var project = SceneCodec.decodeProjectRoot(root);
     if (project != null) {
-      openProjectDocument(absolute, root, project, loadedMaterials);
+      openProjectDocument(absolute, root, project, loadedMaterials, snapshot);
       customMaterials = loadedMaterials;
       robotMotions = loadedMotions;
       return;
@@ -485,20 +582,26 @@ class ProjectDocumentSession implements Observable {
     }
   }
 
+  public static function projectFile(absolute:String, reference:String):String {
+    if (std.fs.Path.of(reference).isAbsolute()) return reference;
+    final parent = std.fs.Path.of(absolute).parent();
+    return parent == null ? reference : parent.join(reference).toString();
+  }
+
   function openProjectDocument(absolute:String,
-      root:std.json.JsonObject, project:ProjectSceneRecord, materials:Array<MaterialDef>):Void {
-    var reference = std.fs.Path.of(project.reference).isAbsolute()
-      ? project.reference : std.fs.Path.of(({var _p = std.fs.Path.of(absolute).parent();
-    _p == null ? "" : _p.toString();
-    })).join(project.reference).toString();
-    reference = std.fs.Files.canonical(reference).unwrap().toString();
+      root:std.json.JsonObject, project:ProjectSceneRecord, materials:Array<MaterialDef>,
+      ?snapshot:ProjectManifestSnapshot):Void {
+    final reference = std.fs.Files.canonical(projectFile(absolute, project.reference)).unwrap().toString();
+    if (ProjectSourceLoader.isPrebuilt(project.reference) != ProjectSourceLoader.isPrebuilt(reference))
+      throw new Exception("Resolved project type differs from the scene reference");
+    if (snapshot != null) snapshot.verify(reference);
     var savedRecipe = root.string("recipeDocument");
     var diagnostics:Array<String> = [];
-    var projectRequirement = ProjectSourceLoader.executionRequirement(reference, project.variantId);
+    var projectRequirement = ProjectSourceLoader.executionRequirement(reference, project.variantId, snapshot);
     var generated = ProjectSourceLoader.load(reference,
       projectRequirement.reconcilesSavedRecipe ? savedRecipe : null,
       null,
-      project.variantId);
+      project.variantId, snapshot);
     if (savedRecipe != null && generated.assemblyDefinition != null
       && generated.assemblyDefinition.id == "rectangular-extrusion-frame") {
       var frameRecipe = decodeRecipe(savedRecipe);
@@ -524,7 +627,7 @@ class ProjectDocumentSession implements Observable {
       if (reconciled.changed) generated = ProjectSourceLoader.load(reference,
         reconciled.text,
         null,
-        project.variantId);
+        project.variantId, snapshot);
       else generated.recipeDocument = reconciled.text;
     }
     // The saved state belongs to the definition with the mates overlay laid over it (a mate may have become a joint).
@@ -1514,7 +1617,19 @@ class ProjectDocumentSession implements Observable {
       scene.markSaved();
       return;
     }
-    if (absolute.endsWith(".part.hxd")) throw "A scene cannot overwrite an HXD part";
+    if (mechanical != null) throw new Exception("Mechanical HXD projects are read-only");
+    final editing = architecture;
+    if (editing != null) {
+      if (!absolute.endsWith(".hxd") || absolute.endsWith(".part.hxd")) throw "Choose a building .hxd file";
+      editing.submit();
+      if (editing.draft != editing.accepted) throw editing.message;
+      AtomicWrite.text(absolute, editing.accepted);
+      path = absolute;
+      document.markSaved();
+      scene.markSaved();
+      return;
+    }
+    if (absolute.endsWith(".hxd")) throw "A scene cannot overwrite an HXD document";
     var project = projectReference == null ? null : projectSaveData(absolute);
     AtomicWrite.text(absolute,
       SceneCodec.encode(scene,
@@ -1538,7 +1653,8 @@ class ProjectDocumentSession implements Observable {
     return name + (isDirty() ? " *" : "");
   }
 
-  public function isDirty():Bool return document.isDirty || scene.hasUnsavedSketchDraftChanges();
+  public function isDirty():Bool return document.isDirty || scene.hasUnsavedSketchDraftChanges()
+    || (architecture != null && architecture.draft != architecture.accepted);
 
   function replace(next:EditorScene,
       nextSensors:SensorConfiguration,
@@ -1564,6 +1680,9 @@ class ProjectDocumentSession implements Observable {
       if (nextOwnership != null && nextOwnership != scriptOwnership) nextOwnership.dispose();
       throw failure;
     }
+    final previousMechanical = mechanical;
+    mechanical = null;
+    architecture = null;
     var previous = scene;
     var previousSensors = sensors;
     var previousOwnership = scriptOwnership;
@@ -1615,6 +1734,7 @@ class ProjectDocumentSession implements Observable {
     path = file;
     generation++;
     previous.part?.close();
+    previousMechanical?.close();
     previous.dispose();
     previousSensors.dispose();
     if (previousOwnership != null && previousOwnership != nextOwnership) previousOwnership.dispose();
@@ -1717,6 +1837,7 @@ class ProjectDocumentSession implements Observable {
       overlaid.problem);
   }
 
+  @:allow(app.SceneDocumentController)
   static function checkedPath(value:String):String {
     if (value.trim().length == 0 || SceneCodec.containsNul(value)) throw "Choose a valid scene filename";
     // fullPath/realpath requires an existing destination; Save As does not.
@@ -2140,6 +2261,7 @@ class ProjectDocumentSession implements Observable {
 
   public function dispose():Void {
     scene.part?.close();
+    mechanical?.close();
     releaseFrameRecipes(recipeDocument);
     scene.dispose();
     sensors.dispose();

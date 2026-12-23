@@ -1,0 +1,95 @@
+package app.editor;
+
+import app.editor.ProjectBrowserPanel.ProjectBrowserSection;
+import app.editor.SceneHierarchyProvider.SceneHierarchyGroup;
+import app.editor.SceneHierarchyProvider.SceneHierarchySnapshot;
+import haxeon.ui.docking.DockWorkspace.DockPanelContent;
+import haxeon.ui.docking.DockWorkspaceModel;
+import haxeon.ui.icons.IconName;
+import machinekit.authoring.RecipeDocument;
+
+/** Mechanical HXD projects use the normal perspective viewport and source-owned placements. */
+class RecipeDomain implements EditorDomain {
+  public function new() {}
+  public function isActive(session:ProjectDocumentSession):Bool return session.mechanical != null;
+  public function registerPanels(workspace:DockWorkspaceModel, contents:Array<DockPanelContent>,
+      getSession:Void->ProjectDocumentSession, files:Null<SceneFileDialogs>):Void {}
+  public function syncLayout(workspace:DockWorkspaceModel, session:ProjectDocumentSession,
+      designMode:Bool, floatingHierarchy:Bool, hasViewport:Bool):Void {
+    if (!isActive(session) || !hasViewport || !designMode) return;
+    if (floatingHierarchy && workspace.isOpen("hierarchy")) workspace.close("hierarchy");
+    for (panel in ["bim", "sensors", "console", "telemetry"])
+      if (workspace.isOpen(panel)) workspace.close(panel);
+  }
+  public function hierarchyProvider(session:ProjectDocumentSession):Null<SceneHierarchyProvider> {
+    final project = session.mechanical;
+    return project == null ? null : new RecipeHierarchy(project.current.source);
+  }
+  public function onSelectionChanged(session:ProjectDocumentSession, key:String):Void {}
+  public function allowsGenericObjectEdits(session:ProjectDocumentSession):Bool return !isActive(session);
+  public function supportsSimulation():Bool return false;
+  public function statusSummary(session:ProjectDocumentSession):Null<String> {
+    final project = session.mechanical;
+    if (project == null) return null;
+    return project.current.source.document.roots[0].labels[0] + " · " + session.scene.items().length
+      + " parts · Read-only";
+  }
+  public function tick(session:ProjectDocumentSession, viewport:Null<EditorPerspectiveViewport>,
+      requestFrame:Void->Void):Void {}
+  public function onDocumentLoaded(session:ProjectDocumentSession, workspace:DockWorkspaceModel,
+      viewport:EditorPerspectiveViewport):Void {
+    if (!isActive(session)) return;
+    workspace.activate("perspective");
+    viewport.fitAll();
+  }
+  public function attachViewportHandles(session:ProjectDocumentSession, viewport:EditorPerspectiveViewport,
+      scene:EditorScene):Void {}
+  public function showPanel(workspace:DockWorkspaceModel, session:ProjectDocumentSession, id:String):Bool return false;
+  public function projectSections(session:ProjectDocumentSession,
+      openPanel:String->Void):Null<Array<ProjectBrowserSection>> return null;
+}
+
+private class RecipeHierarchy implements SceneHierarchyProvider {
+  final source:RecipeDocument;
+  public function new(source:RecipeDocument) this.source = source;
+
+  public function build(objectIds:Array<String>, labelOf:String->String):Null<SceneHierarchySnapshot> {
+    final root = source.document.roots[0];
+    final assembly = "recipe-assembly";
+    final groups = new Map<String, SceneHierarchyGroup>();
+    final children = new Map<String, Array<String>>();
+    final parents = new Map<String, String>();
+    final available = [for (id in objectIds) id => true];
+    function group(key:String, label:String, kind:String):Array<String> {
+      groups.set(key, {
+        label: label,
+        path: key == assembly ? label : root.labels[0] + " / " + label,
+        kind: kind,
+        icon: IconName.Hierarchy,
+        defaultExpanded: true,
+        unitLabel: "parts"
+      });
+      final members:Array<String> = [];
+      children.set(key, members);
+      return members;
+    }
+    final types = group(assembly, root.labels[0], "Assembly");
+    for (block in root.children) if (source.binding.isMember(block.kind)) {
+      final id = RecipeScene.objectId(block.id ?? throw new Exception("Missing member ID"));
+      if (!available.exists(id)) continue;
+      final family = source.binding.family(block.kind) ?? throw new Exception("Missing recipe");
+      final type = family.contract.family.reference(block).unwrap();
+      final key = "recipe-type:" + type;
+      var members = children.get(key);
+      if (members == null) {
+        final definition = source.document.byId(type) ?? throw new Exception("Missing definition");
+        members = group(key, definition.labels[0], "Type");
+        types.push(key);
+        parents.set(key, assembly);
+      }
+      members.push(id);
+      parents.set(id, key);
+    }
+    return {groups: groups, children: children, parents: parents, shortLabels: [], rootOrder: [assembly]};
+  }
+}

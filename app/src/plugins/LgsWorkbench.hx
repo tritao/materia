@@ -1,0 +1,840 @@
+package app.plugins;
+
+import app.ArchitectureGeometry;
+import app.ArchitectureSession;
+import app.ArchitectureWorkbench;
+import app.EditorScene;
+import app.FramingInspector;
+import app.SceneFileDialogs;
+import app.SceneObjectData;
+import app.editor.RibbonBar.RibbonTab;
+import archkit.SteelEdit;
+import archkit.SteelLayout;
+import archkit.SteelLayout.SteelRules;
+import archkit.SteelTemplates;
+import haxeon.ui.widgets.text.TextField;
+import bimkit.core.Wall;
+import framingkit.SteelFraming;
+import framingkit.SteelPreset;
+import haxeon.ui.LayoutAxis;
+import haxeon.ui.LayoutStyle;
+import haxeon.ui.icons.IconName;
+import haxeon.ui.properties.PropertyDescriptor;
+import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
+import haxeon.ui.properties.PropertyValue;
+import haxeon.ui.properties.PropertyValue.PropertyType;
+import haxeon.ui.widgets.Keyed;
+import haxeon.ui.widgets.controls.Button;
+import haxeon.ui.widgets.controls.Select;
+import haxeon.ui.widgets.controls.Select.SelectOption;
+import std.Observable;
+
+/** Document-local LGS commands. Changes are committed through the architecture session. */
+class LgsWorkbench implements ArchitectureWorkbench implements Observable {
+  public var mode(default, null) = "Combined";
+  public var isolated(default, null) = "";
+  public var profile = "C90S41";
+  public var spacing = 400;
+  public var systemId = "";
+  public var systemName = "";
+  public var batch(default, null):Array<String> = [];
+  var enabled = false;
+  var previousSelection = "";
+  var saved:Array<app.editor.SceneVisibility.VisibilityState> = [];
+  var originalDetail:Null<String>;
+  public var automatic = false;
+  public var exteriorId = "";
+  public var interiorId = "";
+  public var bearingId = "";
+  public var scopeId = "";
+  public var includeFramed = false;
+  public var autoBase = true;
+  public var floorProfile = "";
+  public var joistAxis = "auto";
+  public var joistSpacing = 300;
+  public var replaceFloors = false;
+  public var roofPattern = "";
+  public var cassetteSpacing = 600;
+  public var previewRevision(default, null) = 0;
+  var proposal:Null<SteelLayout>;
+  public var highlight(default, null):Null<ConnectionFocus>;
+  var originalLayout:Null<SteelLayout>;
+  var originalFocus:Null<ConnectionFocus>;
+  var repairLabel = "";
+  var rimPanel = "";
+  public var inspection = "Off";
+  var snapshot:Null<ConnectionOverlay>;
+
+  public function overlay(state:ArchitectureSession):Null<ConnectionOverlay> {
+    final frame = state.geometry.framing;
+    if (!enabled || automatic || state.draft != state.accepted || frame == null
+      || frame.building != state.plan.building)
+      return null;
+    final old = snapshot;
+    if (old != null && old.matches(frame)) return old;
+    final next = new ConnectionOverlay(frame);
+    snapshot = next;
+    return next;
+  }
+
+  public function inspectFinding(state:ArchitectureSession, scene:EditorScene, index:Int):Void {
+    final data = overlay(state);
+    if (data == null || index < 0 || index >= data.issues.length) return;
+    final issue = data.issues[index];
+    inspection = "Issues";
+    data.selectedFloor = issue.code == "FLOOR_SUPPORT" ? issue.host : "";
+    if (data.selectedFloor != "") {
+      final diagnostic = data.floorFocus();
+      if (diagnostic != null) {
+        diagnostic.zoom(state);
+        previewRevision++;
+        state.reportFramingStatus(diagnostic.diagnostic?.issue?.reason ?? issue.detail);
+        return;
+      }
+    }
+    final target = data.target(issue);
+    final owner = issue.host.split("/")[0];
+    final key = scene.object(ConnectionOverlay.sceneId(target)) == null ? owner : target;
+    locate(state, scene, key);
+    if (scene.selectedId == ConnectionOverlay.sceneId(key)) {
+      final focus = state.frameSelection;
+      if (!ConnectionFocus.member(data.audit, target, issue.connection).zoom(state) && focus != null) focus();
+      state.reportFramingStatus(issue.code + " #" + issue.host + " " + issue.detail);
+    }
+  }
+
+  public function previewFloor(state:ArchitectureSession, panel:String):Void {
+    if (!enabled || automatic || state.draft != state.accepted) return;
+    rimPanel = panel;
+    automatic = true;
+    previewLayout(state);
+    final p = currentPreview(state);
+    if (p == null) {
+      cancelLayout();
+      return;
+    }
+    if (p.supports.reviews.length > 0) inspectSupport(state, 0);
+  }
+
+  function rules():SteelRules return rimPanel != "" ? new SteelRules("", "", "", autoBase: true,
+    rimPanel:) : new SteelRules(exteriorId, interiorId, bearingId, scopeId, includeFramed, autoBase,
+    floorProfile, joistAxis, joistSpacing, replaceFloors, roofPattern, cassetteSpacing);
+
+  public function currentPreview(state:ArchitectureSession):Null<SteelLayout> {
+    final p = proposal;
+    return enabled && automatic && p != null && p.base == state.plan && state.draft == state.accepted
+      && p.rules.same(rules()) ? p : null;
+  }
+
+  function resetReview():Void {
+    highlight = null;
+    originalLayout = null;
+    originalFocus = null;
+    repairLabel = "";
+  }
+
+  function showFocus(state:ArchitectureSession, item:ConnectionFocus):Void {
+    highlight = item;
+    previewRevision++;
+    item.zoom(state);
+  }
+
+  public function inspectSupport(state:ArchitectureSession, index:Int):Void {
+    final p = currentPreview(state);
+    if (p == null || index < 0 || index >= p.supports.reviews.length) return;
+    final review = p.supports.reviews[index], d = review.diagnostic;
+    if (d != null) showFocus(state, ConnectionFocus.rim(d));
+    state.reportFramingStatus(review.reason);
+  }
+
+  public function previewRepair(state:ArchitectureSession, axis:String, spacing:Int):Void {
+    final p = currentPreview(state), d = highlight?.diagnostic;
+    if (p == null || d == null || originalLayout != null) return;
+    switch p.repair(d, axis, spacing, framingkit.geometry.WallInterference.check) {
+      case Err(reason): state.reportFramingStatus("No repair applied. " + reason);
+      case Ok(next):
+        originalLayout = p;
+        originalFocus = highlight;
+        proposal = next;
+        highlight = null;
+        previewRevision++;
+        repairLabel = "Level #" + d.level + " · " + axis.toUpperCase() + " span · " + spacing + " mm";
+        state.reportFramingStatus("Repair preview · " + repairLabel);
+    }
+  }
+
+  public function restorePreview(state:ArchitectureSession):Void {
+    final before = originalLayout, previous = originalFocus;
+    if (currentPreview(state) == null || before == null) return;
+    proposal = before;
+    resetReview();
+    if (previous != null) showFocus(state, previous);
+    state.reportFramingStatus(previous?.diagnostic?.issue?.reason ?? "");
+  }
+
+  public function cancelLayout():Void {
+    resetReview();
+    proposal = null;
+    automatic = false;
+    rimPanel = "";
+  }
+
+  public function previewLayout(state:ArchitectureSession):Void {
+    resetReview();
+    proposal = null;
+    if (!enabled || !automatic) return;
+    if (state.draft != state.accepted) {
+      state.reportFramingStatus("Resolve or revert the HXD draft first.");
+      return;
+    }
+    switch SteelLayout.preview(state.plan, rules(), framingkit.geometry.WallInterference.check) {
+      case Err(problem): state.reportFramingStatus(problem);
+      case Ok(layout):
+        previewRevision++;
+        proposal = layout;
+        state.reportFramingStatus("");
+    }
+  }
+
+  public function applyAutomatic(state:ArchitectureSession):Void {
+    final p = currentPreview(state);
+    if (p == null) {
+      state.reportFramingStatus("Preview the current plan and framing rules first.");
+      return;
+    }
+    if (state.create(p.accept(state.plan, rules()))) {
+      batch = [];
+      cancelLayout();
+    }
+  }
+
+
+  public function new() {}
+  public function id():String return "lgs";
+  public function title():String return "LGS";
+  public function active():Bool return enabled;
+  public function handles(state:ArchitectureSession, scene:EditorScene):Null<app.ViewportParameters>
+    return new StudHandles(state, scene, this);
+
+  static function wall(state:ArchitectureSession, scene:EditorScene):Null<Wall> {
+    final key = ArchitectureGeometry.sourceId(scene.selectedId);
+    for (level in state.plan.levels) for (w in level.walls) if (w.id == key) return w;
+    return null;
+  }
+
+  public function toggle(state:ArchitectureSession, scene:EditorScene):Void {
+    if (!enabled) {
+      previousSelection = scene.selectedId;
+      saved = app.editor.SceneVisibility.snapshot(scene);
+      originalDetail = state.detailedFramingWall;
+      enabled = true;
+      return;
+    }
+    final old = mode, target = isolated;
+    mode = "Combined";
+    isolated = "";
+    if (!state.refreshView()) {
+      mode = old;
+      isolated = target;
+      return;
+    }
+    cancelLayout();
+    enabled = false;
+    inspection = "Off";
+    snapshot = null;
+    batch = [];
+    saved = [];
+    if (state.detailedFramingWall != originalDetail) state.showFramingDetail(originalDetail);
+    if (previousSelection == "scene" || scene.object(previousSelection) != null) _ = scene.select(previousSelection);
+  }
+
+  public function view(state:ArchitectureSession, scene:EditorScene, next:String):Void {
+    final selected = wall(state, scene);
+    if (!["Steel", "Architecture", "Combined", "Isolate"].contains(next)) return;
+    if (next == "Isolate" && (selected == null || selected.assembly.wallContribution != SteelFraming.ID)) {
+      state.reportFramingStatus("Select a framed wall or one of its members.");
+      return;
+    }
+    if (!enabled) toggle(state, scene);
+    final old = mode, target = isolated;
+    isolated = next == "Isolate" && selected != null ? selected.id : "";
+    mode = next;
+    if (!state.refreshView()) {
+      mode = old;
+      isolated = target;
+      return;
+    }
+    if (selected != null && !scene.isVisible(scene.selectedId)) {
+      final host = "hxd:" + selected.id;
+      if (scene.isVisible(host)) _ = scene.select(host);
+      else {
+        final first = scene.items().find(item -> item.id.startsWith(host + ":derived:") && scene.isVisible(item.id));
+        if (first != null) _ = scene.select(first.id);
+      }
+    }
+  }
+
+  public function project(geometry:ArchitectureGeometry, records:Array<SceneObjectData>):Void {
+    if (!enabled) return;
+    final frame = geometry.framing;
+    final steel:Map<String, Bool> = [], hosts:Map<String, Bool> = [], skins:Map<String, Bool> = [];
+    function part(key:String):String {
+      final i = key.indexOf("/");
+      return "hxd:" + key.substr(0, i) + ":derived:" + key.substr(i + 1);
+    }
+    if (frame != null) {
+      for (run in frame.walls) {
+        final key = "hxd:" + run.wall.id;
+        hosts.set(key, true);
+        for (e in run.schedule) steel.set(key + ":derived:" + e.member.component.id, true);
+        for (p in run.sheathing) skins.set(key + ":derived:" + p.component.id, true);
+        for (pin in run.rivets) steel.set(part(pin.id), true);
+      }
+      for (f in frame.floors) {
+        final key = "hxd:" + f.panel.id;
+        if (f.panel.ceiling == null) hosts.set(key, true);
+        for (e in f.schedule) steel.set(key + ":derived:" + e.member.component.id, true);
+        for (p in f.rivets) steel.set(part(p.id), true);
+        for (a in f.foundations) steel.set(part(a.id), true);
+      }
+      for (unit in frame.cassettes) {
+        hosts.set("hxd:" + unit.roof.spec.id, true);
+        for (e in unit.schedule) steel.set(part(unit.id + "/" + e.member.component.id), true);
+        for (pin in unit.rivets) steel.set(part(pin.id), true);
+      }
+      for (a in frame.anchors) steel.set(part(a.id), true);
+      for (a in frame.bearings) steel.set(part(a.id), true);
+      for (p in frame.dowels) steel.set(part(p.id), true);
+    }
+    final prior = [for (s in saved) s.id => s];
+    final valid = hosts.exists("hxd:" + isolated);
+    final hasSteel = steel.iterator().hasNext();
+    for (item in records) {
+      final old = prior.get(item.id);
+      if (mode == "Architecture") {
+        if (hosts.exists(item.id)) item.visible = true;
+        else if (steel.exists(item.id) || skins.exists(item.id)) item.visible = false;
+      } else if (hasSteel && (mode == "Steel" || mode == "Isolate" && valid)) {
+        item.visible = steel.exists(item.id) && (mode == "Steel" || ArchitectureGeometry.sourceId(item.id) == isolated);
+      } else if (old != null && !hosts.exists(item.id)) {
+        item.visible = old.visible;
+        item.hiddenBy = old.hiddenBy.copy();
+      }
+    }
+  }
+
+  public function mark(state:ArchitectureSession, scene:EditorScene):Void {
+    final w = wall(state, scene);
+    if (w == null) {
+      state.reportFramingStatus("Select a wall to add it to the batch.");
+      return;
+    }
+    batch = batch.contains(w.id) ? batch.filter(key -> key != w.id) : batch.concat([w.id]);
+  }
+
+  public function frameWalls(state:ArchitectureSession, scene:EditorScene):Void {
+    applyLayout(state, scene, false);
+  }
+
+  public function applySystem(state:ArchitectureSession, scene:EditorScene):Void {
+    applyLayout(state, scene, true);
+  }
+
+  function applyLayout(state:ArchitectureSession, scene:EditorScene, useSystem:Bool):Void {
+    final w = wall(state, scene);
+    final ids = batch.length > 0 ? batch : w == null ? [] : [w.id];
+    if (state.draft != state.accepted) {
+      state.reportFramingStatus("Resolve the HXD draft first.");
+      return;
+    }
+    final next = useSystem ? SteelTemplates.apply(state.plan, ids, systemId) : SteelEdit.frame(state.plan, ids, profile,
+      spacing);
+    if (!state.create(next)) return;
+    batch = [];
+    _ = scene.select("hxd:" + ids[0]);
+    view(state, scene, "Steel");
+  }
+
+  public function saveSystem(state:ArchitectureSession, scene:EditorScene):Void {
+    final w = wall(state, scene);
+    if (w == null) {
+      state.reportFramingStatus("Select a framed wall.");
+      return;
+    }
+    if (!state.create(SteelTemplates.capture(state.plan, w, systemName))) return;
+    final saved = SteelTemplates.list(state.plan).find(s -> s.name == systemName.trim());
+    systemId = saved == null ? "" : saved.id;
+    systemName = "";
+  }
+
+  public function connections(state:ArchitectureSession, selected:String):Array<String> {
+    final entry = FramingInspector.member(state, selected);
+    final keys:Array<String> = [];
+    if (entry != null) for (op in entry.operations) if (op.bore != null
+      && !keys.contains(op.bore.id)) keys.push(op.bore.id);
+    return keys;
+  }
+
+  /** Follow the actual bore IDs, including through-bolts shared with other panels. */
+  public function mates(state:ArchitectureSession, selected:String):Array<String> {
+    final result:Array<String> = [];
+    final frame = state.geometry.framing;
+    if (frame == null || !selected.contains(":derived:")) return result;
+    final key = selected.substr(4).replace(":derived:", "/");
+    for (r in frame.walls) for (e in r.schedule)
+      if (e.operations.exists(o -> o.bore?.id == key)) result.push(r.wall.id + "/" + e.member.component.id);
+    for (f in frame.floors) for (e in f.schedule)
+      if (e.operations.exists(o -> o.bore?.id == key)) result.push(f.panel.id + "/" + e.member.component.id);
+    return result;
+  }
+
+  public function locate(state:ArchitectureSession, scene:EditorScene, key:String):Void {
+    final target = ConnectionOverlay.sceneId(key);
+    if (scene.object(target) == null) {
+      state.reportFramingStatus("This item has no visible scene object.");
+      return;
+    }
+    if (!scene.isVisible(target)) view(state, scene, "Steel");
+    _ = scene.select(target);
+  }
+
+  public function tab(state:ArchitectureSession, scene:EditorScene):RibbonTab {
+    function command(key:String, label:String, icon:IconName, hint:String, run:Void->Void,
+        pressed:Bool = false):app.editor.RibbonBar.RibbonItem
+      return {id: "lgs-" + key, label: label, icon: icon, hint: hint, onClick: run, active: pressed};
+    return {id: id(), label: title(), groups: [{id: "framing", items: [command("open", enabled
+      ? "Close LGS" : "Open LGS", IconName.Sliders, "Toggle framing controls", () -> toggle(state, scene), enabled),
+      command("mark", "Mark wall", IconName.Plus, "Include this wall in the batch", () -> {
+        if (!enabled) toggle(state, scene);
+        mark(state, scene);
+      }),
+        command("frame", "Frame walls", IconName.Building, "Apply the current stud profile and spacing", () -> {
+      if (!enabled) toggle(state, scene);
+      frameWalls(state, scene);
+    })]},
+      {
+        id: "display",
+        items: [for (name in ["Architecture", "Steel", "Combined", "Isolate"])
+          command(name, name, IconName.Cube, name + " in the 3D viewport", () -> view(state, scene, name),
+          enabled && mode == name)]
+      }]};
+  }
+
+  public function properties(state:ArchitectureSession, selected:String, rows:Array<PropertyDescriptor>):Void {
+    FramingInspector.appendProperties(state, selected, rows);
+    if (!enabled) return;
+    final host = ArchitectureGeometry.sourceId(selected);
+    for (level in state.plan.levels) for (w in level.walls) if (w.id == host
+      && w.assembly.wallContribution == SteelFraming.ID) {
+      final plan = state.plan;
+      function distance(key:String, label:String, current:Float, change:Int->Result<archkit.Plan, String>):Void {
+        final options = new PropertyDescriptorOptions();
+        options.category = "LGS layout";
+        options.recordHistory = false;
+        options.readOnly = state.accepted != state.draft;
+        options.commit = (_, value, _) -> switch value {
+          case Float(n) if (state.plan == plan && n >= 0 && n <= 2147483647 && n == Math.floor(n)):
+            state.create(change((n).toInt())) ? Applied : Rejected(state.message);
+          default: Rejected("Select the current wall and enter whole millimetres");
+        };
+        rows.unshift(new PropertyDescriptor("lgs." + key, label, PropertyType.Float, () -> Float(current), (_, _) -> {},
+          options));
+      }
+      final linked = SteelTemplates.list(plan).exists(s -> s.id == w.assembly.id);
+      if (linked) {
+        final system = plan.binding.value.assembly.find(a -> a.header.id == w.assembly.id);
+        if (system != null) distance("systemSpacing", "System spacing (mm)", system.studSpacing.amount,
+          n -> SteelTemplates.spacing(plan, w.assembly.id, n));
+      }
+      distance("spacing", linked ? "Wall spacing (mm)" : "Spacing (mm)", w.studSpacing,
+        n -> SteelTemplates.spacing(plan, host, n));
+      final entry = FramingInspector.member(state, selected);
+      if (entry != null && entry.member.role == "stud" && entry.member.bayEnd != "") {
+        final m = entry.member;
+        distance("along", "Stud start (mm)", m.component.along + w.startTrim,
+          n -> SteelEdit.move(plan, host, m.component.id, m.bayEnd, n));
+      }
+    }
+  }
+
+  public function controls(state:ArchitectureSession, scene:EditorScene,
+      files:Null<SceneFileDialogs>):Array<Array<Keyed>> {
+    final rows:Array<Array<Keyed>> = [];
+    final exports:Array<Keyed> = [];
+    FramingInspector.appendActions(state, scene.selectedId, exports, files);
+    if (!enabled) return exports.length == 0 ? [] : [exports];
+    function menu(key:String, label:String, items:Array<SelectOption<String>>, current:String, width:Float,
+        run:String->Void):Keyed {
+      final style = new LayoutStyle();
+      style.width = LayoutAxis.fixed(width);
+      style.height = LayoutAxis.fixed(28);
+      return new Keyed(key, new Select<String>(items, current, run, style, accessibilityLabel: label));
+    }
+    function choices(values:Array<String>):Array<SelectOption<String>> return [for (s in values)
+      new SelectOption<String>(s, s, s)];
+    function btn(key:String, label:String, run:Void->Void):Keyed return new Keyed(key, new Button(label, null, run));
+    final systems = SteelTemplates.list(state.plan);
+    if (automatic) {
+      function label(key:String, value:String):Keyed return new Keyed(key, new haxeon.ui.widgets.text.Text(value));
+      if (rimPanel != "") rows.push([label("panel-title", "Connect floor #" + rimPanel)]);
+      else {
+        final levels = [new SelectOption<String>("all", "Whole building", "")];
+        for (l in state.plan.levels) levels.push(new SelectOption<String>(l.id, l.label, l.id));
+        rows.push([
+          menu("scope", "Frame storey or building", levels, scopeId, 155, s -> scopeId = s),
+          btn("existing", includeFramed ? "Include existing steel" : "Skip existing steel",
+            () -> includeFramed = !includeFramed)
+        ]);
+        function mapping(key:String, title:String, id:String, set:String->Void):Void {
+          final items = [new SelectOption<String>("skip", "Skip", "")];
+          for (s in systems) items.push(new SelectOption<String>(s.id, s.name + " #" + s.id, s.id));
+          rows.push([label(key + "-title", title), menu(key, title + " system", items, id, 228, set)]);
+        }
+        mapping("exterior", "Exterior", exteriorId, s -> exteriorId = s);
+        mapping("interior", "Interior", interiorId, s -> interiorId = s);
+        mapping("bearing", "Bearing", bearingId, s -> bearingId = s);
+        final profiles = [new SelectOption<String>("off", "Skip floors", "")];
+        for (preset in SteelPreset.floors()) profiles.push(new SelectOption<String>(preset.profile, preset.profile,
+          preset.profile));
+        rows.push([
+          label("deck-title", "Upper floors"),
+          menu("deck-profile", "Floor joist profile", profiles, floorProfile, 178, s -> floorProfile = s)
+        ]);
+        if (floorProfile != "") {
+          rows.push([
+            label("span-label", "Span"),
+            menu("deck-axis", "Joist span direction", choices(["auto", "x", "y"]), joistAxis, 83, s -> joistAxis = s),
+            label("pitch-label", "Pitch mm"),
+            menu("deck-spacing", "Joist spacing in mm", choices(["300", "400", "450", "600"]), '${joistSpacing}', 85,
+              s -> joistSpacing = app.DraftInput.integer(s).unwrapOr(300))
+          ]);
+          rows.push([btn("replace-floors", replaceFloors ? "Replace plain slabs and joists" : "Keep existing floors",
+            () -> replaceFloors = !replaceFloors)]);
+        }
+        final patterns = [new SelectOption<String>("off", "Skip roofs",
+          "")].concat(choices(framingkit.LatticeJoist.patterns()));
+        rows.push([
+          label("roof-title", "Gable and mono roofs"),
+          menu("roof-pattern", "Roof lattice pattern", patterns, roofPattern, 178, s -> roofPattern = s)
+        ]);
+        if (roofPattern != "") rows.push([
+          label("roof-spacing-label", "Roof spacing mm"),
+          menu("roof-spacing", "Roof joist spacing in mm", choices(["300", "400", "450", "600"]), '${cassetteSpacing}',
+            85,
+            s -> cassetteSpacing = app.DraftInput.integer(s).unwrapOr(600))
+        ]);
+        rows.push([btn("auto-base", autoBase ? "Auto anchors on" : "Auto anchors off", () -> autoBase = !autoBase)]);
+      }
+      final actions = [btn("preview", "Preview", () -> previewLayout(state)), btn("cancel", "Cancel", cancelLayout)];
+      rows.push(actions);
+      final pending = currentPreview(state);
+      if (pending == null) return rows;
+      final p:SteelLayout = pending;
+      final bays = p.supports.floors.length + p.supports.roofs.length;
+      final selectedRim = highlight?.diagnostic;
+      if (originalLayout != null) {
+        rows.push([label("repair-label", repairLabel)]);
+        rows.push([btn("restore-layout", "Back to original preview", () -> restorePreview(state))]);
+      } else if (selectedRim != null) {
+        final d = selectedRim;
+        rows.push([label("rim-range", "#" + d.panel + " / " + d.rim + " / " + d.issue.lo + "–" + d.issue.hi + " mm")]);
+        if (d.marks.length > 0) rows.push([label("blocked-legend", "Red crosses · blocked   Yellow · obstacles")]);
+        final run = p.frame.floors.find(f -> f.panel.id == d.panel);
+        if (run != null && p.rules.autoBase && (p.rules.floorProfile == "" || p.supports.floors.contains(d.panel))
+          && !run.storey.frameFixings.exists(f -> f.mode != "hanger")) {
+          final panel = run.panel, axis = panel.turned ? "x" : "y", other = panel.turned ? "y" : "x";
+          final repairs = [btn("rotate-rim", "Preview " + other.toUpperCase() + " span",
+            () -> previewRepair(state, other, panel.joistSpacing))];
+          final tighter = [600, 450, 400, 300].find(value -> value < panel.joistSpacing);
+          if (tighter != null && d.issue.blocked) {
+            final spacing:Int = tighter;
+            repairs.push(btn("pitch-rim", "Try " + spacing + " mm", () -> previewRepair(state, axis, spacing)));
+          }
+          rows.push(repairs);
+        }
+      } else if (p.supports.reviews.exists(r -> r.diagnostic != null)) {
+        rows.push([label("rim-help", "Red rim · select a support review to inspect")]);
+      }
+      for (id in p.supports.roofs) {
+        var ties = 0;
+        final units = p.frame.cassettes.filter(u -> u.roof.spec.id == id);
+        for (u in units)
+          for (seat in u.bearings) ties += seat.tieStations.length;
+        rows.push([label("roof-" + id, "#" + id + " / " + (units.length == 1
+          ? "1 cassette" : units.length + " cassettes") + " / " + ties + " ties / foundation paths verified")]);
+      }
+      if ((p.walls.length > 0 || bays > 0 || p.bearings.length > 0) && p.clashes.length == 0 && p.audit.errors == 0)
+        actions.push(btn("apply-layout", originalLayout != null ? "Apply repair" : rimPanel != "" ? "Apply fixings"
+          : bays == 0 ? "Apply " + p.walls.length + " walls" : "Apply framing", () -> applyAutomatic(state)));
+      for (floor in p.frame.floors) if (p.supports.floors.contains(floor.panel.id)) {
+        final panel = floor.panel;
+        rows.push([label("floor-" + panel.id,
+          "#" + panel.id + " / " + panel.floorProfile + " / " + (panel.turned ? "X" : "Y")
+          + " " + panel.span() + " mm / " + panel.joistSpacing + " mm pitch")]);
+      }
+      rows.push([label("summary", p.members + " proposed members in teal, " + p.skipped + " skipped walls")]);
+      final affected = [new SelectOption<String>("pick", p.walls.length + " affected walls", "")];
+      for (run in p.frame.walls) if (p.changed.exists(run.wall.id)) {
+        final wall = run.wall;
+        affected.push(new SelectOption<String>(wall.id,
+          wall.label + " #" + wall.id + " / " + wall.assembly.label + " (" + run.schedule.length + ")", wall.id));
+      }
+      function focus(id:String):Void {
+        if (id != "" && scene.object("hxd:" + id) != null) _ = scene.select("hxd:" + id);
+      }
+      rows.push([menu("affected", "Affected walls and member counts", affected, "", 320, focus)]);
+      if (p.rules.autoBase || p.supports.reviews.length > 0) {
+        final items = [for (review in p.supports.reviews) {
+          host: review.wall,
+          text: "#" + review.wall + " / " + review.reason
+        }];
+        var concrete = 0;
+        for (a in p.anchors) {
+          if (a.concrete()) concrete++;
+          final host = a.run.wall.id;
+          items.push({
+            host: host,
+            text: '#${host} / ${a.track} / ${a.description()} → #${a.supportId}/${a.target} at ${Math.round(a.x)}, ${Math.round(a.y)} mm'
+          });
+        }
+        for (b in p.bearings) {
+          final spec = b.spec;
+          items.push({
+            host: spec.target,
+            text: '#${spec.frame} / ${spec.rim} rim / ${b.description()} → #${spec.target}/${b.member} at ${Math.round(b.x)}, ${Math.round(b.y)} mm'
+          });
+        }
+        final title = concrete + " anchors, " + (p.anchors.length - concrete) + " base rivets, " + p.bearings.length
+          + " rim fixings, " + p.supports.reviews.length + " to review";
+        final options = [new SelectOption<String>("summary", title, "")];
+        for (i in 0...items.length) options.push(new SelectOption<String>("base-" + i, items[i].text, '${i}'));
+        rows.push([menu("base-fixings", "Proposed base fixings and support reviews", options, "", 320, s -> {
+          final i = (switch app.DraftInput.integer(s) {
+            case Ok(n): n;
+            case Err(_): null;
+          });
+          if (i != null && i >= 0 && i < items.length) {
+            if (currentPreview(state) != p) return;
+            focus(items[i].host);
+            if (i < p.supports.reviews.length) inspectSupport(state, i);
+            else {
+              final slot = i - p.supports.reviews.length;
+              final a = slot < p.anchors.length ? p.anchors[slot].id : p.bearings[slot - p.anchors.length].id;
+              showFocus(state, ConnectionFocus.member(p.audit, "", a));
+              state.reportFramingStatus(items[i].text);
+            }
+          }
+        })]);
+      }
+      final clashes = p.clashes;
+      final changed = p.changed;
+      final spacers = p.audit.findings.filter(f -> f.code == "JUNCTION_SPACER"
+        && (changed.exists(f.host) || changed.exists(f.connection)));
+      final changes = [new SelectOption<String>("summary",
+        clashes.length + " clashes, " + p.adjustments.length + " fixes, " + spacers.length + " spacer rows", "")];
+      final details = [for (hit in clashes) hit.detail()].concat(p.adjustments);
+      for (row in spacers) details.push("#" + row.host + " / #" + row.connection + " " + row.detail);
+      for (i in 0...details.length) changes.push(new SelectOption<String>("detail-" + i, details[i], '${i}'));
+      rows.push([menu("junctions", "Wall junction clashes and automatic fixes", changes, "", 320, s -> {
+        final i = (switch app.DraftInput.integer(s) {
+          case Ok(n): n;
+          case Err(_): null;
+        });
+        if (i != null && i >= 0 && i < details.length) {
+          if (currentPreview(state) != p) return;
+          if (i < clashes.length) {
+            final part = clashes[i].a;
+            focus(part.host);
+            showFocus(state, ConnectionFocus.member(p.audit, part.host + "/" + part.member, part.pin));
+          }
+          state.reportFramingStatus(details[i]);
+        }
+      })]);
+      for (profile => mm in p.cuts)
+        rows.push([label("cut-" + profile, profile + "   " + Math.round(mm / 10) / 100 + " m")]);
+      for (material => area in p.finishes)
+        rows.push([label("finish-" + material, material + "   " + Math.round(area / 10000) / 100 + " m²")]);
+      final findings = [new SelectOption<String>("pick",
+        "Building: " + p.audit.errors + " errors, " + p.audit.reviews + " reviews", "")];
+      final issues = p.audit.findings.filter(f -> f.severity == "error" || f.severity == "review");
+      for (f in issues)
+        findings.push(new SelectOption<String>("issue-" + findings.length,
+          f.severity + " " + f.code + " #" + f.host + " " + f.detail, '${findings.length}'));
+      rows.push([menu("findings", "Building connection audit", findings, "", 320, s -> {
+        final index = (switch app.DraftInput.integer(s) {
+          case Ok(n): n;
+          case Err(_): null;
+        });
+        if (index != null && index > 0 && index <= issues.length) {
+          if (currentPreview(state) != p) return;
+          final issue = issues[index - 1];
+          focus(issue.host);
+          final review = p.supports.reviews.find(r -> r.diagnostic?.panel == issue.host);
+          final diag = review?.diagnostic;
+          showFocus(state, diag != null && issue.code == "FLOOR_SUPPORT" ? ConnectionFocus.rim(diag)
+            : ConnectionFocus.member(p.audit, issue.host + "/" + issue.member, issue.connection));
+          state.reportFramingStatus(issue.code + " #" + issue.host + " " + issue.detail);
+        }
+      })]);
+      return rows;
+    }
+    final data = overlay(state);
+    if (data != null) {
+      final options = [new SelectOption<String>("summary",
+        data.audit.errors + " errors, " + data.audit.reviews + " reviews", "")];
+      for (i in 0...data.issues.length) {
+        final issue = data.issues[i];
+        options.push(new SelectOption<String>("issue-" + i, issue.code + " / " + data.target(issue), '${i}'));
+      }
+      final displays = [
+        new SelectOption<String>("off", "Trace off", "Off"),
+        new SelectOption<String>("route", "Trace route", "Route"),
+        new SelectOption<String>("issues", "Show issues", "Issues")
+      ];
+      rows.push([menu("inspection", "Connection overlay", displays, inspection, 125, s -> inspection = s),
+        menu("audit-issues", "Go to audit finding", options, "", 190, s -> {
+          final index = (switch app.DraftInput.integer(s) {
+            case Ok(n): n;
+            case Err(_): null;
+          });
+          if (index != null && overlay(state) == data) inspectFinding(state, scene, index);
+        })]);
+      if (inspection == "Issues" && data.selectedFloor != "") {
+        final floor = data.selectedFloor;
+        rows.push([btn("connect-floor", "Preview fixings for #" + floor, () -> {
+          if (overlay(state) == data) previewFloor(state, floor);
+        })]);
+      }
+      if (inspection == "Issues" && data.issues.length == 0)
+        rows.push([new Keyed("issues-clear", new haxeon.ui.widgets.text.Text("No connection issues found"))]);
+      if (inspection == "Route") {
+        final key = ConnectionOverlay.selected(scene);
+        final steps = data.audit.steps(key);
+        if (steps.length == 0) rows.push([new Keyed("route-help", new haxeon.ui.widgets.text.Text(data.audit
+          .hasMember(key) ? "No verified route to a foundation" : "Select a framing member to trace"))]);
+        else {
+          rows.push([new Keyed("route-legend",
+            new haxeon.ui.widgets.text.Text("Yellow selection · Teal supports · Orange fixings"))]);
+          final end = steps[steps.length - 1].to;
+          final path = [new SelectOption<String>("end", steps.length + " fixings to #" + end, "")];
+          for (i in 0...steps.length) {
+            final step = steps[i];
+            path.push(new SelectOption<String>("step-" + i, (i + 1) + ". " + step.from + " → " + step.to, '${i}'));
+          }
+          rows.push([menu("route", "Follow foundation route", path, "", 320, s -> {
+            final index = (switch app.DraftInput.integer(s) {
+              case Ok(n): n;
+              case Err(_): null;
+            });
+            if (index == null || index < 0 || index >= steps.length || overlay(state) != data) return;
+            final step = steps[index];
+            locate(state, scene, step.from);
+            state.reportFramingStatus(step.from + " → " + step.to + " via " + step.fastener);
+          })]);
+        }
+      }
+    }
+    final selected = scene.selectedId;
+    final w = wall(state, scene);
+    final walls = [new SelectOption<String>("pick", "Choose wall", "")];
+    for (l in state.plan.levels) for (item in l.walls)
+      walls.push(new SelectOption<String>(item.id, l.label + " / " + item.label, item.id));
+    rows.push([menu("view", "3D visibility", choices(["Architecture", "Steel", "Combined", "Isolate"]), mode, 119,
+      s -> view(state, scene, s)),
+      menu("wall", "Wall", walls, w == null ? "" : w.id, 150, s -> {
+        if (s == "") return;
+        _ = scene.select("hxd:" + s);
+        if (mode == "Isolate") view(state, scene, "Isolate");
+      })]);
+    rows.push([
+      menu("profile", "Stud profile", choices([for (p in SteelPreset.studs()) p.profile]), profile, 131,
+        s -> profile = s),
+      menu("spacing", "Stud spacing in mm", choices(["300", "400", "450", "600"]), '${spacing}', 82,
+        s -> spacing = app.DraftInput.integer(s).unwrapOr(400)),
+      btn("mark", w != null && batch.contains(w.id) ? "Unmark" : "Mark", () -> mark(state, scene)),
+      btn("frame", batch.length == 0 ? "Frame wall" : "Frame " + batch.length, () -> frameWalls(state, scene))
+    ]);
+    if (systems.length == 0) {
+      rows.push([btn("starter-systems", "Add interior and exterior systems",
+        () -> state.create(SteelTemplates.addStarters(state.plan)))]);
+    } else {
+      final options = [new SelectOption<String>("pick", "Choose system", "")];
+      for (s in systems) options.push(new SelectOption<String>(s.id, s.name + " #" + s.id, s.id));
+      final chosen = systems.exists(s -> s.id == systemId) ? systemId : "";
+      final actions = [menu("system", "Wall framing system", options, chosen, 198, s -> systemId = s)];
+      if (chosen != "") actions.push(btn("apply-system",
+        batch.length == 0 ? "Apply system" : "Apply to " + batch.length,
+        () -> applySystem(state, scene)));
+      rows.push(actions);
+      rows.push([btn("auto", "Auto frame", () -> automatic = true)]);
+    }
+    if (w != null && w.assembly.wallContribution == SteelFraming.ID) {
+      final size = new LayoutStyle();
+      size.width = LayoutAxis.fixed(173);
+      size.height = LayoutAxis.fixed(28);
+      rows.push([
+        new Keyed("system-name", new TextField(systemName, s -> systemName = s, size, "New system name")),
+        btn("save-system", "Save system", () -> saveSystem(state, scene))
+      ]);
+      if (systems.exists(s -> s.id == w.assembly.id)) {
+        final current = state.plan, host = w.id, key = w.assembly.id;
+        rows.push([new Keyed("linked-system", new haxeon.ui.widgets.text.Text(w.assembly.label + " #" + key)),
+          btn("reset-system", "Reset wall", () -> {
+            if (state.plan == current) state.create(SteelTemplates.apply(current, [host], key));
+          })]);
+      }
+    }
+    final frame = state.geometry.framing;
+    final run = frame == null ? null : frame.walls.find(r -> r.wall.id == ArchitectureGeometry.sourceId(selected));
+    if (run != null) {
+      final host = run.wall.id;
+      final parts = [new SelectOption<String>("host", "Wall properties", "hxd:" + host)];
+      for (e in run.schedule) {
+        final key = e.member.component.id;
+        parts.push(new SelectOption<String>(key, e.member.mark() + " / " + e.member.component.label,
+          "hxd:" + host + ":derived:" + key));
+      }
+      final tools = [menu("member", "Wall member", parts, selected, 164, s -> {
+        if (s.contains(":derived:") && !scene.isVisible(s)) view(state, scene, "Steel");
+        _ = scene.select(s);
+      })];
+      final m = run.schedule.find(e -> selected == "hxd:" + host + ":derived:" + e.member.component.id)?.member;
+      if (m != null && m.role == "stud" && m.bayEnd != "") {
+        final current = state.plan, member = m.component.id, end = m.bayEnd;
+        final start = Math.round(m.component.along + run.wall.startTrim);
+        function nudge(delta:Int):Void {
+          if (state.plan == current) state.create(SteelEdit.move(current, host, member, end, start + delta));
+        }
+        tools.push(btn("left", "−25", () -> nudge(-25)));
+        tools.push(btn("right", "+25", () -> nudge(25)));
+        if (run.wall.studOverrides.exists(o -> o.member == member))
+          tools.push(btn("reset", "Reset stud", () -> {
+            if (state.plan == current) state.create(SteelEdit.reset(current, host, member));
+          }));
+      }
+      rows.push(tools);
+      final pins = connections(state, selected);
+      final navigation:Array<Keyed> = [];
+      if (pins.length > 0) {
+        final options = [new SelectOption<String>("pick", pins.length + " connections", "")];
+        for (key in pins) options.push(new SelectOption<String>(key, key.substr(host.length + 1), key));
+        navigation.push(menu("pins", "Locate fastener", options, "", 160, s -> {
+          if (s != "") locate(state, scene, s);
+        }));
+      }
+      if (selected.contains(":derived:") && m == null) {
+        final links = mates(state, selected);
+        if (links.length > 0) {
+          final options = [new SelectOption<String>("pick", "Connected members", "")];
+          for (key in links) options.push(new SelectOption<String>(key, key, key));
+          navigation.push(menu("mates", "Connected members", options, "", 180, s -> {
+            if (s != "") locate(state, scene, s);
+          }));
+        }
+      }
+      if (navigation.length > 0) rows.push(navigation);
+    }
+    if (exports.length > 0) rows.push(exports);
+    return rows;
+  }
+}

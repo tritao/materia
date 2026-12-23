@@ -1,0 +1,1078 @@
+package app;
+
+import app.FloorPlanEdit.PlanFrame;
+import app.FloorPlanEdit.PlanFeature;
+import haxeon.ui.Rect;
+import haxeon.ui.core.RenderNode.CursorShape;
+import app.FloorPlanEdit.PlanPreview;
+import bimkit.core.Space;
+import bimkit.core.Storey;
+import haxeon.ui.Canvas;
+import haxeon.ui.FontCollection;
+import haxeon.ui.LayoutAxis;
+import haxeon.ui.LayoutStyle;
+import app.drawing.DrawingSurface;
+import archkit.PlanDrawing;
+import haxeon.ui.core.BuildContext;
+import haxeon.ui.core.RenderNode;
+import haxeon.ui.core.RenderNode.LayoutVisualKind;
+import haxeon.ui.core.Stateful;
+import haxeon.ui.core.UiEvent;
+import haxeon.ui.core.UiEvent.UiEventKind;
+import haxeon.ui.core.UiEvent.UiModifier;
+import haxeon.ui.core.UiKey;
+import haxeon.ui.core.ViewRoot;
+import haxeon.ui.style.StyleType;
+import haxeon.ui.theme.ThemeTokens;
+import std.Observable;
+
+private typedef PlanHandleHit = {rect:Rect, feature:PlanFeature}
+
+class FloorPlanState implements Observable implements Disposable {
+  public var tagDrag:Null<{tag:archkit.OpeningTag, base:archkit.Plan, frame:PlanFrame, x:Float, y:Float}>;
+  public var tagDx:Float = 0;
+  public var tagDy:Float = 0;
+  public var creation:Null<PlanCreation>;
+  public var groupBox:Null<{selection:TransformSelection, frame:PlanFrame, x:Float, y:Float, add:Bool}>;
+  public var box:Null<archkit.TransformBox>;
+  public var boxIds:Array<String> = [];
+  public var groupSnap:Null<archkit.TransformSnap.TransformOffset>;
+
+  public function clearTransformGesture():Void {
+    groupDrag = null;
+    groupBox = null;
+    groupSnap = null;
+    box = null;
+    boxIds = [];
+  }
+
+  public var groupDrag:Null<{
+    vector:archkit.DraftVector,
+    targets:archkit.TransformSnap,
+    selection:TransformSelection,
+    id:String,
+    x:Float,
+    y:Float,
+    scale:Float,
+    remove:Bool,
+    moved:Bool
+  }>;
+  public var polygonPointer:Null<{x:Float, y:Float}>;
+  public var hover:Null<PlanCreation>;
+  public var placement:Null<PlanOpening>;
+  public var placementPlan:Null<archkit.Plan>;
+  public var placementLevelId = "";
+  public var placementTool = "";
+  public var placementCount = 1;
+  public var placementType = "";
+  public var hotId:Null<String>;
+  public var hotHandle:Null<Rect>;
+  public var cursor:Null<CursorShape>;
+
+  public function currentPlacement(editor:ArchitectureSession):Null<PlanOpening> {
+    if (editor.tool != "Door" && editor.tool != "Window") return null;
+    return placementPlan == editor.plan && placementLevelId == editor.plan.levels[editor.floorIndex].id
+      && placementCount == editor.openingCount() && placementTool == editor.tool && editor.draft == editor.accepted
+      && placementType == (editor.tool == "Door" ? editor.doorType : editor.windowType) ? placement : null;
+  }
+
+  public function clearHover():Void {
+    polygonPointer = null;
+    placement = null;
+    placementPlan = null;
+    placementLevelId = "";
+    hotId = null;
+    hotHandle = null;
+    cursor = null;
+  }
+  public var drag:Null<FloorPlanEdit>;
+  public var dimension:Null<DimensionEdit>;
+  public var cutAt:Null<Int>;
+  public final pending = new PlanPreview();
+  public final surface = new DrawingSurface();
+  @:unobservable public var panButton:Int = -1;
+  @:unobservable public var panX:Float = 0;
+  @:unobservable public var panY:Float = 0;
+  public function new() {}
+  public function dispose():Void {
+    pending.cancel();
+    surface.dispose();
+  }
+}
+
+class FloorPlanView implements Stateful<FloorPlanState> {
+  public static final Kind = new StyleType("architecture-floor-plan");
+  final editor:ArchitectureSession;
+  final scene:EditorScene;
+
+  public function new(editor:ArchitectureSession, scene:EditorScene) {
+    this.editor = editor;
+    this.scene = scene;
+  }
+
+  public function kind():StyleType return Kind;
+  public function createState(context:BuildContext):FloorPlanState return new FloorPlanState();
+
+  function planSelection():String {
+    final id = scene.selectedId;
+    return id.endsWith(":derived:frame") || id.endsWith(":derived:trim")
+      || id.endsWith(":derived:casing")
+      || id.endsWith(":derived:threshold") ? "hxd:" + ArchitectureGeometry.sourceId(id) : id;
+  }
+
+  function selected(level:Storey):Null<Space> {
+    if (scene.selectedId.contains(":derived:finish-") || scene.selectedId.contains(":derived:ceiling-")
+      || scene.selectedId.contains(":derived:skirting-"))
+      return level.spaces.find(s -> s.id == ArchitectureGeometry.sourceId(scene.selectedId));
+    for (panel in level.slabs) if ("hxd:" + panel.id == scene.selectedId) return panel.space;
+    if (scene.selectedId == "scene") for (s in level.spaces) if (s.id == editor.code.localRoom) return s;
+    return null;
+  }
+
+  function pickHandle(frame:PlanFrame, room:Null<Space>, x:Float, y:Float):Null<PlanHandleHit> {
+    for (p in PlanHandles.polygonCorners(frame.level, planSelection())) {
+      final sx = frame.x(p.x), sy = frame.y(p.y);
+      if (Math.abs(x - sx) <= 9 && Math.abs(y - sy) <= 9)
+        return {rect: new Rect(sx - 7, sy - 7, 14, 14), feature: PolygonCorner(p)};
+    }
+    for (wall in frame.level.walls) {
+      if (wall.independent() && scene.selectedId == "hxd:" + wall.id) for (finish in [false, true]) {
+        final sx = frame.x(finish ? wall.endX() : wall.x);
+        final sy = frame.y(finish ? wall.endY() : wall.y);
+        if (Math.abs(x - sx) <= 9 && Math.abs(y - sy) <= 9)
+          return {rect: new Rect(sx - 7, sy - 7, 14, 14), feature: WallBaseline(wall, finish)};
+      }
+      for (cut in wall.openings) if (planSelection() == "hxd:" + cut.id) {
+        final length = cut.width * frame.view.scale;
+        final inset = Math.max(0, (24 - length) / 2);
+        for (finish in [false, true]) {
+          final along = cut.along + (finish ? cut.width : 0);
+          final shift = finish ? inset : -inset;
+          final px = frame.x(wall.x + (wall.vertical ? 0 : along)) + (wall.vertical ? 0 : shift);
+          final py = frame.y(wall.y + (wall.vertical ? along : 0)) - (wall.vertical ? shift : 0);
+          if (Math.abs(px - x) <= 8 && Math.abs(py - y) <= 8)
+            return {rect: new Rect(px - 6, py - 6, 12, 12), feature: Aperture(wall, cut, finish)};
+        }
+      }
+    }
+    if (room == null) return null;
+    if (editor.plan.followsWalls(room.id)) {
+      for (grip in PlanHandles.wallGrips(editor.plan, editor.floorIndex, frame, room)) {
+        final r = grip.rect;
+        if (x >= r.x - 2 && x <= r.x + r.width + 2 && y >= r.y - 2 && y <= r.y + r.height + 2)
+          return {rect: r, feature: WallBaseline(grip.wall, null)};
+      }
+    } else if (room.parts.length == 1) {
+      final face = PlanHandles.pick(frame, room, x, y);
+      if (face != null) return {rect: PlanHandles.handle(frame, room, face), feature: RoomEdge(room, face)};
+    }
+    return null;
+  }
+
+  static function resizeCursor(horizontal:Bool):CursorShape
+    return horizontal ? CursorShape.HorizontalResize : CursorShape.VerticalResize;
+
+  function pickTag(frame:PlanFrame, x:Float, y:Float):Null<archkit.OpeningTag> {
+    if (!editor.showTags) return null;
+    // Selected polygon dimensions paint over tags and take the same priority on click.
+    if (frame.level.polygons.length > 0 && editor.tool == "Select" && editor.draft == editor.accepted)
+      for (label in PlanDimension.polygonLabels(editor.plan, editor.floorIndex, frame, planSelection()))
+        if (label.hit(x, y, frame.view.scale)) return null;
+    for (tag in archkit.OpeningTag.layout(editor.plan, frame.level, frame.x(0), frame.y(0), frame.view.scale))
+      if (tag.contains(x, y)) return tag;
+    return null;
+  }
+
+  function hoverSelection(state:FloorPlanState, frame:PlanFrame, x:Float, y:Float):Void {
+    final level = frame.level;
+    final wx = frame.view.worldX(x), wy = frame.view.worldY(y);
+    final grip = editor.draft == editor.accepted ? StairGrip.pick(editor.plan, frame, scene.selectedId, x, y) : null;
+    if (grip != null) {
+      state.clearHover();
+      state.hotHandle = grip.rect;
+      state.cursor = resizeCursor(grip.horizontal);
+      return;
+    }
+    final tag = pickTag(frame, x, y);
+    if (tag != null) {
+      state.clearHover();
+      state.hotId = tag.id;
+      return;
+    }
+    final flight = PlanDrawing.stair(editor.plan, level, wx, wy);
+    if (flight != null) {
+      state.clearHover();
+      state.hotId = flight;
+      return;
+    }
+    final target = PlanDrawing.element(level, wx, wy, 4 / frame.view.scale);
+    final hot:Null<String> = target == null ? PlanDrawing.room(level, wx, wy)?.id : target;
+    if (DimensionEdit.pick(editor, frame, selected(level)?.id, x, y, planSelection()) != null) {
+      state.clearHover();
+      state.cursor = CursorShape.Text;
+      return;
+    }
+    if (PlanDrawing.column(editor.plan, level, wx, wy) != null
+      || PlanDrawing.beam(editor.plan, level, wx, wy) != null) {
+      state.clearHover();
+      if (hot != null && editor.plan.warnings(level).get(hot) != null) state.hotId = hot;
+      return;
+    }
+    final editable = editor.draft == editor.accepted;
+    final handle = editable ? pickHandle(frame, selected(level), x, y) : null;
+    state.hotHandle = handle?.rect;
+    if (handle != null) {
+      state.hotId = null;
+      state.cursor = switch handle.feature {
+        case PolygonCorner(_): CursorShape.Move;
+        case WallBaseline(w, finish): resizeCursor(w.vertical == (finish == null));
+        case RoomEdge(_, face): resizeCursor(face == East || face == West);
+        case Aperture(w, _, _): resizeCursor(!w.vertical);
+        case StairHandle(grip): resizeCursor(grip.horizontal);
+      };
+      return;
+    }
+    state.hotId = hot;
+    if (target != null && editable) for (wall in level.walls) {
+      if (wall.id == target && (wall.independent() || wall.neighbor != "")) {
+        state.cursor = resizeCursor(wall.vertical);
+        return;
+      }
+      if (wall.openings.exists(o -> o.id == target)) {
+        state.cursor = resizeCursor(!wall.vertical);
+        return;
+      }
+    }
+    state.cursor = null;
+  }
+
+  public function body(context:BuildContext, state:FloorPlanState):ViewRoot {
+    final style = new LayoutStyle();
+    style.width = LayoutAxis.grow();
+    style.height = LayoutAxis.grow();
+    final node = context.createNode(context.rootId("plan"), LayoutVisualKind.Custom, style);
+    node.focusable = true;
+    final gesture = state.drag;
+    node.cursor = gesture == null ? (editor.tool == "Select" ? state.cursor : null) : switch gesture.feature {
+      case PolygonCorner(_): CursorShape.Move;
+      default: resizeCursor(gesture.horizontal);
+    };
+    node.on(UiEventKind.HoverLeave, _ -> {
+      state.clearHover();
+      state.hover = null;
+    });
+    final tokens = context.theme.tokens;
+    final fonts = context.fonts;
+    node.onPaint((canvas, bounds) -> paint(state, canvas, fonts, tokens, bounds.width, bounds.height));
+    final camera = editor.camera;
+    node.on(UiEventKind.Scroll, event -> {
+      final bounds = RenderNode.latest(node).resolved;
+      if (bounds == null || state.tagDrag != null || state.drag != null || state.creation != null
+        || state.groupBox != null || state.groupDrag != null || state.panButton >= 0) return;
+      final p = bounds.viewportToLayout(event.x, event.y);
+      state.hover = null;
+      state.clearHover();
+      camera.zoomAt(p.x - bounds.x - bounds.width / 2, p.y - bounds.y - (bounds.height - 30) / 2,
+        Math.pow(2, -event.deltaY * 0.002));
+      event.preventDefault();
+      event.stopPropagation();
+    });
+    node.on(UiEventKind.PointerDown, event -> {
+      final bounds = RenderNode.latest(node).resolved;
+      if (bounds == null || state.tagDrag != null || state.drag != null || state.creation != null
+        || state.groupBox != null || state.groupDrag != null || state.panButton >= 0) return;
+      final placement = state.currentPlacement(editor);
+      final wallPreview = state.hover;
+      state.hover = null;
+      state.clearHover();
+      state.dimension = null;
+      if (event.button == 2) {
+        state.panButton = event.button;
+        state.panX = event.x;
+        state.panY = event.y;
+        event.capturePointer();
+        return;
+      }
+      if (event.button != 0) return;
+      final p = bounds.viewportToLayout(event.x, event.y);
+      final x = p.x - bounds.x, y = p.y - bounds.y;
+      final level = editor.plan.levels[editor.floorIndex];
+      final frame = new PlanFrame(level, bounds.width, bounds.height - 30, camera, editor.basis,
+        editor.referenceFloor(), editor.plan.building.columns,
+        editor.tool == "Terrain" || editor.tool == "Place" ? editor.plan.building.terrain : null,
+        editor.tool == "Place");
+      if (editor.tool == "Walls") {
+        editor.wallTools.point(editor, frame, x, y, true);
+        return;
+      }
+      if (editor.tool == "Transform" || (editor.tool == "Select" && event.modifiers.contains(UiModifier.Control))) {
+        final wx = frame.view.worldX(x), wy = frame.view.worldY(y);
+        final id = editor.tool == "Transform" && editor.groupEdit.array
+          ? archkit.PlanTransform.arrayHit(editor.plan, level, wx, wy, 4 / frame.view.scale)
+          : archkit.PlanTransform.hit(level, wx, wy, 4 / frame.view.scale);
+        final box = id == null || (event.modifiers.contains(UiModifier.Shift)
+          && (editor.tool != "Transform" || !editor.groupEdit.ids.contains(id)));
+        if (!box && id != null && editor.plan.followsWalls(id)) {
+          editor.reportPreviewError("Pick an explicit room or a standalone wall");
+          return;
+        }
+        if (editor.tool == "Select") {
+          final prior = selected(level);
+          final old = ArchitectureGeometry.sourceId(scene.selectedId);
+          editor.setTool("Transform");
+          if (prior != null && prior.id != id && !editor.plan.followsWalls(prior.id)) editor.groupEdit.toggle(prior.id);
+          else if (old != id
+            && (level.polygons.exists(r -> r.id == old) || level.walls.exists(w -> w.id == old && w.independent())))
+            editor.groupEdit.toggle(old);
+        }
+        final group = editor.groupEdit;
+        if (box || id == null) {
+          state.groupBox = {
+            selection: group,
+            frame: frame,
+            x: x,
+            y: y,
+            add: event.modifiers.contains(UiModifier.Control)
+          };
+          editor.reportPreviewError("");
+          event.capturePointer();
+          return;
+        }
+        if (group.array && !group.ids.contains(id) && (archkit.PlanTransform.feature(editor.plan, level, id)
+          || group.ids.exists(old -> archkit.PlanTransform.feature(editor.plan, level, old)))) group.ids = [];
+        final remove = group.ids.contains(id);
+        if (!remove) group.toggle(id);
+        editor.reportPreviewError("");
+        group.resetDistance();
+        state.groupDrag = {
+          vector: new archkit.DraftVector(),
+          targets: new archkit.TransformSnap(level, group.ids, group.copy, group.mirror, group.turns, group.alignment,
+            group.array ? editor.plan : null),
+          selection: group,
+          id: id,
+          x: event.x,
+          y: event.y,
+          scale: frame.view.scale,
+          remove: remove,
+          moved: false
+        };
+        event.capturePointer();
+        return;
+      }
+      if (editor.tool == "Place") {
+        final step = camera.snap ? 100 : 1;
+        editor.create(archkit.Survey.place(editor.plan, Math.round(frame.view.worldX(x) / step) * step,
+          Math.round(frame.view.worldY(y) / step) * step));
+        return;
+      }
+      if (editor.tool == "Bearing") {
+        final hit = archkit.BearingPlan.pick(level, frame.view.worldX(x), frame.view.worldY(y), 9 / frame.view.scale);
+        if (editor.floorIndex != 0) editor.reportPreviewError("Select the lowest storey");
+        else if (hit == null) editor.reportPreviewError("Click a wall between junctions");
+        else editor.create(archkit.Authoring.setBearing(editor.plan, hit, editor.bearingMode));
+        return;
+      }
+      if (editor.tool == "Polygon") {
+        if (level.spaces.length + level.walls.length > 0) {
+          editor.reportPreviewError("Choose a polygon level or an empty level");
+          return;
+        }
+        final points = editor.polygonDraft;
+        final pick = archkit.PolygonSnap.pick(level, frame.view.worldX(x), frame.view.worldY(y),
+          frame.view.scale, camera.snap ? 100 : 1, points);
+        final u = pick.x, v = pick.y;
+        if (pick.close)
+          editor.closePolygon();
+        else if (points.exists(q -> q.x == u && q.y == v)) editor.reportPreviewError("Choose another corner");
+        else {
+          editor.polygonDraft = points.concat([{x: u, y: v}]);
+          editor.reportPreviewError("");
+        }
+        return;
+      }
+      if (editor.tool == "Terrain") {
+        final site = editor.plan.building.terrain;
+        if (site == null) return;
+        final controls = editor.controlData?.check;
+        if (controls != null) {
+          var best = 144.0;
+          var hit = -1;
+          for (i in 0...controls.samples.length) {
+            final p = controls.samples[i], dx = frame.x(p.x) - x, dy = frame.y(p.y) - y;
+            if (dx * dx + dy * dy < best) {
+              best = dx * dx + dy * dy;
+              hit = i;
+            }
+          }
+          if (hit >= 0) editor.controlIndex = hit;
+          return;
+        }
+        if (editor.editingEdges) {
+          final shape = editor.activeOutline();
+          if (shape == null) return;
+          var best = 144.0, pick = -1;
+          for (i in 0...shape.edges.length) {
+            final e = shape.edges[i];
+            final u = frame.x(e.a.x), v = frame.y(e.a.y);
+            final dx = frame.x(e.b.x) - u, dy = frame.y(e.b.y) - v;
+            final t = Math.max(0, Math.min(1, ((x - u) * dx + (y - v) * dy) / (dx * dx + dy * dy)));
+            final a = x - u - t * dx, b = y - v - t * dy;
+            if (a * a + b * b < best) {
+              pick = i;
+              best = a * a + b * b;
+            }
+          }
+          editor.pickedEdge = pick;
+          editor.wholeRing = false;
+          editor.reportPreviewError(pick < 0 ? "Click a platform or exclusion edge" : "");
+          return;
+        }
+        if (editor.ringIndex >= 0) {
+          final pts = editor.ringDraft;
+          final step = camera.snap ? 100 : 1;
+          final u = Math.round(frame.view.worldX(x) / step) * step, v = Math.round(frame.view.worldY(y) / step) * step;
+          if (pts.length >= 3 && Math.abs(frame.x(pts[0].x) - x) <= 7 && Math.abs(frame.y(pts[0].y) - y) <= 7)
+            editor.saveSurveyPath();
+          else if (pts.exists(p -> p.x == u && p.y == v)) editor.reportPreviewError("Choose a different corner");
+          else {
+            editor.ringDraft = pts.concat([new terrainkit.Terrain.Vertex(u, v, 0)]);
+            editor.reportPreviewError("");
+          }
+          return;
+        }
+        final drain = editor.drainEdit;
+        if (drain == null && editor.lineIndex == -2) {
+          final issues = editor.plan.building.drainageIssues;
+          for (i in 0...issues.length) {
+            final issue = issues[i];
+            final dx = frame.x(issue.x) + 14 - x, dy = frame.y(issue.y) - 14 - y;
+            if (dx * dx + dy * dy <= 100) {
+              editor.locateDrainage(i);
+              return;
+            }
+          }
+        }
+        var best = 121.0, hit = -1;
+        if (editor.lineIndex == -2) editor.platformId = "";
+        editor.surveyPoint = "";
+        for (i in 0...site.vertices.length) {
+          final p = site.vertices[i], dx = frame.x(p.x) - x, dy = frame.y(p.y) - y;
+          if (dx * dx + dy * dy < best) {
+            best = dx * dx + dy * dy;
+            hit = i;
+            if (drain == null) editor.surveyPoint = site.points[i].id;
+          }
+        }
+        if (drain != null) {
+          if (hit < 0) editor.reportPreviewError("Pick an existing survey point");
+          else editor.previewDrainage(drain.pick(site.points[hit].id));
+          return;
+        }
+        if (editor.lineIndex != -2) {
+          if (hit < 0) editor.reportPreviewError("Pick a survey point. Cancel to add new measurements.");
+          else if ((editor.editingExclusion || editor.lineIndex == -1) && editor.lineDraft.length >= 3
+            && hit == editor.lineDraft[0])
+            editor.saveSurveyPath();
+          else if (editor.lineDraft.contains(hit)) editor.reportPreviewError("This point is already on the path");
+          else {
+            editor.lineDraft = editor.lineDraft.concat([hit]);
+            editor.reportPreviewError("");
+          }
+          return;
+        }
+        if (editor.surveyPoint == "") {
+          final step = camera.snap ? 100 : 1;
+          final u = Math.round(frame.view.worldX(x) / step) * step, v = Math.round(frame.view.worldY(y) / step) * step;
+          if (editor.create(archkit.Survey.add(editor.plan, u, v))) {
+            final next = editor.plan.building.terrain;
+            if (next != null) editor.surveyPoint = next.points[next.points.length - 1].id;
+          }
+        }
+        return;
+      }
+      if (placement != null) {
+        final offset = placement.pickOffset(editor, frame, x, y);
+        if (offset != null) {
+          state.dimension = offset;
+          return;
+        }
+      }
+      if (editor.tool == "Select" || editor.tool == "Section") {
+        final marker = SectionMarkers.pick(editor.plan, frame, bounds.width, bounds.height - 30, x, y);
+        if (marker != null) {
+          editor.setTool("Section");
+          editor.section.open(marker);
+          return;
+        }
+      }
+      if (editor.tool == "Section") {
+        editor.section.show(editor.section.coordinate(frame.view.worldX(x), frame.view.worldY(y), camera.snap));
+        return;
+      }
+      if (editor.tool == "Roof") {
+        final roof = editor.plan.building.roofs.find(r -> r.spec.level == level.id);
+        if (roof != null) {
+          final u = frame.view.worldX(x), v = frame.view.worldY(y);
+          if (editor.roofPlacement != "") {
+            final grid = camera.snap ? 100 : 1;
+            final cx = Math.round(u / grid) * grid, cy = Math.round(v / grid) * grid;
+            final candidate = switch editor.roofPlacement {
+              case "Dormer": archkit.RoofEdit.addDormer(editor.plan, roof.spec.id, cx, cy);
+              case "Skylight": archkit.RoofEdit.addSkylight(editor.plan, roof.spec.id, cx, cy);
+              default: archkit.RoofEdit.addPenetration(editor.plan, roof.spec.id, cx, cy,
+                editor.roofPlacement.toLowerCase());
+            };
+            if (editor.create(candidate)) {
+              editor.roofPlacement = "";
+              for (r in editor.plan.building.roofs) if (r.spec.id == roof.spec.id)
+                for (s in r.openings) if (s.x == cx && s.y == cy) _ = scene.select("hxd:" + s.id);
+            }
+            return;
+          }
+          for (s in roof.openings) if (s.contains(u, v)) {
+            _ = scene.select("hxd:" + s.id);
+            return;
+          }
+          final end = RoofHandles.pick(frame, roof, x, y);
+          if (end != null && editor.create(archkit.RoofEdit.toggleEnd(editor.plan, roof.spec.id, end)))
+            _ = scene.select("hxd:" + roof.spec.id);
+        }
+        return;
+      }
+      if (editor.tool != "Select") {
+        if (editor.draft != editor.accepted) {
+          editor.create(Err("Resolve the draft"));
+        } else if (editor.tool == "Beam") {
+          editor.pickSupport(PlanDrawing.column(editor.plan, level, frame.view.worldX(x), frame.view.worldY(y)));
+        } else if (editor.tool == "Room" || editor.tool == "Extend" || editor.tool == "Stair"
+          || editor.tool == "Partition" || editor.tool == "Wall") {
+          final stroke = wallPreview != null && wallPreview.matchesWall(editor, frame)
+            ? wallPreview : new PlanCreation(editor, frame, x, y);
+          if (stroke.tool == "Wall") stroke.move(x, y, event.modifiers.contains(UiModifier.Shift));
+          state.creation = stroke;
+          event.capturePointer();
+        } else if (editor.tool == "Balcony" || editor.tool == "Terrace") {
+          if (editor.create(PlanCreation.click(editor, frame, x, y))) {
+            final deck =
+              editor.plan.levels[editor.floorIndex].decks.find(d -> !level.decks.exists(old -> old.id == d.id));
+            editor.setTool("Select");
+            if (deck != null) _ = scene.select("hxd:" + deck.id);
+          }
+        } else if (editor.create(PlanCreation.click(editor, frame, x, y)) && editor.tool == "Promote") {
+          editor.roomName = "";
+          editor.setTool("Select");
+        }
+        return;
+      }
+      final wx = frame.view.worldX(x), wy = frame.view.worldY(y);
+      final room = selected(level);
+      final grip = editor.draft == editor.accepted ? StairGrip.pick(editor.plan, frame, scene.selectedId, x, y) : null;
+      if (grip != null) {
+        state.drag = FloorPlanEdit.stair(editor.plan, frame, grip, x, y, camera.snap ? 100 : 1);
+        event.capturePointer();
+        return;
+      }
+      final tag = pickTag(frame, x, y);
+      if (tag != null) {
+        editor.code.localRoom = "";
+        _ = scene.select("hxd:" + tag.id);
+        if (editor.draft == editor.accepted) {
+          state.tagDrag = {tag: tag, base: editor.plan, frame: frame, x: x, y: y};
+          state.tagDx = 0;
+          state.tagDy = 0;
+          event.capturePointer();
+        }
+        return;
+      }
+      final entry = DimensionEdit.pick(editor, frame, room?.id, x, y, planSelection());
+      if (entry != null) {
+        state.dimension = entry;
+        return;
+      }
+      var member = PlanDrawing.stair(editor.plan, level, wx, wy);
+      if (member == null) member = PlanDrawing.column(editor.plan, level, wx, wy);
+      if (member == null) member = PlanDrawing.beam(editor.plan, level, wx, wy);
+      if (member != null) {
+        editor.code.localRoom = "";
+        _ = scene.select("hxd:" + member);
+        return;
+      }
+      final editable = editor.draft == editor.accepted;
+      final handle = editable ? pickHandle(frame, room, x, y) : null;
+      final step = camera.snap ? 100 : 1;
+      if (handle != null) {
+        switch handle.feature {
+          case PolygonCorner(p): state.drag = FloorPlanEdit.corner(editor.plan, frame, p, x, y, step);
+          case StairHandle(stair): state.drag = FloorPlanEdit.stair(editor.plan, frame, stair, x, y, step);
+          case WallBaseline(wall, finish):
+            state.drag = FloorPlanEdit.baseline(editor.plan, wall, frame, finish, x, y, step, room?.id);
+          case RoomEdge(owner, face):
+            if (event.modifiers.contains(UiModifier.Control)) {
+              editor.create(archkit.Alignment.toggle(editor.plan, owner.id, face, frame.reference));
+              return;
+            }
+            state.drag = FloorPlanEdit.edge(editor.plan, owner, frame, face, x, y, step,
+              event.modifiers.contains(UiModifier.Shift));
+          case Aperture(wall, cut, finish):
+            state.drag = FloorPlanEdit.aperture(editor.plan, wall, cut, frame, finish, x, y, step);
+        }
+        event.capturePointer();
+      } else {
+        final hit = frame.hit(level, x, y);
+        final target = PlanDrawing.element(level, wx, wy, 4 / frame.view.scale);
+        if (target != null && editable) for (wall in level.walls) for (cut in wall.openings) if (cut.id == target) {
+          _ = scene.select("hxd:" + cut.id);
+          editor.code.localRoom = "";
+          state.drag = FloorPlanEdit.opening(editor.plan, wall, cut, frame, false, x, y, step);
+          event.capturePointer();
+          return;
+        }
+        editor.code.localRoom = target == null && hit != null ? hit.id : "";
+        _ = scene.select(target == null ? "scene" : "hxd:" + target);
+        if (target != null && editor.draft == editor.accepted) {
+          final wall = level.walls.find(w -> w.id == target && (w.independent() || w.neighbor != ""));
+          if (wall != null && wall.independent()) {
+            state.drag = FloorPlanEdit.baseline(editor.plan, wall, frame, null, x, y, camera.snap ? 100 : 1);
+            event.capturePointer();
+            return;
+          }
+          if (wall != null) {
+            final ownerId = wall.owner;
+            final owner = level.spaces.find(s -> s.id == ownerId);
+            if (owner != null && owner.parts.length == 1) {
+              state.drag = FloorPlanEdit.edge(editor.plan, owner, frame, wall.vertical ? East : North,
+                x, y, camera.snap ? 100 : 1);
+              event.capturePointer();
+            }
+          }
+        }
+        if (target == null && hit == null) {
+          state.panButton = 0;
+          state.panX = event.x;
+          state.panY = event.y;
+          event.capturePointer();
+        }
+      }
+    });
+    function update(event:UiEvent):Void {
+      final box = state.groupBox;
+      if (box != null) {
+        final bounds = RenderNode.latest(node).resolved;
+        if (bounds == null || box.selection != editor.groupEdit) {
+          state.clearTransformGesture();
+          return;
+        }
+        final p = bounds.viewportToLayout(event.x, event.y);
+        final x = p.x - bounds.x, y = p.y - bounds.y;
+        if (Math.abs(x - box.x) < 3 && Math.abs(y - box.y) < 3) {
+          state.box = null;
+          return;
+        }
+        final view = box.frame.view;
+        final window = new archkit.TransformBox(view.worldX(box.x), view.worldY(box.y), view.worldX(x), view.worldY(y));
+        final selectionLevel = box.frame.level;
+        final hits = window.select(editor.plan, selectionLevel);
+        final ids = box.selection.ids;
+        final add = box.add
+          && !(box.selection.array && ids.exists(id -> archkit.PlanTransform.feature(editor.plan, selectionLevel, id)));
+        state.boxIds = add ? ids.concat(hits.filter(id -> !ids.contains(id))) : hits;
+        state.box = window;
+        return;
+      }
+      final group = state.groupDrag;
+      if (group != null) {
+        if (group.selection != editor.groupEdit) {
+          state.clearTransformGesture();
+          return;
+        }
+        final dx = event.x - group.x, dy = group.y - event.y;
+        if (!group.moved && dx * dx + dy * dy < 9) return;
+        group.moved = true;
+        final v = group.vector;
+        final axis = group.targets.openingAxis;
+        v.update(axis == "Y" ? 0 : dx / group.scale, axis == "X" ? 0 : dy / group.scale,
+          axis != "" || event.modifiers.contains(UiModifier.Shift));
+        final pick = group.targets.pick(v.x, v.y, group.scale, camera.snap && !event.modifiers.contains(UiModifier.Alt),
+          v.axis);
+        group.selection.drag(v, pick);
+        state.groupSnap = pick;
+        return;
+      }
+      if (state.panButton >= 0) {
+        camera.pan(event.x - state.panX, event.y - state.panY);
+        state.panX = event.x;
+        state.panY = event.y;
+        return;
+      }
+      final edit = state.drag;
+      final bounds = RenderNode.latest(node).resolved;
+      if (bounds == null) return;
+      final moving = state.tagDrag;
+      if (moving != null) {
+        final pos = bounds.viewportToLayout(event.x, event.y);
+        state.tagDx = pos.x - bounds.x - moving.x;
+        state.tagDy = pos.y - bounds.y - moving.y;
+        return;
+      }
+      if (editor.tool == "Section") {
+        final pos = bounds.viewportToLayout(event.x, event.y);
+        final frame = new PlanFrame(editor.plan.levels[editor.floorIndex], bounds.width, bounds.height - 30,
+          camera, editor.basis, editor.referenceFloor(), editor.plan.building.columns,
+          editor.tool == "Terrain" ? editor.plan.building.terrain : null);
+        state.cutAt = editor.section.coordinate(frame.view.worldX(pos.x - bounds.x),
+          frame.view.worldY(pos.y - bounds.y), camera.snap);
+        return;
+      }
+      final creation = state.creation;
+      if (creation != null) {
+        final pos = bounds.viewportToLayout(event.x, event.y);
+        creation.move(pos.x - bounds.x, pos.y - bounds.y, event.modifiers.contains(UiModifier.Shift));
+        return;
+      }
+      if (edit == null) {
+        if (editor.tool == "Walls") {
+          final pos = bounds.viewportToLayout(event.x, event.y);
+          final frame = new PlanFrame(editor.plan.levels[editor.floorIndex], bounds.width, bounds.height - 30,
+            camera, editor.basis, editor.referenceFloor(), editor.plan.building.columns);
+          editor.wallTools.point(editor, frame, pos.x - bounds.x, pos.y - bounds.y, false);
+          return;
+        }
+        if (editor.tool == "Polygon") {
+          final point = bounds.viewportToLayout(event.x, event.y);
+          state.polygonPointer = point.y - bounds.y < bounds.height - 30 ? {
+            x: point.x - bounds.x,
+            y: point.y - bounds.y
+          } : null;
+          return;
+        }
+        if ((editor.tool == "Door" || editor.tool == "Window") && editor.draft == editor.accepted) {
+          final point = bounds.viewportToLayout(event.x, event.y);
+          final frame = new PlanFrame(editor.plan.levels[editor.floorIndex], bounds.width, bounds.height - 30,
+            camera, editor.basis, editor.referenceFloor(), editor.plan.building.columns,
+            editor.tool == "Terrain" ? editor.plan.building.terrain : null);
+          final entry = state.dimension;
+          if (entry != null && entry.current(editor, null)) return;
+          final last = state.currentPlacement(editor);
+          if (last != null && last.nearLabels(frame, point.x - bounds.x, point.y - bounds.y)) return;
+          state.placementPlan = editor.plan;
+          state.placementLevelId = frame.level.id;
+          state.placementCount = editor.openingCount();
+          state.placementTool = editor.tool;
+          state.placementType = editor.tool == "Door" ? editor.doorType : editor.windowType;
+          state.placement = switch editor.openingSpec() {
+            case Ok(spec): PlanOpening.placement(frame, frame.view.worldX(point.x - bounds.x),
+              frame.view.worldY(point.y - bounds.y), editor.tool == "Door", camera.snap, spec, state.placementCount);
+            case Err(_): null;
+          };
+          return;
+        }
+        if (editor.tool == "Select" && state.dimension == null) {
+          final point = bounds.viewportToLayout(event.x, event.y);
+          final frame = new PlanFrame(editor.plan.levels[editor.floorIndex], bounds.width, bounds.height - 30,
+            camera, editor.basis, editor.referenceFloor(), editor.plan.building.columns,
+            editor.tool == "Terrain" ? editor.plan.building.terrain : null);
+          if (point.y - bounds.y < bounds.height - 30) hoverSelection(state, frame, point.x - bounds.x,
+            point.y - bounds.y);
+          else state.clearHover();
+        } else state.clearHover();
+        if (editor.tool == "Wall" && editor.wallStart != null) {
+          final point = bounds.viewportToLayout(event.x, event.y);
+          final frame = new PlanFrame(editor.plan.levels[editor.floorIndex], bounds.width, bounds.height - 30,
+            camera, editor.basis, editor.referenceFloor(), editor.plan.building.columns,
+            editor.tool == "Terrain" ? editor.plan.building.terrain : null);
+          final hover = state.hover;
+          final stroke = hover != null && hover.matchesWall(editor, frame)
+            ? hover : new PlanCreation(editor, frame, point.x - bounds.x, point.y - bounds.y);
+          stroke.move(point.x - bounds.x, point.y - bounds.y, event.modifiers.contains(UiModifier.Shift));
+          state.hover = stroke;
+        }
+        return;
+      }
+      final p = bounds.viewportToLayout(event.x, event.y);
+      if (state.pending.queue(edit, p.x - bounds.x, p.y - bounds.y)) context.animations.track(state.pending);
+    }
+    node.on(UiEventKind.PointerMove, update);
+    node.on(UiEventKind.PointerUp, event -> {
+      final box = state.groupBox;
+      if (event.button == 0 && box != null) {
+        update(event);
+        if (state.box != null && box.selection == editor.groupEdit) {
+          box.selection.ids = state.boxIds;
+          box.selection.alignment = "";
+        }
+        state.clearTransformGesture();
+        return;
+      }
+      final group = state.groupDrag;
+      if (event.button == 0 && group != null) {
+        update(event);
+        if (group.remove && !group.moved && group.selection == editor.groupEdit) group.selection.toggle(group.id);
+        state.clearTransformGesture();
+        return;
+      }
+      if (event.button == state.panButton) {
+        update(event);
+        state.panButton = -1;
+        return;
+      }
+      final edit = state.drag;
+      if (event.button != 0) return;
+      final moving = state.tagDrag;
+      if (moving != null) {
+        update(event);
+        state.tagDrag = null;
+        if (moving.base == editor.plan && moving.frame.level.id == editor.plan.levels[editor.floorIndex].id
+          && editor.tool == "Select" && editor.showTags && Math.abs(state.tagDx) + Math.abs(state.tagDy) > 4) {
+          final t = moving.tag, scale = moving.frame.view.scale;
+          editor.create(archkit.OpeningMarks.move(editor.plan, t.id,
+            Math.round((t.x + state.tagDx - t.anchorX) / scale), Math.round((t.anchorY - t.y - state.tagDy) / scale)));
+        }
+        return;
+      }
+      final creation = state.creation;
+      if (creation != null) {
+        update(event);
+        state.creation = null;
+        editor.finishCreation(creation);
+        return;
+      }
+      if (edit == null) return;
+      update(event);
+      state.pending.flush();
+      state.drag = null;
+      editor.finishPlanEdit(edit);
+    });
+    function cancel(_:UiEvent):Void {
+      state.clearTransformGesture();
+      state.tagDrag = null;
+      state.pending.cancel();
+      state.clearHover();
+      state.dimension = null;
+      state.hover = null;
+      state.creation = null;
+      state.panButton = -1;
+      state.drag = null;
+    }
+    node.on(UiEventKind.PointerCancel, cancel);
+    node.on(UiEventKind.Blur, cancel);
+    node.on(UiEventKind.KeyDown, event -> {
+      final edit = state.drag;
+      final command = event.modifiers.contains(UiModifier.Control) || event.modifiers.contains(UiModifier.Super);
+      if (!command && !event.modifiers.contains(UiModifier.Alt)) {
+        final wall = state.creation ?? state.hover;
+        var handled = false;
+        if (editor.tool == "Wall" && wall != null && wall.tool == "Wall" && wall.base == editor.plan) {
+          if ((event.key == UiKey.Enter || event.key == UiKey.KpEnter) && wall.input != "") {
+            if (wall.wallDistance() > 0 && (wall.x != wall.startX || wall.y != wall.startY)) {
+              state.creation = null;
+              state.hover = null;
+              editor.finishCreation(wall);
+            }
+            handled = true;
+          } else handled = wall.typeDistance(event.key);
+        } else if (editor.tool == "Transform" && state.groupBox == null) {
+          handled = editor.groupEdit.typeDistance(event.key);
+        }
+        if (handled) {
+          event.preventDefault();
+          event.stopPropagation();
+          return;
+        }
+      }
+      if (!command && event.key == UiKey.R && editor.tool == "Transform" && !editor.groupEdit.array
+        && state.groupBox == null && state.groupDrag == null) {
+        final group = editor.groupEdit;
+        group.turns = (group.turns + (event.modifiers.contains(UiModifier.Shift) ? 3 : 1)) % 4;
+        editor.reportPreviewError("");
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      if (command && (event.key == UiKey.C || event.key == UiKey.V)
+        && (editor.tool == "Select" || editor.tool == "Transform") && state.dimension == null && edit == null
+        && state.groupBox == null && state.groupDrag == null && state.panButton < 0) {
+        if (event.key == UiKey.V) {
+          final bounds = RenderNode.latest(node).resolved;
+          if (bounds != null) TransformSelection.paste(editor, bounds.width, bounds.height - 30);
+        } else {
+          final level = editor.plan.levels[editor.floorIndex];
+          final ids = editor.tool == "Transform" ? editor.groupEdit.ids.copy() : [];
+          if (editor.tool == "Select") {
+            final id = selected(level)?.id ?? ArchitectureGeometry.sourceId(scene.selectedId);
+            if (level.spaces.exists(s -> s.id == id && !editor.plan.followsWalls(id))
+              || level.polygons.exists(r -> r.id == id) || level.walls.exists(w -> w.id == id && w.independent()))
+              ids.push(id);
+          }
+          if (ids.length == 0) editor.reportPreviewError("Select rooms or standalone walls to copy");
+          else {
+            editor.planClipboard = {level: level.id, ids: ids};
+            editor.reportPreviewError("");
+          }
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      if (editor.tool == "Transform"
+        && (event.key == UiKey.Enter || event.key == UiKey.KpEnter || event.key == UiKey.Escape)) {
+        final boxing = state.groupBox != null;
+        state.clearTransformGesture();
+        if (event.key == UiKey.Escape) editor.setTool("Select");
+        else if (!boxing) editor.groupEdit.apply(editor);
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      if (editor.tool == "Polygon"
+        && (event.key == UiKey.Enter || event.key == UiKey.KpEnter || event.key == UiKey.Backspace)) {
+        if (event.key == UiKey.Backspace) editor.polygonDraft = editor.polygonDraft.slice(0, -1);
+        else editor.closePolygon();
+        event.preventDefault();
+        return;
+      }
+      final drain = editor.drainEdit;
+      if (drain != null && (event.key == UiKey.Escape || event.key == UiKey.Enter || event.key == UiKey.KpEnter
+        || event.key == UiKey.Backspace)) {
+        if (event.key == UiKey.Escape) editor.beginSurveyPath(-2);
+        else if (event.key == UiKey.Backspace) {
+          if (drain.index >= 0 && drain.ids.length > 0) editor.previewDrainage(drain.back());
+        } else editor.applyDrainage();
+        event.preventDefault();
+        return;
+      }
+      if (editor.controlData != null && event.key == UiKey.Escape) {
+        editor.showControls(null);
+        event.preventDefault();
+        return;
+      }
+      if (editor.editingEdges && event.key == UiKey.Escape) {
+        editor.beginSurveyPath(-2);
+        event.preventDefault();
+        return;
+      }
+      if ((editor.lineIndex != -2 || editor.ringIndex >= 0)
+        && (event.key == UiKey.Escape || event.key == UiKey.Enter || event.key == UiKey.KpEnter)) {
+        if (event.key == UiKey.Escape) editor.beginSurveyPath(-2);
+        else editor.saveSurveyPath();
+        event.preventDefault();
+        return;
+      }
+      if (event.key == UiKey.Escape && state.dimension == null && (state.tagDrag != null || editor.tool != "Select")) {
+        cancel(event);
+        editor.setTool("Select");
+        event.preventDefault();
+        event.stopPropagation();
+        event.markHandled();
+        return;
+      }
+      if (event.modifiers.contains(UiModifier.Control) || event.modifiers.contains(UiModifier.Alt)) return;
+      final entry = state.dimension;
+      if (entry != null) {
+        if (!entry.current(editor, selected(editor.plan.levels[editor.floorIndex])?.id, planSelection())) {
+          state.dimension = null;
+          return;
+        }
+        if (event.key == UiKey.Escape) state.dimension = null;
+        else if (event.key == UiKey.Enter || event.key == UiKey.KpEnter) {
+          if (entry.problem == "") {
+            state.dimension = null;
+            if (entry.preview != editor.plan) editor.create(Ok(entry.preview));
+          }
+        } else if (!entry.type(event.key)) return;
+        event.preventDefault();
+        event.stopPropagation();
+        event.markHandled();
+        return;
+      }
+      if (edit == null) return;
+      if (event.key == UiKey.Escape) {
+        state.pending.cancel();
+        state.drag = null;
+      }
+        else if (event.key == UiKey.Enter || event.key == UiKey.KpEnter) {
+        state.pending.flush();
+        if (edit.problem == "") {
+          state.drag = null;
+          editor.finishPlanEdit(edit);
+        }
+      } else {
+        state.pending.flush();
+        if (!edit.typeDistance(event.key)) return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      event.markHandled();
+    });
+    return node;
+  }
+
+  function paint(state:FloorPlanState, canvas:Canvas, fonts:Null<FontCollection>, t:ThemeTokens,
+      width:Float, height:Float):Void {
+    final surface = state.surface;
+    surface.beginPaint();
+    if (width <= 0 || height <= 30) return;
+    final gesture = state.drag;
+    final drag = gesture != null && editor.current(gesture) ? gesture : null;
+    final pending = state.dimension;
+    final entry = pending != null
+      && pending.current(editor, selected(editor.plan.levels[editor.floorIndex])?.id, planSelection())
+      ? pending : null;
+    final plan = entry != null ? entry.preview : drag == null ? editor.plan : drag.preview;
+    final level = plan.levels[editor.floorIndex];
+    final frame = drag == null ? new PlanFrame(level, width, height - 30, editor.camera, editor.basis,
+      editor.referenceFloor(), editor.plan.building.columns,
+      editor.tool == "Terrain" || editor.tool == "Place" ? editor.plan.building.terrain : null,
+      editor.tool == "Place") : drag.frame;
+    final active = editor.tool != "Select" ? null : drag == null
+      ? selected(level) : level.spaces.find(s -> s.id == drag.roomId);
+    final hover = state.hover;
+    final creation = state.creation ?? (hover != null && hover.matchesWall(editor, frame) ? hover : null);
+    final pointer = state.polygonPointer;
+    final polygonTarget = pointer != null && editor.tool == "Polygon" && level.spaces.length + level.walls.length == 0
+      ? archkit.PolygonSnap.pick(level, frame.view.worldX(pointer.x), frame.view.worldY(pointer.y),
+      frame.view.scale, editor.camera.snap ? 100 : 1, editor.polygonDraft) : null;
+    final movingTag = state.tagDrag;
+    final box = editor.tool == "Transform" && state.groupBox?.selection == editor.groupEdit ? state.box : null;
+    final renderer = new FloorPlanRenderer(surface, canvas, fonts, t, {
+      plan: plan, level: level, frame: frame, active: active, drag: drag, entry: entry,
+      wallTools: editor.wallTools,
+      selectionBox: box,
+      transformSnap: editor.groupEdit.typedPreview()
+        ?? (state.groupDrag?.selection == editor.groupEdit ? state.groupSnap : null),
+      transform: box != null ? new archkit.PlanTransform(level, state.boxIds, 0, 0, false, "")
+        : editor.tool == "Transform" ? editor.groupEdit.preview(level, editor.plan) : null,
+      opening: editor.tool == "Select" ? PlanOpening.selected(level, planSelection(), drag)
+        : entry == null ? state.currentPlacement(editor) : null,
+      hotId: editor.tool == "Select" ? state.hotId : null, hotHandle: editor.tool == "Select" ? state.hotHandle : null,
+      compareTerrain: editor.compareTerrain, drainEdit: editor.drainEdit, drainageIssue: editor.drainageIssue,
+      platformId: editor.platformId, editingEdges: editor.editingEdges, pickedEdge: editor.pickedEdge,
+      wholeRing: editor.wholeRing,
+      controls: editor.controlData?.check, controlIndex: editor.controlIndex,
+      editingParcel: editor.editingParcel, ringDraft: editor.ringDraft, ringIndex: editor.ringIndex,
+      lineDraft: editor.lineDraft, lineIndex: editor.lineIndex, editingExclusion: editor.editingExclusion,
+      selectedId: editor.tool == "Terrain" ? "hxd:" + editor.surveyPoint : planSelection(),
+      editable: editor.draft == editor.accepted, clearMode: editor.clearFaces,
+      showConstraints: editor.showConstraints, showTags: editor.showTags,
+      movingTag: movingTag == null ? "" : movingTag.tag.id, tagDx: state.tagDx, tagDy: state.tagDy,
+      grid: editor.camera.grid, stairInset: editor.stairInset, floorIndex: editor.floorIndex, tool: editor.tool,
+      roofPlacement: editor.roofPlacement, polygonDraft: editor.polygonDraft, polygonTarget: polygonTarget,
+      wallStart: editor.wallStart, beamStart: editor.beamStart,
+      creation: creation, message: state.creation == null ? editor.message : ""
+    });
+    renderer.paint(width, height);
+    if ((editor.tool == "Select" || editor.tool == "Section") && drag == null)
+      SectionMarkers.paint(plan, frame, width, height - 30, surface, canvas, fonts, t);
+    if (editor.tool == "Section") {
+      final cut = editor.section;
+      final at = state.cutAt ?? cut.offset;
+      final mark = new app.drawing.DrawingSnap.SnapTarget(at, cut.alongX ? frame.west : frame.south, Alignment);
+      canvas.save();
+      canvas.clip(new haxeon.ui.Rect(0, 0, width, height - 30));
+      surface.guide(canvas, frame.view, mark, !cut.alongX, width, height - 30, t.accent);
+      canvas.restore();
+      canvas.fillRect(new haxeon.ui.Rect(0, height - 30, width, 30), t.surfaceSunken);
+      surface.label(canvas, fonts, cut.error == "" ? cut.plane(at) + "   ·   Click to cut" : cut.error,
+        width / 2, height - 14, width - 8, cut.error == "" ? t.accent : t.danger);
+    }
+  }
+}

@@ -10,6 +10,14 @@ outputDir = "build"
 name = "app"
 
 [dependencies]
+"archkit" = { path = "../archkit" }
+"cabinetrykit" = { path = "../cabinetrykit" }
+"materialkit" = { path = "../materialkit" }
+"terrainkit" = { path = "../terrainkit" }
+"framingkit" = { path = "../framingkit" }
+"framingkit.geometry" = { path = "../framingkit/geometry" }
+"bimkit.geometry" = { path = "../bimkit/geometry" }
+"machinekit.authoring" = { path = "../machinekit/authoring" }
 animkit = { path = "../animkit" }
 bimkit = { path = "../bimkit" }
 cadbridge = { path = "../machinekit/cadbridge" }

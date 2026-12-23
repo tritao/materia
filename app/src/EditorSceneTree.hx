@@ -9,6 +9,8 @@ import haxeon.ui.icons.IconName;
 import app.editor.SceneVisibility;
 import app.editor.SceneTreeRow;
 import app.editor.AssemblyHierarchy;
+import app.editor.SceneHierarchyProvider;
+import app.editor.SceneHierarchyProvider.SceneHierarchyGroup;
 import app.editor.LegacyAssemblyVisibility;
 import materia.assembly.AssemblyDefinition;
 
@@ -57,6 +59,7 @@ import materia.assembly.AssemblyDefinition;
     return map.features.filter(feature -> ids.indexOf(feature.id) >= 0);
   }
   public function objectPath(key:String):Array<String> {
+    syncProvider();
     var source = sourceFeature(key);
     if (source != null) return objectPath(PROJECT + source.occurrence).concat([key]);
     if (key == "scene") return ["scene"];
@@ -115,6 +118,7 @@ import materia.assembly.AssemblyDefinition;
   }
   /** Resolve the whole subtree, independent of filtering and expansion. CAD features have no separate object visibility. */
   public function visibilityMembers(key:String):Array<String> {
+    syncProvider();
     var marker = key.indexOf(":feature:");
     if (marker >= 0) key = key.substr(0, marker);
     if (key == "scene") return [for (item in scene.items()) item.id];
@@ -135,11 +139,13 @@ import materia.assembly.AssemblyDefinition;
     return result;
   }
   public function visibilityGroup(key:String):Bool {
+    syncProvider();
     var descendants = children.get(key);
     return key == "scene" || isGroup(key) || (descendants != null && descendants.length > 0);
   }
   /** Unfiltered hierarchy for secondary visibility controls; excludes CAD feature rows. */
   public function visibilityChildren(key:String):Array<String> {
+    syncProvider();
     if (key == "scene") {
       return rootChildren();
     }
@@ -194,8 +200,12 @@ import materia.assembly.AssemblyDefinition;
   /** Occurrence to its authored owning assembly. */
   final partsOf:Map<String, String> = [];
   final parentOf:Map<String, String> = [];
-  final groups:Map<String, app.editor.AssemblyHierarchy.AssemblyTreeGroup> = [];
+  final groups:Map<String, SceneHierarchyGroup> = [];
   var hierarchy:Null<AssemblyHierarchy>;
+  final provider:Null<SceneHierarchyProvider>;
+  var providerRevision:Int = -1;
+  final shortLabels:Map<String, String> = [];
+  var providerRootOrder:Array<String> = [];
   final setMembers:Map<String, Array<String>> = [];
   var setsRoot:Null<String>;
   public function setKey(id:String):String return hierarchy == null ? "" : "set:" + hierarchy.definition.id + ":" + id;
@@ -214,9 +224,13 @@ import materia.assembly.AssemblyDefinition;
       filterRevision++;
     }
   }
-  public function isGroup(key:String):Bool return groups.exists(key);
+  public function isGroup(key:String):Bool {
+    syncProvider();
+    return groups.exists(key);
+  }
   public function assemblyKey(path:String = ""):String return hierarchy == null ? "scene" : hierarchy.key(path);
   public function groupInfo(key:String):Null<{label:String, path:String, kind:String, count:Int, shown:Int}> {
+    syncProvider();
     var group = groups.get(key);
     if (group == null) return null;
     var members = visibilityMembers(key), shown = 0;
@@ -224,7 +238,7 @@ import materia.assembly.AssemblyDefinition;
     return {
       label: group.label,
       path: group.path,
-      kind: setMembers.exists(key) ? "Set" : group.path == "" ? "Assembly" : "Group",
+      kind: group.kind,
       count: members.length,
       shown: shown
     };
@@ -254,6 +268,8 @@ import materia.assembly.AssemblyDefinition;
   function displayLabel(key:String):String {
     var source = sourceFeature(key);
     if (source != null) return source.label;
+    var shortLabel = shortLabels.get(key);
+    if (shortLabel != null) return shortLabel;
     var item = scene.object(key);
     return item == null ? key : item.label;
   }
@@ -271,6 +287,7 @@ import materia.assembly.AssemblyDefinition;
     var item = scene.object(key);
     if (item != null) {
       if (displayLabel(key).toLowerCase().indexOf(filter) >= 0
+        || item.label.toLowerCase().indexOf(filter) >= 0
         || scene.objectDetail(key).toLowerCase().indexOf(filter) >= 0
         || item.kind.toLowerCase().indexOf(filter) >= 0) return true;
       if (group != null) for (child in group) if (matches(child)) return true;
@@ -284,6 +301,7 @@ import materia.assembly.AssemblyDefinition;
     return key == "scene";
   }
   function visibleChildren(parentKey:String):Array<String> {
+    syncProvider();
     if (cachedSceneRevision != scene.contentRevision
       || cachedFilterRevision != filterRevision || cachedSelectionKey != selectionKey()) {
       childCache.clear();
@@ -311,15 +329,59 @@ import materia.assembly.AssemblyDefinition;
     childCache.set(parentKey, result);
     return result;
   }
+  inline function syncProvider():Void {
+    if (hierarchy != null || provider == null || providerRevision == scene.contentRevision) return;
+    rebuildFromProvider();
+  }
+  function rebuildFromProvider():Void {
+    providerRevision = scene.contentRevision;
+    groups.clear();
+    children.clear();
+    parentOf.clear();
+    shortLabels.clear();
+    providerRootOrder = [];
+    childCache.clear();
+    selectedMembersKey = "";
+    var active = provider;
+    if (active == null) return;
+    var snapshot = active.build([for (item in scene.items()) item.id], id -> {
+      var item = scene.object(id);
+      return item == null ? id : item.label;
+    });
+    if (snapshot == null) return;
+    for (key => group in snapshot.groups) groups.set(key, group);
+    for (key => members in snapshot.children) children.set(key, members);
+    for (key => parent in snapshot.parents) if (parent != "scene") parentOf.set(key, parent);
+    for (key => label in snapshot.shortLabels) shortLabels.set(key, label);
+    providerRootOrder = snapshot.rootOrder;
+  }
   /** Hierarchy membership is independent of object names. */
-  public function new(scene:EditorScene, ?definition:AssemblyDefinition) {
+  public function new(scene:EditorScene, ?definition:AssemblyDefinition, ?provider:SceneHierarchyProvider) {
     this.scene = scene;
+    this.provider = provider;
     scene.selectionObjects = selectedObjects;
     scene.sourceSelection = sourceFeatures;
-    if (definition == null) return;
+    if (definition == null) {
+      if (provider != null) {
+        rebuildFromProvider();
+        if (groups.keys().hasNext()) {
+          var visibilityGroups:Map<String, Array<String>> = ["scene" => visibilityMembers("scene")];
+          for (key in groups.keys()) visibilityGroups.set(key, visibilityMembers(key));
+          SceneVisibility.rebind(scene, visibilityGroups, null);
+        }
+      }
+      return;
+    }
     var authored = new AssemblyHierarchy(definition, [for (item in scene.items()) item.id]);
     hierarchy = authored;
-    for (key => group in authored.groups) groups.set(key, group);
+    for (key => group in authored.groups) groups.set(key, {
+      label: group.label,
+      path: group.path,
+      kind: group.path == "" ? "Assembly" : "Group",
+      icon: IconName.Hierarchy,
+      defaultExpanded: false,
+      unitLabel: "part occurrences"
+    });
     for (key => members in authored.children) children.set(key, members);
     for (key => parent in authored.parents) if (parent != "scene") parentOf.set(key, parent);
     for (occurrence in authored.definition.occurrences) {
@@ -336,7 +398,14 @@ import materia.assembly.AssemblyDefinition;
     if (selections.length > 0) {
       var root = setKey("all"), entries:Array<String> = [];
       setsRoot = root;
-      groups.set(root, {label: "Sets", path: "Sets"});
+      groups.set(root, {
+        label: "Sets",
+        path: "Sets",
+        kind: "Set",
+        icon: IconName.Hierarchy,
+        defaultExpanded: false,
+        unitLabel: "part occurrences"
+      });
       children.set(root, entries);
       var all:Array<String> = [];
       for (selection in selections) {
@@ -345,7 +414,14 @@ import materia.assembly.AssemblyDefinition;
         var key = setKey(selection.id);
         setMembers.set(key, members);
         for (id in members) if (all.indexOf(id) < 0) all.push(id);
-        groups.set(key, {label: selection.label, path: selection.label});
+        groups.set(key, {
+          label: selection.label,
+          path: selection.label,
+          kind: "Set",
+          icon: IconName.Hierarchy,
+          defaultExpanded: false,
+          unitLabel: "part occurrences"
+        });
         children.set(key, []);
         entries.push(key);
         parentOf.set(key, root);
@@ -364,7 +440,14 @@ import materia.assembly.AssemblyDefinition;
 
   /** Preserve scene order, inserting each assembly where its first occurrence appears. */
   function rootChildren():Array<String> {
+    syncProvider();
     var result:Array<String> = [], seen:Map<String, Bool> = [];
+    if (hierarchy == null && providerRootOrder.length > 0) {
+      for (key in providerRootOrder) if (!seen.exists(key)) {
+        seen.set(key, true);
+        result.push(key);
+      }
+    }
     for (item in scene.items()) {
       var key = item.id;
       while (parentOf.exists(key)) key = parentOf.get(key);
@@ -385,10 +468,22 @@ import materia.assembly.AssemblyDefinition;
     var group = partsOf.get(scene.selectedId);
     return group == null ? "" : group;
   }
-  public function rootCount():Int return 1;
-  public function rootRange(start:Int,
-      count:Int):Array<TreeRootMetadata> return start <= 0 && count > 0 ? [new TreeRootMetadata("scene",
-    true)] : [];
+  public function rootCount():Int {
+    var top = visibleChildren("scene");
+    return top.length > 0 ? top.length : 1;
+  }
+  public function rootRange(start:Int, count:Int):Array<TreeRootMetadata> {
+    var top = visibleChildren("scene");
+    if (top.length == 0) return start <= 0 && count > 0 ? [new TreeRootMetadata("scene", false)] : [];
+    var clampedStart = start < 0 ? 0 : start;
+    var end = (Math.min(top.length, clampedStart + count)).toInt();
+    var out:Array<TreeRootMetadata> = [];
+    for (i in clampedStart...end) {
+      var key = top[i];
+      out.push(new TreeRootMetadata(key, visibleChildren(key).length > 0));
+    }
+    return out;
+  }
   public function childCount(parentKey:String):Int {
     return visibleChildren(parentKey).length;
   }
@@ -398,9 +493,13 @@ import materia.assembly.AssemblyDefinition;
     return result[index];
   }
   public function initiallyExpanded(key:String):Bool {
+    syncProvider();
     if (filter != "") return true;
     if (key == "scene") return true;
-    if (isGroup(key)) return revealedGroup() == key;
+    var group = groups.get(key);
+    if (group != null) return group.defaultExpanded || revealedGroup() == key;
+    if (scene.sourceMap != null && scene.items().length == 1 && childCount(key) > 0) return true;
+    if (provider != null) return false;
     var item = scene.object(key);
     return item != null && (scene.isCadPart(item.id) || children.exists(item.id));
   }
@@ -421,6 +520,7 @@ import materia.assembly.AssemblyDefinition;
     } : null);
   }
   public function buildItem(key:String):View {
+    syncProvider();
     var source = sourceFeature(key);
     if (source != null) {
       var map = scene.sourceMap;
@@ -428,14 +528,15 @@ import materia.assembly.AssemblyDefinition;
       return iconLabeledItem(key,
         source.label,
         IconName.Grid,
-        "Source feature · " + linked.length + " tooling occurrences");
+        linked.length == 0 ? "Source feature" : "Source feature · " + linked.length + " tooling occurrences");
     }
+    var group = groups.get(key);
     var info = groupInfo(key);
-    if (info != null) {
+    if (info != null && group != null) {
       return iconLabeledItem(key,
         info.label + " (" + info.count + ")",
-        IconName.Hierarchy,
-        info.kind + (info.path == "" ? "" : " · " + info.path) + " · " + info.count + " part occurrences");
+        group.icon,
+        info.kind + (info.path == "" ? "" : " · " + info.path) + " · " + info.count + " " + group.unitLabel);
     }
     var item = scene.object(key);
     if (item != null) {

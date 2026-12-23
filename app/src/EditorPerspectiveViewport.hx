@@ -624,6 +624,10 @@ class EditorPerspectiveViewport implements View implements Observable {
     event.preventDefault();
     event.stopPropagation();
   }
+  public var parameters:Null<ViewportParameters>;
+  static inline final PARAMETER_DRAG = 10;
+  var parameterRevision = 0;
+  function parameterKey():String return parameterRevision + ":" + (parameters?.key() ?? "");
   var navigationPointer:Null<Int> = null;
   var navigationMode:Int = 0;
   /** Last surface pivot, retained for empty-space drags and fixed during each gesture. */
@@ -749,7 +753,8 @@ class EditorPerspectiveViewport implements View implements Observable {
 
   /** Revision key for state that changes the retained viewport presentation. */
   public function presentationKey():String {
-    return scene.visualRevision + ":" + camera.revision + ":" + lightingRevision + ":" + sliceRevision + ":"
+    return scene.visualRevision + ":" + parameterKey() + ":" + camera.revision + ":" + lightingRevision + ":"
+      + sliceRevision + ":"
       + sketchDragRevision + ":" + scene.sketchRevision() + ":" + scene.sketchPreviewRevision() + ":"
       + assemblyDragRevision + ":" + matePickRevision + ":"
       + presentationRevision + ":" + hoverRevision + ":orbit:" + orbiting() + ":" + gridVisible
@@ -783,7 +788,8 @@ class EditorPerspectiveViewport implements View implements Observable {
     return true;
   }
 
-  function paintKey():String return "perspective:" + scene.visualRevision + ":" + runtimeRevision + ":"
+  function paintKey():String return "perspective:" + scene.visualRevision + ":" + parameterKey() + ":" + runtimeRevision
+    + ":"
     + presentationRevision + ":" + scene.part?.overlaySketch?.id
     + ":cosmetic:" + cosmeticThreadsVisible + ":overlays:" + overlaysVisible + ":annotations:" + annotations.key() + ":"
     + annotationSourceRevision
@@ -825,7 +831,12 @@ class EditorPerspectiveViewport implements View implements Observable {
     submittedPaintKey = std.reactive.ReactiveRuntime.withoutTracking(paintKey);
     paintNodeId = id;
     paintNode = node;
-    node.onPaint(paint);
+    final fonts = context.fonts;
+    node.onPaint((canvas, bounds) -> {
+      paint(canvas, bounds);
+      if (editingEnabled() && offsetOriginal == null && parameters != null)
+        parameters.paint(canvas, fonts, camera, bounds.width, bounds.height);
+    });
     installNavigation(node);
     return node;
   }
@@ -928,7 +939,7 @@ class EditorPerspectiveViewport implements View implements Observable {
     var rendered = activeRenderer.renderedImage();
     sampleCountEffective = rendered.sampleCount;
     sampleCountMaximum = rendered.maxSampleCount;
-    awaitingImage = rendered.pending;
+    watchRenderedImage(rendered.pending);
     var image = rendered.image;
     if (image == null) return;
     var id = image.nativeHandle().rawValue;
@@ -941,6 +952,13 @@ class EditorPerspectiveViewport implements View implements Observable {
     if (surface != null) surface.dispose();
     surface = next;
     shownImageId = id;
+  }
+
+  // The host can sleep before the first image or a resized image arrives.
+  // Keep polling only while the render executor still has queued work.
+  function watchRenderedImage(pending:Bool):Void {
+    awaitingImage = pending;
+    if (pending) host.requestFrame();
   }
 
   /** Whether the renderer has an image this viewport does not show yet; queries it only while steps are queued. */
@@ -1219,6 +1237,13 @@ class EditorPerspectiveViewport implements View implements Observable {
     view.setStudioDetail(look.occlusionRadius, look.occlusionStrength, look.occlusionBias, look.roughnessFloor);
   }
 
+  /** Focus temporary geometry that has no selectable scene object. Units are metres. */
+  public function frameRegion(x:Float, y:Float, z:Float, extent:Float):Void {
+    orbitPivot = null;
+    camera.frame(x, y, z, extent, extent, extent, aspect());
+    host.requestFrame();
+  }
+
   public function frameSelected():Void {
     orbitPivot = null;
     var ids = selectionTree == null ? [scene.selectedId] : selectionTree.selectedObjects();
@@ -1395,7 +1420,8 @@ class EditorPerspectiveViewport implements View implements Observable {
   public function setMissionOverlay(overlay:Null<MissionOverlay>):Void missionOverlay.set(overlay);
   public function editingEnabled():Bool return !readOnly && !simulationActive;
 
-  public function dragging():Bool return objectDrag != null || assemblyDrag != null || matePick != null
+  public function dragging():Bool return navigationMode == PARAMETER_DRAG || objectDrag != null || assemblyDrag != null
+    || matePick != null
     || sketchGesture || offsetOriginal != null;
 
   /** Starts picking two faces for a mate: the next clicks on faces go to `tool` until it finishes or is cancelled. */
@@ -1446,7 +1472,17 @@ class EditorPerspectiveViewport implements View implements Observable {
   /** While a jointed part is dragged, why it is or is not following the cursor; null otherwise. */
   public function assemblyDragMessage():Null<String> return assemblyDrag == null ? null : assemblyDrag.message();
 
+  function finishParameter(commit:Bool):Void {
+    if (parameters != null) parameters.finish(commit && editingEnabled());
+    parameterRevision++;
+    host.requestFrame();
+  }
+
   public function commitDrag():Null<PerspectivePointer> {
+    if (navigationMode == PARAMETER_DRAG) {
+      finishParameter(true);
+      return releaseNavigation();
+    }
     if (sketchGesture) {
       endSketchGesture(true);
       return releaseNavigation();
@@ -1463,6 +1499,10 @@ class EditorPerspectiveViewport implements View implements Observable {
   }
 
   public function cancelDrag():Null<PerspectivePointer> {
+    if (navigationMode == PARAMETER_DRAG) {
+      finishParameter(false);
+      return releaseNavigation();
+    }
     if (extrusionPick != null) {
       cancelExtrusionPick();
       return null;
@@ -1987,6 +2027,8 @@ class EditorPerspectiveViewport implements View implements Observable {
     cancelExtrusionPick();
     if (sketchPainter != null) sketchPainter.dispose();
     sketchPainter = null;
+    if (parameters != null) parameters.dispose();
+    parameters = null;
     clipBounds.truncate(0);
     clipBoundsRevision = "";
     retainedRenderView = null;
@@ -2668,7 +2710,7 @@ class EditorPerspectiveViewport implements View implements Observable {
 
   function installNavigation(node:RenderNode):Void {
     node.on(UiEventKind.KeyDown, event -> {
-      if (event.key == UiKey.Escape && offsetOriginal != null) {
+      if (event.key == UiKey.Escape && (offsetOriginal != null || navigationMode == PARAMETER_DRAG)) {
         cancelDrag();
         event.releasePointer();
         event.preventDefault();
@@ -2717,6 +2759,20 @@ class EditorPerspectiveViewport implements View implements Observable {
       if (readOnly) {
         event.preventDefault();
         event.stopPropagation();
+        return;
+      }
+      if (event.button == 0 && editingEnabled() && offsetOriginal == null && parameters != null
+        && parameters.begin(camera, viewportWidth, viewportHeight, event.localX, event.localY)) {
+        navigationPointer = event.pointerId;
+        navigationMode = PARAMETER_DRAG;
+        pointerX = pointerStartX = event.x;
+        pointerY = pointerStartY = event.y;
+        parameterRevision++;
+        clearHover();
+        event.capturePointer();
+        event.preventDefault();
+        event.stopPropagation();
+        host.requestFrame();
         return;
       }
       var handle = offsetHandle(viewportWidth, viewportHeight);
@@ -2864,6 +2920,17 @@ class EditorPerspectiveViewport implements View implements Observable {
         return;
       }
       if (event.pointerId != navigationPointer) return;
+      if (navigationMode == PARAMETER_DRAG) {
+        pointerX = event.x;
+        pointerY = event.y;
+        final tool = parameters;
+        if (tool != null && editingEnabled()) tool.move(pointerX - pointerStartX, pointerY - pointerStartY);
+        parameterRevision++;
+        host.requestFrame();
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
       if (navigationMode == 9) {
         if (!editingEnabled()) {
           finishPresentationOffsetEdit(false);
@@ -2944,7 +3011,12 @@ class EditorPerspectiveViewport implements View implements Observable {
     var finish = (event:UiEvent) -> {
       if (navigationPointer == null || event.pointerId != navigationPointer) return;
       var wasOrbiting = orbiting();
-      if (navigationMode == 9) finishPresentationOffsetEdit(event.kind == UiEventKind.PointerUp);
+      if (navigationMode == PARAMETER_DRAG) {
+        final tool = parameters;
+        final accept = event.kind == UiEventKind.PointerUp && editingEnabled();
+        if (accept && tool != null) tool.move(event.x - pointerStartX, event.y - pointerStartY);
+        finishParameter(accept);
+      } else if (navigationMode == 9) finishPresentationOffsetEdit(event.kind == UiEventKind.PointerUp);
       else if (navigationMode == 3 && objectDrag != null) {
         if (event.kind == UiEventKind.PointerUp) objectDrag.commit();
         else objectDrag.cancel();

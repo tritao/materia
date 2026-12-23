@@ -1,0 +1,682 @@
+package app;
+
+import archkit.Plan;
+import bimkit.geometry.LiveModel;
+import std.Observable;
+/** The session owns the BIM document. Its scene is a projection of the last accepted source. */
+class ArchitectureSession implements Observable {
+  public final live:LiveModel;
+  public var frameSelection:Null<Void->Void>;
+  public var frameRegion:Null<(Float, Float, Float, Float) -> Void>;
+  public var plan(default, null):Plan;
+  final session:ProjectDocumentSession;
+
+  public function revision():Int return session.document.revision;
+
+  public var draft(default, null):String;
+  public var accepted(default, null):String;
+  public var message(default, null):String = "";
+  public final code = new HxdCodePanel.HxdCodeState();
+  public final section = new SectionSettings();
+  public final elevation = new ElevationSettings();
+  public final quantities = new QuantityPanel();
+  public final sheets = new SheetSettings();
+  public final sheetCamera = new app.drawing.DrawingCamera();
+  public final camera = new app.drawing.DrawingCamera();
+  public var floorIndex(default, null):Int = 0;
+  public var bearingMode:String = "no";
+  public var tool(default, null):String = "Select";
+  public var controlData:Null<archkit.SurveyImport>;
+  public var controlIndex = -1;
+
+  public function showControls(data:Null<archkit.SurveyImport>):Void {
+    if (data != null && (data.before != plan || data.check == null)) return;
+    beginSurveyPath(-2);
+    surveyReview = null;
+    controlData = data;
+    controlIndex = -1;
+    showFloor(0);
+    fit();
+  }
+
+  public function locateControl(index:Int):Void {
+    final report = controlData?.check;
+    if (report == null || index < 0 || index >= report.samples.length) return;
+    controlIndex = index;
+    final p = report.samples[index];
+    camera.locate(p.x, p.y);
+  }
+
+  public var surveyReview:Null<archkit.SurveyImport>;
+  public var surveyPoint = "";
+  public var compareTerrain = false;
+  public var drainageIssue(default, null) = -1;
+
+  public function showChannelSection():Void {
+    if (drainageIssue < 0 || drainageIssue >= plan.building.drainageIssues.length) return;
+    final hit = plan.building.drainageIssues[drainageIssue];
+    if (hit.volumes.length == 0) return;
+    var west = hit.x, east = west, south = hit.y, north = south;
+    for (piece in hit.volumes) for (p in piece.poly) {
+      west = Math.min(west, p.x);
+      east = Math.max(east, p.x);
+      south = Math.min(south, p.y);
+      north = Math.max(north, p.y);
+    }
+    // Slice across the shorter dimension. Leave saved sections untouched.
+    final alongX = east - west < north - south;
+    setTool("Section");
+    section.detach();
+    if (section.alongX != alongX) section.turn();
+    section.show(Math.round(alongX ? hit.y : hit.x));
+    section.camera.locate(alongX ? hit.x : hit.y, hit.from.z);
+    section.camera.zoomAt(0, 0, 3);
+  }
+
+  public function locateDrainage(index:Int):Void {
+    final issues = plan.building.drainageIssues;
+    if (tool != "Terrain" || index >= issues.length) return;
+    if (index < 0) {
+      fit();
+      return;
+    }
+    beginSurveyPath(-2);
+    showFloor(0);
+    platformId = "";
+    drainageIssue = index;
+    camera.locate(issues[index].x, issues[index].y);
+  }
+  // -2 selects points, -1 edits the closed boundary, 0..n edits an open path.
+  public var lineIndex = -2;
+  public var editingExclusion = false;
+  public var lineDraft:Array<Int> = [];
+
+  public var platformId = "";
+  public var addingPlatform = false;
+  public var platformName = "";
+  public var platformLevel = "";
+
+  public function activePlatform():Null<terrainkit.Grading.Platform> {
+    final work = plan.building.earthworks;
+    return platformId == "" || work == null ? null : work.platforms.find(p -> p.id == platformId);
+  }
+
+  public function activeOutline():Null<terrainkit.GradeFootprint>
+    return activePlatform()?.shape ?? plan.building.earthworks?.footprint;
+
+  public function activeEdge():String {
+    final pad = activePlatform();
+    return pad == null ? plan.binding.value.terrain[0].platformEdge : pad.spec.edge;
+  }
+
+  public function beginPlatform():Void {
+    beginSurveyPath(-2);
+    final site = plan.binding.value.terrain[0];
+    platformName = "Platform " + (site.platform.length + 2);
+    platformLevel = '${site.gradeLevel.amount}';
+    addingPlatform = true;
+    ringIndex = 0;
+  }
+
+  public var editingParcel = false;
+
+  public function beginParcel():Void {
+    beginSurveyPath(-2);
+    editingParcel = true;
+    ringIndex = 0;
+    final plot = plan.building.terrain?.parcel;
+    if (plot != null) ringDraft = plot.boundary.rings[0].copy();
+  }
+
+  public var editingEdges = false;
+  public var pickedEdge = -1;
+  public var wholeRing = false;
+  public var ringIndex = -1;
+  public var ringDraft:Array<terrainkit.Terrain.Vertex> = [];
+
+  public function beginRing(index:Int):Void {
+    beginSurveyPath(-2);
+    final shape = activeOutline();
+    ringIndex = index;
+    if (shape != null && index < shape.rings.length) ringDraft = shape.rings[index].copy();
+  }
+
+  public var drainEdit(default, null):Null<archkit.DrainageEdit>;
+
+  public function beginDrainage(index:Int):Void {
+    if (draft != accepted) {
+      message = "Resolve or revert the HXD draft first.";
+      return;
+    }
+    beginSurveyPath(-2);
+    platformId = "";
+    showFloor(0);
+    previewDrainage(archkit.DrainageEdit.begin(plan, index));
+  }
+
+  public function previewDrainage(result:Result<archkit.DrainageEdit, String>):Void {
+    switch result {
+      case Err(problem): message = problem;
+      case Ok(edit):
+        if (edit.base != plan) return;
+        drainEdit = edit;
+        message = "";
+    }
+  }
+
+  public function applyDrainage(remove:Bool = false):Void {
+    final edit = drainEdit;
+    if (edit == null || edit.base != plan) return;
+    if (remove) {
+      switch edit.clear() {
+        case Err(problem): message = problem;
+        case Ok(empty): create(Ok(empty.preview));
+      }
+    } else if (edit.index >= 0 && edit.ids.length < 2) message = "Choose at least two channel points";
+    else if (edit.preview.binding.document.source == accepted) beginSurveyPath(-2);
+    else create(Ok(edit.preview));
+  }
+
+  public function beginSurveyPath(index:Int, exclusion:Bool = false):Void {
+    drainEdit = null;
+    if (drainageIssue >= 0) fit();
+    final site = plan.building.terrain;
+    addingPlatform = false;
+    editingEdges = false;
+    pickedEdge = -1;
+    wholeRing = false;
+    ringIndex = -1;
+    ringDraft = [];
+    editingParcel = false;
+    editingExclusion = exclusion;
+    lineIndex = index;
+    lineDraft = site == null ? [] : index == -1 ? site.boundary.copy()
+      : exclusion ? (index >= 0 && index < site.exclusions.length ? site.exclusions[index].copy() : [])
+      : index >= 0 && index < site.breaklines.length ? site.breaklines[index].copy() : [];
+    surveyPoint = "";
+    message = "";
+  }
+
+  public function saveSurveyPath(remove:Bool = false):Void {
+    final site = plan.building.terrain;
+    if (ringIndex >= 0) {
+      if (!remove && ringDraft.length < 3) message = "Choose at least three corners";
+      else if (editingParcel) create(archkit.Survey.setParcel(plan, remove ? [] : ringDraft));
+      else if (addingPlatform) {
+        final z = (switch Int.parse(platformLevel.trim()) {
+          case Ok(n): n;
+          case Err(_): null;
+        });
+        if (z == null || '${z}' != platformLevel.trim()) message = "Use a whole number of millimetres for grade Z";
+        else if (create(archkit.Survey.addPlatform(plan, platformName, z, ringDraft))) {
+          final pads = plan.binding.value.terrain[0].platform;
+          platformId = pads[pads.length - 1].header.id ?? "";
+        }
+      } else create(archkit.Survey.setPlatformRing(plan, ringIndex, remove ? [] : ringDraft, platformId));
+      return;
+    }
+    if (site == null || lineIndex < -1) return;
+    if (!remove && lineDraft.length < (editingExclusion || lineIndex == -1 ? 3 : 2)) {
+      message = editingExclusion ? "Choose at least three exclusion points" : lineIndex == -1
+        ? "Choose at least three boundary points" : "Choose at least two breakline points";
+      return;
+    }
+    create(archkit.Survey.setPath(plan, lineIndex, remove ? [] : [for (i in lineDraft) site.points[i].id],
+      editingExclusion));
+  }
+
+  public var roofPlacement:String = "";
+  public var showConstraints:Bool = false;
+  public var showTags:Bool = true;
+  public var clearFaces:Bool = false;
+  public var displayMenuOpen:Bool = false;
+  public final ribbon = new app.editor.RibbonBar.RibbonModel();
+  public var fitScene:Bool = false;
+  public final wallTools = new WallTools();
+  public var wallLength:String = "";
+  public var wallAssembly:String = "";
+  public var groupEdit = new TransformSelection();
+  public var planClipboard:Null<{level:String, ids:Array<String>}>;
+  public var polygonDraft:Array<{x:Int, y:Int}> = [];
+
+  public function closePolygon():Void {
+    if (create(archkit.Authoring.polygonRoom(plan, plan.levels[floorIndex].id, polygonDraft))) {
+      setTool("Select");
+      fit();
+    }
+  }
+
+  public var wallStart(default, null):Null<{x:Int, y:Int}>;
+  public var roomName:String = "";
+  public var stairInset:Bool = true;
+  public var stairSides:String = "both";
+  public var stairFinish:String = "steel";
+  public var stairInfill:String = "balusters";
+  public var stairGuard:Bool = true;
+  public var stairStyle:String = "solid";
+  public var stairLayout:String = "straight";
+  public var stairWidth:String = "1000";
+  public var stairRisers:String = "";
+  public var stairHeadroom:String = "2000";
+  public var roomWidth:String = "";
+  public var roomDepth:String = "";
+  public var beamWidth:String = "250";
+  public var beamDepth:String = "450";
+  public var beamStart(default, null):Null<String>;
+  public var columnWidth:String = "300";
+  public var columnDepth:String = "300";
+  public var columnTop:String = "";
+
+  public function reportSheetStatus(text:String):Void {
+    message = text;
+  }
+
+  public function pickSupport(id:Null<String>):Void {
+    if (tool != "Beam" || draft != accepted) return;
+    final level = plan.levels[floorIndex];
+    if (id == null || !plan.building.columns.exists(c -> c.id == id && c.crosses(level))) {
+      message = "Click a column on this storey";
+      return;
+    }
+    message = "";
+    final start = beamStart;
+    if (start == null || start == id) {
+      beamStart = start == null ? id : null;
+      return;
+    }
+    final width = PlanCreation.dimension(beamWidth), depth = PlanCreation.dimension(beamDepth);
+    if (width <= 0 || depth <= 0) {
+      message = "Enter a positive beam width and depth in mm";
+      return;
+    }
+    create(archkit.Authoring.beam(plan, level.id, start, id, width, depth));
+  }
+
+  public function topStorey():String {
+    final active = plan.levels[floorIndex];
+    return plan.levels.exists(l -> l.id == columnTop && l.elevation >= active.elevation) ? columnTop : active.id;
+  }
+  public var basis(default, null):Null<bimkit.core.Storey>;
+
+  public function setTool(name:String):Void {
+    drainEdit = null;
+    if (drainageIssue >= 0) fit();
+    if (tool == "Quantities") quantities.close(session.scene);
+    if (name != tool) openingQuantity = "1";
+    surveyReview = null;
+    if (controlData != null) fit();
+    controlData = null;
+    platformId = "";
+    editingParcel = false;
+    addingPlatform = false;
+    editingEdges = false;
+    pickedEdge = -1;
+    wholeRing = false;
+    ringIndex = -1;
+    ringDraft = [];
+    editingExclusion = false;
+    lineIndex = -2;
+    lineDraft = [];
+    surveyPoint = "";
+    roofPlacement = "";
+    groupEdit = new TransformSelection();
+    wallTools.clear();
+    tool = name;
+    if (name == "Quantities") quantities.refresh(plan, session.scene);
+    if (name == "Section") section.picking = true;
+    if (name == "Sheet") sheets.open(plan, sheets.active);
+    beamStart = null;
+    polygonDraft = [];
+    wallStart = null;
+    basis = drawing() ? plan.levels[floorIndex] : null;
+    if (draft == accepted) message = "";
+  }
+
+  function drawing():Bool return tool == "Room" || tool == "Extend" || tool == "Wall";
+
+  public function fit():Void {
+    drainageIssue = -1;
+    basis = drawing() ? plan.levels[floorIndex] : null;
+    camera.fit();
+  }
+
+  public function create(result:Result<Plan, String>):Bool {
+    if (draft != accepted) {
+      message = "Resolve or revert the HXD draft first.";
+      return false;
+    }
+    switch result {
+      case Err(problem): message = problem;
+      case Ok(candidate):
+        commit(candidate);
+        return plan == candidate;
+    }
+    return false;
+  }
+
+  public function addStorey(duplicate:Bool):Void {
+    if (create(archkit.Authoring.storey(plan, plan.levels[floorIndex].id, duplicate)))
+      showFloor(plan.levels.length - 1);
+  }
+
+  var lastSelection:String = "";
+
+  // Session-only. Resolve the ID against each accepted plan, including undo/redo.
+  public var referenceId(default, null):String = "";
+
+  public function referenceFloor():Null<bimkit.core.Storey>
+    return referenceId == "" ? null : plan.levels.find(l -> l.id == referenceId && l.id != plan.levels[floorIndex].id);
+
+  public function setReference(id:String):Void {
+    if (id == referenceId) return;
+    if (id != "" && (id == plan.levels[floorIndex].id || !plan.levels.exists(l -> l.id == id))) return;
+    referenceId = id;
+    beamStart = null;
+    polygonDraft = [];
+    wallStart = null;
+    fit();
+  }
+
+  public function selectFloor(id:String):Void {
+    for (i in 0...plan.levels.length) if (plan.levels[i].id == id) {
+      showFloor(i);
+      return;
+    }
+  }
+
+  public function showFloor(index:Int):Void {
+    if (index == floorIndex) return;
+    beamStart = null;
+    polygonDraft = [];
+    wallStart = null;
+    groupEdit = new TransformSelection();
+    wallTools.clear();
+    floorIndex = index;
+    if (plan.levels[index].id == referenceId) referenceId = "";
+    fit();
+  }
+
+  public function followSelection(selected:String):Void {
+    if (lastSelection == selected) return;
+    lastSelection = selected;
+    if (selected != "scene") code.localRoom = "";
+    if (selected.startsWith("arch:storey:")) {
+      selectFloor(selected.substr(12));
+      return;
+    }
+    if (selected.startsWith("arch:space:")) {
+      var rest = selected.substr(11);
+      var sep = rest.indexOf(":");
+      if (sep > 0) selectFloor(rest.substr(0, sep));
+      return;
+    }
+    if (!selected.startsWith("hxd:")) return;
+    final id = ArchitectureGeometry.sourceId(selected);
+    for (s in plan.building.stairs) if (s.spec.id == id) {
+      if (!s.visible(plan.levels[floorIndex].id)) selectFloor(s.spec.base);
+      return;
+    }
+    for (r in plan.building.roofs) if (r.spec.id == selected.substr(4)) {
+      selectFloor(r.spec.level);
+      return;
+    }
+    for (b in plan.building.beams) if (b.spec.id == id) {
+      selectFloor(b.spec.level);
+      return;
+    }
+    for (c in plan.building.columns) if (c.id == id) {
+      if (!c.crosses(plan.levels[floorIndex])) selectFloor(c.base);
+      return;
+    }
+    for (i in 0...plan.levels.length) if (archkit.PlanDrawing.contains(plan.levels[i], id)) {
+      showFloor(i);
+      return;
+    }
+  }
+
+  public final openingLibrary = new OpeningLibrary();
+  public var doorType(default, null) = "";
+  public var windowType(default, null) = "";
+
+  public var openingQuantity = "1";
+
+  public function openingCount():Int {
+    final value = openingQuantity.trim();
+    final count = (switch Int.parse(value) {
+      case Ok(n): n;
+      case Err(_): null;
+    });
+    return count != null && count > 0 && '${count}' == value ? count : 0;
+  }
+
+  public function chooseOpening(door:Bool, id:String):Void {
+    if (door) doorType = id;
+    else windowType = id;
+    if (draft == accepted) message = "";
+  }
+
+  public function openingSpec():Result<archkit.OpeningSpec, String> {
+    final door = tool == "Door";
+    return archkit.OpeningSpec.resolve(plan, door, door ? doorType : windowType);
+  }
+  public final assemblies = new AssemblyPanel();
+  public var pending(default, null):Bool = false;
+  var deadline:Float = 0;
+  public final geometry = new ArchitectureGeometry();
+
+  public function registerWorkbench(plugin:ArchitectureWorkbench):Void {
+    if (geometry.workbenches.exists(p -> p.id() == plugin.id()))
+      throw new Exception("Duplicate architecture workbench");
+    geometry.workbenches.push(plugin);
+  }
+
+  public function refreshView():Bool {
+    try geometry.prepare(live, plan.building, session.scene) catch (error:Exception) {
+      message = error.message;
+      return false;
+    }
+    message = "";
+    return true;
+  }
+
+  public var detailedFramingWall(default, null):Null<String>;
+
+  public function showFramingDetail(wallId:Null<String>):Void {
+    final previous = geometry.detailedWall;
+    geometry.detailedWall = wallId;
+    try {
+      geometry.prepare(live, plan.building, session.scene);
+      detailedFramingWall = wallId;
+      message = "";
+    } catch (error:Exception) {
+      geometry.detailedWall = previous;
+      message = error.message;
+    }
+  }
+
+  public function reportFramingStatus(text:String):Void {
+    message = text;
+  }
+
+  public function new(session:ProjectDocumentSession, source:String) {
+    this.session = session;
+    plan = Plan.load(source).unwrap();
+    live = new LiveModel(plan.building);
+    accepted = source;
+    draft = source;
+    registerWorkbench(new app.plugins.LgsWorkbench());
+    chooseAssembly();
+    if (plan.levels[0].spaces.length == 0 && plan.levels[0].walls.length == 0
+      && plan.levels[0].polygons.length == 0) setTool("Room");
+  }
+
+  function chooseAssembly():Void {
+    final input = plan.binding.value;
+    if (input.assembly.exists(a -> a.header.id == wallAssembly)) return;
+    wallAssembly = input.exterior != "" ? input.exterior : input.assembly.length == 0
+      ? "" : input.assembly[0].header.id ?? "";
+  }
+
+  public function finishCreation(stroke:PlanCreation):Void {
+    if (stroke.base != plan || stroke.tool != tool || draft != accepted
+      || stroke.frame.reference?.id != referenceFloor()?.id
+      || stroke.frame.level.id != plan.levels[floorIndex].id) return;
+    if (tool == "Wall" && stroke.x == stroke.startX && stroke.y == stroke.startY) {
+      wallStart = {x: stroke.x, y: stroke.y};
+      message = "";
+      return;
+    }
+    if (create(stroke.result()) && tool == "Wall") {
+      wallStart = {x: stroke.x, y: stroke.y};
+      wallLength = "";
+    }
+  }
+
+  public function input(text:String):Void {
+    beamStart = null;
+    polygonDraft = [];
+    wallStart = null;
+    draft = text;
+    pending = draft != accepted;
+    deadline = std.time.Clock.unixTime() + 0.4;
+    message = "";
+  }
+
+  public function tick():Void {
+    if (pending && std.time.Clock.unixTime() >= deadline) submit();
+  }
+
+  public function submit():Void {
+    pending = false;
+    if (draft == accepted) return;
+    function resolveDraft():Result<Plan, String> return archkit.OpeningMarks.preserve(plan, try Plan.load(draft));
+    switch resolveDraft() {
+      case Err(problem): message = problem;
+      case Ok(candidate): commit(candidate);
+    }
+  }
+
+  function projectGeometry(candidate:Plan):Void {
+    live.apply(candidate.building, _ -> {
+      geometry.prepare(live, candidate.building, session.scene);
+    });
+    live.model.cad.clearHistory();
+  }
+
+  public function reportPreviewError(problem:String):Void message = problem;
+
+  /** Update the live solids only. Source, accepted plan and history remain unchanged. */
+  public function previewGeometry(candidate:Plan, preserveError:Bool = false):Bool {
+    try projectGeometry(candidate) catch (error:Exception) {
+      message = error.message;
+      return false;
+    }
+    if (!preserveError) message = "";
+    return true;
+  }
+
+  // The project owns undo and redo. Both replay validated snapshots through the same transaction.
+  function install(candidate:Plan):Void {
+    projectGeometry(candidate);
+    final storey = plan.levels[floorIndex].id;
+    if (candidate.building.terrain?.id != plan.building.terrain?.id || candidate.building.roofs.length
+      != plan.building.roofs.length || candidate.building.columns.length != plan.building.columns.length
+      || candidate.levels.length != plan.levels.length || candidate.levels.exists(l -> {
+        final old = plan.levels.find(previous -> previous.id == l.id);
+        return old == null || old.polygons.length != l.polygons.length || old.spaces.length != l.spaces.length
+          || old.slabs.length != l.slabs.length || old.walls.length != l.walls.length;
+      })) fitScene = true;
+    beamStart = null;
+    polygonDraft = [];
+    wallStart = null;
+    sheets.reconcile(plan, candidate);
+    section.reconcile(plan, candidate);
+    elevation.reconcile(plan, candidate);
+    groupEdit = new TransformSelection();
+    wallTools.clear();
+    planClipboard = null;
+    plan = candidate;
+    if (controlData != null) fit();
+    controlData = null;
+    if (drainageIssue >= 0) fit();
+    if (platformId != "" && activePlatform() == null) {
+      platformId = "";
+      beginSurveyPath(-2);
+    }
+    if (editingEdges) {
+      final shape = activeOutline();
+      if (shape == null) beginSurveyPath(-2);
+      else if (pickedEdge >= shape.edges.length) pickedEdge = -1;
+    }
+    if (drainEdit != null || lineIndex != -2 || ringIndex >= 0) beginSurveyPath(-2);
+    if (tool == "Quantities") quantities.refresh(plan, session.scene);
+    chooseAssembly();
+    floorIndex = 0;
+    for (i in 0...plan.levels.length) if (plan.levels[i].id == storey) floorIndex = i;
+    if (referenceId != "" && referenceFloor() == null) setReference("");
+    else if (plan.levels[floorIndex].id != storey) fit();
+    accepted = candidate.binding.document.source;
+    draft = accepted;
+    pending = false;
+    message = "";
+  }
+
+  function commit(candidate:Plan):Void {
+    final prior = plan;
+    try {
+      if (!session.edits.apply("Edit HXD", () -> install(candidate), () -> install(prior),
+        accepted.length + candidate.binding.document.source.length))
+        message = "This edit exceeds the project history budget.";
+    } catch (error:Exception) message = error.message;
+  }
+
+  public function current(edit:FloorPlanEdit):Bool
+    return plan == edit.base && draft == accepted && plan.levels[floorIndex].id == edit.frame.level.id
+      && edit.frame.reference?.id == referenceFloor()?.id;
+
+  public function finishPlanEdit(edit:FloorPlanEdit):Void {
+    if (!current(edit)) return;
+    message = edit.problem;
+    if (message == "" && edit.preview != plan) commit(edit.preview);
+  }
+
+  public function write(id:String, name:String, scalar:std.expression.Value):Void {
+    final kind = plan.binding.document.byId(id)?.kind;
+    if (kind == "corner" || kind == "polygonRoom") switch scalar {
+      case Number(mm, "length"):
+        create(plan.setLength(id, name, mm));
+        return;
+      default:
+    }
+    applyFields(plan, [{id: id, name: name, scalar: scalar}]);
+  }
+
+  /** Validates and commits an extension's proposed field edits together. */
+  public function applyFields(base:Plan, changes:Array<{id:String, name:String, scalar:std.expression.Value}>):Void {
+    if (draft != accepted) {
+      message = "Resolve or revert the HXD draft first.";
+      return;
+    }
+    if (base != plan) {
+      message = "The building changed before the proposed edit was applied.";
+      return;
+    }
+    if (changes.length == 0) return;
+    final edits:Array<{field:std.document.Field, value:std.expression.Value}> = [];
+    for (change in changes) {
+      final field = plan.binding.document.byId(change.id)?.field(change.name);
+      if (field == null) {
+        message = 'Unknown field ${change.name} on #${change.id}.';
+        return;
+      }
+      edits.push({field: field, value: change.scalar});
+    }
+    switch plan.binding.edit(edits) {
+      case Err(error): message = error;
+      case Ok(binding): switch plan.edited(binding) {
+          case Err(error): message = error;
+          case Ok(next): commit(next);
+        }
+    }
+  }
+}

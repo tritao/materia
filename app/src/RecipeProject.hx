@@ -1,0 +1,117 @@
+package app;
+
+import cadkit.parametric.Document;
+import cadkit.parametric.InstanceElement;
+import cadkit.parametric.Placement;
+import haxeon.ui.editing.EditHistory;
+import haxeon.ui.editing.EditorDocument;
+import machinekit.authoring.RecipeDocument;
+import machinekit.component.Bom;
+import machinekit.component.BomItem;
+import machinekit.document.MachineKitDocuments;
+
+/** Opt-in host for one HXD recipe project. History retains only authoring snapshots. */
+class RecipeProject {
+  public final document:EditorDocument;
+  public var current(default, null):RecipeProjection;
+  final edits:ProjectEditCoordinator;
+  final validate:Null<RecipeProjection->Result<Void, String>>;
+  var installing = false;
+
+  public function new(id:String, initial:RecipeDocument, ?validate:RecipeProjection->Result<Void, String>,
+      maxHistoryBytes:Int = 0) {
+    document = new EditorDocument(id, new EditHistory(0, maxHistoryBytes));
+    edits = new ProjectEditCoordinator(document);
+    this.validate = validate;
+    current = RecipeProjection.prepare(initial, validate);
+  }
+
+  public function apply(base:RecipeDocument, proposal:Result<RecipeDocument, String>):Result<Bool, String> {
+    if (installing || current.isClosed()) return Err("Recipe project unavailable");
+    if (current.source != base) return Err("Stale recipe edit");
+    final next = try proposal;
+    if (next.binding != base.binding) return Err("Recipe contract changed");
+    if (next.document.source == base.document.source) return Ok(false);
+    try {
+      if (!edits.apply("Edit component", () -> install(base, next), () -> install(next, base),
+        base.document.source.length + next.document.source.length))
+        return Err("Project history rejected the edit");
+      return Ok(true);
+    } catch (error:Exception) {
+      return Err('${error}');
+    }
+  }
+
+  // Throw before the coordinator moves the history cursor if regeneration fails.
+  function install(expected:RecipeDocument, next:RecipeDocument):Void {
+    if (installing || current.isClosed() || current.source != expected)
+      throw new Exception("Invalid recipe history state");
+    installing = true;
+    defer installing = false;
+    final previous = current;
+    current = RecipeProjection.prepare(next, validate);
+    previous.dispose();
+  }
+
+  public function close():Void {
+    if (installing) throw new Exception("Cannot close while regenerating a recipe");
+    if (current.isClosed()) return;
+    document.clearHistory();
+    current.dispose();
+  }
+}
+
+/** Borrowed read-only view, valid until the next successful edit or close. */
+@:allow(app.RecipeProject)
+class RecipeProjection {
+  public final source:RecipeDocument;
+  final cad:Document;
+  final instances:Map<String, InstanceElement> = [];
+  final bom:Bom;
+
+  function new(source:RecipeDocument, cad:Document) {
+    this.source = source;
+    this.cad = cad;
+    for (element in cad.allElements()) if (element.kind == "instance") {
+      final instance:InstanceElement = cast element;
+      final property = instance.property(RecipeDocument.occurrenceProperty)
+        ?? throw new Exception("Missing occurrence");
+      final id:String = cast property.value;
+      if (instances.exists(id)) throw new Exception("Duplicate occurrence " + id);
+      instances.set(id, instance);
+    }
+    bom = MachineKitDocuments.bom(cad);
+    bom.lines(); // Validate included purchase owners before publication.
+  }
+
+  static function prepare(source:RecipeDocument,
+      validate:Null<RecipeProjection->Result<Void, String>>):RecipeProjection {
+    final cad = switch source.project() {
+      case Ok(value): value;
+      case Err(reason): throw new Exception(reason);
+    };
+    try {
+      final view = new RecipeProjection(source, cad);
+      if (validate != null) switch validate(view) {
+        case Err(reason): throw new Exception(reason);
+        case Ok():
+      }
+      return view;
+    } catch (error:Exception) {
+      cad.close();
+      throw error;
+    }
+  }
+
+  function instance(id:String):InstanceElement {
+    if (isClosed()) throw new Exception("Recipe projection closed");
+    return instances.get(id) ?? throw new Exception("Unknown occurrence " + id);
+  }
+
+  @:allow(app.RecipeScene) function shape(id:String):cadkit.Shape return instance(id).shape();
+  public function volume(id:String):Float return instance(id).shape().volume();
+  public function connector(id:String, name:String):Placement return instance(id).connector(name);
+  public function lines():Array<BomItem> return bom.lines();
+  public function isClosed():Bool return cad.isClosed();
+  function dispose():Void cad.close();
+}

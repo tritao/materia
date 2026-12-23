@@ -36,6 +36,7 @@ class AppTests {
         name: "EditorSettingsDialogTests",
         run: () -> checkExit("EditorSettingsDialogTests", EditorSettingsDialogTests.main)
       },
+      {name: "DesignHostTests", run: DesignHostTests.run},
       {name: "ProjectUiFrameTests", run: ProjectUiFrameTests.run},
       {name: "SceneAtomicityTests", run: () -> checkExit("SceneAtomicityTests", SceneAtomicityTests.main)},
       {name: "ProjectDocumentTests", run: () -> checkExit("ProjectDocumentTests", ProjectDocumentTests.main)},

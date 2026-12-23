@@ -7,8 +7,9 @@ import std.bytes.Bytes;
 class ProjectSourceLoader {
   public static function isPrebuilt(path:String):Bool return path.toLowerCase().endsWith(".mtrg");
 
-  public static function executionRequirement(path:String, ?variantId:String):ProjectExecutionRequirement {
-    if (!isPrebuilt(path)) return MateriaProjectRunner.executionRequirement(path, variantId);
+  public static function executionRequirement(path:String, ?variantId:String,
+      ?snapshot:ProjectManifestSnapshot):ProjectExecutionRequirement {
+    if (!isPrebuilt(path)) return MateriaProjectRunner.executionRequirement(path, variantId, snapshot);
     return {
       kind: "prebuilt-artifact",
       projectPath: std.fs.Files.canonical(path).unwrap().toString(),
@@ -35,8 +36,9 @@ class ProjectSourceLoader {
   }
 
   public static function load(path:String,
-      ?recipeDocument:String, ?control:ProjectLoadControl, ?variantId:String):GeneratedAssemblyScene {
-    if (!isPrebuilt(path)) return MateriaProjectRunner.loadProject(path, recipeDocument, control, variantId);
+      ?recipeDocument:String, ?control:ProjectLoadControl, ?variantId:String,
+      ?snapshot:ProjectManifestSnapshot):GeneratedAssemblyScene {
+    if (!isPrebuilt(path)) return MateriaProjectRunner.loadProject(path, recipeDocument, control, variantId, snapshot);
     if (recipeDocument
       != null) throw "A prebuilt project cannot regenerate its geometry; open its source project to edit the recipe";
     if (control != null) {

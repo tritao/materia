@@ -26,6 +26,14 @@ class EditorStyles {
   /** The console's log: a sunken text area that the panel around it already frames, so it draws no outline. */
   public static final ConsoleLog = new StyleClass("console-log");
 
+  public static final HxdSource = new StyleClass("hxd-source");
+
+  /** Borderless label button inside a document tab container. */
+  public static final DocTabLabel = new StyleClass("doc-tab-label");
+
+  /** Compact close button inside a document tab container. */
+  public static final DocTabClose = new StyleClass("doc-tab-close");
+
   static var built:Null<StyleSheet> = null;
 
   /** The editor's application sheet, its rules made on first use, in cascade order. */
@@ -47,12 +55,12 @@ class EditorStyles {
     background(\ThemeTokens.surfaceHover, StyleState.Hovered);
     background(\ThemeTokens.surfaceRaised, StyleState.Pressed);
     background(\ThemeTokens.selection, StyleState.Selected);
-    sheet.rule(select(StyleState.Focused), [
+    sheet.rule(select(StyleState.FocusVisible), [
       StyleValue.background(ThemeRules.Clear),
       StyleValue.colorToken(StyleProperty.BorderColor, \ThemeTokens.focusRing),
       StyleValue.borderWidth(1.0)
     ]);
-    sheet.rule(select(StyleState.Selected).state(StyleState.Focused),
+    sheet.rule(select(StyleState.Selected).state(StyleState.FocusVisible),
       [StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.selection)]);
     sheet.rule(select(StyleState.Disabled), [StyleValue.background(ThemeRules.Clear), StyleValue.borderWidth(0.0)]);
     sheet.rule(ThemeRules.select(Button.Kind, ToolbarPrimary), [
@@ -63,6 +71,54 @@ class EditorStyles {
       StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.surfaceSunken),
       StyleValue.borderWidth(0.0)
     ]);
+    sheet.rule(ThemeRules.select(haxeon.ui.widgets.text.TextField.Kind, HxdSource), [
+      StyleValue.borderWidth(0.0)
+    ]);
+    sheet.rule(ThemeRules.select(Button.Kind, DocTabLabel), [
+      StyleValue.height(LayoutAxis.fixed(26.0)),
+      StyleValue.padding(new Insets(7.0, 0.0, 4.0, 0.0)),
+      StyleValue.background(ThemeRules.Clear),
+      StyleValue.borderWidth(0.0)
+    ].concat([StyleValue.radiusToken(\ThemeTokens.radiusSmall)]));
+    sheet.rule(ThemeRules.select(Button.Kind, DocTabLabel, StyleState.Hovered), [
+      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.surfaceHover),
+      StyleValue.borderWidth(0.0)
+    ]);
+    sheet.rule(ThemeRules.select(Button.Kind, DocTabLabel, StyleState.Pressed), [
+      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.surfaceRaised),
+      StyleValue.borderWidth(0.0)
+    ]);
+    sheet.rule(ThemeRules.select(Button.Kind, DocTabLabel, StyleState.FocusVisible), [
+      StyleValue.background(ThemeRules.Clear),
+      StyleValue.colorToken(StyleProperty.BorderColor, \ThemeTokens.focusRing),
+      StyleValue.borderWidth(1.0)
+    ]);
+    sheet.rule(ThemeRules.select(Button.Kind, DocTabLabel, StyleState.Selected), [
+      StyleValue.background(ThemeRules.Clear),
+      StyleValue.borderWidth(0.0)
+    ]);
+    sheet.rule(ThemeRules.select(Button.Kind, DocTabLabel, StyleState.Selected).state(StyleState.Hovered), [
+      StyleValue.background(ThemeRules.Clear),
+      StyleValue.borderWidth(0.0)
+    ]);
+    sheet.rule(ThemeRules.select(Button.Kind, DocTabClose), [
+      StyleValue.width(LayoutAxis.fixed(18.0)),
+      StyleValue.height(LayoutAxis.fixed(18.0)),
+      StyleValue.padding(new Insets(2.0, 2.0, 2.0, 2.0)),
+      StyleValue.background(ThemeRules.Clear),
+      StyleValue.borderWidth(0.0)
+    ].concat([StyleValue.radiusToken(\ThemeTokens.radiusSmall)]));
+    sheet.rule(ThemeRules.select(Button.Kind, DocTabClose, StyleState.Hovered), [
+      StyleValue.colorToken(StyleProperty.Background, \ThemeTokens.surfaceHover),
+      StyleValue.borderWidth(0.0)
+    ]);
+    sheet.rule(ThemeRules.select(Button.Kind, DocTabClose, StyleState.FocusVisible), [
+      StyleValue.background(ThemeRules.Clear),
+      StyleValue.colorToken(StyleProperty.BorderColor, \ThemeTokens.focusRing),
+      StyleValue.borderWidth(1.0)
+    ]);
+    sheet.rule(ThemeRules.select(new haxeon.ui.style.StyleType("tree-view-row")),
+      [StyleValue.radiusToken(\ThemeTokens.radiusSmall)]);
     built = sheet;
     return sheet;
   }

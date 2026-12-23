@@ -11,7 +11,8 @@ import haxeon.ui.core.UiKey;
 @:access(app.Main.ReferenceEditorApp) class SimulationCommands {
   public static function install(app:ReferenceEditorApp):Void {
     var simulation = app.simulation;
-    function available():Bool return !app.documents.blocked() && app.simulationBuild == null
+    function available():Bool return app.activeDomain()?.supportsSimulation() != false && !app.documents.blocked()
+      && app.simulationBuild == null
       && app.simulationStop == null;
     // Applies the pending configuration, or builds the first one, before a transport action.
     function ensureBuilt(after:Void->Void):Void {

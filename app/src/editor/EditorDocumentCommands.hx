@@ -45,19 +45,19 @@ import haxeon.ui.core.UiKey;
       () -> !app.documents.blocked()));
     app.commands.register(new Command("editor.open",
       "Open",
-      () -> app.documents.requestOpen(),
+      () -> app.requestOpenInTab(),
       new Shortcut(UiKey.O, UiModifier.Control),
       () -> !app.documents.blocked()));
     app.commands.register(new Command("editor.save",
       "Save",
       () -> app.documents.save(),
       new Shortcut(UiKey.S, UiModifier.Control),
-      () -> !app.documents.blocked()));
+      () -> app.session.mechanical == null && !app.documents.blocked()));
     app.commands.register(new Command("editor.save-as",
       "Save As",
       () -> app.documents.save(true),
       new Shortcut(UiKey.S, UiModifier.Control | UiModifier.Shift),
-      () -> !app.documents.blocked()));
+      () -> app.session.mechanical == null && !app.documents.blocked()));
     app.commands.register(new Command("editor.discard-stale-edits", "Discard stale edits", () -> {
       if (app.session.discardStaleEdits()) {
         app.log("Discarded stale project edits");

@@ -46,8 +46,12 @@ class SceneFileDialogs {
   }
 
   public function choose(save:Bool, current:Null<String>, complete:Null<String>->Null<String>->Void):Void {
+    if (save && current != null && current.endsWith(".hxd") && !current.endsWith(".part.hxd")) {
+      chooseResource(true, "Save building", "Untitled.hxd", current, complete);
+      return;
+    }
     final part = current != null && current.endsWith(".part.hxd");
-    chooseResource(save, save ? (part ? "Save part" : "Save scene") : "Open scene or part",
+    chooseResource(save, save ? (part ? "Save part" : "Save scene") : "Open scene or HXD design",
       save ? (part ? "Untitled.part.hxd" : "Untitled.materia.json") : null, current, complete);
   }
 

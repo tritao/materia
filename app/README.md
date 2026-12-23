@@ -120,6 +120,27 @@ periodic seam and end rims, restored selection IDs and scene revision isolation:
 ./haxeon/scripts/haxeon run --project=app/tests/haxeon.feature-edges.json
 ```
 
+## Working with HXD documents
+
+Use **Open** to load a design. **Ctrl+T** creates a tab, **Ctrl+Tab** switches
+tabs and **Ctrl+W** closes one when more than one is open. Closing a modified
+document asks whether to save its changes. Closing the window checks inactive
+tabs too.
+
+- [Buildings](ARCHKIT.md) open in the 2D plan and 3D viewport. The Code panel
+  edits the same document. If an edit is invalid, the last accepted building
+  stays visible and Save leaves the file untouched.
+- [MachineKit assemblies](../machinekit/tests/authoring/motor-mount.hxd) open
+  for inspection. Select occurrences or hide groups in the hierarchy. The
+  recipe owns placements and the editor keeps the source read-only.
+- Parts use the dedicated `.part.hxd` extension and the feature timeline below.
+
+Opening a TOML generator project through **Open** asks for approval before
+running project code. Only approve projects whose code and dependencies you
+trust. A changed scene or manifest requires a fresh review. Launching with
+`--project` is an explicit request to run the selected project. The editor
+does not run HXD project manifests.
+
 ## Editing a part in HXD
 
 Use **Open** to choose a `.part.hxd` file. To try the [pivot lug](../cadkit/examples/lug.part.hxd)

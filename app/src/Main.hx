@@ -208,7 +208,7 @@ class Main {
         null,
         null,
         true) : new ReferenceEditorApp();
-      if (projectPath.endsWith(".part.hxd")) editor.session.open(projectPath);
+      if (projectPath.endsWith(".hxd")) editor.session.open(projectPath);
       else if (projectPath.length > 0) {
         var generated = ProjectSourceLoader.load(projectPath, null, null, projectVariant);
         editor.session.openGeneratedProject(generated, projectPath);
@@ -752,6 +752,7 @@ private class ReferenceEditorLaunchOptions {
 @:allow(app.editor.SketchPanel)
 @:allow(app.editor.StartPanel)
 @:allow(tests.DepthCapture)
+@:allow(tests.DesignHostTests)
 @:allow(tests.DocumentPathTests)
 @:allow(tests.EditorSettingsDialogTests)
 @:allow(tests.ExtrusionLibraryTests)
@@ -835,7 +836,176 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     enterSimulationMode();
   }
 
-  public final session:ProjectDocumentSession;
+  final domains = app.editor.EditorDomainRegistry.create();
+  public var session(default, null):ProjectDocumentSession;
+  final openTabs:Array<app.editor.DocumentTabBar.DocumentTab> = [];
+  var activeTabIndex:Int = 0;
+  var tabRevision:Int = 0;
+  @:unobservable var nextTabId:Int = 2;
+
+
+  function makeTab(tabSession:ProjectDocumentSession):app.editor.DocumentTabBar.DocumentTab {
+    final number = nextTabId++;
+    final tabId = "tab-" + number;
+    final untitledLabel = "Untitled " + number;
+    var tabDocuments = new SceneDocumentController(tabSession, (save, path, complete) -> {
+      var chooser = files;
+      if (chooser == null) complete(null, "File dialogs require the desktop host");
+      else chooser.choose(save, path, complete);
+    }, documentChanged, commitActiveDrag, cancelActiveDrag);
+    #if !wasm
+    if (files != null) tabDocuments.confirmUnsaved = files.confirmUnsaved;
+    #end
+    var tabVariants = new ProjectVariantController(tabSession,
+      simulation, tabDocuments.requestRun, invalidateView, () -> {
+        documentChanged();
+        commands.execute("scene.fit-all");
+      }, () -> tabDocuments.blocked());
+    var tabMission = new MissionController(tabSession, simulation, invalidateView, id -> {
+      scene.selectTreeKey("project:" + id);
+      invalidateView();
+    });
+    tabDocuments.busy = () -> startLoading != null
+      || tabVariants.isLoading() || simulationBuild != null || simulationStop != null;
+    tabDocuments.openArtifact = path -> openProjectInBackground(path);
+    return {
+      id: tabId,
+      untitledLabel: untitledLabel,
+      session: tabSession,
+      documents: tabDocuments,
+      projectVariants: tabVariants,
+      missionController: tabMission
+    };
+  }
+
+  function isEmptyUntitledTab():Bool
+    return session.path == null && !session.isDirty() && session.architecture == null
+      && scene.records().length == 0;
+
+  @:allow(app.editor.EditorDocumentCommands) function requestOpenInTab():Void {
+    var chooser = files;
+    if (isEmptyUntitledTab() || chooser == null) {
+      documents.requestOpen();
+      return;
+    }
+    chooser.choose(false, session.path, (chosen, err) -> {
+      if (err != null) {
+        log("Open failed: " + err);
+        invalidateView();
+        return;
+      }
+      if (chosen == null || chosen.length == 0) return;
+      openPathInNewTab(chosen);
+    });
+  }
+
+  function openPathInNewTab(path:String):Void {
+    for (i in 0...openTabs.length) if (openTabs[i].session.path == path) {
+      switchTab(i);
+      return;
+    }
+    if (documents.blocked()) return;
+    if (!isEmptyUntitledTab()) openNewTab();
+    documents.requestOpenPath(path);
+  }
+
+  function cycleTab(delta:Int):Void {
+    if (openTabs.length <= 1 || documents.blocked()) return;
+    var next = (activeTabIndex + delta) % openTabs.length;
+    if (next < 0) next += openTabs.length;
+    switchTab(next);
+  }
+
+  function activateTab(index:Int):Void {
+    if (index < 0 || index >= openTabs.length) return;
+    if (simulation.isActive()) simulation.clear();
+    cancelActiveDrag();
+    activeTabIndex = index;
+    var tab = openTabs[index];
+    session = tab.session;
+    documents = tab.documents;
+    projectVariants = tab.projectVariants;
+    missionController = tab.missionController;
+    sceneGeneration = -1;
+    tabRevision++;
+    documentChanged();
+    invalidateView();
+  }
+
+  function switchTab(index:Int):Void {
+    if (index == activeTabIndex || index < 0 || index >= openTabs.length) return;
+    if (documents.blocked()) return;
+    activateTab(index);
+  }
+
+  function openNewTab():Void {
+    if (documents.blocked()) return;
+    var nextSession = new ProjectDocumentSession(null, false);
+    nextSession.beforeReplace = simulation.clear;
+    var tab = makeTab(nextSession);
+    openTabs.push(tab);
+    activateTab(openTabs.length - 1);
+  }
+
+  function closeTab(index:Int):Void {
+    if (openTabs.length <= 1 || index < 0 || index >= openTabs.length) return;
+    if (documents.blocked()) return;
+    var tab = openTabs[index];
+    if (tab.session.isDirty()) {
+      if (index != activeTabIndex) activateTab(index);
+      documents.requestRun(() -> removeTab(tab.id));
+    } else {
+      removeTab(tab.id);
+    }
+  }
+
+  function removeTab(tabId:String):Void {
+    if (openTabs.length <= 1) return;
+    var idx = -1;
+    for (i in 0...openTabs.length) if (openTabs[i].id == tabId) {
+      idx = i;
+      break;
+    }
+    if (idx < 0) return;
+    var removed = openTabs.splice(idx, 1)[0];
+    removed.projectVariants.cancel();
+
+    if (idx == activeTabIndex) {
+      var nextIdx = idx >= openTabs.length ? openTabs.length - 1 : idx;
+      activateTab(nextIdx);
+    } else {
+      if (idx < activeTabIndex) activeTabIndex--;
+      tabRevision++;
+      invalidateView();
+    }
+    removed.session.dispose();
+  }
+
+  // Check all dirty documents before closing the window. A cancelled prompt
+  // leaves every tab open and keeps the document under review active.
+  function confirmCloseTabs(start:Int, close:Void->Void):Void {
+    for (index in start...openTabs.length) if (openTabs[index].session.isDirty()) {
+      if (activeTabIndex != index) activateTab(index);
+      documents.requestClose(() -> confirmCloseTabs(index + 1, close));
+      return;
+    }
+    close();
+  }
+
+  function activeDomain():Null<app.editor.EditorDomain>
+    return domains.find(domain -> domain.isActive(session));
+
+  function syncDomainLayout():Void {
+    for (domain in domains) domain.syncLayout(workspace, session, mode == EditorMode.Design, false,
+      perspectiveViewport != null);
+  }
+
+  public function showDrawingPanel(id:String):Void {
+    final domain = activeDomain();
+    if (domain == null) return;
+    if (mode != EditorMode.Design) switchMode(EditorMode.Design);
+    if (domain.showPanel(workspace, session, id)) invalidateView();
+  }
   /** The link to a real printer, and whether the project's printer model follows it. */
   public final printerLink:PrinterLink;
   public var mirrorPrinter:Bool = false;
@@ -846,7 +1016,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var definition = session.projectAssemblyDefinition;
     return (definition == null ? "materia" : definition.id) + ".gcode";
   }
-  public final documents:SceneDocumentController;
+  public var documents(default, null):SceneDocumentController;
   public var scene(get, never):EditorScene;
   function get_scene():EditorScene return session.scene;
   @:allow(app.editor.SceneObjectCommands) final files:Null<SceneFileDialogs>;
@@ -1035,6 +1205,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     preferences = AppPreferences.besideWorkspace(workspacePath);
     sceneCard.attach(preferences.store);
     appearance = new EditorAppearance(theme != null ? theme : savedThemeFor(preferences));
+    if (fonts != null) HxdCodePanel.loadFont(fonts);
     ui = new UiContext(null, fonts, appearance.theme);
     ui.setStyleSheet(EditorStyles.styles());
     commands = ui.commands;
@@ -1055,7 +1226,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     // project on a worker thread once it is up. Without a window there is nothing to keep responsive.
     var deferredProject:Null<String> = null;
     if (projectPath != null) {
-      if (projectPath.endsWith(".part.hxd")) session.open(projectPath);
+      if (projectPath.endsWith(".hxd")) session.open(projectPath);
       else if (hostContext != null) deferredProject = projectPath;
       else {
         var generated = ProjectSourceLoader.load(projectPath, null, null, projectVariant);
@@ -1087,7 +1258,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       simulation, documents.requestRun, () -> onInvalidateView(), () -> onVariantApplied(), () -> onVariantBlocked());
     missionController = new MissionController(session, simulation, () -> onInvalidateView(),
       id -> onMissionSelect(id));
-    treeModel = new EditorSceneTree(session.scene, session.projectAssemblyDefinition);
+    treeModel = new EditorSceneTree(session.scene, session.projectAssemblyDefinition,
+      domains.find(d -> d.isActive(session))?.hierarchyProvider(session));
     telemetry = new TelemetryPanel(demo);
     workspace = createWorkspaceModel();
     shortcutBindings = new ShortcutBindings(commands, preferences.store);
@@ -1134,9 +1306,17 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     documents.busy = () -> startLoading != null
       || projectVariants.isLoading() || simulationBuild != null || simulationStop != null;
     documents.openArtifact = path -> openProjectInBackground(path);
+    openTabs.push({
+      id: "tab-1",
+      untitledLabel: "Untitled",
+      session: session,
+      documents: documents,
+      projectVariants: projectVariants,
+      missionController: missionController
+    });
     final activeHost = hostContext;
     if (activeHost != null) activeHost.onCloseRequested = close -> {
-      projectVariants.cancel();
+      for (tab in openTabs) tab.projectVariants.cancel();
       // A running build must not keep the window from closing: cancel it and let the normal prompt run.
       if (startJob != null) {
         startJob.control.cancel();
@@ -1144,7 +1324,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         startLoading = null;
       }
       // The process may not exit while a program is still being planned on a worker thread (see ProgramPlanner).
-      function finishClose():Void documents.requestClose(() -> {
+      function finishClose():Void confirmCloseTabs(0, () -> {
         motionkit.robot.ProgramPlanner.shutdown();
         close();
       });
@@ -1182,6 +1362,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     updateCommandContext();
 
     workspacePanelContents = buildWorkspacePanelContents();
+    for (domain in domains) domain.registerPanels(workspace, workspacePanelContents, () -> session, files);
     workspace.listen(() -> {
       var viewport = perspectiveViewport;
       if (!workspace.isOpen("extrusions") && viewport != null) viewport.cancelExtrusionPick();
@@ -1190,12 +1371,14 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (mode != EditorMode.Simulate) workspace.close("inspection-camera");
     // Layouts saved before transient panels existed can still contain them; they open only on request.
     for (id in TRANSIENT_PANELS) if (workspace.isOpen(id)) workspace.close(id);
+    syncDomainLayout();
     var initialViewport = perspectiveViewport;
     if (deferredProject != null) openProjectInBackground(deferredProject, projectVariant);
     else if (projectPath != null && initialViewport != null) {
       workspace.activate("perspective");
       scene.select("scene");
       initialViewport.frameSelected();
+      activeDomain()?.onDocumentLoaded(session, workspace, initialViewport);
     }
     workspace.listen(queueWorkspaceSave);
     installCommands();
@@ -1555,6 +1738,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (perspectiveViewport != null) perspectiveViewport.advanceCamera();
     updatePresentation(frame.deltaSeconds);
     var selectionKey = scene.treeSelectionKey();
+    activeDomain()?.onSelectionChanged(session, selectionKey);
     if (selectionKey != lastRecordedSelection) {
       lastRecordedSelection = selectionKey;
       recordSemantic("selection", {id: selectionKey});
@@ -1571,6 +1755,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   /** Advance the character preview, then CAD preview refinement after a rendered frame. */
   public function tick():Void {
+    activeDomain()?.tick(session, perspectiveViewport, invalidateView);
     pollSimulationStop();
     pollSimulationBuild();
     projectVariants.tick();
@@ -1869,7 +2054,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   function requestOpenPath(path:String):Void {
     startFailure = null;
-    documents.requestOpenPath(path);
+    openPathInNewTab(path);
   }
 
   @:allow(app.editor.FidelityPanel) @:allow(app.editor.SimulationCommands) @:allow(app.editor
@@ -1894,7 +2079,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       simulationBuild.close();
       simulationBuild = null;
     }
-    projectVariants.cancel();
+    for (tab in openTabs) tab.projectVariants.cancel();
     if (projectUiExtension != null) projectUiExtension.dispose();
     if (sceneCollision != null) sceneCollision.dispose();
     sceneCollision = null;
@@ -1906,12 +2091,13 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (perspectiveViewport != null) perspectiveViewport.dispose();
     inspectionCamera.dispose();
     if (characterPreview != null) characterPreview.dispose();
-    session.dispose();
+    for (tab in openTabs) tab.session.dispose();
     ui.dispose();
   }
 
   public function liveState():String return Json.print(JsonValue.Object(JsonObject.of([
-    new JsonField("document", JsonValue.Text(session.liveState())),
+    new JsonField("tabs", JsonValue.List([for (tab in openTabs) JsonValue.Text(tab.session.liveState())])),
+    new JsonField("active", JsonValue.Integer(std.Int64.ofInt(activeTabIndex))),
     new JsonField("selected", scene.selectedId == null ? JsonValue.Null : JsonValue.Text(scene.selectedId)),
     new JsonField("workspace", JsonValue.Text(workspace.snapshotJson()))
   ])));
@@ -1919,12 +2105,28 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   public function restoreLiveState(source:String):Void {
     var state = Json.parse(source).unwrap().asObject();
     if (state == null) throw "Live editor state must be a JSON object";
-    var document = state.string("document");
-    if (document == null) throw "Live editor state has no document";
+    final tabs = state.array("tabs")
+      ?? [JsonValue.Text(state.string("document") ?? throw new Exception("Missing live document"))];
+    final active = state.int("active") ?? 0;
+    if (active < 0 || active >= tabs.length || openTabs.length != 1) throw "Invalid live editor tabs";
     var selected = state.string("selected");
     var layout = state.string("workspace");
-    session.restoreLiveState(document);
-    documentChanged();
+    // Stage inactive documents before replacing the initial session.
+    final others:Array<ProjectDocumentSession> = [];
+    try {
+      for (i in 1...tabs.length) {
+        final next = new ProjectDocumentSession(null, false);
+        others.push(next);
+        next.beforeReplace = simulation.clear;
+        next.restoreLiveState(tabs[i].asText() ?? throw new Exception("Invalid live tab"));
+      }
+      session.restoreLiveState(tabs[0].asText() ?? throw new Exception("Invalid live tab"));
+    } catch (failure:Exception) {
+      for (other in others) other.dispose();
+      throw failure;
+    }
+    for (other in others) openTabs.push(makeTab(other));
+    activateTab(active);
     if (selected != null) scene.select(selected);
     if (layout != null) workspace.restoreJson(layout);
     if (hostContext != null) hostContext.requestFrame();
@@ -2104,8 +2306,9 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       items.push(new Keyed("undo", toolbarAction("editor.undo", "Undo", IconName.Undo, compact)));
       items.push(new Keyed("redo", toolbarAction("editor.redo", "Redo", IconName.Redo, compact)));
     }
-    items.push(new Keyed("status",
-      new app.editor.DocumentPathLabel(app.editor.DocumentPathLabel.documentPath(session))));
+    var _ = tabRevision;
+    items.push(new Keyed("doc-tabs", app.editor.DocumentTabBar.build(openTabs, activeTabIndex,
+      appearance.theme.tokens, switchTab, closeTab, openNewTab)));
     var more = new Button(compact ? "" : "More", null, () -> {
       toolbarMenuVisible = !toolbarMenuVisible;
       invalidateView();
@@ -2379,7 +2582,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var selected = scene.object(scene.selectedId);
     var left = simulation.error
       != null ? "Simulation error: " + simulation.error : selected == null
-      ? "Ready" : app.editor.SelectionReference.statusText(selected.label + " selected", scene.pickedFace);
+      ? (activeDomain()?.statusSummary(session) ?? "Ready")
+      : app.editor.SelectionReference.statusText(selected.label + " selected", scene.pickedFace);
     var mission = processkit.session.MissionSessionProvider.player(simulation);
     if (mission != null
       && simulation.isActive() && (simulation.isRunning() || mission.failure != null)) left = mission.statusLabel(true);
@@ -2448,7 +2652,11 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       context -> HierarchyPanel.build(this, context)), DockPanelContent.observing("extrusions",
       context -> app.editor.ExtrusionLibraryPanel.build(this, context)), DockPanelContent.observingWithWidth("bim",
       (context, width) -> {
-        if (scene.part != null) return new Text("BIM editing is available in scene documents.");
+        final sections = activeDomain()?.projectSections(session, showDrawingPanel);
+        if (sections != null) return app.editor.ProjectBrowserPanel.build(session.label(), sections,
+          context.theme.tokens);
+        if (activeDomain() != null
+          || scene.part != null) return new Text("BIM editing is available in scene documents.");
         var editor = bimEditor;
         return editor.atWidth(width);
       }), DockPanelContent.observingWithWidth("perspective", perspectivePanel),
@@ -2947,6 +3155,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     var viewport = perspectiveViewport;
     if (viewport == null) return;
     final activeViewport = viewport;
+    activeDomain()?.attachViewportHandles(session, activeViewport, scene);
     var controller = activeViewport.presentation;
     if (controller == null || controller.record != session.presentation
       || controller.definition != session.projectAssemblyDefinition)
@@ -3193,6 +3402,15 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     AssemblyCommands.install(this);
     SimulationCommands.install(this);
     PrinterCommands.install(this);
+    commands.register(new Command("editor.new-tab", "New document tab", openNewTab,
+      new Shortcut(UiKey.T, UiModifier.Control), () -> !documents.blocked()));
+    commands.register(new Command("editor.close-tab", "Close document tab", () -> closeTab(activeTabIndex),
+      new Shortcut(UiKey.W, UiModifier.Control), () -> openTabs.length > 1 && !documents.blocked()));
+    commands.register(new Command("editor.next-tab", "Next document tab", () -> cycleTab(1),
+      new Shortcut(UiKey.Tab, UiModifier.Control), () -> openTabs.length > 1 && !documents.blocked()));
+    commands.register(new Command("editor.prev-tab", "Previous document tab", () -> cycleTab(-1),
+      new Shortcut(UiKey.Tab, UiModifier.Control | UiModifier.Shift),
+      () -> openTabs.length > 1 && !documents.blocked()));
     commands.register(new Command("start.show", "Show Start page", showStartPage));
     commands.register(new Command("console.copy-all", "Copy console output", () -> {
       ui.clipboard.writeText(consoleDocument.text);
@@ -3223,6 +3441,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     cancelActiveDrag();
     if (sceneGeneration != session.generation) {
       extrusionBrowser.clearDocumentContext();
+      syncDomainLayout();
       if (projectUiExtension != null) projectUiExtension.dispose();
       projectUiExtension = null;
       projectUiReference = null;
@@ -3239,7 +3458,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         if (!workspace.isOpen("machine-control")) workspace.open("machine-control", "inspector");
         workspace.activate("machine-control");
       }
-      treeModel = new EditorSceneTree(scene, session.projectAssemblyDefinition);
+      treeModel = new EditorSceneTree(scene, session.projectAssemblyDefinition,
+        domains.find(d -> d.isActive(session))?.hierarchyProvider(session));
       treeModel.canChangeVisibility = () -> !documents.blocked();
       treeModel.onVisibilityChanged = () -> {
 
@@ -3257,6 +3477,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         nextViewport.setSampleCount(antialiasing);
         nextViewport.setLightingPreset(lightingPreset);
         configurePresentationViewport();
+        activeDomain()?.onDocumentLoaded(session, workspace, nextViewport);
         if (scene.part != null) {
           workspace.activate("perspective");
           scene.select("scene");
@@ -3294,8 +3515,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   @:allow(app.editor.AssemblyCommands) @:allow(app.editor.SceneObjectCommands) @:allow(app.editor
-    .SceneViewCommands) @:allow(app.editor.SketchCommands) function canEditObjects():Bool return scene.part == null
-    && session.scriptOwnership
+    .SceneViewCommands) @:allow(app.editor.SketchCommands) function canEditObjects():Bool return activeDomain()
+    ?.allowsGenericObjectEdits(session) != false && scene.part == null && session.scriptOwnership
     == null && !documents.blocked()
     && !simulation.isActive() && kinematicPreview == null
     && (perspectiveViewport == null || !perspectiveViewport.dragging());

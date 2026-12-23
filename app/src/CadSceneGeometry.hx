@@ -23,6 +23,27 @@ class CadSceneGeometry {
     };
   }
 
+  /** Keep a source-owned shape in its authored frame while centring the display mesh. */
+  public static function preview(shape:Shape, id:String, label:String, key:String,
+      meshes:Map<String, GeometryData>):SceneObjectData {
+    final bounds = shape.bounds();
+    final low = bounds.get_min(), high = bounds.get_max();
+    final center = [
+      (low.get_x() + high.get_x()) / 2,
+      (low.get_y() + high.get_y()) / 2,
+      (low.get_z() + high.get_z()) / 2
+    ];
+    final size = dimensionsOf(shape);
+    meshes.set(key, fromMesh(shape.tessellate(0.08, 0.4), shape, center));
+    final scale = METRES_PER_MILLIMETRE;
+    return {
+      id: id, label: label, type: "cad-preview", meshSnapshot: key,
+      x: center[0] * scale, y: center[1] * scale, z: center[2] * scale,
+      width: size.width, height: size.height, depth: size.depth,
+      red: 0.54, green: 0.62, blue: 0.71, visible: true, mass: 0.0, dynamicBody: false, collisionEnabled: false
+    };
+  }
+
   public static function mountingPlate(widthMetres:Float,
       heightMetres:Float,
       thicknessMetres:Float,

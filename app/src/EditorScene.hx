@@ -148,6 +148,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   static var nextVisualRevision:Int = 0;
   static var nextEnvironmentRevision:Int = 0;
   public final document:EditorDocument;
+  /** A projected view keeps placements in its source and visibility local to this view. */
+  public final viewOnly:Bool;
   var pendingChoice:Null<PendingReferenceChoice> = null;
   final presentation:ScenePresentation;
   @:allow(tests.SceneAtomicityTests) var bridge(get, set):SceneBridge;
@@ -329,6 +331,13 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   public final histories:app.editor.PartHistories = new app.editor.PartHistories();
   public var sourceSelection:Null<Void->Array<materia.project.SceneSourceMap.SceneSourceFeature>> = null;
   public var selectionObjects:Null<Void->Array<String>> = null;
+
+  /** Temporary viewport emphasis without changing the editable selection. */
+  public var highlightedObjects(default, null):Null<Array<String>>;
+  public function highlightObjects(ids:Null<Array<String>>):Void {
+    highlightedObjects = ids;
+    markVisualChanged();
+  }
   var disposed:Bool = false;
 
   function profileLoadStart():Float return loadProfilePhases == null ? -1.0 : std.time.Clock.unixTime();
@@ -360,7 +369,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
       ?sharedDocument:EditorDocument,
       ?loadProfilePhases:Map<String, Float>,
       ?generatedGeometry:Map<String, GeometryData>,
-      ?generatedTextures:Map<String, PrintedPatternTextures.PatternTexture>) {
+      ?generatedTextures:Map<String, PrintedPatternTextures.PatternTexture>, viewOnly:Bool = false) {
+    this.viewOnly = viewOnly;
     this.loadProfilePhases = loadProfilePhases;
     this.generatedGeometry = generatedGeometry == null ? new Map() : generatedGeometry;
     this.generatedTextures = generatedTextures == null ? new Map() : generatedTextures;
@@ -2053,6 +2063,16 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   // Reconcile document records into the runtime scene while preserving stable nodes.
+  public function replaceGeneratedGeometry(data:Array<SceneObjectData>, geometry:Map<String, GeometryData>):Void {
+    final previous = generatedGeometry.copy();
+    generatedGeometry.clear();
+    try refreshGenerated(data, geometry) catch (error:Exception) {
+      generatedGeometry.clear();
+      for (key => mesh in previous) generatedGeometry.set(key, mesh);
+      throw error;
+    }
+  }
+
   @:allow(app.HxdPartProject)
   function replacePartGeometry(item:SceneObjectData, meshes:Map<String, GeometryData>):Void {
     final old = generatedGeometry.copy();
@@ -2173,8 +2193,8 @@ class EditorScene implements Observable implements processkit.session.SessionRun
   }
 
   /** A joint owns a generated occurrence's pose; direct object moves are unavailable. */
-  public function canMoveObject(id:String):Bool return part == null && object(id) != null
-    && !kinematicOccurrences.exists(id)
+  public function canMoveObject(id:String):Bool return !viewOnly && !id.startsWith("hxd:") && part == null
+    && object(id) != null && !kinematicOccurrences.exists(id)
     && !extrusionPlacement.isMounted(id);
 
   /** Rebuilds selected-object descriptors after project-owned assembly settings change. */
@@ -2272,6 +2292,10 @@ class EditorScene implements Observable implements processkit.session.SessionRun
     if (value == null) throw "Missing scene node: " + id;
     return value;
   }
+
+  /** Creating thread and detail nodes publishes a new snapshot. Do this before
+      the first tracked viewport paint for generated CAD scenes. */
+  public function prepareCadDetails():Void presentation.threads.ensure(this);
 
   var liveDisplayClock:Float = -1;
 

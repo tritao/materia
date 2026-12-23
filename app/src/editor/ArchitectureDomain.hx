@@ -1,0 +1,230 @@
+package app.editor;
+
+import app.editor.ProjectBrowserPanel.ProjectBrowserItem;
+import app.editor.ProjectBrowserPanel.ProjectBrowserSection;
+import haxeon.ui.docking.DockNode.DockPanelDescriptor;
+import haxeon.ui.docking.DockWorkspace.DockPanelContent;
+import haxeon.ui.docking.DockWorkspaceModel;
+import haxeon.ui.icons.IconName;
+
+/** Architecture (.hxd) editor domain: 2D Floor Plan, Code panel, semantic building hierarchy, and roof handles. */
+class ArchitectureDomain implements EditorDomain {
+  public function new() {}
+
+
+  public function isActive(session:ProjectDocumentSession):Bool return session.architecture != null;
+
+
+
+  public function registerPanels(workspace:DockWorkspaceModel,
+      contents:Array<DockPanelContent>,
+      getSession:Void->ProjectDocumentSession,
+      files:Null<SceneFileDialogs>):Void {
+    workspace.register(new DockPanelDescriptor("floor-plan", "2D Plan", true, true, IconName.Grid));
+    workspace.register(new DockPanelDescriptor("hxd-source", "Code", true, true, IconName.Terminal));
+    contents.push(DockPanelContent.observing("floor-plan",
+      context -> ArchKitPanel.plan(getSession(), files, context.theme.tokens)));
+    contents.push(DockPanelContent.observing("hxd-source", _ -> ArchKitPanel.build(getSession(), true)));
+  }
+
+  public function syncLayout(workspace:DockWorkspaceModel,
+      session:ProjectDocumentSession,
+      designMode:Bool,
+      floatingHierarchy:Bool,
+      hasViewport:Bool):Void {
+    var active = isActive(session);
+    EditorWorkspaceLayout.syncDrawingPanels(workspace, active && designMode);
+    if (active && hasViewport) {
+      // Reclaim left and bottom space in Architecture mode; panels stay toggleable from the top bar.
+      if (floatingHierarchy) for (panel in ["hierarchy", "bim", "sensors"]) if (workspace.isOpen(panel))
+        workspace.close(panel);
+      for (panel in ["machine-control", "console", "telemetry"]) if (workspace.isOpen(panel))
+        workspace.close(panel);
+    }
+  }
+
+  public function hierarchyProvider(session:ProjectDocumentSession):Null<SceneHierarchyProvider> {
+    return new ArchitectureHierarchy(() -> session.architecture == null ? null : session.architecture.plan.building);
+  }
+
+  public function onSelectionChanged(session:ProjectDocumentSession, key:String):Void {
+    if (session.architecture != null) session.architecture.followSelection(key);
+  }
+
+  public function allowsGenericObjectEdits(session:ProjectDocumentSession):Bool {
+    return session.architecture == null;
+  }
+
+  public function supportsSimulation():Bool return false;
+
+  public function statusSummary(session:ProjectDocumentSession):Null<String> {
+    final candidate = session.architecture;
+    if (candidate == null) return null;
+    final editing:ArchitectureSession = candidate;
+    final b = editing.plan.building;
+    final storeys = b.storeys.length;
+    final area = Math.round(b.areaM2() * 10.0) / 10.0;
+    return storeys + (storeys == 1 ? " storey" : " storeys") + " · " + area + " m²";
+  }
+
+  public function tick(session:ProjectDocumentSession,
+      viewport:Null<EditorPerspectiveViewport>,
+      requestFrame:Void->Void):Void {
+    final editing = session.architecture;
+    if (editing == null) return;
+    if (editing.fitScene && viewport != null) {
+      editing.fitScene = false;
+      viewport.fitAll();
+    }
+    if (editing.pending) {
+      editing.tick();
+      requestFrame();
+    }
+  }
+
+  public function onDocumentLoaded(session:ProjectDocumentSession,
+      workspace:DockWorkspaceModel,
+      viewport:EditorPerspectiveViewport):Void {
+    final editing = session.architecture;
+    if (editing == null) return;
+    workspace.activate(editing.tool == "Room" ? "floor-plan" : "perspective");
+    viewport.fitAll();
+  }
+
+  public function attachViewportHandles(session:ProjectDocumentSession,
+      viewport:EditorPerspectiveViewport,
+      scene:EditorScene):Void {
+    if (viewport.parameters == null && session.architecture != null)
+      viewport.parameters = new ArchitectureHandles(session.architecture, scene, viewport.frameSelected,
+        viewport.frameRegion);
+  }
+
+  public function showPanel(workspace:DockWorkspaceModel, session:ProjectDocumentSession, id:String):Bool {
+    if (session.architecture == null) return false;
+    EditorWorkspaceLayout.syncDrawingPanels(workspace, true);
+    workspace.open(id, "floor-plan");
+    return true;
+  }
+
+  public function projectSections(session:ProjectDocumentSession,
+      openPanel:String->Void):Null<Array<ProjectBrowserSection>> {
+    final candidate = session.architecture;
+    if (candidate == null) return null;
+    final editing:ArchitectureSession = candidate;
+    final inPlan = editing.tool != "Sheet" && editing.tool != "Quantities"
+      && editing.tool != "Section" && editing.tool != "Elevation";
+    final activeLevel = editing.plan.levels[editing.floorIndex].id;
+
+    // 1. Floor Plans
+    final floorItems:Array<ProjectBrowserItem> = [];
+    for (level in editing.plan.levels) {
+      final levelId = level.id;
+      floorItems.push({id: "floor-" + levelId,
+        label: level.label + " (" + (level.elevation / 1000) + " m)",
+        icon: IconName.Grid,
+        active: inPlan && activeLevel == levelId,
+        onSelect: () -> {
+          editing.selectFloor(levelId);
+          if (!inPlan) editing.setTool("Select");
+          openPanel("floor-plan");
+        }
+      });
+    }
+
+    // 2. Views (3D, Sections, Elevations)
+    final viewItems:Array<ProjectBrowserItem> = [{
+      id: "view-3d",
+      label: "3D Model",
+      icon: IconName.Cube,
+      active: false,
+      onSelect: () -> openPanel("perspective")
+    },
+      {id: "view-section",
+      label: "Sections",
+      icon: IconName.Sliders,
+      active: editing.tool == "Section",
+      onSelect: () -> {
+        editing.setTool("Section");
+        openPanel("floor-plan");
+      }
+    },
+      {id: "view-elevation",
+      label: "Elevations",
+      icon: IconName.Building,
+      active: editing.tool == "Elevation",
+      onSelect: () -> {
+        editing.setTool("Elevation");
+        openPanel("floor-plan");
+      }
+    }];
+
+    // 3. Documentation (Sheets & Quantities)
+    final docItems:Array<ProjectBrowserItem> = [];
+    for (sheet in editing.plan.binding.value.sheet) {
+      final sid = sheet.header.id ?? "";
+      final label = (sheet.number != "" ? sheet.number + " · " : "")
+        + (sheet.header.labels.length > 0 ? sheet.header.labels[0] : "Sheet");
+      docItems.push({id: "sheet-" + sid,
+        label: label,
+        icon: IconName.NewFile,
+        active: editing.tool == "Sheet" && editing.sheets.active == sid,
+        onSelect: () -> {
+          editing.setTool("Sheet");
+          editing.sheets.open(editing.plan, sid);
+          editing.sheetCamera.fit();
+          openPanel("floor-plan");
+        }
+      });
+    }
+    docItems.push({id: "quantities",
+      label: "Quantities & Schedules",
+      icon: IconName.Activity,
+      active: editing.tool == "Quantities",
+      onSelect: () -> {
+        editing.setTool("Quantities");
+        openPanel("floor-plan");
+      }
+    });
+
+    // 4. Library (Assemblies & Opening Types)
+    final libItems:Array<ProjectBrowserItem> = [{id: "lib-assemblies",
+      label: "Assemblies",
+      icon: IconName.Hierarchy,
+      active: editing.assemblies.open,
+      onSelect: () -> {
+        editing.openingLibrary.open = false;
+        editing.assemblies.show(editing.plan, session.scene.selectedId);
+        openPanel("inspector");
+      }
+    },
+      {id: "lib-openings",
+      label: "Opening Types",
+      icon: IconName.FolderOpen,
+      active: editing.openingLibrary.open,
+      onSelect: () -> {
+        editing.assemblies.open = false;
+        editing.openingLibrary.show(editing.plan, session.scene.selectedId);
+        openPanel("inspector");
+      }
+    }];
+
+    // 5. Source
+    final sourceItems:Array<ProjectBrowserItem> = [
+      {
+        id: "source-hxd",
+        label: session.label() + " (Code)",
+        icon: IconName.Terminal,
+        active: false,
+        onSelect: () -> openPanel("hxd-source")
+      }
+    ];
+
+    return [
+      {id: "sec-floors", title: "FLOOR PLANS", items: floorItems},
+      {id: "sec-views", title: "VIEWS", items: viewItems},
+      {id: "sec-docs", title: "SHEETS & SCHEDULES", items: docItems},
+      {id: "sec-lib", title: "LIBRARY", items: libItems},
+      {id: "sec-source", title: "SOURCE", items: sourceItems}
+    ];
+  }
+}

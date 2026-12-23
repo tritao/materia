@@ -13,7 +13,7 @@ class SceneDocumentController implements Observable {
   var nativeConfirmation = false;
   /** A null result falls back to the in-app prompt when native dialogs are unavailable. */
   public var confirmUnsaved:Null<String-> (Null<String> -> Void) -> Void> = null;
-  var trustedOpen:Null<String> = null;
+  var trustedOpen:Null<Void->Void> = null;
   public var trustReference(default, null):Null<String> = null;
   public var choosing(default, null):Bool = false;
   public var error(default, null):Null<String> = null;
@@ -67,7 +67,7 @@ class SceneDocumentController implements Observable {
 
   function openAccepted(path:String):Void {
     try {
-      if (path.endsWith(".part.hxd")) {
+      if (path.endsWith(".hxd")) {
         session.open(path);
         changed();
         return;
@@ -78,21 +78,39 @@ class SceneDocumentController implements Observable {
         changed();
         return;
       }
-      var root = SceneCodec.parse(std.fs.Files.readText(path).unwrap());
-      var project = SceneCodec.decodeProjectRoot(root);
-      var script = project == null ? SceneCodec.decodeScriptRoot(root) : null;
-      if (project != null && ProjectSourceLoader.isPrebuilt(project.reference)) {
-        session.open(path);
+      if (path.endsWith(".toml")) {
+        final manifest = new ProjectManifestSnapshot(path);
+        trustReference = manifest.describe();
+        trustedOpen = () -> {
+          manifest.verify(path);
+          session.openGeneratedProject(MateriaProjectRunner.loadProject(manifest.path, snapshot: manifest),
+            manifest.path);
+        };
         changed();
         return;
       }
-      if (project != null || script != null) {
-        trustedOpen = path;
-        trustReference = project != null ? project.reference : script == null ? null : script.reference;
+      final absolute = ProjectDocumentSession.checkedPath(path);
+      final source = std.fs.Files.readText(absolute).unwrap();
+      final root = SceneCodec.parse(source);
+      final project = SceneCodec.decodeProjectRoot(root);
+      final script = project == null ? SceneCodec.decodeScriptRoot(root) : null;
+      if (project != null && !ProjectSourceLoader.isPrebuilt(project.reference) || script != null) {
+        final reference = project == null ? null : ProjectDocumentSession.projectFile(absolute, project.reference);
+        final manifest = reference != null && std.fs.Files.metadata(reference).isOk()
+          ? new ProjectManifestSnapshot(reference) : null;
+        trustReference = project != null ? (manifest == null ? project.reference : manifest.describe(project.variantId))
+          : script?.reference;
+        trustedOpen = () -> {
+          if (std.fs.Files.readText(absolute).unwrap() != source)
+            throw new Exception("Scene changed. Open the scene again to review it.");
+          if (reference != null
+            && manifest == null) throw new Exception("Project was unavailable. Open the scene again.");
+          session.openContent(absolute, source, manifest);
+        };
         changed();
         return;
       }
-      session.open(path);
+      session.openContent(absolute, source);
     } catch (failure:Exception) {
       fail(failure);
       return;
@@ -101,12 +119,12 @@ class SceneDocumentController implements Observable {
   }
 
   public function resolveTrust(allow:Bool):Void {
-    var path = trustedOpen;
-    if (path == null) return;
+    final launch = trustedOpen;
+    if (launch == null) return;
     trustedOpen = null;
     trustReference = null;
     if (allow) {
-      try session.open(path) catch (failure:Exception) {
+      try launch() catch (failure:Exception) {
         fail(failure);
         return;
       }
@@ -187,7 +205,9 @@ class SceneDocumentController implements Observable {
   function choose(save:Bool, accepted:String->Void):Void {
     choosing = true;
     changed();
-    try choosePath(save, session.path, (path, message) -> {
+    final suggestion = !save || session.path != null ? session.path
+      : session.architecture != null ? "Untitled.hxd" : session.scene.part != null ? "Untitled.part.hxd" : null;
+    try choosePath(save, suggestion, (path, message) -> {
       choosing = false;
       if (message != null) {
         fail(message);

@@ -101,6 +101,10 @@ typedef VisibilityState = {
     for (i in 0...before.length) if (before[i].visible != after[i].visible || !same(before[i].hiddenBy,
       after[i].hiddenBy)) changed = true;
     if (!changed) return false;
+    if (scene.viewOnly) {
+      apply(scene, after);
+      return true;
+    }
     var bytes = 128;
     for (states in [before, after]) for (state in states) {
       bytes += 64 + state.id.length * 2;

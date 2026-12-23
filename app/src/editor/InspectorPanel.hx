@@ -34,6 +34,10 @@ import spatialkit.Radians;
 @:access(app.Main.ReferenceEditorApp) class InspectorPanel {
   /** Retained by the observable fields read by the inspector, sheet, and project panels. */
   public static function build(app:ReferenceEditorApp, context:BuildContext):View {
+    final architecture = app.session.architecture;
+    if (architecture != null && architecture.tool == "Sheet") return SheetInspector.build(architecture, app.files);
+    if (architecture != null) return ArchKitPanel.build(app.session, false, () -> app.showDrawingPanel("hxd-source"),
+      app.files, context.theme.tokens);
     var appearance = app.appearance;
     var scene = app.scene;
     var session = app.session;
@@ -76,6 +80,17 @@ import spatialkit.Radians;
       return inspector;
     }
     var group = app.treeModel.groupInfo(groupKey);
+    final mechanical = session.mechanical;
+    if (mechanical != null) {
+      final selected = scene.object(scene.selectedId);
+      final title = group != null ? group.label : selected == null ? "Mechanical assembly" : selected.label;
+      final info = mechanical.current.lines().length + " BOM lines · Read-only";
+      return scrollingRows([
+        new Keyed("heading", sectionHeading(title)),
+        new Keyed("recipe-summary", new Text(info)),
+        new Keyed("frame", sceneAction("scene.frame-selected", "Frame selection", null))
+      ], style);
+    }
     if (group != null) {
       var editable = !app.documents.blocked();
       var noun = group.kind.toLowerCase();

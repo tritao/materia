@@ -37,14 +37,15 @@ class MateriaProjectRunner {
   static final generatorMutex:Mutex = new Mutex();
 
   /** Inspect a project without compiling or executing its entrypoint. */
-  public static function executionRequirement(projectPath:String, ?variantId:String):ProjectExecutionRequirement {
+  public static function executionRequirement(projectPath:String, ?variantId:String,
+      ?snapshot:ProjectManifestSnapshot):ProjectExecutionRequirement {
     var manifestPath = LaunchPaths.existing(projectPath);
     if (!std.fs.Files.metadata(manifestPath).isOk()
       || (switch std.fs.Files.metadata(manifestPath) {
         case Ok(_m): _m.isDirectory();
         case Err(_): false;
       })) throw 'Materia project file not found: $manifestPath';
-    var root = parseManifest(std.fs.Files.readText(manifestPath).unwrap());
+    var root = parseManifest(snapshot == null ? std.fs.Files.readText(manifestPath).unwrap() : snapshot.source);
     if (fieldText(root,
       "format") != "materia.project" || fieldInt(root, "version") != 1) throw "Unsupported Materia project format";
     var build = fieldTable(root, "build");
@@ -71,22 +72,23 @@ class MateriaProjectRunner {
   public static function loadProject(projectPath:String,
       ?recipeDocument:String,
       ?control:ProjectLoadControl,
-      ?variantId:String):GeneratedAssemblyScene {
-    var scene = loadGeneratedProject(projectPath, recipeDocument, control, variantId);
-    var manifestPath = LaunchPaths.existing(projectPath);
-    var selected = ProjectVariants.selected(parseManifest(std.fs.Files.readText(manifestPath).unwrap()),
-      variantId);
+      ?variantId:String, ?snapshot:ProjectManifestSnapshot):GeneratedAssemblyScene {
+    final manifest = snapshot ?? new ProjectManifestSnapshot(LaunchPaths.existing(projectPath));
+    final manifestPath = manifest.path;
+    final root = parseManifest(manifest.source);
+    var scene = loadGeneratedProject(projectPath, recipeDocument, control, variantId, manifest);
+    var selected = ProjectVariants.selected(root, variantId);
     scene.projectVariant = selected == null ? null : selected.id;
-    var motion = motionDocument(manifestPath);
+    var motion = motionDocument(manifestPath, root);
     scene.robotMotions = projectMotions(motion, scene);
-    applyDynamicParts(manifestPath, scene);
+    applyDynamicParts(root, scene);
     if (control != null) control.throwIfCancelled();
     return scene;
   }
 
   /** The project's motion file, or null when its manifest names none. */
-  static function motionDocument(manifestPath:String):Null<JsonObject> {
-    var root = parseManifest(std.fs.Files.readText(manifestPath).unwrap());
+  static function motionDocument(manifestPath:String, ?manifest:TomlTable):Null<JsonObject> {
+    var root = manifest ?? parseManifest(std.fs.Files.readText(manifestPath).unwrap());
     var refField = root.field("robotMotions");
     if (refField == null) return null;
     var reference = refField.asString();
@@ -106,8 +108,7 @@ class MateriaProjectRunner {
    * The manifest's optional `dynamicParts` lists parts that the simulation moves freely instead of
    * bolting to their assembly, such as a workpiece; they need mass and must not be joined to anything.
    */
-  static function applyDynamicParts(manifestPath:String, scene:GeneratedAssemblyScene):Void {
-    var root = parseManifest(std.fs.Files.readText(manifestPath).unwrap());
+  static function applyDynamicParts(root:TomlTable, scene:GeneratedAssemblyScene):Void {
     var listedField = root.field("dynamicParts");
     if (listedField == null) return;
     var listed = listedField.asArray();
@@ -156,8 +157,8 @@ class MateriaProjectRunner {
   static function loadGeneratedProject(projectPath:String,
       ?recipeDocument:String,
       ?control:ProjectLoadControl,
-      ?variantId:String):GeneratedAssemblyScene {
-    return previewRecords(generateArtifact(projectPath, recipeDocument, control, variantId),
+      ?variantId:String, ?snapshot:ProjectManifestSnapshot):GeneratedAssemblyScene {
+    return previewRecords(generateArtifact(projectPath, recipeDocument, control, variantId, snapshot),
       control,
       ProjectSourceLoader.programReader(projectPath));
   }
@@ -166,7 +167,7 @@ class MateriaProjectRunner {
   public static function generateArtifact(projectPath:String,
       ?recipeDocument:String,
       ?control:ProjectLoadControl,
-      ?variantId:String):Bytes {
+      ?variantId:String, ?snapshot:ProjectManifestSnapshot):Bytes {
     var manifestPath = LaunchPaths.existing(projectPath);
     if (!std.fs.Files.metadata(manifestPath).isOk()
       || (switch std.fs.Files.metadata(manifestPath) {
@@ -174,7 +175,9 @@ class MateriaProjectRunner {
         case Err(_): false;
       })) throw 'Materia project file not found: $manifestPath';
     var projectRoot = directory(manifestPath), root:TomlTable;
-    try root = parseManifest(std.fs.Files.readText(manifestPath).unwrap()) catch (error:Exception)
+    if (snapshot != null) snapshot.verify(manifestPath);
+    try root = parseManifest(snapshot == null ? std.fs.Files.readText(manifestPath).unwrap() : snapshot.source)
+    catch (error:Exception)
       throw "Could not parse Materia project "
       + manifestPath + ": " + '$error';
     if (fieldText(root,

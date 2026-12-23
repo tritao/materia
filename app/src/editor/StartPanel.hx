@@ -60,6 +60,20 @@ import haxeon.ui.widgets.text.Text;
           app)
       ])));
 
+    #if archkit_editor
+    rows.push(new Keyed("building-heading", app.sectionHeading("NEW BUILDING")));
+    final templates:Array<Keyed> = [];
+    for (name in ["Empty", "House", "Apartment"]) {
+      final template = name;
+      templates.push(new Keyed(template, card(app, template, IconName.NewFile,
+        ["New HXD building"], null, interactive, () -> app.documents.requestRun(() -> {
+          app.session.newBuilding(template);
+          app.workspace.close("start");
+        }))));
+    }
+    rows.push(new Keyed("buildings", cardRow(templates)));
+    #end
+
     rows.push(new Keyed("recent-heading", app.sectionHeading("RECENT FILES")));
     var recentCards:Array<Keyed> = [];
     var recent = recentFiles(app);
