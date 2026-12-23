@@ -584,7 +584,11 @@ internal class Construction {
       if (!["none", "rectangular", "half-round", "scupper"].contains(r.gutter))
         return Err('Unknown gutter on roof #$key');
       if (!["none", "auto", "start", "end"].contains(r.downpipe)) return Err('Unknown downpipe position on roof #$key');
-      if (r.parapet || r.fascia || r.soffit != "none" || r.gutter != "none") {
+      if (r.parapet || r.fascia || r.soffit != "none" || r.gutter != "none"
+        || r.rimAssembly != "") {
+        final rim = assemblies.get(r.rimAssembly);
+        if (r.rimAssembly != "" && (rim == null || rim.wallContribution != ""))
+          return Err('Choose a layered assembly for the rim of roof #$key');
         function board(label:String, t:Int, value:String):Layer {
           final layerId = key + "-" + label.toLowerCase();
           final link = links.get(value);
@@ -605,7 +609,7 @@ internal class Construction {
           r.parapetOpen.split(" ").filter(name -> name != ""));
         trim = new bimkit.core.RoofTrim.TrimSpec(r.fascia ? board("Fascia", ft, r.fasciaMaterial) : null, drop,
           r.soffit == "none" ? null : board("Soffit", st, r.soffitMaterial), r.soffit == "horizontal", drainage,
-          parapet);
+          parapet, rim?.layers ?? [], try Plan.mm(r.rimInset, key + ".rimInset"));
       }
       function component(partId:String, name:String, value:String, t:Int):Layer {
         final link = links.get(value);

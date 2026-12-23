@@ -221,6 +221,8 @@ schema "Building" {
     field "soffit" { type = "String" default = "none" }
     field "soffitThickness" { type = "quantity:length" default = 16mm }
     field "soffitMaterial" { type = "String" default = "" }
+    field "rimAssembly" { type = "String" default = "" }
+    field "rimInset" { type = "quantity:length" default = 0mm }
     field "cassetteCover" { type = "String" default = "" }
     field "ventGap" { type = "quantity:length" default = 0mm }
     field "cassettePattern" { type = "String" default = "" }

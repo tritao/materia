@@ -7089,9 +7089,23 @@
        "final": true
       },
       {
+       "name": "rim",
+       "kind": "var",
+       "signature": ":Array<Layer>",
+       "final": true,
+       "doc": "Courses closing the roof frame above the walls, from the wall core outwards."
+      },
+      {
+       "name": "rimInset",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "Distance from the finished wall face to the outermost rim course."
+      },
+      {
        "name": "new",
        "kind": "method",
-       "signature": "(fascia:Null<Layer> = null, drop:Int = 40, soffit:Null<Layer> = null, horizontal:Bool = false, drainage:Null<RoofDrainage> = null, parapet:Null<Parapet> = null)"
+       "signature": "(fascia:Null<Layer> = null, drop:Int = 40, soffit:Null<Layer> = null, horizontal:Bool = false, drainage:Null<RoofDrainage> = null, parapet:Null<Parapet> = null, rim:Array<Layer> = [], rimInset:Int = 0)"
       }
      ]
     },

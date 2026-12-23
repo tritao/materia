@@ -49,6 +49,7 @@ class AssemblyEdit {
       }
     }
     for (w in plan.binding.value.wall) for (deck in w.deck) if (deck.surface == id) count++;
+    for (r in plan.binding.value.roof) if (r.rimAssembly == id) count++;
     for (r in plan.building.roofs) if (r.spec.assembly?.id == id || r.spec.cassetteCover?.id == id) count++;
     for (level in plan.levels) for (w in level.walls) if (w.assembly.id == id) count++;
     return count;

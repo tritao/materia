@@ -1,6 +1,6 @@
 # Casa Pátio · M3-F01 raft edge, ground level and waterproofing
 
-[Editable house](examples/housing-t2-m3.hxd) · [Quantities and costs](examples/housing-m3-f01-costs.csv) · [Drain checks](examples/housing-m3-f01-rainwater.csv) · [Roof drainage](HOUSING-M3-RAINWATER.md)
+[Editable house](examples/housing-t2-m3.hxd) · [Quantities and costs](examples/housing-m3-g01-costs.csv) · [Drain checks](examples/housing-m3-f01-rainwater.csv) · [Roof drainage](HOUSING-M3-RAINWATER.md)
 
 The raft used to project 25.5 mm past the finished wall. That left a concrete ledge at the level of the steel track, where rain running down the façade would collect. The raft edge was also uninsulated and the ground had no set level. **The raft now stops under the wall sheathing, insulation covers its edge, and the ground sits 150 mm lower.**
 
@@ -47,7 +47,7 @@ Bring the entrance path up to the landing with a gentle slope that stays away fr
 | House, self-assembled | €124,588.37 | **€124,860.41** |
 | Funding including reserve | €170,451.76 | **€170,767.21** |
 
-PT69 is a placeholder rate. Funding also includes the slightly longer drains. The path, step and terrace edge are assumed to fit in the PT49 external works allowance.
+These totals precede the [roof edge](HOUSING-M3-ROOF.md) work, which the linked cost file includes. PT69 is a placeholder rate. Funding also includes the slightly longer drains. The path, step and terrace edge are assumed to fit in the PT49 external works allowance.
 
 ## Decisions for the engineer and suppliers
 

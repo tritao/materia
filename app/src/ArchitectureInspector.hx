@@ -355,6 +355,7 @@ class ArchitectureInspector {
           case "downpipeSize": "Downpipe size";
           case "downpipeInset": "Downpipe inset";
           case "downpipeGap": "Downpipe wall gap";
+          case "rimInset": "Roof rim inset";
           case "downpipeMaterial": "Downpipe material";
           default: prettyName;
         }) : name.startsWith("parapet") ? (switch name {

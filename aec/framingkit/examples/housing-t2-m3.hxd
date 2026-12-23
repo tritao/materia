@@ -42,7 +42,11 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
   }
   assembly "Insulated ceiling" #da5 {
     layer "Ceiling board" #da6 { thickness = 13mm material = "cc1" }
-    layer "Loft insulation" #da7 { thickness = 160mm material = "cc2" }
+    layer "Loft insulation" #da7 { thickness = 45mm material = "cc2" }
+  }
+  assembly "Roof rim" #de6 {
+    layer "Airtight board" #de7 { thickness = 12mm material = "cc3" }
+    layer "Rim insulation" #de8 { thickness = 80mm material = "cc4" }
   }
   material "Damp proof membrane" #ac1 { color = "#41484D" density = 950 }
   material "Floor insulation" #ac2 { color = "#BCD3D7" density = 32 }
@@ -200,6 +204,7 @@ Building "Casa Pátio T2 M3 coordinated services" #1 {
     cassetteCover = "da1" ventGap = 0mm
     fascia = true fasciaThickness = 20mm fasciaDrop = 40mm fasciaMaterial = "dc5"
     soffit = "horizontal" soffitThickness = 12mm soffitMaterial = "dc4"
+    rimAssembly = "de6" rimInset = 6mm
     gutter = "rectangular" gutterWidth = 150mm gutterDepth = 100mm gutterMaterial = "dc6"
     downpipe = "auto" downpipeSize = 80mm downpipeInset = 350mm downpipeGap = 100mm downpipeMaterial = "dc7"
   }

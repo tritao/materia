@@ -1,6 +1,6 @@
 # Casa Pátio · M3-E01 roof drainage
 
-[Editable house](examples/housing-t2-m3.hxd) · [Sizes and clearances](examples/housing-m3-f01-rainwater.csv) · [Quantities and costs](examples/housing-m3-f01-costs.csv) · [Exterior floors](HOUSING-M3-OUTDOORS.md)
+[Editable house](examples/housing-t2-m3.hxd) · [Sizes and clearances](examples/housing-m3-f01-rainwater.csv) · [Quantities and costs](examples/housing-m3-g01-costs.csv) · [Exterior floors](HOUSING-M3-OUTDOORS.md)
 
 Both gutters now drain through open gullies into one buried line on the west side. The line ends at a chamber near the southwest corner. **The final outfall is open** because no plot has been selected. Levels below include the lower ground and narrower raft from [M3-F01](HOUSING-M3-EDGE.md).
 
@@ -43,7 +43,7 @@ The review compares these figures, the clearance to the raft, the soil cover and
 | PT67 gullies at €95 | 2 | €190.00 |
 | PT68 access chambers at €180 | 2 | €360.00 |
 
-The €994.72 total sits with the exterior works, outside the house subtotal. See [M3-F01](HOUSING-M3-EDGE.md#cost) for the current house and funding totals. These rates are placeholders. PT62 still prices the gutter at €30/m, so ask for the 150 × 100 mm size and longer brackets explicitly.
+The €994.72 total sits with the exterior works, outside the house subtotal. See [M3-G01](HOUSING-M3-ROOF.md#cost) for the current house and funding totals. These rates are placeholders. PT62 still prices the gutter at €30/m, so ask for the 150 × 100 mm size and longer brackets explicitly.
 
 ## Before construction
 

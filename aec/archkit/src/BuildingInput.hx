@@ -551,6 +551,8 @@ struct RoofInput {
   public final soffit:String;
   public final soffitThickness:Quantity;
   public final soffitMaterial:String;
+  public final rimAssembly:String;
+  public final rimInset:Quantity;
   public final cassetteCover:String;
   public final ventGap:Quantity;
   public final cassettePattern:String;

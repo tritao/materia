@@ -149,6 +149,7 @@ class HousingMeasures {
       if (part.id.endsWith(":derived:fascia") || part.id.endsWith(":derived:soffit"))
         m.add(part.id.endsWith(":derived:fascia") ? "fascia_m2" : "soffit_m2",
           part.volume() / part.layer.thickness / 1e6);
+      if (part.layer.id == "de8") m.add("roof_rim_m2", part.volume() / part.layer.thickness / 1e6);
       for (run in part.runs) {
         m.add("gutter_m", (run.end - run.start) / 1000);
         if (run.outlet != null) m.add("downpipes", 1);

@@ -66,6 +66,12 @@ function main():Void {
     print(archkit.RainwaterReview.csv(plan).unwrap());
     return;
   }
+  if (args.length > 0 && args[0] == "--roof-moisture") {
+    if (args.length != 2) throw new Exception("Usage: --roof-moisture building.hxd");
+    final plan = archkit.Plan.load(std.fs.Files.readText(args[1]).unwrap()).unwrap();
+    print(archkit.RoofMoistureReview.csv(plan).unwrap());
+    return;
+  }
   if (args.length > 0 && args[0] == "--deck-raft") {
     if (args.length != 2) throw new Exception("Usage: --deck-raft building.hxd");
     final plan = archkit.Plan.load(std.fs.Files.readText(args[1]).unwrap()).unwrap();

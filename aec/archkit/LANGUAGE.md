@@ -547,6 +547,11 @@ for `start` and the higher one for `end`. Automatic placement tries the
 inset and alternatives clear of doors, windows and corners. A fixed
 position that clashes is rejected.
 
+`rimAssembly` closes the roof frame above the walls of a cassette roof with a
+layered assembly, listed from the wall core outwards. `rimInset` is the distance
+from the finished wall face to its outer layer. It needs a rectangular outline.
+The FramingKit example checks the loft for condensation with `--roof-moisture`.
+
 `downpipeGap` is the clear distance from the finished wall to the lower leg of
 any downpipe. It defaults to 25 mm. Increase it to clear a raft or footing.
 

@@ -181,6 +181,7 @@ class Authoring {
       "soffit",
       "soffitThickness",
       "soffitMaterial",
+      "rimInset",
       "gutter",
       "scupperEdge",
       "gutterWidth",

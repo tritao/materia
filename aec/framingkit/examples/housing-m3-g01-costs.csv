@@ -42,6 +42,7 @@ measure,roof_rows,,,,roof_rows,12,12,0,,,,,
 measure,rake_m,,,,rake_m,18.660372,18.660372,0,,,,,
 measure,ridge_m,,,,ridge_m,11.549,11.549,0,,,,,
 measure,roof_m2,,,,roof_m2,107.754317,107.754317,0,,,,,
+measure,roof_rim_m2,,,,roof_rim_m2,13.067869,13.067869,0,,,,,
 measure,fascia_m2,,,,fascia_m2,18.789482,18.789482,0,,,,,
 measure,soffit_m2,,,,soffit_m2,8.1352,8.1352,0,,,,,
 measure,gutter_m,,,,gutter_m,23.178,23.178,0,,,,,
@@ -117,6 +118,7 @@ cost,PT17,05,"80 mm EPS system with finish",m²,eps_80_m2,113.610087,113.610087,
 cost,PT64,05,"140 mm EPS system with finish",m²,eps_140_m2,0,0,0,86.43,0,0,0,"Study assumption +15 vs PT17"
 cost,PT18,05,"Access, reveals, base seals and trims",lot,fixed,1,1,0,2300,2300,2300,0,"Allowance"
 cost,PT69,05,"Raft edge waterproofing, insulation and plinth coat",m²,raft_edge_insulation_m2,18.90048,18.90048,0,50,945.02,945.02,0,"Allowance"
+cost,PT70,05,"Roof rim board, insulation and airtight seals",m²,roof_rim_m2,13.067869,13.067869,0,60,784.07,784.07,0,"Allowance"
 cost,PT19,05,"Roof deck and underlay",m²,built_up_m2,0,0,0,32,0,0,0,"Allowance"
 cost,PT20,05,"Metal covering",m²,built_up_m2,0,0,0,30.86,0,0,0,"roof"
 cost,PT21,05,"Fascia, soffit and miscellaneous closures",lot,fixed,1,1,0,1662.73,1662.73,1662.73,0,"Provisional split"
@@ -177,13 +179,13 @@ total,services_package,,,EUR,,,,,,18061.05,18061.05,0,
 total,kit,,,EUR,,,,,,15069.94,15069.94,0,
 total,self_frame,,,EUR,,,,,,18899.94,18899.94,0,
 total,hired_frame,,,EUR,,,,,,22011.27,22011.27,0,
-total,self_shell,,,EUR,,,,,,66882.2,66882.2,0,
-total,hired_shell,,,EUR,,,,,,69993.53,69993.53,0,
-total,self_house,,,EUR,,,,,,124860.41,124860.41,0,
-total,hired_house,,,EUR,,,,,,127971.74,127971.74,0,
-total,self_per_grid_m2,,,EUR,,,,,,1376.33,1376.33,0,
-total,hired_per_grid_m2,,,EUR,,,,,,1410.62,1410.62,0,
-total,self_funding,,,EUR,,,,,,170767.21,170767.21,0,
-total,hired_funding,,,EUR,,,,,,174345.24,174345.24,0,
+total,self_shell,,,EUR,,,,,,67666.27,67666.27,0,
+total,hired_shell,,,EUR,,,,,,70777.6,70777.6,0,
+total,self_house,,,EUR,,,,,,125644.48,125644.48,0,
+total,hired_house,,,EUR,,,,,,128755.81,128755.81,0,
+total,self_per_grid_m2,,,EUR,,,,,,1384.97,1384.97,0,
+total,hired_per_grid_m2,,,EUR,,,,,,1419.27,1419.27,0,
+total,self_funding,,,EUR,,,,,,171668.89,171668.89,0,
+total,hired_funding,,,EUR,,,,,,175246.92,175246.92,0,
 total,unpaid_time,,,EUR,,,,,,3818.5,3818.5,0,
 total,net_self_saving,,,EUR,,,,,,-707.17,-707.17,0,

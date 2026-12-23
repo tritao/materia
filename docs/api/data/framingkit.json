@@ -2512,6 +2512,13 @@
        "final": true
       },
       {
+       "name": "resistance",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Declared thermal resistance in m²K/W without surface films."
+      },
+      {
        "name": "cover",
        "kind": "var",
        "signature": ":Int",
@@ -2526,7 +2533,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(material:String, thickness:Int, kgM2:Float, cover:Int = 1000, longest:Int = 20000)",
+       "signature": "(material:String, thickness:Int, kgM2:Float, resistance:Float, cover:Int = 1000, longest:Int = 20000)",
        "doc": "Alaço C5-1000 data sheet, 6 Dec 2024. Width is effective cover after side laps."
       }
      ]
