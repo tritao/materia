@@ -28,22 +28,41 @@ class AssemblyLargePartsTests {
     try AssemblyDefinitionCodec.validate(fixture(AssemblyDefinitionCodec.MAX_PARTS
       + 1)) catch (_:Exception) rejected = true;
     check(rejected, "oversize occurrence payload remains bounded");
-    var many = fixture(1);
-    many.definitions = [for (i in 0...AssemblyDefinitionCodec.MAX_PARTS) {
+    var baseMany = fixture(1);
+    var manyDefs = [for (i in 0...AssemblyDefinitionCodec.MAX_PARTS) {
       id: "definition" + i, connectors: []
     }];
-    many.occurrences[0].definition = "definition0";
+    var many:AssemblyDefinition = {
+      schemaVersion: baseMany.schemaVersion,
+      id: baseMany.id,
+      lengthUnit: baseMany.lengthUnit,
+      definitions: manyDefs,
+      occurrences: [{
+        id: baseMany.occurrences[0].id,
+        definition: "definition0",
+        initialPose: baseMany.occurrences[0].initialPose
+      }],
+      joints: baseMany.joints
+    };
     AssemblyDefinitionCodec.validate(many);
-    many.definitions.push({id: "overflow", connectors: []});
+    manyDefs.push({id: "overflow", connectors: []});
     rejected = false;
     try AssemblyDefinitionCodec.validate(many) catch (_:Exception) rejected = true;
     check(rejected, "oversize definition payload remains bounded");
-    var connected = fixture(1);
-    connected.definitions[0].connectors = [for (i in 0...AssemblyDefinitionCodec.MAX_CONNECTORS) {
+    var baseConnected = fixture(1);
+    var connectedPorts = [for (i in 0...AssemblyDefinitionCodec.MAX_CONNECTORS) {
       name: "mount" + i, frame: AssemblyFrames.identity()
     }];
+    var connected:AssemblyDefinition = {
+      schemaVersion: baseConnected.schemaVersion,
+      id: baseConnected.id,
+      lengthUnit: baseConnected.lengthUnit,
+      definitions: [{id: baseConnected.definitions[0].id, connectors: connectedPorts}],
+      occurrences: baseConnected.occurrences,
+      joints: baseConnected.joints
+    };
     AssemblyDefinitionCodec.validate(connected);
-    connected.definitions[0].connectors.push({name: "overflow", frame: AssemblyFrames.identity()});
+    connectedPorts.push({name: "overflow", frame: AssemblyFrames.identity()});
     rejected = false;
     try AssemblyDefinitionCodec.validate(connected) catch (_:Exception) rejected = true;
     check(rejected, "connector payload remains bounded after admitting real long hosts");

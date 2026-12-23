@@ -210,11 +210,13 @@ class ScrewControllerTests {
     var lost = new ScriptedTighteningController();
     lost.automatic = false;
     var timeout = new OpenProtocolClient(lost);
+    defer timeout.dispose();
     timeout.poll(0);
     timeout.poll(0.5);
     check(timeout.fault != null && lost.closed, "Missing acknowledgement disconnects");
     var mismatch = new ScriptedTighteningController();
     var wrong = initialized(mismatch);
+    defer wrong.dispose();
     mismatch.automatic = false;
     wrong.selectProgram(7);
     wrong.poll(0.04);
@@ -223,6 +225,7 @@ class ScrewControllerTests {
     check(wrong.fault != null, "Mismatched acknowledgement rejected");
     var rejected = new ScriptedTighteningController();
     var error = initialized(rejected);
+    defer error.dispose();
     rejected.automatic = false;
     error.selectProgram(7);
     error.poll(0.04);
@@ -232,6 +235,7 @@ class ScrewControllerTests {
       "Error names MID and published error code");
     var changed = new ScriptedTighteningController();
     var duplicate = initialized(changed);
+    defer duplicate.dispose();
     changed.replies.push(result("0000000001").bytes);
     duplicate.poll(0.04);
     changed.replies.push(result("0000000001", false).bytes);
@@ -239,6 +243,7 @@ class ScrewControllerTests {
     check(duplicate.fault != null, "Changed duplicate tightening ID rejected");
     var late = new ScriptedTighteningController();
     var stopping = initialized(late);
+    defer stopping.dispose();
     stopping.selectProgram(1);
     stopping.poll(0.04);
     stopping.poll(0.05);
@@ -324,6 +329,7 @@ class ScrewControllerTests {
     check(!process.ready() && process.fault() == "screwdriver: cross-thread",
       "Shared process boundary carries measured NOK");
     var bitsIo = new ScriptedScrewIo(), bits = new DiscreteScrewdriver(bitsIo, profile());
+    defer bits.dispose();
     bits.selectProgram(1);
     bitsIo.acquire(1, 0);
     var inconsistent = bitsIo.latest;
@@ -332,6 +338,7 @@ class ScrewControllerTests {
     bits.poll(0);
     check(bits.faultDetail() != null, "OK bit cannot fabricate a measured result");
     var clockIo = new ScriptedScrewIo(), clock = new DiscreteScrewdriver(clockIo, profile());
+    defer clock.dispose();
     clockIo.acquire(1, 0);
     var wrongClock = clockIo.latest;
     if (wrongClock == null) throw "Test acquisition missing";
@@ -346,6 +353,7 @@ class ScrewControllerTests {
     clock.poll(0);
     check(clock.faultDetail() != null, "Clock domains cannot be mixed");
     var futureIo = new ScriptedScrewIo(), future = new DiscreteScrewdriver(futureIo, profile());
+    defer future.dispose();
     futureIo.acquire(1, 1);
     future.poll(0);
     check(future.faultDetail() != null, "Future acquisition rejected");

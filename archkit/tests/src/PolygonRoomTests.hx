@@ -130,10 +130,10 @@ import std.test.Expect;
   Expect.equal(parts[4].start.id, parts[5].start.id);
   final glazed = archkit.Authoring.opening(joined, parts[5].id, "window", 5400, 900, 1200, 900).unwrap();
   Expect.equal(glazed.levels[0].polygons[1].parts[5].openings.length, 1);
-  for (p in long) p.y += 150;
-  Expect.that(archkit.Authoring.polygonRoom(short, "10", long).isErr());
-  for (p in long) p.y += 300;
-  Expect.that(archkit.Authoring.polygonRoom(short, "10", long).isOk());
+  final mid = [for (p in long) {x: p.x, y: p.y + 150}];
+  Expect.that(archkit.Authoring.polygonRoom(short, "10", mid).isErr());
+  final far = [for (p in long) {x: p.x, y: p.y + 450}];
+  Expect.that(archkit.Authoring.polygonRoom(short, "10", far).isOk());
 }
 
 @:test function rotatePolygonHost():Void {

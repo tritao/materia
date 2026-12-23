@@ -9,7 +9,7 @@ class HobberScenePresentation {
       scenarios:Bool = false):materia.project.SceneArtifact.SceneArtifactData {
     var scene = AssemblyPreview.scene(assembly, "hobber-enclosed");
     var pressureAngle = machine.spec.form.pressureAngle();
-    if (scene.machineMotion == null) scene.machineMotion = {belts: []};
+    var existingMotion = scene.machineMotion;
     var axes = [
       "machine/X",
       "machine/" + FlexsplineHobber.Y,
@@ -18,7 +18,17 @@ class HobberScenePresentation {
       "machine/spindle/B",
       "machine/table/C"
     ];
-    scene.machineMotion.hobbing = {
+    var handling:Null<materia.project.SceneArtifact.SceneArtifactHobbingHandling> = scenarios ? {
+      sleeve: "machine/mandrelSleeve",
+      outside: machine.mandrel.parameterNumber("outside"),
+      wall: machine.mandrel.parameterNumber("sleeveWall"),
+      length: machine.mandrel.parameterNumber("sleeveLength"),
+      radialTravel: machine.mandrel.parameterNumber("radialFitGap"),
+      retractX: hobber.HobberSkeleton.reference().xRetract,
+      frontApproachMm: hobber.HobberSkeleton.reference().frontApproach,
+      liftMm: hobber.HobberSkeleton.reference().frontLift
+    } : null;
+    var hobbing:materia.project.SceneArtifact.SceneArtifactHobbing = {
       module: machine.spec.module,
       teeth: machine.spec.teeth,
       width: machine.spec.faceWidth,
@@ -37,9 +47,11 @@ class HobberScenePresentation {
       stock: "machine/blank",
       controllerHz: 4000,
       cupLength: 40,
-      cupEndThickness: 2
+      cupEndThickness: 2,
+      handling: handling,
+      scenario: scenarios ? "cutting" : null
     };
-    scene.machineMotion.enclosureGuard = {
+    var enclosureGuard:materia.project.SceneArtifact.SceneArtifactEnclosureGuard = {
       doorJoint: "enclosure/door/slide",
       closedSensor: "enclosure/door/closed",
       openSensor: "enclosure/door/open",
@@ -55,40 +67,61 @@ class HobberScenePresentation {
     };
     var definition = scene.assemblyDefinition;
     if (definition == null) throw "Unified scene needs its assembly";
-    if (scenarios) {
-      var config:materia.project.SceneArtifact.SceneArtifactHobbing = scene.machineMotion.hobbing;
-      config.scenario = "cutting";
-      config.handling = {
-        sleeve: "machine/mandrelSleeve",
-        outside: machine.mandrel.parameterNumber("outside"),
-        wall: machine.mandrel.parameterNumber("sleeveWall"),
-        length: machine.mandrel.parameterNumber("sleeveLength"),
-        radialTravel: machine.mandrel.parameterNumber("radialFitGap"),
-        retractX: hobber.HobberSkeleton.reference().xRetract,
-        frontApproachMm: hobber.HobberSkeleton.reference().frontApproach,
-        liftMm: hobber.HobberSkeleton.reference().frontLift
-      };
-    }
-    var project = scene.project;
-    if (project == null) {
-      project = {dynamicParts: [], motions: []};
-      scene.project = project;
-    }
-    project.navigation = [
-      {
-        occurrence: "machine/bed/casting",
-        label: "Open mold",
-        variant: "plinth-mold",
-        target: machinekit.tooling.CastingMoldView.REFERENCE_ID
-      },
-      {
-        occurrence: "machine/column/casting",
-        label: "Open mold",
-        variant: "column-mold",
-        target: machinekit.tooling.CastingMoldView.REFERENCE_ID
-      }
-    ];
-    HobberInspectionViews.apply(scene, machine, "machine/");
-    return scene;
+    var motion:materia.project.SceneArtifact.SceneArtifactMachineMotion = {
+      belts: existingMotion != null ? existingMotion.belts : [],
+      program: existingMotion != null ? existingMotion.program : null,
+      virtualDevice: existingMotion != null ? existingMotion.virtualDevice : null,
+      contacts: existingMotion != null ? existingMotion.contacts : null,
+      digitalProgram: existingMotion != null ? existingMotion.digitalProgram : null,
+      pressBrake: existingMotion != null ? existingMotion.pressBrake : null,
+      hobbing: hobbing,
+      enclosureGuard: enclosureGuard,
+      cableChains: existingMotion != null ? existingMotion.cableChains : null,
+      printedPatterns: existingMotion != null ? existingMotion.printedPatterns : null
+    };
+    var existingProject = scene.project;
+    var project:materia.project.SceneArtifact.SceneArtifactProject = {
+      sources: existingProject != null ? existingProject.sources : null,
+      histories: existingProject != null ? existingProject.histories : null,
+      navigation: [
+        {
+          occurrence: "machine/bed/casting",
+          label: "Open mold",
+          variant: "plinth-mold",
+          target: machinekit.tooling.CastingMoldView.REFERENCE_ID
+        },
+        {
+          occurrence: "machine/column/casting",
+          label: "Open mold",
+          variant: "column-mold",
+          target: machinekit.tooling.CastingMoldView.REFERENCE_ID
+        }
+      ],
+      variant: existingProject != null ? existingProject.variant : null,
+      dynamicParts: existingProject != null ? existingProject.dynamicParts : [],
+      motions: existingProject != null ? existingProject.motions : []
+    };
+    return HobberInspectionViews.apply({
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: motion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    }, machine, "machine/");
   }
 }

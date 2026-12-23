@@ -47,7 +47,7 @@ internal class RoofFootprint {
           spans.push({l: box.l, r: box.r, b: y, t: cuts[i]});
         else {
           final last = spans[spans.length - 1];
-          last.r = Math.max(last.r, box.r);
+          spans[spans.length - 1] = {l: last.l, r: Math.max(last.r, box.r), b: last.b, t: last.t};
         }
       }
       if (strips.length > 0) {
@@ -155,7 +155,13 @@ internal class RoofFootprint {
           final side = above ? 1 : -1;
           final last = result.length == 0 ? null : result[result.length - 1];
           if (last != null && last.horizontal == horizontal && last.at == at && last.side == side && last.end == x)
-            last.end = stops[i];
+            result[result.length - 1] = {
+              horizontal: last.horizontal,
+              side: last.side,
+              at: last.at,
+              start: last.start,
+              end: stops[i]
+            };
           else result.push({horizontal: horizontal, side: side, at: at, start: x, end: stops[i]});
         }
       }

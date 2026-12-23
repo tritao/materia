@@ -107,11 +107,31 @@ class ExtrusionFrameBuilder {
         instance.restoreProperty("machinekit.occurrence", TypedProperty.text("machinekit.occurrence", entry.id));
       }
       ExtrusionFrameSettings.write(document, this);
-      var artifact = AssemblyPreview.scene(assembly, "rectangular-extrusion-frame");
-      artifact.recipeDocument = DocumentCodec.encode(document);
-      artifact.recipeDiagnostics = [SupplierExtrusions.has(profile)
-        ? "Nominal supplier CAD sections; hardware geometry is generic. Alloy, tolerances and frame load capacity are unverified."
-        : "Generic extrusion sections and hardware are approximate; frame load capacity has not been assessed."];
+      var base = AssemblyPreview.scene(assembly, "rectangular-extrusion-frame");
+      var artifact:materia.project.SceneArtifact.SceneArtifactData = {
+        sheets: base.sheets,
+        lengthUnit: base.lengthUnit,
+        metresPerUnit: base.metresPerUnit,
+        parts: base.parts,
+        assemblyDefinition: base.assemblyDefinition,
+        assemblyState: base.assemblyState,
+        presentation: base.presentation,
+        recipeDocument: DocumentCodec.encode(document),
+        recipeDiagnostics: [SupplierExtrusions.has(profile)
+          ? "Nominal supplier CAD sections; hardware geometry is generic. Alloy, tolerances and frame load capacity are unverified."
+          : "Generic extrusion sections and hardware are approximate; frame load capacity has not been assessed."],
+        machining: base.machining,
+        mobileBase: base.mobileBase,
+        missions: base.missions,
+        robotTools: base.robotTools,
+        robotSensors: base.robotSensors,
+        machineMotion: base.machineMotion,
+        controllers: base.controllers,
+        signals: base.signals,
+        project: base.project,
+        printing: base.printing,
+        wireCutting: base.wireCutting
+      };
       MachineKitRecipes.forget(document);
       document.close();
       return artifact;

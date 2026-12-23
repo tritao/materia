@@ -4809,7 +4809,7 @@
       {
        "name": "declare",
        "kind": "method",
-       "signature": "(part:SceneArtifactPart):Void",
+       "signature": "(part:SceneArtifactPart):SceneArtifactPart",
        "static": true
       }
      ]
@@ -6274,7 +6274,7 @@
       {
        "name": "remove",
        "kind": "method",
-       "signature": "(scene:SceneArtifactData, ids:Array<String>):Void",
+       "signature": "(scene:SceneArtifactData, ids:Array<String>):SceneArtifactData",
        "static": true,
        "doc": "`scene` without its top-level occurrences `ids`: the occurrences, the joints, mates and exposed connectors that name\nthem, their root poses and joint coordinates, their histories, source steps and navigation, and the definitions and\nparts no remaining occurrence uses. Anything else that still names one (an actuator, a sensor, a coupling) is left for\nthe scene's validation to report."
       }

@@ -34,8 +34,21 @@ class HobberFoundationSizing {
     var rule = InsertAnchorSelection.sourceDemandRule("hobber-" + kind + "-source-anchors");
     var failures:Array<String> = [];
     for (size in rule.allowedNominalDiametersMm) {
-      var single = FoundationSizing.singleThreadRule(rule, size);
-      single.coverDiameters = Math.max(single.coverDiameters, MineralCastBed.SOURCE_STEEL_COVER_MM / size);
+      var base = FoundationSizing.singleThreadRule(rule, size);
+      var single:materia.casting.InsertAnchorage.InsertAnchorPatternRule = {
+        id: base.id,
+        demandFactor: base.demandFactor,
+        maximumCount: base.maximumCount,
+        liftingLoadPaths: base.liftingLoadPaths,
+        gravityMps2: base.gravityMps2,
+        minimumCount: base.minimumCount,
+        maximumPitchInShortWidths: base.maximumPitchInShortWidths,
+        embedmentDiameters: base.embedmentDiameters,
+        coverDiameters: Math.max(base.coverDiameters, MineralCastBed.SOURCE_STEEL_COVER_MM / size),
+        spacingDiameters: base.spacingDiameters,
+        screwLengthsMm: base.screwLengthsMm,
+        allowedNominalDiametersMm: base.allowedNominalDiametersMm
+      };
       try {
         var placed = kind == "column" ? columnLifting(skeleton, body, rows, single) : plinthLifting(skeleton,
           body, rows, single);
@@ -123,10 +136,29 @@ class HobberFoundationSizing {
         + original.id;
       var holes = [];
       for (site in [{id: "lifting-primary", y: original.pose.y}, {id: "lifting-secondary", y: secondaryY}]) {
-        var hole = InsertHoles.records(InsertHoles.tappedBlind(choice, LIFT_THICKNESS_MM))[0];
-        hole.id = site.id;
-        hole.frame.y = site.y - centreY;
-        holes.push(hole);
+        var h = InsertHoles.records(InsertHoles.tappedBlind(choice, LIFT_THICKNESS_MM))[0];
+        holes.push({
+          id: site.id,
+          frame: {
+            x: h.frame.x,
+            y: site.y - centreY,
+            z: h.frame.z,
+            qx: h.frame.qx,
+            qy: h.frame.qy,
+            qz: h.frame.qz,
+            qw: h.frame.qw
+          },
+          diameter: h.diameter,
+          depth: h.depth,
+          extent: h.extent,
+          thread: h.thread,
+          tapDrill: h.tapDrill,
+          threadDepth: h.threadDepth,
+          clearanceDiameter: h.clearanceDiameter,
+          counterbore: h.counterbore,
+          relief: h.relief,
+          limits: h.limits
+        });
       }
       var part = new CastInsert(CastInsert.precastHoles(CastInsert.boxValues(width, depth, LIFT_THICKNESS_MM),
         InsertHoles.fromNeutral(holes)).setToken("role",
@@ -202,8 +234,12 @@ class HobberFoundationSizing {
     var missing = LIFT_POINT_COUNT - sites.length;
     if (missing < 0 || proposed.length < missing) throw "Unexpected source lifting count: plinth";
     for (index in 0...missing) {
-      var point = proposed[index];
-      point.y = (point.y < 0 ? -1 : 1) * MineralCastBed.LIFT_CENTRE_Y;
+      var rawPoint = proposed[index];
+      var point = {
+        x: rawPoint.x,
+        y: (rawPoint.y < 0 ? -1 : 1) * MineralCastBed.LIFT_CENTRE_Y,
+        z: rawPoint.z
+      };
       println("Hobber source lifting proposal bed: " + point.x + ", " + point.y + ", " + point.z);
       sites.push({
         id: "liftAdditional" + (index + 1),

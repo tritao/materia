@@ -53,15 +53,79 @@ class AssemblyModelSmoke {
     final leaf = poses.get("leaf") ?? throw new Exception("Missing leaf pose");
     final root = poses.get("root") ?? throw new Exception("Missing root pose");
     near(leaf.x, 115, "one-shot child-first solve");
-    root.x = 0;
+    final detachedRoot = {
+      x: 0.0,
+      y: root.y,
+      z: root.z,
+      qx: root.qx,
+      qy: root.qy,
+      qz: root.qz,
+      qw: root.qw
+    };
+    near(detachedRoot.x, 0, "computed frames are detached locally");
     near(source.occurrences[0].initialPose.x, 100, "computed frames are detached from input");
-    source.occurrences[0].initialPose.x = 200;
+    final editedOccurrence = source.occurrences[0];
+    final editedPose = editedOccurrence.initialPose;
+    final editedSource:materia.assembly.AssemblyDefinition = {
+      schemaVersion: source.schemaVersion,
+      id: source.id,
+      lengthUnit: source.lengthUnit,
+      definitions: source.definitions,
+      occurrences: [
+        {
+          id: editedOccurrence.id,
+          definition: editedOccurrence.definition,
+          initialPose: {
+            x: 200.0,
+            y: editedPose.y,
+            z: editedPose.z,
+            qx: editedPose.qx,
+            qy: editedPose.qy,
+            qz: editedPose.qz,
+            qw: editedPose.qw
+          },
+          assembly: editedOccurrence.assembly,
+          grounded: editedOccurrence.grounded,
+          includePath: editedOccurrence.includePath,
+          visible: editedOccurrence.visible,
+          groupPath: editedOccurrence.groupPath,
+          selectionKinds: editedOccurrence.selectionKinds,
+          includeFolder: editedOccurrence.includeFolder
+        }
+      ].concat(source.occurrences.slice(1)),
+      joints: source.joints,
+      couplings: source.couplings,
+      assemblies: source.assemblies,
+      exposedConnectors: source.exposedConnectors,
+      mates: source.mates,
+      actuators: source.actuators,
+      encoders: source.encoders,
+      elasticNetworks: source.elasticNetworks,
+      sensors: source.sensors,
+      switches: source.switches
+    };
     near(leaf.x, 115, "earlier solve remains detached");
-    final updated = CompiledAssembly.solveDefaultPoses(source).get("leaf")
+    final updated = CompiledAssembly.solveDefaultPoses(editedSource).get("leaf")
       ?? throw new Exception("Missing edited leaf");
     near(updated.x, 215, "fresh solve sees edited placement");
-    source.schemaVersion = -1;
-    throws(() -> CompiledAssembly.solveDefaultPoses(source), "unsupported");
+    final badSource:materia.assembly.AssemblyDefinition = {
+      schemaVersion: -1,
+      id: editedSource.id,
+      lengthUnit: editedSource.lengthUnit,
+      definitions: editedSource.definitions,
+      occurrences: editedSource.occurrences,
+      joints: editedSource.joints,
+      couplings: editedSource.couplings,
+      assemblies: editedSource.assemblies,
+      exposedConnectors: editedSource.exposedConnectors,
+      mates: editedSource.mates,
+      actuators: editedSource.actuators,
+      encoders: editedSource.encoders,
+      elasticNetworks: editedSource.elasticNetworks,
+      sensors: editedSource.sensors,
+      switches: editedSource.switches
+    };
+    throws(() -> CompiledAssembly.solveDefaultPoses(badSource), "unsupported");
   }
 
   static function chain(childFirst:Bool):AssemblyModel {

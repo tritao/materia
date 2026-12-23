@@ -36,8 +36,17 @@ class CastingShopExport {
     var args = std.process.Environment.arguments(), index = args.indexOf("--process-spec");
     if (index < 0) {
       var result = CastingShopRecipe.process(recipe, id);
-      result.id = id;
-      return result;
+      return {
+        id: id,
+        revision: result.revision,
+        recipeFingerprint: result.recipeFingerprint,
+        pourRateMm3PerSecond: result.pourRateMm3PerSecond,
+        maximumAirEscapeWidthMm: result.maximumAirEscapeWidthMm,
+        mixComposition: result.mixComposition,
+        mixer: result.mixer,
+        castability: result.castability,
+        compound: result.compound
+      };
     }
     if (index + 1 >= args.length || args[index + 1].startsWith("--")
       || args.lastIndexOf("--process-spec") != index) throw "Expected one --process-spec JSON path";
@@ -123,23 +132,43 @@ class CastingShopExport {
       } catch (error:Exception) {
         var message = "Former " + board.id + " CAM rejected: " + '$error';
         board.reasons.push(message);
-        var validation = formerShop.validation.filter(row -> row.rule
-          == "fabrication.former-machining." + former.id)[0];
-        validation.message = validation.status == Fail ? validation.message + "; " + message : message;
-        validation.status = Fail;
-        validation.severity = materia.tooling.ToolingDiagnostic.ToolingSeverity.Error;
-        if (validation.affectedIds.indexOf(board.id) < 0) validation.affectedIds.push(board.id);
+        var rule = "fabrication.former-machining." + former.id;
+        var vIdx = -1;
+        for (i in 0...formerShop.validation.length) if (formerShop.validation[i].rule == rule) {
+          vIdx = i;
+          break;
+        }
+        var validation = formerShop.validation[vIdx];
+        var ids = validation.affectedIds.copy();
+        if (ids.indexOf(board.id) < 0) ids.push(board.id);
+        formerShop.validation[vIdx] = {
+          rule: validation.rule,
+          affectedIds: ids,
+          status: Fail,
+          severity: materia.tooling.ToolingDiagnostic.ToolingSeverity.Error,
+          message: validation.status == Fail ? validation.message + "; " + message : message,
+          evidence: validation.evidence
+        };
       }
     }
     for (former in formerShop.formers) {
-      var validation = formerShop.validation.filter(row -> row.rule
-        == "fabrication.former-machining." + former.id)[0];
+      var rule = "fabrication.former-machining." + former.id;
+      var vIdx = -1;
+      for (i in 0...formerShop.validation.length) if (formerShop.validation[i].rule == rule) {
+        vIdx = i;
+        break;
+      }
+      var validation = formerShop.validation[vIdx];
       if (validation.status == Pending
         && former.boards.length > 0 && former.boards.filter(board -> board.programs.length == 0).length == 0) {
-        validation.status = Pass;
-        validation.severity = materia.tooling.ToolingDiagnostic.ToolingSeverity.Info;
-        validation.message =
-          "Exact board construction and controller CAM generated; cutter fit and access checked. Machine, workholding, board/grip and sealing qualification remain Pending in fabrication process checks.";
+        formerShop.validation[vIdx] = {
+          rule: validation.rule,
+          affectedIds: validation.affectedIds,
+          status: Pass,
+          severity: materia.tooling.ToolingDiagnostic.ToolingSeverity.Info,
+          message: "Exact board construction and controller CAM generated; cutter fit and access checked. Machine, workholding, board/grip and sealing qualification remain Pending in fabrication process checks.",
+          evidence: validation.evidence
+        };
       }
     }
     checks = checks.concat(ToolingFabricationExport.write(p, f, dir, formerShop));

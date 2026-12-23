@@ -94,7 +94,7 @@ class ScrewdrivingOnePreview {
       printing: scene.printing,
       wireCutting: scene.wireCutting
     };
-    materia.project.SceneOccurrences.remove(scene, ["presenter/screw"]);
+    scene = materia.project.SceneOccurrences.remove(scene, ["presenter/screw"]);
     var updatedOccurrences = [for (item in flat.occurrences) {
       if (item.id == job.screw)({
         id: item.id,

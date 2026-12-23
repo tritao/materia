@@ -127,11 +127,23 @@ class SheetRouterRackMountExport {
       var posed = machinekit.assembly.PosedParts.moved(raw, state.worldPose(binding.member));
       raw.close();
       var physical = posed.massProperties(), row = rows[0];
-      row.centreOfMassMm = {x: physical.centerOfMass.x, y: physical.centerOfMass.y, z: physical.centerOfMass.z};
-      row.centroidalInertiaKgMm2World = physical.inertiaAtDensity(row.massKg / physical.volume);
-      row.boundsMm = machinekit.assembly.PosedParts.boxOf(posed);
-      row.volumeMm3 = physical.volume;
-      row.inertiaSource = "routed chain at exported pose, scaled to owned component mass";
+      var idx = bodies.parts.indexOf(row);
+      bodies.parts[idx] = {
+        id: row.id,
+        parentId: row.parentId,
+        materialId: row.materialId,
+        representation: row.representation,
+        poseMm: row.poseMm,
+        massKg: row.massKg,
+        massSource: row.massSource,
+        centreOfMassMm: {x: physical.centerOfMass.x, y: physical.centerOfMass.y, z: physical.centerOfMass.z},
+        volumeMm3: physical.volume,
+        centroidalInertiaKgMm2World: physical.inertiaAtDensity(row.massKg / physical.volume),
+        inertiaSource: "routed chain at exported pose, scaled to owned component mass",
+        boundsMm: machinekit.assembly.PosedParts.boxOf(posed),
+        stepFile: row.stepFile,
+        stepSha256: row.stepSha256
+      };
       posed.close();
     }
     for (member in machine.components()) {

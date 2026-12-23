@@ -52,68 +52,183 @@ class SceneScrewTests {
       simulation: {leadInMm: 0.5, maximumAxisAngle: 0.1, prevailingTorque: 0.1, stiffnessNmPerRad: 20, stripTorque: 15}
     };
   }
-  static function bad(change:SceneScrew->Void, diagnostic:String):Void {
-    var candidate = job();
-    change(candidate);
+  static function withFrame(f:materia.assembly.AssemblyRecord.AssemblyFrame, ?x:Float, ?z:Float, ?qx:Float,
+      ?qw:Float):materia.assembly.AssemblyRecord.AssemblyFrame return {
+        x: x ?? f.x,
+        y: f.y,
+        z: z ?? f.z,
+        qx: qx ?? f.qx,
+        qy: f.qy,
+        qz: f.qz,
+        qw: qw ?? f.qw
+      };
+
+  static function withProgram(p:SceneScrewDefinition.TighteningSettings, ?targetTorqueSource:String,
+      clearSource:Bool = false, ?minimumStroke:Float,
+      ?minimumAngle:Float):SceneScrewDefinition.TighteningSettings return {
+        runDownSpeed: p.runDownSpeed,
+        finalSpeed: p.finalSpeed,
+        targetTorque: p.targetTorque,
+        targetTorqueSource: clearSource ? null : (targetTorqueSource ?? p.targetTorqueSource),
+        minimumAngle: minimumAngle ?? p.minimumAngle,
+        maximumAngle: p.maximumAngle,
+        runDownTorqueLimit: p.runDownTorqueLimit,
+        finalTorqueLimit: p.finalTorqueLimit,
+        maximumRunDownAngle: p.maximumRunDownAngle,
+        minimumStroke: minimumStroke ?? p.minimumStroke,
+        maximumStroke: p.maximumStroke
+      };
+
+  static function withSim(s:SceneScrewDefinition.ScrewSimulationSettings,
+      ?prevailingTorque:Float):SceneScrewDefinition.ScrewSimulationSettings return {
+        leadInMm: s.leadInMm,
+        maximumAxisAngle: s.maximumAxisAngle,
+        prevailingTorque: prevailingTorque ?? s.prevailingTorque,
+        stiffnessNmPerRad: s.stiffnessNmPerRad,
+        stripTorque: s.stripTorque
+      };
+
+  static function withJob(j:SceneScrew, ?fastening:String, ?screw:String, ?clamped:String, ?threadFace:String,
+      ?presentSensor:String, ?pickup:materia.assembly.AssemblyRecord.AssemblyFrame,
+      ?entry:materia.assembly.AssemblyRecord.AssemblyFrame, ?seat:materia.assembly.AssemblyRecord.AssemblyFrame,
+      ?hole:materia.assembly.AssemblyRecord.AssemblyFrame, ?leadMm:Float, ?hand:Int,
+      ?program:SceneScrewDefinition.TighteningSettings, ?simulation:SceneScrewDefinition.ScrewSimulationSettings,
+      ?recovery:SceneScrewDefinition.ScrewRecovery):SceneScrew return {
+        fastening: fastening ?? j.fastening,
+        screw: screw ?? j.screw,
+        frame: j.frame,
+        threadFace: threadFace ?? j.threadFace,
+        presenter: j.presenter,
+        presentSensor: presentSensor ?? j.presentSensor,
+        socket: j.socket,
+        pickup: pickup ?? j.pickup,
+        entry: entry ?? j.entry,
+        seat: seat ?? j.seat,
+        hole: hole ?? j.hole,
+        leadMm: leadMm ?? j.leadMm,
+        hand: hand ?? j.hand,
+        slot: j.slot,
+        program: program ?? j.program,
+        simulation: simulation ?? j.simulation,
+        approach: j.approach,
+        recovery: recovery ?? j.recovery,
+        delivery: j.delivery,
+        clamped: clamped ?? j.clamped
+      };
+
+  static function withPartThreads(p:materia.project.SceneArtifact.SceneArtifactPart,
+      threads:Array<ThreadRenderData>):materia.project.SceneArtifact.SceneArtifactPart return {
+        id: p.id,
+        name: p.name,
+        closed: p.closed,
+        red: p.red,
+        green: p.green,
+        blue: p.blue,
+        appearance: p.appearance,
+        materialId: p.materialId,
+        materialDensity: p.materialDensity,
+        materialSpec: p.materialSpec,
+        volume: p.volume,
+        centerOfMass: p.centerOfMass,
+        inertia: p.inertia,
+        physicalMassKg: p.physicalMassKg,
+        physicalMassDeclared: p.physicalMassDeclared,
+        physicalInertiaKgM2: p.physicalInertiaKgM2,
+        vertexCount: p.vertexCount,
+        indexCount: p.indexCount,
+        vertices: p.vertices,
+        normals: p.normals,
+        indices: p.indices,
+        edgeSegments: p.edgeSegments,
+        edgeIds: p.edgeIds,
+        faceRanges: p.faceRanges,
+        faceDescriptors: p.faceDescriptors,
+        threads: threads,
+        details: p.details
+      };
+
+  static function withDataParts(d:SceneArtifactData,
+      parts:Array<materia.project.SceneArtifact.SceneArtifactPart>):SceneArtifactData return {
+        sheets: d.sheets,
+        lengthUnit: d.lengthUnit,
+        metresPerUnit: d.metresPerUnit,
+        parts: parts,
+        assemblyDefinition: d.assemblyDefinition,
+        assemblyState: d.assemblyState,
+        presentation: d.presentation,
+        recipeDocument: d.recipeDocument,
+        recipeDiagnostics: d.recipeDiagnostics,
+        machining: d.machining,
+        mobileBase: d.mobileBase,
+        missions: d.missions,
+        robotTools: d.robotTools,
+        robotSensors: d.robotSensors,
+        machineMotion: d.machineMotion,
+        controllers: d.controllers,
+        signals: d.signals,
+        project: d.project,
+        printing: d.printing,
+        wireCutting: d.wireCutting
+      };
+
+  static function bad(candidate:SceneScrew, diagnostic:String):Void {
     var error = "";
     try SceneScrewDefinition.validate(candidate,
       ["screw1", "work", "clamp", "nest"]) catch (value:Exception) error = '$value';
     check(error.indexOf(diagnostic) >= 0, 'Expected "$diagnostic", got "$error"');
   }
   public static function namedFace(data:SceneArtifactData, thread:ThreadRenderData):Void {
+    var occs:Array<materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence> = [for (id in [
+      "screw1",
+      "work",
+      "clamp",
+      "nest"
+    ]) {
+      id: id, definition: "part", initialPose: AssemblyFrames.identity()
+    }];
+    var sensors:Array<materia.assembly.AssemblyDefinition.AssemblySensor> = [
+      {id: "nest/present", kind: "presence", occurrence: "nest", connector: "sense", range: 8}
+    ];
     var flat:AssemblyDefinition = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       id: "screw-test",
       lengthUnit: "mm",
       definitions: [],
       joints: [],
-      occurrences: [for (id in [
-        "screw1",
-        "work",
-        "clamp",
-        "nest"
-      ]) {
-        id: id, definition: "part", initialPose: AssemblyFrames.identity()
-      }],
-      sensors: [{id: "nest/present", kind: "presence", occurrence: "nest", connector: "sense", range: 8}]
+      occurrences: occs,
+      sensors: sensors
     };
-    var candidate = job();
-    candidate.hole = {x: 0.004, y: 0.005, z: 0.006, qx: 1, qy: 0, qz: 0, qw: 0};
-    candidate.seat = AssemblyFrames.compose(candidate.hole, AssemblyFrames.translation(0, 0, 0.01));
-    candidate.entry = candidate.hole;
-    candidate.leadMm = 2;
-    candidate.hand = -1;
+    var hole:materia.assembly.AssemblyRecord.AssemblyFrame = {x: 0.004, y: 0.005, z: 0.006, qx: 1, qy: 0, qz: 0, qw: 0};
+    var candidate = withJob(job(), null, null, null, null, null, null, hole,
+      AssemblyFrames.compose(hole, AssemblyFrames.translation(0, 0, 0.01)), hole, 2, -1);
     SceneScrewDefinition.validateScene(candidate, flat, data);
     check(true, "Named thread resolves its own millimetre origin, hand and multi-start lead");
-    function refused(diagnostic:String):Void {
+    function refused(c:SceneScrew, d:SceneArtifactData, diagnostic:String):Void {
       var error = "";
-      try SceneScrewDefinition.validateScene(candidate, flat, data) catch (value:Exception) error = '$value';
+      try SceneScrewDefinition.validateScene(c, flat, d) catch (value:Exception) error = '$value';
       check(error.indexOf(diagnostic) >= 0, 'Expected "$diagnostic", got "$error"');
     }
-    candidate.threadFace = "other:cyl.side";
-    refused("has no internal thread");
-    candidate.threadFace = thread.faceName;
-    candidate.hand = 1;
-    refused("lead or hand");
-    candidate.hand = -1;
+    refused(withJob(candidate, null, null, null, "other:cyl.side"), data, "has no internal thread");
+    refused(withJob(candidate, null, null, null, null, null, null, null, null, null, null, 1), data, "lead or hand");
     thread.origin[0] = 4.1;
-    refused("hole frame disagrees");
+    refused(candidate, data, "hole frame disagrees");
     thread.origin[0] = 4;
-    candidate.presentSensor = "elsewhere/present";
-    refused("missing or ambiguous");
-    candidate.presentSensor = "nest/present";
-    data.parts[0].threads = [thread, thread];
-    refused("named thread is ambiguous");
-    data.parts[0].threads = [thread];
+    refused(withJob(candidate, null, null, null, null, "elsewhere/present"), data, "missing or ambiguous");
+    var dupParts = data.parts.copy();
+    dupParts[0] = withPartThreads(dupParts[0], [thread, thread]);
+    refused(candidate, withDataParts(data, dupParts), "named thread is ambiguous");
     println("Scene screw named faces: 6 checks passed");
-    flat.occurrences.push({id: "spare", definition: "part", initialPose: AssemblyFrames.identity()});
-    flat.occurrences.push({id: "reserve", definition: "nest", initialPose: AssemblyFrames.identity()});
-    flat.occurrences.push({id: "bin", definition: "bin", initialPose: AssemblyFrames.identity()});
-    var spare = [for (item in flat.occurrences) if (item.id == "spare") item][0];
-    var sensors = flat.sensors;
-    if (sensors == null) throw "Recovery fixture lost its presence sensors";
-    sensors.push({id: "reserve/present", kind: "presence", occurrence: "reserve", connector: "sense", range: 8});
-    candidate.recovery = {
+    var spareOcc:materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence = {
+      id: "spare", definition: "part", initialPose: AssemblyFrames.identity()
+    };
+    occs.push(spareOcc);
+    occs.push({id: "reserve", definition: "nest", initialPose: AssemblyFrames.identity()});
+    occs.push({id: "bin", definition: "bin", initialPose: AssemblyFrames.identity()});
+    var reserveSensor:materia.assembly.AssemblyDefinition.AssemblySensor = {
+      id: "reserve/present", kind: "presence", occurrence: "reserve", connector: "sense", range: 8
+    };
+    sensors.push(reserveSensor);
+    var rec:SceneScrewDefinition.ScrewRecovery = {
       replacement: {
         screw: "spare",
         presenter: "reserve",
@@ -123,19 +238,20 @@ class SceneScrewTests {
       rejectMember: "bin",
       reject: AssemblyFrames.translation(0, 0, 0.1)
     };
-    SceneScrewDefinition.validateScene(candidate, flat, data);
+    var withRec = withJob(candidate, null, null, null, null, null, null, null, null, null, null, null, null, null, rec);
+    SceneScrewDefinition.validateScene(withRec, flat, data);
     check(true, "The replacement resolves its exact component and scoped presence sensor");
-    spare.definition = "similar-part";
-    refused("exact screw component definition");
-    spare.definition = "part";
-    sensors[1].occurrence = "nest";
-    refused("replacement presenter sensor");
-    sensors[1].occurrence = "reserve";
-    sensors.push(sensors[1]);
-    refused("replacement presenter sensor");
+    occs[4] = {id: "spare", definition: "similar-part", initialPose: AssemblyFrames.identity()};
+    refused(withRec, data, "exact screw component definition");
+    occs[4] = spareOcc;
+    sensors[1] = {id: "reserve/present", kind: "presence", occurrence: "nest", connector: "sense", range: 8};
+    refused(withRec, data, "replacement presenter sensor");
+    sensors[1] = reserveSensor;
+    sensors.push(reserveSensor);
+    refused(withRec, data, "replacement presenter sensor");
     sensors.pop();
-    flat.occurrences.pop();
-    refused('recovery occurrence "bin"');
+    occs.pop();
+    refused(withRec, data, 'recovery occurrence "bin"');
     println("Scene screw recovery identity: 5 checks passed");
   }
   public static function run():Void {
@@ -149,31 +265,38 @@ class SceneScrewTests {
     check(restored.program.targetTorque == 10 && restored.program.targetTorqueSource == "test:joint-specification"
       && restored.simulation.stiffnessNmPerRad == 20,
       "Qualified program and simulation response remain independent");
-    bad(s -> s.screw = "missing", 'occurrence "missing"');
-    bad(s -> s.threadFace = "", "topological face names");
-    bad(s -> s.screw = "work", "own occurrence");
-    bad(s -> s.clamped = "missing", 'occurrence "missing"');
-    bad(s -> s.clamped = "work", "distinct");
-    bad(s -> s.entry.qw = 2, "unit rotation");
-    bad(s -> s.entry.x = 0.001, "named thread axis");
-    bad(s -> s.entry.z = 0.001, "behind the thread entry");
-    bad(s -> s.seat.qx = 1, "unit rotation");
-    bad(s -> s.hand = 0, "thread hand");
-    bad(s -> s.leadMm = 0, "lead and approach");
+    var base = job();
+    bad(withJob(base, null, "missing"), 'occurrence "missing"');
+    bad(withJob(base, null, null, null, ""), "topological face names");
+    bad(withJob(base, null, "work"), "own occurrence");
+    bad(withJob(base, null, null, "missing"), 'occurrence "missing"');
+    bad(withJob(base, null, null, "work"), "distinct");
+    bad(withJob(base, null, null, null, null, null, null, withFrame(base.entry, null, null, null, 2)), "unit rotation");
+    bad(withJob(base, null, null, null, null, null, null, withFrame(base.entry, 0.001)), "named thread axis");
+    bad(withJob(base, null, null, null, null, null, null, withFrame(base.entry, null, 0.001)),
+      "behind the thread entry");
+    bad(withJob(base, null, null, null, null, null, null, null, withFrame(base.seat, null, null, 1)), "unit rotation");
+    bad(withJob(base, null, null, null, null, null, null, null, null, null, null, 0), "thread hand");
+    bad(withJob(base, null, null, null, null, null, null, null, null, null, 0), "lead and approach");
     var copied = SceneScrewDefinition.copyProgram(source.program);
     check(copied.targetTorqueSource == "test:joint-specification",
       "Program copies preserve target specification identity");
-    var omitted = job();
-    omitted.program.targetTorqueSource = null;
+    var omitted = withJob(base, null, null, null, null, null, null, null, null, null, null, null,
+      withProgram(base.program, null, true));
     var restoredOmitted = SceneScrewDefinition.decode(std.wire.JsonWire.encode(omitted));
     SceneScrewDefinition.validate(restoredOmitted, ["screw1", "work", "clamp", "nest"]);
     check(restoredOmitted.program.targetTorqueSource == null,
       "Directly authored programs may omit target specification identity");
-    bad(s -> s.program.targetTorqueSource = " ", "torque source");
-    bad(s -> s.program.targetTorqueSource = "", "torque source");
-    bad(s -> s.program.minimumStroke = 18, "no room to follow");
-    bad(s -> s.program.minimumAngle = 2, "inconsistent windows");
-    bad(s -> s.simulation.prevailingTorque = -1, "prevailing torque");
+    bad(withJob(base, null, null, null, null, null, null, null, null, null, null, null,
+      withProgram(base.program, " ")), "torque source");
+    bad(withJob(base, null, null, null, null, null, null, null, null, null, null, null,
+      withProgram(base.program, "")), "torque source");
+    bad(withJob(base, null, null, null, null, null, null, null, null, null, null, null,
+      withProgram(base.program, null, false, 18)), "no room to follow");
+    bad(withJob(base, null, null, null, null, null, null, null, null, null, null, null,
+      withProgram(base.program, null, false, null, 2)), "inconsistent windows");
+    bad(withJob(base, null, null, null, null, null, null, null, null, null, null, null, null,
+      withSim(base.simulation, -1)), "prevailing torque");
     for (value in [1.5, 2147483648.0]) {
       var encoded = std.wire.JsonWire.encode(job());
       var malformed = encoded.replace('["14:slot",1]', '["14:slot",' + '$value' + ']');
@@ -184,8 +307,7 @@ class SceneScrewTests {
       } catch (_:Exception) refused = true;
       check(refused, 'Fractional and overflowing slots are rejected before integer conversion: $value');
     }
-    var recovering = job();
-    recovering.recovery = {
+    var validRecovery:SceneScrewDefinition.ScrewRecovery = {
       replacement: {
         screw: "spare",
         presenter: "reserve",
@@ -195,23 +317,37 @@ class SceneScrewTests {
       rejectMember: "bin",
       reject: AssemblyFrames.translation(0, 0, 0.1)
     };
+    var recovering = withJob(base, null, null, null, null, null, null, null, null, null, null, null, null, null,
+      validRecovery);
     var restoredRecovery = SceneScrewDefinition.decode(std.wire.JsonWire.encode(recovering));
     SceneScrewDefinition.validate(restoredRecovery, ["screw1", "work", "clamp", "nest", "spare", "reserve", "bin"]);
     var replacement = SceneScrewDefinition.replacement(restoredRecovery);
     check(replacement.screw == "spare" && replacement.fastening == recovering.fastening
       && replacement.threadFace == recovering.threadFace && replacement.clamped == recovering.clamped,
       "A replacement changes only supply identity while preserving the exact CAD connection");
-    var same = recovering.recovery;
-    if (same == null) throw "Recovery fixture lost its supply";
-    same.replacement.screw = "screw1";
+    var badScrewRec:SceneScrewDefinition.ScrewRecovery = {
+      replacement: {
+        screw: "screw1",
+        presenter: validRecovery.replacement.presenter,
+        presentSensor: validRecovery.replacement.presentSensor,
+        pickup: validRecovery.replacement.pickup
+      },
+      rejectMember: validRecovery.rejectMember,
+      reject: validRecovery.reject
+    };
     var rejected = false;
-    try SceneScrewDefinition.validate(recovering,
+    try SceneScrewDefinition.validate(withJob(base, null, null, null, null, null, null, null, null, null, null, null,
+      null, null, badScrewRec),
       ["screw1", "work", "clamp", "nest", "reserve", "bin"]) catch (_:Exception) rejected = true;
     check(rejected, "A replacement cannot reuse the original occurrence");
-    same.replacement.screw = "spare";
-    same.reject.qw = 2;
+    var badRejectRec:SceneScrewDefinition.ScrewRecovery = {
+      replacement: validRecovery.replacement,
+      rejectMember: validRecovery.rejectMember,
+      reject: withFrame(validRecovery.reject, null, null, null, 2)
+    };
     rejected = false;
-    try SceneScrewDefinition.validate(recovering,
+    try SceneScrewDefinition.validate(withJob(base, null, null, null, null, null, null, null, null, null, null, null,
+      null, null, badRejectRec),
       ["screw1", "work", "clamp", "nest", "spare", "reserve", "bin"]) catch (_:Exception) rejected = true;
     check(rejected, "Reject frames require a unit rotation");
     println('Scene screw definitions: $checks checks passed');
@@ -219,14 +355,14 @@ class SceneScrewTests {
   }
   static function runInvocations():Void {
     checks = 0;
-    var qualified = job();
-    var pickup = qualified.pickup;
+    var base = job();
+    var pickup = base.pickup;
     if (pickup == null) throw "Qualified screw job is missing pickup frame";
-    qualified.recovery = {
+    var qualified = withJob(base, null, null, null, null, null, null, null, null, null, null, null, null, null, {
       replacement: {screw: "spare", presenter: "reserve", presentSensor: "reserve/present", pickup: pickup},
       rejectMember: "bin",
       reject: pickup
-    };
+    });
     var staged:Array<SceneArtifactMissionStep> = [
       {kind: "screw", screw: Snug(qualified, 2)},
       {kind: "screw", screw: Final(qualified.fastening)}
@@ -267,17 +403,14 @@ class SceneScrewTests {
     refused([staged[1], staged[0]]);
     refused([{kind: "screw", screw: Snug(qualified, 1)}, staged[1]]);
     refused([{kind: "screw", screw: Single(qualified)}, staged[0], staged[1]]);
-    var other = job();
-    other.fastening = "second-connection";
+    var other = withJob(job(), "second-connection");
     refused([{kind: "screw", screw: Single(qualified)}, {kind: "screw", screw: Single(other)}]);
     var unqualified = job();
     refused([{kind: "screw", screw: Snug(unqualified, 2)}, {kind: "screw", screw: Final(unqualified.fastening)}]);
     refused([{kind: "screw"}]);
-    var unnamed = job();
-    unnamed.fastening = "";
+    var unnamed = withJob(job(), "");
     refused([{kind: "screw", screw: Single(unnamed)}]);
-    var missingSupply = job();
-    missingSupply.screw = "";
+    var missingSupply = withJob(job(), null, "");
     refused([{kind: "screw", screw: Single(missingSupply)}]);
     println('Scene screw invocation: $checks checks passed');
     runWireNumbers(qualified);
@@ -325,9 +458,10 @@ class SceneScrewTests {
       "Large Float coordinates retain their value while the signed Int32 boundary remains valid");
     check(raw != null && raw.string("label") == '2147483648 "quoted"',
       "Numeric preservation leaves quoted and escaped text unchanged");
-    var large = job(), largePickup = large.pickup;
-    if (largePickup == null) throw "Fixture lost its presented pickup";
-    largePickup.x = 2147483648.0;
+    var largeBase = job(), basePickup = largeBase.pickup;
+    if (basePickup == null) throw "Fixture lost its presented pickup";
+    var largePickup = withFrame(basePickup, 2147483648.0);
+    var large = withJob(largeBase, null, null, null, null, null, largePickup);
     var mission:materia.project.SceneArtifact.SceneArtifactMission = {steps: [{kind: "screw", screw: Single(large)}]};
     var encodedMission = @:privateAccess materia.project.SceneArtifact.encodeMission(mission);
     var decodedMission = @:privateAccess materia.project.SceneArtifact.decodeMission(encodedMission);

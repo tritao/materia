@@ -4,7 +4,8 @@ import materia.project.SceneArtifact.SceneArtifactData;
 
 /** Scene-authored views; the viewer has no hobber-specific presentation behavior. */
 class HobberInspectionViews {
-  public static function apply(scene:SceneArtifactData, machine:FlexsplineHobber, prefix:String = ""):Void {
+  public static function apply(scene:SceneArtifactData, machine:FlexsplineHobber,
+      prefix:String = ""):SceneArtifactData {
     var definition = scene.assemblyDefinition;
     if (definition == null) throw "Hobber views require an assembly definition";
     var flat = materia.assembly.AssemblyDefinitionFlattener.flattenView(definition);
@@ -94,6 +95,27 @@ class HobberInspectionViews {
         }, mode: Hidden
       }];
     for (entry in presentation.views) entry.visibility = entry.visibility.concat(external);
-    scene.presentation = presentation;
+    return {
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: scene.machineMotion,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    };
   }
 }

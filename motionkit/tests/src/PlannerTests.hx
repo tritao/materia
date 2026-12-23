@@ -627,8 +627,11 @@ class PlannerTests extends MotionKitTestSupport {
       "the path is sampled at the ramp corners");
     // Callers may edit their snapshot without invalidating the indexed intervals.
     var exported = drive.intervals;
-    exported[0].end = 0.1;
-    exported[0].rate = 999.0;
+    exported[0] = {
+      start: exported[0].start,
+      end: 0.1,
+      rate: 999.0
+    };
     exported.reverse();
     near(drive.intervals[0].end, 0.05, "distance-drive interval snapshots own their records", 1e-15);
     var sliced = drive.slice(0.0, 0.03);

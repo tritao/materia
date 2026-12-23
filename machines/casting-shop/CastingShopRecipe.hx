@@ -31,19 +31,42 @@ class CastingShopRecipe {
   public static function formerCornerRadiusMm():Float return FORMER_PROFILE_DIAMETER_MM / 2 + FORMER_CORNER_MARGIN_MM;
   public static function anchorDiametersMm():Array<Float> return [5, 6, 8, 10, 12, 14, 16];
   public static function featureRules():Array<materia.tooling.casting.CastingStrategies.CastingStrategyRule> {
-    var rules = materia.tooling.casting.CastingStrategies.standardRules();
-    for (rule in rules) rule.useEPSAboveBoardThickness = true;
-    return rules;
+    return [for (rule in materia.tooling.casting.CastingStrategies.standardRules()) {
+      kind: rule.kind,
+      opening: rule.opening,
+      strategy: rule.strategy,
+      priority: rule.priority,
+      preferredAxis: rule.preferredAxis,
+      useEPSAboveBoardThickness: true
+    }];
   }
   public static function tooling(id:String, thickness:Float = BOARD_THICKNESS_MM):ToolingRecipe {
-    var stock = PanelJoints.stock(thickness);
-    stock.materialSpec = "coated particleboard";
+    var baseStock = PanelJoints.stock(thickness);
+    var stock:materia.tooling.panel.PanelStockSpec = {
+      materialSpec: "coated particleboard",
+      nominalThickness: baseStock.nominalThickness,
+      measuredThickness: baseStock.measuredThickness,
+      thicknessVariation: baseStock.thicknessVariation,
+      width: baseStock.width,
+      height: baseStock.height,
+      coatedFace: baseStock.coatedFace,
+      allowedRotations: baseStock.allowedRotations,
+      directionConstraint: baseStock.directionConstraint
+    };
     var formerStocks = [stock];
     if (stock.measuredThickness < 25) {
-      var thicker = materia.tooling.ToolingCodec.stockSnapshot(materia.project.CanonicalJson.toJsonValue(stock));
-      thicker.nominalThickness = 25;
-      thicker.measuredThickness = 25;
-      formerStocks.push(thicker);
+      var baseThicker = materia.tooling.ToolingCodec.stockSnapshot(materia.project.CanonicalJson.toJsonValue(stock));
+      formerStocks.push({
+        materialSpec: baseThicker.materialSpec,
+        nominalThickness: 25,
+        measuredThickness: 25,
+        thicknessVariation: baseThicker.thicknessVariation,
+        width: baseThicker.width,
+        height: baseThicker.height,
+        coatedFace: baseThicker.coatedFace,
+        allowedRotations: baseThicker.allowedRotations,
+        directionConstraint: baseThicker.directionConstraint
+      });
     }
     return {
       former: {

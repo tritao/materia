@@ -1114,6 +1114,7 @@ class PlanCheckTests extends MotionKitTestSupport {
     var moving = new MotionProgram([MotionOp.MoveJ(MoveTarget.JointTarget(goal),
       new MotionOptions(), Blend.ExactStop)]);
     var compiled = compiler(false).compile(moving, start, Int64.ofInt(1));
+    defer compiled.dispose();
     var plan = compiled.blocks[0].plans[0];
     var result = plan.checked;
     check(result != null, "the compiler checks the plans it makes");

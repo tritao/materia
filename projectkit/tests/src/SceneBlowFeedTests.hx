@@ -16,18 +16,62 @@ class SceneBlowFeedTests {
     try run() catch (_:Exception) failed = true;
     check(failed, label);
   }
+  static function withJob(j:SceneScrewDefinition.SceneScrew,
+      ?delivery:materia.project.SceneScrewDefinition.ScrewDeliveryMode,
+      ?pickup:Null<materia.assembly.AssemblyRecord.AssemblyFrame>,
+      clearPresenter:Bool = false):SceneScrewDefinition.SceneScrew return {
+        fastening: j.fastening,
+        screw: j.screw,
+        frame: j.frame,
+        threadFace: j.threadFace,
+        presenter: clearPresenter ? null : j.presenter,
+        presentSensor: clearPresenter ? null : j.presentSensor,
+        socket: j.socket,
+        pickup: clearPresenter ? null : (pickup ?? j.pickup),
+        entry: j.entry,
+        seat: j.seat,
+        hole: j.hole,
+        leadMm: j.leadMm,
+        hand: j.hand,
+        slot: j.slot,
+        program: j.program,
+        simulation: j.simulation,
+        approach: j.approach,
+        recovery: j.recovery,
+        delivery: delivery ?? j.delivery,
+        clamped: j.clamped
+      };
+
+  static function withFeed(p:SceneBlowFeed, ?socketConnector:String, ?receiptSensor:String,
+      ?inventory:Array<String>, ?airPulse:Float, ?airPressureBar:Float,
+      ?externalTubeLengthMm:Float):SceneBlowFeed return {
+        id: p.id,
+        receiver: p.receiver,
+        socketConnector: socketConnector ?? p.socketConnector,
+        receiptSensor: receiptSensor ?? p.receiptSensor,
+        inventory: inventory ?? p.inventory,
+        bufferCapacity: p.bufferCapacity,
+        trackDelay: p.trackDelay,
+        deliveryDelay: p.deliveryDelay,
+        deliveryTimeout: p.deliveryTimeout,
+        airPulse: airPulse ?? p.airPulse,
+        airPressureBar: airPressureBar ?? p.airPressureBar,
+        tube: p.tube,
+        externalTubeLengthMm: externalTubeLengthMm ?? p.externalTubeLengthMm,
+        minimumBendRadiusMm: p.minimumBendRadiusMm,
+        receivingAngularSpeed: p.receivingAngularSpeed,
+        receivingFeedSpeed: p.receivingFeedSpeed
+      };
+
   public static function run():Void {
     checks = 0;
-    var job = @:privateAccess SceneScrewTests.job();
-    job.delivery = BlowFeed("blow");
-    job.presenter = null;
-    job.presentSensor = null;
-    job.pickup = null;
+    var baseJob = @:privateAccess SceneScrewTests.job();
+    var job = withJob(baseJob, BlowFeed("blow"), null, true);
     SceneScrewDefinition.validate(job, ["screw1", "work", "clamp"]);
     check(true, "Blow mode needs no remote presenter");
-    job.pickup = AssemblyFrames.identity();
-    rejects(() -> SceneScrewDefinition.validate(job, ["screw1", "work", "clamp"]), "Blow mode rejects a fake pickup");
-    job.pickup = null;
+    var fakePickup = withJob(job, null, AssemblyFrames.identity());
+    rejects(() -> SceneScrewDefinition.validate(fakePickup, ["screw1", "work", "clamp"]),
+      "Blow mode rejects a fake pickup");
     var path:SceneBlowFeed = {
       id: "blow",
       receiver: "nose",
@@ -87,18 +131,16 @@ class SceneBlowFeedTests {
     check(again != null && again.presenter == null && again.pickup == null,
       "Saved blow delivery never grows presenter fields");
     rejects(() -> SceneBlowFeeds.validate([], mission, scene), "Blow job cannot lose its delivery path");
-    function invalid(change:Void->Void, restore:Void->Void):Void {
-      change();
-      rejects(() -> SceneBlowFeeds.validate([path], mission, scene),
+    function invalid(bad:SceneBlowFeed):Void {
+      rejects(() -> SceneBlowFeeds.validate([bad], mission, scene),
         "Invalid blow-feed commissioning or ownership rejected");
-      restore();
     }
-    invalid(() -> path.receiptSensor = "missing", () -> path.receiptSensor = "nose/present");
-    invalid(() -> path.socketConnector = "missing", () -> path.socketConnector = "receipt");
-    invalid(() -> path.airPulse = 3, () -> path.airPulse = 0.2);
-    invalid(() -> path.airPressureBar = 0, () -> path.airPressureBar = 4);
-    invalid(() -> path.externalTubeLengthMm = 100, () -> path.externalTubeLengthMm = 2500);
-    invalid(() -> path.inventory.push("screw1"), () -> path.inventory.pop());
+    invalid(withFeed(path, null, "missing"));
+    invalid(withFeed(path, "missing"));
+    invalid(withFeed(path, null, null, null, 3));
+    invalid(withFeed(path, null, null, null, null, 0));
+    invalid(withFeed(path, null, null, null, null, null, 100));
+    invalid(withFeed(path, null, null, ["screw1", "screw1"]));
     var envelope = std.json.Json.parse(std.wire.JsonWire.encode([path])).unwrap();
     var valueField = envelope.field("value");
     var entries = valueField == null ? null : valueField.asList();

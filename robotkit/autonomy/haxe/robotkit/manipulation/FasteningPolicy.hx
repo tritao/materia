@@ -94,8 +94,25 @@ class FasteningPolicy {
    */
   public function withAdvanceM(value:Float):FasteningPolicy {
     var copy = configuration();
-    copy.advanceM = value;
-    return new FasteningPolicy(copy);
+    return new FasteningPolicy({
+      pitchM: copy.pitchM,
+      advanceM: value,
+      depthToleranceM: copy.depthToleranceM,
+      leadToleranceM: copy.leadToleranceM,
+      driveSpeedRadps: copy.driveSpeedRadps,
+      targetTorqueNm: copy.targetTorqueNm,
+      torqueToleranceNm: copy.torqueToleranceNm,
+      maximumTorqueNm: copy.maximumTorqueNm,
+      maximumRundownTorqueNm: copy.maximumRundownTorqueNm,
+      minimumClampN: copy.minimumClampN,
+      maximumClampN: copy.maximumClampN,
+      stableSeconds: copy.stableSeconds,
+      timeoutSeconds: copy.timeoutSeconds,
+      maximumSampleAgeSeconds: copy.maximumSampleAgeSeconds,
+      restAngularSpeedRadps: copy.restAngularSpeedRadps,
+      restAxialSpeedMps: copy.restAxialSpeedMps,
+      reverseToleranceRad: copy.reverseToleranceRad
+    });
   }
 
   /** Detached authored values for recipe binding and persisted qualification. */

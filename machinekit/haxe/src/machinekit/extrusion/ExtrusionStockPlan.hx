@@ -125,37 +125,43 @@ class ExtrusionStockPlan {
       reused:Bool,
       pending:Array<Float>,
       consume:Bool):ExtrusionStockBar {
-    var bar:ExtrusionStockBar = {
-      profile: profile,
-      length: length,
-      reused: reused,
-      cuts: [],
-      remaining: length,
-      kerfLoss: 0
-    };
+    var cuts:Array<Float> = [];
+    var remaining = length;
+    var kerfLoss = 0.0;
     var selected:Array<Int> = [];
     for (i in 0...pending.length) {
-      var cut = pending[i], gap = bar.remaining - cut;
+      var cut = pending[i], gap = remaining - cut;
       if (gap < -EPS || gap > EPS && gap + EPS < kerf) continue;
       var loss = gap <= EPS ? 0 : kerf;
-      bar.cuts.push(cut);
+      cuts.push(cut);
       selected.push(i);
-      bar.remaining = Math.max(0, gap - loss);
-      bar.kerfLoss += loss;
+      remaining = Math.max(0, gap - loss);
+      kerfLoss += loss;
     }
     if (consume) {
       selected.reverse();
       for (i in selected) pending.splice(i, 1);
     }
-    return bar;
+    return {
+      profile: profile,
+      length: length,
+      reused: reused,
+      cuts: cuts,
+      remaining: remaining,
+      kerfLoss: kerfLoss
+    };
   }
 
   public function purchases():Array<ExtrusionPurchase> {
     var result:Array<ExtrusionPurchase> = [];
     for (bar in bars) if (!bar.reused) {
       var found = false;
-      for (line in result) if (line.profile == bar.profile && line.length == bar.length) {
-        line.quantity++;
+      for (i in 0...result.length) if (result[i].profile == bar.profile && result[i].length == bar.length) {
+        result[i] = {
+          profile: result[i].profile,
+          length: result[i].length,
+          quantity: result[i].quantity + 1
+        };
         found = true;
         break;
       }

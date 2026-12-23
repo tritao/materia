@@ -52,11 +52,57 @@ class ContactWorkTests {
       }]
     };
   }
+  static function withData(data:SceneArtifactData, ?robotTools:Array<SceneArtifactRobotTool>,
+      ?missions:Array<materia.project.SceneArtifact.SceneArtifactMission>):SceneArtifactData return {
+        sheets: data.sheets,
+        lengthUnit: data.lengthUnit,
+        metresPerUnit: data.metresPerUnit,
+        parts: data.parts,
+        assemblyDefinition: data.assemblyDefinition,
+        assemblyState: data.assemblyState,
+        presentation: data.presentation,
+        recipeDocument: data.recipeDocument,
+        recipeDiagnostics: data.recipeDiagnostics,
+        machining: data.machining,
+        mobileBase: data.mobileBase,
+        missions: missions,
+        robotTools: robotTools ?? data.robotTools,
+        robotSensors: data.robotSensors,
+        machineMotion: data.machineMotion,
+        controllers: data.controllers,
+        signals: data.signals,
+        project: data.project,
+        printing: data.printing,
+        wireCutting: data.wireCutting
+      };
+
+  static function withWork(w:SceneContactWork, ?frame:String, ?nominal:materia.assembly.AssemblyRecord.AssemblyFrame,
+      ?translation:Array<Float>, ?rotation:Array<Float>, ?measurementError:Float, ?calibratedError:Float,
+      ?contactOffset:Float, ?faces:Array<SceneContactFace>):SceneContactWork return {
+        frame: frame ?? w.frame,
+        nominal: nominal ?? w.nominal,
+        translation: translation ?? w.translation,
+        rotation: rotation ?? w.rotation,
+        measurementError: measurementError ?? w.measurementError,
+        calibratedError: calibratedError ?? w.calibratedError,
+        contactOffset: contactOffset ?? w.contactOffset,
+        faces: faces ?? w.faces
+      };
+
+  static function withFace(f:SceneContactFace, ?member:String, ?face:String, ?target:Bool, ?normal:Array<Float>,
+      ?chords:Array<Array<Array<Float>>>):SceneContactFace return {
+        member: member ?? f.member,
+        face: face ?? f.face,
+        target: target ?? f.target,
+        normal: normal ?? f.normal,
+        centre: f.centre,
+        chords: chords ?? f.chords
+      };
+
   public static function run(data:SceneArtifactData, torch:SceneArtifactRobotTool):Void {
-    data.robotTools = [torch];
     var work = job();
-    data.missions = [{steps: [{kind: "findWork", at: torch.contact, contactWork: work}]}];
-    var bytes = SceneArtifact.encode(data);
+    var scene = withData(data, [torch], [{steps: [{kind: "findWork", at: torch.contact, contactWork: work}]}]);
+    var bytes = SceneArtifact.encode(scene);
     var decodedMissions = SceneArtifact.decode(bytes).missions;
     var restored = decodedMissions == null ? null : decodedMissions[0];
     if (restored == null || restored.steps[0].contactWork == null) throw "Contact mission lost its job";
@@ -73,49 +119,57 @@ class ContactWorkTests {
       "CAD contour edges preserve the hole and target normals");
     bytes.setInt32(4, 16);
     rejects(() -> SceneArtifact.decode(bytes), "Previous scene schema is rejected without migration");
-    function bad(change:SceneContactWork->Void, message:String):Void {
-      var candidate = job();
-      change(candidate);
-      data.missions = [{steps: [{kind: "findWork", at: torch.contact, contactWork: candidate}]}];
-      rejects(() -> SceneArtifact.encode(data), message);
+    function bad(candidate:SceneContactWork, message:String):Void {
+      var badScene = withData(data, [torch],
+        [{steps: [{kind: "findWork", at: torch.contact, contactWork: candidate}]}]);
+      rejects(() -> SceneArtifact.encode(badScene), message);
     }
-    bad(w -> w.frame = "missing", "Unknown registration frame is rejected");
-    bad(w -> w.nominal.qw = 2, "Non-unit nominal frame rotation is rejected");
-    bad(w -> w.translation[0] = -0.02, "Negative parking uncertainty is rejected");
-    bad(w -> w.rotation[2] = Math.PI / 2, "Unsupported angular intervals are rejected");
-    bad(w -> w.measurementError = 0, "Zero observation tolerance is rejected");
-    bad(w -> w.calibratedError = w.measurementError,
+    var base = job();
+    bad(withWork(base, "missing"), "Unknown registration frame is rejected");
+    bad(withWork(base, null, {
+      x: base.nominal.x,
+      y: base.nominal.y,
+      z: base.nominal.z,
+      qx: base.nominal.qx,
+      qy: base.nominal.qy,
+      qz: base.nominal.qz,
+      qw: 2
+    }), "Non-unit nominal frame rotation is rejected");
+    bad(withWork(base, null, null, [-0.02, base.translation[1], base.translation[2]]),
+      "Negative parking uncertainty is rejected");
+    bad(withWork(base, null, null, null, [base.rotation[0], base.rotation[1], Math.PI / 2]),
+      "Unsupported angular intervals are rejected");
+    bad(withWork(base, null, null, null, null, 0), "Zero observation tolerance is rejected");
+    bad(withWork(base, null, null, null, null, null, base.measurementError),
       "Sensor threshold error cannot consume the entire observation budget");
-    bad(w -> w.contactOffset = 0.003, "Unbounded contact calibration offset is rejected");
-    bad(w -> {
-      var face:SceneContactFace = w.faces[0];
-      face.member = "missing";
-    }, "Unknown face occurrence is rejected");
-    bad(w -> {
-      var face:SceneContactFace = w.faces[1];
-      var first:SceneContactFace = w.faces[0];
-      face.face = first.face;
-    }, "Repeated CAD face identity is rejected");
-    bad(w -> {
-      var face:SceneContactFace = w.faces[0];
-      face.normal[0] = 2;
-    }, "Non-unit CAD plane normal is rejected");
-    bad(w -> {
-      var face:SceneContactFace = w.faces[0];
-      var edge:Array<Array<Float>> = face.chords[0];
-      var point:Array<Float> = edge[0];
-      point[0] = 0.001;
-    }, "Boundary vertices off the CAD plane are rejected");
-    bad(w -> {
-      var face:SceneContactFace = w.faces[0];
-      face.chords.pop();
-    }, "Open CAD contour is rejected");
-    bad(w -> {
-      var face:SceneContactFace = w.faces[0];
-      face.target = false;
-    }, "Unobservable target plane basis is rejected");
-    data.missions = [{steps: [{kind: "findWork", at: {occurrence: "plate", connector: "tcp"}, contactWork: job()}]}];
-    rejects(() -> SceneArtifact.encode(data), "Contact probing needs the actual torch connector");
+    bad(withWork(base, null, null, null, null, null, null, 0.003), "Unbounded contact calibration offset is rejected");
+    bad(withWork(base, null, null, null, null, null, null, null,
+      [withFace(base.faces[0], "missing"), base.faces[1], base.faces[2]]), "Unknown face occurrence is rejected");
+    bad(withWork(base, null, null, null, null, null, null, null,
+      [base.faces[0], withFace(base.faces[1], null, base.faces[0].face), base.faces[2]]),
+      "Repeated CAD face identity is rejected");
+    bad(withWork(base, null, null, null, null, null, null, null,
+      [
+        withFace(base.faces[0], null, null, null, [2.0, base.faces[0].normal[1], base.faces[0].normal[2]]),
+        base.faces[1],
+        base.faces[2]
+      ]), "Non-unit CAD plane normal is rejected");
+    var offChords = base.faces[0].chords.copy();
+    offChords[0] = [[0.001, offChords[0][0][1], offChords[0][0][2]], offChords[0][1]];
+    bad(withWork(base, null, null, null, null, null, null, null,
+      [withFace(base.faces[0], null, null, null, null, offChords), base.faces[1], base.faces[2]]),
+      "Boundary vertices off the CAD plane are rejected");
+    var openChords = base.faces[0].chords.copy();
+    openChords.pop();
+    bad(withWork(base, null, null, null, null, null, null, null,
+      [withFace(base.faces[0], null, null, null, null, openChords), base.faces[1], base.faces[2]]),
+      "Open CAD contour is rejected");
+    bad(withWork(base, null, null, null, null, null, null, null,
+      [withFace(base.faces[0], null, null, false), base.faces[1], base.faces[2]]),
+      "Unobservable target plane basis is rejected");
+    var wrongAtScene = withData(data, [torch],
+      [{steps: [{kind: "findWork", at: {occurrence: "plate", connector: "tcp"}, contactWork: job()}]}]);
+    rejects(() -> SceneArtifact.encode(wrongAtScene), "Contact probing needs the actual torch connector");
     var valid = std.json.Json.parse(materia.project.CanonicalJson.write(job())).unwrap().asObject();
     if (valid == null) throw "contact work JSON must be an object";
     var malformedFields = [
@@ -128,7 +182,6 @@ class ContactWorkTests {
     ];
     rejects(() -> SceneContactRegistration.decode(std.json.JsonValue.Object(std.json.JsonObject.of(malformedFields))),
       "Numeric strings are rejected by the saved contact decoder");
-    data.missions = null;
     println('Contact work saved format: $checks assertions passed');
   }
 }

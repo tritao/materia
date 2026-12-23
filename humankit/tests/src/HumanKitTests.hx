@@ -1566,6 +1566,7 @@ class HumanKitTests {
   static function drawCalls(scene:Scene):Int {
     var snapshot = scene.snapshot();
     var renderer = SceneRenderer.createHeadless();
+    defer renderer.dispose();
     var stats = renderer.render(snapshot, new SceneView());
     snapshot.dispose();
     return std.Int64.toInt(stats.get_draw_calls());

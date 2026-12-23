@@ -35,11 +35,15 @@ class SolidInterference {
 
   public function add(id:String, group:String, source:Part, plane:Plane):Void {
     final solid = source.placed(plane.location());
-    final entry:PlacedSolid = {id: id, group: group, solid: solid, low: [], high: []};
-    placed.push(entry);
     final box = solid.shape.bounds(), lo = box.get_min(), hi = box.get_max();
-    entry.low = [lo.get_x(), lo.get_y(), lo.get_z()];
-    entry.high = [hi.get_x(), hi.get_y(), hi.get_z()];
+    final entry:PlacedSolid = {
+      id: id,
+      group: group,
+      solid: solid,
+      low: [lo.get_x(), lo.get_y(), lo.get_z()],
+      high: [hi.get_x(), hi.get_y(), hi.get_z()]
+    };
+    placed.push(entry);
     for (other in placed) {
       if (group == other.group || separated(entry, other)) continue;
       final volume = overlap(solid, other.solid);

@@ -84,6 +84,7 @@ class VirtualPendantTests {
       machinekit.pendant.PendantMachine.reference().profile,
       bindings);
     var driver = new machinekit.pendant.device.PendantDisplayDriver(config);
+    defer driver.dispose();
     var inputs = restingInputs();
     var first = driver.advance(0, inputs);
     check(first != null && first.length == 128 * 64 * 4, "the driver draws a first picture");
@@ -117,7 +118,9 @@ class VirtualPendantTests {
       bindings);
     var before = machinekit.pendant.device.PendantDevice.active();
     var a = new machinekit.pendant.device.PendantDisplayDriver(config);
+    defer a.dispose();
     var b = new machinekit.pendant.device.PendantDisplayDriver(config);
+    defer b.dispose();
     check(machinekit.pendant.device.PendantDevice.active() == before + 1,
       "two outputs of one pendant run one simulation");
     var inputs = restingInputs();
@@ -141,6 +144,7 @@ class VirtualPendantTests {
       bindings,
       PendantDisplaySignals.STOP);
     var led = new machinekit.pendant.device.PendantLedDriver(config);
+    defer led.dispose();
     var inputs = restingInputs();
     var now = 0;
     var picture = led.advance(now, inputs);
@@ -174,6 +178,7 @@ class VirtualPendantTests {
       machinekit.pendant.PendantMachine.reference().profile,
       bindings);
     var driver = new machinekit.pendant.device.PendantDisplayDriver(config);
+    defer driver.dispose();
     var wheel = new WheelInputs(bindings);
     var now = 0;
     while (now < 2000) {

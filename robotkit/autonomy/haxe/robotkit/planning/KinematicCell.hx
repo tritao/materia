@@ -7,13 +7,21 @@ import collisionkit.CollisionPairStatus;
 import collisionkit.CollisionWorld;
 import spatialkit.Transform3;
 
-private typedef CellBody = {
-  var index:Int;
-  var pose:Transform3;
-  var parent:Null<String>;
-  var relative:Transform3;
-  var fixed:Bool;
-};
+private class CellBody {
+  public final index:Int;
+  public var pose:Transform3;
+  public var parent:Null<String>;
+  public var relative:Transform3;
+  public final fixed:Bool;
+
+  public function new(index:Int, pose:Transform3, parent:Null<String>, relative:Transform3, fixed:Bool) {
+    this.index = index;
+    this.pose = pose;
+    this.parent = parent;
+    this.relative = relative;
+    this.fixed = fixed;
+  }
+}
 
 /**
  * A continuous planning scene. CollisionKit owns geometry queries; this owner
@@ -67,7 +75,7 @@ class KinematicCell implements std.Disposable {
     world.setBodyPose(index, pose);
     if (hulls != null) for (hull in hulls) world.add(index, Transform3.identity(), Convex(hull.copy()));
     if (primitives != null) for (piece in primitives) world.add(index, piece.pose, piece.geometry);
-    bodies.set(id, {index: index, pose: pose, parent: null, relative: Transform3.identity(), fixed: fixed});
+    bodies.set(id, new CellBody(index, pose, null, Transform3.identity(), fixed));
   }
 
   public function pose(id:String):Transform3 {

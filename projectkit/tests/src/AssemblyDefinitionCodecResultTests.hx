@@ -111,8 +111,15 @@ class AssemblyDefinitionCodecResultTests {
     }
 
     // Err: UnsupportedVersion
-    var oldDef = sampleDefinition();
-    oldDef.schemaVersion = AssemblyDefinitionCodec.VERSION - 1;
+    var baseOldDef = sampleDefinition();
+    var oldDef:AssemblyDefinition = {
+      schemaVersion: AssemblyDefinitionCodec.VERSION - 1,
+      id: baseOldDef.id,
+      lengthUnit: baseOldDef.lengthUnit,
+      definitions: baseOldDef.definitions,
+      occurrences: baseOldDef.occurrences,
+      joints: baseOldDef.joints
+    };
     switch AssemblyDefinitionCodec.tryDecode(JsonWire.encode(oldDef)) {
       case Err(UnsupportedVersion(found, expected)):
         check(found == AssemblyDefinitionCodec.VERSION - 1 && expected == AssemblyDefinitionCodec.VERSION,
@@ -135,12 +142,31 @@ class AssemblyDefinitionCodecResultTests {
     }
 
     // Err: ValidationFailed
-    var badDef = sampleDefinition();
-    badDef.joints[0].limits = {
-      lower: 2,
-      upper: -2,
-      velocity: null,
-      effort: null
+    var baseBadDef = sampleDefinition();
+    var baseJoint = baseBadDef.joints[0];
+    var badDef:AssemblyDefinition = {
+      schemaVersion: baseBadDef.schemaVersion,
+      id: baseBadDef.id,
+      lengthUnit: baseBadDef.lengthUnit,
+      definitions: baseBadDef.definitions,
+      occurrences: baseBadDef.occurrences,
+      joints: [{
+        id: baseJoint.id,
+        type: baseJoint.type,
+        role: baseJoint.role,
+        parent: baseJoint.parent,
+        parentConnector: baseJoint.parentConnector,
+        child: baseJoint.child,
+        childConnector: baseJoint.childConnector,
+        axis: baseJoint.axis,
+        defaultValue: baseJoint.defaultValue,
+        limits: {
+          lower: 2,
+          upper: -2,
+          velocity: null,
+          effort: null
+        }
+      }]
     };
     switch AssemblyDefinitionCodec.tryValidate(badDef) {
       case Err(ValidationFailed(message)):

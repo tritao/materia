@@ -77,6 +77,7 @@ class CacheGateTests {
   static function unkeyedBooleanIsCounted():Void {
     OpCache.resetStats();
     var loose = Shape.box(2, 2, 2).unkeyed("gate-control");
+    defer loose.close();
     loose.fuse(Shape.box(1, 1, 5));
     check(OpCache.snapshot().unkeyedCount == 1, "a boolean on an unkeyed shape is counted as unkeyed");
   }
@@ -88,6 +89,7 @@ class CacheGateTests {
       OpCache.resetStats();
       var began = std.time.Clock.unixTime();
       var cold = model(), reference = hex(cold.toBytes());
+      defer cold.close();
       var c = OpCache.snapshot();
       println('cache gate cold: ${c.misses} misses, ${c.hits} hits, ${c.unkeyedCount} unkeyed, ${c.historyKeyed}+${c.historyUnkeyed} history (${Math.round((std.time.Clock.unixTime() - began) * 1000)} ms)');
       check(c.misses > 0, "the cold run computes keyed booleans");
@@ -99,6 +101,7 @@ class CacheGateTests {
       OpCache.resetStats();
       began = std.time.Clock.unixTime();
       var warm = model();
+      defer warm.close();
       var w = OpCache.snapshot();
       println('cache gate warm: ${w.misses} misses, ${w.hits} hits (${Math.round((std.time.Clock.unixTime() - began) * 1000)} ms)');
       check(w.misses == 0, 'a warm run finds every operation in the store (${w.misses} misses)');
@@ -110,6 +113,7 @@ class CacheGateTests {
       OpCache.resetStats();
       began = std.time.Clock.unixTime();
       var verified = model();
+      defer verified.close();
       var v = OpCache.snapshot();
       DiskStore.forceVerify(null);
       println('cache gate verify: ${v.verified} verified (${Math.round((std.time.Clock.unixTime() - began) * 1000)} ms)');

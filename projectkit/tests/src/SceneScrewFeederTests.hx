@@ -60,10 +60,29 @@ class SceneScrewFeederTests {
     capacity[1] = std.json.JsonValue.Number(2.5);
     refuses(envelope);
     capacity[1] = std.json.JsonValue.Integer(std.Int64.ofInt(2));
-    feeder.deposit.x = 4294967296.0;
+    var largeFeeder:SceneScrewFeeder = {
+      id: feeder.id,
+      presenter: feeder.presenter,
+      presentSensor: feeder.presentSensor,
+      inventory: feeder.inventory,
+      deposit: {
+        x: 4294967296.0,
+        y: feeder.deposit.y,
+        z: feeder.deposit.z,
+        qx: feeder.deposit.qx,
+        qy: feeder.deposit.qy,
+        qz: feeder.deposit.qz,
+        qw: feeder.deposit.qw
+      },
+      bufferCapacity: feeder.bufferCapacity,
+      trackDelay: feeder.trackDelay,
+      deliveryDelay: feeder.deliveryDelay,
+      deliveryTimeout: feeder.deliveryTimeout
+    };
     var large = SceneScrewFeeders.decode(std.json.Json
-      .parse(materia.project.SceneWireJson.preserveNumbers(std.wire.JsonWire.encode([feeder]))).unwrap());
-    check(large[0].deposit.x == feeder.deposit.x, "Feeder Float coordinates cannot wrap through Int32 parsing");
+      .parse(materia.project.SceneWireJson.preserveNumbers(std.wire.JsonWire.encode([largeFeeder]))).unwrap());
+    check(large[0].deposit.x == largeFeeder.deposit.x,
+      "Feeder Float coordinates cannot wrap through Int32 parsing");
     var job = @:privateAccess SceneScrewTests.job();
     var feed:SceneScrewFeeder = {
       id: "bowl",
@@ -101,26 +120,66 @@ class SceneScrewFeederTests {
     };
     SceneScrewFeeders.validate([feed], feedMission, scene);
     check(true, "Feeder packet resolves its named free supply and sensor");
-    function invalid(change:Void->Void, restore:Void->Void):Void {
-      change();
+    function withFeed(f:SceneScrewFeeder, ?presentSensor:String, ?inventory:Array<String>,
+        ?deposit:materia.assembly.AssemblyRecord.AssemblyFrame, ?bufferCapacity:Int,
+        ?deliveryTimeout:Float):SceneScrewFeeder return {
+          id: f.id,
+          presenter: f.presenter,
+          presentSensor: presentSensor ?? f.presentSensor,
+          inventory: inventory ?? f.inventory,
+          deposit: deposit ?? f.deposit,
+          bufferCapacity: bufferCapacity ?? f.bufferCapacity,
+          trackDelay: f.trackDelay,
+          deliveryDelay: f.deliveryDelay,
+          deliveryTimeout: deliveryTimeout ?? f.deliveryTimeout
+        };
+    function invalid(bad:SceneScrewFeeder, ?badScene:materia.project.SceneArtifact.SceneArtifactData):Void {
       var failed = false;
-      try SceneScrewFeeders.validate([feed], feedMission, scene) catch (_:Exception) failed = true;
-      restore();
+      try SceneScrewFeeders.validate([bad], feedMission, badScene ?? scene) catch (_:Exception) failed = true;
       check(failed, "Invalid feeder ownership or commissioning must be rejected");
     }
-    invalid(() -> feed.deposit.x = 0.1, () -> feed.deposit.x = 0);
-    invalid(() -> feed.bufferCapacity = 0, () -> feed.bufferCapacity = 2);
-    invalid(() -> feed.deliveryTimeout = 0.1, () -> feed.deliveryTimeout = 2);
-    invalid(() -> feed.deposit.qw = 2, () -> feed.deposit.qw = 1);
-    invalid(() -> feed.presentSensor = "missing", () -> feed.presentSensor = "nest/present");
-    invalid(() -> feed.inventory = ["screw1", "screw1"], () -> feed.inventory = ["screw1"]);
-    invalid(() -> feed.inventory = ["work"], () -> feed.inventory = ["screw1"]);
-    invalid(() -> {
-      feed.inventory = ["screw1", "stock"];
-      flat.occurrences[3].definition = "wrong";
-    }, () -> {
-      feed.inventory = ["screw1"];
-      flat.occurrences[3].definition = "same";
+    var baseDeposit = feed.deposit;
+    invalid(withFeed(feed, null, null, {
+      x: 0.1,
+      y: baseDeposit.y,
+      z: baseDeposit.z,
+      qx: baseDeposit.qx,
+      qy: baseDeposit.qy,
+      qz: baseDeposit.qz,
+      qw: baseDeposit.qw
+    }));
+    invalid(withFeed(feed, null, null, null, 0));
+    invalid(withFeed(feed, null, null, null, null, 0.1));
+    invalid(withFeed(feed, null, null, {
+      x: baseDeposit.x,
+      y: baseDeposit.y,
+      z: baseDeposit.z,
+      qx: baseDeposit.qx,
+      qy: baseDeposit.qy,
+      qz: baseDeposit.qz,
+      qw: 2
+    }));
+    invalid(withFeed(feed, "missing"));
+    invalid(withFeed(feed, null, ["screw1", "screw1"]));
+    invalid(withFeed(feed, null, ["work"]));
+    var badFlat:materia.assembly.AssemblyDefinition = {
+      schemaVersion: flat.schemaVersion,
+      id: flat.id,
+      lengthUnit: flat.lengthUnit,
+      definitions: flat.definitions,
+      joints: flat.joints,
+      occurrences: [for (i in 0...flat.occurrences.length) i == 3 ? {
+        id: flat.occurrences[i].id,
+        definition: "wrong",
+        initialPose: flat.occurrences[i].initialPose
+      } : flat.occurrences[i]],
+      sensors: flat.sensors
+    };
+    invalid(withFeed(feed, null, ["screw1", "stock"]), {
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: badFlat,
+      missions: scene.missions
     });
     println('Scene screw feeder wire tests passed ($checks checks)');
   }

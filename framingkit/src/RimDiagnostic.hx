@@ -20,7 +20,8 @@ class RimDiagnostic {
     final zones:Array<{lo:Float, hi:Float, member:String}> = [];
     function reject(u:Float, member:String):Void {
       final last = zones.length == 0 ? null : zones[zones.length - 1];
-      if (last != null && last.member == member && u == last.hi + 5) last.hi = u;
+      if (last != null && last.member == member && u == last.hi + 5)
+        zones[zones.length - 1] = {lo: last.lo, hi: u, member: last.member};
       else zones.push({lo: u, hi: u, member: member});
     }
     return switch RimLayout.assess(frame, run, rim, targets, reject) {

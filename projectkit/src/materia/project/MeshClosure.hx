@@ -46,8 +46,36 @@ class MeshClosure {
     for (key in edges.keys()) if (edges.get(key) != 0
       || uses.get(key) != 2) throw "Mesh boundary is open or non-manifold";
   }
-  public static function declare(part:SceneArtifactPart):Void {
+  public static function declare(part:SceneArtifactPart):SceneArtifactPart {
     validate(part);
-    part.closed = true;
+    return {
+      id: part.id,
+      name: part.name,
+      closed: true,
+      red: part.red,
+      green: part.green,
+      blue: part.blue,
+      appearance: part.appearance,
+      materialId: part.materialId,
+      materialDensity: part.materialDensity,
+      materialSpec: part.materialSpec,
+      volume: part.volume,
+      centerOfMass: part.centerOfMass,
+      inertia: part.inertia,
+      physicalMassKg: part.physicalMassKg,
+      physicalMassDeclared: part.physicalMassDeclared,
+      physicalInertiaKgM2: part.physicalInertiaKgM2,
+      vertexCount: part.vertexCount,
+      indexCount: part.indexCount,
+      vertices: part.vertices,
+      normals: part.normals,
+      indices: part.indices,
+      edgeSegments: part.edgeSegments,
+      edgeIds: part.edgeIds,
+      faceRanges: part.faceRanges,
+      faceDescriptors: part.faceDescriptors,
+      threads: part.threads,
+      details: part.details
+    };
   }
 }

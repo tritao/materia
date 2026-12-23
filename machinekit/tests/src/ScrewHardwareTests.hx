@@ -158,6 +158,7 @@ class ScrewHardwareTests {
     count = 0;
     for (needsStart in [false, true]) {
       var io = new HardwareMeasuredIo(), driver = new DiscreteScrewdriver(io, profile(needsStart));
+      defer driver.dispose();
       driver.selectProgram(1);
       io.acquire(1, 0, 2);
       driver.poll(0);
@@ -176,6 +177,7 @@ class ScrewHardwareTests {
       driver.reverse(false);
     }
     var changedIo = new HardwareMeasuredIo(), changed = new DiscreteScrewdriver(changedIo, profile());
+    defer changed.dispose();
     changed.selectProgram(1);
     changedIo.acquire(1, 0, 1);
     changed.poll(0);

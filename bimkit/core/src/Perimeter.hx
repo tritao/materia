@@ -2,7 +2,20 @@ package bimkit.core;
 
 typedef PlanPoint = {x:Int, y:Int}
 
-private typedef Run = {a:PlanPoint, b:PlanPoint, direction:Int, source:Boundary, used:Bool}
+private class Run {
+  public final a:PlanPoint;
+  public final b:PlanPoint;
+  public final direction:Int;
+  public final source:Boundary;
+  public var used:Bool;
+  public function new(a:PlanPoint, b:PlanPoint, direction:Int, source:Boundary) {
+    this.a = a;
+    this.b = b;
+    this.direction = direction;
+    this.source = source;
+    used = false;
+  }
+}
 
 /** A closed loop of exposed room boundaries, with occupied space to the left.
     Points omit collinear seams. Spans retain every original owner and face. */
@@ -41,13 +54,7 @@ class Perimeter {
       final p = {x: edge.x1, y: edge.y1}, q = {x: edge.x2, y: edge.y2};
       if (direction % 2 == 0 ? p.x >= q.x || p.y != q.y : p.y >= q.y || p.x != q.x)
         return Err("Invalid exposed boundary on " + edge.owner);
-      final run:Run = {
-        a: direction < 2 ? p : q,
-        b: direction < 2 ? q : p,
-        direction: direction,
-        source: edge,
-        used: false
-      };
+      final run = new Run(direction < 2 ? p : q, direction < 2 ? q : p, direction, edge);
       runs.push(run);
       final id = key(run.a);
       final list = starts.get(id);

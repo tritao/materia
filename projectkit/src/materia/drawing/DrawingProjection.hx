@@ -607,9 +607,8 @@ class DrawingProjection {
       style:String,
       faceName:Null<String>):Void {
     if (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) < 1e-9) return;
-    var line:DrawingLine = {x1: a.x, y1: a.y, x2: b.x, y2: b.y, style: style};
-    if (faceName != null) line.faceName = faceName;
-    output.push(line);
+    if (faceName != null) output.push({x1: a.x, y1: a.y, x2: b.x, y2: b.y, style: style, faceName: faceName});
+    else output.push({x1: a.x, y1: a.y, x2: b.x, y2: b.y, style: style});
   }
 
   static function appendThread(lines:Array<DrawingLine>,
@@ -733,8 +732,14 @@ class DrawingProjection {
     var spacing = Math.max(4.0, (top - bottom) / (callouts.length + 1));
     for (index in 0...callouts.length) {
       var callout = callouts[index];
-      callout.x = right + 7.0;
-      callout.y = centre + (index - (callouts.length - 1) / 2) * spacing;
+      callouts[index] = {
+        x: right + 7.0,
+        y: centre + (index - (callouts.length - 1) / 2) * spacing,
+        leaderX: callout.leaderX,
+        leaderY: callout.leaderY,
+        text: callout.text,
+        faceName: callout.faceName
+      };
     }
   }
 

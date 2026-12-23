@@ -30,12 +30,18 @@ class ExtrusionSchedule {
     var member = cast(component, ExtrusionMember);
     var key = member.section.spec.designation + ":" + '${member.length}';
     var line = cuts.get(key);
-    if (line == null) {
-      line = {profile: member.section.spec.designation, length: member.length, quantity: 0, totalLength: 0};
-      cuts.set(key, line);
-    }
-    line.quantity++;
-    line.totalLength += member.length;
+    if (line == null) cuts.set(key, {
+      profile: member.section.spec.designation,
+      length: member.length,
+      quantity: 1,
+      totalLength: member.length
+    });
+    else cuts.set(key, {
+      profile: line.profile,
+      length: line.length,
+      quantity: line.quantity + 1,
+      totalLength: line.totalLength + member.length
+    });
     totalLength += member.length;
     memberCount++;
   }

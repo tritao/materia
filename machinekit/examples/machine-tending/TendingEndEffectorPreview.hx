@@ -18,8 +18,8 @@ class TendingEndEffectorPreview {
     // remote FRL is a service source, not part of the displayed wrist tool.
     assembly.addComponent("air", new AirSupply(), AssemblyFrames.translation(0, 0, -1000));
     assembly.connectPorts("air", "air", "air", "tool", "compressedAir");
-    var scene = AssemblyPreview.scene(assembly, "tending-end-effector");
-    materia.project.SceneOccurrences.remove(scene, ["air"]);
+    var scene = materia.project.SceneOccurrences.remove(AssemblyPreview.scene(assembly, "tending-end-effector"),
+      ["air"]);
     var definition = scene.assemblyDefinition;
     if (definition == null) throw "End-effector preview lost its assembly";
     var presentation = materia.presentation.Presentations.assembled(definition, -1.1, 0.35, "tending-end-effector");

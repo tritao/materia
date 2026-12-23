@@ -110,11 +110,12 @@ class FlexsplineHobberBaseReport {
       for (m in machine.components()) {
         var mass = m.component.massProperties(), p = F.compose(canonical, state.worldPose(m.id));
         var c = F.transformPoint(p, mass.centreOfMass.x, mass.centreOfMass.y, mass.centreOfMass.z);
+        var cx = c.x;
         if (ids.exists(m.id)) {
-          c.x += x - legalX;
-          loadX += mass.mass * c.x;
+          cx += x - legalX;
+          loadX += mass.mass * cx;
         }
-        allX += mass.mass * c.x;
+        allX += mass.mass * cx;
         allY += mass.mass * c.y;
       }
       loadX /= moving;

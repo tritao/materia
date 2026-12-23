@@ -91,10 +91,7 @@ class PlanTransform {
         high = Math.max(high, value);
         final range = ranges.get(id);
         if (range == null) ranges.set(id, {low: value, high: value});
-        else {
-          range.low = Math.min(range.low, value);
-          range.high = Math.max(range.high, value);
-        }
+        else ranges.set(id, {low: Math.min(range.low, value), high: Math.max(range.high, value)});
       }
     }
     if (alignment == "gapX" || alignment == "gapY") {

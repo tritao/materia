@@ -229,6 +229,7 @@ class RobotHost {
           0.4,
           0.0,
           0.5)]);
+        defer server.dispose();
         server.run(args.indexOf("--once") >= 0);
         requestedDeployment = server.nextDeployment;
       } catch (error:Exception) {

@@ -1,6 +1,6 @@
 version = 1
 entry = "tests.CadBridgeTests"
-sourceRoots = ["src", "collision/src", "../../examples", "../../examples/mobile-base", "../../examples/printer", "../../examples/robot-arm", "../../examples/robot-welder", "../../examples/track-arm", "../../../machines/flexspline-hobber/machine", "../../../machines/flexspline-hobber/scenes", "../../../machines/flexspline-hobber/checks", "../../../machines/flexspline-hobber/studies", "../../../processkit/tests/moonraker"]
+sourceRoots = ["src", "collision/src", "../../examples", "../../examples/mobile-base", "../../examples/printer", "../../examples/robot-arm", "../../examples/robot-welder", "../../examples/track-arm", "../../../processkit/tests/moonraker"]
 target = "host"
 nullSafety = "strict"
 outputDir = "build"
@@ -13,6 +13,8 @@ bimkit = { path = "../../../bimkit" }
 cadbridge = { path = ".." }
 cadbridge-process = { path = "../process" }
 cadkit = { path = "../../../cadkit" }
+camkit = { path = "../../../camkit" }
+cnckit = { path = "../../../cnckit" }
 collisionkit-native = { path = "../../../collisionkit/native" }
 haxeon-platform = { path = "../../../haxeon/packages/platform" }
 machinekit = { path = "../.." }

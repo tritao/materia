@@ -95,24 +95,20 @@ class PresentationEvaluator {
         if (name != null) view = findView(name);
       }
     }
-    var result:PresentationFrame = {
-      view: view.id,
-      poses: new Map(),
-      visibility: new Map(),
-      highlight: [],
-      jointOverrides: new Map(),
-      sections: [],
-      camera: view.camera,
-      activeStep: null,
-      evidence: null
-    };
+    var activeStep:Null<ProcedureStep> = null;
+    var activeEvidence:Null<String> = null;
+    var highlight:Array<String> = [];
+    var jointOverrides = new Map<String, Float>();
+    var sections:Array<SectionPlane> = [];
+    var poses = new Map<String, AssemblyFrame>();
+    var visibility = new Map<String, VisibilityMode>();
     for (part in flat.occurrences) {
       var pose = solved.get(part.id);
       if (pose == null) throw 'Missing solved presentation pose "${part.id}"';
-      result.poses.set(part.id, AssemblyFrames.compose(AssemblyFrames.identity(), pose));
-      result.visibility.set(part.id, Shown);
+      poses.set(part.id, AssemblyFrames.compose(AssemblyFrames.identity(), pose));
+      visibility.set(part.id, Shown);
     }
-    for (rule in view.visibility) for (id in PresentationCodec.resolve(flat, rule.select)) result.visibility.set(id,
+    for (rule in view.visibility) for (id in PresentationCodec.resolve(flat, rule.select)) visibility.set(id,
       rule.mode);
     // Flattened solves omit subassembly nodes. Recover each scope from an internal root's
     // solved pose and its authored placement within that scope. Supplied scope poses take precedence.
@@ -172,9 +168,9 @@ class PresentationEvaluator {
         direction.y,
         direction.z);
       for (id in PresentationCodec.resolve(flat, select)) {
-        var pose = result.poses.get(id);
+        var pose = poses.get(id);
         if (pose == null) throw "Missing display pose";
-        result.poses.set(id, AssemblyFrames.translated(pose, delta.x * scale, delta.y * scale, delta.z * scale));
+        poses.set(id, AssemblyFrames.translated(pose, delta.x * scale, delta.y * scale, delta.z * scale));
       }
     }
     if (!playing) {
@@ -199,54 +195,65 @@ class PresentationEvaluator {
           }
           switch action {
             case SetJoints(coordinates):
-              for (coordinate in coordinates) result.jointOverrides.set(coordinate.joint, coordinate.value);
+              for (coordinate in coordinates) jointOverrides.set(coordinate.joint, coordinate.value);
             case _:
           }
         }
-        for (id in removed.keys()) result.visibility.set(id, Hidden);
+        for (id in removed.keys()) visibility.set(id, Hidden);
         if (cursor.step < procedure.steps.length) {
           var step = procedure.steps[cursor.step];
-          result.activeStep = step;
+          activeStep = step;
           for (select in step.highlight) for (id in PresentationCodec.resolve(flat,
-            select)) if (result.highlight.indexOf(id) < 0) result.highlight.push(id);
+            select)) if (highlight.indexOf(id) < 0) highlight.push(id);
           for (member in StepMotions.members(step.action)) {
             var select = member.select, motion = member.motion;
             var evidence = badge(motion.evidence, fingerprint);
             // A group's badge reflects its weakest evidence.
-            if (result.evidence == null || evidence == "Failed" || evidence == "Stale" && result.evidence != "Failed"
-              || evidence == "Illustrative" && result.evidence == "Checked") result.evidence = evidence;
+            if (activeEvidence == null || evidence == "Failed" || evidence == "Stale" && activeEvidence != "Failed"
+              || evidence == "Illustrative" && activeEvidence == "Checked") activeEvidence = evidence;
             var t = StepMotions.installing(step.action) ? 1 - cursor.progress : cursor.progress;
             if (StepMotions.failed(step.action)) t = StepMotions.installing(step.action) ? 1 : 0;
             var segment = t * (motion.path.length - 1);
             var index = Math.min(motion.path.length - 2, Math.floor(segment)).toInt();
             var a = motion.path[index], b = motion.path[index + 1], blend = segment - index;
             move(select, {x: a.x + (b.x - a.x) * blend, y: a.y + (b.y - a.y) * blend, z: a.z + (b.z - a.z) * blend}, 1);
-            for (id in PresentationCodec.resolve(flat, select)) result.visibility.set(id, Shown);
+            for (id in PresentationCodec.resolve(flat, select)) visibility.set(id, Shown);
           }
         }
       }
     }
     for (plane in view.sections) {
-      var pose = plane.occurrence == null ? AssemblyFrames.identity() : result.poses.get(plane.occurrence);
+      var pose = plane.occurrence == null ? AssemblyFrames.identity() : poses.get(plane.occurrence);
       if (pose == null) throw "Missing section frame";
       var point = AssemblyFrames.transformPoint(pose, plane.point.x, plane.point.y, plane.point.z);
       var normal = AssemblyFrames.transformPoint({x: 0, y: 0, z: 0, qx: pose.qx, qy: pose.qy, qz: pose.qz, qw: pose.qw},
         plane.normal.x,
         plane.normal.y,
         plane.normal.z);
-      result.sections.push({occurrence: null, point: point, normal: normal});
+      sections.push({occurrence: null, point: point, normal: normal});
     }
     var display = view.displayTransform;
     if (display != null) {
-      for (id in result.poses.keys()) {
-        var pose = result.poses.get(id);
-        if (pose != null) result.poses.set(id, AssemblyFrames.compose(display, pose));
+      for (id in poses.keys()) {
+        var pose = poses.get(id);
+        if (pose != null) poses.set(id, AssemblyFrames.compose(display, pose));
       }
-      for (plane in result.sections) {
-        plane.point = AssemblyFrames.transformPoint(display, plane.point.x, plane.point.y, plane.point.z);
-        plane.normal = AssemblyFrames.transformVector(display, plane.normal.x, plane.normal.y, plane.normal.z);
-      }
+      sections = [for (plane in sections) {
+        occurrence: plane.occurrence,
+        point: AssemblyFrames.transformPoint(display, plane.point.x, plane.point.y, plane.point.z),
+        normal: AssemblyFrames.transformVector(display, plane.normal.x, plane.normal.y, plane.normal.z)
+      }];
     }
-    return result;
+    return {
+      view: view.id,
+      poses: poses,
+      visibility: visibility,
+      highlight: highlight,
+      jointOverrides: jointOverrides,
+      sections: sections,
+      camera: view.camera,
+      activeStep: activeStep,
+      evidence: activeEvidence
+    };
   }
 }

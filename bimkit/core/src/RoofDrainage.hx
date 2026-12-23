@@ -82,7 +82,7 @@ struct RoofDrainage {
       }
       final l = extension(edges.find(e -> e.b == edge.a), true);
       final h = extension(edges.find(e -> e.a == edge.b), false);
-      final line = {
+      var line:Run = {
         horizontal: horizontal,
         sign: sign,
         at: at + sign * fascia,
@@ -93,8 +93,14 @@ struct RoofDrainage {
       // Panel seams can split a single straight eave into several edges.
       for (other in result.copy()) if (other.horizontal == horizontal && other.sign == sign && other.at == line.at
         && (other.last == line.first || other.first == line.last)) {
-        line.first = Math.min(line.first, other.first);
-        line.last = Math.max(line.last, other.last);
+        line = {
+          horizontal: line.horizontal,
+          sign: line.sign,
+          at: line.at,
+          wall: line.wall,
+          first: Math.min(line.first, other.first),
+          last: Math.max(line.last, other.last)
+        };
         result.remove(other);
       }
       result.push(line);
@@ -214,7 +220,8 @@ struct RoofDrainage {
       inner.unshift({u: t - radius, z: 0.0});
       inner.push({u: radius - t, z: 0.0});
     }
-    for (run in runs(s, surface, low, ends)) {
+    for (rawRun in runs(s, surface, low, ends)) {
+      var run = rawRun;
       var edgeName = "";
       var drain:Null<Float> = null;
       if (scupper) {
@@ -227,14 +234,26 @@ struct RoofDrainage {
         if (edge == null) continue;
         edgeName = edge.name;
         final a = run.horizontal ? edge.a.x : edge.a.y, b = run.horizontal ? edge.b.x : edge.b.y;
-        run.first = Math.max(run.first, Math.min(a, b));
-        run.last = Math.min(run.last, Math.max(a, b));
+        run = {
+          horizontal: run.horizontal,
+          sign: run.sign,
+          at: run.at,
+          wall: run.wall,
+          first: Math.max(run.first, Math.min(a, b)),
+          last: Math.min(run.last, Math.max(a, b))
+        };
         final at = outlet(run, level, levels, clearance);
         if (at == null) return Err('No clear scupper location on $edgeName. Adjust the downpipe inset or edge.');
         // Short open collector directly beneath the through-wall opening.
         drain = at;
-        run.first = at - width;
-        run.last = at + width;
+        run = {
+          horizontal: run.horizontal,
+          sign: run.sign,
+          at: run.at,
+          wall: run.wall,
+          first: at - width,
+          last: at + width
+        };
       }
       final centre = run.at + run.sign * radius;
       if (run.last - run.first <= 2 * t) return Err("Gutter is too wide for a roof return");

@@ -46,28 +46,55 @@ class CanonicalJsonTests {
       "the digest is the SHA-256 of the canonical text");
   }
 
+  static function withScene(scene:SceneArtifactData, ?recipeDocument:String,
+      ?project:materia.project.SceneArtifact.SceneArtifactProject):SceneArtifactData return {
+        sheets: scene.sheets,
+        lengthUnit: scene.lengthUnit,
+        metresPerUnit: scene.metresPerUnit,
+        parts: scene.parts,
+        assemblyDefinition: scene.assemblyDefinition,
+        assemblyState: scene.assemblyState,
+        presentation: scene.presentation,
+        recipeDocument: recipeDocument,
+        recipeDiagnostics: scene.recipeDiagnostics,
+        machining: scene.machining,
+        mobileBase: scene.mobileBase,
+        missions: scene.missions,
+        robotTools: scene.robotTools,
+        robotSensors: scene.robotSensors,
+        machineMotion: scene.machineMotion,
+        controllers: scene.controllers,
+        signals: scene.signals,
+        project: project,
+        printing: scene.printing,
+        wireCutting: scene.wireCutting
+      };
+
   static function artifacts(scene:SceneArtifactData):Void {
     var occurrence = scene.parts[0].id;
-    scene.recipeDocument = '{"format":"cadkit.document","features":[]}';
-    scene.project = {
+    var first = withScene(scene, '{"format":"cadkit.document","features":[]}', {
       variant: null,
       histories: [{occurrence: occurrence, document: '{"format":"cadkit.document","version":19,"features":[]}'}],
       dynamicParts: [],
       motions: []
-    };
-    var spelled = SceneArtifact.encode(scene), digest = SceneArtifact.digest(scene);
-    var histories = [{occurrence: occurrence, document: '{"features":[],"version":19,"format":"cadkit.document"}'}];
-    scene.project = {
+    });
+    var spelled = SceneArtifact.encode(first), digest = SceneArtifact.digest(first);
+    var second = withScene(scene, '{"format":"cadkit.document","features":[]}', {
       motions: [],
       dynamicParts: [],
-      histories: histories
-    };
-    check(SceneArtifact.encode(scene).compare(spelled) != 0, "the artifacts' bytes differ");
-    check(SceneArtifact.digest(scene) == digest,
+      histories: [{occurrence: occurrence, document: '{"features":[],"version":19,"format":"cadkit.document"}'}]
+    });
+    check(SceneArtifact.encode(second).compare(spelled) != 0, "the artifacts' bytes differ");
+    check(SceneArtifact.digest(second) == digest,
       "a scene's identity ignores its JSON sections' key order and null fields, and its history documents'");
-    histories[0].document = '{"features":[],"version":19,"format":"cadkit.document","output":1}';
-    check(SceneArtifact.digest(scene) != digest, "a changed history document changes the identity");
-    scene.project = null;
-    scene.recipeDocument = null;
+    var third = withScene(scene, '{"format":"cadkit.document","features":[]}', {
+      motions: [],
+      dynamicParts: [],
+      histories: [{
+        occurrence: occurrence,
+        document: '{"features":[],"version":19,"format":"cadkit.document","output":1}'
+      }]
+    });
+    check(SceneArtifact.digest(third) != digest, "a changed history document changes the identity");
   }
 }

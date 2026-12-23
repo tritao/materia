@@ -151,6 +151,11 @@ name = "motionkit"
 shards = 4
 
 [[projects]]
+path = "machinekit/examples/cabinet-assembly/haxeon.checks.toml"
+name = "machinekit-cabinet-assembly-checks"
+tags = ["cadkit"]
+
+[[projects]]
 path = "machinekit/examples/printer/benchmark/haxeon.toml"
 name = "printing-gate"
 tags = ["cadkit"]

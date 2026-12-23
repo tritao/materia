@@ -1,5 +1,6 @@
 version = 1
 entry = "PanelCatalogueChecks"
+sources = ["src/EnclosureRuleChecks.hx", "src/PanelCatalogueChecks.hx"]
 sourceRoots = ["src", "../../haxe/src", "../../../projectkit/src"]
 target = "host"
 nullSafety = "strict"

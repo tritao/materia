@@ -175,162 +175,274 @@ class SceneWireCuttingTests {
     check(borrowed != null && borrowed.maxKerf == 0.003 && borrowed.tolerance == 0.00005,
       "wire process preserved by borrowed scene decoding");
 
-    function invalid(change:SceneWireCutting->Void, message:String):Void {
+    function withData(item:SceneArtifactData, ?wireCutting:SceneWireCutting,
+        ?printing:materia.project.SceneArtifact.SceneArtifactPrinting,
+        ?machining:materia.project.SceneArtifact.SceneArtifactMachining,
+        ?missions:Array<materia.project.SceneArtifact.SceneArtifactMission>,
+        ?machineMotion:materia.project.SceneArtifact.SceneArtifactMachineMotion,
+        ?controllers:Array<materia.project.SceneArtifact.SceneArtifactCellController>,
+        ?signals:Array<materia.project.SceneArtifact.SceneArtifactCellSignal>,
+        ?assemblyDefinition:AssemblyDefinition):SceneArtifactData return {
+          sheets: item.sheets,
+          lengthUnit: item.lengthUnit,
+          metresPerUnit: item.metresPerUnit,
+          parts: item.parts,
+          assemblyDefinition: assemblyDefinition ?? item.assemblyDefinition,
+          assemblyState: item.assemblyState,
+          presentation: item.presentation,
+          recipeDocument: item.recipeDocument,
+          recipeDiagnostics: item.recipeDiagnostics,
+          machining: machining ?? item.machining,
+          mobileBase: item.mobileBase,
+          missions: missions ?? item.missions,
+          robotTools: item.robotTools,
+          robotSensors: item.robotSensors,
+          machineMotion: machineMotion ?? item.machineMotion,
+          controllers: controllers ?? item.controllers,
+          signals: signals ?? item.signals,
+          project: item.project,
+          printing: printing ?? item.printing,
+          wireCutting: wireCutting ?? item.wireCutting
+        };
+
+    function withJob(j:SceneWireCutting, ?program:materia.project.SceneWireCutting.SceneWireProgram,
+        ?axes:Array<String>, ?channelScope:String, ?wires:Array<SceneCuttingWire>,
+        ?material:materia.project.SceneWireCutting.SceneWireMaterial,
+        ?heatTransfer:materia.project.SceneWireCutting.SceneWireHeatTransfer,
+        ?supply:materia.project.SceneWireCutting.SceneWireSupply,
+        ?mach3:materia.project.SceneWireCutting.SceneWireMach3, ?maxKerf:Float,
+        ?tolerance:Float):SceneWireCutting return {
+          program: program ?? j.program,
+          axes: axes ?? j.axes,
+          channelScope: channelScope ?? j.channelScope,
+          wires: wires ?? j.wires,
+          material: material ?? j.material,
+          heatTransfer: heatTransfer ?? j.heatTransfer,
+          supply: supply ?? j.supply,
+          mach3: mach3 ?? j.mach3,
+          maxKerf: maxKerf ?? j.maxKerf,
+          tolerance: tolerance ?? j.tolerance
+        };
+
+    function withProg(p:materia.project.SceneWireCutting.SceneWireProgram, ?source:String, ?stocks:Array<String>,
+        ?target:String, ?controller:Null<materia.project.SceneArtifact.SceneArtifactController>,
+        clearController:Bool = false, ?controllerId:String):materia.project.SceneWireCutting.SceneWireProgram return {
+          source: source ?? p.source,
+          stocks: stocks ?? p.stocks,
+          target: target ?? p.target,
+          loop: p.loop,
+          controller: clearController ? null : (controller ?? p.controller),
+          controllerId: controllerId ?? p.controllerId
+        };
+
+    function withTower(t:materia.project.SceneWireCutting.SceneWireTower, ?plane:Float, ?x0:Float, ?z0:Float,
+        ?mount:materia.project.SceneArtifact.SceneArtifactPlace):materia.project.SceneWireCutting
+      .SceneWireTower return {
+        plane: plane ?? t.plane,
+        x0: x0 ?? t.x0,
+        z0: z0 ?? t.z0,
+        mount: mount ?? t.mount
+      };
+
+    function withWire(w:SceneCuttingWire, ?id:String, ?spring:String,
+        ?left:materia.project.SceneWireCutting.SceneWireTower,
+        ?right:materia.project.SceneWireCutting.SceneWireTower, ?restLength:Float, ?springStroke:Float,
+        ?diameter:Float, ?thermal:materia.project.SceneWireCutting.SceneWireThermal):SceneCuttingWire return {
+          id: id ?? w.id,
+          spring: spring ?? w.spring,
+          left: left ?? w.left,
+          right: right ?? w.right,
+          restLength: restLength ?? w.restLength,
+          springStroke: springStroke ?? w.springStroke,
+          diameter: diameter ?? w.diameter,
+          thermal: thermal ?? w.thermal
+        };
+
+    function withThermal(t:materia.project.SceneWireCutting.SceneWireThermal, ?resistance:Float, ?coefficient:Float,
+        ?capacity:Float):materia.project.SceneWireCutting.SceneWireThermal return {
+          assumed: t.assumed,
+          resistance: resistance ?? t.resistance,
+          coefficient: coefficient ?? t.coefficient,
+          referenceCelsius: t.referenceCelsius,
+          capacity: capacity ?? t.capacity,
+          loss: t.loss
+        };
+
+    function withMat(m:materia.project.SceneWireCutting.SceneWireMaterial, ?k1:Float, ?minKerf:Float,
+        ?maxKerf:Float):materia.project.SceneWireCutting.SceneWireMaterial return {
+          name: m.name,
+          k0: m.k0,
+          k1: k1 ?? m.k1,
+          minKerf: minKerf ?? m.minKerf,
+          maxKerf: maxKerf ?? m.maxKerf,
+          assumed: m.assumed
+        };
+
+    function withHeat(h:materia.project.SceneWireCutting.SceneWireHeatTransfer, ?conductancePerLength:Float,
+        ?cuttingOnsetCelsius:Float):materia.project.SceneWireCutting.SceneWireHeatTransfer return {
+          conductancePerLength: conductancePerLength ?? h.conductancePerLength,
+          cuttingOnsetCelsius: cuttingOnsetCelsius ?? h.cuttingOnsetCelsius,
+          assumed: h.assumed
+        };
+
+    function withSupply(s:materia.project.SceneWireCutting.SceneWireSupply, ?mount:String, ?slot:Int,
+        ?ratedCurrent:Float, ?settlingSeconds:Float,
+        ?cutoutCelsius:Float):materia.project.SceneWireCutting.SceneWireSupply return {
+          mount: mount ?? s.mount,
+          heater: s.heater,
+          slot: slot ?? s.slot,
+          maxVolts: s.maxVolts,
+          ratedCurrent: ratedCurrent ?? s.ratedCurrent,
+          nominalResistance: s.nominalResistance,
+          nominalCelsius: s.nominalCelsius,
+          settlingSeconds: settlingSeconds ?? s.settlingSeconds,
+          ambient: s.ambient,
+          thermalAssumed: s.thermalAssumed,
+          transformerCapacity: s.transformerCapacity,
+          transformerLoss: s.transformerLoss,
+          ratedRise: s.ratedRise,
+          cutoutCelsius: cutoutCelsius ?? s.cutoutCelsius
+        };
+
+    function withMach3(m:materia.project.SceneWireCutting.SceneWireMach3, ?axisLetters:Array<String>,
+        ?workOffsets:Array<Array<Float>>, ?fullScaleWatts:Float, ?powerScale:String,
+        ?dwellPSeconds:Float):materia.project.SceneWireCutting.SceneWireMach3 return {
+          axisLetters: axisLetters ?? m.axisLetters,
+          workOffsets: workOffsets ?? m.workOffsets,
+          fullScaleS: m.fullScaleS,
+          fullScaleWatts: fullScaleWatts ?? m.fullScaleWatts,
+          powerScale: powerScale ?? m.powerScale,
+          dwellPSeconds: dwellPSeconds ?? m.dwellPSeconds
+        };
+
+    function invalid(change:SceneWireCutting->SceneWireCutting, message:String):Void {
       var item = fixture();
       var job = item.wireCutting;
       if (job == null) throw "wire fixture has no job";
-      change(job);
-      refuses(() -> SceneArtifact.encode(item), message);
+      var nextJob = change(job);
+      refuses(() -> SceneArtifact.encode(withData(item, nextJob)), message);
     }
 
+    invalid(job -> withJob(job, null, ["x", "y", "u", "u"]), "duplicate tower axis");
+    invalid(job -> withJob(job, null, ["x", "y", "u", "absent"]), "unknown tower axis");
+    invalid(job -> withJob(job, null, job.axes.slice(0, job.axes.length - 1)), "missing tower axis");
+    invalid(job -> withJob(job, withProg(job.program, null, [])), "wire process needs stock");
+    invalid(job -> withJob(job, withProg(job.program, null, ["missing"])), "unknown wire stock");
+    invalid(job -> withJob(job, withProg(job.program, null, ["stock", "stock"])), "duplicate wire stock");
+    invalid(job -> withJob(job, withProg(job.program, null, null, "missing")), "unknown wire target");
+    invalid(job -> withJob(job, withProg(job.program, "")), "wire process needs source");
+    invalid(job -> withJob(job, withProg(job.program, null, null, null, null, true)), "wire process needs step rate");
+    invalid(job -> withJob(job, withProg(job.program, null, null, null, {stepTickHz: 0})),
+      "wire process needs positive step rate");
+    invalid(job -> withJob(job, withProg(job.program, null, null, null, null, false, "absent")),
+      "unknown wire controller");
+    invalid(job -> withJob(job, null, null, "../wire"), "invalid wire process namespace");
+    invalid(job -> withJob(job, null, null, null, []), "wire set must be installed");
+    invalid(job -> withJob(job, null, null, null, [job.wires[0], withWire(job.wires[1], "wire0")]),
+      "duplicate wire identity");
+    invalid(job -> withJob(job, null, null, null, [job.wires[0], withWire(job.wires[1], null, "spring0")]),
+      "duplicate spring identity");
+    invalid(job -> withJob(job, null, null, null, [withWire(job.wires[0], null, "missing"), job.wires[1]]),
+      "missing spring occurrence");
+    invalid(job -> withJob(job, null, null, null,
+      [withWire(job.wires[0], null, null, withTower(job.wires[0].left, 0.5)), job.wires[1]]),
+      "coincident guide planes");
+    invalid(job -> withJob(job, null, null, null,
+      [job.wires[0], withWire(job.wires[1], null, null, null, withTower(job.wires[1].right, 0.6))]),
+      "wire tower planes disagree");
+    invalid(job -> withJob(job, null, null, null,
+      [job.wires[0], withWire(job.wires[1], null, null, withTower(job.wires[1].left, null, 0.01))]),
+      "installed wire offsets disagree at guides");
+    invalid(job -> withJob(job, null, null, null,
+      [withWire(job.wires[0], null, null, null, withTower(job.wires[0].right, null, null, Math.NaN)), job.wires[1]]),
+      "nonfinite wire guide");
+    invalid(job -> withJob(job, null, null, null,
+      [
+        withWire(job.wires[0], null, null, withTower(job.wires[0].left, null, null, null,
+          {occurrence: "missing", connector: job.wires[0].left.mount.connector})),
+        job.wires[1]
+      ]),
+      "missing physical guide occurrence");
+    invalid(job -> withJob(job, null, null, null,
+      [
+        withWire(job.wires[0], null, null, null, withTower(job.wires[0].right, null, null, null,
+          {occurrence: job.wires[0].right.mount.occurrence, connector: "missing"})),
+        job.wires[1]
+      ]),
+      "missing physical guide connector");
+    invalid(job -> withJob(job, null, null, null,
+      [withWire(job.wires[0], null, null, null, null, 0.0), job.wires[1]]), "zero wire length");
+    invalid(job -> withJob(job, null, null, null,
+      [withWire(job.wires[0], null, null, null, null, null, 0.0), job.wires[1]]), "zero spring stroke");
+    invalid(job -> withJob(job, null, null, null,
+      [withWire(job.wires[0], null, null, null, null, null, null, 0.004), job.wires[1]]),
+      "wire exceeds process kerf bound");
+    invalid(job -> withJob(job, null, null, null,
+      [withWire(job.wires[0], null, null, null, null, null, null, job.material.maxKerf + 0.0001), job.wires[1]],
+      null, null, null, null, 0.005), "wire exceeds material kerf bound");
+    invalid(job -> withJob(job, null, null, null,
+      [
+        withWire(job.wires[0], null, null, null, null, null, null, null, withThermal(job.wires[0].thermal, null, null,
+          0.0)),
+        job.wires[1]
+      ]), "zero wire thermal capacity");
+    invalid(job -> withJob(job, null, null, null,
+      [
+        withWire(job.wires[0], null, null, null, null, null, null, null, withThermal(job.wires[0].thermal, null,
+          -0.001)),
+        job.wires[1]
+      ]), "negative resistance coefficient");
+    invalid(job -> withJob(job, null, null, null,
+      [
+        job.wires[0],
+        withWire(job.wires[1], null, null, null, null, null, null, null,
+          withThermal(job.wires[1].thermal, 11.0))
+      ]), "R(T) differs from power binding");
+    invalid(job -> withJob(job, null, null, null, null, withMat(job.material, 0.0)), "zero calibrated kerf slope");
+    invalid(job -> withJob(job, null, null, null, null, null, withHeat(job.heatTransfer, 0)),
+      "zero foam heat transfer");
+    invalid(job -> withJob(job, null, null, null, null, null, withHeat(job.heatTransfer, null, job.supply.ambient)),
+      "cutting onset must exceed ambient");
+    invalid(job -> withJob(job, null, null, null, null, null, withHeat(job.heatTransfer, null, Math.NaN)),
+      "nonfinite cutting onset");
+    invalid(job -> withJob(job, null, null, null, null, withMat(job.material, null, null, 0.004)),
+      "material exceeds process kerf bound");
+    invalid(job -> withJob(job, null, null, null, null, withMat(job.material, null, 0.003)),
+      "material bounds must increase");
+    invalid(job -> withJob(job, null, null, null, null, null, null, withSupply(job.supply, "missing")),
+      "supply must be installed");
+    invalid(job -> withJob(job, null, null, null, null, null, null, withSupply(job.supply, null, 8)),
+      "invalid virtual heater slot");
+    invalid(job -> withJob(job, null, null, null, null, null, null, withSupply(job.supply, null, null, 0.0)),
+      "zero supply current rating");
+    invalid(job -> withJob(job, null, null, null, null, null, null, withSupply(job.supply, null, null, null, null,
+      20.0)), "cutout must exceed ambient");
+    invalid(job -> withJob(job, null, null, null, null, null, null, withSupply(job.supply, null, null, null, -1.0)),
+      "negative settling interval");
+    invalid(job -> withJob(job, null, null, null, null, null, null, null, null, null, 0.0), "zero process tolerance");
+    invalid(job -> withJob(job, null, null, null, null, null, null, null, withMach3(job.mach3,
+      ["X", "Y", "A", "U"])), "Mach3 canonical axis alias");
+    invalid(job -> withJob(job, null, null, null, null, null, null, null, withMach3(job.mach3, null, [])),
+      "work offsets must cover G54 through G59");
     invalid(job -> {
-      job.axes = ["x", "y", "u", "u"];
-    }, "duplicate tower axis");
-    invalid(job -> {
-      job.axes = ["x", "y", "u", "absent"];
-    }, "unknown tower axis");
-    invalid(job -> {
-      job.axes.pop();
-    }, "missing tower axis");
-    invalid(job -> {
-      job.program.stocks = [];
-    }, "wire process needs stock");
-    invalid(job -> {
-      job.program.stocks = ["missing"];
-    }, "unknown wire stock");
-    invalid(job -> {
-      job.program.stocks = ["stock", "stock"];
-    }, "duplicate wire stock");
-    invalid(job -> {
-      job.program.target = "missing";
-    }, "unknown wire target");
-    invalid(job -> {
-      job.program.source = "";
-    }, "wire process needs source");
-    invalid(job -> {
-      job.program.controller = null;
-    }, "wire process needs step rate");
-    invalid(job -> {
-      job.program.controller = {stepTickHz: 0};
-    }, "wire process needs positive step rate");
-    invalid(job -> {
-      job.program.controllerId = "absent";
-    }, "unknown wire controller");
-    invalid(job -> {
-      job.channelScope = "../wire";
-    }, "invalid wire process namespace");
-    invalid(job -> {
-      job.wires = [];
-    }, "wire set must be installed");
-    invalid(job -> {
-      job.wires[1].id = "wire0";
-    }, "duplicate wire identity");
-    invalid(job -> {
-      job.wires[1].spring = "spring0";
-    }, "duplicate spring identity");
-    invalid(job -> {
-      job.wires[0].spring = "missing";
-    }, "missing spring occurrence");
-    invalid(job -> {
-      job.wires[0].left.plane = 0.5;
-    }, "coincident guide planes");
-    invalid(job -> {
-      job.wires[1].right.plane = 0.6;
-    }, "wire tower planes disagree");
-    invalid(job -> {
-      job.wires[1].left.x0 = 0.01;
-    }, "installed wire offsets disagree at guides");
-    invalid(job -> {
-      job.wires[0].right.z0 = Math.NaN;
-    }, "nonfinite wire guide");
-    invalid(job -> {
-      job.wires[0].left.mount.occurrence = "missing";
-    }, "missing physical guide occurrence");
-    invalid(job -> {
-      job.wires[0].right.mount.connector = "missing";
-    }, "missing physical guide connector");
-    invalid(job -> {
-      job.wires[0].restLength = 0.0;
-    }, "zero wire length");
-    invalid(job -> {
-      job.wires[0].springStroke = 0.0;
-    }, "zero spring stroke");
-    invalid(job -> {
-      job.wires[0].diameter = 0.004;
-    }, "wire exceeds process kerf bound");
-    invalid(job -> {
-      job.maxKerf = 0.005;
-      job.wires[0].diameter = job.material.maxKerf + 0.0001;
-    }, "wire exceeds material kerf bound");
-    invalid(job -> {
-      job.wires[0].thermal.capacity = 0.0;
-    }, "zero wire thermal capacity");
-    invalid(job -> {
-      job.wires[0].thermal.coefficient = -0.001;
-    }, "negative resistance coefficient");
-    invalid(job -> {
-      job.wires[1].thermal.resistance = 11.0;
-    }, "R(T) differs from power binding");
-    invalid(job -> {
-      job.material.k1 = 0.0;
-    }, "zero calibrated kerf slope");
-    invalid(job -> {
-      job.heatTransfer.conductancePerLength = 0;
-    }, "zero foam heat transfer");
-    invalid(job -> {
-      job.heatTransfer.cuttingOnsetCelsius = job.supply.ambient;
-    }, "cutting onset must exceed ambient");
-    invalid(job -> {
-      job.heatTransfer.cuttingOnsetCelsius = Math.NaN;
-    }, "nonfinite cutting onset");
-    invalid(job -> {
-      job.material.maxKerf = 0.004;
-    }, "material exceeds process kerf bound");
-    invalid(job -> {
-      job.material.minKerf = 0.003;
-    }, "material bounds must increase");
-    invalid(job -> {
-      job.supply.mount = "missing";
-    }, "supply must be installed");
-    invalid(job -> {
-      job.supply.slot = 8;
-    }, "invalid virtual heater slot");
-    invalid(job -> {
-      job.supply.ratedCurrent = 0.0;
-    }, "zero supply current rating");
-    invalid(job -> {
-      job.supply.cutoutCelsius = 20.0;
-    }, "cutout must exceed ambient");
-    invalid(job -> {
-      job.supply.settlingSeconds = -1.0;
-    }, "negative settling interval");
-    invalid(job -> {
-      job.tolerance = 0.0;
-    }, "zero process tolerance");
-    invalid(job -> {
-      job.mach3.axisLetters = ["X", "Y", "A", "U"];
-    }, "Mach3 canonical axis alias");
-    invalid(job -> {
-      job.mach3.workOffsets = [];
-    }, "work offsets must cover G54 through G59");
-    invalid(job -> {
-      job.mach3.workOffsets[0] = [0.0, 0.0, 0.0];
+      var offsets = job.mach3.workOffsets.copy();
+      offsets[0] = [0.0, 0.0, 0.0];
+      return withJob(job, null, null, null, null, null, null, null, withMach3(job.mach3, null, offsets));
     }, "work offsets need four axes");
     invalid(job -> {
-      job.mach3.workOffsets[2][1] = Math.NaN;
+      var offsets = [for (o in job.mach3.workOffsets) o.copy()];
+      offsets[2][1] = Math.NaN;
+      return withJob(job, null, null, null, null, null, null, null, withMach3(job.mach3, null, offsets));
     }, "work offsets must be finite");
-    invalid(job -> {
-      job.mach3.powerScale = "guess";
-    }, "power mapping must be explicit");
-    invalid(job -> {
-      job.mach3.dwellPSeconds = 0.01;
-    }, "Mach3 dwell units must be configured");
-    invalid(job -> {
-      job.mach3.fullScaleWatts = 1000.0;
-    }, "S range cannot exceed supply volts");
+    invalid(job -> withJob(job, null, null, null, null, null, null, null, withMach3(job.mach3, null, null, null,
+      "guess")), "power mapping must be explicit");
+    invalid(job -> withJob(job, null, null, null, null, null, null, null, withMach3(job.mach3, null, null, null, null,
+      0.01)), "Mach3 dwell units must be configured");
+    invalid(job -> withJob(job, null, null, null, null, null, null, null, withMach3(job.mach3, null, null, 1000.0)),
+      "S range cannot exceed supply volts");
 
-    var competing:Array<SceneArtifactData->Void> = [(item:SceneArtifactData) -> {
-      item.printing = {
+    var competing:Array<SceneArtifactData->SceneArtifactData> = [
+      (item:SceneArtifactData) -> withData(item, null, {
         source: "M2",
         axes: ["x", "y", "u"],
         extruder: "v",
@@ -344,10 +456,8 @@ class SceneWireCuttingTests {
         heaters: [],
         controller: {stepTickHz: 40000},
         minExtrusionTemperature: 170.0
-      };
-    },
-      (item:SceneArtifactData) -> {
-      item.machining = {
+      }),
+      (item:SceneArtifactData) -> withData(item, null, null, {
         program: "M2",
         axes: ["x", "y", "u"],
         spindle: "base",
@@ -355,50 +465,56 @@ class SceneWireCuttingTests {
         workOffset: [0.0, 0.0, 0.0],
         tools: [],
         stocks: []
-      };
-    },
-      (item:SceneArtifactData) -> {
-      item.missions = [];
-    }];
+      }),
+      (item:SceneArtifactData) -> withData(item, null, null, null, [])
+    ];
     for (change in competing) {
       var item = fixture();
-      change(item);
-      refuses(() -> SceneArtifact.encode(item), "wire cutting owns execution exclusively",
+      refuses(() -> SceneArtifact.encode(change(item)), "wire cutting owns execution exclusively",
         "wire cutting needs exclusive execution ownership");
     }
     for (digital in [false, true]) {
       var item = fixture();
-      item.machineMotion = digital ? {belts: [], digitalProgram: {durationSec: 1.0, events: [], loop: false}} : {
-        belts: [], program: {
-          axes: ["x"],
-          waypoints: [[0.0], [0.1]],
-          loop: false,
-          positionTolerance: 0.001
-        }
-      };
-      refuses(() -> SceneArtifact.encode(item), "wire cutting excludes competing motion programs",
+      var motion:materia.project.SceneArtifact.SceneArtifactMachineMotion = digital
+        ? {belts: [], digitalProgram: {durationSec: 1.0, events: [], loop: false}}
+        : {
+          belts: [], program: {
+            axes: ["x"],
+            waypoints: [[0.0], [0.1]],
+            loop: false,
+            positionTolerance: 0.001
+          }
+        };
+      refuses(() -> SceneArtifact.encode(withData(item, null, null, null, null, motion)),
+        "wire cutting excludes competing motion programs",
         "wire cutting needs exclusive execution ownership");
     }
 
-    var cell = fixture();
-    var cellJob = cell.wireCutting;
-    if (cellJob == null) throw "wire fixture has no job";
-    cellJob.program.controllerId = "cnc";
-    var cellControllers = [{
+    var cellBase = fixture();
+    var cellBaseJob = cellBase.wireCutting;
+    if (cellBaseJob == null) throw "wire fixture has no job";
+    var cellJob = withJob(cellBaseJob, withProg(cellBaseJob.program, null, null, null, null, false, "cnc"));
+    var cellController:materia.project.SceneArtifact.SceneArtifactCellController = {
       id: "cnc",
       kind: CabinetKind.Cnc,
       joints: ["x", "y", "u", "v"],
       sensors: [],
       channels: [],
       analogChannels: []
-    }];
-    cell.controllers = cellControllers;
-    cell.signals = [];
+    };
+    var cell = withData(cellBase, cellJob, null, null, null, null, [cellController], []);
     var cellRestored = SceneArtifact.decode(SceneArtifact.encode(cell)).wireCutting;
     check(cellRestored != null && cellRestored.program.controllerId == "cnc",
       "wire job retains named controller ownership");
-    cellControllers[0].joints = ["x", "y", "u"];
-    refuses(() -> SceneArtifact.encode(cell), "wire controller must own every tower axis",
+    var badCell = withData(cell, null, null, null, null, null, [{
+      id: cellController.id,
+      kind: cellController.kind,
+      joints: ["x", "y", "u"],
+      sensors: cellController.sensors,
+      channels: cellController.channels,
+      analogChannels: cellController.analogChannels
+    }]);
+    refuses(() -> SceneArtifact.encode(badCell), "wire controller must own every tower axis",
       "uses a tower axis owned by another controller");
 
     // Strict typed @:wire decoding rejects malformed or incomplete wire payloads.
@@ -422,10 +538,26 @@ class SceneWireCuttingTests {
       missingHeatTransfer
     ]) refuses(() -> SceneWireCuttingCodec.decode(bad), "malformed or incomplete wire payload rejected");
 
-    var coupled = fixture();
-    var coupledDefinition = coupled.assemblyDefinition;
+    var coupledBase = fixture();
+    var coupledDefinition = coupledBase.assemblyDefinition;
     if (coupledDefinition == null) throw "wire fixture has no assembly";
-    coupledDefinition.couplings = [{id: "coupled-towers", source: "x", target: "u", ratio: 1.0, offset: 0.0}];
+    var coupled = withData(coupledBase, null, null, null, null, null, null, null, {
+      schemaVersion: coupledDefinition.schemaVersion,
+      id: coupledDefinition.id,
+      lengthUnit: coupledDefinition.lengthUnit,
+      definitions: coupledDefinition.definitions,
+      occurrences: coupledDefinition.occurrences,
+      joints: coupledDefinition.joints,
+      couplings: [{id: "coupled-towers", source: "x", target: "u", ratio: 1.0, offset: 0.0}],
+      assemblies: coupledDefinition.assemblies,
+      exposedConnectors: coupledDefinition.exposedConnectors,
+      mates: coupledDefinition.mates,
+      actuators: coupledDefinition.actuators,
+      encoders: coupledDefinition.encoders,
+      elasticNetworks: coupledDefinition.elasticNetworks,
+      sensors: coupledDefinition.sensors,
+      switches: coupledDefinition.switches
+    });
     refuses(() -> SceneArtifact.encode(coupled), "wire tower axes cannot be coupled followers");
 
     var truncated = bytes.sub(0, bytes.length - 1);

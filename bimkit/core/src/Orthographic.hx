@@ -277,14 +277,14 @@ class Orthographic {
         final bottom = w.bottom.profiles(alongX, exterior ? null : offset, !exterior, fromHigh);
         final top = w.top.profiles(alongX, exterior ? null : offset);
         if (bottom.length == 0 || top.length == 0) continue;
-        final path = bottom[0].copy();
+        final basePath = bottom[0].copy();
         final upper = top[0];
         upper.reverse();
-        for (p in upper) path.push(p);
+        for (p in upper) basePath.push(p);
         var l = Math.POSITIVE_INFINITY, h = Math.NEGATIVE_INFINITY, lo = l, hi = h, depth = l;
         for (v in w.bottom.faces[0]) depth = Math.min(depth, (alongX ? v.y : v.x) * (fromHigh ? -1 : 1));
+        final path = [for (p in basePath) reverse ? {u: -p.u, z: p.z} : p];
         for (p in path) {
-          if (reverse) p.u = -p.u;
           l = Math.min(l, p.u);
           h = Math.max(h, p.u);
           lo = Math.min(lo, p.z);
@@ -300,12 +300,12 @@ class Orthographic {
         for (p in face) depth = Math.min(depth, (alongX ? p.y : p.x) * (fromHigh ? -1 : 1));
         for (path in section.profiles(alongX, exterior ? null : offset)) {
           final l = path[0].u, h = path[path.length - 1].u;
-          final outline = Roof.band(path, 0, part.height);
-          var lo = outline[0].z, hi = lo;
+          final rawOutline = Roof.band(path, 0, part.height);
+          var lo = rawOutline[0].z, hi = lo;
+          final outline = [for (p in rawOutline) reverse ? {u: -p.u, z: p.z} : p];
           for (p in outline) {
             lo = Math.min(lo, p.z);
             hi = Math.max(hi, p.z);
-            if (reverse) p.u = -p.u;
           }
           final f = new SectionFace(r.owner(part), Cover, reverse ? -h : l, reverse ? -l : h, lo, hi, outline,
             part.layer, 1);

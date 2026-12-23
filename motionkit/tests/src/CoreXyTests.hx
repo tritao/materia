@@ -98,8 +98,60 @@ class CoreXyTests extends MotionKitTestSupport {
       "the plotter ships its independent-axis program");
     var beltParts = [for (part in scene.parts) if (part.id == "beltA" || part.id == "beltB") part];
     check(beltParts.length == 2 && beltParts[0].vertexCount > 1000, "the static preview draws belt teeth too");
-    machine.belts[0].wraps[0].connector = "missing-connector";
-    throws(() -> SceneArtifact.encode(scene), "moving belts reject a missing physical connector");
+    var firstBelt = machine.belts[0];
+    var firstWrap = firstBelt.wraps[0];
+    var badMachine:materia.project.SceneArtifact.SceneArtifactMachineMotion = {
+      belts: [
+        {
+          occurrence: firstBelt.occurrence,
+          pitch: firstBelt.pitch,
+          width: firstBelt.width,
+          thickness: firstBelt.thickness,
+          driverJoint: firstBelt.driverJoint,
+          driverWrap: firstBelt.driverWrap,
+          driverSign: firstBelt.driverSign,
+          wraps: [
+            {
+              occurrence: firstWrap.occurrence,
+              connector: "missing-connector",
+              radius: firstWrap.radius,
+              side: firstWrap.side
+            }
+          ].concat(firstBelt.wraps.slice(1))
+        }
+      ].concat(machine.belts.slice(1)),
+      program: machine.program,
+      virtualDevice: machine.virtualDevice,
+      contacts: machine.contacts,
+      digitalProgram: machine.digitalProgram,
+      pressBrake: machine.pressBrake,
+      hobbing: machine.hobbing,
+      enclosureGuard: machine.enclosureGuard,
+      cableChains: machine.cableChains,
+      printedPatterns: machine.printedPatterns
+    };
+    throws(() -> SceneArtifact.encode({
+      sheets: scene.sheets,
+      lengthUnit: scene.lengthUnit,
+      metresPerUnit: scene.metresPerUnit,
+      parts: scene.parts,
+      assemblyDefinition: scene.assemblyDefinition,
+      assemblyState: scene.assemblyState,
+      presentation: scene.presentation,
+      recipeDocument: scene.recipeDocument,
+      recipeDiagnostics: scene.recipeDiagnostics,
+      machining: scene.machining,
+      mobileBase: scene.mobileBase,
+      missions: scene.missions,
+      robotTools: scene.robotTools,
+      robotSensors: scene.robotSensors,
+      machineMotion: badMachine,
+      controllers: scene.controllers,
+      signals: scene.signals,
+      project: scene.project,
+      printing: scene.printing,
+      wireCutting: scene.wireCutting
+    }), "moving belts reject a missing physical connector");
   }
 
   public function testMotorSpaceTiming():Void {

@@ -192,18 +192,24 @@ class AssemblyHxd {
           conn.quaternion,
           mmPerUnit,
           'connector "${labelOf(conn.header)}"')?;
-        final compiledConn:AssemblyConnector = {
+        final compiledConn:AssemblyConnector = conn.reference != null ? {
+          name: conn.name ?? labelOf(conn.header),
+          frame: frame,
+          reference: conn.reference
+        } : {
           name: conn.name ?? labelOf(conn.header),
           frame: frame
         };
-        if (conn.reference != null) compiledConn.reference = conn.reference;
         connectors.push(compiledConn);
       }
-      final compiledComp:AssemblyComponentDefinition = {
+      final compiledComp:AssemblyComponentDefinition = comp.robot_flange_connector != null ? {
+        id: compId,
+        connectors: connectors,
+        robotFlangeConnector: comp.robot_flange_connector
+      } : {
         id: compId,
         connectors: connectors
       };
-      if (comp.robot_flange_connector != null) compiledComp.robotFlangeConnector = comp.robot_flange_connector;
       definitions.push(compiledComp);
       indexName(componentLookup, comp.header, compId);
       componentMeta.set(compId, {
@@ -267,10 +273,10 @@ class AssemblyHxd {
       lengthUnit: doc.length_unit,
       definitions: definitions,
       occurrences: occurrences,
-      joints: joints
+      joints: joints,
+      mates: mates.length > 0 ? mates : null,
+      couplings: couplings.length > 0 ? couplings : null
     };
-    if (mates.length > 0) definition.mates = mates;
-    if (couplings.length > 0) definition.couplings = couplings;
 
     final state = compileState(assemblyId,
       doc.state.length == 1 ? doc.state[0] : null,
@@ -314,15 +320,15 @@ class AssemblyHxd {
       occ.quaternion,
       mmPerUnit,
       'occurrence "$occId"')?;
+    final resolvedGroup = occ.group_path ?? inheritedGroup;
     final compiled:AssemblyComponentOccurrence = {
       id: occId,
       definition: compId,
-      initialPose: pose
+      initialPose: pose,
+      grounded: occ.grounded,
+      visible: occ.visible,
+      groupPath: resolvedGroup
     };
-    if (occ.grounded != null) compiled.grounded = occ.grounded;
-    if (occ.visible != null) compiled.visible = occ.visible;
-    final resolvedGroup = occ.group_path ?? inheritedGroup;
-    if (resolvedGroup != null) compiled.groupPath = resolvedGroup;
     indexName(occurrenceLookup, occ.header, occId);
     return Ok(compiled);
   }
@@ -349,6 +355,18 @@ class AssemblyHxd {
     final axis = compileAxis(mate.axis, 'mate "$mateId"')?;
     if (mate.offset != null && mate.angle != null)
       return Err('mate "$mateId" cannot set both offset and angle');
+    var mateValue:Null<Float> = null;
+    if (kind == AssemblyMateKind.Angle) {
+      if (mate.offset != null) return Err('angle mate "$mateId" expects angle quantity, not offset');
+      final ang = mate.angle;
+      if (ang != null) mateValue = ang.value;
+    } else if (kind == AssemblyMateKind.Distance || kind == AssemblyMateKind.Planar) {
+      if (mate.angle != null) return Err('$kind mate "$mateId" expects offset length quantity, not angle');
+      final off = mate.offset;
+      if (off != null) mateValue = off.value / mmPerUnit;
+    } else if (mate.offset != null || mate.angle != null) {
+      return Err('$kind mate "$mateId" does not accept offset or angle');
+    }
     final compiled:AssemblyMate = {
       id: mateId,
       kind: kind,
@@ -356,19 +374,9 @@ class AssemblyHxd {
       firstConnector: mate.first_connector,
       second: second,
       secondConnector: mate.second_connector,
-      axis: axis
+      axis: axis,
+      value: mateValue
     };
-    if (kind == AssemblyMateKind.Angle) {
-      if (mate.offset != null) return Err('angle mate "$mateId" expects angle quantity, not offset');
-      final ang = mate.angle;
-      if (ang != null) compiled.value = ang.value;
-    } else if (kind == AssemblyMateKind.Distance || kind == AssemblyMateKind.Planar) {
-      if (mate.angle != null) return Err('$kind mate "$mateId" expects offset length quantity, not angle');
-      final off = mate.offset;
-      if (off != null) compiled.value = off.value / mmPerUnit;
-    } else if (mate.offset != null || mate.angle != null) {
-      return Err('$kind mate "$mateId" does not accept offset or angle');
-    }
     return Ok(compiled);
   }
 
@@ -412,6 +420,7 @@ class AssemblyHxd {
       velocity: velocity,
       effort: effort
     };
+    final tol = joint.closure_tolerance;
     final compiled:KinematicJoint = {
       id: jointId,
       type: type,
@@ -422,13 +431,12 @@ class AssemblyHxd {
       childConnector: joint.child_connector,
       axis: axis,
       limits: limits,
-      defaultValue: defaultValue
+      defaultValue: defaultValue,
+      driven: joint.driven,
+      passive: joint.passive,
+      closureTolerance: tol != null ? tol.value / mmPerUnit : null,
+      biasForce: biasForce
     };
-    if (joint.driven != null) compiled.driven = joint.driven;
-    if (joint.passive != null) compiled.passive = joint.passive;
-    final tol = joint.closure_tolerance;
-    if (tol != null) compiled.closureTolerance = tol.value / mmPerUnit;
-    if (biasForce != null) compiled.biasForce = biasForce;
     return Ok(compiled);
   }
 
@@ -444,9 +452,9 @@ class AssemblyHxd {
       source: source,
       target: target,
       ratio: coupling.ratio,
-      offset: coupling.offset
+      offset: coupling.offset,
+      efficiency: coupling.efficiency
     };
-    if (coupling.efficiency != null) compiled.efficiency = coupling.efficiency;
     return Ok(compiled);
   }
 

@@ -41,10 +41,30 @@ class HobberEnclosurePreview {
       t1 = std.time.Clock.unixTime();
       var installed = cell(source);
       t2 = std.time.Clock.unixTime();
-      data = HobberScenePresentation.build(installed.assembly, source, installed.shell.layout.stroke, true);
+      var built = HobberScenePresentation.build(installed.assembly, source, installed.shell.layout.stroke, true);
       t3 = std.time.Clock.unixTime();
-      data.recipeDocument = cadkit.parametric.DocumentCodec.encode(recipe);
-      data.recipeDiagnostics = diagnostics;
+      data = {
+        sheets: built.sheets,
+        lengthUnit: built.lengthUnit,
+        metresPerUnit: built.metresPerUnit,
+        parts: built.parts,
+        assemblyDefinition: built.assemblyDefinition,
+        assemblyState: built.assemblyState,
+        presentation: built.presentation,
+        recipeDocument: cadkit.parametric.DocumentCodec.encode(recipe),
+        recipeDiagnostics: diagnostics,
+        machining: built.machining,
+        mobileBase: built.mobileBase,
+        missions: built.missions,
+        robotTools: built.robotTools,
+        robotSensors: built.robotSensors,
+        machineMotion: built.machineMotion,
+        controllers: built.controllers,
+        signals: built.signals,
+        project: built.project,
+        printing: built.printing,
+        wireCutting: built.wireCutting
+      };
       machinekit.document.MachineKitRecipes.forget(recipe);
       recipe.close();
     } catch (error:Exception) {

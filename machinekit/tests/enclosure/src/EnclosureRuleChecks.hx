@@ -5,6 +5,25 @@ import machinekit.transmission.ValueBasis;
 
 class EnclosureRuleChecks {
   public static function run():Void {
+    function withNeeds(n:EnclosureRequirements, ?process:EnclosureProcess, ?maximumTemperatureC:Float,
+        ?oilMist:Bool, ?extractionProvided:Bool, ?drainageProvided:Bool, ?chamberControlProvided:Bool,
+        ?boundaryGuardProvided:Bool):EnclosureRequirements return {
+          process: process ?? n.process,
+          maximumTemperatureC: maximumTemperatureC ?? n.maximumTemperatureC,
+          oilMist: oilMist ?? n.oilMist,
+          extractionProvided: extractionProvided ?? n.extractionProvided,
+          drainageProvided: drainageProvided ?? n.drainageProvided,
+          chamberControlProvided: chamberControlProvided ?? n.chamberControlProvided,
+          boundaryGuardProvided: boundaryGuardProvided ?? n.boundaryGuardProvided
+        };
+    function withUse(u:PanelUse, ?construction:LaminatedPanel, ?zones:Array<EnclosureZone>, ?edgesSealed:Bool,
+        ?seamsSealed:Bool):PanelUse return {
+          panelId: u.panelId,
+          construction: construction ?? u.construction,
+          zones: zones ?? u.zones,
+          edgesSealed: edgesSealed ?? u.edgesSealed,
+          seamsSealed: seamsSealed ?? u.seamsSealed
+        };
     var needs:EnclosureRequirements = {
       process: WetMachining,
       maximumTemperatureC: 60,
@@ -34,24 +53,20 @@ class EnclosureRuleChecks {
       for (failure in failures) if (failure.rule == rule && failure.panelId == "door") found = true;
       if (!found) throw 'Missing named rule $rule';
     }
-    use.zones = [WetChip];
     var blocked = false;
-    for (failure in EnclosureRules.check([use],
+    for (failure in EnclosureRules.check([withUse(use, null, [WetChip])],
       needs)) if (failure.rule == "acm-zone" && failure.zone == "WetChip") blocked = true;
     if (!blocked) throw "Plain ACM admitted to direct chips";
-    use.construction = PanelCatalogue.require("polycarbonate-6");
-    use.zones = [Window];
+    var polyUse = withUse(use, PanelCatalogue.require("polycarbonate-6"), [Window]);
     blocked = false;
-    for (failure in EnclosureRules.check([use], needs)) if (failure.rule == "window-qualification") blocked = true;
+    for (failure in EnclosureRules.check([polyUse], needs)) if (failure.rule == "window-qualification") blocked = true;
     if (!blocked) throw "Unrated polycarbonate admitted as protective window";
-    needs.oilMist = true;
     blocked = false;
-    for (failure in EnclosureRules.check([use], needs)) if (failure.rule == "fire-qualification") blocked = true;
+    for (failure in EnclosureRules.check([polyUse],
+      withNeeds(needs, null, null, true))) if (failure.rule == "fire-qualification") blocked = true;
     if (!blocked) throw "Oil mist admitted without a fire record";
-    needs.oilMist = false;
-    use.zones = [Splash, Impact];
     // Explicit test fixture: the records below are synthetic, not catalogue qualifications.
-    use.construction = new LaminatedPanel("qualified-fixture",
+    var qualified = new LaminatedPanel("qualified-fixture",
       [{materialId: "stainless-sheet", thicknessMm: 2}],
       PressBrakeFold,
       "welded",
@@ -63,29 +78,25 @@ class EnclosureRuleChecks {
         fireClass: "fixture",
         fireRecord: "fixture"
       });
-    use.edgesSealed = true;
-    use.seamsSealed = true;
-    if (EnclosureRules.check([use],
+    var qualifiedUse = withUse(use, qualified, [Splash, Impact], true, true);
+    if (EnclosureRules.check([qualifiedUse],
       needs).length != 0) throw "Qualified fixture should satisfy declared wet/impact rules";
-    needs.maximumTemperatureC = 100;
-    if (EnclosureRules.check([use], needs)[0].rule != "heat-limit") throw "Heat demand was ignored";
-    needs.maximumTemperatureC = 60;
-    use.zones = [Window];
-    var windowFailures = EnclosureRules.check([use], needs);
+    if (EnclosureRules.check([qualifiedUse], withNeeds(needs, null, 100))[0].rule != "heat-limit")
+      throw "Heat demand was ignored";
+    var windowFailures = EnclosureRules.check([withUse(qualifiedUse, null, [Window])], needs);
     if (windowFailures.length != 1 || windowFailures[0].rule != "window-material") throw "Steel is not viewing glazing";
-    use.zones = [];
-    if (EnclosureRules.check([use], needs)[0].rule != "zone-required") throw "Unassigned panel accepted";
-    needs.process = DryDust;
-    needs.extractionProvided = false;
-    if (EnclosureRules.check([], needs)[0].rule != "dust-extraction") throw "Dust extraction omitted";
-    needs.process = WetMachining;
-    if (EnclosureRules.check([], needs).length != 1) throw "Mist extraction omitted";
-    needs.drainageProvided = false;
-    if (EnclosureRules.check([], needs).length != 2) throw "Drainage omitted";
-    needs.process = HeatedChamber;
-    if (EnclosureRules.check([], needs)[0].rule != "chamber-control") throw "Chamber control omitted";
-    needs.process = Press;
-    if (EnclosureRules.check([], needs)[0].rule != "boundary-guard") throw "Press boundary guard omitted";
+    if (EnclosureRules.check([withUse(qualifiedUse, null, [])], needs)[0].rule != "zone-required")
+      throw "Unassigned panel accepted";
+    if (EnclosureRules.check([], withNeeds(needs, DryDust, null, null, false))[0].rule != "dust-extraction")
+      throw "Dust extraction omitted";
+    if (EnclosureRules.check([], withNeeds(needs, WetMachining, null, null, false)).length != 1)
+      throw "Mist extraction omitted";
+    if (EnclosureRules.check([], withNeeds(needs, WetMachining, null, null, false, false)).length != 2)
+      throw "Drainage omitted";
+    if (EnclosureRules.check([], withNeeds(needs, HeatedChamber, null, null, null, null, false))[0].rule
+      != "chamber-control") throw "Chamber control omitted";
+    if (EnclosureRules.check([], withNeeds(needs, Press, null, null, null, null, null, false))[0].rule
+      != "boundary-guard") throw "Press boundary guard omitted";
     println("Enclosure zone/process rules passed");
   }
 }

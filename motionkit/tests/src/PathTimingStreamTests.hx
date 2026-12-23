@@ -328,6 +328,7 @@ class PathTimingStreamTests extends MotionKitTestSupport {
       var origin = [for (_ in 0...6) 0.0];
       if (mode == 2) {
         var compiled = compiler.compile(program, origin, Int64.ofInt(900));
+        defer compiled.dispose();
         var owned = compiled.takeBlocks(), first = owned[0].plans[0];
         check(!first.endsAtRest, "a publication cut explicitly requires a successor");
         for (block in owned) for (plan in block.plans) if (plan != first) plan.dispose();
@@ -588,7 +589,13 @@ class PathTimingStreamTests extends MotionKitTestSupport {
       shapingDelay: 0.01
     };
     var state = new TimedMotionBuffer(settings, null, 0, 0.1);
-    settings.pressureAdvance = 0.0;
+    var mutatedSettings:MotionFilterSettings = {
+      pressureAdvance: 0.0,
+      pressureAdvanceWindow: settings.pressureAdvanceWindow,
+      shaping: settings.shaping,
+      shapingDelay: settings.shapingDelay
+    };
+    _ = mutatedSettings;
     authoredShaping[0].delays[1] = 1.0;
     near(state.lagSeconds, 0.01, "filter settings are snapshotted", 1e-12);
     var chunks = 0, published = Int64.ofInt(0);

@@ -124,6 +124,7 @@ class MillTurretPart extends MachineComponent {
       case "carrier":
         // Hub on the pivot, an arm along the pivot-to-centre line above the disc, and the index drive over the centre.
         var a = Math.atan2(g.centreY, g.centreX), beam = Part.box(arm, 60, 30).translated(new Vector(arm / 2, 0, 0));
+        defer beam.close();
         Solids.union([
           Solids.named(Part.cylinderSpan(40, 5, BRACKET_BOTTOM + parameterNumber("bracketHeight")), "hub"),
           Solids.named(beam.placed(new cadkit.modeling.Location(new cadkit.modeling.Plane(new Vector(0, 0, 60),

@@ -138,6 +138,37 @@ class DrawingProjectionTests {
     };
   }
 
+  static function withThreads(part:SceneArtifactPart,
+      threads:Array<ThreadRenderData>):SceneArtifactPart return {
+        id: part.id,
+        name: part.name,
+        closed: part.closed,
+        red: part.red,
+        green: part.green,
+        blue: part.blue,
+        appearance: part.appearance,
+        materialId: part.materialId,
+        materialDensity: part.materialDensity,
+        materialSpec: part.materialSpec,
+        volume: part.volume,
+        centerOfMass: part.centerOfMass,
+        inertia: part.inertia,
+        physicalMassKg: part.physicalMassKg,
+        physicalMassDeclared: part.physicalMassDeclared,
+        physicalInertiaKgM2: part.physicalInertiaKgM2,
+        vertexCount: part.vertexCount,
+        indexCount: part.indexCount,
+        vertices: part.vertices,
+        normals: part.normals,
+        indices: part.indices,
+        edgeSegments: part.edgeSegments,
+        edgeIds: part.edgeIds,
+        faceRanges: part.faceRanges,
+        faceDescriptors: part.faceDescriptors,
+        threads: threads,
+        details: part.details
+      };
+
   public static function run():Int {
     assertions = 0;
     var part = cube();
@@ -147,8 +178,8 @@ class DrawingProjectionTests {
     check(visibleLines.length == 4, "the front orthographic view retains its four visible boundary edges");
     check(visible.bounds.minX == 0 && visible.bounds.maxX == 1,
       "orthographic projection builds a stable millimetre-valued view frame");
-    front.showHiddenLines = true;
-    var hidden = DrawingProjection.project(part, 0.001, front);
+    var hidden = DrawingProjection.project(part, 0.001,
+      {id: "front", direction: [0, 0, 1], up: [0, 1, 0], showHiddenLines: true});
     check([for (line in hidden.lines) if (line.style == "hidden") line].length == 4,
       "hidden-line mode classifies the rear face behind the front surface");
     var narrow = narrowOccluder();
@@ -178,7 +209,7 @@ class DrawingProjectionTests {
       ringAtStart: false,
       ringAtEnd: true
     };
-    part.threads = [thread];
+    part = withThreads(part, [thread]);
     var sectionView:DrawingViewSpec = {
       id: "section",
       direction: [1, 0, 0],
@@ -229,7 +260,7 @@ class DrawingProjectionTests {
       ringAtStart: true,
       ringAtEnd: true
     };
-    part.threads = [throughThread];
+    part = withThreads(part, [throughThread]);
     var throughTop = DrawingProjection.project(part,
       0.001,
       {id: "through-hole-top", direction: [0, 0, 1], up: [0, 1, 0]});
@@ -239,7 +270,7 @@ class DrawingProjectionTests {
     check([for (line in throughTop.lines) if (line.faceName == thread.faceName) line].length == 112
       && [for (line in throughBottom.lines) if (line.faceName == thread.faceName) line].length == 112,
       "a through thread has conventional end symbols from either open end");
-    part.threads = [thread];
+    part = withThreads(part, [thread]);
     check(threaded.callouts.length == 1 && threaded.callouts[0].text.indexOf("M6 × 1") >= 0
       && threaded.callouts[0].text.indexOf("6H") >= 0 && threaded.callouts[0].text.indexOf("8 mm deep") >= 0,
       "thread callouts derive size, pitch, tolerance and depth from the named thread data");
@@ -260,7 +291,7 @@ class DrawingProjectionTests {
       ringAtStart: thread.ringAtStart,
       ringAtEnd: thread.ringAtEnd
     };
-    meterPart.threads = [meterThread];
+    meterPart = withThreads(meterPart, [meterThread]);
     var metricView = DrawingProjection.project(meterPart, 1.0, {id: "thread-end", direction: [0, 0, 1], up: [0, 1, 0]});
     check(Math.abs(metricView.bounds.minX - threaded.bounds.minX) < 1e-8 && Math.abs(metricView.bounds.maxY
       - threaded.bounds.maxY) < 1e-8 && metricView.callouts[0].text == threaded.callouts[0].text,
@@ -285,7 +316,7 @@ class DrawingProjectionTests {
       ringAtStart: false,
       ringAtEnd: true
     };
-    part.threads = [ballThread];
+    part = withThreads(part, [ballThread]);
     var ballView = DrawingProjection.project(part, 0.001, {id: "ball-race", direction: [0, 0, 1], up: [0, 1, 0]});
     check(ballView.callouts.length == 0
       && [for (line in ballView.lines) if (line.faceName == ballThread.faceName) line].length == 0,
@@ -310,7 +341,7 @@ class DrawingProjectionTests {
       ringAtStart: false,
       ringAtEnd: true
     };
-    part.threads = [externalThread];
+    part = withThreads(part, [externalThread]);
     var externalView = DrawingProjection.project(part, 0.001, {id: "shaft-side", direction: [0, 0, 1], up: [0, 1, 0]});
     var externalLines = [for (line in externalView.lines) if (line.faceName == externalThread.faceName) line];
     check(externalLines.length >= 5 && [for (line in externalLines) if (line.style == "thread-major") line].length >= 3
@@ -325,7 +356,7 @@ class DrawingProjectionTests {
     check([for (line in externalEndView.lines) if (line.faceName == externalThread.faceName
       && line.style == "thread-minor") line].length == 48,
       "an end-on external thread draws the minor diameter as a three-quarter thin circle");
-    part.threads = [thread];
+    part = withThreads(part, [thread]);
     var svg = DrawingSvgExporter.svg(threaded);
     check(svg.indexOf("data-style=\"thread-major\"") >= 0
       && svg.indexOf("data-face-name=\"bore:cyl.side\"") >= 0 && svg.indexOf("data-style=\"callout-leader\"") >= 0
@@ -342,7 +373,7 @@ class DrawingProjectionTests {
       ringAtStart: thread.ringAtStart,
       ringAtEnd: thread.ringAtEnd
     };
-    part.threads = [renamedThread];
+    part = withThreads(part, [renamedThread]);
     var renamed = DrawingProjection.project(part, 0.001, {id: "renamed-hole", direction: [0, 0, 1], up: [0, 1, 0]});
     check(renamed.callouts.length == 1 && renamed.callouts[0].faceName == renamedThread.faceName
       && [for (line in renamed.lines) if (line.faceName == renamedThread.faceName) line].length == 112,

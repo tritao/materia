@@ -284,6 +284,9 @@ class CamIslandPocketFixture {
       check:Bool->String->Void,
       roundBoss:Bool = false):Void {
     var solids:Array<Part> = [];
+    defer {
+      for (solid in solids) solid.close();
+    }
     function box(width:Float, depth:Float, height:Float, x:Float, y:Float, z:Float):Part {
       var local = Part.box(width, depth, height, Min, Min, Min);
       var placed = local.translated(new Vector(x, y, z));
@@ -304,7 +307,6 @@ class CamIslandPocketFixture {
     var mesh = part.shape.tessellate(1e-6, 0.1);
     solids.push(pocket);
     solids.push(part);
-    for (solid in solids) solid.close();
     // Rays off the part's round coordinates.
     var lattice = new StockLattice(-0.00487, -0.00491, -0.00987, 0.00025, 200, 160, 40);
     var target = stockkit.cad.CadStock.fromMesh(lattice, mesh);

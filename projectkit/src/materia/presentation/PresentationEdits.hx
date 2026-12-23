@@ -61,25 +61,28 @@ class PresentationEdits {
       generated:Null<AssemblyPresentation>,
       authored:Null<AuthoredPresentation>):AssemblyPresentation {
     var base = generated == null ? Presentations.assembled(definition) : generated;
+    var views = base.views.copy();
+    var explode = base.explode.copy();
+    var procedures = base.procedures.copy();
+    if (authored != null) {
+      if (authored.definition != definition.id) throw "Authored presentation belongs to another assembly";
+      decode(encode(authored));
+      views = views.concat(authored.views);
+      for (offset in authored.explode) {
+        explode = [for (item in explode) if (item.select.occurrence != offset.select.occurrence
+          || item.select.subtree != offset.select.subtree) item];
+        explode.push(offset);
+      }
+      procedures = procedures.concat(authored.procedures);
+    }
     var result:AssemblyPresentation = {
       schemaVersion: base.schemaVersion,
       definition: base.definition,
       defaultView: base.defaultView,
-      views: base.views.copy(),
-      explode: base.explode.copy(),
-      procedures: base.procedures.copy()
+      views: views,
+      explode: explode,
+      procedures: procedures
     };
-    if (authored != null) {
-      if (authored.definition != definition.id) throw "Authored presentation belongs to another assembly";
-      decode(encode(authored));
-      result.views = result.views.concat(authored.views);
-      for (offset in authored.explode) {
-        result.explode = [for (item in result.explode) if (item.select.occurrence != offset.select.occurrence
-          || item.select.subtree != offset.select.subtree) item];
-        result.explode.push(offset);
-      }
-      result.procedures = result.procedures.concat(authored.procedures);
-    }
     PresentationCodec.validate(definition, result);
     return result;
   }

@@ -93,7 +93,11 @@ class ClockedChangerTests {
       "plc");
     refuses("conflicting", () -> lock.observation());
     input = image(2, true, 1005, 6);
-    input.sourceClockId = "wrong-clock";
+    input = {
+      frames: input.frames,
+      sourceClockId: "wrong-clock",
+      sourceTimestampNs: input.sourceTimestampNs
+    };
     refuses("wrong source clock", () -> lock.observation());
     input = image(2, true, 1006, 7, 1005);
     refuses("invalid acquisition clock", () -> lock.observation());
@@ -112,8 +116,12 @@ class ClockedChangerTests {
     input = image(2, true, 1005, 7);
     refuses("backwards", () -> lock.observation());
     input = image(2, true, 1008, 8);
-    input.frames = [for (frame in input.frames) new SensorFrame(frame.sensorId, "presence_input", frame.frameId,
-      frame.sequence, frame.sourceTimestampNs, frame.values.toArray(), null, "", null, null, frame.sourceClockId)];
+    input = {
+      frames: [for (frame in input.frames) new SensorFrame(frame.sensorId, "presence_input", frame.frameId,
+        frame.sequence, frame.sourceTimestampNs, frame.values.toArray(), null, "", null, null, frame.sourceClockId)],
+      sourceClockId: input.sourceClockId,
+      sourceTimestampNs: input.sourceTimestampNs
+    };
     check(lock.observation().toolId == "b",
       "Commissioned local discrete sensors share the same clocked digital contract");
     println('Clocked changer feedback passed ($checks checks)');

@@ -103,9 +103,9 @@ class HobberMountingHoles {
     var holes = face.holes;
     if (holes == null) throw "Bellows bracket face has no holes";
     for (point in holes) {
-      var hole = InsertHoles.records(InsertHoles.tappedBlind(choice, thickness))[0];
-      hole.id = "bellowsUpper" + (++n);
-      hole.frame = F.compose(F.compose(toInsert, F.translation(point.x, point.y, 0)),
+      var h = InsertHoles.records(InsertHoles.tappedBlind(choice, thickness))[0];
+      var holeId = "bellowsUpper" + (++n);
+      var frame = F.compose(F.compose(toInsert, F.translation(point.x, point.y, 0)),
         F.fromRotationMatrix(0, 0, 0, [
           1.0,
           0,
@@ -117,9 +117,22 @@ class HobberMountingHoles {
           0,
           -1
         ]));
-      spec.holes.push(hole);
+      spec.holes.push({
+        id: holeId,
+        frame: frame,
+        diameter: h.diameter,
+        depth: h.depth,
+        extent: h.extent,
+        thread: h.thread,
+        tapDrill: h.tapDrill,
+        threadDepth: h.threadDepth,
+        clearanceDiameter: h.clearanceDiameter,
+        counterbore: h.counterbore,
+        relief: h.relief,
+        limits: h.limits
+      });
       switch spec.origin {
-        case Fabricated(m): m.holeRoutes.push({holeId: hole.id, route: TransferAfterCasting});
+        case Fabricated(m): m.holeRoutes.push({holeId: holeId, route: TransferAfterCasting});
         case _: throw "Bellows bracket needs a made insert";
       }
     }
@@ -151,14 +164,33 @@ class HobberMountingHoles {
     for (point in holes) {
       var q = F.transformPoint(toInsert, point.x, point.y, 0);
       if (Math.abs(q.z - thickness) > 1e-6) throw "Sole joint source drilling misses insert top: " + row.id;
-      var hole = InsertHoles.records(InsertHoles.tappedBlind(choice, thickness))[0];
-      hole.id = "soleJoint" + (++n);
-      hole.frame.x = q.x;
-      hole.frame.y = q.y;
-      spec.holes.push(hole);
+      var h = InsertHoles.records(InsertHoles.tappedBlind(choice, thickness))[0];
+      var holeId = "soleJoint" + (++n);
+      spec.holes.push({
+        id: holeId,
+        frame: {
+          x: q.x,
+          y: q.y,
+          z: h.frame.z,
+          qx: h.frame.qx,
+          qy: h.frame.qy,
+          qz: h.frame.qz,
+          qw: h.frame.qw
+        },
+        diameter: h.diameter,
+        depth: h.depth,
+        extent: h.extent,
+        thread: h.thread,
+        tapDrill: h.tapDrill,
+        threadDepth: h.threadDepth,
+        clearanceDiameter: h.clearanceDiameter,
+        counterbore: h.counterbore,
+        relief: h.relief,
+        limits: h.limits
+      });
       switch spec.origin {
         case Fabricated(manufacturing): manufacturing.holeRoutes.push({
-          holeId: hole.id,
+          holeId: holeId,
           route: TransferAfterCasting
         });
         case Catalogue(_): throw "Sole source must be a made insert";
@@ -184,13 +216,32 @@ class HobberMountingHoles {
       for (point in HobberPadBolts.points(d, support)) {
         var q = F.transformPoint(inverse, point.x, point.y, point.z);
         if (Math.abs(q.z - thickness) > 1e-6) throw "Ground bar misses insert plane";
-        var hole = InsertHoles.records(InsertHoles.tappedBlind(choice, thickness))[0];
-        hole.id = support + "Bar" + (++n);
-        hole.frame.x = q.x;
-        hole.frame.y = q.y;
-        spec.holes.push(hole);
+        var h = InsertHoles.records(InsertHoles.tappedBlind(choice, thickness))[0];
+        var holeId = support + "Bar" + (++n);
+        spec.holes.push({
+          id: holeId,
+          frame: {
+            x: q.x,
+            y: q.y,
+            z: h.frame.z,
+            qx: h.frame.qx,
+            qy: h.frame.qy,
+            qz: h.frame.qz,
+            qw: h.frame.qw
+          },
+          diameter: h.diameter,
+          depth: h.depth,
+          extent: h.extent,
+          thread: h.thread,
+          tapDrill: h.tapDrill,
+          threadDepth: h.threadDepth,
+          clearanceDiameter: h.clearanceDiameter,
+          counterbore: h.counterbore,
+          relief: h.relief,
+          limits: h.limits
+        });
         switch spec.origin {
-          case Fabricated(m): m.holeRoutes.push({holeId: hole.id, route: BeforeCasting});
+          case Fabricated(m): m.holeRoutes.push({holeId: holeId, route: BeforeCasting});
           case _: throw "Ground bar needs made insert";
         }
       }
@@ -198,13 +249,31 @@ class HobberMountingHoles {
     if (kind == "bed") for (face in HobberChipCover.insertReceivers(skeleton)) {
       var choice = InsertHoles.metricThread(machinekit.standard.FastenerThreads.coarse(3).mating());
       var q = F.transformPoint(F.compose(inverse, face.frame), 0, 0, 0),
-        hole = InsertHoles.records(InsertHoles.tappedBlind(choice, thickness))[0];
-      hole.id = face.id;
-      hole.frame.x = q.x;
-      hole.frame.y = q.y;
-      spec.holes.push(hole);
+        h = InsertHoles.records(InsertHoles.tappedBlind(choice, thickness))[0];
+      spec.holes.push({
+        id: face.id,
+        frame: {
+          x: q.x,
+          y: q.y,
+          z: h.frame.z,
+          qx: h.frame.qx,
+          qy: h.frame.qy,
+          qz: h.frame.qz,
+          qw: h.frame.qw
+        },
+        diameter: h.diameter,
+        depth: h.depth,
+        extent: h.extent,
+        thread: h.thread,
+        tapDrill: h.tapDrill,
+        threadDepth: h.threadDepth,
+        clearanceDiameter: h.clearanceDiameter,
+        counterbore: h.counterbore,
+        relief: h.relief,
+        limits: h.limits
+      });
       switch spec.origin {
-        case Fabricated(m): m.holeRoutes.push({holeId: hole.id, route: BeforeCasting});
+        case Fabricated(m): m.holeRoutes.push({holeId: face.id, route: BeforeCasting});
         case _: throw "Guard needs made insert";
       }
     }
@@ -225,12 +294,32 @@ class HobberMountingHoles {
     });
     if (gaps.length == 0) throw "No inter-station land for the declared fixture thread: " + id;
     var thickness = part.boxDimensions(id).height;
-    var fixture = InsertHoles.records(skeleton.fixtureHoles(thickness))[0];
-    fixture.frame.y = gaps[0];
-    spec.holes.push(fixture);
+    var h = InsertHoles.records(skeleton.fixtureHoles(thickness))[0];
+    spec.holes.push({
+      id: h.id,
+      frame: {
+        x: h.frame.x,
+        y: gaps[0],
+        z: h.frame.z,
+        qx: h.frame.qx,
+        qy: h.frame.qy,
+        qz: h.frame.qz,
+        qw: h.frame.qw
+      },
+      diameter: h.diameter,
+      depth: h.depth,
+      extent: h.extent,
+      thread: h.thread,
+      tapDrill: h.tapDrill,
+      threadDepth: h.threadDepth,
+      clearanceDiameter: h.clearanceDiameter,
+      counterbore: h.counterbore,
+      relief: h.relief,
+      limits: h.limits
+    });
     switch spec.origin {
       case Fabricated(manufacturing):
-        manufacturing.holeRoutes.push({holeId: fixture.id, route: BeforeCasting});
+        manufacturing.holeRoutes.push({holeId: h.id, route: BeforeCasting});
       case Catalogue(_):
         throw "A catalogue insert cannot acquire a fabricated fixture thread: " + id;
     }

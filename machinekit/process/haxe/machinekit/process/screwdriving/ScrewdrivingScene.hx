@@ -187,7 +187,7 @@ class ScrewdrivingScene {
       printing: scene.printing,
       wireCutting: scene.wireCutting
     };
-    materia.project.SceneOccurrences.remove(stagedScene, removed);
+    stagedScene = materia.project.SceneOccurrences.remove(stagedScene, removed);
     var previous = stagedScene.assemblyState;
     if (previous == null) throw "Screw execution lost its initial state";
     // Restore through the record boundary: driven follower coordinates are

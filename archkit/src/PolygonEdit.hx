@@ -16,7 +16,16 @@ private class Vertex {
 }
 
 private typedef Edge = {a:Vertex, b:Vertex}
-private typedef Link = {edge:Edge, v:Vertex, t:Float}
+private class Link {
+  public final edge:Edge;
+  public final v:Vertex;
+  public var t:Float;
+  public function new(edge:Edge, v:Vertex, t:Float) {
+    this.edge = edge;
+    this.v = v;
+    this.t = t;
+  }
+}
 private typedef WallLock = {id:String, prev:Vertex, pivot:Vertex, end:Vertex, radians:Float, length:Float}
 
 /** Infer attachments from the original centrelines, including spans whose
@@ -129,7 +138,7 @@ internal class PolygonEdit {
       }
       if (v == target && axis == "drag") {
         final dx = e.b.x - e.a.x, dy = e.b.y - e.a.y;
-        final link = {edge: e, v: v, t: t};
+        final link = new Link(e, v, t);
         try slide(link, ((mm - e.a.x) * dx + (dragY - e.a.y) * dy) / (dx * dx + dy * dy),
           'Keep junction #$id between the wall endpoints');
         links.push(link);
@@ -141,7 +150,7 @@ internal class PolygonEdit {
         if (a != b) t = (mm - a) / (b - a);
         if (t <= 0 || t >= 1) return Err('Keep junction #$id between the wall endpoints');
       }
-      links.push({edge: e, v: v, t: t});
+      links.push(new Link(e, v, t));
     }
     // A branch can itself carry another junction. Revisit downstream
     // positions until stable, with a bound for cyclic or competing hosts.
