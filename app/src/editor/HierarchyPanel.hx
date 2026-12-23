@@ -286,6 +286,7 @@ import haxeon.ui.widgets.text.TextField;
         }
         actions("solid-actions", ["revolve", "boolean", "mirror"]);
         actions("patterns", ["linearPattern", "circularPattern"]);
+        actions("face-actions", ["shell", "draft"]);
         final ready = app.scene.canCreateFaceSketch();
         rows.push(new Keyed("sketch-on-face", new Button("Sketch on face", null, () -> {
           app.scene.createFaceSketch();
@@ -295,7 +296,7 @@ import haxeon.ui.widgets.text.TextField;
           part.beginHole();
           app.invalidateView();
         }, enabled && ready && app.scene.pickedFace?.pointMm != null)));
-        if (!ready) rows.push(new Keyed("pick-face", new Text("Select a flat face for a sketch or hole")));
+        if (!ready) rows.push(new Keyed("pick-face", new Text("Select a flat face for more tools")));
       }
       if (part.sketchMessage != "") rows.push(new Keyed("dimension-error", new Text(part.sketchMessage, null, context.theme.tokens.danger)));
       rows.push(new Keyed("tree", tree));

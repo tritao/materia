@@ -43,7 +43,9 @@ must still refer to the intended geometry.
 - [ ] Pick a construction line or model edge as a persistent revolve axis.
 - [x] Add linear and circular solid patterns, mirrored solids and patterned boolean tools.
 - [ ] Repeat individual operations on an existing body, including holes and pockets.
-- [ ] Add shell, draft, sweep and loft.
+- [x] Shell and draft one named planar face with live preview and reference repair.
+- [ ] Support sets of opening faces and drafted walls.
+- [ ] Add sweep and loft.
 
 ## 3. Regeneration and repair
 

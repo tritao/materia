@@ -601,6 +601,7 @@ class HxdPartProject implements std.Observable {
   public function canAddSolid(kind:String):Bool {
     final doc = current.partDocument;
     if (doc == null || editingFeature || rolledBack || PartSolidDraft.title(kind) == "") return false;
+    if (PartSolidDraft.needsFace(kind)) return scene.selectedId == objectId && scene.pickedFace != null;
     return PartSolidDraft.inputs(doc, timeline, kind).length >= (kind == "boolean" ? 2 : 1);
   }
 
@@ -613,8 +614,17 @@ class HxdPartProject implements std.Observable {
       while (doc.blockById("b" + number) != null || timeline.find(step -> step.label == label + " " + number) != null) number++;
       final id = "b" + number;
       final preferred = focusedStep?.id ?? (kind == "revolve" ? activeSketch?.id : null);
+      var attachment = "";
+      var support:Null<HxdFaceSupport> = null;
+      if (PartSolidDraft.needsFace(kind)) {
+        final output = doc.document.outputFeature();
+        final source = timeline.find(step -> doc.featureByBlockId(step.id) == output)
+          ?? throw new Exception("Assign a persistent ID to the supporting solid first");
+        support = new HxdFaceSupport(doc, scene.pickedFace?.index ?? -1, FaceWorkplane.xForNormal);
+        attachment = 'source = "${source.id}" ${support.fields()} ';
+      }
       final input = new PartSolidDraft(current, timeline, id, kind, fields ->
-        appendOutput(doc, id, '$kind "$label $number" #$id { $fields }'), preferred);
+        appendOutput(doc, id, '$kind "$label $number" #$id { $attachment$fields }'), preferred, support);
       focusStep(-1);
       featureDraft = new PartFeatureDraft(input);
       previewFeature();

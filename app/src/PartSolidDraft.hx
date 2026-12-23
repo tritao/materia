@@ -3,6 +3,9 @@ package app;
 import cadkit.parametric.DocumentHxd;
 import cadkit.parametric.DocumentHxd.HxdTimelineStep;
 import cadkit.parametric.Feature;
+import cadkit.parametric.HxdFaceSupport;
+import cadkit.parametric.features.ShellFeature;
+import cadkit.parametric.features.DraftFeature;
 import cadkit.parametric.ParameterKind;
 import cadkit.modeling.Vector;
 import cadkit.parametric.features.LinearPatternFeature;
@@ -69,8 +72,12 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
     case "linearPattern": "Linear pattern";
     case "circularPattern": "Circular pattern";
     case "mirror": "Mirror";
+    case "shell": "Shell";
+    case "draft": "Draft";
     default: "";
   }
+
+  public static function needsFace(kind:String):Bool return kind == "shell" || kind == "draft";
 
   public static function inputs(doc:DocumentHxd, steps:Array<HxdTimelineStep>, kind:String, ?until:String):Array<SolidOption> {
     final result:Array<SolidOption> = [];
@@ -84,7 +91,7 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
   }
 
   public function new(session:HxdDocumentSession, steps:Array<HxdTimelineStep>, id:String, kind:String,
-      ?create:String->Result<String,String>, ?preferred:String) {
+      ?create:String->Result<String,String>, ?preferred:String, ?support:HxdFaceSupport) {
     this.id = id;
     this.kind = kind;
     this.create = create;
@@ -136,6 +143,21 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
         default: editable = false;
       }
       choices.push(new SolidChoice(key, label, axes, axis, editable));
+    }
+    if (kind == "shell") {
+      final shell:Null<ShellFeature> = cast feature;
+      dimension("thickness", "Thickness (− inward, + outward)", shell == null ? -1 : shell.thickness.value * mm);
+      return;
+    }
+    if (kind == "draft") {
+      final taper:Null<DraftFeature> = cast feature;
+      final normal = support?.normal ?? taper?.selection?.parallel ?? throw new Exception("Choose a planar wall");
+      final up = Math.abs(normal.z) < 0.99 ? Vector.Z() : Vector.Y();
+      final pull = taper == null ? up.subtract(normal.scale(normal.dot(up))).normalized() : taper.pull;
+      axisChoice("pull", "Pull direction", '[${pull.x}, ${pull.y}, ${pull.z}]');
+      dimension("angle", "Draft angle (°)", taper == null ? 3 : degrees(taper.angle.value * 180 / Math.PI));
+      dimension("offset", "Neutral plane offset", taper == null ? 0 : taper.offset.value * mm);
+      return;
     }
     if (kind == "linearPattern" || kind == "circularPattern" || kind == "mirror") {
       if (options.length == 0) throw new Exception("Choose a solid with a persistent ID");
@@ -224,7 +246,7 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
       if (insert == null && pick.value == pick.original) continue;
       if (!pick.editable || pick.options.find(option -> option.value == pick.value) == null) return Err("Invalid " + pick.label);
       final value = switch pick.key {
-        case "axis", "normal", "direction", "orient": pick.value;
+        case "axis", "pull", "normal", "direction", "orient": pick.value;
         default: Json.print(Text(pick.value));
       };
       if (insert == null) next = try next.setField(id, pick.key, value);
@@ -240,6 +262,8 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
           if (input.canonical < 2) return Err("Choose at least two instances");
           "" + input.canonical;
         case ParameterKind.Angle:
+          if (kind == "draft" && (input.canonical == 0 || Math.abs(input.canonical) >= Math.PI / 2))
+            return Err("Choose a nonzero draft angle below 90°");
           if (field.key != "start" && !validAngle(input.canonical)) return Err("Choose a nonzero angle up to 360°");
           degrees(input.shown) + "deg";
         default: input.canonical + "mm";

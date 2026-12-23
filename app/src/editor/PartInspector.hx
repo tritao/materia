@@ -29,7 +29,7 @@ class PartInspector {
       for (row in session.inspectorRows(node.id)) {
         if (!row.isSet) continue;
         switch row.evaluatedValue {
-          case Number(amount, dimension) if (dimension == Units.LENGTH || ((node.kind == "angle" || node.kind == "hole" || node.kind == "revolve") && dimension == Units.ANGLE)):
+          case Number(amount, dimension) if (dimension == Units.LENGTH || ((node.kind == "angle" || node.kind == "hole" || node.kind == "draft" || node.kind == "revolve") && dimension == Units.ANGLE)):
             final angular = dimension == Units.ANGLE;
             final displayed = angular ? amount * 180 / Math.PI : amount;
             final options = new PropertyDescriptorOptions();

@@ -191,7 +191,7 @@ hierarchy to highlight the whole object.
 ### Editing a feature in context
 
 At **End**, double-click a face to edit its extrusion, pad, pocket, hole,
-fillet, chamfer, revolve or boolean. You can also double-click these operations or a constrained sketch
+fillet, chamfer, revolve, boolean, shell or draft. You can also double-click these operations or a constrained sketch
 in the strip, or select a step and choose **Edit feature**. The viewport shows the
 operation at that point in the model. A face sketch shows its supporting
 solid. Edit sketches with the usual sketch tools.
@@ -280,6 +280,28 @@ as the source repeats the entire part.
 Try the [bolt circle](../cadkit/examples/bolt-circle.part.hxd). Select step
 3, choose **Edit feature**, change **Instances** from 6 to 8, then **Apply**.
 The preview shows the drills. Applying the change rebuilds the drilled flange.
+
+### Tapering a wall and opening a shell
+
+At **End**, click a planar face of the displayed solid. The hierarchy
+offers **Draft** and **Shell**. Both use a persistent face name. Choose
+**Apply** for one undoable edit or **Cancel** to restore the part.
+
+- **Draft** tilts the selected wall. Choose a pull direction parallel to
+  the wall. The **Neutral plane offset** is a signed distance from the
+  world origin along that direction. The line where the plane cuts the
+  wall stays fixed. A positive angle removes material on the positive
+  side of the plane. A negative angle adds material there. Use a nonzero
+  angle smaller than 90° in magnitude.
+- **Shell** removes the selected face and offsets the remaining walls.
+  Enter a negative thickness to build inward and preserve the outer
+  dimensions. A positive thickness builds outward.
+
+Try the [drafted tray](../cadkit/examples/drafted-tray.part.hxd). Select the
+taper in the timeline and choose **Edit feature**. Change the angle from
+8° to 12° and apply. The opening follows the top face. To move it, select
+the shell and choose **Replace face**. Both tools currently take one planar
+face on a single solid. Complex offsets and tapers can fail if walls collide.
 
 ### Finishing an edge
 

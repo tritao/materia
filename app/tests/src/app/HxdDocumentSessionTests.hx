@@ -916,6 +916,64 @@ part "Mini Block" #c001 {
     }
   }
 
+  static function faceFinishes():Void {
+    final path = std.process.Environment.temporaryDirectory().join("tray-" + std.time.Clock.unixTime() + ".part.hxd").toString();
+    final source = 'part "Tray" #aa { output = "b1"
+  block "Blank" #b1 { x = 60mm y = 40mm z = 20mm }
+}';
+    Files.writeText(path, source).unwrap();
+    defer Files.delete(path).unwrap();
+    final session = new ProjectDocumentSession(null, false);
+    defer session.dispose();
+    session.open(path);
+    final scene = session.scene;
+    final part = scene.part ?? throw new Exception("Missing blank");
+    function input(p:HxdPartProject):PartSolidDraft return p.featureDraft?.solid ?? throw new Exception("Missing trial");
+    function volume(p:HxdPartProject):Float return (p.current.partDocument ?? throw new Exception("Missing CAD")).result().volume();
+    check(!part.beginSolid("draft") && !part.beginSolid("shell"), "require a selected face");
+    scene.selectAtRay(1, 0, 0.01, -1, 0, 0);
+    check(part.beginSolid("draft") && part.featureDraft?.validSource != null, "draft picked wall " + part.sketchMessage);
+    final draft = input(part);
+    draft.choices[0].value = "[1, 0, 0]";
+    check(!part.previewFeature() && part.applyFeature().isErr(), "reject pull normal to wall");
+    draft.choices[0].value = "[0, 0, 1]";
+    for (angle in ["0", "90deg", "-96"]) {
+      draft.dimensions[0].text = angle;
+      check(!part.previewFeature() && part.current.source == source, "invalid draft angle");
+    }
+    draft.dimensions[0].text = "8";
+    check(part.previewFeature() && part.applyFeature().unwrap(), "commit draft " + part.sketchMessage);
+    final tapered = part.current.source;
+    check(tapered.contains('face_name = "hxd-b1:box.+x"'), "save named wall");
+    near(volume(part), 48000 - 8000 * Math.tan(8 * Math.PI / 180), "tapered blank");
+    scene.selectAtRay(0, 0, 1, 0, 0, -1);
+    check(part.beginSolid("shell"), "shell draft " + part.sketchMessage);
+    input(part).dimensions[0].text = "0";
+    check(!part.previewFeature() && part.applyFeature().isErr(), "reject zero wall thickness");
+    input(part).dimensions[0].text = "-2mm";
+    check(part.previewFeature() && part.applyFeature().unwrap(), "shell tapered blank " + part.sketchMessage);
+    final tray = part.current.source;
+    check(tray.contains('face_name = "hxd-b1:box.+z"') && tray.contains('thickness = -2mm'), "persist opening and signed thickness");
+    near(volume(part), 11602.185, "open tray");
+    check(session.document.undo() && part.current.source == tapered && session.document.redo() && part.current.source == tray, "one undo for shell");
+    session.save();
+    session.open(path);
+    final reopened = session.scene.part ?? throw new Exception("Missing tray");
+    check(reopened.beginFeature(2), "edit signed shell " + reopened.sketchMessage);
+    input(reopened).dimensions[0].text = "-1";
+    check(reopened.previewFeature() && reopened.applyFeature().unwrap() && volume(reopened) < 11602, "thin shell " + reopened.sketchMessage);
+    check(reopened.beginReferenceRepair("b3"), "replace opening");
+    session.scene.selectAtRay(0, 0, -1, 0, 0, 1);
+    check(reopened.previewReplacement() && reopened.applyFeature().unwrap() && reopened.current.source.contains("hxd-b1:box.-z"),
+      "open opposite side " + reopened.sketchMessage);
+    check(session.document.undo() && session.document.undo() && reopened.current.source == tray, "restore tray");
+    check(reopened.beginFeature(1), "edit historical draft");
+    input(reopened).dimensions[0].text = "-4";
+    check(reopened.previewFeature() && reopened.applyFeature().unwrap(), "reverse taper through shell " + reopened.sketchMessage);
+    check(reopened.toggleStep("b3", reopened.revision).unwrap(), "suppress shell");
+    near(volume(reopened), 48000 + 8000 * Math.tan(4 * Math.PI / 180), "expanded blank");
+  }
+
   static function solidPatterns(root:String):Void {
     final path = std.process.Environment.temporaryDirectory().join("copies-" + std.time.Clock.unixTime() + ".part.hxd").toString();
     final source = 'part "Plate" #aa { output = "b1"
@@ -2535,6 +2593,7 @@ part "Mini Block" #c001 {
     edgeSets();
     solidFeatures(root);
     solidPatterns(root);
+    faceFinishes();
     holeFeatures();
     faceExtrusions(root);
     faceSketch(root);
