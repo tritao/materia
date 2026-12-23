@@ -2,25 +2,50 @@
 
 Bom dia,
 
-Estamos a estudar uma moradia térrea para arrendamento de longa duração na zona de Pataias, concelho de Alcobaça. Procuramos uma solução económica, resistente e fácil de reparar. Podem orçamentar o fornecimento e indicar em separado o custo de montagem, transporte, afinação e remates?
+Estamos a estudar uma moradia térrea para arrendamento de longa duração na zona de Pataias, concelho de Alcobaça. Procuramos caixilharia económica, resistente e fácil de reparar. A estrutura é em aço leve e ainda não escolhemos o terreno.
 
-Anexamos a [folha A501 e a planta A101](examples/housing-t2.pdf) e o [mapa de vãos](examples/housing-openings.csv). As dimensões são de estudo, em milímetros. Antes de encomendar precisamos de confirmar convosco as folgas, a passagem útil, as dimensões exteriores dos aros e as aberturas necessárias na estrutura de aço leve.
+Podem orçamentar o fornecimento e, em separado, a montagem, o transporte, a afinação e os remates?
 
-| Referências | Qtd. | L × A | Solução em estudo |
+Anexamos a planta A101, os alçados A201, a folha de vãos A501, o mapa `openings.csv` e as medidas de instalação `opening-installation.csv`. As dimensões são de estudo, em milímetros, e carecem de confirmação antes do fabrico.
+
+| Referências | Qtd. | L × A | Solução base |
 |---|---:|---|---|
-| D01 | 1 | 900 × 2100 | Porta de entrada com painel opaco ocre e aro grafite |
+| D01 | 1 | 900 × 2100 | Porta de entrada com painel opaco ocre |
 | D02 | 1 | 1800 × 2100 | Porta de correr para o terraço, duas folhas com vidro duplo |
-| D03 a D06 | 4 | 900 × 2100 | Portas interiores brancas, de uma folha |
 | W01, W02, W03 e W05 | 4 | 1200 × 1200 | Janelas oscilo-batentes com vidro duplo transparente |
-| W04 | 1 | 600 × 600 | Janela oscilo-batente com vidro duplo translúcido para a casa de banho |
+| W04 | 1 | 600 × 600 | Janela oscilo-batente com vidro duplo translúcido, casa de banho |
+| D03 a D06 | 4 | 900 × 2100 | Portas interiores brancas, de uma folha. Lote separado |
 
-Para os vãos exteriores, agradecemos uma proposta com aros grafite e uma alternativa de série mais económica, caso exista. O modelo reserva 24 mm para o conjunto de vidro. Indiquem composição, desempenho declarado do conjunto, ferragens, disponibilidade de peças, prazos, garantia, IVA e exclusões. Confirmem a viabilidade de uma única folha oscilo-batente de 1200 mm e a compatibilidade da W02 com a torneira do lava-loiça. Se necessário, cotem uma alternativa com parte fixa.
+## Preços pedidos
 
-## Pormenores para coordenar
+Pedimos o preço da solução base com aros exteriores grafite e a diferença de preço para cada alternativa.
 
-- **Cabeça e ombreiras.** A parede de estudo tem núcleo de 153 mm, placa exterior de 12 mm, isolamento contínuo de 80 mm, acabamento de 6 mm e placa interior de 12,5 mm. Pedimos um corte com posição do aro, fixações ao aço, isolamento do contorno, selagem interior e exterior e ligação do rufo superior ao sistema de fachada.
-- **Peitoris.** O modelo reserva 20 mm de espessura e 40 mm de projeção além da fachada. Mostrem pendente, pingadeira, remates laterais e continuidade da impermeabilização nos cantos. Indiquem o percurso da água até ao exterior.
-- **Soleiras D01 e D02.** O pavimento interior fica 150 mm acima da laje e o terraço 40 mm abaixo do piso acabado. Prevemos uma soleira à face do piso com reserva de 16 mm. Confirmem apoio, calha de correr, passagem útil, drenagem, ligação à impermeabilização e acesso para limpeza. Indiquem se é necessário alterar a estrutura, a reserva ou o nível exterior.
-- **Sombreamento opcional.** Cotem em separado três palas fixas sobre D01, D02 e W01, com larguras de 900, 1800 e 1200 mm e projeção de 600 mm. Indiquem fixações, estanquidade das passagens e remates. A orientação e a exposição dependem do terreno a escolher.
+| Opção | Alteração |
+|---|---|
+| O1 | Aros brancos |
+| O2 | Aros brancos e as cinco janelas só de abrir |
+| O3 | Aros brancos e a W02 da cozinha de correr, com duas folhas |
+| O4 | Outra série ou material mais económico com desempenho equivalente |
 
-O objetivo é comparar custos e rever o projeto. Agradecemos que assinalem quaisquer alterações necessárias antes da validação técnica e da medição final em obra.
+Agradecemos preços unitários por referência, sem IVA, com a taxa de IVA indicada. Separem caixilho e vidro, ferragens, peitoris, soleiras, transporte, montagem e remates.
+
+## Dados a indicar
+
+1. Composição do vidro. O modelo reserva 24 mm para o conjunto.
+2. Valores declarados de Uw, fator solar, permeabilidade ao ar, estanquidade à água e resistência ao vento.
+3. Passagem útil das portas e limites de dimensão e peso das folhas. É viável uma única folha oscilo-batente de 1200 mm?
+4. Compatibilidade da W02 com a torneira do lava-loiça e com a limpeza.
+5. Prazo, garantia, disponibilidade de peças, validade da proposta e exclusões.
+
+## Instalação
+
+- **Parede.** Placa interior de 12,5 mm, núcleo em aço de 153 mm, placa exterior de 12 mm, isolamento de 80 mm e acabamento de 6 mm.
+- **Folga.** O estudo prevê 10 mm entre o aro e o vão já forrado. Confirmem a folga necessária antes de fecharmos a estrutura.
+- **Fixação e selagem.** O estudo usa grampos em aço a cada 600 mm no máximo, fita interior e exterior e uma bandeja de drenagem sob cada vão exterior. Indiquem o vosso sistema e um corte com a posição do aro.
+- **Peitoris.** Prevemos 20 mm de espessura e 40 mm de projeção além da fachada. Mostrem pendente, pingadeira e remates laterais.
+- **Soleiras D01 e D02.** Queremos entrada sem degrau. O pavimento exterior junto à porta fica cerca de 6 mm abaixo do piso interior e desce 2% para fora. Não há caleira junto à fachada. Existe uma separação de 76 mm entre a fachada e a laje exterior. Confirmem apoio, estanquidade à chuva com vento, drenagem da calha, remate dessa separação e o desnível mínimo que recomendam.
+- **Palas opcionais.** Cotem à parte três palas fixas sobre D01, W01 e D02, com 900, 1200 e 1800 mm de largura e 600 mm de projeção. Indiquem fixações e estanquidade.
+
+Agradecemos que assinalem o que devemos alterar. As medidas finais serão tiradas em obra.
+
+Obrigado.

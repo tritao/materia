@@ -25,7 +25,7 @@ The last command adds the 3D model and takes several minutes. `index.md` lists e
 | Structural engineer | `drawings.pdf`, `house.ifc`, `assembly-manual.html`, `cut-list.csv`, `machining.csv`, `connection-audit.csv`, `raft-edge.csv` |
 | Steel supplier | [Request text](PATAIAS-RFQ.md), `cut-list.csv`, `machining.csv`, `kit-list.csv`, `house.ifc` |
 | Window supplier | [Request text](PATAIAS-VAOS.md), `openings.csv`, `opening-installation.csv`, sheets A201 and A501 |
-| Façade and roof | Sheets A201, A401, A402 and A403, `wall-boards.csv`, `roof-panels.csv`, `roof-moisture.csv` |
+| Façade and roof | [Request text](PATAIAS-ENVOLVENTE.md), sheets A201, A401, A402 and A403, `wall-boards.csv`, `roof-panels.csv`, `roof-moisture.csv` |
 | Plumber and electrician | Sheets M101, M102 and E101, `services.csv`, `electrical.csv`, `rainwater.csv` |
 | Owner | `index.md`, `costs.csv`, `open-decisions.csv` |
 

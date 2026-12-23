@@ -68,7 +68,7 @@ haxeon/scripts/haxeon run --project framingkit/examples -- --openings framingkit
 The nominal base is the sill or finished floor. The wall cut starts below
 that elevation by the sill board thickness or the threshold pocket inside
 the wall. Steel sill channels sit below the return lining. Compare the
-[quotation CSV](examples/housing-openings.csv) with the [supplier questions](PATAIAS-VAOS.md)
+[quotation CSV](examples/housing-openings.csv) with the [window](PATAIAS-VAOS.md) and [façade and roof](PATAIAS-ENVOLVENTE.md) requests
 before using the dimensions. They are provisional design sizes.
 
 ## Edit walls in Materia
