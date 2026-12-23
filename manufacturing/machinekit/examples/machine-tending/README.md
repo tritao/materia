@@ -1,6 +1,6 @@
 
 The isolated dual electric wrist can be inspected through
-`materia.electric-tool.project.toml` (the shared `DhDualToolPreview` in
+`materia.electric-tool.project.hxd` (the shared `DhDualToolPreview` in
 `../dh-gripper`). It uses two supplier PGC references, CNC finger variants and a
 prototype orthogonal adapter. Build/check instructions and assumptions are in
 `../dh-gripper/README.md`. It is a tool-design reference; the active pneumatic
@@ -11,8 +11,8 @@ opening it.
 The electric access study is a separate, bounded design check:
 
 ```sh
-./haxeon/scripts/haxeon run --project=machinekit/examples/machine-tending/haxeon.electric-access.json
-./haxeon/scripts/haxeon run --project=machinekit/examples/machine-tending/haxeon.electric-audit.json
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/machine-tending/haxeon.electric-access.json
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/machine-tending/haxeon.electric-audit.json
 ```
 
 It reads the stored pneumatic layout only for the proposed pedestal/tray positions,
@@ -136,10 +136,10 @@ and complete assembly-tool paths still need qualification before fabrication.
 Run the sizing, CAD hole, mating interference, BOM and collision checks:
 
 ```sh
-./haxeon/scripts/haxeon run --project=machinekit/examples/machine-tending/haxeon.table-checks.json
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/machine-tending/haxeon.table-checks.json
 ```
 
-Generated files under `machinekit/examples/machine-tending/build/`:
+Generated files under `manufacturing/machinekit/examples/machine-tending/build/`:
 
 - `tslot-tables.mtrg`: both detailed tray supports.
 - `tslot-table-sizing.mtrg`: six layouts, including both square profiles, asymmetric
@@ -163,9 +163,9 @@ Reach memory diagnostics can run the already-built study without storing a new
 certificate:
 
 ```sh
-./haxeon/scripts/haxeon build --project=machinekit/examples/machine-tending/haxeon.toml
-python3 machinekit/examples/machine-tending/profile_reach.py --output=/tmp/reach-setup --census
-python3 machinekit/examples/machine-tending/profile_reach.py --search --seconds=180 --output=/tmp/reach-search --census
+./haxeon/scripts/haxeon build --project=manufacturing/machinekit/examples/machine-tending/haxeon.toml
+python3 manufacturing/machinekit/examples/machine-tending/profile_reach.py --output=/tmp/reach-setup --census
+python3 manufacturing/machinekit/examples/machine-tending/profile_reach.py --search --seconds=180 --output=/tmp/reach-search --census
 ```
 
 To run the full study and regenerate the certificate only on success, use
@@ -195,7 +195,7 @@ API remains strict and reports invalid proposals instead of falling back.
 Run the affected stations independently with:
 
 ```sh
-./haxeon/scripts/haxeon run --project=machinekit/examples/machine-tending/haxeon.electric-access.json -- --cached-expert --vise-only
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/machine-tending/haxeon.electric-access.json -- --cached-expert --vise-only
 ```
 
 This writes `build/electric-expert-vise/` without replacing the full-cell study.
@@ -227,8 +227,8 @@ Accepted rows save `routeQ` for every Cartesian sample and save `q` from the act
 last solved sample. Independent endpoint CAD review uses the dedicated dataset:
 
 ```sh
-./haxeon/scripts/haxeon run --project=machinekit/examples/dh-gripper/haxeon.expert-audit.json -- --vise-access --poses-only --approved-only
-python machinekit/examples/dh-gripper/review_expert.py --vise-access
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/dh-gripper/haxeon.expert-audit.json -- --vise-access --poses-only --approved-only
+python manufacturing/machinekit/examples/dh-gripper/review_expert.py --vise-access
 ```
 
 The vise review requires all four station/gripper cases to pass, validates joint
@@ -294,12 +294,12 @@ reports; all transfers must share the same park configuration.
 To regenerate a complete proposal study and validate it:
 
 ```sh
-./haxeon/scripts/haxeon run --project=machinekit/examples/machine-tending/haxeon.electric-access.json -- --cached-expert --trays-only --tray-setback=50 --reuse-endpoints --extended-ik-seeds
-./haxeon/scripts/haxeon run --project=machinekit/examples/machine-tending/haxeon.electric-access.json -- --cached-expert --trays-only --tray-setback=50 --plan-saved --check-withdrawal
-./haxeon/scripts/haxeon run --project=machinekit/examples/machine-tending/haxeon.electric-access.json -- --cached-expert --vise-only --tray-setback=50 --plan-saved --check-withdrawal --planner-smoke
-./haxeon/scripts/haxeon run --project=machinekit/examples/machine-tending/haxeon.electric-access.json -- --cached-expert --trays-only --tray-setback=50 --plan-saved --audit-process
-./haxeon/scripts/haxeon run --project=machinekit/examples/machine-tending/haxeon.electric-access.json -- --cached-expert --vise-only --tray-setback=50 --plan-saved --audit-process
-./haxeon/scripts/haxeon run --project=machinekit/examples/machine-tending/haxeon.electric-cycle-review.json
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/machine-tending/haxeon.electric-access.json -- --cached-expert --trays-only --tray-setback=50 --reuse-endpoints --extended-ik-seeds
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/machine-tending/haxeon.electric-access.json -- --cached-expert --trays-only --tray-setback=50 --plan-saved --check-withdrawal
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/machine-tending/haxeon.electric-access.json -- --cached-expert --vise-only --tray-setback=50 --plan-saved --check-withdrawal --planner-smoke
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/machine-tending/haxeon.electric-access.json -- --cached-expert --trays-only --tray-setback=50 --plan-saved --audit-process
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/machine-tending/haxeon.electric-access.json -- --cached-expert --vise-only --tray-setback=50 --plan-saved --audit-process
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/machine-tending/haxeon.electric-cycle-review.json
 ```
 
 For the currently saved composite tray proposals, pass
@@ -408,7 +408,7 @@ remain unqualified.
 Run the isolated feedback-driver checks against the latest review with:
 
 ```sh
-./haxeon/scripts/haxeon run --project=machinekit/examples/machine-tending/haxeon.electric-runtime-checks.json -- machinekit/examples/machine-tending/build/electric-cycle-review.json
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/machine-tending/haxeon.electric-runtime-checks.json -- manufacturing/machinekit/examples/machine-tending/build/electric-cycle-review.json
 ```
 
 This checks 28 round trips (1,308 edges) and nine latched faults, including a
@@ -425,12 +425,12 @@ than rebuilding a potentially changed mill. The launcher recovers the reviewed
 geometry from the local geometry cache and rejects a changed tool or review source.
 
 ```sh
-python3 machinekit/examples/machine-tending/run_electric_simulation.py --gripper-check
-python3 machinekit/examples/machine-tending/run_electric_simulation.py --servo-check
-python3 machinekit/examples/machine-tending/run_electric_simulation.py --withdraw-smoke
-python3 machinekit/examples/machine-tending/run_electric_simulation.py --placement-smoke
-python3 machinekit/examples/machine-tending/run_electric_simulation.py --seat-settling-check
-python3 machinekit/examples/machine-tending/run_electric_simulation.py
+python3 manufacturing/machinekit/examples/machine-tending/run_electric_simulation.py --gripper-check
+python3 manufacturing/machinekit/examples/machine-tending/run_electric_simulation.py --servo-check
+python3 manufacturing/machinekit/examples/machine-tending/run_electric_simulation.py --withdraw-smoke
+python3 manufacturing/machinekit/examples/machine-tending/run_electric_simulation.py --placement-smoke
+python3 manufacturing/machinekit/examples/machine-tending/run_electric_simulation.py --seat-settling-check
+python3 manufacturing/machinekit/examples/machine-tending/run_electric_simulation.py
 ```
 
 Build Materia's native provider first if `app/build/host/native/app` is absent.
@@ -561,12 +561,12 @@ synthetic overlapping query controls run in the yaw/clamp check without moving a
 physical object. Live contact penetration remains limited to 0.001 mm.
 
 ```sh
-python3 machinekit/examples/machine-tending/run_electric_simulation.py --clearance-first --locating-smoke a --locating-offset-check
-python3 machinekit/examples/machine-tending/run_electric_simulation.py --clearance-first --locating-smoke b --locating-offset-check
-python3 machinekit/examples/machine-tending/run_electric_simulation.py --clearance-first --vise-pickup-smoke b
-python3 machinekit/examples/machine-tending/run_electric_simulation.py --clearance-first --tray-placement-smoke a
-python3 machinekit/examples/machine-tending/run_electric_simulation.py --clearance-first --tray-placement-smoke b
-python3 machinekit/examples/machine-tending/run_electric_simulation.py --clearance-first
+python3 manufacturing/machinekit/examples/machine-tending/run_electric_simulation.py --clearance-first --locating-smoke a --locating-offset-check
+python3 manufacturing/machinekit/examples/machine-tending/run_electric_simulation.py --clearance-first --locating-smoke b --locating-offset-check
+python3 manufacturing/machinekit/examples/machine-tending/run_electric_simulation.py --clearance-first --vise-pickup-smoke b
+python3 manufacturing/machinekit/examples/machine-tending/run_electric_simulation.py --clearance-first --tray-placement-smoke a
+python3 manufacturing/machinekit/examples/machine-tending/run_electric_simulation.py --clearance-first --tray-placement-smoke b
+python3 manufacturing/machinekit/examples/machine-tending/run_electric_simulation.py --clearance-first
 ```
 
 The focused locating/tray checks seed the arm at a reviewed search entry and

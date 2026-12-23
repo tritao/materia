@@ -1,0 +1,13 @@
+project "MachineKit motor, shaft and bearings" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "viewport"
+
+  entrypoint "viewport" {
+    module = "MotorShaftBearingsPreview"
+    function = "preview"
+    documentInput = true
+    reconcilesSavedRecipe = true
+    cache = true
+  }
+}

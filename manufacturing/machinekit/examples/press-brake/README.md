@@ -1,16 +1,16 @@
 # Sheet metal press brake
 
-Open `materia.project.toml` from Materia's Start page. The preview shows the assumed
+Open `materia.project.hxd` from Materia's Start page. The preview shows the assumed
 40 t, 1600 mm WC67Y-style machine alone. Its ram, tooling and backgauge are ordinary
 assembly members; edit joint coordinates to inspect their motion.
 
-Open `materia.controllers.project.toml` to inspect the SM13 controller assembly: the press,
+Open `materia.controllers.project.hxd` to inspect the SM13 controller assembly: the press,
 a cobot with the mounted four-cup vacuum tool, its pedestal, air supply and separate press/robot
 cabinets. Simulation starts with safety unarmed. The cabinets exchange the measured press image
 and robot requests through physical signal wires. The tool keeps vacuum through a commanded
 stop and clears it on emergency stop.
 
-This controller probe has no blank or handling mission. Open `materia.cell.project.toml` for
+This controller probe has no blank or handling mission. Open `materia.cell.project.hxd` for
 SM13's complete one-bend P1 simulation: source pickup, measured backgauge registration, ram
 following, physical springback and outfeed placement. The cell uses a Reach1300 arm on a
 450 mm riser at 550 mm stand-off. The latest accepted pre-rebase cycle took 61.60 s with
@@ -23,11 +23,11 @@ stock ownership under the clamp until the new vacuum seal is confirmed.
 
 The current P2 desktop preview can wait a long time on its first transfer while runtime
 routes are checked. It is a development preview; real-time performance is not accepted yet.
-The remaining SM14 plan in `cadkit/plans/SHEET_METAL.md` requires explicit background
+The remaining SM14 plan in `core/cadkit/plans/SHEET_METAL.md` requires explicit background
 preparation and progress, responsive Pause/Step/Reset controls, 1× physical playback and
 measured performance over the complete P2–P4 batch, in addition to the physical bend checks.
 
-Open `materia.stock.project.toml` to inspect an authored P1 blank resting on a trial support
+Open `materia.stock.project.hxd` to inspect an authored P1 blank resting on a trial support
 table. Simulation loads the sheet graph as physical wall/bend bodies; display and clearance
 follow their measured geometry, and reset restores flat stock while retaining its root identity.
 The blank starts side A up. The separate cell project supplies automatic pickup, registration and bending.

@@ -1,0 +1,66 @@
+project "Physical robotic press brake cell" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "bending-cell"
+  defaultVariant = "p1"
+
+  entrypoint "bending-cell" {
+    module = "BendingCellPreview"
+    function = "preview"
+    cache = true
+  }
+
+  entrypoint "bending-p2" {
+    module = "BendingCellPreview"
+    function = "p2"
+    cache = true
+  }
+
+  entrypoint "bending-p3" {
+    module = "BendingCellPreview"
+    function = "p3"
+    cache = true
+  }
+
+  entrypoint "bending-p4" {
+    module = "BendingCellPreview"
+    function = "p4"
+    cache = true
+  }
+
+  entrypoint "bending-clamp-regrip" {
+    module = "BendingCellPreview"
+    function = "clampRegrip"
+    cache = true
+  }
+
+  variant "p1" {
+    label = "P1 bending cycle"
+    entrypoint = "bending-cell"
+    summary = "Pick, bend and unload reference part P1."
+  }
+
+  variant "p2" {
+    label = "P2 bending cycle"
+    entrypoint = "bending-p2"
+    summary = "Pick, bend and unload reference part P2."
+  }
+
+  variant "p3" {
+    label = "P3 bending cycle"
+    entrypoint = "bending-p3"
+    summary = "Pick, bend and unload reference part P3."
+  }
+
+  variant "p4" {
+    label = "P4 bending cycle"
+    entrypoint = "bending-p4"
+    summary = "Pick, bend and unload reference part P4."
+  }
+
+  variant "p1-clamp-regrip" {
+    label = "P1 clamp regrip cycle"
+    entrypoint = "bending-clamp-regrip"
+    summary = "Register P1, change the material grip under the confirmed press clamp, then bend and unload."
+  }
+}

@@ -130,24 +130,35 @@ tabs too.
 - [Buildings](ARCHKIT.md) open in the 2D plan and 3D viewport. The Code panel
   edits the same document. If an edit is invalid, the last accepted building
   stays visible and Save leaves the file untouched.
-- [MachineKit assemblies](../machinekit/tests/authoring/motor-mount.hxd) open
+- [MachineKit assemblies](../manufacturing/machinekit/tests/authoring/motor-mount.hxd) open
   for inspection. Select occurrences or hide groups in the hierarchy. The
   recipe owns placements and the editor keeps the source read-only.
 - Parts use the dedicated `.part.hxd` extension and the feature timeline below.
 
-Opening a TOML generator project through **Open** asks for approval before
+Opening a `.project.hxd` generator project through **Open** asks for approval before
 running project code. Only approve projects whose code and dependencies you
 trust. A changed scene or manifest requires a fresh review. Launching with
-`--project` is an explicit request to run the selected project. The editor
-does not run HXD project manifests.
+`--project` is an explicit request to run the selected project. See [ProjectKit](../core/projectkit/authoring/README.md) for the manifest format and migration instructions.
+
+## Browsing a design project
+
+Choose **Open** and select [examples.project.hxd](../examples.project.hxd), or launch the built editor from the repository root.
+
+```sh
+./app/run-built.sh --project="$PWD/examples.project.hxd"
+```
+
+The example opens Riverside. The **Documents** dock lists the linked buildings, assemblies and parts. Select **Motor mount** or **Pivot lug** to open each in its own tab. Selecting Riverside again returns to the same building, with its draft and undo history intact. To reopen a closed Documents dock, reopen the manifest.
+
+Opening a document project checks every link and runs no generator. Each design keeps its own file and save operation. Assemblies currently open read-only. Reopen the manifest after changing its document list.
 
 ## Editing a part in HXD
 
-Use **Open** to choose a `.part.hxd` file. To try the [pivot lug](../cadkit/examples/lug.part.hxd)
+Use **Open** to choose a `.part.hxd` file. To try the [pivot lug](../core/cadkit/examples/lug.part.hxd)
 from the repository root with a built editor, run the following command.
 
 ```sh
-./app/run-built.sh --project="$PWD/cadkit/examples/lug.part.hxd"
+./app/run-built.sh --project="$PWD/core/cadkit/examples/lug.part.hxd"
 ```
 
 Double-click **60** in the viewport, type **75** and press **Enter**.
@@ -172,7 +183,7 @@ click it again to see all available dimensions. Selecting a constrained sketch
 also makes it the active sketch at the end of history.
 
 Drag the slider or use the arrows to preview the result of each step. For
-example, step 2 of the [two-sketch lug](../cadkit/examples/two-sketch-lug.part.hxd)
+example, step 2 of the [two-sketch lug](../core/cadkit/examples/two-sketch-lug.part.hxd)
 shows the body before drilling. Earlier steps are read-only. Choose **End** to
 restore the declared output and resume editing. Moving the marker leaves the
 file and undo history unchanged. Finish any sketch draft to show the strip.
@@ -222,11 +233,11 @@ Use **Add section** to append an unused profile. Selecting an existing section
 swaps its position with the current one. Use **−** beside any section to
 remove it. At least two sections must remain. **Smooth** interpolates the
 sections and **Ruled** connects adjacent profiles with straight spans.
-Try the [three-section reducer](../cadkit/examples/transition.part.hxd).
+Try the [three-section reducer](../core/cadkit/examples/transition.part.hxd).
 
 ### Sweeping a section along a path
 
-Try the [bent tube](../cadkit/examples/bent-tube.part.hxd). Select the
+Try the [bent tube](../core/cadkit/examples/bent-tube.part.hxd). Select the
 **Centreline** step to see the guide over the tube. Change **Bend** or
 **Outlet** in the inspector. Roll back to step 2 to inspect just the path.
 At the end of the timeline, choose **Edit feature** on that step to open
@@ -246,11 +257,11 @@ the shared sketch editor.
    section for a sweep, loft or revolve.
 
 A closed guide profile also works, as in the
-[swept ring](../cadkit/examples/swept-ring.part.hxd). To follow one
+[swept ring](../core/cadkit/examples/swept-ring.part.hxd). To follow one
 straight or circular edge, select that edge on the current solid and
 choose **Sweep edge**. The sweep creates a separate solid.
 
-The [tube elbow](../cadkit/examples/tube-elbow.part.hxd) uses two sweeps
+The [tube elbow](../core/cadkit/examples/tube-elbow.part.hxd) uses two sweeps
 along the same quarter-circle edge. A Boolean cut removes the bore.
 Change **Bend radius** to move both profiles and the guide together.
 **Wall** changes the bore while keeping the outside diameter fixed.
@@ -275,7 +286,7 @@ the draft before saving or moving the history marker.
 ### Drilling a hole
 
 At **End**, click the intended centre on a flat face and choose **Hole**.
-Try the [stepped plate](../cadkit/examples/stepped-plate.part.hxd). You can
+Try the [stepped plate](../core/cadkit/examples/stepped-plate.part.hxd). You can
 drill the large flat surface below the boss or the bottom of the recess.
 New picks use the same named support as **Sketch on face**.
 
@@ -295,7 +306,7 @@ are read-only here. Invalid cuts keep the last valid preview visible.
 
 ### Revolving a profile and combining solids
 
-Open the [turning blank](../cadkit/examples/turning-blank.part.hxd) and
+Open the [turning blank](../core/cadkit/examples/turning-blank.part.hxd) and
 choose **End**. The square blank is the current output. The file also has a
 sleeve section in the XZ plane and a cylindrical tool.
 
@@ -342,7 +353,7 @@ into one result. To repeat a cut, pattern a separate tool solid and choose
 that pattern as the tool for **Boolean → Cut**. Selecting a finished part
 as the source repeats the entire part.
 
-Try the [bolt circle](../cadkit/examples/bolt-circle.part.hxd). Select step
+Try the [bolt circle](../core/cadkit/examples/bolt-circle.part.hxd). Select step
 3, choose **Edit feature**, change **Instances** from 6 to 8, then **Apply**.
 The preview shows the drills. Applying the change rebuilds the drilled flange.
 
@@ -362,7 +373,7 @@ offers **Draft** and **Shell**. Both use a persistent face name. Choose
   Enter a negative thickness to build inward and preserve the outer
   dimensions. A positive thickness builds outward.
 
-Try the [drafted tray](../cadkit/examples/drafted-tray.part.hxd). Select the
+Try the [drafted tray](../core/cadkit/examples/drafted-tray.part.hxd). Select the
 taper in the timeline and choose **Edit feature**. Change the angle from
 8° to 12° and apply. The opening follows the top face. To move it, select
 the shell and choose **Replace face**. Both tools currently take one planar
@@ -398,7 +409,7 @@ HXD for selections that should follow a rule as the part changes.
 
 ### Drawing on a constrained sketch
 
-Open the [two-sketch lug](../cadkit/examples/two-sketch-lug.part.hxd).
+Open the [two-sketch lug](../core/cadkit/examples/two-sketch-lug.part.hxd).
 Choose **Outline** or **Drill pattern** under **Active sketch** in the hierarchy.
 Choose **Edit sketch** to open the common sketch toolbar. The selected sketch
 stays active until you apply or cancel. With **Select** active, double-click a
@@ -543,7 +554,7 @@ the copy before applying.
 
 ### Sketching on a solid face
 
-Open the [two-sketch lug](../cadkit/examples/two-sketch-lug.part.hxd), click the
+Open the [two-sketch lug](../core/cadkit/examples/two-sketch-lug.part.hxd), click the
 flat top of the solid and choose **Sketch on face** in the hierarchy. The new
 sketch starts empty. Draw a closed profile, then choose **Apply**. The sketch
 appears under **Active sketch**. **Cancel** discards the entire draft, and
@@ -598,7 +609,7 @@ query only. Combining it with `face_name` is an error.
 
 ### Adding a pad or cutting a pocket
 
-Open the [face sketch lug](../cadkit/examples/face-sketch-lug.part.hxd) and
+Open the [face sketch lug](../core/cadkit/examples/face-sketch-lug.part.hxd) and
 select **Boss profile** in the hierarchy. Set **Depth** (for example, `5 mm`
 or `0.5 cm`). **Pad** adds material outwards from the supporting face.
 **Pocket** removes material inwards. Click **Undo** to try the other operation.
@@ -611,7 +622,7 @@ and a pocket must remove material without removing the entire body.
 
 ### Following an edge from an earlier feature
 
-To create a reference, open the [two-sketch lug](../cadkit/examples/two-sketch-lug.part.hxd).
+To create a reference, open the [two-sketch lug](../core/cadkit/examples/two-sketch-lug.part.hxd).
 Choose **Drill pattern**, **Edit sketch**, then **Project edge**. Hover over the
 top left edge of the body and click the highlighted line. The selected edge
 appears as construction geometry on the sketch plane. You can now dimension
@@ -633,7 +644,7 @@ sketch. It supports lines and circular edges that project to lines, arcs or
 circles. If the editor cannot identify the edge uniquely, it leaves the draft
 unchanged. Orbit the model to separate overlapping edges.
 
-Open the [projected-edge lug](../cadkit/examples/projected-edge-lug.part.hxd).
+Open the [projected-edge lug](../core/cadkit/examples/projected-edge-lug.part.hxd).
 Change **Reach** from 60 to 70 mm in the inspector. The mounting hole follows
 the left edge and stays 14 mm from it. Choose **Drill pattern** under **Active
 sketch** to see the construction line. Edit **Inset** to change the offset.
@@ -717,26 +728,33 @@ are read-only here.
 ## Project configurations and views
 
 Project variants select complete generated scenes independently of runtime missions.
-Use **Configuration**, **Study**, and **Demo** in the viewport card or **Project**
+Use **Configuration** and **Study** in the viewport card or **Project**
 panel. These selectors are separate from the Mission panel and never create a
-mission or playback status for a plain machine. Open the source `.project.toml`;
+mission or playback status for a plain machine. Open the source `.project.hxd`;
 a prebuilt `.mtrg` contains only the selected geometry and cannot regenerate another
 configuration. Source selection is locked while simulation is running or paused.
 
-```json
-"defaultVariant": "small",
-"variants": [
-  {"id": "small", "label": "Small", "kind": "configuration",
-   "summary": "Small machine", "entrypoint": "small"},
-  {"id": "compact-vmc", "label": "Compact VMC", "kind": "configuration",
-   "summary": "Larger machine study", "entrypoint": "compact-vmc"},
-  {"id": "spindle", "label": "Spindle drive", "kind": "study",
-   "summary": "Motor study", "entrypoint": "spindle-drive"}
-]
+Inside the project block, declare each variant alongside its entrypoint.
+
+```hcl
+defaultVariant = "small"
+
+variant "small" {
+  label = "Small"
+  entrypoint = "small"
+  summary = "Small machine"
+}
+
+variant "spindle" {
+  label = "Spindle drive"
+  entrypoint = "spindle-drive"
+  kind = "study"
+  summary = "Motor study"
+}
 ```
 
 IDs must be unique, entrypoints must exist, and `defaultVariant` must name a variant.
-Kinds are `configuration`, `study`, or `demo`. Only one scene variant is installed
+Kinds are `configuration` (the default) and `study`. Only one scene variant is installed
 at a time: selecting a study does not imply that it inherits the selected machine
 configuration. Empty inactive selectors make that distinction visible.
 
@@ -894,7 +912,7 @@ and filtered deviations in µm. Opening details does not rerun stock removal or 
 Project loading builds each entrypoint as a haxeon program of its own: a generator project in the cache directory
 whose entry calls the entrypoint's function, with the project's package as a path dependency. `haxeon run
 --launch-plan` builds it (haxeon decides what is stale, native libraries included) and says how to run it; the editor
-runs it in a child process. Deterministic entrypoints opt into geometry caching with `"cache": {}`: the output is kept
+runs it in a child process. Deterministic entrypoints opt into geometry caching with `cache = true`: the output is kept
 under the launch plan's identity (module, executable and libraries) and the recipe document's hash.
 The data files a generator reads (supplier CAD, tables) need no declaration: the run notes every file it reads
 through the standard library and the runner keeps that list with the output, regenerating when any of them changed.
@@ -912,7 +930,7 @@ render. It reports Open-to-frame time, the generator build, generation, artifact
 decoding, geometry/physics preparation, scene installation, and first rendering. Physics
 preparation is also measured within the geometry phase. The frame endpoint is CPU render
 completion, not monitor scan-out. Capture a real desktop open with:
-`./app/run-built.sh --project=/absolute/path/materia.project.toml --capture-dir=/tmp/materia-open --frames=3`.
+`./app/run-built.sh --project=/absolute/path/materia.project.hxd --capture-dir=/tmp/materia-open --frames=3`.
 A cold generator build is included when its cache is empty.
 
 Hashing uses Haxeon's shared C SHA-256 kernel on native and both browser Wasm
@@ -922,7 +940,7 @@ Artifact decoding borrows mesh streams from the immutable snapshot through
 `SceneArtifact.decodeView`. Read-only assembly validation uses `flattenView`,
 avoiding JSON round-trip copies of already-flat definitions. Editable callers
 retain the independent-copy `decode` and `flatten` APIs. Native and browser decoder
-measurements are documented in [the decoding benchmark](../projectkit/tests/decoding/README.md).
+measurements are documented in [the decoding benchmark](../core/projectkit/tests/decoding/README.md).
 
 Derived preparation is cached separately in `materia/prepared-scenes`. Each `.mtrp`
 entry contains packed vertex streams, original bounds, mass properties, and collision
@@ -995,8 +1013,8 @@ The application and robotd CMake aggregates declare their required libraries wit
 without synthetic `.hdll` markers.
 
 Run the loading/cache integration checks with
-`./haxeon/scripts/haxeon run --project=app/tests/project-loading/haxeon.json`.
-Add `-- --gantry` to compare first and repeat loads of all three Gantry variants.
+`./haxeon/scripts/haxeon run --project=app/tests -- --only ProjectLoadingTests`.
+Add `--gantry` to compare first and repeat loads of all three Gantry variants.
 
 `EditorScene` provides the scene API and UIKit `EditorDocument` history.
 `model/SceneModel` owns authored records and structural changes;
@@ -1223,7 +1241,7 @@ Run the editor with:
 
 Use `--snapshot` after `--` for the headless workspace JSON path, or
 `--reset-workspace` to discard the persisted panel arrangement before startup.
-Add `--project=/absolute/path/to/materia.project.toml --simulate` to a snapshot
+Add `--project=/absolute/path/to/materia.project.hxd --simulate` to a snapshot
 run to load a generated assembly, rebuild and start MuJoCo, and print its
 running state and generated-part count alongside the workspace snapshot.
 Use `--perspective` to activate the GPU viewport tab at launch, including for
@@ -1305,7 +1323,7 @@ result after ten simulated seconds, run from the repository root:
 
 The output reports the job, part position, current zone, and robot separation.
 Omit `--snapshot` to view it in the editor. The headless capture command is in
-`humankit/sim/tests/README.md`; screenshots are generated under that test's
+`sim/humankit/sim/tests/README.md`; screenshots are generated under that test's
 ignored build directory.
 
 To judge a worker's pose by eye instead of by its numbers, capture frames of the rack-to-table
@@ -1396,9 +1414,9 @@ Use `--report-only` with the same frame/warmup settings to regenerate a report.
 Check report aggregation and failure handling without a display with
 `python3 app/tools/test-benchmark-orbit.py`.
 
-Use `--project=/absolute/path/to/materia.project.toml` on the runner to repeat
-the same orbit on another machine (for example `bench-mill/materia.bench.project.toml`
-or `machine-tending/materia.project.toml` under `machinekit/examples`). Prime each
+Use `--project=/absolute/path/to/materia.project.hxd` on the runner to repeat
+the same orbit on another machine (for example `bench-mill/materia.bench.project.hxd`
+or `machine-tending/materia.project.hxd` under `manufacturing/machinekit/examples`). Prime each
 project's cache before comparing warm opens. The summary also includes median/p95
 GPU time and draw/triangle work per pass. Native scene captures write a sibling
 `scene-timeline.jsonl.inventory.tsv` with the latest node names, geometry/material
@@ -1450,7 +1468,7 @@ this app against the repository checkout.
 
 `python3 app/tools/worker-event-sheet.py --out /tmp/events --crop 700,300,1700,1000` runs the rack-to-table job headless with a trace
 (`--snapshot --worker-demo=rack-to-table --worker-demo-step=N --worker-demo-trace`), reads when each action began, and captures a frame a moment
-after each with its name on the tile, in a contact sheet. `--asset animkit/assets/quaternius-ual/ual-work.glb --surface 0.6` makes a temporary variant
+after each with its name on the tile, in a contact sheet. `--asset sim/animkit/assets/quaternius-ual/ual-work.glb --surface 0.6` makes a temporary variant
 with the library character and lower tops (the example is put back afterwards). `capture-worker-frames.py` takes frames at moments you choose.
 
 ## The worker gallery

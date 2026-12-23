@@ -1,0 +1,144 @@
+import projectkit.authoring.ProjectFiles;
+import projectkit.authoring.ProjectModel;
+import projectkit.authoring.ProjectModel.ProjectGenerator;
+import projectkit.authoring.ProjectReader;
+import std.fs.Files;
+import std.fs.TempDir;
+import std.test.Expect;
+
+final mixed = Embed.text("../../../../../examples.project.hxd");
+final generator = Embed.text("../../../../../manufacturing/machinekit/examples/linear-module/materia.project.hxd");
+
+function build(project:ProjectModel):ProjectGenerator {
+  return switch project.content {
+    case Generator(data): data;
+    case Documents(_, _): throw new Exception("Expected a generator");
+  };
+}
+
+function rejects<T>(result:Result<T, String>, fragment:String):Void {
+  switch result {
+    case Ok(_): throw new Exception("Expected rejection: " + fragment);
+    case Err(message):
+      if (!message.contains(fragment)) throw new Exception('Expected "$fragment" in "$message"');
+  }
+}
+
+@:test function mixedProject():Void {
+  scoped var temp = TempDir.create().unwrap();
+  final path = temp.path.join("materia.project.hxd");
+  Files.writeText(path, mixed).unwrap();
+  for (dir in ["aec/archkit/examples", "manufacturing/machinekit/tests/authoring", "core/cadkit/examples"])
+    Files.createDirectory(temp.path.join(dir)).unwrap();
+  Files.writeText(temp.path.join("aec/archkit/examples/house.hxd"),
+    Embed.text("../../../../../aec/archkit/examples/house.hxd")).unwrap();
+  Files.writeText(temp.path.join("manufacturing/machinekit/tests/authoring/motor-mount.hxd"),
+    Embed.text("../../../../../manufacturing/machinekit/tests/authoring/motor-mount.hxd")).unwrap();
+  rejects(ProjectFiles.open(path), "#c1");
+  final part = temp.path.join("core/cadkit/examples/lug.part.hxd");
+  Files.writeText(part, 'assembly "Wrong" {}').unwrap();
+  rejects(ProjectFiles.open(path), "expected one part");
+  Files.writeText(part, "part {").unwrap();
+  rejects(ProjectFiles.open(path), "lug.part.hxd");
+  Files.writeText(part, Embed.text("../../../../cadkit/examples/lug.part.hxd")).unwrap();
+  final opened = ProjectFiles.open(path).unwrap();
+  Expect.equal(opened.source, mixed);
+  Expect.equal(opened.documents.length, 3);
+  Expect.equal(opened.documents[0].document.roots[0].kind, "Building");
+  Expect.equal(opened.documents[1].document.roots[0].kind, "assembly");
+  Expect.equal(opened.documents[2].document.roots[0].kind, "part");
+  Expect.that(opened.byId("c1") == opened.documents[2]);
+  Expect.that(opened.byId("missing") == null);
+  Files.writeText(part, "part {").unwrap();
+  Expect.equal(ProjectFiles.reopen(path, mixed, "b1").unwrap().link.id, "b1");
+  rejects(ProjectFiles.reopen(path, mixed, "c1"), "lug.part.hxd");
+  rejects(ProjectFiles.reopen(path, mixed, "unknown"), "Unknown project document");
+  Files.writeText(path, mixed + " ").unwrap();
+  rejects(ProjectFiles.reopen(path, mixed, "b1"), "manifest changed");
+}
+
+@:test function identitySurvivesRenameAndRelocation():Void {
+  final model = ProjectReader.parseHxd(mixed.replace("Riverside", "Annex").replace("aec/archkit/examples/house.hxd",
+    "rooms/annex.hxd")).unwrap();
+  switch model.content {
+    case Documents(root, links):
+      Expect.equal(root.id, "a1");
+      Expect.equal(root.label, "Annex");
+      Expect.equal(root.source, "rooms/annex.hxd");
+      Expect.equal(links.length, 3);
+    case Generator(_): throw new Exception("Expected documents");
+  }
+}
+
+@:test function invalidDocuments():Void {
+  for (path in [
+    "../other.hxd",
+    "/other.hxd",
+    "a/../file.hxd",
+    "C:/other.hxd",
+    "a//file.hxd",
+    "./other.hxd",
+    "a/./file.hxd"
+  ])
+    rejects(ProjectReader.parseHxd(mixed.replace("aec/archkit/examples/house.hxd", path)), "project-relative");
+  rejects(ProjectReader.parseHxd(mixed.replace('root = "a1"', 'root = "00"')), "Unknown root");
+  rejects(ProjectReader.parseHxd(mixed.replace("#a1", "")), "Missing document");
+  rejects(ProjectReader.parseHxd(mixed.replace("#b1", "#a1")), "Duplicate");
+  rejects(ProjectReader.parseHxd(mixed.replace("aec/archkit/examples/house.hxd",
+    "manufacturing/machinekit/tests/authoring/motor-mount.hxd")), "Duplicate source");
+  rejects(ProjectReader.parseHxd(mixed.replace("lug.part.hxd", "lug.hxd")), "invalid part");
+  rejects(ProjectReader.parseHxd(mixed.replace('"part"', '"unsupported"')), "unknown kind");
+  rejects(ProjectReader.parseHxd(mixed.replace("version = 1", "version = 2")), "version");
+  rejects(ProjectReader.parseHxd(mixed.replace("version = 1", "version = run()")), "literal");
+  rejects(ProjectReader.parseHxd(mixed.replace("version = 1", 'version = 1 manifest = "other"')), "manifest");
+  rejects(ProjectReader.parse("file.hxd", mixed), ".project.hxd");
+}
+
+@:test function requiresHxd():Void {
+  Expect.that(ProjectReader.parse("file.project.hxd", 'format = "materia.project"').isErr());
+  rejects(ProjectReader.parse("file.project.toml", generator), ".project.hxd");
+}
+
+@:test function generatorMetadataOnly():Void {
+  scoped var temp = TempDir.create().unwrap();
+  final path = temp.path.join("materia.project.hxd");
+  final recipe = Embed.text("../../../../../manufacturing/machinekit/examples/materia.project.hxd");
+  Files.writeText(path, recipe).unwrap();
+  final opened = ProjectFiles.open(path).unwrap();
+  final entry = build(opened.model).entrypoints[0];
+  Expect.that(entry.documentInput && entry.reconcilesSavedRecipe && opened.documents.length == 0);
+  final ui = build(ProjectReader.parse("work.project.hxd",
+    Embed.text("../../../../../manufacturing/machinekit/examples/picking-station/materia.project.hxd")).unwrap());
+  Expect.that(ui.uiExtension?.command == "ui-extension");
+  rejects(ProjectReader.parse(path.toString(), recipe.replace("documentInput = true", "documentInput = false")),
+    "requires documentInput");
+  rejects(ProjectReader.parse(path.toString(), recipe.replace("cache = true", "cache = 1")), "cache");
+  rejects(ProjectReader.parse(path.toString(),
+    generator.replace('defaultVariant = "standard"', 'defaultVariant = "unknown"')), "defaultVariant");
+}
+
+@:test function generatorOptions():Void {
+  final frame = Embed.text("../../../../../manufacturing/machinekit/examples/extrusion-frame/materia.project.hxd");
+  final entry = build(ProjectReader.parse("frame.project.hxd", frame).unwrap()).entrypoints[0];
+  Expect.that(entry.cache);
+  final project = ProjectReader.parseGenerator(generator).unwrap();
+  Expect.equal(project.variants[0].kind, "configuration");
+  final extra = generator.replace("version = 1", 'version = 1\ndynamicParts = ["base"]\nrobotMotions = "motion.json"');
+  final animated = build(ProjectReader.parse("robot.project.hxd", extra).unwrap());
+  Expect.equal(animated.dynamicParts[0], "base");
+  Expect.that(animated.robotMotions == "motion.json");
+  rejects(ProjectReader.parse("bad.project.hxd", generator.replace("version = 1", 'version = 1\nroot = "a1"')),
+    "manifest");
+}
+
+@:test function rootSelectionAndGeneratorSeparation():Void {
+  rejects(ProjectReader.parseHxd(mixed.replace('root = "a1"', '')), "Missing root");
+  rejects(ProjectReader.parseHxd(mixed.replace('root = "a1"', 'root = "a1" entrypoint "build" {}')), "entrypoint");
+  rejects(ProjectReader.parseHxd(mixed.replace('root = "a1"', 'root = "a1" defaultEntrypoint = "preview"')),
+    "defaultEntrypoint");
+  final rootChanged = ProjectReader.parseHxd(mixed.replace('root = "a1"', 'root = "c1"')).unwrap();
+  switch rootChanged.content {
+    case Documents(root, _): Expect.equal(root.id, "c1");
+    case Generator(_): throw new Exception("Expected documents");
+  }
+}

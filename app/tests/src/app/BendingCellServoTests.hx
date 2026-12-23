@@ -21,7 +21,7 @@ class BendingCellServoTests {
   public static function main():Void run(Files.workingDirectory().toString());
 
   public static function run(root:String):Void {
-    var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.cell.project.toml";
+    var manifest = root + "/manufacturing/machinekit/examples/press-brake/materia.cell.project.hxd";
     var generated = MateriaProjectRunner.loadProject(manifest),
       work = generated.missions == null ? null : generated.missions[0];
     if (work == null || work.steps.length != 5) throw "Servo replay needs the current cell mission";

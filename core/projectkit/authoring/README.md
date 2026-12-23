@@ -1,14 +1,79 @@
-# HXD project authoring
+# Project authoring
 
-This experimental reader validates Haxeon CAD preview manifests without file access or generator execution. The [linear module fixture](tests/linear-module.project.hxd) is a test translation of the [live TOML project](../../machinekit/examples/linear-module/materia.project.toml). The live project still uses TOML. The fixture lives under tests so the project has just one authoritative manifest.
+The experimental `projectkit.authoring` package reads document projects and CAD preview generators into one typed `ProjectModel`. The two cases have different loading rules. Reading either form never compiles a project or launches code.
 
-```haxe
-final manifest = ProjectManifest.parse(source).unwrap();
-final record = manifest.toTable();
+## Document projects
+
+The [mixed example](../../../examples.project.hxd) links the Riverside building, a MachineKit motor mount and a CadKit pivot lug. A project with only one part can be as small as this.
+
+```hcl
+project "Mechanism" {
+  version = 1
+  root = "c1"
+
+  document "Pivot lug" #c1 {
+    kind = "part"
+    source = "parts/lug.part.hxd"
+  }
+}
 ```
 
-The [schema](project.schema.hxd) covers version 1, a Haxeon build manifest, named CAD preview entrypoints, cache opt-in and optional configuration or study variants. IDs are the labels of entrypoint and variant blocks. They occupy separate namespaces. The project label and variant display labels are human-readable. All field values are literals. Omitted cache settings produce no cache declaration. Enabling the cache produces the existing empty declaration.
+Name the file `materia.project.hxd` or use another name ending in `.project.hxd`. Each link needs a unique HXD block ID. The root is the ID without the leading `#`. Keep the ID when renaming a display label or moving a file. IDs belong to the registry and are independent of IDs inside the linked design.
 
-Use `manifest.document.edit` with the current field for source-preserving replacements. Inserting a new field with `setField` requires a block with an explicit HXD ID. Reparse and validate the resulting source before accepting it. The record is a derived compatibility view. It carries no authorization to run code.
+| Link kind | Filename ending | Required HXD root |
+| --- | --- | --- |
+| `building` | `.hxd` | `Building` |
+| `assembly` | `.hxd` | `assembly` |
+| `part` | `.part.hxd` | `part` |
 
-Run from the repository root with `./haxeon/scripts/haxeon test --project projectkit/authoring/tests`. The tests compare the complete normalized record against the existing project, including ordered variants and both entrypoints.
+Use distinct, slash-separated paths relative to the manifest directory. Absolute paths, empty segments, backslashes, colons, `.` and `..` are rejected. The loader reserves `.part.hxd` for parts and excludes project and schema files. It uses `std.fs.Root` so symlinks cannot lead outside the project. Platforms without bounded filesystem access can still parse manifest text.
+
+## API
+
+```haxe
+import projectkit.authoring.ProjectFiles;
+import projectkit.authoring.ProjectReader;
+
+final model = ProjectReader.parse("materia.project.hxd", source).unwrap();
+final opened = ProjectFiles.open("examples.project.hxd").unwrap();
+final part = opened.byId("c1");
+```
+
+`ProjectReader.parse` is pure. It validates the manifest and resolves the root link without reading files. Use `ProjectReader.fromDocument` to validate an edited HXD syntax tree before accepting an edit. The [shared schema](project.schema.hxd) and reader require literal metadata.
+
+`ProjectFiles.open` also reads each linked file, parses its HXD syntax and checks the declared kind. A bad link fails the entire open and identifies the document in the diagnostic. Domain kits remain responsible for engineering validation and geometry. The [desktop browser](../../../app/README.md#browsing-a-design-project) opens the root and lets you select the other designs in separate tabs.
+
+## Generator projects
+
+A generator declares how to build a scene. See the [linear module](../../../manufacturing/machinekit/examples/linear-module/materia.project.hxd) for variants and the [picking station](../../../manufacturing/machinekit/examples/picking-station/materia.project.hxd) for a UI extension. Rendering the linear module requires the [HG rail reference and HZMotion support models](../../../tools/suppliers/README.md#hzmotion-motor-mounts-and-screw-supports). You can inspect its manifest without downloading supplier models.
+
+```hcl
+project "Machine" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "preview"
+
+  entrypoint "preview" {
+    module = "MachinePreview"
+    function = "preview"
+    cache = true
+  }
+}
+```
+
+`ProjectReader.parseGenerator` validates entrypoints and variants and rejects document projects. The build manifest path is relative to the project. Haxeon owns that file and its build settings. ProjectKit never runs generators or UI commands. Desktop Open asks for approval before execution.
+
+Caching defaults to off. Enable it for deterministic generators. The runner records file reads automatically. Set `documentInput = true` for generators that accept recipe text. Only these entrypoints may set `reconcilesSavedRecipe = true`.
+
+## Migrating older projects
+
+Run `python3 tools/migrate-projects.py path/to/materia.project.toml` with Python 3.11 or newer. It creates a sibling `.project.hxd` file, leaves the input intact and refuses to overwrite an existing output. Review it, update stored project paths and remove the old project file. Legacy demo variants become configurations. Manual cache input lists are dropped with a warning. Keep Haxeon build manifests in TOML.
+
+## Verification
+
+Run the portable suite from the repository root.
+
+```sh
+./haxeon/scripts/haxeon test --project core/projectkit/authoring/tests
+./haxeon/scripts/haxeon test --project core/projectkit/authoring/tests --target wasm32
+```

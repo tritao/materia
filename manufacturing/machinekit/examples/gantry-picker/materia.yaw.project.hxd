@@ -1,0 +1,12 @@
+project "Gantry yaw picker" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "yawPicker"
+  dynamicParts = ["box0", "box1", "box2", "box3", "box4", "box5"]
+
+  entrypoint "yawPicker" {
+    module = "GantryPickerPreview"
+    function = "yawPicker"
+    cache = true
+  }
+}

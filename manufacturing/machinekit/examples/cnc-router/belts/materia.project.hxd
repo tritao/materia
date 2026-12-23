@@ -1,0 +1,11 @@
+project "Desktop CNC router, belt drive" {
+  version = 1
+  manifest = "../haxeon.toml"
+  defaultEntrypoint = "router"
+
+  entrypoint "router" {
+    module = "CncRouterPreview"
+    function = "beltRouter"
+    cache = true
+  }
+}

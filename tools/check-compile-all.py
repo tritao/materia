@@ -4,8 +4,7 @@
 A compiler change (a new rule, a changed default) can break code that nothing in the compiler's own tests compiles, and
 the breakage only shows up when somebody builds that kit. This builds all of them:
 
-  * every tracked Haxeon project: each haxeon.toml and haxeon.<variant>.toml, and every manifest a Materia project file
-    (materia.project.toml, materia.<variant>.project.toml) builds its entrypoints from, with
+  * tracked Haxeon build manifests, including variants used by Materia generators, with
     `haxeon build --compiler-only`, and
   * the commands listed in tools/compile-sweep.json, for targets that are built by a script and have no project file
     (the UIKit showcase, the simulation binding checks).
@@ -58,24 +57,10 @@ def is_manifest(path):
 
 
 def discover_projects():
-    """Every project manifest: haxeon.{toml,json}, its variants, and the manifests Materia project files build entrypoints from.
-
-    A Materia project names the manifest its entrypoints compile with (`build.manifest`), often a variant such as
-    haxeon.assembly.json whose entry is the entrypoint's module, so building every such manifest compiles every entrypoint.
-    """
+    """Discover Haxeon builds directly, including haxeon.<variant> manifests used by generators."""
     found = set(
         path for path in tracked("*haxeon.toml", "*haxeon.*.toml", "*haxeon.json", "*haxeon.*.json") if is_manifest(path)
     )
-    for project in tracked("*.project.toml"):
-        try:
-            build = tomllib.loads((ROOT / project).read_text(encoding="utf-8")).get("build") or {}
-        except (OSError, ValueError, tomllib.TOMLDecodeError):
-            continue
-        manifest = build.get("manifest") if build.get("system") == "haxeon" else None
-        if manifest:
-            path = os.path.normpath(str(Path(project).parent / manifest))
-            if is_manifest(path):
-                found.add(path)
     return sorted(found)
 
 

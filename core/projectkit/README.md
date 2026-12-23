@@ -1,7 +1,9 @@
 # Materia project formats
 
+For document projects and generator manifests, see the [project authoring package](authoring/README.md) and its [mixed HXD example](../../examples.project.hxd).
+
 ProjectKit contains portable data types and codecs shared by Materia's kits. It
-has no native code or dependencies on other kits. The public namespaces are
+has no native code and depends on MaterialKit and SpatialKit. The public namespaces are
 `materia.project` for scene artifacts, materials, and appearances;
 `materia.assembly` for assembly definitions, records, frames, and codecs; and
 `materia.units` for length units and SI conversion. Keep project evaluation and
@@ -56,7 +58,7 @@ legacy `assembly` record beside the definition, and the editor's tree view is
 built from it.
 
 Run the direct ProjectKit suite with
-`./haxeon/scripts/haxeon run --project=projectkit/tests/haxeon.toml` from the
+`./haxeon/scripts/haxeon run --project=core/projectkit/tests/haxeon.toml` from the
 repository root. It exercises units, assembly codecs and frames, scene artifact
 versions, and materials without loading a downstream kit or any native library.
 Keep it passing when changing the portable assembly or scene records consumed by
@@ -130,7 +132,7 @@ The direct suite includes presentation codec and artifact round trips, strict va
 staged and nested composition under parent rotation, section and visibility rules,
 procedure determinism, reset, engineering input isolation and evidence invalidation.
 Viewer integration and producer migrations are tracked separately in
-[the assembly presentation plan](../app/plans/ASSEMBLY_PRESENTATION.md).
+[the assembly presentation plan](../../app/plans/ASSEMBLY_PRESENTATION.md).
 
 The editor now consumes this record in the main viewport, the inspection dock and
 picture-in-picture, each with its own `PresentationController` cursor. View rules,

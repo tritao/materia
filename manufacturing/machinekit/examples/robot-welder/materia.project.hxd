@@ -1,0 +1,66 @@
+project "Robot welder" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "cell"
+  defaultVariant = "complete"
+
+  entrypoint "cell" {
+    module = "RobotWelderPreview"
+    function = "cell"
+    cache = true
+  }
+
+  entrypoint "single-seam" {
+    module = "RobotWelderPreview"
+    function = "seamCell"
+    cache = true
+  }
+
+  entrypoint "tube-post" {
+    module = "RobotWelderPreview"
+    function = "postCell"
+    cache = true
+  }
+
+  entrypoint "woven-seam" {
+    module = "RobotWelderPreview"
+    function = "wovenCell"
+    cache = true
+  }
+
+  entrypoint "multipass" {
+    module = "RobotWelderPreview"
+    function = "multipassCell"
+    cache = true
+  }
+
+  variant "complete" {
+    label = "Complete weldment"
+    entrypoint = "cell"
+    summary = "All declared weldment seams"
+  }
+
+  variant "single-seam" {
+    label = "Single seam"
+    entrypoint = "single-seam"
+    summary = "Plate T-joint · straight seam"
+  }
+
+  variant "tube-post" {
+    label = "Tube post"
+    entrypoint = "tube-post"
+    summary = "First post · perimeter weld"
+  }
+
+  variant "woven-seam" {
+    label = "Woven seam · 7 mm"
+    entrypoint = "woven-seam"
+    summary = "Plate T-joint · 7 mm fillet"
+  }
+
+  variant "multipass" {
+    label = "Three-pass seam · 10 mm"
+    entrypoint = "multipass"
+    summary = "Plate T-joint · 10 mm fillet"
+  }
+}

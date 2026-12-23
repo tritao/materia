@@ -1,0 +1,13 @@
+project "Aluminium extrusion frame" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "frame"
+
+  entrypoint "frame" {
+    module = "ExtrusionFramePreview"
+    function = "preview"
+    documentInput = true
+    reconcilesSavedRecipe = true
+    cache = true
+  }
+}

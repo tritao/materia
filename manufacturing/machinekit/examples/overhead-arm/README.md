@@ -4,7 +4,7 @@ An inverted Reach900 industrial arm hangs from a physical mounting adapter on
 the Z carriage of a 3 m × 1.5 m XYZ gantry. X and Y use rack drives; Z uses a
 lead screw. The table extends 100 mm beyond the X and Y travel on every side.
 
-Open `materia.project.toml` in Materia. The six-step mission picks a workpiece
+Open `materia.project.hxd` in Materia. The six-step mission picks a workpiece
 near one corner and places it at the opposite corner. The stations lower Z by
 150 mm, leaving travel in both directions. The arm's inverted ready pose turns
 the suction tool toward the tabletop, within the same physical joint limits as

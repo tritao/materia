@@ -305,7 +305,7 @@ class MachiningProjectTests {
   /** HB6 acceptance: generation, derived drives and a short zero-command MuJoCo hold. */
   public static function checkFlexsplineHobber(root:String):Void {
     var manifest =
-      std.fs.Files.canonical(root + "/machines/flexspline-hobber/materia.project.toml").unwrap().toString();
+      std.fs.Files.canonical(root + "/machines/flexspline-hobber/materia.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var definition = generated.assemblyDefinition;
     if (definition == null) throw "hobber has no assembly definition";
@@ -401,7 +401,7 @@ class MachiningProjectTests {
   public static function checkBenchMill(root:String, dt:Float = 0.01):Void {
     var manifest =
       std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/bench-mill/materia.bench.project.toml").unwrap().toString();
+      + "/manufacturing/machinekit/examples/bench-mill/materia.bench.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var definition = generated.assemblyDefinition;
     if (definition == null) throw "Mill project has no assembly definition";
@@ -558,7 +558,7 @@ class MachiningProjectTests {
   public static function checkDrillTap(root:String, dt:Float = 0.01):Void {
     var manifest =
       std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/bench-mill/materia.project.toml").unwrap().toString();
+      + "/manufacturing/machinekit/examples/bench-mill/materia.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest, null, null, "drill-tap");
     var job = generated.cncJob;
     if (job == null) throw "Drill-tap project has no CNC job";
@@ -629,7 +629,7 @@ class MachiningProjectTests {
   public static function checkVisePoses(root:String):Void {
     var manifest =
       std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/bench-mill/materia.bench.project.toml").unwrap().toString();
+      + "/manufacturing/machinekit/examples/bench-mill/materia.bench.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest, null, null, "enclosed");
     var definition = requiredAssemblyDefinition(generated.assemblyDefinition);
     var state = new AssemblyState(definition, generated.assemblyState);
@@ -672,7 +672,7 @@ class MachiningProjectTests {
   public static function checkEnclosedMillProject(root:String):Void {
     var manifest =
       std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/bench-mill/materia.bench.project.toml").unwrap().toString();
+      + "/manufacturing/machinekit/examples/bench-mill/materia.bench.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest, null, null, "enclosed");
     check(generated.projectVariant == "enclosed", "enclosed bench mill loads from its own project");
     check(generated.controllers != null
@@ -1007,7 +1007,7 @@ class MachiningProjectTests {
   public static function checkVirtualRouterHoming(root:String):Void {
     var manifest =
       std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/cnc-router/materia.project.toml").unwrap().toString();
+      + "/manufacturing/machinekit/examples/cnc-router/materia.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var definition:AssemblyDefinition = cast generated.assemblyDefinition;
     var model = AssemblySimulationBridge.toRobotModel(definition, generated.physical).model;
@@ -1068,7 +1068,7 @@ class MachiningProjectTests {
   public static function checkSheetRouter(root:String):Void {
     var manifest =
       std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/sheet-router/materia.project.toml").unwrap().toString();
+      + "/manufacturing/machinekit/examples/sheet-router/materia.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var definition = requiredAssemblyDefinition(generated.assemblyDefinition);
     var model = AssemblySimulationBridge.toRobotModel(definition, generated.physical, generated.assemblyState).model;
@@ -1146,7 +1146,7 @@ class MachiningProjectTests {
   public static function checkCncRouter(root:String, belts:Bool = false):Void {
     var kind = belts ? "belt router" : "screw router";
     var manifest = std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/cnc-router/" + (belts
-      ? "belts/" : "") + "materia.project.toml").unwrap().toString();
+      ? "belts/" : "") + "materia.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var definition:AssemblyDefinition = cast(generated.assemblyDefinition, AssemblyDefinition);
     var model = AssemblySimulationBridge.toRobotModel(definition, generated.physical).model;
@@ -1408,7 +1408,7 @@ class MachiningProjectTests {
   public static function checkCncControls(root:String):Void {
     var manifest =
       std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/cnc-router/materia.project.toml").unwrap().toString();
+      + "/manufacturing/machinekit/examples/cnc-router/materia.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var session = new ProjectDocumentSession(null, false);
     var simulation = new ApplicationSimulation(new RobotWorld());
@@ -1505,7 +1505,7 @@ class MachiningProjectTests {
 
   public static function checkMillBrakeProject(root:String):Void {
     var generated = MateriaProjectRunner.loadProject(std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/bench-mill/materia.bench.project.toml").unwrap().toString());
+      + "/manufacturing/machinekit/examples/bench-mill/materia.bench.project.hxd").unwrap().toString());
     var definition = generated.assemblyDefinition;
     if (definition == null) throw "Mill brake check has no assembly definition";
     checkMillBrake(AssemblySimulationBridge.toRobotModel(definition, generated.physical).model);
@@ -1513,7 +1513,7 @@ class MachiningProjectTests {
 
   public static function checkEnclosedCabinetIdentity(root:String):Void {
     var manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/bench-mill/materia.enclosed.project.toml").unwrap().toString();
+      + "/manufacturing/machinekit/examples/bench-mill/materia.enclosed.project.hxd").unwrap().toString();
     checkSingleCabinetMotion(MateriaProjectRunner.loadProject(manifest), manifest);
   }
 }

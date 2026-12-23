@@ -1,0 +1,270 @@
+project "UR and FAIRINO reference arms" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "ur5e"
+  defaultVariant = "ur5e"
+
+  entrypoint "FR5WML" {
+    module = "ReferenceArmsProject"
+    function = "FR5WML"
+    cache = true
+  }
+
+  entrypoint "fairino10_v6" {
+    module = "ReferenceArmsProject"
+    function = "fairino10_v6"
+    cache = true
+  }
+
+  entrypoint "fairino16_v6" {
+    module = "ReferenceArmsProject"
+    function = "fairino16_v6"
+    cache = true
+  }
+
+  entrypoint "fairino20_v6" {
+    module = "ReferenceArmsProject"
+    function = "fairino20_v6"
+    cache = true
+  }
+
+  entrypoint "fairino30_v6" {
+    module = "ReferenceArmsProject"
+    function = "fairino30_v6"
+    cache = true
+  }
+
+  entrypoint "fairino3_mt_v6" {
+    module = "ReferenceArmsProject"
+    function = "fairino3_mt_v6"
+    cache = true
+  }
+
+  entrypoint "fairino3_v6" {
+    module = "ReferenceArmsProject"
+    function = "fairino3_v6"
+    cache = true
+  }
+
+  entrypoint "fairino5_v6" {
+    module = "ReferenceArmsProject"
+    function = "fairino5_v6"
+    cache = true
+  }
+
+  entrypoint "ur10" {
+    module = "ReferenceArmsProject"
+    function = "ur10"
+    cache = true
+  }
+
+  entrypoint "ur10e" {
+    module = "ReferenceArmsProject"
+    function = "ur10e"
+    cache = true
+  }
+
+  entrypoint "ur12e" {
+    module = "ReferenceArmsProject"
+    function = "ur12e"
+    cache = true
+  }
+
+  entrypoint "ur15" {
+    module = "ReferenceArmsProject"
+    function = "ur15"
+    cache = true
+  }
+
+  entrypoint "ur16e" {
+    module = "ReferenceArmsProject"
+    function = "ur16e"
+    cache = true
+  }
+
+  entrypoint "ur18" {
+    module = "ReferenceArmsProject"
+    function = "ur18"
+    cache = true
+  }
+
+  entrypoint "ur20" {
+    module = "ReferenceArmsProject"
+    function = "ur20"
+    cache = true
+  }
+
+  entrypoint "ur3" {
+    module = "ReferenceArmsProject"
+    function = "ur3"
+    cache = true
+  }
+
+  entrypoint "ur30" {
+    module = "ReferenceArmsProject"
+    function = "ur30"
+    cache = true
+  }
+
+  entrypoint "ur3e" {
+    module = "ReferenceArmsProject"
+    function = "ur3e"
+    cache = true
+  }
+
+  entrypoint "ur5" {
+    module = "ReferenceArmsProject"
+    function = "ur5"
+    cache = true
+  }
+
+  entrypoint "ur5e" {
+    module = "ReferenceArmsProject"
+    function = "ur5e"
+    cache = true
+  }
+
+  entrypoint "ur7e" {
+    module = "ReferenceArmsProject"
+    function = "ur7e"
+    cache = true
+  }
+
+  entrypoint "ur8long" {
+    module = "ReferenceArmsProject"
+    function = "ur8long"
+    cache = true
+  }
+
+  variant "FR5WML" {
+    label = "FR5WML"
+    entrypoint = "FR5WML"
+    summary = "Official imported reference geometry; dynamics unqualified"
+  }
+
+  variant "fairino10_v6" {
+    label = "fairino10_v6"
+    entrypoint = "fairino10_v6"
+    summary = "Official imported reference geometry; dynamics unqualified"
+  }
+
+  variant "fairino16_v6" {
+    label = "fairino16_v6"
+    entrypoint = "fairino16_v6"
+    summary = "Official imported reference geometry; dynamics unqualified"
+  }
+
+  variant "fairino20_v6" {
+    label = "fairino20_v6"
+    entrypoint = "fairino20_v6"
+    summary = "Official imported reference geometry; dynamics unqualified"
+  }
+
+  variant "fairino30_v6" {
+    label = "fairino30_v6"
+    entrypoint = "fairino30_v6"
+    summary = "Official imported reference geometry; dynamics unqualified"
+  }
+
+  variant "fairino3_mt_v6" {
+    label = "fairino3_mt_v6"
+    entrypoint = "fairino3_mt_v6"
+    summary = "Official imported reference geometry; dynamics unqualified"
+  }
+
+  variant "fairino3_v6" {
+    label = "fairino3_v6"
+    entrypoint = "fairino3_v6"
+    summary = "Official imported reference geometry; dynamics unqualified"
+  }
+
+  variant "fairino5_v6" {
+    label = "fairino5_v6"
+    entrypoint = "fairino5_v6"
+    summary = "Official imported reference geometry; dynamics unqualified"
+  }
+
+  variant "ur10" {
+    label = "ur10"
+    entrypoint = "ur10"
+    summary = "Official imported reference geometry; dynamics unqualified"
+  }
+
+  variant "ur10e" {
+    label = "ur10e"
+    entrypoint = "ur10e"
+    summary = "Official imported reference geometry; dynamics unqualified"
+  }
+
+  variant "ur12e" {
+    label = "ur12e"
+    entrypoint = "ur12e"
+    summary = "Official imported reference geometry; dynamics unqualified"
+  }
+
+  variant "ur15" {
+    label = "ur15"
+    entrypoint = "ur15"
+    summary = "Official imported reference geometry; dynamics unqualified"
+  }
+
+  variant "ur16e" {
+    label = "ur16e"
+    entrypoint = "ur16e"
+    summary = "Official imported reference geometry; dynamics unqualified"
+  }
+
+  variant "ur18" {
+    label = "ur18"
+    entrypoint = "ur18"
+    summary = "Official imported reference geometry; dynamics unqualified"
+  }
+
+  variant "ur20" {
+    label = "ur20"
+    entrypoint = "ur20"
+    summary = "Official imported reference geometry; dynamics unqualified"
+  }
+
+  variant "ur3" {
+    label = "ur3"
+    entrypoint = "ur3"
+    summary = "Official imported reference geometry; dynamics unqualified"
+  }
+
+  variant "ur30" {
+    label = "ur30"
+    entrypoint = "ur30"
+    summary = "Official imported reference geometry; dynamics unqualified"
+  }
+
+  variant "ur3e" {
+    label = "ur3e"
+    entrypoint = "ur3e"
+    summary = "Official imported reference geometry; dynamics unqualified"
+  }
+
+  variant "ur5" {
+    label = "ur5"
+    entrypoint = "ur5"
+    summary = "Official imported reference geometry; dynamics unqualified"
+  }
+
+  variant "ur5e" {
+    label = "ur5e"
+    entrypoint = "ur5e"
+    summary = "Official imported reference geometry; dynamics unqualified"
+  }
+
+  variant "ur7e" {
+    label = "ur7e"
+    entrypoint = "ur7e"
+    summary = "Official imported reference geometry; dynamics unqualified"
+  }
+
+  variant "ur8long" {
+    label = "ur8long"
+    entrypoint = "ur8long"
+    summary = "Official imported reference geometry; dynamics unqualified"
+  }
+}

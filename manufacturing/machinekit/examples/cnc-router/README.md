@@ -5,7 +5,7 @@ aluminium stock clamped on its bed. From the repository root:
 
 ```sh
 ./haxeon/scripts/haxeon build --project=app/haxeon.toml
-./app/run-built.sh --project=./machinekit/examples/cnc-router/materia.project.toml
+./app/run-built.sh --project=./manufacturing/machinekit/examples/cnc-router/materia.project.hxd
 ```
 
 Or open **Desktop CNC router** from the Start page and press **Play**: the
@@ -146,11 +146,11 @@ machine.
 ## Checks
 
 ```sh
-./haxeon/scripts/haxeon build --project=machinekit/examples/cnc-router/haxeon.toml
-./haxeon/out/sdk/bin/hl machinekit/examples/cnc-router/build/host/main.hl
+./haxeon/scripts/haxeon build --project=manufacturing/machinekit/examples/cnc-router/haxeon.toml
+./haxeon/out/sdk/bin/hl manufacturing/machinekit/examples/cnc-router/build/host/main.hl
 ```
 
-These also run in the MachineKit smoke suite (`machinekit/scripts/test-haxeon`).
+These also run in the MachineKit smoke suite (`manufacturing/machinekit/scripts/test-haxeon`).
 `ProjectSourceTests.checkCncRouter` in the app's project-source suite opens the
 project, builds it in MuJoCo and runs one pass of the job: it must change
 from the end mill to the drill, the stock must lose the plate's recesses and

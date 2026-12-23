@@ -23,15 +23,15 @@ This branch covers **kinematic planning, collision clearance, and clocked proces
 Build and run the CAD/recipe self-check:
 
 ```bash
-HAXEON_COMPILER_SERVER=0 haxeon build --project machinekit/examples/cabinet-assembly/haxeon.toml
-HAXEON_COMPILER_SERVER=0 haxeon run --project machinekit/examples/cabinet-assembly/haxeon.toml -- check
+HAXEON_COMPILER_SERVER=0 haxeon build --project manufacturing/machinekit/examples/cabinet-assembly/haxeon.toml
+HAXEON_COMPILER_SERVER=0 haxeon run --project manufacturing/machinekit/examples/cabinet-assembly/haxeon.toml -- check
 ```
 
 Run the consolidated sharded planning checks (all 26 planning suites + `CabinetChecks`, `CabinetProductCollisionChecks`, `CabinetScrewToolChecks`, and `CabinetFullSequence`):
 
 ```bash
-HAXEON_COMPILER_SERVER=0 haxeon run --project machinekit/examples/cabinet-assembly/haxeon.checks.toml -- --list
-HAXEON_COMPILER_SERVER=0 haxeon run --project machinekit/examples/cabinet-assembly/haxeon.checks.toml -- --shard 1/4
+HAXEON_COMPILER_SERVER=0 haxeon run --project manufacturing/machinekit/examples/cabinet-assembly/haxeon.checks.toml -- --list
+HAXEON_COMPILER_SERVER=0 haxeon run --project manufacturing/machinekit/examples/cabinet-assembly/haxeon.checks.toml -- --shard 1/4
 ```
 
 Other CLI subcommands on `CabinetAssembly`:
@@ -42,7 +42,7 @@ Other CLI subcommands on `CabinetAssembly`:
 - `fastening-map OUTPUT.json` — export discovered controller M3 fastening connections
 - `ui-extension REQUEST.json RESPONSE.json` — stateless `materia.project-ui.v1` walkthrough panel
 
-## Project Entrypoints (`materia.project.toml`)
+## Project Entrypoints (`materia.project.hxd`)
 
 - `backplate` (default variant): populated backplate on fixture with walkthrough UI extension
 - `assembled`: finished concept cabinet with final mates

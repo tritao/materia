@@ -1,0 +1,18 @@
+project "Mobile base" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "cell"
+  dynamicParts = ["workpiece"]
+
+  entrypoint "cell" {
+    module = "MobileBasePreview"
+    function = "cell"
+    cache = true
+  }
+
+  entrypoint "base" {
+    module = "MobileBasePreview"
+    function = "base"
+    cache = true
+  }
+}

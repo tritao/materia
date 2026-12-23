@@ -1,0 +1,32 @@
+project "XYZ stage" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "stage"
+  defaultVariant = "stage"
+
+  entrypoint "stage" {
+    module = "XyzStagePreview"
+    function = "stage"
+    cache = true
+  }
+
+  entrypoint "with-pendant" {
+    module = "XyzStagePreview"
+    function = "withPendant"
+    documentInput = true
+    reconcilesSavedRecipe = true
+    cache = true
+  }
+
+  variant "stage" {
+    label = "Stage"
+    entrypoint = "stage"
+    summary = "The table-top XYZ stage."
+  }
+
+  variant "with-pendant" {
+    label = "Stage with jog pendant"
+    entrypoint = "with-pendant"
+    summary = "The stage with a jog pendant beside it: pick an axis, hold the wheel-enable key and turn the wheel."
+  }
+}

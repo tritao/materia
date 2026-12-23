@@ -17,7 +17,7 @@ import spatialkit.Transform3;
   public static function run(root:String):Void {
     var manifest =
       std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/overhead-arm/materia.project.toml").unwrap().toString();
+      + "/manufacturing/machinekit/examples/overhead-arm/materia.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     // Like G17, handling needs MuJoCo's compound-body contacts: the table is
     // part of the fixed gantry body, rather than an independent box obstacle.

@@ -208,8 +208,7 @@ class Main {
         null,
         null,
         true) : new ReferenceEditorApp();
-      if (projectPath.endsWith(".hxd")) editor.session.open(projectPath);
-      else if (projectPath.length > 0) {
+      if (projectPath.length > 0 && !editor.session.tryOpenDesign(projectPath)) {
         var generated = ProjectSourceLoader.load(projectPath, null, null, projectVariant);
         editor.session.openGeneratedProject(generated, projectPath);
       }
@@ -755,6 +754,7 @@ private class ReferenceEditorLaunchOptions {
 @:allow(app.editor.StartPanel)
 @:allow(tests.DepthCapture)
 @:allow(tests.DesignHostTests)
+@:allow(tests.DesignProjectTests)
 @:allow(tests.DocumentPathTests)
 @:allow(tests.EditorSettingsDialogTests)
 @:allow(tests.ExtrusionLibraryTests)
@@ -869,6 +869,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     });
     tabDocuments.busy = () -> startLoading != null
       || tabVariants.isLoading() || simulationBuild != null || simulationStop != null;
+    tabDocuments.openDesignProject = openProjectRoot;
     tabDocuments.openArtifact = path -> openProjectInBackground(path);
     return {
       id: tabId,
@@ -907,8 +908,54 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       return;
     }
     if (documents.blocked()) return;
-    if (!isEmptyUntitledTab()) openNewTab();
+    if (!isEmptyUntitledTab()) {
+      if (documents.tryOpenProject(path)) return;
+      openNewTab();
+    }
     documents.requestOpenPath(path);
+  }
+
+  function openProjectRoot(selection:DesignProject.DesignSelection):Void {
+    final project = selection.project;
+    openProjectLink(project, selection.item.link, selection);
+    if (session.designProject != project) return;
+    // Keep other tabs on the same manifest revision, even if a link was removed.
+    for (tab in openTabs) if (tab.session.designProject?.path == project.path && tab.session != session)
+      tab.session.attachProject(project);
+  }
+
+  function openProjectLink(project:DesignProject, link:projectkit.authoring.ProjectModel.ProjectLink,
+      ?root:DesignProject.DesignSelection):Void {
+    if (documents.blocked() || simulation.isActive()) return;
+    final path = project.location(link);
+    for (i in 0...openTabs.length) {
+      final existing = openTabs[i].session;
+      if (existing.path != path) continue;
+      existing.attachProject(project);
+      if (i != activeTabIndex) activateTab(i);
+      else {
+        syncDomainLayout();
+        invalidateView();
+      }
+      return;
+    }
+    final reuse = isEmptyUntitledTab();
+    final target = reuse ? session : new ProjectDocumentSession(null, false);
+    try {
+      target.openLinked(root ?? project.read(link.id));
+    } catch (failure:Exception) {
+      if (!reuse) target.dispose();
+      documents.fail(failure);
+      return;
+    }
+    if (reuse) {
+      documentChanged();
+      invalidateView();
+    } else {
+      target.beforeReplace = simulation.clear;
+      openTabs.push(makeTab(target));
+      activateTab(openTabs.length - 1);
+    }
   }
 
   function cycleTab(delta:Int):Void {
@@ -1000,6 +1047,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   function syncDomainLayout():Void {
     for (domain in domains) domain.syncLayout(workspace, session, mode == EditorMode.Design, false,
       perspectiveViewport != null);
+    if (session.designProject == null) workspace.close("design-documents");
+    else workspace.open("design-documents", "hierarchy");
   }
 
   public function showDrawingPanel(id:String):Void {
@@ -1227,9 +1276,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     // A window must paint its first frame before a project builds, so a hosted editor opens the launch
     // project on a worker thread once it is up. Without a window there is nothing to keep responsive.
     var deferredProject:Null<String> = null;
-    if (projectPath != null) {
-      if (projectPath.endsWith(".hxd")) session.open(projectPath);
-      else if (hostContext != null) deferredProject = projectPath;
+    if (projectPath != null && !session.tryOpenDesign(projectPath)) {
+      if (hostContext != null) deferredProject = projectPath;
       else {
         var generated = ProjectSourceLoader.load(projectPath, null, null, projectVariant);
         session.openGeneratedProject(generated, projectPath);
@@ -1307,6 +1355,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     });
     documents.busy = () -> startLoading != null
       || projectVariants.isLoading() || simulationBuild != null || simulationStop != null;
+    documents.openDesignProject = openProjectRoot;
     documents.openArtifact = path -> openProjectInBackground(path);
     openTabs.push({
       id: "tab-1",
@@ -2629,6 +2678,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   static function createWorkspaceModel():DockWorkspaceModel {
     var result = new DockWorkspaceModel();
     result.register(new DockPanelDescriptor("start", "Start", true, true, IconName.Grid));
+    result.register(new DockPanelDescriptor("design-documents", "Documents", true, true, IconName.Hierarchy));
     result.register(new DockPanelDescriptor("hierarchy", "Hierarchy", false, true, IconName.Hierarchy));
     result.register(new DockPanelDescriptor("extrusions", "Extrusions", true, true, IconName.Cube));
     result.register(new DockPanelDescriptor("bim", "BIM", false, true, IconName.Building));
@@ -2648,22 +2698,28 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
 
   function buildWorkspacePanelContents():Array<DockPanelContent> {
-    return [DockPanelContent.observing("start",
+    return [DockPanelContent.observing("design-documents", context -> {
+      final project = session.designProject;
+      if (project == null) return new Text("No document project open");
+      final current:DesignProject = project;
+      return app.editor.ProjectBrowserPanel.documents(current, session.path,
+        link -> openProjectLink(current, link), context.theme.tokens);
+    }), DockPanelContent.observing("start",
       context -> StartPanel.build(this, context),
       (context, width) -> StartPanel.build(this, context, width)), DockPanelContent.observing("hierarchy",
       context -> HierarchyPanel.build(this, context)), DockPanelContent.observing("extrusions",
       context -> app.editor.ExtrusionLibraryPanel.build(this, context)), DockPanelContent.observingWithWidth("bim",
       (context, width) -> {
-        final sections = activeDomain()?.projectSections(session, showDrawingPanel);
-        if (sections != null) return app.editor.ProjectBrowserPanel.build(session.label(), sections,
-          context.theme.tokens);
-        if (activeDomain() != null
-          || scene.part != null) return new Text("BIM editing is available in scene documents.");
-        var editor = bimEditor;
-        return editor.atWidth(width);
-      }), DockPanelContent.observingWithWidth("perspective", perspectivePanel),
-        DockPanelContent.observing("inspection-camera",
-        context -> {
+      final sections = activeDomain()?.projectSections(session, showDrawingPanel);
+      if (sections != null) return app.editor.ProjectBrowserPanel.build(session.label(), sections,
+        context.theme.tokens);
+      if (activeDomain() != null
+        || scene.part != null) return new Text("BIM editing is available in scene documents.");
+      var editor = bimEditor;
+      return editor.atWidth(width);
+    }), DockPanelContent.observingWithWidth("perspective", perspectivePanel),
+      DockPanelContent.observing("inspection-camera",
+      context -> {
       return inspectionCamera.build(this);
     }), DockPanelContent.observing("machine-control",
       context -> machineControlPanel.build(this, context)),
@@ -3434,9 +3490,10 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     .ExampleCatalog) @:allow(tests.CncRetention) @:allow(tests.ExtrusionLibraryTests) @:allow(tests.MachineControlRetention) @:allow(tests.MissionRetention) @:allow(tests.SupplierHardwareEditorTests) function documentChanged():Void {
     startFailure = null;
     closeGeometryPreview();
-    if (preferences != null && session.path != null && session.path != lastRecordedPath) {
-      lastRecordedPath = session.path;
-      preferences.addRecent(session.path);
+    final recent = session.designProject?.path ?? session.path;
+    if (preferences != null && recent != null && recent != lastRecordedPath) {
+      lastRecordedPath = recent;
+      preferences.addRecent(recent);
     }
     attachSceneRecorder();
     if (bimEditor.model != session.bim) bimEditor = makeBimEditor();

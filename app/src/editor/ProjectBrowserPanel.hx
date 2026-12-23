@@ -14,10 +14,10 @@ import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.layout.Column;
-import haxeon.ui.widgets.scroll.ScrollController;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.text.Text;
+import projectkit.authoring.ProjectModel.ProjectLink;
 
 typedef ProjectBrowserItem = {
   final id:String;
@@ -39,7 +39,35 @@ typedef ProjectBrowserSection = {
  * Sheets, Schedules, Library, Code for Architecture; Variants/Missions for other domains).
  */
 class ProjectBrowserPanel {
-  static final scrollController = new ScrollController();
+  public static function documents(project:DesignProject, current:Null<String>, select:ProjectLink->Void,
+      tokens:ThemeTokens):View {
+    final sections:Array<ProjectBrowserSection> = [];
+    for (kind in [projectkit.authoring.ProjectModel.DocumentKind.Building, Assembly, Part]) {
+      final title = switch kind {
+        case Building: "BUILDINGS";
+        case Assembly: "ASSEMBLIES";
+        case Part: "PARTS";
+      };
+      final icon = switch kind {
+        case Building: IconName.Building;
+        case Assembly: IconName.Hierarchy;
+        case Part: IconName.Cube;
+      };
+      final items:Array<ProjectBrowserItem> = [];
+      for (link in project.links) if (link.kind == kind) {
+        final chosen = link;
+        items.push({
+          id: link.id,
+          label: link.label,
+          icon: icon,
+          active: project.location(link) == current,
+          onSelect: () -> select(chosen)
+        });
+      }
+      sections.push({id: title, title: title, items: items});
+    }
+    return build(project.name, sections, tokens);
+  }
 
   public static function build(documentTitle:String,
       sections:Array<ProjectBrowserSection>,
@@ -92,7 +120,7 @@ class ProjectBrowserPanel {
         new Text(documentTitle, null, tokens.textPrimary, TextStyleOverride.text(haxeon.ui.Length.px(13.0)))),
       new Keyed("divider", new StyledBox(LayoutAxis.grow(), LayoutAxis.fixed(1.0), tokens.border)),
       new Keyed("sections",
-        new ScrollView(new Column(sectionRows, contentStyle), scrollStyle, ScrollAxis.Vertical, scrollController))
+        new ScrollView(new Column(sectionRows, contentStyle), scrollStyle, ScrollAxis.Vertical))
     ], rootStyle);
   }
 }

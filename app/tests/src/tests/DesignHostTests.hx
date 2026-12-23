@@ -21,13 +21,13 @@ class DesignHostTests {
     final editor = new ReferenceEditorApp(fonts, directory + "/workspace.json");
     defer editor.dispose();
     final session = editor.session;
-    final manifest = directory + "/project.toml";
-    final toml = 'format = "materia.project"\nversion = 1\ndefaultEntrypoint = "preview"\n[build]\nsystem = "haxeon"\n'
-      + '[entrypoints.preview]\nkind = "cad-preview"\nmodule = "Preview"\n';
-    Files.writeText(manifest, toml).unwrap();
+    final manifest = directory + "/materia.project.hxd";
+    final generatorSource =
+      'project "Example" { version = 1 manifest = "haxeon.toml" defaultEntrypoint = "preview" entrypoint "preview" { module = "Preview" function = "preview" } }';
+    Files.writeText(manifest, generatorSource).unwrap();
     editor.documents.requestOpenPath(manifest);
     check(editor.documents.needsTrustConfirmation(), "Missing manifest confirmation");
-    Files.writeText(manifest, toml.replace("Preview", "Changed")).unwrap();
+    Files.writeText(manifest, generatorSource.replace("Preview", "Changed")).unwrap();
     editor.documents.resolveTrust(true);
     check(editor.documents.error?.contains("manifest changed") == true, "Changed manifest passed approval");
     editor.documents.dismissError();

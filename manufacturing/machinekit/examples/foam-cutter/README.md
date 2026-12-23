@@ -31,7 +31,7 @@ home/limit switches, drag chains with coupled half-speed folds, and an interlock
   - Mach3-style homing: `x`/`u` home at the low end and `y`/`v` at the top end via `AxisSwitchRole.HomeAndLimit`,
     with dedicated far-end `Limit` switches sharing one cam flag per axis.
 
-## Project Entrypoints (`materia.project.toml`)
+## Project Entrypoints (`materia.project.hxd`)
 
 | Variant / Entrypoint | Function | Description |
 | --- | --- | --- |
@@ -45,8 +45,8 @@ Build and run the standalone example checks (assembly integrity, weld seams, ele
 multi-wire spacing, structural frame budgets, and `star`/`wing` `SceneWireCutting` validation):
 
 ```bash
-HAXEON_COMPILER_SERVER=0 ./haxeon/out/sdk/bin/haxeon run --manifest machinekit/examples/foam-cutter/haxeon.toml
+HAXEON_COMPILER_SERVER=0 ./haxeon/out/sdk/bin/haxeon run --manifest manufacturing/machinekit/examples/foam-cutter/haxeon.toml
 ```
 
 All `FoamCutterChecks`, `FrameAnalysisTests`, and `AssemblyIntegrity` electrical-isolation tests are also
-registered in `machinekit/tests/src/MachineKitSmoke.hx`.
+registered in `manufacturing/machinekit/tests/src/MachineKitSmoke.hx`.

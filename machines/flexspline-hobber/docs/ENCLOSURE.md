@@ -1,6 +1,6 @@
 # Fitted hobber enclosure
 
-Open `hobber.scene.json` or `materia.project.toml` in Materia. This is the one
+Open `hobber.scene.json` or `materia.project.hxd` in Materia. This is the one
 complete machine scene, with detailed hob, cup, fitted enclosure and guard.
 The old cutting, loading and enclosed scene variants have been retired.
 
@@ -102,7 +102,7 @@ setup mode. This value is a model parameter, not a qualified machine safety limi
 Run the focused controller and fitted-door checks:
 
 ```sh
-./haxeon/scripts/haxeon run --jobs=1 --project=processkit/tests/guard/haxeon.json
+./haxeon/scripts/haxeon run --jobs=1 --project=robotics/processkit/tests/guard/haxeon.json
 ./haxeon/scripts/haxeon run --jobs=1 --project=machines/flexspline-hobber/haxeon.enclosure-checks.json
 ```
 

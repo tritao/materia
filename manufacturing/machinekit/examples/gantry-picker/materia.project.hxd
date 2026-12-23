@@ -1,0 +1,12 @@
+project "Gantry picker" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "picker"
+  dynamicParts = ["box0", "box1", "box2", "box3", "box4", "box5"]
+
+  entrypoint "picker" {
+    module = "GantryPickerPreview"
+    function = "picker"
+    cache = true
+  }
+}

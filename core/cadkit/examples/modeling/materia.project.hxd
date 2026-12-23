@@ -1,0 +1,11 @@
+project "Procedural excavator" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "viewport"
+
+  entrypoint "viewport" {
+    module = "ProceduralExcavatorPreview"
+    function = "preview"
+    cache = true
+  }
+}

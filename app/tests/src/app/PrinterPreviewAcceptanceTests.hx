@@ -25,7 +25,7 @@ class PrinterPreviewAcceptanceTests {
 
   public static function run(root:String):Void {
     var manifest =
-      std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/printer/materia.project.toml").unwrap()
+      std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/printer/materia.project.hxd").unwrap()
       .toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var job = generated.printJob;

@@ -2,14 +2,15 @@
 
 A Materia project may provide an inspector panel and respond to selection through a local Haxeon command. The editor provides widgets and scene colours; the project owns the action logic and text. Projects without a `uiExtension` declaration use the normal inspector.
 
-Declare the extension beside the existing build and entrypoint fields in `materia.project.toml`:
+Declare the extension inside the `project` block in `materia.project.hxd`.
 
-```toml
-[uiExtension]
-kind = "haxeon-command"
-protocol = "materia.project-ui.v1"
-manifest = "haxeon.toml"
-command = "ui-extension"
+```hcl
+uiExtension {
+  kind = "haxeon-command"
+  protocol = "materia.project-ui.v1"
+  manifest = "haxeon.toml"
+  command = "ui-extension"
+}
 ```
 
 `manifest` resolves relative to the project file. When the project opens, Materia builds that Haxeon project once (`haxeon run --launch-plan`, which also says how to run it with its native libraries) and runs the program with `<command> <request.json> <response.json>`. The executable must write one JSON response. Materia invokes it again for each button press or project-object selection. Each request contains the full ordered action history, so the project can reconstruct its state deterministically without an editor-owned inventory model.
@@ -36,4 +37,4 @@ Response:
 
 `actionAfter` inserts the button row before the row at that zero-based index; omitting it places buttons last. Colours are RGB values from 0 to 1 and use scene object IDs. A `selectScene` ID lets an action clear or change the viewport selection. The host discards the extension instance when the document changes or the editor closes. `--project-action=ID` sends an initial action, useful for scripted captures.
 
-The [picking-station example](../../machinekit/examples/picking-station/README.md) is an implementation of this protocol.
+The [picking-station example](../../manufacturing/machinekit/examples/picking-station/README.md) is an implementation of this protocol.

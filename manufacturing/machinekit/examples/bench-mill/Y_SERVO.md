@@ -6,12 +6,12 @@ mechanical mill frame and XY stage, with detailed pinned HGH15CA reference
 carriages on both X and Y, preserving 160 mm Y travel and the X return
 drive. The original generic layout remains the default for existing callers.
 
-Open `materia.y-servo.project.toml`, or run from the repository root:
+Open `materia.y-servo.project.hxd`, or run from the repository root:
 
 ```sh
-python3 machinekit/examples/linear-rail-reference/prepare.py
+python3 manufacturing/machinekit/examples/linear-rail-reference/prepare.py
 MATERIA_ROOT="$PWD" python3 tools/suppliers/hzmotion_cad.py --offline
-MATERIA_ROOT="$PWD" ./haxeon/scripts/haxeon run --project machinekit/examples/bench-mill/haxeon.y-servo.json
+MATERIA_ROOT="$PWD" ./haxeon/scripts/haxeon run --project manufacturing/machinekit/examples/bench-mill/haxeon.y-servo.json
 ```
 
 The run writes `build/y-servo/checks.json`, `xy-stage.assembly.json` and

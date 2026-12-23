@@ -1,0 +1,19 @@
+project "HZMotion mounts and Leadshine Y-drive study" {
+  version = 1
+  manifest = "haxeon.hzmotion-preview.toml"
+  defaultEntrypoint = "catalog"
+
+  entrypoint "catalog" {
+    module = "HzMotionPreview"
+    function = "preview"
+    documentInput = true
+    reconcilesSavedRecipe = true
+    cache = true
+  }
+
+  entrypoint "axis" {
+    module = "HzMotionPreview"
+    function = "axisPreview"
+    cache = true
+  }
+}

@@ -1,0 +1,17 @@
+project "Full-sheet CNC router" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "router"
+
+  entrypoint "router" {
+    module = "SheetRouterPreview"
+    function = "router"
+    cache = true
+  }
+
+  entrypoint "long-router" {
+    module = "SheetRouterPreview"
+    function = "longRouter"
+    cache = true
+  }
+}

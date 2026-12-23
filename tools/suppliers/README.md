@@ -507,7 +507,7 @@ STEP is the `hzmotion` drawing; its measured interfaces apply whichever drawing 
 change the part number. Set `MATERIA_HZMOTION_ROOT` to relocate the supplier cache. No KK body/adapter CAD link was listed on the
 public KK page, and EF12 has not yet been downloaded.
 
-Open `manufacturing/machinekit/examples/supplier-fasteners/materia.hzmotion.project.toml` in
+Open `manufacturing/machinekit/examples/supplier-fasteners/materia.hzmotion.project.hxd` in
 Materia. The default catalog entry shows editable model/revision/bearing-grade
 recipes. The axis entry shows a separate worked Leadshine Y-drive stack.
 The command-line preview also writes `catalog.mtrg` and `y-drive.mtrg` under

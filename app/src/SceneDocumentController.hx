@@ -21,6 +21,7 @@ class SceneDocumentController implements Observable {
   public var busy:Null<Void->Bool> = null;
   /** Hosted artifact opening can report progress before replacing the current document. */
   public var openArtifact:Null<String->Void> = null;
+  public var openDesignProject:Null<DesignProject.DesignSelection->Void> = null;
 
   public function new(session:ProjectDocumentSession,
       choosePath:Bool->Null<String>-> (Null<String> -> Null<String> -> Void) -> Void,
@@ -65,9 +66,26 @@ class SceneDocumentController implements Observable {
     changed();
   });
 
+  /** Let the tab host stage the root before replacing any document. */
+  public function tryOpenProject(path:String):Bool {
+    if (!path.endsWith(".project.hxd")) return false;
+    try {
+      final selection = DesignProject.inspect(path);
+      if (selection == null) return false;
+      final open = openDesignProject;
+      if (open != null) open(selection);
+      else {
+        session.openLinked(selection);
+        changed();
+      }
+    } catch (failure:Exception) fail(failure);
+    return true;
+  }
+
   function openAccepted(path:String):Void {
     try {
-      if (path.endsWith(".hxd")) {
+      if (tryOpenProject(path)) return;
+      if (path.endsWith(".hxd") && !path.endsWith(".project.hxd")) {
         session.open(path);
         changed();
         return;
@@ -78,7 +96,7 @@ class SceneDocumentController implements Observable {
         changed();
         return;
       }
-      if (path.endsWith(".toml")) {
+      if (path.endsWith(".project.hxd")) {
         final manifest = new ProjectManifestSnapshot(path);
         trustReference = manifest.describe();
         trustedOpen = () -> {
@@ -221,7 +239,7 @@ class SceneDocumentController implements Observable {
     }
   }
 
-  function fail(failure:Dynamic):Void {
+  internal function fail(failure:Dynamic):Void {
     error = '$failure';
     changed();
   }

@@ -15,10 +15,10 @@ a hardware qualification. There is no ROS runtime or hardware driver dependency.
 Run from the repository root:
 
 ```sh
-python3 -m venv machinekit/examples/reference-arms/.venv
-machinekit/examples/reference-arms/.venv/bin/pip install -r machinekit/examples/reference-arms/requirements.txt
-machinekit/examples/reference-arms/.venv/bin/python machinekit/examples/reference-arms/prepare.py
-./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.toml
+python3 -m venv manufacturing/machinekit/examples/reference-arms/.venv
+manufacturing/machinekit/examples/reference-arms/.venv/bin/pip install -r manufacturing/machinekit/examples/reference-arms/requirements.txt
+manufacturing/machinekit/examples/reference-arms/.venv/bin/python manufacturing/machinekit/examples/reference-arms/prepare.py
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/reference-arms/haxeon.toml
 ```
 
 The initial models are `ur5e` and `fairino5_v6`. To prepare all catalogued descriptions,
@@ -117,13 +117,13 @@ Importer tests cover source hash rejection, coordinate conventions, finite input
 safe mesh paths, material regions and generated wire-field mapping. Run them with the preparation venv:
 
 ```sh
-python -m unittest discover -s machinekit/examples/reference-arms -p 'test_*.py'
+python -m unittest discover -s manufacturing/machinekit/examples/reference-arms -p 'test_*.py'
 ```
 
 Optional static preview (requires NumPy and Matplotlib):
 
 ```sh
-python3 machinekit/examples/reference-arms/render-preview.py
+python3 manufacturing/machinekit/examples/reference-arms/render-preview.py
 ```
 
 This produces `build/reference-preview.png`; it compares scale in illustrative
@@ -138,10 +138,10 @@ stream as a cache input. Preparation also generates an absolute asset-location m
 under ignored `build/assets/`; rerun preparation after moving the checkout.
 
 ```sh
-./app/run-built.sh --project=machinekit/examples/reference-arms/materia.project.toml
-./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.toml -- --cartesian
-python3 machinekit/examples/reference-arms/render-preview.py --cartesian
-./app/run-built.sh --project=machinekit/examples/reference-arms/build/ur5e/ur5e-cartesian.mtrg
+./app/run-built.sh --project=manufacturing/machinekit/examples/reference-arms/materia.project.hxd
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/reference-arms/haxeon.toml -- --cartesian
+python3 manufacturing/machinekit/examples/reference-arms/render-preview.py --cartesian
+./app/run-built.sh --project=manufacturing/machinekit/examples/reference-arms/build/ur5e/ur5e-cartesian.mtrg
 ```
 
 The Cartesian review uses the same synthetic downward-facing TCP target for UR5e and
@@ -167,7 +167,7 @@ loading, and 200 actual simulator steps for each arm:
 
 It writes `build/application-validation.json` with observed joint motion and tracking
 error. These are simulator observations with source mass/inertia, not physical-arm
-performance results. Run `python3 machinekit/examples/reference-arms/prepare-cad.py`
+performance results. Run `python3 manufacturing/machinekit/examples/reference-arms/prepare-cad.py`
 to fetch the pinned 12-model FAIRINO STEP archive and FR5 drawings into `build/cad/`.
 UR's current STEP download page requires login; its STEP archive has not been fetched.
 
@@ -179,10 +179,10 @@ engineering findings are in [REVIEW.md](REVIEW.md).
 Prepare and export the straight ZeroErr variant using its README, then run:
 
 ```sh
-./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.toml -- --comparison
-python3 machinekit/examples/reference-arms/render-comparison.py
-python3 machinekit/examples/reference-arms/render-comparison.py --closeup
-./app/run-built.sh --project=machinekit/examples/reference-arms/comparison.project.toml
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/reference-arms/haxeon.toml -- --comparison
+python3 manufacturing/machinekit/examples/reference-arms/render-comparison.py
+python3 manufacturing/machinekit/examples/reference-arms/render-comparison.py --closeup
+./app/run-built.sh --project=manufacturing/machinekit/examples/reference-arms/comparison.project.hxd
 ```
 
 The **Robot arm comparison** Start-page example opens the same source project.
@@ -231,7 +231,7 @@ inferred from these visual/kinematic comparisons.
 Export the current mill and the existing tending dual-gripper geometry separately:
 
 ```sh
-./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.fixtures.json
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/reference-arms/haxeon.fixtures.json
 ```
 
 `build/cell-registration/mill.mtrg` contains the current loaded reference mill at
@@ -258,15 +258,15 @@ geometry, with explicit candidate dimensions in `tending-registration-config.jso
 It does not reuse the old Reach1300 arm poses or certificate. Generate in order:
 
 ```sh
-./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.fixtures.json
-./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.toml -- --registration
-./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.toml -- --registration --plan-transfers
-./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.toml -- --registration --plan-transfers --registration-model=zeroerr --plan-candidate-count=9
-./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.toml -- --registration-properties
-./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.toml -- --registration-previews
-python3 machinekit/examples/reference-arms/registered-load-study.py
-python3 machinekit/examples/reference-arms/render-registered-cells.py
-./app/run-built.sh --project=machinekit/examples/reference-arms/build/cell-registration/zeroerr-cell.mtrg
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/reference-arms/haxeon.fixtures.json
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/reference-arms/haxeon.toml -- --registration
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/reference-arms/haxeon.toml -- --registration --plan-transfers
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/reference-arms/haxeon.toml -- --registration --plan-transfers --registration-model=zeroerr --plan-candidate-count=9
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/reference-arms/haxeon.toml -- --registration-properties
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/reference-arms/haxeon.toml -- --registration-previews
+python3 manufacturing/machinekit/examples/reference-arms/registered-load-study.py
+python3 manufacturing/machinekit/examples/reference-arms/render-registered-cells.py
+./app/run-built.sh --project=manufacturing/machinekit/examples/reference-arms/build/cell-registration/zeroerr-cell.mtrg
 ```
 
 The scan considers nine front-mounted bases (three setbacks and three heights),
@@ -353,7 +353,7 @@ remain prerequisites for a real-cell claim.
 After the documented native and application checks, audit current deliverables:
 
 ```sh
-python3 machinekit/examples/reference-arms/audit-deliverables.py
+python3 manufacturing/machinekit/examples/reference-arms/audit-deliverables.py
 ```
 
 This verifies artifact integrity and expected review coverage and writes
@@ -383,8 +383,8 @@ or current-rating edition is silently selected. Vendor mesh geometry is preserve
 
 ```sh
 # Attach the catalog to already-prepared UR5e/FR5 manifests; no mesh/FK changes.
-python3 machinekit/examples/reference-arms/wrist_interfaces.py
-./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.wrist-interfaces.json
+python3 manufacturing/machinekit/examples/reference-arms/wrist_interfaces.py
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/reference-arms/haxeon.wrist-interfaces.json
 ```
 
 Normal `prepare.py` also prepares/stamps this catalog. The wrist checks have a
@@ -448,7 +448,7 @@ pinned FR5 V6.0 file, rather than separate connector components. Exact cylindric
 contact faces and source-file provenance are recorded in `wrist-geometry-findings.json`.
 
 ```sh
-./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.wrist-geometry.json
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/reference-arms/haxeon.wrist-geometry.json
 ```
 
 The inspection exports `build/wrist-geometry-inspection/fr5-terminal-wrist.step`
@@ -488,7 +488,7 @@ load, pin-mapping or actual CAD clearance validation.
 
 Run the independent supplier-face audit with:
 ```
-./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.wrist-cable.json
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/reference-arms/haxeon.wrist-cable.json
 ```
 It imports the hash-pinned STEP through native OCCT, rechecks solid/face inventory
 and insert locations, and compares each insert area with a radius-4 mm disc minus
@@ -518,10 +518,10 @@ for redistribution. The original supplier geometry is retained, including its
 available as typed cable evidence alongside the DH catalogue option.
 
 ```
-python3 machinekit/examples/reference-arms/prepare_wrist_plug.py
-python3 machinekit/examples/reference-arms/wrist_interfaces.py
-./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.wrist-plug.json
-python3 machinekit/examples/reference-arms/render_wrist_plug.py
+python3 manufacturing/machinekit/examples/reference-arms/prepare_wrist_plug.py
+python3 manufacturing/machinekit/examples/reference-arms/wrist_interfaces.py
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/reference-arms/haxeon.wrist-plug.json
+python3 manufacturing/machinekit/examples/reference-arms/render_wrist_plug.py
 ```
 
 The candidate entry exports the isolated plug, three wrist/plug `.mtrg` scenes,
@@ -564,7 +564,7 @@ Its segment/triangle routine checks analytic hit/miss examples, and source mesh
 hashes and probe coordinates are checked before use.
 
 ```
-python3 machinekit/examples/reference-arms/review_wrist_plug.py
+python3 manufacturing/machinekit/examples/reference-arms/review_wrist_plug.py
 ```
 
 This writes `independent-mesh-review.json` and `folded-pose-interference.png` next
@@ -589,10 +589,10 @@ but shielding, twisted-pair impedance and robot torsion suitability remain open.
 The published unshielded PVC cordset is a geometric comparison reference.
 
 ```
-python3 machinekit/examples/reference-arms/prepare_wrist_plug.py
-python3 machinekit/examples/reference-arms/wrist_interfaces.py
-./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.wrist-right-angle.json
-python3 machinekit/examples/reference-arms/render_wrist_plug.py --right-angle
+python3 manufacturing/machinekit/examples/reference-arms/prepare_wrist_plug.py
+python3 manufacturing/machinekit/examples/reference-arms/wrist_interfaces.py
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/reference-arms/haxeon.wrist-right-angle.json
+python3 manufacturing/machinekit/examples/reference-arms/render_wrist_plug.py --right-angle
 ```
 
 Supplier source geometry is retained unchanged in the ignored CAD directory.
@@ -621,7 +621,7 @@ sideways elbow and strain relief. A source-vertex containment guard checks that
 the axial exclusion has not silently shortened the candidate. It can be run
 without the full pose study:
 ```
-./haxeon/scripts/haxeon run --project=machinekit/examples/reference-arms/haxeon.wrist-right-angle.json -- --exterior-check-only
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/reference-arms/haxeon.wrist-right-angle.json -- --exterior-check-only
 ```
 The resulting `exterior-envelope-check.json` records the retained extents.
 

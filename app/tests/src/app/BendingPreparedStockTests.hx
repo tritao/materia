@@ -12,7 +12,7 @@ class BendingPreparedStockTests {
     var generated = args.length > 0
       ? new ProjectArtifactLoader(PreparedSceneCaches.current()).load(Files.read(args[0]).unwrap())
       : MateriaProjectRunner.loadProject(root
-      + "/manufacturing/machinekit/examples/press-brake/materia.cell.project.toml");
+      + "/manufacturing/machinekit/examples/press-brake/materia.cell.project.hxd");
     run(root, generated);
   }
 
@@ -22,7 +22,7 @@ class BendingPreparedStockTests {
     var prepared:Null<ApplicationSimulation> = null;
     try {
       project.openGeneratedProject(generated,
-        root + "/manufacturing/machinekit/examples/press-brake/materia.cell.project.toml");
+        root + "/manufacturing/machinekit/examples/press-brake/materia.cell.project.hxd");
       simulation.setBackend(ApplicationSimulation.MUJOCO);
       var job = new SimulationBuildJob(simulation, project.sensors, project.scene, project);
       while (!job.isFinished()) Clock.sleep(0.005);

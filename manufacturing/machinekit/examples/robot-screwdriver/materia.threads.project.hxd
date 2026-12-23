@@ -1,0 +1,11 @@
+project "Cosmetic threads: tapped plate and M6 screw" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "viewport"
+
+  entrypoint "viewport" {
+    module = "ThreadPreview"
+    function = "preview"
+    cache = true
+  }
+}

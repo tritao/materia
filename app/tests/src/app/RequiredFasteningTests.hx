@@ -1,8 +1,8 @@
 package app;
 
 import cnckit.controller.RobotCellAlarm;
-import materia.project.SceneScrewInvocation.ScrewInvocation;
 import materia.project.SceneScrewInvocation;
+import materia.project.SceneScrewInvocation.ScrewInvocation;
 import robotkit.tool.ScrewdriverContract;
 import robotkit.world.RobotWorld;
 
@@ -10,7 +10,7 @@ import robotkit.world.RobotWorld;
 class RequiredFasteningTests {
   public static function run(root:String):Void {
     var manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.assembly.project.toml").unwrap().toString();
+      + "/manufacturing/machinekit/examples/robot-screwdriver/materia.assembly.project.hxd").unwrap().toString();
     for (backend in [ApplicationSimulation.MUJOCO, ApplicationSimulation.DETERMINISTIC]) {
       var generated = MateriaProjectRunner.loadProject(manifest), definition = generated.missions[0];
       var first = SceneScrewInvocation.job(definition.steps[0].screw, definition.steps);

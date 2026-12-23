@@ -1,0 +1,18 @@
+// The root and links use stable IDs. Labels and filenames can change independently.
+project "Materia design examples" {
+  version = 1
+  root = "a1"
+
+  document "Riverside" #a1 {
+    kind = "building"
+    source = "aec/archkit/examples/house.hxd"
+  }
+  document "Motor mount" #b1 {
+    kind = "assembly"
+    source = "manufacturing/machinekit/tests/authoring/motor-mount.hxd"
+  }
+  document "Pivot lug" #c1 {
+    kind = "part"
+    source = "core/cadkit/examples/lug.part.hxd"
+  }
+}

@@ -76,10 +76,10 @@ class ProjectLoadingTests {
       ]))),
       new std.toml.TomlField("dependencies", std.toml.TomlValue.Table(std.toml.TomlTable.of([
         new std.toml.TomlField("projectkit", std.toml.TomlValue.Table(std.toml.TomlTable.of([
-          new std.toml.TomlField("path", std.toml.TomlValue.String(installation + "/projectkit"))
+          new std.toml.TomlField("path", std.toml.TomlValue.String(installation + "/core/projectkit"))
         ]))),
         new std.toml.TomlField("cadkit", std.toml.TomlValue.Table(std.toml.TomlTable.of([
-          new std.toml.TomlField("path", std.toml.TomlValue.String(installation + "/cadkit"))
+          new std.toml.TomlField("path", std.toml.TomlValue.String(installation + "/core/cadkit"))
         ])))
       ])))
     ]);
@@ -100,11 +100,9 @@ class ProjectLoadingTests {
       + 'var part:materia.project.SceneArtifact.SceneArtifactPart = {id: "tetra", name: "Tetra", red: 0.5, green: 0.5, blue: 0.5, vertexCount: 4, indexCount: 12, '
       + 'vertices: vertices, normals: Bytes.alloc(96), indices: indices, faceRanges: []};\n'
       + 'return SceneArtifact.encode({metresPerUnit: 1.0, parts: [part]}); }}\n').unwrap();
-    var manifest = root + "/materia.project.toml";
+    var manifest = root + "/materia.project.hxd";
     std.fs.Files.writeText(manifest,
-      'format = "materia.project"\nversion = 1\ndefaultEntrypoint = "preview"\n\n'
-      + '[build]\nsystem = "haxeon"\nmanifest = "haxeon.toml"\n\n'
-      + '[entrypoints.preview]\nkind = "cad-preview"\nmodule = "KernelPreview"\nfunction = "preview"\ncache = {}\n')
+      'project "Example" { version = 1 manifest = "haxeon.toml" defaultEntrypoint = "preview" entrypoint "preview" { module = "KernelPreview" function = "preview" cache = true } }')
       .unwrap();
     return manifest;
   }
@@ -259,7 +257,7 @@ class ProjectLoadingTests {
         ]))),
         new std.toml.TomlField("dependencies", std.toml.TomlValue.Table(std.toml.TomlTable.of([
           new std.toml.TomlField("projectkit", std.toml.TomlValue.Table(std.toml.TomlTable.of([
-            new std.toml.TomlField("path", std.toml.TomlValue.String(installation + "/projectkit"))
+            new std.toml.TomlField("path", std.toml.TomlValue.String(installation + "/core/projectkit"))
           ])))
         ])))
       ]);
@@ -285,11 +283,9 @@ class ProjectLoadingTests {
         + 'vertices: vertices, normals: Bytes.alloc(96), indices: indices, faceRanges: [], '
         + 'physicalMassKg: 230.0, physicalMassDeclared: true, physicalInertiaKgM2: [3.0,0.1,0.2,0.1,4.0,0.3,0.2,0.3,5.0]};\n'
         + 'return SceneArtifact.encode({metresPerUnit: 1.0, parts: [part], recipeDocument: text}); }}\n').unwrap();
-      var manifest = root + "/materia.project.toml";
+      var manifest = root + "/materia.project.hxd";
       std.fs.Files.writeText(manifest,
-        'format = "materia.project"\nversion = 1\ndefaultEntrypoint = "preview"\n\n'
-        + '[build]\nsystem = "haxeon"\nmanifest = "haxeon.toml"\n\n'
-        + '[entrypoints.preview]\nkind = "cad-preview"\nmodule = "ReadsPreview"\nfunction = "preview"\ncache = {}\n')
+        'project "Example" { version = 1 manifest = "haxeon.toml" defaultEntrypoint = "preview" entrypoint "preview" { module = "ReadsPreview" function = "preview" cache = true } }')
         .unwrap();
       var store = root + "/cache/materia/memo";
       DiskStore.useProcess(new DiskStore(store, 1e9));
@@ -397,9 +393,9 @@ class ProjectLoadingTests {
     var installation = MateriaProjectRunner.installationRoot().toString();
     if (std.process.Environment.arguments().indexOf("--gantry") >= 0) {
       for (relative in [
-        "gantry-picker/materia.project.toml",
-        "gantry-picker/materia.yaw.project.toml",
-        "gantry-welder/materia.project.toml"
+        "gantry-picker/materia.project.hxd",
+        "gantry-picker/materia.yaw.project.hxd",
+        "gantry-welder/materia.project.hxd"
       ]) {
         var manifest = installation + "/manufacturing/machinekit/examples/" + relative;
         var started = std.time.Clock.unixTime();
@@ -442,7 +438,7 @@ class ProjectLoadingTests {
         ]))),
         new std.toml.TomlField("dependencies", std.toml.TomlValue.Table(std.toml.TomlTable.of([
           new std.toml.TomlField("projectkit", std.toml.TomlValue.Table(std.toml.TomlTable.of([
-            new std.toml.TomlField("path", std.toml.TomlValue.String(installation + "/projectkit"))
+            new std.toml.TomlField("path", std.toml.TomlValue.String(installation + "/core/projectkit"))
           ])))
         ])))
       ]);
@@ -466,12 +462,9 @@ class ProjectLoadingTests {
         + '(document == null ? Files.readText(' + CanonicalJson.write(data) + ').unwrap() : document) + "-v1"}); }}\n';
       std.fs.Files.writeText(root + "/LoadingPreview.hx", source).unwrap();
       function loadingManifest(cached:Bool):String {
-        return 'format = "materia.project"\nversion = 1\ndefaultEntrypoint = "preview"\n\n'
-          + '[build]\nsystem = "haxeon"\nmanifest = "haxeon.toml"\n\n'
-          + '[entrypoints.preview]\nkind = "cad-preview"\nmodule = "LoadingPreview"\nfunction = "preview"\n'
-          + 'documentInput = true\n' + (cached ? 'cache = {}\n' : '');
+        return 'project "Example" { version = 1 manifest = "haxeon.toml" defaultEntrypoint = "preview" entrypoint "preview" { module = "LoadingPreview" function = "preview" documentInput = true cache = $cached } }';
       }
-      var manifest = root + "/materia.project.toml";
+      var manifest = root + "/materia.project.hxd";
       std.fs.Files.writeText(manifest, loadingManifest(true)).unwrap();
       var artifacts = root + "/cache/materia/memo";
       DiskStore.useProcess(new DiskStore(artifacts, 1e9));
@@ -654,12 +647,11 @@ class ProjectLoadingTests {
       check(cancelled && std.fs.Files.readText(counter).unwrap().length == 8, "cancelled open executes no generator");
       // Variants select entrypoints; each keeps its own cached output, and switching never serves the other's.
       std.fs.Files.writeText(manifest,
-        'format = "materia.project"\nversion = 1\ndefaultEntrypoint = "preview"\ndefaultVariant = "main"\n\n'
-        + '[build]\nsystem = "haxeon"\nmanifest = "haxeon.toml"\n\n'
-        + '[entrypoints.preview]\nkind = "cad-preview"\nmodule = "LoadingPreview"\nfunction = "preview"\ncache = {}\n\n'
-        + '[entrypoints.alternate]\nkind = "cad-preview"\nmodule = "LoadingPreview"\nfunction = "alternate"\ncache = {}\n\n'
-        + '[[variants]]\nid = "main"\nlabel = "Main"\nentrypoint = "preview"\nkind = "configuration"\nsummary = "Main."\n\n'
-        + '[[variants]]\nid = "other"\nlabel = "Other"\nentrypoint = "alternate"\nkind = "study"\nsummary = "Other."\n')
+        'project "Example" { version = 1 manifest = "haxeon.toml" defaultEntrypoint = "preview" defaultVariant = "main" '
+        + 'entrypoint "preview" { module = "LoadingPreview" function = "preview" cache = true } '
+        + 'entrypoint "alternate" { module = "LoadingPreview" function = "alternate" cache = true } '
+        + 'variant "main" { label = "Main" entrypoint = "preview" summary = "Main." } '
+        + 'variant "other" { label = "Other" entrypoint = "alternate" kind = "study" summary = "Other." } }')
         .unwrap();
       var runsBeforeVariants = std.fs.Files.readText(counter).unwrap().length;
       check(MateriaProjectRunner.loadProject(manifest, null, null, "main").recipeDocument == "other-v2",

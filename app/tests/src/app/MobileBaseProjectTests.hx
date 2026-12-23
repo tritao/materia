@@ -28,7 +28,7 @@ class MobileBaseProjectTests {
   public static function checkMobileBase(root:String):Void {
     var manifest =
       std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/mobile-base/materia.project.toml").unwrap().toString();
+      + "/manufacturing/machinekit/examples/mobile-base/materia.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var limitSession = new ProjectDocumentSession(null, false);
     limitSession.openGeneratedProject(generated, manifest);
@@ -140,7 +140,7 @@ class MobileBaseProjectTests {
   public static function checkMobileMission(root:String):Void {
     var manifest =
       std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/mobile-base/materia.project.toml").unwrap().toString();
+      + "/manufacturing/machinekit/examples/mobile-base/materia.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var section:materia.project.SceneArtifact.SceneArtifactMobileBase = cast generated.mobileBase;
     var work:materia.project.SceneArtifact.SceneArtifactMission = cast generated.missions[0];
@@ -260,7 +260,7 @@ class MobileBaseProjectTests {
   public static function checkMobileObstacle(root:String):Void {
     var manifest =
       std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/mobile-base/materia.project.toml").unwrap().toString();
+      + "/manufacturing/machinekit/examples/mobile-base/materia.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var section:materia.project.SceneArtifact.SceneArtifactMobileBase = cast generated.mobileBase;
     var work:materia.project.SceneArtifact.SceneArtifactMission = cast generated.missions[0];

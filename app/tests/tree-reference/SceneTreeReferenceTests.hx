@@ -48,14 +48,14 @@ class SceneTreeReferenceTests {
     var before = materia.project.CanonicalJson.write(scene.records()), history = scene.document.history.undoCount;
     var selection = tree.selectionKey();
     var reference = SceneTreeReference.capture(tree, selection,
-      std.fs.Files.workingDirectory().toString() + "/machinekit/example/materia.project.toml", "machine");
+      std.fs.Files.workingDirectory().toString() + "/machinekit/example/materia.project.hxd", "machine");
     var duplicate = SceneTreeReference.capture(tree, "project:bolt-b");
     check(reference.name == "M6 bolt" && duplicate.name == reference.name, "fixture must contain repeated names");
     check(reference.key != duplicate.key && reference.text().indexOf("Key: project:bolt-a") >= 0,
       "reference lost occurrence identity");
     check(reference.text().indexOf("Path: Scene / Fixture / Hardware / M6 bolt") >= 0,
       "reference lost authored hierarchy");
-    check(reference.text().indexOf("Project: machinekit/example/materia.project.toml") >= 0,
+    check(reference.text().indexOf("Project: machinekit/example/materia.project.hxd") >= 0,
       "project path is not portable within this checkout");
     check(reference.text().indexOf("Variant: machine") >= 0, "reference lost the selected project variant");
     var group = SceneTreeReference.capture(tree, tree.assemblyKey("Hardware"));

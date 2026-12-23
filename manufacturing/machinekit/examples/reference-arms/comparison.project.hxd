@@ -1,0 +1,42 @@
+project "ZeroErr, UR5e and FR5 comparison" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "floor"
+  defaultVariant = "floor"
+
+  entrypoint "floor" {
+    module = "ComparisonProject"
+    function = "floor"
+    cache = true
+  }
+
+  entrypoint "wall" {
+    module = "ComparisonProject"
+    function = "wall"
+    cache = true
+  }
+
+  entrypoint "ceiling" {
+    module = "ComparisonProject"
+    function = "ceiling"
+    cache = true
+  }
+
+  variant "floor" {
+    label = "Floor mounting"
+    entrypoint = "floor"
+    summary = "Three arms at actual scale with common tool and task"
+  }
+
+  variant "wall" {
+    label = "Wall mounting"
+    entrypoint = "wall"
+    summary = "Three arms at actual scale with common tool and task"
+  }
+
+  variant "ceiling" {
+    label = "Ceiling mounting"
+    entrypoint = "ceiling"
+    summary = "Three arms at actual scale with common tool and task"
+  }
+}

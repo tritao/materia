@@ -1,0 +1,30 @@
+project "Bench mill" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "bench"
+  defaultVariant = "bench"
+
+  entrypoint "bench" {
+    module = "BenchMillPreview"
+    function = "mill"
+    cache = true
+  }
+
+  entrypoint "enclosed" {
+    module = "BenchMillPreview"
+    function = "enclosed"
+    cache = true
+  }
+
+  variant "bench" {
+    label = "Open bench mill"
+    entrypoint = "bench"
+    summary = "Servo bench mill with ballscrew axes and toe-clamped bearing-block machining mission."
+  }
+
+  variant "enclosed" {
+    label = "Enclosed cell"
+    entrypoint = "enclosed"
+    summary = "Bench mill in a cabinet with pneumatic door and vise. Includes the bearing-block machining mission."
+  }
+}

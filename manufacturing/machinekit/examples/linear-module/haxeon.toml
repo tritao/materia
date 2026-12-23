@@ -1,6 +1,7 @@
 version = 1
 entry = "LinearModulePreview"
-sourceRoots = [".", "../../../../machines/flexspline-hobber/machine", "../../../../machines/flexspline-hobber/scenes", "../../../../machines/flexspline-hobber/checks", "../../../../machines/flexspline-hobber/studies"]
+sources = ["LinearModulePreview.hx"]
+sourceRoots = [".", "../../../../machines/flexspline-hobber/machine"]
 target = "host"
 nullSafety = "strict"
 outputDir = "build"

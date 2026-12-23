@@ -7,7 +7,7 @@ See [MACHINE_DESIGN.md](docs/MACHINE_DESIGN.md) for datums, travel, support and
 acceptance scope, [PLAN.md](docs/PLAN.md) for engineering evidence and open gates, and
 [INSPECTION.md](docs/INSPECTION.md) for physical gear inspection, and
 [ALIGNMENT.md](docs/ALIGNMENT.md) for how the axes are aligned at assembly.
-The project entry point is `materia.project.toml`; run it through Materia's
+The project entry point is `materia.project.hxd`; run it through Materia's
 project-source loader. `checks/check-quick.sh app` runs the coarse app/cycle smoke check.
 Full reference metrology and error-budget cuts are separate, expensive checks.
 
@@ -20,14 +20,14 @@ The head has a front-mounted compact swivel and vertical twin-rail Y stage.
 
 The inspection assembly now selects full supplier HGH15CA/HGH25CA blocks and a
 matching HGR25R X rail profile. Before generating it on a fresh checkout, run
-`python3 machinekit/examples/linear-rail-reference/prepare.py`. Asset revisions
+`python3 manufacturing/machinekit/examples/linear-rail-reference/prepare.py`. Asset revisions
 are pinned and saved in component recipes; no runtime downloads occur. The X
 screw is centred between the bed rails in a recessed channel, with its motor at
 the rear. Channel covers remain a design provision.
 
 ### Watch a coarse cut
 
-Open [hobber.scene.json](hobber.scene.json) or [materia.project.toml](materia.project.toml)
+Open [hobber.scene.json](hobber.scene.json) or [materia.project.hxd](materia.project.hxd)
 in Materia. One assembly contains the detailed hob, cup, mandrel, enclosure and
 guarded door mechanism. The viewport's **Play scenario** controls choose
 **Idle / doors**, **Cutting** (default) or **Load / cut / unload**. Pause before

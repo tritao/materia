@@ -7,7 +7,7 @@ recipe; the project reconciles the saved recipe document when rebuilding.
 
 ```sh
 ./haxeon/scripts/haxeon build --project app/haxeon.toml
-./app/run-built.sh --project=./machinekit/examples/extrusion-frame/materia.project.toml
+./app/run-built.sh --project=./manufacturing/machinekit/examples/extrusion-frame/materia.project.hxd
 ```
 
 The Start page also lists **Aluminium extrusion frame** under **CAD & design**.
@@ -211,8 +211,8 @@ your pinned OCCT install, or `MATERIA_CACHE_DIR` at the shared build cache if
 it is outside the default checkout-relative location:
 
 ```sh
-python3 machinekit/tools/extrusion/fetch_supplier_hardware.py --download
-./haxeon/scripts/haxeon run --project machinekit/tests/extrusion/hardware-verification.json
+python3 manufacturing/machinekit/tools/extrusion/fetch_supplier_hardware.py --download
+./haxeon/scripts/haxeon run --project manufacturing/machinekit/tests/extrusion/hardware-verification.json
 ./haxeon/scripts/haxeon run --project app/tests/supplier-hardware.json
 ```
 
@@ -352,8 +352,8 @@ native Haxe section dimensions. From the repository root, reproduce the data and
 run the independent source-solid comparison with:
 
 ```sh
-python3 machinekit/tools/extrusion/extract_supplier_sections.py --download --check
-./haxeon/scripts/haxeon run --project machinekit/tests/extrusion/supplier-verification.json
+python3 manufacturing/machinekit/tools/extrusion/extract_supplier_sections.py --download --check
+./haxeon/scripts/haxeon run --project manufacturing/machinekit/tests/extrusion/supplier-verification.json
 ```
 
 Downloaded inputs and the measured verification report stay under
@@ -364,7 +364,7 @@ metadata and recipes without network access.
 Run the focused tests with a bootstrapped Haxeon and initialized dependencies:
 
 ```sh
-./haxeon/scripts/haxeon run --project machinekit/tests/extrusion/haxeon.json
+./haxeon/scripts/haxeon run --project manufacturing/machinekit/tests/extrusion/haxeon.json
 ```
 
 Checks cover connected valid solids, cut-length volume scaling, open-slot

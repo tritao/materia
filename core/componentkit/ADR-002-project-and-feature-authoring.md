@@ -1,6 +1,6 @@
 # ADR 002 · Project manifests and CAD feature authoring
 
-**Status** — Proposed. The [manifest reader](../projectkit/authoring/README.md) validates data only. [DocumentHxd](../cadkit/haxe/src/cadkit/parametric/DocumentHxd.hx) projects the shared part schema into CadKit. Desktop routing, cross-document references and multi-file publication remain open. [ADR 001](ADR-001-component-authoring.md) governs component configuration.
+**Status** — Proposed. The [manifest reader](../projectkit/authoring/README.md) validates data only. [DocumentHxd](../cadkit/haxe/src/cadkit/parametric/DocumentHxd.hx) projects the shared part schema into CadKit. [Desktop navigation](../../app/README.md#browsing-a-design-project) opens linked designs in tabs. Cross-document references and multi-file publication remain open. [ADR 001](ADR-001-component-authoring.md) governs component configuration.
 
 ## Ownership
 
@@ -8,19 +8,19 @@ One authored value has one authority. The extension identifies the syntax. The r
 
 | Source | Owns | Existing implementation to reuse |
 | --- | --- | --- |
-| Project manifest | Document membership, relative locations, variants and generator entrypoints | [ProjectVariants](../app/src/ProjectVariants.hx), [MateriaProjectRunner](../app/src/MateriaProjectRunner.hx) |
-| Building or mechanical HXD | Domain configuration, component types, occurrences and authored relationships | [ComponentContract](src/ComponentContract.hx), [RecipeDocument](../machinekit/authoring/src/RecipeDocument.hx) |
+| Project manifest | Document membership, relative locations, variants and generator entrypoints | [ProjectVariants](../../app/src/ProjectVariants.hx), [MateriaProjectRunner](../../app/src/MateriaProjectRunner.hx) |
+| Building or mechanical HXD | Domain configuration, component types, occurrences and authored relationships | [ComponentContract](src/ComponentContract.hx), [RecipeDocument](../../manufacturing/machinekit/authoring/src/RecipeDocument.hx) |
 | Part HXD, where adopted | Feature IDs, order, parameters, formulas, suppression and authored selections | [Feature](../cadkit/haxe/src/cadkit/parametric/Feature.hx), [DocumentCodec](../cadkit/haxe/src/cadkit/parametric/DocumentCodec.hx) |
-| Haxeon generator | Procedural algorithms and generated feature construction | [MachineKitRecipes](../machinekit/haxe/src/machinekit/document/MachineKitRecipes.hx) |
-| Editor project | Accepted snapshots, undo, redo, previews and publication | [ProjectEditCoordinator](../app/src/ProjectEditCoordinator.hx) |
+| Haxeon generator | Procedural algorithms and generated feature construction | [MachineKitRecipes](../../manufacturing/machinekit/haxe/src/machinekit/document/MachineKitRecipes.hx) |
+| Editor project | Accepted snapshots, undo, redo, previews and publication | [ProjectEditCoordinator](../../app/src/ProjectEditCoordinator.hx) |
 
 An HXD assembly can supply inputs to a code-generated part. Editing the part changes those inputs. Editing an internal generated feature requires an explicit conversion to an independent part, with new ownership and a reference map. Standalone CadKit documents continue to own their feature histories. Keep generated B-reps, meshes, solver state and caches outside authored HXD.
 
 ## Manifest boundary
 
-The pilot reads the linear module's two CAD preview configurations and derives the record the current TOML consumer expects. Keep its HXD fixture in tests. A real project chooses one manifest. Opening a directory with two candidates must require explicit selection.
+Use one `.project.hxd` manifest per project. [ProjectReader](../projectkit/authoring/src/ProjectReader.hx) validates document links and generator declarations against a shared schema. The [linear module](../../manufacturing/machinekit/examples/linear-module/materia.project.hxd) exercises two CAD preview configurations. Haxeon build settings stay in the referenced build manifest.
 
-For desktop integration, capture one approved source snapshot and its decoded table. Use it for preflight, variant selection and generation. Resolve build paths relative to the manifest.
+For desktop integration, capture one approved source snapshot and its typed generator declaration. Use it for preflight, variant selection and generation. Resolve build paths relative to the manifest.
 
 Before launching a generator, show the selected entrypoint and module. Check the approved manifest again before execution, including background variant loads. Require fresh approval after changes. Generator code and dependencies still need to be trusted.
 

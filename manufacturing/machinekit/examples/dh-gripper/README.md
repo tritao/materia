@@ -5,12 +5,12 @@ Isolated supplier geometry with synchronized reference jaws and a routed electri
 From the repository root:
 
 ```sh
-python3 machinekit/examples/dh-gripper/prepare-reference.py
-./haxeon/scripts/haxeon run --project=machinekit/examples/dh-gripper/haxeon.toml
-./app/run-built.sh --project="$PWD/machinekit/examples/dh-gripper/build/pgc-140-50.mtrg" --perspective
+python3 manufacturing/machinekit/examples/dh-gripper/prepare-reference.py
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/dh-gripper/haxeon.toml
+./app/run-built.sh --project="$PWD/manufacturing/machinekit/examples/dh-gripper/build/pgc-140-50.mtrg" --perspective
 ```
 
-The example also provides `materia.project.toml` with the `gripper` preview entrypoint.
+The example also provides `materia.project.hxd` with the `gripper` preview entrypoint.
 
 Source: [DH Robotics Türkiye download center](https://dh-robotics-tr.com/indirme-merkezi),
 STEP Modeli (PGC-140-50), `f47f5d03ad.step`. STEP header identifies
@@ -83,7 +83,7 @@ The default generator now creates `build/pgc-custom-fingers.mtrg`; the project m
 supplier fingers. To regenerate the supplier artifacts, pass `--supplier` to the example.
 
 ```sh
-./app/run-built.sh --project="$PWD/machinekit/examples/dh-gripper/build/pgc-custom-fingers-opening-60.mtrg" --perspective
+./app/run-built.sh --project="$PWD/manufacturing/machinekit/examples/dh-gripper/build/pgc-custom-fingers-opening-60.mtrg" --perspective
 ```
 
 The custom design replaces supplier solids 0/4 and 5/9 (pads/fingers), retaining
@@ -192,9 +192,9 @@ The shared interface remains unchanged between manufacturing routes.
 The `sls` project entrypoint opens the SLS variant. Generate and inspect it with:
 
 ```sh
-./haxeon/scripts/haxeon run --project=machinekit/examples/dh-gripper/haxeon.toml -- --sls
-./app/run-built.sh --project="$PWD/machinekit/examples/dh-gripper/build/pgc-sls-fingers-opening-60.mtrg" --perspective
-./haxeon/scripts/haxeon run --project=machinekit/examples/dh-gripper/haxeon.variants.json
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/dh-gripper/haxeon.toml -- --sls
+./app/run-built.sh --project="$PWD/manufacturing/machinekit/examples/dh-gripper/build/pgc-sls-fingers-opening-60.mtrg" --perspective
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/dh-gripper/haxeon.variants.json
 ```
 
 Each generator run writes a `*-manufacturing.json` with the family/interface,
@@ -230,13 +230,13 @@ that detail requires structural/tolerance review before manufacture.
 Build and inspect:
 
 ```sh
-./haxeon/scripts/haxeon run --project=machinekit/examples/dh-gripper/haxeon.dual.json
-./app/run-built.sh --project="$PWD/machinekit/examples/dh-gripper/build/dual/dual-electric-tool.mtrg" --perspective
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/dh-gripper/haxeon.dual.json
+./app/run-built.sh --project="$PWD/manufacturing/machinekit/examples/dh-gripper/build/dual/dual-electric-tool.mtrg" --perspective
 ```
 
 Materia entrypoint `dual` is also available in this directory's project. The tending
 folder exposes the same isolated reference through
-`materia.electric-tool.project.toml`. The active pneumatic mission and its reach
+`materia.electric-tool.project.hxd`. The active pneumatic mission and its reach
 certificate are separate; this reference does not replace them.
 
 The build checks all 121 sampled pairs of jaw positions across the 26–76 mm gap,
@@ -293,9 +293,9 @@ geometry builder for comparison; its old cable/support checks do not qualify the
 replacement routing. Expert outputs live separately in `build/expert/`.
 
 ```sh
-./haxeon/scripts/haxeon run --project=machinekit/examples/dh-gripper/haxeon.expert.json
-python machinekit/examples/dh-gripper/render_expert.py
-./haxeon/scripts/haxeon run --project=machinekit/examples/dh-gripper/haxeon.expert-audit.json -- --tool-only
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/dh-gripper/haxeon.expert.json
+python manufacturing/machinekit/examples/dh-gripper/render_expert.py
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/dh-gripper/haxeon.expert-audit.json -- --tool-only
 ```
 
 `-- --cached-dual` may be used on the Expert preview command for routing-only
@@ -347,9 +347,9 @@ before accepting an endpoint. Fresh Expert access results go to the separate
 `electric-expert-access` directory. To audit that dataset independently:
 
 ```sh
-./haxeon/scripts/haxeon run --project=machinekit/examples/machine-tending/haxeon.electric-access.json -- --cached-expert
-./haxeon/scripts/haxeon run --project=machinekit/examples/dh-gripper/haxeon.expert-audit.json -- --current-access --poses-only --approved-only
-python machinekit/examples/dh-gripper/review_expert.py --current-access
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/machine-tending/haxeon.electric-access.json -- --cached-expert
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/dh-gripper/haxeon.expert-audit.json -- --current-access --poses-only --approved-only
+python manufacturing/machinekit/examples/dh-gripper/review_expert.py --current-access
 ```
 
 `--cached-expert` uses the already generated Expert scene and saved gripper frame;
@@ -388,8 +388,8 @@ routing and a 50 mm approach lift, with no tool/support geometry changes. See
 README for its command and scope. Independent endpoint review:
 
 ```sh
-./haxeon/scripts/haxeon run --project=machinekit/examples/dh-gripper/haxeon.expert-audit.json -- --vise-access --poses-only --approved-only
-python machinekit/examples/dh-gripper/review_expert.py --vise-access
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/dh-gripper/haxeon.expert-audit.json -- --vise-access --poses-only --approved-only
+python manufacturing/machinekit/examples/dh-gripper/review_expert.py --vise-access
 ```
 
 This produces `vise-tending-pose-audit.json` and `vise-review-summary.json`, with
@@ -423,7 +423,7 @@ Reproduce the Jaw detail capture through the editor (the preset supplies the fra
 ```sh
 ./haxeon/scripts/haxeon run --project=app/tests/haxeon.presentation-capture.json -- \
   --view=jaw-detail --msaa=4 \
-  --project="$PWD/machinekit/examples/dh-gripper/build/pgc-custom-fingers.mtrg" \
+  --project="$PWD/manufacturing/machinekit/examples/dh-gripper/build/pgc-custom-fingers.mtrg" \
   --capture-dir=/tmp/gripper-jaw-detail --capture-seconds=2 \
   --reset-workspace --perspective --width=1800 --height=900
 ```
@@ -433,7 +433,7 @@ Capture a procedure step through the editor:
 ```sh
 ./haxeon/scripts/haxeon run --project=app/tests/haxeon.presentation-capture.json -- \
   --view=assembled --procedure=finger-change --step=1 --distance-scale=1.3 \
-  --project="$PWD/machinekit/examples/dh-gripper/build/pgc-custom-fingers.mtrg" \
+  --project="$PWD/manufacturing/machinekit/examples/dh-gripper/build/pgc-custom-fingers.mtrg" \
   --capture-dir=/tmp/gripper-service --capture-seconds=2 \
   --reset-workspace --perspective --width=1800 --height=900
 ```

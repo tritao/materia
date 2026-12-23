@@ -82,7 +82,7 @@ and one mineral-cast material entry. Casting/tooling work follows
 Run the foundation, serialization and new component geometry checks with:
 
 ```sh
-./haxeon/scripts/haxeon run --project=machinekit/tests/casting/haxeon.json
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/tests/casting/haxeon.json
 ```
 
 Append `-- --recipes` to also run the existing contract suite across all registered recipes.
@@ -174,7 +174,7 @@ To inspect this assembly in Materia, build the app and open the bundled project:
 
 ```sh
 ./haxeon/scripts/haxeon build --project=app/haxeon.toml
-./app/run-built.sh --project=./machinekit/examples/materia.project.toml
+./app/run-built.sh --project=./manufacturing/machinekit/examples/materia.project.hxd
 ```
 
 The project entrypoint generates a CAD preview for every component and preserves
@@ -400,7 +400,7 @@ ManufacturingKit. Its `pickingstation` source package contains the station
 geometry and picking example code; MachineKit itself contains no picking
 domain classes. The project connects rectangular cut blanks to
 finished picking-bench and tote-station panels. Its versioned
-`materia.project.toml.sheet.json` companion stores stock specifications, part
+`materia.project.hxd.sheet.json` companion stores stock specifications, part
 requirements, manually placed blanks, ordered guillotine cuts, physical sheets,
 executions, and reusable remnants. Length values carry an explicit unit and
 exports normalize dimensions to millimetres. Plan coordinates use a lower-left
@@ -411,7 +411,7 @@ Run the full sample workflow, including CSV/SVG export, cutting confirmation,
 reopen, and reuse of a recorded remnant:
 
 ```sh
-./haxeon/scripts/haxeon run --project=machinekit/examples/picking-station/haxeon.toml -- \
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/examples/picking-station/haxeon.toml -- \
   demo /tmp/picking-station.sheet.json /tmp/picking-station-exports
 ```
 
@@ -419,7 +419,7 @@ The example includes its companion record. Build and launch it in Materia:
 
 ```sh
 ./haxeon/scripts/haxeon build --project=app/haxeon.toml
-./app/run-built.sh --project=./machinekit/examples/picking-station/materia.project.toml
+./app/run-built.sh --project=./manufacturing/machinekit/examples/picking-station/materia.project.hxd
 ```
 
 The checked-in companion includes one available example sheet (`sheet-001`),
@@ -438,7 +438,7 @@ For a new copy, `init <path>` creates an initial versioned companion record and
 refuses to overwrite an existing file. The command-line inventory flow uses
 `register`, `allocate`, `preview`, `cancel`, `execute ... CONFIRM`, `status`, and
 `bom`; its project path is relative to the example directory, so use
-`materia.project.toml.sheet.json`. `preview` is read-only; `execute` requires an
+`materia.project.hxd.sheet.json`. `preview` is read-only; `execute` requires an
 allocation and explicit confirmation. Keep real operations in working copies
 of both the project and its `.sheet.json` companion; the checked-in files are
 shareable examples. The first release supports rectangular
@@ -474,11 +474,11 @@ files by path, not CadKit geometry, so the bridge is at the level of a shared
 Run the smoke tests after building CadKit's native library:
 
 ```sh
-./machinekit/scripts/test-haxeon
+./manufacturing/machinekit/scripts/test-haxeon
 ```
 
 Set `CADKIT_BUILD_ROOT` when CadKit was built somewhere other than
-`cadkit/build/debug`.
+`core/cadkit/build/debug`.
 
 The [flexspline hobber reference parts](../machines/flexspline-hobber/docs/PARTS.md) add
 recipe-backed precision rotary drives, bearings, encoders and hobbing packages.
@@ -490,7 +490,7 @@ external valve mounting, hose connections and sampled jaw travel for single,
 dual and independently sized tools:
 
 ```sh
-./haxeon/scripts/haxeon run --project=machinekit/tests/haxeon.gripper-integrity.json
+./haxeon/scripts/haxeon run --project=manufacturing/machinekit/tests/haxeon.gripper-integrity.json
 ```
 
 These are reference envelopes: jaw synchronization is an ideal mirrored coupling,
@@ -574,7 +574,7 @@ Run the regression and generate a 300 mm travel / 500 mm screw / 400 mm rail /
 
 ```sh
 MATERIA_ROOT="$PWD" ./haxeon/scripts/haxeon run \
-  --project machinekit/examples/supplier-fasteners/haxeon.configurable-axis.json
+  --project manufacturing/machinekit/examples/supplier-fasteners/haxeon.configurable-axis.json
 ```
 
 Outputs are under `build/suppliers/configurable-axis/extended-300.*`, with results in
@@ -589,7 +589,7 @@ The independent CAD comparison is prepared and checked with:
 ```sh
 python3 tools/suppliers/stepperonline_motor.py
 MATERIA_ROOT="$PWD" ./haxeon/scripts/haxeon run \
-  --project machinekit/examples/supplier-fasteners/haxeon.stepperonline-motor.json
+  --project manufacturing/machinekit/examples/supplier-fasteners/haxeon.stepperonline-motor.json
 ```
 
 Source pins, measured datums, drawing comparisons and omissions live in

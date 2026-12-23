@@ -1,0 +1,42 @@
+project "Hot-wire foam cutter" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "cutter"
+  defaultVariant = "cutter"
+
+  entrypoint "cutter" {
+    module = "FoamCutterPreview"
+    function = "cutter"
+    cache = true
+  }
+
+  entrypoint "star" {
+    module = "FoamCutterPreview"
+    function = "star"
+    cache = true
+  }
+
+  entrypoint "wing" {
+    module = "FoamCutterPreview"
+    function = "wing"
+    cache = true
+  }
+
+  variant "cutter" {
+    label = "Machine"
+    entrypoint = "cutter"
+    summary = "Inspect the four-axis hot-wire cutter."
+  }
+
+  variant "star" {
+    label = "Star prism"
+    entrypoint = "star"
+    summary = "Cut a 300 mm span star prism from EPS stock."
+  }
+
+  variant "wing" {
+    label = "Wing panel"
+    entrypoint = "wing"
+    summary = "Cut a 600 mm span NACA 2412 wing panel from EPS stock."
+  }
+}

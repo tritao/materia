@@ -5,7 +5,7 @@ Materia. From the repository root:
 
 ```sh
 ./haxeon/scripts/haxeon build --project=app/haxeon.toml
-./app/run-built.sh --project=./machinekit/examples/robot-arm/materia.project.toml
+./app/run-built.sh --project=./manufacturing/machinekit/examples/robot-arm/materia.project.hxd
 ```
 
 Or open **Six-axis robot arm** from the Start page. Press **Play** in the
@@ -56,7 +56,7 @@ Schmalz ejector, SAF 40 cup, push-in fitting and hose, with an inline
 `tool/...` and mates its plate to the flange's pilot boss. The assembly exposes
 the cup's `toolContact` connector and the ejector's `compressedAir` inlet.
 
-The tool's facets say how it is worked: `RobotScene.robotTools` (in `machinekit/robot`) derives the scene's
+The tool's facets say how it is worked: `RobotScene.robotTools` (in `manufacturing/machinekit/robot`) derives the scene's
 `robotTools` from them (the cup's contact, the ejector's vacuum channel, the sensor's pressure
 signal), so the simulation, the skills and a real controller name the same channels.
 
@@ -66,7 +66,7 @@ The arm stands in front of a table with two pads and a workpiece block, all in t
 `RobotArm` holds their coordinates (`TABLE_TOP`, `PICK_X`, `PLACE_X`, `WORK_Y`). The table and
 pads are fixed roots, like the pedestal.
 
-The workpiece is different: `materia.project.toml` lists it in `dynamicParts`, which frees it from
+The workpiece is different: `materia.project.hxd` lists it in `dynamicParts`, which frees it from
 the assembly. The simulation gives it no link on the arm's robot and instead simulates it as a
 dynamic box that rests on a pad under gravity and collides with everything.
 
@@ -84,8 +84,8 @@ not a suction model: there is no evacuation time, leakage, or load limit.
 ## Checks
 
 ```sh
-./haxeon/scripts/haxeon build --project=machinekit/examples/robot-arm/haxeon.toml
-./haxeon/out/sdk/bin/hl machinekit/examples/robot-arm/build/host/main.hl
+./haxeon/scripts/haxeon build --project=manufacturing/machinekit/examples/robot-arm/haxeon.toml
+./haxeon/out/sdk/bin/hl manufacturing/machinekit/examples/robot-arm/build/host/main.hl
 ```
 
 The check generates the preview, checks it carries the tool with its sensor and the four-step

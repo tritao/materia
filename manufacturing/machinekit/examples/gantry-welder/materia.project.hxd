@@ -1,0 +1,11 @@
+project "Gantry welder" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "cell"
+
+  entrypoint "cell" {
+    module = "GantryWelderPreview"
+    function = "cell"
+    cache = true
+  }
+}

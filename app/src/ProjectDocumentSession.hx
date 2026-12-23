@@ -7,22 +7,23 @@ import app.ScriptOwnership.ScriptMaterialization;
 import bimkit.BimDocument;
 import cadkit.modeling.AssemblyDrag;
 import cadkit.modeling.AssemblyMateDrag;
-import cadkit.modeling.AssemblyMateJoints.AssemblyMateJoint;
 import cadkit.modeling.AssemblyMateJoints;
+import cadkit.modeling.AssemblyMateJoints.AssemblyMateJoint;
 import cadkit.modeling.AssemblyMateSolver.AssemblyMateSolveResult;
 import cadkit.modeling.AssemblyState;
 import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.GeometricConnectors.GeometricConnectorError;
 import cadkit.parametric.GeometricConnectors.PlanarFaceDescriptor;
 import haxeon.ui.Path;
-import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditHistory;
+import haxeon.ui.editing.EditHistory.EditOperation;
 import haxeon.ui.editing.EditorDocument;
-import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyDescriptor;
-import haxeon.ui.properties.PropertyValue.PropertyType;
+import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;
+import haxeon.ui.properties.PropertyValue.PropertyType;
 import machinekit.document.MachineKitRecipes;
+import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence;
 import materia.assembly.AssemblyDefinition.AssemblyJointLimits;
 import materia.assembly.AssemblyDefinition.AssemblyJointRole;
@@ -31,32 +32,31 @@ import materia.assembly.AssemblyDefinition.AssemblyMate;
 import materia.assembly.AssemblyDefinition.AssemblyMateKind;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
-import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.presentation.AssemblyPresentation;
-import materia.presentation.PresentationEdits.AuthoredPresentation;
 import materia.presentation.PresentationEdits;
-import materia.project.Appearance.Appearances;
+import materia.presentation.PresentationEdits.AuthoredPresentation;
 import materia.project.Appearance;
+import materia.project.Appearance.Appearances;
 import materia.project.AtomicWrite;
 import materia.project.CanonicalJson;
-import std.json.Json;
-import std.json.JsonField;
-import std.json.JsonObject;
-import std.json.JsonValue;
 import materia.project.MaterialDef;
 import materia.project.MaterialLibrary;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import materia.project.SceneArtifact.SceneArtifactMobileBase;
 import materia.project.SceneArtifact.SceneArtifactRobotSensor;
 import materia.project.SceneArtifact.SceneArtifactRobotTool;
-import spatialkit.LengthUnit;
 import nativekit.scene.GeometryData;
 import processkit.session.RobotMotionTrack;
+import spatialkit.LengthUnit;
 import std.Observable;
+import std.json.Json;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 import std.wire.JsonWire;
 import toolpathkit.motion.CncJob;
 
@@ -279,6 +279,33 @@ class ProjectDocumentSession implements Observable {
       part.close();
       throw failure;
     }
+  }
+
+  public var designProject(default, null):Null<DesignProject>;
+
+  /** Open the exact text checked by ProjectKit without a second, unbounded file read. */
+  public function openLinked(selection:DesignProject.DesignSelection):Void {
+    final item = selection.item;
+    final absolute = selection.project.location(item.link);
+    switch item.link.kind {
+      case Part: openPart(absolute, item.document.source);
+      case Assembly, Building: openDesign(absolute, item.document.source);
+    }
+    designProject = selection.project;
+  }
+
+  internal function attachProject(project:DesignProject):Void {
+    designProject = project.links.exists(link -> project.location(link) == path) ? project : null;
+  }
+
+  public function tryOpenDesign(file:String):Bool {
+    if (!file.endsWith(".hxd")) return false;
+    if (file.endsWith(".project.hxd")) {
+      final selection = DesignProject.inspect(file);
+      if (selection == null) return false;
+      openLinked(selection);
+    } else open(file);
+    return true;
   }
 
   public function open(file:String):Void {
@@ -1621,7 +1648,8 @@ class ProjectDocumentSession implements Observable {
     if (mechanical != null) throw new Exception("Mechanical HXD projects are read-only");
     final editing = architecture;
     if (editing != null) {
-      if (!absolute.endsWith(".hxd") || absolute.endsWith(".part.hxd")) throw "Choose a building .hxd file";
+      if (!absolute.endsWith(".hxd") || absolute.endsWith(".part.hxd")
+        || absolute.endsWith(".project.hxd")) throw "Choose a building .hxd file";
       editing.submit();
       if (editing.draft != editing.accepted) throw editing.message;
       AtomicWrite.text(absolute, editing.accepted);
@@ -1682,6 +1710,7 @@ class ProjectDocumentSession implements Observable {
       throw failure;
     }
     final previousMechanical = mechanical;
+    designProject = null;
     mechanical = null;
     architecture = null;
     var previous = scene;

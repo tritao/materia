@@ -1,0 +1,30 @@
+project "Machine tending cell" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "cell"
+  defaultVariant = "production"
+  dynamicParts = ["infeed/blank-0-0", "infeed/blank-0-1", "infeed/blank-0-2", "infeed/blank-1-0", "infeed/blank-1-1", "infeed/blank-1-2"]
+
+  entrypoint "cell" {
+    module = "TendingCell"
+    function = "preview"
+    cache = true
+  }
+
+  entrypoint "offsetTrays" {
+    module = "TendingCell"
+    function = "offsetTraysPreview"
+  }
+
+  variant "production" {
+    label = "Four-part production"
+    entrypoint = "cell"
+    summary = "Tends four blanks through the mill."
+  }
+
+  variant "offset-trays" {
+    label = "Trays off their layout"
+    entrypoint = "offsetTrays"
+    summary = "The same job with both trays set down off the certified layout, found by the wrist camera."
+  }
+}

@@ -1,0 +1,11 @@
+project "Mill — Small (shortcut)" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "mill-y-servo"
+
+  entrypoint "mill-y-servo" {
+    module = "MillProject"
+    function = "small"
+    cache = true
+  }
+}

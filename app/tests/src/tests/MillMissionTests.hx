@@ -127,7 +127,7 @@ class MillMissionTests {
     var fonts = haxeon.ui.FontCollection.create();
     fonts.add(RepositoryFiles.resolve("haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
     for (id in ["small", "compact-vmc"]) {
-      var path = RepositoryFiles.resolve("manufacturing/machinekit/examples/bench-mill/materia.project.toml");
+      var path = RepositoryFiles.resolve("manufacturing/machinekit/examples/bench-mill/materia.project.hxd");
       var scene = ProjectSourceLoader.load(path, null, null, id);
       println(id + " source loaded");
       _ = std.io.Stdio.stdout().flush();

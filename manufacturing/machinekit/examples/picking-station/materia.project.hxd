@@ -1,0 +1,24 @@
+project "Virtual picking station" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "station"
+
+  uiExtension {
+    kind = "haxeon-command"
+    protocol = "materia.project-ui.v1"
+    manifest = "haxeon.toml"
+    command = "ui-extension"
+  }
+
+  entrypoint "station" {
+    module = "PickingStationPreview"
+    function = "station"
+    cache = true
+  }
+
+  entrypoint "layout" {
+    module = "PickingStationPreview"
+    function = "layout"
+    cache = true
+  }
+}

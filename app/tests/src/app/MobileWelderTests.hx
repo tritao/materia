@@ -24,7 +24,7 @@ import robotkit.world.RobotWorld;
   /** Derive a physical normal contact from authored CAD without running the expensive probe selector. */
   public static function runWireClearance(root:String):Void {
     var manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-welder/materia.mobilemission.project.toml").unwrap().toString();
+      + "/manufacturing/machinekit/examples/robot-welder/materia.mobilemission.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var authored:materia.project.SceneArtifact.SceneArtifactMission = cast generated.missions[0];
     var session = new ProjectDocumentSession(null, false);
@@ -151,7 +151,7 @@ import robotkit.world.RobotWorld;
       voltageCutoff:Bool = false,
       ?onlyBackend:Int):Void {
     var manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-welder/materia.mobilemission.project.toml").unwrap().toString();
+      + "/manufacturing/machinekit/examples/robot-welder/materia.mobilemission.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var authored:materia.project.SceneArtifact.SceneArtifactMission = cast generated.missions[0];
     if (authored.steps[1].kind != "findWork") throw "Mobile mission lacks contact registration after parking";
@@ -362,7 +362,7 @@ import robotkit.world.RobotWorld;
   /** A cached joint runner must reacquire its start after another motion owner moves the arm. */
   public static function runJointHandoff(root:String):Void {
     var manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-welder/materia.mobile.project.toml").unwrap().toString();
+      + "/manufacturing/machinekit/examples/robot-welder/materia.mobile.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var tool = generated.robotTools[0];
     var first:materia.project.SceneArtifact.SceneArtifactMissionStep = {
@@ -430,7 +430,7 @@ import robotkit.world.RobotWorld;
   /** Execute the generated station mission, including driving and every checked stow transition. */
   public static function runMission(root:String, ?onlyBackend:Int, deratedPack:Bool = false):Void {
     var manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-welder/materia.mobilemission.project.toml").unwrap().toString();
+      + "/manufacturing/machinekit/examples/robot-welder/materia.mobilemission.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     if (deratedPack) {
       // Keep the CAD enclosure and ratings intact while injecting a reduced usable-capacity test pack.
@@ -736,7 +736,7 @@ import robotkit.world.RobotWorld;
   }
   public static function run(root:String):Void {
     var manifest = std.fs.Files.canonical(root
-      + "/manufacturing/machinekit/examples/robot-welder/materia.mobile.project.toml").unwrap().toString();
+      + "/manufacturing/machinekit/examples/robot-welder/materia.mobile.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     for (backend in [ApplicationSimulation.DETERMINISTIC, ApplicationSimulation.MUJOCO]) {
       var session = new ProjectDocumentSession(null, false);
@@ -779,10 +779,10 @@ import robotkit.world.RobotWorld;
   /** External work frames and bead hosts follow their real scene bodies, independent of robot membership. */
   public static function runFrames(root:String):Void {
     var folder = root + "/manufacturing/machinekit/examples/robot-welder/";
-    var manifest = std.fs.Files.canonical(folder + "materia.mobile.project.toml").unwrap().toString();
+    var manifest = std.fs.Files.canonical(folder + "materia.mobile.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
     var seam = MateriaProjectRunner.loadProject(std.fs.Files.canonical(folder
-      + "materia.seam.project.toml").unwrap().toString());
+      + "materia.seam.project.hxd").unwrap().toString());
     generated.missions = seam.missions;
     for (backend in [ApplicationSimulation.DETERMINISTIC, ApplicationSimulation.MUJOCO]) {
       var session = new ProjectDocumentSession(null, false);

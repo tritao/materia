@@ -1,0 +1,13 @@
+project "Jog pendant" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "pendant"
+
+  entrypoint "pendant" {
+    module = "PendantPreview"
+    function = "preview"
+    documentInput = true
+    reconcilesSavedRecipe = true
+    cache = true
+  }
+}

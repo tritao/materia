@@ -1,0 +1,11 @@
+project "Robot screwdriver: touch-registered force search" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "registered-force-search"
+  dynamicParts = ["work/flange/screw1", "work/flange/screw2", "work/flange/screw3", "work/flange/screw4", "replacement/screw1", "replacement/screw2", "replacement/screw3", "replacement/screw4"]
+
+  entrypoint "registered-force-search" {
+    module = "ScrewdrivingAssemblyPreview"
+    function = "registeredForceSearch"
+  }
+}

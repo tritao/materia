@@ -25,10 +25,10 @@ a demo or a preview goes straight to the model instead.
 ## Open a project from the command line
 
 ```sh
-./app/run-built.sh --project=./manufacturing/machinekit/examples/gantry-picker/materia.project.toml
+./app/run-built.sh --project=./manufacturing/machinekit/examples/gantry-picker/materia.project.hxd
 ```
 
-`--project` takes a `materia.project.toml` manifest or a prebuilt `.mtrg`
+`--project` takes a `materia.project.hxd` manifest or a prebuilt `.mtrg`
 artifact. The window appears first, then the project builds in the
 background. While it builds, the lower toolbar row shows a spinner, the
 project's name, the current phase and the elapsed seconds, with a **Cancel**
@@ -153,7 +153,7 @@ for a document that has never been saved.
 - a `.materia` scene document saved by the editor;
 - a `.mtrg` scene artifact, which opens in the background like a project.
 
-A project manifest (`materia.project.toml`) is not a document: open it with
+A project manifest (`materia.project.hxd`) is not a document: open it with
 `--project` or from the Start page. Opening it with Open reports
 "Unsupported scene document".
 
@@ -188,7 +188,7 @@ Selection, camera, undo history and panel layout are not saved in documents.
 
 | File | What it is | Written by |
 |---|---|---|
-| `materia.project.toml` | A project manifest | The project's author |
+| `materia.project.hxd` | A project manifest | The project's author |
 | `*.materia` | A saved scene or project document | Save |
 | `*.mtrg` | A scene artifact produced by a project | The project build; the browser build's exports |
 | `~/.config/Materia/workspace.json` | The saved Design layout | The editor, automatically |
@@ -217,7 +217,7 @@ follows `XDG_CACHE_HOME` when it is set.
   workspace file and only imports an existing `preferences.json` once
   (`app/src/AppPreferences.hx:39-42`).
 - **Opening a project manifest with Open.** `app/README.md:154` says to "Open
-  the source `.project.toml`" to choose variants. File > Open parses every
+  the source `.project.hxd`" to choose variants. File > Open parses every
   non-`.mtrg` file as a scene document and rejects a manifest
   (`app/src/SceneDocumentController.hx:56-79`, `app/src/SceneCodec.hx:77-81`);
   manifests open only through `--project` or the Start page.

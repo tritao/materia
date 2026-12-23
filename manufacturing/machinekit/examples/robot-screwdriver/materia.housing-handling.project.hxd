@@ -1,0 +1,11 @@
+project "Robot assembly: housing handling commissioning" {
+  version = 1
+  manifest = "haxeon.toml"
+  defaultEntrypoint = "cycle"
+  dynamicParts = ["work/flange/screw1", "work/flange/screw2", "work/flange/screw3", "work/flange/screw4", "replacement/screw1", "replacement/screw2", "replacement/screw3", "replacement/screw4", "work/flange/housing"]
+
+  entrypoint "cycle" {
+    module = "PickPlaceFastenPreview"
+    function = "housingOnly"
+  }
+}
