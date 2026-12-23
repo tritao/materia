@@ -88,25 +88,23 @@ class ProgramSectionLowering {
     var blended:Null<PosePath> = null;
     var blendTolerance = 0.0;
     var blendNextPose:Null<Transform3> = null;
-    switch blend {
-      case ToleranceBlend(metres):
-        blendTolerance = metres;
-        if (index + 1 < c.program.ops.length) switch c.program.ops[index + 1] {
-          case MoveL(nextPose, nextFrame, nextFeed, ExactStop, nextFreedom):
-            if (nextFrame == compiler.frameId && ToolFreedom.isFull(freedom) && ToolFreedom.isFull(nextFreedom)) {
-              blended = ProgramPathLowering.blendLinear(compiler,
-                compiler.solver.forward(q),
-                pose,
-                nextPose,
-                metres,
-                feed,
-                nextFeed);
-              blendNextPose = nextPose;
-            }
-          case _:
+    // Program validation admits a fly-by only between planned joint moves.
+    if (blend is ToleranceBlend(metres)) {
+      blendTolerance = metres;
+      if (index + 1 < c.program.ops.length) {
+        if (c.program.ops[index + 1] is MoveL(nextPose, nextFrame, nextFeed, ExactStop, nextFreedom)) {
+          if (nextFrame == compiler.frameId && ToolFreedom.isFull(freedom) && ToolFreedom.isFull(nextFreedom)) {
+            blended = ProgramPathLowering.blendLinear(compiler,
+              compiler.solver.forward(q),
+              pose,
+              nextPose,
+              metres,
+              feed,
+              nextFeed);
+            blendNextPose = nextPose;
+          }
         }
-      // Program validation admits a fly-by only between planned joint moves.
-      case ExactStop, FlyBy:
+      }
     }
     var pending:PendingMotion;
     var nextPose = blendNextPose;

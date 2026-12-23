@@ -146,11 +146,9 @@ class InterfaceQualification {
     for (instance in context.relationships) {
       var key = std.crypto.Sha256.digest(std.bytes.Bytes.ofString(instance.id)).toHex();
       var affected = [input.id];
-      for (reference in instance.relationship.members) switch reference {
-        case ComponentInterface(part, _):
-          for (binding in context.inserts) if (binding.member == part
-            && affected.indexOf(binding.id) < 0) affected.push(binding.id);
-        case MachineAxis(_):
+      for (reference in instance.relationship.members) if (reference is ComponentInterface(part, _)) {
+        for (binding in context.inserts) if (binding.member == part
+          && affected.indexOf(binding.id) < 0) affected.push(binding.id);
       }
       std.Comparison.sort(affected);
       var budget = metrologyBudget(instance.relationship, affected);

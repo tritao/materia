@@ -56,10 +56,8 @@ class MachineDigitalProgramPlayer implements SessionMember {
       previous = time;
     }
     for (channel in robot.blueprint.channels) if (last.exists(channel.id)) {
-      switch channel.safeValue {
-        case Digital(value):
-          if (last.get(channel.id) != value) throw 'Machine output "${channel.id}" does not end at its safe value';
-        case _:
+      if (channel.safeValue is Digital(value)) {
+        if (last.get(channel.id) != value) throw 'Machine output "${channel.id}" does not end at its safe value';
       }
     }
   }

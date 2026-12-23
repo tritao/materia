@@ -103,9 +103,8 @@ class CamIndexedFixture {
       .index("A", Math.PI / 2).tap(holes, tap, -0.006, 0.002, 0.0005, 2000).bore(holes, boring, -0.008, 0.002, 0.003);
     var program = job.finish(new Setup("2", new Vec3(0.1, 0.2, -0.3)));
     var indexes = 0;
-    for (op in program.ops) switch op {
-      case PositionJoint(_, _, _): indexes++;
-      case _:
+    for (op in program.ops) if (op is PositionJoint(_, _, _)) {
+      indexes++;
     }
     check(indexes == 1, "an unchanged index is not repeated");
     var controller = new CncController();

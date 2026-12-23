@@ -239,10 +239,8 @@ class FormerShopExport {
       plan:CastingMoldPlan):materia.tooling.export.ToolingFabrication.FabricationPlan {
     if (report.sourceFingerprint != f.sourceFingerprint) throw "Stale former manufacturing report";
     var panels:Array<materia.tooling.panel.PanelAssemblyPlan.PanelPlacement> = [];
-    for (item in report.formers) switch item.construction.build {
-      case PanelBox(_, box, _):
-        panels = panels.concat(box.members);
-      case Solid(_, _, _), Unsupported(_):
+    for (item in report.formers) if (item.construction.build is PanelBox(_, box, _)) {
+      panels = panels.concat(box.members);
     }
     var oldLoadRules = [for (row in f.loads.validation) row.rule];
     var loads = materia.tooling.export.ToolingLoads.report(plan, f.spec, panels);
@@ -283,46 +281,44 @@ class FormerShopExport {
       "panel_count",
       "sealing_faces"
     ]];
-    for (item in report.formers) switch item.construction.build {
-      case PanelBox(_, panels, _):
-        var components:Map<String, machinekit.component.MachineComponent> = [];
-        for (member in panels.members) {
-          var board = item.boards.filter(board -> board.id == member.panel.id)[0];
-          components.set(board.id,
-            ToolingVolume.fromVolume({
-              id: board.id,
-              material: FormerStock,
-              profiles: [],
-              cuts: [],
-              pieces: [],
-              regions: [MoldRegions.moved(board.region, F.inverse(member.pose))]
-            }));
-        }
-        var assembly = PanelKit.assembly(panels, "declared former board", components);
-        for (attachment in item.construction.attachments) {
-          var component = ToolingVolume.fromVolume({
-            id: attachment.id,
+    for (item in report.formers) if (item.construction.build is PanelBox(_, panels, _)) {
+      var components:Map<String, machinekit.component.MachineComponent> = [];
+      for (member in panels.members) {
+        var board = item.boards.filter(board -> board.id == member.panel.id)[0];
+        components.set(board.id,
+          ToolingVolume.fromVolume({
+            id: board.id,
             material: FormerStock,
             profiles: [],
             cuts: [],
             pieces: [],
-            regions: [MoldRegions.moved(attachment.region, F.inverse(attachment.pose))]
-          });
-          assembly.addComponent(attachment.id, component, attachment.pose);
-          var fixed = panels.members[0];
-          var fixedId = materia.tooling.ToolingIds.derive("", attachment.id, "-fixed");
-          var movingId = materia.tooling.ToolingIds.derive("", attachment.id, "-moving");
-          assembly.addMemberConnector(fixed.panel.id, fixedId, F.compose(F.inverse(fixed.pose), attachment.pose));
-          assembly.addMemberConnector(attachment.id, movingId, F.identity());
-          assembly.addMate(materia.tooling.ToolingIds.derive("", attachment.id, "-joint"),
-            "fixed",
-            fixed.panel.id,
-            fixedId,
-            attachment.id,
-            movingId);
-        }
-        FileAccess.writeText(dir + "/" + item.id + ".assembly.json", assembly.encode());
-      case Solid(_, _, _), Unsupported(_):
+            regions: [MoldRegions.moved(board.region, F.inverse(member.pose))]
+          }));
+      }
+      var assembly = PanelKit.assembly(panels, "declared former board", components);
+      for (attachment in item.construction.attachments) {
+        var component = ToolingVolume.fromVolume({
+          id: attachment.id,
+          material: FormerStock,
+          profiles: [],
+          cuts: [],
+          pieces: [],
+          regions: [MoldRegions.moved(attachment.region, F.inverse(attachment.pose))]
+        });
+        assembly.addComponent(attachment.id, component, attachment.pose);
+        var fixed = panels.members[0];
+        var fixedId = materia.tooling.ToolingIds.derive("", attachment.id, "-fixed");
+        var movingId = materia.tooling.ToolingIds.derive("", attachment.id, "-moving");
+        assembly.addMemberConnector(fixed.panel.id, fixedId, F.compose(F.inverse(fixed.pose), attachment.pose));
+        assembly.addMemberConnector(attachment.id, movingId, F.identity());
+        assembly.addMate(materia.tooling.ToolingIds.derive("", attachment.id, "-joint"),
+          "fixed",
+          fixed.panel.id,
+          fixedId,
+          attachment.id,
+          movingId);
+      }
+      FileAccess.writeText(dir + "/" + item.id + ".assembly.json", assembly.encode());
     }
     for (item in report.formers) for (board in item.boards) {
       var machining = board.machining;

@@ -38,11 +38,9 @@ function run(args:Array<String>):Result<Void, String> {
 }
 
 function main():Void {
-  switch run(Environment.arguments()) {
-    case Ok():
-    case Err(message):
-      _ = Stdio.stderr().writeText(message + "\n");
-      _ = Stdio.stderr().flush();
-      Environment.exit(1);
+  if (run(Environment.arguments()) is Err(message)) {
+    _ = Stdio.stderr().writeText(message + "\n");
+    _ = Stdio.stderr().flush();
+    Environment.exit(1);
   }
 }

@@ -100,17 +100,15 @@ class InsertFinishing {
       finishedPose = F.translation(service.x + service.width / 2, service.y + service.depth / 2, service.z);
       removedSteel = BoxAlgebra.subtract([raw], [service]);
       for (requirement in requirements) if (requirement.route
-        != InterfaceRoute.Replicated) switch requirement.geometry {
-        case Line(_):
-        case Plane(frame):
-          var normal = F.transformVector(frame, 0, 0, 1), axis = CastingBounds.axis(normal);
-          if (axis == null) continue;
-          var direction = [normal.x, normal.y, normal.z], position = [frame.x, frame.y, frame.z];
-          var boundary = direction[axis] > 0 ? high[axis] : low[axis];
-          if (Math.abs(position[axis] - boundary) > EPS_MM) invalid.push({
-            interfaceIds: [requirement.id].concat(removedIds),
-            message: "Finishing requirements disagree on the retained steel face"
-          });
+        != InterfaceRoute.Replicated) if (requirement.geometry is Plane(frame)) {
+        var normal = F.transformVector(frame, 0, 0, 1), axis = CastingBounds.axis(normal);
+        if (axis == null) continue;
+        var direction = [normal.x, normal.y, normal.z], position = [frame.x, frame.y, frame.z];
+        var boundary = direction[axis] > 0 ? high[axis] : low[axis];
+        if (Math.abs(position[axis] - boundary) > EPS_MM) invalid.push({
+          interfaceIds: [requirement.id].concat(removedIds),
+          message: "Finishing requirements disagree on the retained steel face"
+        });
       }
     }
     var result:InsertFinishedSteel = {

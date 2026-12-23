@@ -62,15 +62,13 @@ class DocsRuntime {
       ])));
     }
     var moves:Array<JsonValue> = [];
-    for (op in result.program.ops) switch op {
-      case Move(kind, geometry, _, _, provenance):
-        moves.push(Object(JsonObject.of([
-          new JsonField("kind", Text('$kind'.toLowerCase())),
-          new JsonField("line", Integer(Int64.ofInt(provenance.line))),
-          new JsonField("points",
-            List([for (p in polyline(geometry)) List([for (c in p) Number(c)])]))
-        ])));
-      case _:
+    for (op in result.program.ops) if (op is Move(kind, geometry, _, _, provenance)) {
+      moves.push(Object(JsonObject.of([
+        new JsonField("kind", Text('$kind'.toLowerCase())),
+        new JsonField("line", Integer(Int64.ofInt(provenance.line))),
+        new JsonField("points",
+          List([for (p in polyline(geometry)) List([for (c in p) Number(c)])]))
+      ])));
     }
     println(Json.print(Object(JsonObject.of([
       new JsonField("diagnostics", List(diagnostics)),

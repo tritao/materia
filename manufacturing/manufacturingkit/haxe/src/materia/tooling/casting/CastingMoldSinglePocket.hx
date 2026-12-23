@@ -34,10 +34,8 @@ class CastingMoldSinglePocket {
 
   public static function planSinglePocket(input:ToolingDocument):CastingMoldPlan {
     var d = ToolingCodec.copy(input), r = d.recipe;
-    for (insert in d.input.inserts) switch insert.anchorage {
-      case Bolted(_, _):
-        throw "Unsupported non-box anchor occupancy: " + insert.id;
-      default:
+    for (insert in d.input.inserts) if (insert.anchorage is Bolted(_, _)) {
+      throw "Unsupported non-box anchor occupancy: " + insert.id;
     }
     var b = CastingMoldSupport.envelope(d), t = r.panel.measuredThickness, seat = t / 2;
     if (seat < r.minimumLigament) throw "Bed sockets leave insufficient stock";

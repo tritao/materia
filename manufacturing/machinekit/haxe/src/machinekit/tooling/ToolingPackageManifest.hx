@@ -146,17 +146,13 @@ class ToolingPackageManifest {
       for (artifact in artifacts) if (group.artifacts.indexOf(artifact) < 0) group.artifacts.push(artifact);
     }
     function number(value:CastingInput, prefixes:Array<String>, artifacts:Array<String>, ?owner:String):Void {
-      switch value {
-        case Known(_):
-        case Unresolved(reason):
-          add(reason, prefixes, artifacts, owner);
+      if (value is Unresolved(reason)) {
+        add(reason, prefixes, artifacts, owner);
       }
     }
     function text(value:CastingTextInput, prefixes:Array<String>, artifacts:Array<String>, ?owner:String):Void {
-      switch value {
-        case Known(_):
-        case Unresolved(reason):
-          add(reason, prefixes, artifacts, owner);
+      if (value is Unresolved(reason)) {
+        add(reason, prefixes, artifacts, owner);
       }
     }
     var insertFiles = ["insert-manufacturing", "insert-", "fixture-", "datum-", "fabrication-validation.json"];
@@ -173,13 +169,11 @@ class ToolingPackageManifest {
       switch insert.origin {
         case Fabricated(manufacturing):
           text(manufacturing.processReference, ["fabrication.insert.plan."], insertFiles, insert.id);
-          switch manufacturing.blank {
-            case Unselected:
-              add("Insert blank stock and part-to-stock placement",
-                ["fabrication.insert.blank."],
-                insertFiles,
-                insert.id);
-            case Stock(_, _, _):
+          if (manufacturing.blank.match(Unselected)) {
+            add("Insert blank stock and part-to-stock placement",
+              ["fabrication.insert.blank."],
+              insertFiles,
+              insert.id);
           }
           for (mount in manufacturing.mountingRequirements) {
             var rules = [materia.tooling.casting.InsertManufacturingPlan.mountingRule(insert.id, mount.holeId)];
@@ -206,17 +200,13 @@ class ToolingPackageManifest {
               insertFiles,
               insert.id);
       }
-      switch insert.anchorage {
-        case Bolted(_, anchors):
-          for (anchor in anchors) switch anchor.locking {
-            case RetainingCompound(reference):
-              text(reference,
-                ["tooling.insert.anchorage." + insert.id + "." + anchor.id + ".locking"],
-                ["insert-anchorage", "fabrication-validation.json"],
-                insert.id);
-            case Shoulder:
-          }
-        case Undeclared, CatalogueRetention:
+      if (insert.anchorage is Bolted(_, anchors)) {
+        for (anchor in anchors) if (anchor.locking is RetainingCompound(reference)) {
+          text(reference,
+            ["tooling.insert.anchorage." + insert.id + "." + anchor.id + ".locking"],
+            ["insert-anchorage", "fabrication-validation.json"],
+            insert.id);
+        }
       }
     }
     var context = input.interfaceContext;
@@ -244,10 +234,8 @@ class ToolingPackageManifest {
       var processFiles = ["pour-", "process-", "castability-", "fabrication-validation.json"];
       text(process.compound.reference, compoundRules, processFiles);
       number(process.compound.maximumMassPerLiftKg, compoundRules, processFiles);
-      switch process.compound.thickness {
-        case Unresolved(reason):
-          add(reason, compoundRules, processFiles);
-        case Section(_), Layer(_):
+      if (process.compound.thickness is Unresolved(reason)) {
+        add(reason, compoundRules, processFiles);
       }
       if (process.mixComposition == null) add("Mix ingredients and weight fractions",
         ["process.pour.mix-quantities"],

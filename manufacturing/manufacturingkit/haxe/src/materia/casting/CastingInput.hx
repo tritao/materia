@@ -34,10 +34,8 @@ class CastingInputs {
 
   public static function missing(inputs:Array<CastingInput>):Array<String> {
     var result:Array<String> = [];
-    for (input in inputs) switch input {
-      case Known(_):
-      case Unresolved(reason):
-        if (result.indexOf(reason) < 0) result.push(reason);
+    for (input in inputs) if (input is Unresolved(reason)) {
+      if (result.indexOf(reason) < 0) result.push(reason);
     }
     return result;
   }

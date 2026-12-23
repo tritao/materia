@@ -210,35 +210,34 @@ class HobberEnclosureChecks {
       }
       // The bay lid uses the machine's declared path, including its carriage park.
       var source = fitted.machine, baySamples = 0;
-      for (requirement in source.serviceRemovals()) switch requirement {
-        case ServiceRemoval("xMotorBayLid", moving, steps, prerequisites, park):
-          for (coordinate in park) state.setJoint("machine/" + coordinate.joint, coordinate.value);
-          state.forwardKinematics();
-          var movingIds = [for (id in moving) "machine/" + id];
-          var removedIds = movingIds.concat([for (id in prerequisites) "machine/" + id]);
-          var offset = materia.assembly.AssemblyFrames.identity();
-          for (legIndex => leg in steps) {
-            for (sample in 1...11) {
-              var shift = materia.assembly.AssemblyFrames.compose(offset,
-                materia.assembly.AssemblyFrames.translation(leg.direction[0] * leg.distance * sample / 10,
-                leg.direction[1] * leg.distance * sample / 10,
-                leg.direction[2] * leg.distance * sample / 10));
-              for (p in machine) if (movingIds.contains(p.id)) {
-                var pp = materia.assembly.AssemblyFrames.compose(shift, state.worldPose(p.id));
-                for (q in parts) if (!removedIds.contains(q.id)) {
-                  var qp = state.worldPose(q.id);
-                  if (!PosedParts.apart(cache.box(p.component, pp), cache.box(q.component, qp), 0)
-                    && cache.overlap(p.component, pp, q.component, qp) > 0.001)
-                    throw 'Motor bay lid removal obstructed: ${p.id} / ${q.id}, leg $legIndex sample $sample';
-                }
+      for (requirement in source.serviceRemovals()) if (requirement is ServiceRemoval("xMotorBayLid", moving, steps,
+        prerequisites, park)) {
+        for (coordinate in park) state.setJoint("machine/" + coordinate.joint, coordinate.value);
+        state.forwardKinematics();
+        var movingIds = [for (id in moving) "machine/" + id];
+        var removedIds = movingIds.concat([for (id in prerequisites) "machine/" + id]);
+        var offset = materia.assembly.AssemblyFrames.identity();
+        for (legIndex => leg in steps) {
+          for (sample in 1...11) {
+            var shift = materia.assembly.AssemblyFrames.compose(offset,
+              materia.assembly.AssemblyFrames.translation(leg.direction[0] * leg.distance * sample / 10,
+              leg.direction[1] * leg.distance * sample / 10,
+              leg.direction[2] * leg.distance * sample / 10));
+            for (p in machine) if (movingIds.contains(p.id)) {
+              var pp = materia.assembly.AssemblyFrames.compose(shift, state.worldPose(p.id));
+              for (q in parts) if (!removedIds.contains(q.id)) {
+                var qp = state.worldPose(q.id);
+                if (!PosedParts.apart(cache.box(p.component, pp), cache.box(q.component, qp), 0)
+                  && cache.overlap(p.component, pp, q.component, qp) > 0.001)
+                  throw 'Motor bay lid removal obstructed: ${p.id} / ${q.id}, leg $legIndex sample $sample';
               }
-              baySamples++;
             }
-            offset = materia.assembly.AssemblyFrames.compose(offset,
-              materia.assembly.AssemblyFrames.translation(leg.direction[0] * leg.distance,
-              leg.direction[1] * leg.distance, leg.direction[2] * leg.distance));
+            baySamples++;
           }
-        default:
+          offset = materia.assembly.AssemblyFrames.compose(offset,
+            materia.assembly.AssemblyFrames.translation(leg.direction[0] * leg.distance,
+            leg.direction[1] * leg.distance, leg.direction[2] * leg.distance));
+        }
       }
       if (baySamples != 30) throw "Missing motor bay lid service path";
       var ranges = [for (t in source.travel)[t.lower, t.upper]];

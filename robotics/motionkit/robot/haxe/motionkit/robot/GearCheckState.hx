@@ -25,10 +25,8 @@ class GearCheckState {
 
   public function observe(channel:String, value:EventValue):Void {
     if (!channel.startsWith("motion.gear/")) {
-      switch value {
-        case Analog(v):
-          values.set(channel, v);
-        case _:
+      if (value is Analog(v)) {
+        values.set(channel, v);
       }
       return;
     }

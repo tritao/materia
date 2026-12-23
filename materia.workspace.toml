@@ -197,6 +197,15 @@ shadowed-local = [
   "foam-cutter/**",
   "manufacturing/machinekit/examples/reference-arms/CellRegistration.hx",
 ]
+escaping-metadata = ["app/**", "foam-cutter/**"]
+# Validation evidence records the hashes of the single files listed here.
+single-arm-switch = [
+  "app/**",
+  "foam-cutter/**",
+  "manufacturing/camkit/haxe/camkit/CamSheetProfile.hx",
+  "manufacturing/camkit/tests/sheets/SheetOperationsChecks.hx",
+  "manufacturing/machinekit/examples/sheet-router/SheetRouterAtcChecks.hx",
+]
 # The workspace types these through the humanoid tests, which leave out the machinekit-motion the mixed scene needs.
 discarded-result = ["tools/humanoid/src/humanoid/Main.hx", "tools/humanoid/src/humanoid/MixedScene.hx"]
 unclosed-disposable = ["tools/humanoid/src/humanoid/Main.hx", "tools/humanoid/src/humanoid/MixedScene.hx"]

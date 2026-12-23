@@ -117,10 +117,8 @@ class ReplayRobot implements Robot implements std.Disposable {
 
   function restoreStreamEvent(event:RobotEvent):Void {
     eventRing.restore(event);
-    switch event {
-      case Observation(_, value):
-        sensorStreams.publish(robotkit.streams.SensorStreamSample.inference(value));
-      case Overflow(_, _):
+    if (event is Observation(_, value)) {
+      sensorStreams.publish(robotkit.streams.SensorStreamSample.inference(value));
     }
   }
 

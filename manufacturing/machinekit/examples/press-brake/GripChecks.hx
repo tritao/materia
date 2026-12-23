@@ -58,9 +58,8 @@ class GripChecks {
 
   static function accept(checker:GripCheck, sheet:Sheet, setup:machinekit.pressbrake.planning.BendSetupResult,
       grip:SheetGrip, gauge:BackgaugeStroke):Void {
-    switch checker.checkCandidates(sheet, setup, [grip], gauge)[0] {
-      case GripAccepted(_):
-      case GripRejected(_, diagnosis): throw diagnosis;
+    if (checker.checkCandidates(sheet, setup, [grip], gauge)[0] is GripRejected(_, diagnosis)) {
+      throw diagnosis;
     }
   }
 

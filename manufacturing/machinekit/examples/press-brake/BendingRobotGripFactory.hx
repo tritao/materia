@@ -67,12 +67,10 @@ class BendingRobotGripFactory implements BendingGripCheckFactory {
     for (sample in clamps) if (sample.setup == step.setup && BendTimeModel.sameGrip(sample.grip, grip))
       return sample.q == null ? null : sample.q.copy();
     for (check in checks) for (result in check.checkClampCandidates(sheet, step.setup, [grip], step.gauge))
-      switch result {
-      case GripAccepted(_):
-        var q = check.clampFor(step.setup, grip, step.gauge);
-        clamps.push({setup: step.setup, grip: grip, q: q});
-        return q;
-      case GripRejected(_, _):
+      if (result is GripAccepted(_)) {
+      var q = check.clampFor(step.setup, grip, step.gauge);
+      clamps.push({setup: step.setup, grip: grip, q: q});
+      return q;
     }
     clamps.push({setup: step.setup, grip: grip, q: null});
     return null;
@@ -81,9 +79,9 @@ class BendingRobotGripFactory implements BendingGripCheckFactory {
   /** A clamp-entry grip is accepted conservatively against the complete stroke before authoring a handoff. */
   public function checkedGrip(sheet:cadkit.sheetmetal.Sheet, step:BendProgramStep,
       grip:SheetGrip):Null<BendingReachStroke> {
-    for (check in checks) for (result in check.checkCandidates(sheet, step.setup, [grip], step.gauge)) switch result {
-      case GripAccepted(_): return check.strokeFor(step.setup, grip, step.gauge);
-      case GripRejected(_, _):
+    for (check in checks) for (result in check.checkCandidates(sheet, step.setup, [grip], step.gauge))
+      if (result is GripAccepted(_)) {
+      return check.strokeFor(step.setup, grip, step.gauge);
     }
     return null;
   }

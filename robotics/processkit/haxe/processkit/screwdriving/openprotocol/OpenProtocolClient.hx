@@ -79,9 +79,8 @@ class OpenProtocolClient implements std.Disposable {
     return Ok(true);
   }
   function enqueue(mid:Int, data:String, complete:Void->Void):Void {
-    switch tryEnqueue(mid, data, complete) {
-      case Ok(_):
-      case Err(error): throw OpenProtocolErrors.format(error);
+    if (tryEnqueue(mid, data, complete) is Err(error)) {
+      throw OpenProtocolErrors.format(error);
     }
   }
   public function idle():Bool return pending == null && queue.length == 0;
@@ -95,9 +94,8 @@ class OpenProtocolClient implements std.Disposable {
     return tryEnqueue(18, OpenProtocolFrame.digits(slot, 3), () -> selectedProgram = slot);
   }
   public function selectProgram(slot:Int):Void {
-    switch trySelectProgram(slot) {
-      case Ok(_):
-      case Err(error): throw OpenProtocolErrors.format(error);
+    if (trySelectProgram(slot) is Err(error)) {
+      throw OpenProtocolErrors.format(error);
     }
   }
   public function tryEnable():Result<Bool, OpenProtocolError> {
@@ -107,9 +105,8 @@ class OpenProtocolClient implements std.Disposable {
     return tryEnqueue(43, "", () -> enabled = true);
   }
   public function enable():Void {
-    switch tryEnable() {
-      case Ok(_):
-      case Err(error): throw OpenProtocolErrors.format(error);
+    if (tryEnable() is Err(error)) {
+      throw OpenProtocolErrors.format(error);
     }
   }
   /** Discard unsent work; acknowledge any in-flight command before disabling. */
@@ -211,9 +208,8 @@ class OpenProtocolClient implements std.Disposable {
         var frame = stream.next();
         if (frame == null) break;
         lastTraffic = now;
-        switch accept(frame, now) {
-          case Ok(_):
-          case Err(error): return fail(error);
+        if (accept(frame, now) is Err(error)) {
+          return fail(error);
         }
       }
       if (pending != null && now >= deadline) return fail(Timeout("Open Protocol command acknowledgement timed out"));

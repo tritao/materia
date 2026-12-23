@@ -202,9 +202,8 @@ class SurveyImport implements std.Observable {
       data.drawing = drawing;
       _ = try drawing.parse(source, saved != null);
       // Even an empty initial selection can be corrected in the preview.
-      switch data.mapDrawing() {
-        case Err(problem): data.error = problem;
-        case Ok(_):
+      if (data.mapDrawing() is Err(problem)) {
+        data.error = problem;
       }
       return Ok(data);
     } else if (name.endsWith(".xml") || name.endsWith(".landxml")) {

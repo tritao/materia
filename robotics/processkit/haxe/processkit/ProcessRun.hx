@@ -113,10 +113,8 @@ class ProcessRun {
     ops.push(MotionOp.FollowPath(continuation, path.frameId, currentFeed, events));
     if (engagement != null) for (op in engagement.exit) ops.push(op);
     if (closing != null) ops.push(closing);
-    switch ops[ops.length - 1] {
-      case SetOutput(_, _):
-        throw "A process program may not end on an output change: give the closing motion that follows the engagement exit";
-      default:
+    if (ops[ops.length - 1] is SetOutput(_, _)) {
+      throw "A process program may not end on an output change: give the closing motion that follows the engagement exit";
     }
     var program = new MotionProgram(ops);
     activatePrepared(startDistance);

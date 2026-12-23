@@ -57,10 +57,8 @@ class RapidClearance {
           var profile = tool.profile(), radius = 0.0;
           for (segment in profile.segments) {
             radius = Math.max(radius, Math.max(CutterProfile.startOf(segment).r, CutterProfile.endOf(segment).r));
-            switch segment {
-              case Arc(cr, cz, r0, z0, _, _, _):
-                radius = Math.max(radius, cr + Math.sqrt((r0 - cr) * (r0 - cr) + (z0 - cz) * (z0 - cz)));
-              case _:
+            if (segment is Arc(cr, cz, r0, z0, _, _, _)) {
+              radius = Math.max(radius, cr + Math.sqrt((r0 - cr) * (r0 - cr) + (z0 - cz) * (z0 - cz)));
             }
           }
           var from = 1.0, to = 0.0;

@@ -195,30 +195,28 @@ class CastabilityAnalysis {
         b.id));
       minimum = spans[0].thicknessMm;
       maximum = sections.maximumInscribedThicknessMm;
-      switch spec.compound.thickness {
-        case Section(limit):
-          var bound = sections.junction;
-          if (bound.lowerDiameterMm > limit + 1e-7) proposals.push(proposal("process.compound.datasheet",
-            bound.witnessSourceIds,
-            ReduceSection,
-            DesignReview,
-            "Reduce the section near this witness or select a compound whose datasheet admits it; recheck structural performance.",
-            bound.lowerDiameterMm,
-            limit,
-            null,
-            null,
-            bound.witness));
-          else if (bound.upperDiameterMm > limit + 1e-7) proposals.push(proposal("process.compound.datasheet",
-            bound.witnessSourceIds,
-            AnalyzeJunction,
-            ProcessReview,
-            "Refine the section interval until it resolves the datasheet threshold; no midpoint acceptance.",
-            null,
-            limit,
-            null,
-            null,
-            bound.witness));
-        case Layer(_), Unresolved(_):
+      if (spec.compound.thickness is Section(limit)) {
+        var bound = sections.junction;
+        if (bound.lowerDiameterMm > limit + 1e-7) proposals.push(proposal("process.compound.datasheet",
+          bound.witnessSourceIds,
+          ReduceSection,
+          DesignReview,
+          "Reduce the section near this witness or select a compound whose datasheet admits it; recheck structural performance.",
+          bound.lowerDiameterMm,
+          limit,
+          null,
+          null,
+          bound.witness));
+        else if (bound.upperDiameterMm > limit + 1e-7) proposals.push(proposal("process.compound.datasheet",
+          bound.witnessSourceIds,
+          AnalyzeJunction,
+          ProcessReview,
+          "Refine the section interval until it resolves the datasheet threshold; no midpoint acceptance.",
+          null,
+          limit,
+          null,
+          null,
+          bound.witness));
       }
     }
     if (aggregate == null && sections != null) aggregate = AggregateGate.withFill(root,

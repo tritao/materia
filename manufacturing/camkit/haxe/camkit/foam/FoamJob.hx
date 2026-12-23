@@ -247,19 +247,17 @@ class FoamJob {
     var v = [frame.v.x, frame.v.y, frame.v.z];
     for (curve in profile.segments) {
       var values = [GeometryTools.pointAt(curve, 0), GeometryTools.pointAt(curve, GeometryTools.length(curve))];
-      switch curve {
-        case Arc(c, r, start, sweep):
-          for (axis in 0...3) {
-            var phase = Math.atan2(v[axis], u[axis]);
-            var end = start + sweep;
-            var first = Math.ceil((Math.min(start, end) - phase) / Math.PI);
-            var last = Math.floor((Math.max(start, end) - phase) / Math.PI);
-            for (i in 0...(last - first + 1)) {
-              var angle = phase + (first + i) * Math.PI;
-              values.push(new Vec3(c.x + r * Math.cos(angle), c.y + r * Math.sin(angle), c.z));
-            }
+      if (curve is Arc(c, r, start, sweep)) {
+        for (axis in 0...3) {
+          var phase = Math.atan2(v[axis], u[axis]);
+          var end = start + sweep;
+          var first = Math.ceil((Math.min(start, end) - phase) / Math.PI);
+          var last = Math.floor((Math.max(start, end) - phase) / Math.PI);
+          for (i in 0...(last - first + 1)) {
+            var angle = phase + (first + i) * Math.PI;
+            values.push(new Vec3(c.x + r * Math.cos(angle), c.y + r * Math.sin(angle), c.z));
           }
-        case _:
+        }
       }
       for (point in values) {
         var world = frame.point(point);

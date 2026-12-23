@@ -280,10 +280,8 @@ class RobotWelderChecks {
     if (arc.wireSpeedChannel != "tool/torch.wire_speed" || arc.voltageChannel != "tool/torch.voltage" || arc.sensor
       != "tool/torch.weld") throw 'The torch should derive wire speed, voltage and weld sensor names, got $arc';
     var digital:Array<String> = [];
-    for (control in controls.controls) switch control {
-      case Arc(channel, member, port):
-        digital.push('$channel>$member/$port');
-      case _:
+    for (control in controls.controls) if (control is Arc(channel, member, port)) {
+      digital.push('$channel>$member/$port');
     }
     if (digital.join(",")
       != "tool/torch.arc>torch/control") throw 'The arc should be a control on the torch inlet, got $digital';

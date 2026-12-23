@@ -325,24 +325,20 @@ class ProcessKitTests {
   }
 
   static function firstRate(program:motionkit.program.MotionProgram):Float {
-    for (op in program.ops) switch op {
-      case MotionOp.FollowPath(_, _, _, events):
-        return switch events[0].value {
-          case EventValue.Analog(rate):
-            rate;
-          case _:
-            -1.0;
-        };
-      case _:
+    for (op in program.ops) if (op is MotionOp.FollowPath(_, _, _, events)) {
+      return switch events[0].value {
+        case EventValue.Analog(rate):
+          rate;
+        case _:
+          -1.0;
+      };
     }
     return -1.0;
   }
 
   static function firstX(program:motionkit.program.MotionProgram):Float {
-    for (op in program.ops) switch op {
-      case MotionOp.MoveL(pose, _, _, _):
-        return pose.x;
-      case _:
+    for (op in program.ops) if (op is MotionOp.MoveL(pose, _, _, _)) {
+      return pose.x;
     }
     return -1.0;
   }

@@ -90,19 +90,15 @@ class MarlinFoamTests {
     near(duration(read("G4 S0.00099999999", shared)), 0.001, "Marlin S uses firmware float rounding");
     near(duration(read("G4\nM400", shared)), 0, "empty dwell and M400 drain queues without elapsed dwell time");
     var heat = read("M3 S1000\nM3\nM5", shared), watts:Array<Float> = [];
-    for (op in heat.program.ops) switch op {
-      case Heat(_, Power(w), _, _):
-        watts.push(w);
-      case _:
+    for (op in heat.program.ops) if (op is Heat(_, Power(w), _, _)) {
+      watts.push(w);
     }
     near(watts[0], 100, "explicit spindle power");
     near(watts[1], 25, "M3 without S uses firmware startup power, not preceding S");
     near(watts[2], 0, "M5 heat off");
     var stops = read("M0\nM1", shared), count = 0;
-    for (op in stops.program.ops) switch op {
-      case ProgramStop(_):
-        count++;
-      case _:
+    for (op in stops.program.ops) if (op is ProgramStop(_)) {
+      count++;
     }
     check(count == 2, "Marlin M0 and M1 both pause unconditionally");
     for (code in ["G93", "G94", "G61", "G54", "G53", "M2", "M30"]) reject(code, shared, "Unsupported Marlin");
@@ -115,25 +111,21 @@ class MarlinFoamTests {
     reject("M3 S1001", shared, "output range");
     var rollback = CncCompiler.compileDetailed("G0 X20 F600\nG91 F300\nG1 X10", controller(shared));
     check(rollback.diagnostics.length == 1, "invalid command parameters produce one diagnostic");
-    for (op in rollback.program.ops) switch op {
-      case Move(_, g, _, _, source):
-        if (source.line == 3)
-          near(shared.frame.pointsAt(g, RuledGeometry.length(g)).a.x, 0.01,
-            "refused line leaves modal state unchanged");
-      case _:
+    for (op in rollback.program.ops) if (op is Move(_, g, _, _, source)) {
+      if (source.line == 3)
+        near(shared.frame.pointsAt(g, RuledGeometry.length(g)).a.x, 0.01,
+          "refused line leaves modal state unchanged");
     }
     var failedMove = CncCompiler.compileDetailed("G0 X20 F600\nG91\nG1 X1" + zeros(200) + " F300\nG1 X10",
       controller(shared));
     check(failedMove.diagnostics.length == 1 && failedMove.diagnostics[0].span.line == 3,
       "invalid geometry retains source line");
-    for (op in failedMove.program.ops) switch op {
-      case Move(_, g, feed, _, source):
-        if (source.line == 4) {
-          near(shared.frame.pointsAt(g, RuledGeometry.length(g)).a.x, 0.03,
-            "refused motion restores previous tower position");
-          near(feed, 0.01, "refused motion restores previous modal F");
-        }
-      case _:
+    for (op in failedMove.program.ops) if (op is Move(_, g, feed, _, source)) {
+      if (source.line == 4) {
+        near(shared.frame.pointsAt(g, RuledGeometry.length(g)).a.x, 0.03,
+          "refused motion restores previous tower position");
+        near(feed, 0.01, "refused motion restores previous modal F");
+      }
     }
     var program = new ToolpathProgram([
       Move(Rapid, shared.geometry([0.0, 0.0, 0.0, 0.0], [0.01, 0.0, 0.02, 0.0]), 0, 0, Provenance.cam(1)),

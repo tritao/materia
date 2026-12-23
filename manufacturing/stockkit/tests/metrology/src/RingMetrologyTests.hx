@@ -72,11 +72,9 @@ class RingMetrologyTests {
         var encoded = @:privateAccess HB4ConvergenceProbe.sweepEventJson(event);
         println("RING_SWEEP_PROGRESS " + Json.print(encoded));
         _ = std.io.Stdio.stdout().flush();
-        switch event {
-          case Comparison(_, _, _, _, _, _, _, _, _):
-            comparisons.push(encoded);
-            std.fs.Files.writeText(output + "/convergence.json", Json.print(List(comparisons))).unwrap();
-          case Start(_, _, _, _), Cut(_, _, _, _, _):
+        if (event is Comparison(_, _, _, _, _, _, _, _, _)) {
+          comparisons.push(encoded);
+          std.fs.Files.writeText(output + "/convergence.json", Json.print(List(comparisons))).unwrap();
         }
       });
     cross.assertOverlap();

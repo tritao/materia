@@ -35,14 +35,12 @@ class CamTestRig {
     var setups = [setup];
     var ids = new Map<String, Bool>();
     ids.set(setup.id, true);
-    for (op in program.ops) switch op {
-      case SetSetup(id, _):
-        if (!ids.exists(id)) {
-          var offset = controller.workOffset(controller.gCodeForSetup(id));
-          setups.push(new Setup(id, new Vec3(offset[0], offset[1], offset[2])));
-          ids.set(id, true);
-        }
-      case _:
+    for (op in program.ops) if (op is SetSetup(id, _)) {
+      if (!ids.exists(id)) {
+        var offset = controller.workOffset(controller.gCodeForSetup(id));
+        setups.push(new Setup(id, new Vec3(offset[0], offset[1], offset[2])));
+        ids.set(id, true);
+      }
     }
     return CncWriter.write(new ToolpathProgram(program.ops, program.tools, setups), controller, binding.travel);
   }

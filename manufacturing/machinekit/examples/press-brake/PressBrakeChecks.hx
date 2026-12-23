@@ -177,15 +177,13 @@ class PressBrakeChecks {
       var hydraulicCount = 0, installedForce = 0.0;
       if (definition.actuators != null) for (actuator in definition.actuators) {
         var drive = actuator.cylinder;
-        if (drive != null) switch drive.control {
-          case Pneumatic(_, _, _):
-          case Hydraulic(_, _, _, changePoint):
-            hydraulicCount++;
-            installedForce += actuator.maxEffort;
-            near(drive.pressurePa, press.supplyPressurePa, "Installed hydraulic pressure");
-            near(changePoint, press.phaseSpeeds.changePoint, "Installed change travel");
-            if (drive.channelA != "ramValve/coilA" || drive.channelB != "ramValve/coilB" || drive.extendSign != 1)
-              throw "Press cylinder lost its common directional valve or downward guide alignment";
+        if (drive != null) if (drive.control is Hydraulic(_, _, _, changePoint)) {
+          hydraulicCount++;
+          installedForce += actuator.maxEffort;
+          near(drive.pressurePa, press.supplyPressurePa, "Installed hydraulic pressure");
+          near(changePoint, press.phaseSpeeds.changePoint, "Installed change travel");
+          if (drive.channelA != "ramValve/coilA" || drive.channelB != "ramValve/coilB" || drive.extendSign != 1)
+            throw "Press cylinder lost its common directional valve or downward guide alignment";
         }
       }
       if (hydraulicCount != 2) throw "Press needs both installed hydraulic cylinder drives";

@@ -176,17 +176,13 @@ class AxisKinematics implements KinematicsSolver {
     var needsProjection = twist.angularX != 0 || twist.angularY != 0 || twist.angularZ != 0;
     // Cone payloads still pass through their original validation even when
     // the requested angular rate is zero.
-    switch freedom {
-      case Cone(_, _):
-        needsProjection = true;
-      default:
+    if (freedom is Cone(_, _)) {
+      needsProjection = true;
     }
     if (needsProjection) {
       var asked = twist.toArray();
-      switch freedom {
-        case Cone(_, _):
-          for (i in 3...6) asked[i] = 0.0;
-        default:
+      if (freedom is Cone(_, _)) {
+        for (i in 3...6) asked[i] = 0.0;
       }
       for (row in ToolFreedom.twistRows(forward(q), freedom)) {
         var angular = 0.0;

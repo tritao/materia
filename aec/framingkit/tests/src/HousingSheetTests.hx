@@ -8,9 +8,8 @@ import std.test.Expect;
 
 function labels(view:Viewport):Array<String> {
   final result:Array<String> = [];
-  for (m in view.marks) switch m {
-    case Label(_, _, text, _, _): result.push(text);
-    default:
+  for (m in view.marks) if (m is Label(_, _, text, _, _)) {
+    result.push(text);
   }
   return result;
 }
@@ -35,10 +34,9 @@ function labels(view:Viewport):Array<String> {
   Expect.that(eave.contains("Mineral wool · 45 mm") && eave.contains("EPS · 80 mm"));
   for (list in [raft, eave]) for (text in list) Expect.equal(list.count(t -> t == text), 1);
   // Section geometry stays inside its frame.
-  for (view in page.views) for (m in view.marks) switch m {
-    case Polygon(points, _, _): for (p in points)
+  for (view in page.views) for (m in view.marks) if (m is Polygon(points, _, _)) {
+    for (p in points)
       Expect.that(p.x > 5.999 && p.x < 116.001 && p.y > 3.999 && p.y < 89.001);
-    default:
   }
 }
 

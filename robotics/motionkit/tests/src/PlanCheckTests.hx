@@ -253,10 +253,8 @@ class PlanCheckTests extends MotionKitTestSupport {
       new MotionOptions(0.05, 0.2)) catch (error:Exception) rejected = '$error'.indexOf("plan check") >= 0;
     check(rejected, "a direct move rejects a predicted stall");
     check(machine.planChecks.flagged == 1, "the direct rejection retains its findings");
-    for (command in recording.commands) switch command {
-      case ExecutionPlan(_):
-        throw "a rejected drive check must not submit motion";
-      case _:
+    for (command in recording.commands) if (command is ExecutionPlan(_)) {
+      throw "a rejected drive check must not submit motion";
     }
     machine.reset();
     harness.step(Int64.ofInt(1));

@@ -240,11 +240,9 @@ class ExactOracle {
     // the axis tangentially and revolves into a horn torus, which OCCT builds
     // invalid at some positions. Straight segments meet the axis at a corner
     // and revolve reliably.
-    for (segment in profile.segments) switch segment {
-      case Arc(_, _, r0, _, r1, _, _):
-        if (Math.max(r0,
-          r1) >= radius - 1e-12) throw "exact oracle cannot sweep an arc whose radius a curved tool edge reaches";
-      case Line(_, _, _, _, _):
+    for (segment in profile.segments) if (segment is Arc(_, _, r0, _, r1, _, _)) {
+      if (Math.max(r0,
+        r1) >= radius - 1e-12) throw "exact oracle cannot sweep an arc whose radius a curved tool edge reaches";
     }
     // Each half-tool cap reaches asin(R / radius) past its end of the arc. If
     // the caps reach round into the swept body, the closed-form volume check no

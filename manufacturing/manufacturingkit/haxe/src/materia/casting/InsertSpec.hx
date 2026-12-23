@@ -31,10 +31,8 @@ class InsertSpecCodec {
     var anchorage = InsertAnchorage.InsertAnchorageCodec.snapshot(anchorageRaw == null
       ? std.json.JsonValue.Null : anchorageRaw);
     InsertAnchorage.InsertAnchorageCodec.references(anchorage, body, holes, origin, interfaces);
-    switch origin {
-      case Fabricated(manufacturing):
-        InsertManufacturing.InsertManufacturingCodec.references(manufacturing, holes, interfaces);
-      case Catalogue(_):
+    if (origin is Fabricated(manufacturing)) {
+      InsertManufacturing.InsertManufacturingCodec.references(manufacturing, holes, interfaces);
     }
     return {body: body, holes: holes, origin: origin, anchorage: anchorage, interfaces: interfaces};
   }
@@ -156,10 +154,8 @@ class InsertBodyCodec {
 	 * its geometry or the authored hole coordinates. */
   public static function planarEndFrames(body:InsertBody):Array<materia.assembly.AssemblyRecord.AssemblyFrame> {
     var frames = [materia.assembly.AssemblyFrames.translation(0, 0, height(body))];
-    switch body {
-      case Primitive(_):
-        frames.push(materia.assembly.AssemblyFrames.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, -1, 0, 0, 0, -1]));
-      case CrimpedSocket(_, _):
+    if (body is Primitive(_)) {
+      frames.push(materia.assembly.AssemblyFrames.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, -1, 0, 0, 0, -1]));
     }
     return frames;
   }

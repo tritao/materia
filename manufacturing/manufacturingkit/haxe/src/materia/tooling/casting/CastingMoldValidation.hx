@@ -16,11 +16,9 @@ class CastingMoldValidation {
   public static function validate(p:CastingMoldPlan):Void {
     if (ToolingCodec.canonical(p.coreUnits) != ToolingCodec.canonical(CastingMoldSupport.coreUnits(p.document.input,
       p.cores, p.features))) throw "Core units disagree with source feature lineage";
-    switch p.construction {
-      case SinglePocket:
-        validateSinglePocket(p);
-        return;
-      case SharedBridges:
+    if (p.construction.match(SinglePocket)) {
+      validateSinglePocket(p);
+      return;
     }
 
     FoundationJointQualification.validate(p.document.input, p.options.foundationJointProcesses, p.validation);

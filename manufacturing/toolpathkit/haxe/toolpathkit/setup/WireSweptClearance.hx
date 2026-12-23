@@ -44,12 +44,10 @@ class WireSweptClearance {
     var s1 = (high + radius + tolerance - frame.stationA) / (frame.stationB - frame.stationA);
     var amplification = Math.max(Math.abs(1 - s0) + Math.abs(s0), Math.abs(1 - s1) + Math.abs(s1)), count = 1.0;
     var curved = false;
-    for (side in [sides.a, sides.b]) switch side {
-      case Arc(_, r, _, sweep):
-        curved = true;
-        var step = Math.min(Math.PI / 2, 4 * Math.asin(Math.sqrt(Math.min(1.0, tolerance / (2 * r * amplification)))));
-        count = Math.max(count, Math.ceil(Math.abs(sweep) / step));
-      case _:
+    for (side in [sides.a, sides.b]) if (side is Arc(_, r, _, sweep)) {
+      curved = true;
+      var step = Math.min(Math.PI / 2, 4 * Math.asin(Math.sqrt(Math.min(1.0, tolerance / (2 * r * amplification)))));
+      count = Math.max(count, Math.ceil(Math.abs(sweep) / step));
     }
     if (!Math.isFinite(count) || count > maxPatches) throw "Wire swept clearance patch budget exhausted";
     var previous = at(0), patches = count.toInt();

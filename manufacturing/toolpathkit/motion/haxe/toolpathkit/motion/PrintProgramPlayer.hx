@@ -206,10 +206,8 @@ class PrintProgramPlayer extends ToolpathPlayer {
     var initialCompiled = definitionMotion.compile(new Vec3(start[0], start[1], start[2]));
     var compiled = initialCompiled.toolpath;
     var lines:Array<Int> = [];
-    for (op in compiled.ops) switch op {
-      case Layer(_, _, provenance):
-        lines.push(provenance.line);
-      case _:
+    for (op in compiled.ops) if (op is Layer(_, _, provenance)) {
+      lines.push(provenance.line);
     }
     layerLines = lines;
     layerCount = lines.length;

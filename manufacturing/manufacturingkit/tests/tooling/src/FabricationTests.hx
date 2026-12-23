@@ -80,28 +80,26 @@ class FabricationTests {
     }
     for (i in 0...plan.fixtures.length) {
       var fixture:MoldInsertFixture = plan.fixtures[i];
-      switch fixture.support {
-        case OnDatum(volume, withdrawal, lateralLocation):
-          var updated:MoldVolume = {
-            id: volume.id,
-            material: volume.material,
-            pieces: pieces,
-            regions: volume.regions,
-            profiles: [],
-            cuts: []
-          };
-          plan.fixtures[i] = {
-            insertId: fixture.insertId,
-            location: fixture.location,
-            support: OnDatum(updated, withdrawal, lateralLocation),
-            mountingFace: fixture.mountingFace,
-            attachmentEvidence: fixture.attachmentEvidence,
-            fixings: fixture.fixings,
-            boreMasks: fixture.boreMasks,
-            assemblyClearance: fixture.assemblyClearance
-          };
-          return;
-        case OnPanel(_):
+      if (fixture.support is OnDatum(volume, withdrawal, lateralLocation)) {
+        var updated:MoldVolume = {
+          id: volume.id,
+          material: volume.material,
+          pieces: pieces,
+          regions: volume.regions,
+          profiles: [],
+          cuts: []
+        };
+        plan.fixtures[i] = {
+          insertId: fixture.insertId,
+          location: fixture.location,
+          support: OnDatum(updated, withdrawal, lateralLocation),
+          mountingFace: fixture.mountingFace,
+          attachmentEvidence: fixture.attachmentEvidence,
+          fixings: fixture.fixings,
+          boreMasks: fixture.boreMasks,
+          assemblyClearance: fixture.assemblyClearance
+        };
+        return;
       }
     }
     throw "Expected rigid tooling volume";

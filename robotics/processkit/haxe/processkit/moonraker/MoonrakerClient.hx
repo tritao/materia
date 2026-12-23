@@ -131,9 +131,8 @@ class MoonrakerClient implements std.Disposable {
       body:Null<Bytes>,
       complete:HttpResponse->Void,
       accept:String = "application/json"):Void {
-    switch trySendBody(method, target, contentType, body, complete, accept) {
-      case Ok(_):
-      case Err(error): throw MoonrakerErrors.format(error);
+    if (trySendBody(method, target, contentType, body, complete, accept) is Err(error)) {
+      throw MoonrakerErrors.format(error);
     }
   }
 

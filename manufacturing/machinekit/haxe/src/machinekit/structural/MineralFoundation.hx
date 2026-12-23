@@ -85,10 +85,8 @@ class MineralFoundation extends MachineAssembly {
     var embedded:Array<materia.casting.InsertAnchorage.EmbeddedInsertAnchors> = [];
     for (row in inserts) {
       var spec = row.part.insertSpec();
-      switch spec.anchorage {
-        case Bolted(_, _):
-          embedded.push({owner: row.id, pose: row.pose, spec: spec});
-        default:
+      if (spec.anchorage is Bolted(_, _)) {
+        embedded.push({owner: row.id, pose: row.pose, spec: spec});
       }
     }
     if (materia.casting.InsertAnchorage.EmbeddedAnchors

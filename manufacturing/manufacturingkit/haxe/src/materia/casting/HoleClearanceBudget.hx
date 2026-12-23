@@ -62,10 +62,8 @@ class HoleClearanceBudgets {
     function input(name:String):CastingInput {
       var field = CastingRecordCodec.jsonField(obj, name);
       var result = I.number(field == null ? JsonValue.Null : field);
-      switch result {
-        case Known(value):
-          if (value < 0) throw "Negative hole clearance budget: " + name;
-        case Unresolved(_):
+      if (result is Known(value)) {
+        if (value < 0) throw "Negative hole clearance budget: " + name;
       }
       return result;
     }

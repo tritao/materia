@@ -100,19 +100,15 @@ class MissionBending {
     var regrip = lastRegrip;
     if (activeStep.kind == "regrip" && regrip != null && regrip.placingStock()) {
       var channel = host.handling.channelFor(activeStep);
-      switch host.robot.runtime.channelValue(channel) {
-        case Digital(false):
-          return channel;
-        case _:
+      if (host.robot.runtime.channelValue(channel) is Digital(false)) {
+        return channel;
       }
     }
     var bend = lastBend;
     if (activeStep.kind == "bend" && bend != null && bend.bendRunner().regripping()) {
       var channel = host.handling.channelFor(activeStep);
-      switch host.robot.runtime.channelValue(channel) {
-        case Digital(false):
-          return channel;
-        case _:
+      if (host.robot.runtime.channelValue(channel) is Digital(false)) {
+        return channel;
       }
     }
     return null;

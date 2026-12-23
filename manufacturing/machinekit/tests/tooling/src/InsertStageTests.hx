@@ -322,11 +322,10 @@ class InsertStageTests {
       finish: input.finish
     };
     var rawSchedule = false;
-    for (entity in machinekit.tooling.InsertDrawing.review(stockInput).drawing.entities()) switch entity {
-      case Label(_, _, _, text):
-        if (text.indexOf("pre PRE-CAST machining entry XYZ=-12,0,21 / drill depth=" + rawStockHoles[0].depth)
-          == 0) rawSchedule = true;
-      default:
+    for (entity in machinekit.tooling.InsertDrawing.review(stockInput).drawing.entities()) if (entity is Label(_, _, _,
+      text)) {
+      if (text.indexOf("pre PRE-CAST machining entry XYZ=-12,0,21 / drill depth=" + rawStockHoles[0].depth)
+        == 0) rawSchedule = true;
     }
     check(rawSchedule,
       "raw manufacturing drawing gives the extended machining entry and depth, not only service dimensions");

@@ -109,10 +109,8 @@ class InterfaceRequirements {
         throw "Missing finishing process error allocation: " + id;
       var errRaw = CastingRecordCodec.jsonField(row, "finishingProcessErrorMm");
       var error = CastingInput.CastingInputs.number(errRaw == null ? std.json.JsonValue.Null : errRaw);
-      switch error {
-        case Known(value):
-          if (value < 0) throw "Invalid finishing process error allocation: " + id;
-        case Unresolved(_):
+      if (error is Known(value)) {
+        if (value < 0) throw "Invalid finishing process error allocation: " + id;
       }
       if (allowance < 0 || tolerance <= 0) throw "Invalid interface allowance or tolerance: " + id;
       if ((route == InterfaceRoute.AsCast || route == InterfaceRoute.AsSupplied)

@@ -85,9 +85,8 @@ class ComponentType {
    * source part it is cast for), so such a recipe is only made from given values.
    */
   public function hasDefaultPart():Bool {
-    for (parameter in parameters()) switch parameter.defaultValue {
-      case Unset: return false;
-      case _:
+    for (parameter in parameters()) if (parameter.defaultValue.match(Unset)) {
+      return false;
     }
     return true;
   }

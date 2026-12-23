@@ -578,10 +578,8 @@ class WorldCoreAndRecordingTests {
         check(false, "MCAP preserves command batch variant");
     }
     var recordedFrames:Array<SensorFrame> = [];
-    for (event in loaded.events) switch event {
-      case Sensor(_, frame):
-        recordedFrames.push(frame);
-      case _:
+    for (event in loaded.events) if (event is Sensor(_, frame)) {
+      recordedFrames.push(frame);
     }
     equal(loaded.snapshots[0].sourceTimestampNs, first.sourceTimestampNs, "MCAP preserves exact 64-bit timestamps");
     equal(loaded.snapshots[0].sourceSequence, first.sourceSequence, "MCAP preserves exact 64-bit sequences");

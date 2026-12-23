@@ -51,9 +51,8 @@ class MillServiceChecks {
     var reference = new BenchMill(false, false), frame = MillProject.smallFrame();
     var mill = MillFramePreview.concept(reference, frame);
     var declared:Array<String> = [];
-    for (r in mill.designRequirements()) switch r {
-      case ServiceRemoval(id, _, _, _, _): declared.push(id);
-      case _:
+    for (r in mill.designRequirements()) if (r is ServiceRemoval(id, _, _, _, _)) {
+      declared.push(id);
     }
     for (id in [
       "xyStage/yMotorWithdrawal",

@@ -16,10 +16,8 @@ class FoundationToolingAdapter {
     var expected:Array<materia.casting.InsertAnchorage.EmbeddedInsertAnchors> = [];
     for (row in foundation.insertLocations()) {
       var spec = row.part.insertSpec();
-      switch spec.anchorage {
-        case Bolted(_, _):
-          expected.push({owner: row.id, pose: row.pose, spec: spec});
-        default:
+      if (spec.anchorage is Bolted(_, _)) {
+        expected.push({owner: row.id, pose: row.pose, spec: spec});
       }
     }
     if (ToolingCodec.canonical(materia.casting.InsertAnchorage.EmbeddedAnchors.records(expected))

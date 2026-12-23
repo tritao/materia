@@ -825,10 +825,8 @@ class PrintingBenchmark {
       taken += plan.evaluate(plan.durationSeconds).positions[extruder] - plan.evaluate(0.0).positions[extruder];
     }
     var filament = sliced.program.depositedVolume() / machine.printer.filamentArea();
-    for (op in sliced.program.ops) switch op {
-      case FilamentMove(length, _, _):
-        filament += length;
-      case _:
+    for (op in sliced.program.ops) if (op is FilamentMove(length, _, _)) {
+      filament += length;
     }
     var expected = machine.printer.radians(filament);
     println('extruder: the joint turns ${Math.round(taken * 1000) / 1000} rad for ${Math.round(expected * 1000) / 1000} rad of filament (${Math.round((taken / expected - 1) * 1e5) / 1e3} %)');

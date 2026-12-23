@@ -213,20 +213,18 @@ class DocsComponents {
   /** Every catalogue row a recipe offers, with where its data comes from and how far it was checked. */
   static function catalogRows(type:ComponentType):Array<JsonValue> {
     var catalogs:Array<JsonValue> = [];
-    for (parameter in type.parameters()) switch unwrap(parameter.type) {
-      case CatalogDesignation(index):
-        var rows = [for (designation in index.designations()) {
-          var metadata:CatalogMetadata = index.metadata(designation);
-          var row = new JsonBuilder().text("designation", designation)
-            .text("source", metadata.source)
-            .text("dimensions", '${metadata.dimensionKind}')
-            .text("conformance", '${metadata.conformance}');
-          if (metadata.standard != null) row.text("standard", metadata.standard);
-          if (metadata.verifiedFields != null) row.put("verified", JsonBuilder.texts(metadata.verifiedFields));
-          row.build();
-        }];
-        catalogs.push(new JsonBuilder().text("parameter", parameter.name).put("rows", JsonValue.List(rows)).build());
-      default:
+    for (parameter in type.parameters()) if (unwrap(parameter.type) is CatalogDesignation(index)) {
+      var rows = [for (designation in index.designations()) {
+        var metadata:CatalogMetadata = index.metadata(designation);
+        var row = new JsonBuilder().text("designation", designation)
+          .text("source", metadata.source)
+          .text("dimensions", '${metadata.dimensionKind}')
+          .text("conformance", '${metadata.conformance}');
+        if (metadata.standard != null) row.text("standard", metadata.standard);
+        if (metadata.verifiedFields != null) row.put("verified", JsonBuilder.texts(metadata.verifiedFields));
+        row.build();
+      }];
+      catalogs.push(new JsonBuilder().text("parameter", parameter.name).put("rows", JsonValue.List(rows)).build());
     }
     return catalogs;
   }

@@ -570,10 +570,8 @@ class ProgramPathControlTests extends MotionKitTestSupport {
         var terminalEvents = 0, restores = 0;
         for (event in motion.firedEvents()) {
           if (event.cause == RobotKitRuntimeConstants.RK_EVENT_RESUME_RESTORE) restores++;
-          if (event.cause == RobotKitRuntimeConstants.RK_EVENT_SCHEDULED) switch event.value {
-            case Digital(enabled):
-              if (!enabled) terminalEvents++;
-            case _:
+          if (event.cause == RobotKitRuntimeConstants.RK_EVENT_SCHEDULED) if (event.value is Digital(enabled)) {
+            if (!enabled) terminalEvents++;
           }
         }
         // The terminal SetOutput(Keep) already owns the channel at an
@@ -633,11 +631,9 @@ private class PublicationObservingRobot extends SimulatedRobot {
 
   override public function submit(command:robotkit.core.RobotCommand):Void {
     super.submit(command);
-    switch command {
-      case ExecutionPlan(plan):
-        var observer = publicationObserver;
-        if (observer != null) observer(plan);
-      case _:
+    if (command is ExecutionPlan(plan)) {
+      var observer = publicationObserver;
+      if (observer != null) observer(plan);
     }
   }
 }

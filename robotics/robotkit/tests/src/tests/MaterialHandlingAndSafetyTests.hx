@@ -1374,10 +1374,8 @@ class MaterialHandlingAndSafetyTests {
     }, "Charge completes deterministically against ReplayRobot");
     var generated = replay.generatedCommands.commands;
     var generatedForkBatches = 0;
-    for (command in generated) switch command {
-      case JointTargets(targets, _):
-        if (targets.length == 3 && targets[0].joint == 2) generatedForkBatches++;
-      case _:
+    for (command in generated) if (command is JointTargets(targets, _)) {
+      if (targets.length == 3 && targets[0].joint == 2) generatedForkBatches++;
     }
     check(generated.length >= 3 && generatedForkBatches == 2,
       "ReplayRobot captures pick and place fork commands without altering source history");

@@ -149,10 +149,8 @@ class RobotCollision {
               "primitive";
           });
         objects.push(object);
-        switch shape.geometry {
-          case Convex(_):
-            hulls.push(object);
-          case _:
+        if (shape.geometry is Convex(_)) {
+          hulls.push(object);
         }
         var simulationOnly = switch shape.contact {
           case Layers:

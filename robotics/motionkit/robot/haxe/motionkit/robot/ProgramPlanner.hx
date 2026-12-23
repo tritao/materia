@@ -333,20 +333,17 @@ class ProgramPlanner implements std.Disposable {
       disposeSteps([step]);
       return;
     }
-    switch step {
-      case Planned(plan, _, _, _, _):
-        plannedSeconds.push(plan.durationSeconds);
-      case _:
+    if (step is Planned(plan, _, _, _, _)) {
+      plannedSeconds.push(plan.durationSeconds);
     }
     outbox.push(step);
     condition.broadcast();
     condition.release();
   }
 
-  static function disposeSteps(steps:Array<PlannedStep>):Void for (step in steps) switch step {
-    case Planned(plan, _, _, _, _):
-      plan.dispose();
-    case _:
+  static function disposeSteps(steps:Array<PlannedStep>):Void for (step in steps) if (step is Planned(plan, _, _, _, _))
+    {
+    plan.dispose();
   }
 }
 

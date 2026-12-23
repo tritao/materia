@@ -96,15 +96,13 @@ class CastInsert extends MachineComponent {
       .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("origin")),
       body,
       holes);
-    switch origin {
-      case Fabricated(manufacturing):
-        if (manufacturing.material.grade
-          != v.token("stockMaterial")) throw "Insert manufacturing grade differs from source stock";
-        materia.casting.InsertManufacturing.InsertManufacturingCodec.references(manufacturing,
-          holes,
-          materia.casting.InterfaceRequirement.InterfaceRequirements
-          .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("interfaces"))));
-      case Catalogue(_):
+    if (origin is Fabricated(manufacturing)) {
+      if (manufacturing.material.grade
+        != v.token("stockMaterial")) throw "Insert manufacturing grade differs from source stock";
+      materia.casting.InsertManufacturing.InsertManufacturingCodec.references(manufacturing,
+        holes,
+        materia.casting.InterfaceRequirement.InterfaceRequirements
+        .snapshot(cadkit.parametric.DocumentCodec.parseJsonValue(v.token("interfaces"))));
     }
     v.setToken("origin",
       materia.project.CanonicalJson.write(materia.casting.InsertOrigin.InsertOriginCodec.record(origin)));

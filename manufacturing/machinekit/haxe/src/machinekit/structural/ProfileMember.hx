@@ -147,11 +147,9 @@ private class ProfileMemberRecipeType extends ComponentType {
   }
   function compact(values:ComponentValues):ComponentValues {
     var result = resolve(values);
-    switch result.get("section") {
-      case Token(text):
-        var drawing = DrawingExtrusionProfile.fromText(text);
-        result.setToken("section", drawing.sectionId + ":" + drawing.geometryIdentity());
-      default:
+    if (result.get("section") is Token(text)) {
+      var drawing = DrawingExtrusionProfile.fromText(text);
+      result.setToken("section", drawing.sectionId + ":" + drawing.geometryIdentity());
     }
     return result;
   }

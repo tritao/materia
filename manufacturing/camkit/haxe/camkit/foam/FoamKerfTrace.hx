@@ -102,16 +102,14 @@ class FoamKerfTrace {
     var b = ranges(sides.b, lo, hi);
     var dx = subtract(b.x, a.x);
     var dy = subtract(b.y, a.y);
-    switch span {
-      case Ruled(Line(_, _), Line(_, _)):
-        // Preserve correlation: subtracting two independent position boxes
-        // loses parallel translation and invents a changing wire slope.
-        var length = RuledGeometry.length(span);
-        var first = RuledGeometry.pointsAt(span, length * lo);
-        var last = RuledGeometry.pointsAt(span, length * hi);
-        dx = between(first.b.x - first.a.x, last.b.x - last.a.x);
-        dy = between(first.b.y - first.a.y, last.b.y - last.a.y);
-      case _:
+    if (span is Ruled(Line(_, _), Line(_, _))) {
+      // Preserve correlation: subtracting two independent position boxes
+      // loses parallel translation and invents a changing wire slope.
+      var length = RuledGeometry.length(span);
+      var first = RuledGeometry.pointsAt(span, length * lo);
+      var last = RuledGeometry.pointsAt(span, length * hi);
+      dx = between(first.b.x - first.a.x, last.b.x - last.a.x);
+      dy = between(first.b.y - first.a.y, last.b.y - last.a.y);
     }
     var points = RuledGeometry.pointsAt(span, 0);
     var dz = Math.abs(points.b.z - points.a.z);

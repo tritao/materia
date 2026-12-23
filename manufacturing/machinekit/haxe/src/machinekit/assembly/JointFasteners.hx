@@ -227,19 +227,16 @@ class JointFasteners {
     var clampedSlot:Null<machinekit.component.BoltedFace.BoltSlot> = null;
     for (face in clampedPart.fasteningFaces()) if (face.id == joint.clampedFace) clampedSlot = face.slot;
     for (clampedFace in clampedPart.fasteningFaces()) if (clampedFace.id == joint.clampedFace)
-      switch clampedFace.role {
-      case Clamped(_, clearance, _, recess):
-        clampedClearance = clearance;
-        if (recess != null) {
-          bearingDiameter = Math.max(bearingDiameter, recess.diameter);
-          recessDepth = recess.depth;
-          counterboreDiameter = recess.diameter;
-        }
-      case _:
+      if (clampedFace.role is Clamped(_, clearance, _, recess)) {
+      clampedClearance = clearance;
+      if (recess != null) {
+        bearingDiameter = Math.max(bearingDiameter, recess.diameter);
+        recessDepth = recess.depth;
+        counterboreDiameter = recess.diameter;
+      }
     }
-    if (joint.nutted) switch receivingFace.role {
-      case Through(_, clearance, _): receivingClearance = clearance;
-      case _:
+    if (joint.nutted) if (receivingFace.role is Through(_, clearance, _)) {
+      receivingClearance = clearance;
     }
     for (v in joint.volumes) if (v.name == "head" || v.name == "head washer")
       bearingDiameter = Math.max(bearingDiameter, v.diameter);
@@ -249,15 +246,13 @@ class JointFasteners {
     var receiverBearingRadius = 0.0;
     // A through plate is loaded under its far-side nut/washer, as a clamped
     // counterbore is loaded at its floor. A front pilot recess is not that seat.
-    switch receivingFace.role {
-      case Through(_, _, thickness):
-        receiverFrom = thickness - Math.min(0.2, thickness / 2);
-        receiverTo = thickness - 0.01;
-        for (v in joint.volumes) if (v.name == "nut" || v.name == "nut washer") {
-          receiverBearingRadius = Math.max(receiverBearingRadius, v.diameter / 2 + HEAD_EDGE_WALL);
-          receiverRadius = Math.max(receiverRadius, receiverBearingRadius);
-        }
-      case _:
+    if (receivingFace.role is Through(_, _, thickness)) {
+      receiverFrom = thickness - Math.min(0.2, thickness / 2);
+      receiverTo = thickness - 0.01;
+      for (v in joint.volumes) if (v.name == "nut" || v.name == "nut washer") {
+        receiverBearingRadius = Math.max(receiverBearingRadius, v.diameter / 2 + HEAD_EDGE_WALL);
+        receiverRadius = Math.max(receiverRadius, receiverBearingRadius);
+      }
     }
     var supportSections = [
       {

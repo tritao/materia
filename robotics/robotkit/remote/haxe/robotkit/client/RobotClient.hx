@@ -336,39 +336,37 @@ class RobotClient implements std.Disposable {
   }
 
   function onEvent(value:PlatformEvent):Void {
-    switch value {
-      case Raw(kind, source, _, _, _, _, _):
-        var currentTransport = transport;
-        if (currentTransport != null && source.rawValue == currentTransport.rawValue) {
-          if (kind == EventKind.TransportConnected) {
-            connected = true;
-            var statusChanged = statusListener;
-            if (statusChanged != null) statusChanged();
-            var requested = [new StreamSubscription("essential")];
-            if (subscribeSensors) requested.push(new StreamSubscription("sensor", sensorMaxRateHz));
-            if (subscribeCamera == true
-              || (subscribeCamera == null && cameraListener != null)) requested.push(new StreamSubscription("camera",
-              cameraMaxRateHz));
-            if (subscribeObservations) requested.push(new StreamSubscription("observation"));
-            var authenticated = requireCredentials();
-            send(RobotProtocol.hello(new Hello(RobotFrame.VERSION,
-              clientName,
-              "robotkit-v3",
-              requestedRole,
-              requested,
-              authenticated.identity,
-              authenticated.token)));
-          } else if (kind == EventKind.TransportData) {
-            receive(currentTransport);
-          } else if (kind == EventKind.TransportClosed || kind == EventKind.TransportFailed) {
-            connected = false;
-            failure = "robotd closed the TCP connection";
-            resetLeaseRenewal();
-            var statusChanged = statusListener;
-            if (statusChanged != null) statusChanged();
-          }
+    if (value is Raw(kind, source, _, _, _, _, _)) {
+      var currentTransport = transport;
+      if (currentTransport != null && source.rawValue == currentTransport.rawValue) {
+        if (kind == EventKind.TransportConnected) {
+          connected = true;
+          var statusChanged = statusListener;
+          if (statusChanged != null) statusChanged();
+          var requested = [new StreamSubscription("essential")];
+          if (subscribeSensors) requested.push(new StreamSubscription("sensor", sensorMaxRateHz));
+          if (subscribeCamera == true
+            || (subscribeCamera == null && cameraListener != null)) requested.push(new StreamSubscription("camera",
+            cameraMaxRateHz));
+          if (subscribeObservations) requested.push(new StreamSubscription("observation"));
+          var authenticated = requireCredentials();
+          send(RobotProtocol.hello(new Hello(RobotFrame.VERSION,
+            clientName,
+            "robotkit-v3",
+            requestedRole,
+            requested,
+            authenticated.identity,
+            authenticated.token)));
+        } else if (kind == EventKind.TransportData) {
+          receive(currentTransport);
+        } else if (kind == EventKind.TransportClosed || kind == EventKind.TransportFailed) {
+          connected = false;
+          failure = "robotd closed the TCP connection";
+          resetLeaseRenewal();
+          var statusChanged = statusListener;
+          if (statusChanged != null) statusChanged();
         }
-      case _:
+      }
     }
     // connectWithEvents clients share an application event loop, so renew on
     // every dispatched event as well as through this client's poll()/wait().

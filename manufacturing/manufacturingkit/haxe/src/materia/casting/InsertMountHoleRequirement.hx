@@ -71,10 +71,8 @@ class InsertMountHoleRequirements {
       CastingFeatureCodec.identifier(connector);
       var clearanceRaw = CastingRecordCodec.jsonField(row, "clearanceReference");
       var reference = CastingInput.CastingInputs.text(clearanceRaw == null ? std.json.JsonValue.Null : clearanceRaw);
-      switch reference {
-        case Known(value):
-          if (value.length > 2048) throw "Invalid mounting clearance reference: " + id;
-        case Unresolved(_):
+      if (reference is Known(value)) {
+        if (value.length > 2048) throw "Invalid mounting clearance reference: " + id;
       }
       var routes:Array<InsertHoleRoute> = [];
       for (value in CastingRecordCodec.jsonArray(row, "permittedRoutes")) {

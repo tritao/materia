@@ -765,10 +765,8 @@ import tests.RobotWorldTestSupport.throws;
     var worldObservation = false;
     for (index in 0...500) {
       host.step(Int64.ofInt(4000 + index));
-      for (event in remote.events(Int64.ofInt(0), 8)) switch event {
-        case robotkit.core.RobotEvent.Observation(_, value):
-          if (value.sensorId == "front_camera" && value.sourceFrameId == "frame/front") worldObservation = true;
-        case _:
+      for (event in remote.events(Int64.ofInt(0), 8)) if (event is robotkit.core.RobotEvent.Observation(_, value)) {
+        if (value.sensorId == "front_camera" && value.sourceFrameId == "frame/front") worldObservation = true;
       }
       if (worldObservation) break;
       std.time.Clock.sleep(0.005);

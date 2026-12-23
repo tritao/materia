@@ -211,13 +211,11 @@ class MoldAssemblyPlanner {
       });
       steelStep.highlightIds.push(support);
       after(insert, support);
-      switch fixture.support {
-        case OnDatum(volume, _, location):
-          for (pin in [location.primaryId, location.secondaryId]) {
-            attach(pin, [base, volume.id]);
-            after(insert, pin);
-          }
-        case OnPanel(_):
+      if (fixture.support is OnDatum(volume, _, location)) {
+        for (pin in [location.primaryId, location.secondaryId]) {
+          attach(pin, [base, volume.id]);
+          after(insert, pin);
+        }
       }
       for (fixing in fixture.fixings) {
         attach(fixing.hardwareId, [insert, fixing.panelId]);

@@ -219,14 +219,12 @@ class InsertAnchorPatternSolver {
       minimumEmbedment:Float,
       window:Null<AnchorWindow>):Bool {
     var key:Null<String> = null;
-    switch context {
-      case FootprintOnly:
-      case Casting(_, pose, bodyKey):
-        var region = window == null ? "body" : materia.project.CanonicalJson.write(window.min) + "|"
-          + materia.project.CanonicalJson.write(window.max);
-        if (bodyKey != null) key = bodyKey + "|" + materia.project.CanonicalJson.write(pose) + "|"
-          + source.geometryKey() + "|" + cover
-          + "|" + minimumEmbedment + "|" + region;
+    if (context is Casting(_, pose, bodyKey)) {
+      var region = window == null ? "body" : materia.project.CanonicalJson.write(window.min) + "|"
+        + materia.project.CanonicalJson.write(window.max);
+      if (bodyKey != null) key = bodyKey + "|" + materia.project.CanonicalJson.write(pose) + "|"
+        + source.geometryKey() + "|" + cover
+        + "|" + minimumEmbedment + "|" + region;
     }
     return confirmations.get(key, () -> contained(source, context, cover, minimumEmbedment, window));
   }

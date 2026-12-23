@@ -55,9 +55,8 @@ class PressCollisionGeometryChecks {
   }
 
   static function member(bodies:Array<PressCollisionBody>, id:String):PressCollisionBody {
-    for (body in bodies) switch body.owner {
-      case MachineMember(name): if (name == id) return body;
-      case _:
+    for (body in bodies) if (body.owner is MachineMember(name)) {
+      if (name == id) return body;
     }
     throw "Missing physical member " + id;
   }
@@ -232,9 +231,8 @@ class PressCollisionGeometryChecks {
     });
     var withoutR = PressGeometry.of(new PressBrake(false, null, null, 30));
     var absentR = true;
-    for (body in PressCollisionGeometry.machineMembers(withoutR, 0, 0, 0)) switch body.owner {
-      case MachineMember(id): if (id == "gaugeR") absentR = false;
-      case _:
+    for (body in PressCollisionGeometry.machineMembers(withoutR, 0, 0, 0)) if (body.owner is MachineMember(id)) {
+      if (id == "gaugeR") absentR = false;
     }
     check(absentR, "Optional R hardware is absent when not installed");
     refusal(() -> {
@@ -276,9 +274,8 @@ class PressCollisionGeometryChecks {
       check(overlaps(walls, pose.wall(root.id).plane.toWorld(new Vector(10, 60, -0.75))),
         "Placed wall material follows actual FK");
       var zones:Array<PressCollisionBody> = [];
-      for (body in bodies) switch body.owner {
-        case SheetBend(id): if (id == bend.id) zones.push(body);
-        case _:
+      for (body in bodies) if (body.owner is SheetBend(id)) {
+        if (id == bend.id) zones.push(body);
       }
       var zone = pose.evaluation.bend(bend.id);
       check(overlaps(zones, pose.placement.plane.toWorld(zone.point(0.3, 60, 0.75))),
@@ -291,9 +288,8 @@ class PressCollisionGeometryChecks {
         negative.id, prediction, installed.processTooling(), actual.station(installed.id),
         new BendOrientation(false, true, -10));
       var bodies = PressCollisionGeometry.sheet(opposite, pose), active:Array<PressCollisionBody> = [];
-      for (body in bodies) switch body.owner {
-        case SheetBend(id): if (id == negative.id) active.push(body);
-        case _:
+      for (body in bodies) if (body.owner is SheetBend(id)) {
+        if (id == negative.id) active.push(body);
       }
       check(overlaps(active, pose.placement.plane.toWorld(pose.evaluation.bend(negative.id).point(0.3, 60, 0.75))),
         "Negative bend material follows face-B-up placement through loaded stroke");
