@@ -117,7 +117,7 @@ class DiagnosisInvarianceSmoke {
     var document = new Document();
     document.add(new ConstrainedSketchFeature(source));
     var reloaded = DocumentCodec.decode(DocumentCodec.encode(document), false, false);
-    var feature:ConstrainedSketchFeature = cast reloaded.featureAt(0);
+    var feature = cast(reloaded.featureAt(0), ConstrainedSketchFeature);
     var result = feature.sketch();
     reloaded.close();
     document.close();

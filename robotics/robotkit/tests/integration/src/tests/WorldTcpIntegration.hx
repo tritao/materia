@@ -391,7 +391,7 @@ class WorldTcpIntegration {
         [new Transport("transport-pallet", receiving.id, staging.id, new Payload(100.0, 0.8, 0.6, 0.4, 0.4))]);
       var assignmentValue = new Dispatcher(fleet).dispatch(mission);
       if (assignmentValue == null) throw "serial robot was not assigned the facility mission";
-      var assignment:FleetAssignment = cast assignmentValue;
+      var assignment:FleetAssignment = assignmentValue ?? throw new Exception("Missing assignment");
       var missionFactory = new SerialTransportSkillFactory(model, profile);
       var executor = new MissionExecutor(fleet, assignment, facility, missionFactory);
       executor.start();
@@ -458,7 +458,7 @@ private class SerialTransportSkillFactory implements materia.automation.mission.
   public function create(task:Task, robot:robotkit.core.Robot, facility:Facility):robotkit.skill.Skill {
     return switch task.kind {
       case TaskKind.Transport:
-        var transport:Transport = cast task;
+        var transport = cast(task, Transport);
         var route = new FacilityRouter(facility).route(transport.pickupStationId, transport.destinationStationId);
         var base = MobileBase.fromRobot(robot, model, profile);
         var localization = new WheelOdometryLocalization(base, route.path.frameId);

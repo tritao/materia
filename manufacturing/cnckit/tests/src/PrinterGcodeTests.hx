@@ -300,7 +300,7 @@ class PrinterGcodeTests {
       "G10 and G11 use the firmware retract: " + list);
     check(list.indexOf("filament -250") >= 0, "the wipe's retract is a filament move: " + list);
     var last = other.program.ops[other.program.ops.length - 1];
-    var tip:Vec3 = cast endOf(last);
+    var tip:Vec3 = endOf(last) ?? throw new Exception("Missing end point");
     near(tip.x, 0.0254, "G20 reads inches", 1e-12);
     // Moves need a feed rate, G92 on an axis is refused, an unknown code is refused with its line.
     check(errors(compile("G1 X10\n")).length == 1, "a move before any F is refused");
@@ -315,7 +315,7 @@ class PrinterGcodeTests {
     var rejected = false;
     try new CncController(LinuxCnc, null, new PrinterSettings()) catch (_:Exception) rejected = true;
     check(rejected, "a LinuxCNC controller has no printer settings");
-    var defaults:PrinterSettings = cast new CncController(Printer).printer;
+    var defaults:PrinterSettings = new CncController(Printer).printer ?? throw new Exception("Missing defaults");
     check(defaults.filamentDiameter == 0.00175, "a printer controller defaults to 1.75 mm filament");
     // LinuxCNC still refuses the printer's words.
     var cnc = CncCompiler.compileDetailed("G21 G90\nG1 X10 E1 F100\nM104 S200\nM2\n", new CncController(LinuxCnc));
@@ -426,7 +426,8 @@ class PrinterGcodeTests {
         after = [for (op in back.program.ops) if (endOf(op) != null) op];
       check(before.length == after.length, '$label: same moves');
       for (index in 0...before.length) {
-        var a:Vec3 = cast endOf(before[index]), b:Vec3 = cast endOf(after[index]);
+        var a:Vec3 = endOf(before[index]) ?? throw new Exception("Missing end before"),
+          b:Vec3 = endOf(after[index]) ?? throw new Exception("Missing end after");
         check(a.distanceTo(b) < 1e-6, '$label: move $index ends within 1 um (${a.distanceTo(b)})');
         check(tag(before[index]) == tag(after[index]), '$label: move $index keeps its kind');
       }

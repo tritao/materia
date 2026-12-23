@@ -32,7 +32,8 @@ function building(width:Int):Building {
   final original = building(6000);
   final live = new LiveModel(original);
   final slab = live.element("site");
-  final body:cadkit.parametric.features.BlockFeature = cast slab.output;
+  final output = slab.output ?? throw new Exception("Missing slab output");
+  final body = cast(output, cadkit.parametric.features.BlockFeature);
   final originalVolume = slab.shape().volume();
   var inject = true;
   final hook = live.model.cad.addBeforeRecomputeHook(() -> {

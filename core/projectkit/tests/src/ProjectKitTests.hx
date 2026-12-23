@@ -1058,8 +1058,9 @@ class ProjectKitTests {
       definition(), false, null, null, null, false, null, false, null, false, null, false, null, false, null, null,
       false, null, false, {dynamicParts: [], motions: [], sources: map, navigation: nav});
     var encoded = SceneArtifact.encode(data), decoded = SceneArtifact.decode(encoded);
-    var project:materia.project.SceneArtifact.SceneArtifactProject = cast decoded.project;
-    var copied:materia.project.SceneSourceMap = cast project.sources;
+    var project:materia.project.SceneArtifact.SceneArtifactProject = decoded.project
+      ?? throw new Exception("Missing project");
+    var copied:materia.project.SceneSourceMap = project.sources ?? throw new Exception("Missing scene sources");
     check(materia.project.SceneSourceMap.SceneSourceMaps.tooling(copied, "seat")[0] == "arm",
       "Source resolves forming tooling");
     check(materia.project.SceneSourceMap.SceneSourceMaps.sources(copied, "arm")[0] == "seat",
@@ -1310,7 +1311,8 @@ class ProjectKitTests {
       null, false, null, false, null, false, null, false, null, false, null, null, false, null, false,
       publishedMotion);
     var moved = SceneArtifact.decode(SceneArtifact.encode(moving));
-    var movedProject:materia.project.SceneArtifact.SceneArtifactProject = cast moved.project;
+    var movedProject:materia.project.SceneArtifact.SceneArtifactProject = moved.project
+      ?? throw new Exception("Missing moved project");
     check(movedProject.motions[0].joint == "hinge" && movedProject.motions[0].keys[1].position == 0.25,
       "published joint motion round trips");
     rejects(() -> SceneArtifact.encode(withData(moving, null, null, null, false, null, null, null, false, null, false,
@@ -2060,8 +2062,8 @@ class ProjectKitTests {
     var pinnedMission = pinnedMissions == null ? null : pinnedMissions[0];
     if (pinnedMission == null || pinnedMission.steps[0].configuration == null) throw "Mission configuration was lost";
     var restoredPin:materia.project.SceneArtifact.SceneArtifactArmConfiguration =
-      cast pinnedMission.steps[0].configuration;
-    var restoredTurns:Array<Int> = cast restoredPin.turns;
+      pinnedMission.steps[0].configuration ?? throw new Exception("Missing restored pin");
+    var restoredTurns:Array<Int> = restoredPin.turns ?? throw new Exception("Missing restored turns");
     check(restoredTurns[5] == 2, "mission configuration and physical turns round trip");
     rejects(() -> SceneArtifact.encode(withData(placedData, null, null, null, false, null, null, null, false, null,
       false, [{steps: [withStep(jointStep, null, null, false, null, false, null, false, null, false, null, false,
@@ -2099,8 +2101,10 @@ class ProjectKitTests {
     var restoredMission = decodedMissions == null ? null : decodedMissions[0];
     if (placed == null
       || placed.origin == null || restoredMission == null) throw "mobile base mission round trip lost data";
-    var firstPose:materia.project.SceneArtifact.SceneArtifactFloorPose = cast restoredMission.steps[0].pose;
-    var origin:materia.project.SceneArtifact.SceneArtifactFloorPose = cast placed.origin;
+    var firstPose:materia.project.SceneArtifact.SceneArtifactFloorPose = restoredMission.steps[0].pose
+      ?? throw new Exception("Missing first pose");
+    var origin:materia.project.SceneArtifact.SceneArtifactFloorPose = placed.origin
+      ?? throw new Exception("Missing origin");
     check(origin.yaw == 0.25 && restoredMission.steps.length == 2
       && restoredMission.steps[0].kind == "goTo" && firstPose.yaw == Math.PI && restoredMission.loop == true,
       "mobile base origin and mission round trip");
@@ -2132,7 +2136,8 @@ class ProjectKitTests {
     var pickedMissions = picked.missions;
     var picking = pickedMissions == null ? null : pickedMissions[0], tools = picked.robotTools;
     if (picking == null || tools == null || picking.steps[2].at == null) throw "picking mission round trip lost data";
-    var pickAt:materia.project.SceneArtifact.SceneArtifactPlace = cast picking.steps[2].at;
+    var pickAt:materia.project.SceneArtifact.SceneArtifactPlace = picking.steps[2].at
+      ?? throw new Exception("Missing pick place");
     check(pickAt.occurrence == "mast" && picking.steps[2].yaw == 0.3
       && picking.steps[2].toolYaw == Math.PI / 2 && tools.length == 1 && tools[0].channel == "tool/cup.enable"
       && tools[0].contact.connector == "pin" && tools[0].sensor == "tool/sensor.pressureSignal",
@@ -2841,7 +2846,8 @@ class ProjectKitTests {
     var restored = SceneArtifact.decode(SceneArtifact.encode(data)).robotTools;
     if (restored == null
       || restored.length != 1 || restored[0].torch == null) throw "torch tool round trip lost the tool";
-    var back:materia.project.SceneArtifact.SceneArtifactTorch = cast restored[0].torch;
+    var back:materia.project.SceneArtifact.SceneArtifactTorch = restored[0].torch
+      ?? throw new Exception("Missing restored record");
     check(restored[0].kind == "torch" && restored[0].channel == "tool/torch.arc"
       && restored[0].sensor == "tool/torch.weld"
       && restored[0].contact.connector == "tcp" && back.wireSpeedChannel == "tool/torch.wire_speed"
@@ -3014,7 +3020,8 @@ class ProjectKitTests {
     var back = backMissions == null ? null : backMissions[0];
     if (back == null
       || back.steps.length != 1 || back.steps[0].weld == null) throw "weld mission round trip lost the weld";
-    var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast back.steps[0].weld;
+    var weld:materia.project.SceneArtifact.SceneArtifactWeld = back.steps[0].weld
+      ?? throw new Exception("Missing weld");
     check(weld.frame == "plate" && weld.path.length == 1 && weld.path[0].seam == "plate:f3|upright:f7"
       && weld.path[0].joint == "fillet" && weld.path[0].faces[0].member == "plate" && weld.path[0].faces[1].face == "f7"
       && weld.path[0].kind == "line" && weld.metal == "plate" && weld.path[0].stop.position[0] == 0.18
@@ -3086,7 +3093,8 @@ class ProjectKitTests {
       null, null, false, null, false, [mission(tracked)]))).missions;
     var trackedBack = trackedMissions == null ? null : trackedMissions[0];
     if (trackedBack == null) throw "Tracked mission was lost";
-    var restoredTracked:materia.project.SceneArtifact.SceneArtifactWeld = cast trackedBack.steps[0].weld;
+    var restoredTracked:materia.project.SceneArtifact.SceneArtifactWeld = trackedBack.steps[0].weld
+      ?? throw new Exception("Missing tracked weld");
     check(restoredTracked.trackingSensor == "torch/profiler", "Tracked weld keeps its CAD sensor binding");
     rejects(() -> SceneArtifact.encode(withData(laserData, null, null, null, false, null, null, null, false, null,
       false, [mission(withWeld(tracked, null, null, null, null, null, "missing"))])),
@@ -3102,7 +3110,8 @@ class ProjectKitTests {
       null, null, false, null, false, [mission(chain)]))).missions;
     var chainBack = chainMissions == null ? null : chainMissions[0];
     if (chainBack == null) throw "chained weld round trip lost the mission";
-    var chained:materia.project.SceneArtifact.SceneArtifactWeld = cast chainBack.steps[0].weld;
+    var chained:materia.project.SceneArtifact.SceneArtifactWeld = chainBack.steps[0].weld
+      ?? throw new Exception("Missing chained weld");
     check(chained.path.length == 2 && chained.path[1].normals[1][0] == -1.0 && chained.path[1].stop.position[1] == 0.06,
       "a chained weld keeps its segments");
     // A weld without a path is rejected.
@@ -3175,7 +3184,8 @@ class ProjectKitTests {
       null, null, false, null, false, [mission(multipass)]))).missions;
     var passesBack = passesMissions == null ? null : passesMissions[0];
     if (passesBack == null || passesBack.steps[0].weld == null) throw "multi-pass weld lost";
-    var restored:materia.project.SceneArtifact.SceneArtifactWeld = cast passesBack.steps[0].weld;
+    var restored:materia.project.SceneArtifact.SceneArtifactWeld = passesBack.steps[0].weld
+      ?? throw new Exception("Missing restored weld");
     var cap = restored.passes[1];
     check(restored.passes.length == 2 && cap.name == "cap" && cap.offset[1] == 0.003 && cap.interpassDwell == 0.5
       && cap.weave != null && cap.weave.pattern == "triangle" && cap.weave.cyclesPerMetre == 100,
@@ -3368,7 +3378,8 @@ class ProjectKitTests {
     var sheetJob = withJob(job, null, false, null, null, null, null, null, true, null, false, null, workOffsets,
       0.001, machiningTargets);
     var sheet:materia.project.SceneArtifact.SceneArtifactMachining =
-      cast SceneArtifact.decode(SceneArtifact.encode(jobScene(sheetJob))).machining;
+      SceneArtifact.decode(SceneArtifact.encode(jobScene(sheetJob))).machining
+      ?? throw new Exception("Missing sheet machining");
     var sheetOffsets = sheet.workOffsets;
     var sheetTargets = sheet.targets;
     check(sheetOffsets != null && sheetOffsets[0].number == 55 && sheetOffsets[0].offset[2] == 0.4
@@ -3394,7 +3405,7 @@ class ProjectKitTests {
       0.0005, null, "programs/cabinet.nc", sha);
     var packet = SceneArtifact.encode(jobScene(sidecarJob));
     check(packet.length < 100000, "large program is outside the metadata section");
-    sheet = cast SceneArtifact.decode(packet).machining;
+    sheet = SceneArtifact.decode(packet).machining ?? throw new Exception("Missing sidecar machining");
     check(materia.project.SceneArtifactProgram.resolve(sheet, p -> program).length == 20000000,
       "20 MB program loads by checked sidecar");
     rejects(() -> materia.project.SceneArtifactProgram.resolve(sheet, p -> Bytes.ofString("changed")),

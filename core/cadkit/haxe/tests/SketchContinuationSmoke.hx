@@ -88,8 +88,8 @@ class SketchContinuationSmoke {
     var error:Null<SketchSolveError> = null;
     try sketch.solve() catch (caught:SketchSolveError) error = caught;
     expect(error != null, "the sketch does not solve");
-    var failure:SketchSolveError = cast error;
-    var partial:SolvedSketch = cast failure.partial;
+    var failure = error ?? throw new Exception("Missing solve error");
+    var partial:SolvedSketch = failure.partial ?? throw new Exception("Missing partial");
     expect(failure.partial != null, "but says how far it got");
     near(partial.x("p1"), 5, "the healthy part is solved", 1e-6);
     near(partial.y("p1"), 0, "and level", 1e-6);

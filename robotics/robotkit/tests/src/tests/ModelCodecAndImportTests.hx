@@ -92,12 +92,13 @@ class ModelCodecAndImportTests {
     var blueprint = RobotRuntimeCompiler.compile(model, profile);
     var runtimeConfiguration:Null<RobotRuntimeConfiguration> = blueprint.configuration;
     check(runtimeConfiguration != null, "runtime compilation preserves authored mobile and fork roles");
-    var resolvedConfiguration:RobotRuntimeConfiguration = cast runtimeConfiguration;
+    var resolvedConfiguration:RobotRuntimeConfiguration = runtimeConfiguration
+      ?? throw new Exception("Missing resolved configuration");
     var mobileRuntime:Null<RobotRuntimeMobileConfiguration> = resolvedConfiguration.mobileBase;
     var forkRuntime:Null<RobotRuntimeForkConfiguration> = resolvedConfiguration.forks;
     check(mobileRuntime != null && forkRuntime != null, "runtime compilation includes both mobile and fork views");
-    var mobileConfig:RobotRuntimeMobileConfiguration = cast mobileRuntime;
-    var forkConfig:RobotRuntimeForkConfiguration = cast forkRuntime;
+    var mobileConfig:RobotRuntimeMobileConfiguration = mobileRuntime ?? throw new Exception("Missing mobile config");
+    var forkConfig:RobotRuntimeForkConfiguration = forkRuntime ?? throw new Exception("Missing fork config");
     check(switch mobileConfig.drive {
       case robotkit.runtime.RobotRuntimeDriveConfiguration.Differential(leftIndex,
         leftName,
@@ -113,8 +114,9 @@ class ModelCodecAndImportTests {
         false;
     }, "runtime compilation resolves stable drive joint IDs to command indices");
     equal(forkConfig.lift.jointIndex, 2, "runtime compilation resolves the authored fork lift role");
-    var tiltRuntime:RobotRuntimeForkAxisConfiguration = cast forkConfig.tilt;
-    var spreadRuntime:RobotRuntimeForkAxisConfiguration = cast forkConfig.spread;
+    var tiltRuntime:RobotRuntimeForkAxisConfiguration = forkConfig.tilt ?? throw new Exception("Missing tilt runtime");
+    var spreadRuntime:RobotRuntimeForkAxisConfiguration = forkConfig.spread
+      ?? throw new Exception("Missing spread runtime");
     check(tiltRuntime.jointIndex == 3 && spreadRuntime.jointIndex == 4,
       "runtime compilation resolves optional fork axes");
 
@@ -124,7 +126,7 @@ class ModelCodecAndImportTests {
     robot.velocities = [0.0, 0.0, 0.0, -0.02, 0.0];
     robot.efforts = [0.0, 0.0, 2.0, 0.5, 0.25];
     var mobile = MobileBase.fromRobot(robot, model, profile);
-    var footprint:Footprint = cast mobile.footprint;
+    var footprint:Footprint = mobile.footprint ?? throw new Exception("Missing footprint");
     check(mobile.footprint != null && Math.abs(footprint.radius - 1.23) < 0.01,
       "MobileBase factory applies the model-authored footprint");
     mobile.command(new Twist2(0.4, 0.0));
@@ -152,8 +154,8 @@ class ModelCodecAndImportTests {
     check(forks.config.lift.jointName == blueprintForks.config.lift.jointName,
       "Forks can be constructed from either the model or its compiled blueprint");
     var forkState = forks.state();
-    var tiltState:ForkAxisState = cast forkState.tilt;
-    var spreadState:ForkAxisState = cast forkState.spread;
+    var tiltState:ForkAxisState = forkState.tilt ?? throw new Exception("Missing tilt state");
+    var spreadState:ForkAxisState = forkState.spread ?? throw new Exception("Missing spread state");
     check(forkState.lift.position == 0.25 && tiltState.position == 0.1 && spreadState.position == 0.3,
       "Forks factory maps model roles and limits into live fork state");
     forks.raise(1.0);
@@ -225,8 +227,10 @@ class ModelCodecAndImportTests {
       1.5);
     var rightWheel = model.joints[1];
     function directions():Array<Int> {
-      var configuration:RobotRuntimeConfiguration = cast RobotRuntimeCompiler.compile(model, profile).configuration;
-      var runtimeMobile:RobotRuntimeMobileConfiguration = cast configuration.mobileBase;
+      var configuration:RobotRuntimeConfiguration = RobotRuntimeCompiler.compile(model,
+        profile).configuration ?? throw new Exception("Missing configuration");
+      var runtimeMobile:RobotRuntimeMobileConfiguration = configuration.mobileBase
+        ?? throw new Exception("Missing runtime mobile");
       return switch runtimeMobile.drive {
         case robotkit.runtime.RobotRuntimeDriveConfiguration.Differential(_, _, _, _, _, _, leftWheel, rightWheelDir):
           [leftWheel, rightWheelDir];
@@ -393,7 +397,8 @@ class ModelCodecAndImportTests {
       1.0));
     var restoredHolonomic =
       robotkit.profile.RobotProfileCodec.decode(robotkit.profile.RobotProfileCodec.encode(holonomicProfile));
-    var holonomicConfiguration:RobotMobileConfiguration = cast restoredHolonomic.mobileBase;
+    var holonomicConfiguration:RobotMobileConfiguration = restoredHolonomic.mobileBase
+      ?? throw new Exception("Missing holonomic configuration");
     check(switch holonomicConfiguration.drive {
       case Holonomic(ids, radius, baseRadius):
         ids.join(",") == "wheel/left,wheel/right,wheel/back" && radius == 0.1 && baseRadius == 0.3;
@@ -441,7 +446,8 @@ class ModelCodecAndImportTests {
     RobotModelCodec.decode(RobotModelCodec.encode(ackermannSource));
     var ackermannProfile =
       robotkit.profile.RobotProfileCodec.decode(robotkit.profile.RobotProfileCodec.encode(ackermannSourceProfile));
-    var ackermannMobile:RobotMobileConfiguration = cast ackermannProfile.mobileBase;
+    var ackermannMobile:RobotMobileConfiguration = ackermannProfile.mobileBase
+      ?? throw new Exception("Missing Ackermann configuration");
     check(switch ackermannMobile.drive {
       case Ackermann(steering, drive, wheelBase, radius, maxAngle):
         steering == "joint/tilt" && drive == "joint/left-wheel" && wheelBase == 1.2 && radius == 0.1 && maxAngle == 0.5;
@@ -493,7 +499,8 @@ class ModelCodecAndImportTests {
       "RK_JOINT_DYNAMICS"),
       "compiler rejects negative joint damping");
     var badSurface = RobotModelCodec.decode(encoded);
-    var badSurfaceValue:ContactSurface = cast badSurface.links[1].collisionShapes[1].surface;
+    var badSurfaceValue:ContactSurface = badSurface.links[1].collisionShapes[1].surface
+      ?? throw new Exception("Missing bad surface");
     badSurfaceValue.frictionDimensions = 2;
     check(hasDiagnostic(RobotRuntimeCompiler.validate(badSurface, new robotkit.profile.RobotProfile()),
       "RK_COLLISION_SHAPE"),
@@ -623,7 +630,7 @@ class ModelCodecAndImportTests {
     link.collisionShapes.push(shape);
     var encoded = RobotModelCodec.encode(model);
     var restored = RobotModelCodec.decode(encoded).links[0].collisionShapes[0];
-    var surface:ContactSurface = cast restored.surface;
+    var surface:ContactSurface = restored.surface ?? throw new Exception("Missing surface");
     check(restored.name == "part" && restored.inflation == 0.005
       && restored.contact == ShapeContact.PairsAndEnvironment && surface.frictionDimensions == 4,
       "convex link shapes retain inflation, identity and contact response");

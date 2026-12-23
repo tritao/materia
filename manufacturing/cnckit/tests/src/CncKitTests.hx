@@ -274,10 +274,10 @@ class CncKitTests {
       case _:
         throw "CCW arc missing";
     };
-    var cwPrimitive:motionkit.path.PoseGeometry = cast cwPath.primitives[0];
-    var ccwPrimitive:motionkit.path.PoseGeometry = cast ccwPath.primitives[0];
-    var cwArc:ArcSegment = cast cwPrimitive.geometry;
-    var ccwArc:ArcSegment = cast ccwPrimitive.geometry;
+    var cwPrimitive = cast(cwPath.primitives[0], motionkit.path.PoseGeometry);
+    var ccwPrimitive = cast(ccwPath.primitives[0], motionkit.path.PoseGeometry);
+    var cwArc = cast(cwPrimitive.geometry, ArcSegment);
+    var ccwArc = cast(ccwPrimitive.geometry, ArcSegment);
     check(cwArc.sweepAngle < 0.0 && ccwArc.sweepAngle > 0.0, "CW and CCW sweeps have opposite signs");
     near(cwArc.center.x, 0.005, "G91 I centre is relative to start");
     near(ccwArc.center.x, 0.005, "G91 CCW centre is relative to start");
@@ -405,15 +405,15 @@ class CncKitTests {
     near(xyEnd.x, 0.005, "G17 helix preview X");
     near(xyEnd.y, 0.005, "G17 helix preview Y");
     near(xyEnd.z, 0.01, "G17 helix preview Z");
-    var xyProgram:motionkit.program.MotionProgram = cast xyHelix.program;
+    var xyProgram:motionkit.program.MotionProgram = xyHelix.program ?? throw new Exception("Missing xy program");
     var xyPath = switch xyProgram.ops[0] {
       case MotionOp.FollowPath(path, _, _, _):
         path;
       case _:
         throw "G17 helix path missing";
     };
-    var xyPrimitive:motionkit.path.PoseGeometry = cast xyPath.primitives[0];
-    var xyCircular:CircularSegment = cast xyPrimitive.geometry;
+    var xyPrimitive = cast(xyPath.primitives[0], motionkit.path.PoseGeometry);
+    var xyCircular = cast(xyPrimitive.geometry, CircularSegment);
     near(xyCircular.length(), GeometryTools.length(xyGeometry), "G17 helix lowering keeps 3D length");
     var helixSpan = xyHelix.sourceMap.provenanceAt(0, xyCircular.length() * 0.5);
     check(helixSpan != null && helixSpan.line == 1, "helical path maps to its G-code line");
@@ -789,7 +789,7 @@ class CncKitTests {
   static function fixture(name:String, machine:CncTestRig):Void {
     var result = new CncTestCompiler(machine).compileDetailed(std.fs.Files.readText('fixtures/$name').unwrap());
     check(result.diagnostics.length == 0, '$name diagnostics: ${result.diagnostics}');
-    var program:motionkit.program.MotionProgram = cast result.program;
+    var program:motionkit.program.MotionProgram = result.program ?? throw new Exception("Missing program");
     var motions = 0, length = 0.0;
     var low = [1e9, 1e9, 1e9], high = [-1e9, -1e9, -1e9];
     for (op in result.ops) {

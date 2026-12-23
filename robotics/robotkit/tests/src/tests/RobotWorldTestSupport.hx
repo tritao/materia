@@ -47,7 +47,7 @@ class RobotWorldTestSupport {
     if (!value) throw 'assertion failed: $message';
   }
 
-  public static function equal(actual:Dynamic, expected:Dynamic, message:String):Void check(actual == expected,
+  public static function equal<T>(actual:Null<T>, expected:Null<T>, message:String):Void check(actual == expected,
     '$message (expected ${expected}, got ${actual})');
 
   public static function throws(action:Void->Void, message:String):Void {
@@ -267,9 +267,9 @@ class FixedLocalization implements Localization {
   public function new(state:LocalizationState) current = state;
 
   public function update(snapshot:RobotSnapshot):LocalizationState {
-    if (current == null) throw "Fixed test localization has no state";
+    var fixed = current ?? throw new Exception("Fixed test localization has no state");
     updateCount++;
-    return cast current;
+    return fixed;
   }
 
   public function state():Null<LocalizationState> return current;

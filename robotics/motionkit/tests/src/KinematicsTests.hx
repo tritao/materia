@@ -117,7 +117,7 @@ class KinematicsTests extends MotionKitTestSupport {
     var tolerance = new IkTolerance(1e-5, 1e-4, 200, 0.02, 1e-3);
     var solved = solver.solvePose(target, seed, tolerance, null);
     check(solved != null, "kinematics adapter solves a reachable TCP pose");
-    var achieved = solver.forward(cast solved);
+    var achieved = solver.forward(solved ?? throw new Exception("Missing IK solution"));
     near(achieved.x, target.x, "forward/solve round trip preserves TCP x", 1e-5);
     near(achieved.y, target.y, "forward/solve round trip preserves TCP y", 1e-5);
     near(achieved.z, target.z, "forward/solve round trip preserves TCP z", 1e-5);
@@ -364,7 +364,7 @@ class KinematicsTests extends MotionKitTestSupport {
         if (sample == 0) {
           var solved = analytic.solvePose(target, q, new IkTolerance(1e-6, 1e-6));
           check(solved != null, "External OPW KinematicsSolver interface returns a branch");
-          var answer:Array<Float> = cast solved;
+          var answer:Array<Float> = solved ?? throw new Exception("Missing IK solution");
           for (joint in 0...q.length) near(answer[joint],
             q[joint],
             "External OPW seeded solve selects the original complete configuration",
@@ -1613,7 +1613,7 @@ class KinematicsTests extends MotionKitTestSupport {
     near(snapshot.cost(fixture.arm, request.poses[0], start), 0, "request preferences copy mutable posture", 1e-12);
     var updatedSnapshot = new motionkit.robot.JointPathPreferences(solver);
     near(updatedSnapshot.cost(fixture.arm, request.poses[0], start), 1, "new request sees updated preferences", 1e-12);
-    var preferenceWorker:ManipulatorKinematics = cast solver.fork();
+    var preferenceWorker = cast(solver.fork(), ManipulatorKinematics);
     savedPosture[0] += 1;
     near(new motionkit.robot.JointPathPreferences(preferenceWorker).cost(fixture.arm, request.poses[0], start),
       1,
@@ -3097,7 +3097,7 @@ class KinematicsTests extends MotionKitTestSupport {
             taskArcCurve,
             [for (_ in 0...taskArcCurve.jointCount) 1e-6]);
         check(taskArcProof != null, "curved authored geometry has a continuous task certificate");
-        var taskArcBound:motionkit.robot.JointCurveTask = cast taskArcProof;
+        var taskArcBound = taskArcProof ?? throw new Exception("Missing curved task proof");
         for (span in 0...taskArcCurve.s.length - 1) for (piece in 0...5) {
           var fraction = piece / 4.0;
           var taskArcQ = motionkit.planner.JointPathPolynomial
@@ -3209,7 +3209,7 @@ class KinematicsTests extends MotionKitTestSupport {
         authoredSamples,
         [for (_ in 0...authoredSamples.jointCount) 1e-8]);
       check(taskProof != null, "refined Cartesian line has a continuous task certificate");
-      var certifiedTask:motionkit.robot.JointCurveTask = cast taskProof;
+      var certifiedTask = taskProof ?? throw new Exception("Missing line task proof");
       for (span in 0...authoredSamples.s.length - 1) for (piece in 0...5) {
         var at = piece / 4.0,
           actualQ = motionkit.planner.JointPathPolynomial
@@ -3628,7 +3628,7 @@ class KinematicsTests extends MotionKitTestSupport {
       var target = new ManipulatorKinematics(placedArm).forward(sampleQ);
       var solved = placed.solvePose(target, sampleQ, new IkTolerance(1e-6, 1e-6));
       check(solved != null, "placed OPW frame convention has an inverse branch");
-      var answer:Array<Float> = cast solved;
+      var answer:Array<Float> = solved ?? throw new Exception("Missing IK solution");
       for (joint in 0...6) near(answer[joint], sampleQ[joint], "placed OPW retains original branch", 1e-5);
     }
     var bad = buildContractArmFixture();
@@ -3649,7 +3649,7 @@ class KinematicsTests extends MotionKitTestSupport {
       if (same) originalConfiguration = branch.configuration;
       foundOriginal = foundOriginal || same;
     }
-    var pin:motionkit.kinematics.SixAxisConfiguration = cast originalConfiguration;
+    var pin:motionkit.kinematics.SixAxisConfiguration = originalConfiguration ?? throw new Exception("Missing pin");
     var pinRequest = new PathRequest([0.0, 1.0],
       [wrappedTarget, wrappedTarget],
       wrappedQ,
@@ -3723,7 +3723,7 @@ class KinematicsTests extends MotionKitTestSupport {
       [retainedPath],
       [retainedCurve]);
     check(retainedPlanner.withConfiguration(pin) != null, "retained execution accepts a matching configuration pin");
-    var wrongTurns:Array<Int> = cast pin.turns;
+    var wrongTurns:Array<Int> = pin.turns ?? throw new Exception("Missing wrong turns");
     wrongTurns = wrongTurns.copy();
     wrongTurns[5] -= 1;
     var retainedMismatch = "";

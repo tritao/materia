@@ -509,7 +509,7 @@ class PlannerTests extends MotionKitTestSupport {
       var best = Math.POSITIVE_INFINITY;
       for (primitive in primitives) {
         if ((primitive is LineSegment)) {
-          var line:LineSegment = cast primitive;
+          var line = cast(primitive, LineSegment);
           var dx = line.end.x - line.start.x, dy = line.end.y - line.start.y, dz = line.end.z - line.start.z;
           var length2 = dx * dx + dy * dy + dz * dz;
           var t = length2 <= 0.0 ? 0.0 : Math.max(0.0,

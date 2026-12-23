@@ -148,7 +148,7 @@ import std.Int64;
       if (hit != null && hit.b == "table") low = q;
     }
     if (low == null) throw "assertion failed: no target reaches the table";
-    var target2:Array<Float> = cast low;
+    var target2:Array<Float> = low ?? throw new Exception("Missing second target");
     var message = throwsWith(() -> compiler(world).compile(moves([target2]), START, Int64.ofInt(1)).dispose());
     check(message.indexOf("table") >= 0 && message.indexOf("clearance") >= 0,
       'a failing cell is refused with its pair ($message)');

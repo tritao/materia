@@ -20,6 +20,3 @@ scenekit = { workspace = true }
 sensorkit-laser = { workspace = true }
 sensorkit-render = { workspace = true }
 spatialkit = { workspace = true }
-
-[lint]
-disable = ["no-unsafe-cast"]

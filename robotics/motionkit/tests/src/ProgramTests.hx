@@ -247,14 +247,16 @@ class ProgramTests extends MotionKitTestSupport {
       var owned = plan.retainContext();
       check(owned != null && (owned is motionkit.robot.PathExecutionContext),
         "certification retains flat path progress independently of producer retirement");
-      var source:motionkit.robot.PathExecutionContext = cast owned;
+      if (owned == null) throw "Certification lost its path context";
+      var source = cast(owned, motionkit.robot.PathExecutionContext);
       var held = Trajectory.nanoseconds(plan.durationSeconds * 0.25);
       var originalDistance = source.distanceAt(held);
       var settings = new motionkit.robot.PublishedPathClockSettings(0.001, 60, 0.001);
       var restarted = compiler.forWorker().restartPublished(sources, held, settings, plan.planId);
       check(restarted != null, "a retained process suffix has a normal-planner rest start");
       if (restarted == null) throw "Certified context fixture needs a longer retained source";
-      var after:motionkit.robot.PathExecutionContext = cast restarted.retainContext();
+      var afterOwned = restarted.retainContext() ?? throw new Exception("Restart lost its path context");
+      var after = cast(afterOwned, motionkit.robot.PathExecutionContext);
       near(after.distanceAt(Int64.ofInt(0)), originalDistance, "Held restart preserves original path progress", 1e-10);
       var oracleParts:Array<Trajectory> = [];
       for (i in 0...sources.length) {
@@ -309,7 +311,8 @@ class ProgramTests extends MotionKitTestSupport {
             previous.planId);
           check(next != null, "repeated Held restart retains a finite normal-planner suffix");
           if (next == null) throw "Repeated restart lost its source suffix";
-          var nextContext:motionkit.robot.PathExecutionContext = cast next.retainContext();
+          var nextOwned = next.retainContext() ?? throw new Exception("Repeated restart lost its path context");
+          var nextContext = cast(nextOwned, motionkit.robot.PathExecutionContext);
           var nextBudget = nextContext.retimingBudget;
           if (nextBudget == null) throw "Repeated restart lost its geometry reserve";
           check(nextBudget.spent > spent, "each materialized restart spends the inherited geometry reserve");
@@ -1010,7 +1013,7 @@ class ProgramTests extends MotionKitTestSupport {
     var rejectedAtRuntime = false;
     try fixtureRobot.submit(robotkit.core.RobotCommand.ExecutionPlan(submission)) catch (error:Exception) {
       if ((error is RobotRuntimeError)) {
-        var nativeError:RobotRuntimeError = cast error;
+        var nativeError = cast(error, RobotRuntimeError);
         rejectedAtRuntime = nativeError.status == RobotKitRuntimeConstants.RK_ERROR_INVALID_STATE;
         if (!rejectedAtRuntime) throw error;
       }
@@ -2636,7 +2639,7 @@ private class PublishedSourceExport {
           new JsonField("end", floats([b.x, b.y]))
         ]);
       case Arc:
-        var arc:motionkit.path.ArcSegment = cast piece;
+        var arc = cast(piece, motionkit.path.ArcSegment);
         obj([
           new JsonField("kind", JsonValue.Text("arc")),
           new JsonField("center", floats([arc.center.x, arc.center.y])),

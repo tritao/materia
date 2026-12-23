@@ -1132,7 +1132,7 @@ class MobileDriveAndNavigationTests {
     for (point in path.poses()) {
       var mapped = grid.worldToCell(point);
       check(mapped != null, "A* path waypoints remain inside the occupancy grid");
-      var cell:GridCell2 = cast mapped;
+      var cell:GridCell2 = mapped ?? throw new Exception("Missing cell");
       check(costmap.isTraversable(cell.x, cell.y), "A* path waypoints remain in traversable costmap cells");
       if (cell.y >= 5) visitsGap = true;
       pathSignature.push('${cell.x},${cell.y}');
@@ -1141,7 +1141,7 @@ class MobileDriveAndNavigationTests {
     var repeatedPath = planner.plan(start, goal);
     var repeatedSignature:Array<String> = [];
     for (point in repeatedPath.poses()) {
-      var cell:GridCell2 = cast grid.worldToCell(point);
+      var cell:GridCell2 = grid.worldToCell(point) ?? throw new Exception("Missing cell");
       repeatedSignature.push('${cell.x},${cell.y}');
     }
     equal(repeatedSignature.join(";"),
@@ -1283,7 +1283,7 @@ class MobileDriveAndNavigationTests {
     var escapeIsClean = true;
     var escapePoses = escapePath.poses();
     for (index in 1...escapePoses.length) {
-      var cell:GridCell2 = cast marginGrid.worldToCell(escapePoses[index]);
+      var cell:GridCell2 = marginGrid.worldToCell(escapePoses[index]) ?? throw new Exception("Missing cell");
       if (marginCostmap.isLethal(cell.x, cell.y)) escapeIsClean = false;
       if (marginCostmap.isTraversable(cell.x, cell.y)) reachedFree = true;
       else if (reachedFree) escapeIsClean = false;

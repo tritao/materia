@@ -27,8 +27,7 @@ class VirtualPendantTests {
     check(plainBodies == 1, "the module has a glass body");
     var layout = machinekit.pendant.ReferencePendant.layout();
     var oled:Null<machinekit.hmi.OledModule> = null;
-    for (placed in layout.controls) if (placed.id == "display"
-      && (placed.part is machinekit.hmi.OledModule)) oled = cast placed.part;
+    for (placed in layout.controls) if (placed.id == "display") oled = cast(placed.part, machinekit.hmi.OledModule);
     if (oled == null) throw "the layout has a display";
     var found = 0;
     var oledBodies = oled.bodies();

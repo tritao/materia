@@ -1258,7 +1258,7 @@ class CastingMoldTests {
     p.openings.pop();
     rejects(() -> CastingMoldPlanner.validate(p), "unclassified opening rejected");
     var legacyOptions = materia.casting.CastingRecordCodec.withField(materia.casting.CastingRecordCodec
-      .parseJsonValue(ToolingCodec.canonical(o)), "anchorage", new Array<Dynamic>());
+      .parseJsonValue(ToolingCodec.canonical(o)), "anchorage", new Array<Any>());
     rejects(() -> MoldOptions.read(legacyOptions), "obsolete duplicate process anchorage rejected");
     var raw = materia.casting.CastingRecordCodec.withField(MoldOptions.record(o), "requiresFlip", 1);
     rejects(() -> MoldOptions.read(raw), "handling follows source orientation");

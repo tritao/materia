@@ -16,6 +16,3 @@ spatialkit = { workspace = true }
 
 [native]
 cmake = { target = "humankit_sim_tests_native", inputs = ["native/CMakeLists.txt", "${workspace}/sim/simkit/CMakeLists.txt", "${workspace}/haxeon/packages/animation/native/CMakeLists.txt"], libraries = ["nativekit", "nativekit_gpu", "nativekit_scene", "nativekit_scene_render", "nativekit_sim_core", "nativekit_sim_mujoco", "animkit_core"], source = "native" }
-
-[lint]
-disable = ["no-unsafe-cast"]

@@ -46,8 +46,6 @@ import materia.tooling.panel.PanelStockSpec;
 class ToolingTests {
   static var assertions = 0;
 
-  static function items(value:Dynamic):Array<Dynamic> return cast value;
-
   static function check(ok:Bool, label:String):Void {
     assertions++;
     if (!ok) throw label;
@@ -533,7 +531,7 @@ class ToolingTests {
         + Math.abs(actual.width - cavity.width) + Math.abs(actual.depth - cavity.depth)
         + Math.abs(actual.height - cavity.height) < 1e-6,
         "Routed support preserves the exact source cavity on every Cartesian face");
-      var foot:materia.tooling.casting.CoreSupport.CoreFoot = cast core.support.foot;
+      var foot:materia.tooling.casting.CoreSupport.CoreFoot = core.support.foot ?? throw new Exception("Missing foot");
       check(foot != null && core.support.panelIds[0] == panel.id, "Routed EPS foot belongs to its actual panel");
       var origin = F.transformPoint(F.inverse(frame),
         foot.cutting.stockToMold.x,
@@ -754,7 +752,7 @@ class ToolingTests {
       locatorEndInset: 40,
       locatorSideInset: 20,
       screwStock: [{
-        thread: cast hole.thread,
+        thread: hole.thread ?? throw new Exception("Missing hole thread"),
         lengths: [25, 30, 35],
         threadedLength: 28,
         washerThickness: 1.6,
@@ -854,7 +852,7 @@ class ToolingTests {
     var badPolicyDoc = withDoc(baseDoc, badPolicyInput, baseDoc.setup);
     rejects(() -> ToolingCodec.copy(badPolicyDoc), "Catalogue insert hole policy differs from product declaration");
     document = docWithProduct(product);
-    (document.input.inserts[0]:Dynamic).origin = (null:Dynamic);
+    runtime.DynamicAccess.setField(document.input.inserts[0], "origin", null);
     rejects(() -> ToolingCodec.copy(document), "Missing insert origin");
   }
 
@@ -1262,19 +1260,21 @@ class ToolingTests {
     var detachedSource = ToolingCodec.encodeInput(original.input);
     check(ToolingCodec.encodeInput(ToolingCodec.decodeInput(detachedSource)) == detachedSource,
       "detached casting source uses the same strict input records");
-    var sourceRecord:Dynamic = CastingRecordCodec.parseJson(detachedSource);
-    sourceRecord.version = ToolingCodec.VERSION - 1;
+    var sourceRecord = JsonEdit.set(CastingRecordCodec.parseJsonValue(detachedSource), "version",
+      ToolingCodec.VERSION - 1);
     rejects(() -> ToolingCodec.decodeInput(CanonicalJson.write(sourceRecord)),
       "Unsupported tooling source format or version");
-    var stored:Dynamic = CastingRecordCodec.parseJson(encoded), storedInsert = items(stored.document.input.inserts)[0];
-    check(storedInsert.body.kind == "primitive"
-      && storedInsert.body.solid.kind == "box" && storedInsert.body.solid.width == 40
+    var stored = CastingRecordCodec.parseJsonValue(encoded),
+      storedInsert = JsonEdit.at(stored, "document.input.inserts.0");
+    check(JsonEdit.at(storedInsert, "body.kind").asText() == "primitive"
+      && JsonEdit.at(storedInsert, "body.solid.kind").asText() == "box"
+      && JsonEdit.at(storedInsert, "body.solid.width").asNumber() == 40
       && !CastingRecordCodec.has(storedInsert, "width")
       && !CastingRecordCodec.has(storedInsert, "depth")
       && !CastingRecordCodec.has(storedInsert, "height"),
       "one neutral body encoding without duplicate insert dimensions");
-    storedInsert.width = 40;
-    rejects(() -> ToolingCodec.decode(CanonicalJson.write(stored)), "Unknown insert field: width");
+    var widened = JsonEdit.set(stored, "document.input.inserts.0.width", 40);
+    rejects(() -> ToolingCodec.decode(CanonicalJson.write(widened)), "Unknown insert field: width");
     var baseStock = fixture();
     var groundMat = materia.casting.InsertMaterial.InsertMaterials.specification(C45Ground);
     var stock = withDoc(baseStock, withInput(baseStock.input, null, null,
@@ -1354,125 +1354,66 @@ class ToolingTests {
       withSetup(baseAntipodal.setup, ToolingCodec.inputFingerprint(antipodalInput)));
     check(ToolingCodec.encode(antipodal).length > 0, "antipodal quaternions describe the same insert pose");
 
-    function corrupt(edit:Dynamic->Void, expected:String):Void {
-      var raw:Dynamic = CastingRecordCodec.parseJson(encoded);
-      edit(raw);
+    function corrupt(edit:std.json.JsonValue->std.json.JsonValue, expected:String):Void {
+      var raw = edit(stored);
       rejects(() -> ToolingCodec.decode(CanonicalJson.write(raw)), expected);
     }
+    corrupt(r -> JsonEdit.set(r, "version", 7), "Unsupported tooling format");
+    corrupt(r -> JsonEdit.set(r, "version", 1.5), "Expected tooling integer");
+    corrupt(r -> JsonEdit.set(r, "document.input.lengthUnit", "inch"), "explicit mm");
+    corrupt(r -> JsonEdit.set(r, "document.input.revision", 0), "revision must be positive");
+    corrupt(r -> JsonEdit.set(r, "document.input.envelope.0.height", "100"), "finite tooling number");
+    corrupt(r -> JsonEdit.set(r, "document.input.envelope.0.height", true), "finite tooling number");
+    corrupt(r -> JsonEdit.set(r, "document.input.envelope.0.height", 0), "positive tooling dimension");
+    corrupt(r -> JsonEdit.set(r, "document.input.envelope.0.pose.qw", 2), "frame");
+    corrupt(r -> JsonEdit.editList(r, "document.input.envelope.0.profile", profile -> profile.reverse()),
+      "convex and CCW");
+    corrupt(r -> JsonEdit.set(r, "document.input.envelope.0.profile.1", {x: 0, y: 0}), "convex and CCW");
+    corrupt(r -> JsonEdit.editList(r, "document.input.envelope.0.profile", profile -> profile[1] = profile[0]),
+      "convex and CCW");
+    corrupt(r -> JsonEdit.editList(r, "document.input.features", features -> features.push(features[0])),
+      "Duplicate casting feature");
+    corrupt(r -> JsonEdit.set(r, "document.input.features.0.owner", "missing"), "Invalid insert reference");
     corrupt(r -> {
-      r.version = 7;
-    }, "Unsupported tooling format");
-    corrupt(r -> {
-      r.version = 1.5;
-    }, "Expected tooling integer");
-    corrupt(r -> {
-      r.document.input.lengthUnit = "inch";
-    }, "explicit mm");
-    corrupt(r -> {
-      r.document.input.revision = 0;
-    }, "revision must be positive");
-    corrupt(r -> {
-      items(r.document.input.envelope)[0].height = "100";
-    }, "finite tooling number");
-    corrupt(r -> {
-      items(r.document.input.envelope)[0].height = true;
-    }, "finite tooling number");
-    corrupt(r -> {
-      items(r.document.input.envelope)[0].height = 0;
-    }, "positive tooling dimension");
-    corrupt(r -> {
-      items(r.document.input.envelope)[0].pose.qw = 2;
-    }, "frame");
-    corrupt(r -> {
-      items(items(r.document.input.envelope)[0].profile).reverse();
-    }, "convex and CCW");
-    corrupt(r -> {
-      items(items(r.document.input.envelope)[0].profile)[1] = {x: 0, y: 0};
-    }, "convex and CCW");
-    corrupt(r -> {
-      items(items(r.document.input.envelope)[0].profile)[1] =
-        items(items(r.document.input.envelope)[0].profile)[0];
-    }, "convex and CCW");
-    corrupt(r -> {
-      items(r.document.input.features).push(items(r.document.input.features)[0]);
-    }, "Duplicate casting feature");
-    corrupt(r -> {
-      items(r.document.input.features)[0].owner = "missing";
-    }, "Invalid insert reference");
-    corrupt(r -> {
-      items(r.document.input.features)[0].geometry.pose.x += 1;
+      var x = JsonEdit.at(r, "document.input.features.0.geometry.pose.x").asNumber()
+        ?? throw new Exception("Missing feature position");
+      return JsonEdit.set(r, "document.input.features.0.geometry.pose.x", x + 1);
     }, "does not match insert");
     corrupt(r -> {
-      items(r.document.input.features)[0].geometry.pose.qx = Math.sin(0.00005);
-      items(r.document.input.features)[0].geometry.pose.qw = Math.cos(0.00005);
+      var moved = JsonEdit.set(r, "document.input.features.0.geometry.pose.qx", Math.sin(0.00005));
+      return JsonEdit.set(moved, "document.input.features.0.geometry.pose.qw", Math.cos(0.00005));
     }, "does not match insert");
+    corrupt(r -> JsonEdit.set(r, "document.input.features.1.kind", "hole"), "Unknown casting feature kind");
+    corrupt(r -> JsonEdit.set(r, "document.input.features.1.owner", 17), "Invalid casting text");
+    corrupt(r -> JsonEdit.editList(r, "document.input.features", features -> features.splice(0, 1)), "Missing recess");
     corrupt(r -> {
-      items(r.document.input.features)[1].kind = "hole";
-    }, "Unknown casting feature kind");
-    corrupt(r -> {
-      items(r.document.input.features)[1].owner = 17;
-    }, "Invalid casting text");
-    corrupt(r -> {
-      items(r.document.input.features).splice(0, 1);
-    }, "Missing recess");
-    corrupt(r -> {
-      items(items(r.document.input.inserts)[0].holes)[0].diameter = 40;
-      items(items(r.document.input.inserts)[0].holes)[0].clearanceDiameter = 40;
+      var moved = JsonEdit.set(r, "document.input.inserts.0.holes.0.diameter", 40);
+      return JsonEdit.set(moved, "document.input.inserts.0.holes.0.clearanceDiameter", 40);
     }, "bore consumes");
-    corrupt(r -> {
-      items(r.document.input.inserts)[0].role = "unrecognized";
-    }, "Invalid insert role");
-    corrupt(r -> {
-      items(r.document.input.inserts)[0].finish = "ground after casting";
-    }, "Invalid insert finish");
-    corrupt(r -> {
-      r.document.input.envelope = new Array<Dynamic>();
-    }, "needs an envelope");
-    corrupt(r -> {
-      r.document.input.envelope = [for (_ in 0...513) items(r.document.input.envelope)[0]];
-    }, "Too many tooling records");
-    corrupt(r -> {
-      r.document.recipe.featureRules = new Array<Dynamic>();
-    }, "Missing or duplicate recipe strategy rule");
-    corrupt(r -> {
-      r.document.setup = CastingRecordCodec.withField(r.document.setup, "features", new Array<Dynamic>());
-    }, "Unknown setup field: features");
-    corrupt(r -> {
-      items(r.document.recipe.featureRules)[0].strategy = "guess";
-    }, "Invalid casting rule strategy");
-    corrupt(r -> {
-      r.document.recipe.panel.thicknessVariation = 18;
-    }, "variation consumes");
-    corrupt(r -> {
-      r.document.recipe.panel.coatedFace = "up";
-    }, "Invalid coated face");
-    corrupt(r -> {
-      r.document.recipe.panel.allowedRotations = [0, 180];
-    }, "Invalid or duplicate panel stock rotation");
-    corrupt(r -> {
-      r.document.recipe.panel.allowedRotations = [0, 0];
-    }, "Invalid or duplicate panel stock rotation");
-    corrupt(r -> {
-      r.document.recipe.panel.directionConstraint = "width-aligned";
-    }, "Invalid panel direction constraint");
-    corrupt(r -> {
-      r.document.recipe.core.compressionStrengthPa = 100000;
-    }, "requires a strain fraction");
-    corrupt(r -> {
-      r.document.recipe.core.densityKgM3 = -1;
-    }, "positive tooling dimension");
-    corrupt(r -> {
-      r.document.recipe.routerDiameter = 0;
-    }, "positive tooling dimension");
-    corrupt(r -> {
-      r.document.recipe.processEvidence = ["trial", "trial"];
-    }, "Duplicate evidence");
-    corrupt(r -> {
-      r.document.recipe = CastingRecordCodec.withoutField(r.document.recipe, "linerThickness");
-    }, "Missing recipe field");
-    corrupt(r -> {
-      r.document.recipe.linerThicknes = 1;
-    }, "Unknown recipe field");
+    corrupt(r -> JsonEdit.set(r, "document.input.inserts.0.role", "unrecognized"), "Invalid insert role");
+    corrupt(r -> JsonEdit.set(r, "document.input.inserts.0.finish", "ground after casting"), "Invalid insert finish");
+    corrupt(r -> JsonEdit.set(r, "document.input.envelope", new Array<Any>()), "needs an envelope");
+    corrupt(r -> JsonEdit.set(r, "document.input.envelope",
+      [for (_ in 0...513) JsonEdit.at(r, "document.input.envelope.0")]), "Too many tooling records");
+    corrupt(r -> JsonEdit.set(r, "document.recipe.featureRules", new Array<Any>()),
+      "Missing or duplicate recipe strategy rule");
+    corrupt(r -> JsonEdit.set(r, "document.setup.features", new Array<Any>()), "Unknown setup field: features");
+    corrupt(r -> JsonEdit.set(r, "document.recipe.featureRules.0.strategy", "guess"), "Invalid casting rule strategy");
+    corrupt(r -> JsonEdit.set(r, "document.recipe.panel.thicknessVariation", 18), "variation consumes");
+    corrupt(r -> JsonEdit.set(r, "document.recipe.panel.coatedFace", "up"), "Invalid coated face");
+    corrupt(r -> JsonEdit.set(r, "document.recipe.panel.allowedRotations", [0, 180]),
+      "Invalid or duplicate panel stock rotation");
+    corrupt(r -> JsonEdit.set(r, "document.recipe.panel.allowedRotations", [0, 0]),
+      "Invalid or duplicate panel stock rotation");
+    corrupt(r -> JsonEdit.set(r, "document.recipe.panel.directionConstraint", "width-aligned"),
+      "Invalid panel direction constraint");
+    corrupt(r -> JsonEdit.set(r, "document.recipe.core.compressionStrengthPa", 100000), "requires a strain fraction");
+    corrupt(r -> JsonEdit.set(r, "document.recipe.core.densityKgM3", -1), "positive tooling dimension");
+    corrupt(r -> JsonEdit.set(r, "document.recipe.routerDiameter", 0), "positive tooling dimension");
+    corrupt(r -> JsonEdit.set(r, "document.recipe.processEvidence", ["trial", "trial"]), "Duplicate evidence");
+    corrupt(r -> JsonEdit.set(r, "document.recipe",
+      CastingRecordCodec.withoutField(JsonEdit.at(r, "document.recipe"), "linerThickness")), "Missing recipe field");
+    corrupt(r -> JsonEdit.set(r, "document.recipe.linerThicknes", 1), "Unknown recipe field");
     rejects(() -> ToolingCodec.decode("[]"), "Expected tooling object");
     rejects(() -> ToolingCodec.decode("{"), "");
     rejects(() -> ToolingCodec.decode("".padStart(ToolingCodec.MAX_TEXT_BYTES + 1, "x")), "exceeds size limit");

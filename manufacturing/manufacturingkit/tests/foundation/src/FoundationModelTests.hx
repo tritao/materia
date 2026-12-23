@@ -192,8 +192,8 @@ class FoundationModelTests {
     check(!CastingCavities.supportsBoxes(draftIntent),
       "draft intent decodes without approximating its finished geometry");
     rejects(() -> CastingCavities.boxes(draftIntent), "Unsupported non-box finished cavity: drafted-intent");
-    var legacy:Dynamic = materia.casting.CastingRecordCodec.parseJson(CastingFeatureCodec.encode([touchParent]));
-    legacy.version = 1;
+    var legacy = JsonEdit.set(materia.casting.CastingRecordCodec
+      .parseJsonValue(CastingFeatureCodec.encode([touchParent])), "version", 1);
     rejects(() -> CastingFeatureCodec.decode(materia.project.CanonicalJson.write(legacy)),
       "Unsupported casting feature schema");
     var holes = TestInsertHoles.through(6, 20);
@@ -404,8 +404,7 @@ class FoundationModelTests {
         false;
     }, "non-box derivation retains the exact cut/body expression without clipping the design cut");
     rejects(() -> CastingCavities.boxes(cavity), "Unsupported non-box finished cavity: round-port");
-    var previous:Dynamic = materia.casting.CastingRecordCodec.parseJson(encoded);
-    previous.version = 2;
+    var previous = JsonEdit.set(materia.casting.CastingRecordCodec.parseJsonValue(encoded), "version", 2);
     rejects(() -> CastingFeatureCodec.decode(materia.project.CanonicalJson.write(previous)),
       "Unsupported casting feature schema");
   }

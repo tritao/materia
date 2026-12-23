@@ -178,7 +178,7 @@ class GeometricConnectorSmoke {
     document.close();
   }
 
-  static function diagnosticCode(action:() -> Dynamic):String {
+  static function diagnosticCode(action:Void->Void):String {
     try action() catch (error:cadkit.parametric.AssemblyDocuments.AssemblyDocumentDiagnostic) return error.code;
     return "";
   }

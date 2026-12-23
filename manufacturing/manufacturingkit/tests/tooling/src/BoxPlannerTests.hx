@@ -686,7 +686,7 @@ class BoxPlannerTests {
     check(solidError.indexOf("Invalid ruled core cutting definition") >= 0,
       "finished cutting solid cannot change behind its source foam geometry");
     var missingSolid = CastingMoldPlanner.planSinglePocket(d);
-    (missingSolid.cores[0].layers[0]:Dynamic).solid = (null:Dynamic);
+    runtime.DynamicAccess.setField(missingSolid.cores[0].layers[0], "solid", null);
     rejects(() -> CastingMoldPlanner.validate(missingSolid), "Invalid ruled core cutting definition");
     p.cores[0].layers[0] = withCutting(p.cores[0].layers[0], null, {x: 1, y: 1, z: 0});
     rejects(() -> CastingMoldPlanner.validate(p), "unsupported wire direction rejected");

@@ -54,7 +54,7 @@ class SketchReferenceSmoke {
     check(document.undo() && !throws(() -> feature.dimension("width")), "undo makes it driving again");
     document.recompute();
     var reloaded = DocumentCodec.decode(DocumentCodec.encode(document));
-    var reloadedFeature:ConstrainedSketchFeature = cast reloaded.featureAt(0);
+    var reloadedFeature = cast(reloaded.featureAt(0), ConstrainedSketchFeature);
     var diagonal = [for (constraint in reloadedFeature.sketch().constraints()) if (constraint.id
       == "diagonal") constraint];
     check(diagonal.length == 1 && diagonal[0].reference, "a reference dimension survives a save and reload");
@@ -90,7 +90,7 @@ class SketchReferenceSmoke {
     return sketch;
   }
 
-  static function throws(action:() -> Dynamic):Bool {
+  static function throws(action:Void->Void):Bool {
     try action() catch (_:Exception) return true;
     return false;
   }

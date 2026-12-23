@@ -247,16 +247,14 @@ class ReviewContractTests {
     rejects(() -> CastingMoldPlanner.validate(missing),
       "Replication requirement differs from source interfaces and process choices");
     var oldBase = materia.casting.CastingRecordCodec.parseJsonValue(ToolingCodec.canonical(o));
-    var oldPrecision = materia.casting.CastingRecordCodec.array(oldBase, "precision");
-    function withFirstPrecision(entry:Dynamic):std.json.JsonValue
-      return materia.casting.CastingRecordCodec.withField(oldBase, "precision", [
-        for (i in 0...oldPrecision.length) i == 0 ? entry : oldPrecision[i]
-      ]);
-    rejects(() -> MoldOptions.read(withFirstPrecision(materia.casting.CastingRecordCodec.withField(oldPrecision[0],
+    var oldPrecision = JsonEdit.at(oldBase, "precision.0");
+    function withFirstPrecision(entry:std.json.JsonValue):std.json.JsonValue
+      return JsonEdit.set(oldBase, "precision.0", entry);
+    rejects(() -> MoldOptions.read(withFirstPrecision(materia.casting.CastingRecordCodec.withField(oldPrecision,
       "allowance", null))), "Invalid mold process record");
-    rejects(() -> MoldOptions.read(withFirstPrecision(materia.casting.CastingRecordCodec.withField(oldPrecision[0],
+    rejects(() -> MoldOptions.read(withFirstPrecision(materia.casting.CastingRecordCodec.withField(oldPrecision,
       "route", "replicated"))), "Invalid mold process record");
-    rejects(() -> MoldOptions.read(withFirstPrecision(materia.casting.CastingRecordCodec.withoutField(oldPrecision[0],
+    rejects(() -> MoldOptions.read(withFirstPrecision(materia.casting.CastingRecordCodec.withoutField(oldPrecision,
       "jigReference"))), "Invalid mold process record");
     o.precision[0] = withPrecision(o.precision[0], "synthetic-jig");
     check(MoldOptions.copy(o).precision[0].jigReference == "synthetic-jig",
@@ -390,7 +388,7 @@ class ReviewContractTests {
       materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Fail,
       "test",
       []);
-    invalid = withValidationSeverity(invalid, cast "unknown");
+    invalid = withValidationSeverity(invalid, cast("unknown", materia.tooling.ToolingDiagnostic.ToolingSeverity));
     rejects(() -> ToolingReadiness.evaluate([invalid]), "severity/status consistency");
     invalid = withValidationSeverity(invalid, materia.tooling.ToolingDiagnostic.ToolingSeverity.Info);
     rejects(() -> ToolingReadiness.evaluate([invalid]), "severity/status consistency");

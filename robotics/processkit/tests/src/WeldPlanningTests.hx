@@ -179,7 +179,8 @@ class WeldPlanningTests {
       [for (_ in start) 3.0],
       WeldPathPlanner.STEP,
       [for (_ in start) 2.0]);
-    var drivenLimits:motionkit.kinematics.PathDriveLimits = cast drivenRequest.drives;
+    var drivenLimits:motionkit.kinematics.PathDriveLimits = drivenRequest.drives
+      ?? throw new Exception("Missing driven limits");
     check(!drivenLimits.fixedFeed[0], "approach speed is an air cap rather than a prescribed process feed");
     for (i in 0...drivenRequest.distances.length) {
       var s = drivenRequest.distances[i];
@@ -195,7 +196,8 @@ class WeldPlanningTests {
       WeldPathPlanner.STEP,
       [for (_ in start) 2.0],
       false);
-    var variableFeedLimits:motionkit.kinematics.PathDriveLimits = cast variableFeedRequest.drives;
+    var variableFeedLimits:motionkit.kinematics.PathDriveLimits = variableFeedRequest.drives
+      ?? throw new Exception("Missing variable feed limits");
     for (fixed in variableFeedLimits.fixedFeed) check(!fixed,
       "Cartesian corner policy leaves every feed as a drive-limited cap");
     for (boundary in [problem.seamOffset, problem.seamEnd, problem.burnbackEnd]) {

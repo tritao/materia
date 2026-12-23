@@ -114,7 +114,8 @@ class ToolpathTestSupport extends MotionKitTestSupport {
       [for (link in blueprint.model.links) link.name],
       [for (joint in blueprint.model.joints) joint.name]);
     if (virtualDevice) {
-      var sides = robotkit.device.DeviceHomingSides.install(runtime, blueprint.runtime, cast wired, 0.01);
+      var sides = robotkit.device.DeviceHomingSides.install(runtime, blueprint.runtime,
+        wired ?? throw new Exception("Missing wired device"), 0.01);
       var homing = new motionkit.robot.MotionSystem(robot, blueprint);
       homing.configureRuntimeHoming(runtime, () -> {}, sides);
       homing.home();

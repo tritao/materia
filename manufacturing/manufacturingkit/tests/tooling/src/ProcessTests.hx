@@ -9,8 +9,6 @@ import materia.tooling.casting.CastingMoldPlan;
 class ProcessTests {
   static var assertions = 0;
 
-  static function items(v:Dynamic):Array<Dynamic> return cast v;
-
   static function check(ok:Bool, label:String):Void {
     assertions++;
     if (!ok) throw label;
@@ -322,7 +320,8 @@ class ProcessTests {
     var integrated = CastingProcessAnalysis.analyze(p, s, 9.80665);
     check(integrated.pour != null, "box process includes pour planning");
     if (integrated.pour == null) throw "Missing pour plan";
-    var integratedPour:materia.tooling.process.PourPlanning.PourAssessment = cast integrated.pour;
+    var integratedPour:materia.tooling.process.PourPlanning.PourAssessment = integrated.pour
+      ?? throw new Exception("Missing integrated pour");
     check(integratedPour.sourceFingerprint == integrated.sourceFingerprint
       && integratedPour.fillProcessFingerprint == integrated.processFingerprint,
       "pour consumes the same fingerprinted fill report");
@@ -368,10 +367,13 @@ class ProcessTests {
       withCompound(s.compound, materia.casting.CastingInput.CastingTextInput.Known(fabrication.resinReference)));
     var batched = CastingProcessAnalysis.analyze(p, s, 9.80665, fabrication);
     if (batched.pour == null || batched.sections == null) throw "Missing box schedule/sections";
-    var batchedPour:materia.tooling.process.PourPlanning.PourAssessment = cast batched.pour;
-    var batchedSections:materia.tooling.process.OrthogonalSections.OrthogonalSectionReport = cast batched.sections;
+    var batchedPour:materia.tooling.process.PourPlanning.PourAssessment = batched.pour
+      ?? throw new Exception("Missing batched pour");
+    var batchedSections:materia.tooling.process.OrthogonalSections.OrthogonalSectionReport = batched.sections
+      ?? throw new Exception("Missing batched sections");
     if (batchedPour.schedule == null) throw "Missing box schedule";
-    var batchPlan:materia.tooling.process.PourPlanning.PourSchedule = cast batchedPour.schedule;
+    var batchPlan:materia.tooling.process.PourPlanning.PourSchedule = batchedPour.schedule
+      ?? throw new Exception("Missing batch plan");
     check(batchPlan.batches.length == 3, "real process includes declared batches");
     for (row in batchedPour.validation) check(batched.validation.filter(v -> v.rule == row.rule
       && ToolingCodec.canonical(v) == ToolingCodec.canonical(row)).length == 1,

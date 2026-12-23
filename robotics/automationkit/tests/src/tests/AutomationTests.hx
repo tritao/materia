@@ -121,8 +121,8 @@ class AutomationTests {
         "main",
         "map",
         ["inbound-outbound", "inbound-rack"]));
-      var lane:Lane = cast facility.lane("inbound-outbound");
-      var storedRack:Rack = cast facility.rack("rack-4");
+      var lane:Lane = facility.lane("inbound-outbound") ?? throw new Exception("Missing lane");
+      var storedRack:Rack = facility.rack("rack-4") ?? throw new Exception("Missing stored rack");
       equal(facility.stations().length, 4, "facility indexes stations and specialized locations");
       check(storedRack.hasSlot("A2"), "rack exposes a known slot");
       var slotPose = storedRack.slotPose("A2");
@@ -194,7 +194,7 @@ class AutomationTests {
         new Charge("charge-1", charger.id, 0.9)
       ];
       var mission = new Mission("mission-17", "Restock order 17", tasks);
-      var firstTask:Task = cast mission.currentTask();
+      var firstTask:Task = mission.currentTask() ?? throw new Exception("Missing first task");
       equal(firstTask.id, "pick-1", "mission starts at its first task");
       equal(mission.tasks().length, 4, "mission owns a copy of its task sequence");
       var source:Array<Task> = tasks;
@@ -205,7 +205,7 @@ class AutomationTests {
       var fleet = new Fleet("warehouse-east", world);
       fleet.addRobot(robot.id());
       var dispatcher = new Dispatcher(fleet);
-      var assignment:FleetAssignment = cast dispatcher.dispatch(mission);
+      var assignment:FleetAssignment = dispatcher.dispatch(mission) ?? throw new Exception("Missing assignment");
       check(assignment != null && assignment.robotId == robot.id(),
         "dispatcher assigns a pending mission to the first ready robot");
       check(switch mission.status {
@@ -221,7 +221,8 @@ class AutomationTests {
       var secondRobot = new AutomationFakeRobot("forklift-2", robotModel);
       world.attach(secondRobot);
       fleet.addRobot(secondRobot.id());
-      var secondAssignment:FleetAssignment = cast dispatcher.dispatch(secondMission);
+      var secondAssignment:FleetAssignment = dispatcher.dispatch(secondMission)
+        ?? throw new Exception("Missing second assignment");
       equal(secondAssignment.robotId, secondRobot.id(), "dispatcher assigns the next mission to the next ready robot");
       var traffic = new TrafficManager(facility, fleet);
       check(traffic.reserve("inbound-outbound", robot.id()), "fleet member reserves a free lane");
@@ -308,7 +309,8 @@ class AutomationTests {
       var executableMission = new Mission("mission-19",
         "Execute work order",
         [new Transport("move-2", inbound.id, outbound.id, payload), new Charge("charge-3", charger.id, 0.95)]);
-      var executableAssignment:FleetAssignment = cast dispatcher.dispatch(executableMission);
+      var executableAssignment:FleetAssignment = dispatcher.dispatch(executableMission)
+        ?? throw new Exception("Missing executable assignment");
       var skillFactory = new ScriptedTaskSkillFactory();
       var executor = new MissionExecutor(fleet, executableAssignment, facility, skillFactory);
       executor.start();
@@ -344,7 +346,8 @@ class AutomationTests {
         "mission executor releases its fleet assignment at completion");
 
       var rejectedMission = new Mission("mission-20", "Rejected task", [new Charge("charge-4", charger.id, 0.8)]);
-      var rejectedAssignment:FleetAssignment = cast dispatcher.dispatch(rejectedMission);
+      var rejectedAssignment:FleetAssignment = dispatcher.dispatch(rejectedMission)
+        ?? throw new Exception("Missing rejected assignment");
       var rejectingFactory = new ScriptedTaskSkillFactory(true);
       var rejectedExecutor = new MissionExecutor(fleet, rejectedAssignment, facility, rejectingFactory);
       rejectedExecutor.start();
@@ -365,7 +368,8 @@ class AutomationTests {
       var cancellableMission = new Mission("mission-22",
         "Cancellable order",
         [new Charge("charge-5", charger.id, 0.85)]);
-      var cancellableAssignment:FleetAssignment = cast dispatcher.dispatch(cancellableMission);
+      var cancellableAssignment:FleetAssignment = dispatcher.dispatch(cancellableMission)
+        ?? throw new Exception("Missing cancellable assignment");
       var pendingSkillFactory = new ScriptedTaskSkillFactory(false, false);
       var cancellableExecutor = new MissionExecutor(fleet, cancellableAssignment, facility, pendingSkillFactory);
       cancellableExecutor.start();
@@ -394,7 +398,8 @@ class AutomationTests {
       var transportMission = new Mission("mission-21",
         "Drive between stations",
         [new Transport("move-3", inbound.id, outbound.id, payload)]);
-      var transportAssignment:FleetAssignment = cast dispatcher.dispatch(transportMission);
+      var transportAssignment:FleetAssignment = dispatcher.dispatch(transportMission)
+        ?? throw new Exception("Missing transport assignment");
       var transportExecutor = new MissionExecutor(fleet,
         transportAssignment,
         facility,
@@ -431,7 +436,7 @@ class AutomationTests {
     if (!value) throw 'assertion failed: $message';
   }
 
-  static function equal(actual:Dynamic, expected:Dynamic, message:String):Void check(actual == expected,
+  static function equal<T>(actual:Null<T>, expected:Null<T>, message:String):Void check(actual == expected,
     '$message (expected ${expected}, got ${actual})');
 
   static function throws(action:Void->Void, message:String):Void {
@@ -489,7 +494,7 @@ class AutomationTests {
         "mission forklift",
         linkNames,
         jointNames);
-      var liveRobot = new RecordingRobot(simulationRobot, cast writer);
+      var liveRobot = new RecordingRobot(simulationRobot, writer ?? throw new Exception("Missing writer"));
       world.attach(liveRobot);
 
       var facility = new Facility("test-warehouse", "Test warehouse");
@@ -510,7 +515,7 @@ class AutomationTests {
       var dispatcher = new Dispatcher(fleet);
       var task = new Transport("transport-1", origin.id, destination.id, new Payload(100.0, 0.8, 0.6, 0.4, 0.4));
       var mission = new Mission("sim-mission", "Simulated station transfer", [task]);
-      var assignment:FleetAssignment = cast dispatcher.dispatch(mission);
+      var assignment:FleetAssignment = dispatcher.dispatch(mission) ?? throw new Exception("Missing assignment");
       var liveFactory = new MobileTransportSkillFactory(model, profile);
       var trafficRobot = new AutomationFakeRobot("traffic-owner", model);
       world.attach(trafficRobot);
@@ -521,7 +526,8 @@ class AutomationTests {
         "another fleet robot can hold a transport route before mission execution");
       var executor = new MissionExecutor(fleet, assignment, facility, liveFactory, traffic);
       executor.start();
-      var waitingNavigation:Navigation = cast liveFactory.lastNavigation;
+      var waitingNavigation:Navigation = liveFactory.lastNavigation
+        ?? throw new Exception("Missing waiting navigation");
       check(switch executor.status {
         case MissionExecutionStatus.Running:
           true;
@@ -587,7 +593,8 @@ class AutomationTests {
       check(traffic.reserveRoute(route, trafficRobot.id()),
         "another robot can reserve the route for a pending-mission cancellation check");
       var cancelledMission = new Mission("cancelled-transport", "Cancel a queued transport", [task]);
-      var cancelledAssignment:FleetAssignment = cast dispatcher.dispatch(cancelledMission);
+      var cancelledAssignment:FleetAssignment = dispatcher.dispatch(cancelledMission)
+        ?? throw new Exception("Missing cancelled assignment");
       var cancelledFactory = new MobileTransportSkillFactory(model, profile);
       var cancelledExecutor = new MissionExecutor(fleet, cancelledAssignment, facility, cancelledFactory, traffic);
       cancelledExecutor.start();
@@ -602,13 +609,14 @@ class AutomationTests {
             false;
         }, "cancelling a queued mission removes its waiter and preserves the route owner");
       traffic.releaseRoute(route, trafficRobot.id());
-      var liveNavigation:Navigation = cast liveFactory.lastNavigation;
-      var liveEstimateValue:LocalizationState = cast liveNavigation.localization.state();
+      var liveNavigation:Navigation = liveFactory.lastNavigation ?? throw new Exception("Missing live navigation");
+      var liveEstimateValue:LocalizationState = liveNavigation.localization.state()
+        ?? throw new Exception("Missing live estimate");
       check(Math.abs(liveEstimateValue.pose.x - destination.pose.x) <= 0.02,
         "mission executor leaves the live odometry at the station goal");
       check(liveRobot.recordingError == null, "recording adapter preserves an error-free live run");
 
-      var liveWriter:McapRobotRecording = cast writer;
+      var liveWriter:McapRobotRecording = writer ?? throw new Exception("Missing live writer");
       check(Int64.compare(liveWriter.status().dropped, Int64.ofInt(0)) == 0,
         "MCAP writer has no dropped mission events before shutdown");
       liveWriter.close();
@@ -634,7 +642,8 @@ class AutomationTests {
       replayFleet.addRobot(replay.id());
       var replayDispatcher = new Dispatcher(replayFleet);
       var replayMission = new Mission("replay-mission", "Replay station transfer", [task]);
-      var replayAssignment:FleetAssignment = cast replayDispatcher.dispatch(replayMission);
+      var replayAssignment:FleetAssignment = replayDispatcher.dispatch(replayMission)
+        ?? throw new Exception("Missing replay assignment");
       var replayFactory = new MobileTransportSkillFactory(model, profile);
       var replayTraffic = new TrafficManager(facility, replayFleet);
       var replayExecutor = new MissionExecutor(replayFleet, replayAssignment, facility, replayFactory, replayTraffic);
@@ -693,8 +702,10 @@ class AutomationTests {
         }
       }
       check(commandsMatch, "MCAP skill commands replay with the same joint targets and values");
-      var replayNavigation:Navigation = cast replayFactory.lastNavigation;
-      var replayEstimateValue:LocalizationState = cast replayNavigation.localization.state();
+      var replayNavigation:Navigation = replayFactory.lastNavigation
+        ?? throw new Exception("Missing replay navigation");
+      var replayEstimateValue:LocalizationState = replayNavigation.localization.state()
+        ?? throw new Exception("Missing replay estimate");
       check(Math.abs(replayEstimateValue.pose.x - destination.pose.x) <= 0.02,
         "replayed mission reaches the same facility station pose");
 
@@ -825,9 +836,10 @@ private class FacilityTransportSkillFactory implements TaskSkillFactory {
   public function create(task:Task, robot:Robot, facility:Facility):Skill {
     return switch task.kind {
       case TaskKind.Transport:
-        var transport:Transport = cast task;
-        var pickup:Station = cast facility.station(transport.pickupStationId);
-        var destination:Station = cast facility.station(transport.destinationStationId);
+        var transport = cast(task, Transport);
+        var pickup:Station = facility.station(transport.pickupStationId) ?? throw new Exception("Missing pickup");
+        var destination:Station = facility.station(transport.destinationStationId)
+          ?? throw new Exception("Missing destination");
         if (pickup == null || destination == null) throw "transport task references an unknown facility station";
         var base = MobileBase.fromRobot(robot, model, profile);
         var localization = new FixedPoseLocalization(destination.pose);
@@ -880,9 +892,10 @@ private class MobileTransportSkillFactory implements TaskSkillFactory {
   public function create(task:Task, robot:Robot, facility:Facility):Skill {
     return switch task.kind {
       case TaskKind.Transport:
-        var transport:Transport = cast task;
-        var pickup:Station = cast facility.station(transport.pickupStationId);
-        var destination:Station = cast facility.station(transport.destinationStationId);
+        var transport = cast(task, Transport);
+        var pickup:Station = facility.station(transport.pickupStationId) ?? throw new Exception("Missing pickup");
+        var destination:Station = facility.station(transport.destinationStationId)
+          ?? throw new Exception("Missing destination");
         if (pickup == null || destination == null) throw "transport task references an unknown facility station";
         var base = MobileBase.fromRobot(robot, model, profile);
         var localization = new WheelOdometryLocalization(base, destination.frameId);

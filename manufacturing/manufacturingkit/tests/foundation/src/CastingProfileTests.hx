@@ -86,13 +86,9 @@ class CastingProfileTests {
     // Keep the loop endpoints intact; only the arc description is inconsistent.
     broken[1] = withSegment(broken[1], null, broken[1].sweep + 0.1);
     rejects(() -> G.validate(broken), "Invalid profile arc");
-    var raw:Array<Dynamic> =
-      cast materia.casting.CastingRecordCodec.parseJson(materia.project.CanonicalJson.write(profile));
-    raw[0].center = {x: 0, y: 0};
-    rejects(() -> CastingProfileCodec.snapshot(materia.project.CanonicalJson.toJsonValue(raw)), "Invalid profile line");
-    raw = cast materia.casting.CastingRecordCodec.parseJson(materia.project.CanonicalJson.write(profile));
-    raw[0].extra = 1;
-    rejects(() -> CastingProfileCodec.snapshot(materia.project.CanonicalJson.toJsonValue(raw)),
+    var raw = materia.project.CanonicalJson.toJsonValue(profile);
+    rejects(() -> CastingProfileCodec.snapshot(JsonEdit.set(raw, "0.center", {x: 0, y: 0})), "Invalid profile line");
+    rejects(() -> CastingProfileCodec.snapshot(JsonEdit.set(raw, "0.extra", 1)),
       "Unexpected casting record fields");
     var cut = CastingPatterns.box("profile-port",
       ServiceOpening,
@@ -126,8 +122,7 @@ class CastingProfileTests {
       default:
         false;
     }, "box-to-profile openings retain the exact shared expression");
-    var previous:Dynamic = materia.casting.CastingRecordCodec.parseJson(encoded);
-    previous.version = 3;
+    var previous = JsonEdit.set(materia.casting.CastingRecordCodec.parseJsonValue(encoded), "version", 3);
     rejects(() -> CastingFeatureCodec.decode(materia.project.CanonicalJson.write(previous)),
       "Unsupported casting feature schema");
     cut = withCut(cut, null, Prism(profile, 0));

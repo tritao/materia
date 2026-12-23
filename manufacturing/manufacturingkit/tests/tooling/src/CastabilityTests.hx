@@ -188,7 +188,7 @@ class CastabilityTests {
     var moments = materia.tooling.casting.CastHandling.moments(d), x = 0.0, y = 0.0;
     for (location in locations) {
       if (location.point == null) throw "Missing lifting candidate point";
-      var point:{x:Float, y:Float, z:Float} = cast location.point;
+      var point:{x:Float, y:Float, z:Float} = location.point ?? throw new Exception("Missing location point");
       check(Math.isFinite(point.x + point.y + point.z) && location.instruction.indexOf("nominal casting mass") >= 0,
         "each candidate names its source position and nominal mass basis");
       x += point.x;
@@ -204,7 +204,7 @@ class CastabilityTests {
     var moved = 0.0;
     for (location in shifted) {
       if (location.point == null) throw "Missing shifted lifting candidate";
-      var point:{x:Float, y:Float, z:Float} = cast location.point;
+      var point:{x:Float, y:Float, z:Float} = location.point ?? throw new Exception("Missing location point");
       moved += point.x;
     }
     check(Math.abs(moved / shifted.length - original) > 1e-3,
@@ -294,7 +294,7 @@ class CastabilityTests {
       "independent box-stock measurements are unchanged by an unrelated curved cavity");
     var vent = report.proposals.filter(proposal -> proposal.action == RouteVent);
     check(vent.length == 1 && vent[0].point != null, "partial fill keeps its vent position");
-    var ventPoint:{x:Float, y:Float, z:Float} = cast vent[0].point;
+    var ventPoint:{x:Float, y:Float, z:Float} = vent[0].point ?? throw new Exception("Missing vent point");
     check(vent[0].sourceIds[0] == "pocket" && ventPoint.z == 6,
       "exact fill evidence retains its owned vent proposal without orthogonal sections");
     check(report.validation.filter(row -> row.rule == vent[0].rule && row.status == "fail").length == 1,
@@ -381,7 +381,7 @@ class CastabilityTests {
     check(widen.length == 1 && widen[0].sourceIds.indexOf(owner) >= 0, "narrow passage reports source feature");
     check(widen[0].measuredMm == 8 && widen[0].targetMm == 12 && widen[0].axis == Z,
       "proposal carries exact dimension and target");
-    var proposalRegion:MoldBox = cast widen[0].region;
+    var proposalRegion:MoldBox = widen[0].region ?? throw new Exception("Missing proposal region");
     check(proposalRegion.height == 8 && widen[0].owner == DesignReview,
       "source proposal has mold-space location and owner");
     var atLimit = analyze([box(0, 0, 100, 60, 12)], [{id: owner, box: box(0, 12, 100, 60, 10)}]);
@@ -395,7 +395,7 @@ class CastabilityTests {
     var boundaries = [{id: owner, box: box(4, 6, 4, 2, 4)}];
     var trapped = analyze(region, boundaries), vents = trapped.proposals.filter(v -> v.action == RouteVent);
     check(vents.length == 1 && vents[0].sourceIds.indexOf(owner) >= 0, "trapped air preserves source owner");
-    var point:{x:Float, y:Float, z:Float} = cast vents[0].point;
+    var point:{x:Float, y:Float, z:Float} = vents[0].point ?? throw new Exception("Missing location point");
     check(point.z == 6 && vents[0].owner == ToolingReview, "vent is a tooling-routing candidate at exact ceiling");
     check(trapped.validation.filter(v -> v.rule == vents[0].rule && v.status == "fail").length == 1,
       "vent suggestion never clears trap");

@@ -8,6 +8,3 @@ name = "manufacturingkit-tests"
 
 [dependencies]
 manufacturingkit = { workspace = true }
-
-[lint]
-disable = ["no-unsafe-cast", "no-dynamic"]

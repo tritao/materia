@@ -663,7 +663,7 @@ class CadBridgeTests {
       Int64.ofInt(110),
       1));
     check(cupVacuum.isEnabled() && !cupVacuum.isHolding(), "active vacuum command waits for pressure feedback");
-    var cupSensor:SimulatedVacuum = cast cupVacuum;
+    var cupSensor = cast(cupVacuum, SimulatedVacuum);
     cupSensor.observeVacuumKpa(45, Int64.ofInt(120));
     check(cupVacuum.isHolding(), "active vacuum configuration accepts pressure feedback");
     selected.select(gripper, Int64.ofInt(150));
@@ -677,7 +677,7 @@ class CadBridgeTests {
       1));
     check(!gripperActuator.isOpen() && !gripperActuator.isGrasped(),
       "selected gripper command waits for contact feedback");
-    var gripperSensor:SimulatedGripper = cast gripperActuator;
+    var gripperSensor = cast(gripperActuator, SimulatedGripper);
     gripperSensor.observeContact(true, Int64.ofInt(220));
     check(gripperActuator.isGrasped(), "selected gripper configuration accepts contact feedback");
     var rejected = false;
@@ -835,7 +835,7 @@ class CadBridgeTests {
       && checkedLongBundle.runtime.changerLock == changer.lock,
       "CAD changer factory builds every tool on one measured lock and selects its declared initial tool");
     changer.transaction.begin("long", Int64.ofInt(0));
-    var simulatedLock:robotkit.tool.SimulatedChangerLock = cast changer.lock;
+    var simulatedLock = cast(changer.lock, robotkit.tool.SimulatedChangerLock);
     changer.transaction.confirmUnlocked(Int64.ofInt(1));
     simulatedLock.detachTool(Int64.ofInt(2));
     changer.transaction.confirmDetached(Int64.ofInt(2));
@@ -1023,7 +1023,7 @@ class CadBridgeTests {
     for (frame in model.frames) if (frame.name == "cell/arm/toolFlange robot flange") physicalFlange = frame;
     check(physicalFlange != null && physicalFlange.flangeIncludePath == "cell/arm",
       "a real flange capability survives nested assembly freezing and the bridge");
-    var flange:Frame = cast physicalFlange;
+    var flange:Frame = physicalFlange ?? throw new Exception("Missing flange");
     var tcp = model.addFrame(new Frame("tcp", flange.link));
     tcp.position = flange.position.copy();
     tcp.rotation = flange.rotation.copy();

@@ -52,7 +52,8 @@ class ContactRegistrationSequenceTests {
     var checkpoint = [0.03, -0.2];
     var checkpointStage = new ContactRegistrationStage(planeNormals[0], 0, [request(new Vec3())], checkpoint);
     checkpoint[0] = 0.04;
-    var exposedCheckpoint:Array<Float> = cast checkpointStage.entryJoints;
+    var exposedCheckpoint:Array<Float> = checkpointStage.entryJoints
+      ?? throw new Exception("Missing exposed checkpoint");
     exposedCheckpoint[0] = 0.05;
     var retainedCheckpoint = checkpointStage.entryJoints;
     check(retainedCheckpoint != null && retainedCheckpoint[0] == 0.03,
@@ -85,8 +86,9 @@ class ContactRegistrationSequenceTests {
     var noisyFit = ContactRegistration.fit(noisyContacts, Transform3.identity(), 0.00001, 0.02, 0.01);
     var boundedFit = boundedEnvelope.constrainWorkFrame(noisyFit.require());
     check(!boundedEnvelope.containsWorkFrame(noisyFit.estimate)
-      && boundedFit != null && boundedEnvelope.containsWorkFrame(cast boundedFit)
-      && boundedEnvelope.maximumPlaneResidual(cast boundedFit) <= 0.00001,
+      && boundedFit != null
+      && boundedEnvelope.containsWorkFrame(boundedFit)
+      && boundedEnvelope.maximumPlaneResidual(boundedFit) <= 0.00001,
       "A fit just outside a zero-width authored tilt bound is clamped only when every noisy plane observation remains satisfied");
     var calls:Array<Int> = [];
     var sequence = new ContactRegistrationSequence(envelope, (count, normals, bounds) -> {
@@ -139,7 +141,8 @@ class ContactRegistrationSequenceTests {
     check(sequence.measurements.length == 6
       && sequence.measurements[0].unit == "m" && sequence.measurements[5].sequence == Int64.ofInt(6),
       "Accepted registration retains all typed observations");
-    var fitted:processkit.perception.ContactRegistration.ContactRegistrationResult = cast sequence.result;
+    var fitted:processkit.perception.ContactRegistration.ContactRegistrationResult = sequence.result
+      ?? throw new Exception("Missing fitted registration");
     check(fitted.accepted
       && fitted.rank == 6 && fitted.require().transformPointVec(new Vec3()).sub(actual.translation()).norm() < 1e-7,
       "Only the accepted full rigid fit publishes the recovered frame");

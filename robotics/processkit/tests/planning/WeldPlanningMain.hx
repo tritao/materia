@@ -11,7 +11,8 @@
     WeldPlanningTests.run();
     WeldPassPathTests.run();
     var cell = WeldPlanningTests.cell(null);
-    var planning = processkit.WeldingPlanRunner.planning(cast cell.clearance.arm, 2.0, cell.clearance);
+    var planning = processkit.WeldingPlanRunner.planning(cell.clearance.arm ?? throw new Exception("Missing arm"), 2.0,
+      cell.clearance);
     var planned = planning.planner.plan(WeldPlanningTests.seam(), cell.start);
     if (planned.checked == 0
       || planned.plan.length() < 0.099) throw "Shared execution planner did not verify the full weld";

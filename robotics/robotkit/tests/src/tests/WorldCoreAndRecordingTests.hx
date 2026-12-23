@@ -154,10 +154,10 @@ class WorldCoreAndRecordingTests {
     var world = new RobotWorld();
     var robot = new FakeRobot("warehouse/forklift-17");
     world.attach(robot);
-    equal(world.robot("warehouse/forklift-17"), robot, "attach registers logical ID");
+    check(world.robot("warehouse/forklift-17") == robot, "attach registers logical ID");
     equal(world.snapshot().robotIds()[0], "warehouse/forklift-17", "snapshot keeps logical ID");
     equal(world.detach("missing"), null, "missing detach is harmless");
-    equal(world.detach(robot.id()), robot, "detach returns ownership");
+    check(world.detach(robot.id()) == robot, "detach returns ownership");
     equal(world.robot(robot.id()), null, "detach unregisters robot");
     check(!robot.closed, "detach does not close returned robot");
     robot.emitChange();
@@ -286,7 +286,7 @@ class WorldCoreAndRecordingTests {
     var snapshot = world.snapshot().robot("recorded-arm");
     check(snapshot != null, "recording test has a robot snapshot");
     recording.recordCommand(RobotCommand.JointTargets([robotkit.core.JointTarget.position(0, 0.5)], null));
-    recording.recordSnapshot(cast snapshot);
+    recording.recordSnapshot(snapshot ?? throw new Exception("Missing snapshot"));
     recording.recordFault(new RobotFault("fault-1", 7, "test fault", false));
     recording.recordWorld(world.snapshot());
     equal(recording.events.length, 6, "recording keeps one ordered typed event stream");
@@ -370,7 +370,7 @@ class WorldCoreAndRecordingTests {
     check(replay.advance(), "replay advances to the next control event with intervening stream samples");
     equal(replay.streams().latestFrames().length, 1, "replay applies selected sensor event");
     equal(replay.streams().latestFrames()[0].sensorId, "imu", "replay excludes another robot sensor");
-    var replayFault:RobotFault = cast replay.fault();
+    var replayFault:RobotFault = replay.fault() ?? throw new Exception("Missing replay fault");
     equal(replayFault.code, 12, "replay applies selected fault event");
     equal(replay.snapshot().faultCode, 12, "fault event updates replay observation");
     check(replay.advance(), "replay advances across source clock reset");
@@ -589,7 +589,7 @@ class WorldCoreAndRecordingTests {
     equal(loaded.snapshots[0].safety, first.safety, "MCAP preserves robot safety state");
     equal(recordedFrames[0].frameId, "frame/front", "MCAP preserves sensor frame identity");
     equal(recordedFrames[0].mountPosition.get(2), 0.3, "MCAP preserves sensor mount");
-    var recordedCamera:CameraImage = cast recordedFrames[1].image;
+    var recordedCamera:CameraImage = recordedFrames[1].image ?? throw new Exception("Missing recorded camera");
     check(recordedCamera != null && recordedCamera.width == 2
       && recordedCamera.encoding == "rgb8" && recordedCamera.bytes().get(0) == 1 && recordedCamera.bytes().get(5) == 6,
       "MCAP preserves camera dimensions, encoding, and pixels");
@@ -635,7 +635,7 @@ class WorldCoreAndRecordingTests {
       var decoded = McapRecordingReader.load(variantPath);
       switch decoded.entries[0].event {
         case Sensor(_, frame):
-          var image:CameraImage = cast frame.image;
+          var image:CameraImage = frame.image ?? throw new Exception("Missing image");
           check(image.bytes().length == pixels.length && image.bytes().get(1001) == pixels.get(1001),
             "large raw camera image round-trips with " + compression);
         case _:
@@ -654,7 +654,7 @@ class WorldCoreAndRecordingTests {
       if (customEntry == null) throw "Expected custom channel event";
       switch customEntry.event {
         case Channel(robotId, "custom", payload):
-          var value:TestRecordingPayload = cast payload;
+          var value = cast(payload, TestRecordingPayload);
           check(robotId == "camera-robot" && value.value == 42,
             "custom channel payload round-trips with " + compression);
         case _:
@@ -685,13 +685,13 @@ class WorldCoreAndRecordingTests {
     writer.close();
     var terminal = McapRecordingReader.status(longPath);
     check(terminal != null, "terminal recording status survives close");
-    var terminalValue:McapRecordingStatus = cast terminal;
+    var terminalValue:McapRecordingStatus = terminal ?? throw new Exception("Missing terminal status");
     equal(terminalValue.written, Int64.ofInt(1000), "persisted status retains write count");
     var cursor = new McapRecordingReader(longPath), count = 0, firstTime = Int64.ofInt(0);
     while (true) {
       var entry = cursor.next();
       if (entry == null) break;
-      var entryValue:RobotRecordingEntry = cast entry;
+      var entryValue:RobotRecordingEntry = entry ?? throw new Exception("Missing entry");
       if (count == 0) firstTime = entryValue.recordingTimestampNs;
       count++;
     }
@@ -714,7 +714,7 @@ class WorldCoreAndRecordingTests {
       "byte-bounded queue reports oversized payload overflow");
     throws(overflow.close, "close reports prior recording drop");
     var overflowStatus = McapRecordingReader.status(overflowPath);
-    var overflowStatusValue:McapRecordingStatus = cast overflowStatus;
+    var overflowStatusValue:McapRecordingStatus = overflowStatus ?? throw new Exception("Missing overflow status");
     check(overflowStatus != null && Int64.compare(overflowStatusValue.dropped, Int64.ofInt(1)) == 0,
       "drop status survives reopening");
     std.fs.Files.delete(overflowPath).unwrap();

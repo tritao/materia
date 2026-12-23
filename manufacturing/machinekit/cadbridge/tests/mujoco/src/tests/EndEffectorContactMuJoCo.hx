@@ -102,7 +102,8 @@ class EndEffectorContactMuJoCo {
     effector.workingFrame("contact", "cup", "contact", true);
     set.addTool("sensed", effector);
     var bundle = EndEffectorRuntimeBridge.toRuntimeFromDesign(set, "sensed", "contact");
-    var vacuum:SimulatedVacuum = cast bundle.runtime.vacuum;
+    var vacuumActuator = bundle.runtime.vacuum ?? throw new Exception("Missing vacuum actuator");
+    var vacuum = cast(vacuumActuator, SimulatedVacuum);
     var pieces = EndEffectorCollision.pieces(set.configuration("sensed"));
     var cupIndex = -1;
     for (index in 0...pieces.pieces.length) if (pieces.pieces[index].memberIds.indexOf("tool/cup")

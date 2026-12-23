@@ -217,9 +217,9 @@ class SketchEllipseSmoke {
         found = entity;
     check(found != null, "an ellipse was made");
     var solved = solvedOf(editor);
-    var ellipse:SketchEntity = cast found;
+    var ellipse:SketchEntity = found ?? throw new Exception("Missing ellipse");
     near(solved.x(ellipse.first), 2, "centre x");
-    near(solved.x(cast ellipse.second), 7, "major end x");
+    near(solved.x(ellipse.second ?? throw new Exception("Missing second point")), 7, "major end x");
     near(solved.radius(ellipse.id), 2, "minor radius");
     check(editor.undo() && editor.sketch().entities().length == 0, "drawing it undoes");
     // A third click on the axis has no width: ignored, the tool keeps waiting.
@@ -243,7 +243,7 @@ class SketchEllipseSmoke {
     check(copies.length == 1, "one mirrored ellipse");
     var s = solvedOf(editor);
     near(s.x(copies[0].first), -6, "mirrored centre");
-    near(s.x(cast copies[0].second), -10, "mirrored major end");
+    near(s.x(copies[0].second ?? throw new Exception("Missing second point")), -10, "mirrored major end");
     near(s.radius(copies[0].id), 2, "same minor radius");
     // Scaling carries the minor radius with it.
     var scaled = new SketchEditor(new ConstrainedSketch().addPoint(new SketchPoint("c", 0,
@@ -258,7 +258,8 @@ class SketchEllipseSmoke {
       0)).addPoint(new SketchPoint("m", 4, 0)).addEntity(SketchEntity.ellipse("e", "c", "m", 2)));
     pasted.selection.addEntity("e");
     var clip = SketchTransforms.copy(pasted);
-    check(clip != null && SketchTransforms.paste(pasted, cast clip, 0, 10).ok, "paste an ellipse");
+    check(clip != null && SketchTransforms.paste(pasted, clip, 0, 10).ok,
+      "paste an ellipse");
     check([for (entity in pasted.sketch().entities()) if (entity.kind == "ellipse") entity].length == 2,
       "two ellipses");
     // An array of an elliptic arc.
@@ -275,7 +276,8 @@ class SketchEllipseSmoke {
     check(quarters.length == 2, "two arcs");
     var turned = solvedOf(arrayed);
     near(turned.x(quarters[1].first), 0, "the copy is about the same centre");
-    near(turned.x(cast quarters[1].second), -4, "its major end is turned half way round");
+    near(turned.x(quarters[1].second ?? throw new Exception("Missing second point")), -4,
+      "its major end is turned half way round");
     // Trimming and splitting say no.
     var cut = new ConstrainedSketch();
     cut.addPoint(new SketchPoint("c", 0, 0)).addPoint(new SketchPoint("m", 4, 0)).addEntity(SketchEntity.ellipse("e",
@@ -291,12 +293,13 @@ class SketchEllipseSmoke {
     for (entity in trimmed.sketch().entities())
       if (entity.id == "e")
         left = entity;
-    var kept:SketchEntity = cast left;
+    var kept:SketchEntity = left ?? throw new Exception("Missing kept part");
     check(kept.kind == "ellipseArc", "the ellipse became an arc of itself");
     var after = solvedOf(trimmed);
-    check(after.x(cast kept.third) <= 1e-6 && after.x(cast kept.fourth) <= 1e-6, "the arc is the left part");
+    check(after.x(kept.third ?? throw new Exception("Missing third point")) <= 1e-6
+      && after.x(kept.fourth ?? throw new Exception("Missing fourth point")) <= 1e-6, "the arc is the left part");
     near(after.radius("e"), 2, "same minor radius");
-    near(after.x(cast kept.third), 0, "an end on the cutter");
+    near(after.x(kept.third ?? throw new Exception("Missing third point")), 0, "an end on the cutter");
     // Trim an elliptic arc in the middle: it becomes two arcs of one ellipse with the same minor radius.
     var whole = new ConstrainedSketch();
     whole.addPoint(new SketchPoint("c", 0, 0)).addPoint(new SketchPoint("m", 4, 0)).addPoint(new SketchPoint("s", 4,
@@ -323,12 +326,12 @@ class SketchEllipseSmoke {
     document.add(new ConstrainedSketchFeature(sketch));
     var text = DocumentCodec.encode(document);
     var reloaded = DocumentCodec.decode(text, false, false);
-    var loaded:ConstrainedSketchFeature = cast reloaded.featureAt(0);
+    var loaded = cast(reloaded.featureAt(0), ConstrainedSketchFeature);
     var found:Null<SketchEntity> = null;
     for (entity in loaded.sketch().entities())
       if (entity.id == "arc")
         found = entity;
-    var arc:SketchEntity = cast found;
+    var arc:SketchEntity = found ?? throw new Exception("Missing arc");
     check(arc.kind == "ellipseArc" && arc.third == "s" && arc.fourth == "t" && arc.clockwise && arc.radius == 3,
       "the elliptic arc survives a save");
     check(DocumentCodec.encode(reloaded) == text, "re-encoding differs");

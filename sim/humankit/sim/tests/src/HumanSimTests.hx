@@ -368,8 +368,8 @@ class HumanSimTests {
     session.createObject(MotionType.Static, SimShape.box(4, 4, 0.1), new Transform3(0, 0, -0.05));
     var job = FacilityJobs.fetch(facility, "rack", "part").deliver("table", [2.55, -0.2, 1.15]);
     var actions = job.orderedActions();
-    worker.bindPick(cast actions[1], part, [0.9, -0.2, 1.15]);
-    worker.bindPlace(cast actions[4], part, [0.9, -0.2, 1.15]);
+    worker.bindPick(cast(actions[1], humankit.action.Pick), part, [0.9, -0.2, 1.15]);
+    worker.bindPlace(cast(actions[4], humankit.action.Place), part, [0.9, -0.2, 1.15]);
     worker.run(job);
     var noCarrier = session.objectCarrier(part), sawHold = false, sawRelease = false;
     var releaseDistance = Math.POSITIVE_INFINITY;

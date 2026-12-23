@@ -260,7 +260,7 @@ class ToolpathMotionTests {
     function endX(workOrigin:Vec3):Float {
       var placed = new ToolpathProgram(probeOps, new ToolLibrary(), [new Setup("1", workOrigin)]);
       var lowered = ToolpathMotion.lower(placed, machine);
-      var motion:motionkit.program.MotionProgram = cast lowered.program;
+      var motion:motionkit.program.MotionProgram = lowered.program ?? throw new Exception("Missing motion");
       if (motion == null) throw "probed setup produced no motion";
       for (op in motion.ops) switch op {
         case MotionOp.FollowPath(path, _, _, _):
@@ -302,8 +302,7 @@ class ToolpathMotionTests {
         0.0,
         Provenance.cam(11))
     ];
-    var entry:motionkit.program.MotionProgram = cast ToolpathMotion.lower(pathProgram(entryOps),
-      robotBinding.machine).program;
+    var entry = ToolpathMotion.lower(pathProgram(entryOps), robotBinding.machine).program;
     if (entry == null || entry.ops.length != 1) throw "moves without a barrier must lower to one path";
     switch entry.ops[0] {
       case MotionOp.FollowPath(path, _, feed, _):
@@ -350,7 +349,7 @@ class ToolpathMotionTests {
       switch tangentProgram.ops[0] {
         case FollowPath(path, _, _, _):
           var expectedSections = tolerance == 0.0 ? 2 : 1;
-          if (motionkit.robot.ProgramCompiler.timingSections(cast path).length
+          if (motionkit.robot.ProgramCompiler.timingSections(path).length
             != expectedSections) throw "A tangent curvature step must stop unless a G2 transition fits";
         case _:
           throw "Tangent contour did not lower to a path";
@@ -362,7 +361,8 @@ class ToolpathMotionTests {
       ToolpathOp.Move(Cut, PathGeometry.Line(new Vec3(0.01, 0, 0), new Vec3(0.01, 0.01, 0)), 0.01, 0.0004, origin)
     ]),
       new MachineBinding("work", "x", "y", "z", 0.2, new toolpathkit.motion.ToolpathChannels("")));
-    var eventProgram:motionkit.program.MotionProgram = cast eventResult.program;
+    var eventProgram:motionkit.program.MotionProgram = eventResult.program
+      ?? throw new Exception("Missing event program");
     if (eventProgram == null || eventProgram.ops.length != 1) throw "coolant added a motion stop";
     switch eventProgram.ops[0] {
       case MotionOp.FollowPath(_, _, _, events):

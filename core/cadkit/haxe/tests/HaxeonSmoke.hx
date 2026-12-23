@@ -46,7 +46,7 @@ class HaxeonSmoke {
     try {
       box.faces().query().surface(CadKit.SurfaceKind.Plane).normalParallelTo(Geometry.vec3(0.0, 0.0, 2.0)).unique();
     } catch (error:Exception) {
-      var selectionError:SelectionError = cast error;
+      var selectionError = cast(error, SelectionError);
       return selectionError.kind == SelectionErrorKind.Ambiguous;
     }
     return false;
@@ -392,7 +392,7 @@ class HaxeonSmoke {
     var centimetreDocument = DocumentCodec.decode(DocumentCodec.encode(new Document(null, true, "cm")));
     if (centimetreDocument.lengthUnit != "cm" || Math.abs(centimetreDocument.metresPerUnit - 0.01) > 1e-12) return 101;
     if (loaded.featureCount() != 4) return 38;
-    var loadedBase:BlockFeature = cast loaded.featureAt(0);
+    var loadedBase = cast(loaded.featureAt(0), BlockFeature);
     var loadedResult = loaded.featureAt(3).currentShape();
     if (loadedResult == null || loadedResult.volume() != originalVolume) return 39;
     var loadedReference = loadedBase.topologyReferenceAt(0);
@@ -527,15 +527,15 @@ class HaxeonSmoke {
     var selectedSerialized = DocumentCodec.encode(selectedDocument);
     // Wire field IDs are numeric. Check selected edges through both codecs.
     var binarySelected = DocumentCodec.decodeBytes(DocumentCodec.encodeBytes(selectedDocument));
-    var binaryFillet:FilletFeature = cast binarySelected.featureAt(1);
-    var binaryChamfer:ChamferFeature = cast binarySelected.featureAt(2);
+    var binaryFillet = cast(binarySelected.featureAt(1), FilletFeature);
+    var binaryChamfer = cast(binarySelected.featureAt(2), ChamferFeature);
     if (binaryFillet.edgeReferences.length != 1 || !binaryFillet.edgeReferences[0].isResolved()
       || binaryChamfer.edgeReferences.length != 1 || !binaryChamfer.edgeReferences[0].isResolved()) return 84;
     binarySelected.close();
     var loadedSelected = DocumentCodec.decode(selectedSerialized);
     if (loadedSelected.featureCount() != 3) return 85;
-    var loadedSelectedFillet:FilletFeature = cast loadedSelected.featureAt(1);
-    var loadedSelectedChamfer:ChamferFeature = cast loadedSelected.featureAt(2);
+    var loadedSelectedFillet = cast(loadedSelected.featureAt(1), FilletFeature);
+    var loadedSelectedChamfer = cast(loadedSelected.featureAt(2), ChamferFeature);
     var loadedSelectedFilletShape = loadedSelectedFillet.currentShape();
     var loadedSelectedChamferShape = loadedSelectedChamfer.currentShape();
     if (loadedSelectedFillet.edgeReferences.length != 1
@@ -571,7 +571,7 @@ class HaxeonSmoke {
     try {
       deletedDocument.recompute();
     } catch (error:Exception) {
-      var recomputeError:RecomputeError = cast error;
+      var recomputeError = cast(error, RecomputeError);
       deletedFailure = recomputeError;
     }
     var deletedState = deletedFillet.edgeReferences[0].state;
@@ -585,7 +585,7 @@ class HaxeonSmoke {
     try {
       deletedDocument.recompute();
     } catch (error:Exception) {
-      var recomputeError:RecomputeError = cast error;
+      var recomputeError = cast(error, RecomputeError);
       deletedFailure = recomputeError;
     }
     var repeatedReportCount = deletedFillet.edgeReferences[0].state
@@ -599,7 +599,7 @@ class HaxeonSmoke {
     try {
       deletedDocument.recompute();
     } catch (error:Exception) {
-      var recomputeError:RecomputeError = cast error;
+      var recomputeError = cast(error, RecomputeError);
       deletedFailure = recomputeError;
     }
     var redoneDeletedState = deletedFillet.edgeReferences[0].state;
@@ -682,7 +682,7 @@ class HaxeonSmoke {
     try {
       ambiguousDocument.recompute();
     } catch (error:Exception) {
-      var recomputeError:RecomputeError = cast error;
+      var recomputeError = cast(error, RecomputeError);
       ambiguousFailure = recomputeError;
     }
     if (ambiguousFailure == null || ambiguousFillet.edgeReferences[0].state != ReferenceState.Ambiguous

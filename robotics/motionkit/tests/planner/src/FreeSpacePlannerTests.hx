@@ -22,6 +22,17 @@ import spatialkit.Vec3;
 import std.Int64;
 import std.text.StringBuilder;
 
+/** A scene of the OMPL comparison; without bounds of its own it is planned within its space's. */
+private typedef BenchmarkScene = {
+  final name:String;
+  final space:CollisionPlannerSpace;
+  final start:Array<Float>;
+  final goal:Array<Float>;
+  final step:Float;
+  final lower:Null<Array<Float>>;
+  final upper:Null<Array<Float>>;
+}
+
 private class CountingSpace implements motionkit.planner.PlannerSpace {
   public var points = 0;
   public var edges = 0;
@@ -494,7 +505,7 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
     planner.step = 0.2;
     var plan = planner.plan(start, goal);
     check(plan.found(), 'a path through the gap is found (${plan.failure})');
-    var path:Array<Array<Float>> = cast plan.waypoints;
+    var path:Array<Array<Float>> = plan.waypoints ?? throw new Exception("Missing path");
     check(path[0].join(",") == start.join(",") && path[path.length - 1].join(",") == goal.join(","),
       "from start to goal");
     // Every edge is clear (rechecked) and the path goes through the gap.
@@ -554,7 +565,7 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
    */
   static function benchmark(dir:String):Void {
     var maze = maze();
-    var scenes = [{
+    var scenes:Array<BenchmarkScene> = [{
       name: "maze",
       space: maze.space,
       start: [-0.8, 0.6],
@@ -574,8 +585,8 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
       upper: post.upper
     });
     for (scene in scenes) {
-      var lower:Array<Float> = scene.lower == null ? scene.space.lower() : cast scene.lower;
-      var upper:Array<Float> = scene.upper == null ? scene.space.upper() : cast scene.upper;
+      var lower:Array<Float> = scene.lower ?? scene.space.lower();
+      var upper:Array<Float> = scene.upper ?? scene.space.upper();
       writeScene('$dir/${scene.name}.scene', scene.space, scene.start, scene.goal, scene.step, lower, upper);
       var rows:Array<String> = [];
       for (seed in 1...21) {
@@ -768,7 +779,7 @@ private class CountingSpace implements motionkit.planner.PlannerSpace {
       "the planned move passes validation");
     // The timed path runs along the planned edges: replan with the same seed and compare.
     var replay = planner.plan(START, goal);
-    var path:Array<Array<Float>> = cast replay.waypoints;
+    var path:Array<Array<Float>> = replay.waypoints ?? throw new Exception("Missing path");
     var motion = motionkit.trajectory.Trajectory.fromSegments(plan.segments());
     var worst = 0.0;
     for (i in 0...200) {

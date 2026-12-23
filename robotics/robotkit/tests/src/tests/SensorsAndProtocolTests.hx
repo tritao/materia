@@ -81,7 +81,7 @@ import tests.RobotWorldTestSupport.throws;
       if (frame.sensorId == "sensor/imu") motion = frame;
     }
     if (found == null || motion == null) throw "the scan and the IMU are published";
-    var ranges:SensorFrame = cast found;
+    var ranges:SensorFrame = found ?? throw new Exception("Missing range frame");
     equal(ranges.values.length, 360, "a 360-ray scan keeps all its rays");
     equal(cast(motion, SensorFrame).values.length, 6, "the IMU beside it keeps its six values");
     check(Math.abs(ranges.values.get(0) - 1.75) < 1e-6, "the ray at the box reads its face");
@@ -399,8 +399,8 @@ import tests.RobotWorldTestSupport.throws;
       if (sensor.sensorId == "sensor/gnss") gnssFrame = sensor;
     }
     if (cameraFrame == null || gnssFrame == null) throw "external frames are missing";
-    var cameraSample:SensorFrame = cast cameraFrame;
-    var gnssSample:SensorFrame = cast gnssFrame;
+    var cameraSample:SensorFrame = cameraFrame ?? throw new Exception("Missing camera sample");
+    var gnssSample:SensorFrame = gnssFrame ?? throw new Exception("Missing gnss sample");
     check(cameraSample.frameId == "external/front-optical" && cameraSample.linkId == "external/base"
       && cameraSample.mountPosition.get(2) == 0.7 && cameraSample.sourceClockId == "camera.boot-3",
       "the runtime stamps the authored camera mount and keeps the source clock");

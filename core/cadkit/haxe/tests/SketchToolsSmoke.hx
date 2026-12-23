@@ -237,13 +237,14 @@ class SketchToolsSmoke {
     var arc = [for (entity in ccw.editor.sketch().entities()) if (entity.kind == "arc") entity][0];
     expect(!arc.clockwise, "the pointer went counterclockwise");
     var ends = solved(ccw.editor);
-    expect(Math.abs(ends.x(cast arc.third)) < 1e-6 && Math.abs(ends.y(cast arc.third) - 5) < 1e-6, "ending at (0, 5)");
+    expect(Math.abs(ends.x(arc.third ?? throw new Exception("Missing third point"))) < 1e-6
+      && Math.abs(ends.y(arc.third ?? throw new Exception("Missing third point")) - 5) < 1e-6, "ending at (0, 5)");
     var cw = fresh();
     cw.editor.setTool(new ArcTool());
     cw.click(0, 0).click(5, 0).move(5, -2).move(3, -4).move(0, -5).click(2, -9);
     var turned = [for (entity in cw.editor.sketch().entities()) if (entity.kind == "arc") entity][0];
     expect(turned.clockwise, "and clockwise the other way");
-    var end = solved(cw.editor).point(cast turned.third);
+    var end = solved(cw.editor).point(turned.third ?? throw new Exception("Missing third point"));
     expect(Math.abs(Math.sqrt(end[0] * end[0] + end[1] * end[1]) - 5) < 1e-6,
       "an end clicked off the circle is pulled onto it");
     // Three points: start, end, and one it passes through.

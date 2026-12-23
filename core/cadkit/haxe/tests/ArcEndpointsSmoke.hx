@@ -157,7 +157,7 @@ class ArcEndpointsSmoke {
       "a save is current-form");
 
     var loaded = DocumentCodec.decode(saved);
-    var restored:ConstrainedSketchFeature = cast loaded.featureAt(0);
+    var restored = cast(loaded.featureAt(0), ConstrainedSketchFeature);
     var sketch = restored.sketch();
     var arcs = [for (entity in sketch.entities()) if (entity.kind == "arc") entity];
     expect(arcs.length == 2, "both arcs load");
