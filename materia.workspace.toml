@@ -179,6 +179,22 @@ allowCrossPackageSourceRoots = [
 ]
 forbidRedundantDefaults = true
 allowRedundantDefaults = ["manufacturing/machinekit/examples/foam-cutter"]
+requireRootPackage = true
+allowMissingRootPackage = [
+  "aec/archkit/ifc/tests/haxeon.toml",
+  "aec/archkit/tests/haxeon.toml",
+  "aec/bimkit/core/tests/haxeon.toml",
+  "aec/bimkit/geometry/tests/haxeon.toml",
+  "aec/cabinetrykit/tests/haxeon.toml",
+  "aec/framingkit/geometry/tests/haxeon.toml",
+  "aec/framingkit/tests/haxeon.toml",
+  "aec/steelkit/tests/haxeon.toml",
+  "core/componentkit/tests/haxeon.toml",
+  "core/materialkit/tests/haxeon.toml",
+  "core/projectkit/authoring/tests/haxeon.toml",
+  "machines/casting-shop/haxeon.toml",
+  "tools/mcp/tests/haxeon.toml",
+]
 
 [[projects]]
 path = "aec/archkit/tests/haxeon.toml"
