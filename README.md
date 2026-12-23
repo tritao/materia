@@ -58,8 +58,18 @@ dependencies used by NativeKit UI. Build it with:
 ./haxeon/scripts/haxeon build --project app/haxeon.toml
 ```
 
+That is a development build: quick to rebuild, but it compiles the whole editor
+each time it starts. For a copy to use, install or demonstrate, make a release
+build, which compiles ahead of time. It takes much longer to build, and starts
+in about a second instead of six:
+
+```sh
+./haxeon/scripts/haxeon build --build-mode release --project app/haxeon.toml
+```
+
 Build output is written below `app/build/` and is intentionally ignored by
-Git.
+Git. Both kinds of build go to the same place, so the editor below runs
+whichever was built last.
 
 ## Run the reference editor
 
