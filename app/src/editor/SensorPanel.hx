@@ -1,22 +1,22 @@
 package app.editor;
 
-import haxeon.ui.Length;
-import haxeon.ui.core.BuildContext;
 import app.ApplicationSimulation;
 import app.Main.ReferenceEditorApp;
 import app.ScriptOwnership;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.Length;
+import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.icons.IconName;
+import haxeon.ui.properties.PropertyInspector;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.layout.Column;
 import haxeon.ui.widgets.layout.Row;
-import haxeon.ui.properties.PropertyInspector;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 

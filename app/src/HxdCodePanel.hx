@@ -22,8 +22,8 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextDecoration;
-import haxeon.ui.widgets.text.TextField;
 import haxeon.ui.widgets.text.TextEditorState.TextSelection;
+import haxeon.ui.widgets.text.TextField;
 import std.Observable;
 
 class HxdCodeState implements Observable {

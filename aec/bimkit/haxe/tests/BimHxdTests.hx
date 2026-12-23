@@ -19,7 +19,7 @@ class BimHxdTests {
 
   static function elementClass(element:Element):String {
     final prop = element.property("bim.class");
-    return prop == null ? "" : cast prop.value;
+    return prop == null ? "" : cast(prop.value, String);
   }
 
   static function findByName(elements:Array<Element>, name:String):Element {
@@ -109,7 +109,7 @@ class BimHxdTests {
 
       // Verify exact opening volume & host coordinate parity
       for (fixWindow in fixture.windows) {
-        final hxdWindow:InstanceElement = cast findByName(hxdElements, fixWindow.name);
+        final hxdWindow = cast(findByName(hxdElements, fixWindow.name), InstanceElement);
         near(hxdWindow.shape().volume(), fixWindow.shape().volume(), 'window volume ${fixWindow.name}');
         final hxdRel = hxdModel.relationship(hxdWindow.id);
         final fixRel = fixModel.relationship(fixWindow.id);
@@ -117,7 +117,7 @@ class BimHxdTests {
         near(hxdRel.sill, fixRel.sill, 'window sill ${fixWindow.name}');
       }
       for (fixDoor in fixture.doors) {
-        final hxdDoor:InstanceElement = cast findByName(hxdElements, fixDoor.name);
+        final hxdDoor = cast(findByName(hxdElements, fixDoor.name), InstanceElement);
         near(hxdDoor.shape().volume(), fixDoor.shape().volume(), 'door volume ${fixDoor.name}');
         final hxdRel = hxdModel.relationship(hxdDoor.id);
         final fixRel = fixModel.relationship(fixDoor.id);
@@ -389,13 +389,13 @@ facility "Workshop Annex" #a001 {
       near(xDir.y, 1.0, "90deg wall xDirection.y", 1e-6);
 
       near(doc.model.relationship(win.id).along, 50.0 * 25.4, "50in converts to 1270mm");
-      final winInst:InstanceElement = cast win;
+      final winInst = cast(win, InstanceElement);
       near(winInst.resolved("width"), 1100.0, "instance width override 110cm -> 1100mm");
 
       check(elementClass(roof) == BimSchema.Slab, "storey roof compiles to BIM slab geometry");
       final pitchProp = roof.property("bim.roofPitch");
       check(pitchProp != null, "roof retains pitch property");
-      if (pitchProp != null) near(cast pitchProp.value, 15.0 * Math.PI / 180.0, "15deg pitch in rad", 1e-6);
+      if (pitchProp != null) near(cast(pitchProp.value, Float), 15.0 * Math.PI / 180.0, "15deg pitch in rad", 1e-6);
       near(canopy.shape().volume(), 2000.0 * 1000.0 * 100.0, "building-level roof compiles geometry");
 
       final outletParent = outlet.placementParent;

@@ -4,8 +4,8 @@ import archkit.OpeningAlignment;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;
-import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.properties.PropertyValue.PropertyOption;
+import haxeon.ui.properties.PropertyValue.PropertyType;
 
 /** Keep the saved link accessible even if a different underlay is visible. */
 class OpeningAlignmentInspector {

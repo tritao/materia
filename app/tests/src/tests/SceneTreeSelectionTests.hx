@@ -1,18 +1,18 @@
 package tests;
 
-import app.Present;
 import app.EditorScene;
 import app.EditorSceneTree;
-import haxeon.ui.core.UiContext;
-import haxeon.ui.core.RenderNode;
+import app.Present;
 import haxeon.ui.FontCollection;
-import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutFrame;
-import haxeon.ui.widgets.collections.TreeView;
-import haxeon.ui.widgets.collections.TreeView.TreeController;
+import haxeon.ui.LayoutStyle;
+import haxeon.ui.core.RenderNode;
+import haxeon.ui.core.UiContext;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import haxeon.ui.semantics.Semantics.AccessibilityState;
+import haxeon.ui.widgets.collections.TreeView;
+import haxeon.ui.widgets.collections.TreeView.TreeController;
 
 /** Repeated builds intentionally recreate TreeView, as the retained Hierarchy dock does. */
 @:access(tests.SceneVisibilityTests) class SceneTreeSelectionTests {

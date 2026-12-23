@@ -3,8 +3,8 @@ package app;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;
-import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.properties.PropertyValue.PropertyOption;
+import haxeon.ui.properties.PropertyValue.PropertyType;
 
 class ConstraintInspector {
   static function picker(state:ArchitectureSession, property:String, prompt:String, drivers:Array<PropertyOption>,

@@ -1,7 +1,7 @@
 package app;
 
-import haxeon.ui.docking.DockWorkspaceSnapshot.DockWorkspacePersistence;
 import haxeon.ui.docking.DockWorkspaceSnapshot;
+import haxeon.ui.docking.DockWorkspaceSnapshot.DockWorkspacePersistence;
 import haxeon.ui.docking.DockWorkspaceSnapshot.DockWorkspaceSnapshotCodec;
 #if !wasm
 import std.thread.Condition;

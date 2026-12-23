@@ -2,8 +2,23 @@ package app.editor;
 
 import haxeon.ui.Path;
 
+import app.Main.ReferenceEditorApp;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.properties.PropertyDescriptor;
+import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
+import haxeon.ui.properties.PropertyInspector;
+import haxeon.ui.properties.PropertyValue;
+import haxeon.ui.properties.PropertyValue.PropertyOption;
+import haxeon.ui.widgets.Keyed;
+import haxeon.ui.widgets.controls.Button;
+import haxeon.ui.widgets.controls.Select;
+import haxeon.ui.widgets.controls.Select.SelectOption;
+import haxeon.ui.widgets.layout.Column;
+import haxeon.ui.widgets.layout.Row;
+import haxeon.ui.widgets.scroll.ScrollView;
+import haxeon.ui.widgets.text.Text;
+import materia.project.AtomicWrite;
 import materia.project.MaterialLibrary;
 import materia.sheet.SheetCutPlan;
 import materia.sheet.SheetInventory;
@@ -11,22 +26,6 @@ import materia.sheet.SheetPartRequirement;
 import materia.sheet.SheetPlanExporter;
 import materia.sheet.SheetPlanValidation;
 import materia.sheet.SheetPlanValidator;
-import haxeon.ui.properties.PropertyDescriptor;
-import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
-import haxeon.ui.properties.PropertyValue.PropertyOption;
-import haxeon.ui.properties.PropertyValue.PropertyType;
-import haxeon.ui.properties.PropertyValue;
-import haxeon.ui.widgets.Keyed;
-import haxeon.ui.widgets.controls.Button;
-import haxeon.ui.widgets.controls.Select;
-import haxeon.ui.widgets.controls.Select.SelectOption;
-import haxeon.ui.widgets.layout.Column;
-import haxeon.ui.widgets.layout.Row;
-import haxeon.ui.properties.PropertyInspector;
-import haxeon.ui.widgets.scroll.ScrollView;
-import haxeon.ui.widgets.text.Text;
-import materia.project.AtomicWrite;
-import app.Main.ReferenceEditorApp;
 
 /** Stock selection, manual plan editing, validation, exports, and cut confirmation in Materia. */
 @:access(app.Main.ReferenceEditorApp) class SheetWorkflowPanel {

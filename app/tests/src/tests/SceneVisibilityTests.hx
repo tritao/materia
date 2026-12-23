@@ -1,19 +1,19 @@
 package tests;
 
-import app.Present;
 import app.EditorScene;
 import app.EditorSceneTree;
+import app.Present;
+import app.ProjectDocumentSession;
 import app.SceneCodec;
 import app.SceneObjectData;
-import app.ProjectDocumentSession;
-import app.editor.SceneVisibility;
 import app.editor.HierarchyTreeView;
+import app.editor.SceneVisibility;
 import cadkit.modeling.AssemblyModel;
-import materia.assembly.AssemblyFrames;
+import haxeon.ui.core.NodeId;
 import haxeon.ui.core.UiEvent;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiKey;
-import haxeon.ui.core.NodeId;
+import materia.assembly.AssemblyFrames;
 
 @:access(haxeon.ui.core.RenderNode)
 @:access(haxeon.ui.core.UiContext) class SceneVisibilityTests {

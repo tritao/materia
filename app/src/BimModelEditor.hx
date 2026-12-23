@@ -8,30 +8,30 @@ import haxeon.ui.properties.PropertyDescriptor;
 
 
 import bimkit.BimDocument;
-import haxeon.ui.editing.EditorDocument;
 import cadkit.parametric.Definition;
 import cadkit.parametric.ElementId;
 import cadkit.parametric.InstanceElement;
+import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
-import haxeon.ui.Insets;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.BuildContext;
-import haxeon.ui.core.ViewRoot;
 import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
+import haxeon.ui.core.ViewRoot;
+import haxeon.ui.editing.EditorDocument;
+import haxeon.ui.icons.IconName;
+import haxeon.ui.properties.PropertyInspector;
+import haxeon.ui.widgets.Keyed;
+import haxeon.ui.widgets.collections.TreeView;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.controls.IconButton;
-import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.layout.Column;
-import haxeon.ui.widgets.Keyed;
-import haxeon.ui.properties.PropertyInspector;
 import haxeon.ui.widgets.layout.Row;
-import haxeon.ui.widgets.text.Text;
-import haxeon.ui.widgets.collections.TreeView;
 import haxeon.ui.widgets.scroll.ScrollView;
+import haxeon.ui.widgets.text.Text;
 
 /** Reusable editor surface combining spatial/type trees with the generic inspector. */
 class BimModelEditor implements Observable {

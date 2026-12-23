@@ -2,32 +2,32 @@ package app.editor;
 
 import app.PartSolidDraft;
 
-import app.Main.ReferenceEditorApp;
 import app.EditorScene.EditorSceneObject;
-import haxeon.ui.Length;
+import app.Main.ReferenceEditorApp;
+import app.editor.SheetWorkflowPanel;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
-import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
-import haxeon.ui.widgets.scroll.ScrollController;
-import haxeon.ui.widgets.scroll.ScrollView;
+import haxeon.ui.Length;
+import haxeon.ui.core.BuildContext;
+import haxeon.ui.core.RenderNode;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
+import haxeon.ui.core.ViewRoot;
 import haxeon.ui.icons.IconName;
+import haxeon.ui.properties.PropertyInspector;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
-import haxeon.ui.widgets.layout.Column;
-import haxeon.ui.widgets.layout.Row;
-import haxeon.ui.properties.PropertyInspector;
 import haxeon.ui.widgets.controls.Select;
 import haxeon.ui.widgets.controls.Select.SelectOption;
-import materia.project.MaterialLibrary;
-import app.editor.SheetWorkflowPanel;
-import haxeon.ui.core.BuildContext;
-import haxeon.ui.core.ViewRoot;
-import haxeon.ui.core.RenderNode;
+import haxeon.ui.widgets.layout.Column;
+import haxeon.ui.widgets.layout.Row;
+import haxeon.ui.widgets.scroll.ScrollController;
+import haxeon.ui.widgets.scroll.ScrollView;
+import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
+import materia.project.MaterialLibrary;
 import spatialkit.Radians;
 
 /** Selected-object inspector dock panel. */

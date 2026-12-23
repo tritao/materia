@@ -1,17 +1,17 @@
 package app;
 
+import app.editor.AssemblyHierarchy;
+import app.editor.LegacyAssemblyVisibility;
+import app.editor.SceneHierarchyProvider;
+import app.editor.SceneHierarchyProvider.SceneHierarchyGroup;
+import app.editor.SceneTreeRow;
+import app.editor.SceneVisibility;
 import haxeon.ui.core.View;
-import haxeon.ui.widgets.collections.TreeView.TreeViewModel;
+import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.collections.TreeView;
 import haxeon.ui.widgets.collections.TreeView.TreeController;
 import haxeon.ui.widgets.collections.TreeView.TreeRootMetadata;
-import haxeon.ui.icons.IconName;
-import app.editor.SceneVisibility;
-import app.editor.SceneTreeRow;
-import app.editor.AssemblyHierarchy;
-import app.editor.SceneHierarchyProvider;
-import app.editor.SceneHierarchyProvider.SceneHierarchyGroup;
-import app.editor.LegacyAssemblyVisibility;
+import haxeon.ui.widgets.collections.TreeView.TreeViewModel;
 import materia.assembly.AssemblyDefinition;
 
 /** Authored assembly ownership and CAD features. Physical motion does not reparent part occurrences. */

@@ -1,7 +1,7 @@
 package tests;
 
-import app.Present;
 import app.Main.ReferenceEditorApp;
+import app.Present;
 import app.editor.ExampleBrowser;
 import app.editor.ExampleCatalog;
 import haxeon.ui.FontCollection;

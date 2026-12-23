@@ -9,8 +9,8 @@ import haxeon.ui.core.UiContext;
 import haxeon.ui.core.View;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
-import haxeon.ui.widgets.collections.TreeView.TreeRootMetadata;
 import haxeon.ui.widgets.collections.TreeView;
+import haxeon.ui.widgets.collections.TreeView.TreeRootMetadata;
 import haxeon.ui.widgets.collections.TreeView.TreeViewModel;
 
 private class SceneRows implements TreeViewModel {

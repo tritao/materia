@@ -2,9 +2,9 @@ package app.editor;
 
 import app.Main.ReferenceEditorApp;
 import app.PartSolidDraft;
-import haxeon.ui.Length;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.Length;
 import haxeon.ui.core.BuildContext;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;

@@ -12,7 +12,6 @@ import archkit.SteelEdit;
 import archkit.SteelLayout;
 import archkit.SteelLayout.SteelRules;
 import archkit.SteelTemplates;
-import haxeon.ui.widgets.text.TextField;
 import bimkit.core.Wall;
 import framingkit.SteelFraming;
 import framingkit.SteelPreset;
@@ -27,6 +26,7 @@ import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Select;
 import haxeon.ui.widgets.controls.Select.SelectOption;
+import haxeon.ui.widgets.text.TextField;
 import std.Observable;
 
 /** Document-local LGS commands. Changes are committed through the architecture session. */

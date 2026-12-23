@@ -3,26 +3,26 @@ package tests;
 import haxeon.ui.widgets.text.Text;
 
 
-import app.BimInspectorDescriptors;
 import app.BimEditorDemo;
+import app.BimInspectorDescriptors;
 import app.BimModelEditor;
 import app.BimSpatialTree;
 import app.BimTypeTree;
 import bimkit.BimDocument;
-import cadkit.parametric.ElementReference;
 import cadkit.parametric.DefinitionInput;
 import cadkit.parametric.DefinitionOutput;
+import cadkit.parametric.ElementReference;
 import cadkit.parametric.QuantityKind;
 import cadkit.parametric.TypedProperty;
 import haxeon.ui.core.Command.CommandContext;
 import haxeon.ui.core.Dependencies;
-import std.reactive.ReactiveRuntime;
 import haxeon.ui.editing.EditorDocument;
 import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
-import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.properties.PropertyValue;
+import haxeon.ui.properties.PropertyValue.PropertyType;
+import std.reactive.ReactiveRuntime;
 
 class BimEditorProjectionTests {
   static function check(value:Bool, message:String):Void {
