@@ -2,6 +2,26 @@ package stockkit.hobbing.forces;
 
 
 import std.text.StringBuilder;
+/** Radial force over an interval of the history; `basis` states how the values are formed. */
+typedef HobbingForceStatistics = {
+  var radialMeanN:Float;
+  var radialMinN:Float;
+  var radialPeakN:Float;
+  var radialRangeN:Float;
+  var radialStdDevN:Float;
+  var radialPeakDeviationFromMeanN:Float;
+  var activeSeconds:Float;
+  var activeMeanRadialN:Float;
+  var perPassRadialMinN:Float;
+  var perPassRadialMaxN:Float;
+  var perPassRadialMaxStepN:Float;
+  var perPassRadialRmsStepN:Float;
+  var windows:Int;
+  var startSeconds:Float;
+  var endSeconds:Float;
+  var basis:String;
+}
+
 /** Opt-in per-gash history, separate from the bounded online force observer.
     Reconstructs the same overlapping rectangular window-mean radial loads.
     This is not instantaneous tooth force. Times seconds, forces N. */
@@ -50,7 +70,7 @@ class HobbingForceHistory {
     }
     return lo == 0 ? 0 : radial[lo - 1];
   }
-  public function statistics(start:Float, end:Float):Dynamic {
+  public function statistics(start:Float, end:Float):HobbingForceStatistics {
     if (!Math.isFinite(start) || !Math.isFinite(end) || start >= end) throw "invalid force history interval";
     prepare();
     var integral = 0.0, square = 0.0, activeTime = 0.0, min = 1e300, max = 0.0;
@@ -115,6 +135,9 @@ class HobbingForceHistory {
     out.append("start_s,end_s,gash,pass,radial_N,tangential_N,removed_mm3\n");
     for (s in samples)
       out.append('${s.pass.start},${s.pass.end},${s.pass.gash},${s.pass.pass},${s.radialForce},${s.tangentialForce},${s.removedVolume}\n');
-    std.fs.Files.writeText(path, out.toString()).unwrap();
+    switch std.fs.Files.writeText(path, out.toString()) {
+      case Ok(_):
+      case Err(error): throw new Exception('Could not write force history $path: ${error.describe()}');
+    }
   }
 }

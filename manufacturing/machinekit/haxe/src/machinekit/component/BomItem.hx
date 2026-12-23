@@ -1,7 +1,7 @@
 package machinekit.component;
 
 @:wire typedef BomProperties = {
-  @:id(1) var construction:machinekit.enclosure.LaminatedPanel.PanelBomProperties;
+  @:id(1) var construction:machinekit.panels.LaminatedPanel.PanelBomProperties;
   @:id(2) var widthMm:Float;
   @:id(3) var heightMm:Float;
   @:id(4) var areaM2:Float;

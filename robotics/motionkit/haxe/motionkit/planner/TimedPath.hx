@@ -2,6 +2,7 @@ package motionkit.planner;
 
 import motionkit.path.PathTimeLaw;
 import motionkit.trajectory.Trajectory;
+import std.collections.ReadonlyArray;
 
 /** Lowered trajectory plus its exact path-distance timing contract. */
 class TimedPath {
@@ -16,7 +17,7 @@ class TimedPath {
   var mapReleased:Bool = false;
   var nativeLaw:Null<PathTimeLaw> = null;
   final timingSupplier:Null<Void->PathTimingSnapshot>;
-  @:allow(motionkit.planner.TimedPathSeries) var selectedJoints:Null<Array<Int>> = null;
+  @:allow(motionkit.planner.TimedPathSeries) var selectedJoints:Null<ReadonlyArray<Int>> = null;
 
   /**
    * `timesToDistancesMap`, when the timing backend can invert its time law directly, maps many times to
@@ -77,7 +78,7 @@ class TimedPath {
     }
   }
 
-  public function outputJoints():Null<Array<Int>> return selectedJoints == null ? null : selectedJoints.copy();
+  public function outputJoints():Null<ReadonlyArray<Int>> return selectedJoints;
 
   /** Consume this result, transferring its distance-law ownership to a selected-joint copy.
    * Failure leaves the original result live. The selected copy preserves lazy binding diagnostics.

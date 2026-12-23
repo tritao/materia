@@ -1,8 +1,6 @@
 version = 1
 entry = "BenchMillChecksRunner"
-sourceRoots = ["../../../../machines/casting-shop", ".", "../cnc-router", "../../../../machines/flexspline-hobber/machine", "../../../../machines/flexspline-hobber/scenes", "../../../../machines/flexspline-hobber/checks", "../../../../machines/flexspline-hobber/studies", "../../tests/src"]
-target = "host"
-nullSafety = "strict"
+sourceRoots = ["."]
 outputDir = "build/checks"
 
 [package]
@@ -11,8 +9,11 @@ name = "machinekit-bench-mill-checks"
 [dependencies]
 cadkit = { workspace = true }
 camkit = { workspace = true }
+casting-shop = { workspace = true }
 cnckit = { workspace = true }
 machinekit = { workspace = true }
+machinekit-cnc-router-example = { workspace = true }
+machinekit-testing = { workspace = true }
 manufacturingkit = { workspace = true }
 projectkit = { workspace = true }
 robotkit-autonomy = { workspace = true }

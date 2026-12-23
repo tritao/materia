@@ -2,6 +2,7 @@ import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import motionkit.kinematics.IkTolerance;
@@ -21,7 +22,7 @@ class ComparisonReview {
   static function task(id:String):Void {
     var scene = ComparisonProject.source(id), sourceHash = fingerprint(scene);
     ComparisonProject.withTool(scene);
-    var converted = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
+    var converted = AssemblySimulationBridge.toRobotModel(SceneDefinitions.of(scene),
       AssemblyPhysicalPartView.fromSceneArtifact(scene));
     var frames = [for (frame in converted.model.frames) if (frame.name.endsWith(" robot flange")) frame];
     check(frames.length == 1, "One flange per source arm");
@@ -38,7 +39,7 @@ class ComparisonReview {
     check(arm.group.count() == 6, "Six joints per comparison arm");
     var solver = new ReferenceKinematics(arm), tolerance = new IkTolerance(1e-6, 1e-6, 500, 0.005);
     var target = new Transform3(0.45, 0.15, 0.45, 1, 0, 0, 0);
-    var initial:Array<Float> = null;
+    var initial:Null<Array<Float>> = null;
     for (seed in [
       [0.2, -0.8, 1.0, 0.1, -0.6, 0.2],
       [0.0, -1.0, 1.3, -1.5, -1.0, 0.0],
@@ -48,12 +49,12 @@ class ComparisonReview {
       initial = solver.solvePose(target, seed, tolerance);
       if (initial != null) break;
     }
-    check(initial != null, id + " cannot reach comparison task");
+    if (initial == null) throw id + " cannot reach comparison task";
     var samples:Array<Array<Float>> = [], maxPosition = 0.0, maxAngle = 0.0, maxJump = 0.0;
     for (i in 0...21) {
       var wanted = new Transform3(0.45 + 0.001 * i, 0.15, 0.45, 1, 0, 0, 0);
       var q = solver.solvePose(wanted, i == 0 ? initial : samples[i - 1], tolerance);
-      check(q != null, id + " lost Cartesian sample " + i);
+      if (q == null) throw id + " lost Cartesian sample " + i;
       var actual = solver.forward(q);
       maxPosition = Math.max(maxPosition, PoseMath.distance(wanted, actual));
       maxAngle = Math.max(maxAngle, PoseMath.angle(wanted, actual));
@@ -68,18 +69,18 @@ class ComparisonReview {
     check(maxJump < 0.1, id + " Cartesian branch jump");
     var builder = new robotkit.collision.CollisionSceneBuilder(arm, samples[0], id, 0.0005);
     var world = builder.clearance(() -> new collisionkit.native.NativeCollisionWorld());
-    var violations:Array<Dynamic> = [];
+    var violations:Array<std.json.JsonObject> = [];
     {
       defer world.world.dispose();
       for (i in 0...samples.length) {
         var found = world.violation(samples[i]);
-        if (found != null) violations.push({
-          sample: i,
-          a: found.a,
-          b: found.b,
-          distance: found.distance,
-          required: found.required
-        });
+        if (found != null) violations.push(StudyReport.row([
+          "sample" => i,
+          "a" => found.a,
+          "b" => found.b,
+          "distance" => found.distance,
+          "required" => found.required
+        ]));
       }
     }
     var output = {
@@ -103,8 +104,8 @@ class ComparisonReview {
       + " common-tool task: " + samples.length + " samples, " + violations.length + " sampled hull violations");
   }
   static function meshExport(scene:SceneArtifactData, stem:String):Void {
-    var state = new cadkit.modeling.AssemblyState(scene.assemblyDefinition, scene.assemblyState);
-    var entries:Array<Dynamic> = [];
+    var state = new cadkit.modeling.AssemblyState(SceneDefinitions.of(scene), scene.assemblyState);
+    var entries:Array<std.json.JsonObject> = [];
     for (part in scene.parts) {
       std.fs.Files.write(stem + "/" + part.id.split("/").join("_") + ".vertices", part.vertices).unwrap();
       std.fs.Files.write(stem + "/" + part.id.split("/").join("_") + ".indices", part.indices).unwrap();
@@ -112,22 +113,22 @@ class ComparisonReview {
     for (occurrence in (cast scene.assemblyDefinition:AssemblyDefinition).occurrences) {
       var part = [for (p in scene.parts) if (p.id == occurrence.definition) p][0];
       check(part != null, "Comparison occurrence lacks geometry");
-      entries.push({
-        id: occurrence.id,
-        stem: part.id.split("/").join("_"),
-        color: [part.red, part.green, part.blue],
-        pose: state.worldPose(occurrence.id)
-      });
+      entries.push(StudyReport.row([
+        "id" => occurrence.id,
+        "stem" => part.id.split("/").join("_"),
+        "color" => [part.red, part.green, part.blue],
+        "pose" => state.worldPose(occurrence.id)
+      ]));
     }
     std.fs.Files.writeText(stem + "/meshes.json", materia.project.CanonicalJson.write(entries)).unwrap();
   }
   static function validate(scene:SceneArtifactData, mounting:String):Void {
     // Validate the saved binary, rather than only the in-memory construction.
     var decoded = SceneArtifact.decode(SceneArtifact.encode(scene));
-    var state = new cadkit.modeling.AssemblyState(decoded.assemblyDefinition, decoded.assemblyState);
+    var state = new cadkit.modeling.AssemblyState(SceneDefinitions.of(decoded), decoded.assemblyState);
     for (id in IDS) {
       var source = ComparisonProject.withTool(ComparisonProject.source(id));
-      var original = new cadkit.modeling.AssemblyState(source.assemblyDefinition);
+      var original = new cadkit.modeling.AssemblyState(SceneDefinitions.of(source));
       var moving = [for (j in (cast source.assemblyDefinition:AssemblyDefinition).joints) if (j.type != "fixed") j];
       for (sample in [0, 20]) {
         var q = ComparisonProject.taskSamples(id)[sample];
@@ -141,24 +142,17 @@ class ComparisonReview {
         var root = roots[0];
         var rootPose = state.worldPose(id + "/" + root.id);
         var sourceRoot = original.worldPose(root.id);
-        var scaledRoot = {
-          x: sourceRoot.x * source.metresPerUnit,
-          y: sourceRoot.y * source.metresPerUnit,
-          z: sourceRoot.z * source.metresPerUnit,
-          qx: sourceRoot.qx,
-          qy: sourceRoot.qy,
-          qz: sourceRoot.qz,
-          qw: sourceRoot.qw
-        };
+        var scaledRoot = new AssemblyFrame(sourceRoot.x * source.metresPerUnit, sourceRoot.y * source.metresPerUnit,
+          sourceRoot.z * source.metresPerUnit, sourceRoot.qx, sourceRoot.qy, sourceRoot.qz, sourceRoot.qw);
         // Independent fixture specification: display stations along global X.
         var station = IDS.indexOf(id) - 1;
         var mount = switch mounting {
           case "floor":
-            {x: station * 1.2, y: 0.0, z: 0.0, qx: 0.0, qy: 0.0, qz: 0.0, qw: 1.0};
+            new AssemblyFrame(station * 1.2, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0);
           case "wall":
-            {x: station * 1.2, y: 0.0, z: 1.1, qx: Math.sqrt(0.5), qy: 0.0, qz: 0.0, qw: Math.sqrt(0.5)};
+            new AssemblyFrame(station * 1.2, 0.0, 1.1, Math.sqrt(0.5), 0.0, 0.0, Math.sqrt(0.5));
           case "ceiling":
-            {x: station * 1.2, y: 0.0, z: 1.5, qx: 1.0, qy: 0.0, qz: 0.0, qw: 0.0};
+            new AssemblyFrame(station * 1.2, 0.0, 1.5, 1.0, 0.0, 0.0, 0.0);
           default:
             throw "Unknown mounting";
         };
@@ -173,15 +167,8 @@ class ComparisonReview {
           "Saved common TCP placement " + id);
         for (o in (cast source.assemblyDefinition:AssemblyDefinition).occurrences) {
           var before = original.worldPose(o.id);
-          var scaled = {
-            x: before.x * source.metresPerUnit,
-            y: before.y * source.metresPerUnit,
-            z: before.z * source.metresPerUnit,
-            qx: before.qx,
-            qy: before.qy,
-            qz: before.qz,
-            qw: before.qw
-          };
+          var scaled = new AssemblyFrame(before.x * source.metresPerUnit, before.y * source.metresPerUnit,
+            before.z * source.metresPerUnit, before.qx, before.qy, before.qz, before.qw);
           var expected = AssemblyFrames.compose(mount, scaled), actual = state.worldPose(id + "/" + o.id);
           var a = AssemblyFrames.transformPoint(actual, 0.017, -0.011, 0.007),
             b = AssemblyFrames.transformPoint(expected,

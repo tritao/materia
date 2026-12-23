@@ -3,8 +3,8 @@ package machinekit.pressbrake.planning;
 import cadkit.modeling.Location;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.WallOutline;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Exact line/arc wall extrusion against a convex obstacle at any relative orientation. */
 class PressWallPrismQuery {

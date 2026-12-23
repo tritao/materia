@@ -54,7 +54,7 @@ class CoreXyPrinterPreview {
       physical, scene.assemblyState).model;
     var motors = new Map<String, NemaStepper>();
     for (row in printer.components()) if ((row.component is NemaStepper)) motors.set(row.id,
-      cast row.component);
+      row.component);
     cadbridge.StepperJerkAssumptions.apply(definition,
       model,
       motors,
@@ -67,7 +67,7 @@ class CoreXyPrinterPreview {
     var hard = robotkit.model.DriveLoads.stiffest(model, null, ["x", "y"]);
     var damping = 1.0;
     for (coupling in model.couplings) if (coupling.stiffness > 0.0) damping = Math.min(damping, coupling.dampingRatio);
-    job.shaping = [for (load in soft) {
+    var shaping:Array<materia.project.SceneArtifact.SceneArtifactShaper> = [for (load in soft) {
       var upper = [for (candidate in hard) if (candidate.axis == load.axis) candidate][0];
       var lowerHz = Math.sqrt(load.stiffness / load.mass) / (2 * Math.PI),
         upperHz = Math.sqrt(upper.stiffness / upper.mass) / (2 * Math.PI);
@@ -77,12 +77,31 @@ class CoreXyPrinterPreview {
         upperHz,
         damping);
       {
-        axis:'${load.axis}', kind:"ei", frequency:shaper.frequency, damping:damping
+        axis: '${load.axis}', kind: "ei", frequency: shaper.frequency, damping: damping
       };
     }];
-    scene.printing = job;
-    return SceneArtifact.encode(scene);
+    return SceneArtifact.encode(AssemblyPreview.withWork(scene, printing: withShaping(job, shaping)));
   }
+
+  static function withShaping(job:materia.project.SceneArtifact.SceneArtifactPrinting,
+      shaping:Array<materia.project.SceneArtifact.SceneArtifactShaper>):materia.project.SceneArtifact
+    .SceneArtifactPrinting return {
+      source: job.source,
+      axes: job.axes,
+      extruder: job.extruder,
+      filamentDiameter: job.filamentDiameter,
+      gearRadius: job.gearRadius,
+      maxFlow: job.maxFlow,
+      pressureAdvance: job.pressureAdvance,
+      pressureAdvanceWindow: job.pressureAdvanceWindow,
+      meltLag: job.meltLag,
+      rampLength: job.rampLength,
+      heaters: job.heaters,
+      controller: job.controller,
+      minExtrusionTemperature: job.minExtrusionTemperature,
+      deposit: job.deposit,
+      shaping: shaping
+    };
 
 }
 
@@ -196,12 +215,13 @@ class CoreXyPrinterJob {
       maxTemperature:Float):SceneArtifactHeater {
     frontEnd.inputName(slot); // Validate the job slot against the actual wired front end.
     var control = HEATER_POLICY.settings(capacity, power, loss);
-    var heater:SceneArtifactHeater = {
+    return {
       name: name,
       sensor: name,
       slot: slot,
       mount: mount,
       target: 'heater.$name.target',
+      fan: fan,
       feedsExtruder: feedsExtruder,
       r0Ohm: sensor.ohmsAt25,
       t0Celsius: 25.0,
@@ -225,8 +245,6 @@ class CoreXyPrinterJob {
       fanLoss: fanLoss,
       ambient: AMBIENT
     };
-    if (fan != null) heater.fan = fan;
-    return heater;
   }
 }
 
@@ -276,6 +294,42 @@ class CoreXyPrinterChecks {
 
   /** The members posed by this run, with their geometry built once each; closed when the run ends. */
   static var clearance:Null<PosedParts> = null;
+
+  /** `joint` with its lower travel limit at `lower`. */
+  static function withLower(joint:materia.assembly.AssemblyDefinition.KinematicJoint,
+      lower:Float):materia.assembly.AssemblyDefinition.KinematicJoint {
+    var limits = joint.limits;
+    return {
+      id: joint.id,
+      type: joint.type,
+      role: joint.role,
+      parent: joint.parent,
+      parentConnector: joint.parentConnector,
+      child: joint.child,
+      childConnector: joint.childConnector,
+      axis: joint.axis,
+      limits: {
+        lower: lower,
+        upper: limits.upper,
+        velocity: limits.velocity,
+        effort: limits.effort,
+        overtravel: limits.overtravel,
+        acceleration: limits.acceleration,
+        jerk: limits.jerk,
+        rackingTolerance: limits.rackingTolerance,
+        assumptions: limits.assumptions,
+        detents: limits.detents,
+        rest: limits.rest
+      },
+      defaultValue: joint.defaultValue,
+      closureTolerance: joint.closureTolerance,
+      driven: joint.driven,
+      includePath: joint.includePath,
+      passive: joint.passive,
+      stop: joint.stop,
+      biasForce: joint.biasForce
+    };
+  }
 
   static function runChecks():Void {
     var scene = SceneArtifact.decode(CoreXyPrinterPreview.printer());
@@ -549,7 +603,10 @@ class CoreXyPrinterChecks {
     checkClear(printer, state, [110.0, 110, 220], ["homeTriggerZ"], ["basePlate", "motorZFront", "powerSupply"]);
     // The check has teeth: three millimetres further and the nozzle is in the bed.
     var widened = printer.definition();
-    for (joint in widened.joints) if (joint.id == "z" && joint.limits.lower != null) joint.limits.lower -= 5;
+    for (i in 0...widened.joints.length) {
+      var joint = widened.joints[i], lower = joint.limits.lower;
+      if (joint.id == "z" && lower != null) widened.joints[i] = withLower(joint, lower - 5);
+    }
     var beyond = new AssemblyState(widened);
     beyond.setJoint("x", 110);
     beyond.setJoint("y", 110);

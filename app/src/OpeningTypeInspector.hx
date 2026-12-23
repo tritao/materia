@@ -5,8 +5,8 @@ import bimkit.core.Opening;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue;
-import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.properties.PropertyValue.PropertyOption;
+import haxeon.ui.properties.PropertyValue.PropertyType;
 
 class OpeningTypeInspector {
   public static function append(state:ArchitectureSession, o:Opening, result:Array<PropertyDescriptor>):String {

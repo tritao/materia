@@ -46,8 +46,13 @@ add_library(robotkit_runtime ${RK_LIBRARY_TYPE}
     src/virtual_device_endpoint.cpp)
 add_library(RobotKit::runtime ALIAS robotkit_runtime)
 # Large structs belong on the heap: worker threads may have only 512 KiB of stack (macOS) and the browser 1 MiB.
+# ASan redzones inflate the runtime tick from below 32 KB (Release) to ~54 KB; keep 32 KB strict for normal builds.
 if(NOT MSVC)
-    target_compile_options(robotkit_runtime PRIVATE -Wall -Wextra -Wframe-larger-than=65536)
+    if(CMAKE_CXX_FLAGS MATCHES "fsanitize=address")
+        target_compile_options(robotkit_runtime PRIVATE -Wall -Wextra -Wframe-larger-than=65536)
+    else()
+        target_compile_options(robotkit_runtime PRIVATE -Wall -Wextra -Wframe-larger-than=32768)
+    endif()
 endif()
 if(RK_BUILD_SERIAL_DEVICE)
     target_sources(robotkit_runtime PRIVATE src/device_serial_endpoint.cpp)
@@ -87,7 +92,7 @@ if(RK_BUILD_TESTS)
         add_test(NAME robotkit_device_wire6_codegen
             COMMAND ${Python3_EXECUTABLE} -B -m tools.wire check --config robotics/robotkit/wire6.json)
         set_tests_properties(robotkit_device_wire6_codegen PROPERTIES
-            WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/../../..
+            WORKING_DIRECTORY ${MATERIA_ROOT}
             LABELS "robot;wire;codegen" TIMEOUT 30)
     endif()
     find_program(RK_CARGO_EXECUTABLE cargo)
@@ -249,7 +254,8 @@ foreach(_assert_test_target IN LISTS _assert_test_targets)
         if(MSVC)
             target_compile_options(${_assert_test_target} PRIVATE /UNDEBUG)
         else()
-            target_compile_options(${_assert_test_target} PRIVATE -UNDEBUG)
+            # Fixtures keep whole blueprints and snapshots (~400 kB each) on the main thread's stack, so no frame limit.
+            target_compile_options(${_assert_test_target} PRIVATE -UNDEBUG -Wall -Wextra)
         endif()
     endif()
 endforeach()

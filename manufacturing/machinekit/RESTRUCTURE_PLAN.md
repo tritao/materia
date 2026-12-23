@@ -108,8 +108,8 @@ This plan simplifies the implementation around them.
 ### MK7 — runtime projections out of MachineKit
 - `AssemblyPreview` keeps geometry, definition and state. Tool and sensor records (`RobotScene`) and
   runtime channels (`EndEffectorControls`) move to a new package, `machinekit/robot`
-  (`machinekit-robot`, Haxe package `machinekit.robot`). It depends only on ProjectKit, CadKit and
-  MachineKit, so the examples that need it do not pull in RobotKit's native builds; cadbridge
+  (`machinekit-robot`, Haxe package `machinekit.robot`). It depends only on ProjectKit, CadKit,
+  MachineKit and `sensorkit-laser` (for the laser profiler's calibration, plain data), so the examples that need it do not pull in RobotKit's native builds; cadbridge
   depends on it.
 
 ### MK8 — welding split (with RobotKit R3)
@@ -124,7 +124,7 @@ This plan simplifies the implementation around them.
 ### MK10 — one assembly integrity check for every machine
 Added 2026-10-12. Today each machine hand-rolls a clearance check over `PosedParts`
 (`CncRouterPreview.checkClearWith`, the mobile-base, robot-welder and CoreXY preview checks,
-`machinekit/tests/src/GantryClearanceChecks`), each with its own list of allowed overlaps, and none
+`machinekit/tests/support/GantryClearanceChecks`), each with its own list of allowed overlaps, and none
 checks the opposite failure: a fixed member that does not touch what it is mated to. The press brake
 showed parts "fixed to the bed" half a metre away from it (sheet metal plan SM13R R12).
 - `machinekit.assembly.AssemblyIntegrity` (built first by sheet metal SM13R R12 and used by the press

@@ -154,7 +154,7 @@ class CabinetScrewdrivingCell extends MachineAssembly {
       if (matches.length != 1 || matches[0].limits == null || matches[0].limits.lower == null
         || matches[0].limits.upper == null)
         throw 'Controller screw arm has no bounded joint $id';
-      limits.push({lower: cast matches[0].limits.lower, upper: cast matches[0].limits.upper});
+      limits.push({lower: matches[0].limits.lower, upper: matches[0].limits.upper});
     }
     var fitted = cell.arm.tool;
     if (fitted == null || fitted.primaryFrame == null) throw "Controller screw cell needs its declared tool frame";

@@ -9,6 +9,25 @@ typedef TendingElectricEdgeFeedback = {
   @:optional var speedMmPerSecond:Float;
 }
 
+/** What a guarded edge's supervisor enforces. */
+typedef TendingContactPolicy = {
+  var expectedContacts:Array<String>;
+  var approach:{maxTravelMm:Float, requireContactAtArrival:Null<Bool>};
+  var withdrawal:{maxTravelMm:Float};
+  var timeoutSeconds:Float;
+  var forceLimitN:Null<Float>;
+  var speedLimitMmPerSecond:Null<Float>;
+}
+
+/** One exact-stop joint edge to execute. */
+typedef TendingElectricEdge = {
+  var kind:String;
+  var from:Array<Float>;
+  var to:Array<Float>;
+  var contactPolicy:Null<TendingContactPolicy>;
+  var separating:Bool;
+}
+
 /** Host supplies measured feedback and owns physical motion; it must retain the gripper on stop. */
 interface TendingElectricEdgeDriver {
   public function joints():Array<Float>;
@@ -19,10 +38,10 @@ interface TendingElectricEdgeDriver {
 
 /** Tick-driven route executor. No synthesized contact feedback and no automatic recovery. */
 class TendingElectricEdgeExecutor {
-  final edges:Array<Dynamic>;
+  final edges:Array<TendingElectricEdge>;
   final driver:TendingElectricEdgeDriver;
   final jointTolerance:Float;
-  final beforeEdge:Null<Dynamic->Void>;
+  final beforeEdge:Null<TendingElectricEdge->Void>;
   var index = 0;
   var started = false;
   var elapsed = 0.0;
@@ -32,10 +51,10 @@ class TendingElectricEdgeExecutor {
   public var complete(default, null) = false;
   public var failure(default, null):Null<String> = null;
   public function edgeIndex():Int return index;
-  public function new(edges:Array<Dynamic>,
+  public function new(edges:Array<TendingElectricEdge>,
       driver:TendingElectricEdgeDriver,
       jointTolerance:Float = 1e-8,
-      ?beforeEdge:Dynamic->Void) {
+      ?beforeEdge:TendingElectricEdge->Void) {
     if (edges.length == 0 || driver == null) throw "Electric executor needs edges and feedback driver";
     if (!Math.isFinite(jointTolerance) || jointTolerance <= 0) throw "Invalid joint observation tolerance";
     this.edges = edges;
@@ -55,9 +74,9 @@ class TendingElectricEdgeExecutor {
       return;
     }
     try {
-      var edge:Dynamic = edges[index];
+      var edge = edges[index];
       if (!started) {
-        if (!TendingElectricRuntimeProfile.same(driver.joints(), (cast edge.from:Array<Float>), jointTolerance)) {
+        if (!TendingElectricRuntimeProfile.same(driver.joints(), edge.from, jointTolerance)) {
           stop("Route entry differs from measured joints");
           return;
         }
@@ -66,21 +85,18 @@ class TendingElectricEdgeExecutor {
           return;
         }
         if (edge.kind == "guardedJointEdge" && guard == null) {
-          var policy:Dynamic = edge.contactPolicy;
-          var bounds:Dynamic = edge.separating == true ? policy.withdrawal : policy.approach;
+          var policy = edge.contactPolicy;
+          if (policy == null) throw "Guarded electric edge has no contact policy";
           guardedTravel = 0;
-          var contactRequired = true;
-          if (policy.approach.requireContactAtArrival != null)
-            contactRequired = policy.approach.requireContactAtArrival == true;
-          guard = new TendingGuardedAction(cast policy.expectedContacts,
-            bounds.maxTravelMm,
+          guard = new TendingGuardedAction(policy.expectedContacts,
+            edge.separating ? policy.withdrawal.maxTravelMm : policy.approach.maxTravelMm,
             policy.timeoutSeconds,
             policy.forceLimitN,
             policy.speedLimitMmPerSecond,
-            contactRequired);
+            policy.approach.requireContactAtArrival != false);
         }
         if (beforeEdge != null) beforeEdge(edge);
-        driver.start(cast edge.to);
+        driver.start(edge.to);
         started = true;
         elapsed = 0;
       }
@@ -97,14 +113,14 @@ class TendingElectricEdgeExecutor {
         return;
       }
       if (guard != null) {
-        var active:TendingGuardedAction = cast guard;
+        var active:TendingGuardedAction = guard;
         var lastGuard = index + 1 == edges.length || edges[index + 1].kind != "guardedJointEdge";
         active.observe(dt,
           guardedTravel + observed.travelMm,
           observed.contacts,
           observed.penetrationMm,
           observed.arrived && lastGuard,
-          edge.separating == true,
+          edge.separating,
           observed.forceN,
           observed.speedMmPerSecond);
         if (active.stopped) {
@@ -118,12 +134,12 @@ class TendingElectricEdgeExecutor {
         return;
       }
       if (observed.arrived) {
-        if (!TendingElectricRuntimeProfile.same(observed.joints, (cast edge.to:Array<Float>), jointTolerance)) {
+        if (!TendingElectricRuntimeProfile.same(observed.joints, edge.to, jointTolerance)) {
           stop("Arrival joint mismatch");
           return;
         }
         if (guard != null) {
-          var active:TendingGuardedAction = cast guard;
+          var active:TendingGuardedAction = guard;
           var lastGuard = index + 1 == edges.length || edges[index + 1].kind != "guardedJointEdge";
           if (lastGuard && !active.complete) {
             stop("Guard did not complete");

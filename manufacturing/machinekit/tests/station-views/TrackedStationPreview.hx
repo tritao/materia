@@ -30,15 +30,19 @@ class TrackedStationPreview {
     if (failure != null) throw failure.reason;
     var schedule = stations.verifiedSchedules.get(stations.scheduleKey(station, [name]));
     if (schedule == null) throw "Diagnostic station has no checked schedule";
-    var tools:Array<SceneArtifact.SceneArtifactRobotTool> = cast scene.robotTools;
-    var lasers = [for (sensor in scene.robotSensors) if (sensor.kind == "laser") sensor];
+    var tools:Array<SceneArtifact.SceneArtifactRobotTool> = scene.robotTools
+      ?? throw new Exception("Missing robot tools");
+    var lasers = [for (sensor in scene.robotSensors ?? []) if (sensor.kind == "laser") sensor];
     if (lasers.length != 1) throw "Diagnostic cell needs one declared profiler";
     var steps:Array<SceneArtifactMissionStep> = [
       {kind: "goTo", pose: {x: station.pose.x, y: station.pose.y, yaw: station.pose.yaw}},
       {kind: "findWork", at: tools[0].contact, contactWork: stations.contactWork()}
     ];
     for (step in schedule.steps) {
-      if (step.kind == "weld") cast(step.weld, SceneArtifact.SceneArtifactWeld).trackingSensor = lasers[0].id;
+      if (step.kind == "weld") {
+        var weld = step.weld ?? throw new Exception("Weld step has no weld");
+        weld.trackingSensor = lasers[0].id;
+      }
       steps.push(step);
     }
     steps.push({kind: "stow", at: tools[0].contact});

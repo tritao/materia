@@ -4,13 +4,13 @@ import VisionKitNative;
 import spatialkit.Transform3;
 
 /** An eye-in-hand calibration: the camera's pose on the flange and how well the views agree with it. */
-typedef HandEyeSolution = {
-  flangeTCamera:Transform3,
+struct HandEyeSolution {
+  public final flangeTCamera:Transform3;
   /** Largest distance of a view's implied target pose from their mean, metres. */
-  translationSpread:Float,
+  public final translationSpread:Float;
   /** Largest angle of a view's implied target rotation from the first view's, radians. */
-  rotationSpread:Float
-};
+  public final rotationSpread:Float;
+}
 
 /** Hand-eye calibration (OpenCV, Park and Martin). */
 class HandEye {
@@ -47,11 +47,9 @@ class HandEye {
       out,
       residual);
     if (result != VkResult.Ok) throw 'Hand-eye calibration failed with VisionKit error $result';
-    return {
-      flangeTCamera: fromNativePose(out),
+    return new HandEyeSolution(flangeTCamera: fromNativePose(out),
       translationSpread: residual.get_translation_m(),
-      rotationSpread: residual.get_rotation_rad()
-    };
+      rotationSpread: residual.get_rotation_rad());
   }
 
   /** Refines the mount and one stationary target directly against image corners. */
@@ -88,10 +86,8 @@ class HandEye {
       out,
       residual);
     if (result != VkResult.Ok) throw 'Hand-eye refinement failed with VisionKit error $result';
-    return {
-      flangeTCamera: fromNativePose(out),
+    return new HandEyeSolution(flangeTCamera: fromNativePose(out),
       translationSpread: residual.get_translation_m(),
-      rotationSpread: residual.get_rotation_rad()
-    };
+      rotationSpread: residual.get_rotation_rad());
   }
 }

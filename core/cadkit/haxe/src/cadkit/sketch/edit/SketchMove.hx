@@ -3,6 +3,7 @@ package cadkit.sketch.edit;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchPoint;
 import cadkit.sketch.SolvedSketch;
+import std.collections.ReadonlyArray;
 
 /** One gesture in sketch coordinates. Solver previews never mutate the feature or document. */
 class SketchMove {
@@ -14,7 +15,7 @@ class SketchMove {
   final targets:Array<String> = [];
   public var pose(default, null):Null<SolvedSketch>;
 
-  public function new(sketch:ConstrainedSketch, initial:SolvedSketch, ids:Array<String>, x:Float, y:Float,
+  public function new(sketch:ConstrainedSketch, initial:SolvedSketch, ids:ReadonlyArray<String>, x:Float, y:Float,
       relocate:Bool) {
     this.sketch = sketch;
     this.initial = initial;

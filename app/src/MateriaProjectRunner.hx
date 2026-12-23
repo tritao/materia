@@ -121,15 +121,15 @@ class MateriaProjectRunner {
     if (definition == null) throw "Project robot motions need a kinematic assembly";
     var tracks = document.array("tracks");
     if (tracks == null) return [];
-    var raw:Array<Dynamic> = [for (entry in tracks) {
+    var raw = [for (entry in tracks) {
       var track = entry.asObject();
       var keysField = track == null ? null : track.field("keys");
       {
-        version:1,
-          robotId:"assembly:" + definition.id,
-          jointId:track == null ? null : track.string("joint"),
-          loop:track == null ? null : track.bool("loop"),
-          keys:keysField == null ? null : DocumentCodec.fromJson(keysField)
+        version: 1,
+        robotId: "assembly:" + definition.id,
+        jointId: track == null ? null : track.string("joint"),
+        loop: track == null ? null : track.bool("loop"),
+        keys: keysField == null ? null : DocumentCodec.fromJson(keysField)
       };
     }];
     return RobotMotionTrack.decode(raw);
@@ -360,10 +360,9 @@ class MateriaProjectRunner {
       manifest:ProjectGenerator,
       selected:Null<app.ProjectVariants.ProjectVariant>,
       motion:Null<JsonObject>):Void {
-    var parts:Array<Dynamic> = [for (id in manifest.dynamicParts) id];
+    var parts = [for (id in manifest.dynamicParts) id];
     var tracksField = motion == null ? null : motion.field("tracks");
-    var tracks:Array<Dynamic> = tracksField == null || tracksField.match(JsonValue.Null)
-      ? [] : cast DocumentCodec.fromJson(tracksField);
+    var tracks = tracksField == null || tracksField.match(JsonValue.Null) ? JsonValue.List([]) : tracksField;
     var resolved = SceneArtifact.decodeProject({
       variant: selected == null ? null : selected.id,
       dynamicParts: parts,
@@ -510,7 +509,7 @@ class MateriaProjectRunner {
     child.close();
     if (control != null) control.throwIfCancelled();
     var output = stdout.getBytes().toString();
-    var status:std.process.ExitStatus = cast exit;
+    var status = exit ?? throw '$description did not report an exit status';
     if (!status.succeeded()) {
       var details = commandFailureDetails(output, stderr.getBytes().toString());
       var message = description + " (" + status.describe() + ")";

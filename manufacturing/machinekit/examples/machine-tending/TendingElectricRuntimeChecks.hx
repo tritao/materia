@@ -1,12 +1,25 @@
+import TendingElectricEdgeExecutor.TendingContactPolicy;
+import TendingElectricEdgeExecutor.TendingElectricEdge;
 import TendingElectricEdgeExecutor.TendingElectricEdgeDriver;
 import TendingElectricEdgeExecutor.TendingElectricEdgeFeedback;
+import TendingElectricRecords;
+
+typedef TendingRuntimeCheckReport = {
+  var passed:Bool;
+  var roundTrips:Float;
+  var edgesChecked:Int;
+  var preReleaseSupportLoadOptional:Bool;
+  var latchedFaultChecks:Int;
+  var scope:String;
+}
 
 /** Deterministic driver contract checks, deliberately separate from physics playback. */
 class TendingElectricRuntimeChecks {
-  public static function run(profiles:Array<Dynamic>):Dynamic {
+  public static function run(profiles:Array<TendingRuntimeProfile>):TendingRuntimeCheckReport {
     var passed = 0, edgesChecked = 0;
     for (profile in profiles) for (direction in ["incoming", "outgoing"]) {
-      var edges:Array<Dynamic> = cast(direction == "incoming" ? profile.incoming : profile.outgoing);
+      var edges = TendingElectricRuntimeProfile.executable(direction == "incoming" ? profile.incoming
+        : profile.outgoing);
       var driver = new ElectricContractDriver(edges);
       var runner = new TendingElectricEdgeExecutor(edges, driver);
       for (_ in 0...edges.length + 1) runner.tick(0.01);
@@ -15,9 +28,9 @@ class TendingElectricRuntimeChecks {
       passed++;
     }
     var start = [0.0, 0, 0, 0, 0, 0], end = [0.1, 0, 0, 0, 0, 0];
-    var policy = {
+    var policy:TendingContactPolicy = {
       expectedContacts: ["fixture/seat"],
-      approach: {maxTravelMm: 1.0},
+      approach: {maxTravelMm: 1.0, requireContactAtArrival: null},
       withdrawal: {maxTravelMm: 1.0},
       timeoutSeconds: 1.0,
       forceLimitN: null,
@@ -33,7 +46,7 @@ class TendingElectricRuntimeChecks {
       "timeout",
       "bad entry"
     ]) {
-      var edges:Array<Dynamic> = [{
+      var edges:Array<TendingElectricEdge> = [{
         kind: "guardedJointEdge",
         from: start,
         to: end,
@@ -47,7 +60,7 @@ class TendingElectricRuntimeChecks {
       runner.tick(0.01);
       if (driver.stops != 1 || driver.starts > 1) throw "Electric failure retried: " + mode;
     }
-    var placementPolicy = {
+    var placementPolicy:TendingContactPolicy = {
       expectedContacts: ["fixture/seat"],
       approach: {maxTravelMm: 1.0, requireContactAtArrival: false},
       withdrawal: {maxTravelMm: 1.0},
@@ -55,7 +68,7 @@ class TendingElectricRuntimeChecks {
       forceLimitN: null,
       speedLimitMmPerSecond: null
     };
-    var placing:Array<Dynamic> = [{
+    var placing:Array<TendingElectricEdge> = [{
       kind: "guardedJointEdge",
       from: start,
       to: end,
@@ -67,7 +80,7 @@ class TendingElectricRuntimeChecks {
     positioned.tick(0.01);
     if (!positioned.complete || positioned.stopped
       || unloadedSupport.stops != 0) throw "Placement position incorrectly requires support load before release";
-    var grouped:Array<Dynamic> = [
+    var grouped:Array<TendingElectricEdge> = [
       {kind: "guardedJointEdge", from: start, to: end, contactPolicy: policy, separating: true},
       {kind: "guardedJointEdge", from: end, to: start, contactPolicy: policy, separating: true}
     ];
@@ -89,17 +102,16 @@ class TendingElectricRuntimeChecks {
 }
 
 private class ElectricContractDriver implements TendingElectricEdgeDriver {
-  final edges:Array<Dynamic>;
+  final edges:Array<TendingElectricEdge>;
   final fault:String;
   var index = 0;
   var q:Array<Float>;
   public var stops = 0;
   public var starts = 0;
-  public function new(edges:Array<Dynamic>, fault:String = "") {
+  public function new(edges:Array<TendingElectricEdge>, fault:String = "") {
     this.edges = edges;
     this.fault = fault;
-    var initial:Array<Float> = cast edges[0].from;
-    q = initial.copy();
+    q = edges[0].from.copy();
     if (fault == "bad entry") q[0] += 1;
   }
   public function joints():Array<Float> return q.copy();
@@ -113,11 +125,12 @@ private class ElectricContractDriver implements TendingElectricEdgeDriver {
   }
   public function feedback():TendingElectricEdgeFeedback {
     if (fault == "retention failure") throw "Injected loss of bilateral grasp";
-    var edge:Dynamic = edges[index++];
+    var edge = edges[index++];
     var contacts:Array<String> = [];
-    if (edge.kind == "guardedJointEdge" && edge.separating != true) {
-      var expected:Array<String> = cast edge.contactPolicy.expectedContacts;
-      contacts = [expected[0]];
+    if (edge.kind == "guardedJointEdge" && !edge.separating) {
+      var policy = edge.contactPolicy;
+      if (policy == null) throw "Guarded electric edge has no contact policy";
+      contacts = [policy.expectedContacts[0]];
     }
     if (fault == "unexpected contact") contacts = ["robot/unexpected"];
     if (fault == "missing contact") contacts = [];

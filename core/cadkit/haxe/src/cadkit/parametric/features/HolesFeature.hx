@@ -99,13 +99,12 @@ class HolesFeature extends Feature {
   static function tool(pose:materia.assembly.AssemblyRecord.AssemblyFrame, x:Float, y:Float, cut:HoleCut,
       name:String):Part {
     var cylinder = Part.cylinderSpan(cut.diameter / 2, cut.from, cut.to, x, y);
+    defer cylinder.close();
     var named = cylinder.named(name);
-    cylinder.close();
+    defer named.close();
     var px = AssemblyFrames.transformVector(pose, 1, 0, 0), pz = AssemblyFrames.transformVector(pose, 0, 0, 1);
-    var placed = new Part(new Location(new Plane(new Vector(pose.x, pose.y, pose.z), new Vector(px.x, px.y, px.z),
+    return new Part(new Location(new Plane(new Vector(pose.x, pose.y, pose.z), new Vector(px.x, px.y, px.z),
       new Vector(pz.x, pz.y, pz.z))).apply(named.shape));
-    named.close();
-    return placed;
   }
 
   override public function evaluate(context:EvaluationContext):EvaluationResult {
@@ -117,34 +116,33 @@ class HolesFeature extends Feature {
     }
     cutters = tools(holes);
     var cut = body.subtractAll(cutters);
+    defer cut.close();
     var shape = cut.shape.cloneShape();
-    cut.close();
     // Each tapped hole's bore, the face its own cut leaves, carries its thread from the mouth; what survives of it (a bore
     // that breaks into a cavity keeps less) must still hold the screw.
     var names = cutNames(holes), k = 0;
-    for (hole in holes) {
-      var name = names[k];
-      k += cuts(hole).length;
-      var spec = threadOf(hole), thread = HoleKinds.thread(hole.kind);
-      if (spec == null || thread == null) continue;
-      var face = name + ":cyl.side";
-      var threaded = try cadkit.threads.Threads.attach(shape, face, spec, AxisMinimum,
-        thread.length) catch (error:Exception) {
-          shape.close();
-          throw error;
-        }
-      shape.close();
-      shape = threaded;
-      var needed = thread.engagement;
-      if (needed != null) {
-        var kept = cadkit.threads.Threads.boundLength(shape, face);
-        if (kept + 1e-6 < needed) {
-          shape.close();
-          throw new ParametricError('tapped hole $name keeps ${Math.round(kept * 10) / 10} mm of ${spec.designation} thread; its screw needs '
-            + '${Math.round(needed * 10) / 10} mm');
+    try {
+      for (hole in holes) {
+        var name = names[k];
+        k += cuts(hole).length;
+        var spec = threadOf(hole), thread = HoleKinds.thread(hole.kind);
+        if (spec == null || thread == null) continue;
+        var face = name + ":cyl.side";
+        var threaded = cadkit.threads.Threads.attach(shape, face, spec, AxisMinimum, thread.length);
+        shape.close();
+        shape = threaded;
+        var needed = thread.engagement;
+        if (needed != null) {
+          var kept = cadkit.threads.Threads.boundLength(shape, face);
+          if (kept + 1e-6 < needed)
+            throw new ParametricError('tapped hole $name keeps ${Math.round(kept * 10) / 10} mm of ${spec.designation} thread; its screw needs '
+              + '${Math.round(needed * 10) / 10} mm');
         }
       }
+      return EvaluationResult.fromShape(shape);
+    } catch (error:Exception) {
+      shape.close();
+      throw error;
     }
-    return EvaluationResult.fromShape(shape);
   }
 }

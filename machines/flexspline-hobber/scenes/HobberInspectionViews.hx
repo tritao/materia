@@ -1,3 +1,4 @@
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.presentation.AssemblyPresentation;
 import materia.presentation.Presentations;
 import materia.project.SceneArtifact.SceneArtifactData;
@@ -52,7 +53,7 @@ class HobberInspectionViews {
         visibility:Array<VisibilityRule>):PresentationView return new PresentationView(id,
       label,
       Anchored({occurrence: prefix + anchor, subtree: false},
-      {x: offset[0] / scale, y: offset[1] / scale, z: offset[2] / scale},
+      new AssemblyVector(offset[0] / scale, offset[1] / scale, offset[2] / scale),
       span / scale,
       yaw,
       pitch),

@@ -82,7 +82,7 @@ assembly connects or re-exposes them.
 | Components, detail levels, connectors, BOM lines | `machinekit.component`: `MachineComponent`, `ComponentDetail`, `Connector`, `BomItem` |
 | Recorded geometry | `MachineComponent.record`, `PartRecordings`, `recordedDatum`, `recordedHistory` |
 | Catalogs and their provenance | `machinekit.catalog`: `Catalog`, `CatalogMetadata` |
-| Value provenance | `machinekit.transmission.ValueBasis`, `EngineeringMetadata`, `AssumedCatalogComponent` |
+| Value provenance | `materialkit.ValueBasis`, `EngineeringMetadata`, `AssumedCatalogComponent` |
 | Bill of materials | `MachineAssembly.billOfMaterials()`, `AssemblyInventory`, `Bom` |
 | Ports and services | `ComponentPort`, `ServiceNetwork` |
 | Supplier STEP parts and sourcing | `SupplierCadComponent`, `SupplierOffer`, `SourcingPlan` (`manufacturing/machinekit/examples/supplier-fasteners`) |

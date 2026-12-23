@@ -46,6 +46,7 @@ class HumanBodyView {
       Math.max(distance(rest, pair[0], pair[1]), 1e-3))]);
     var geometries = scene.createGeometryBatch(shapes);
     var transaction = scene.beginTransaction();
+    defer transaction.dispose();
     for (index in 0...geometries.length) {
       var node = transaction.createNode();
       var isCapsule = index < proxy.capsules.length;
@@ -66,6 +67,7 @@ class HumanBodyView {
   public function show(mode:HumanDisplay):Void {
     display = mode;
     var transaction = scene.beginTransaction();
+    defer transaction.dispose();
     for (node in capsuleNodes) transaction.setVisibility(node, mode == Capsules);
     for (node in boneNodes) transaction.setVisibility(node, mode == Skeleton);
     transaction.commit();
@@ -74,6 +76,7 @@ class HumanBodyView {
   /** Places every part from a pose in model space. */
   public function update(pose:HumanPose):Void {
     var transaction = scene.beginTransaction();
+    defer transaction.dispose();
     var placements = proxy.place(pose);
     for (index in 0...capsuleNodes.length) transaction.setTransform(capsuleNodes[index],
       transform(placements[index].center, placements[index].rotation));

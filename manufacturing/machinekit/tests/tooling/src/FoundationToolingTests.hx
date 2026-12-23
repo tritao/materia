@@ -1,4 +1,5 @@
 import hobber.*;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.InsertSpec.InsertBodyCodec as InsertBodies;
 import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
@@ -91,14 +92,14 @@ class FoundationToolingTests {
     }, "Undeclared casting breakout: round-port body.z-max");
     var fp = feature.geometry.pose;
     feature = withFeature(feature, null,
-      {x: fp.x, y: fp.y, z: 110, qx: fp.qx, qy: fp.qy, qz: fp.qz, qw: fp.qw},
+      new AssemblyFrame(fp.x, fp.y, 110, fp.qx, fp.qy, fp.qz, fp.qw),
       [CastingPatterns.face("body.z-max")]);
     rejectsCavity(() -> {
       var p = source().geometry();
       p.close();
     }, "Casting feature does not reach body: round-port");
     feature = withFeature(feature, null,
-      {x: fp.x, y: fp.y, z: 80, qx: fp.qx, qy: fp.qy, qz: fp.qz, qw: fp.qw},
+      new AssemblyFrame(fp.x, fp.y, 80, fp.qx, fp.qy, fp.qz, fp.qw),
       [CastingPatterns.feature("passage")]);
     companions = [CastingPatterns.box("passage",
       materia.casting.CastingFeature.CastingFeatureKind.ServiceOpening,
@@ -118,7 +119,7 @@ class FoundationToolingTests {
     }
     var cp = companions[0].geometry.pose;
     companions[0] = withFeature(companions[0], null,
-      {x: 30, y: cp.y, z: cp.z, qx: cp.qx, qy: cp.qy, qz: cp.qz, qw: cp.qw});
+      new AssemblyFrame(30, cp.y, cp.z, cp.qx, cp.qy, cp.qz, cp.qw));
     rejectsCavity(() -> {
       var p = source().geometry();
       p.close();
@@ -203,7 +204,7 @@ class FoundationToolingTests {
       near(missing.volume(),
         0, "closed socket end satisfies its declared geometric cap budget");
     }
-    var rebuilt:CastInsert = cast CastInsert.recipeType().create(socket.values());
+    var rebuilt = cast(CastInsert.recipeType().create(socket.values()), CastInsert);
     check(CastInsert.recipeType().key(rebuilt.values()) == CastInsert.recipeType().key(socket.values()),
       "socket roundtrips through the shared component recipe");
     var foundation = new MineralFoundation(new ComponentValues().setNumber("width", 100).setNumber("depth",
@@ -304,10 +305,11 @@ class FoundationToolingTests {
         locatorEndInset: 40,
         locatorSideInset: 20,
         screwStock: [{
-          thread: cast hole.thread,
+          thread: hole.thread ?? throw new Exception("Missing thread"),
           lengths: [25, 30, 35],
           threadedLength: machinekit.standard.SocketHeadCapScrew
-            .catalog().get(machinekit.structural.InsertHoles.threadSpec(cast hole.thread).designation).threadLength,
+            .catalog().get(machinekit.structural.InsertHoles.threadSpec(hole.thread
+            ?? throw new Exception("Missing thread")).designation).threadLength,
           washerThickness: 1.6,
           driverDiameter: 14,
           driverToolDiameter: 6
@@ -452,14 +454,14 @@ class FoundationToolingTests {
       {length: 15, width: 11, thickness: 2.2, wave: 1.4, blend: 0.5});
     var exterior = machinekit.structural.InsertBodies.part(neutral);
     var folder = machinekit.catalog.RepositoryRoot.path("manufacturing/machinekit/tests/tooling/fixtures/socket");
-    var reference:Dynamic =
-      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(folder + "/reference.json").unwrap());
+    var reference =
+      cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(folder + "/reference.json").unwrap());
     var result = new std.process.Command("gzip").args(["-dc", folder + "/nominal-crimped-exterior.step.gz"])
       .output().unwrap();
     var text = result.stdoutText();
-    check(result.succeeded() && reference.version == 1
-      && std.crypto.Sha256.digest(std.bytes.Bytes.ofString(text)).toHex() == reference.stepSha256
-      && std.bytes.Bytes.ofString(text).length == reference.stepBytes,
+    check(result.succeeded() && reference.int("version") == 1
+      && std.crypto.Sha256.digest(std.bytes.Bytes.ofString(text)).toHex() == reference.string("stepSha256")
+      && std.bytes.Bytes.ofString(text).length == reference.number("stepBytes"),
       "frozen nominal exterior fingerprint");
     var moved:Part;
     try moved = new Part(cadkit.Shape.importStepText(text)) catch (error:Exception) {
@@ -630,14 +632,14 @@ class FoundationToolingTests {
     var features = [for (feature in CastingPatterns.decode(values.token("features"))) {
       if (!declarations.exists(feature.id)) throw "Fixture needs explicit opening declarations: " + feature.id;
       {
-        id:feature.id,
-          kind:feature.kind,
-          geometry:feature.geometry,
-          openings:[for (id in declarations.get(feature.id)) CastingPatterns.face(id)],
-          draft:feature.draft,
-          cornerRadius:feature.cornerRadius,
-          owner:feature.owner,
-          adjustable:feature.adjustable
+        id: feature.id,
+        kind: feature.kind,
+        geometry: feature.geometry,
+        openings: [for (id in declarations.get(feature.id)) CastingPatterns.face(id)],
+        draft: feature.draft,
+        cornerRadius: feature.cornerRadius,
+        owner: feature.owner,
+        adjustable: feature.adjustable
       };
     }];
     return values.copy().setToken("features", CastingPatterns.encode(features));
@@ -741,7 +743,7 @@ class FoundationToolingTests {
         kind: f0.kind,
         geometry: {
           solid: f0.geometry.solid,
-          pose: {x: -999.0, y: f0p.y, z: f0p.z, qx: f0p.qx, qy: f0p.qy, qz: f0p.qz, qw: f0p.qw}
+          pose: new AssemblyFrame(-999.0, f0p.y, f0p.z, f0p.qx, f0p.qy, f0p.qz, f0p.qw)
         },
         openings: f0.openings,
         draft: f0.draft,
@@ -758,7 +760,7 @@ class FoundationToolingTests {
         anchorage: i0.anchorage,
         interfaces: i0.interfaces,
         material: i0.material,
-        pose: {x: i0p.x, y: i0p.y, z: -999.0, qx: i0p.qx, qy: i0p.qy, qz: i0p.qz, qw: i0p.qw},
+        pose: new AssemblyFrame(i0p.x, i0p.y, -999.0, i0p.qx, i0p.qy, i0p.qz, i0p.qw),
         role: i0.role,
         label: i0.label,
         positionTolerance: i0.positionTolerance,

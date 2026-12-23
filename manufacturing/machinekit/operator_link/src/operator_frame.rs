@@ -3,7 +3,9 @@
 //! reserved zero, little-endian payload length, payload, then CRC-32/IEEE over everything before
 //! it (the RKD6 core's `crc32`). Mirrors `OperatorFrame` in machinekit.operator.
 
-use crate::operator_wire::{OperatorMessage, OperatorState, PendantConfig, PendantEvent, PendantProfile, PendantReasonText};
+use crate::operator_wire::{
+    OperatorMessage, OperatorState, PendantConfig, PendantEvent, PendantProfile, PendantReasonText,
+};
 
 pub const MARKER: [u8; 4] = *b"OPR1";
 pub const HEADER_SIZE: usize = 8;
@@ -11,7 +13,13 @@ pub const CRC_SIZE: usize = 4;
 pub const MAX_FRAME_SIZE: usize = HEADER_SIZE + PendantProfile::SIZE + CRC_SIZE;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum FrameError { ShortBuffer, BadMarker, BadType, BadLength, BadCrc }
+pub enum FrameError {
+    ShortBuffer,
+    BadMarker,
+    BadType,
+    BadLength,
+    BadCrc,
+}
 
 /// The same CRC-32/IEEE as the RKD6 frames.
 pub use robotkit_device_protocol::frame6::crc32;
@@ -29,9 +37,13 @@ pub fn payload_size(kind: u8) -> Option<usize> {
 }
 
 pub fn encode(kind: u8, payload: &[u8], out: &mut [u8]) -> Result<usize, FrameError> {
-    if payload_size(kind) != Some(payload.len()) { return Err(FrameError::BadLength); }
+    if payload_size(kind) != Some(payload.len()) {
+        return Err(FrameError::BadLength);
+    }
     let size = HEADER_SIZE + payload.len() + CRC_SIZE;
-    if out.len() < size { return Err(FrameError::ShortBuffer); }
+    if out.len() < size {
+        return Err(FrameError::ShortBuffer);
+    }
     out[..4].copy_from_slice(&MARKER);
     out[4] = kind;
     out[5] = 0;
@@ -44,11 +56,19 @@ pub fn encode(kind: u8, payload: &[u8], out: &mut [u8]) -> Result<usize, FrameEr
 
 /// Check one complete frame and return its message type and payload.
 pub fn decode(input: &[u8]) -> Result<(u8, &[u8]), FrameError> {
-    if input.len() < HEADER_SIZE + CRC_SIZE { return Err(FrameError::ShortBuffer); }
-    if input[..4] != MARKER { return Err(FrameError::BadMarker); }
-    if input[5] != 0 { return Err(FrameError::BadLength); }
+    if input.len() < HEADER_SIZE + CRC_SIZE {
+        return Err(FrameError::ShortBuffer);
+    }
+    if input[..4] != MARKER {
+        return Err(FrameError::BadMarker);
+    }
+    if input[5] != 0 {
+        return Err(FrameError::BadLength);
+    }
     let length = u16::from_le_bytes([input[6], input[7]]) as usize;
-    if input.len() != HEADER_SIZE + length + CRC_SIZE { return Err(FrameError::BadLength); }
+    if input.len() != HEADER_SIZE + length + CRC_SIZE {
+        return Err(FrameError::BadLength);
+    }
     let kind = input[4];
     match payload_size(kind) {
         None => return Err(FrameError::BadType),
@@ -56,7 +76,9 @@ pub fn decode(input: &[u8]) -> Result<(u8, &[u8]), FrameError> {
         _ => {}
     }
     let crc = u32::from_le_bytes(input[HEADER_SIZE + length..].try_into().unwrap());
-    if crc != crc32(&input[..HEADER_SIZE + length]) { return Err(FrameError::BadCrc); }
+    if crc != crc32(&input[..HEADER_SIZE + length]) {
+        return Err(FrameError::BadCrc);
+    }
     Ok((kind, &input[HEADER_SIZE..HEADER_SIZE + length]))
 }
 
@@ -79,17 +101,21 @@ mod tests {
         assert_eq!(n, 16);
         let (kind, body) = decode(&frame[..n]).unwrap();
         assert_eq!((kind, OperatorState::decode(body).unwrap()), (4, state));
-        let mut bad = frame; bad[0] = b'X';
+        let mut bad = frame;
+        bad[0] = b'X';
         assert_eq!(decode(&bad[..n]), Err(FrameError::BadMarker));
-        let mut bad = frame; bad[8] ^= 1;
+        let mut bad = frame;
+        bad[8] ^= 1;
         assert_eq!(decode(&bad[..n]), Err(FrameError::BadCrc));
-        let mut bad = frame; bad[5] = 1;
+        let mut bad = frame;
+        bad[5] = 1;
         assert_eq!(decode(&bad[..n]), Err(FrameError::BadLength));
         assert_eq!(decode(&frame[..n - 1]), Err(FrameError::BadLength));
         assert_eq!(decode(&frame[..8]), Err(FrameError::ShortBuffer));
         assert_eq!(encode(9, &payload, &mut frame), Err(FrameError::BadLength));
         assert_eq!(encode(OperatorMessage::Profile as u8, &payload, &mut frame), Err(FrameError::BadLength));
-        let mut wrong_type = frame; wrong_type[4] = 9;
+        let mut wrong_type = frame;
+        wrong_type[4] = 9;
         assert_eq!(decode(&wrong_type[..n]), Err(FrameError::BadType));
     }
 
@@ -115,8 +141,10 @@ mod tests {
         let (kind, body) = decode(&event_frame).unwrap();
         assert_eq!(kind, OperatorMessage::Event as u8);
         let event = PendantEvent::decode(body).unwrap();
-        assert_eq!((event.sequence, event.axis, event.flags, event.distance, event.pressed, event.refusal),
-            (9, 2, 1, -50, 8, 6));
+        assert_eq!(
+            (event.sequence, event.axis, event.flags, event.distance, event.pressed, event.refusal),
+            (9, 2, 1, -50, 8, 6)
+        );
 
         let profile_frame = frame("profile-hobber ");
         let (kind, body) = decode(&profile_frame).unwrap();

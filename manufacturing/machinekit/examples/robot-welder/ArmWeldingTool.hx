@@ -58,7 +58,7 @@ class ArmWeldingTool implements ArmTool {
       // Rays to the whole recipe-sized section must clear the nozzle,
       // including the original face traces beyond the deposited toes.
       var section = machinekit.welding.WeldingRecipe.MAX_LEG;
-      var lateral = (axial * (WeldingTorch.NOZZLE_R + machinekit.sensing.LaserLineProfiler.OPTICAL_CLEARANCE)
+      var lateral = (axial * (WeldingTorch.NOZZLE_R + machinekit.robot.LaserLineProfiler.OPTICAL_CLEARANCE)
         + (axial - exposed) * section) / exposed;
       var length = Math.sqrt(lateral * lateral + axial * axial), side = lateral / length, forward = axial / length;
       // Separate camera and projector windows provide triangulation: the
@@ -85,8 +85,8 @@ class ArmWeldingTool implements ArmTool {
       var calibration = new sensorkit.LaserCalibration(1024, 256, 0.4, 0.02, 0.25,
         new sensorkit.LaserProfile.LaserPoint(normal.x, normal.y, normal.z), offset,
         new sensorkit.LaserProfile.LaserPoint(axis.x, axis.y, axis.z), 0.01);
-      result.addComponent("profiler", new machinekit.sensing.LaserLineProfiler(calibration));
-      result.addComponent("projector", new machinekit.sensing.LaserLineProjector());
+      result.addComponent("profiler", new machinekit.robot.LaserLineProfiler(calibration));
+      result.addComponent("projector", new machinekit.robot.LaserLineProjector());
       result.addMemberConnector("torch", "profilerMount", materia.assembly.AssemblyFrames.compose(tcp, optical));
       result.addMemberConnector("torch", "projectorMount", materia.assembly.AssemblyFrames.compose(tcp, projector));
       result.addMate("profiler-mate", "fixed", "torch", "profilerMount", "profiler", "mount");

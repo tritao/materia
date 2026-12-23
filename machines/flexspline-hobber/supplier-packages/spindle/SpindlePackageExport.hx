@@ -21,10 +21,10 @@ class SpindlePackageExport {
     spindle.validate();
     var poses = spindle.solvedPoses(), cache = new PosedParts();
     var plane = CastingSectionContours.normalFrame({x: 0, y: 1, z: 0}, "spindle-axial");
-    var made:Array<Dynamic> = [],
-      bought:Array<Dynamic> = [],
+    var made:Array<Any> = [],
+      bought:Array<Any> = [],
       posed:Array<cadkit.Shape> = [],
-      members:Array<Dynamic> = [];
+      members:Array<Any> = [];
     {
       defer cache.close();
       for (m in spindle.components()) {

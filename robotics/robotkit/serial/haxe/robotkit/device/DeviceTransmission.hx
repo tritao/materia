@@ -4,12 +4,12 @@ import robotkit.model.Actuator;
 import robotkit.model.RobotModel;
 
 /** Actuator = ratio * (independent joint - offset), in SI coordinates. */
-typedef DeviceTransmissionMapping = {
-  var jointIndex:Int;
-  var ratio:Float;
-  var offset:Float;
+struct DeviceTransmissionMapping {
+  public final jointIndex:Int;
+  public final ratio:Float;
+  public final offset:Float;
   /** False when a shaft follows a sum of independent coordinates. */
-  var singleLeader:Bool;
+  public final singleLeader:Bool;
 }
 
 /** Resolve complete one-leader transmission chains for RKD's physical channel grouping. */
@@ -28,18 +28,14 @@ class DeviceTransmission {
       for (index in 0...model.joints.length) if (model.joints[index].id == id) return index;
       throw 'Device actuator "${actuator.id}" follows missing joint "$id"';
     }
-    var original:DeviceTransmissionMapping = {
-      jointIndex: indexOf(target),
-      ratio: ratio,
-      offset: offset,
-      singleLeader: false
-    };
+    var original = new DeviceTransmissionMapping(jointIndex: indexOf(target), ratio:, offset:, singleLeader: false);
     var visited = new Map<String, Bool>();
     while (true) {
       if (visited.exists(target)) throw 'Device transmission cycle at "$target"';
       visited.set(target, true);
       var terms = [for (coupling in model.couplings) if (coupling.follower == target) coupling];
-      if (terms.length == 0) return {jointIndex: indexOf(target), ratio: ratio, offset: offset, singleLeader: true};
+      if (terms.length == 0) return new DeviceTransmissionMapping(jointIndex: indexOf(target), ratio:, offset:,
+        singleLeader: true);
       // A sum cannot be represented by RKD6's one-coordinate channel. Preserve the
       // original shaft coordinate; the native compiler evaluates its coupling sum.
       if (terms.length != 1) return original;

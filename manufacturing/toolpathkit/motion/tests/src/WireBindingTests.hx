@@ -121,7 +121,7 @@ class WireBindingTests {
     var kinematics = wireKinematics();
     var machine = wireMachine(kinematics);
     var binding = new ToolpathMotionBinding(machine, blueprint);
-    var solver:WireAxisKinematics = cast binding.solver;
+    var solver = cast(binding.solver, WireAxisKinematics);
     var stock = new SetupStock(0.05, 0.35, -0.2, 0.2, 0.2, 0.0, 0.35,
       [new Fixture("clamp", 0.18, 0.22, -0.02, 0.02, 0.25, 0.30)]);
     var setup = new Setup("cut", p(0, 0, 0), stock, wireFrame());
@@ -242,7 +242,8 @@ class WireBindingTests {
       ToolpathOp.Move(MoveKind.Cut, lineMove(0.0, 0.05, 0.4, 0.05), 0.02, 0.0, Provenance.cam(52))
     ], new ToolLibrary(), [multiSetup]);
     var multiDetailed = setBinding.compileDetailed(multiProgram, [0.0, 0.05, 0.0, 0.05], Int64.ofInt(200));
-    var multiObs = WireKerfForecast.sample(multiDetailed.compiled, cast setBinding.solver, setWire,
+    var multiObs = WireKerfForecast.sample(multiDetailed.compiled,
+      cast(setBinding.solver, WireAxisKinematics), setWire,
       multiDetailed.sourceMap, material, _ -> [25.0, 25.0], 0.5, 10000, [0.0, 0.05, 0.0, 0.05]);
     check(multiObs.length >= 3 && multiObs[0].wires.length == 2, "multi-wire kerf forecast reports both wires");
     multiDetailed.compiled.dispose();

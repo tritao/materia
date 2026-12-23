@@ -4,6 +4,7 @@ import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import machinekit.motion.*;
 import machinekit.standard.SocketHeadCapScrew;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 
 /** A Z drive on separate supports: an SFS ground screw (`SfsDrawingScrew`) in Vallder BK25/BF25 units (pinned CAD,
@@ -149,11 +150,8 @@ class MillSupportedScrewDrive implements MillZDrive {
       F.translation(-p.x, l.screwY + p.y, l.motorFace + mounting.flangeThickness), "fixedMount");
     axis.place("screw", l.screw, MillZAxis.down(0, l.screwY, l.screwTop));
     axis.connect("fixedBearing", "screw");
-    axis.addMateOnAxis("screw-turn", "continuous", "fixedBearing", "to-screw", "screw", "attach-screw", {
-      x: 0,
-      y: 0,
-      z: -1
-    });
+    axis.addMateOnAxis("screw-turn", "continuous", "fixedBearing", "to-screw", "screw", "attach-screw",
+      new AssemblyVector(0, 0, -1));
     axis.attach("motorShaft", motor.shaft(), MillZAxis.down(0, l.screwY, l.motorFace), "screw");
     axis.attach("coupling", coupling, MillZAxis.down(0, l.screwY, l.motorFace - couplingTop), "screw");
   }

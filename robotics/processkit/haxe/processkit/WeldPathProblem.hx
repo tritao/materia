@@ -19,6 +19,7 @@ import robotkit.manipulation.ClearanceWorld;
 import robotkit.manipulation.KinematicGroup;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 
 /** Authored geometry for one weld alternative. Construction performs no IK or
  * collision queries. select delegates the complete problem to the shared ladder;
@@ -61,7 +62,7 @@ class WeldPathProblem {
     this.plan = plan;
     this.styles = styles.copy();
     this.orientationPolicy = orientationPolicy == null ? OrientationPolicy.FreeAboutTool : orientationPolicy;
-    this.wrist = {angularSpeed: wrist.angularSpeed, angularAcceleration: wrist.angularAcceleration};
+    this.wrist = wrist;
     this.approachSpeed = approachSpeed;
     this.airClearance = airClearance;
     var authored = new PosePath(frame,
@@ -127,7 +128,7 @@ class WeldPathProblem {
     }];
   }
 
-  public function cornerStyles():Array<Int> return styles.copy();
+  public function cornerStyles():ReadonlyArray<Int> return styles;
 
   /** Explicit geometric air route along the CAD seam's open side. Selection
    * must still check the complete entry, route and retreat against the cell. */

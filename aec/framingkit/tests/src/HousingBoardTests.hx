@@ -17,7 +17,7 @@ import std.test.Expect;
   final plan = Plan.load(Embed.text("../../examples/housing-t2-w1.hxd")).unwrap();
   final rows = HousingBoards.csv(plan).unwrap().trim().split("\n");
   rows.shift();
-  Expect.equal(rows.length, 840);
+  Expect.equal(rows.length, 824);
   final sheets:Map<String, Array<Array<Float>>> = [];
   final marks:Map<String, Bool> = [];
   final areas:Map<String, Float> = [];
@@ -38,10 +38,10 @@ import std.test.Expect;
     cuts.push([x, y, x + w, y + h]);
     sheets.set(key, cuts);
   }
-  Expect.equal([for (k in sheets.keys()) if (k.startsWith("pooled/")) k].length, 112);
-  Expect.equal([for (k in sheets.keys()) if (k.startsWith("wall/")) k].length, 143);
+  Expect.equal([for (k in sheets.keys()) if (k.startsWith("pooled/")) k].length, 111);
+  Expect.equal([for (k in sheets.keys()) if (k.startsWith("wall/")) k].length, 140);
   for (batch in ["wall", "pooled"]) {
-    Expect.that(Math.abs((areas.get(batch + "lining") ?? 0) - 224.3934552) < 1e-6);
-    Expect.that(Math.abs((areas.get(batch + "sheathing") ?? 0) - 117.5635272) < 1e-6);
+    Expect.that(Math.abs((areas.get(batch + "lining") ?? 0) - 221.3814552) < 1e-6);
+    Expect.that(Math.abs((areas.get(batch + "sheathing") ?? 0) - 118.3735272) < 1e-6);
   }
 }

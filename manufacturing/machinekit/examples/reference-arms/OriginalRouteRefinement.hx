@@ -1,7 +1,18 @@
+import CellRegistration.CurveProof;
+import std.json.JsonObject;
+
+/** A route through reviewed poses, null when none was proven, and the record of its search. */
+typedef RefinedRoute = {
+  var path:Null<Array<Array<Float>>>;
+  var continuous:Null<CurveProof>;
+  var planner:JsonObject;
+}
+
 /** Connect reviewed transfer poses and front-entry IK poses with continuous checks. */
 class OriginalRouteRefinement {
-  final cache:Map<String, Dynamic> = [];
-  final nodes:Map<String, Dynamic> = [];
+  /** Whether each reviewed edge, and each pose at an edge's end, is clear in every world. */
+  final cache:Map<String, Bool> = [];
+  final nodes:Map<String, Bool> = [];
   public var nodeChecks(default, null):Int = 0;
   public var edgeChecks(default, null):Int = 0;
   public var cacheHits(default, null):Int = 0;
@@ -14,40 +25,42 @@ class OriginalRouteRefinement {
     return Math.sqrt(value);
   }
   function edge(door:String,
-      worlds:Array<robotkit.collision.CollisionClearance>, a:Array<Float>, b:Array<Float>):Dynamic {
+      worlds:Array<robotkit.collision.CollisionClearance>, a:Array<Float>, b:Array<Float>):Bool {
     var ak = key(a), bk = key(b), k = door + "/" + (ak < bk ? ak + "/" + bk : bk + "/" + ak);
-    if (cache.exists(k)) {
+    var known = cache.get(k);
+    if (known != null) {
       cacheHits++;
-      return cache.get(k);
+      return known;
     }
-    if (edgeChecks >= maxEdgeChecks) return {clear: false, error: "Roadmap edge budget exhausted"};
+    if (edgeChecks >= maxEdgeChecks) return false;
     for (q in [a, b]) {
       var nk = door + "/" + key(q);
-      if (!nodes.exists(nk)) {
-        var invalid:Dynamic = null;
+      var reviewed = nodes.get(nk), clear = reviewed ?? true;
+      if (reviewed == null) {
         for (world in worlds) {
           nodeChecks++;
-          invalid = world.violation(q);
-          if (invalid != null) break;
+          if (world.violation(q) != null) {
+            clear = false;
+            break;
+          }
         }
-        nodes.set(nk, {clear: invalid == null, violation: invalid, error: null});
+        nodes.set(nk, clear);
       }
-      var state = nodes.get(nk);
-      if (state.clear != true) {
-        cache.set(k, state);
-        return state;
+      if (!clear) {
+        cache.set(k, false);
+        return false;
       }
     }
     edgeChecks++;
-    var proof = CellRegistration.curveReview(worlds, [a, b]);
-    cache.set(k, proof);
-    return proof;
+    var clear = CellRegistration.curveReview(worlds, [a, b]).clear;
+    cache.set(k, clear);
+    return clear;
   }
   public function refine(door:String,
       worlds:Array<robotkit.collision.CollisionClearance>,
       start:Array<Float>,
       end:Array<Float>,
-      pool:Array<Array<Float>>):Dynamic {
+      pool:Array<Array<Float>>):RefinedRoute {
     var before = edgeChecks, hitsBefore = cacheHits, seen:Map<String, Bool> = [];
     seen.set(key(start), true);
     seen.set(key(end), true);
@@ -63,9 +76,9 @@ class OriginalRouteRefinement {
     var fromStart:Array<Array<Float>> = [], toEnd:Array<Array<Float>> = [];
     for (q in nodes) {
       var a = edge(door, worlds, start, q), b = edge(door, worlds, q, end);
-      if (a.clear == true) fromStart.push(q);
-      if (b.clear == true) toEnd.push(q);
-      if (a.clear == true && b.clear == true) return result(worlds,
+      if (a) fromStart.push(q);
+      if (b) toEnd.push(q);
+      if (a && b) return result(worlds,
         [start, q, end],
         before,
         hitsBefore,
@@ -81,7 +94,7 @@ class OriginalRouteRefinement {
     });
     bridges.sort((a, b) -> a.cost < b.cost ? -1 : a.cost > b.cost ? 1 : 0);
     for (pair in bridges.slice(0, 64)) {
-      if (edge(door, worlds, pair.a, pair.b).clear == true) return result(worlds,
+      if (edge(door, worlds, pair.a, pair.b)) return result(worlds,
         [start, pair.a, pair.b, end],
         before,
         hitsBefore,
@@ -91,33 +104,33 @@ class OriginalRouteRefinement {
     return {
       path: null,
       continuous: null,
-      planner: {
-        method: "observed_pose_roadmap",
-        edgeChecks: edgeChecks - before,
-        cacheHits: cacheHits - hitsBefore,
-        fromStart: fromStart.length,
-        toEnd: toEnd.length,
-        failure: edgeChecks
+      planner: StudyReport.row([
+        "method" => "observed_pose_roadmap",
+        "edgeChecks" => edgeChecks - before,
+        "cacheHits" => cacheHits - hitsBefore,
+        "fromStart" => fromStart.length,
+        "toEnd" => toEnd.length,
+        "failure" => edgeChecks
           >= maxEdgeChecks ? "Roadmap edge budget exhausted" : "No bridge found within observed-pose roadmap"
-      }
+      ])
     };
   }
   function result(worlds:Array<robotkit.collision.CollisionClearance>,
       path:Array<Array<Float>>,
       before:Int,
       hitsBefore:Int,
-      method:String):Dynamic {
+      method:String):RefinedRoute {
     // Recheck the complete concatenated quintic in all four physical states.
     var proof = CellRegistration.curveReview(worlds, path);
     return {
       path: proof.clear ? path : null,
       continuous: proof,
-      planner: {
-        method: method,
-        edgeChecks: edgeChecks - before,
-        cacheHits: cacheHits - hitsBefore,
-        failure: proof.clear ? null : "Concatenated route failed continuous recheck"
-      }
+      planner: StudyReport.row([
+        "method" => method,
+        "edgeChecks" => edgeChecks - before,
+        "cacheHits" => cacheHits - hitsBefore,
+        "failure" => proof.clear ? null : "Concatenated route failed continuous recheck"
+      ])
     };
   }
 }

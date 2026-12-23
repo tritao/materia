@@ -250,7 +250,7 @@ class MachineComponent {
     cachedBom = null;
   }
 
-  public static function customDesignation(role:String, definingGeometry:Dynamic):String
+  public static function customDesignation(role:String, definingGeometry:Any):String
     return PartNumbers.geometry("CUSTOM", role, PartNumbers.exactKey(definingGeometry));
 
   public function materialSpec():String return MaterialLibrary.require(materialId).physical.spec;
@@ -316,7 +316,7 @@ class MachineComponent {
   }
 
   /** Rating maturity is supplied by engineering metadata when available. */
-  public function engineeringMaturity():Null<machinekit.transmission.ValueBasis> {
+  public function engineeringMaturity():Null<materialkit.ValueBasis> {
     var metadata = EngineeringMetadata.of(this);
     return metadata == null ? null : metadata.ratingsBasis;
   }

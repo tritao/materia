@@ -1,21 +1,13 @@
 #!/usr/bin/env bash
-# Builds and installs the pinned OCCT once into the shared cache that cadkit/CMakeLists.txt searches, so no checkout
+# Builds and installs the pinned OCCT once into the shared cache that core/cadkit/CMakeLists.txt searches, so no checkout
 # has to compile it (about an hour). Does nothing when the prefix already exists.
 #
-#   cadkit/scripts/build-occt-prefix.sh [--jobs N] [--print-prefix]
+#   core/cadkit/scripts/build-occt-prefix.sh [--jobs N] [--print-prefix]
 #
-# The prefix is <checkout>/../materia-cache/occt-<revision>-release, where <revision> is the last commit that touched
-# core/cadkit/third_party/occt. Set MATERIA_CACHE_DIR to use another cache directory.
+# core/cadkit/cmake/OcctPrefix.cmake names the prefix. Set MATERIA_CACHE_DIR to use another cache directory.
 set -euo pipefail
 
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)"
-common_dir="$(git -C "$repo_root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)"
-if [[ -n "$common_dir" ]]; then
-	default_cache="$(cd -- "$(dirname -- "$common_dir")/.." && pwd)/materia-cache"
-else
-	default_cache="$repo_root/../materia-cache"
-fi
-cache="${MATERIA_CACHE_DIR:-$default_cache}"
 jobs="$(nproc)"
 print_only=0
 while [[ $# -gt 0 ]]; do
@@ -26,12 +18,7 @@ while [[ $# -gt 0 ]]; do
 	esac
 done
 
-revision="$(git -C "$repo_root" log -1 --abbrev=8 --format=%h -- core/cadkit/third_party/occt/src core/cadkit/third_party/occt/CMakeLists.txt core/cadkit/third_party/occt/adm/cmake core/cadkit/third_party/occt/adm/MODULES)"
-if [[ -z "$revision" ]]; then
-	echo "cannot determine the pinned OCCT revision from git history" >&2
-	exit 1
-fi
-prefix="$cache/occt-$revision-release"
+prefix="$(cmake -P "$repo_root/core/cadkit/cmake/OcctPrefix.cmake")"
 if [[ "$print_only" == 1 ]]; then
 	echo "$prefix"
 	exit 0
@@ -43,15 +30,15 @@ stamp_prefix() {
 }
 if [[ -d "$prefix/lib/cmake/opencascade" ]]; then
 	[[ -f "$prefix/occt.identity" ]] || stamp_prefix
-	echo "OCCT $revision is already installed at $prefix"
+	echo "OCCT is already installed at $prefix"
 	exit 0
 fi
 
-build="$cache/build-occt-$revision-release"
-mkdir -p "$cache"
-echo "Building OCCT $revision into $prefix (build tree: $build)"
+build="$(dirname -- "$prefix")/build-$(basename -- "$prefix")"
+mkdir -p "$(dirname -- "$prefix")"
+echo "Building OCCT into $prefix (build tree: $build)"
 
-# The same toolkit selection as cadkit/CMakeLists.txt uses when it compiles OCCT itself.
+# The same toolkit selection as core/cadkit/CMakeLists.txt uses when it compiles OCCT itself.
 cmake -S "$repo_root/core/cadkit/third_party/occt" -B "$build" -G Ninja \
 	-DCMAKE_BUILD_TYPE=Release \
 	-DCMAKE_INSTALL_PREFIX="$prefix" \
@@ -75,4 +62,4 @@ cmake -S "$repo_root/core/cadkit/third_party/occt" -B "$build" -G Ninja \
 cmake --build "$build" --parallel "$jobs"
 cmake --install "$build"
 stamp_prefix
-echo "Installed OCCT $revision at $prefix"
+echo "Installed OCCT at $prefix"

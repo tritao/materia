@@ -17,7 +17,7 @@ class HzMotionChecks {
     return volume;
   }
   public static function main():Void {
-    var registry = MachineKitComponents.standard(), rows:Array<Dynamic> = [];
+    var registry = MachineKitComponents.standard(), rows:Array<HzMotionAxis.HzMotionCatalogNote> = [];
     check(registry.has(MotorMount.recipeType().id)
       && registry.has(ScrewSupportUnit.recipeType().id) && registry.has(MotorAdapterPlate.recipeType().id),
       "HZMotion's product kinds are in the standard registry");
@@ -29,7 +29,7 @@ class HzMotionChecks {
       check(p.valid(), 'Valid drawing solid: $model');
       check(p.solidCount() == 1, 'One connected purchased component: $model');
       if (kind == "mount") {
-        var mount:MotorMount = cast component, s = mount.spec;
+        var mount = cast(component, MotorMount), s = mount.spec;
         var depth = s.pilotDepth == null ? 3.0 : Math.min(3, s.pilotDepth);
         var probe = Part.cylinderSpan(s.pilot / 2 - 0.1, 0.1, depth - 0.1, 0, s.shaftHeight);
         near(overlap(p, probe), 0, 'Pilot passage $model');
@@ -51,7 +51,7 @@ class HzMotionChecks {
           check(rejected, "Unknown supplier mass must not become an engineering estimate");
         } else near(mount.massProperties().mass, s.massKg ?? 0, "Published purchased assembly mass");
       } else if (kind == "support") {
-        var support:ScrewSupportUnit = cast component;
+        var support = cast(component, ScrewSupportUnit);
         // The row's interface is HZMotion's drawing: same bore, shaft height and bolt pattern.
         var drawing = HzMotionCatalog.get(model);
         near(support.boreDiameter, drawing.shaftBore, 'Journal bore $model');
@@ -88,7 +88,7 @@ class HzMotionChecks {
       bore.close();
       var supportType = support.componentType();
       if (supportType == null) throw "Support has no recipe type " + model;
-      var rebuilt:ScrewSupportUnit = cast supportType.create(support.values());
+      var rebuilt = cast(supportType.create(support.values()), ScrewSupportUnit);
       check(rebuilt.designation == support.designation && rebuilt.drawing == "hzmotion",
         "Saved recipe keeps the HZMotion drawing");
       check(ScrewSupportUnit.model(model).designation == support.designation, "Drawing leaves the part number");
@@ -104,41 +104,11 @@ class HzMotionChecks {
     check(cast(oldDrawingType.create(oldDrawing.values()),
       MotorMount).spec.revision == oldDrawing.spec.revision,
       "Legacy drawing revision still reconstructs");
-    var baseCopy = HzMotionCatalog.get("M60D-BK12-C");
-    var copy:HzMotionSpec = {
-      model: baseCopy.model,
-      kind: baseCopy.kind,
-      family: baseCopy.family,
-      page: baseCopy.page,
-      source: baseCopy.source,
-      integrated: baseCopy.integrated,
-      face: baseCopy.face,
-      pilot: 999,
-      pcd: baseCopy.pcd,
-      thread: baseCopy.thread,
-      threadDepth: baseCopy.threadDepth,
-      pilotDepth: baseCopy.pilotDepth,
-      length: baseCopy.length,
-      shaftHeight: baseCopy.shaftHeight,
-      width: baseCopy.width,
-      flange: baseCopy.flange,
-      rearStart: baseCopy.rearStart,
-      rearEnd: baseCopy.rearEnd,
-      rearWidth: baseCopy.rearWidth,
-      rearHeight: baseCopy.rearHeight,
-      shaftBore: baseCopy.shaftBore,
-      shoulderZ: baseCopy.shoulderZ,
-      massKg: baseCopy.massKg,
-      baseHoles: baseCopy.baseHoles,
-      bearing: baseCopy.bearing,
-      bearingArrangement: baseCopy.bearingArrangement,
-      maxAxialLoadKgf: baseCopy.maxAxialLoadKgf,
-      oppositeSupport: baseCopy.oppositeSupport,
-      endProfile: baseCopy.endProfile,
-      geometryBasis: baseCopy.geometryBasis,
-      drawingRevision: baseCopy.drawingRevision
-    };
-    near(HzMotionCatalog.get("M60D-BK12-C").pilot, 50, "Catalog records cannot mutate the shared source");
+    var borrowed = HzMotionCatalog.get("M60D-BK12-C").baseHoles, holeCount = borrowed.length;
+    borrowed.pop();
+    check(holeCount > 0 && HzMotionCatalog.get("M60D-BK12-C").baseHoles.length == holeCount,
+      "Catalog records cannot mutate the shared source");
+    near(HzMotionCatalog.get("M60D-BK12-C").pilot, 50, "Catalog keeps the drawing's pilot diameter");
     var modular = new MachineAssembly();
     modular.addComponent("bracket", MotorMount.of("M60D-FK12-A"));
     modular.addComponent("bearing", ScrewSupportUnit.model("FK12"));

@@ -6,7 +6,26 @@ import machinekit.assembly.PosedParts;
 import machinekit.robotics.ZeroErrReferenceArm;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
+import std.Int64;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 import std.text.StringBuilder;
+
+private typedef PairOverlap = {a:String, b:String, volumeMm3:Float};
+private typedef PairFailure = {a:String, b:String, error:String};
+private typedef ClearanceObservation = {
+  joints:Array<Float>,
+  overlaps:Array<PairOverlap>,
+  indeterminatePairs:Array<PairFailure>
+};
+private typedef SolidProperties = {
+  id:String,
+  volumeMm3:Float,
+  centroidMm:Array<Float>,
+  inertiaMm5:Array<Array<Float>>
+};
+private typedef OccurrenceMesh = {id:String, material:Null<String>, vertices:Array<Float>, indices:Array<Int>};
 
 class ZeroErrArmPreview {
   public static final DIRECTORY = "manufacturing/machinekit/examples/zeroerr-arm";
@@ -195,7 +214,7 @@ class ZeroErrArmPreview {
     if (straight()) for (id in ["forearm-proximal",
       "forearm-distal", "forearm-proximal-cover", "forearm-distal-cover"]) ids.push(id);
     var entries = [for (id in ids)[for (e in arm.components()) if (e.id == id) e][0]];
-    var report:Array<Dynamic> = [];
+    var report:Array<ClearanceObservation> = [];
     var samples:Array<Array<Float>> = [[0.0, 0, 0, 0, 0, 0], ready()];
     if (screen) {
       // Synthetic +/-90 degree exploration, explicitly not commissioned limits.
@@ -261,15 +280,16 @@ class ZeroErrArmPreview {
     var custom = false, poseFile:Null<String> = null;
     for (arg in std.process.Environment.arguments()) if (arg.startsWith("--pose-file=")) {
       poseFile = arg.substr(12);
-      var rows:Array<Dynamic> = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(poseFile).unwrap());
+      var rows = cadkit.parametric.DocumentCodec.parseJsonValue(std.fs.Files.readText(poseFile).unwrap()).asList();
+      if (rows == null) throw "Motion probes must be a list of poses";
       custom = true;
       samples = [];
       for (row in rows) {
-        var values:Array<Dynamic> = row, q:Array<Float> = [];
-        if (values.length != 6) throw "A motion probe needs six coordinates";
+        var values = row.asList(), q:Array<Float> = [];
+        if (values == null || values.length != 6) throw "A motion probe needs six coordinates";
         for (v in values) {
-          var coordinate:Float = v;
-          if (!Math.isFinite(coordinate)) throw "Nonfinite motion probe";
+          var coordinate = v.asNumber();
+          if (coordinate == null || !Math.isFinite(coordinate)) throw "Nonfinite motion probe";
           q.push(coordinate);
         }
         samples.push(q);
@@ -282,25 +302,25 @@ class ZeroErrArmPreview {
       if (!straight() || !screen || !custom) throw "Cover regression requires straight custom motion probes";
       reportPath = buildDirectory() + '/cover-motion-$shard.json';
     }
-    var provenance:Dynamic = null;
+    var provenance:Array<JsonField> = [];
     if (coversOnly) {
       var customPoseFile = poseFile;
       if (customPoseFile == null) throw "Cover regression requires --pose-file";
-      provenance = {
-        status: "incomplete",
-        layoutSha256: std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(layoutPath()).unwrap()))
-          .toHex(),
-        poseFileSha256: std.crypto.Sha256
+      provenance = [
+        new JsonField("layoutSha256", JsonValue.Text(std.crypto.Sha256
+          .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(layoutPath()).unwrap()))
+          .toHex())),
+        new JsonField("poseFileSha256", JsonValue.Text(std.crypto.Sha256
           .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(customPoseFile).unwrap()))
-          .toHex(),
-        producerSha256: std.crypto.Sha256.digest(std.bytes.Bytes
-          .ofString(std.fs.Files.readText(DIRECTORY + "/ZeroErrArmPreview.hx").unwrap())).toHex(),
-        scope: "Every pair involving either service cover among the 29 structural solids",
-        poses: samples.length
-      };
+          .toHex())),
+        new JsonField("producerSha256", JsonValue.Text(std.crypto.Sha256.digest(std.bytes.Bytes
+          .ofString(std.fs.Files.readText(DIRECTORY + "/ZeroErrArmPreview.hx").unwrap())).toHex())),
+        new JsonField("scope",
+          JsonValue.Text("Every pair involving either service cover among the 29 structural solids")),
+        new JsonField("poses", JsonValue.Integer(Int64.ofInt(samples.length)))
+      ];
       std.fs.Files.writeText(reportPath, "[]\n").unwrap();
-      std.fs.Files.writeText(reportPath + ".provenance.json",
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(provenance), "  ")).unwrap();
+      writeCoverProvenance(reportPath, "incomplete", provenance);
     }
     // Cache fixed-body pair results; moving pairs remain checked at every pose.
     var roots:Map<String, String> = [];
@@ -323,7 +343,7 @@ class ZeroErrArmPreview {
         println('Checking structural overlap at $q');
         _ = std.io.Stdio.stdout().flush();
         for (i in 0...6) state.setJoint('j${i+1}', q[i]);
-        var overlaps:Array<Dynamic> = [], indeterminate:Array<Dynamic> = [];
+        var overlaps:Array<PairOverlap> = [], indeterminate:Array<PairFailure> = [];
         var poses = [for (e in entries) state.worldPose(e.id)];
         var boxes = [for (i in 0...entries.length) parts.box(entries[i].component, poses[i])];
         var placed:Array<Null<Part>> = [for (_ in entries) null];
@@ -336,7 +356,7 @@ class ZeroErrArmPreview {
             var key = entries[i].id + "/" + entries[j].id;
             var fixedPair = roots.get(entries[i].id) == roots.get(entries[j].id);
             if (fixedPair && fixedVolumes.exists(key)) {
-              var v:Float = cast fixedVolumes.get(key);
+              var v:Float = fixedVolumes.get(key);
               if (v > 1e-3) overlaps.push({a: entries[i].id, b: entries[j].id, volumeMm3: v});
               continue;
             }
@@ -346,7 +366,8 @@ class ZeroErrArmPreview {
             }
             if (placed[i] == null) placed[i] = parts.posed(entries[i].component, poses[i]);
             if (placed[j] == null) placed[j] = parts.posed(entries[j].component, poses[j]);
-            var first:Part = cast placed[i], second:Part = cast placed[j];
+            var first:Part = placed[i] ?? throw new Exception('Missing placed part ${entries[i].id}'),
+              second:Part = placed[j] ?? throw new Exception('Missing placed part ${entries[j].id}');
             // Face-only contact is legal; it need not construct a solid Part.
             var v:Float;
             try {
@@ -372,20 +393,23 @@ class ZeroErrArmPreview {
     std.fs.Files.writeText(reportPath,
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
     if (coversOnly) {
-      provenance.status = "complete";
-      provenance.observationsSha256 =
-        std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(reportPath).unwrap())).toHex();
-      std.fs.Files.writeText(reportPath + ".provenance.json",
-        std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(provenance), "  ")).unwrap();
+      provenance.push(new JsonField("observationsSha256", JsonValue.Text(std.crypto.Sha256
+        .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(reportPath).unwrap())).toHex())));
+      writeCoverProvenance(reportPath, "complete", provenance);
     }
   }
+
+  static function writeCoverProvenance(reportPath:String, status:String, fields:Array<JsonField>):Void
+    std.fs.Files.writeText(reportPath + ".provenance.json",
+      std.json.Json.print(JsonValue.Object(JsonObject.of([new JsonField("status", JsonValue.Text(status))]
+      .concat(fields))), "  ")).unwrap();
 
   /** Exterior properties for an explicitly estimated engineering mass model. */
   static function engineering(arm:ZeroErrReferenceArm):Void {
     var model = new AssemblyModel("mm");
     arm.addTo(model, "");
     var definition = model.definition("engineering-input");
-    var records:Array<Dynamic> = [];
+    var records:Array<SolidProperties> = [];
     PosedParts.scope(parts -> {
       for (entry in arm.components()) {
         var refPose = arm.referencePoses.get(entry.id);
@@ -401,7 +425,7 @@ class ZeroErrArmPreview {
         p.close();
       }
     });
-    var axes:Array<Dynamic> = [];
+    var axes:Array<{id:String, originMm:Array<Float>, axis:Array<Float>}> = [];
     for (i in 0...6) {
       var id = 'j${i+1}', f = arm.jointFrames.get(id);
       if (f == null) throw "Missing joint frame: " + id;
@@ -454,10 +478,10 @@ class ZeroErrArmPreview {
           frame: AssemblyFrames.fromRotationMatrix(0, 0, 0, [1, 0, 0, 0, 0, -1, 0, 1, 0])
         });
         {
-          id:component.id,
-            connectors:connectors,
-            robotFlangeConnector:"flangeZ",
-            collisionHulls:component.collisionHulls
+          id: component.id,
+          connectors: connectors,
+          robotFlangeConnector: "flangeZ",
+          collisionHulls: component.collisionHulls
         };
       } else component;
     }];
@@ -517,7 +541,7 @@ class ZeroErrArmPreview {
           .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(DIRECTORY + "/ZeroErrArmPreview.hx").unwrap())).toHex()
       }),
       "  ")).unwrap();
-    var meshes:Array<Dynamic> = [];
+    var meshes:Array<OccurrenceMesh> = [];
     for (occurrence in definition.occurrences) {
       var pose = state.worldPose(occurrence.id);
       for (part in scene.parts) if (part.id == occurrence.definition) {
@@ -547,15 +571,15 @@ class ZeroErrArmPreview {
   static function applyPlanningWindow():Void {
     var directory = DIRECTORY + "/build/straight/zeroerr5-straight80";
     var bytes = std.fs.Files.read(directory + "-geometry.mtrg").unwrap();
-    var record:Dynamic = cadkit.parametric.DocumentCodec
-      .parseJson(std.fs.Files.readText(directory + "-geometry.provenance.json").unwrap());
+    var record = cadkit.parametric.DocumentCodec
+      .parseJsonObject(std.fs.Files.readText(directory + "-geometry.provenance.json").unwrap());
     var hash = std.crypto.Sha256.digest(bytes), hex = new StringBuilder();
     for (i in 0...hash.length) hex.append(std.text.Format.hex(hash.get(i), 2));
     var layout = StraightArmPreparation.paths().layoutPath;
-    if ('${record.artifactSha256}' != hex.toString()
-      || '${record.layoutSha256}'
+    var layoutSha256 = record.string("layoutSha256"), exporterSha256 = record.string("exporterSha256");
+    if (record.string("artifactSha256") != hex.toString() || layoutSha256
       != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(layout).unwrap())).toHex()
-      || '${record.exporterSha256}'
+      || exporterSha256
       != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(DIRECTORY
       + "/ZeroErrArmPreview.hx").unwrap())).toHex()) throw "Geometry review export is stale";
     var scene = SceneArtifact.decode(bytes);
@@ -563,7 +587,7 @@ class ZeroErrArmPreview {
     if (definition == null) throw "Geometry review export lost its assembly definition";
     var planningHash = StraightPlanningWindow.apply(definition, layout);
     // Validate that the saved review configuration also respects the window.
-    var checked = new AssemblyState(definition, scene.assemblyState);
+    _ = new AssemblyState(definition, scene.assemblyState);
     var diagnostics = scene.recipeDiagnostics;
     if (diagnostics == null) diagnostics = [];
     diagnostics.push("J3/J4 simulation planning restrictions from conditional hull slices; pose and continuous collision checks remain required. Physical travel is uncommissioned.");
@@ -598,9 +622,9 @@ class ZeroErrArmPreview {
     std.fs.Files.writeText(directory + ".provenance.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
         artifactSha256: hex.toString(),
-        layoutSha256: '${record.layoutSha256}',
+        layoutSha256: layoutSha256,
         planningWindowSha256: planningHash,
-        exporterSha256: '${record.exporterSha256}'
+        exporterSha256: exporterSha256
       }),
       "  ")).unwrap();
     std.fs.Files.write(directory + ".mesh.json",

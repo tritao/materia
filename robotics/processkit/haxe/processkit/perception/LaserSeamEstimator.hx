@@ -5,23 +5,23 @@ import sensorkit.LaserProfile;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
 
-private typedef ProfileLine = {
-  var u:Float;
-  var v:Float;
-  var offset:Float;
-  var residual:Float;
+private struct ProfileLine {
+  public final u:Float;
+  public final v:Float;
+  public final offset:Float;
+  public final residual:Float;
 }
 
-private typedef FaceTrace = {
-  var line:ProfileLine;
-  var points:Array<ProfilePoint>;
-  var start:Int;
-  var end:Int;
+private struct FaceTrace {
+  public final line:ProfileLine;
+  public final points:Array<ProfilePoint>;
+  public final start:Int;
+  public final end:Int;
 }
 
-private typedef ProfilePoint = {
-  var u:Float;
-  var v:Float;
+private struct ProfilePoint {
+  public final u:Float;
+  public final v:Float;
 }
 
 /** Acceptance limits for measured two-face correspondence, in metres and radians. */
@@ -107,13 +107,13 @@ class LaserSeamEstimator {
       var value = new Vec3(point.x, point.y, point.z);
       if (Math.abs(normal.dot(value) - calibration.offsetMeters) > 1e-6)
         throw "Laser points lie outside their calibrated sheet";
-      measured.push({u: value.dot(uAxis), v: value.dot(vAxis)});
+      measured.push(new ProfilePoint(value.dot(uAxis), value.dot(vAxis)));
     }
     measured.sort((left, right) -> left.u < right.u ? -1 : left.u > right.u ? 1 : 0);
     var candidates:Array<{point:Vec3, residual:Float, supportA:Int, supportB:Int}> = [];
     var rejectedUncertainty = Math.POSITIVE_INFINITY;
     var cameraNominal = captureToWork.inverse().transformPointVec(nominalPoint);
-    var association = {u: cameraNominal.dot(uAxis), v: cameraNominal.dot(vAxis)};
+    var association = new ProfilePoint(cameraNominal.dot(uAxis), cameraNominal.dot(vAxis));
     var supports = faceSupports(measured, expectedA, expectedB, calibration.maxSurfaceStepMeters);
     var tracesA:Array<FaceTrace> = [], tracesB:Array<FaceTrace> = [];
     for (supportPoints in supports.a) for (trace in traces(supportPoints, expectedA, association)) tracesA.push(trace);
@@ -255,12 +255,11 @@ class LaserSeamEstimator {
       var line = fit(points, start, end);
       if (line == null || line.residual > limits.maxResidualMeters || !matches(line, expected)) continue;
       var bestLine = line;
-      var qualified = qualifiedAt(points, {line: bestLine, points: points, start: start, end: end}, association);
+      var qualified = qualifiedAt(points, new FaceTrace(bestLine, points, start, end), association);
       while (end < points.length) {
         var extended = fit(points, start, end + 1);
         if (extended == null || extended.residual > limits.maxResidualMeters || !matches(extended, expected)) break;
-        var nextQualified = qualifiedAt(points, {line: extended, points: points, start: start, end: end + 1},
-          association);
+        var nextQualified = qualifiedAt(points, new FaceTrace(extended, points, start, end + 1), association);
         // Once support resolves the associated root, do not grow through an
         // edge that destroys that quality merely to maximize sample count.
         if (qualified && !nextQualified) break;
@@ -268,7 +267,7 @@ class LaserSeamEstimator {
         end++;
         qualified = nextQualified;
       }
-      result.push({line: bestLine, points: points, start: start, end: end});
+      result.push(new FaceTrace(bestLine, points, start, end));
     }
     return result;
   }
@@ -281,7 +280,7 @@ class LaserSeamEstimator {
   static function projected(normal:Vec3, uAxis:Vec3, vAxis:Vec3):ProfilePoint {
     var u = normal.dot(uAxis), v = normal.dot(vAxis), length = Math.sqrt(u * u + v * v);
     if (length < 1e-6) throw "CAD face is not observable in the laser sheet";
-    return {u: u / length, v: v / length};
+    return new ProfilePoint(u / length, v / length);
   }
 
   function matches(line:ProfileLine, expected:ProfilePoint):Bool
@@ -330,6 +329,6 @@ class LaserSeamEstimator {
     var nu = -Math.sin(angle), nv = Math.cos(angle), offset = nu * u + nv * v, residual = 0.0;
     for (index in start...end) residual = Math.max(residual,
       Math.abs(nu * points[index].u + nv * points[index].v - offset));
-    return {u: nu, v: nv, offset: offset, residual: residual};
+    return new ProfileLine(nu, nv, offset, residual);
   }
 }

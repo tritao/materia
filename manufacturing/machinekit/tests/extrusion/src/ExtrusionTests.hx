@@ -1,4 +1,5 @@
 import CadKit;
+import cadkit.ElementNames;
 import cadkit.modeling.Location;
 import cadkit.modeling.Part;
 import cadkit.modeling.Plane;
@@ -35,6 +36,15 @@ class ExtrusionTests {
     check(CadKit.shapeValidChecked(p.shape.borrowHandle()) != 0, "Valid OCCT solid");
     check(p.volume() > 0, "Positive volume");
     check(p.shape.subshapeCount(CadKit.ShapeKind.Solid) == 1, "One connected solid");
+  }
+
+  /** A mate or a selection finds a face again by its name, so no two may share one and none may be weak. */
+  static function facesNamed(p:Part, id:String):Void {
+    var seen:Map<String, Bool> = [];
+    for (name in p.shape.elementNames(CadKit.ShapeKind.Face)) {
+      check(ElementNames.isStrong(name) && !seen.exists(name), '$id has a weak or repeated face name: $name');
+      seen.set(name, true);
+    }
   }
 
   static function placed(p:Part, frame:AssemblyFrame):Part {
@@ -165,6 +175,7 @@ class ExtrusionTests {
       var profile = new ExtrusionProfile(id);
       var body = profile.geometry(30);
       valid(body);
+      facesNamed(body, id);
       var cap = ExtrusionAccessory.cap(id), cover = cap.geometry();
       valid(cover);
       noOverlap(body, cover, id + " end cap clearance");
@@ -200,15 +211,8 @@ class ExtrusionTests {
         roundTrip(bracket);
         // On +Y a double-width bracket straddles two adjacent slots.
         var frame = profile.slotFrame(1, 0, 25);
-        if (units == 2) frame = {
-          x: frame.x + profile.series.grid / 2,
-          y: frame.y,
-          z: frame.z,
-          qx: frame.qx,
-          qy: frame.qy,
-          qz: frame.qz,
-          qw: frame.qw
-        };
+        if (units == 2) frame = new AssemblyFrame(frame.x + profile.series.grid / 2, frame.y, frame.z, frame.qx,
+          frame.qy, frame.qz, frame.qw);
         var located = placed(solid, frame);
         noOverlap(body, located, '$id bracket keys fit');
         located.close();

@@ -1,5 +1,5 @@
 version = 1
-nullSafety = "strict"
+rootPackage = "steelkit.tests"
 [package]
 name = "steelkit-tests"
 

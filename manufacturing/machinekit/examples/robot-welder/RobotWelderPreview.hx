@@ -1,5 +1,6 @@
 import machinekit.assembly.PosedParts;
 import machinekit.assembly.AssemblyPreview;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.bytes.Bytes;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
@@ -349,7 +350,7 @@ class RobotWelderChecks {
     var mission = missions[0];
     if (mission == null || mission.steps.length != 1 || mission.steps[0].kind != "weld"
       || mission.steps[0].weld == null) throw "The single-seam cell should carry a mission that welds one seam";
-    var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast mission.steps[0].weld;
+    var weld:materia.project.SceneArtifact.SceneArtifactWeld = mission.steps[0].weld;
     if (weld.frame != cell.weldment().reference)
       throw 'The weld should be placed by the workpiece\'s reference member, got ${weld.frame}';
     if (weld.path.length != 1 || weld.path[0].seam != RobotWelderPreview.WELD_SEAM || weld.path[0].joint
@@ -373,8 +374,7 @@ class RobotWelderChecks {
       throw 'The recipe for a ${WeldingWorkpiece.LEG_SIZE} mm fillet should run near 8 m/min and 24 V, got ${process.wireSpeed} m/min and ${process.voltage} V';
     // The wire is on the faces' bisector, tilted back from the plate by the push angle.
     var q = segment.start.rotation;
-    var wire = AssemblyFrames.transformVector({x: 0.0,
-      y: 0.0, z: 0.0, qx: q[0], qy: q[1], qz: q[2], qw: q[3]}, 0, 0, 1);
+    var wire = AssemblyFrames.transformVector(new AssemblyFrame(0.0, 0.0, 0.0, q[0], q[1], q[2], q[3]), 0, 0, 1);
     if (!(wire.z < -0.5)) throw 'The seam\'s wire should point down at the plate, got ${wire.z}';
     println('robot welder: mission welds ${segment.seam} (${Math.round(length * 1000)} mm) at ${Math.round(process.wireSpeed * 10) / 10} m/min, '
       + '${Math.round(process.voltage * 10) / 10} V, ${Math.round(process.travelSpeed * 10000) / 10} mm/s');
@@ -401,7 +401,7 @@ class RobotWelderChecks {
     var length = 0.0;
     var carrier = WeldMetal.carrierOf(cell, weldment);
     for (step in mission.steps) {
-      var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast step.weld;
+      var weld:materia.project.SceneArtifact.SceneArtifactWeld = step.weld ?? throw new Exception("Missing weld");
       if (step.kind != "weld" || weld == null) throw "The default mission should only weld";
       if (weld.frame != weldment.reference)
         throw 'A weld should be placed by the reference member ${weldment.reference}, got ${weld.frame}';
@@ -473,7 +473,7 @@ class RobotWelderChecks {
   static function checkPostMission(cell:WeldingCell):Void {
     var metres = 0.001;
     var step = RobotWelderPreview.postStep(cell, metres);
-    var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast step.weld;
+    var weld:materia.project.SceneArtifact.SceneArtifactWeld = step.weld ?? throw new Exception("Missing weld");
     if (weld.path.length != 4) throw 'A post\'s perimeter should be four segments, got ${weld.path.length}';
     var names = new Map<String, Bool>();
     for (index in 0...4) {

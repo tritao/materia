@@ -1,6 +1,7 @@
 package cadkit.sketch;
 
 import cadkit.modeling.Sketch;
+import std.collections.ReadonlyArray;
 
 /**
 	 * An editable sketch draft whose solve state is independent of profile construction.
@@ -15,7 +16,7 @@ class SketchSession {
   public var lastValidSolution(default, null):Null<SolvedSketch>;
   public var diagnostic(default, null):Null<SolveDiagnostic>;
   public var degreesOfFreedom(get, never):Int;
-  public var conflictingConstraintIds(get, never):Array<String>;
+  public var conflictingConstraintIds(get, never):ReadonlyArray<String>;
   public var isSolved(get, never):Bool;
 
   public function new(sketch:ConstrainedSketch) {
@@ -113,8 +114,8 @@ class SketchSession {
   function get_degreesOfFreedom():Int
     return diagnostic == null ? 0 : diagnostic.degreesOfFreedom;
 
-  function get_conflictingConstraintIds():Array<String>
-    return diagnostic == null ? [] : diagnostic.constraintIds.copy();
+  function get_conflictingConstraintIds():ReadonlyArray<String>
+    return diagnostic == null ? [] : diagnostic.constraintIds;
 
   function get_isSolved():Bool
     return solution != null && solution.diagnostic.converged;

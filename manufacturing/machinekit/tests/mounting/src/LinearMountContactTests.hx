@@ -56,7 +56,7 @@ class LinearMountContactTests {
     }
     var output = std.process.Environment.variable("LINEAR_MOUNT_EXPORT");
     if (output != null && !std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
-    var bolts:Array<Dynamic> = [], contacts:Array<Dynamic> = [];
+    var bolts:Array<std.json.JsonValue> = [], contacts:Array<std.json.JsonValue> = [];
     var minimumClearance = 1e30;
     {
       defer {
@@ -178,14 +178,18 @@ class LinearMountContactTests {
         spacers.push(spacer);
         var toRack = spacer.distance(placed), toSteel = spacer.distance(receiver);
         check(toRack < 1e-6 && toSteel < 1e-6, "real washer closes both sides of the rack load path");
-        bolts.push({
+        bolts.push(materia.project.CanonicalJson.toJsonValue({
           connector: element.connectors[i].name,
           size: "M6",
           lengthMm: screw.length,
-          counterboreBearing: seat,
+          counterboreBearing: F.record(seat),
           washerThicknessMm: washer.thickness
-        });
-        contacts.push({connector: element.connectors[i].name, toRackMm: toRack, toSteelMm: toSteel});
+        }));
+        contacts.push(materia.project.CanonicalJson.toJsonValue({
+          connector: element.connectors[i].name,
+          toRackMm: toRack,
+          toSteelMm: toSteel
+        }));
         if (output != null) {
           screwBody.shape.exportStep(output + '/bolt${i+1}.step');
           spacer.shape.exportStep(output + '/washer${i+1}.step');

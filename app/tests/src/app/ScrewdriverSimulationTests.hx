@@ -1,5 +1,10 @@
 package app;
 
+import motionkit.robot.ManipulatorKinematics;
+import motionkit.robot.ManipulatorMotion;
+import motionkit.robot.ProgramCompiler;
+import motionkit.robot.StartTolerances;
+import motionkit.trajectory.ValidationLimits;
 import processkit.screwdriving.*;
 import processkit.screwdriving.ScrewdriverProcessDevice.ScrewdriverChannelNames;
 import processkit.screwdriving.TighteningModel.TighteningJoint;
@@ -9,6 +14,7 @@ import processkit.session.SimulationAssemblyParts.SimulationAssemblyPart;
 import processkit.simulation.SimulatedScrewdriver.ScrewdriverSetup;
 import processkit.simulation.SimulatedScrewdriver;
 import robotkit.execution.ProcessEventValue;
+import robotkit.manipulation.Manipulator;
 import robotkit.model.*;
 import robotkit.runtime.*;
 import robotkit.simulation.SimulationHarness;
@@ -207,17 +213,30 @@ class ScrewdriverSimulationTests {
     check(absent.failure() != null && missing != null && missing.outcome == ScrewdriverContract.NO_SCREW
       && !device.running,
       "An empty presenter reports no screw before the spindle starts");
-    refusesMissingCollaborators();
   }
-  /** Passes the nulls a caller without null safety could pass, to check that the constructors refuse them themselves. */
-  @:nullSafety(Off)
-  static function refusesMissingCollaborators():Void {
-    refuses(() -> {
-      new ScrewdrivingArmMotion(null);
-    });
-    refuses(() -> {
-      new processkit.skill.DriveScrew(null, null, null, "");
-    });
+  /** An arm motion that could never move is refused when it is made, not when a mission first drives it. */
+  static function refusesUnusableArmSpeeds(arm:Manipulator, robot:RuntimeRobotAdapter):Void {
+    var compiler = new ProgramCompiler(new ManipulatorKinematics(arm),
+      new ValidationLimits(1, Int64.ofInt(1), Int64.ofInt(0)),
+      "world",
+      [0.1],
+      [1.0],
+      [10.0],
+      ["Synthetic arm fixture"],
+      StartTolerances.uniform(1, 1e-6, 1e-6, 1e-6));
+    var motion = new ManipulatorMotion(robot,
+      compiler,
+      _ -> null,
+      () -> ({events: [], overflow: false}),
+      arm.jointIndices());
+    for (speed in [0.0, -0.01, Math.NaN, Math.POSITIVE_INFINITY]) {
+      refuses(() -> {
+        new ScrewdrivingArmMotion(motion, speed);
+      });
+      refuses(() -> {
+        new ScrewdrivingArmMotion(motion, 0.08, speed);
+      });
+    }
   }
 
   /** A distant lead-in cannot pull a screw out of the presenter or compress its feed. */
@@ -456,7 +475,7 @@ class ScrewdriverSimulationTests {
         "Final preload retains the named clamped member; a snug-only pass leaves it free");
       if (retighten) {
         if (continuation == null) throw "Retightening probe lost its qualification";
-        var qualified:ScrewdriverSetup = cast continuation;
+        var qualified:ScrewdriverSetup = continuation;
         var identity = qualified.connection;
         if (identity == null) throw "Retightening probe lost its named connection";
         identity.face = "another-bore";
@@ -657,6 +676,10 @@ class ScrewdriverSimulationTests {
         Transform3.identity(),
         1,
         2);
+      refusesUnusableArmSpeeds(planningArm, adapter);
+      refuses(() -> {
+        new processkit.skill.DriveScrew(checked, localization, () -> samplePlan, "");
+      });
       var skill = new processkit.skill.DriveScrew(checked, localization, () -> samplePlan, "driver");
       skill.start();
       skill.update(state, 0.01);

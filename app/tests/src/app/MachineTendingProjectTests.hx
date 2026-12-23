@@ -724,15 +724,8 @@ class MachineTendingProjectTests {
     loadCell.setJoint("mill/door", 0.0);
     var trayBlankPose = loadCell.worldPose(infeedBlanks[0].id);
     // Keep the scripted probe outside the machine's collision envelope until the door opens.
-    var blankStagePose = {
-      x: trayBlankPose.x - 2000,
-      y: trayBlankPose.y,
-      z: trayBlankPose.z,
-      qx: trayBlankPose.qx,
-      qy: trayBlankPose.qy,
-      qz: trayBlankPose.qz,
-      qw: trayBlankPose.qw
-    };
+    var blankStagePose = new AssemblyFrame(trayBlankPose.x - 2000, trayBlankPose.y, trayBlankPose.z, trayBlankPose.qx,
+      trayBlankPose.qy, trayBlankPose.qz, trayBlankPose.qw);
     // Reuse the real infeed blank definition as the free probe that the scripted robot loads.
     cellAssembly.occurrences.push({
       id: "interface-test-blank",
@@ -842,25 +835,12 @@ class MachineTendingProjectTests {
         if (robotVisual.length != 1) return null;
         var link = [for (item in robotVisual[0].links) if (item.id == presence.linkId) item];
         if (link.length != 1) return null;
-        var mount:materia.assembly.AssemblyRecord.AssemblyFrame = {
-          x: presence.mountPosition.get(0),
-          y: presence.mountPosition.get(1),
-          z: presence.mountPosition.get(2),
-          qx: presence.mountRotation.get(0),
-          qy: presence.mountRotation.get(1),
-          qz: presence.mountRotation.get(2),
-          qw: presence.mountRotation.get(3)
-        };
+        var mount:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(presence.mountPosition.get(0),
+          presence.mountPosition.get(1), presence.mountPosition.get(2), presence.mountRotation.get(0),
+          presence.mountRotation.get(1), presence.mountRotation.get(2), presence.mountRotation.get(3));
         var actualSensor = AssemblyRobot.compose({position: link[0].position, rotation: link[0].rotation}, mount);
-        return {
-          x: actualSensor.position[0],
-          y: actualSensor.position[1],
-          z: actualSensor.position[2],
-          qx: actualSensor.rotation[0],
-          qy: actualSensor.rotation[1],
-          qz: actualSensor.rotation[2],
-          qw: actualSensor.rotation[3]
-        };
+        return new AssemblyFrame(actualSensor.position[0], actualSensor.position[1], actualSensor.position[2],
+          actualSensor.rotation[0], actualSensor.rotation[1], actualSensor.rotation[2], actualSensor.rotation[3]);
       }
       function looseBlankImage():String {
         var object = simulation.environmentObject("project:interface-test-blank");
@@ -1511,15 +1491,8 @@ class MachineTendingProjectTests {
       }
       function partFrame(id:String):AssemblyFrame {
         var live = Present.of(mission).assemblyParts.get("project:" + id).pose();
-        return {
-          x: live.position[0],
-          y: live.position[1],
-          z: live.position[2],
-          qx: live.rotation[0],
-          qy: live.rotation[1],
-          qz: live.rotation[2],
-          qw: live.rotation[3]
-        };
+        return new AssemblyFrame(live.position[0], live.position[1], live.position[2], live.rotation[0],
+          live.rotation[1], live.rotation[2], live.rotation[3]);
       }
       /** Bounds of an occurrence's collision pieces in `frame` (world, metres): [min, max]. */
       function boundsIn(id:String, frame:AssemblyFrame):Array<Array<Float>> {
@@ -1633,13 +1606,14 @@ class MachineTendingProjectTests {
       var cutStart = now();
       runUntil("mid-cut", () -> now() > cutStart + 20, 30);
       var completedBefore = cnc.completedStocks.length;
-      var cutPhases:Array<Dynamic> = [];
+      var cutPhases:Array<std.json.JsonValue> = [];
       var restartedDepth = Math.POSITIVE_INFINITY;
       function cutEvidence(label:String, saveTrace:Bool = false):Void {
         var cut = Present.of(cnc).stock;
         if (cut == null || cut.target == null) throw "Cut evidence lost the active stock or target";
         var captured = cut.stock.snapshot();
-        var grids:Array<Dynamic> = [];
+        var grids:Array<{axis:String, volume:Float, deepestRayGap:Float, source:Int, from:Array<Float>,
+          to:Array<Float>}> = [];
         for (comparison in cut.stock.compareAll(cut.target)) {
           var deepest = 0, size = comparison.largestGouge.length;
           for (i in 1...size) if (comparison.largestGouge[i] > comparison.largestGouge[deepest]) deepest = i;
@@ -1665,22 +1639,16 @@ class MachineTendingProjectTests {
           occurrence: "mill/mill/vise/body",
           connector: "seat"
         });
-        var relative = AssemblyFrames.compose(AssemblyFrames.inverse(seat), {
-          x: actual.position[0],
-          y: actual.position[1],
-          z: actual.position[2],
-          qx: actual.rotation[0],
-          qy: actual.rotation[1],
-          qz: actual.rotation[2],
-          qw: actual.rotation[3]
-        });
-        var depth:Dynamic = null;
+        var relative = AssemblyFrames.compose(AssemblyFrames.inverse(seat),
+          new AssemblyFrame(actual.position[0], actual.position[1], actual.position[2], actual.rotation[0],
+          actual.rotation[1], actual.rotation[2], actual.rotation[3]));
+        var depth:Null<GougeDepthEvidence.GougeMeasurement> = null;
         if (label == "finished-restarted-cut") {
           GougeDepthEvidence.controls();
           depth = StockCutEvidence.physicalDepth(Present.of(cnc), cut);
           restartedDepth = depth.maximumDepth;
         }
-        var evidence = {
+        var evidence = materia.project.CanonicalJson.toJsonValue({
           phase: label,
           time: now(),
           line: Present.of(cnc).currentLine,
@@ -1689,9 +1657,9 @@ class MachineTendingProjectTests {
           stockAtSeat: relative,
           grids: grids,
           physicalGouge: depth
-        };
+        });
         cutPhases.push(evidence);
-        println("tending cut evidence: " + materia.project.CanonicalJson.write(evidence));
+        println("tending cut evidence: " + materia.project.CanonicalJson.writeJson(evidence));
         var folder = std.process.Environment.variable("MATERIA_TEST_STOCK_TRACE");
         if (saveTrace && folder != null)
           StockCutEvidence.write(Present.of(cnc), cut,
@@ -1747,8 +1715,8 @@ class MachineTendingProjectTests {
       // Supply pressure is genuinely zero; the declared pilot checks must retain real jaw force.
       var airHeldStock = cnc.stock;
       if (airHeldStock == null) throw "Air-loss clamp proof lost its actual stock";
-      var airHeldPart:processkit.session.SimulationAssemblyParts.SimulationAssemblyPart =
-        cast @:privateAccess airHeldStock.stockPart;
+      var airHeldPart =
+        cast(@:privateAccess airHeldStock.stockPart, processkit.session.SimulationAssemblyParts.SimulationAssemblyPart);
       var airHeldHandle = airHeldPart.freeBody().handle.rawValue;
       var airJawLink = cncState.model.links.indexOf(cncState.model.joints[jawJoint].child);
       var retainedJawForce = 0.0;
@@ -1851,7 +1819,7 @@ class MachineTendingProjectTests {
         + editor.logLines.join(" | ") + "; simulation error=" + editor.simulation.error);
       check(frames > 0, "The editor renders while simulation preparation is pending");
       var simulation = editor.simulation;
-      var installedCameras:SimulatedCameras = cast simulation.cameras;
+      var installedCameras:SimulatedCameras = Present.of(simulation.cameras);
       check(installedCameras != null, "Background installation transfers the live cameras");
       check(@:privateAccess installedCameras.application == simulation,
         "Installed cameras read live poses from the receiving application");
@@ -2716,15 +2684,8 @@ class MachineTendingProjectTests {
         var at = step.at;
         if (step.kind != "place" || at == null || !at.occurrence.startsWith("outfeedTray/")) continue;
         var connector = mission.handling.connectorFrame(at), scale = mission.handling.metres;
-        var seat = AssemblyFrames.compose(mission.handling.designFrame(at.occurrence), {
-          x: connector.x * scale,
-          y: connector.y * scale,
-          z: connector.z * scale,
-          qx: connector.qx,
-          qy: connector.qy,
-          qz: connector.qz,
-          qw: connector.qw
-        });
+        var seat = AssemblyFrames.compose(mission.handling.designFrame(at.occurrence), new AssemblyFrame(connector.x
+          * scale, connector.y * scale, connector.z * scale, connector.qx, connector.qy, connector.qz, connector.qw));
         var centre = AssemblyFrames.compose(seat, AssemblyFrames.translation(0, 0, BenchMill.STOCK_HEIGHT * scale / 2));
         outfeedVolumes.push({
           pose: new spatialkit.Transform3(centre.x, centre.y, centre.z, centre.qx, centre.qy, centre.qz, centre.qw),
@@ -2797,7 +2758,7 @@ class MachineTendingProjectTests {
         if (std.process.Environment.variable("MATERIA_TEST_STOCK_TRACE") != null)
           println("tending seat frame: " + materia.project.CanonicalJson.write({
             occurrence: nearest,
-            relative: AssemblyFrames.compose(AssemblyFrames.inverse(seat), placed)
+            relative: AssemblyFrames.record(AssemblyFrames.compose(AssemblyFrames.inverse(seat), placed))
           }));
       }
       var phaseStep = mission.stepIndex, phaseStart = productionStart;

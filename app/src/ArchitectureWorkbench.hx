@@ -1,8 +1,11 @@
 package app;
 
+import app.editor.ObjectKindProvider;
 import app.editor.RibbonBar.RibbonTab;
+import haxeon.ui.core.Command;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.widgets.Keyed;
+import processkit.session.SessionProvider;
 
 /** Built-in architecture extensions are instantiated per document. Projection
     runs on candidate records before the scene transaction is published. */
@@ -16,5 +19,11 @@ interface ArchitectureWorkbench {
   public function controls(state:ArchitectureSession, scene:EditorScene,
       files:Null<SceneFileDialogs>):Array<Array<Keyed>>;
   public function properties(state:ArchitectureSession, selected:String, rows:Array<PropertyDescriptor>):Void;
+  /** Its commands on the building, which are in the command palette while the building is open. */
+  public function commands(state:ArchitectureSession):Array<Command> return [];
+  /** What it adds to a simulation while it is active (see `Workbench.sessionProviders`). */
+  public function sessionProviders():Array<SessionProvider> return [];
+  /** The scene object kinds it defines (see `Workbench.objectKindProviders`). */
+  public function objectKindProviders():Array<ObjectKindProvider> return [];
   public function project(geometry:ArchitectureGeometry, records:Array<SceneObjectData>):Void;
 }

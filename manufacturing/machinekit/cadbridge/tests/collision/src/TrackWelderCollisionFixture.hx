@@ -5,6 +5,7 @@ import cadkit.modeling.AssemblyState;
 import collisionkit.native.NativeCollisionWorld;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import robotkit.manipulation.Manipulator;
 import robotkit.model.Frame;
@@ -50,15 +51,8 @@ class TrackWelderCollisionFixture {
     if (connectors.length != 1) throw "Track-welder corpus needs one contact connector";
     var source = connectors[0], scale = artifact.metresPerUnit;
     var tcp = AssemblyFrames.compose(carrier.offset,
-      {
-        x: source.x * scale,
-        y: source.y * scale,
-        z: source.z * scale,
-        qx: source.qx,
-        qy: source.qy,
-        qz: source.qz,
-        qw: source.qw
-      });
+      new AssemblyFrame(source.x * scale, source.y * scale, source.z * scale, source.qx, source.qy, source.qz,
+      source.qw));
     var frame = converted.model.addFrame(new Frame("corpus-contact", converted.model.links[carrier.link]));
     frame.position = [tcp.x, tcp.y, tcp.z];
     frame.rotation = [tcp.qx, tcp.qy, tcp.qz, tcp.qw];

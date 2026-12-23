@@ -2,6 +2,7 @@ import TendingElectricAccessSupport.AccessBody;
 import TendingElectricAccessSupport.AccessHit;
 import TendingElectricAccessSupport.AccessResult;
 import TendingElectricAccessSupport.AccessStation;
+import TendingElectricRecords;
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
 import cadkit.modeling.AssemblyState;
@@ -68,7 +69,7 @@ class TendingElectricAccess {
     std.fs.Files.createDirectory(directory).unwrap();
     var proposalFile = (clearanceFirst ? baseDirectory : directory) + "/report.json";
     for (arg in args) if (arg.startsWith("--proposal-report=")) proposalFile = arg.substr("--proposal-report=".length);
-    var priorRows:Array<Dynamic> = [];
+    var priorRows:Array<TendingAccessRow> = [];
     if (args.indexOf("--reuse-endpoints") >= 0) for (folder in [
       "electric-expert-vise",
       "electric-expert-access",
@@ -76,16 +77,14 @@ class TendingElectricAccess {
     ]) {
       var path = DhGripperPreview.directory() + "/../machine-tending/build/" + folder + "/report.json";
       if (std.fs.Files.metadata(path).isOk()) {
-        var prior:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(path).unwrap());
-        var rows:Array<Dynamic> = cast prior.results;
-        for (row in rows) priorRows.push(row);
+        var prior = TendingRecordReader.parse(std.fs.Files.readText(path).unwrap(), "Access report " + folder);
+        for (row in TendingElectricReports.accessRows(prior)) priorRows.push(row);
       }
     }
     if (args.indexOf("--reuse-endpoints") >= 0 && std.fs.Files.metadata(directory + "/progress.json").isOk()) {
-      var progress:Dynamic =
-        cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(directory + "/progress.json").unwrap());
-      var rows:Array<Dynamic> = cast progress.results;
-      for (row in rows) priorRows.unshift(row);
+      var progress = TendingRecordReader.parse(std.fs.Files.readText(directory + "/progress.json").unwrap(),
+        "Access progress");
+      for (row in TendingElectricReports.accessRows(progress)) priorRows.unshift(row);
     }
     var geometryStarted = std.time.Clock.unixTime(), geometryCache = new TendingGeometryCache(true);
     TendingElectricAccessSupport.progress("Building current dual tool and live cell geometry");
@@ -93,15 +92,9 @@ class TendingElectricAccess {
     var toolBytes = cachedExpert ? std.fs.Files.read(DhGripperPreview.directory()
       + "/build/expert/dual-expert-tool.mtrg").unwrap() : DhExpertToolPreview.preview();
     var reference = DhGripperPreview.referenceFrame;
-    if (cachedExpert) {
-      var saved:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(DhGripperPreview.directory()
-        + "/build/reference-frame.json").unwrap());
-      function numbers(raw:Dynamic):Array<Float> {
-        var values:Array<Dynamic> = cast raw;
-        return [for (value in values) Float.parse('$value'.trim()).unwrapOr(Float.NaN)];
-      }
-      reference = {offset: numbers(saved.offset), flange: numbers(saved.flange), grasp: numbers(saved.grasp)};
-    }
+    if (cachedExpert) reference =
+      TendingElectricReports.referenceFrame(std.fs.Files.readText(DhGripperPreview.directory()
+      + "/build/reference-frame.json").unwrap());
     if (reference == null) throw "DH frame was not generated";
     var layout = TendingReachLayout.decode(TendingReachCertificate.JSON).result;
     if (setback != 0) {
@@ -204,12 +197,13 @@ class TendingElectricAccess {
         + "electric-simulation-inputs/arm.mtrg").unwrap()) : geometryCache.scene("electric-access-bare-arm",
         () -> AssemblyPreview.scene(arm, "electric-access-bare-arm")).data;
     if (clearanceFirst) {
-      var reviewed:Dynamic =
-        cadkit.parametric.DocumentCodec
-        .parseJson(std.fs.Files.readText(snapshotRoot + "electric-cycle-review.json").unwrap());
-      if (TendingElectricAccessSupport.digest(toolBytes) != reviewed.provenance.toolSha256
-        || TendingElectricAccessSupport.digest(SceneArtifact.encode(armScene)) != reviewed.provenance.armSha256
-        || TendingElectricAccessSupport.digest(SceneArtifact.encode(fixtureScene)) != reviewed.provenance.fixtureSha256)
+      var reviewed =
+        TendingElectricReports.provenance(TendingRecordReader.parse(std.fs.Files.readText(snapshotRoot
+        + "electric-cycle-review.json").unwrap(),
+        "Electric cycle review"));
+      if (TendingElectricAccessSupport.digest(toolBytes) != reviewed.toolSha256
+        || TendingElectricAccessSupport.digest(SceneArtifact.encode(armScene)) != reviewed.armSha256
+        || TendingElectricAccessSupport.digest(SceneArtifact.encode(fixtureScene)) != reviewed.fixtureSha256)
         throw "Clearance-first planning needs the exact baseline review geometry";
     }
     var armDef = armScene.assemblyDefinition;

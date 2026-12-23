@@ -75,11 +75,11 @@ class ToolpathProgram {
       for (i in 0...layers.length) {
         var entry = layers[i];
         if (entry.index == layer.index) {
-          layers[i] = {index: entry.index, z: entry.z, volume: entry.volume + volume};
+          layers[i] = entry with {volume: entry.volume + volume};
           return;
         }
       }
-      layers.push({index: layer.index, z: layer.z, volume: volume});
+      layers.push(new LayerVolume(layer.index, layer.z, volume));
     });
     return layers;
   }
@@ -92,11 +92,11 @@ class ToolpathProgram {
       for (i in 0...objects.length) {
         var entry = objects[i];
         if (entry.name == name) {
-          objects[i] = {name: entry.name, volume: entry.volume + volume};
+          objects[i] = entry with {volume: entry.volume + volume};
           return;
         }
       }
-      objects.push({name: name, volume: volume});
+      objects.push(new ObjectVolume(name, volume));
     });
     return objects;
   }

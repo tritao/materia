@@ -1795,18 +1795,20 @@ part "Mini Block" #c001 {
         .replace("to = 18mm", "to = 25mm").replace("from = 6mm", "from = 4mm");
       final reopened = cadkit.parametric.DocumentHxd.parse(shifted).unwrap();
       defer reopened.close();
-      final sketch:cadkit.parametric.features.ConstrainedSketchFeature = cast reopened.featureByBlockId("f1");
+      final sketchStep = Present.of(reopened.featureByBlockId("f1"));
+      final sketch = cast(sketchStep, cadkit.parametric.features.ConstrainedSketchFeature);
       near(sketch.workplane().origin.z, floor ? 4 : 10, "identity survives insertion, rename and height edits");
       near(sketch.workplane().origin.x, floor ? -15 : 0, "asymmetric trim cannot shift the sketch", 0.001);
       final next = reopened.editField("b4", "from", Units.lengthMm(5)).unwrap();
       defer next.close();
-      final moved:cadkit.parametric.features.ConstrainedSketchFeature = cast next.featureByBlockId("f1");
+      final movedStep = Present.of(next.featureByBlockId("f1"));
+      final moved = cast(movedStep, cadkit.parametric.features.ConstrainedSketchFeature);
       near(moved.workplane().origin.z, floor ? 5 : 10, "incremental recompute uses the staged support");
       final decoded = cadkit.parametric.DocumentCodec.decode(cadkit.parametric.DocumentCodec.encode(next.document));
       defer decoded.close();
       // The part's explicit output is the solid. Find the sketch by its tag.
       final restoredStep = decoded.featureByTag("hxd-f1") ?? throw new Exception("Missing decoded sketch");
-      final restoredSketch:cadkit.parametric.features.ConstrainedSketchFeature = cast restoredStep;
+      final restoredSketch = cast(restoredStep, cadkit.parametric.features.ConstrainedSketchFeature);
       near(restoredSketch.workplane().origin.z, floor ? 5 : 10, "sketch reference survives the document codec");
       check(cadkit.parametric.DocumentHxd.parse(saved.replace(name, "hxd-dead:box.+z")).isErr(),
         "missing identity never falls back to highest face");

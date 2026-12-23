@@ -1,7 +1,6 @@
 version = 1
 sourceRoots = ["haxe"]
-target = "host"
-nullSafety = "strict"
+rootPackage = "trajectorykit"
 [package]
 name = "trajectorykit"
 
@@ -26,6 +25,3 @@ sourceLabel = "native/bindings/trajectory_core_import.h"
 indent = "spaces"
 indentWidth = 2
 lineWidth = 120
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

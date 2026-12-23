@@ -1,7 +1,7 @@
 package tests;
 
-import app.Present;
 import app.Main.ReferenceEditorApp;
+import app.Present;
 import app.editor.ExampleBrowser;
 import app.editor.ExampleCatalog;
 import haxeon.ui.FontCollection;
@@ -28,10 +28,13 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 
   static function run():Void {
     var all = ExampleCatalog.entries;
+    check(ExampleBrowser.categories.length == ExampleCatalog.categories.length + 1,
+      "Start page categories are derived from ExampleCatalog");
     var groups = ExampleBrowser.families(all);
     var seen:Map<String, Bool> = new Map();
     for (family in groups) {
-      check(ExampleBrowser.categories.indexOf(family.category) > 0, "each family has a category");
+      check(family.category != null && ExampleBrowser.categories.indexOf(family.category) > 0,
+        "each family has a category");
       for (entry in family.examples) {
         check(!seen.exists(entry.id), "variants appear in exactly one family");
         seen.set(entry.id, true);
@@ -85,12 +88,28 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     var hobber = ExampleCatalog.find("flexspline-hobber");
     check(hobber != null && std.fs.Files.metadata("machines/flexspline-hobber/materia.project.hxd").isOk(),
       "hobber project exists");
+    browser.selectCategory("Foam cutting");
+    var foam = browser.filtered(all);
+    check(foam.length == 1 && foam[0].examples[0].id == "foam-cutter",
+      "foam cutter is directly accessible under Foam cutting");
+    var foamEntry = ExampleCatalog.find("foam-cutter");
+    check(foamEntry != null
+      && std.fs.Files.metadata("manufacturing/machinekit/examples/foam-cutter/materia.project.hxd").isOk(),
+      "foam cutter project exists");
+    browser.selectCategory("CAD & design");
+    var cad = browser.filtered(all);
+    check([for (family in cad) if (family.id == "cabinet-assembly") family].length == 1,
+      "cabinet assembly is directly accessible under CAD & design");
+    var cabinetEntry = ExampleCatalog.find("cabinet-assembly");
+    check(cabinetEntry != null
+      && std.fs.Files.metadata("manufacturing/machinekit/examples/cabinet-assembly/materia.project.hxd").isOk(),
+      "cabinet assembly project exists");
     browser.selectCategory("All");
 
     // A partial installation still groups only the variants that are actually available.
     var variant = ExampleCatalog.find("robot-welder-weave");
     check(variant != null, "woven seam exists");
-    var partial = browser.filtered([cast variant]);
+    var partial = browser.filtered([Present.of(variant)]);
     check(partial.length == 1 && partial[0].title == "Robot welding" && partial[0].examples.length == 1,
       "a family works even when its primary example is absent");
 
@@ -102,9 +121,9 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
     fonts.add(font);
     var editor = new ReferenceEditorApp(fonts, directory + "/workspace.json");
     editor.commands.execute("start.show");
-    var frame = new LayoutFrame(1600, 1000);
+    var frame = new LayoutFrame(1600, 1200);
     var root = editor.submit(frame);
-    var startRoot:RenderNode = cast startContent(root);
+    var startRoot = startContent(root);
     check(startRoot != null && UiQuery.find(startRoot, "Search examples...", AccessibilityRole.TextField) != null,
       "search is present");
     click(editor, frame, "Welding");
@@ -143,8 +162,8 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
       check(UiQuery.find(narrow, "Welding", AccessibilityRole.Button) != null
         && UiQuery.find(narrow, "People & simulation", AccessibilityRole.Button) != null,
         "all categories remain available in a narrower window");
-      var content:RenderNode = cast startContent(narrow);
-      check(content != null && content.resolved != null, "start content has bounds");
+      var content = Present.of(startContent(narrow));
+      check(content.resolved != null, "start content has bounds");
       var cards = 0;
       for (entry in ExampleCatalog.available()) {
         var card = UiQuery.find(narrow, "Open " + entry.title, AccessibilityRole.Button);
@@ -223,7 +242,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
   static function click(editor:ReferenceEditorApp, frame:LayoutFrame, label:String):Void {
     var node = UiQuery.find(editor.submit(frame), label, AccessibilityRole.Button);
     check(node != null && UiQuery.visible(node), "control is visible: " + label);
-    UiQuery.click(editor.ui, cast node);
+    UiQuery.click(editor.ui, Present.of(node));
     editor.submit(frame);
   }
 }
@@ -237,6 +256,7 @@ private class PendingExampleLoadJob extends app.ExampleLoadJob {
       title: "Test project",
       description: [],
       tag: "",
+      category: null,
       kind: app.editor.ExampleCatalog.ExampleKind.WorkerRackToTable
     });
   }

@@ -7,6 +7,7 @@ import machinekit.motion.LeadScrewThread;
 import machinekit.standard.FlatWasher;
 import machinekit.standard.SocketHeadCapScrew;
 import machinekit.structural.SlideInSlotNut;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
@@ -50,7 +51,7 @@ class Rke92Vise extends MachineAssembly {
       "jawGuide",
       "slide",
       "guide",
-      {x: 0, y: 1, z: 0},
+      new AssemblyVector(0, 1, 0),
       stockDepth,
       {lower: 0, upper: OPENING, velocity: null, effort: null});
     fixed("movingPlate",
@@ -85,7 +86,7 @@ class Rke92Vise extends MachineAssembly {
       "screwSeat",
       "screw",
       "seat",
-      {x: 0, y: 0, z: 1},
+      new AssemblyVector(0, 0, 1),
       stockDepth * 2 * Math.PI / SCREW_LEAD);
     addCoupling("nominal-jaw-lead", "opening", "screw-turn", 2 * Math.PI / SCREW_LEAD);
     fixed("drive", new Rke92VisePart("drive"), F.translation(0, BODY_LENGTH, 48), "screw");

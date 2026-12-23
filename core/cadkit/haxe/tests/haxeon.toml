@@ -1,14 +1,13 @@
 version = 1
 entry = "HaxeonSmoke"
-sourceRoots = [".", "dxf-import", "../../examples/modeling", "../../../../aec/bimkit/haxe/tests", "../../../../aec/bimkit/examples"]
-target = "host"
-nullSafety = "strict"
+sourceRoots = [".", "dxf-import"]
 outputDir = "build/smoke"
 
 [package]
 name = "cadkit-smoke"
 
 [dependencies]
-bimkit = { workspace = true }
 cadkit = { workspace = true }
+materialkit = { workspace = true }
+procedural-excavator-example = { workspace = true }
 projectkit = { workspace = true }

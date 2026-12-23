@@ -1,6 +1,6 @@
 version = 1
-nullSafety = "strict"
 sourceRoots = ["src"]
+rootPackage = "bimkit.core.tests"
 
 [package]
 name = "bimkit-core-tests"

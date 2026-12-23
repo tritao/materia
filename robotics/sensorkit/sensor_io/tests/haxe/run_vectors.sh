@@ -1,38 +1,7 @@
 #!/usr/bin/env bash
+# Checks the generated Haxe records against the wire vectors the C++ tests read. Needs no native library.
 set -euo pipefail
 
 script_dir=$(cd "$(dirname "$0")" && pwd)
-sensor_root=$(cd "$script_dir/../../.." && pwd)
-haxeon_root=${HAXEON_ROOT:-"$sensor_root/../haxeon"}
-haxe="$haxeon_root/.tools/haxe/haxe"
-hl="$haxeon_root/out/sdk/bin/hl"
-output="${TMPDIR:-/tmp}/sensorkit-wire-vectors-$$.hl"
-vectors="$sensor_root/sensor_io/tests/fixtures/sensor_wire_vectors.tsv"
-
-if [[ ! -x "$haxe" || ! -x "$hl" ]]; then
-	echo "Haxeon tools are missing under $haxeon_root" >&2
-	exit 1
-fi
-trap 'rm -f "$output"' EXIT
-
-"$haxe" --cwd "$haxeon_root" common.hxml --run compiler.driver.CompilerMain \
-	--output="$output" --entry=SensorWireVectorCheck \
-	--root=stdlib \
-	--root="$sensor_root/sensor_io/haxe" \
-	--root="$sensor_root/sensor_io/tests/haxe" \
-	"$sensor_root/sensor_io/tests/haxe/SensorWireVectorCheck.hx"
-
-set +e
-if [[ "$(uname -s)" == "Darwin" ]]; then
-	DYLD_LIBRARY_PATH="$haxeon_root/out:$haxeon_root/out/sdk/bin${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}" \
-		"$hl" "$output" "$vectors"
-else
-	LD_LIBRARY_PATH="$haxeon_root/out:$haxeon_root/out/sdk/bin${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
-		"$hl" "$output" "$vectors"
-fi
-status=$?
-set -e
-if [[ $status -ne 42 ]]; then
-	echo "SensorKit Haxe wire vectors failed with exit $status" >&2
-	exit 1
-fi
+haxeon_root=${HAXEON_ROOT:-"$script_dir/../../../../../haxeon"}
+exec "$haxeon_root/scripts/haxeon" run --quiet --project "$script_dir/haxeon.toml"

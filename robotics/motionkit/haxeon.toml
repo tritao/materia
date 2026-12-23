@@ -1,7 +1,6 @@
 version = 1
 sourceRoots = ["haxe"]
-target = "host"
-nullSafety = "strict"
+rootPackage = "motionkit"
 [package]
 name = "motionkit"
 
@@ -10,7 +9,7 @@ spatialkit = { workspace = true }
 trajectorykit = { workspace = true }
 
 [native]
-cmake = { target = "motionkit_core", inputs = ["native/CMakeLists.txt", "native/include/motionkit.h", "native/src", "../../core/kinematicskit/native/vendor/proxsuite/include", "../../core/kinematicskit/native/src/proxsuite_config", "native/vendor/eaik/CPP/src", "native/vendor/eaik/CPP/external/ik-geo/cpp/subproblems"], library = "motionkit_core", source = "native" }
+cmake = { target = "motionkit_core", inputs = ["native/CMakeLists.txt", "native/include/motionkit.h", "native/src", "${workspace}/core/kinematicskit/native/vendor/proxsuite/include", "${workspace}/core/kinematicskit/native/src/proxsuite_config", "native/vendor/eaik/CPP/src", "native/vendor/eaik/CPP/external/ik-geo/cpp/subproblems"], library = "motionkit_core", source = "native" }
 
 [ffi]
 interfaces = ["native/bindings/motionkit.hxi"]
@@ -22,15 +21,12 @@ library = "motionkit_core"
 interface = "MotionKitNative"
 profile = "portable"
 depends = ["TrajectoryCore"]
-dependencyHxi = ["../trajectorykit/native/bindings/trajectory-core.hxi"]
-includes = ["native/include", "../trajectorykit/native/include"]
-excludeHeaders = ["../trajectorykit/native/include/trajectory_core.h"]
+dependencyHxi = ["${workspace}/robotics/trajectorykit/native/bindings/trajectory-core.hxi"]
+includes = ["native/include", "${workspace}/robotics/trajectorykit/native/include"]
+excludeHeaders = ["${workspace}/robotics/trajectorykit/native/include/trajectory_core.h"]
 sourceLabel = "native/bindings/motionkit_import.h"
 
 [format]
 indent = "spaces"
 indentWidth = 2
 lineWidth = 120
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

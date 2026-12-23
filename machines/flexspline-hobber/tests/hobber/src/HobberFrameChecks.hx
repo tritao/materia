@@ -184,7 +184,7 @@ class HobberFrameChecks {
           routing = member.id;
         }
         if ((member.component is machinekit.motion.SealedScalePart)) {
-          var scale:machinekit.motion.SealedScalePart = cast member.component;
+          var scale = cast(member.component, machinekit.motion.SealedScalePart);
           var box = scale.bodyBox();
           if (scale.variant == machinekit.motion.SealedScalePart.HEAD) {
             var boot = scale.bootBox();
@@ -891,8 +891,8 @@ class HobberFrameChecks {
       throw 'Z screw at y ${offset} is on the opposite side of the moving mass centre (y ${z.y})';
     FlexsplineHobberLayoutReport.measure(machine);
     var mass = z.mass, q = 0.005 / (2 * Math.PI);
-    var nut:machinekit.motion.BallNut = cast machine.components().filter(m -> m.id == "Znut")[0].component;
-    var motor:machinekit.motion.ServoMotor = cast machine.components().filter(m -> m.id == "Zmotor")[0].component;
+    var nut = cast(machine.components().filter(m -> m.id == "Znut")[0].component, machinekit.motion.BallNut);
+    var motor = cast(machine.components().filter(m -> m.id == "Zmotor")[0].component, machinekit.motion.ServoMotor);
     var demand = machinekit.sizing.LinearDriveSizing.demand({
       massKg: mass, motors: 1, metresPerRadian: q, efficiency: nut.efficiency(), rotaryInertiaKgM2: 0.4e-4,
       acceleration: 0.5, velocity: 0.2, strokeM: 0.2,
@@ -900,8 +900,8 @@ class HobberFrameChecks {
     }, motor.rating);
     var peakThrust = demand.peakNm * nut.efficiency() / q, weight = mass * g;
     var arm = Math.abs(offset - z.y) / 1000, mirrored = Math.abs(-offset - z.y) / 1000;
-    var block:machinekit.motion.LinearRailBlock = cast machine.components().filter(m -> m.id
-      == "blockZLeft")[0].component;
+    var block = cast(machine.components().filter(m -> m.id
+      == "blockZLeft")[0].component, machinekit.motion.LinearRailBlock);
     var rating:Null<machinekit.motion.LinearRailProfile.LinearRailRating> = null;
     for (item in block.spec.ratings) if (item.yawMoment != null && rating == null) rating = item;
     if (rating == null) throw "Z block row " + block.spec.designation + " has no rated yaw moment";
@@ -1090,15 +1090,14 @@ class HobberFrameChecks {
    * torque with a 1.5 reserve, speed, inertia ratio). Returns one line per axis; throws when an axis fails.
    */
   public static function sizing(machine:FlexsplineHobber):Array<String> {
-    var report:Dynamic = FlexsplineHobberLayoutReport.measure(machine), lines:Array<String> = [];
-    for (entry in (report.drives:Array<Dynamic>)) {
-      var rawId:Null<String> = entry.axis;
-      if (rawId == null) throw "Missing drive axis";
-      var id:String = rawId, members = machine.components();
-      var motor:machinekit.motion.ServoMotor = cast members.filter(m -> m.id == HobberDrives.member(id,
-        "motor"))[0].component;
-      var nut:machinekit.motion.BallNut = cast members.filter(m -> m.id == HobberDrives.member(id, "nut"))[0].component;
-      var lead = 0.005, q = lead / (2 * Math.PI), mass:Float = entry.movingMassKg;
+    var report = FlexsplineHobberLayoutReport.measure(machine), lines:Array<String> = [];
+    for (entry in report.drives) {
+      var id = entry.axis, members = machine.components();
+      var motor = cast(members.filter(m -> m.id == HobberDrives.member(id,
+        "motor"))[0].component, machinekit.motion.ServoMotor);
+      var nut = cast(members.filter(m -> m.id == HobberDrives.member(id, "nut"))[0].component,
+        machinekit.motion.BallNut);
+      var lead = 0.005, q = lead / (2 * Math.PI), mass = entry.movingMassKg;
       var demand = machinekit.sizing.LinearDriveSizing.demand({
         massKg: mass, motors: 1, metresPerRadian: q, efficiency: nut.efficiency(), rotaryInertiaKgM2: 0.4e-4,
         acceleration: 0.5, velocity: 0.2, strokeM: id == "Y" ? 0.03 : id == "X" ? 0.095 : 0.2,

@@ -3,6 +3,7 @@ import machinekit.motion.*;
 import machinekit.component.*;
 import machinekit.assembly.*;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 
 class SfuFamilyChecks {
@@ -22,7 +23,9 @@ class SfuFamilyChecks {
     return materia.project.CanonicalJson.write(lines);
   }
   public static function main():Void {
-    var rows:Array<Dynamic> = [], assembly = new MachineAssembly(), registry = MachineKitComponents.standard();
+    var rows:Array<std.json.JsonValue> = [],
+      assembly = new MachineAssembly(),
+      registry = MachineKitComponents.standard();
     rejects(() -> new SfuNut("SFU2005"), "Require explicit root");
     rejects(() -> new DsgNutHousing("DSG20H"), "Require explicit thread depths");
     rejects(() -> ScrewSupportUnit.model("FK17", "vallder"), "Quarantine FK17 flange discrepancy");
@@ -74,22 +77,15 @@ class SfuFamilyChecks {
       // Assembly pose is a quarter-turn about Z and the flange seat at Z=0.
       assembly.addComponent(model + "-nut",
         nut,
-        {
-          x: offset,
-          y: housing.spec.shaftHeight,
-          z: -s.offset - s.thickness,
-          qx: 0,
-          qy: 0,
-          qz: Math.sqrt(0.5),
-          qw: Math.sqrt(0.5)
-        });
-      rows.push({
+        new AssemblyFrame(offset, housing.spec.shaftHeight, -s.offset - s.thickness, 0, 0, Math.sqrt(0.5),
+        Math.sqrt(0.5)));
+      rows.push(materia.project.CanonicalJson.toJsonValue({
         model: model,
         housing: housingModel,
         overlapMm3: overlap,
         assumedRootDiameter: root,
         assumedThreadDepth: 10
-      });
+      }));
       posed.close();
       body.close();
       holder.close();

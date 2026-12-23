@@ -8,6 +8,9 @@ import machinekit.document.MachineKitRecipes;
 import machinekit.structural.DrawingExtrusionProfile;
 import machinekit.structural.ProfileMember;
 import machinekit.structural.TSlotExtrusion;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 
 /** Portable profile recipes: no supplier cache or external CAD needed for these checks. */
 class ProfileRecipeChecks {
@@ -18,6 +21,16 @@ class ProfileRecipeChecks {
     try action() catch (_:Exception) return true;
     return false;
   }
+  static function withSectionId(section:JsonObject, id:String):JsonObject
+    return SupplierJson.changed(section, [new JsonField("section_id", JsonValue.Text(id))]);
+
+  /** `section` under another id, with one central bore of radius 2 and so another `area`. */
+  static function withBore(section:JsonObject, id:String, area:Float):JsonObject
+    return SupplierJson.changed(withSectionId(section, id), [
+      new JsonField("circles", materia.project.CanonicalJson.toJsonValue([{x: 0, y: 0, radius: 2}])),
+      new JsonField("area_mm2", JsonValue.Number(area))
+    ]);
+
   public static function main():Void {
     run();
     println("Portable profile assembly/document checks passed");
@@ -43,10 +56,11 @@ class ProfileRecipeChecks {
       var c = cases[i], member = new ProfileMember(TSlotExtrusion.forSystem(c.system, c.w, c.h), 125, "aluminium 6061");
       assembly.addComponent("nominal-" + i, member);
     }
-    var raw:Dynamic = DocumentCodec.parseJson(DrawingExtrusionProfile.defaultSectionText());
-    raw.supplier_id = "supplier-must-not-be-saved";
-    raw.source_url = "https://example.test/not-needed.dxf";
-    raw.sku = "supplier-only";
+    var raw = SupplierJson.changed(DocumentCodec.parseJsonObject(DrawingExtrusionProfile.defaultSectionText()), [
+      new JsonField("supplier_id", JsonValue.Text("supplier-must-not-be-saved")),
+      new JsonField("source_url", JsonValue.Text("https://example.test/not-needed.dxf")),
+      new JsonField("sku", JsonValue.Text("supplier-only"))
+    ]);
     var drawing = new DrawingExtrusionProfile(raw), plate = new ProfileMember(drawing, 175, "unspecified");
     assembly.addComponent("plate", plate);
     assembly.addComponent("plate-copy", plate);
@@ -79,10 +93,8 @@ class ProfileRecipeChecks {
       "Recipe keys canonicalize section data and exclude supplier provenance");
     var changedLength = type.create(values.copy().setNumber("length", 200));
     var changedMaterial = type.create(values.copy().setToken("material", "steel"));
-    var changedSection:Dynamic = DocumentCodec.parseJson(drawing.sectionText());
-    changedSection.section_id = "TEST-ROUND";
-    changedSection.circles = [{x: 0, y: 0, radius: 2}];
-    changedSection.area_mm2 = 400 - Math.PI * 4;
+    var changedSection =
+      withBore(DocumentCodec.parseJsonObject(drawing.sectionText()), "TEST-ROUND", 400 - Math.PI * 4);
     var otherVariant = type.create(values.copy().setToken("section",
       materia.project.CanonicalJson.write(changedSection)));
     check(changedLength.bom.partNumber != plate.bom.partNumber
@@ -90,19 +102,17 @@ class ProfileRecipeChecks {
       "Length and material changes distinguish stock requirements");
     check(otherVariant.bom.partNumber != plate.bom.partNumber && otherVariant.geometryKey() != plate.geometryKey(),
       "Different section variants retain distinct BOM and geometry identities");
-    var sameIdChanged:Dynamic = DocumentCodec.parseJson(materia.project.CanonicalJson.write(changedSection));
-    sameIdChanged.section_id = drawing.sectionId;
+    var sameIdChanged = withSectionId(changedSection, drawing.sectionId);
     var updated = type.create(values.copy().setToken("section", materia.project.CanonicalJson.write(sameIdChanged)));
     check(updated.bom.partNumber == plate.bom.partNumber && updated.bom.fingerprint != plate.bom.fingerprint
       && updated.geometryKey() != plate.geometryKey(),
       "A revised section keeps its declared number and changes its fingerprint and geometry key");
-    check(DocumentCodec.parseJson(drawing.sectionText()).section_id == drawing.sectionId,
+    var reread = DocumentCodec.parseJsonObject(drawing.sectionText());
+    check(reread.string("section_id") == drawing.sectionId,
       "Declared section identity survives section serialization");
-    var missingId = materia.casting.CastingRecordCodec.withoutField(DocumentCodec.parseJson(drawing.sectionText()),
-      "section_id");
+    var missingId = materia.casting.CastingRecordCodec.withoutField(reread, "section_id");
     check(rejected(() -> new DrawingExtrusionProfile(missingId)), "Missing section identity is rejected");
-    var invalidId:Dynamic = DocumentCodec.parseJson(drawing.sectionText());
-    invalidId.section_id = "invalid id";
+    var invalidId = withSectionId(reread, "invalid id");
     check(rejected(() -> new DrawingExtrusionProfile(invalidId)), "Invalid section identity is rejected");
     check(rejected(() -> ProfileMember.drawingRecipeType().create(new ComponentValues().setToken("section", "{}"))),
       "Malformed saved section rejected before CAD execution");
@@ -129,22 +139,13 @@ class ProfileRecipeChecks {
       100);
     check(custom.componentType() == null, "A custom designation cannot silently rebuild as a different nominal system");
     // Synthetic section isolates optional-text recipe persistence from the supplier cache.
-    var emptyCircles:Array<Dynamic> = [];
-    var section:Dynamic = {
-      section_id: "TEST-40",
-      dimensions_mm: [40, 40],
-      loops: [[[-20, -20, 0], [20, -20, 0], [20, 20, 0], [-20, 20, 0]]],
-      circles: emptyCircles,
-      area_mm2: 1600
-    };
+    var section =
+      DocumentCodec.parseJsonObject('{"section_id":"TEST-40","dimensions_mm":[40,40],"loops":[[[-20,-20,0],[20,-20,0],[20,20,0],[-20,20,0]]],"circles":[],"area_mm2":1600}');
     var configured = new ProfileMember(TSlotExtrusion.forSystem("TSLOT-40-SLOT8", 40, 40,
       new DrawingExtrusionProfile(section)),
       250,
       "aluminium 6061");
-    var anotherSection:Dynamic = DocumentCodec.parseJson(materia.project.CanonicalJson.write(section));
-    anotherSection.section_id = "TEST-40-B";
-    anotherSection.circles = [{x: 0, y: 0, radius: 2}];
-    anotherSection.area_mm2 = 1600 - Math.PI * 4;
+    var anotherSection = withBore(section, "TEST-40-B", 1600 - Math.PI * 4);
     var otherConfigured = new ProfileMember(TSlotExtrusion.forSystem("TSLOT-40-SLOT8", 40, 40,
       new DrawingExtrusionProfile(anotherSection)),
       250, "aluminium 6061");
@@ -154,9 +155,9 @@ class ProfileRecipeChecks {
     check(machinekit.component.PartNumberLint.problems(configured.bom.partNumber).length == 0
       && machinekit.component.PartNumberLint.problems(otherConfigured.bom.partNumber).length == 0,
       "Declared section part numbers meet BOM lint");
-    anotherSection.section_id = "TEST-40";
+    var revisedSection = withSectionId(anotherSection, "TEST-40");
     var revisedConfigured = new ProfileMember(TSlotExtrusion.forSystem("TSLOT-40-SLOT8", 40, 40,
-      new DrawingExtrusionProfile(anotherSection)),
+      new DrawingExtrusionProfile(revisedSection)),
       250, "aluminium 6061");
     check(configured.bom.partNumber == revisedConfigured.bom.partNumber
       && configured.bom.fingerprint != revisedConfigured.bom.fingerprint
@@ -167,7 +168,7 @@ class ProfileRecipeChecks {
       MachineKitDocuments.define(document, ProfileMember.tslotRecipeType(), configured.values()));
     var partNumber = MachineKitDocuments.partNumber(instance), volume = instance.shape().volume();
     var loaded = DocumentCodec.decode(DocumentCodec.encode(document));
-    var loadedInstance:cadkit.parametric.InstanceElement = cast loaded.element(instance.id);
+    var loadedInstance = cast(loaded.element(instance.id), cadkit.parametric.InstanceElement);
     check(MachineKitDocuments.partNumber(loadedInstance) == partNumber
       && Math.abs(loadedInstance.shape().volume() - volume) < 0.0001,
       "Detailed T-slot recipe survives document save/reload");

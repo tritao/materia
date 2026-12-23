@@ -1,25 +1,16 @@
-typedef TendingStockFrame = {
-  var x:Float;
-  var y:Float;
-  var z:Float;
-  var qx:Float;
-  var qy:Float;
-  var qz:Float;
-  var qw:Float;
-}
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Shared bottom-datum convention; pure math keeps the runtime checks headless. */
 class TendingStockDatum {
-  public static function local(reference:Dynamic, profile:String):TendingStockFrame {
-    var g:Array<Float> = cast reference.grasp, o:Array<Float> = cast reference.offset;
-    if (g == null
-      || o == null || g.length != 3 || o.length != 3) throw "Stock datum requires its reviewed reference frame";
+  public static function local(reference:{grasp:Array<Float>, offset:Array<Float>}, profile:String):AssemblyFrame {
+    var g = reference.grasp, o = reference.offset;
+    if (g.length != 3 || o.length != 3) throw "Stock datum requires its reviewed reference frame";
     for (v in g.concat(o)) if (!Math.isFinite(v)) throw "Stock datum must be finite";
     return switch profile {
       case "reference-side-entry":
-        {x: g[0], y: g[1], z: g[2] - 10, qx: 0.0, qy: 0.0, qz: 0.0, qw: 1.0};
+        new AssemblyFrame(g[0], g[1], g[2] - 10, 0.0, 0.0, 0.0, 1.0);
       case "tending-top-entry":
-        {x: g[0], y: 50 + o[1], z: g[2], qx: Math.sqrt(0.5), qy: 0.0, qz: 0.0, qw: Math.sqrt(0.5)};
+        new AssemblyFrame(g[0], 50 + o[1], g[2], Math.sqrt(0.5), 0.0, 0.0, Math.sqrt(0.5));
       default:
         throw "Unknown stock datum profile";
     }

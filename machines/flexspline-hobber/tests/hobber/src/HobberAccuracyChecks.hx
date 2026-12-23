@@ -8,7 +8,7 @@ import materia.assembly.AssemblyFrames as F;
  * Accuracy budget of the flexspline hobber (FRAME_PLAN, "Accuracy budget"): reads the machine, builds `HobberAccuracyBudget`'s rows, prints the
  * budget, and fails when the predicted ISO 1328 class (RSS) is worse than the target on any parameter.
  *
- * `haxeon.accuracy.json`: no argument prints the budget with the tilt table loaded and gates on it; `report` prints without gating;
+ * Run with `--only HobberAccuracyChecks`: no other argument prints the budget with the tilt table loaded and gates on it; `report` prints without gating;
  * `uncompensated` adds the budget before the tilt-compensation step.
  * Read-only use of `FlexsplineHobber`; values the model does not hold are set here or in `HobberAccuracyInputs` with their basis.
  */
@@ -81,7 +81,7 @@ class HobberAccuracyChecks {
     }
     i.tableRadialStiffness = machine.tableSpec.number("radialStiffness") / 1000;
     i.tablePivotMm = machine.mandrel.parameterNumber("workSeat") + machine.tableSpec.number("pivotBelowFace");
-    var outboard:OutboardSupport = cast machine.components().filter(m -> m.id == "outboard")[0].component;
+    var outboard = cast(machine.components().filter(m -> m.id == "outboard")[0].component, OutboardSupport);
     i.outboardStiffness = outboard.parameterNumber("radialStiffness") / 1e6;
     i.bCounts = machine.spindle.encoder.countsPerRevolution;
     i.mandrelEccentricityUm = machine.mandrel.parameterNumber("eccentricity") * 1000;

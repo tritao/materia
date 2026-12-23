@@ -290,7 +290,7 @@ class KinematicsTests {
     check(arm.baseMotion() == RootMotion.Planar, "a mobile-base robot moves on the floor");
     var driven = arm.solve(target, seed, new IkOptions(1e-4, 1e-3, 200).movingBase(Transform3.identity()));
     check(driven.converged && driven.rootPose != null, 'a mobile base drives so the arm reaches (${driven.status})');
-    var base:Transform3 = cast driven.rootPose;
+    var base:Transform3 = driven.rootPose ?? throw new Exception("Missing root pose");
     check(Math.abs(base.translation().z) < 1e-12 && Math.abs(base.rotation().x) < 1e-12
       && Math.abs(base.rotation().y) < 1e-12,
       "the mobile base stays on the floor and upright");

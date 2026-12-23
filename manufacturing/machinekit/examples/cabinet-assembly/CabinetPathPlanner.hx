@@ -6,6 +6,7 @@ import collisionkit.native.NativeCollisionWorld;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import materia.project.SceneScrewDefinition.SceneScrew;
 import motionkit.robot.CollisionPlannerSpace;
@@ -87,15 +88,9 @@ class CabinetPathPlanner {
     var occurrence = [for (o in flat.occurrences) if (o.id == "arm/toolFlange") o][0];
     var component = [for (d in flat.definitions) if (d.id == occurrence.definition) d][0];
     var face = [for (c in component.connectors) if (c.name == "face") c][0];
-    var frame = AssemblyFrames.compose(part.offset, {
-      x: face.frame.x * scene.metresPerUnit,
-      y: face.frame.y * scene.metresPerUnit,
-      z: face.frame.z * scene.metresPerUnit,
-      qx: face.frame.qx,
-      qy: face.frame.qy,
-      qz: face.frame.qz,
-      qw: face.frame.qw
-    });
+    var frame = AssemblyFrames.compose(part.offset,
+      new AssemblyFrame(face.frame.x * scene.metresPerUnit, face.frame.y * scene.metresPerUnit,
+      face.frame.z * scene.metresPerUnit, face.frame.qx, face.frame.qy, face.frame.qz, face.frame.qw));
     var flange = new Frame("cabinet planning flange", converted.model.links[part.link], "cabinet-planning-flange");
     flange.position = [frame.x, frame.y, frame.z];
     flange.rotation = [frame.qx, frame.qy, frame.qz, frame.qw];
@@ -271,7 +266,7 @@ class CabinetPathPlanner {
         direct = candidate;
         return true;
       });
-      if (direct != null) return [from, cast direct];
+      if (direct != null) return [from, direct];
       var last = "No connecting route";
       for (candidate in candidates) {
         try return route(from, candidate, activeScrew) catch (error:Exception) last = '${error}';
@@ -324,7 +319,7 @@ class CabinetPathPlanner {
 
   function sourcePose(world:Transform3):materia.assembly.AssemblyRecord.AssemblyFrame {
     var p = world.translation(), q = world.rotation();
-    return {x: p.x / scale, y: p.y / scale, z: p.z / scale, qx: q.x, qy: q.y, qz: q.z, qw: q.w};
+    return new AssemblyFrame(p.x / scale, p.y / scale, p.z / scale, q.x, q.y, q.z, q.w);
   }
 
   /** World-space planning obstacle, e.g. a newly observed fixture. */
@@ -379,7 +374,7 @@ class CabinetPathPlanner {
         var t = world.translation(), r = world.rotation(), s = part.metresPerUnit;
         next.part({
           member: screw,
-          frame: {x: t.x / s, y: t.y / s, z: t.z / s, qx: r.x, qy: r.y, qz: r.z, qw: r.w},
+          frame: new AssemblyFrame(t.x / s, t.y / s, t.z / s, r.x, r.y, r.z, r.w),
           metresPerUnit: s,
           collision: part.collision,
           owner: part.owner
@@ -604,13 +599,14 @@ class CabinetPathPlanner {
           errorRatio: 0.0
         };
       {
-        id:part.id, materialId:material, volume:cast part.volume, centerOfMass:cast part.centerOfMass,
-          inertia:cast part.inertia,
-          density:part.materialDensity == null
+        id: part.id, materialId: material, volume: part.volume ?? throw new Exception("Missing volume"),
+        centerOfMass: part.centerOfMass ?? throw new Exception("Missing center of mass"),
+        inertia: part.inertia ?? throw new Exception("Missing inertia"),
+        density: part.materialDensity == null
           ? materia.project.MaterialLibrary.require(material).physical.density : part.materialDensity,
-          physicalMassKg:part.physicalMassKg, physicalInertiaKgM2:part.physicalInertiaKgM2,
-          physicalMassDeclared:part.physicalMassDeclared,
-          collisionHull:hull.vertices, collisionWarning:hull.warning, collisionErrorRatio:hull.errorRatio
+        physicalMassKg: part.physicalMassKg, physicalInertiaKgM2: part.physicalInertiaKgM2,
+        physicalMassDeclared: part.physicalMassDeclared,
+        collisionHull: hull.vertices, collisionWarning: hull.warning, collisionErrorRatio: hull.errorRatio
       };
     }]};
   }

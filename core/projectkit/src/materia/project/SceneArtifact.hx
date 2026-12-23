@@ -122,7 +122,7 @@ class SceneArtifact {
   public static function decodeView(source:Bytes):SceneArtifactData
     return SceneArtifactCodec.decodeView(source);
 
-  public static function decodeProject(raw:Dynamic):SceneArtifactProject
+  public static function decodeProject(raw:Any):SceneArtifactProject
     return SceneArtifactCodec.decodeProject(raw);
 
   public static function toolController(data:SceneArtifactData, tool:SceneArtifactRobotTool):Null<String>

@@ -55,7 +55,7 @@ class InsertAnchorCadReview {
         + candidate.id + " / " + other.id;
     }
     var owned:Array<cadkit.modeling.Part> = [];
-    function own(part:cadkit.modeling.Part):cadkit.modeling.Part {
+    @:borrowed function own(part:cadkit.modeling.Part):cadkit.modeling.Part {
       owned.push(part);
       return part;
     }
@@ -225,11 +225,11 @@ class InsertAnchorCadReview {
         false;
     }).length == 0) return [];
     var parts:Array<Part> = [], shapes:Array<cadkit.Shape> = [], result:Array<ToolingValidation> = [];
-    function own(part:Part):Part {
+    @:borrowed function own(part:Part):Part {
       parts.push(part);
       return part;
     }
-    function ownShape(shape:cadkit.Shape):cadkit.Shape {
+    @:borrowed function ownShape(shape:cadkit.Shape):cadkit.Shape {
       shapes.push(shape);
       return shape;
     }
@@ -342,8 +342,8 @@ class InsertAnchorCadReview {
         evidence: []
       };
 
-  static function axialEmbedment(point:materia.assembly.AssemblyDefinition.AssemblyVector,
-      direction:materia.assembly.AssemblyDefinition.AssemblyVector,
+  static function axialEmbedment(point:{x:Float, y:Float, z:Float},
+      direction:{x:Float, y:Float, z:Float},
       bulk:cadkit.modeling.Part):Float {
     var bounds = bulk.shape.bounds(), lo = bounds.get_min(), hi = bounds.get_max();
     var dx = hi.get_x() - lo.get_x(), dy = hi.get_y() - lo.get_y(), dz = hi.get_z() - lo.get_z();

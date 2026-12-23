@@ -8,6 +8,8 @@ import machinekit.robotics.CobotArm;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
+import std.json.JsonObject;
+import std.json.JsonValue;
 import std.text.StringBuilder;
 
 /** Exact static service CAD at previously solved tending joint configurations.
@@ -37,16 +39,12 @@ class DhExpertRouteAudit {
     for (i in 0...bytes.length) out.append(std.text.Format.hex(bytes.get(i), 2));
     return out.toString();
   }
-  static function n(v:Dynamic):Float return Float.parse('$v'.trim()).unwrapOr(Float.NaN);
-  static function f(v:Dynamic):AssemblyFrame return {
-    x: n(v.x),
-    y: n(v.y),
-    z: n(v.z),
-    qx: n(v.qx),
-    qy: n(v.qy),
-    qz: n(v.qz),
-    qw: n(v.qw)
-  };
+  static function n(v:Null<JsonValue>):Float return v == null ? Float.NaN : v.asNumber() ?? Float.NaN;
+  static function f(v:Null<JsonObject>):AssemblyFrame {
+    if (v == null) throw "Access report is missing a pose";
+    return new AssemblyFrame(n(v.field("x")), n(v.field("y")), n(v.field("z")), n(v.field("qx")), n(v.field("qy")),
+      n(v.field("qz")), n(v.field("qw")));
+  }
   static function place(s:Shape, p:AssemblyFrame):Shape {
     var r = AssemblyFrames.toRotationMatrix(p);
     var result = new Location(new Plane(new Vector(p.x, p.y, p.z),
@@ -69,17 +67,17 @@ class DhExpertRouteAudit {
       ? "electric-expert-vise" : currentAccess ? "electric-expert-access" : "electric-access") + "/report.json";
     var armDirectory = viseAccess ? "robot-source-vise" : currentAccess ? "robot-source-current" : "robot-source";
     var text = std.fs.Files.readText(sourceReport).unwrap();
-    var report:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text),
-      rows:Array<Dynamic> = cast report.results;
+    var report = cadkit.parametric.DocumentCodec.parseJsonObject(text), rows = report.array("results");
+    if (rows == null) throw "Access report has no results";
     if (currentAccess && std.process.Environment.arguments().indexOf("--approved-only") >= 0) {
-      var provenance:Dynamic = report.provenance;
-      if ('${provenance.toolSha256}' != hashFile(directory
+      var provenance = report.object("provenance");
+      if (provenance == null || provenance.string("toolSha256") != hashFile(directory
         + "/dual-expert-tool.mtrg"))
         throw "Access approvals were computed for different tool geometry; rerun Expert access study";
     }
     var arm = new CobotArm(Reach1300), model = new AssemblyModel("mm");
     arm.addTo(model, "");
-    var state = model.initialState("expert-service-audit"), placement = f(report.armPlacement);
+    var state = model.initialState("expert-service-audit"), placement = f(report.object("armPlacement"));
     var services:Array<{id:String, shape:Shape}> = [];
     var sourceHashes:Array<{id:String, sha256:String}> = [];
     for (file in [for (_e in std.fs.Files.list(directory).unwrap()) _e.name]) if (file.endsWith(".step")) {
@@ -89,9 +87,10 @@ class DhExpertRouteAudit {
     var checks:Array<{pose:String,
       service:String, arm:String, distanceMm:Float, distanceKind:String, overlapMm3:Float}> = [];
     if (std.process.Environment.arguments().indexOf("--poses-only") >= 0) {
-      var prior:Dynamic =
-        cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(directory + "/tool-cad-audit.json").unwrap());
-      if ('${prior.sourceSceneSha256}' != hashFile(directory
+      var prior =
+        cadkit.parametric.DocumentCodec
+        .parseJsonObject(std.fs.Files.readText(directory + "/tool-cad-audit.json").unwrap());
+      if (prior.string("sourceSceneSha256") != hashFile(directory
         + "/dual-expert-tool.mtrg")) throw "Retained tool audit does not match current Expert scene";
     } else {
       // Independently check the installed service against actual retained tool CAD at three jaw openings.
@@ -180,22 +179,25 @@ class DhExpertRouteAudit {
     }
     var used = new Map<String, Bool>(), count = 0;
     var configurations:Array<{pose:String, q:Array<Float>, wrist:AssemblyFrame}> = [];
-    for (row in rows) {
+    for (rowValue in rows) {
+      var row = rowValue.asObject();
+      if (row == null) throw "Access report result is not an object";
       if (std.process.Environment.arguments().indexOf("--all-profiles") < 0
-        && '${row.profile}' != "tending-top-entry") continue;
-      var q:Array<Dynamic> = cast row.q;
+        && row.string("profile") != "tending-top-entry") continue;
+      var q = row.array("q");
+      if (q == null) throw "Access report result has no joints";
       if (q.length != 6) continue;
       if (std.process.Environment.arguments().indexOf("--approved-only") >= 0
-        && ('${row.geometricClear}' != "true"
-        || '${row.ikStatus}' != "sampled route solved and clear")) continue;
-      var key = materia.project.CanonicalJson.write(q);
+        && (row.bool("geometricClear") != true
+        || row.string("ikStatus") != "sampled route solved and clear")) continue;
+      var key = materia.project.CanonicalJson.writeJson(JsonValue.List(q));
       if (used.exists(key)) continue;
       used.set(key, true);
       count++;
       for (i in 0...6) state.setJoint('j${i+1}', n(q[i]));
       var wrist = AssemblyFrames.compose(placement, state.worldPose("toolFlange"));
       if (currentAccess && std.process.Environment.arguments().indexOf("--approved-only") >= 0) {
-        var wanted = f(row.wrist),
+        var wanted = f(row.object("wrist")),
           dx = wrist.x - wanted.x,
           dy = wrist.y - wanted.y,
           dz = wrist.z - wanted.z;
@@ -203,7 +205,7 @@ class DhExpertRouteAudit {
         if (Math.sqrt(dx * dx + dy * dy + dz * dz) > 0.06 || 2 * Math.acos(Math.min(1,
           dot)) > 0.0003) throw "Saved approved joints no longer reach the source wrist pose";
       }
-      var name = '${row.profile}' + "/" + '${row.station}' + "/" + '${row.side}';
+      var name = '${row.string("profile")}/${row.string("station")}/${row.string("side")}';
       configurations.push({pose: name, q: [for (v in q) n(v)], wrist: wrist});
       println("Expert service CAD check: " + name);
       _ = std.io.Stdio.stdout().flush();

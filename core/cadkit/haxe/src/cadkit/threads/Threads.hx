@@ -161,8 +161,8 @@ class Threads {
     if (!Math.isFinite(tapDrill) || tapDrill <= 0 || tapDrill
       >= spec.majorDiameter) throw 'Tap drill for ${spec.designation} must be positive and below its major diameter';
     var base = Part.cylinderSpan(tapDrill / 2, -depth, 0);
+    defer base.close();
     var named = base.named("bore");
-    base.close();
     defer named.close();
     var result = new Part(attach(named.shape, "bore:cyl.side", spec, AxisMaximum, depth));
     return result;

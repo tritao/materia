@@ -7,6 +7,9 @@
 #include <DESTEP_ConfigurationNode.hxx>
 #include <DESTEP_Provider.hxx>
 #include <IFSelect_ReturnStatus.hxx>
+#include <Message.hxx>
+#include <Message_Messenger.hxx>
+#include <Message_PrinterOStream.hxx>
 #include <STEPControl_Reader.hxx>
 #include <STEPControl_Writer.hxx>
 #include <APIHeaderSection_MakeHeader.hxx>
@@ -44,6 +47,20 @@
 
 using namespace cadkit_internal;
 
+namespace {
+
+// OCCT reports STEP transfers on standard output, which belongs to the program: a server may speak a protocol there.
+void report_on_standard_error() {
+    static std::once_flag once;
+    std::call_once(once, [] {
+        const auto& messenger = Message::DefaultMessenger();
+        messenger->RemovePrinters(STANDARD_TYPE(Message_PrinterOStream));
+        messenger->AddPrinter(new Message_PrinterOStream("cerr", false));
+    });
+}
+
+} // namespace
+
 namespace cadkit_internal {
 
 cad_result import_step_shape(const char* path, cad_shape* out_shape) {
@@ -56,6 +73,7 @@ cad_result import_step_shape(const char* path, cad_shape* out_shape) {
     }
 
     try {
+        report_on_standard_error();
         TopoDS_Shape imported;
         DESTEP_Provider provider(new DESTEP_ConfigurationNode());
         if (!provider.Read(TCollection_AsciiString(path), imported) || imported.IsNull()) {
@@ -108,6 +126,7 @@ cad_result export_step_shape(cad_shape handle, const char* path) {
                 return fail(CAD_ERROR_INVALID_ARGUMENT, "SOURCE_DATE_EPOCH is outside STEP timestamp range");
             }
         }
+        report_on_standard_error();
         DESTEP_Provider provider(new DESTEP_ConfigurationNode());
         Handle(XSControl_WorkSession) session;
         if (!provider.Write(TCollection_AsciiString(path), source, session)) {
@@ -173,6 +192,7 @@ extern "C" CADKIT_API cad_result cad_step_import_text(
     }
 
     try {
+        report_on_standard_error();
         std::istringstream stream(text);
         STEPControl_Reader reader;
         if (reader.ReadStream("cadkit-memory.step", stream) != IFSelect_RetDone) {

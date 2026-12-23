@@ -307,7 +307,7 @@ class JointFastenerTests {
     var friction = JointSlip.check(load, screws, [])[0];
     near(friction.capacity, 0.15 * 4 * 13661 * 0.0475, 3.0, "four M6 at 47.5 mm");
     check(friction.primary == "friction" && friction.pinCapacity == 0, "no pins: friction is the capacity");
-    var momentaryFactor:Float = cast friction.momentaryFactor;
+    var momentaryFactor:Float = friction.momentaryFactor ?? throw new Exception("Missing momentary factor");
     check(friction.peakFactor > 1.5 && momentaryFactor < 1.2 && !friction.passes,
       'friction alone passes the peak (x${friction.peakFactor}) and misses the momentary load (x$momentaryFactor)');
     // Two 8 mm pins 40 mm out, 12 mm in the weaker part: bearing (240 x 8 x 12 = 23 kN) governs the pin; the torque is the farthest pin's force over sum(r^2)/r_max.
@@ -648,7 +648,7 @@ class JointFastenerTests {
     if (derivation == null) throw "Joint fasteners: the bench mill derives its fasteners";
     var railHoles = 0;
     for (entry in machine.components()) if ((entry.component is LinearRail)) {
-      var rail:LinearRail = cast entry.component;
+      var rail = cast(entry.component, LinearRail);
       railHoles += rail.holePositions.length;
     }
     // Every carriage block is bolted by its four top threads from the casting it carries, with the same M4 x 16.

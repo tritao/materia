@@ -174,8 +174,10 @@ class SketchHudSmoke {
     expect(!arc.clockwise, "counterclockwise, as the pointer went");
     var s = solved(editor);
     near(s.radius(arc.id), 6, "radius 6");
-    var from = Math.atan2(s.y(cast arc.second) - s.y(arc.first), s.x(cast arc.second) - s.x(arc.first));
-    var to = Math.atan2(s.y(cast arc.third) - s.y(arc.first), s.x(cast arc.third) - s.x(arc.first));
+    var from = Math.atan2(s.y(arc.second ?? throw new Exception("Missing second point")) - s.y(arc.first),
+      s.x(arc.second ?? throw new Exception("Missing second point")) - s.x(arc.first));
+    var to = Math.atan2(s.y(arc.third ?? throw new Exception("Missing third point")) - s.y(arc.first),
+      s.x(arc.third ?? throw new Exception("Missing third point")) - s.x(arc.first));
     var sweep = to - from;
     while (sweep < 0) sweep += 2 * Math.PI;
     near(sweep, Math.PI / 2, "a quarter turn");

@@ -38,8 +38,7 @@ class CutAllFeature extends Feature {
     }
     for (tool in tools) cutters.push(new Part(context.shape(tool).cloneShape()));
     var cut = body.subtractAll(cutters);
-    var shape = cut.shape.cloneShape();
-    cut.close();
-    return EvaluationResult.fromShape(shape);
+    defer cut.close();
+    return EvaluationResult.fromShape(cut.shape.cloneShape());
   }
 }

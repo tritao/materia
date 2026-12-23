@@ -1,6 +1,7 @@
 package app;
 
 import app.editor.StyledBox;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import std.Observable;
 
 import haxeon.ui.CornerRadii;
@@ -65,6 +66,7 @@ import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.core.RenderNode;
 import app.editor.ReadScope;
 import haxeon.ui.TextStyle.TextWrap;
+import app.workbench.WorkbenchRegistry;
 import haxeon.ui.core.Shortcut;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.core.RootModifier;
@@ -386,8 +388,8 @@ class Main {
       }
       var frameEditor = activeEditor;
       var frameViewport = frameEditor == null ? null : frameEditor.perspectiveViewport;
-      if (ready && frameId != null && frameEditor != null && frameViewport != null) {
-        var id:String = cast frameId;
+      final id = frameId;
+      if (ready && id != null && frameEditor != null && frameViewport != null) {
         frameId = null;
         if (frameEditor.scene.select(id)) {
           frameViewport.frameSelected();
@@ -987,6 +989,52 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     activateTab(openTabs.length - 1);
   }
 
+  function requestNewProject():Void {
+    final chooser = files;
+    if (chooser == null || documents.blocked() || simulation.isActive()) return;
+    final current = session;
+    final dialogs:SceneFileDialogs = chooser;
+    dialogs.chooseImport("Choose the startup HXD building, assembly or part", (design, error) -> {
+      if (current != session || documents.blocked() || simulation.isActive()) return;
+      if (error != null) {
+        documents.fail(error);
+        return;
+      }
+      if (design == null) return;
+      final file = std.fs.Path.of(design);
+      dialogs.chooseProjectDestination(file, (destination, failure) -> {
+        if (current != session || documents.blocked() || simulation.isActive()) return;
+        if (failure != null) {
+          documents.fail(failure);
+          return;
+        }
+        if (destination != null) createProject(destination, Existing(file));
+      });
+    });
+  }
+
+  function requestProjectTemplate(kind:projectkit.authoring.ProjectModel.DocumentKind, name:String):Void {
+    final chooser = files;
+    if (chooser == null || documents.blocked() || simulation.isActive()) return;
+    final current = session;
+    chooser.chooseExport("Create project and startup design", name + ".project.hxd", (destination, failure) -> {
+      if (current != session || documents.blocked() || simulation.isActive()) return;
+      if (failure != null) documents.fail(failure);
+      else if (destination != null) createProject(destination, Template(kind));
+    });
+  }
+
+  function createProject(destination:std.fs.Path, start:DesignProject.ProjectStart):Void {
+    try {
+      final selection = DesignProject.create(destination, start);
+      openProjectRoot(selection);
+      if (session.designProject == selection.project) workspace.close("start");
+    } catch (failure:Exception) {
+      documents.fail(failure);
+    }
+    invalidateView();
+  }
+
   function openProjectRoot(selection:DesignProject.DesignSelection):Void {
     final project = selection.project;
     openProjectLink(project, selection.item.link, selection);
@@ -994,6 +1042,24 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     // Keep other tabs on the same manifest revision, even if a link was removed.
     for (tab in openTabs) if (tab.session.designProject?.path == project.path && tab.session != session)
       tab.session.attachProject(project);
+  }
+
+  final projectLinkEditor = new app.editor.ProjectLinkEditor();
+
+  function editProject(project:DesignProject, link:projectkit.authoring.ProjectModel.ProjectLink,
+      change:projectkit.authoring.ProjectEdit):Void {
+    if (documents.blocked() || simulation.isActive() || session.designProject != project
+      || session.path != project.location(link)) return;
+    try {
+      final created = project.edit(change);
+      projectLinkEditor.reset();
+      for (tab in openTabs) if (tab.session.designProject == project) tab.session.attachProject(project);
+      if (created != null) openProjectLink(project, created.item.link, created);
+      else if (session.designProject == null) syncDomainLayout();
+    } catch (failure:Exception) {
+      documents.fail(failure);
+    }
+    invalidateView();
   }
 
   function openProjectLink(project:DesignProject, link:projectkit.authoring.ProjectModel.ProjectLink,
@@ -1073,6 +1139,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       switchMode(EditorMode.Design);
     }
     cancelActiveDrag();
+    projectLinkEditor.reset();
     activeTabIndex = index;
     var tab = openTabs[index];
     session = tab.session;
@@ -1327,8 +1394,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   }
   /** The selected sensor's rows, made again when it or the sensor model changes. */
   @:unobservable var sensorProperties:Null<Array<haxeon.ui.properties.PropertyDescriptor>> = null;
-  @:unobservable var sensorInspectorSensor:Dynamic = null;
-  @:unobservable var sensorInspectorModel:Dynamic = null;
+  @:unobservable var sensorInspectorSensor:Null<robotkit.model.Sensor> = null;
+  @:unobservable var sensorInspectorModel:Null<robotkit.model.RobotModel> = null;
   var printerRevision:Int = 0;
   @:unobservable var reportedPrinterConfirmation:Null<app.PrinterLink.PrinterConfirmation> = null;
   @:unobservable var reportedPrinterPhase:app.PrinterLink.PrinterPhase = app.PrinterLink.PrinterPhase.Disconnected;
@@ -1350,7 +1417,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
   var refinementFrameSubmitted:Bool = false;
   final semanticRecordPath:Null<String>;
   var lastRecordedSelection:String = "";
-  var lastSemanticAction:Dynamic = null;
+  var lastSemanticAction:Null<{action:String, data:Any}> = null;
   public var sensors(get, never):SensorConfiguration;
   function get_sensors():SensorConfiguration return session.sensors;
 
@@ -2455,10 +2522,10 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         new JsonField("lab", lab.diagnosticState())
       ]));
     // The editor's state is gathered as plain records from its parts; it becomes one JSON value here.
-    return DocumentCodec.toJsonValue(editorState());
+    return editorState();
   }
 
-  function editorState():Dynamic return {
+  function editorState():JsonValue return DocumentCodec.toJsonValue({
     lastSemanticAction: lastSemanticAction, selectedNode: scene.selectedId, scene: scene.diagnosticState(), document: {
       path: session.path,
       label: session.label(),
@@ -2473,7 +2540,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     robot: robotDiagnosticState(), panels: workspace.panelIds(),
     workspace: Json.parse(workspace.snapshotJson()).unwrap(), recentLog: logLines.slice(Math.max(0,
       logLines.length - 8).toInt())
-  };
+  });
 
   public function resetWorkspace():Void {
     modeSnapshots.remove(mode.id);
@@ -2482,16 +2549,16 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     invalidateView();
   }
 
-  function robotDiagnosticState():Dynamic {
+  function robotDiagnosticState():JsonValue {
     var currentWorld = world;
-    if (currentWorld == null) return null;
+    if (currentWorld == null) return JsonValue.Null;
     var snapshot = currentWorld.snapshot();
-    var robots:Array<Dynamic> = [];
+    var robots:Array<JsonValue> = [];
     for (id in snapshot.robotIds()) {
       var instance = currentWorld.robot(id);
       var state = snapshot.robot(id);
       var fault = instance == null ? null : instance.fault();
-      robots.push({
+      robots.push(DocumentCodec.toJsonValue({
         id: id,
         status: instance == null ? "missing" : '${instance.status()}',
         state: state == null ? null : {
@@ -2510,15 +2577,15 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
           message: fault.message,
           fatal: fault.fatal
         }
-      });
+      }));
     }
-    return {
+    return DocumentCodec.toJsonValue({
       status: '${currentWorld.status()}',
       sequence: snapshot.sequence,
       topologyRevision: snapshot.topologyRevision,
       timestampNs: '${snapshot.sourceTimestampNs}',
       robots: robots
-    };
+    });
   }
 
   /** Two tiers: file and document actions above, mode and simulation controls below. */
@@ -2976,7 +3043,9 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       if (project == null) return new Text("No document project open");
       final current:DesignProject = project;
       return app.editor.ProjectBrowserPanel.documents(current, session.path,
-        link -> openProjectLink(current, link), context.theme.tokens, openTabs, simulation.isActive());
+        link -> openProjectLink(current, link),
+        link -> projectLinkEditor.build(current, link, files, change -> editProject(current, link, change)),
+        context.theme.tokens, openTabs, simulation.isActive());
     }), DockPanelContent.observing("start",
       context -> StartPanel.build(this, context),
       (context, width) -> StartPanel.build(this, context, width)), DockPanelContent.observing("hierarchy",
@@ -3603,8 +3672,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       for (step in procedure.steps) for (member in materia.presentation.StepMotions.members(step.action))
         member.motion.evidence = Illustrative;
     }
-    var direction = {x: 0.0, y: 0.0,
-      z: 1.0},
+    var direction = new AssemblyVector(0, 0, 1),
       distance = Math.max(item.width, Math.max(item.height, item.depth)) * 2 / session.assemblyUnitMetres();
     for (offset in controller.record.explode) if (offset.select.occurrence == select.occurrence) {
       direction = offset.direction;
@@ -3621,7 +3689,10 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       highlight: [select],
       action: Remove(select,
         {
-          path: [{x: 0, y: 0, z: 0}, {x: direction.x * distance, y: direction.y * distance, z: direction.z * distance}],
+          path: [
+            new AssemblyVector(0, 0, 0),
+            new AssemblyVector(direction.x * distance, direction.y * distance, direction.z * distance)
+          ],
           evidence: Illustrative
         })
     });
@@ -3813,13 +3884,29 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         () -> !documents.blocked(),
         () -> mode == target));
     }
+    syncWorkbenchCommands();
+  }
+
+  /** The workbenches whose commands are in `commands`, and the ids of those. */
+  var commandWorkbenches:Null<WorkbenchRegistry>;
+  var workbenchCommandIds:Array<String> = [];
+
+  /** Offers the commands of the open document's workbenches in place of those of the one before. */
+  function syncWorkbenchCommands():Void {
+    final current = session.workbenches();
+    if (current == commandWorkbenches) return;
+    for (id in workbenchCommandIds) _ = commands.unregister(id);
+    workbenchCommandIds = [];
+    commandWorkbenches = current;
+    workbenchCommandIds = current.registerCommands(commands);
   }
 
   @:allow(app.PrinterPreviewAcceptanceTests) @:allow(app.editor.MachineControlPanel) @:allow(app.editor
     .AssemblyCommands) @:allow(app.editor
-    .ExampleCatalog) @:allow(tests.CncRetention) @:allow(tests.ExtrusionLibraryTests) @:allow(tests.MachineControlRetention) @:allow(tests.MissionRetention) @:allow(tests.SupplierHardwareEditorTests) function documentChanged():Void {
+    .ExampleCatalog) @:allow(tests.CncRetention) @:allow(tests.ExtrusionLibraryTests) @:allow(tests.MachineControlRetention) @:allow(tests.MissionRetention) @:allow(tests.SupplierHardwareEditorTests) @:allow(tests.WorkbenchRegistryTests) function documentChanged():Void {
     startFailure = null;
     closeGeometryPreview("the document changed");
+    syncWorkbenchCommands();
     final recent = recentPath();
     if (preferences != null && recent != null && recent != lastRecordedPath) {
       lastRecordedPath = recent;
@@ -4131,7 +4218,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (semanticRecordPath != null) scene.onSemanticAction = (action, data) -> recordSemantic(action, data);
   }
 
-  function recordSemantic(action:String, data:Dynamic):Void {
+  function recordSemantic(action:String, data:Any):Void {
     if (semanticRecordPath == null) return;
     lastSemanticAction = {action: action, data: data};
     try std.fs.Files.appendText(semanticRecordPath,

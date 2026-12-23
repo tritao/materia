@@ -4,6 +4,7 @@ import CadKit;
 import cadkit.ElementNames;
 import cadkit.Shape;
 import cadkit.parametric.TopologyResolution.ResolutionMethod;
+import std.collections.ReadonlyArray;
 
 /**
 	One conservative resolution policy shared by features, references, and editor adapters (plans/TOPOLOGICAL_NAMING.md,
@@ -28,9 +29,8 @@ class TopologyResolver {
     if (fingerprint.kind != kind) return new TopologyResolution(-1, ReferenceState.Unresolved);
     var geometry = (index:Int) -> {
       var candidate = shape.subshape(kind, index);
-      var score = fingerprint.score(candidate);
-      candidate.close();
-      return score;
+      defer candidate.close();
+      return fingerprint.score(candidate);
     };
     var named = fingerprint.name == null ? null : byName(fingerprint.name,
       shape.elementNames(kind),
@@ -42,9 +42,9 @@ class TopologyResolver {
     if (identity != null) {
       for (index in 0...count) {
         var candidate = shape.subshape(kind, index);
-        var same = identity.sameAs(candidate);
-        candidate.close();
-        if (same) return new TopologyResolution(index, ReferenceState.Resolved, ResolutionMethod.Identity);
+        defer candidate.close();
+        if (identity.sameAs(candidate)) return new TopologyResolution(index, ReferenceState.Resolved,
+          ResolutionMethod.Identity);
       }
     }
     var geometric = rank([for (index in 0...count) index], geometry);
@@ -73,7 +73,8 @@ class TopologyResolver {
 		confirm falls back; named candidates the geometry cannot separate are ambiguous.
 	*/
   static function byName(reference:String,
-      names:Array<String>, geometry:Null<Int->Float>, ?aliases:Array<Array<String>>):Null<TopologyResolution> {
+      names:ReadonlyArray<String>, geometry:Null<Int->Float>,
+      ?aliases:ReadonlyArray<ReadonlyArray<String>>):Null<TopologyResolution> {
     var matches = ElementNames.match(reference, names);
     var exact:Array<Int> = [], weak:Array<Int> = [], relative:Array<Int> = [];
     for (index in 0...matches.length) {

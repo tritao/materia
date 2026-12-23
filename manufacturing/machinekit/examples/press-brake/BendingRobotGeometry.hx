@@ -5,6 +5,7 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.pneumatic.AirSupply;
 import machinekit.robotics.CobotArm;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import robotkit.manipulation.Manipulator;
 import robotkit.model.Frame;
@@ -100,15 +101,8 @@ class BendingRobotGeometry {
     var base = converted.partLinks.get("arm/baseFlange");
     if (carrier == null || base == null) throw "Bending reach lost the arm base or tool carrier";
     var local = tool.memberConnectorFrame(contact.instanceId, contact.connectorName);
-    var tcp = AssemblyFrames.compose(carrier.offset, {
-      x: local.x * 0.001,
-      y: local.y * 0.001,
-      z: local.z * 0.001,
-      qx: local.qx,
-      qy: local.qy,
-      qz: local.qz,
-      qw: local.qw
-    });
+    var tcp = AssemblyFrames.compose(carrier.offset,
+      new AssemblyFrame(local.x * 0.001, local.y * 0.001, local.z * 0.001, local.qx, local.qy, local.qz, local.qw));
     var frame = converted.model.addFrame(new Frame("bending-contact", converted.model.links[carrier.link]));
     frame.position = [tcp.x, tcp.y, tcp.z];
     frame.rotation = [tcp.qx, tcp.qy, tcp.qz, tcp.qw];

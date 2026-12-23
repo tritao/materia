@@ -391,10 +391,14 @@ class MoonrakerClient implements std.Disposable {
     var outstanding = running.concat(queue);
     faultError = error;
     fault = MoonrakerErrors.format(error);
-    try close() catch (_:Exception) {}
+    try close() catch (_:Exception) {
+      // Already tearing down after a link failure; a close error cannot change the outcome.
+    }
     for (request in outstanding) {
       var failed = request.failed;
-      if (failed != null) try failed(error) catch (_:Exception) {}
+      if (failed != null) try failed(error) catch (_:Exception) {
+        // One callback failing must not prevent the remaining queued requests from failing.
+      }
     }
     return Err(error);
   }

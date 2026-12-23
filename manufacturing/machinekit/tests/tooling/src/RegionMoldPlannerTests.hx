@@ -1,3 +1,6 @@
+import manufacturingkit.testing.SpecFixtures;
+import manufacturingkit.testing.ToolingTestRules;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.tooling.casting.CastingMoldPlanner as P;
 
 import materia.assembly.AssemblyFrames as F;
@@ -120,7 +123,7 @@ class RegionMoldPlannerTests {
       var fp = feature.geometry.pose;
       feature = withFeature(feature, null,
         materia.casting.CastingFeature.CastingGeometrySolid.Cut(materia.casting.CastingSolid.Box(41, 40, 40)),
-        {x: 100.5, y: fp.y, z: fp.z, qx: fp.qx, qy: fp.qy, qz: fp.qz, qw: fp.qw},
+        new AssemblyFrame(100.5, fp.y, fp.z, fp.qx, fp.qy, fp.qz, fp.qw),
         {degrees: 2, axis: feature.draft.axis},
         2);
       nextInput = withInput(document.input, null, [feature]);
@@ -134,7 +137,7 @@ class RegionMoldPlannerTests {
   static function roundInsert():Void {
     var document = SinglePocketSetup.document(), i0 = document.input.inserts[0];
     var br = document.recipe, bh = br.hardware;
-    var cylBody = materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Cylinder(30, 15));
+    var cylBody = materia.casting.InsertSpec.InsertBody.Primitive(materia.casting.CastingSolid.Cylinder(30, 18));
     var insert:materia.tooling.casting.CastingToolingInput.CastingToolingInsert = {
       id: i0.id,
       body: cylBody,
@@ -230,7 +233,7 @@ class RegionMoldPlannerTests {
       check(plan.fixtures.length == 1, "Round source steel uses the shared source-thread fixture planner");
       var review = machinekit.tooling.CastingMoldCad.review(plan);
       check(review.symmetricDifferenceMm3 < 1e-5, "Round insert tooling reconstructs the actual source casting");
-      var expected = 240.0 * 180 * 100 - 100 * 80 * 60 - Math.PI * 15 * 15 * 15;
+      var expected = 240.0 * 180 * 100 - 100 * 80 * 60 - Math.PI * 15 * 15 * 18;
       check(Math.abs(review.sourceVolumeMm3 - expected) < 1e-5,
         "Resin retains the corners outside cylindrical steel; no rectangular stock envelope removes them");
     } catch (error:Exception) {
@@ -302,7 +305,7 @@ class RegionMoldPlannerTests {
         check(review.validation.filter(record -> record.rule == "tooling.cad." + name
           && record.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pass).length == 1,
           "drafted mold passes exact " + name);
-      var baseProcessSpec = ProcessTests.spec();
+      var baseProcessSpec = SpecFixtures.process();
       var processSpec:materia.tooling.process.CastingProcessSpec = {
         id: baseProcessSpec.id,
         revision: baseProcessSpec.revision,

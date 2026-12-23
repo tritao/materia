@@ -3,6 +3,7 @@ package cadkit.sheetmetal;
 import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.EvaluationResult;
 import cadkit.parametric.Feature;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** A document feature whose graph and folded solid publish together after successful recompute. */
 class SheetFeature extends Feature {

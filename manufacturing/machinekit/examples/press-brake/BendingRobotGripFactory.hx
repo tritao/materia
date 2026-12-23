@@ -53,7 +53,7 @@ class BendingRobotGripFactory implements BendingGripCheckFactory {
       && BendTimeModel.sameGrip(sample.next, step.grip)) return sample.q == null ? null : sample.q.copy();
     for (check in checks) if (check.strokeFor(step.setup, step.grip, step.gauge) != null) {
       var q:Null<Array<Float>> = null;
-      try q = check.clampApproach(sheet, step, previous, entry) catch (_:cadkit.sheetmetal.SheetDiagnosis) {
+      try q = check.clampApproach(sheet, step, previous, entry) catch (_:materialkit.sheetmetal.SheetDiagnosis) {
         // Cache unreachable or invalid approach transitions as null.
       }
       approaches.push({setup: step.setup, previous: previous, next: step.grip, q: q});

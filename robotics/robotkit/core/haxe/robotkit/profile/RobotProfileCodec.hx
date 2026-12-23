@@ -129,10 +129,8 @@ class RobotProfileCodec {
 
   public static function toRecord(profile:RobotProfile):JsonValue return toJson(profile);
 
-  public static function fromRecord(value:Dynamic):RobotProfile {
-    if (value == null) return fromJson(null);
-    return fromJson((value is JsonValue) ? cast(value, JsonValue) : CanonicalJson.toJsonValue(value));
-  }
+  public static function fromRecord(value:Null<Any>):RobotProfile
+    return fromJson(value == null ? null : CanonicalJson.toJsonValue(value));
 
   static function mobileToWire(value:RobotMobileConfiguration):RobotMobileWire {
     return {

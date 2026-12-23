@@ -1407,7 +1407,7 @@ nksim_result create_world_with_backend(const nksim_world_desc &provided,
         return NKSIM_ERROR_INVALID_ARGUMENT;
     auto desc = provided;
     if (desc.fidelity > NKSIM_FIDELITY_TEST) return NKSIM_ERROR_INVALID_ARGUMENT;
-    if (desc.integrator > NKSIM_INTEGRATOR_RK4 || desc.friction_cone > NKSIM_FRICTION_CONE_ELLIPTIC ||
+    if (desc.integrator > NKSIM_INTEGRATOR_DISCRETE || desc.friction_cone > NKSIM_FRICTION_CONE_ELLIPTIC ||
         !std::isfinite(desc.friction_impedance_ratio) || desc.friction_impedance_ratio < 0.0 ||
         !std::isfinite(desc.solver_tolerance) || desc.solver_tolerance < 0.0 ||
         desc.noslip_iterations > static_cast<uint32_t>(std::numeric_limits<int>::max()))
@@ -1442,7 +1442,7 @@ nksim_result create_world_with_backend(const nksim_world_desc &provided,
 nksim_result nksim::World::configure_integration(std::uint32_t substeps, std::uint32_t integrator) {
     if (!owns_thread()) return NKSIM_ERROR_WRONG_THREAD;
     if (clock.time != 0.0) return NKSIM_ERROR_INVALID_STATE;
-    if (substeps == 0 || integrator > NKSIM_INTEGRATOR_RK4) return NKSIM_ERROR_INVALID_ARGUMENT;
+    if (substeps == 0 || integrator > NKSIM_INTEGRATOR_DISCRETE) return NKSIM_ERROR_INVALID_ARGUMENT;
     const auto result = backend->configure_integration(integrator);
     if (result != NKSIM_OK) return result;
     world_desc.physics_substeps = substeps;

@@ -53,7 +53,8 @@ class LinearTrackCheck {
     }
     check(definition.actuators != null && definition.actuators.length == 7, "arm and track preserve all seven drives");
     var scene = SceneArtifact.decode(SceneArtifact.encode(AssemblyPreview.scene(track, "linear-track")));
-    var converted = AssemblySimulationBridge.toRobotModel(cast scene.assemblyDefinition,
+    var converted = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition
+      ?? throw new Exception("Missing assembly definition"),
       AssemblyPhysicalPartView.fromSceneArtifact(scene),
       scene.assemblyState);
     var model = converted.model;

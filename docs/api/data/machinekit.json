@@ -366,26 +366,6 @@
      ]
     },
     {
-     "name": "BimFrameBridge",
-     "kind": "class",
-     "file": "manufacturing/machinekit/cadbridge/haxe/cadbridge/BimFrameBridge.hx",
-     "doc": "Registers a BimKit document's spatial aggregation hierarchy\n(project -> site -> building -> storey, `bimkit.BimSchema.Aggregates`\nedges) as `FrameTree3` edges, named `\"bim:\" + elementId.value`. Project/\nsite/building objects carry no geometry of their own (they are generic\nclassified CadKit objects, not features), so their edges are identity; a\nstorey with a base Level gets a Z-only translation from that level's\nelevation, converted from BimKit's millimeters into RobotKit's meters.",
-     "fields": [
-      {
-       "name": "frameName",
-       "kind": "method",
-       "signature": "(elementId:ElementId):String",
-       "static": true
-      },
-      {
-       "name": "registerHierarchy",
-       "kind": "method",
-       "signature": "(bim:BimDocument, tree:FrameTree3):Void",
-       "static": true
-      }
-     ]
-    },
-    {
      "name": "CadCollision",
      "kind": "class",
      "file": "manufacturing/machinekit/cadbridge/haxe/cadbridge/CadCollision.hx",
@@ -1090,7 +1070,7 @@
     {
      "name": "ActuatorCandidate",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/Sizing.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/Sizing.hx",
      "fields": [
       {
        "name": "additionalLengthMm",
@@ -1147,7 +1127,7 @@
     {
      "name": "AxialLayout",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/Sizing.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/Sizing.hx",
      "doc": "How the motor and reducer share axial space inside the actuator housing.",
      "fields": [
       {
@@ -1167,7 +1147,7 @@
     {
      "name": "Basis",
      "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/Basis.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/Basis.hx",
      "doc": "Provenance of an engineering value, independent of the transmission package.\nOrdered by epistemic strength: Assumed < Stated < Derived < Measured.",
      "fields": [
       {
@@ -1195,7 +1175,7 @@
     {
      "name": "DutySample",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/JointSpec.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/JointSpec.hx",
      "implements": [
       "Hashable"
      ],
@@ -1229,7 +1209,7 @@
     {
      "name": "JointSpec",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/JointSpec.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/JointSpec.hx",
      "fields": [
       {
        "name": "brake",
@@ -1366,7 +1346,7 @@
     {
      "name": "MotorInput",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/MotorModel.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/MotorModel.hx",
      "fields": [
       {
        "name": "ambientTempC",
@@ -1479,7 +1459,7 @@
     {
      "name": "MotorModel",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/MotorModel.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/MotorModel.hx",
      "fields": [
       {
        "name": "COPPER_RESISTIVITY_20C_OHM_M",
@@ -1528,7 +1508,7 @@
     {
      "name": "MotorResult",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/MotorModel.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/MotorModel.hx",
      "fields": [
       {
        "name": "hotResistanceOhm",
@@ -1615,7 +1595,7 @@
     {
      "name": "PlaceholderReducer",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/PlaceholderReducer.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/PlaceholderReducer.hx",
      "implements": [
       "ReducerGenerator"
      ],
@@ -1641,7 +1621,7 @@
     {
      "name": "ReducerCandidate",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/ReducerCandidate.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/ReducerCandidate.hx",
      "fields": [
       {
        "name": "backlashArcmin",
@@ -1738,7 +1718,7 @@
     {
      "name": "ReducerEnvelope",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/ReducerCandidate.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/ReducerCandidate.hx",
      "fields": [
       {
        "name": "boreMm",
@@ -1760,7 +1740,7 @@
     {
      "name": "ReducerGenerator",
      "kind": "interface",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/ReducerGenerator.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/ReducerGenerator.hx",
      "fields": [
       {
        "name": "kind",
@@ -1777,7 +1757,7 @@
     {
      "name": "ReducerLoad",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/ReducerLoad.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/ReducerLoad.hx",
      "fields": [
       {
        "name": "peakTorqueNm",
@@ -1799,7 +1779,7 @@
     {
      "name": "ReducerPreference",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/JointSpec.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/JointSpec.hx",
      "fields": [
       {
        "name": "kind",
@@ -1816,7 +1796,7 @@
     {
      "name": "ReducerProposal",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/ReducerGenerator.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/ReducerGenerator.hx",
      "fields": [
       {
        "name": "candidates",
@@ -1833,7 +1813,7 @@
     {
      "name": "ReducerSpace",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/ReducerSpace.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/ReducerSpace.hx",
      "fields": [
       {
        "name": "boreMm",
@@ -1870,7 +1850,7 @@
     {
      "name": "Sizing",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/Sizing.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/Sizing.hx",
      "fields": [
       {
        "name": "MIN_PWM_TO_ELECTRICAL_RATIO",
@@ -1891,7 +1871,7 @@
     {
      "name": "SizingResult",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/Sizing.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/Sizing.hx",
      "fields": [
       {
        "name": "dutyPeakCurrentRmsA",
@@ -1968,7 +1948,7 @@
     {
      "name": "Value",
      "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/Value.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/Value.hx",
      "fields": [
       {
        "name": "basis",
@@ -1985,7 +1965,7 @@
     {
      "name": "Values",
      "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/actuator/Value.hx",
+     "file": "manufacturing/machinekit/actuator/core/src/Value.hx",
      "fields": [
       {
        "name": "make",
@@ -2194,6 +2174,13 @@
        "doc": "Scene of `assembly` in millimetres, with its joints and initial pose; `assemblyId` names the definition.\n`massOf`, when given, stands in for each component's own mass properties (a display-only estimate).\nPlanning consumers can set `inspectionGeometry = false` to omit inspector face annotations and use bounds meshes\nfor members with authored collision solids; exact collision geometry, named assembly mates and mass properties\nare still exported normally."
       },
       {
+       "name": "withWork",
+       "kind": "method",
+       "signature": "(scene:SceneArtifactData, ?machineMotion:SceneArtifactMachineMotion, ?printing:SceneArtifactPrinting, ?wireCutting:SceneWireCutting):SceneArtifactData",
+       "static": true,
+       "doc": "`scene` with the machine work given here in place of its own; what is left out stays as it was."
+      },
+      {
        "name": "preserveOwnership",
        "kind": "method",
        "signature": "(definition:AssemblyDefinition, source:AssemblyDefinition):Void",
@@ -2313,7 +2300,7 @@
       {
        "name": "zeroPoses",
        "kind": "var",
-       "signature": ":Map<String, {qw:Float, qx:Float, qy:Float, qz:Float, x:Float, y:Float, z:Float}>",
+       "signature": ":Map<String, AssemblyFrame>",
        "final": true,
        "doc": "Poses with all axes at zero; these determine the mate connectors."
       },
@@ -4210,7 +4197,7 @@
       {
        "name": "machining",
        "kind": "var",
-       "signature": ":Map<String, Array<{depth:Float, diameter:Float, ?fit:Null<String>, frame:{qw:Float, qx:Float, qy:Float, qz:Float, x:Float, y:Float, z:Float}, ?kind:Null<HoleKind>, ?name:Null<String>, ?nominal:Null<Float>, ?recess:Null<{depth:Float, diameter:Float, ?name:Null<String>}>, ?through:Null<Bool>, x:Float, y:Float}>>",
+       "signature": ":Map<String, Array<{depth:Float, diameter:Float, ?fit:Null<String>, frame:AssemblyFrame, ?kind:Null<HoleKind>, ?name:Null<String>, ?nominal:Null<Float>, ?recess:Null<{depth:Float, diameter:Float, ?name:Null<String>}>, ?through:Null<Bool>, x:Float, y:Float}>>",
        "final": true,
        "doc": "The holes the joints need cut into their parts, by member id, in each part's frame: the tap-drill holes of a host\ndrilled to suit and the clearance holes of a clamped face whose holes the part does not draw. They are derived once,\nhere, from the solved joint; `MachineAssembly.deriveFasteners` hands them to the parts (`MachineComponent.machine`)."
       },
@@ -6319,12 +6306,6 @@
        "name": "definitionKey",
        "kind": "method",
        "signature": "(id:String, component:MachineComponent):String",
-       "static": true
-      },
-      {
-       "name": "copyFrame",
-       "kind": "method",
-       "signature": "(frame:AssemblyFrame):AssemblyFrame",
        "static": true
       }
      ]
@@ -9591,7 +9572,7 @@
       {
        "name": "assembly",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": ":JsonValue"
       },
       {
        "name": "generatedAt",
@@ -9688,7 +9669,7 @@
       {
        "name": "properties",
        "kind": "var",
-       "signature": ":Dynamic"
+       "signature": ":Null<Any>"
       },
       {
        "name": "quantity",
@@ -10476,9 +10457,9 @@
       {
        "name": "decode",
        "kind": "method",
-       "signature": "(value:Dynamic):MotedisProduct",
+       "signature": "(value:Null<Any>):MotedisProduct",
        "static": true,
-       "doc": "Polymorphic boundary retained for `app/src/CadImportedModel.hx` (`DocumentCodec.fromJson`)."
+       "doc": "Reads a product from a `JsonValue` or from the plain record `DocumentCodec.fromJson` makes of one."
       },
       {
        "name": "products",
@@ -13105,7 +13086,7 @@
       {
        "name": "customDesignation",
        "kind": "method",
-       "signature": "(role:String, definingGeometry:Dynamic):String",
+       "signature": "(role:String, definingGeometry:Any):String",
        "static": true
       },
       {
@@ -14001,7 +13982,7 @@
       {
        "name": "exactKey",
        "kind": "method",
-       "signature": "(value:Dynamic):String",
+       "signature": "(value:Null<Any>):String",
        "static": true,
        "doc": "Canonical records of defining scalar inputs; binary64 numbers never use display rounding."
       }
@@ -18456,158 +18437,6 @@
      ]
     },
     {
-     "name": "EnclosureProcess",
-     "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/EnclosureRules.hx",
-     "fields": [
-      {
-       "name": "WetMachining",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "DryDust",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "HeatedChamber",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Press",
-       "kind": "case",
-       "signature": ""
-      }
-     ]
-    },
-    {
-     "name": "EnclosureRequirements",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/EnclosureRules.hx",
-     "fields": [
-      {
-       "name": "boundaryGuardProvided",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "chamberControlProvided",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "drainageProvided",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "extractionProvided",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "maximumTemperatureC",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "oilMist",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "process",
-       "kind": "var",
-       "signature": ":EnclosureProcess"
-      }
-     ]
-    },
-    {
-     "name": "EnclosureRules",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/EnclosureRules.hx",
-     "doc": "Catalogue validation reports unknown qualifications as unresolved, never as passing protection.",
-     "fields": [
-      {
-       "name": "check",
-       "kind": "method",
-       "signature": "(panels:Array<PanelUse>, needs:EnclosureRequirements):Array<EnclosureViolation>",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "EnclosureViolation",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/EnclosureRules.hx",
-     "fields": [
-      {
-       "name": "message",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "panelId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "rule",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "zone",
-       "kind": "var",
-       "signature": ":String"
-      }
-     ]
-    },
-    {
-     "name": "EnclosureZone",
-     "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/EnclosureRules.hx",
-     "fields": [
-      {
-       "name": "WetChip",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Splash",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Chute",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Impact",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Window",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Cladding",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Thermal",
-       "kind": "case",
-       "signature": ""
-      }
-     ]
-    },
-    {
      "name": "GeneratedEnclosure",
      "kind": "class",
      "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/GeneratedEnclosure.hx",
@@ -18648,88 +18477,6 @@
      ]
     },
     {
-     "name": "LaminatedPanel",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/LaminatedPanel.hx",
-     "doc": "A layer stack with planning mass, explicit provenance and no inferred protective properties.",
-     "fields": [
-      {
-       "name": "id",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "layers",
-       "kind": "var",
-       "signature": ":Array<PanelLayer>",
-       "final": true
-      },
-      {
-       "name": "fabrication",
-       "kind": "var",
-       "signature": ":PanelFabrication",
-       "final": true
-      },
-      {
-       "name": "jointMethod",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "coating",
-       "kind": "var",
-       "signature": ":PanelCoating",
-       "final": true
-      },
-      {
-       "name": "qualifications",
-       "kind": "var",
-       "signature": ":PanelQualifications",
-       "final": true
-      },
-      {
-       "name": "stiffnessPa",
-       "kind": "var",
-       "signature": ":Null<PanelProperty>",
-       "final": true
-      },
-      {
-       "name": "costPerM2",
-       "kind": "var",
-       "signature": ":Null<PanelProperty>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(id:String, layers:Array<PanelLayer>, fabrication:PanelFabrication, jointMethod:String, coating:PanelCoating = None, ?qualifications:PanelQualifications, ?stiffnessPa:PanelProperty, ?costPerM2:PanelProperty)"
-      },
-      {
-       "name": "validate",
-       "kind": "method",
-       "signature": "():Void"
-      },
-      {
-       "name": "thicknessMm",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "arealMassKgM2",
-       "kind": "method",
-       "signature": "():Float"
-      },
-      {
-       "name": "bomProperties",
-       "kind": "method",
-       "signature": "():PanelBomProperties",
-       "doc": "Detailed fabrication/BOM payload; no qualification is promoted from a material name."
-      }
-     ]
-    },
-    {
      "name": "OpposedSlidingDoor",
      "kind": "class",
      "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/OpposedSlidingDoor.hx",
@@ -18748,271 +18495,6 @@
        "name": "new",
        "kind": "method",
        "signature": "(width:Float, height:Float, constructionId:String = \"polycarbonate-6\", gap:Float = 10)"
-      }
-     ]
-    },
-    {
-     "name": "PanelBomProperties",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/LaminatedPanel.hx",
-     "fields": [
-      {
-       "name": "arealMassKgM2",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "coating",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "constructionId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "costPerM2",
-       "kind": "var",
-       "signature": ":Null<PanelProperty>"
-      },
-      {
-       "name": "fabrication",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "jointMethod",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "layers",
-       "kind": "var",
-       "signature": ":Array<PanelLayer>"
-      },
-      {
-       "name": "massBasis",
-       "kind": "var",
-       "signature": ":ValueBasis"
-      },
-      {
-       "name": "qualifications",
-       "kind": "var",
-       "signature": ":PanelQualifications"
-      },
-      {
-       "name": "stiffnessPa",
-       "kind": "var",
-       "signature": ":Null<PanelProperty>"
-      },
-      {
-       "name": "thicknessBasis",
-       "kind": "var",
-       "signature": ":ValueBasis"
-      },
-      {
-       "name": "thicknessMm",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "PanelCatalogue",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/PanelCatalogue.hx",
-     "doc": "Initial planning constructions. Thicknesses/densities are assumed; qualification is unfilled.",
-     "fields": [
-      {
-       "name": "all",
-       "kind": "method",
-       "signature": "():Array<LaminatedPanel>",
-       "static": true
-      },
-      {
-       "name": "require",
-       "kind": "method",
-       "signature": "(id:String):LaminatedPanel",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "PanelCoating",
-     "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/LaminatedPanel.hx",
-     "fields": [
-      {
-       "name": "None",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Epoxy",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Polyurethane",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "PolyureaWithPolyurethane",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "CeramicFilledEpoxy",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "PowderCoat",
-       "kind": "case",
-       "signature": ""
-      }
-     ]
-    },
-    {
-     "name": "PanelFabrication",
-     "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/LaminatedPanel.hx",
-     "fields": [
-      {
-       "name": "RouterCut",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "VGrooveFold",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "PressBrakeFold",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "HotGasWeld",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "WetLayup",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "BoughtFinished",
-       "kind": "case",
-       "signature": ""
-      }
-     ]
-    },
-    {
-     "name": "PanelLayer",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/LaminatedPanel.hx",
-     "fields": [
-      {
-       "name": "materialId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "thicknessMm",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "PanelProperty",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/LaminatedPanel.hx",
-     "fields": [
-      {
-       "name": "basis",
-       "kind": "var",
-       "signature": ":ValueBasis"
-      },
-      {
-       "name": "source",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "value",
-       "kind": "var",
-       "signature": ":Float"
-      }
-     ]
-    },
-    {
-     "name": "PanelQualifications",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/LaminatedPanel.hx",
-     "fields": [
-      {
-       "name": "coolantRecord",
-       "kind": "var",
-       "signature": ":Null<String>"
-      },
-      {
-       "name": "fireClass",
-       "kind": "var",
-       "signature": ":Null<String>"
-      },
-      {
-       "name": "fireRecord",
-       "kind": "var",
-       "signature": ":Null<String>"
-      },
-      {
-       "name": "heatLimitC",
-       "kind": "var",
-       "signature": ":Null<PanelProperty>"
-      },
-      {
-       "name": "impactRecord",
-       "kind": "var",
-       "signature": ":Null<String>"
-      }
-     ],
-     "doc": "Unknown qualification stays null; nominal material names never establish a rating."
-    },
-    {
-     "name": "PanelUse",
-     "kind": "typedef",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/enclosure/EnclosureRules.hx",
-     "fields": [
-      {
-       "name": "construction",
-       "kind": "var",
-       "signature": ":LaminatedPanel"
-      },
-      {
-       "name": "edgesSealed",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "panelId",
-       "kind": "var",
-       "signature": ":String"
-      },
-      {
-       "name": "seamsSealed",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "zones",
-       "kind": "var",
-       "signature": ":Array<EnclosureZone>"
       }
      ]
     },
@@ -19268,10 +18750,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       },
       {
        "name": "nutType",
@@ -20236,6 +19718,12 @@
        "static": true
       },
       {
+       "name": "record",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The maker's solid is this part's geometry: it does not record the generic shape it is an `ExtrusionAccessory` for."
+      },
+      {
        "name": "geometry",
        "kind": "method",
        "signature": "(detail:ComponentDetail = Preview):Part",
@@ -20259,6 +19747,11 @@
      "kind": "typedef",
      "file": "manufacturing/machinekit/haxe/src/machinekit/extrusion/SupplierHardware.hx",
      "fields": [
+      {
+       "name": "article",
+       "kind": "var",
+       "signature": ":String"
+      },
       {
        "name": "cacheName",
        "kind": "var",
@@ -21123,10 +20616,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -28048,10 +27541,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -29173,10 +28666,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -30722,10 +30215,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -30772,10 +30265,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -32169,10 +31662,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -32467,10 +31960,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -45732,6 +45225,510 @@
    ]
   },
   {
+   "name": "machinekit.panels",
+   "types": [
+    {
+     "name": "EnclosureProcess",
+     "kind": "enum",
+     "file": "manufacturing/machinekit/panels/src/EnclosureRules.hx",
+     "fields": [
+      {
+       "name": "WetMachining",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "DryDust",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "HeatedChamber",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Press",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "EnclosureRequirements",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/panels/src/EnclosureRules.hx",
+     "fields": [
+      {
+       "name": "boundaryGuardProvided",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "chamberControlProvided",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "drainageProvided",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "extractionProvided",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "maximumTemperatureC",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "oilMist",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "process",
+       "kind": "var",
+       "signature": ":EnclosureProcess"
+      }
+     ]
+    },
+    {
+     "name": "EnclosureRules",
+     "kind": "class",
+     "file": "manufacturing/machinekit/panels/src/EnclosureRules.hx",
+     "doc": "Catalogue validation reports unknown qualifications as unresolved, never as passing protection.",
+     "fields": [
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(panels:Array<PanelUse>, needs:EnclosureRequirements):Array<EnclosureViolation>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "EnclosureViolation",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/panels/src/EnclosureRules.hx",
+     "fields": [
+      {
+       "name": "message",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "panelId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "rule",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "zone",
+       "kind": "var",
+       "signature": ":String"
+      }
+     ]
+    },
+    {
+     "name": "EnclosureZone",
+     "kind": "enum",
+     "file": "manufacturing/machinekit/panels/src/EnclosureRules.hx",
+     "fields": [
+      {
+       "name": "WetChip",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Splash",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Chute",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Impact",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Window",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Cladding",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Thermal",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "LaminatedPanel",
+     "kind": "class",
+     "file": "manufacturing/machinekit/panels/src/LaminatedPanel.hx",
+     "doc": "A layer stack with planning mass, explicit provenance and no inferred protective properties.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "layers",
+       "kind": "var",
+       "signature": ":Array<PanelLayer>",
+       "final": true
+      },
+      {
+       "name": "fabrication",
+       "kind": "var",
+       "signature": ":PanelFabrication",
+       "final": true
+      },
+      {
+       "name": "jointMethod",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "coating",
+       "kind": "var",
+       "signature": ":PanelCoating",
+       "final": true
+      },
+      {
+       "name": "qualifications",
+       "kind": "var",
+       "signature": ":PanelQualifications",
+       "final": true
+      },
+      {
+       "name": "stiffnessPa",
+       "kind": "var",
+       "signature": ":Null<PanelProperty>",
+       "final": true
+      },
+      {
+       "name": "costPerM2",
+       "kind": "var",
+       "signature": ":Null<PanelProperty>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, layers:Array<PanelLayer>, fabrication:PanelFabrication, jointMethod:String, coating:PanelCoating = None, ?qualifications:PanelQualifications, ?stiffnessPa:PanelProperty, ?costPerM2:PanelProperty)"
+      },
+      {
+       "name": "validate",
+       "kind": "method",
+       "signature": "():Void"
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "arealMassKgM2",
+       "kind": "method",
+       "signature": "():Float"
+      },
+      {
+       "name": "bomProperties",
+       "kind": "method",
+       "signature": "():PanelBomProperties",
+       "doc": "Detailed fabrication/BOM payload; no qualification is promoted from a material name."
+      }
+     ]
+    },
+    {
+     "name": "PanelBomProperties",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/panels/src/LaminatedPanel.hx",
+     "fields": [
+      {
+       "name": "arealMassKgM2",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "coating",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "constructionId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "costPerM2",
+       "kind": "var",
+       "signature": ":Null<PanelProperty>"
+      },
+      {
+       "name": "fabrication",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "jointMethod",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "layers",
+       "kind": "var",
+       "signature": ":Array<PanelLayer>"
+      },
+      {
+       "name": "massBasis",
+       "kind": "var",
+       "signature": ":ValueBasis"
+      },
+      {
+       "name": "qualifications",
+       "kind": "var",
+       "signature": ":PanelQualifications"
+      },
+      {
+       "name": "stiffnessPa",
+       "kind": "var",
+       "signature": ":Null<PanelProperty>"
+      },
+      {
+       "name": "thicknessBasis",
+       "kind": "var",
+       "signature": ":ValueBasis"
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "PanelCatalogue",
+     "kind": "class",
+     "file": "manufacturing/machinekit/panels/src/PanelCatalogue.hx",
+     "doc": "Initial planning constructions. Thicknesses/densities are assumed; qualification is unfilled.",
+     "fields": [
+      {
+       "name": "all",
+       "kind": "method",
+       "signature": "():Array<LaminatedPanel>",
+       "static": true
+      },
+      {
+       "name": "require",
+       "kind": "method",
+       "signature": "(id:String):LaminatedPanel",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "PanelCoating",
+     "kind": "enum",
+     "file": "manufacturing/machinekit/panels/src/LaminatedPanel.hx",
+     "fields": [
+      {
+       "name": "None",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Epoxy",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "Polyurethane",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "PolyureaWithPolyurethane",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "CeramicFilledEpoxy",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "PowderCoat",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "PanelFabrication",
+     "kind": "enum",
+     "file": "manufacturing/machinekit/panels/src/LaminatedPanel.hx",
+     "fields": [
+      {
+       "name": "RouterCut",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "VGrooveFold",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "PressBrakeFold",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "HotGasWeld",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "WetLayup",
+       "kind": "case",
+       "signature": ""
+      },
+      {
+       "name": "BoughtFinished",
+       "kind": "case",
+       "signature": ""
+      }
+     ]
+    },
+    {
+     "name": "PanelLayer",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/panels/src/LaminatedPanel.hx",
+     "fields": [
+      {
+       "name": "materialId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "thicknessMm",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "PanelProperty",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/panels/src/LaminatedPanel.hx",
+     "fields": [
+      {
+       "name": "basis",
+       "kind": "var",
+       "signature": ":ValueBasis"
+      },
+      {
+       "name": "source",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "value",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "PanelQualifications",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/panels/src/LaminatedPanel.hx",
+     "fields": [
+      {
+       "name": "coolantRecord",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "fireClass",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "fireRecord",
+       "kind": "var",
+       "signature": ":Null<String>"
+      },
+      {
+       "name": "heatLimitC",
+       "kind": "var",
+       "signature": ":Null<PanelProperty>"
+      },
+      {
+       "name": "impactRecord",
+       "kind": "var",
+       "signature": ":Null<String>"
+      }
+     ],
+     "doc": "Unknown qualification stays null; nominal material names never establish a rating."
+    },
+    {
+     "name": "PanelUse",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/panels/src/EnclosureRules.hx",
+     "fields": [
+      {
+       "name": "construction",
+       "kind": "var",
+       "signature": ":LaminatedPanel"
+      },
+      {
+       "name": "edgesSealed",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "panelId",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "seamsSealed",
+       "kind": "var",
+       "signature": ":Bool"
+      },
+      {
+       "name": "zones",
+       "kind": "var",
+       "signature": ":Array<EnclosureZone>"
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "machinekit.pendant",
    "types": [
     {
@@ -56924,6 +56921,167 @@
      "doc": "Physical jaws, their grasp-state switch, and the connector at the finger workspace."
     },
     {
+     "name": "LaserLineProfiler",
+     "kind": "class",
+     "file": "manufacturing/machinekit/robot/haxe/machinekit/robot/LaserLineProfiler.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "Camera window at the origin, near the housing edge; +X forward, +Z up.",
+     "fields": [
+      {
+       "name": "LENGTH",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "WIDTH",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "HEIGHT",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "MASS",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true
+      },
+      {
+       "name": "WINDOW_INSET",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "Window centre inset from the housing's -Y edge, millimetres."
+      },
+      {
+       "name": "OPTICAL_CLEARANCE",
+       "kind": "var",
+       "signature": ":Float",
+       "static": true,
+       "doc": "Installation clearance between the central optical ray and the gas nozzle, millimetres."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?calibration:LaserCalibration)"
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "geometry",
+       "kind": "method",
+       "signature": "(detail:ComponentDetail = Preview):Part",
+       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+      },
+      {
+       "name": "housing",
+       "kind": "method",
+       "signature": "():Part",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "LaserLineProfilerFacet",
+     "kind": "class",
+     "file": "manufacturing/machinekit/robot/haxe/machinekit/robot/LaserLineProfilerFacet.hx",
+     "implements": [
+      "ComponentFacet"
+     ],
+     "doc": "Hardware optical calibration and capture timing at a CAD camera connector.",
+     "fields": [
+      {
+       "name": "cameraConnector",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "calibration",
+       "kind": "var",
+       "signature": ":LaserCalibration",
+       "final": true
+      },
+      {
+       "name": "rateHz",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "deliveryLatencySeconds",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(cameraConnector:String, calibration:LaserCalibration, rateHz:Float, deliveryLatencySeconds:Float)"
+      },
+      {
+       "name": "check",
+       "kind": "method",
+       "signature": "(component:MachineComponent):Void",
+       "doc": "Throws when `component` lacks a port or connector this facet names, or a value is out of range."
+      },
+      {
+       "name": "describe",
+       "kind": "method",
+       "signature": "():String",
+       "doc": "The facet and its values in words, for diagnostics and comparisons."
+      },
+      {
+       "name": "configuration",
+       "kind": "method",
+       "signature": "():SceneArtifactLaser"
+      },
+      {
+       "name": "of",
+       "kind": "method",
+       "signature": "(component:MachineComponent):Null<LaserLineProfilerFacet>",
+       "static": true
+      }
+     ]
+    },
+    {
+     "name": "LaserLineProjector",
+     "kind": "class",
+     "file": "manufacturing/machinekit/robot/haxe/machinekit/robot/LaserLineProjector.hx",
+     "extends": [
+      "MachineComponent"
+     ],
+     "doc": "Laser-sheet emitter: +X central ray and +Z sheet normal at its window.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      },
+      {
+       "name": "hasGeometry",
+       "kind": "method",
+       "signature": "():Bool"
+      },
+      {
+       "name": "geometry",
+       "kind": "method",
+       "signature": "(detail:ComponentDetail = Preview):Part",
+       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+      }
+     ]
+    },
+    {
      "name": "RobotScene",
      "kind": "class",
      "file": "manufacturing/machinekit/robot/haxe/machinekit/robot/RobotScene.hx",
@@ -63056,167 +63214,6 @@
      ]
     },
     {
-     "name": "LaserLineProfiler",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/sensing/LaserLineProfiler.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "Camera window at the origin, near the housing edge; +X forward, +Z up.",
-     "fields": [
-      {
-       "name": "LENGTH",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true
-      },
-      {
-       "name": "WIDTH",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true
-      },
-      {
-       "name": "HEIGHT",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true
-      },
-      {
-       "name": "MASS",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true
-      },
-      {
-       "name": "WINDOW_INSET",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "doc": "Window centre inset from the housing's -Y edge, millimetres."
-      },
-      {
-       "name": "OPTICAL_CLEARANCE",
-       "kind": "var",
-       "signature": ":Float",
-       "static": true,
-       "doc": "Installation clearance between the central optical ray and the gas nozzle, millimetres."
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(?calibration:LaserCalibration)"
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "geometry",
-       "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
-      },
-      {
-       "name": "housing",
-       "kind": "method",
-       "signature": "():Part",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "LaserLineProfilerFacet",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/sensing/LaserLineProfilerFacet.hx",
-     "implements": [
-      "ComponentFacet"
-     ],
-     "doc": "Hardware optical calibration and capture timing at a CAD camera connector.",
-     "fields": [
-      {
-       "name": "cameraConnector",
-       "kind": "var",
-       "signature": ":String",
-       "final": true
-      },
-      {
-       "name": "calibration",
-       "kind": "var",
-       "signature": ":LaserCalibration",
-       "final": true
-      },
-      {
-       "name": "rateHz",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "deliveryLatencySeconds",
-       "kind": "var",
-       "signature": ":Float",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "(cameraConnector:String, calibration:LaserCalibration, rateHz:Float, deliveryLatencySeconds:Float)"
-      },
-      {
-       "name": "check",
-       "kind": "method",
-       "signature": "(component:MachineComponent):Void",
-       "doc": "Throws when `component` lacks a port or connector this facet names, or a value is out of range."
-      },
-      {
-       "name": "describe",
-       "kind": "method",
-       "signature": "():String",
-       "doc": "The facet and its values in words, for diagnostics and comparisons."
-      },
-      {
-       "name": "configuration",
-       "kind": "method",
-       "signature": "():SceneArtifactLaser"
-      },
-      {
-       "name": "of",
-       "kind": "method",
-       "signature": "(component:MachineComponent):Null<LaserLineProfilerFacet>",
-       "static": true
-      }
-     ]
-    },
-    {
-     "name": "LaserLineProjector",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/sensing/LaserLineProjector.hx",
-     "extends": [
-      "MachineComponent"
-     ],
-     "doc": "Laser-sheet emitter: +X central ray and +Z sheet normal at its window.",
-     "fields": [
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "hasGeometry",
-       "kind": "method",
-       "signature": "():Bool"
-      },
-      {
-       "name": "geometry",
-       "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
-      }
-     ]
-    },
-    {
      "name": "PlanarScannerFacet",
      "kind": "class",
      "file": "manufacturing/machinekit/haxe/src/machinekit/sensing/PlanarScannerFacet.hx",
@@ -63593,11 +63590,54 @@
       {
        "name": "strength",
        "kind": "method",
-       "signature": "(pinion:HelicalPinion, tangentialN:Float, loadFactor:Float = 1.5, preloadN:Float = 0):{axialN:Float, bendingMPa:Float, contactMPa:Float, failures:Array<String>, flankNormalN:Float, radialBearingN:Float, separatingN:Float}",
+       "signature": "(pinion:HelicalPinion, tangentialN:Float, loadFactor:Float = 1.5, preloadN:Float = 0):RackToothStrength",
        "static": true,
        "doc": "Conservative one-tooth Lewis bending and Hertz line-contact screens.\nGeometry factor uses virtual tooth count; no credit for overlap/contact ratio.\nSteel E=210 GPa, nu=.3; 1.5 load factor; assumed root/contact limits 200/700 MPa."
       }
      ]
+    },
+    {
+     "name": "RackToothStrength",
+     "kind": "typedef",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/sizing/RackDriveSizing.hx",
+     "fields": [
+      {
+       "name": "axialN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "bendingMPa",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "contactMPa",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "failures",
+       "kind": "var",
+       "signature": ":Array<String>"
+      },
+      {
+       "name": "flankNormalN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "radialBearingN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "separatingN",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ],
+     "doc": "One loaded tooth of the pinion, and the forces its mesh puts on the bearings."
     }
    ]
   },
@@ -66756,7 +66796,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(section:Dynamic)"
+       "signature": "(section:Any)"
       },
       {
        "name": "sectionText",
@@ -67279,6 +67319,12 @@
        "kind": "method",
        "signature": "(b:DocumentBuilder, name:String):Feature",
        "doc": "What `geometry(name)` builds, recorded in `b`: the member's profile, its mitres, placed, then its copes."
+      },
+      {
+       "name": "recordMembers",
+       "kind": "method",
+       "signature": "(b:DocumentBuilder, names:Array<String>, label:String):Feature",
+       "doc": "The members `names` recorded in `b` and joined into one body labelled `label`, each member's steps grouped under its name."
       },
       {
        "name": "cutList",
@@ -69855,10 +69901,10 @@
        "signature": "():Bool"
       },
       {
-       "name": "geometry",
+       "name": "record",
        "kind": "method",
-       "signature": "(detail:ComponentDetail = Preview):Part",
-       "doc": "The part's solid: from its recording when it records, evaluated once per recording key."
+       "signature": "(b:DocumentBuilder, detail:ComponentDetail):Null<Feature>",
+       "doc": "The part's geometry as recorded steps: write them with `builder`, in the part's own frame, and return the body (without the\nderived holes, which are added as a last step). A part that records gets its solid, its hole cuts and its scene history\nfrom this, so it does not also override `geometry`. Null (the default) means the part does not record yet."
       }
      ]
     },
@@ -72166,7 +72212,7 @@
       {
        "name": "axialEmbedment",
        "kind": "method",
-       "signature": "(point:AssemblyVector, direction:AssemblyVector, bulk:Part):Float",
+       "signature": "(point:{x:Float, y:Float, z:Float}, direction:{x:Float, y:Float, z:Float}, bulk:Part):Float",
        "static": true,
        "doc": "Exact ray exit to the exposed composite-casting boundary. Steel/resin\ninterfaces do not substitute for that surface. Used by source sizing and\nits independent tooling review; source geometry is borrowed."
       },
@@ -73774,6 +73820,89 @@
      ]
     },
     {
+     "name": "BeltPartMesh",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/TimingBeltParts.hx",
+     "doc": "The mesh of one part, as packed float3 positions and normals and uint32 triangle indices, in display units.",
+     "fields": [
+      {
+       "name": "positions",
+       "kind": "var",
+       "signature": ":Bytes",
+       "final": true
+      },
+      {
+       "name": "normals",
+       "kind": "var",
+       "signature": ":Bytes",
+       "final": true
+      },
+      {
+       "name": "indices",
+       "kind": "var",
+       "signature": ":Bytes",
+       "final": true
+      },
+      {
+       "name": "vertexCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "indexCount",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "minimum",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "maximum",
+       "kind": "var",
+       "signature": ":Array<Float>",
+       "final": true
+      }
+     ]
+    },
+    {
+     "name": "BeltPlacement",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/TimingBeltParts.hx",
+     "doc": "Where a part of a belt is: turned about the belt frame's Z axis, then moved in its plane, in display units.",
+     "fields": [
+      {
+       "name": "x",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "y",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "cos",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "sin",
+       "kind": "var",
+       "signature": "(default, null):Float"
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "()"
+      }
+     ]
+    },
+    {
      "name": "BeltPoint",
      "kind": "class",
      "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/TimingBelt.hx",
@@ -74547,62 +74676,6 @@
        "kind": "method",
        "signature": "(pinion:HelicalPinion, alignment:Float = 1):TransmissionRelation",
        "doc": "rad/mm for pinion rotation driven by rack travel, matching Rack.relation."
-      }
-     ]
-    },
-    {
-     "name": "PackedTimingBeltMesh",
-     "kind": "class",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/PackedTimingBeltMesh.hx",
-     "doc": "Reusable display mesh storage. SceneKit copies these streams when publishing geometry.",
-     "fields": [
-      {
-       "name": "positions",
-       "kind": "var",
-       "signature": "(default, null):Bytes"
-      },
-      {
-       "name": "normals",
-       "kind": "var",
-       "signature": "(default, null):Bytes"
-      },
-      {
-       "name": "indices",
-       "kind": "var",
-       "signature": "(default, null):Bytes"
-      },
-      {
-       "name": "vertexCount",
-       "kind": "var",
-       "signature": "(default, null):Int"
-      },
-      {
-       "name": "indexCount",
-       "kind": "var",
-       "signature": "(default, null):Int"
-      },
-      {
-       "name": "minimum",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "final": true
-      },
-      {
-       "name": "maximum",
-       "kind": "var",
-       "signature": ":Array<Float>",
-       "final": true
-      },
-      {
-       "name": "new",
-       "kind": "method",
-       "signature": "()"
-      },
-      {
-       "name": "update",
-       "kind": "method",
-       "signature": "(belt:TimingBelt, phase:Float, toothSide:Int, thickness:Float, scale:Float, center:Array<Float>):Void",
-       "doc": "Same tooth profile and face winding as TimingBeltMesh, without per-tooth temporary arrays."
       }
      ]
     },
@@ -75727,6 +75800,39 @@
      ]
     },
     {
+     "name": "TimingBeltParts",
+     "kind": "class",
+     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/TimingBeltParts.hx",
+     "doc": "A belt on a fixed route as rigid parts, so that running it moves parts and rebuilds nothing: the band without its\nteeth, which stays, then for each strand and each wrap a strip of the teeth that are always on it and one more tooth.\nTeeth leave one stretch as they enter the next, so the strip moves by less than a pitch and starts over; the one more\ntooth fills the end of the stretch when a tooth is there and lies in the strip's last one otherwise.\n\nThe tooth profile, faces and phase are those of `TimingBeltMesh`.",
+     "fields": [
+      {
+       "name": "meshes",
+       "kind": "var",
+       "signature": ":Array<BeltPartMesh>",
+       "final": true,
+       "doc": "The parts, in the belt's frame once placed."
+      },
+      {
+       "name": "placements",
+       "kind": "var",
+       "signature": ":Array<BeltPlacement>",
+       "final": true,
+       "doc": "Where each part is, by its index in `meshes`; `moveTo` updates them in place."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(belt:TimingBelt, toothSide:Int, thickness:Float, scale:Float)"
+      },
+      {
+       "name": "moveTo",
+       "kind": "method",
+       "signature": "(phase:Float):Void",
+       "doc": "Places the parts for a belt that has travelled `phase` millimetres."
+      }
+     ]
+    },
+    {
      "name": "TimingBeltProfile",
      "kind": "enum",
      "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/TimingBeltProfile.hx",
@@ -76071,39 +76177,6 @@
        "signature": "(source:Transmission, map:(String) -> String):Transmission",
        "static": true,
        "doc": "Keep member references with an included or extracted assembly's namespace."
-      }
-     ]
-    },
-    {
-     "name": "ValueBasis",
-     "kind": "enum",
-     "file": "manufacturing/machinekit/haxe/src/machinekit/transmission/ValueBasis.hx",
-     "doc": "Where an engineering value comes from; the IDs are part of the wire schema.",
-     "fields": [
-      {
-       "name": "Derived",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Catalog",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Stated",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Assumed",
-       "kind": "case",
-       "signature": ""
-      },
-      {
-       "name": "Measured",
-       "kind": "case",
-       "signature": ""
       }
      ]
     }

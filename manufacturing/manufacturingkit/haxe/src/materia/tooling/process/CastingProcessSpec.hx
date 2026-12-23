@@ -1,5 +1,6 @@
 package materia.tooling.process;
 
+import materia.project.Patterns;
 import materia.casting.CastingInput;
 import materia.casting.CastingInput.CastingTextInput;
 
@@ -66,7 +67,7 @@ class ProcessSpecs {
   public static function copy(input:CastingProcessSpec):CastingProcessSpec {
     materia.tooling.ToolingIds.validate(input.id);
     if (input.revision < 1 || input.revision > 100000000
-      || !std.regex.Regex.compile("^[a-f0-9]{64}$").unwrap().isMatch(input.recipeFingerprint))
+      || !Patterns.compile("^[a-f0-9]{64}$").isMatch(input.recipeFingerprint))
       throw "Invalid process recipe fingerprint/revision";
     var compound = input.compound;
     var reference = materia.casting
@@ -124,11 +125,7 @@ class ProcessSpecs {
     if (n == null || !Math.isFinite(n)) throw "Invalid casting process number";
     return n;
   }
-  /** Polymorphic boundary retained for Wave 34C `CastingShopExport.hx` (`DocumentCodec.parseJson`). */
-  public static function fromRecord(raw:Dynamic):CastingProcessSpec
-    return readRecord(materia.project.CanonicalJson.toJsonValue(raw));
-
-  static function readRecord(raw:std.json.JsonValue):CastingProcessSpec {
+  public static function fromRecord(raw:std.json.JsonValue):CastingProcessSpec {
     var obj = materia.casting.CastingRecordCodec.requireObject(raw, "casting process spec");
     materia.casting.CastingRecordCodec.jsonFields(obj,
       [

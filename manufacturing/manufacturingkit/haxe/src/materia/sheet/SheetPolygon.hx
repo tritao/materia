@@ -4,7 +4,12 @@ typedef SheetPoint = {x:Float, y:Float};
 typedef SheetShape = Array<Array<SheetPoint>>;
 typedef SheetShapePlacement = {id:String, requirementId:String, x:Float, y:Float, angle:Float, loops:SheetShape};
 typedef SheetRemnant = {id:String, x:Float, y:Float, width:Float, height:Float};
-typedef SheetBounds2 = {minX:Float, minY:Float, maxX:Float, maxY:Float};
+struct SheetBounds2 {
+  public final minX:Float;
+  public final minY:Float;
+  public final maxX:Float;
+  public final maxY:Float;
+}
 
 /** Polygonal layouts in mm on a 1 µm grid. Predicates use exact integer products within the bounded domain. */
 class SheetPolygon {
@@ -44,7 +49,7 @@ class SheetPolygon {
       maxX = Math.max(maxX, p.x);
       maxY = Math.max(maxY, p.y);
     }
-    return {minX: minX, minY: minY, maxX: maxX, maxY: maxY};
+    return new SheetBounds2(minX, minY, maxX, maxY);
   }
   public static function on(a:SheetPoint,
       b:SheetPoint, p:SheetPoint):Bool return cross(a, b, p) == 0 && p.x >= Math.min(a.x,

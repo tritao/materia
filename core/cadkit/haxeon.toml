@@ -1,7 +1,6 @@
 version = 1
 sourceRoots = ["haxe/src"]
-target = "host"
-nullSafety = "strict"
+rootPackage = "cadkit"
 [package]
 name = "cadkit"
 
@@ -10,6 +9,7 @@ haxeon-document = { workspace = true }
 haxeon-expression = { workspace = true }
 haxeon-schema = { workspace = true }
 kinematicskit = { workspace = true }
+materialkit = { workspace = true }
 projectkit = { workspace = true }
 spatialkit = { workspace = true }
 
@@ -39,6 +39,3 @@ unitTypes = { length = "spatialkit.Millimetres", angle = "spatialkit.Radians" }
 indent = "spaces"
 indentWidth = 2
 lineWidth = 120
-
-[lint]
-enable = ["no-unsafe-cast", "no-untyped"]

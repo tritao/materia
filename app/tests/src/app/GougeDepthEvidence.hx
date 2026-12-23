@@ -11,6 +11,23 @@ private typedef DistanceNode = {
   var triangles:Array<Int>;
 }
 
+/** The deepest cut end found inside the target: the ray and cutter move it came from, and where it lies. */
+typedef GougeWitness = {
+  var axis:String;
+  var ray:Int;
+  var point:Array<Float>;
+  var source:Int;
+  var distance:Float;
+}
+
+/** The depth of a stock's cut boundary below its target's surface, and how many boundary samples that covers. */
+typedef GougeMeasurement = {
+  var maximumDepth:Float;
+  var insideCutBoundarySamples:Int;
+  var overLimitSamples:Int;
+  var witness:Null<GougeWitness>;
+}
+
 /** Exact point-to-triangle distances, accelerated by triangle bounds. */
 private class GougeSurfaceIndex {
   final triangles:Array<Array<Float>> = [];
@@ -169,9 +186,10 @@ class GougeDepthEvidence {
     }
   }
 
-  public static function measure(stock:Stock, target:Stock, positions:Array<Float>, indices:Array<Int>):Dynamic {
+  public static function measure(stock:Stock, target:Stock, positions:Array<Float>,
+      indices:Array<Int>):GougeMeasurement {
     var index = new GougeSurfaceIndex(positions, indices);
-    var worst = 0.0, count = 0, overLimit = 0, witness:Dynamic = null;
+    var worst = 0.0, count = 0, overLimit = 0, witness:Null<GougeWitness> = null;
     for (axis in [StockAxis.X, StockAxis.Y, StockAxis.Z]) {
       var grid = stock.lattice.grid(axis);
       var own = stock.rays(0, 0, grid.countU, grid.countV, axis),

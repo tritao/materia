@@ -1,6 +1,7 @@
 package machinekit.milling;
 
 import cadkit.modeling.Plane;
+import materia.project.JsonText;
 
 import cadkit.parametric.recording.DocumentBuilder;
 
@@ -438,7 +439,7 @@ class MillCasting extends MachineComponent {
   override public function componentType():Null<ComponentType> return recipeType();
   static function bossesOf(text:Null<String>):Array<ColumnBoss> {
     if (text == null) return [];
-    var raw = std.json.Json.parse(text).unwrap().asList();
+    var raw = JsonText.parse(text, "column bosses").asList();
     if (raw == null) throw "Expected column bosses array";
     return [for (entry in raw) {
       var b = entry.asObject();
@@ -451,7 +452,7 @@ class MillCasting extends MachineComponent {
       if (y == null || z == null || width == null || length == null || back == null)
         throw "Invalid column boss dimensions";
       {
-        y:y, z:z, width:width, length:length, back:back
+        y: y, z: z, width: width, length: length, back: back
       };
     }];
   }

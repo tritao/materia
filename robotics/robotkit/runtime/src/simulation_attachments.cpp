@@ -531,6 +531,13 @@ rk_result Simulation::get_robot_contacts(rk_robot_runtime runtime,
     auto internal_to_tool = [&](nksim_body body, uint32_t link_index) {
         return owning_link(body) == static_cast<int32_t>(link_index);
     };
+    // The tool piece a body part belongs to; -1 for a link's own parts and for contacts without a part.
+    auto tool_piece = [&](uint32_t link, int32_t part) -> int32_t {
+        if (link != binding->tool_link_ || part < 0) return -1;
+        const auto index = static_cast<uint32_t>(part);
+        return index >= binding->tool_part_start_ && index - binding->tool_part_start_ < binding->tool_part_count_
+            ? static_cast<int32_t>(index - binding->tool_part_start_) : -1;
+    };
     for (uint64_t i = 0; result_code == RK_OK && i < count; ++i) {
         nksim_contact source{};
         source.struct_size = sizeof(source);
@@ -541,17 +548,9 @@ rk_result Simulation::get_robot_contacts(rk_robot_runtime runtime,
         for (uint32_t link = 0; link < binding->bodies_.size(); ++link) {
             const auto body = binding->bodies_[link];
             if (source.body_a == body && !internal_to_tool(source.body_b, link)) {
-                const auto part = source.part_a;
-                const auto tool_piece = link == binding->tool_link_ && part >= binding->tool_part_start_ &&
-                    part < binding->tool_part_start_ + binding->tool_part_count_
-                    ? static_cast<int32_t>(part - binding->tool_part_start_) : -1;
-                append_contact(source, body, link, tool_piece);
+                append_contact(source, body, link, tool_piece(link, source.part_a));
             } else if (source.body_b == body && !internal_to_tool(source.body_a, link)) {
-                const auto part = source.part_b;
-                const auto tool_piece = link == binding->tool_link_ && part >= binding->tool_part_start_ &&
-                    part < binding->tool_part_start_ + binding->tool_part_count_
-                    ? static_cast<int32_t>(part - binding->tool_part_start_) : -1;
-                append_contact(source, body, link, tool_piece);
+                append_contact(source, body, link, tool_piece(link, source.part_b));
             }
         }
         for (const auto body : {source.body_a, source.body_b}) {

@@ -1,3 +1,4 @@
+import machinekit.testing.AxisBuilderChecks;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
 import machinekit.assembly.MachineAssembly;
@@ -273,7 +274,7 @@ class MillXYStageChecks {
       bolt.close();
       check(!MillXYStageIntegrity.yFixed(member.id), "Y nut fasteners belong to moving saddle");
       if (member.id.startsWith("nutYBolt")) {
-        var screw:machinekit.standard.SocketHeadCapScrew = cast member.component;
+        var screw = cast(member.component, machinekit.standard.SocketHeadCapScrew);
         near(screw.length - l.nut.flangeThickness, 6, "nut flange screw engages six millimetres of steel");
         check(screw.length - l.nut.flangeThickness < MillYNutMount.NUT_THREAD_DEPTH,
           "nut screw cannot bottom in blind adapter tap");

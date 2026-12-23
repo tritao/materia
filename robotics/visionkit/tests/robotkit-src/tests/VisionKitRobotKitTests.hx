@@ -3,6 +3,9 @@ package tests;
 import robotkit.core.SensorFrame;
 import robotkit.deployment.SerialDeployment;
 import robotkit.inference.ObjectDetectorPipeline;
+import robotkit.model.RobotModel;
+import robotkit.model.RobotModelCodec;
+import robotkit.model.Sensor;
 import robotkit.perception.FiducialPerception;
 import robotkit.perception.FiducialTargetConfig;
 import robotkit.perception.ImageDetectionLifter;
@@ -58,7 +61,7 @@ class VisionKitRobotKitTests {
     var markers = detector.detect(frame);
     if (markers.length != 1 || markers[0].markerId != 7
       || markers[0].pose3 == null) throw "VisionKit RobotKit adapter did not recover marker 7";
-    var pose:Transform3 = cast markers[0].pose3;
+    var pose:Transform3 = markers[0].pose3 ?? throw new Exception("Missing pose");
     if (pose.x < 0.9 || pose.x > 1.1) throw "Marker metric pose is wrong";
     var perception = new FiducialPerception("cam", [new FiducialTargetConfig(7, "pallet", 1.0, 0.8, 0.15)], 0.2);
     var snapshot = perception.observeCameraFrames([frame], detector);
@@ -215,38 +218,12 @@ class VisionKitRobotKitTests {
 
   static function testDeployment():Void {
     var root = "../../robotkit/tests/fixtures/device-deployment/";
-    var directory = std.fs.Files.workingDirectory().toString() + "build-robotkit/deployment-fixture";
-    if (!std.fs.Files.metadata(directory).isOk()) std.fs.Files.createDirectory(directory).unwrap();
-    var model = Json.parse(std.fs.Files.readText(root + "robot.json").unwrap()).unwrap().asObject();
-    if (model == null) throw "robot.json must be a JSON object";
-    var rawSensors = model.array("sensors");
-    if (rawSensors == null) throw "robot.json missing sensors";
-    var sensors = rawSensors.copy();
-    var camSensor = JsonObject.of([
-      new JsonField("id", Text("sensor/cam")),
-      new JsonField("name", Text("camera")),
-      new JsonField("kind", Text("camera")),
-      new JsonField("updateRate", Integer(Int64.ofInt(30))),
-      new JsonField("frame", Null),
-      new JsonField("rayCount", Integer(Int64.ofInt(8))),
-      new JsonField("maxRange", Integer(Int64.ofInt(10))),
-      new JsonField("startAngleRadians", Integer(Int64.ofInt(0))),
-      new JsonField("fieldOfViewRadians", Number(6.283185307179586)),
-      new JsonField("noiseStddev", Integer(Int64.ofInt(0))),
-      new JsonField("noiseSeed", Integer(Int64.ofInt(1)))
-    ]);
-    sensors.push(Object(camSensor));
-    model = withField(model, "sensors", List(sensors));
-    std.fs.Files.writeText(directory + "/robot.json", Json.print(Object(model))).unwrap();
+    var directory = std.fs.Files.workingDirectory().toString() + "/build/robotkit/deployment-fixture";
+    std.fs.Files.createDirectory(directory).unwrap();
+    writeRobot(root, directory, "camera");
     std.fs.Files.write(directory + "/layout.json", std.fs.Files.read(root + "layout.json").unwrap()).unwrap();
-    std.fs.Files.write(directory + "/schema.lock.json",
-      std.fs.Files.read("../../robotkit/schema/device_wire6.lock.json").unwrap()).unwrap();
     var deployment = Json.parse(std.fs.Files.readText(root + "deployment.json").unwrap()).unwrap().asObject();
     if (deployment == null) throw "deployment.json must be a JSON object";
-    deployment = withField(deployment, "schemaVersion", Integer(Int64.ofInt(5)));
-    var device = deployment.object("device");
-    if (device == null) throw "deployment.json missing device";
-    deployment = withField(deployment, "device", Object(withField(device, "schema_lock", Text("schema.lock.json"))));
     var bytes = Bytes.ofString(calibrationJson());
     std.fs.Files.write(directory + "/camera.json", bytes).unwrap();
     var validHash = Sha256.digest(std.bytes.Bytes.ofString(bytes.toString())).toHex();
@@ -277,15 +254,18 @@ class VisionKitRobotKitTests {
     expectInvalid(path);
     writeDeployment(deployment, withField(row, "extra", Integer(Int64.ofInt(1))));
     expectInvalid(path);
-    writeDeployment(withField(deployment, "schemaVersion", Integer(Int64.ofInt(4))), row);
+    writeDeployment(withField(deployment, "schemaVersion", Integer(Int64.ofInt(5))), row);
     expectInvalid(path);
-    var firstSensor = sensors[0].asObject();
-    if (firstSensor == null) throw "expected sensor object";
-    sensors[0] = Object(withField(firstSensor, "kind", Text("lidar")));
-    model = withField(model, "sensors", List(sensors));
-    std.fs.Files.writeText(directory + "/robot.json", Json.print(Object(model))).unwrap();
+    writeRobot(root, directory, "lidar");
     writeDeployment(deployment, row);
     expectInvalid(path);
+  }
+
+  /** The fixture's robot with one more sensor, `sensor/cam`, of the given kind. */
+  static function writeRobot(root:String, directory:String, kind:String):Void {
+    var model:RobotModel = RobotModelCodec.decode(std.fs.Files.read(root + "robot.json").unwrap());
+    model.addSensor(new Sensor("camera", kind, 30, "sensor/cam"));
+    std.fs.Files.write(directory + "/robot.json", RobotModelCodec.encode(model)).unwrap();
   }
 
   static function calibrationJson():String {

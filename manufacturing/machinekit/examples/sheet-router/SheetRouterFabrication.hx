@@ -82,7 +82,7 @@ class SheetRouterFabrication {
         + prep.joints.length + ' joints, ' + prep.seams.length + ' seams, ' + prep.failures.length + ' findings');
       for (failure in prep.failures) println("SR6: " + failure);
       println('SR6 service: ' + service.status);
-      for (failure in (cast service.errors:Array<String>)) println('SR6 service: ' + failure);
+      for (failure in service.errors) println('SR6 service: ' + failure);
       prep.close();
     }
   }

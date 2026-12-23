@@ -42,8 +42,7 @@ fn braking_hold_consumes_crossed_policy_without_a_live_output_transient() {
         events.tick(200, &mut board);
         assert_eq!(board.digital(0), Some(policy == 0));
         if policy != 0 {
-            assert!(board.records()[before..].iter().all(|r|
-                !matches!(r.output, Output::Digital(0, true))));
+            assert!(board.records()[before..].iter().all(|r| !matches!(r.output, Output::Digital(0, true))));
         }
         events.tick(300, &mut board);
         assert_eq!(events.records().len(), 3);
@@ -52,8 +51,7 @@ fn braking_hold_consumes_crossed_policy_without_a_live_output_transient() {
         events.resume(&mut board);
         assert_eq!(board.digital(0), Some(false));
         assert!(!events.requires_link());
-        assert!(board.records()[before..].iter().all(|r|
-            !matches!(r.output, Output::Digital(0, true))));
+        assert!(board.records()[before..].iter().all(|r| !matches!(r.output, Output::Digital(0, true))));
     }
 }
 
@@ -89,8 +87,7 @@ fn event_pair_follows_path_clock_across_hold_and_stop() {
     events.tick(300, &mut board);
     assert!(!events.requires_link());
     assert_eq!(board.digital(0), Some(false));
-    let fired: Vec<_> = board.records().iter().filter(|r|
-        matches!(r.output, Output::Digital(_, _))).collect();
+    let fired: Vec<_> = board.records().iter().filter(|r| matches!(r.output, Output::Digital(_, _))).collect();
     assert_eq!(fired[0].ticks, 100);
     assert_eq!(fired[3].ticks, 300);
     events.stop(&mut board, StopReason::Stop);
@@ -119,8 +116,12 @@ fn replacement_discards_uncommitted_events() {
 fn a_kept_channel_holds_through_a_commanded_stop_but_not_an_emergency_stop() {
     let mut kept = session();
     kept.channel_stop_policy[0] = 1;
-    for (reason, held) in [(StopReason::Stop, true), (StopReason::Abort, true),
-                           (StopReason::EmergencyStop, false), (StopReason::LinkLost, false)] {
+    for (reason, held) in [
+        (StopReason::Stop, true),
+        (StopReason::Abort, true),
+        (StopReason::EmergencyStop, false),
+        (StopReason::LinkLost, false),
+    ] {
         let mut board = VirtualBoard::<1, 32>::new(1_000_000, 0, 0, [1.0]);
         let mut events = DeviceEvents::<4>::new(&kept);
         events.queue_begin(1, 0, 0).unwrap();
@@ -141,46 +142,56 @@ fn a_channel_not_restored_after_hold_no_longer_requires_the_link() {
     let mut board = VirtualBoard::<1, 32>::new(1_000_000, 0, 0, [1.0]);
     let mut events = DeviceEvents::<4>::new(&session());
     events.queue_begin(1, 0, 0).unwrap();
-    let mut event = digital_event(1, 100, true); event.hold_policy = 1;
-    events.push(event).unwrap(); events.commit(200); events.tick(100, &mut board);
+    let mut event = digital_event(1, 100, true);
+    event.hold_policy = 1;
+    events.push(event).unwrap();
+    events.commit(200);
+    events.tick(100, &mut board);
     assert!(events.requires_link());
-    events.hold(&mut board); events.resume(&mut board);
+    events.hold(&mut board);
+    events.resume(&mut board);
     assert_eq!(board.digital(0), Some(false));
     assert!(!events.requires_link());
 }
 
 #[test]
 fn controller_ownership_supersedes_a_scheduled_hold_and_restore_latch() {
-    for value in [0,1] {
-        let mut board = VirtualBoard::<1,32>::new(1_000_000,0,0,[1.0]);
+    for value in [0, 1] {
+        let mut board = VirtualBoard::<1, 32>::new(1_000_000, 0, 0, [1.0]);
         let mut events = DeviceEvents::<4>::new(&session());
-        events.queue_begin(1,0,0).unwrap(); events.push(digital_event(1,100,true)).unwrap();
-        events.commit(200); events.tick(100,&mut board);
-        let output = ControllerOutput6 {session:7,sequence:1,channel:0,kind:1,digital:value,analog:0.0};
-        events.controller_output(output,&mut board,true).unwrap();
-        events.hold(&mut board); assert_eq!(board.digital(0),Some(value != 0));
-        events.resume(&mut board); assert_eq!(board.digital(0),Some(value != 0));
-        events.stop(&mut board,StopReason::Stop); assert_eq!(board.digital(0),Some(false));
+        events.queue_begin(1, 0, 0).unwrap();
+        events.push(digital_event(1, 100, true)).unwrap();
+        events.commit(200);
+        events.tick(100, &mut board);
+        let output = ControllerOutput6 { session: 7, sequence: 1, channel: 0, kind: 1, digital: value, analog: 0.0 };
+        events.controller_output(output, &mut board, true).unwrap();
+        events.hold(&mut board);
+        assert_eq!(board.digital(0), Some(value != 0));
+        events.resume(&mut board);
+        assert_eq!(board.digital(0), Some(value != 0));
+        events.stop(&mut board, StopReason::Stop);
+        assert_eq!(board.digital(0), Some(false));
     }
 }
 
 #[test]
 fn repeated_explicit_stop_safes_independently_reactivated_outputs() {
-    let mut board = VirtualBoard::<1,32>::new(1_000_000,0,0,[1.0]);
+    let mut board = VirtualBoard::<1, 32>::new(1_000_000, 0, 0, [1.0]);
     let mut events = DeviceEvents::<4>::new(&session());
-    events.command_stop(&mut board,StopReason::Stop);
-    let output = ControllerOutput6 {session:7,sequence:1,channel:0,kind:1,digital:1,analog:0.0};
-    events.controller_output(output,&mut board,true).unwrap();
-    events.stop(&mut board,StopReason::Stop); // Ordinary stopped clock tick.
-    assert_eq!(board.digital(0),Some(true));
-    events.command_stop(&mut board,StopReason::Stop);
-    assert_eq!(board.digital(0),Some(false));
+    events.command_stop(&mut board, StopReason::Stop);
+    let output = ControllerOutput6 { session: 7, sequence: 1, channel: 0, kind: 1, digital: 1, analog: 0.0 };
+    events.controller_output(output, &mut board, true).unwrap();
+    events.stop(&mut board, StopReason::Stop); // Ordinary stopped clock tick.
+    assert_eq!(board.digital(0), Some(true));
+    events.command_stop(&mut board, StopReason::Stop);
+    assert_eq!(board.digital(0), Some(false));
 }
 
 #[test]
 fn resume_cannot_reenergize_after_stop_fault_or_estop() {
-    for reason in [StopReason::Stop, StopReason::Abort, StopReason::LinkLost,
-                   StopReason::ProcessFault, StopReason::EmergencyStop] {
+    for reason in
+        [StopReason::Stop, StopReason::Abort, StopReason::LinkLost, StopReason::ProcessFault, StopReason::EmergencyStop]
+    {
         for held_first in [false, true] {
             let mut board = VirtualBoard::<1, 32>::new(1_000_000, 0, 0, [1.0]);
             let mut events = DeviceEvents::<4>::new(&session());
@@ -222,17 +233,10 @@ fn a_held_restart_preserves_history_without_a_transient_restore() {
     events.push(digital_event(2, 0, false)).unwrap();
     events.commit(100);
     events.tick(1, &mut board);
-    assert_eq!(
-        board.records().len(),
-        before,
-        "candidate cannot fire while held"
-    );
+    assert_eq!(board.records().len(), before, "candidate cannot fire while held");
     events.resume_at(1, &mut board);
     for record in &board.records()[before..] {
-        assert!(
-            !matches!(record.output, Output::Digital(0, true)),
-            "new safe event must precede old restoration"
-        );
+        assert!(!matches!(record.output, Output::Digital(0, true)), "new safe event must precede old restoration");
     }
     assert_eq!(board.digital(0), Some(false));
 }

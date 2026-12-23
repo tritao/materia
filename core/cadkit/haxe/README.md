@@ -92,10 +92,11 @@ compile-and-runtime smoke test with:
 
 ```sh
 ./scripts/test-haxeon
+./scripts/test-haxeon --only "Naming*,ShapeBytesSmoke"
 ```
 
-Set `HAXEON_ROOT` when Haxeon is not in the sibling directory `../haxeon`, or
-`CADKIT_BUILD_ROOT` when the native build is not `build/debug`.
+`--list` names the suites. Set `HAXEON_ROOT` when Haxeon is not the checkout's `haxeon` submodule, or
+`CADKIT_BUILD_ROOT` when the native build is not `build/debug`; it also takes the directory of a built app.
 
 ## Modeling layer
 

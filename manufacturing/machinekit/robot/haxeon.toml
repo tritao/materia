@@ -1,7 +1,6 @@
 version = 1
 sourceRoots = ["haxe"]
-target = "host"
-nullSafety = "strict"
+rootPackage = "machinekit.robot"
 [package]
 name = "machinekit-robot"
 
@@ -9,6 +8,4 @@ name = "machinekit-robot"
 cadkit = { workspace = true }
 machinekit = { workspace = true }
 projectkit = { workspace = true }
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]
+sensorkit-laser = { workspace = true }

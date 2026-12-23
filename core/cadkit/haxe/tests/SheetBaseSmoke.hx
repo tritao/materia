@@ -6,16 +6,16 @@ import cadkit.parametric.DocumentCodec;
 import cadkit.parametric.RecomputeError;
 import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.parametric.recording.DocumentBuilder;
-import cadkit.sheetmetal.KFactorTable;
 import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.SheetSide;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
+import materialkit.sheetmetal.KFactorTable;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Production sheet-base creation, stock persistence, source edits and workplane semantics. */
 class SheetBaseSmoke {

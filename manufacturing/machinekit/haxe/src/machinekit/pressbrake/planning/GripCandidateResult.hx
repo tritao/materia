@@ -1,6 +1,6 @@
 package machinekit.pressbrake.planning;
 
-import cadkit.sheetmetal.SheetDiagnosis;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** One authored grip's outcome from a shared setup-geometry clearance pass. */
 enum GripCandidateResult {

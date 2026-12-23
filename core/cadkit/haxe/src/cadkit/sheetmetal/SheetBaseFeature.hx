@@ -6,6 +6,7 @@ import cadkit.parametric.FeatureId;
 import cadkit.parametric.Parameter;
 import cadkit.parametric.ParameterKind;
 import cadkit.parametric.features.ConstrainedSketchFeature;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Base sheet from one validated constrained-sketch region; the sketch can describe either sheet surface. */
 class SheetBaseFeature extends SheetFeature implements SheetGraphEvaluator {

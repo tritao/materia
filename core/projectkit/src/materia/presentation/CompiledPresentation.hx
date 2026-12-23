@@ -1,5 +1,6 @@
 package materia.presentation;
 
+import std.wire.WireFailure;
 import std.wire.JsonWire;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
@@ -17,7 +18,10 @@ class CompiledPresentation {
 
   public function new(definition:AssemblyDefinition, record:AssemblyPresentation) {
     this.definition = AssemblyDefinitionFlattener.flatten(definition);
-    this.record = JsonWire.decode<AssemblyPresentation>(JsonWire.encode(record)).unwrap();
+    this.record = switch JsonWire.decode<AssemblyPresentation>(JsonWire.encode(record)) {
+      case Ok(copied): copied;
+      case Err(error): throw new WireFailure(error);
+    };
     PresentationCodec.validate(this.definition, this.record);
   }
 

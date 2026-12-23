@@ -142,37 +142,38 @@ class ScrewdrivingEquipmentTests {
       "Driver, exact CAD bit member, spring and sensed stroke survive the current artifact format");
     // A portable stroke is in mm even when its mechanical joint uses metres.
     var metric = SceneArtifact.decode(encoded);
-    var flatDef = AssemblyDefinitionFlattener.flatten(cast metric.assemblyDefinition);
+    var flatDef = AssemblyDefinitionFlattener.flatten(metric.assemblyDefinition
+      ?? throw new Exception("Missing assembly definition"));
     var metricJoints = [for (joint in flatDef.joints) joint.id != driver.feedJoint ? joint : {var l = joint.limits;
     {
-      id:joint.id,
-        type:joint.type,
-        role:joint.role,
-        parent:joint.parent,
-        parentConnector:joint.parentConnector,
-        child:joint.child,
-        childConnector:joint.childConnector,
-        axis:joint.axis,
-        limits:{
-          lower:-driver.strokeMm / 1000,
-          upper:0.0,
-          velocity:l.velocity,
-          effort:l.effort,
-          overtravel:l.overtravel,
-          acceleration:l.acceleration,
-          jerk:l.jerk,
-          rackingTolerance:l.rackingTolerance,
-          assumptions:l.assumptions,
-          detents:l.detents,
-          rest:l.rest
-        },
-        defaultValue:joint.defaultValue,
-        closureTolerance:joint.closureTolerance,
-        driven:joint.driven,
-        includePath:joint.includePath,
-        passive:joint.passive,
-        stop:joint.stop,
-        biasForce:joint.biasForce
+      id: joint.id,
+      type: joint.type,
+      role: joint.role,
+      parent: joint.parent,
+      parentConnector: joint.parentConnector,
+      child: joint.child,
+      childConnector: joint.childConnector,
+      axis: joint.axis,
+      limits: {
+        lower: -driver.strokeMm / 1000,
+        upper: 0.0,
+        velocity: l.velocity,
+        effort: l.effort,
+        overtravel: l.overtravel,
+        acceleration: l.acceleration,
+        jerk: l.jerk,
+        rackingTolerance: l.rackingTolerance,
+        assumptions: l.assumptions,
+        detents: l.detents,
+        rest: l.rest
+      },
+      defaultValue: joint.defaultValue,
+      closureTolerance: joint.closureTolerance,
+      driven: joint.driven,
+      includePath: joint.includePath,
+      passive: joint.passive,
+      stop: joint.stop,
+      biasForce: joint.biasForce
     };
     }];
     var metricDefinition:materia.assembly.AssemblyDefinition = {

@@ -20,50 +20,47 @@ class HB4ConvergenceProbe {
     new JsonField("hiPass", Integer(Int64.ofInt(interval.hiPass)))
   ]));
 
-  static function sweepEventJson(event:Dynamic):JsonValue {
-    var rawPhase:Null<String> = event.phase;
-    if (rawPhase == null) throw "Missing sweep event phase";
-    var phase:String = rawPhase;
-    if (phase == "start") return Object(JsonObject.of([
-      new JsonField("phase", Text(phase)),
-      new JsonField("level", Integer(Int64.ofInt(event.level))),
-      new JsonField("pathToleranceMm", Number(event.pathToleranceMm)),
-      new JsonField("domains", Integer(Int64.ofInt(event.domains))),
-      new JsonField("windows", Integer(Int64.ofInt(event.windows)))
-    ]));
-    if (phase == "cut") return Object(JsonObject.of([
-      new JsonField("phase", Text(phase)),
-      new JsonField("level", Integer(Int64.ofInt(event.level))),
-      new JsonField("completed", Integer(Int64.ofInt(event.completed))),
-      new JsonField("windows", Integer(Int64.ofInt(event.windows))),
-      new JsonField("poses", Integer(Int64.ofInt(event.poses))),
-      new JsonField("seconds", Number(event.seconds))
-    ]));
-    var rawDomains:Null<Array<Dynamic>> = event.domains;
-    if (rawDomains == null) throw "Missing sweep event domains";
-    var domains:Array<Dynamic> = rawDomains;
-    return Object(JsonObject.of([
-      new JsonField("phase", Text(phase)),
-      new JsonField("level", Integer(Int64.ofInt(event.level))),
-      new JsonField("pathToleranceMm", Number(event.pathToleranceMm)),
-      new JsonField("maxArcChangeMm", Number(event.maxArcChangeMm)),
-      new JsonField("toleranceMm", Number(event.toleranceMm)),
-      new JsonField("converged", Bool(event.converged)),
-      new JsonField("worstDomain", Integer(Int64.ofInt(event.worstDomain))),
-      new JsonField("radialIndex", Integer(Int64.ofInt(event.radialIndex))),
-      new JsonField("axialIndex", Integer(Int64.ofInt(event.axialIndex))),
-      new JsonField("domains",
-        List([for (d in domains) Object(JsonObject.of([
-          new JsonField("domain", Integer(Int64.ofInt(d.domain))),
-          new JsonField("maxArcChangeMm", Number(d.maxArcChangeMm)),
-          new JsonField("radialIndex", Integer(Int64.ofInt(d.radialIndex))),
-          new JsonField("axialIndex", Integer(Int64.ofInt(d.axialIndex))),
-          new JsonField("radiusMm", d.radiusMm == null ? Null : Number(d.radiusMm)),
-          new JsonField("zMm", d.zMm == null ? Null : Number(d.zMm))
-        ]))])),
-      new JsonField("poses", Integer(Int64.ofInt(event.poses))),
-      new JsonField("seconds", Number(event.seconds))
-    ]));
+  static function sweepEventJson(event:HobbingSweepProgress):JsonValue return switch event {
+    case Start(level, pathToleranceMm, domains, windows):
+      Object(JsonObject.of([
+        new JsonField("phase", Text("start")),
+        new JsonField("level", Integer(Int64.ofInt(level))),
+        new JsonField("pathToleranceMm", Number(pathToleranceMm)),
+        new JsonField("domains", Integer(Int64.ofInt(domains))),
+        new JsonField("windows", Integer(Int64.ofInt(windows)))
+      ]));
+    case Cut(level, completed, windows, poses, seconds):
+      Object(JsonObject.of([
+        new JsonField("phase", Text("cut")),
+        new JsonField("level", Integer(Int64.ofInt(level))),
+        new JsonField("completed", Integer(Int64.ofInt(completed))),
+        new JsonField("windows", Integer(Int64.ofInt(windows))),
+        new JsonField("poses", Integer(Int64.ofInt(poses))),
+        new JsonField("seconds", Number(seconds))
+      ]));
+    case Comparison(level, pathToleranceMm, toleranceMm, maxArcChangeMm, converged, worst, domains, poses, seconds):
+      Object(JsonObject.of([
+        new JsonField("phase", Text("comparison")),
+        new JsonField("level", Integer(Int64.ofInt(level))),
+        new JsonField("pathToleranceMm", Number(pathToleranceMm)),
+        new JsonField("maxArcChangeMm", Number(maxArcChangeMm)),
+        new JsonField("toleranceMm", Number(toleranceMm)),
+        new JsonField("converged", Bool(converged)),
+        new JsonField("worstDomain", Integer(Int64.ofInt(worst == null ? -1 : worst.domain))),
+        new JsonField("radialIndex", Integer(Int64.ofInt(worst == null ? -1 : worst.radialIndex))),
+        new JsonField("axialIndex", Integer(Int64.ofInt(worst == null ? -1 : worst.axialIndex))),
+        new JsonField("domains",
+          List([for (d in domains) Object(JsonObject.of([
+            new JsonField("domain", Integer(Int64.ofInt(d.domain))),
+            new JsonField("maxArcChangeMm", Number(d.maxArcChangeMm)),
+            new JsonField("radialIndex", Integer(Int64.ofInt(d.radialIndex))),
+            new JsonField("axialIndex", Integer(Int64.ofInt(d.axialIndex))),
+            new JsonField("radiusMm", d.radiusMm == null ? Null : Number(d.radiusMm)),
+            new JsonField("zMm", d.zMm == null ? Null : Number(d.zMm))
+          ]))])),
+        new JsonField("poses", Integer(Int64.ofInt(poses))),
+        new JsonField("seconds", Number(seconds))
+      ]));
   }
 
   public static function run():Void {
@@ -136,8 +133,8 @@ class HB4ConvergenceProbe {
         Text("diagnostic circles only; original complete schedule and tool; no reference acceptance claim"))
     ])));
     try {
-      var report = sweep.cutMany(stocks, motion.axesAt, passes, 5, 0.001, function(event:Dynamic):Void {
-        if (event.phase == "cut" && event.completed == passes.length) {
+      var report = sweep.cutMany(stocks, motion.axesAt, passes, 5, 0.001, event -> switch event {
+        case Cut(level, completed, windows, poses, seconds) if (completed == windows):
           var current = [for (stock in stocks) stock.circle(0, 0)], changes:Array<JsonValue> = [];
           if (previous.length > 0) for (i in 0...current.length) {
             var a = previous[i], b = current[i], peak = 0.0, total = 0.0, worst = -1;
@@ -164,17 +161,18 @@ class HB4ConvergenceProbe {
           }
           save(Object(JsonObject.of([
             new JsonField("phase", Text("endpoints")),
-            new JsonField("level", Integer(Int64.ofInt(event.level))),
+            new JsonField("level", Integer(Int64.ofInt(level))),
             new JsonField("changes", List(changes)),
-            new JsonField("poses", Integer(Int64.ofInt(event.poses))),
-            new JsonField("seconds", Number(event.seconds))
+            new JsonField("poses", Integer(Int64.ofInt(poses))),
+            new JsonField("seconds", Number(seconds))
           ])));
-          std.fs.Files.writeText(output + '/circles-level-${event.level}.json',
+          std.fs.Files.writeText(output + '/circles-level-$level.json',
             Json.print(List([for (circle in current) List([for (interval in circle) intervalJson(interval)])])))
             .unwrap();
           previous = current;
-        }
-        if (event.phase == "comparison") save(sweepEventJson(event));
+        case Comparison(_, _, _, _, _, _, _, _, _):
+          save(sweepEventJson(event));
+        case Start(_, _, _, _), Cut(_, _, _, _, _):
       });
       save(Object(JsonObject.of([
         new JsonField("phase", Text("result")),

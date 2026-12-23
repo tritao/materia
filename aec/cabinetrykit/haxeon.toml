@@ -1,10 +1,7 @@
 version = 1
-nullSafety = "strict"
+rootPackage = "cabinetrykit"
 [package]
 name = "cabinetrykit"
 
 [dependencies]
 "bimkit.core" = { workspace = true }
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

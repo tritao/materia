@@ -162,7 +162,7 @@
       {
        "name": "workOffset",
        "kind": "method",
-       "signature": "(code:Int):Array<Float>"
+       "signature": "(code:Int):ReadonlyArray<Float>"
       },
       {
        "name": "setHomePosition",
@@ -172,7 +172,7 @@
       {
        "name": "homePosition",
        "kind": "method",
-       "signature": "(code:Int):Array<Float>"
+       "signature": "(code:Int):ReadonlyArray<Float>"
       },
       {
        "name": "mapH",
@@ -1458,7 +1458,7 @@
       {
        "name": "axisLetters",
        "kind": "method",
-       "signature": "():Array<String>"
+       "signature": "():ReadonlyArray<String>"
       },
       {
        "name": "needsMotionFlush",
@@ -1495,7 +1495,7 @@
       {
        "name": "workOffset",
        "kind": "method",
-       "signature": "(code:Int):Array<Float>"
+       "signature": "(code:Int):ReadonlyArray<Float>"
       },
       {
        "name": "power",

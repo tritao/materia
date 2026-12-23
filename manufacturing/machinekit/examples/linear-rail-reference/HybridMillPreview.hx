@@ -24,7 +24,7 @@ class HybridMillPreview {
     BallScrewDetailChecks.check(assembly, xy, z);
     var count = 0;
     for (row in assembly.components()) if ((row.component is LinearRailBlock)) {
-      var installed:LinearRailBlock = cast row.component;
+      var installed = cast(row.component, LinearRailBlock);
       if (installed.drawing != LinearRailBlock.SUPPLIER || installed.spec.designation != BenchMill.RAIL)
         throw 'Carriage ${row.id} must use supplier CAD for ${BenchMill.RAIL}, got ${installed.drawing}/${installed.spec.designation}';
       count++;

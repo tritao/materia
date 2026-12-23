@@ -80,3 +80,14 @@ function nearGround(a:Float, b:Float):Void Expect.that(Math.abs(a - b) < 0.00001
   nearGround(length / 1000, totals.summarize(new QuantityQuery(category: Skirting)).total.lengthM);
   Expect.that(csv.contains("Concrete,Raft gross,1,0,98.56,24.5088"));
 }
+
+@:test function raftDetailUsesHighWindowOnlyAboveTheClippedView():Void {
+  final source = Embed.text("../../examples/housing-t2-m3.hxd");
+  function cut(text:String):String return RaftDetail.svg(new ResolvedFraming(Plan.load(text).unwrap().building), "b7");
+  final svg = cut(source);
+  Expect.that(svg.contains("Below window") && svg.contains("b7/base/bottom-track-end/2"));
+  final low = source.replace("sill = 1650mm", "sill = 250mm");
+  var refused = false;
+  try cut(low) catch (e:Exception) refused = e.message.contains("No clear anchor");
+  Expect.that(refused);
+}

@@ -1,10 +1,9 @@
 package tests;
 
-import app.Present;
 import app.EditorPerspectiveViewport;
+import app.Present;
 import app.ProjectArtifactLoader;
 import app.ProjectDocumentSession;
-import cadkit.parametric.DocumentCodec;
 import haxeon.ui.core.Dependencies;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionCodec;
@@ -13,6 +12,7 @@ import materia.presentation.AssemblyPresentation;
 import materia.presentation.PresentationEdits;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
+import std.json.Json;
 import std.reactive.ReactiveRuntime;
 import std.wire.JsonWire;
 
@@ -77,16 +77,19 @@ import std.wire.JsonWire;
     record.views.push(new materia.presentation.AssemblyPresentation.PresentationView("inside", "See inside",
       record.views[0].camera,
       [{select: {occurrence: "cover", subtree: false}, mode: Transparent}],
-      [{occurrence: null, point: {x: 5, y: 5, z: 5}, normal: {x: 1, y: 1, z: 1}}],
+      [{occurrence: null, point: new AssemblyVector(5, 5, 5), normal: new AssemblyVector(1, 1, 1)}],
       0, Generated("test")));
     record.explode = [{
       select: {occurrence: "cover", subtree: false},
-      direction: {x: 0, y: 0, z: 1},
+      direction: new AssemblyVector(0, 0, 1),
       distance: 50,
       stage: 1
     }];
     var select:PartSelector = {occurrence: "cover", subtree: false};
-    var motion:PresentationMotion = {path: [{x: 0, y: 0, z: 0}, {x: 0, y: 0, z: 50}], evidence: Illustrative};
+    var motion:PresentationMotion = {
+      path: [new AssemblyVector(0, 0, 0), new AssemblyVector(0, 0, 50)],
+      evidence: Illustrative
+    };
     record.procedures = [{
       id: "service",
       label: "Cover service",
@@ -375,9 +378,11 @@ import std.wire.JsonWire;
     edits.views[0].visibility = [{select: {occurrence: "renamed", subtree: false}, mode: Hidden}];
     check(rejected(() -> PresentationEdits.merge(Present.of(definition), record, edits)),
       "Renamed occurrence fails authored validation");
-    check(rejected(() -> SceneArtifact.decodeProject(DocumentCodec.parseJson('{"dynamicParts":[],"motions":[],"initialView":{"yaw":0,"pitch":0}}'))),
+    check(rejected(() -> SceneArtifact.decodeProject(Json.parse('{"dynamicParts":[],"motions":[],"initialView":{"yaw":0,"pitch":0}}')
+      .unwrap())),
       "Old project camera fields are rejected");
-    check(rejected(() -> SceneArtifact.decodeProject(DocumentCodec.parseJson('{"dynamicParts":[],"motions":[],"inspectionCameras":[]}'))),
+    check(rejected(() -> SceneArtifact.decodeProject(Json.parse('{"dynamicParts":[],"motions":[],"inspectionCameras":[]}')
+      .unwrap())),
       "Old camera arrays are rejected");
     offsetSelectionDismissal(session, host);
     bind(viewport);

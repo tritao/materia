@@ -1,15 +1,14 @@
+import manufacturingkit.testing.SpecFixtures;
+import materia.tooling.ToolingCodec;
+import materia.tooling.casting.CastingMoldPlan;
+import materia.tooling.casting.CastingMoldPlan.MoldBox;
+import materia.tooling.process.CastingProcessAnalysis;
 import materia.tooling.process.CastingProcessSpec;
 import materia.tooling.process.CastingProcessSpec.ProcessSpecs;
 import materia.tooling.process.FillAnalysis;
-import materia.tooling.process.CastingProcessAnalysis;
-import materia.tooling.ToolingCodec;
-import materia.tooling.casting.CastingMoldPlan.MoldBox;
-import materia.tooling.casting.CastingMoldPlan;
 
 class ProcessTests {
   static var assertions = 0;
-
-  static function items(v:Dynamic):Array<Dynamic> return cast v;
 
   static function check(ok:Bool, label:String):Void {
     assertions++;
@@ -71,29 +70,6 @@ class ProcessTests {
         compoundReference: compoundReference,
         ingredients: m.ingredients
       };
-
-  public static function spec():CastingProcessSpec return {
-    id: "process-test",
-    revision: 1,
-    recipeFingerprint: std.crypto.Sha256.digest(std.bytes.Bytes.ofString("test-recipe")).toHex(),
-    pourRateMm3PerSecond: null,
-    maximumAirEscapeWidthMm: null,
-    mixComposition: null,
-    mixer: null,
-    castability: {
-      maximumAggregateSizeMm: null,
-      minimumPassageAggregateRatio: null,
-      minimumWallAggregateRatio: 5,
-      steelAggregateMarginMm: 5,
-      steelSpacingAggregateRatio: 4.0 / 3.0,
-      evidence: []
-    },
-    compound: {
-      reference: materia.casting.CastingInput.CastingTextInput.Unresolved("Production compound and datasheet"),
-      thickness: CompoundThicknessLimit.Unresolved("Compound section/layer thickness"),
-      maximumMassPerLiftKg: materia.casting.CastingInput.Unresolved("Compound mass per lift")
-    }
-  };
 
   /** Independent dense-height reference: explicit face graph, no event-plane
 	 * solver or BoxAlgebra.groups. Its first sampled trapped volume approaches
@@ -302,7 +278,7 @@ class ProcessTests {
       12,
       1e-10,
       "overlapping core displacement counted once");
-    var s = withSpec(spec(), ToolingCodec.recipeFingerprint(p.document.recipe));
+    var s = withSpec(SpecFixtures.process(), ToolingCodec.recipeFingerprint(p.document.recipe));
     check(ToolingCodec.canonical(ProcessSpecs.fromRecord(materia.casting.CastingRecordCodec
       .parseJsonValue(ToolingCodec.canonical(s))))
       == ToolingCodec.canonical(s),
@@ -322,14 +298,15 @@ class ProcessTests {
     var integrated = CastingProcessAnalysis.analyze(p, s, 9.80665);
     check(integrated.pour != null, "box process includes pour planning");
     if (integrated.pour == null) throw "Missing pour plan";
-    var integratedPour:materia.tooling.process.PourPlanning.PourAssessment = cast integrated.pour;
+    var integratedPour:materia.tooling.process.PourPlanning.PourAssessment = integrated.pour
+      ?? throw new Exception("Missing integrated pour");
     check(integratedPour.sourceFingerprint == integrated.sourceFingerprint
       && integratedPour.fillProcessFingerprint == integrated.processFingerprint,
       "pour consumes the same fingerprinted fill report");
     check(integrated.validation.filter(v -> v.rule == "process.pour.batch-schedule" && v.status == "pending").length
       == 1,
       "missing mixer data remains pending");
-    var fabrication = FabricationTests.spec();
+    var fabrication = SpecFixtures.fabrication();
     var mass = integratedPour.totalMixMassKg;
     var mixComposition:materia.tooling.process.PourPlanning.MixComposition = {
       reference: "synthetic mix",
@@ -368,10 +345,13 @@ class ProcessTests {
       withCompound(s.compound, materia.casting.CastingInput.CastingTextInput.Known(fabrication.resinReference)));
     var batched = CastingProcessAnalysis.analyze(p, s, 9.80665, fabrication);
     if (batched.pour == null || batched.sections == null) throw "Missing box schedule/sections";
-    var batchedPour:materia.tooling.process.PourPlanning.PourAssessment = cast batched.pour;
-    var batchedSections:materia.tooling.process.OrthogonalSections.OrthogonalSectionReport = cast batched.sections;
+    var batchedPour:materia.tooling.process.PourPlanning.PourAssessment = batched.pour
+      ?? throw new Exception("Missing batched pour");
+    var batchedSections:materia.tooling.process.OrthogonalSections.OrthogonalSectionReport = batched.sections
+      ?? throw new Exception("Missing batched sections");
     if (batchedPour.schedule == null) throw "Missing box schedule";
-    var batchPlan:materia.tooling.process.PourPlanning.PourSchedule = cast batchedPour.schedule;
+    var batchPlan:materia.tooling.process.PourPlanning.PourSchedule = batchedPour.schedule
+      ?? throw new Exception("Missing batch plan");
     check(batchPlan.batches.length == 3, "real process includes declared batches");
     for (row in batchedPour.validation) check(batched.validation.filter(v -> v.rule == row.rule
       && ToolingCodec.canonical(v) == ToolingCodec.canonical(row)).length == 1,
@@ -421,8 +401,8 @@ class ProcessTests {
     s = withSpec(s, std.crypto.Sha256.digest(std.bytes.Bytes.ofString("stale")).toHex());
     rejects(() -> CastingProcessAnalysis.analyze(p, s, 9.80665), "Stale process recipe");
     JunctionTests.run();
-    CastabilityTests.run(p, spec());
-    SectionTests.run(p, spec());
+    CastabilityTests.run(p, SpecFixtures.process());
+    SectionTests.run(p, SpecFixtures.process());
     println('ProcessTests: $assertions assertions passed');
   }
 }

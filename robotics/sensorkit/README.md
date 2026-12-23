@@ -153,6 +153,7 @@ ctest --test-dir /tmp/materia-sensorkit-build --output-on-failure
 Regenerate the checked-in protocol artifacts with
 `cmake --build /tmp/materia-sensorkit-build --target sensor_wire_generate`.
 CTest checks that generation is current and exercises the schema validator.
-When the sibling Haxeon checkout and local toolchain are available, the
+When the Haxeon submodule is checked out and its native runtime is built, the
 `sensor_wire_haxe_vectors` target compiles the generated Haxe records and checks
-them against the same HMPK vectors used by the C++ tests.
+them against the same HMPK vectors used by the C++ tests. CI runs that check as the
+`sensorkit-wire-vectors` workspace project.

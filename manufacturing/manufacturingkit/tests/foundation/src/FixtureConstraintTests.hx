@@ -92,7 +92,7 @@ class FixtureConstraintTests {
     rejects(() -> analyze([contact("not-unit", 0, 0, 2, 0, 0)]), "normal must be unit length");
     rejects(() -> analyze([contacts[0], contacts[0]]), "Duplicate fixture constraint");
     rejects(() -> FixtureConstraints.analyze(fixture(), {x: 0, y: 0, z: 0}, 0, 1e-9), "rank scale or tolerance");
-    var invalid = contact("invalid", 0, 0, 1, 0, 0, cast "unknown");
+    var invalid = contact("invalid", 0, 0, 1, 0, 0, cast("unknown", FixtureConstraintRole));
     rejects(() -> analyze([invalid]), "Unknown fixture constraint role");
     println('FixtureConstraintTests: $assertions assertions passed');
   }

@@ -1,5 +1,6 @@
 package componentkit;
 
+import std.collections.ReadonlyArray;
 import std.document.Block;
 
 /** A root-level specification and its explicitly assigned instances.
@@ -8,7 +9,7 @@ class TypeEntry {
   public final id:String;
   public final name:String;
   public final kind:String;
-  public final users:Array<Block>;
+  public final users:ReadonlyArray<Block>;
 
   internal function new(block:Block, kind:String, users:Array<Block>) {
     id = block.id ?? "";

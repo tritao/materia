@@ -1,10 +1,13 @@
 import cadkit.modeling.Part;
 import machinekit.milling.Bt30SpindleMotor;
 import machinekit.motion.LeadshineServo;
+import std.json.JsonValue;
+
+private typedef MotorBounds = {width_mm:Float, depth_mm:Float, height_mm:Float}
 
 /** Export analysis inputs from executable MachineKit models, without a second motor table. */
 class ExportLocalMotors {
-  static function bounds(part:Part):Dynamic {
+  static function bounds(part:Part):MotorBounds {
     defer part.close();
     var box = part.shape.bounds(), lo = box.get_min(), hi = box.get_max();
     var result = {
@@ -18,10 +21,10 @@ class ExportLocalMotors {
     var path = std.process.Environment.variable("LOCAL_MOTOR_CATALOG_OUTPUT");
     if (path == null) throw "Set LOCAL_MOTOR_CATALOG_OUTPUT to the snapshot JSON path";
     var baseline = new Bt30SpindleMotor();
-    var rows:Array<Dynamic> = [];
+    var rows:Array<JsonValue> = [];
     for (name in LeadshineServo.catalog().designations()) {
       var motor = LeadshineServo.model(name);
-      rows.push({
+      rows.push(cadkit.parametric.DocumentCodec.toJsonValue({
         spec: motor.spec,
         envelope: bounds(motor.geometry(Envelope)),
         encoder_counts_per_rev: motor.rating.encoderCounts,
@@ -31,7 +34,7 @@ class ExportLocalMotors {
         curve_evidence: motor.torqueCurveEvidence(),
         study_continuous_curve: machinekit.motion.LeadshineTorqueCurves.studyCurve(name),
         continuous_torque_curve_verified: false
-      });
+      }));
     }
     var text = std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue({
       schema_version: 1,

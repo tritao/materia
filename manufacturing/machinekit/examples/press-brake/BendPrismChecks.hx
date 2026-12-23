@@ -1,6 +1,5 @@
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.BendZone;
-import cadkit.sheetmetal.KFactorTable;
 import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetBuilder;
@@ -11,6 +10,7 @@ import cadkit.sheetmetal.process.ProcessTooling;
 import machinekit.pressbrake.planning.BendPrismProfile;
 import machinekit.pressbrake.planning.CoalPrismQuery;
 import machinekit.pressbrake.planning.ConvexPrism;
+import materialkit.sheetmetal.KFactorTable;
 import spatialkit.Vec2;
 
 /** Bend pieces follow exact FK datums and preserve developed holes through bounded curved mapping. */

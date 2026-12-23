@@ -22,7 +22,7 @@ class RailReferenceChecks {
     if (!ok) throw message;
   }
   static function near(a:Float, b:Float, message:String):Void check(Math.abs(a - b) < 0.02, message + ': $a != $b');
-  static function bounds(p:Part):Dynamic {
+  static function bounds(p:Part):{min:Array<Float>, max:Array<Float>, volume:Float, solids:Int} {
     var b = p.shape.bounds();
     return {
       min: [b.get_min().get_x(), b.get_min().get_y(), b.get_min().get_z()],
@@ -78,7 +78,7 @@ class RailReferenceChecks {
     check(rejected, "Reject unreviewed supplier bytes");
     std.process.Environment.setVariable("MATERIA_HG_REFERENCE",
       configured == null || configured == "" ? cache : configured);
-    var report:Array<Dynamic> = [];
+    var report:Array<std.json.JsonValue> = [];
     for (size in [{profile: "HGH15CA", rail: "HGR15R", tap: 1.4}, {profile: "HGH25CA", rail: "HGR25R", tap: 2.5}]) {
       var block = LinearRailBlock.metric(size.profile,
         LinearRailBlock.SUPPLIER),
@@ -172,7 +172,7 @@ class RailReferenceChecks {
       mismatch.close();
       check(overlap > 1, "Comparison detects the rectangular rail envelope inside the supplier carriage");
       var nominalPreview = nominalBlock.geometry();
-      report.push({
+      report.push(materia.project.CanonicalJson.toJsonValue({
         profile: size.profile,
         rail: size.rail,
         supplierBlock: bounds(preview),
@@ -180,7 +180,7 @@ class RailReferenceChecks {
         supplierRail: bounds(supplierRail),
         measuredSupplierSymmetricDifferenceMm3: difference,
         rectangularRailWithSupplierBlockOverlapMm3: overlap
-      });
+      }));
       if (size.profile == "HGH15CA") {
         var nominal = new MachineAssembly();
         nominal.addComponent("rail", nominalRail);

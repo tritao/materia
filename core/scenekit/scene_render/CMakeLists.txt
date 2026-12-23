@@ -115,9 +115,10 @@ if(NK_BUILD_TESTS)
                 NativeKit::scene NativeKit::gpu NativeKit::nativekit)
             add_test(NAME scene_render_gpu
                 COMMAND ${NKSRENDER_XVFB_RUN} -a $<TARGET_FILE:nativekit_scene_render_gpu_tests>)
+            # It rasterizes hundreds of megapixel frames in software: about two CPU minutes, far longer on a busy machine.
             set_tests_properties(scene_render_gpu PROPERTIES
                 LABELS "scene;render;graphics;gpu"
-                TIMEOUT 30
+                TIMEOUT 120
                 ENVIRONMENT "LIBGL_ALWAYS_SOFTWARE=1")
 
             add_executable(nativekit_scene_render_section_tests tests/section_caps.cpp)

@@ -1,18 +1,11 @@
 version = 1
 sourceRoots = ["haxe"]
-target = "host"
-nullSafety = "strict"
+rootPackage = "cadbridge.process"
 [package]
 name = "cadbridge-process"
 
 [dependencies]
-bimkit = { workspace = true }
-cadbridge = { workspace = true }
 cadkit = { workspace = true }
 haxeon-platform = { workspace = true }
 processkit = { workspace = true }
-robotkit-core = { workspace = true }
 spatialkit = { workspace = true }
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

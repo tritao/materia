@@ -29,6 +29,6 @@ import std.test.Expect;
     Expect.that(Math.abs(m.get("hot_m") - (i == 2 ? 13.154394 : 13.88)) < 1e-6);
     final cost = new HousingCost(m, prices);
     Expect.equal(cost.get("services_package"), cost.get("06"));
-    Expect.equal(cost.get("self_house"), [125179.95, 124723.95, 124623.04][i]);
+    Expect.equal(cost.get("self_house"), [125169.11, 124713.11, 124612.2][i]);
   }
 }

@@ -28,7 +28,7 @@ class RecordingBuilderSmoke {
       // Output selection is explicit and need not be the last recorded feature.
       builder.polyline([new Vector(), new Vector(1, 0, 0)]);
     });
-    var cubeFeature:BlockFeature = cast cube;
+    var cubeFeature:BlockFeature = cube ?? throw new Exception("Missing cube feature");
     check(document.namedParameters().length == 1, "one shared dimension");
     check(document.parameter("cube.size").bindings().length == 3, "shared dimension bindings");
     near(document.result().volume(), 125);
@@ -71,8 +71,8 @@ class RecordingBuilderSmoke {
     var encoded = DocumentCodec.encode(plate.document);
     var restored = DocumentCodec.decode(encoded);
     check(restored.namedParameters().length == 7, "plate dimensions persisted");
-    var restoredOutline:SketchFeature = cast restored.featureAt(0);
-    var restoredFinish:FilletFeature = cast restored.outputFeature();
+    var restoredOutline = cast(restored.featureAt(0), SketchFeature);
+    var restoredFinish = cast(restored.outputFeature(), FilletFeature);
     restored.parameter("plate.width").set(100);
     restored.parameter("plate.depth").set(60);
     restored.parameter("holes.spacingX").set(70);
@@ -93,7 +93,7 @@ class RecordingBuilderSmoke {
     try {
       builder.unsupported("variable-radius fillet");
     } catch (error:Exception) {
-      var failure:ParametricError = cast error;
+      var failure = cast(error, ParametricError);
       rejected = failure.message.contains("cannot be recorded");
     }
     check(rejected, "unsupported operation rejection");
@@ -129,7 +129,7 @@ class RecordingBuilderSmoke {
     }
     var closedRejected = false;
     try {
-      var closedBuilder:DocumentBuilder = cast failedBuilder;
+      var closedBuilder:DocumentBuilder = failedBuilder ?? throw new Exception("Missing closed builder");
       closedBuilder.dimension("late", 1);
     } catch (_:Exception) {
       closedRejected = true;

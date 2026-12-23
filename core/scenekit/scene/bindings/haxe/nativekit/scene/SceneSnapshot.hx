@@ -1,6 +1,7 @@
 package nativekit.scene;
 
 import NativeKitScene;
+import std.collections.ReadonlyArray;
 
 /** Immutable read-only scene state captured at one scene revision. */
 class SceneSnapshot implements std.Disposable {
@@ -52,7 +53,7 @@ class SceneSnapshot implements std.Disposable {
   }
 
   /** Returns all published scene nodes. */
-  public function nodes():Array<SceneNode> return ensureNodeCache();
+  public function nodes():ReadonlyArray<SceneNode> return ensureNodeCache();
 
   public function findNode(node:NodeId):Null<SceneNode> {
     ensureLive();
@@ -64,15 +65,15 @@ class SceneSnapshot implements std.Disposable {
     return new SceneNode(value);
   }
 
-  public function childrenOf(parent:NodeId):Array<NodeId> {
+  public function childrenOf(parent:NodeId):ReadonlyArray<NodeId> {
     ensureNodeCache();
     var index = childrenIndex;
     var result = index != null ? index.get(key(parent)) : null;
-    return result == null ? [] : result.copy();
+    return result == null ? [] : result;
   }
 
   /** Returns nodes associated with one source entity. */
-  public function nodesForSource(source:Int64):Array<NodeId> {
+  public function nodesForSource(source:Int64):ReadonlyArray<NodeId> {
     ensureLive();
     var index = sourceNodeIndex;
     if (index == null) {
@@ -97,7 +98,7 @@ class SceneSnapshot implements std.Disposable {
   }
 
   /** Returns nodes associated with one geometry resource. */
-  public function nodesForGeometry(geometry:Geometry):Array<NodeId> {
+  public function nodesForGeometry(geometry:Geometry):ReadonlyArray<NodeId> {
     ensureLive();
     var index = geometryNodeIndex;
     if (index == null) {
@@ -120,7 +121,7 @@ class SceneSnapshot implements std.Disposable {
   }
 
   /** Returns nodes associated with one material resource. */
-  public function nodesForMaterial(material:Material):Array<NodeId> {
+  public function nodesForMaterial(material:Material):ReadonlyArray<NodeId> {
     ensureLive();
     var index = materialNodeIndex;
     if (index == null) {

@@ -1,16 +1,18 @@
-import materia.casting.CastingFeature.CastingDimension;
-import materia.casting.CastingFeature;
-import materia.casting.CastingPatterns as P;
-import materia.casting.CastingEnvelope;
-import materia.casting.CastingCavities;
+import manufacturingkit.testing.TestInsertHoles;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.BoxAlgebra;
+import materia.casting.CastingCavities;
+import materia.casting.CastingEnvelope;
+import materia.casting.CastingFeature;
+import materia.casting.CastingFeature.CastingDimension;
 import materia.casting.CastingFeatureCodec;
-import materia.casting.CastingSolid.CastingSolidCodec;
+import materia.casting.CastingPatterns as P;
 import materia.casting.CastingSolid;
-import materia.casting.InsertSpec.InsertBody;
-import materia.casting.InsertSpec.InsertBodyCodec;
+import materia.casting.CastingSolid.CastingSolidCodec;
 import materia.casting.InsertOrigin;
 import materia.casting.InsertOrigin.InsertOriginCodec;
+import materia.casting.InsertSpec.InsertBody;
+import materia.casting.InsertSpec.InsertBodyCodec;
 
 class FoundationModelTests {
   static var assertions = 0;
@@ -30,15 +32,8 @@ class FoundationModelTests {
     * p.height;
 
   static function withFrame(f:materia.assembly.AssemblyRecord.AssemblyFrame, ?x:Float, ?y:Float,
-      ?z:Float):materia.assembly.AssemblyRecord.AssemblyFrame return {
-        x: x != null ? x : f.x,
-        y: y != null ? y : f.y,
-        z: z != null ? z : f.z,
-        qx: f.qx,
-        qy: f.qy,
-        qz: f.qz,
-        qw: f.qw
-      };
+      ?z:Float):materia.assembly.AssemblyRecord.AssemblyFrame return new AssemblyFrame(x != null ? x : f.x,
+    y != null ? y : f.y, z != null ? z : f.z, f.qx, f.qy, f.qz, f.qw);
 
   static function withGeometry(g:materia.casting.CastingFeature.CastingGeometry,
       ?solid:materia.casting.CastingFeature.CastingGeometrySolid,
@@ -198,8 +193,8 @@ class FoundationModelTests {
     check(!CastingCavities.supportsBoxes(draftIntent),
       "draft intent decodes without approximating its finished geometry");
     rejects(() -> CastingCavities.boxes(draftIntent), "Unsupported non-box finished cavity: drafted-intent");
-    var legacy:Dynamic = materia.casting.CastingRecordCodec.parseJson(CastingFeatureCodec.encode([touchParent]));
-    legacy.version = 1;
+    var legacy = JsonEdit.set(materia.casting.CastingRecordCodec
+      .parseJsonValue(CastingFeatureCodec.encode([touchParent])), "version", 1);
     rejects(() -> CastingFeatureCodec.decode(materia.project.CanonicalJson.write(legacy)),
       "Unsupported casting feature schema");
     var holes = TestInsertHoles.through(6, 20);
@@ -410,8 +405,7 @@ class FoundationModelTests {
         false;
     }, "non-box derivation retains the exact cut/body expression without clipping the design cut");
     rejects(() -> CastingCavities.boxes(cavity), "Unsupported non-box finished cavity: round-port");
-    var previous:Dynamic = materia.casting.CastingRecordCodec.parseJson(encoded);
-    previous.version = 2;
+    var previous = JsonEdit.set(materia.casting.CastingRecordCodec.parseJsonValue(encoded), "version", 2);
     rejects(() -> CastingFeatureCodec.decode(materia.project.CanonicalJson.write(previous)),
       "Unsupported casting feature schema");
   }

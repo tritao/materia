@@ -13,7 +13,6 @@ import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetEdgeFlangeFeature;
 import cadkit.sheetmetal.SheetEdgeReference;
 import cadkit.sheetmetal.SheetFeature;
@@ -27,6 +26,7 @@ import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** Production flange chains, saved picks, stock defaults and atomic edits through the document API. */
@@ -94,7 +94,7 @@ class SheetFlangeSmoke {
     return result;
   }
   static function names(feature:SheetFeature):String {
-    var result = SheetMetalSmoke.shapeOf(feature).elementNames(CadKit.ShapeKind.Face);
+    var result = SheetMetalSmoke.shapeOf(feature).elementNames(CadKit.ShapeKind.Face).copy();
     std.Comparison.sort(result);
     return result.join("\n");
   }

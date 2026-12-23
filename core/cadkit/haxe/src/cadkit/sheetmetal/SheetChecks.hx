@@ -3,7 +3,9 @@ package cadkit.sheetmetal;
 import cadkit.sheetmetal.FlatDomain.FlatOwner;
 import cadkit.sheetmetal.process.AirBending;
 import cadkit.sheetmetal.process.ProcessTooling;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
+import std.collections.ReadonlyArray;
 
 /** Pure manufacturability checks retain exact offending geometry and explicit assumed rules. */
 class SheetChecks {
@@ -135,8 +137,8 @@ class SheetCheckReport {
     this.flat = flat;
     findingData = findings.copy();
   }
-  public function findings():Array<SheetFinding> {
-    return findingData.copy();
+  public function findings():ReadonlyArray<SheetFinding> {
+    return findingData;
   }
   public function has(kind:SheetCheckKind):Bool {
     for (finding in findingData) if (finding.kind == kind) return true;

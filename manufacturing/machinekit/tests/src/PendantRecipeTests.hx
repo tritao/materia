@@ -10,7 +10,8 @@ class PendantRecipeTests {
   static function instanceOf(document:cadkit.parametric.Document):InstanceElement {
     for (element in document.allElements()) if (element.kind == "instance") {
       var property = element.property("machinekit.occurrence");
-      if (property != null && property.value == PendantScene.RECIPE_OCCURRENCE) return cast element;
+      if (property != null && property.value == PendantScene.RECIPE_OCCURRENCE) return cast(element,
+        cadkit.parametric.InstanceElement);
     }
     throw "The recipe has no instance for the plate";
   }

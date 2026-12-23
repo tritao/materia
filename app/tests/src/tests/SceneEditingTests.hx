@@ -1,58 +1,59 @@
 package tests;
 
-import app.Present;
 import NativeKitScene;
+import app.Present;
 
 import haxeon.ui.widgets.text.Text;
 
 
+import app.ApplicationSimulation;
+import app.EditorPerspectiveViewport;
 import app.EditorScene;
 import app.EditorSceneTree;
-import haxeon.ui.properties.PropertyBinding;
-import haxeon.ui.properties.PropertyDescriptor;
-import haxeon.ui.properties.PropertyValue;
-import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
-import nativekit.scene.SceneView;
-import nativekit.scene.Transform;
-import nativekit.scene.GeometryData;
-import haxeon.ui.LayoutFrame;
-import haxeon.platform.event.EventPump;
+import app.Main.ReferenceEditorApp;
+import app.PerspectiveCamera;
+import app.PerspectiveSceneDrag;
 import app.ProjectDocumentSession;
 import app.SceneCodec;
 import app.SensorConfiguration;
-import app.ApplicationSimulation;
-import app.PerspectiveCamera;
-import app.EditorPerspectiveViewport;
-import app.PerspectiveSceneDrag;
-import app.Main.ReferenceEditorApp;
+import haxeon.platform.event.EventPump;
+import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.UiContext;
-import haxeon.ui.core.UiKey;
 import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiEvent.UiModifier;
+import haxeon.ui.core.UiKey;
 import haxeon.ui.host.UiHostContext;
+import haxeon.ui.properties.PropertyBinding;
+import haxeon.ui.properties.PropertyDescriptor;
+import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
+import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
-import tests.UiQuery.PaintMark;
-import robotkit.world.RobotWorld;
-import robotkit.recording.McapRobotRecording;
-import robotkit.recording.McapRecordingReader;
-import robotkit.recording.ReplayRobot;
-import robotkit.recording.RobotRecording;
-import robotkit.core.RobotCommand;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.project.Appearance.Appearances;
+import materia.project.MaterialLibrary;
+import materia.project.SceneArtifact;
+import nativekit.scene.GeometryData;
+import nativekit.scene.SceneView;
+import nativekit.scene.Transform;
 import robotkit.core.JointTarget;
+import robotkit.core.RobotCommand;
+import robotkit.model.CollisionApproximation;
 import robotkit.model.Frame;
 import robotkit.model.Joint;
 import robotkit.model.JointLimits;
 import robotkit.model.JointType;
 import robotkit.model.Link;
-import robotkit.model.CollisionApproximation;
-import robotkit.runtime.RobotRuntimeCompiler;
 import robotkit.profile.RobotDriveConfiguration;
-import robotkit.profile.RobotMobileConfiguration;
 import robotkit.profile.RobotForkConfiguration;
+import robotkit.profile.RobotMobileConfiguration;
+import robotkit.recording.McapRecordingReader;
+import robotkit.recording.McapRobotRecording;
+import robotkit.recording.ReplayRobot;
+import robotkit.recording.RobotRecording;
+import robotkit.runtime.RobotRuntimeCompiler;
+import robotkit.world.RobotWorld;
 import std.bytes.Bytes;
-import materia.project.SceneArtifact;
-import materia.project.Appearance.Appearances;
-import materia.project.MaterialLibrary;
+import tests.UiQuery.PaintMark;
 
 @:access(app.EditorScene) @:access(app.EditorPerspectiveViewport) @:access(app.ApplicationSimulation) @:access(app.Main
   .ReferenceEditorApp) @:access(haxeon.ui.core.RenderNode) class SceneEditingTests {
@@ -71,8 +72,8 @@ import materia.project.MaterialLibrary;
         if (property.id.endsWith("metallic")) metallic = property;
       }
       check(finish != null && metallic != null, "finish properties are identified by id");
-      var finishProperty:haxeon.ui.properties.PropertyDescriptor = cast finish;
-      var metallicProperty:haxeon.ui.properties.PropertyDescriptor = cast metallic;
+      var finishProperty:haxeon.ui.properties.PropertyDescriptor = Present.of(finish);
+      var metallicProperty:haxeon.ui.properties.PropertyDescriptor = Present.of(metallic);
       var bronzeChoice = false;
       for (option in finishProperty.options) if (option.key == "bronze") bronzeChoice = true;
       check(bronzeChoice, "finish choices include the shared material library");
@@ -505,15 +506,8 @@ import materia.project.MaterialLibrary;
         position: [1.5, -2.0, 0.25],
         rotation: [2 * sine / 3, -sine / 3, 2 * sine / 3, Math.cos(angle / 2)]
       };
-      var offset:materia.assembly.AssemblyRecord.AssemblyFrame = {
-        x: 0.25 * index,
-        y: -0.5,
-        z: 0.75,
-        qx: Math.sin(angle),
-        qy: 0.0,
-        qz: 0.0,
-        qw: Math.cos(angle)
-      };
+      var offset:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(0.25 * index, -0.5, 0.75,
+        Math.sin(angle), 0.0, 0.0, Math.cos(angle));
       var composed = processkit.session.AssemblyRobot.compose(pose, offset);
       var moved = processkit.session.AssemblyRobot.rotate(pose.rotation, [offset.x, offset.y, offset.z]);
       var probe = [0.75, -0.25, 1.0];
@@ -874,8 +868,8 @@ import materia.project.MaterialLibrary;
     var reopenedLidar:robotkit.model.Sensor = Present.of(reopenedAuthored.selected());
     check(reopenedLidar.startAngleRadians == -Math.PI * 0.5 && reopenedLidar.fieldOfViewRadians == Math.PI,
       "sensor records preserve LiDAR angular coverage");
-    var mobileConfig:RobotMobileConfiguration = cast reopenedMobile;
-    var forkConfig:RobotForkConfiguration = cast reopenedForks;
+    var mobileConfig:RobotMobileConfiguration = Present.of(reopenedMobile);
+    var forkConfig:RobotForkConfiguration = Present.of(reopenedForks);
     check(switch mobileConfig.drive {
       case Differential(leftId, rightId, radius, track):
         leftId == "joint/left" && rightId == "joint/right" && radius == 0.1 && track == 0.5;
@@ -892,7 +886,7 @@ import materia.project.MaterialLibrary;
     var reopenedAckermann =
       new SensorConfiguration(cadkit.parametric.DocumentCodec.fromJson(cadkit.parametric.DocumentCodec
       .toJsonValue(authored.records())));
-    var ackermannConfig:RobotMobileConfiguration = cast reopenedAckermann.profile.mobileBase;
+    var ackermannConfig:RobotMobileConfiguration = Present.of(reopenedAckermann.profile.mobileBase);
     check(switch ackermannConfig.drive {
       case Ackermann(steeringId, wheelId, wheelBase, radius, angle):
         steeringId == "joint/tilt" && wheelId == "joint/left" && wheelBase == 1.2 && radius == 0.1
@@ -910,7 +904,7 @@ import materia.project.MaterialLibrary;
     var reopenedHolonomic =
       new SensorConfiguration(cadkit.parametric.DocumentCodec.fromJson(cadkit.parametric.DocumentCodec
       .toJsonValue(authored.records())));
-    var holonomicConfig:RobotMobileConfiguration = cast reopenedHolonomic.profile.mobileBase;
+    var holonomicConfig:RobotMobileConfiguration = Present.of(reopenedHolonomic.profile.mobileBase);
     check(switch holonomicConfig.drive {
       case Holonomic(ids, radius, baseRadius):
         ids.length == 3 && ids[0] == "joint/left"
@@ -1113,19 +1107,19 @@ import materia.project.MaterialLibrary;
       && compiled.joints[0].axis[0] == 1.0 && Present.of(compiled.identity).visualGeometry(1) == "geometry/arm-visual"
       && Present.of(compiled.identity).collisionGeometry(1) == "geometry/arm-collision",
       "runtime compiler lowers physical properties and retains geometry asset references");
-    var emptyLegacyFrames:Array<Dynamic> = [];
-    var emptyLegacySensors:Array<Dynamic> = [];
-    var legacyLinks:Array<Dynamic> = [{id: "base", name: "Base"}, {id: "arm", name: "Arm"}];
-    var legacyJoints:Array<Dynamic> = [{
+    var emptyLegacyFrames:Array<std.json.JsonValue> = [];
+    var emptyLegacySensors:Array<std.json.JsonValue> = [];
+    var legacyLinks = [{id: "base", name: "Base"}, {id: "arm", name: "Arm"}];
+    var legacyJoints = [{
       id: "joint/arm",
       name: "Arm joint",
       type: "revolute",
       parentId: "base",
       childId: "arm",
       limits: {lower: -1.0, upper: 1.0, velocity: 2.0, effort: 3.0},
-      drive: null
+      drive: std.json.JsonValue.Null
     }];
-    var legacyRecord:Dynamic = {
+    var legacyRecord = {
       robotId: "legacy/robot",
       name: "Legacy robot",
       links: legacyLinks,

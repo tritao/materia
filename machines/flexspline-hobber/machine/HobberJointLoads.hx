@@ -18,7 +18,7 @@ class HobberJointLoads {
   public static inline final CUTTING_FORCE = 100.0;
 
   /** The member of `machine` with id `id`. */
-  public static function member(machine:FlexsplineHobber, id:String):Dynamic {
+  public static function member(machine:FlexsplineHobber, id:String):machinekit.component.MachineComponent {
     for (entry in machine.components()) if (entry.id == id) return entry.component;
     throw 'The hobber has no member "$id"';
   }

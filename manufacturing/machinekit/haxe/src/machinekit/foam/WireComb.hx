@@ -1,7 +1,7 @@
 package machinekit.foam;
 
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.ComponentDetail;
 import machinekit.component.ComponentRecipeSupport;
 import machinekit.component.ComponentType;
@@ -9,7 +9,6 @@ import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.EngineeringMetadata;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
 /**
@@ -87,12 +86,12 @@ class WireComb extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var bar = Solids.named(Part.box(width, thickness, height, Center, Min, Min), "bar");
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var bar = b.label(b.boxBetween(-width / 2, width / 2, 0, thickness, 0, height), "Bar");
     if (detail == Envelope) return bar;
     // A slit through the bar at each slot, from its +X edge to just past its middle line, where the wire runs.
-    var slits = [for (k in 0...slots) Solids.named(Part.box(width / 2 + 1 + SLIT, thickness + 2, SLIT, Min, Center,
-      Center).translated(new Vector(-SLIT, thickness / 2, slotHeight(k))), 'slit$k')];
-    return Solids.cut(bar, slits);
+    var slits:Array<Feature> = [for (k in 0...slots) b.label(b.boxBetween(-SLIT, width / 2 + 1, -1, thickness + 1,
+      slotHeight(k) - SLIT / 2, slotHeight(k) + SLIT / 2), 'Slit $k')];
+    return b.label(b.cutAll(bar, slits), "Slits");
   }
 }

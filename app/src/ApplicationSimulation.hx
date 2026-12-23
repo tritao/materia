@@ -1,6 +1,7 @@
 package app;
 
 import RobotKitRuntime;
+import app.workbench.BuiltinWorkbenches;
 import materia.assembly.AssemblyFrames;
 import motionkit.event.EventValue;
 import nativekit.sim.MotionType;
@@ -31,7 +32,6 @@ import processkit.session.SessionController;
 import processkit.session.SessionMember;
 import processkit.session.SessionMembers;
 import processkit.session.SessionOrder;
-import processkit.session.SessionProvider;
 import processkit.session.SimulatedTools;
 import processkit.session.SimulatedToolsSessionProvider;
 import processkit.session.SimulationAssemblyParts;
@@ -85,6 +85,11 @@ private typedef AssemblyVisual = {
  * people take part.
  */
 class ApplicationSimulation implements Observable implements SessionMembers {
+  /**
+   * Compound cut surfaces can legitimately generate tens of thousands of
+   * contacts. Keep their solver workspace explicit and bounded.
+   */
+  static inline final WIRE_SOLVER_WORKSPACE_BYTES = 256 * 1024 * 1024;
   public static inline var DETERMINISTIC:Int = 0;
   public static inline var MUJOCO:Int = 1;
   static inline final SIGNALS_ID = "signals";
@@ -131,8 +136,6 @@ class ApplicationSimulation implements Observable implements SessionMembers {
   var mobile:Null<robotkit.autonomy.mobile.MobileBase> = null;
   /** The editor scene the live session was built from, whose worker objects it hides while it is live. */
   var visualsScene:Null<EditorScene> = null;
-  /** What builds the session's members, asked in this order at each phase of a rebuild. */
-  final providers:Array<SessionProvider>;
   /** The members the providers built for the live session, in feed order. */
   var entries:Array<SessionEntry> = [];
   /** Everything that follows the session's lifecycle, in the order it is fed. */
@@ -166,7 +169,6 @@ class ApplicationSimulation implements Observable implements SessionMembers {
 
   public function new(world:RobotWorld, ?backend:Int = DETERMINISTIC) {
     this.world = world;
-    this.providers = AppSessionProviders.standard();
     this.backend = DETERMINISTIC;
     setBackend(backend);
   }
@@ -310,6 +312,8 @@ class ApplicationSimulation implements Observable implements SessionMembers {
         position:Array<Float>,
         rotation:Array<Float>
       }>):Bool {
+    final workbenches = session?.workbenches() ?? BuiltinWorkbenches.standard();
+    final providers = workbenches.collectSessionProviders();
     var candidateSpace:Null<SimulationSpace> = null;
     var environmentTopologyOpen = false;
     var candidate:Null<Simulation> = null;
@@ -364,7 +368,16 @@ class ApplicationSimulation implements Observable implements SessionMembers {
         var rate = (cast provider:SessionTimestep).timestep(buildContext);
         if (rate != null) timestep = rate;
       }
-      var createdSpace = SimulationSpace.create(backend, timestep, 1, backend == MUJOCO ? {fidelity: fidelity} : null);
+      // Compound wire-cut surfaces can legitimately generate thousands of
+      // contacts on curved/twisted offcuts; the dual no-slip pass allocates an
+      // O(nefc^2) dense AR matrix, whereas primal Newton stays O(nefc) within
+      // WIRE_SOLVER_WORKSPACE_BYTES and hot-wire cutting applies no lateral
+      // mechanical cutting load.
+      var cutsWire = session != null && session.wireJob != null;
+      var solver:Null<nativekit.sim.SimWorldOptions> = backend != MUJOCO ? null : cutsWire
+        ? {fidelity: fidelity, arenaMemoryBytes: WIRE_SOLVER_WORKSPACE_BYTES, noslipIterations: 0}
+        : {fidelity: fidelity};
+      var createdSpace = SimulationSpace.create(backend, timestep, 1, solver);
       candidateSpace = createdSpace;
       candidate = Simulation.inSpace(createdSpace);
       if (session != null && session.signals.length > 0) {
@@ -789,7 +802,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
       cameras = candidateCameras;
       var cellCameras = cameras;
       for (member in membersOf(MissionSessionProvider.ID)) {
-        var program:MissionPlayer = cast member;
+        var program = cast(member, MissionPlayer);
         program.perception.trigger = cellCameras == null ? null : cellCameras.trigger;
       }
       fluidSupplies = candidateSupplies;
@@ -1088,7 +1101,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
     if (robot == null) return false;
     robot.stop(robotkit.core.StopMode.Emergency);
     for (member in membersOf(MissionSessionProvider.ID)) {
-      var program:MissionPlayer = cast member;
+      var program = cast(member, MissionPlayer);
       if (program.robotId() == id) program.emergencyStopped();
     }
     return true;
@@ -1309,7 +1322,7 @@ class ApplicationSimulation implements Observable implements SessionMembers {
   function presentMembers(?frame:ApplicationPresentationSnapshot):Void {
     for (member in members) {
       if (frame != null && (member is SimulatedSheetStock)) {
-        var stock:SimulatedSheetStock = cast member;
+        var stock = cast(member, SimulatedSheetStock);
         var snapshots = [for (sheet in frame.sheets) if (sheet.id == stock.id) sheet];
         if (snapshots.length != 1) throw "Playback frame lost its physical sheet presentation";
         stock.presentSnapshot(snapshots[0]);
@@ -1350,11 +1363,16 @@ class ApplicationSimulation implements Observable implements SessionMembers {
 
   function captureOwnerSnapshot():ApplicationPresentationSnapshot {
     var active = space, robotsInSession = simulation;
+    var wire = WireCutSessionProvider.player(this);
+    // Preview snapshots may publish the last buffered material slabs. Match
+    // their geometry/mass before capturing any of the bodies they split.
+    if (active != null && wire != null) wire.prepareMaterialPreview();
     var frame = active == null ? null : active.session.capture();
     var physics = frame == null || robotsInSession == null ? null : robotsInSession.presentFrame(frame);
     try {
       for (visual in beltVisuals) visual.present(physics);
       for (visual in cableChainVisuals) visual.present(physics);
+      if (wire != null && physics != null && frame != null) wire.preparePresentation(physics, frame);
     } catch (error:Exception) {
       if (physics != null) physics.dispose();
       if (frame != null) frame.dispose();

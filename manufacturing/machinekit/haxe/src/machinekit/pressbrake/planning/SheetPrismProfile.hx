@@ -2,8 +2,8 @@ package machinekit.pressbrake.planning;
 
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.Segment;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.WallOutline;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** Wall material decomposed into convex extrusions. Holes remain empty; arcs have an explicit chord error. */

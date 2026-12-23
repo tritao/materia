@@ -22,9 +22,7 @@ class DxfImportChecks {
     + blocks + '0\nENDSEC\n') + '0\nSECTION\n2\nENTITIES\n' + entities + '0\nENDSEC\n0\nEOF\n';
   static function rectangle(x:Float, y:Float, w:Float, h:Float, layer:String):Array<DxfCurve> {
     var p = [new Vec2(x, y), new Vec2(x + w, y), new Vec2(x + w, y + h), new Vec2(x, y + h)];
-    return [for (i in 0...4) {
-      layer: layer, entity: 'e$i', segment: Segment.line(p[i], p[(i + 1) % 4])
-    }];
+    return [for (i in 0...4) new DxfCurve(layer, Segment.line(p[i], p[(i + 1) % 4]), 'e$i')];
   }
   static function writer():Void {
     var entities:Array<DrawingEntity> = [for (c in rectangle(0, 0, 100, 80, "OUTLINE")) Curve(Outline, c.segment)];
@@ -60,11 +58,7 @@ class DxfImportChecks {
   }
   static function gaps():Void {
     var edges = rectangle(0, 0, 100, 80, "CUT");
-    edges[3] = {
-      layer: edges[3].layer,
-      entity: edges[3].entity,
-      segment: Segment.line(new Vec2(0, 80), new Vec2(0, 0.02))
-    };
+    edges[3] = edges[3] with {segment: Segment.line(new Vec2(0, 80), new Vec2(0, 0.02))};
     var shuffled = [edges[2], edges[0], edges[3], edges[1]];
     var result = DxfContours.assemble(shuffled, 0.05);
     check(result.parts.length == 1 && result.gaps.length == 0, "unordered contour closes its 0.02 mm gap");

@@ -135,7 +135,7 @@ class RotaryHeadCheck {
 
   /** Solid checks at XYZ corners and both rotary cable limits. */
   static function headClearance(gantry:Gantry, state:AssemblyState):Void {
-    var head:RotaryHead = cast gantry.head;
+    var head:RotaryHead = gantry.head ?? throw new Exception("Missing head");
     var parts = new PosedParts();
     var carriers = [
       "frameFront",
@@ -172,7 +172,7 @@ class RotaryHeadCheck {
   static function stopGeometry(head:CaHead):Void {
     var a = head.rotaryJoints[1];
     if (a.hardStop == null || a.hardStop <= a.upper) throw "Cable-limited A travel needs clearance before its stop";
-    var hardStop:Float = cast a.hardStop;
+    var hardStop:Float = a.hardStop;
     var definition = AssemblyDefinitionCodec.decode(AssemblyDefinitionCodec.encode(head.definition()));
     for (i in 0...definition.joints.length) {
       var joint = definition.joints[i];

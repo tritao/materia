@@ -14,7 +14,7 @@ script_dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 repo_dir=$(cd "$script_dir/../.." && pwd)
 haxeon="$repo_dir/haxeon/scripts/haxeon"
 
-"$haxeon" run --project "$script_dir/tests/haxeon.toml"
+"$haxeon" run --project "$script_dir/haxeon.tests.toml"
 
 if [[ -n "$g1" ]]; then
   spec="$repo_dir/robotics/robotkit/policy/models/unitree-g1/policy-menagerie.json"

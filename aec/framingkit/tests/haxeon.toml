@@ -1,5 +1,5 @@
 version = 1
-nullSafety = "strict"
+rootPackage = "framingkit.tests"
 [package]
 name = "framingkit-tests"
 

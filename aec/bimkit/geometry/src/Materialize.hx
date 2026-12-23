@@ -11,6 +11,7 @@ import cadkit.parametric.Definition;
 import cadkit.parametric.Element;
 import cadkit.parametric.ElementReference;
 import cadkit.parametric.Placement;
+import cadkit.parametric.QuantityKind;
 import cadkit.parametric.TypedProperty;
 
 class Materialize {
@@ -88,14 +89,14 @@ class Materialize {
 
   internal static function polygonPart(model:BimDocument, storey:Element,
       part:bimkit.core.PolygonRoom.PolygonPart):Element {
-    final points = [for (p in part.path) part.floor ? new Vector(p.x, p.y, 0)
+    final points = [for (p in part.path) part.floor ? new Vector(p.x, p.y, part.rise(p.x, p.y))
       : new Vector(part.along(p.x, p.y), part.across(p.x, p.y) + part.depth / 2, 0)];
     if (bimkit.core.PolygonRoom.area(part.path) < 0) points.reverse();
     final body:cadkit.parametric.Feature = if (part.assembly == null) verticalPanel(model, points, part.height) else {
       final pieces:Array<cadkit.parametric.Feature> = [];
       final labels:Array<String> = [];
       for (course in part.layers()) {
-        final raised = [for (p in points) new Vector(p.x, p.y, course.offset)];
+        final raised = [for (p in points) new Vector(p.x, p.y, p.z + course.offset)];
         pieces.push(verticalPanel(model, raised, course.layer.thickness));
         labels.push(course.layer.id);
       }
@@ -340,6 +341,11 @@ class Materialize {
     };
     final instance = o.kind == "door" ? model.createDoor(o.label, type) : model.createWindow(o.label, type);
     tag(buildingId, instance, o.id);
+    if (o.installationGap > 0) {
+      instance.setProperty(TypedProperty.quantity("ifc.ArchKit.InstallationGap", QuantityKind.Length, o.installationGap,
+        "mm"));
+      instance.setProperty(TypedProperty.quantity("ifc.ArchKit.CutBelow", QuantityKind.Length, o.cutBelow(), "mm"));
+    }
     if (model.cad.hasActiveTransaction()) _ = model.stageAddToStorey(storey.id, instance.id);
     else model.addToStorey(storey.id, instance.id);
     model.hostOpening(instance, wall.id, along, o.sill);

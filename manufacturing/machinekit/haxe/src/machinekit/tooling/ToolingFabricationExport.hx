@@ -7,6 +7,7 @@ import cadkit.drawing.Svg;
 import cadkit.sheetmetal.Segment;
 import machinekit.tooling.InsertAnchorGeometry;
 import materia.casting.CastingProfileGeometry;
+import materia.project.FileAccess;
 import materia.tooling.ToolingCodec;
 import materia.tooling.casting.CastingMoldPlan;
 import materia.tooling.casting.CastingMoldPlan.CastingMoldCore;
@@ -69,9 +70,9 @@ class ToolingFabricationExport {
     return {classification: UnsupportedHardware, lengthMm: null, diameterMm: null};
   }
 
-  static function text(dir:String, name:String, s:String):Void std.fs.Files.writeText(dir + "/" + name, s).unwrap();
+  static function text(dir:String, name:String, s:String):Void FileAccess.writeText(dir + "/" + name, s);
 
-  static function data(dir:String, name:String, v:Dynamic):Void text(dir,
+  static function data(dir:String, name:String, v:Any):Void text(dir,
     name,
     materia.tooling.ToolingCodec.canonical(v) + "\n");
 
@@ -573,7 +574,7 @@ class ToolingFabricationExport {
     var unknown:Array<{memberId:String, typeId:Null<String>}> = [];
     if (f.sourceFingerprint
       != materia.tooling.casting.CastingMoldPlanner.fingerprint(p)) throw "Stale fabrication plan";
-    std.fs.Files.createDirectory(dir).unwrap();
+    FileAccess.createDirectory(dir);
     var formerShop = formerReport == null ? FormerShopExport.build(p) : formerReport;
     f = FormerShopExport.applyValidation(formerShop, f, p);
     FormerShopExport.write(formerShop, dir);

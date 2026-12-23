@@ -7,6 +7,7 @@ import machinekit.hydraulic.HydraulicValve;
 import machinekit.milling.MillPanel;
 import materia.assembly.AssemblyDefinition.AssemblyCylinderControl;
 import materia.assembly.AssemblyDefinition.AssemblyCylinderDrive;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 
 /** Hydraulic service, guide alignment and actual hose routing rebuild the saved drive. */
@@ -143,7 +144,7 @@ class HydraulicPartTests {
       "guide",
       "carriage",
       "guide",
-      {x: 0, y: 0, z: 1},
+      new AssemblyVector(0, 0, 1),
       0,
       {lower: 0, upper: 100, velocity: null, effort: null, overtravel: 0});
     var cylinder = new HydraulicCylinder(160, 100, 100);

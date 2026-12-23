@@ -8,6 +8,7 @@ import cadkit.modeling.Vector;
 import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.project.JsonText;
 
 /** A slot location in the parent profile's CAD frame; distances are millimetres from its start. */
 typedef ExtrusionSlotMate = {
@@ -73,7 +74,7 @@ class ExtrusionMount {
     // The cap CAD origin is its end face: pegs extend along +Z into the stock.
     var canonical = spec.end == 0
       ? AssemblyFrames.identity()
-      : {x: 0.0, y: 0.0, z: member.length, qx: 0.0, qy: 1.0, qz: 0.0, qw: 0.0};
+      : new AssemblyFrame(0.0, 0.0, member.length, 0.0, 1.0, 0.0, 0.0);
     return AssemblyFrames.compose(AssemblyFrames.compose(canonical, AssemblyFrames.axial(0, 0, 0)),
       AssemblyFrames.inverse(accessory.connector("mount").frame));
   }
@@ -120,7 +121,7 @@ class ExtrusionMount {
   }
 
   public static function decode(text:String):ExtrusionSlotMate {
-    var value = std.json.Json.parse(text).unwrap().asObject();
+    var value = JsonText.parse(text, "extrusion slot mate").asObject();
     var parent = value == null ? null : value.string("parent");
     var face = value == null ? null : value.int("face");
     var slot = value == null ? null : value.int("slot");

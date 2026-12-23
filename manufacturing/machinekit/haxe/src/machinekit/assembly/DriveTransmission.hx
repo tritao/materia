@@ -6,12 +6,12 @@ import machinekit.transmission.BeltPoseContext;
 import machinekit.transmission.TransmissionDesignError;
 import machinekit.transmission.TransmissionRelation;
 import machinekit.transmission.TransmissionResolver;
-import machinekit.transmission.ValueBasis;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinition.AssemblyActuator;
 import materia.assembly.AssemblyDefinition.AssemblyJointCoupling;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyDefinition.QuantityAssumption;
+import materialkit.ValueBasis;
 
 /** Transmission resolution, belt elasticity, and coupling writeback for `DriveSystem`. */
 @:allow(machinekit.assembly.DriveSystem)

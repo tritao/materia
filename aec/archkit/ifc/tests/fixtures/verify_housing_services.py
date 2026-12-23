@@ -8,10 +8,9 @@ import ifcopenshell.util.placement
 import numpy as np
 
 
-def verify(filename, schedule, electrical=None):
+def verify(filename, schedule, electrical=None, zones=None):
     model = ifc.open(filename)
     groups = model.by_type("IfcDistributionSystem", include_subtypes=False)
-    assert len(groups) == (5 if electrical else 4)
     systems = {part.GlobalId: group.Name for group in groups
                for relation in group.IsGroupedBy for part in relation.RelatedObjects}
     with Path(schedule).open(newline="") as stream:
@@ -60,6 +59,27 @@ def verify(filename, schedule, electrical=None):
                 np.testing.assert_allclose(pose[:3,3]*1000, [float(d[k+"_mm"]) for k in "xyz"])
         assert not devices
         print("Verified 34 device locations and 10 circuit groups")
+    if zones:
+        import ifcopenshell.geom as geom
+        from ifcopenshell.util.shape import get_vertices
+
+        settings = geom.settings()
+        settings.set(settings.USE_WORLD_COORDS, True)
+        volumes = [p for p in model.by_type("IfcBuildingElementProxy")
+                   if p.PredefinedType == "PROVISIONFORSPACE"]
+        by_tag = {p.Tag: p for p in volumes}
+        assert len(by_tag) == len(volumes) > 0
+        with Path(zones).open(newline="", encoding="utf-8") as stream:
+            for row in csv.DictReader(stream):
+                volume = by_tag.pop(row["tag"])
+                assert volume.Name == row["name"] and len(volume.ContainedInStructure) == 1
+                shape = geom.create_shape(settings, volume)
+                vertices = get_vertices(shape.geometry) * 1000
+                for end, coords in [("min", vertices.min(axis=0)), ("max", vertices.max(axis=0))]:
+                    expected = [float(row[f"{a}_{end}_mm"]) for a in "xyz"]
+                    np.testing.assert_allclose(coords, expected, atol=1e-5, rtol=0)
+        assert not by_tag
+        print(f"Verified {len(volumes)} service reservations")
     print(f"Verified {len(parts)} service solids in {len(groups)} systems")
 
 

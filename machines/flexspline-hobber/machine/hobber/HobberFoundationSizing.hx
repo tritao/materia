@@ -9,6 +9,7 @@ import machinekit.structural.InsertHoles;
 import machinekit.structural.MineralFoundation;
 import machinekit.structural.MineralFoundation.CastInsertPlacement;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.InsertAnchorage.InsertAnchorSelection;
 import materia.casting.InsertSpec.InsertRole;
 
@@ -139,15 +140,8 @@ class HobberFoundationSizing {
         var h = InsertHoles.records(InsertHoles.tappedBlind(choice, LIFT_THICKNESS_MM))[0];
         holes.push({
           id: site.id,
-          frame: {
-            x: h.frame.x,
-            y: site.y - centreY,
-            z: h.frame.z,
-            qx: h.frame.qx,
-            qy: h.frame.qy,
-            qz: h.frame.qz,
-            qw: h.frame.qw
-          },
+          frame: new AssemblyFrame(h.frame.x, site.y - centreY, h.frame.z, h.frame.qx, h.frame.qy, h.frame.qz,
+            h.frame.qw),
           diameter: h.diameter,
           depth: h.depth,
           extent: h.extent,

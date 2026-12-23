@@ -9,12 +9,12 @@ import cadkit.sheetmetal.SheetContourEdit;
 import cadkit.sheetmetal.SheetCorner;
 import cadkit.sheetmetal.SheetCutGeometry;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetEdgeReference;
 import cadkit.sheetmetal.SheetFlange;
 import cadkit.sheetmetal.SheetSolid;
 import cadkit.sheetmetal.WallEdge;
 import cadkit.sheetmetal.WallOutline;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Corner closure checks real slab positions, one blank, stable datums and atomic failures. */
 class SheetCornerSmoke {

@@ -145,15 +145,8 @@ class PartTray extends MachineAssembly {
       var name = slot(row, column);
       addMemberConnector(member,
         seatConnector,
-        {
-          x: partWidth * 0.5 - PAD_EDGE_WIDTH * 0.5,
-          y: partDepth * 0.5 - PAD_EDGE_DEPTH * 0.5,
-          z: PAD_HEIGHT,
-          qx: 0,
-          qy: 0,
-          qz: 0,
-          qw: 1
-        });
+        new AssemblyFrame(partWidth * 0.5 - PAD_EDGE_WIDTH * 0.5, partDepth * 0.5 - PAD_EDGE_DEPTH * 0.5, PAD_HEIGHT, 0,
+        0, 0, 1));
       exposeConnector(name, member, seatConnector);
     }
   }
@@ -176,15 +169,8 @@ class PartTray extends MachineAssembly {
   /** Blank bottom datum at the top of the four chamfered support pads. */
   public function seat(row:Int, column:Int):AssemblyFrame {
     slot(row, column);
-    return {
-      x: (column - (columns - 1) * 0.5) * pitchX,
-      y: (row - (rows - 1) * 0.5) * pitchY,
-      z: SEAT_Z,
-      qx: 0,
-      qy: 0,
-      qz: 0,
-      qw: 1
-    };
+    return new AssemblyFrame((column - (columns - 1) * 0.5) * pitchX, (row - (rows - 1) * 0.5) * pitchY, SEAT_Z, 0, 0,
+      0, 1);
   }
 
   public function seatFrames():Array<PartTraySlot> {
@@ -229,7 +215,7 @@ class PartTray extends MachineAssembly {
         vertices.push(z);
       }
       {
-        id:piece.id, frame:piece.frame, vertices:vertices
+        id: piece.id, frame: piece.frame, vertices: vertices
       };
     }];
 

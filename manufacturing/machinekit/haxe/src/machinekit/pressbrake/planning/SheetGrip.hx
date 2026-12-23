@@ -4,7 +4,7 @@ import cadkit.modeling.Location;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetDiagnosis;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** Grip position in wall-local mm on one material face; wall ownership is explicit. */

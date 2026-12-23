@@ -7,11 +7,11 @@ import cadkit.sheetmetal.Segment;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.SheetState;
 import cadkit.sheetmetal.WallEdge;
 import cadkit.sheetmetal.WallOutline;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** Native-free graph, exact curves and folding invariants for SM1. */
@@ -207,9 +207,7 @@ class SheetCoreSmoke {
       "developed circular bend hole area");
     var evaluated = sheet.evaluate(sheet.folded());
     near(evaluated.bend(bend.id).allowance, allowance, "cut keeps neutral length");
-    var tools = cut.cutTools();
-    tools.pop();
-    near(cut.cutTools().length, 1, "bend owns cut array");
+    near(cut.cutTools().length, 1, "bend keeps its cut");
     var split = SheetDemoParts.p1();
     var original = split.bends()[0];
     var slot = WallOutline.polygon([

@@ -1,0 +1,10 @@
+version = 1
+sourceRoots = ["."]
+rootPackage = "processkit.testing"
+[package]
+name = "processkit-testing"
+
+[dependencies]
+haxeon-platform = { workspace = true }
+processkit = { workspace = true }
+projectkit = { workspace = true }

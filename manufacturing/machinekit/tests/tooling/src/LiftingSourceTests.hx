@@ -53,7 +53,8 @@ class LiftingSourceTests {
       var diagnostics = machinekit.design.AssemblyDesignChecks.check(foundation);
       check(!diagnostics.hasErrors(),
         "source foundation interfaces: " + diagnostics.items.map(item -> item.message).join("; "));
-      var datums:materia.casting.FoundationDatumScheme = cast foundation.body.foundationDatumScheme();
+      var datums:materia.casting.FoundationDatumScheme = foundation.body.foundationDatumScheme()
+        ?? throw new Exception("Missing foundation datum scheme");
       check(datums != null, "production foundations declare their source datum scheme");
       var input = machinekit.tooling.FoundationToolingAdapter.snapshot(foundation, datums.foundationId, 1);
       var anchorCount = 0, capacityCount = 0;

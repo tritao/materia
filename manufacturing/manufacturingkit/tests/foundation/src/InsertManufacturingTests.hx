@@ -1,15 +1,16 @@
+import manufacturingkit.testing.TestInsertHoles;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingSolid;
-import materia.casting.InsertHole;
-import materia.casting.InsertSpec.InsertBody;
-import materia.casting.InsertManufacturing;
-import materia.casting.InsertManufacturing.InsertManufacturingCodec as Codec;
 import materia.casting.InsertBlankFit;
 import materia.casting.InsertBlankFit.InsertBlankFitResult;
+import materia.casting.InsertHole;
+import materia.casting.InsertManufacturing;
+import materia.casting.InsertManufacturing.InsertManufacturingCodec as Codec;
+import materia.casting.InsertSpec.InsertBody;
+import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 import materia.tooling.casting.CastingToolingInput.CastingToolingInsert;
 import materia.tooling.casting.InsertManufacturingPlan;
-import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 
 class InsertManufacturingTests {
   static var assertions = 0;
@@ -47,15 +48,8 @@ class InsertManufacturingTests {
         positionTolerance: insert.positionTolerance,
         finish: insert.finish
       };
-  static function withFrameZ(frame:AssemblyFrame, z:Float):AssemblyFrame return {
-    x: frame.x,
-    y: frame.y,
-    z: z,
-    qx: frame.qx,
-    qy: frame.qy,
-    qz: frame.qz,
-    qw: frame.qw
-  };
+  static function withFrameZ(frame:AssemblyFrame, z:Float):AssemblyFrame return new AssemblyFrame(frame.x, frame.y, z,
+    frame.qx, frame.qy, frame.qz, frame.qw);
   static function withHole(hole:InsertHole, frame:AssemblyFrame, depth:Float):InsertHole return {
     id: hole.id,
     frame: frame,

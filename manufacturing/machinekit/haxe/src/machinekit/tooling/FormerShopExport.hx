@@ -4,6 +4,7 @@ import cadkit.modeling.Model;
 import cadkit.modeling.Scope;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.CastingRegion;
+import materia.project.FileAccess;
 import materia.tooling.ToolingCodec;
 import materia.tooling.ToolingDiagnostic.ToolingCheckStatus;
 import materia.tooling.ToolingValidation;
@@ -270,7 +271,7 @@ class FormerShopExport {
   }
 
   public static function write(report:FormerShopReport, dir:String):Void {
-    std.fs.Files.writeText(dir + "/former-manufacturing.json", ToolingCodec.canonical(report) + "\n").unwrap();
+    FileAccess.writeText(dir + "/former-manufacturing.json", ToolingCodec.canonical(report) + "\n");
     var rows = [[
       "former_id",
       "board_id",
@@ -320,7 +321,7 @@ class FormerShopExport {
             attachment.id,
             movingId);
         }
-        std.fs.Files.writeText(dir + "/" + item.id + ".assembly.json", assembly.encode()).unwrap();
+        FileAccess.writeText(dir + "/" + item.id + ".assembly.json", assembly.encode());
       case Solid(_, _, _), Unsupported(_):
     }
     for (item in report.formers) for (board in item.boards) {
@@ -357,11 +358,11 @@ class FormerShopExport {
         2.5,
         "Sealing face IDs and bounds: former-manufacturing.json; machine and sealing qualification pending"));
       var drawing = new cadkit.drawing.Drawing2D(entities), name = materia.tooling.ToolingIds.derive("shop-", board.id);
-      std.fs.Files.writeText(dir + "/" + name + ".svg", cadkit.drawing.Svg.write(drawing)).unwrap();
-      std.fs.Files.writeText(dir + "/" + name + ".dxf", cadkit.drawing.Dxf.write(drawing)).unwrap();
+      FileAccess.writeText(dir + "/" + name + ".svg", cadkit.drawing.Svg.write(drawing));
+      FileAccess.writeText(dir + "/" + name + ".dxf", cadkit.drawing.Dxf.write(drawing));
     }
-    std.fs.Files.writeText(dir + "/former-board-stock.csv",
-      materia.tooling.export.ToolingFabrication.csv(rows)).unwrap();
+    FileAccess.writeText(dir + "/former-board-stock.csv",
+      materia.tooling.export.ToolingFabrication.csv(rows));
     var screws = [[
       "former_id",
       "joint_id",
@@ -388,7 +389,7 @@ class FormerShopExport {
       fixing.access,
       fixing.qualification
     ]);
-    std.fs.Files.writeText(dir + "/former-pocket-screws.csv",
-      materia.tooling.export.ToolingFabrication.csv(screws)).unwrap();
+    FileAccess.writeText(dir + "/former-pocket-screws.csv",
+      materia.tooling.export.ToolingFabrication.csv(screws));
   }
 }

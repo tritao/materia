@@ -20,7 +20,7 @@ def verify(gmsh,ccx,output):
     version=subprocess.run([str(ccx),'-v'],capture_output=True,text=True,timeout=10)
     if version.returncode not in (0,201) or not re.search(rf'Version\s+{re.escape(CCX_VERSION)}\b',version.stdout):raise ValueError('Pinned CalculiX version required')
     if gmsh.__version__!=GMSH_VERSION:raise ValueError('Pinned Gmsh version required')
-    sources=capture_sources(Path(__file__).resolve().parents[4],output.resolve()/'provenance')
+    sources=capture_sources(Path(__file__).resolve().parents[5],output.resolve()/'provenance')
     material=elastic_input(210e9,0,7850)
     length,width=100,10
     area=width**2;inertia=width**4/12

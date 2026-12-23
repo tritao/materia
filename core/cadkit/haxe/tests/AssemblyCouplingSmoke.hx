@@ -69,7 +69,7 @@ class AssemblyCouplingSmoke {
       overtravel: null,
       acceleration: null
     };
-    function slide(id:String, parent:String, child:String, axis:{x:Float, y:Float, z:Float}):KinematicJoint return {
+    function slide(id:String, parent:String, child:String, axis:AssemblyVector):KinematicJoint return {
       id: id,
       type: AssemblyJointType.Prismatic,
       role: AssemblyJointRole.Tree,
@@ -97,8 +97,8 @@ class AssemblyCouplingSmoke {
         id: id, definition: "part", initialPose: frame
       }],
       joints: [
-        slide("x", "root", "a", {x: 1, y: 0, z: 0}),
-        slide("y", "a", "b", {x: 0, y: 1, z: 0}),
+        slide("x", "root", "a", new AssemblyVector(1, 0, 0)),
+        slide("y", "a", "b", new AssemblyVector(0, 1, 0)),
         {
           id: "m",
           type: AssemblyJointType.Revolute,
@@ -107,7 +107,7 @@ class AssemblyCouplingSmoke {
           parentConnector: "c",
           child: "motor",
           childConnector: "c",
-          axis: {x: 0, y: 0, z: 1},
+          axis: new AssemblyVector(0, 0, 1),
           limits: limits,
           defaultValue: 0.5
         }

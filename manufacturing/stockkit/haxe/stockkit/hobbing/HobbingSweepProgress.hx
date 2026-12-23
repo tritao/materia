@@ -1,0 +1,22 @@
+package stockkit.hobbing;
+
+/** How one inspection domain changed between two refinements; the indices are -1 and the position null when it did not. */
+typedef HobbingDomainChange = {
+  var domain:Int;
+  var maxArcChangeMm:Float;
+  var radialIndex:Int;
+  var axialIndex:Int;
+  var radiusMm:Null<Float>;
+  var zMm:Null<Float>;
+}
+
+/** What `HobbingSweep.cutMany` reports while it refines; `seconds` counts from the start of the refinement `level`. */
+enum HobbingSweepProgress {
+  /** A refinement begins. */
+  Start(level:Int, pathToleranceMm:Float, domains:Int, windows:Int);
+  /** `completed` of the `windows` gash passes are cut, sampling `poses` poses. */
+  Cut(level:Int, completed:Int, windows:Int, poses:Int, seconds:Float);
+  /** The stock was compared with the previous refinement; `worst` is the largest of the `domains` changes, or null for none. */
+  Comparison(level:Int, pathToleranceMm:Float, toleranceMm:Float, maxArcChangeMm:Float, converged:Bool,
+    worst:Null<HobbingDomainChange>, domains:Array<HobbingDomainChange>, poses:Int, seconds:Float);
+}

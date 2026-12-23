@@ -1,13 +1,11 @@
 version = 1
 entry = "TendingReach"
-sources = ["TendingReach.hx", "TendingReachCollision.hx", "TendingReachGeometry.hx", "TendingReachSceneSetup.hx", "TendingReachPoseSelector.hx", "TendingReachSolver.hx", "TendingReachInputs.hx", "TendingCameraView.hx", "TendingPoses.hx", "TendingGeometryCache.hx", "TendingReachSetupChecks.hx", "TendingReachReuse.hx", "TendingReachReuseChecks.hx", "TendingReachPlacementChecks.hx", "TendingReachLayout.hx", "TendingReachCertificate.hx", "TendingControllers.hx", "TendingBlank.hx", "TendingMission.hx", "TendingCell.hx", "PartTray.hx", "TendingCellTable.hx", "TendingCellRiser.hx", "../bench-mill/EnclosedBenchMill.hx", "../bench-mill/BenchMill.hx", "../cnc-router/CncRouter.hx", "TendingEndEffectorPreview.hx"]
-sourceRoots = [".", "../bench-mill", "../../../../machines/casting-shop", "../cnc-router", "../../../../machines/flexspline-hobber/machine", "../../../../machines/flexspline-hobber/scenes", "../../../../machines/flexspline-hobber/checks", "../../../../machines/flexspline-hobber/studies"]
-target = "host"
-nullSafety = "strict"
+sources = ["TendingReach.hx", "TendingReachCollision.hx", "TendingReachGeometry.hx", "TendingReachSceneSetup.hx", "TendingReachPoseSelector.hx", "TendingReachSolver.hx", "TendingReachInputs.hx", "TendingCameraView.hx", "TendingPoses.hx", "TendingGeometryCache.hx", "TendingReachSetupChecks.hx", "TendingReachReuse.hx", "TendingReachReuseChecks.hx", "TendingReachPlacementChecks.hx", "TendingReachLayout.hx", "TendingReachCertificate.hx", "TendingControllers.hx", "TendingBlank.hx", "TendingMission.hx", "TendingCell.hx", "PartTray.hx", "TendingCellTable.hx", "TendingCellRiser.hx", "TendingEndEffectorPreview.hx"]
+sourceRoots = ["."]
 outputDir = "build"
 
 [package]
-name = "machinekit-tending-reach"
+name = "machinekit-machine-tending-example"
 
 [dependencies]
 cadbridge = { workspace = true }
@@ -16,6 +14,8 @@ camkit = { workspace = true }
 cnckit = { workspace = true }
 collisionkit-native = { workspace = true }
 machinekit = { workspace = true }
+machinekit-bench-mill-example = { workspace = true }
+machinekit-cnc-router-example = { workspace = true }
 motionkit-robot = { workspace = true }
 processkit = { workspace = true }
 projectkit = { workspace = true }

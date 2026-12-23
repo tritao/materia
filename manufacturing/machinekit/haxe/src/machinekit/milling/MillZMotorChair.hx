@@ -1,7 +1,8 @@
 package machinekit.milling;
 
-import cadkit.modeling.Part;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 
@@ -61,38 +62,43 @@ class MillZMotorChair extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     var t = parameterNumber("thickness"),
       h = parameterNumber("height"),
-      top = parameterNumber("columnTop"),
-      axis = parameterNumber("axis");
-    var depth = parameterNumber("shelfDepth"), stem = parameterNumber("stemWidth"), down = parameterNumber("stemDown");
-    var shelfBottom = h - SHELF, feet = parameterNumber("footSpacing") / 2;
+      axis = parameterNumber("axis"),
+      depth = parameterNumber("shelfDepth"),
+      shelfBottom = h - SHELF;
+    /** A plate centred on X. */
+    function plate(width:Float, y0:Float, y1:Float, z0:Float, z1:Float, label:String):Feature
+      return b.label(b.boxBetween(-width / 2, width / 2, y0, y1, z0, z1), label);
+    var stem = parameterNumber("stemWidth");
     var pieces = [
-      Solids.named(Part.box(parameterNumber("width"), t, BAR).translated(new Vector(0, -t / 2, 0)), "bar"),
-      Solids.named(Part.box(stem, t, down).translated(new Vector(0, -t / 2, -down)), "stem"),
-      Solids.named(Part.box(stem, t, shelfBottom - BAR).translated(new Vector(0, -t / 2, BAR)), "upright"),
-      Solids.named(Part.box(parameterNumber("shelfWidth"), t + depth, SHELF).translated(new Vector(0, (depth - t) / 2,
-        shelfBottom)), "shelf")
+      plate(parameterNumber("width"), -t, 0, 0, BAR, "Bar"),
+      plate(stem, -t, 0, -parameterNumber("stemDown"), 0, "Stem"),
+      plate(stem, -t, 0, BAR, shelfBottom, "Upright"),
+      plate(parameterNumber("shelfWidth"), -t, depth, shelfBottom, h, "Shelf")
     ];
-    for (side in [-1, 1]) pieces.push(Solids.named(Part.box(40, depth - 10,
-      shelfBottom - top).translated(new Vector(side * feet, depth / 2, top)),
-      side < 0 ? "foot-left" : "foot-right"));
-    var tools = [
-      Solids.named(Part.cylinderSpan(parameterNumber("pilot") / 2 + 0.2, shelfBottom - 1, h + 1, 0, axis), "pilot")
+    for (side in [-1, 1]) {
+      var x = side * parameterNumber("footSpacing") / 2;
+      pieces.push(b.label(b.boxBetween(x - 20, x + 20, 5, depth - 5, parameterNumber("columnTop"), shelfBottom),
+        side < 0 ? "Left foot" : "Right foot"));
+    }
+    var tools:Array<Feature> = [
+      b.label(b.cylinderZ(parameterNumber("pilot") / 2 + 0.2, shelfBottom - 1, h + 1, 0, axis), "Motor pilot")
     ];
-    var i = 0;
+    var motorPitch = parameterNumber("motorPitch") / 2, motorHole = parameterNumber("motorHole") / 2, i = 0;
     for (x in [-1, 1]) for (y in [-1, 1])
-      tools.push(Solids.named(Part.cylinderSpan(parameterNumber("motorHole") / 2, shelfBottom - 1, h + 1,
-      x * parameterNumber("motorPitch") / 2,
-      axis + y * parameterNumber("motorPitch") / 2), 'motor-hole-${i++}'));
+      tools.push(b.label(b.cylinderZ(motorHole, shelfBottom - 1, h + 1, x * motorPitch, axis + y * motorPitch),
+      'Motor bolt ${++i}'));
+    /** A hole through the plates that lie against the column. */
+    function anchor(radius:Float, x:Float, z:Float, label:String):Feature
+      return b.label(b.cylinderAlong(new Vector(x, 0, z), Vector.Y(), radius, -t - 1, 1), label);
     i = 0;
-    for (x in [-1, 1]) for (z in [-1, 1]) tools.push(Solids.named(Part.cylinderAlongY(parameterNumber("supportHole")
-      / 2, -t - 1, 1,
+    for (x in [-1, 1]) for (z in [-1, 1]) tools.push(anchor(parameterNumber("supportHole") / 2,
       x * parameterNumber("supportPitch") / 2,
-      parameterNumber("supportZ") + z * parameterNumber("supportRowPitch") / 2), 'support-hole-${i++}'));
-    for (side in [-1, 1]) tools.push(Solids.named(Part.cylinderAlongY(5.5, -t - 1, 1,
-      side * parameterNumber("spacing") / 2, BAR / 2), side < 0 ? "bar-hole-left" : "bar-hole-right"));
-    return Solids.cut(Solids.union(pieces), tools);
+      parameterNumber("supportZ") + z * parameterNumber("supportRowPitch") / 2, 'Support bolt ${++i}'));
+    for (side in [-1, 1]) tools.push(anchor(5.5, side * parameterNumber("spacing") / 2, BAR / 2,
+      side < 0 ? "Left bar bolt" : "Right bar bolt"));
+    return b.label(b.cutAll(b.label(b.unionAll(pieces), "Weldment"), tools), "Pilot and bolts");
   }
 }

@@ -1,17 +1,17 @@
-import bimkit.IfcSolidMesh;
 import bimkit.IfcExporter;
+import bimkit.IfcSolidMesh;
 import bimkit.IfcWallPart;
 import bimkit.IfcWallPart.IfcPartGeometry;
 import bimkit.geometry.LiveModel;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import framingkit.ConcreteJoint;
 import framingkit.ResolvedFraming;
+import framingkit.geometry.AnchorGeometry;
+import framingkit.geometry.CassetteGeometry;
+import framingkit.geometry.JointGeometry;
 import framingkit.geometry.MachinedProfile;
 import framingkit.geometry.WallInterference;
-import framingkit.geometry.CassetteGeometry;
-import framingkit.geometry.AnchorGeometry;
-import framingkit.geometry.JointGeometry;
-import framingkit.ConcreteJoint;
 
 /** IFC projection of the native architectural wall model and its catalog parts. */
 class BuildingIfc {
@@ -43,6 +43,31 @@ class BuildingIfc {
         material, item.role, Panel, material, new Plane(new Vector(0, 0, course.offset), Vector.X(), Vector.Z()),
         Sweep(path, course.layer.thickness), thickness: item.thickness(), area: item.area(), volume: course.volume));
       parts.set(key, children);
+    }
+    // Deck slab placements are at the first corner's elevation, with world XY.
+    // Sweep each vertical section across the level axis to preserve course thickness.
+    for (level in building.storeys) for (deck in level.decks) if (deck.outwardFall > 0) for (p in deck.parts) {
+      final a = p.path[0], b = p.path[2];
+      final acrossX = p.slopeX == 0;
+      final span = acrossX ? b.x - a.x : b.y - a.y;
+      final run = acrossX ? b.y - a.y : b.x - a.x;
+      final rise = p.rise(b.x, b.y);
+      final children:Array<IfcWallPart> = [];
+      function course(role:String, material:String, offset:Float, height:Float):Void {
+        final tag = deck.id + "/exterior/" + role;
+        final plane = new Plane(new Vector(a.x, a.y, offset), acrossX ? Vector.Y() : new Vector(-1, 0, 0),
+          acrossX ? Vector.X() : Vector.Y());
+        final end = acrossX ? run : -run;
+        final path = [new Vector(0, 0), new Vector(end, rise), new Vector(end, rise + height), new Vector(0, height)];
+        if (!acrossX) path.reverse();
+        children.push(new IfcWallPart(IfcExporter.guidFor('archkit:${building.id}:deck:$tag'), tag, p.label, role,
+          Panel, material, plane, Sweep(path, span), thickness: height, area: span * run, volume: span * run * height));
+      }
+      if (p.assembly != null) {
+        for (c in p.layers()) course("surface-" + c.layer.id, c.layer.material, c.offset, c.layer.thickness);
+      } else if (p.role == "") course("base", "Concrete", 0, p.height);
+      else course(p.role, p.role == "movement-seal" ? "Flexible joint" : "Metal", 0, p.height);
+      parts.set(live.element(p.id).id.value, children);
     }
     function steelParts(host:String, baseline:Float, schedule:Array<framingkit.FramingMachining.MemberSchedule>,
         floor:Bool, guid:String->String, checkJoint:Bool = false):Array<IfcWallPart> {
@@ -315,6 +340,30 @@ class BuildingIfc {
           piece.material == "EPS" || piece.face == "cavity" ? Insulation : Panel, piece.material,
           plane, geometry,
           thickness: piece.thickness, area:, volume: area * piece.thickness));
+      }
+      for (o in wall.openings) if (o.bracketPitch > 0) {
+        // A wall void cuts its aggregated children too. Attach the kit to the filling
+        // and express each sweep relative to the nominal frame origin.
+        final kit:Array<IfcWallPart> = [];
+        final along = o.along - wall.startTrim;
+        for (p in framingkit.OpeningInstallation.parts(wall, o)) {
+          // Wall-local Y points west on a vertical wall. Reflect the outside-in axis only.
+          final reverse = wall.exteriorPositive;
+          final depth = wall.assembly.thickness;
+          final path = [for (q in p.outline) {
+            final v = q[p.plan ? 1 : 0];
+            final y = reverse ? depth - v : v;
+            p.plan ? new Vector(q[0], y) : new Vector(y, q[1]);
+          }];
+          if (p.signedArea() * (reverse ? -1 : 1) < 0) path.reverse();
+          final placement = p.plan
+            ? new Plane(new Vector(-along, 0, p.station - o.sill), Vector.X(), Vector.Z())
+            : new Plane(new Vector(p.station - along, 0, -o.sill), Vector.Y(), Vector.X());
+          kit.push(new IfcWallPart(guid(p.id), wall.id + "/" + p.id, p.role + " (review)", p.role,
+            p.role == "reveal" ? Insulation : Panel, p.material, placement, Sweep(path, p.length),
+            length: p.length, volume: p.volume()));
+        }
+        parts.set(live.element(o.id).id.value, kit);
       }
       parts.set(live.element(wall.id).id.value, children);
     }

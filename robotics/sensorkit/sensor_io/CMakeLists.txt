@@ -31,13 +31,13 @@ find_package(Python3 3.10 COMPONENTS Interpreter QUIET)
 if(Python3_Interpreter_FOUND)
     add_custom_target(sensor_wire_generate
         COMMAND ${Python3_EXECUTABLE} -B -m tools.wire generate --config robotics/sensorkit/wire.json
-        WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/../../..
+        WORKING_DIRECTORY ${MATERIA_ROOT}
         COMMENT "Generate SensorKit wire artifacts from the canonical schema")
 endif()
 
-set(NKSENSOR_HAXEON_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../../haxeon" CACHE PATH
+set(NKSENSOR_HAXEON_DIR "${MATERIA_ROOT}/haxeon" CACHE PATH
     "Haxeon source tree used by the SensorKit wire interop check")
-if(EXISTS "${NKSENSOR_HAXEON_DIR}/.tools/haxe/haxe" AND
+if(EXISTS "${NKSENSOR_HAXEON_DIR}/scripts/haxeon" AND
    EXISTS "${NKSENSOR_HAXEON_DIR}/out/sdk/bin/hl")
     add_custom_target(sensor_wire_haxe_vectors
         COMMAND ${CMAKE_COMMAND} -E env "HAXEON_ROOT=${NKSENSOR_HAXEON_DIR}"
@@ -51,12 +51,12 @@ if(NK_BUILD_TESTS)
         add_test(NAME sensor_wire_codegen
             COMMAND ${Python3_EXECUTABLE} -B -m tools.wire check --config robotics/sensorkit/wire.json)
         set_tests_properties(sensor_wire_codegen PROPERTIES
-            WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/../../..
+            WORKING_DIRECTORY ${MATERIA_ROOT}
             LABELS "sensor;wire;codegen" TIMEOUT 30)
         add_test(NAME sensor_wire_schema_tests
-            COMMAND ${Python3_EXECUTABLE} -B -m unittest sensorkit.tests.test_wire_schema)
+            COMMAND ${Python3_EXECUTABLE} -B -m unittest robotics/sensorkit/tests/test_wire_schema.py)
         set_tests_properties(sensor_wire_schema_tests PROPERTIES
-            WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}/../..
+            WORKING_DIRECTORY ${MATERIA_ROOT}
             LABELS "sensor;wire;codegen" TIMEOUT 30)
     endif()
     if(TARGET sensor_wire_haxe_vectors)

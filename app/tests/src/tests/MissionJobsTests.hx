@@ -1,8 +1,8 @@
 package tests;
 
-import app.Present;
 import app.GeneratedAssemblyScene;
 import app.Main.ReferenceEditorApp;
+import app.Present;
 import app.ProjectSourceLoader;
 import app.ProjectVariants;
 import app.SceneCodec;
@@ -49,7 +49,7 @@ import materia.project.CanonicalJson;
       "robot-welder-weave",
       "robot-welder-multipass"
     ]) {
-      var entry:app.editor.ExampleCatalog.ExampleEntry = cast ExampleCatalog.find(id);
+      var entry:app.editor.ExampleCatalog.ExampleEntry = Present.of(ExampleCatalog.find(id));
       check(entry != null && entry.variantId != null, "Start preset identifies a job");
       var source = switch entry.kind {
         case Project(path):
@@ -87,7 +87,7 @@ import materia.project.CanonicalJson;
       assemblyState: null,
       localCentersByDefinition: new Map(),
       metresPerUnit: 1.0,
-      physical: Present.of(null),
+      physical: {metresPerUnit: 1.0, parts: []},
       recipeDocument: null,
       projectVariant: "single-seam",
       missions: null

@@ -2,6 +2,7 @@ package app;
 
 import cadkit.modeling.AssemblyDrag;
 import materia.assembly.AssemblyDefinition.AssemblyStateRecord;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** The document session's `SceneAssemblyDrag`: an `AssemblyDrag` previewed in the scene, committed as one edit. */
 class ProjectAssemblyDrag implements SceneAssemblyDrag {
@@ -30,15 +31,8 @@ class ProjectAssemblyDrag implements SceneAssemblyDrag {
     if (finished) return;
     if (!Math.isFinite(x) || !Math.isFinite(y) || !Math.isFinite(z)) return;
     currentTarget = [x, y, z];
-    var result = drag.drag({
-      x: x / metresPerUnit,
-      y: y / metresPerUnit,
-      z: z / metresPerUnit,
-      qx: 0.0,
-      qy: 0.0,
-      qz: 0.0,
-      qw: 1.0
-    });
+    var result = drag.drag(new AssemblyFrame(x / metresPerUnit, y / metresPerUnit, z / metresPerUnit, 0.0, 0.0, 0.0,
+      1.0));
     onTarget = result.status == Following;
     lastMessage = result.message;
     moved = true;

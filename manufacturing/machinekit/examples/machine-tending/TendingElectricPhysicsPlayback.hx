@@ -1,7 +1,11 @@
+import TendingElectricRecords;
 import TendingSeatPolicy.TendingSeatOrientation;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
 import robotkit.runtime.*;
 import robotkit.simulation.*;
+import std.json.JsonValue;
 import std.text.StringBuilder;
 
 /** Headless electric playback in the same SimKit/RobotKit world used by Materia. */
@@ -31,10 +35,11 @@ class TendingElectricPhysicsPlayback {
     std.fs.Files.setWorkingDirectory(repo).unwrap();
     var clearanceFirst = std.process.Environment.arguments().indexOf("--clearance-first") >= 0;
     var root = "manufacturing/machinekit/examples/machine-tending/build/",
-      review:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(root + (clearanceFirst
-        ? "electric-cycle-review-clearance-first.json" : "electric-cycle-review.json")).unwrap());
-    var profileRows:Array<Dynamic> = cast review.runtimeProfiles;
-    if (review.modelSimulationReady != true || profileRows == null
+      review = TendingElectricReports.cycleReview(TendingRecordReader.parse(std.fs.Files.readText(root + (clearanceFirst
+        ? "electric-cycle-review-clearance-first.json" : "electric-cycle-review.json")).unwrap(),
+        "Electric cycle review"));
+    var profileRows = review.runtimeProfiles;
+    if (!review.modelSimulationReady
       || profileRows.length != 28) throw "Playback requires the passing full electric cycle review";
     println("Review loaded; reading geometry");
     var armBytes = std.fs.Files.read(root + "electric-simulation-inputs/arm.mtrg").unwrap(),
@@ -46,38 +51,29 @@ class TendingElectricPhysicsPlayback {
     var fixtureBytes = std.fs.Files.read(root + "electric-simulation-inputs/fixtures.mtrg").unwrap();
     if (fileDigest(root + "electric-simulation-inputs/fixtures.mtrg")
       != review.provenance.fixtureSha256) throw "Playback fixtures differ from reviewed geometry";
-    var sources:Array<Dynamic> = cast review.sources;
+    var sources = review.sources;
     for (source in sources) {
       println("Checking review source: " + source.path);
-      if (fileDigest((cast source.path:String)) != source.sha256) throw "Reviewed process/route source changed";
+      if (fileDigest(source.path) != source.sha256) throw "Reviewed process/route source changed";
     }
     // Read only placement metadata in Python; avoid materializing the multi-megabyte collision witnesses twice in the VM.
     var reader = new std.process.Command("python3").args([
       "-c",
       "import json,sys; r=json.load(open(sys.argv[1])); p=json.load(open(r['sourceReport'])); print(json.dumps({'path':r['sourceReport'],'sha':r['sourceReportSha256'],'armPlacement':p['armPlacement'],'millLoadPosition':p['millLoadPosition']}))",
-      '${sources[0].path}'
+      sources[0].path
     ]).output().unwrap();
     if (!reader.succeeded()) throw "Cannot read reviewed placement metadata";
     var proposalText = reader.stdoutText();
-    var proposal:Dynamic = cadkit.parametric.DocumentCodec.parseJson(proposalText);
-    if (fileDigest((cast proposal.path:String)) != proposal.sha) throw "Placement proposal changed";
+    var proposal = TendingRecordReader.parse(proposalText, "Placement proposal");
+    if (fileDigest(proposal.text("path")) != proposal.text("sha")) throw "Placement proposal changed";
     println("Input hashes verified; building the physical electric scene");
     _ = std.io.Stdio.stdout().flush();
     var scene = new TendingElectricSimScene(SceneArtifact.decode(armBytes),
       SceneArtifact.decode(toolBytes),
-      (cast review.provenance.toolSha256:String));
+      review.provenance.toolSha256);
     var backend = std.process.Environment.arguments().indexOf("--deterministic") >= 0
       ? SimulationSpace.DETERMINISTIC : SimulationSpace.MUJOCO;
-    var p:Dynamic = proposal.armPlacement;
-    var placement:materia.assembly.AssemblyRecord.AssemblyFrame = {
-      x: p.x,
-      y: p.y,
-      z: p.z,
-      qx: p.qx,
-      qy: p.qy,
-      qz: p.qz,
-      qw: p.qw
-    };
+    var placement = proposal.frame("armPlacement");
     var smoke = std.process.Environment.arguments().indexOf("--withdraw-smoke") >= 0;
     var placementSmoke = std.process.Environment.arguments().indexOf("--placement-smoke") >= 0;
     var yawClampCheck = std.process.Environment.arguments().indexOf("--seat-yaw-clamp-check") >= 0;
@@ -126,17 +122,18 @@ class TendingElectricPhysicsPlayback {
       reportFile = "electric-physics-locating-offset-" + locatingSide + ".json";
     }
     if (clearanceFirst) reportFile = reportFile.replace(".json", "-clearance-first.json");
-    var seed:Array<Float> = cast review.park;
+    var seed = review.park;
     if (smoke) {
       var selected = [for (profile in profileRows) if (profile.caseReference == "infeedTray-0-0/a") profile];
       if (selected.length != 1) throw "Withdrawal smoke needs its reviewed case";
-      var edges:Array<Dynamic> = cast selected[0].incoming;
-      seed = cast edges[edges.length - 1].to;
+      var edges = selected[0].incoming;
+      seed = edges[edges.length - 1].to;
     }
     if (locatingSide != null) {
       var match = [for (profile in profileRows) if (profile.caseReference == "vise-load/" + locatingSide) profile];
-      if (match.length != 1 || match[0].locating == null) throw "Locating check requires a reviewed search corridor";
-      var samples:Array<Array<Float>> = cast match[0].locating.samples;
+      var locating = match.length == 1 ? match[0].locating : null;
+      if (locating == null) throw "Locating check requires a reviewed search corridor";
+      var samples = locating.samples;
       if (locatingOffsetCheck
         && samples.length != 14) throw "Offset regression requires the reviewed 0.05 mm search samples";
       seed = samples[locatingOffsetCheck ? 9 : 0];
@@ -144,20 +141,20 @@ class TendingElectricPhysicsPlayback {
     if (traySide != null) {
       var reference = "outfeedTray-0-" + (traySide == "a" ? "0" : "1") + "/" + traySide;
       var match = [for (profile in profileRows) if (profile.caseReference == reference) profile];
-      if (match.length != 1 || match[0].placing == null) throw "Tray check requires a reviewed support search";
-      var samples:Array<Array<Float>> = cast match[0].placing.samples;
-      seed = samples[0];
+      var placing = match.length == 1 ? match[0].placing : null;
+      if (placing == null) throw "Tray check requires a reviewed support search";
+      seed = placing.samples[0];
     }
     if (pickupSide != null) {
       var match = [for (profile in profileRows) if (profile.caseReference == "vise-seat/" + pickupSide) profile];
       if (match.length != 1 || match[0].registration == null) throw "Vise pickup needs reviewed grasp registration";
-      seed = cast review.park;
+      seed = review.park;
     }
     var cell = new TendingElectricSimCell(scene,
       SceneArtifact.decode(fixtureBytes),
       seed,
       placement,
-      cast proposal.millLoadPosition,
+      proposal.numbers("millLoadPosition"),
       backend,
       smoke ? "a" : pickupSide != null ? (pickupSide == "a" ? "b" : "a") : traySide != null ? traySide : locatingSide,
       locatingSide != null);
@@ -166,11 +163,15 @@ class TendingElectricPhysicsPlayback {
     var progressOverride = std.process.Environment.variable("MATERIA_TENDING_PROGRESS_PATH");
     if (clearanceFirst) cell.progressPath = cell.progressPath.replace(".json", "-clearance-first.json");
     if (progressOverride != null) cell.progressPath = progressOverride;
-    var events:Array<Dynamic> = [], passed = false, failure:Null<String> = null, cuts = 0, delivered = 0;
-    var profiles:Map<String, Dynamic> = [];
-    var all:Array<Dynamic> = cast review.runtimeProfiles;
-    for (profile in all) profiles.set((cast profile.caseReference:String), profile);
-    var held:Map<String, Int> = [], part:Null<Int> = null, clampingPolicy:Dynamic = null;
+    var events:Array<JsonValue> = [], passed = false, failure:Null<String> = null, cuts = 0, delivered = 0;
+    var profiles:Map<String, TendingRuntimeProfile> = [];
+    for (profile in profileRows) profiles.set(profile.caseReference, profile);
+    function reviewed(reference:String):TendingRuntimeProfile {
+      var profile = profiles.get(reference);
+      if (profile == null) throw "Missing runtime route";
+      return profile;
+    }
+    var held:Map<String, Int> = [], part:Null<Int> = null, clampingPolicy:Null<TendingSeatingPolicy> = null;
     var activeOperation:Null<String> = null;
     var failureStack:Null<String> = null;
     function side(tool:String):String {
@@ -179,9 +180,7 @@ class TendingElectricPhysicsPlayback {
       throw "Unknown electric runtime tool channel";
     }
     function route(station:String, sideName:String, withdrawal:Bool, slot:Int):Void {
-      var profile:Dynamic = profiles.get(station + "/" + sideName);
-      if (profile == null) throw "Missing runtime route";
-      cell.route(profile, withdrawal, slot);
+      cell.route(reviewed(station + "/" + sideName), withdrawal, slot);
     }
     try {
       // The imported absolute pose must settle under the active controller before mission admission.
@@ -199,20 +198,24 @@ class TendingElectricPhysicsPlayback {
       if (settlingCheck) {
         println("Physics seat check: free stock settling on the actual vise parallels");
         _ = std.io.Stdio.stdout().flush();
-        var selected:Dynamic = profiles.get("vise-load/a");
-        var perturbation:materia.assembly.AssemblyRecord.AssemblyFrame = yawClampCheck ? {
-          x: 0.1, y: 0.0, z: 0.5, qx: 0.0, qy: 0.0, qz: Math.sin(0.00125), qw: Math.cos(0.00125)
-        }
-          : {x: 0.0, y: 0.0, z: 0.5, qx: Math.sin(0.0005), qy: 0.0, qz: 0.0, qw: Math.cos(0.0005)};
+        var selected = reviewed("vise-load/a");
+        var perturbation:materia.assembly.AssemblyRecord.AssemblyFrame = yawClampCheck ? new AssemblyFrame(0.1, 0.0,
+          0.5, 0.0, 0.0, Math.sin(0.00125), Math.cos(0.00125))
+          : new AssemblyFrame(0.0, 0.0, 0.5, Math.sin(0.0005), 0.0, 0.0, Math.cos(0.0005));
         var target = materia.assembly.AssemblyFrames.compose(cell.seatingTarget("vise", 0, "supported-load"),
           perturbation);
-        events.push({operation: "seed tilted free stock above vise", pose: target});
+        events.push(CanonicalJson.toJsonValue({
+          operation: "seed tilted free stock above vise",
+          pose: materia.assembly.AssemblyFrames.record(target)
+        }));
         cell.harness.stop();
-        var object:nativekit.sim.SimObject = cast cell.stock.get(0);
+        var object:nativekit.sim.SimObject = cell.stock.get(0) ?? throw new Exception("Missing stock 0");
         object.teleport(TendingElectricSimCell.pose(target));
         cell.checkPlaced("vise", 0, selected.seating);
-        events.push({operation: "free stock settling on vise supports",
-          time: cell.harness.simulation.simulationTime()});
+        events.push(CanonicalJson.toJsonValue({
+          operation: "free stock settling on vise supports",
+          time: cell.harness.simulation.simulationTime()
+        }));
         if (yawClampCheck) {
           var freePose = cell.harness.simulation.objectPose(object),
             seat = cell.seatingTarget("vise",
@@ -222,37 +225,40 @@ class TendingElectricPhysicsPlayback {
             [seat.qx, seat.qy, seat.qz, seat.qw],
             TendingSeatOrientation.FullPose);
           if (freeAngle <= 0.002) throw "Yaw regression did not exercise an unaligned, level blank";
-          events.push({operation: "supported stock still requires jaw alignment", orientationErrorRad: freeAngle});
+          events.push(CanonicalJson.toJsonValue({
+            operation: "supported stock still requires jaw alignment",
+            orientationErrorRad: freeAngle
+          }));
           part = 0;
           cell.door(true);
           cell.clamp(true);
           cell.checkPlaced("vise", 0, selected.clamping);
-          events.push({
+          events.push(CanonicalJson.toJsonValue({
             operation: "closed jaws establish the unchanged full-pose tolerance",
             time: cell.harness.simulation.simulationTime()
-          });
-          events.push({
+          }));
+          events.push(CanonicalJson.toJsonValue({
             operation: "measured-stock return query positive/negative controls",
             checks: TendingReleasedStockReturnCheck.controls(scene, cell.harness.simulation, object)
-          });
+          }));
         }
         passed = true;
       } else if (pickupSide != null) {
-        var slot = pickupSide == "a" ? 0 : 1, profile:Dynamic = profiles.get("vise-seat/" + pickupSide);
+        var slot = pickupSide == "a" ? 0 : 1, profile = reviewed("vise-seat/" + pickupSide);
         var setup = materia.assembly.AssemblyFrames.translated(cell.seatingTarget("vise", slot), 0.002, 0, 0.5),
-          object:nativekit.sim.SimObject = cast cell.stock.get(slot);
+          object:nativekit.sim.SimObject = cell.stock.get(slot) ?? throw new Exception('Missing stock $slot');
         cell.harness.stop();
         object.teleport(TendingElectricSimCell.pose(setup));
-        events.push({
+        events.push(CanonicalJson.toJsonValue({
           operation: "seed free stock offset from nominal, then physically settle and clamp; earlier transport excluded",
           side: pickupSide,
-          pose: setup
-        });
+          pose: materia.assembly.AssemblyFrames.record(setup)
+        }));
         cell.checkPlaced("vise", slot);
         part = slot;
         cell.door(true);
         cell.clamp(true);
-        var load:Dynamic = profiles.get("vise-load/" + pickupSide);
+        var load = reviewed("vise-load/" + pickupSide);
         cell.checkPlaced("vise", slot, load.clamping);
         cell.door(false);
         var companionSide = pickupSide == "a" ? "b" : "a", companionSlot = pickupSide == "a" ? 1 : 2;
@@ -262,17 +268,17 @@ class TendingElectricPhysicsPlayback {
         cell.grasp(companionSide, companionSlot);
         held.set(companionSide, companionSlot);
         route(companionStation, companionSide, true, companionSlot);
-        events.push({
+        events.push(CanonicalJson.toJsonValue({
           operation: "physically collected companion blank through its reviewed tray route",
           side: companionSide,
           slot: companionSlot
-        });
+        }));
         cell.door(true);
         route("vise-seat", pickupSide, false, slot);
-        events.push({
+        events.push(CanonicalJson.toJsonValue({
           operation: "observed grasp collision positive/negative controls",
           checks: cell.registrationQueryControls()
-        });
+        }));
         cell.grasp(pickupSide, slot, profile);
         held.set(pickupSide, slot);
         cell.clamp(false);
@@ -282,47 +288,46 @@ class TendingElectricPhysicsPlayback {
       } else if (traySide != null) {
         var slot = traySide == "a" ? 0 : 1,
           reference = "outfeedTray-0-" + slot + "/" + traySide,
-          profile:Dynamic = profiles.get(reference);
+          profile = reviewed(reference);
+        var placing = profile.placing, searchTravelMm = placing == null ? null : placing.limits.sampleTravelMm;
+        if (searchTravelMm == null) throw "Tray check requires a reviewed support search";
         var target = cell.seatingTarget("outfeedTray",
           slot),
           rx = -Math.sin(0.00183 / 2),
           ry = 0.000009,
           rz = Math.sin(0.00056 / 2);
         var setup = materia.assembly.AssemblyFrames.compose(target,
-          {
-            x: 0.0,
-            y: 0.0,
-            z: profile.placing.limits.sampleTravelMm - 0.82,
-            qx: rx,
-            qy: ry,
-            qz: rz,
-            qw: Math.sqrt(1 - rx * rx - ry * ry - rz * rz)
-          });
-        var object:nativekit.sim.SimObject = cast cell.stock.get(slot);
+          new AssemblyFrame(0.0, 0.0, searchTravelMm - 0.82, rx, ry, rz,
+          Math.sqrt(1 - rx * rx - ry * ry - rz * rz)));
+        var object:nativekit.sim.SimObject = cell.stock.get(slot) ?? throw new Exception('Missing stock $slot');
         cell.harness.stop();
         object.teleport(TendingElectricSimCell.pose(setup));
         var under = materia.assembly.AssemblyFrames.compose(setup,
-          {x: 0.0, y: 0.0, z: -0.5, qx: 0.0, qy: 0.0, qz: 0.0, qw: 1.0});
+          new AssemblyFrame(0.0, 0.0, -0.5, 0.0, 0.0, 0.0, 1.0));
         var pedestal = cell.harness.space.session.createObject(nativekit.sim.MotionType.Static,
           nativekit.sim.SimShape.box(0.025, 0.025, 0.0005),
           TendingElectricSimCell.pose(under),
           0,
           null,
           SimulatedContactSurfaces.environmentPart());
-        events.push({
+        events.push(CanonicalJson.toJsonValue({
           operation: "seeded low, tilted physical grasp at reviewed tray search entry; pickup/transport excluded",
           side: traySide,
-          pose: setup
-        });
+          pose: materia.assembly.AssemblyFrames.record(setup)
+        }));
         cell.grasp(traySide, slot);
         held.set(traySide, slot);
         var captured = cell.harness.simulation.objectPose(object),
-          height = target.z + profile.placing.limits.sampleTravelMm - captured.z * 1000;
+          height = target.z + searchTravelMm - captured.z * 1000;
         var angle = TendingSeatPolicy.orientationError([captured.qx, captured.qy, captured.qz, captured.qw],
           [target.qx, target.qy, target.qz, target.qw],
           TendingSeatOrientation.FullPose);
         if (height < 0.5 || angle < 0.001) throw "Tray regression lost its nonideal grasp";
-        events.push({operation: "confirmed nonideal tray grasp", heightErrorMm: height, orientationErrorRad: angle});
+        events.push(CanonicalJson.toJsonValue({
+          operation: "confirmed nonideal tray grasp",
+          heightErrorMm: height,
+          orientationErrorRad: angle
+        }));
         cell.harness.removeObject(pedestal);
         cell.harness.step();
         cell.driver.checkRetention();
@@ -335,65 +340,45 @@ class TendingElectricPhysicsPlayback {
         cell.route(profile, true, slot);
         passed = true;
       } else if (locatingSide != null) {
-        var slot = locatingSide == "a" ? 0 : 1, profile:Dynamic = profiles.get("vise-load/" + locatingSide);
+        var slot = locatingSide == "a" ? 0 : 1, profile = reviewed("vise-load/" + locatingSide);
         var load = cell.fixtureState.worldConnector("mill/mill/vise/body", "load");
         var axis = materia.assembly.AssemblyFrames
           .transformVector(cell.fixtureState.worldConnector("mill/mill/vise/body", "seat"),
           1,
           0,
           0);
-        var clearance:Float = profile.locating.limits.clearanceMm;
+        var locating = profile.locating, reviewedClearance = locating == null ? null : locating.limits.clearanceMm;
+        if (reviewedClearance == null) throw "Locating check requires a reviewed search corridor";
+        var clearance = reviewedClearance;
         if (locatingOffsetCheck) clearance -= 0.45; // Seed at reviewed search sample 9 to isolate contact response.
-        var setup:materia.assembly.AssemblyRecord.AssemblyFrame = {
-          x: load.x + axis.x * clearance,
-          y: load.y + axis.y * clearance,
-          z: load.z + axis.z * clearance,
-          qx: load.qx,
-          qy: load.qy,
-          qz: load.qz,
-          qw: load.qw
-        };
+        var setup:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(load.x + axis.x * clearance,
+          load.y + axis.y * clearance, load.z + axis.z * clearance, load.qx, load.qy, load.qz, load.qw);
         if (locatingOffsetCheck) {
           // Envelope of the failed transported grasp: about 0.82 mm low,
           // 0.00183 rad roll and 0.00056 rad yaw, not an ideal centred grasp.
           var rx = -Math.sin(0.00183 / 2), ry = 0.000009, rz = Math.sin(0.00056 / 2);
           setup = materia.assembly.AssemblyFrames.compose(setup,
-            {x: 0.0, y: 0.0, z: -0.82, qx: rx, qy: ry, qz: rz, qw: Math.sqrt(1 - rx * rx - ry * ry - rz * rz)});
-          if (locatingSide == "a") setup = materia.assembly.AssemblyFrames.compose({
-            x: load.x + axis.x * clearance,
-            y: load.y + axis.y * clearance,
-            z: load.z + axis.z * clearance,
-            qx: load.qx,
-            qy: load.qy,
-            qz: load.qz,
-            qw: load.qw
-          },
-            {
-              x: -0.004,
-              y: -0.0217,
-              z: -0.8837,
-              qx: 0.00010727455,
-              qy: 0.00072687094,
-              qz: 0.00003848764,
-              qw: 0.99999972933
-            });
+            new AssemblyFrame(0.0, 0.0, -0.82, rx, ry, rz, Math.sqrt(1 - rx * rx - ry * ry - rz * rz)));
+          if (locatingSide == "a") setup = materia.assembly.AssemblyFrames.compose(new AssemblyFrame(load.x + axis.x
+            * clearance, load.y + axis.y * clearance, load.z + axis.z * clearance, load.qx, load.qy, load.qz, load.qw),
+            new AssemblyFrame(-0.004, -0.0217, -0.8837, 0.00010727455, 0.00072687094, 0.00003848764, 0.99999972933));
         }
-        var object:nativekit.sim.SimObject = cast cell.stock.get(slot);
+        var object:nativekit.sim.SimObject = cell.stock.get(slot) ?? throw new Exception('Missing stock $slot');
         cell.harness.stop();
         object.teleport(TendingElectricSimCell.pose(setup));
         var under = materia.assembly.AssemblyFrames.compose(setup,
-          {x: 0.0, y: 0.0, z: -0.5, qx: 0.0, qy: 0.0, qz: 0.0, qw: 1.0});
+          new AssemblyFrame(0.0, 0.0, -0.5, 0.0, 0.0, 0.0, 1.0));
         var pedestal = cell.harness.space.session.createObject(nativekit.sim.MotionType.Static,
           nativekit.sim.SimShape.box(0.025, 0.025, 0.0005),
           TendingElectricSimCell.pose(under),
           0,
           null,
           SimulatedContactSurfaces.environmentPart());
-        events.push({
+        events.push(CanonicalJson.toJsonValue({
           operation: "seeded test setup on temporary support; pickup and transport are outside this test",
           side: locatingSide,
-          pose: setup
-        });
+          pose: materia.assembly.AssemblyFrames.record(setup)
+        }));
         cell.grasp(locatingSide, slot);
         held.set(locatingSide, slot);
         if (locatingOffsetCheck) {
@@ -403,11 +388,11 @@ class TendingElectricPhysicsPlayback {
             TendingSeatOrientation.FullPose);
           var height = load.z - captured.z * 1000;
           if (height < 0.5 || angle < 0.001) throw "Grasp-offset regression lost its height/tilt perturbation";
-          events.push({
+          events.push(CanonicalJson.toJsonValue({
             operation: "confirmed nonideal physical grasp",
             heightErrorMm: height,
             orientationErrorRad: angle
-          });
+          }));
         }
         cell.harness.removeObject(pedestal);
         // Editing setup topology clears the hosted snapshot. Bootstrap a fresh
@@ -416,7 +401,7 @@ class TendingElectricPhysicsPlayback {
         cell.driver.checkRetention();
         for (_ in 0...20) cell.tick();
         if (locatingOffsetCheck)
-          events.push({operation: "contact regression starts at reviewed search sample 9; earlier transport/free search excluded"});
+          events.push(CanonicalJson.toJsonValue({operation: "contact regression starts at reviewed search sample 9; earlier transport/free search excluded"}));
         cell.locate(profile, slot, locatingOffsetCheck ? 9 : 0);
         cell.release(locatingSide, slot);
         held.remove(locatingSide);
@@ -425,10 +410,10 @@ class TendingElectricPhysicsPlayback {
         cell.route(profile, true, slot);
         cell.clamp(true);
         cell.checkPlaced("vise", slot, profile.clamping);
-        events.push({
+        events.push(CanonicalJson.toJsonValue({
           operation: "physical locating, release, support confirmation, withdrawal and clamp",
           time: cell.harness.simulation.simulationTime()
-        });
+        }));
         passed = true;
       } else if (smoke) {
         println("Physics withdrawal smoke: actual grasp, then certified withdrawal to park");
@@ -436,7 +421,10 @@ class TendingElectricPhysicsPlayback {
         cell.grasp("a", 0);
         held.set("a", 0);
         route("infeedTray-0-0", "a", true, 0);
-        events.push({operation: "physical grasp and withdrawal", time: cell.harness.simulation.simulationTime()});
+        events.push(CanonicalJson.toJsonValue({
+          operation: "physical grasp and withdrawal",
+          time: cell.harness.simulation.simulationTime()
+        }));
         passed = true;
       } else {
         var plan = TendingCyclePlan.electricBearingBlocks(), placementComplete = false;
@@ -457,9 +445,10 @@ class TendingElectricPhysicsPlayback {
             case Unclamp:
               cell.clamp(false);
             case Load(tool, _):
-              var selected = side(tool), slot:Int = cast held.get(selected);
+              var selected = side(tool),
+                slot:Int = held.get(selected) ?? throw new Exception('No stock held by $selected');
               route("vise-load", selected, false, slot);
-              var loadedProfile:Dynamic = profiles.get("vise-load/" + selected);
+              var loadedProfile = reviewed("vise-load/" + selected);
               if (clearanceFirst
                 && loadedProfile.locating == null) throw "Clearance-first load needs a locating corridor";
               if (loadedProfile.locating != null) cell.locate(loadedProfile, slot);
@@ -469,11 +458,11 @@ class TendingElectricPhysicsPlayback {
               part = slot;
               clampingPolicy = loadedProfile.clamping;
             case LeaveVise(tool):
-              route("vise-load", side(tool), true, cast part);
+              route("vise-load", side(tool), true, part ?? throw new Exception("No stock in the vise"));
             case Clamp:
               cell.clamp(true);
               if (part == null || clampingPolicy == null) throw "Missing vise datum confirmation after clamp";
-              cell.checkPlaced("vise", cast part, clampingPolicy);
+              cell.checkPlaced("vise", part, clampingPolicy);
               placementComplete = true;
             case RequestDoorClose:
               cell.door(false);
@@ -487,33 +476,34 @@ class TendingElectricPhysicsPlayback {
             case Unload(slot, tool):
               var selected = side(tool);
               route("vise-seat", selected, false, slot);
-              var graspProfile:Dynamic = profiles.get("vise-seat/" + selected);
+              var graspProfile = reviewed("vise-seat/" + selected);
               cell.grasp(selected, slot, graspProfile.registration == null ? null : graspProfile);
               cell.clamp(false);
               held.set(selected, slot);
               part = null;
             case Retreat(tool):
               var selected = side(tool);
-              route("vise-seat", selected, true, cast held.get(selected));
+              route("vise-seat", selected, true,
+                held.get(selected) ?? throw new Exception('No stock held by $selected'));
             case Deliver(slot, tool, _, _):
               var selected = side(tool), station = 'outfeedTray-${plan.rowOf(slot)}-${plan.columnOf(slot)}';
               route(station, selected, false, slot);
               cell.release(selected, slot);
               held.remove(selected);
-              var deliveredProfile:Dynamic = profiles.get(station + "/" + selected);
+              var deliveredProfile = reviewed(station + "/" + selected);
               cell.checkPlaced("outfeedTray", slot, deliveredProfile.seating);
               delivered++;
               route(station, selected, true, slot);
             case Calibrate(_) | Reorient(_, _):
               throw 'Unexpected pneumatic camera/reorientation operation in electric tending playback: $operation';
           }
-          events.push({
+          events.push(CanonicalJson.toJsonValue({
             operation: '$operation',
             time: cell.harness.simulation.simulationTime(),
             heldA: held.get("a"),
             heldB: held.get("b"),
             visePart: part
-          });
+          }));
           if (placementSmoke && placementComplete) {
             passed = true;
             break;
@@ -537,18 +527,18 @@ class TendingElectricPhysicsPlayback {
     // Preserve the failure instant: the controlled stop below advances physics.
     var faultFrame = cell.harness.space.session.capture();
     var faultStockStates = [for (slot in cell.stock.keys()) {
-      var state = faultFrame.bodyState(cell.harness.simulation.objectBody(cast cell.stock.get(slot)));
+      var state = faultFrame.bodyState(cell.harness.simulation.objectBody(cell.stock.get(slot)));
       {
-        slot:slot, pose:state.pose,
-          linearVelocity:[state.linearVelocityX, state.linearVelocityY, state.linearVelocityZ], angularVelocity:[
-            state.angularVelocityX,
-            state.angularVelocityY,
-            state.angularVelocityZ
-          ]
+        slot: slot, pose: state.pose,
+        linearVelocity: [state.linearVelocityX, state.linearVelocityY, state.linearVelocityZ], angularVelocity: [
+          state.angularVelocityX,
+          state.angularVelocityY,
+          state.angularVelocityZ
+        ]
       };
     }];
     faultFrame.dispose();
-    var stopObservation:Dynamic = passed ? null : cell.stopAndObserve();
+    var stopObservation = passed ? null : cell.stopAndObserve();
     var measured = cell.driver.joints();
     var report =
       {
@@ -620,7 +610,7 @@ class TendingElectricPhysicsPlayback {
           slot: slot, properties: cell.stockMassProperties.get(slot)
         }],
         stockPoses: [for (slot in cell.stock.keys()) {
-          slot: slot, pose: cell.harness.simulation.objectPose(cast cell.stock.get(slot))
+          slot: slot, pose: cell.harness.simulation.objectPose(cell.stock.get(slot))
         }],
         contacts: faultContacts,
         limitations: [
@@ -633,7 +623,7 @@ class TendingElectricPhysicsPlayback {
     std.fs.Files.writeText(root + reportFile,
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
     cell.dispose();
-    println(materia.project.CanonicalJson.write(report));
+    println(CanonicalJson.write(report));
     if (!passed) std.process.Environment.exit(1);
   }
 }

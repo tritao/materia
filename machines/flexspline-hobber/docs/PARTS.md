@@ -120,7 +120,7 @@ is not an error-source export; runtime error consumption is later work.
 tests recipes, BOMs, direct-drive limits, winding/encoder data, generating rake
 geometry, edited error bounds/provenance and assembly save/load. `geometry` checks
 solid volumes, mineral-cast mass and housing-seat interference using native CAD.
-The non-geometry group is registered in `MachineKitSmoke` as `HobberPartTests.run`.
+The non-geometry group is registered in `FlexsplineHobberTests` as `HobberPartTests`.
 It still needs CadKit because the built-in recipe registry constructs some standard
 parts while registering their defaults.
 

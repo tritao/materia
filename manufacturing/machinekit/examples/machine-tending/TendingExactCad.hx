@@ -1,3 +1,4 @@
+import TendingElectricRecords;
 import cadkit.Shape;
 import cadkit.modeling.AssemblyState;
 import cadkit.modeling.Location;
@@ -7,6 +8,21 @@ import machinekit.assembly.MachineAssembly;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.text.StringBuilder;
+
+typedef TendingExactCadCheck = {
+  var station:String;
+  var side:String;
+  var first:String;
+  var second:String;
+  var coarseDistanceMm:Float;
+  var distanceMm:Float;
+  var overlapMm3:Float;
+  var wrist:TendingFrameRecord;
+  var openingA:Float;
+  var openingB:Float;
+  var firstPose:TendingFrameRecord;
+  var secondPose:TendingFrameRecord;
+}
 
 /** Narrow phase for coarse flags, using the same live states as the access study. */
 class TendingExactCad {
@@ -20,7 +36,7 @@ class TendingExactCad {
   final directory:String;
   public final sources:Array<{id:String, sha256:String}> = [];
   var wrist:AssemblyFrame;
-  public final checks:Array<Dynamic> = [];
+  public final checks:Array<TendingExactCadCheck> = [];
   public function new(fixtures:MachineAssembly,
       fs:AssemblyState,
       arm:MachineAssembly,
@@ -144,11 +160,11 @@ class TendingExactCad {
       coarseDistanceMm: coarse,
       distanceMm: gap,
       overlapMm3: volume,
-      wrist: wrist,
+      wrist: AssemblyFrames.record(wrist),
       openingA: ts.joint("a-jaw-opening"),
       openingB: ts.joint("b-jaw-opening"),
-      firstPose: pose(a),
-      secondPose: pose(b)
+      firstPose: AssemblyFrames.record(pose(a)),
+      secondPose: AssemblyFrames.record(pose(b))
     });
     return {distanceMm: gap, overlapMm3: volume};
   }

@@ -32,7 +32,7 @@ import spatialkit.Transform3;
         if (mission == null) throw "Overhead arm has no mission";
         var channel = ProjectSourceTestSupport.singleHandlingChannel(mission);
         var runner = ProjectSourceTestSupport.handlingRunner(mission, channel);
-        var solver:ManipulatorKinematics = cast runner.motion.compiler.solver;
+        var solver = cast(runner.motion.compiler.solver, ManipulatorKinematics);
         var indices = runner.motion.jointIndices;
         check(indices.length == 9, "XYZ gantry and six-axis arm share one logical motion group");
         function axis(name:String):Int {
@@ -112,7 +112,7 @@ import spatialkit.Transform3;
       xyz:Array<Int>,
       channel:String,
       backend:Int):Void {
-    var solver:ManipulatorKinematics = cast motion.compiler.solver;
+    var solver = cast(motion.compiler.solver, ManipulatorKinematics);
     var entry = [for (_ in 0...motion.jointIndices.length) 0.0];
     entry[xyz[0]] = 0.2;
     entry[xyz[1]] = 0.1;
@@ -160,7 +160,7 @@ import spatialkit.Transform3;
     var sampling = new motionkit.robot.CandidateProblem.CandidateSamplingOptions(8, 3, 8, true, [], rule);
     // Fitted gantry hardware has a nominal 3 mm gap. A stated 2 mm planning
     // margin leaves positive room for the continuous displacement certificate.
-    var scene = mission.collisionScene(cast solver.manipulator, []);
+    var scene = mission.collisionScene(cast(solver.manipulator, robotkit.manipulation.Manipulator), []);
     scene.description.setGroupMargins(collisionkit.CollisionMarginClass.Tool,
       collisionkit.CollisionMarginClass.Air,
       0.002,

@@ -4,6 +4,7 @@ import NativeKitSim;
 import RobotKitRuntime;
 import RobotKitSimKit;
 import collisionkit.CollisionGeometry;
+import robotkit.core.HexDigits;
 import robotkit.model.CollisionShape;
 import robotkit.runtime.RobotRuntimeBlueprint;
 import robotkit.runtime.VirtualDeviceOptions;
@@ -169,7 +170,7 @@ class SimulationRobotDescBuilder {
       virtualDevice:VirtualDeviceOptions):Void {
     if (blueprint.jointCount > 64 || virtualDevice.actuators.length > 64
       || virtualDevice.controller.length != 32
-      || !std.regex.Regex.compile("^[0-9a-fA-F]{32}$").unwrap().isMatch(virtualDevice.controller)
+      || !HexDigits.matches(virtualDevice.controller, 32)
       || (virtualDevice.stepsPerUnit.length != 0 && virtualDevice.stepsPerUnit.length
       != blueprint.jointCount)) throw "Simulation virtual device configuration is invalid";
     if (virtualDevice.peripheralParameters.length > 64) throw "Too many virtual peripheral parameters";

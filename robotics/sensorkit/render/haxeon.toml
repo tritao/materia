@@ -1,13 +1,9 @@
 version = 1
 sourceRoots = ["haxe"]
-target = "host"
-nullSafety = "strict"
+rootPackage = "sensorkit.render"
 [package]
 name = "sensorkit-render"
 
 [dependencies]
 scenekit = { workspace = true }
 sensorkit-laser = { workspace = true }
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

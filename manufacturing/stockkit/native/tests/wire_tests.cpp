@@ -1218,6 +1218,104 @@ void remaining_mass_properties() {
     check(sk_stock_mass_properties(stock, 1, &props) == SK_ERROR_INVALID_HANDLE, "destroyed mass handle refuses");
 }
 
+void remaining_material_prisms_and_compare_packed() {
+    // Tilted planar cut: material_prisms should coalesce a gentle planar slope
+    // into far fewer prisms than axis-aligned material_boxes while strictly
+    // enclosing every column corner and respecting axial expansion and gaps.
+    auto g = lattice(.5, .5, .5, 1, 20, 10, 20);
+    auto stock = box_stock(g, 0, 0, 0, 20, 10, 20);
+    auto tool = flat(1, 20);
+    // Cut across Z = 10 + 0.2 * x with radius 0.4, leaving two separated tilted halves.
+    cut_results(stock, tool, {wire_move({-1, -1, 9.8}, {-1, 11, 9.8}, {21, -1, 14.2}, {21, 11, 14.2}, .4)},
+        "tilted planar wire cut for prism enclosure");
+    uint32_t pcount = 256, work = 0;
+    double axial = 0, grid_margin = 0;
+    sk_material_prism prisms[256]{};
+    check(sk_stock_material_prisms(stock, .35, 256, 1000000, &work, &axial, &grid_margin, prisms, &pcount) == SK_OK,
+        "material_prisms succeeds on tilted planar cut");
+    check(pcount == 2, "tilted planar cut coalesces into two single prisms");
+    check(axial >= 0 && axial <= .35, "prism axial margin respects requested expansion");
+    near(grid_margin, g.spacing / std::sqrt(2.), 1e-15, "prism grid uncertainty matches spacing / sqrt(2)");
+    // Verify strict ray-center enclosure and gap preservation on every Z column.
+    const auto rays = read_all(stock);
+    for (uint32_t j = 0; j < g.count[1]; ++j) for (uint32_t i = 0; i < g.count[0]; ++i) {
+        const double cx = g.origin[0] + i * g.spacing, cy = g.origin[1] + j * g.spacing;
+        uint32_t n = 0;
+        const auto *material = rays.at(i, j, n);
+        std::vector<std::pair<double, double>> cover;
+        for (uint32_t k = 0; k < pcount; ++k) {
+            const auto &p = prisms[k];
+            if (cx > p.min_x && cx < p.max_x && cy > p.min_y && cy < p.max_y) {
+                auto eval = [&](const double z[4], double x, double y) {
+                    if (z[0] == z[1] && z[0] == z[2] && z[0] == z[3]) return z[0];
+                    const double u = (x - p.min_x) / (p.max_x - p.min_x);
+                    const double v = (y - p.min_y) / (p.max_y - p.min_y);
+                    return (1 - u) * (1 - v) * z[0] + u * (1 - v) * z[1] + (1 - u) * v * z[2] + u * v * z[3];
+                };
+                cover.push_back({eval(p.lo_z, cx, cy), eval(p.hi_z, cx, cy)});
+            }
+        }
+        std::sort(cover.begin(), cover.end());
+        check(cover.size() == n, "prism partition preserves every interval without filling holes");
+        for (uint32_t k = 0; k < n; ++k) {
+            check(cover[k].first <= material[k].lo && cover[k].second >= material[k].hi, "prism encloses interval");
+            check(material[k].lo - cover[k].first <= .35 + 1e-12 && cover[k].second - material[k].hi <= .35 + 1e-12,
+                "prism outward growth stays within expansion");
+            if (k + 1 < n) {
+                check(cover[k + 1].first - cover[k].second >= (material[k + 1].lo - material[k].hi) / 2 - 1e-12,
+                    "prism retains at least half of every axial gap");
+            }
+        }
+    }
+    // Steep planar cut (~72 degrees, slope = 3.0): must also coalesce cleanly into
+    // compact tilted prisms even when expansion is much smaller than slope * spacing.
+    auto steep = box_stock(g, 0, 0, 0, 20, 10, 20);
+    cut_results(steep, tool, {wire_move({3, -1, -1}, {3, 11, -1}, {10, -1, 20}, {10, 11, 20}, .4)},
+        "steep 72-degree planar wire cut for prism enclosure");
+    uint32_t scount = 256;
+    check(sk_stock_material_prisms(steep, .25, 256, 1000000, &work, &axial, &grid_margin, prisms, &scount) == SK_OK,
+        "material_prisms succeeds on steep planar cut");
+    check(scount <= 6, "steep 72-degree planar cut coalesces into compact prisms");
+    check(axial >= 0 && axial <= .25, "steep prism axial margin respects requested expansion");
+    sk_stock_destroy(steep);
+    check(sk_stock_material_prisms(stock, -1, 8, 1000000, &work, &axial, &grid_margin, prisms, &pcount) == SK_ERROR_INVALID_ARGUMENT,
+        "negative prism expansion refuses");
+    pcount = 256;
+    check(sk_stock_material_prisms(stock, .35, 1, 1000000, &work, &axial, &grid_margin, prisms, &pcount) == SK_ERROR_LIMIT && pcount == 0,
+        "prism count limit refuses cleanly");
+
+    // Verify sk_stock_compare_packed matches sk_stock_compare bit-for-bit on all axes.
+    auto target = box_stock(g, 0, 0, 0, 20, 10, 12);
+    for (uint32_t axis = 0; axis < 3; ++axis) {
+        const auto info = info_of(stock);
+        const uint32_t nu = info.grids[axis].count[0], nv = info.grids[axis].count[1];
+        std::vector<sk_ray_comparison> unpacked(size_t(nu) * nv);
+        check(sk_stock_compare(stock, target, axis, 0, 0, nu, nv, unpacked.data(), uint32_t(unpacked.size())) == SK_OK,
+            "unpacked compare succeeds");
+        uint32_t cap = 0;
+        check(sk_stock_compare_packed(stock, target, axis, 0, 0, nu, nv, nullptr, &cap) == SK_ERROR_LIMIT && cap == nu * nv * 36,
+            "packed compare reports required byte size");
+        std::vector<uint8_t> packed(cap);
+        check(sk_stock_compare_packed(stock, target, axis, 0, 0, nu, nv, packed.data(), &cap) == SK_OK && cap == packed.size(),
+            "packed compare fills buffer");
+        for (size_t idx = 0; idx < unpacked.size(); ++idx) {
+            double lo = 0, go = 0, llo = 0, lgo = 0;
+            uint32_t src = 0;
+            std::memcpy(&lo, packed.data() + idx * 36, 8);
+            std::memcpy(&go, packed.data() + idx * 36 + 8, 8);
+            std::memcpy(&llo, packed.data() + idx * 36 + 16, 8);
+            std::memcpy(&lgo, packed.data() + idx * 36 + 24, 8);
+            std::memcpy(&src, packed.data() + idx * 36 + 32, 4);
+            check(lo == unpacked[idx].leftover && go == unpacked[idx].gouge &&
+                llo == unpacked[idx].largest_leftover && lgo == unpacked[idx].largest_gouge &&
+                src == unpacked[idx].gouge_source, "packed compare matches unpacked compare exactly");
+        }
+    }
+    sk_stock_destroy(target);
+    sk_stock_destroy(stock);
+    sk_tool_destroy(tool);
+}
+
 void growing_wire_batches() {
     auto g = lattice(.5, .5, .5, 1, 10, 10, 10, 4);
     auto serial = box_stock(g, 0, 0, 0, 10, 10, 10), parallel = box_stock(g, 0, 0, 0, 10, 10, 10);
@@ -1253,6 +1351,7 @@ void growing_wire_batches() {
 int main() {
     check(sk_api_version() == SK_API_VERSION, "native API contract version matches its header");
     remaining_material_boxes();
+    remaining_material_prisms_and_compare_packed();
     remaining_mass_properties();
     growing_wire_batches();
     remaining_segment_exposure();

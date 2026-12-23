@@ -128,7 +128,7 @@ class TendingReachSolver {
       var rolls = request.aim == null ? ctx.graspYaws : [0.0, Math.PI / 2, Math.PI, 3 * Math.PI / 2];
       if (reuse != null) {
         var found = TendingReachReuse.findPose(reuse, request.pose, request.tool);
-        var saved:TendingReachPose = cast found;
+        var saved:TendingReachPose = found ?? throw new Exception("Missing reach pose");
         var problem:Null<String> = found == null ? "missing or duplicate pose" : null;
         if (problem == null) {
           if (!TendingReachReuse.validPosition(saved.position, arm.dofCount())
@@ -158,7 +158,7 @@ class TendingReachSolver {
           };
         }
         solved.push(saved.position.copy());
-        targets.push(TendingReachReuse.copyFrame(saved.target));
+        targets.push(saved.target);
         yawsSolved.push(saved.toolYaw);
         continue;
       }
@@ -482,12 +482,12 @@ class TendingReachSolver {
     var poseResults = [for (index in 0...requests.length) {
       var request = requests[index];
       {
-        pose:request.pose,
-          name:TendingPoses.name(request.pose),
-          tool:request.tool,
-          position:solved[index],
-          target:targets[index],
-          toolYaw:yawsSolved[index]
+        pose: request.pose,
+        name: TendingPoses.name(request.pose),
+        tool: request.tool,
+        position: solved[index],
+        target: targets[index],
+        toolYaw: yawsSolved[index]
       };
     }];
     return {

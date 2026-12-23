@@ -184,7 +184,7 @@ typedef MachineAssemblyMassProperties = {
 
   public function addMate(id:String, kind:AssemblyJointType, parent:String, parentConnector:String, child:String,
       childConnector:String, value:Float = 0):Void
-    addMateOnAxis(id, kind, parent, parentConnector, child, childConnector, {x: 0, y: 1, z: 0}, value);
+    addMateOnAxis(id, kind, parent, parentConnector, child, childConnector, new AssemblyVector(0, 1, 0), value);
   public function addMateOnAxis(id:String, kind:AssemblyJointType, parent:String, parentConnector:String, child:String,
       childConnector:String, axis:AssemblyVector, value:Float = 0, ?limits:AssemblyJointLimits):Void
     addJoint({
@@ -201,7 +201,8 @@ typedef MachineAssemblyMassProperties = {
     });
   public function addConstraint(id:String, kind:AssemblyJointType, parent:String, parentConnector:String, child:String,
       childConnector:String, ?tolerance:Float):Void
-    addConstraintOnAxis(id, kind, parent, parentConnector, child, childConnector, {x: 0, y: 1, z: 0}, tolerance);
+    addConstraintOnAxis(id, kind, parent, parentConnector, child, childConnector, new AssemblyVector(0, 1, 0),
+      tolerance);
   public function addConstraintOnAxis(id:String, kind:AssemblyJointType, parent:String, parentConnector:String,
       child:String, childConnector:String, axis:AssemblyVector, ?tolerance:Float, ?limits:AssemblyJointLimits):Void
     addJoint({
@@ -396,7 +397,7 @@ typedef MachineAssemblyMassProperties = {
     requireConnector(instanceId, connectorName);
     var frame = connectorFrame(instanceId, connectorName);
     if (frame == null) throw 'Unknown connector "$instanceId/$connectorName"';
-    return copyFrame(frame);
+    return frame;
   }
   public function hasMemberConnector(instanceId:String, connectorName:String):Bool
     return memberAt(instanceId) != null && connectorFrame(instanceId, connectorName) != null;
@@ -460,13 +461,4 @@ typedef MachineAssemblyMassProperties = {
     return recipe == null ? "code:" + id + "|" + component.materialSpec()
       : "typed:" + recipe.id + "|" + recipe.key(component.values()) + "|" + component.materialSpec();
   }
-  public static function copyFrame(frame:AssemblyFrame):AssemblyFrame return {
-    x: frame.x,
-    y: frame.y,
-    z: frame.z,
-    qx: frame.qx,
-    qy: frame.qy,
-    qz: frame.qz,
-    qw: frame.qw
-  };
 }

@@ -1,0 +1,70 @@
+version = 1
+entry = "HobberEnclosurePreview"
+# studies/CastingAggregateReview.hx is left out: it compares this machine with the bench mill, whose package only the
+# machinekit core tests that run it declare.
+sources = [
+  "checks/FlexsplineHobberBaseReport.hx",
+  "checks/FlexsplineHobberErrors.hx",
+  "checks/FlexsplineHobberLayoutReport.hx",
+  "checks/FlexsplineHobberLoads.hx",
+  "checks/HobberMoldReview.hx",
+  "machine/FlexsplineHobber.hx",
+  "machine/FlexsplineHobberCam.hx",
+  "machine/HobberAHead.hx",
+  "machine/HobberAssemblyProcedures.hx",
+  "machine/HobberAssemblyTooling.hx",
+  "machine/HobberBSpindle.hx",
+  "machine/HobberCell.hx",
+  "machine/HobberControls.hx",
+  "machine/HobberCrashProtection.hx",
+  "machine/HobberElectricalRack.hx",
+  "machine/HobberEnclosureControl.hx",
+  "machine/HobberEnclosureFit.hx",
+  "machine/HobberEnclosureMounts.hx",
+  "machine/HobberFoundation.hx",
+  "machine/HobberJointLoads.hx",
+  "machine/HobberMoldSetup.hx",
+  "machine/HobberServiceAccess.hx",
+  "machine/HobberSocketFixtureSetup.hx",
+  "machine/HobberTableWork.hx",
+  "machine/HobberTrayMounts.hx",
+  "machine/HobberUnit.hx",
+  "machine/HobberXAxis.hx",
+  "machine/HobberYStage.hx",
+  "machine/HobberZAxis.hx",
+  "scenes/FlexsplineHobberPreview.hx",
+  "scenes/HobberEnclosurePreview.hx",
+  "scenes/HobberInspectionViews.hx",
+  "scenes/HobberMoldPreview.hx",
+  "scenes/HobberScenePresentation.hx",
+  "scenes/HobberUnitPreview.hx",
+  "studies/HobberSocketFixture.hx",
+  "studies/HobberTrayBom.hx",
+  "studies/HobberTrayClearanceStudy.hx",
+  "studies/HobberTrayProposal.hx",
+  "studies/HobberTrayProposalPreview.hx",
+  "studies/HobberXAssembly.hx",
+]
+sourceRoots = ["machine", "scenes", "checks", "studies"]
+outputDir = "build"
+
+[package]
+name = "flexspline-hobber"
+
+[dependencies]
+cadbridge = { workspace = true }
+cadkit = { workspace = true }
+camkit = { workspace = true }
+casting-shop = { workspace = true }
+cnckit = { workspace = true }
+flexspline-hobber-parts = { workspace = true }
+gearkit = { workspace = true }
+machinekit = { workspace = true }
+manufacturingkit = { workspace = true }
+materia-sourcing = { workspace = true }
+motionkit-robot = { workspace = true }
+processkit = { workspace = true }
+projectkit = { workspace = true }
+spatialkit = { workspace = true }
+stockkit = { workspace = true }
+toolpathkit = { workspace = true }

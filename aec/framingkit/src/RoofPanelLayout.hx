@@ -5,6 +5,8 @@ struct PanelProduct {
   public final material:String;
   public final thickness:Int;
   public final kgM2:Float;
+  /** Declared thermal resistance in m²K/W without surface films. */
+  public final resistance:Float;
   public final cover:Int = 1000;
   public final longest:Int = 20000;
 }
@@ -24,9 +26,9 @@ struct PanelCut {
 /** Cassette-local X follows the eave and Y climbs the slope. No offcut reuse assumed. */
 class RoofPanelLayout {
   public static function catalog():Array<PanelProduct> return [
-    new PanelProduct("Alaço C5-1000 PIR 60", 60, 11.21),
-    new PanelProduct("Alaço C5-1000 PIR 80", 80, 12.00),
-    new PanelProduct("Alaço C5-1000 PIR 100", 100, 12.77)
+    new PanelProduct("Alaço C5-1000 PIR 60", 60, 11.21, 2.53),
+    new PanelProduct("Alaço C5-1000 PIR 80", 80, 12.00, 3.39),
+    new PanelProduct("Alaço C5-1000 PIR 100", 100, 12.77, 4.26)
   ];
 
   public final product:PanelProduct;

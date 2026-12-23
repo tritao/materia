@@ -65,7 +65,7 @@ class MechanicalAssembly {
 
   public function addMember(id:String, component:MachineComponent, pose:AssemblyFrame):Void {
     requireFreeName(id);
-    var member = {id: id, component: component, pose: MachineAssembly.copyFrame(pose)};
+    var member = {id: id, component: component, pose: pose};
     members.push(member);
     memberById.set(id, member);
     order.push(id);
@@ -228,7 +228,7 @@ class MechanicalAssembly {
       parentConnector: joint.parentConnector,
       child: map(joint.child),
       childConnector: joint.childConnector,
-      axis: {x: joint.axis.x, y: joint.axis.y, z: joint.axis.z},
+      axis: joint.axis,
       limits: limits,
       defaultValue: joint.defaultValue,
       closureTolerance: joint.closureTolerance,

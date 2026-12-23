@@ -243,7 +243,7 @@ class MachineAssemblyExport {
       if (member != null) {
         flat.addMember(map(id),
           member.component,
-          pose == null ? MachineAssembly.copyFrame(member.pose) : AssemblyFrames.compose(pose, member.pose),
+          pose == null ? member.pose : AssemblyFrames.compose(pose, member.pose),
           prefix);
         continue;
       }
@@ -252,7 +252,7 @@ class MachineAssemblyExport {
       flattenInto(entry.assembly,
         flat,
         map(id),
-        pose == null ? MachineAssembly.copyFrame(local) : AssemblyFrames.compose(pose, local),
+        pose == null ? local : AssemblyFrames.compose(pose, local),
         false);
     }
     for (entry in assembly.mechanical.memberConnectors) flat.addConnector(map(entry.instanceId),

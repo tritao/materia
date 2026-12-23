@@ -1,8 +1,6 @@
 version = 1
 entry = "ReferenceArmsChecksRunner"
-sourceRoots = [".", "../bench-mill", "../cnc-router", "build/assets", "../machine-tending", "../../../../machines/casting-shop", "../../../../machines/flexspline-hobber/machine", "../../../../machines/flexspline-hobber/scenes", "../../../../machines/flexspline-hobber/checks", "../../../../machines/flexspline-hobber/studies"]
-target = "host"
-nullSafety = "strict"
+sourceRoots = [".", "build/assets"]
 outputDir = "build/checks"
 
 [package]
@@ -15,6 +13,9 @@ camkit = { workspace = true }
 cnckit = { workspace = true }
 collisionkit-native = { workspace = true }
 machinekit = { workspace = true }
+machinekit-bench-mill-example = { workspace = true }
+machinekit-cnc-router-example = { workspace = true }
+machinekit-machine-tending-example = { workspace = true }
 manufacturingkit = { workspace = true }
 motionkit-robot = { workspace = true }
 projectkit = { workspace = true }

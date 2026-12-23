@@ -5,7 +5,11 @@ import spatialkit.Transform3;
 import std.bytes.Bytes;
 
 /** One detected board corner: its row-major inner-corner index and pixel. */
-typedef BoardCorner = {id:Int, x:Float, y:Float};
+struct BoardCorner {
+  public final id:Int;
+  public final x:Float;
+  public final y:Float;
+}
 
 /**
  * A calibration board. Chessboard dimensions count inner corners; ChArUco dimensions count squares, with
@@ -64,9 +68,7 @@ class BoardSpec {
     if (result.status != VkResult.Ok) throw 'Board detection failed with VisionKit error ${result.status}';
     return [for (i in 0...result.out_count) {
       var corner = result.out_corners[i];
-      {
-        id:corner.get_id(), x:corner.get_pixel().get_x(), y:corner.get_pixel().get_y()
-      };
+      new BoardCorner(corner.get_id(), corner.get_pixel().get_x(), corner.get_pixel().get_y());
     }];
   }
 

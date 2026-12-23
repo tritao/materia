@@ -15,7 +15,7 @@ class TestRecordingChannel implements RecordingChannel<TestRecordingPayload> {
   public function schemaData():String return '{"root":"TestRecordingPayload","declarations":{"TestRecordingPayload":{"kind":"class","fields":[{"id":1,"name":"robotId","type":"String"},{"id":2,"name":"value","type":"Int"}]}}}';
   public function toWire(entry:RobotRecordingEntry):TestRecordingPayload return switch entry.event {
     case Channel(_, "custom", payload):
-      cast payload;
+      cast(payload, TestRecordingPayload);
     case _:
       throw "Not a custom recording event";
   };

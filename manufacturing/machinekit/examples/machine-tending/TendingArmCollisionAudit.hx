@@ -1,3 +1,4 @@
+import TendingElectricRecords;
 import cadkit.Shape;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;
@@ -13,16 +14,6 @@ import spatialkit.Transform3;
 
 /** Independent fine-mesh coverage and exact-solid audit at the previously flagged self-clearance. */
 class TendingArmCollisionAudit {
-  static function number(value:Dynamic):Float return Float.parse('$value'.trim()).unwrapOr(Float.NaN);
-  static function frame(v:Dynamic):AssemblyFrame return {
-    x: number(v.x),
-    y: number(v.y),
-    z: number(v.z),
-    qx: number(v.qx),
-    qy: number(v.qy),
-    qz: number(v.qz),
-    qw: number(v.qw)
-  };
   static function placed(shape:Shape, f:AssemblyFrame):Shape {
     var m = AssemblyFrames.toRotationMatrix(f);
     return new Location(new Plane(new Vector(f.x,
@@ -35,17 +26,18 @@ class TendingArmCollisionAudit {
     var sourceFile = !current && std.fs.Files.metadata(directory + "/report-before-extended-seeds.json").isOk()
       ? directory + "/report-before-extended-seeds.json" : directory + "/report.json";
     var bytes = std.fs.Files.read(sourceFile).unwrap(),
-      report:Dynamic = cadkit.parametric.DocumentCodec.parseJson(bytes.toString());
-    var rows:Array<Dynamic> = cast report.results;
-    var chosen = [for (row in rows) if ('${row.ikStatus}' == "endpoint solved; conservative clearance flag"
-      || '${row.ikStatus}' == "sampled route solved and clear") row][0];
-    if (chosen == null) throw "No solved adapter posture";
+      report = TendingRecordReader.parse(bytes.toString(), "Access report");
+    var solved:Null<TendingAccessRow> = null;
+    for (row in TendingElectricReports.accessRows(report)) if (solved == null
+      && (row.ikStatus == "endpoint solved; conservative clearance flag"
+      || row.ikStatus == "sampled route solved and clear")) solved = row;
+    if (solved == null) throw "No solved adapter posture";
+    var q = solved.q;
     var model = new AssemblyModel("mm");
     source.addTo(model, "");
     var state = model.initialState("adapter-audit");
-    var q:Array<Dynamic> = cast chosen.q;
-    for (j in 0...6) state.setJoint("j" + (j + 1), number(q[j]));
-    var placement = frame(report.armPlacement),
+    for (j in 0...6) state.setJoint("j" + (j + 1), q[j]);
+    var placement = report.frame("armPlacement"),
       wrist = AssemblyFrames.compose(placement, state.worldPose("toolFlange"));
     var tool = materia.project.SceneArtifact.decode(std.fs.Files.read(DhGripperPreview.directory()
       + "/build/expert/dual-expert-tool.mtrg").unwrap());
@@ -55,7 +47,7 @@ class TendingArmCollisionAudit {
     var raw = Shape.importStep(DhGripperPreview.directory() + "/build/dual/adapter.step");
     var adapter = placed(raw, AssemblyFrames.compose(wrist, ts.worldPose("adapter")));
     raw.close();
-    var checks:Array<Dynamic> = [];
+    var checks:Array<{arm:String, exactGapMm:Float, overlapMm3:Float}> = [];
     for (entry in source.components()) if (entry.id == "joint4" || entry.id == "link4") {
       var part = entry.component.geometry(),
         shape = placed(part.shape,
@@ -85,16 +77,26 @@ class TendingArmCollisionAudit {
     var directory = DhGripperPreview.directory() + "/../machine-tending/build/electric-expert-vise-setback-50";
     var witnessFile = directory + "/table-collision-witness.json";
     var bytes = std.fs.Files.read(witnessFile).unwrap(),
-      report:Dynamic = cadkit.parametric.DocumentCodec.parseJson(bytes.toString());
+      report = TendingRecordReader.parse(bytes.toString(), "Table collision witness");
     var layout = TendingReachLayout.decode(TendingReachCertificate.JSON).result;
     var tables = new TendingCellTable(layout.tableWidth, layout.tableDepth, layout.tableTop, layout.tableOffset);
     var armComponent = [for (e in source.components()) if (e.id == "link2") e.component][0];
     var armPart = armComponent.geometry();
     var top = [for (e in tables.components()) if (e.id == "right-table/worktop/top") e.component][0].geometry();
-    var checks:Array<Dynamic> = [], rows:Array<Dynamic> = cast report.checks;
+    var checks:Array<{
+      station:String,
+      side:String,
+      failedEdge:Null<Int>,
+      proxyGapMm:Float,
+      exactGapMm:Float,
+      overlapMm3:Float,
+      armPose:TendingFrameRecord,
+      tablePose:TendingFrameRecord
+    }> = [],
+      rows = report.records("checks");
     if (rows.length != 2) throw "Table regression needs both captured flagged poses";
     for (row in rows) {
-      var armPose = frame(row.armPose), tablePose = frame(row.tablePose);
+      var station = row.text("station"), armPose = row.frame("armPose"), tablePose = row.frame("tablePose");
       var a = placed(armPart.shape, armPose), b = placed(top.shape, tablePose);
       var gap = a.distance(b), overlap = 0.0;
       var world = new NativeCollisionWorld(), armBody = world.addBody(0), tableBody = world.addBody(1);
@@ -121,16 +123,16 @@ class TendingArmCollisionAudit {
         common.close();
       }
       checks.push({
-        station: '${row.station}',
+        station: station,
         side: "a",
-        failedEdge: row.failedEdge,
+        failedEdge: row.optionalInteger("failedEdge"),
         proxyGapMm: proxy,
         exactGapMm: gap,
         overlapMm3: overlap,
-        armPose: armPose,
-        tablePose: tablePose
+        armPose: AssemblyFrames.record(armPose),
+        tablePose: AssemblyFrames.record(tablePose)
       });
-      println('${row.station}: exact link2/table gap $gap mm; overlap $overlap mm3');
+      println('$station: exact link2/table gap $gap mm; overlap $overlap mm3');
       _ = std.io.Stdio.stdout().flush();
       a.close();
       b.close();
@@ -148,19 +150,26 @@ class TendingArmCollisionAudit {
   }
   public static function main():Void {
     var directory = DhGripperPreview.directory() + "/../machine-tending/build/electric-expert-vise";
-    var report:Dynamic =
-      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(directory + "/report.json").unwrap());
-    var prior:Dynamic =
-      cadkit.parametric.DocumentCodec
-      .parseJson(std.fs.Files.readText(directory + "/planner-before-arm-refinement.json").unwrap());
+    var report = TendingRecordReader.parse(std.fs.Files.readText(directory + "/report.json").unwrap(), "Access report");
+    var prior =
+      TendingRecordReader.parse(std.fs.Files.readText(directory + "/planner-before-arm-refinement.json").unwrap(),
+      "Planner report");
     var source = new CobotArm(Reach1300), model = new AssemblyModel("mm");
     source.addTo(model, "");
-    var state = model.initialState("refined-arm-audit"), placement = frame(report.armPlacement);
+    var state = model.initialState("refined-arm-audit"), placement = report.frame("armPlacement");
     if (std.process.Environment.arguments().indexOf("--adapter-only") >= 0) {
       adapterAudit(source);
       return;
     }
-    var locals:Map<String, Shape> = [], hulls:Map<String, Array<Array<Float>>> = [], coverage:Array<Dynamic> = [];
+    var locals:Map<String, Shape> = [],
+      hulls:Map<String, Array<Array<Float>>> = [],
+      coverage:Array<{
+        part:String,
+        pieces:Int,
+        vertices:Int,
+        coveredTriangles:Int,
+        deflectionMm:Float
+      }> = [];
     var directions:Array<Array<Float>> = [];
     for (x in [-1.0, 0.0,
       1.0]) for (y in [-1.0, 0.0, 1.0]) for (z in [-1.0, 0.0, 1.0]) if (x != 0 || y != 0 || z != 0) directions.push([
@@ -181,7 +190,7 @@ class TendingArmCollisionAudit {
         0.05).vertices] : facet.hulls;
       hulls.set(entry.id, pieces);
       if (entry.id != "link5") {
-        var link:machinekit.robotics.CobotArmLink = cast entry.component;
+        var link = cast(entry.component, machinekit.robotics.CobotArmLink);
         var axes = directions.slice(0, 26);
         for (d in axes) {
           var v = AssemblyFrames.transformVector(link.serviceFrame, d[0], d[1], d[2]);
@@ -238,11 +247,18 @@ class TendingArmCollisionAudit {
       println('${entry.id}: ${pieces.length} pieces cover $common fine CAD triangles');
       _ = std.io.Stdio.stdout().flush();
     }
-    var rows:Array<Dynamic> = cast prior.results, checks:Array<Dynamic> = [];
-    for (row in rows) if (row.side == "b") {
-      var route:Array<Dynamic> = cast row.routeQ,
-        values:Array<Dynamic> = cast route[number(row.failedApproachEdge).toInt() + 1];
-      for (j in 0...6) state.setJoint("j" + (j + 1), number(values[j]));
+    var checks:Array<{
+      station:String,
+      side:String,
+      q:Array<Float>,
+      oldProxyGapMm:Float,
+      refinedProxyGapMm:Float,
+      exactGapMm:Float,
+      overlapMm3:Float
+    }> = [];
+    for (row in prior.records("results")) if (row.text("side") == "b") {
+      var station = row.text("station"), values = row.samples("routeQ")[row.integer("failedApproachEdge") + 1];
+      for (j in 0...6) state.setJoint("j" + (j + 1), values[j]);
       var world = new NativeCollisionWorld(), a = world.addBody(0), b = world.addBody(1);
       var first = AssemblyFrames.compose(placement, state.worldPose("link3")),
         second = AssemblyFrames.compose(placement,
@@ -278,15 +294,15 @@ class TendingArmCollisionAudit {
       world.dispose();
       if (gap > exact + 0.001) throw "Refined proxy is not conservative at flagged arm pose";
       checks.push({
-        station: '${row.station}',
+        station: station,
         side: "b",
-        q: [for (v in values) number(v)],
+        q: values,
         oldProxyGapMm: 4.98353484484348,
         refinedProxyGapMm: gap,
         exactGapMm: exact,
         overlapMm3: overlap
       });
-      println('${row.station}: refined $gap mm, exact $exact mm, overlap $overlap mm3');
+      println('$station: refined $gap mm, exact $exact mm, overlap $overlap mm3');
       _ = std.io.Stdio.stdout().flush();
     }
     tableAudit(source);

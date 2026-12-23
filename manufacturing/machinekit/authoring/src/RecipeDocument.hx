@@ -301,7 +301,10 @@ class RecipeDocument {
     final definitions = new Map<String, cadkit.parametric.Definition>();
     for (block in document.roots[0].children) if (binding.isMember(block.kind)) {
       final id = block.id ?? throw new Exception("Missing occurrence ID");
-      final resolved = values(id).unwrap();
+      final resolved = switch values(id) {
+        case Ok(found): found;
+        case Err(error): throw new Exception('Values of #$id: $error');
+      };
       final key = type.key(resolved);
       var definition = definitions.get(key);
       if (definition == null) {

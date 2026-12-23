@@ -13,6 +13,7 @@ import motionkit.robot.ProgramCompiler;
 import motionkit.robot.PublishedPathClockSettings;
 import motionkit.robot.SessionState;
 import motionkit.robot.StartTolerances;
+import motionkit.testing.MotionKitTestSupport;
 import motionkit.trajectory.ExecutionPlan;
 import motionkit.trajectory.Trajectory;
 import motionkit.trajectory.ValidationLimits;

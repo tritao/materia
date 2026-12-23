@@ -4,7 +4,7 @@ import bimkit.core.Building;
 import bimkit.core.PanelLayer;
 import bimkit.core.PolygonRoom.PolygonPart;
 
-/** A room finish has a horizontal footprint even for mitred skirting.
+/** A room finish or raft edge course has a horizontal footprint even for mitred skirting.
     Board thickness is measured across the trim, sweep height vertically. */
 struct RoomCourse {
   public final level:String;
@@ -13,9 +13,10 @@ struct RoomCourse {
   public final course:PanelLayer;
 
   public function id():String return part.id + "/" + course.layer.id;
-  public function thickness():Float return role == "skirting" ? part.depth : course.layer.thickness;
+  function upright():Bool return role == "skirting" || role == "plinth";
+  public function thickness():Float return upright() ? part.depth : course.layer.thickness;
   public function area():Float return course.volume / thickness();
-  public function length():Float return role == "skirting" ? part.length() : 0.0;
+  public function length():Float return upright() ? part.length() : 0.0;
 
   public static function resolve(building:Building):Array<RoomCourse> {
     final result:Array<RoomCourse> = [];
@@ -29,6 +30,8 @@ struct RoomCourse {
         append("skirting", building.skirtings.get(id));
         append("room-ceiling", building.roomCeilings.get(id));
       }
+      final raft = building.raft;
+      if (raft != null && raft.spec.level == level.id) append("plinth", building.raftEdge);
       for (p in level.polygons) room(p.id);
       for (s in level.spaces) room(s.id);
     }

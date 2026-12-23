@@ -2,6 +2,7 @@ package machinekit.transmission;
 
 import machinekit.assembly.MachineAssembly;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materialkit.ValueBasis;
 
 /** Two spur gears meshed at their profile-shifted centre distance, both rotating about parallel
  * +Z axes. `a` sits at the origin; `pose` places `b` along `a`'s local +X, turned about its own
@@ -19,7 +20,7 @@ class GearPair extends MachineAssembly {
       null,
       mesh(driver, driven).backlash / (driver.pitchDiameter / 2));
     result.setBasis("efficiency", ValueBasis.Assumed, "gear efficiency");
-    result.setBasis("stiffness", machinekit.transmission.ValueBasis.Assumed, "rigid");
+    result.setBasis("stiffness", materialkit.ValueBasis.Assumed, "rigid");
     return result;
   }
 
@@ -72,13 +73,6 @@ class GearPair extends MachineAssembly {
   /** World pose for `b` when `a` sits at the identity pose: translated to the centre distance
 	 * and turned by `bRotation` about +Z.
 	 */
-  public function pose():AssemblyFrame return {
-    x: centerDistance,
-    y: 0,
-    z: 0,
-    qx: 0,
-    qy: 0,
-    qz: Math.sin(bRotation / 2),
-    qw: Math.cos(bRotation / 2)
-  };
+  public function pose():AssemblyFrame return new AssemblyFrame(centerDistance, 0, 0, 0, 0, Math.sin(bRotation / 2),
+    Math.cos(bRotation / 2));
 }

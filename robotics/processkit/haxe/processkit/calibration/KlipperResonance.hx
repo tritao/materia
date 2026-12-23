@@ -1,6 +1,7 @@
 package processkit.calibration;
 
 import materia.assembly.BeltCalibration.ResonanceMeasurement;
+import materia.project.Patterns;
 import std.crypto.Sha256;
 
 /** A fit to an explicitly identified free-decay interval of a Klipper accelerometer capture.
@@ -14,7 +15,7 @@ class KlipperResonance {
   static function csv(text:String):Csv {
     if (text.length > 16 * 1024 * 1024) throw "Klipper calibration artifact exceeds 16 MiB";
     var header:Array<String> = [], rows:Array<Array<Float>> = [];
-    var number = std.regex.Regex.compile("^[+-]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][+-]?[0-9]+)?$").unwrap();
+    var number = Patterns.compile("^[+-]?([0-9]+(\\.[0-9]*)?|\\.[0-9]+)([eE][+-]?[0-9]+)?$");
     for (line in text.split("\n")) {
       var clean = line.trim();
       if (clean.length == 0) continue;

@@ -1,9 +1,9 @@
 package tests;
 
-import app.Present;
 import app.CadExtrusionModel;
 import app.EditorScene;
 import app.Main.ReferenceEditorApp;
+import app.Present;
 import app.SceneCodec;
 import app.editor.ExtrusionBrowser;
 import app.editor.ExtrusionLibraryPanel;
@@ -16,6 +16,7 @@ import haxeon.ui.properties.PropertyBinding;
 import haxeon.ui.properties.PropertyDescriptor.PropertyEditResult;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import std.fs.Files;
 
 @:access(app.Main.ReferenceEditorApp) @:access(app.EditorScene) @:access(app.EditorPerspectiveViewport)
@@ -29,7 +30,7 @@ class ExtrusionLibraryTests {
   }
 
   static function length(scene:EditorScene, id:String):Float {
-    var model:CadExtrusionModel = cast scene.cadSession(id).model;
+    var model = cast(scene.cadSession(id).model, CadExtrusionModel);
     var result = model.length();
     if (result == null) throw "Missing cut length";
     return result;
@@ -241,15 +242,8 @@ class ExtrusionLibraryTests {
       var runtime = session.assemblyRuntime;
       if (runtime == null) throw "Missing frame state";
       var tilted = runtime.record();
-      for (root in tilted.rootPoses) if (root.occurrence == "post-0-0") root.pose = {
-        x: 100,
-        y: 200,
-        z: 300,
-        qx: Math.sin(Math.PI / 8),
-        qy: 0,
-        qz: 0,
-        qw: Math.cos(Math.PI / 8)
-      };
+      for (root in tilted.rootPoses) if (root.occurrence == "post-0-0") root.pose = new AssemblyFrame(100, 200, 300,
+        Math.sin(Math.PI / 8), 0, 0, Math.cos(Math.PI / 8));
       session.applyAssemblyStateRecord(tilted);
       var oldRoot = session.scene.extrusionPlacement.target("project:post-0-0").pose;
       var origin = materia.assembly.AssemblyFrames.transformPoint(oldRoot, -10, -10, 0);
@@ -368,7 +362,7 @@ class ExtrusionLibraryTests {
         || p.label == "CAD correspondence") p].length == 2,
         "Inspector exposes supplier identity and unverified STEP correspondence");
       var saved = new EditorScene(SceneCodec.decode(SceneCodec.encode(session.scene)));
-      var model:app.CadImportedModel = cast saved.cadSession(id).model;
+      var model = cast(saved.cadSession(id).model, app.CadImportedModel);
       var retained = model.supplierProduct();
       check(retained != null && retained.sku == "1076", "STEP and product snapshot survive save/reopen");
       saved.dispose();
@@ -381,7 +375,7 @@ class ExtrusionLibraryTests {
       check(session.document.redo() && session.scene.object(id) != null,
         "Supplier import redo restores geometry and identity");
       session.scene.insertExtrusion("profile:MOTEDIS-20x20-I5", 100);
-      var nativeModel:app.CadExtrusionModel = cast session.scene.cadSession(session.scene.selectedId).model;
+      var nativeModel = cast(session.scene.cadSession(session.scene.selectedId).model, app.CadExtrusionModel);
       var nativeProduct = nativeModel.supplierProduct();
       check(nativeProduct != null && nativeProduct.sku == "1076",
         "Native supplier profile also carries real SKU metadata");
@@ -412,7 +406,7 @@ class ExtrusionLibraryTests {
       var reopened = new EditorScene(SceneCodec.decode(SceneCodec.encode(scene)));
       var model = reopened.extrusionPlacement.model(id);
       if (model == null) throw "Missing supplier model";
-      var member:machinekit.extrusion.ExtrusionMember = cast model.component();
+      var member = cast(model.component(), machinekit.extrusion.ExtrusionMember);
       check(member.section.spec.designation == "MOTEDIS-20x40-I5", "Save/reopen keeps supplier identity");
       var shape = member.geometry();
       check(Math.abs(shape.volume() / member.length
@@ -485,7 +479,7 @@ class ExtrusionLibraryTests {
           ? (cast entry.component:machinekit.extrusion.ExtrusionAccessory).kind : "screw";
         counts.set(kind, (counts.exists(kind) ? counts.get(kind) : 0) + 1);
         if (kind != "member") continue;
-        var member:machinekit.extrusion.ExtrusionMember = cast entry.component, pose = model.pose(entry.id);
+        var member = cast(entry.component, machinekit.extrusion.ExtrusionMember), pose = model.pose(entry.id);
         for (x in [-g / 2, g / 2]) for (y in [-g / 2, g / 2]) for (z in [0.0, member.length]) {
           var point = materia.assembly.AssemblyFrames.transformPoint(pose, x, y, z);
           var coordinates = [point.x, point.y, point.z];
@@ -774,15 +768,8 @@ class ExtrusionLibraryTests {
   static function generatedSlotMates():Void {
     var assembly = new machinekit.assembly.MachineAssembly();
     var member = new machinekit.extrusion.ExtrusionMember("I5-1x1", 200);
-    var pose:materia.assembly.AssemblyRecord.AssemblyFrame = {
-      x: 100,
-      y: 200,
-      z: 300,
-      qx: 0,
-      qy: 0,
-      qz: Math.sin(Math.PI / 4),
-      qw: Math.cos(Math.PI / 4)
-    };
+    var pose:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(100, 200, 300, 0, 0,
+      Math.sin(Math.PI / 4), Math.cos(Math.PI / 4));
     assembly.addComponent("profile", member, pose);
     var artifact = machinekit.assembly.AssemblyPreview.scene(assembly, "generated-slot-parent");
     var document = new cadkit.parametric.Document();

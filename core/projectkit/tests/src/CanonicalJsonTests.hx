@@ -1,6 +1,16 @@
+import materia.assembly.AssemblyDefinition.AssemblyVector;
+import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
+import std.wire.JsonWire;
+
+private typedef PlacedRecord = {
+  final frame:AssemblyFrame;
+  final axes:Array<AssemblyVector>;
+  final ?optional:AssemblyFrame;
+}
 
 /** Content identities depend on the value, not on how a JSON writer orders its keys or spells an absent field. */
 class CanonicalJsonTests {
@@ -15,6 +25,7 @@ class CanonicalJsonTests {
   public static function run(scene:SceneArtifactData):Int {
     assertions = 0;
     values();
+    placements();
     artifacts(scene);
     return assertions;
   }
@@ -22,7 +33,8 @@ class CanonicalJsonTests {
   static function values():Void {
     // The same value built in two field orders, one spelling an absent field as null.
     var first = std.json.Json.parse('{"b":1,"a":{"y":null,"x":[1,null,2.5]}}').unwrap();
-    var second:Dynamic = {a: {x: ([1.0, null, 2.5]: Array<Dynamic>)}, b: 1.0};
+    var numbers:Array<Null<Float>> = [1.0, null, 2.5];
+    var second = {a: {x: numbers}, b: 1.0};
     check(CanonicalJson.encode(first) == '{"a":{"x":[1,null,2.5]},"b":1}',
       "keys sorted, a null field left out, an array's null kept");
     check(CanonicalJson.encode(first) == CanonicalJson.encode(second)
@@ -44,6 +56,31 @@ class CanonicalJsonTests {
     check(CanonicalJson.digest(first)
       == std.crypto.Sha256.digest(std.bytes.Bytes.ofString(CanonicalJson.encode(first))).toHex(),
       "the digest is the SHA-256 of the canonical text");
+  }
+
+  /** Frames and vectors are written as plain records of named numbers, wherever a record holds them. */
+  static function placements():Void {
+    var frame = new AssemblyFrame(1.5, -2, 3, 0, 0, 0.6, 0.8), axis = new AssemblyVector(0, 0.5, 1);
+    var frameText = '{"qw":0.8,"qx":0,"qy":0,"qz":0.6,"x":1.5,"y":-2,"z":3}';
+    check(CanonicalJson.write(frame) == frameText, "a frame alone");
+    check(CanonicalJson.write({pose: AssemblyFrames.record(frame)}) == '{"pose":' + frameText + "}",
+      "a frame in an untyped record");
+    var placed:PlacedRecord = {frame: frame, axes: [axis], optional: frame};
+    var absent:PlacedRecord = {frame: frame, axes: []};
+    check(CanonicalJson.encode(placed) == '{"axes":[{"x":0,"y":0.5,"z":1}],"frame":' + frameText + ',"optional":'
+      + frameText + "}", "frames and vectors in a typed record");
+    check(CanonicalJson.encode(absent) == '{"axes":[],"frame":' + frameText + "}", "an absent frame is left out");
+    var frameWire = '[["1:x",1.5],["2:y",-2],["3:z",3],["4:qx",0],["5:qy",0],["6:qz",0.6],["7:qw",0.8]]';
+    check(JsonWire.encode(frame) == '{"version":1,"value":' + frameWire + "}",
+      "a frame's wire text is its tagged fields");
+    var text = JsonWire.encode(placed);
+    check(text
+      == '{"version":1,"value":{"frame":' + frameWire + ',"axes":[[["1:x",0],["2:y",0.5],["3:z",1]]],"optional":'
+      + frameWire + "}}", "frames and vectors in a wire record");
+    check(CanonicalJson.encode(JsonWire.decode<PlacedRecord>(text).unwrap()) == CanonicalJson.encode(placed),
+      "the wire text reads back unchanged");
+    check(JsonWire.decode<PlacedRecord>(JsonWire.encode(absent)).unwrap().optional == null,
+      "an absent frame reads back absent");
   }
 
   static function withScene(scene:SceneArtifactData, ?recipeDocument:String,

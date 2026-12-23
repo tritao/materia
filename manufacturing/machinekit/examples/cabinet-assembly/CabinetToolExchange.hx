@@ -7,6 +7,7 @@ import collisionkit.native.NativeCollisionWorld;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyPhysical.AssemblyPhysicalData;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import robotkit.planning.KinematicCell;
 import robotkit.tool.SimulatedChangerLock;
@@ -150,16 +151,15 @@ class CabinetToolExchange implements std.Disposable {
         [for (v in piece) v * scene.metresPerUnit]];
       var mesh = [for (part in scene.parts) if (part.id == o.definition) part][0];
       var exact:Null<Array<Array<Float>>> = definition.collisionHulls == null ? null : hulls;
-      {
-        id:prefix + o.id, pose:metric(state.worldPose(o.id)), hulls:hulls, refine:() -> {
-          var cached = exact;
-          if (cached == null) {
-            cached = [[for (v in cadkit.ConvexHullVertices.safeFromMesh(mesh.vertices, mesh.vertexCount,
-              0.0005 / scene.metresPerUnit).vertices) v * scene.metresPerUnit]];
-            exact = cached;
-          }
-          return cached;
+      {id: prefix + o.id, pose: metric(state.worldPose(o.id)), hulls: hulls, refine: () -> {
+        var cached = exact;
+        if (cached == null) {
+          cached = [[for (v in cadkit.ConvexHullVertices.safeFromMesh(mesh.vertices, mesh.vertexCount,
+            0.0005 / scene.metresPerUnit).vertices) v * scene.metresPerUnit]];
+          exact = cached;
         }
+        return cached;
+      }
       };
     }];
   }
@@ -352,13 +352,13 @@ class CabinetToolExchange implements std.Disposable {
   function policy(scene:robotkit.collision.CollisionSceneBuilder):Void {
     var interfaces = new collisionkit.UniformContactPolicy(scene.description);
     if (pickupContact != null) {
-      var pickup:materia.project.SceneScrewDefinition.SceneScrew = cast pickupContact;
+      var pickup:materia.project.SceneScrewDefinition.SceneScrew = pickupContact;
       var presenter = pickup.presenter;
       if (presenter != null) for (a in scene.contacts([pickup.screw])) for (b in scene.contacts([presenter]))
         scene.pair(a, b, CollisionPairRule.Allow, CollisionPairStatus.ProcessContact, 0, 0);
     }
     if (threadContact != null) {
-      var thread:materia.project.SceneScrewDefinition.SceneScrew = cast threadContact;
+      var thread:materia.project.SceneScrewDefinition.SceneScrew = threadContact;
       // The head/mating face has a bounded CAD seating tolerance. Its shank
       // remains checked against the exact through-bore throughout the process.
       for (a in scene.memberObjects([thread.screw])) {
@@ -558,7 +558,7 @@ class CabinetToolExchange implements std.Disposable {
     var updates = [for (part in groupOf(id)) if (part.id != root) {
       var relative = rootInverse.compose(metric(state.worldPose(part.id)));
       {
-        id:part.id, relative:relative, pose:cell.pose(root).compose(relative)
+        id: part.id, relative: relative, pose: cell.pose(root).compose(relative)
       };
     }];
     var previousContact = gripContact;
@@ -703,9 +703,9 @@ class CabinetToolExchange implements std.Disposable {
       var selected = precise != null && precise.indexOf(part.id) >= 0;
       var exact = selected && part.refine != null ? (cast part.refine:Void->Array<Array<Float>>)() : part.hulls;
       {
-        id:part.id, pose:cell.pose(part.id),
-          hulls:selected ? [for (h in exact) h.copy()] : [CabinetCollisionProxies.box(part.hulls)],
-          capsules:part.capsules, refine:part.refine
+        id: part.id, pose: cell.pose(part.id),
+        hulls: selected ? [for (h in exact) h.copy()] : [CabinetCollisionProxies.box(part.hulls)],
+        capsules: part.capsules, refine: part.refine
       };
     }];
     for (id in assets.available) result.push({
@@ -808,13 +808,6 @@ class CabinetToolExchange implements std.Disposable {
   public static function metric(p:materia.assembly.AssemblyRecord.AssemblyFrame):Transform3
     return Transform3.from(new Vec3(p.x * 0.001, p.y * 0.001, p.z * 0.001), new Quat(p.qx, p.qy, p.qz, p.qw));
   static function source(p:Transform3):materia.assembly.AssemblyRecord.AssemblyFrame
-    return {
-      x: p.translation().x * 1000,
-      y: p.translation().y * 1000,
-      z: p.translation().z * 1000,
-      qx: p.rotation().x,
-      qy: p.rotation().y,
-      qz: p.rotation().z,
-      qw: p.rotation().w
-    };
+    return new AssemblyFrame(p.translation().x * 1000, p.translation().y * 1000, p.translation().z * 1000,
+      p.rotation().x, p.rotation().y, p.rotation().z, p.rotation().w);
 }

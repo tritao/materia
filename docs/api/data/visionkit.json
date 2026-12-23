@@ -6,26 +6,35 @@
    "types": [
     {
      "name": "BoardCorner",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/visionkit/haxe/visionkit/BoardSpec.hx",
+     "doc": "One detected board corner: its row-major inner-corner index and pixel.",
      "fields": [
       {
        "name": "id",
        "kind": "var",
-       "signature": ":Int"
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "x",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "y",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:Int, x:Float, y:Float)",
+       "doc": "One detected board corner: its row-major inner-corner index and pixel."
       }
-     ],
-     "doc": "One detected board corner: its row-major inner-corner index and pixel."
+     ]
     },
     {
      "name": "BoardSpec",
@@ -316,26 +325,37 @@
     },
     {
      "name": "HandEyeSolution",
-     "kind": "typedef",
+     "kind": "class",
      "file": "robotics/visionkit/haxe/visionkit/HandEye.hx",
+     "doc": "An eye-in-hand calibration: the camera's pose on the flange and how well the views agree with it.",
      "fields": [
       {
        "name": "flangeTCamera",
        "kind": "var",
-       "signature": ":Transform3"
-      },
-      {
-       "name": "rotationSpread",
-       "kind": "var",
-       "signature": ":Float"
+       "signature": ":Transform3",
+       "final": true
       },
       {
        "name": "translationSpread",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true,
+       "doc": "Largest distance of a view's implied target pose from their mean, metres."
+      },
+      {
+       "name": "rotationSpread",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true,
+       "doc": "Largest angle of a view's implied target rotation from the first view's, radians."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(flangeTCamera:Transform3, translationSpread:Float, rotationSpread:Float)",
+       "doc": "An eye-in-hand calibration: the camera's pose on the flange and how well the views agree with it."
       }
-     ],
-     "doc": "An eye-in-hand calibration: the camera's pose on the flange and how well the views agree with it."
+     ]
     },
     {
      "name": "ImageView",

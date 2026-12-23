@@ -2,6 +2,7 @@ package cadkit.sheetmetal;
 
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** Minimum outer-profile leg over material-bearing seam intervals; holes have their own clearance rule. */

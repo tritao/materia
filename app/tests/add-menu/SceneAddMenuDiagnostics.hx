@@ -1,5 +1,5 @@
-import app.Present;
 import app.Main.ReferenceEditorApp;
+import app.Present;
 import haxeon.platform.app.Runtime;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
@@ -103,10 +103,10 @@ class SceneAddMenuDiagnostics {
     _p == null ? "" : _p.toString();
     });
     var fonts = FontCollection.create();
-    fonts.add(cast(rootDir + "/haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf"));
+    fonts.add(rootDir + "/haxeon/packages/ui/assets/fonts/IBMPlexSans-Regular.ttf");
     var output = "/tmp/materia-add-menu-" + std.process.Environment.id();
     std.fs.Files.createDirectory(output).unwrap();
-    var rows:Array<Dynamic> = [];
+    var rows:Array<std.json.JsonValue> = [];
     for (size in [[1320.0, 900.0], [1000.0, 650.0], [1920.0, 1080.0]]) {
       var editor = new ReferenceEditorApp(fonts, output + '/workspace-${size[0]}.json', null, null, null, null, null,
         null, true);
@@ -199,8 +199,9 @@ class SceneAddMenuDiagnostics {
               if (!reachesAdd) throw 'Dismissed menu still intercepts Add at ${size[0]} / $mode / $index';
             }
           }
-          rows.push(row);
-          println(std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(row)));
+          var recorded = cadkit.parametric.DocumentCodec.toJsonValue(row);
+          rows.push(recorded);
+          println(std.json.Json.print(recorded));
         }
       }
       editor.dispose();

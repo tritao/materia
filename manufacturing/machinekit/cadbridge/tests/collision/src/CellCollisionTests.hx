@@ -13,6 +13,7 @@ import collisionkit.CollisionPair;
 import collisionkit.CollisionPairStatus;
 import collisionkit.native.NativeCollisionWorld;
 import collisionkit.native.NativeConvexDecomposer;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import processkit.collision.HeightMapCollision;
 import processkit.work.HeightMap;
@@ -212,7 +213,7 @@ class CellCollisionTests {
       "mount",
       "slider",
       "mount",
-      {x: 0, y: 1, z: 0},
+      new AssemblyVector(0, 1, 0),
       0,
       {lower: 0, upper: 100, velocity: 20, effort: 50});
     var points = cube(0, 0, 0, 50);

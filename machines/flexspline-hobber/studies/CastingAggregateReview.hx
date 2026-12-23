@@ -6,17 +6,25 @@ import materia.casting.BoxAlgebra;
 import materia.tooling.ToolingCodec;
 import materia.tooling.casting.CastingMoldPlan;
 import materia.tooling.process.CastingProcessAnalysis;
+import machinekit.catalog.RepositoryRoot;
 import machinekit.tooling.CastingMoldCad;
 import machinekit.tooling.CastingWallReview;
 import machinekit.tooling.ToolingProcessExport;
 
 /** Source-only decision report. No source mutation, kit export or CAM run. */
 class CastingAggregateReview {
-  public static function run(?outDir:String, ?only:String):Void {
-    var out = outDir == null ? "machines/flexspline-hobber/build/aggregate-review" : outDir;
+  /** The bench mill's castings, which need no supplier CAD. */
+  public static final MILL = ["base", "column"];
+
+  /** The hobber's castings, sized from its pinned supplier screw supports. */
+  public static final HOBBER = ["plinth", "hobber-column"];
+
+  /** Review the castings named in `only`, or all of them. */
+  public static function run(?outDir:String, ?only:Array<String>):Void {
+    var out = outDir == null ? RepositoryRoot.path("machines/flexspline-hobber/build/aggregate-review") : outDir;
     machinekit.tooling.ToolingFiles.directory(out);
-    if (only != null && ["base",
-      "column", "plinth", "hobber-column"].indexOf(only) < 0) throw "Unknown casting selector: " + only;
+    var selected = only == null ? MILL.concat(HOBBER) : only;
+    for (id in selected) if (MILL.indexOf(id) < 0 && HOBBER.indexOf(id) < 0) throw "Unknown casting selector: " + id;
     var frame = MillProject.smallFrame();
     var entries = [
       {id: "base", document: MillMoldSetup.document(frame), options: MillMoldSetup.options(frame)},
@@ -28,19 +36,19 @@ class CastingAggregateReview {
         options: MillMoldSetup.options(frame, MillMoldSetup.MillMoldCasting.Column)
       }
     ];
-    if (only == null || only == "plinth") {
+    if (selected.indexOf("plinth") >= 0) {
       var source = new hobber.MineralCastBed(HobberSkeleton.reference()),
         document = HobberMoldSetup.document(source);
       entries.push({id: "plinth", document: document, options: HobberMoldSetup.options(document.input)});
     }
-    if (only == null || only == "hobber-column") {
+    if (selected.indexOf("hobber-column") >= 0) {
       var source = new hobber.MineralCastColumn(HobberSkeleton.reference()),
         document = HobberMoldSetup.document(source,
           HobberMoldSetup.HobberMoldCasting.Column);
       entries.push({id: "hobber-column", document: document, options: HobberMoldSetup.options(document.input)});
     }
-    var summary:Array<Dynamic> = [], allRows:Array<Array<String>> = [], allWitnesses:Array<Array<String>> = [];
-    for (entry in entries) if (only == null || entry.id == only) {
+    var summary:Array<Any> = [], allRows:Array<Array<String>> = [], allWitnesses:Array<Array<String>> = [];
+    for (entry in entries) if (selected.indexOf(entry.id) >= 0) {
       println("START aggregate source " + entry.id);
       var plan = CastingMoldCad.plan(entry.document, entry.options),
         spec = CastingShopRecipe.process(plan.document.recipe,

@@ -2,14 +2,13 @@ package app;
 
 import archkit.AssemblyEdit;
 import archkit.Plan;
-import std.Observable;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutWrapMode;
-import haxeon.ui.core.View;
-import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.TextStyle.TextWrap;
+import haxeon.ui.core.TextStyleOverride;
+import haxeon.ui.core.View;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Select;
@@ -19,6 +18,7 @@ import haxeon.ui.widgets.layout.Row;
 import haxeon.ui.widgets.scroll.ScrollView;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
+import std.Observable;
 
 /** Drafts belong to one plan snapshot. Undo and document edits dismiss them. */
 class AssemblyPanel implements Observable {

@@ -2,8 +2,8 @@ package machinekit.pressbrake.planning;
 
 import cadkit.sheetmetal.OutlineGeometry;
 import cadkit.sheetmetal.Segment;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.WallOutline;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** Exact line/arc material overlap in a section. Boundary contact alone has no material area. */

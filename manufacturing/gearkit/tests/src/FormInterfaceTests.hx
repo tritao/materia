@@ -11,6 +11,7 @@ import gearkit.ToothForm;
 import gearkit.ToothProfile;
 import gearkit.ToothRegion;
 import spatialkit.Vec2;
+import std.collections.ReadonlyArray;
 
 /** Hides an involute behind the bare ToothForm/ToothProfile interfaces, so any code that
     sneaks in an involute assumption (a downcast, a base circle) fails on it. */
@@ -67,7 +68,7 @@ class FormInterfaceTests {
     if (!ok) throw message;
   }
   static function same(a:Float, b:Float, message:String):Void check(a == b, '$message: $a versus $b');
-  static function samePoints(a:Array<Vec2>, b:Array<Vec2>, message:String):Void {
+  static function samePoints(a:ReadonlyArray<Vec2>, b:ReadonlyArray<Vec2>, message:String):Void {
     check(a.length == b.length, '$message: length');
     for (i in 0...a.length) check(a[i].x == b[i].x && a[i].y == b[i].y, '$message: point $i');
   }

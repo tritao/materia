@@ -11,28 +11,28 @@ class RoundedRectangle {
     if (!(radius > 0) || radius * 2 >= Math.min(width,
       height) || !(z1 > z0)) throw "A rounded rectangle needs a radius below half its size and a positive height";
     var h = z1 - z0;
-    var pieces:Array<Part> = [
-      shifted(Part.box(width - 2 * radius, height, h), z0),
-      shifted(Part.box(width, height - 2 * radius, h), z0)
-    ];
+    var pieces:Array<Part> = [];
+    defer {
+      for (piece in pieces) piece.close();
+    }
+    pieces.push(shifted(Part.box(width - 2 * radius, height, h), z0));
+    pieces.push(shifted(Part.box(width, height - 2 * radius, h), z0));
     for (sx in [-1.0, 1.0]) for (sy in [-1.0, 1.0]) pieces.push(Part.cylinderSpan(radius,
       z0,
       z1,
       sx * (width / 2 - radius),
       sy * (height / 2 - radius)));
-    var union = pieces[0];
-    for (i in 1...pieces.length) {
-      var next = union.combine(pieces[i]);
-      union.close();
-      pieces[i].close();
-      union = next;
+    var union = pieces[0].combine(pieces[1]);
+    for (i in 2...pieces.length) {
+      var previous = union;
+      defer previous.close();
+      union = previous.combine(pieces[i]);
     }
     return union;
   }
 
   static function shifted(part:Part, z:Float):Part {
-    var moved = part.translated(new Vector(0.0, 0.0, z));
-    part.close();
-    return moved;
+    defer part.close();
+    return part.translated(new Vector(0.0, 0.0, z));
   }
 }

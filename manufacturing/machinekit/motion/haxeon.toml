@@ -1,7 +1,6 @@
 version = 1
 sourceRoots = ["haxe"]
-target = "host"
-nullSafety = "strict"
+rootPackage = "machinekit.motionbridge"
 [package]
 name = "machinekit-motion"
 
@@ -15,6 +14,3 @@ motionkit-robot = { workspace = true }
 projectkit = { workspace = true }
 robotkit-core = { workspace = true }
 robotkit-serial = { workspace = true }
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

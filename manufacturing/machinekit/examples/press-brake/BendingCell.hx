@@ -89,15 +89,8 @@ class BendingCell extends BendingControllers {
       throw "Bending cell placement drifted from its declared press and arm frames";
     addMemberConnector(pressCarrier, pressFrame.connector, AssemblyFrames.inverse(originalBed));
     var t = local.translation(), r = local.rotation();
-    addMemberConnector(bendToolFrame.occurrence, bendToolFrame.connector, {
-      x: t.x * 1000,
-      y: t.y * 1000,
-      z: t.z * 1000,
-      qx: r.x,
-      qy: r.y,
-      qz: r.z,
-      qw: r.w
-    });
+    addMemberConnector(bendToolFrame.occurrence, bendToolFrame.connector,
+      new AssemblyFrame(t.x * 1000, t.y * 1000, t.z * 1000, r.x, r.y, r.z, r.w));
   }
 
   /** Source stock is placed from its support connector, retaining its authored graph origin. */
@@ -109,30 +102,16 @@ class BendingCell extends BendingControllers {
     var face = sourceFaceAUp ? Quat.identity() : Quat.fromAxisAngle(new Vec3(1, 0, 0), Math.PI);
     var rotation = new Quat(seat.qx, seat.qy, seat.qz, seat.qw).multiply(face);
     // Face A is the wall datum; its material extends one thickness toward face B.
-    addComponent("blank", new BendingBlank(part.sheet), {
-      x: seat.x,
-      y: seat.y,
-      z: seat.z + (sourceFaceAUp ? part.sheet.thickness() : 0),
-      qx: rotation.x,
-      qy: rotation.y,
-      qz: rotation.z,
-      qw: rotation.w
-    });
+    addComponent("blank", new BendingBlank(part.sheet), new AssemblyFrame(seat.x, seat.y,
+      seat.z + (sourceFaceAUp ? part.sheet.thickness() : 0), rotation.x, rotation.y, rotation.z, rotation.w));
     var plane = part.sheet.evaluate(part.sheet.flat()).wall(grip.wall).compose(grip.localFrame(part.sheet)).plane;
     var x = plane.xDirection, y = plane.yDirection, z = plane.normal, p = plane.origin;
     var contact = Transform3.from(new Vec3(p.x * 0.001, p.y * 0.001, p.z * 0.001),
       Quat.fromColumnMajorMatrix([x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z]))
       .compose(BendingVacuumTool.gripFromTcp());
     var ct = contact.translation(), cr = contact.rotation();
-    addMemberConnector("blank", "grasp", {
-      x: ct.x * 1000,
-      y: ct.y * 1000,
-      z: ct.z * 1000,
-      qx: cr.x,
-      qy: cr.y,
-      qz: cr.z,
-      qw: cr.w
-    });
+    addMemberConnector("blank", "grasp",
+      new AssemblyFrame(ct.x * 1000, ct.y * 1000, ct.z * 1000, cr.x, cr.y, cr.z, cr.w));
   }
 
   /** Both the visual blank and the physical stock derive from the same current sheet graph. */

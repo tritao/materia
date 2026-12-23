@@ -1,6 +1,6 @@
 version = 1
 sourceRoots = ["sensor_sim/bindings/haxe"]
-target = "host"
+rootPackage = "nativekit.sensor"
 [package]
 name = "sensorkit"
 
@@ -21,26 +21,23 @@ interface = "NativeKitSensorSim"
 profile = "portable"
 depends = ["NativeKitScene", "NativeKitSceneRender", "NativeKitGpu"]
 dependencyHxi = [
-  "../../haxeon/packages/platform/bindings/nativekit.hxi",
-  "../../core/scenekit/scene/bindings/nativekit-scene.hxi",
-  "../../haxeon/packages/gpu/bindings/nativekit-gpu.hxi",
-  "../../core/scenekit/scene_render/bindings/nativekit-scene-render.hxi",
+  "${workspace}/haxeon/packages/platform/bindings/nativekit.hxi",
+  "${workspace}/core/scenekit/scene/bindings/nativekit-scene.hxi",
+  "${workspace}/haxeon/packages/gpu/bindings/nativekit-gpu.hxi",
+  "${workspace}/core/scenekit/scene_render/bindings/nativekit-scene-render.hxi",
 ]
 includes = [
   "sensor_sim/include",
-  "../../core/scenekit/scene/include",
-  "../../core/scenekit/scene_render/include",
-  "../../haxeon/vendor/nativekit/include",
-  "../../haxeon/vendor/nativekit/modules/gpu/include",
+  "${workspace}/core/scenekit/scene/include",
+  "${workspace}/core/scenekit/scene_render/include",
+  "${workspace}/haxeon/vendor/nativekit/include",
+  "${workspace}/haxeon/vendor/nativekit/modules/gpu/include",
 ]
 excludeHeaders = [
-  "../../core/scenekit/scene/include/nativekit_scene.h",
-  "../../core/scenekit/scene_render/include/nativekit_scene_render.h",
-  "../../haxeon/vendor/nativekit/include/nativekit_graphics.h",
-  "../../haxeon/vendor/nativekit/include/nativekit.h",
-  "../../haxeon/vendor/nativekit/modules/gpu/include/nativekit_gpu.h",
+  "${workspace}/core/scenekit/scene/include/nativekit_scene.h",
+  "${workspace}/core/scenekit/scene_render/include/nativekit_scene_render.h",
+  "${workspace}/haxeon/vendor/nativekit/include/nativekit_graphics.h",
+  "${workspace}/haxeon/vendor/nativekit/include/nativekit.h",
+  "${workspace}/haxeon/vendor/nativekit/modules/gpu/include/nativekit_gpu.h",
 ]
 sourceLabel = "sensor_sim/bindings/nativekit_sensor_sim_import.h"
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

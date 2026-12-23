@@ -12,6 +12,8 @@ import cadkit.parametric.ReferenceState;
 import cadkit.parametric.TopologyFingerprint;
 import cadkit.parametric.TopologyReferenceUpdate;
 import cadkit.parametric.TopologyResolution.ResolutionMethod;
+import materia.project.Patterns;
+import std.collections.ReadonlyArray;
 
 /** A document-owned topology selection that can be remapped after recompute. */
 class TopologyReference implements std.Disposable {
@@ -95,7 +97,7 @@ class TopologyReference implements std.Disposable {
   }
 
   /** The reference owns the returned shape; callers must not close it directly. */
-  public function currentShape():Null<Shape> {
+  @:borrowed public function currentShape():Null<Shape> {
     return current;
   }
 
@@ -104,7 +106,7 @@ class TopologyReference implements std.Disposable {
   }
 
   /** Feature whose result is used when this reference is refreshed after recompute. */
-  public function remapTargetFeature():Feature return remapFeature;
+  @:borrowed public function remapTargetFeature():Feature return remapFeature;
 
   /** Rebind this document-owned reference to an explicitly selected topology. */
   public function rebind(topology:Shape):Void {
@@ -147,9 +149,10 @@ class TopologyReference implements std.Disposable {
     candidatesValue = capturedCandidates(result, resolution);
     if (resolution.state == ReferenceState.Resolved) return result.subshape(kind, resolution.index);
     if (fallbackSelection != null) {
-      var selected = fallbackSelection.resolve(result)[0];
+      var selected = fallbackSelection.resolve(result);
+      for (index in 1...selected.length) selected[index].close();
       resolvedByValue = ResolutionMethod.Selection;
-      return selected;
+      return selected[0];
     }
     if (fallbackAmbiguous) {
       markAmbiguous();
@@ -243,7 +246,7 @@ class TopologyReference implements std.Disposable {
 		against (a failed recompute discards that shape, so they are kept as fingerprints with their names). A repair
 		UI offers them; `retarget` to one. Empty otherwise.
 	*/
-  public function candidates():Array<TopologyFingerprint> return candidatesValue.copy();
+  public function candidates():ReadonlyArray<TopologyFingerprint> return candidatesValue;
 
   /**
 		Point this reference at `replacement` (one of `candidates()`, or a face or edge the user picked), as one undoable
@@ -282,7 +285,7 @@ class TopologyReference implements std.Disposable {
     if (tag == "") return false;
     var creator = owner.featureByTag(tag);
     // A named step is never taken out of its document; an `f<id>` with no feature is one that was.
-    if (creator == null) return std.regex.Regex.compile("^f[0-9]+$").unwrap().isMatch(tag);
+    if (creator == null) return Patterns.compile("^f[0-9]+$").isMatch(tag);
     return !creator.active;
   }
 

@@ -1,13 +1,13 @@
 import cadkit.modeling.AssemblyState;
 import machinekit.assembly.PosedParts;
+import machinekit.structural.fem.AssemblyFemExport.FemPartRecord;
 import materia.assembly.AssemblyFrames as F;
 class SheetRouterAtcMass {
   public static function main():Void {
-    var payload:Dynamic =
-      cadkit.parametric.DocumentCodec
-      .parseJson(std.fs.Files.readText("manufacturing/machinekit/examples/sheet-router/atc/tool-table.json").unwrap());
+    var saved = SheetRouterAtc.savedState(std.fs.Files
+      .readText("manufacturing/machinekit/examples/sheet-router/atc/tool-table.json").unwrap());
     for (bed in [2600.0, 3150.0]) {
-      var machine = new SheetRouter(new SheetRouterSpec(bed)), tools = SheetRouterAtc.decodeTools(payload.tools);
+      var machine = new SheetRouter(new SheetRouterSpec(bed)), tools = SheetRouterAtc.savedTools(saved);
       var fixture = new SheetRouterAtcAssembly(machine, tools), state = new AssemblyState(fixture.definition);
       state.setJoint("x", 800);
       state.setJoint("y", bed / 2);
@@ -15,7 +15,7 @@ class SheetRouterAtcMass {
       state.setJoint("rackCoverLift", 600);
       var atc = new SheetRouterAtc(machine, tools, 1, json -> {});
       fixture.place(state, atc);
-      var rows:Array<Dynamic> = [], parents = machine.mateParents();
+      var rows:Array<FemPartRecord> = [], parents = machine.mateParents();
       for (member in machine.components()) {
         var id = member.id;
         if (id != "rackSupport" && id != "setterPad" && id != "setter"

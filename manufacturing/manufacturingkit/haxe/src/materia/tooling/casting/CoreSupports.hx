@@ -181,10 +181,10 @@ class CoreSupports {
         var b = F.transformPoint(transform, segment.end.x, segment.end.y, 0), center = segment.center;
         var c = center == null ? null : F.transformPoint(transform, center.x, center.y, 0);
         {
-          kind:segment.kind, start:{x:a.x, y:a.y}, end:{x:b.x, y:b.y}, center:c == null ? null : {
+          kind: segment.kind, start: {x: a.x, y: a.y}, end: {x: b.x, y: b.y}, center: c == null ? null : {
             x: c.x,
             y: c.y
-          }, sweep:sign * segment.sweep
+          }, sweep: sign * segment.sweep
         };
       }];
       if (sign < 0) {

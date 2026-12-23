@@ -1,7 +1,6 @@
 version = 1
 sourceRoots = ["sim_core/bindings/haxe", "sim_mujoco/bindings/haxe"]
-target = "host"
-nullSafety = "strict"
+rootPackage = "nativekit.sim"
 [package]
 name = "simkit"
 
@@ -22,17 +21,17 @@ interface = "NativeKitSim"
 profile = "portable"
 depends = ["NativeKitScene"]
 dependencyHxi = [
-  "../../core/scenekit/scene/bindings/nativekit-scene.hxi",
-  "../../haxeon/packages/platform/bindings/nativekit.hxi",
+  "${workspace}/core/scenekit/scene/bindings/nativekit-scene.hxi",
+  "${workspace}/haxeon/packages/platform/bindings/nativekit.hxi",
 ]
 includes = [
   "sim_core/include",
-  "../../core/scenekit/scene/include",
-  "../../haxeon/vendor/nativekit/include",
+  "${workspace}/core/scenekit/scene/include",
+  "${workspace}/haxeon/vendor/nativekit/include",
 ]
 excludeHeaders = [
-  "../../core/scenekit/scene/include/nativekit_scene.h",
-  "../../haxeon/vendor/nativekit/include/nativekit.h",
+  "${workspace}/core/scenekit/scene/include/nativekit_scene.h",
+  "${workspace}/haxeon/vendor/nativekit/include/nativekit.h",
 ]
 sourceLabel = "sim_core/bindings/nativekit_sim_import.h"
 
@@ -44,20 +43,20 @@ interface = "NativeKitSimMujoco"
 profile = "portable"
 depends = ["NativeKitSim"]
 dependencyHxi = [
-  "../../core/scenekit/scene/bindings/nativekit-scene.hxi",
-  "../../haxeon/packages/platform/bindings/nativekit.hxi",
+  "${workspace}/core/scenekit/scene/bindings/nativekit-scene.hxi",
+  "${workspace}/haxeon/packages/platform/bindings/nativekit.hxi",
   "sim_core/bindings/nativekit-sim.hxi",
 ]
 includes = [
   "sim_mujoco/include",
   "sim_core/include",
-  "../../core/scenekit/scene/include",
-  "../../haxeon/vendor/nativekit/include",
+  "${workspace}/core/scenekit/scene/include",
+  "${workspace}/haxeon/vendor/nativekit/include",
 ]
 excludeHeaders = [
   "sim_core/include/nativekit_sim.h",
-  "../../core/scenekit/scene/include/nativekit_scene.h",
-  "../../haxeon/vendor/nativekit/include/nativekit.h",
+  "${workspace}/core/scenekit/scene/include/nativekit_scene.h",
+  "${workspace}/haxeon/vendor/nativekit/include/nativekit.h",
 ]
 sourceLabel = "sim_mujoco/bindings/nativekit_sim_mujoco_import.h"
 
@@ -65,6 +64,3 @@ sourceLabel = "sim_mujoco/bindings/nativekit_sim_mujoco_import.h"
 indent = "spaces"
 indentWidth = 2
 lineWidth = 120
-
-[lint]
-enable = ["no-unsafe-cast", "no-untyped"]

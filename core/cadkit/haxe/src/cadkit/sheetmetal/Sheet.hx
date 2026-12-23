@@ -6,6 +6,7 @@ import cadkit.modeling.Vector;
 import cadkit.sheetmetal.BendSeam.SeamInterval;
 import cadkit.sheetmetal.process.BendProcessResult;
 import materia.sheetmetal.BoundaryOrigin;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** One sheet graph owns identities and dimensions; solids and flat patterns are derived from it. */
@@ -221,8 +222,7 @@ class Sheet {
   /** Add an exact developed-region cut; the strip's nominal seam datums remain fixed. */
   public function cutBend(id:Int, region:WallOutline, owner:String, ?origin:BoundaryOrigin):Bend {
     var previous = bend(id);
-    var cuts = previous.cutTools();
-    cuts.push(new BendCut(region, owner, origin));
+    var cuts = previous.cutTools().concat([new BendCut(region, owner, origin)]);
     var result = new Bend(id,
       previous.wallA,
       previous.edgeA,

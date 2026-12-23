@@ -1,6 +1,7 @@
 package cadkit.sheetmetal;
 
 import cadkit.modeling.Vector;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Certified coordinate enclosures of exact mapped boundary curves, within 1e-8 mm. */
 class BendMaterialBounds {

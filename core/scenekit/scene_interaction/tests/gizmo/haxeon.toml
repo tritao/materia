@@ -1,12 +1,11 @@
 version = 1
 entry = "TranslationGizmoTests"
-sourceRoots = [".", "../../haxe/src"]
-target = "host"
-nullSafety = "strict"
+sourceRoots = ["."]
 outputDir = "build"
 
 [package]
 name = "scenekit-translation-gizmo-tests"
 
 [dependencies]
+scenekit-gizmo = { workspace = true }
 spatialkit = { workspace = true }

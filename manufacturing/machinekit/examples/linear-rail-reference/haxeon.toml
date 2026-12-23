@@ -1,8 +1,6 @@
 version = 1
 entry = "LinearRailReferenceChecks"
-sourceRoots = [".", "../bench-mill", "../cnc-router", "../../../../machines/casting-shop", "../../../../machines/flexspline-hobber/machine", "../../../../machines/flexspline-hobber/scenes", "../../../../machines/flexspline-hobber/checks", "../../../../machines/flexspline-hobber/studies"]
-target = "host"
-nullSafety = "strict"
+sourceRoots = ["."]
 outputDir = "build"
 
 [package]
@@ -13,6 +11,8 @@ cadkit = { workspace = true }
 camkit = { workspace = true }
 cnckit = { workspace = true }
 machinekit = { workspace = true }
+machinekit-bench-mill-example = { workspace = true }
+machinekit-cnc-router-example = { workspace = true }
 manufacturingkit = { workspace = true }
 projectkit = { workspace = true }
 robotkit-autonomy = { workspace = true }

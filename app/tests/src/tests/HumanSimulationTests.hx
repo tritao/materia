@@ -1,6 +1,7 @@
 package tests;
 
 import app.Main.ReferenceEditorApp;
+import app.Present;
 import app.examples.TwoRobotSetupScript;
 import haxeon.ui.FontCollection;
 import nativekit.sim.SimSession;
@@ -39,7 +40,7 @@ class HumanSimulationTests {
       "the simulation builds with a person: " + editor.simulation.error);
     var session = editor.simulation.activeSession();
     check(session != null, "the application simulation has a session");
-    var live:SimSession = cast session;
+    var live:SimSession = Present.of(session);
 
     // The walk starts 2.5 m along +X; a ray along +Y at chest height meets the person.
     var start = torsoDistance(live);

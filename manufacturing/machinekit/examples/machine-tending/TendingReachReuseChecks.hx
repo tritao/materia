@@ -1,3 +1,4 @@
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import motionkit.planner.PlannerSpace;
 import motionkit.planner.SavedPathValidation;
 import motionkit.robot.JointPathTiming;
@@ -61,27 +62,13 @@ class TendingReachReuseChecks {
     require(crossing.length == 2, "repair does not rewrite the caller's proposal");
     var absent = TendingReachReuse.route(wall, null, from, to, timing);
     require(!absent.reused && absent.positions != null, "a missing route is planned");
-    var f = materia.assembly.AssemblyFrames.identity(), baseMalformed = TendingReachReuse.copyFrame(f);
-    var malformed:materia.assembly.AssemblyRecord.AssemblyFrame = {
-      x: baseMalformed.x,
-      y: baseMalformed.y,
-      z: baseMalformed.z,
-      qx: baseMalformed.qx,
-      qy: baseMalformed.qy,
-      qz: baseMalformed.qz,
-      qw: 2
-    };
+    var f = materia.assembly.AssemblyFrames.identity(), baseMalformed = f;
+    var malformed:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(baseMalformed.x, baseMalformed.y,
+      baseMalformed.z, baseMalformed.qx, baseMalformed.qy, baseMalformed.qz, 2);
     require(!TendingReachReuse.sameFrame(f, malformed), "malformed quaternion is refused");
-    var baseOpposite = TendingReachReuse.copyFrame(f);
-    var opposite:materia.assembly.AssemblyRecord.AssemblyFrame = {
-      x: baseOpposite.x,
-      y: baseOpposite.y,
-      z: baseOpposite.z,
-      qx: baseOpposite.qx,
-      qy: baseOpposite.qy,
-      qz: baseOpposite.qz,
-      qw: -1
-    };
+    var baseOpposite = f;
+    var opposite:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(baseOpposite.x, baseOpposite.y,
+      baseOpposite.z, baseOpposite.qx, baseOpposite.qy, baseOpposite.qz, -1);
     require(TendingReachReuse.sameFrame(f, opposite), "quaternion sign does not change the target rotation");
 
     var changed = saved();
@@ -104,7 +91,8 @@ class TendingReachReuseChecks {
     refused(changed, "missing or duplicate pose");
     changed = saved();
     var count = changed.transfers.length;
-    var removed:TendingReach.TendingReachTransfer = cast changed.transfers.shift();
+    var removed:TendingReach.TendingReachTransfer = changed.transfers.shift()
+      ?? throw new Exception("Missing transfer to remove");
     var repairedCell = TendingReach.revalidate(new EnclosedBenchMill(), TendingCyclePlan.bearingBlocks(), changed);
     require(repairedCell.transfers.length == count
       && TendingReachReuse.findRoute(repairedCell, removed.request) != null,

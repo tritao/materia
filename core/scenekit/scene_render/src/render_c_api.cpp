@@ -91,12 +91,13 @@ void NKS_CALL delete_executor_box(void *data) {
 }
 
 /**
- * Drops a reference to an executor. The last one frees its GPU resources, which belong to the
- * render executor: from another thread that release is queued there. Without a NativeKit runtime
- * there is no render executor, and it is freed here.
+ * Drops a reference to an executor. The last one frees its GPU resources, which has to happen in the
+ * graphics context they were used in. The render executor's are freed there: from another thread that
+ * release is queued. Any other executor is freed here, where its owner uses it. Freeing those on the
+ * render thread would delete a shader program its owner's context still has bound.
  */
-void release_executor(std::shared_ptr<nkscene::NativeKitGpuExecutor> executor) {
-    if (!executor || nk_executor_is_current(NK_EXECUTOR_RENDER))
+void release_executor(std::shared_ptr<nkscene::NativeKitGpuExecutor> executor, bool render_owned) {
+    if (!executor || !render_owned || nk_executor_is_current(NK_EXECUTOR_RENDER))
         return;
     auto *box = new (std::nothrow) std::shared_ptr<nkscene::NativeKitGpuExecutor>(std::move(executor));
     if (!box)
@@ -913,16 +914,17 @@ nkscene_result NKS_CALL nkscene_render_executor_create_from_renderer_id(
 
 void NKS_CALL nkscene_render_executor_destroy(nkscene_render_executor executor) {
     std::shared_ptr<nkscene::NativeKitGpuExecutor> removed;
+    bool render_owned = false;
     {
         auto &state = registry();
         std::lock_guard lock(state.mutex);
         removed = state.executors.remove(nkscene::unpack_handle(executor));
         if (removed) {
             state.image_steps.erase(removed.get());
-            state.render_owned.erase(removed.get());
+            render_owned = state.render_owned.erase(removed.get()) != 0;
         }
     }
-    release_executor(std::move(removed));
+    release_executor(std::move(removed), render_owned);
 }
 
 nkscene_result NKS_CALL nkscene_render_executor_execute(nkscene_render_executor executor_handle,

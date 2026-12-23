@@ -1,4 +1,6 @@
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingInterfaceContext;
 import materia.casting.CastingSolid;
 import materia.casting.InterfaceRelationship;
@@ -91,15 +93,8 @@ class ReplicationJigTests {
     }]
   };
   static function withFrame(f:materia.assembly.AssemblyRecord.AssemblyFrame, ?x:Float, ?y:Float,
-      ?z:Float):materia.assembly.AssemblyRecord.AssemblyFrame return {
-        x: x != null ? x : f.x,
-        y: y != null ? y : f.y,
-        z: z != null ? z : f.z,
-        qx: f.qx,
-        qy: f.qy,
-        qz: f.qz,
-        qw: f.qw
-      };
+      ?z:Float):materia.assembly.AssemblyRecord.AssemblyFrame return new AssemblyFrame(x != null ? x : f.x,
+    y != null ? y : f.y, z != null ? z : f.z, f.qx, f.qy, f.qz, f.qw);
   static function withJig(j:ReplicationJig, ?id:String, ?pose:materia.assembly.AssemblyRecord.AssemblyFrame,
       ?masters:Array<ReplicationMaster>):ReplicationJig return {
         id: id != null ? id : j.id,
@@ -252,7 +247,7 @@ class ReplicationJigTests {
     j = jig();
     j.masters[0] = withMaster(j.masters[0], null, ReplicationMasterKind.AxisMaster, Cylinder(10, 80),
       F.translation(0, 0, 50));
-    target = Axis("Z", F.identity(), {x: 0, y: 0, z: 1});
+    target = Axis("Z", F.identity(), new AssemblyVector(0, 0, 1));
     check(measure().status == ToolingCheckStatus.Pass, "axis placement permits translation along the same line");
     j.masters[0] = withMaster(j.masters[0], null, null, null, withFrame(j.masters[0].pose, 0.02));
     check(measure().status == ToolingCheckStatus.Fail, "axis lateral displacement violates nominal coaxiality");
@@ -392,15 +387,9 @@ class ReplicationJigTests {
       withFrame(copy[0].masters[0].pose, null, null, 999));
     check(j.masters[0].pose.z == 20, "jig poses are defensive copies");
     rejects(() -> Codec.copy([j, j]), "Duplicate replication jig");
-    var rawList = materia.casting.CastingRecordCodec.asList(materia.casting.CastingRecordCodec.parseJsonValue(encoded));
-    if (rawList == null) throw "Expected jig list";
-    var masters = materia.casting.CastingRecordCodec.array(rawList[0], "masters");
-    var updatedMasters:Array<Dynamic> = [
-      for (i in 0...masters.length) i == 0 ? materia.casting.CastingRecordCodec.withField(masters[i], "kind",
-        "invented-master") : masters[i]
-    ];
-    var badJig = materia.casting.CastingRecordCodec.withField(rawList[0], "masters", updatedMasters);
-    rejects(() -> Codec.snapshot(std.json.JsonValue.List([badJig])), "Unknown replication master kind");
+    var badJigs = JsonEdit.set(materia.casting.CastingRecordCodec.parseJsonValue(encoded), "0.masters.0.kind",
+      "invented-master");
+    rejects(() -> Codec.snapshot(badJigs), "Unknown replication master kind");
     j = jig();
     j.masters[0] = withMaster(j.masters[0], null, null, null, null, null, null, InterfaceFinish.SelfLevelled);
     rejects(() -> Codec.copy([j]), "physical master finish");
@@ -473,7 +462,7 @@ class ReplicationJigTests {
       }],
       [
         Precision("casting", source.interfaces[0], F.identity()),
-        Axis("Z", F.identity(), {x: 0, y: 0, z: 1})
+        Axis("Z", F.identity(), new AssemblyVector(0, 0, 1))
       ]);
     source = withInput(source, CastingInterfaceContexts.copy(context), true, [source.interfaces[0]]);
     j = jig();

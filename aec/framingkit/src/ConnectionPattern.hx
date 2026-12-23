@@ -53,7 +53,11 @@ struct Rivet {
     && spacer == 0 ? "/flush" : "") + (jointOffset == 0 ? "" : "/joint/" + jointOffset + "/" + junctionShim);
 }
 
-private typedef EaveFixing = {support:MemberSchedule, along:Float, x:Float}
+private struct EaveFixing {
+  public final support:MemberSchedule;
+  public final along:Float;
+  public final x:Float;
+}
 
 class ConnectionPattern {
   /** Nearest first, including both exact limits even for a fractional bay. */
@@ -83,7 +87,8 @@ class ConnectionPattern {
     entry.operations.push(new MachiningOperation(ConnectionHole, station, diameter: hole, bore:));
   }
 
-  public static function apply(unit:RoofCassette, other:Null<RoofCassette>, walls:Array<ResolvedWallFraming>):Void {
+  public static function apply(unit:RoofCassette, other:Null<RoofCassette>, walls:Array<ResolvedWallFraming>,
+      preferCentredFeet:Bool = false):Void {
     final joint = unit.joint, t = joint.gauge;
     final depth = unit.roof.spec.thickness;
     final c = unit.normal.z, s = unit.y.z;
@@ -147,7 +152,7 @@ class ConnectionPattern {
           if (support == null) continue;
           if (run.schedule.exists(e -> e.member.role == "stud" && Math.abs(along - e.member.component.along
             - (e.member.flipped ? e.member.component.width : 0)) < 7)) continue;
-          return {support: support, along: along, x: x + shift};
+          return new EaveFixing(support, along, x + shift);
         }
         return null;
       }
@@ -177,7 +182,7 @@ class ConnectionPattern {
             && along <= e.member.component.along + e.member.component.width + 7)) continue;
           if (support.operations.exists(op -> op.kind == FlangeDimple
             && Math.abs(along - support.member.component.along - op.station) < 10)) continue;
-          ties.push({support: support, along: along, x: x});
+          ties.push(new EaveFixing(support, along, x));
         }
         // Try the existing seat first. Include exact seat/tie contact limits
         // so rounding to the search grid cannot lose a close-fitting pair.
@@ -195,12 +200,15 @@ class ConnectionPattern {
           final holeAt = footAt(candidate);
           if (holeAt == null) continue;
           final tie = ties.find(f -> Math.abs(f.x - candidate) >= separation - 0.000001);
-          if (chosen == null || tie != null) {
+          // During a standardisation trial, retain the first feasible pair as
+          // fallback. Only a centred foot with its tie can displace that pair.
+          final centred = holeAt.x == candidate;
+          if (chosen == null || (tie != null && (matched == null || centred))) {
             center = candidate;
             chosen = holeAt;
             matched = tie;
           }
-          if (tie != null) break;
+          if (tie != null && (!preferCentredFeet || centred)) break;
         }
         final foot = chosen ?? throw new Exception('No clear top-track hole for $seatName');
         if (matched != null) {

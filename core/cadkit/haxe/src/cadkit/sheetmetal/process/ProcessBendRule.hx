@@ -1,8 +1,8 @@
 package cadkit.sheetmetal.process;
 
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
 import materia.sheetmetal.ProcessRuleRecord;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Immutable air-bending setup; geometry and allowances follow its current stock and measurements. */
 class ProcessBendRule {

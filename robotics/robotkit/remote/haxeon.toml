@@ -1,7 +1,6 @@
 version = 1
 sourceRoots = ["haxe"]
-target = "host"
-nullSafety = "strict"
+rootPackage = "robotkit"
 [package]
 name = "robotkit-remote"
 
@@ -9,6 +8,3 @@ name = "robotkit-remote"
 haxeon-platform = { workspace = true }
 robotkit-core = { workspace = true }
 trajectorykit = { workspace = true }
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

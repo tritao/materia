@@ -37,11 +37,12 @@ class ToolingExplode {
       for (joint in flat.joints) if (joint.role == "tree" && joint.child == part.id) parent = joint.parent;
       if (parent == null && part.id.lastIndexOf("/") >= 0) parent = part.id.substr(0, part.id.lastIndexOf("/"));
       var pose = parent == null ? null : poses.get(parent);
-      var local = pose == null ? delta : F.transformVector(F.inverse(pose), delta.x, delta.y, delta.z);
+      var local = pose == null
+        ? delta : AssemblyVector.of(F.transformVector(F.inverse(pose), delta.x, delta.y, delta.z));
       var length = Math.sqrt(local.x * local.x + local.y * local.y + local.z * local.z);
       if (length > 0) result.explode.push({
         select: {occurrence: part.id, subtree: false},
-        direction: {x: local.x / length, y: local.y / length, z: local.z / length},
+        direction: new AssemblyVector(local.x / length, local.y / length, local.z / length),
         distance: length,
         stage: 1,
         source: Generated(producer)

@@ -11,32 +11,34 @@ class StraightArmPreparation {
     var path = DIRECTORY + "/build/straight/current.json";
     if (!std.fs.Files.metadata(path).isOk())
       throw "Prepare the straight variant first: run zeroerr-arm/prepare-straight.py";
-    var raw:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(path).unwrap());
+    var raw = cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(path).unwrap());
     var result:StraightArmPaths = {
-      layoutPath: '${raw.layoutPath}',
-      vendorDirectory: '${raw.vendorDirectory}',
-      preparationPath: '${raw.preparationPath}'
+      layoutPath: text(raw, "layoutPath"),
+      vendorDirectory: text(raw, "vendorDirectory"),
+      preparationPath: text(raw, "preparationPath")
     };
-    var record:Dynamic =
-      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(result.preparationPath).unwrap());
-    var filesObj = materia.project.CanonicalJson.toJsonValue(record.files).asObject();
-    var layoutSha = filesObj == null ? null : switch filesObj.field("layout.json") {
-      case Text(text): text;
-      default: null;
-    };
-    if ('${record.inputs.configSha256}'
+    var record =
+      cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(result.preparationPath).unwrap());
+    var files = record.object("files"), inputs = record.object("inputs");
+    if (files == null || inputs == null || inputs.string("configSha256")
       != std.crypto.Sha256.digest(std.bytes.Bytes
       .ofString(std.fs.Files.readText(DIRECTORY + "/straight-link-config.json").unwrap())).toHex()
-      || '${record.inputs.generatorSha256}'
+      || inputs.string("generatorSha256")
       != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(DIRECTORY
-      + "/straight-link.cpp").unwrap())).toHex() || '${record.inputs.preparerSha256}'
+      + "/straight-link.cpp").unwrap())).toHex() || inputs.string("preparerSha256")
       != std.crypto.Sha256
       .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(DIRECTORY + "/prepare-straight.py").unwrap())).toHex()
-      || '${record.inputs.baselineLayoutSha256}'
+      || inputs.string("baselineLayoutSha256")
       != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(DIRECTORY
-      + "/revised-layout.json").unwrap())).toHex() || '$layoutSha'
+      + "/revised-layout.json").unwrap())).toHex() || files.string("layout.json")
       != std.crypto.Sha256.digest(std.bytes.Bytes.ofString(std.fs.Files.readText(result.layoutPath).unwrap())).toHex())
       throw "Straight variant is stale or changed; rerun prepare-straight.py";
     return result;
+  }
+
+  static function text(record:std.json.JsonObject, field:String):String {
+    var value = record.string(field);
+    if (value == null) throw 'The current straight variant has no "$field"; rerun prepare-straight.py';
+    return value;
   }
 }

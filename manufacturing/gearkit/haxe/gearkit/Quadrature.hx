@@ -1,5 +1,7 @@
 package gearkit;
 
+import std.collections.ReadonlyArray;
+
 /** Fixed-order Gauss-Legendre quadrature; nodes are found by Newton iteration on P_n. */
 class Quadrature {
   static final ORDER = 16;
@@ -39,7 +41,8 @@ class Quadrature {
   }
 
   /** Integral over [a, b], split at the given interior breakpoints and at panels no longer than `maxPanel`. */
-  public static function integrate(f:Float->Float, a:Float, b:Float, breaks:Array<Float>, maxPanel:Float):Float {
+  public static function integrate(f:Float->Float, a:Float, b:Float, breaks:ReadonlyArray<Float>,
+      maxPanel:Float):Float {
     if (b == a) return 0;
     if (b < a) return -integrate(f, b, a, breaks, maxPanel);
     var cuts = [a];

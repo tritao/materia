@@ -19,6 +19,7 @@ import processkit.perception.LaserSeamTracker;
 import processkit.skill.WeldPlan.WeldSegment;
 import processkit.skill.WeldPlan;
 import processkit.tool.WeldFault;
+import processkit.tool.WeldSensor;
 import processkit.tool.WeldSensor.WeldReading;
 import robotkit.core.Robot;
 import robotkit.execution.FiredProcessEvent;
@@ -44,14 +45,7 @@ private enum TrackingPhase {
 }
 
 private class TrackingFeedback implements WelderFeedback {
-  public var value:WeldReading = {
-    arc: false,
-    currentA: 0.0,
-    voltageV: 0.0,
-    touch: false,
-    fault: WeldFault.None,
-    powerW: 0.0
-  };
+  public var value:WeldReading = WeldSensor.idle();
 
   public function new() {}
 

@@ -1,8 +1,6 @@
 version = 1
 entry = "tests.IntegrationMain"
 sourceRoots = ["src"]
-target = "host"
-nullSafety = "strict"
 outputDir = "../build/integration"
 
 [package]
@@ -17,4 +15,4 @@ robotkit = { workspace = true }
 robotkit-inference = { workspace = true }
 
 [native]
-cmake = { target = "robotd_native", inputs = ["../../robotd/native/CMakeLists.txt", "../../CMakeLists.txt", "../../runtime/CMakeLists.txt", "../../runtime/include/robotkit_runtime.h", "../../runtime/include/robotkit_simkit.h", "../../../trajectorykit/native/src/trajectory.cpp", "../../../trajectorykit/native/src/validation.cpp", "../../../trajectorykit/native/CMakeLists.txt", "../../../trajectorykit/native/include/trajectory_core.h", "../../../trajectorykit/native/include/trajectory_core.hpp", "../../../../haxeon/vendor/nativekit/CMakeLists.txt", "../../../../sim/simkit/CMakeLists.txt", "../../inference/CMakeLists.txt", "../../inference/src/inference.cpp", "../../inference/include/robotkit_inference.h", "../../policy/CMakeLists.txt", "../../policy/src/policy.cpp", "../../policy/include/robotkit_policy.h"], libraries = ["nativekit", "nativekit_scene", "nativekit_sim_core", "trajectory_core", "robotkit_runtime", "robotkit_inference"], source = "../../robotd/native" }
+cmake = { target = "robotd_native", inputs = ["../../robotd/native/CMakeLists.txt", "../../CMakeLists.txt", "../../runtime/CMakeLists.txt", "../../runtime/include/robotkit_runtime.h", "../../runtime/include/robotkit_simkit.h", "${workspace}/robotics/trajectorykit/native/src/trajectory.cpp", "${workspace}/robotics/trajectorykit/native/src/validation.cpp", "${workspace}/robotics/trajectorykit/native/CMakeLists.txt", "${workspace}/robotics/trajectorykit/native/include/trajectory_core.h", "${workspace}/robotics/trajectorykit/native/include/trajectory_core.hpp", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt", "${workspace}/sim/simkit/CMakeLists.txt", "../../inference/CMakeLists.txt", "../../inference/src/inference.cpp", "../../inference/include/robotkit_inference.h", "../../policy/CMakeLists.txt", "../../policy/src/policy.cpp", "../../policy/include/robotkit_policy.h"], libraries = ["nativekit", "nativekit_scene", "nativekit_sim_core", "trajectory_core", "robotkit_runtime", "robotkit_inference"], source = "../../robotd/native" }

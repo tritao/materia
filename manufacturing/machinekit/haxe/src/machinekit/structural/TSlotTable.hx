@@ -14,6 +14,7 @@ import machinekit.structural.TSlotTableParts.TableSlotNut;
 import machinekit.structural.TSlotTableParts.TableTop;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.project.Patterns;
 
 /** Outer dimensions of the low base rails. Offsets are relative to the top's centre.
  * The footprint must contain the entire upper frame; extra depth/width can be asymmetric. */
@@ -214,7 +215,7 @@ class TSlotTable extends MachineAssembly {
       "foot-",
       "leg-"
     ]) if (id.startsWith(prefix)) {
-      var corner = std.regex.Regex.compile("^(-?1)-(-?1)(.*)$").unwrap().find(id.substr(prefix.length));
+      var corner = Patterns.compile("^(-?1)-(-?1)(.*)$").find(id.substr(prefix.length));
       if (corner != null) return prefix + (corner.group(1)
         == "-1" ? "left" : "right") + "-" + (corner.group(2) == "-1" ? "front" : "rear") + corner.group(3);
     }
@@ -233,7 +234,7 @@ class TSlotTable extends MachineAssembly {
 
   function logicalGroupPath(id:String):String {
     if (id.startsWith("foot-")) {
-      var corner = std.regex.Regex.compile("^foot-(?:plate-|locknut-)?(-?1)-(-?1)(?:-.*)?$").unwrap().find(id);
+      var corner = Patterns.compile("^foot-(?:plate-|locknut-)?(-?1)-(-?1)(?:-.*)?$").find(id);
       if (corner != null) return "feet/" + (corner.group(1)
         == "-1" ? "left" : "right") + "-" + (corner.group(2) == "-1" ? "front" : "rear");
     }
@@ -241,8 +242,8 @@ class TSlotTable extends MachineAssembly {
     if (id.startsWith("rear-brace")) return "bracing";
     var group = id.startsWith("base-")
       || id.startsWith("post-base-") ? "base" : id.startsWith("lower-") ? "lower-frame" : "upper-frame";
-    var connection = std.regex.Regex.compile("^(.*(?:bracket-.*|joint-.*|post-base-.*?))-(?:leg|rail)-(?:screw|nut)$")
-      .unwrap().find(id);
+    var connection =
+      Patterns.compile("^(.*(?:bracket-.*|joint-.*|post-base-.*?))-(?:leg|rail)-(?:screw|nut)$").find(id);
     if (connection != null) return group + "/connections/" + connection.group(1);
     if (id.indexOf("bracket-") >= 0 || id.indexOf("joint-") >= 0 || id.startsWith("post-base-")) return group
       + "/connections/" + id;
@@ -446,8 +447,8 @@ class TSlotTable extends MachineAssembly {
         vertices.push(z);
       }
       {
-        id:collisionPath(b.id),
-          frame:AssemblyFrames.compose(AssemblyFrames.translation(0, 0, 0), b.frame), vertices:vertices
+        id: collisionPath(b.id),
+        frame: AssemblyFrames.compose(AssemblyFrames.translation(0, 0, 0), b.frame), vertices: vertices
       };
     }];
 

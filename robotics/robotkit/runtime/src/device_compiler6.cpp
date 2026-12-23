@@ -9,6 +9,7 @@
 #include <bit>
 #include <cmath>
 #include <limits>
+#include <memory>
 
 namespace robotkit {
 namespace {
@@ -70,7 +71,10 @@ std::vector<TrajectorySegment> clock_fit_source(std::span<const TrajectorySegmen
         const rk_robot_runtime_blueprint &blueprint,int64_t radius,double budget,bool homing,
         std::span<const DeviceActuator6> layout,bool jerk_unchecked) {
     const auto count=blueprint.joint_count;
-    std::array<double,RK_MAX_JOINTS> pt,vt,at,V,A,J,lo,hi;
+    // Worker threads may have small stacks, and the merger below needs most of one frame's budget.
+    struct JointBounds {std::array<double,RK_MAX_JOINTS> pt,vt,at,V,A,J,lo,hi;};
+    const auto bounds=std::make_unique<JointBounds>();
+    auto &[pt,vt,at,V,A,J,lo,hi]=*bounds;
     pt.fill(budget/2);vt.fill(std::numeric_limits<double>::infinity());at=vt;
     if(!layout.empty()) {
         uint32_t followers[RK_MAX_JOINTS],n=0;
@@ -168,6 +172,9 @@ std::vector<TrajectorySegment> clock_fit_source(std::span<const TrajectorySegmen
 bool source_within_limits(std::span<const TrajectorySegment> source,
         const rk_robot_runtime_blueprint &blueprint,bool homing,const double *start_tolerance,
         std::span<const DeviceActuator6> layout,uint64_t step_tick_hz,bool jerk_unchecked) {
+    const auto limits_storage=std::make_unique<mk_limits>();
+    const auto report_storage=std::make_unique<mk_validation_report>();
+    auto &limits=*limits_storage;auto &report=*report_storage;
     mk_trajectory_handle handle{};
     if(mk_trajectory_create(blueprint.joint_count,&handle)!=MK_OK)return false;
     for(const auto &row:source) {
@@ -176,7 +183,7 @@ bool source_within_limits(std::span<const TrajectorySegment> source,
         for(uint32_t j=0;j<row.joint_count;++j)std::copy_n(row.coefficients[j].value,row.degree+1,segment.coefficients[j].value);
         if(mk_trajectory_append_segment(handle,&segment)!=MK_OK){mk_trajectory_destroy(handle);return false;}
     }
-    mk_limits limits{};limits.struct_size=sizeof(limits);limits.joint_count=blueprint.joint_count;
+    limits.struct_size=sizeof(limits);limits.joint_count=blueprint.joint_count;
     if(!internal::apply_clock_step_admission(blueprint,limits,1)) {
         mk_trajectory_destroy(handle);return false;
     }
@@ -199,7 +206,7 @@ bool source_within_limits(std::span<const TrajectorySegment> source,
         limits.max_velocity[j]=(limits.derivative_claimed[j]&1)?std::min(limits.max_velocity[j],rate):rate;
         limits.derivative_claimed[j]|=1;
     }
-    mk_validation_report report{};report.struct_size=sizeof(report);
+    report.struct_size=sizeof(report);
     const auto result=mk_validate(handle,&limits,&report);mk_trajectory_destroy(handle);
     if(result!=MK_OK)return false;
     return std::none_of(std::begin(report.checks),std::end(report.checks),[](const auto &check){return check.status==MK_CHECK_FAILED;});
@@ -437,6 +444,10 @@ CompiledDevicePlan6 compile_once(
     const auto base_ticks=anchor_ticks.value_or(mapped_start_ticks);
     CompiledDevicePlan6 result;
     result.segments.reserve(segments.size());
+    const auto limits_storage = std::make_unique<mk_limits>();
+    const auto report_storage = std::make_unique<mk_validation_report>();
+    auto &limits = *limits_storage;
+    auto &report = *report_storage;
     mk_trajectory_handle validation{};
     if (mk_trajectory_create(blueprint.joint_count, &validation) != MK_OK)
         return failure(DeviceCompileFailure6::Resource, "cannot create converted trajectory");
@@ -449,6 +460,7 @@ CompiledDevicePlan6 compile_once(
     std::uint64_t expected_ns = 0;
     std::int64_t converted_time_ns = 0;
     double seam_allowance = target_error;
+    std::vector<internal::ClockPolynomial6> clock_rows(blueprint.joint_count);
     for (std::size_t i = 0; i < segments.size(); ++i) {
         active_merged = is_merged[i];
         auto source = segments[i];
@@ -512,9 +524,9 @@ CompiledDevicePlan6 compile_once(
             static_cast<double>(device_tick_hz);
         const auto host_duration_seconds = static_cast<double>(source.duration_ns) / 1e9;
         const auto scale = host_duration_seconds / device_duration_seconds;
-        std::array<internal::ClockPolynomial6,RK_MAX_JOINTS> clock_rows;
         unsigned wire_degree=source.degree;
         for(unsigned joint=0;joint<source.joint_count;++joint) {
+            clock_rows[joint]={};
             if(jerk_unchecked) {
                 // Ordinary TOPP-RA retains the duration scaling used on main.
                 // It makes no C2/jerk claim, so do not add the checked route's
@@ -597,8 +609,12 @@ CompiledDevicePlan6 compile_once(
                     const double actual[]{c.c0,c.c1,c.c2,c.c3,c.c4,c.c5};
                     std::array<long double,3> derivatives{};
                     if(!motionkit::bound_polynomial_derivatives(actual,wire_degree,device_duration_seconds,derivatives) ||
-                        derivatives[0]*layout[actuator].steps_per_unit*layout[actuator].min_step_ticks>step_tick_hz)
+                        derivatives[0]*layout[actuator].steps_per_unit*layout[actuator].min_step_ticks>step_tick_hz) {
+                        // Like a jerk excess, this comes from fitting the phase to the tick grid: a source that itself
+                        // keeps the rate may still be refitted across a moved phase boundary.
+                        if(clock_refit)*clock_refit=true;
                         return reject(DeviceCompileFailure6::StepRate,"clock-grid C2 fit exceeds actuator step rate");
+                    }
                 }
             }
             wire.coefficients.push_back(c);
@@ -622,9 +638,8 @@ CompiledDevicePlan6 compile_once(
                 const auto joint = layout.empty() ? actuator : layout[actuator].joint;
                 const auto ratio = layout.empty() ? 1.0 : layout[actuator].ratio;
                 const auto offset = layout.empty() ? 0.0 : layout[actuator].offset;
-                const auto device_tau = static_cast<float>(device_elapsed_seconds);
-                const auto actual = wire_position(wire.coefficients[actuator], wire.header.degree, device_tau,
-                    layout.empty() ? 1.0 : layout[actuator].steps_per_unit);
+                const auto actual = wire_position(wire.coefficients[actuator], wire.header.degree,
+                    device_elapsed_seconds, layout.empty() ? 1.0 : layout[actuator].steps_per_unit);
                 const auto exact = evaluate_f64(reference.coefficients[joint], reference.degree, reference_tau);
                 const auto error = std::abs(actual / ratio + offset - exact);
                 result.worst_position_error = std::max(result.worst_position_error, error);
@@ -652,7 +667,6 @@ CompiledDevicePlan6 compile_once(
         }
         result.segments.push_back(std::move(wire));
     }
-    mk_limits limits{};
     limits.struct_size = sizeof(limits);
     limits.joint_count = blueprint.joint_count;
     limits.executor_time_resolution_ns=resolution_ns;
@@ -687,7 +701,6 @@ CompiledDevicePlan6 compile_once(
         if(jerk_unchecked)
             limits.derivative_claimed[joint]=(limits.derivative_claimed[joint]&~4u)|MK_DERIVATIVE_JERK_SUMMARY_ONLY;
     }
-    mk_validation_report report{};
     report.struct_size = sizeof(report);
     const auto validated = mk_validate(validation, &limits, &report);
     mk_trajectory_destroy(validation);
@@ -790,12 +803,12 @@ DeviceMergeWindow6 device_merge_window6(const DeviceLink6 &link) {
     return {static_cast<std::uint64_t>(below), 2 * static_cast<std::uint64_t>(below)};
 }
 
-double wire_position(const device_wire6::Segment6Coefficients &c, std::uint8_t degree, float tau,
+double wire_position(const device_wire6::Segment6Coefficients &c, std::uint8_t degree, double tau,
                      double steps_per_unit) {
     const float coefficients[] = {c.c0, c.c1, c.c2, c.c3, c.c4, c.c5};
-    float q = coefficients[degree];
-    for (int k = degree - 1; k >= 0; --k) q = q * tau + coefficients[k];
-    return static_cast<double>(c.base_steps) / steps_per_unit + static_cast<double>(q);
+    double q = coefficients[degree];
+    for (int k = degree - 1; k >= 0; --k) q = q * tau + static_cast<double>(coefficients[k]);
+    return static_cast<double>(c.base_steps) / steps_per_unit + q;
 }
 
 } // namespace robotkit

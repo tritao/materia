@@ -29,7 +29,9 @@ impl HostLink {
         self.tick(now_us);
         if let Some(last) = self.last_sequence {
             let ahead = s.sequence.wrapping_sub(last);
-            if ahead == 0 || ahead >= 0x8000 { return false; }
+            if ahead == 0 || ahead >= 0x8000 {
+                return false;
+            }
         }
         self.last_sequence = Some(s.sequence);
         self.last_seen = now_us;

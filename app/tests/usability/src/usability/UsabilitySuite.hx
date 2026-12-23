@@ -175,24 +175,29 @@ class UsabilitySuite {
       && editor.visible("Open file...", AccessibilityRole.Button), "the Start page offers a new scene and a file");
     step("start page");
 
-    editor.click("Welding", AccessibilityRole.Button);
+    editor.clickNode(editor.reveal("Welding", AccessibilityRole.Button));
+    editor.reveal("Robot welding", AccessibilityRole.Text);
     check(editor.visible("Robot welding", AccessibilityRole.Text), "a category shows its own examples");
-    check(!editor.visible("Open Picking station"), "a category hides the others");
+    check(editor.find("Open Picking station") == null, "a category hides the others");
     step("category");
 
     editor.replaceText("Search examples...", "no such example");
+    editor.reveal("Clear filters", AccessibilityRole.Button);
     check(editor.visible("Clear filters", AccessibilityRole.Button), "an empty search offers a way out");
     step("empty search");
     editor.click("Clear filters");
+    editor.reveal("Open Picking station");
     check(editor.fieldValue("Search examples...") == "" && editor.visible("Open Picking station"),
       "clearing the filters brings every example back");
 
     var count = examplesShown(editor);
     editor.replaceText("Search examples...", "picking");
+    editor.reveal("Open Picking station");
     check(editor.visible("Open Picking station") && examplesShown(editor) < count, "the search narrows the examples");
     editor.click("Clear search");
     check(examplesShown(editor) == count, "clearing the search restores them");
 
+    editor.reveal("Open Picking station", AccessibilityRole.Button);
     editor.scroll("Open Picking station", 300.0, AccessibilityRole.Button);
     check(!editor.visible("NEW FILE", AccessibilityRole.Text), "the wheel scrolls the page");
     editor.reveal("Open Gantry picker", AccessibilityRole.Button);

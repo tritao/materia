@@ -1,10 +1,45 @@
 import cadkit.modeling.Part;
 import machinekit.electrical.CableHarness;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 
 class CableHarnessCheck {
   static function require(ok:Bool, message:String):Void {
     if (!ok) throw message;
   }
+  /** `fields` with the field `name` set to `value`. */
+  static function with(fields:JsonObject, name:String, value:JsonValue):JsonObject {
+    require(fields.has(name), 'Cable plan has no "$name"');
+    return JsonObject.of([for (field in fields) field.name == name ? new JsonField(name, value) : field]);
+  }
+
+  /** `plan` with each object of its array `name` replaced by what `edit` makes of it and its index. */
+  static function withEach(plan:JsonObject, name:String, edit:(item:JsonObject, index:Int) -> JsonObject):JsonObject {
+    var items = plan.array(name);
+    if (items == null) throw 'Cable plan has no "$name"';
+    return with(plan, name, List([for (index in 0...items.length) {
+      var item = items[index].asObject();
+      if (item == null) throw 'Cable plan "$name" holds something other than objects';
+      Object(edit(item, index));
+    }]));
+  }
+
+  /** The point `value`, 20 mm higher. */
+  static function raised(value:Null<JsonValue>):JsonValue {
+    var point = value == null ? null : value.asList();
+    if (point == null || point.length != 3) throw "Cable plan needs three-coordinate points";
+    var z = point[2].asNumber();
+    if (z == null) throw "Cable plan needs numeric points";
+    return List([point[0], point[1], Number(z + 20)]);
+  }
+
+  static function raisedWire(wire:JsonObject):JsonObject {
+    var route = wire.array("route");
+    if (route == null) throw "Cable wire needs a route";
+    return with(wire, "route", List([for (point in route) raised(point)]));
+  }
+
   static function main() {
     var root = std.process.Environment.variable("MATERIA_ROOT");
     if (root == null) throw "Set MATERIA_ROOT";
@@ -24,16 +59,10 @@ class CableHarnessCheck {
       require(Math.abs(roundtrip.volume() - expected) < 1e-5, "STEP volume changed");
     }
     // Moving both connector and route endpoints must change geometry without changing volume.
-    var moved:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
-    var wires:Array<Dynamic> = moved.wires, ends:Array<Dynamic> = moved.ends;
-    for (wire in wires) {
-      var route:Array<Array<Float>> = wire.route;
-      for (p in route) p[2] += 20;
-    }
-    for (end in ends) {
-      var p:Array<Float> = end.origin;
-      p[2] += 20;
-    }
+    var plan = cadkit.parametric.DocumentCodec.parseJsonObject(text);
+    var moved = withEach(withEach(plan, "wires", (wire, _) -> raisedWire(wire)),
+      "ends",
+      (end, _) -> with(end, "origin", raised(end.field("origin"))));
     var shifted = new CableHarness(materia.project.CanonicalJson.write(moved)).geometry();
     {
       defer shifted.close();
@@ -44,13 +73,13 @@ class CableHarnessCheck {
       require(Math.abs(after.get_max().get_z() - before.get_max().get_z() - 20) < 1e-6,
         "Placement did not move upper bounds");
     }
-    var invalid:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
-    var invalidWires:Array<Dynamic> = invalid.wires;
-    invalidWires[0].diameter_mm = -1;
+    var invalid = withEach(plan,
+      "wires",
+      (wire, index) -> index == 0 ? with(wire, "diameter_mm", Number(-1)) : wire);
     var rejected = false;
     try {
       new CableHarness(materia.project.CanonicalJson.write(invalid));
-    } catch (error:Exception) {
+    } catch (_:Exception) {
       rejected = true;
     }
     require(rejected, "Invalid wire diameter accepted");

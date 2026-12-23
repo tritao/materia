@@ -231,7 +231,7 @@ class ManipulatorProjectTests {
     var manifest = std.fs.Files.canonical(root + "/manufacturing/machinekit/examples/gantry-picker/" + (yaw
       ? "materia.yaw.project.hxd" : "materia.project.hxd")).unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
-    var definition:AssemblyDefinition = cast generated.assemblyDefinition;
+    var definition:AssemblyDefinition = Present.of(generated.assemblyDefinition);
     if (startup == "far") {
       // A displaced authored pose retains known counter coordinates. Unknown-origin
       // cold starts outside the runtime search window are checked separately below.
@@ -303,7 +303,7 @@ class ManipulatorProjectTests {
         for (seatId in ["infeedSeat" + index, "slot" + index]) {
           var seat = placement.worldConnector(seatId, "top");
           supports.push({
-            object: cast carton.handle,
+            object: carton.handle.rawValue,
             x: seat.x * generated.metresPerUnit,
             y: seat.y * generated.metresPerUnit,
             z: seat.z * generated.metresPerUnit
@@ -644,7 +644,7 @@ class ManipulatorProjectTests {
     var arm = analyticTool(generated);
     var numeric = new motionkit.robot.ManipulatorKinematics(arm);
     var at = spatialkit.Transform3.identity();
-    var geometry:Array<Dynamic> = [];
+    var geometry:Array<{id:String, origin:Array<Float>, axis:Array<Float>}> = [];
     for (joint in arm.pathJoints()) {
       var frame = at.compose(spatialkit.Transform3.fromArrays(joint.parentFramePosition,
         joint.parentFrameRotation));
@@ -668,7 +668,7 @@ class ManipulatorProjectTests {
       var target = numeric.forward(q);
       var solved = analytic.solvePose(target, q, tolerance);
       if (solved == null) throw 'authored RobotArm has no analytic branch at sample $sample';
-      var answer:Array<Float> = cast solved;
+      var answer:Array<Float> = solved;
       for (joint in 0...6) check(Math.abs(answer[joint] - q[joint]) < 1e-5,
         'authored RobotArm analytic branch contains original joint $joint at sample $sample');
       var predicted = analytic.forward(q);
@@ -877,7 +877,7 @@ class ManipulatorProjectTests {
     var tools = generated.robotTools;
     check(tools != null && tools.length == 1 && tools[0].sensor != null,
       "the arm's suction tool reports on a vacuum sensor");
-    var work:materia.project.SceneArtifact.SceneArtifactMission = cast Present.of(generated.missions)[0];
+    var work:materia.project.SceneArtifact.SceneArtifactMission = Present.of(generated.missions)[0];
     check(work != null && work.loop == true
       && [for (step in work.steps) step.kind].join(",") == "pick,place,pick,place",
       "the arm project carries the workpiece to the other pad and back, on repeat");
@@ -940,7 +940,7 @@ class ManipulatorProjectTests {
       } else {
         check(held.length == 0, 'step $lastDone lets the workpiece go');
         for (_ in 0...50) simulation.step();
-        var at:materia.project.SceneArtifact.SceneArtifactPlace = cast step.at;
+        var at:materia.project.SceneArtifact.SceneArtifactPlace = Present.of(step.at);
         var seat = placement.worldConnector(at.occurrence, at.connector);
         var metres = generated.metresPerUnit;
         var piece = pose("project:workpiece").position;
@@ -1077,7 +1077,7 @@ class ManipulatorProjectTests {
       0.08)]);
     // 1.2 m conservatively bounds this arm's links, joint housings and tool reach.
     check(path.length() > 2 * 1.2, "coordinated path exceeds twice the arm's reach");
-    var kinematics:motionkit.robot.ManipulatorKinematics = cast solver;
+    var kinematics = cast(solver, motionkit.robot.ManipulatorKinematics);
     kinematics.preferredPosture = entry;
     check(kinematics.manipulator.external[0] && kinematics.manipulator.swivel == null,
       "coordinated planning derives the track without inventing a swivel");

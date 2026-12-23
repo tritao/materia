@@ -26,11 +26,13 @@ class MoldSceneTests {
         var document = MillMoldSetup.document(frame, CastingShopRecipe.BOARD_THICKNESS_MM, casting);
         var plan = CastingMoldCad.plan(document, MillMoldSetup.options(frame, casting));
         var data = SceneArtifact.decode(CastingMoldExport.artifact(plan));
-        var project:materia.project.SceneArtifact.SceneArtifactProject = cast data.project;
+        var project:materia.project.SceneArtifact.SceneArtifactProject = data.project
+          ?? throw new Exception("Missing project");
         check(project != null, "Mold carries source metadata");
-        var map:materia.project.SceneSourceMap = cast project.sources;
+        var map:materia.project.SceneSourceMap = project.sources ?? throw new Exception("Missing sources");
         check(map != null, "Mold carries a source map");
-        var definition:materia.assembly.AssemblyDefinition = cast data.assemblyDefinition;
+        var definition:materia.assembly.AssemblyDefinition = data.assemblyDefinition
+          ?? throw new Exception("Missing assembly definition");
         check(map.members.length == definition.occurrences.length, "Exactly one provenance record per occurrence");
         for (occurrence in definition.occurrences) {
           check(occurrence.includePath != null && occurrence.includePath != "",
@@ -54,7 +56,8 @@ class MoldSceneTests {
         for (unit in plan.coreUnits) check(SceneSourceMaps.tooling(map, unit.featureId).length > 0,
           "Every EPS source feature has forming tooling");
         var again = SceneArtifact.decode(SceneArtifact.encode(data));
-        var againProject:materia.project.SceneArtifact.SceneArtifactProject = cast again.project;
+        var againProject:materia.project.SceneArtifact.SceneArtifactProject = again.project
+          ?? throw new Exception("Missing project");
         check(materia.project.CanonicalJson.write(againProject.sources) == materia.project.CanonicalJson.write(map),
           "Source map survives a second round trip");
       }

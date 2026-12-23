@@ -4,6 +4,7 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.control.RobotController;
 import machinekit.screwdriving.ScrewPresenter;
 import machinekit.standard.SocketHeadCapScrew;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 
 class ControllerWiringTests {
   public static function run():Void {
@@ -19,7 +20,7 @@ class ControllerWiringTests {
       "mount",
       "passive",
       "base",
-      {x: 0, y: 1, z: 0},
+      new AssemblyVector(0, 1, 0),
       0,
       {lower: 0, upper: 10, velocity: 10, effort: 10});
     function definition():materia.assembly.AssemblyDefinition {
@@ -41,7 +42,7 @@ class ControllerWiringTests {
       "top",
       "unwiredSlide",
       "base",
-      {x: 0, y: 1, z: 0},
+      new AssemblyVector(0, 1, 0),
       0,
       {lower: 0, upper: 10, velocity: 10, effort: 10});
     var refused = false;

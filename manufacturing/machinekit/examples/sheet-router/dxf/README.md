@@ -1,9 +1,9 @@
 # SR10 planar DXF import
 
-Run `machinekit/examples/sheet-router/dxf/check.sh` from the repository root. It
+Run `manufacturing/machinekit/examples/sheet-router/dxf/check.sh` from the repository root. It
 uses the shared build gate, pure geometry checks and the existing native runtime;
-there is no OCCT rebuild. On 2026-10-21, **42 import assertions** and **653 existing
-drawing assertions** pass. Tested source hashes are in `validation.json`.
+there is no OCCT rebuild. On 2026-12-23, **44 import assertions** and the existing
+drawing checks pass. Tested source hashes are in `validation.json`.
 
 `Dxf.read(text, options)` returns a `DxfDocument` with exact directed line/arc
 segments, original layer names, labels, diagnostics and unit assumptions. Supported

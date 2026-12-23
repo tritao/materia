@@ -21,7 +21,7 @@ class ToolingPresentation {
     var travel = review.removal.travelMm,
       displacements = new Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>();
     for (direction in review.directions) displacements.set(direction.id,
-      {x: direction.x * travel, y: direction.y * travel, z: direction.z * travel});
+      new AssemblyVector(direction.x * travel, direction.y * travel, direction.z * travel));
     var rawOffsets = ToolingExplode.presentation(definition, "swept-removal", displacements).explode;
     var depths = new Map<String, Int>(), visiting = new Map<String, Bool>();
     function depth(id:String):Int {
@@ -84,8 +84,8 @@ class ToolingPresentation {
         action: Remove(offset.select,
           {
             path: [
-              {x: 0, y: 0, z: 0},
-              {x: offset.direction.x * travel, y: offset.direction.y * travel, z: offset.direction.z * travel}
+              new AssemblyVector(0, 0, 0),
+              new AssemblyVector(offset.direction.x * travel, offset.direction.y * travel, offset.direction.z * travel)
             ],
             evidence: Checked("swept-removal", Passed, fingerprint, materia.project.CanonicalJson.write(review.removal))
           })
@@ -142,8 +142,8 @@ class ToolingPresentation {
         action: Remove(offset.select,
           {
             path: [
-              {x: 0, y: 0, z: 0},
-              {x: offset.direction.x * travel, y: offset.direction.y * travel, z: offset.direction.z * travel}
+              new AssemblyVector(0, 0, 0),
+              new AssemblyVector(offset.direction.x * travel, offset.direction.y * travel, offset.direction.z * travel)
             ],
             evidence: Checked("swept-removal",
               Failed,
@@ -172,30 +172,30 @@ class ToolingPresentation {
       case Note:
         if (step.id.startsWith("release-")) {
           {
-            id:step.id,
-              title:"Secure tooling and protection",
-              instruction:"Secure the declared fixings, bonds and threaded protection to the approved process before pouring.",
-              view:step.view,
-              highlight:step.highlight,
-              action:step.action
+            id: step.id,
+            title: "Secure tooling and protection",
+            instruction: "Secure the declared fixings, bonds and threaded protection to the approved process before pouring.",
+            view: step.view,
+            highlight: step.highlight,
+            action: step.action
           };
         } else if (step.id == "flip-to-service") {
           {
-            id:step.id,
-              title:"Set the assembly orientation",
-              instruction:"Set the tooling assembly orientation using the approved handling plan.",
-              view:step.view,
-              highlight:step.highlight,
-              action:step.action
+            id: step.id,
+            title: "Set the assembly orientation",
+            instruction: "Set the tooling assembly orientation using the approved handling plan.",
+            view: step.view,
+            highlight: step.highlight,
+            action: step.action
           };
         } else if (step.id == "withdraw-cured-casting") {
           {
-            id:step.id,
-              title:"Confirm the casting setup",
-              instruction:"Confirm the empty cavity and permanent insert setup before assembling the surrounding tooling.",
-              view:step.view,
-              highlight:step.highlight,
-              action:step.action
+            id: step.id,
+            title: "Confirm the casting setup",
+            instruction: "Confirm the empty cavity and permanent insert setup before assembling the surrounding tooling.",
+            view: step.view,
+            highlight: step.highlight,
+            action: step.action
           };
         } else step;
       case _:
@@ -233,7 +233,7 @@ class ToolingPresentation {
       resolved.set(direction.id, parts);
       for (part in parts) {
         if (deltas.exists(part)) throw "Tooling movement belongs to multiple checked groups: " + part;
-        deltas.set(part, {x: direction.x * travel, y: direction.y * travel, z: direction.z * travel});
+        deltas.set(part, new AssemblyVector(direction.x * travel, direction.y * travel, direction.z * travel));
       }
     }
     var explode = ToolingExplode.presentation(definition, "swept-removal", deltas).explode;
@@ -273,12 +273,9 @@ class ToolingPresentation {
           select: offset.select,
           motion: {
             path: [
-              {x: 0, y: 0, z: 0},
-              {
-                x: offset.direction.x * offset.distance,
-                y: offset.direction.y * offset.distance,
-                z: offset.direction.z * offset.distance
-              }
+              new AssemblyVector(0, 0, 0),
+              new AssemblyVector(offset.direction.x * offset.distance, offset.direction.y * offset.distance,
+                offset.direction.z * offset.distance)
             ],
             evidence: Checked("swept-removal",
               Passed,
@@ -380,14 +377,10 @@ class ToolingPresentation {
       var movements:Array<PartMotion> = [];
       for (id in planned.memberIds) {
         var offset = byPart.get(id);
-        var clearance = offset == null ? {
-          x: 0.0, y: 0.0, z: 0.0
-        }
-          : {
-            x: offset.direction.x * offset.distance,
-            y: offset.direction.y * offset.distance,
-            z: offset.direction.z * offset.distance
-          };
+        var clearance = offset == null ? new AssemblyVector(0, 0, 0)
+          : new AssemblyVector(offset.direction.x * offset.distance,
+          offset.direction.y * offset.distance,
+          offset.direction.z * offset.distance);
         var evidence:MotionEvidence = switch planned.evidence.kind {
           case CheckedSweep:
             Checked("swept-removal", Passed, fingerprint, materia.project.CanonicalJson.write(planned.evidence));
@@ -398,7 +391,7 @@ class ToolingPresentation {
         };
         movements.push({
           select: {occurrence: id, subtree: false},
-          motion: {path: [{x: 0, y: 0, z: 0}, clearance], evidence: evidence}
+          motion: {path: [new AssemblyVector(0, 0, 0), clearance], evidence: evidence}
         });
       }
       var action:StepAction = movements.length == 0 ? Note : movements.length == 1 ? Install(movements[0].select,

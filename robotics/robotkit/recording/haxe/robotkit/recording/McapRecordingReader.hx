@@ -131,7 +131,11 @@ class McapRecordingReader implements std.Disposable {
     var statusPath = path + ".incomplete.status";
     if (!std.fs.Files.metadata(statusPath).isOk()) return null;
     var fields = new Map<String, String>();
-    for (line in std.fs.Files.readText(statusPath).unwrap().split("\n")) {
+    var status = switch std.fs.Files.readText(statusPath) {
+      case Ok(text): text;
+      case Err(error): throw new Exception('Could not read recording status $statusPath: ${error.describe()}');
+    };
+    for (line in status.split("\n")) {
       var separator = line.indexOf("=");
       if (separator > 0) fields.set(line.substr(0, separator), line.substr(separator + 1));
     }

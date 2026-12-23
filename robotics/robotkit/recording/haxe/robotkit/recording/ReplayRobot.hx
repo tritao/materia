@@ -15,6 +15,7 @@ import robotkit.core.RobotStatus;
 import robotkit.core.SensorFrame;
 import robotkit.core.StopMode;
 import robotkit.core.TimingCapabilities;
+import std.collections.ReadonlyArray;
 
 /**
  * Robot adapter that deterministically replays one recorded robot.
@@ -235,7 +236,7 @@ class ReplayRobot implements Robot implements std.Disposable {
     value.setpointPositions.toArray(),
     mergeSequences(value.streamSequences, sensors));
 
-  static function mergeFrames(previous:Array<SensorFrame>, updates:Array<SensorFrame>):Array<SensorFrame> {
+  static function mergeFrames(previous:ReadonlyArray<SensorFrame>, updates:Array<SensorFrame>):Array<SensorFrame> {
     var frames = [for (frame in previous) frame.copy()];
     for (update in updates) {
       var replaced = false;
@@ -249,7 +250,7 @@ class ReplayRobot implements Robot implements std.Disposable {
     return frames;
   }
 
-  static function mergeSequences(previous:Array<robotkit.streams.StreamSequence>,
+  static function mergeSequences(previous:ReadonlyArray<robotkit.streams.StreamSequence>,
       frames:Array<SensorFrame>):Array<robotkit.streams.StreamSequence> {
     var sequences = previous.copy();
     for (frame in frames) {

@@ -11,6 +11,7 @@ import machinekit.document.MachineKitRecipes;
 import machinekit.motion.NemaStepper;
 import materia.assembly.AssemblyFrames;
 import sourcing.SourcingPlan;
+import std.json.JsonObject;
 
 class MotorMountChecks {
   static function check(ok:Bool, message:String):Void {
@@ -103,7 +104,7 @@ class MotorMountChecks {
     var instance = document.createInstance("Mount", MachineKitDocuments.define(document, type, plate.values()));
     var volume = instance.shape().volume();
     var restored = DocumentCodec.decode(DocumentCodec.encode(document));
-    var editable:cadkit.parametric.InstanceElement = cast restored.element(instance.id);
+    var editable = cast(restored.element(instance.id), cadkit.parametric.InstanceElement);
     editable.setTypedOverride("thickness", 9);
     check(Math.abs(editable.shape().volume() / volume - 1.5) < 0.000001
       && editable.connector("bolt1").location.plane.origin.z == 9,
@@ -125,48 +126,28 @@ class MotorMountChecks {
 
   /** Purchased RBK geometry remains a separate engineering requirement from the custom plate. */
   static function supplierCad(dir:String):Void {
-    var report:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(dir + "motor-mounts.json").unwrap());
-    var catalog:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(dir + "catalog.json").unwrap());
-    var bindings:Array<Dynamic> = report.bindings, variants:Array<Dynamic> = catalog.variants;
+    var bindings = SupplierJson.rows(SupplierJson.read(dir + "motor-mounts.json"), "bindings"),
+      variants = SupplierJson.rows(SupplierJson.read(dir + "catalog.json"), "variants");
     var assembly = new MachineAssembly(), plan = new SourcingPlan(), count = 0;
     machinekit.catalog.SupplierLibraries.setVallderDirectory(dir);
     var library = new SupplierRecipeLibrary(std.fs.Files.readText(dir + "recipes.json").unwrap(),
       MachineKitComponents.defaultRegistry());
-    for (binding in bindings) if (binding.geometry_kind == "supplier_cad") {
-      var assets:Array<Dynamic> = binding.cad;
+    for (binding in bindings) if (binding.string("geometry_kind") == "supplier_cad") {
+      var assets = SupplierJson.rows(binding, "cad"), sku = SupplierJson.text(binding, "sku");
       check(assets.length == 1, "RBK binding has exactly one validated STEP asset");
-      var asset = assets[0];
-      var part = library.create("vallder", binding.sku);
+      var part = library.create("vallder", sku);
       var shape = part.geometry();
       check(shape.valid() && shape.volume() > 0, "Bound supplier CAD loads correctly");
       shape.close();
-      assembly.addComponent("rbk-" + binding.sku, part, AssemblyFrames.translation(count * 180, 0, 0));
+      assembly.addComponent("rbk-" + sku, part, AssemblyFrames.translation(count * 180, 0, 0));
       check(part.connector("motor") != null && part.connector("base") != null,
         "Supplier recipe has named mounting frames");
-      var variant:Dynamic = null;
-      for (v in variants) if (v.supplier_product_id == binding.supplier_product_id) variant = v;
-      check(variant != null, "Bound RBK offer uses an exact catalogue variant");
-      var price:Dynamic = variant.price.raw;
-      var minor:Null<Int> = price.price == null
-        || price.price == "" ? null : (switch Int.parse('${price.price}'.trim()) {
-          case Ok(v): v;
-          case Err(_): null;
-        });
-      if (minor != null && '$minor' != price.price) throw "Invalid price minor units";
-      plan.add({
-        id: "vallder:" + binding.sku,
-        partNumber: part.bom.partNumber,
-        supplierId: "vallder",
-        supplierSku: binding.sku,
-        productUrl: variant.url,
-        observedAt: variant.source.fetched_at,
-        currency: price.currency_code,
-        currencyMinorUnit: price.currency_minor_unit,
-        unitPriceMinor: minor,
-        taxBasis: variant.price.tax_basis,
-        inStock: variant.availability.is_in_stock == true,
-        compatibilityVerified: false
-      }, SourcingPlan.find(SourcingDocuments.procurement(assembly), part.bom.partNumber));
+      var productId = SupplierJson.int(binding, "supplier_product_id"), variant:Null<JsonObject> = null;
+      for (v in variants) if (v.int("supplier_product_id") == productId) variant = v;
+      if (variant == null) throw "Bound RBK offer uses an exact catalogue variant";
+      plan.add(SupplierJson.offer(variant, "vallder:" + sku, part.bom.partNumber, "vallder", sku,
+        SupplierJson.priceMinor(variant)),
+        SourcingPlan.find(SourcingDocuments.procurement(assembly), part.bom.partNumber));
       count++;
     }
     check(count == 4, "Four RBK variant bindings checked");

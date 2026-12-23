@@ -105,12 +105,12 @@ class TypedPropertySmoke {
     var text = DocumentCodec.encode(document);
     var clone = DocumentCodec.decode(text, true, false);
     var clonedSource = clone.element(source.id);
-    var clonedRef:PersistentReference = cast property(clonedSource, "domain.target").value;
+    var clonedRef = cast(property(clonedSource, "domain.target").value, PersistentReference);
     check(clone.id.value != document.id.value
       && clonedRef.documentId == clone.id.value && clonedRef.targetId == target.id.value,
       "cloning remaps same-document property references");
-    var clonedTypeRef:PersistentReference = cast property(clonedSource, "domain.type").value;
-    var clonedFeatureRef:PersistentReference = cast property(clonedSource, "domain.authored").value;
+    var clonedTypeRef = cast(property(clonedSource, "domain.type").value, PersistentReference);
+    var clonedFeatureRef = cast(property(clonedSource, "domain.authored").value, PersistentReference);
     check(clonedTypeRef.documentId == clone.id.value && clonedTypeRef.targetId == definition.id.value
       && clonedFeatureRef.documentId == clone.id.value && clonedFeatureRef.targetId == '${feature.id.toInt()}',
       "definition and feature references clone with their document");

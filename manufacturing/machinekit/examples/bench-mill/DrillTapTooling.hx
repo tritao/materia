@@ -1,8 +1,10 @@
 import ReferenceHousing.HousingFeature;
-import cadkit.modeling.Part;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
+import cadkit.parametric.recording.Outline;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
-import machinekit.transmission.ValueBasis;
+import materialkit.ValueBasis;
 import toolpathkit.tool.CutterProfile;
 import toolpathkit.tool.CutterSegment;
 import toolpathkit.tool.CutterZone;
@@ -216,13 +218,16 @@ class DrillTapToolPart extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var nose = parameterNumber("length") - parameterNumber("stickout");
-    var taper = Part.revolve([{r: 0.0, z: 0.0}, {r: TAPER_RADIUS, z: 0.0}, {r: 10.042, z: 40.0}, {r: 0.0, z: 40.0}]);
-    return Solids.union([
-      Part.cylinderSpan(5.4, 39, 55), taper, Part.cylinderSpan(23, -10, 0),
-      Part.cylinderSpan(parameterNumber("holderDiameter") / 2, -nose, -9),
-      Part.cylinderSpan(parameterNumber("diameter") / 2, -parameterNumber("length"), -nose + 1)
-    ]);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var length = parameterNumber("length"), nose = length - parameterNumber("stickout");
+    var taper = new Outline(0, 0).to("gauge-face", TAPER_RADIUS, 0).to("taper", 10.042, 40).to("small-end", 0, 40)
+      .close("axis").turned(b);
+    return b.label(b.unionAll([
+      b.label(b.cylinderZ(5.4, 39, 55), "Pull stud"),
+      b.label(taper, "Taper"),
+      b.label(b.cylinderZ(23, -10, 0), "V-flange"),
+      b.label(b.cylinderZ(parameterNumber("holderDiameter") / 2, -nose, -9), "Holder"),
+      b.label(b.cylinderZ(parameterNumber("diameter") / 2, -length, -nose + 1), "Cutter")
+    ]), "Tool assembly");
   }
 }

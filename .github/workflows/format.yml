@@ -33,8 +33,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-haxeon
-      # Fails when a tracked source file differs from `haxeon fmt` output; fix it with `haxeon/scripts/haxeon fmt <paths>`.
-      - run: git ls-files -z '*.hx' | xargs -0 haxeon/scripts/haxeon fmt --check
+      # Fails when a workspace source file differs from `haxeon fmt` output; fix it with `haxeon/scripts/haxeon fmt --workspace materia.workspace.toml`.
+      - run: haxeon/scripts/haxeon fmt --check --workspace materia.workspace.toml
 
   lint:
     runs-on: ubuntu-latest
@@ -44,25 +44,29 @@ jobs:
       # Fails on what `haxeon lint` reports (unused or unsorted imports, redundant argument names, function lambdas an arrow
       # writes, resize(0)); fix it with `haxeon/scripts/haxeon lint --fix <paths>`. Every manifest's source roots resolve
       # the imports of the sources no manifest encloses.
-      - run: |
-          manifests=$(git ls-files '*haxeon.toml' '*haxeon.json' | sed 's/^/--manifest /')
-          git ls-files -z '*.hx' | xargs -0 haxeon/scripts/haxeon lint $manifests
+      - run: haxeon/scripts/haxeon lint --workspace materia.workspace.toml
       # Checks workspace layering, split packages, forbidden legacy compat entries, and manifest policy in materia.workspace.toml.
       - run: haxeon/scripts/haxeon lint --only layering,no-compat,manifest-policy --workspace materia.workspace.toml
       # Guards against nullSafety = "off", NaN self-comparisons, duplicate/self-assignment branches, and redundant booleans across all repo kits.
+      - run: haxeon/scripts/haxeon lint --only no-null-safety-off,nan-comparison,duplicate-branch,redundant-boolean --workspace materia.workspace.toml
+      # Guards against `.unwrap()` inside `try`/`catch`, uncommented empty `catch` blocks, boilerplate Result propagation switches,
+      # `public function dispose():Void` without `implements std.Disposable`, shadowed local bindings, `catch (e:String)` (which never
+      # matches), `catch (e:Dynamic)`, and cleanup repeated before a rethrow where `defer` would do (exclusions in materia.workspace.toml).
+      - run: haxeon/scripts/haxeon lint --only unwrap-in-try,silent-catch,result-try,disposable-interface,shadowed-local,catch-string,catch-exception,catch-cleanup-defer --workspace materia.workspace.toml
+      # Guards against a Mutex acquired and never released in the same function. Only a file that calls `.acquire()` can break
+      # the rule, so only those are typed, each in the workspace project that owns it.
       - run: |
-          git ls-files -z '*.hx' ':!exosuit/*' ':!haxeon/*' \
-            | xargs -0 haxeon/scripts/haxeon lint --only no-null-safety-off,nan-comparison,duplicate-branch,redundant-boolean --no-server
-      # Guards against `.unwrap()` inside `try`/`catch`, uncommented empty `catch` blocks, and boilerplate Result propagation switches across non-app kits.
+          git grep -lzF '.acquire()' -- '*.hx' ':!exosuit/*' ':!haxeon/*' \
+            | xargs -0 haxeon/scripts/haxeon lint --only mutex-defer-release --no-server --workspace materia.workspace.toml
+      # Guards against a native handle that is created and never disposed of, in the kits', machines' and tools' sources: dispose of it with
+      # `defer`, or mark the member or local function that returns a handle its caller does not own `@:borrowed`.
       - run: |
-          git ls-files -z '*.hx' ':!exosuit/*' ':!app/*' ':!manufacturing/stockkit/*' ':!foam-cutter/*' ':!haxeon/*' \
-            | xargs -0 haxeon/scripts/haxeon lint --only unwrap-in-try,silent-catch,result-try --no-server
-      # Guards against `public function dispose():Void` without `implements std.Disposable` across non-app kits.
+          git ls-files -z -- 'aec/*.hx' 'core/*.hx' 'manufacturing/*.hx' 'robotics/*.hx' 'sim/*.hx' 'machines/*.hx' \
+              'tools/*.hx' ':!*/tests/*' ':!*/examples/*' \
+            | xargs -0 haxeon/scripts/haxeon lint --only unclosed-disposable --no-server --workspace materia.workspace.toml
+      # Guards against a `Result` (or `Null<Result>`) that a statement or a Void lambda drops, in the same sources: handle it,
+      # or drop it on purpose with `_ = call();`.
       - run: |
-          git ls-files -z '*.hx' ':!exosuit/*' ':!app/*' ':!manufacturing/stockkit/*' ':!foam-cutter/*' ':!haxeon/*' \
-            | xargs -0 haxeon/scripts/haxeon lint --only disposable-interface --no-server
-      # Guards against shadowed local bindings across non-app kits; CellRegistration.hx is provenance-hashed.
-      - run: |
-          git ls-files -z '*.hx' ':!exosuit/*' ':!app/*' ':!manufacturing/stockkit/*' ':!foam-cutter/*' ':!haxeon/*' \
-            ':!manufacturing/machinekit/examples/reference-arms/CellRegistration.hx' \
-            | xargs -0 haxeon/scripts/haxeon lint --only shadowed-local --no-server
+          git ls-files -z -- 'core/*.hx' 'aec/*.hx' 'manufacturing/*.hx' 'robotics/*.hx' 'sim/*.hx' 'machines/*.hx' \
+              'tools/*.hx' ':!*/tests/*' ':!*/examples/*' \
+            | xargs -0 haxeon/scripts/haxeon lint --only discarded-result --no-server --workspace materia.workspace.toml

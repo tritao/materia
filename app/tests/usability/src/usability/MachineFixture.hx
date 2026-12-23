@@ -3,6 +3,7 @@ package usability;
 import machinekit.assembly.AssemblyPreview;
 import machinekit.assembly.MachineAssembly;
 import machinekit.tooling.ToolingBlock;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.project.SceneArtifact;
 
@@ -53,7 +54,7 @@ class MachineFixture {
     machine.addMate("plate-seat", "fixed", "base", "vise", "plate", "mount");
     function slide(id:String, parent:String, child:String, axis:Int, lower:Float, upper:Float, at:Float):Void {
       machine.addMateOnAxis(id, "prismatic", parent, "rail", child, "mount",
-        {x: axis == 0 ? 1 : 0, y: axis == 1 ? 1 : 0, z: axis == 2 ? 1 : 0}, at,
+        new AssemblyVector(axis == 0 ? 1 : 0, axis == 1 ? 1 : 0, axis == 2 ? 1 : 0), at,
         {lower: lower, upper: upper, velocity: 100, effort: 500, acceleration: 1000});
       machine.setJointJerkLimit(id, 20000, "test fixture");
     }

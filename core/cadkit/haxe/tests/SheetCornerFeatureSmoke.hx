@@ -9,13 +9,13 @@ import cadkit.sheetmetal.CornerRelief;
 import cadkit.sheetmetal.FlatPattern;
 import cadkit.sheetmetal.SheetCornerFeature;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetEdgeReference;
 import cadkit.sheetmetal.SheetFeature;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Production corner chains preserve picks, shared dimensions, names and atomic save/edit behavior. */
 class SheetCornerFeatureSmoke {
@@ -58,7 +58,7 @@ class SheetCornerFeatureSmoke {
     throw "Missing corner test side " + identity;
   }
   static function names(feature:SheetFeature):String {
-    var result = SheetMetalSmoke.shapeOf(feature).elementNames(CadKit.ShapeKind.Face);
+    var result = SheetMetalSmoke.shapeOf(feature).elementNames(CadKit.ShapeKind.Face).copy();
     std.Comparison.sort(result);
     return result.join("\n");
   }

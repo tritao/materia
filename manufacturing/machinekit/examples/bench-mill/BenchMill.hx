@@ -45,6 +45,7 @@ import machinekit.motion.ShaftCoupling;
 import machinekit.motion.ShaftEncoder;
 import machinekit.transmission.TimingBelt;
 import machinekit.transmission.TimingPulley;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import toolpathkit.tool.Tool;
@@ -225,7 +226,7 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
       "to-spindle",
       "spindle",
       "attach-spindle",
-      {x: 0, y: 0, z: 1},
+      new AssemblyVector(0, 0, 1),
       0,
       {lower: null, upper: null, velocity: SpindleCartridge.MAX_RPM * 2 * Math.PI / 60, effort: null});
     addAtSpeed("spindle-at-speed", "spindle-turn");
@@ -343,7 +344,7 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
       "to-spindleMotorPulley",
       "spindleMotorPulley",
       "attach-spindleMotorPulley",
-      {x: 0, y: 0, z: 1});
+      new AssemblyVector(0, 0, 1));
     attach("spindleMotorShaft",
       spindleDrive.shaft(),
       orient(150, spindleY, motorFaceZ, [0.0, 1, 0], [0.0, 0, -1]),
@@ -424,7 +425,7 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
     return [for (id in members) {
       var hosts = [for (joint in derived.joints) if (joint.clampedMember == id) joint.receivingMember];
       {
-        member:id, fastened:[for (other in ground) if (hosts.indexOf(other) < 0) other]
+        member: id, fastened: [for (other in ground) if (hosts.indexOf(other) < 0) other]
       };
     }];
   }
@@ -617,7 +618,7 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
       var offset = end == 0 ? BallScrew.INPUT_JOURNAL_LENGTH - near.length / 2 : casting.height - Z_SCREW_SHORTENING
         - BallScrew.JOURNAL_LENGTH / 2;
       {
-        y:y, z:top - offset, width:standWidth(unit), length:standLength(unit), back:Z_BOSS_BACK
+        y: y, z: top - offset, width: standWidth(unit), length: standLength(unit), back: Z_BOSS_BACK
       };
     }];
   }
@@ -885,7 +886,7 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
       'to-$id',
       id,
       'attach-$id',
-      {x: along[0], y: along[1], z: along[2]},
+      new AssemblyVector(along[0], along[1], along[2]),
       ratio * spec.initial);
     if (spec.id == "z") {
       // Critical damping is an explicit simulation assumption for this drive;
@@ -1047,7 +1048,7 @@ class BenchMill extends MachineAssembly implements machinekit.cover.WayCover.Cov
       'to-$id',
       id,
       'attach-$id',
-      {x: axis[0], y: axis[1], z: axis[2]},
+      new AssemblyVector(axis[0], axis[1], axis[2]),
       spec.initial,
       {lower: spec.lower, upper: spec.upper, velocity: null, effort: null, overtravel: room});
   }

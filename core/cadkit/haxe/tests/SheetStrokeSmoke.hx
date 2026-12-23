@@ -1,13 +1,13 @@
-import cadkit.sheetmetal.KFactorTable;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.SheetState;
 import cadkit.sheetmetal.WallOutline;
 import cadkit.sheetmetal.process.BendProcessResult;
 import cadkit.sheetmetal.process.ProcessBendRule;
 import cadkit.sheetmetal.process.ProcessTooling;
+import materialkit.sheetmetal.KFactorTable;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Manufacturing overbend preserves the authored blank; evaluation checks physical limits only. */
 class SheetStrokeSmoke {
@@ -31,20 +31,11 @@ class SheetStrokeSmoke {
   }
   static function altered(p:BendProcessResult, target:Float, loaded:Float, inner:Float,
       loadedRadius:Float):BendProcessResult {
-    return {
+    return p with {
       innerRadius: inner,
       loadedRadius: loadedRadius,
       targetAngle: target,
-      loadedAngle: loaded,
-      overbend: p.overbend,
-      depth: p.depth,
-      analyticDepth: p.analyticDepth,
-      depthOffset: p.depthOffset,
-      calibrated: p.calibrated,
-      force: p.force,
-      minimumFlange: p.minimumFlange,
-      radiusBend: p.radiusBend,
-      recommendedOpening: p.recommendedOpening
+      loadedAngle: loaded
     };
   }
   public static function run():Int {

@@ -1,6 +1,6 @@
 version = 1
-nullSafety = "strict"
 sourceRoots = ["src"]
+rootPackage = "archkit"
 
 [package]
 name = "archkit"
@@ -16,6 +16,3 @@ name = "archkit"
 "haxeon-expression" = { workspace = true }
 "haxeon-document" = { workspace = true }
 "haxeon-schema" = { workspace = true }
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

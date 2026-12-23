@@ -13,6 +13,7 @@ import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.project.JsonText;
 import std.wire.JsonWire;
 import std.wire.WireFailure;
 
@@ -220,7 +221,7 @@ class AssemblyDocuments {
         var includeFolder = readOrNull(element, "includeFolder");
         var selectionKinds:Null<Array<String>> = null;
         if (kinds != null) {
-          var parsedKinds = std.json.Json.parse(kinds).unwrap().asList();
+          var parsedKinds = JsonText.parse(kinds, "selectionKinds").asList();
           if (parsedKinds == null) throw "expected selectionKinds array";
           selectionKinds = [for (entry in parsedKinds) {
             var text = entry.asText();
@@ -570,7 +571,8 @@ class AssemblyDocuments {
         case Ok(value): value;
         case Err(error): throw new WireFailure(error);
       };
-    return {x: number(relationship, "axisX"), y: number(relationship, "axisY"), z: number(relationship, "axisZ")};
+    return new AssemblyVector(number(relationship, "axisX"), number(relationship, "axisY"),
+      number(relationship, "axisZ"));
   }
 
   static function readLimits(relationship:Relationship):AssemblyJointLimits {

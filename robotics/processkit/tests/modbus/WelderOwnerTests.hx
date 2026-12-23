@@ -73,14 +73,7 @@ class WelderOwnerTests {
         || owner.faultDetail() != null) throw "Planner stall starved device polling or watchdog renewal";
       var snapshot = owner.reading();
       if (!snapshot.arc) throw "Feedback snapshot did not report arc";
-      var mutated:processkit.tool.WeldSensor.WeldReading = {
-        arc: false,
-        currentA: snapshot.currentA,
-        voltageV: snapshot.voltageV,
-        touch: snapshot.touch,
-        fault: snapshot.fault,
-        powerW: snapshot.powerW
-      };
+      var mutated = snapshot with {arc: false};
       if (mutated.arc || !owner.reading().arc) throw "Feedback snapshot aliases owner state";
       owner.safe();
       owner.setWireSpeed(8);

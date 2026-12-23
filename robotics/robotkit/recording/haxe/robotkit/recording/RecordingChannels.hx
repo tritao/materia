@@ -11,6 +11,7 @@ import robotkit.recording.CoreRecordingChannels.CoreSnapshotChannel;
 import robotkit.recording.CoreRecordingChannels.CoreWorldChannel;
 import robotkit.recording.CoreRecordingChannels.CoreWorldEventChannel;
 import std.bytes.Bytes;
+import std.collections.ReadonlyArray;
 
 class DecodedRecordingPayload {
   public final robotId:RobotId;
@@ -72,7 +73,7 @@ class RecordingChannels {
   }
 
   public function get(name:String):Null<RegisteredChannel> return byName.get(name);
-  public function channels():Array<RegisteredChannel> return ordered.copy();
+  public function channels():ReadonlyArray<RegisteredChannel> return ordered;
 
   public static function nameOf(event:RobotRecordingEvent):String return switch event {
     case Command(_):

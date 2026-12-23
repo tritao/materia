@@ -4,6 +4,7 @@ import machinekit.component.Solids;
 import machinekit.tooling.CastingFillAnalysis;
 import machinekit.tooling.CastingFillGeometry;
 import machinekit.tooling.ToolingBlock;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.tooling.casting.CastingMoldPlan.MoldBox;
 import materia.tooling.process.FillAnalysis;
 
@@ -50,7 +51,7 @@ class FillGeometryNativeTests {
     var boltLocal = scope.own(screw.geometry()), washerLocal = scope.own(washer.geometry());
     var bolt = scope.own(boltLocal.translated(new Vector(0, 0, 8)));
     var washerPart = scope.own(machinekit.assembly.PosedParts.moved(washerLocal,
-      {x: 0, y: 0, z: 8, qx: 1, qy: 0, qz: 0, qw: 0}));
+      new AssemblyFrame(0, 0, 8, 1, 0, 0, 0)));
     bolt.shape.setThreadedFaces([]);
     var body = scope.own(Part.box(20, 20, 14));
     var resin = scope.own(body.subtractAll([bolt, washerPart]));
@@ -103,7 +104,7 @@ class FillGeometryNativeTests {
       == materia.tooling.ToolingCodec.canonical(report.trappedPockets),
       "hardware boundary order cannot change pocket IDs or attribution");
     var flipped = scope.own(machinekit.assembly.PosedParts.moved(resin,
-      {x: 0, y: 0, z: 14, qx: 1, qy: 0, qz: 0, qw: 0}));
+      new AssemblyFrame(0, 0, 14, 1, 0, 0, 0)));
     var inverted = CastingFillAnalysis.analyze("washer-fixture", flipped, 14, s);
     check(inverted.trappedPockets.length == 1,
       "inverting the real screw vents the washer but exposes its downward-open hex socket");

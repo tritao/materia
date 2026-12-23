@@ -1,9 +1,14 @@
 package app;
 
+import cadkit.parametric.InstanceElement;
 import app.GeneratedAssemblyScene;
 import app.ProjectSceneRecord.ProjectFieldOverride;
 import app.ProjectSceneRecord.ProjectSceneInstance;
 import app.ScriptOwnership.ScriptMaterialization;
+import app.editor.ObjectKindRegistry;
+import app.workbench.BuiltinWorkbenches;
+import app.workbench.Workbench.WorkbenchContext;
+import app.workbench.WorkbenchRegistry;
 import bimkit.BimDocument;
 import cadkit.modeling.AssemblyDrag;
 import cadkit.modeling.AssemblyMateDrag;
@@ -138,6 +143,8 @@ class ProjectDocumentSession implements Observable {
   public var signals(default, null):Array<materia.project.SceneArtifact.SceneArtifactCellSignal> = [];
   /** The project's print job, run on its printer in the simulation. */
   public var printJob(default, null):Null<materia.project.SceneArtifact.SceneArtifactPrinting> = null;
+  /** The project's wire-cutting job, run on its hot-wire cutter in the simulation. */
+  public var wireJob(default, null):Null<WireCutJob> = null;
   var assemblyRuntime:Null<AssemblyState> = null;
   /** Mates authored over the generated assembly, and the face connectors they name (see `ProjectAssemblyMates`). */
   public var assemblyMates(default, null):ProjectAssemblyMates = ProjectAssemblyMates.empty();
@@ -178,6 +185,7 @@ class ProjectDocumentSession implements Observable {
     this.demoContent = demoContent;
     document = createDocument();
     edits = new ProjectEditCoordinator(document);
+    ObjectKindRegistry.contribute(standardWorkbenches.collectObjectKindProviders());
     scene = new EditorScene(demoContent ? null : [], document);
     sensors = new SensorConfiguration(null, document);
     bim = initialBim == null ? new BimDocument() : initialBim;
@@ -215,6 +223,18 @@ class ProjectDocumentSession implements Observable {
   }
 
   public var architecture(default, null):Null<ArchitectureSession>;
+
+  final standardWorkbenches = BuiltinWorkbenches.standard();
+
+  /** The open document's workbenches. A building brings its own, so opening one changes the registry. */
+  public function workbenches():WorkbenchRegistry return architecture?.workbenches ?? standardWorkbenches;
+
+  public function workbenchContext(?files:SceneFileDialogs):WorkbenchContext {
+    final editing = architecture;
+    if (editing != null) return editing.workbenchContext(files);
+    return new WorkbenchContext(mechanical != null ? Assembly : scene.hasActiveSketchEdit() ? Sketch : Cad, scene, null,
+      files);
+  }
 
   public function newBuilding(name:String):Void {
     openBuilding(null, archkit.Authoring.template(name).unwrap().binding.document.source);
@@ -478,7 +498,7 @@ class ProjectDocumentSession implements Observable {
   }
 
   /** Open everything a project's generator made, retaining its source manifest. */
-  public function openGeneratedProject(generated:GeneratedAssemblyScene, manifestPath:String):Void {
+  public function openGeneratedProject(generated:GeneratedAssemblyScene, manifestPath:Null<String>):Void {
     openGeneratedScene(generated.objects,
       manifestPath,
       generated.geometryBySnapshot,
@@ -500,7 +520,8 @@ class ProjectDocumentSession implements Observable {
       generated.controllers,
       generated.signals,
       generated.sheets,
-      generated.printJob);
+      generated.printJob,
+      generated.wireJob);
     projectVariant = generated.projectVariant;
     presentationGeometryFingerprint = generated.presentationGeometryFingerprint
       == null ? "" : generated.presentationGeometryFingerprint;
@@ -556,7 +577,8 @@ class ProjectDocumentSession implements Observable {
       ?cellControllers:Array<materia.project.SceneArtifact.SceneArtifactCellController>,
       ?cellSignals:Array<materia.project.SceneArtifact.SceneArtifactCellSignal>,
       ?sheetStocks:Array<materia.project.SceneArtifactSheet>,
-      ?print:materia.project.SceneArtifact.SceneArtifactPrinting):Void {
+      ?print:materia.project.SceneArtifact.SceneArtifactPrinting,
+      ?wire:WireCutJob):Void {
     if (data == null || data.length == 0) throw "Generated project preview contains no scene objects";
     // A generated project with no manifest on disk (a preview, a test's artifact) has no reference to save or reload.
     var reference = manifestPath == null
@@ -609,6 +631,7 @@ class ProjectDocumentSession implements Observable {
     signals = cellSignals == null ? [] : cellSignals.copy();
     sheets = sheetStocks == null ? [] : sheetStocks.copy();
     printJob = print;
+    wireJob = wire;
     if (reference != null) {
       projectReference = reference;
       projectBaseline = data;
@@ -761,6 +784,7 @@ class ProjectDocumentSession implements Observable {
     signals = generated.signals == null ? [] : generated.signals.copy();
     sheets = generated.sheets == null ? [] : generated.sheets.copy();
     printJob = generated.printJob;
+    wireJob = generated.wireJob;
   }
 
   /** The source CAD frame, before generated preview centring, in millimetres. */
@@ -771,20 +795,12 @@ class ProjectDocumentSession implements Observable {
     for (element in recipe.allElements()) {
       var identity = element.property("machinekit.occurrence");
       if (element.kind != "instance" || identity == null || identity.value != occurrence) continue;
-      var part = MachineKitRecipes.component(cast element);
+      var part = MachineKitRecipes.component(cast(element, InstanceElement));
       if (!(part is machinekit.extrusion.ExtrusionMember)) return null;
       var pose = state.worldPose(occurrence), factor = assemblyMetresPerUnit * 1000;
       return {
-        member: cast part,
-        pose: {
-          x: pose.x * factor,
-          y: pose.y * factor,
-          z: pose.z * factor,
-          qx: pose.qx,
-          qy: pose.qy,
-          qz: pose.qz,
-          qw: pose.qw
-        }
+        member: cast(part, machinekit.extrusion.ExtrusionMember),
+        pose: new AssemblyFrame(pose.x * factor, pose.y * factor, pose.z * factor, pose.qx, pose.qy, pose.qz, pose.qw)
       };
     }
     return null;
@@ -862,8 +878,8 @@ class ProjectDocumentSession implements Observable {
       };
   }
 
-  static function describeMateError(error:Dynamic):String return (error is GeometricConnectorError)
-    ? (cast error:GeometricConnectorError).toString() : '$error';
+  static function describeMateError(error:Exception):String return (error is GeometricConnectorError)
+    ? cast(error, GeometricConnectorError).toString() : '$error';
 
   /** Places the parts by the mates after a (re)build (not an edit: it follows the source). */
   function layMates(state:AssemblyState):Void {
@@ -1082,7 +1098,7 @@ class ProjectDocumentSession implements Observable {
       firstConnector: firstConnector,
       second: second,
       secondConnector: secondConnector,
-      axis: {x: 0, y: 0, z: 1}
+      axis: new AssemblyVector(0, 0, 1)
     };
     if (value != null) mate.value = value;
     var after = overlay.withMate(mate), generated = generatedAssemblyDefinition;
@@ -1143,7 +1159,7 @@ class ProjectDocumentSession implements Observable {
       for (element in recipe.allElements()) {
         var identity = element.property("machinekit.occurrence");
         if (element.kind != "instance" || identity == null || identity.value != occurrenceId) continue;
-        result = result.concat(BimInspectorDescriptors.forInstanceInputs(cast element,
+        result = result.concat(BimInspectorDescriptors.forInstanceInputs(cast(element, InstanceElement),
           (label, change, undo) -> applyRecipeEdit(label, change)));
         break;
       }
@@ -1763,6 +1779,7 @@ class ProjectDocumentSession implements Observable {
     signals = [];
     sheets = [];
     printJob = null;
+    wireJob = null;
     assemblyRuntime = null;
     assemblyLocalCentersByDefinition = null;
     assemblyMetresPerUnit = 1.0;
@@ -2004,17 +2021,15 @@ class ProjectDocumentSession implements Observable {
   ];
   static var VISUAL_FIELDS:Array<String> = ["visual.baseColor", "visual.finish", "visual.metallic", "visual.roughness"];
 
-  static function sameValue(property:String, a:Dynamic, b:Dynamic):Bool {
-    if (property == "rotation") return sameRotation(cast a, cast b);
-    if (property == "hiddenBy") return app.editor.SceneVisibility.same(cast a, cast b);
-    if ((a is Float) || (b is Float)) {
-      var first:Float = a, second:Float = b;
-      return Math.abs(first - second) < 1e-6;
-    }
+  static function sameValue(property:String, a:Null<Any>, b:Null<Any>):Bool {
+    if (property == "rotation") return sameRotation(cast(a, Null<Array<Float>>), cast(b, Null<Array<Float>>));
+    if (property == "hiddenBy") return app.editor.SceneVisibility.same(cast(a, Null<Array<String>>),
+      cast(b, Null<Array<String>>));
+    if (a != null && b != null && (a is Float) && (b is Float)) return Math.abs(cast(a, Float) - cast(b, Float)) < 1e-6;
     return a == b;
   }
 
-  static function readEditableField(item:SceneObjectData, property:String):Dynamic return switch property {
+  static function readEditableField(item:SceneObjectData, property:String):Null<Any> return switch property {
     case "label": item.label;
     case "x": item.x;
     case "y": item.y;
@@ -2129,28 +2144,28 @@ class ProjectDocumentSession implements Observable {
     return data;
   }
 
-  static function expectFloat(value:Dynamic):Float {
-    if ((!(value is Float) && !(value is Int)) || !Math.isFinite(cast value)) throw "Expected finite number";
-    return cast value;
+  static function expectFloat(value:Null<Any>):Float {
+    if (value == null || !(value is Float) || !Math.isFinite(cast(value, Float))) throw "Expected finite number";
+    return cast(value, Float);
   }
 
-  static function expectBool(value:Dynamic):Bool {
+  static function expectBool(value:Null<Any>):Bool {
     if (!(value is Bool)) throw "Expected boolean";
-    return cast value;
+    return cast(value, Bool);
   }
 
-  static function expectString(value:Dynamic):String {
+  static function expectString(value:Null<Any>):String {
     if (!(value is String)) throw "Expected text";
-    return cast value;
+    return cast(value, String);
   }
 
-  static function applyEditableOverride(candidate:SceneObjectData, property:String, raw:Dynamic):Void {
+  static function applyEditableOverride(candidate:SceneObjectData, property:String, raw:Null<Any>):Void {
     var appearance = candidate.appearance == null ? Appearances.neutral() : candidate.appearance;
     candidate.appearance = appearance;
     switch (property) {
       case "visual.baseColor":
-        if (!(raw is Array)) throw "Expected RGB array";
-        var color:Array<Dynamic> = cast raw;
+        if (raw == null || !(raw is Array)) throw "Expected RGB array";
+        var color = cast(raw, Array<Null<Any>>);
         if (color.length != 3) throw "Expected RGB array";
         candidate.red = expectFloat(color[0]);
         candidate.green = expectFloat(color[1]);
@@ -2182,15 +2197,15 @@ class ProjectDocumentSession implements Observable {
       case "rotation":
         if (raw == null) candidate.rotation = null;
         else {
-          if (!(raw is Array)) throw "Expected quaternion array";
-          var components:Array<Dynamic> = cast raw;
+          if (raw == null || !(raw is Array)) throw "Expected quaternion array";
+          var components = cast(raw, Array<Null<Any>>);
           candidate.rotation = [for (component in components) expectFloat(component)];
         }
       case "hiddenBy":
         if (raw == null) candidate.hiddenBy = null;
         else {
-          if (!(raw is Array)) throw "Expected string array";
-          var masks:Array<Dynamic> = cast raw;
+          if (raw == null || !(raw is Array)) throw "Expected string array";
+          var masks = cast(raw, Array<Null<Any>>);
           candidate.hiddenBy = [for (mask in masks) expectString(mask)];
         }
       default:

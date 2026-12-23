@@ -1,5 +1,7 @@
 package archkit;
 
+import std.collections.ReadonlyArray;
+
 enum ConstraintRole {
   Locked(name:String, mm:Float);
   Follows(face:String, driver:String, side:String);
@@ -52,8 +54,8 @@ class ConstraintIndex {
     ids.set(id, true);
   }
 
-  public function entries(objectId:String):Array<ConstraintEntry>
-    return objects.get(objectId)?.copy() ?? [];
+  public function entries(objectId:String):ReadonlyArray<ConstraintEntry>
+    return objects.get(objectId) ?? [];
 
   public function positionConflict(id:String):Null<String> {
     final items = objects.get(id);

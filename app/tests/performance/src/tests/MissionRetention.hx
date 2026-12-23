@@ -8,7 +8,7 @@ import haxeon.ui.semantics.Semantics.AccessibilityRole;
 import materia.project.SceneArtifact.SceneArtifactMission;
 import tests.HeadlessEditorProfile.Target;
 
-/** A grounded box and a digital loopback exercise real mission execution without CAD or motion planning. */
+/** A grounded box and a digital wire between two controllers exercise real mission execution without CAD or motion planning. */
 @:access(app.Main.ReferenceEditorApp)
 @:access(app.ProjectDocumentSession)
 @:access(app.editor.MissionPanel)
@@ -40,18 +40,28 @@ import tests.HeadlessEditorProfile.Target;
     editor.session.openGeneratedScene(data, null, null, model.definition("mission-retention"), null, centers, 1,
       physical);
     editor.session.missions = [work("alpha")];
-    editor.session.controllers = [{
-      id: "alpha",
-      kind: "robot",
-      joints: [],
-      sensors: [],
-      channels: ["pulse"],
-      analogChannels: []
-    }];
+    editor.session.controllers = [
+      {
+        id: "alpha",
+        kind: "robot",
+        joints: [],
+        sensors: [],
+        channels: ["pulse"],
+        analogChannels: []
+      },
+      {
+        id: "receiver",
+        kind: "robot",
+        joints: [],
+        sensors: [],
+        channels: ["pulse"],
+        analogChannels: []
+      }
+    ];
     editor.session.signals = [{
       name: "pulse",
       from: {controller: "alpha", port: "pulse"},
-      to: {controller: "alpha", port: "feedback"},
+      to: {controller: "receiver", port: "feedback"},
       analog: false
     }];
     editor.documentChanged();

@@ -58,11 +58,13 @@ servicePoint "Below raft" #ad2 { level = "10" fixture = "f103" z = -580mm }
 serviceRun "Sink waste" #ae1 { system = "waste" diameter = 50mm path = ["ad1", "ad2"] }
 ```
 
-Use cold, hot, waste, extract or electrical. Diameter defines a circular coordination
+Use cold, hot, waste, extract, electrical or rain. Diameter defines a circular coordination
 envelope. Share point IDs at junctions within a system. Runs stay on one
-level, each edge must be unique and waste descends in path order.
+level, each edge must be unique, and waste and rain descend in path order. Start a rain run with a
+vertical drop at a downpipe foot. The FramingKit example checks gutters,
+downpipes and buried drains with `--rainwater`.
 A floor viewport accepts `services = "water"` for both supplies,
-`"waste-extract"`, `"waste"`, `"extract"`, `"electrical"` or `"all"`. Omit the field for a
+`"waste-extract"`, `"waste"`, `"extract"`, `"electrical"`, `"rain"` or `"all"`. Omit the field for a
 normal plan. A square marks a vertical segment. The FramingKit example
 exports world coordinates and centreline lengths in mm with `--services`.
 These runs never generate steel operations.
@@ -400,7 +402,13 @@ sheet "Floor plans" #f10 {
 
 Sheet numbers must be unique. Paper defaults to A3 landscape and supports A0 through A4. Each viewport requires a title, an ID, a view ID, a positive integer scale denominator and whole-millimetre coordinates measured from the top left of the page. These coordinates locate the viewport including annotation space. Formula-driven positions are protected from dragging.
 
-For a floor plan, set `dimensions = true` on its viewport to draw opening edges, wall centrelines and overall extents in millimetres. Horizontal and vertical chains project the whole floor onto the bottom and right sides. The overall measurement includes outside wall faces and excludes door swings. New floor plans placed in the sheet editor use chains by default. Existing viewports without the field keep their original layout. Select a plan viewport in the Sheet inspector to show or hide its chains.
+For a floor plan, set `dimensions = true` on its viewport to draw opening edges, wall centrelines and overall extents in millimetres. Horizontal and vertical chains project the whole floor onto the bottom and right sides. The overall measurement includes outside wall faces and excludes door swings and exterior decks. New floor plans placed in the sheet editor use chains by default. Existing viewports without the field keep their original layout. Select a plan viewport in the Sheet inspector to show or hide its chains.
+
+A viewport of a named section can show one enlarged detail. Set `cropWidth` and `cropHeight` to the size of the window and `cropLeft` and `cropBottom` to its lower left corner, in section coordinates. The detail names each visible material once with its built thickness. Allow 66 mm of paper to the right of the window for these notes.
+
+```hxd
+viewport "Eave" #f6d { view = "f1" scale = 10 x = 14mm y = 14mm cropLeft = -650mm cropBottom = 2600mm cropWidth = 1100mm cropHeight = 850mm }
+```
 
 A viewport may also reference a named material schedule. Use `scale = 1` for paper content. The schedule supplies the current title, ordered columns, live values and totals. Positions and viewport IDs belong to the sheet. For example, with schedule `#f2a` in the same building, a sheet can include
 
@@ -544,6 +552,14 @@ The downpipe inset is measured along the wall from the lower coordinate
 for `start` and the higher one for `end`. Automatic placement tries the
 inset and alternatives clear of doors, windows and corners. A fixed
 position that clashes is rejected.
+
+`rimAssembly` closes the roof frame above the walls of a cassette roof with a
+layered assembly, listed from the wall core outwards. `rimInset` is the distance
+from the finished wall face to its outer layer. It needs a rectangular outline.
+The FramingKit example checks the loft for condensation with `--roof-moisture`.
+
+`downpipeGap` is the clear distance from the finished wall to the lower leg of
+any downpipe. It defaults to 25 mm. Increase it to clear a raft or footing.
 
 ### Downpipes and finished ground
 
@@ -765,6 +781,12 @@ The projection is measured outwards from exposed wall centrelines. The
 edge band runs inwards from the projected perimeter, including courtyard
 edges. Shared partitions never create internal downstands. A zero drop
 gives a flat underside. Rafts replace strips and pads.
+
+`raftEdgeAssembly` names a layered assembly applied to the outer raft face,
+listed from the concrete outwards. Its courses run the full height of the edge
+and appear in sections, quantities and IFC. `raftExposure` sets how far the raft
+top stands above finished ground when no survey is present. Downpipes then end
+100 mm above that ground.
 
 The [excavation example](examples/polygon-excavation.hxd) sets `excavate = true`
 and `clearance = 300mm` on the terrain. Each side of the strip gains the

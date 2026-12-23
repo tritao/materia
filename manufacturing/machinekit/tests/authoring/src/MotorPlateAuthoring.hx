@@ -57,7 +57,7 @@ class MotorPlateAuthoring {
 
   static function occurrence(doc:Document, id:String):InstanceElement {
     for (element in doc.allElements()) if (element.kind == "instance") {
-      final instance:InstanceElement = cast element;
+      final instance = cast(element, InstanceElement);
       final property = instance.property("machinekit.occurrence");
       if (property != null && property.value == id) return instance;
     }
@@ -187,7 +187,7 @@ class MotorPlateAuthoring {
       "Lost assembly joint endpoints");
     function joint(key:String):String {
       final field = relations[0].property("cadkit.assembly." + key) ?? throw new Exception("Missing " + key);
-      return cast field.value;
+      return cast(field.value, String);
     }
     check(joint("id") == "d1" && joint("type") == "fixed" && joint("parentConnector") == "bolt1"
       && joint("childConnector") == "motor", "Lost mate identity or connectors");
@@ -284,8 +284,8 @@ class MotorPlateAuthoring {
     final saved = DocumentCodec.encode(doc);
     final loaded = MachineKitRecipes.decode(saved);
     defer loaded.close();
-    final left:InstanceElement = cast loaded.element(first.id);
-    final right:InstanceElement = cast loaded.element(second.id);
+    final left = cast(loaded.element(first.id), InstanceElement);
+    final right = cast(loaded.element(second.id), InstanceElement);
     verifyPlate(left, 8);
     verifyPlate(right, 6);
     check(left.definitionId.value == right.definitionId.value && right.overrideValue("thickness") == 6,

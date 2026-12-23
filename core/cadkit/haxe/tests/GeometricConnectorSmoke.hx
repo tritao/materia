@@ -160,7 +160,7 @@ class GeometricConnectorSmoke {
         firstConnector: "top",
         second: "pin",
         secondConnector: "base",
-        axis: {x: 0, y: 0, z: 1}
+        axis: new AssemblyVector(0, 0, 1)
       }],
       actuators: pointOnPlaneBase.actuators,
       encoders: pointOnPlaneBase.encoders,
@@ -178,7 +178,7 @@ class GeometricConnectorSmoke {
     document.close();
   }
 
-  static function diagnosticCode(action:() -> Dynamic):String {
+  static function diagnosticCode(action:Void->Void):String {
     try action() catch (error:cadkit.parametric.AssemblyDocuments.AssemblyDocumentDiagnostic) return error.code;
     return "";
   }
@@ -360,7 +360,7 @@ class GeometricConnectorSmoke {
       ],
       occurrences: [
         {id: "plate", definition: "plate", initialPose: AssemblyFrames.identity(), grounded: true},
-        {id: "pin", definition: "pin", initialPose: {x: 120, y: -40, z: 75, qx: 0.2, qy: 0, qz: 0, qw: Math.sqrt(0.96)}}
+        {id: "pin", definition: "pin", initialPose: new AssemblyFrame(120, -40, 75, 0.2, 0, 0, Math.sqrt(0.96))}
       ],
       joints: [],
       mates: [
@@ -371,7 +371,7 @@ class GeometricConnectorSmoke {
           firstConnector: "top",
           second: "pin",
           secondConnector: "base",
-          axis: {x: 0, y: 0, z: 1}
+          axis: new AssemblyVector(0, 0, 1)
         },
         {
           id: "shaft",
@@ -380,7 +380,7 @@ class GeometricConnectorSmoke {
           firstConnector: "bore",
           second: "pin",
           secondConnector: "side",
-          axis: {x: 0, y: 0, z: 1}
+          axis: new AssemblyVector(0, 0, 1)
         }
       ]
     };

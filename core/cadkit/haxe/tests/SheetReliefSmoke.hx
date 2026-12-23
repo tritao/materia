@@ -12,7 +12,6 @@ import cadkit.sheetmetal.ReliefSizing;
 import cadkit.sheetmetal.ReliefType;
 import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetEdgeFlangeFeature;
 import cadkit.sheetmetal.SheetEdgeReference;
 import cadkit.sheetmetal.SheetSolid;
@@ -21,6 +20,7 @@ import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Exact bend-end slots preserve straight attachments and explicit cap radii. */
 class SheetReliefSmoke {

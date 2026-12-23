@@ -2,13 +2,13 @@ package app;
 
 import app.editor.ExampleCatalog;
 
-import haxeon.ui.FontCollection.FontFamily;
 import app.Main.ReferenceEditorApp;
-import std.StackTrace;
+import haxeon.ui.FontCollection.FontFamily;
 import haxeon.ui.host.UiHost;
 import haxeon.ui.host.UiHostOptions;
 import haxeon.ui.host.UiHostOptions.UiFontAsset;
 import haxeon.ui.theme.Theme;
+import std.StackTrace;
 
 /**
  * Browser entry point for the reference editor. The page calls the exposed `configure`, then `main` once, which starts
@@ -135,10 +135,10 @@ class MainWeb {
     var app = editor;
     if (app == null) return 1;
     try {
-      var widgets:Array<Dynamic> = [];
+      var widgets:Array<WidgetReport> = [];
       var root = app.ui.root;
       if (root != null) collectWidgets(root, widgets);
-      var state:Dynamic = null, stateError:Null<String> = null;
+      var state:Null<std.json.JsonValue> = null, stateError:Null<String> = null;
       try {
         state = app.diagnosticState();
       } catch (error:Exception) {
@@ -201,7 +201,7 @@ class MainWeb {
     return command.isEnabled();
   }
 
-  static function collectWidgets(node:haxeon.ui.core.RenderNode, into:Array<Dynamic>):Void {
+  static function collectWidgets(node:haxeon.ui.core.RenderNode, into:Array<WidgetReport>):Void {
     var resolved = node.resolved, semantics = node.semantics;
     var label:Null<String> = null, value:Null<String> = null, role:Null<Int> = null;
     if (semantics != null) {
@@ -228,7 +228,20 @@ class MainWeb {
   }
 
   /** Failures go to the page's console; `main` and `frame` also report them through their result. */
-  static function record(error:Dynamic):Void {
+  static function record(error:Exception):Void {
     println("materia: " + '$error' + "\n" + StackTrace.toString(StackTrace.exceptionStack()));
   }
+}
+
+/** A visible widget in a `materia-report` line; its bounds are in CSS pixels. */
+private typedef WidgetReport = {
+  var key:Null<String>;
+  var label:Null<String>;
+  var role:Null<Int>;
+  var value:Null<String>;
+  var x:Float;
+  var y:Float;
+  var width:Float;
+  var height:Float;
+  var enabled:Bool;
 }

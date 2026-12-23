@@ -29,7 +29,7 @@ Read first:
    - `robotkit/haxe/robotkit/skill/FinishSurface.hx`, `DigTrench.hx`,
      `GradeRegion.hx`, `DumpAt.hx`
    - `robotkit/haxe/robotkit/tool/*`
-   - `robotkit/tests/src/tests/WallFinishingScenarioTests.hx`,
+   - `robotkit/tests/scenarios/WallFinishingScenarioTests.hx`,
      `ExcavatorTests.hx`, `ProcessTests.hx`
    - `motionkit/robot/haxe/motionkit/robot/MotionSystem.hx`
 

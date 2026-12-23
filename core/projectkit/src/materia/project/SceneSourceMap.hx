@@ -71,11 +71,11 @@ class SceneSourceMaps {
         }
       }
       {
-        id:jsonString(feature.field("id")),
-          label:jsonString(feature.field("label")),
-          occurrence:jsonString(feature.field("occurrence")),
-          faces:faces,
-          whole:(whole:Bool)
+        id: jsonString(feature.field("id")),
+        label: jsonString(feature.field("label")),
+        occurrence: jsonString(feature.field("occurrence")),
+        faces: faces,
+        whole: (whole: Bool)
       };
     }],
       members: [for (memberValue in jsonArray(obj.field("members"))) {
@@ -83,9 +83,9 @@ class SceneSourceMaps {
       var shared = member.bool("shared");
       if (shared == null) throw "Shared source flag must be boolean";
       {
-        occurrence:jsonString(member.field("occurrence")),
-          shared:(shared:Bool),
-          sources:[for (source in jsonArray(member.field("sources"))) jsonString(source)]
+        occurrence: jsonString(member.field("occurrence")),
+        shared: (shared: Bool),
+        sources: [for (source in jsonArray(member.field("sources"))) jsonString(source)]
       };
     }]};
   }
@@ -94,10 +94,10 @@ class SceneSourceMaps {
     return [for (linkValue in jsonArray(raw)) {
       var link = jsonFields(linkValue, ["occurrence", "label", "variant", "target"]);
       {
-        occurrence:jsonString(link.field("occurrence")),
-          label:jsonString(link.field("label")),
-          variant:jsonString(link.field("variant")),
-          target:jsonString(link.field("target"))
+        occurrence: jsonString(link.field("occurrence")),
+        label: jsonString(link.field("label")),
+        variant: jsonString(link.field("variant")),
+        target: jsonString(link.field("target"))
       };
     }];
   }

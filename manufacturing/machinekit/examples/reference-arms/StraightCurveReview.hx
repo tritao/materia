@@ -21,7 +21,7 @@ class StraightCurveReview {
     var scene = SceneArtifact.decode(bytes);
     // Omitting savedState deliberately compiles source-zero coordinates, matching
     // the load study. No powered actuator or commissioned joint limit is added.
-    var converted = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
+    var converted = AssemblySimulationBridge.toRobotModel(SceneDefinitions.of(scene),
       AssemblyPhysicalPartView.fromSceneArtifact(scene));
     var frames = [for (frame in converted.model.frames) if (frame.name == "toolFlange robot flange") frame];
     if (frames.length != 1) throw "Straight arm needs one semantic flange frame";
@@ -30,10 +30,10 @@ class StraightCurveReview {
     for (i in 0...6) if (arm.group.jointIds[i] != 'j${i+1}') throw "Unexpected cycle joint order";
     var configPath = original
       ? directory + "/../original-comparison-config.json" : directory + "/../../revised-engineering-config.json";
-    var config:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(configPath).unwrap());
-    var rows:Array<Array<Float>> = config.missionStudy.waypointsRad;
-    var speed:Float = config.application.jointSpeedDegS;
-    var acceleration:Float = config.application.jointAccelerationDegS2;
+    var config = StudyInput.read(configPath), application = StudyInput.object(config, "application");
+    var rows = StudyInput.table(StudyInput.object(config, "missionStudy"), "waypointsRad");
+    var speed = StudyInput.number(application, "jointSpeedDegS");
+    var acceleration = StudyInput.number(application, "jointAccelerationDegS2");
     speed *= Math.PI / 180;
     acceleration *= Math.PI / 180;
     var knots = [0.0];
@@ -47,7 +47,7 @@ class StraightCurveReview {
     var curve = new JointPathSamples(knots, rows, zeros, zeros);
     var builder = new robotkit.collision.CollisionSceneBuilder(arm, rows[0], "straight-cycle", 0.0005);
     var clearance = builder.clearance(() -> new collisionkit.native.NativeCollisionWorld());
-    var proof:JointCurveClearance = null;
+    var proof:Null<JointCurveClearance> = null;
     var clear = false;
     var error:Null<String> = null;
     try {

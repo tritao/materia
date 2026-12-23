@@ -1,9 +1,5 @@
 version = 1
 sourceRoots = ["haxe"]
-target = "host"
-nullSafety = "strict"
+rootPackage = "sensorkit"
 [package]
 name = "sensorkit-laser"
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

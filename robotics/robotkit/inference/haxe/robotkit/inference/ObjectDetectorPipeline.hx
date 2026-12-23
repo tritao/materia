@@ -1,5 +1,6 @@
 package robotkit.inference;
 
+import robotkit.core.HexDigits;
 import robotkit.perception.*;
 import robotkit.streams.ImageDetection;
 import robotkit.streams.ImageDetectionObservation;
@@ -91,7 +92,7 @@ class ObjectDetectorPipeline implements PerceptionPipeline implements std.Dispos
     this.inputSensorId = sensorId;
     this.modelId = modelId;
     if (expectedDigest == null
-      || !std.regex.Regex.compile("^[0-9a-fA-F]{64}$").unwrap().isMatch(expectedDigest))
+      || !HexDigits.matches(expectedDigest, 64))
       throw "Object detector needs a SHA-256 model digest";
     modelDigest = expectedDigest.toLowerCase();
     session = new InferenceSession(modelPath, threads, dynamicWidth, dynamicHeight, modelDigest);

@@ -2,7 +2,7 @@ package machinekit.pressbrake.planning;
 
 import cadkit.modeling.Location;
 import cadkit.modeling.Vector;
-import cadkit.sheetmetal.SheetDiagnosis;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Immutable convex polygon extrusion, in press-frame mm. Curves must be decomposed before construction. */
 class ConvexPrism {

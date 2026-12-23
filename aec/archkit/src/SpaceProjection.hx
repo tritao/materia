@@ -106,7 +106,8 @@ internal class SpaceProjection {
         level.room, level.partition, level.header, level.elevation,
         level.height, level.slab, level.slabAssembly, level.floorProfile, level.joistSpacing, level.latticePattern,
         level.latticeDepth, level.braceSpacing,
-        level.raftThickness, level.raftProjection, level.raftEdgeWidth, level.raftEdgeDrop, level.padFootings,
+        level.raftThickness, level.raftProjection, level.raftEdgeWidth, level.raftEdgeDrop, level.raftEdgeAssembly,
+        level.raftExposure, level.padFootings,
         level.stripWidth, level.stripDepth,
         level.stripStepAxis, level.stripStepRun, level.stripStepRise, level.stripEmbedment, level.floorFoundation,
         items));

@@ -1,5 +1,6 @@
 package app;
 
+import app.workbench.Workbench.WorkbenchContext;
 import haxeon.ui.Canvas;
 import haxeon.ui.FontCollection;
 
@@ -19,10 +20,8 @@ class ArchitectureHandles implements ViewportParameters {
     this.region = region;
     if (region != null) state.frameRegion = region;
     if (focus != null) state.frameSelection = focus;
-    for (plugin in state.geometry.workbenches) {
-      final tool = plugin.handles(state, scene);
-      if (tool != null) tools.push(tool);
-    }
+    for (tool in state.workbenches.collectViewportHandles(new WorkbenchContext(Architecture, scene, state)))
+      tools.push(tool);
     tools.push(new RoofParameterHandles(state, scene));
   }
 

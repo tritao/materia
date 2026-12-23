@@ -6,7 +6,7 @@ import std.test.Expect;
 
 @:test function pataiasCatalogueRejectsBrokenOffers():Void {
   final template = HousingPrices.defaults();
-  Expect.equal(HousingPrices.parse(template).unwrap().rows.length, 65);
+  Expect.equal(HousingPrices.parse(template).unwrap().rows.length, 70);
   for (invalid in [
     template.replace("3.96", ""),
     template.replace("3.96", "3.96 EUR"),
@@ -32,9 +32,9 @@ import std.test.Expect;
   Expect.equal(baseline.get("rivets") + baseline.get("anchors"), 2286.0);
   Expect.equal(variant.get("members"), 1022.0);
   Expect.that(variant.get("steel_kg") > baseline.get("steel_kg"));
-  Expect.equal(original.get("self_house"), 129370.22);
-  Expect.equal(original.get("self_funding"), 174141.99);
-  Expect.equal(original.get("hired_funding"), 179224.99);
+  Expect.equal(original.get("self_house"), 129359.38);
+  Expect.equal(original.get("self_funding"), 174129.53);
+  Expect.equal(original.get("hired_funding"), 179212.53);
   Expect.equal(original.get("net_self_saving"), -380.0);
   Expect.that(current.hours < original.hours);
   Expect.that(current.get("self_house") < original.get("self_house"));

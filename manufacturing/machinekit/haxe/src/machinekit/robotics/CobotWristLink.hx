@@ -39,7 +39,7 @@ class CobotWristLink extends MachineComponent {
     this.input = input;
     this.output = output;
     radius = Math.min(input.diameter, output.diameter) * 0.42;
-    seat = {x: 0, y: 0, z: length, qx: Math.sin(alpha / 2), qy: 0, qz: 0, qw: Math.cos(alpha / 2)};
+    seat = new AssemblyFrame(0, 0, length, Math.sin(alpha / 2), 0, 0, Math.cos(alpha / 2));
     // The constructor accepts only quarter turns. Use exact CAD axes rather
     // than a residual cos(pi/2) at coincident mounting planes.
     axis = new Vector(0, alpha > 0 ? -1 : 1, 0);

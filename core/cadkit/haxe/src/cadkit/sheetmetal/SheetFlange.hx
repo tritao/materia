@@ -1,6 +1,7 @@
 package cadkit.sheetmetal;
 
 import cadkit.sheetmetal.FlangeGeometry.FlangeBoundary;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Exact edge flange construction; all dimensions edit a fresh graph, never the source solid. */
 class SheetFlange {

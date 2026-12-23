@@ -270,7 +270,7 @@ class TrajectoryStream {
   **/
   public function fill(session:MotionSession,
       build:Int->Int->Int64->Int64->Int64->ExecutionPlanSubmission,
-      describeFailure:Int->Int->Dynamic->String,
+      describeFailure:Int->Int->Exception->String,
       replacingHeldQueue:Bool = false,
       ?chunkLimit:Int->Int):Void {
     var total = segments.count();

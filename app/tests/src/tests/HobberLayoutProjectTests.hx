@@ -1,8 +1,8 @@
 package tests;
 
-import app.Present;
 import app.EditorScene.EditorSceneObject;
 import app.MateriaProjectRunner;
+import app.Present;
 import app.ProjectDocumentSession;
 import cadkit.parametric.InstanceElement;
 
@@ -26,7 +26,8 @@ class HobberLayoutProjectTests {
     if (recipe == null) throw "the hobber project has no recipe document";
     for (element in recipe.allElements()) {
       var identity = element.property("machinekit.occurrence");
-      if (element.kind == "instance" && identity != null && identity.value == OCCURRENCE) return cast element;
+      if (element.kind == "instance" && identity != null && identity.value == OCCURRENCE) return cast(element,
+        InstanceElement);
     }
     throw 'no recipe instance on $OCCURRENCE';
   }
@@ -34,7 +35,7 @@ class HobberLayoutProjectTests {
   static function snapshot(session:ProjectDocumentSession, id:String):String {
     var found = session.scene.object("project:" + id);
     if (found == null) throw 'the scene has no "$id"';
-    var object:EditorSceneObject = cast found;
+    var object:EditorSceneObject = found;
     return Present.of(object.meshSnapshot);
   }
 

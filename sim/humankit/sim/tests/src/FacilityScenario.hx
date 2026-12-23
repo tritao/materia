@@ -123,8 +123,8 @@ class FacilityScenario {
       ? fetch.deliver("table") : fetch.deliver("table",
       placePoint);
     var actions = job.orderedActions();
-    worker.bindPick(cast actions[1], part, slotPoint);
-    worker.bindPlace(cast actions[4], part, slotPoint);
+    worker.bindPick(cast(actions[1], humankit.action.Pick), part, slotPoint);
+    worker.bindPlace(cast(actions[4], humankit.action.Place), part, slotPoint);
     worker.run(job);
     return new FacilityScenario(session, world, worker, part, placePoint, surfaces);
   }

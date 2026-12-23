@@ -11,7 +11,7 @@ class HobberEnclosureGuardChecks {
     checks++;
     if (!ok) throw why;
   }
-  public static function run(assembly:machinekit.assembly.MachineAssembly, stroke:Float):Dynamic {
+  public static function run(assembly:machinekit.assembly.MachineAssembly, stroke:Float):std.json.JsonValue {
     var model = new AssemblyModel("mm");
     assembly.addTo(model, "");
     var state = model.initialState();
@@ -124,7 +124,7 @@ class HobberEnclosureGuardChecks {
       || s.id == "enclosure/door/open") s].length == 2,
       "Door switches survive assembly save/reopen");
     println('Hobber door guard: $checks joint travel and interlock checks passed');
-    return {
+    return materia.project.CanonicalJson.toJsonValue({
       checks: checks,
       strokeMm: stroke,
       doorSpeedMmPerSecond: SlidingDoor.SPEED_MM_PER_SECOND,
@@ -134,7 +134,7 @@ class HobberEnclosureGuardChecks {
       emergencyStop: true,
       feedbackSource: "assembly joint switches; independent simulated lock and standstill feedback",
       scope: "Kinematic controller simulation; not a hardware safety qualification or a desktop cutting-runtime binding"
-    };
+    });
   }
   public static function main():Void {
     var fitted = HobberEnclosurePreview.cell(), report = run(fitted.assembly, fitted.shell.layout.stroke);

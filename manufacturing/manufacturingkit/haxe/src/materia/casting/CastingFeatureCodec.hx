@@ -7,6 +7,7 @@ import materia.casting.CastingFeature.CastingDimensions;
 import materia.casting.CastingFeature.CastingFeatureKinds;
 import materia.casting.CastingFeature.CastingOpening;
 import materia.project.CanonicalJson;
+import materia.project.Patterns;
 import std.json.JsonValue;
 
 /** Strict source schema; no old box-list encoding is accepted. */
@@ -19,7 +20,7 @@ class CastingFeatureCodec {
       kind: feature.kind,
       geometry: {
         solid: CastingFeature.CastingGeometrySolids.record(feature.geometry.solid),
-        pose: feature.geometry.pose
+        pose: materia.assembly.AssemblyFrames.record(feature.geometry.pose)
       },
       openings: feature.openings,
       draft: feature.draft,
@@ -158,7 +159,7 @@ class CastingFeatureCodec {
   public static function openingTargets(features:Array<CastingFeature>,
       id:String):Array<CastingFeature> return features.filter(feature -> feature.id == id);
 
-  public static function fields(raw:Dynamic, names:Array<String>):Void {
+  public static function fields(raw:Null<Any>, names:Array<String>):Void {
     var obj = CastingRecordCodec.asObject(raw);
     if (obj == null) throw "Invalid casting record";
     if (obj.length != names.length) throw "Unexpected casting record fields";
@@ -167,7 +168,7 @@ class CastingFeatureCodec {
 
   public static function identifier(id:String):Void {
     if (id == null
-      || !std.regex.Regex.compile("^[A-Za-z0-9][A-Za-z0-9_.-]*$").unwrap().isMatch(id)
+      || !Patterns.compile("^[A-Za-z0-9][A-Za-z0-9_.-]*$").isMatch(id)
       || AssemblyCodec.containsNul(id)) throw "Invalid casting ID";
   }
 }

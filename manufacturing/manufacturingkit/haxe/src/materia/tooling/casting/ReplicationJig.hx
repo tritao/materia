@@ -162,8 +162,10 @@ class ReplicationJigCodec {
   static function rawRecords(jigs:Array<ReplicationJig>):Array<std.json.JsonValue>
     return [for (jig in jigs) materia.project.CanonicalJson.toJsonValue({
       id: jig.id, datumSchemeId: jig.datumSchemeId,
-      frameReference: jig.frameReference, pose: jig.pose, masters: [for (m in jig.masters) {
-        id: m.id, kind: (m.kind: String), body: CastingSolidCodec.record(m.body), pose: m.pose, reference: m.reference,
+      frameReference: jig.frameReference, pose: materia.assembly.AssemblyFrames.record(jig.pose),
+      masters: [for (m in jig.masters) {
+        id: m.id, kind: (m.kind: String), body: CastingSolidCodec.record(m.body),
+        pose: materia.assembly.AssemblyFrames.record(m.pose), reference: m.reference,
         members: [for (member in m.members) Relationships.memberRecord(member)], finish: (m.finish: String),
         jacks: m.jacks, releaseSpec: m.releaseSpec, flatnessMm: m.flatnessMm, inspectionReference: m.inspectionReference
       }]

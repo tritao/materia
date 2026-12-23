@@ -1,5 +1,7 @@
 package cadkit.sheetmetal;
 
+import materialkit.sheetmetal.SheetDiagnosis;
+
 /** The only sheet identity allocator: one per authored sheet chain (or code-built part), never per derived graph copy. */
 class SheetIdentityLedger {
   var nextWall:Int;

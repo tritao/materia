@@ -1,7 +1,6 @@
 version = 1
 sourceRoots = ["haxe"]
-target = "host"
-nullSafety = "strict"
+rootPackage = "robotkit"
 [package]
 name = "robotkit-autonomy"
 
@@ -13,6 +12,3 @@ robotkit-remote = { workspace = true }
 robotkit-serial = { workspace = true }
 spatialkit = { workspace = true }
 visionkit = { workspace = true }
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

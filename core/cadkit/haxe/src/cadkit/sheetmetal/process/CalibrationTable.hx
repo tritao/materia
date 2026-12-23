@@ -1,6 +1,7 @@
 package cadkit.sheetmetal.process;
 
-import cadkit.sheetmetal.SheetDiagnosis;
+import materialkit.sheetmetal.SheetDiagnosis;
+import std.collections.ReadonlyArray;
 
 /** Immutable measurements with exact lot, thickness and tool matching; no nearest-entry fallback. */
 class CalibrationTable {
@@ -18,8 +19,8 @@ class CalibrationTable {
         [a.lot, a.punchId, a.dieId]);
     }
   }
-  public function entries():Array<CalibrationEntry> {
-    return data.copy();
+  public function entries():ReadonlyArray<CalibrationEntry> {
+    return data;
   }
   public function find(lot:String, thickness:Float, tooling:ProcessTooling, angle:Float):Null<CalibrationEntry> {
     if (lot == null || lot.length == 0 || !Math.isFinite(thickness) || thickness <= 0

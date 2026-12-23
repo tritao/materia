@@ -4,10 +4,10 @@ import app.EditorScene;
 import app.SceneCodec;
 import app.editor.SheetMetalAuthoring;
 import cadkit.sheetmetal.BendDimensions;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
 import materia.project.MaterialDef;
 import materia.project.MaterialLibrary;
+import materialkit.sheetmetal.SheetDiagnosis;
 import std.wire.JsonWire;
 
 /** Library-to-stock ownership and current scene persistence retain typed sheet-grade data. */

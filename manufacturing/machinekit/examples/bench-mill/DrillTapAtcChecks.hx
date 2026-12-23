@@ -137,7 +137,8 @@ class DrillTapAtcChecks {
       doorClosed: s.doorClosed,
       pocketOccupied: s.pocketOccupied.copy()
     };
-    var timings:Array<Dynamic> = [], rejected = 0;
+    var timings:Array<{tool:String, seconds:Float, toolToToolSeconds:Float}> = [],
+      rejected = 0;
     for (next in ["T01", "T12"]) {
       var plan = atc.plan(next), total = 0.0, toolToTool = 0.0;
       check(plan.length == 9, 'A change to $next has nine steps');

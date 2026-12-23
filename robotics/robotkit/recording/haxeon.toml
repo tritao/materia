@@ -1,7 +1,6 @@
 version = 1
 sourceRoots = ["haxe"]
-target = "host"
-nullSafety = "strict"
+rootPackage = "robotkit.recording"
 [package]
 name = "robotkit-recording"
 
@@ -9,6 +8,3 @@ name = "robotkit-recording"
 robotkit-core = { workspace = true }
 robotkit-remote = { workspace = true }
 trajectorykit = { workspace = true }
-
-[lint]
-enable = ["no-unsafe-cast", "no-untyped"]

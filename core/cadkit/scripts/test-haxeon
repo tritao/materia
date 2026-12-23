@@ -1,42 +1,7 @@
 #!/usr/bin/env bash
+# Runs the CadKit and BimKit smoke suites. Arguments go to the test program: --only "Naming*", --list, --keep-going
+# (std.test.Shards).
 set -euo pipefail
 
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-haxeon_root="${HAXEON_ROOT:-$repo_root/../haxeon}"
-build_root="${CADKIT_BUILD_ROOT:-$repo_root/build/debug}"
-
-haxe="$haxeon_root/.tools/haxe/haxe"
-# The checkout-built HashLink (the SDK's) matches the bytecode the compiler writes.
-hashlink="$("$haxeon_root/scripts/hashlink-path.sh")/hl"
-entry="${CADKIT_SMOKE_ENTRY:-HaxeonSmoke}"
-output="$repo_root/build/haxeon/${entry}.hl"
-
-mkdir -p "$(dirname -- "$output")"
-
-"$haxe" \
-	--cwd "$haxeon_root" \
-	common.hxml \
-	--run compiler.driver.CompilerMain \
-	--target=hl \
-	"--output=$output" \
-	"--entry=$entry" \
-	"--root=$repo_root/haxe/src" \
-	"--root=$repo_root/../projectkit/src" \
-	"--root=$repo_root/../manufacturingkit/haxe/src" \
-	"--root=$repo_root/../kinematicskit/haxe" \
-	"--root=$repo_root/haxe/tests" \
-	"--root=$repo_root/examples/modeling" \
-	"--root=$repo_root/../bimkit/haxe/src" \
-	"--root=$repo_root/../bimkit/haxe/tests" \
-	"--root=$repo_root/../bimkit/examples" \
-	"--ffi-interface=$repo_root/haxe/abi/CadKit.hxi" \
-	"--ffi-projection=$repo_root/haxe/abi/CadKit.hxmap" \
-	"$repo_root/haxe/tests/$entry.hx"
-
-native_paths="$build_root:$build_root/core:$build_root/lin64/gcc/libd:$haxeon_root/out"
-if [[ -n "${LD_LIBRARY_PATH:-}" ]]; then
-	native_paths="$native_paths:$LD_LIBRARY_PATH"
-fi
-
-# Arguments go to the test program: "--only NamingSmoke", "--list", "--keep-going" (haxeon.test.Shards).
-LD_LIBRARY_PATH="$native_paths" "$hashlink" "$output" "$@"
+exec "$repo_root/scripts/run-haxeon" "$repo_root/haxe/tests/haxeon.toml" "$@"

@@ -162,9 +162,9 @@ def haxe_codec_file(norm: dict[str, Any], *, package: str, codec_name: str, code
     lines.extend([
         "  static function validateKeys(bytes:Bytes, message:String, required:Array<Int>):Void {",
         "    var reader = new MessagePackReader(bytes);",
-        "    var count = reader.readMapHeader();",
+        "    reader.readMapHeader();",
         "    var seen:Array<Int> = [];",
-        "    for (_ in 0...count) {",
+        "    while (reader.hasItem()) {",
         "      var key = reader.readInt();",
         "      if (key < 0) throw 'negative field ID $key in $message';",
         "      if (seen.indexOf(key) >= 0) throw 'duplicate field ID $key in $message';",

@@ -60,7 +60,7 @@ class MateRowsSmoke {
       firstConnector: "g",
       second: "part",
       secondConnector: "p",
-      axis: {x: 0, y: 0, z: 1},
+      axis: new AssemblyVector(0, 0, 1),
       value: value
     };
     var definition:AssemblyDefinition = {
@@ -130,12 +130,12 @@ class MateRowsSmoke {
       ]
     });
     var axes = [
-      {x: 1.0, y: 0.0, z: 0.0},
-      {x: 0.0, y: 1.0, z: 0.0},
-      {x: 0.0, y: 0.0, z: 1.0},
-      {x: 0.0, y: 0.0, z: 1.0},
-      {x: 0.0, y: 1.0, z: 0.0},
-      {x: 1.0, y: 0.0, z: 0.0}
+      new AssemblyVector(1.0, 0.0, 0.0),
+      new AssemblyVector(0.0, 1.0, 0.0),
+      new AssemblyVector(0.0, 0.0, 1.0),
+      new AssemblyVector(0.0, 0.0, 1.0),
+      new AssemblyVector(0.0, 1.0, 0.0),
+      new AssemblyVector(1.0, 0.0, 0.0)
     ];
     var starts = [5.0, -3.0, 2.0, 0.2, -0.15, 0.3];
     var parents = ["ground", "sx", "sy", "sz", "rz", "ry"];
@@ -193,7 +193,7 @@ class MateRowsSmoke {
         firstConnector: "g",
         second: "part",
         secondConnector: "p",
-        axis: {x: 0, y: 0, z: 1},
+        axis: new AssemblyVector(0, 0, 1),
         value: 40
       }],
       actuators: baseDef.actuators,
@@ -337,7 +337,7 @@ class MateRowsSmoke {
           firstConnector: "face",
           second: "right",
           secondConnector: "face",
-          axis: {x: 0, y: 0, z: 1}
+          axis: new AssemblyVector(0, 0, 1)
         }],
         exposedConnectors: [{name: "face", occurrence: "left", connector: "face"}]
       }],
@@ -348,7 +348,7 @@ class MateRowsSmoke {
         firstConnector: "top",
         second: "module",
         secondConnector: "face",
-        axis: {x: 0, y: 0, z: 1}
+        axis: new AssemblyVector(0, 0, 1)
       }]
     };
     AssemblyDefinitionCodec.validate(nested);
@@ -361,15 +361,8 @@ class MateRowsSmoke {
       'nested mates are scoped and resolved: $mates');
   }
 
-  static function frame(x:Float, y:Float, z:Float, ?angle:Float = 0.0):AssemblyFrame return {
-    x: x,
-    y: y,
-    z: z,
-    qx: 0,
-    qy: 0,
-    qz: Math.sin(angle / 2),
-    qw: Math.cos(angle / 2)
-  };
+  static function frame(x:Float, y:Float, z:Float, ?angle:Float = 0.0):AssemblyFrame return new AssemblyFrame(x, y, z,
+    0, 0, Math.sin(angle / 2), Math.cos(angle / 2));
 
   static function check(value:Bool, label:String):Void {
     if (!value) throw label;

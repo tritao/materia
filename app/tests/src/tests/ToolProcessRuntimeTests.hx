@@ -1,10 +1,10 @@
 package tests;
 
-import app.Present;
 import app.ApplicationSimulation;
 import app.GeneratedAssemblyScene;
 import app.ProjectDocumentSession;
 import cadkit.modeling.AssemblyModel;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.hardware.CylinderDriveSpec.CylinderControlSpec;
 import processkit.screwdriving.ChannelScrewdriverOutputs;
@@ -47,7 +47,7 @@ class ToolProcessRuntimeTests {
       "mount",
       "gripper/left",
       "mount",
-      {x: 1, y: 0, z: 0},
+      new AssemblyVector(1, 0, 0),
       0,
       {lower: 0, upper: 0.02, velocity: 0.1, effort: 400, overtravel: 0.001});
     cad.mateOnAxis("right",
@@ -56,7 +56,7 @@ class ToolProcessRuntimeTests {
       "mount",
       "gripper/right",
       "mount",
-      {x: 1, y: 0, z: 0},
+      new AssemblyVector(1, 0, 0),
       0,
       {lower: -0.02, upper: 0, velocity: 0.1, effort: 400, overtravel: 0.001});
     cad.couple("mirrored-jaws", "left", "right", -1);
@@ -100,7 +100,7 @@ class ToolProcessRuntimeTests {
       "mount",
       "driver/feed",
       "mount",
-      {x: 0, y: 0, z: 1},
+      new AssemblyVector(0, 0, 1),
       0,
       {lower: -0.02, upper: 0, velocity: 0.1, effort: 40, overtravel: 0.0011});
     cad.mateOnAxis("spindle",
@@ -109,7 +109,7 @@ class ToolProcessRuntimeTests {
       "mount",
       "driver/bit",
       "mount",
-      {x: 0, y: 0, z: 1},
+      new AssemblyVector(0, 0, 1),
       0,
       {lower: -1000, upper: 1000, velocity: 60, effort: 20});
     cad.addEncoder({id: "stroke", joint: "feed", kind: "absolute", counts: 1000});
@@ -228,7 +228,7 @@ class ToolProcessRuntimeTests {
     var document = new ProjectDocumentSession(null, false);
     var application = new ApplicationSimulation(new RobotWorld(), backend);
     try {
-      document.openGeneratedProject(scene(mounted), Present.of(null));
+      document.openGeneratedProject(scene(mounted), "");
       check(application.rebuild(document.sensors, document.scene, document),
         'Mounted $mounted startup on backend $backend: ${application.error}');
       var physical = application.simulation,

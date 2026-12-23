@@ -5,11 +5,11 @@ import cadkit.sheetmetal.BendSeam;
 import cadkit.sheetmetal.FlangeDepth;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetBounds;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetState;
 import cadkit.sheetmetal.process.BendProcess;
 import machinekit.pressbrake.ToolRow;
 import machinekit.pressbrake.ToolStation;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Single-bend manufacturing checks share the evaluated geometry used by sequence search. */
 class BendSetup {

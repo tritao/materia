@@ -35,15 +35,20 @@ class SupplierExtrusions {
       for (curve in curves) curve.close();
     }
     defer close();
-    for (loop in SupplierSectionData.loops(id)) {
+    // The pinned section data fixes the order of loops and segments, so their numbers name the same walls at any length.
+    var loops = SupplierSectionData.loops(id);
+    for (index in 0...loops.length) {
+      var loop = loops[index], boundary = index == 0 ? "outline" : 'cavity$index';
       var segments:Array<Curve> = [];
-      for (segment in loop) {
+      for (step in 0...loop.length) {
+        var segment = loop[step];
         var start = new Vector(segment[0], segment[1]);
         var curve = segment.length == 4
           ? Curve.line(start, new Vector(segment[2], segment[3]))
           : Curve.arc(start, new Vector(segment[2], segment[3]), new Vector(segment[4], segment[5]));
-        curves.push(curve);
-        segments.push(curve);
+        var wall = Curve.named(curve, '$boundary.$step');
+        curves.push(wall);
+        segments.push(wall);
       }
       wires.push(Curve.wire(segments));
     }

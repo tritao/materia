@@ -1,6 +1,6 @@
 package machinekit.motion;
 
-import machinekit.transmission.ValueBasis;
+import materialkit.ValueBasis;
 
 /** One harmonic-drive ratio of the actuator: torques in N m at the output flange, speed in output rpm. */
 typedef ErobRatioRow = {

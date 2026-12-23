@@ -1,8 +1,6 @@
 version = 1
 sourceRoots = ["haxe"]
-target = "host"
-nullSafety = "strict"
-warningsAsErrors = true
+rootPackage = "stockkit"
 
 [package]
 name = "stockkit"

@@ -1,12 +1,30 @@
 import RobotKitRuntime;
 import TendingElectricEdgeExecutor.TendingElectricEdgeDriver;
 import TendingElectricEdgeExecutor.TendingElectricEdgeFeedback;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import robotkit.runtime.*;
 import robotkit.simulation.*;
 import runtime.memory.NativeArena;
 import runtime.memory.NativeSpan;
 import runtime.memory.RawPtr;
 import std.Int64;
+
+/** The state in which a gripper was seen to lose its part. */
+typedef TendingRetentionFault = {
+  var side:String;
+  var object:Null<String>;
+  var time:Float;
+  var openingM:Float;
+  var pose:spatialkit.Transform3;
+  var contacts:Array<{
+    link:Int,
+    jaw:Bool,
+    active:Bool,
+    wrenchValid:Bool,
+    forceN:Float,
+    distanceMm:Float
+  }>;
+}
 
 /** Actual SimKit joint observations and contacts. The owning runner advances the shared world once per tick. */
 class TendingElectricSimDriver implements TendingElectricEdgeDriver implements std.Disposable {
@@ -29,14 +47,14 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
     grip:SimulatedElectricGripper,
     mass:robotkit.tool.MassProperties
   }> = [];
-  public var retentionFault(default, null):Dynamic = null;
+  public var retentionFault(default, null):Null<TendingRetentionFault> = null;
   public function carrying(side:String):Bool return payloads.exists(side);
   public function carriedObjects():Array<nativekit.sim.SimObject> return [for (payload in payloads) payload.object];
   public function carriedGrasps():Array<{side:String, object:nativekit.sim.SimObject}> {
     var result:Array<{side:String, object:nativekit.sim.SimObject}> = [];
     for (side in payloads.keys()) {
       var payload:{object:nativekit.sim.SimObject,
-        grip:SimulatedElectricGripper, mass:robotkit.tool.MassProperties} = cast payloads.get(side);
+        grip:SimulatedElectricGripper, mass:robotkit.tool.MassProperties} = payloads.get(side);
       result.push({side: side, object: payload.object});
     }
     return result;
@@ -58,7 +76,7 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
     var contacts = harness.simulation.robotContacts(runtime);
     for (side in payloads.keys()) if (side != releasing) {
       var payload:{object:nativekit.sim.SimObject,
-        grip:SimulatedElectricGripper, mass:robotkit.tool.MassProperties} = cast payloads.get(side);
+        grip:SimulatedElectricGripper, mass:robotkit.tool.MassProperties} = payloads.get(side);
       if (payload.grip.grippedObjects(contacts).indexOf(payload.object.handle.rawValue) < 0) {
         retentionFault = {
           side: side,
@@ -82,10 +100,10 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
   public var activeStock:Null<nativekit.sim.SimObject> = null;
   public var bodyNames:Map<Int, String> = [];
   var observeTargetSupport = false;
-  public function configure(edge:Dynamic):Void {
+  public function configure(edge:{kind:String, separating:Bool}):Void {
     // A released stock's support contact remains after the robot withdraws.
     // Separation supervision observes the robot and its carried payloads.
-    observeTargetSupport = edge.kind == "guardedJointEdge" && edge.separating != true;
+    observeTargetSupport = edge.kind == "guardedJointEdge" && !edge.separating;
   }
   public var stopped(default, null) = false;
   public function new(harness:SimulationHarness,
@@ -103,15 +121,8 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
     j).get_position()];
   function tip():Array<Float> {
     var p = harness.simulation.linkPose(0, scene.flangeLink);
-    var f = materia.assembly.AssemblyFrames.compose({
-      x: p.position[0],
-      y: p.position[1],
-      z: p.position[2],
-      qx: p.rotation[0],
-      qy: p.rotation[1],
-      qz: p.rotation[2],
-      qw: p.rotation[3]
-    },
+    var f = materia.assembly.AssemblyFrames.compose(new AssemblyFrame(p.position[0], p.position[1], p.position[2],
+      p.rotation[0], p.rotation[1], p.rotation[2], p.rotation[3]),
       scene.flangeOffset);
     return [f.x, f.y, f.z];
   }
@@ -195,15 +206,8 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
     for (payload in payloads) {
       var p = harness.simulation.objectPose(payload.object);
       var c = payload.mass.centerOfMass;
-      var point = materia.assembly.AssemblyFrames.transformPoint({
-        x: p.x,
-        y: p.y,
-        z: p.z,
-        qx: p.qx,
-        qy: p.qy,
-        qz: p.qz,
-        qw: p.qw
-      },
+      var point = materia.assembly.AssemblyFrames.transformPoint(new AssemblyFrame(p.x, p.y, p.z, p.qx, p.qy, p.qz,
+        p.qw),
         c.x,
         c.y,
         c.z);
@@ -243,7 +247,7 @@ class TendingElectricSimDriver implements TendingElectricEdgeDriver implements s
     }
     // A free stock/fixture contact is outside robotContacts; use the immutable session snapshot.
     var monitored:Array<nativekit.sim.SimObject> = [];
-    if (activeStock != null) monitored.push(cast activeStock);
+    if (activeStock != null) monitored.push(activeStock);
     for (payload in payloads) if (monitored.indexOf(payload.object) < 0) monitored.push(payload.object);
     var worldContacts = harness.space.session.contacts();
     for (object in monitored) {

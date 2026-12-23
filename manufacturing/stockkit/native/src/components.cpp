@@ -70,6 +70,7 @@ class IntervalSweep {
 public:
     IntervalSweep(uint32_t count,Find &find,Join &join,std::vector<uint8_t> &sampled)
         :count_(count),find_(find),join_(join),sampled_(sampled),tree_(size_t(count)*4) {}
+    void reset() { std::fill(tree_.begin(), tree_.end(), Node{}); }
     template<class Iterator>
     void set_many(Iterator begin,Iterator end) {set_many(1,0,count_,begin,end);}
     bool link(uint32_t first,uint32_t end,uint32_t source) {return link(1,0,count_,first,end,source);}
@@ -130,11 +131,14 @@ Components::Components(const Stock &stock):stock_(stock) {
         return lo;
     };
     struct Event {uint32_t sample,column,interval;};
+    std::vector<Event> events, ordered;
+    std::vector<size_t> next;
     for(uint32_t axis=0;axis<2;++axis) {
         const auto &g=*stock.grid(axis);uint32_t nu=g.grid().count[0],nv=g.grid().count[1];
         uint32_t across=l.count[axis];
+        IntervalSweep<decltype(root),decltype(unite)> active(across,root,unite,sampled);
         for(uint32_t i=0;i<nu;++i) {
-            std::vector<Event> events;
+            events.clear();
             for(uint32_t k=0;k<across;++k) {
                 uint32_t x=axis==0?k:i,y=axis==0?i:k;
                 auto ray=stock.z().view(x,y);uint32_t previous_end=0;
@@ -152,14 +156,14 @@ Components::Components(const Stock &stock):stock_(stock) {
             // previous_end clamp emits a coincident leave before the next
             // enter. Stable buckets by height preserve that total order in
             // linear time, including the shared-sample ownership rule.
-            std::vector<size_t> next(nv,0);
+            next.assign(nv,0);
             for(const auto &event:events) ++next[event.sample];
             size_t through=0;
             for(auto &count:next) {size_t n=count;count=through;through+=n;}
-            std::vector<Event> ordered(events.size());
+            ordered.resize(events.size());
             for(const auto &event:events) ordered[next[event.sample]++]=event;
             events.swap(ordered);
-            IntervalSweep<decltype(root),decltype(unite)> active(across,root,unite,sampled);
+            active.reset();
             size_t event=0;
             for(uint32_t j=0;j<nv;++j) {
                 auto end=event;
@@ -185,7 +189,24 @@ Components::Components(const Stock &stock):stock_(stock) {
     for (uint32_t axis=0; axis<3; ++axis) {
         const auto &g=*stock.grid(axis); const auto &d=g.grid();
         uint32_t nu=d.count[0], nv=d.count[1];
+        const auto &off=offsets_[axis];
+        bool any_unsampled=false;
+        for (uint32_t id=off.front(); id<off.back(); ++id) {
+            if (!sampled[id]) { any_unsampled=true; break; }
+        }
+        if (!any_unsampled) continue;
+        std::vector<uint8_t> ray_mask(size_t(nu)*nv, 0);
+        for (size_t idx=0; idx<size_t(nu)*nv; ++idx) {
+            uint8_t m=0;
+            for (uint32_t id=off[idx]; id<off[idx+1]; ++id) {
+                m |= sampled[id] ? 1u : 2u;
+                if (m==3u) break;
+            }
+            ray_mask[idx]=m;
+        }
         auto link=[&](uint32_t i, uint32_t j, uint32_t ni, uint32_t nj) {
+            size_t a_idx=size_t(j)*nu+i, b_idx=size_t(nj)*nu+ni;
+            if (((ray_mask[a_idx] | ray_mask[b_idx]) != 3u) || !ray_mask[a_idx] || !ray_mask[b_idx]) return;
             auto a=g.view(i,j), b=g.view(ni,nj);
             if (!a.count || !b.count) return;
             auto plane=[&](uint32_t x, uint32_t y, bool high) {
@@ -204,12 +225,12 @@ Components::Components(const Stock &stock):stock_(stock) {
             };
             uint32_t x=0,y=0;
             while (x<a.count && y<b.count) {
-                uint32_t a_id=offsets_[axis][size_t(j)*nu+i]+x;
-                uint32_t b_id=offsets_[axis][size_t(nj)*nu+ni]+y;
+                uint32_t a_id=off[a_idx]+x;
+                uint32_t b_id=off[b_idx]+y;
                 if (sampled[a_id]!=sampled[b_id] &&
                     std::min(a.hi[x],b.hi[y])>std::max(a.lo[x],b.lo[y]) &&
                     plane(x,y,false) && plane(x,y,true))
-                    join(offsets_[axis][size_t(j)*nu+i]+x,offsets_[axis][size_t(nj)*nu+ni]+y);
+                    join(a_id,b_id);
                 if (a.hi[x]<b.hi[y]) ++x; else ++y;
             }
         };
@@ -367,6 +388,369 @@ void Components::groups(WitnessBudget &budget,std::vector<uint32_t> &out) const 
             budget.take();
             if(i+1<d.count[0]) link(i,j,i+1,j,d.u_axis());
             if(j+1<d.count[1] && remaining>1) link(i,j,i,j+1,d.v_axis());
+        }
+    }
+    // Second pass for small still-disconnected features (e.g. sharp sloped or
+    // cambered airfoil edges) whose intervals on adjacent rays miss axial
+    // overlap or exit a narrow wedge on a single axis-aligned hop. Every
+    // staircase step is certified by the same MaterialWitness.
+    if(remaining>1) {
+        std::vector<uint32_t> group_count(pieces.size(),0);
+        for(uint32_t id:labels_) group_count[root(id)]++;
+        bool has_small=false;
+        for(uint32_t i=0;i<pieces.size();++i) if(group_count[i]>0 && group_count[i]<=64) {has_small=true;break;}
+        if(has_small) {
+            auto try_staircase=[&](uint32_t axis,uint32_t across,uint32_t other,
+                    double a0,double a1,double u0,double u1,double v) -> bool {
+                double endp[3];endp[axis]=a1;endp[across]=u1;endp[other]=v;
+                if(!witness.segment(axis,endp,endp[axis])) return false;
+                double mid[3];mid[axis]=a0+(a1-a0)/2;mid[across]=u0+(u1-u0)/2;mid[other]=v;
+                if(!witness.segment(axis,mid,mid[axis])) return false;
+                for(uint32_t steps:{1u,4u,16u,64u}) {
+                    for(int order=0;order<2;++order) {
+                        bool ok=true;
+                        double cur_a=a0,cur_u=u0;
+                        for(uint32_t s=1;s<=steps && ok;++s) {
+                            double frac=double(s)/double(steps);
+                            double next_a=s==steps?a1:a0+(a1-a0)*frac;
+                            double next_u=s==steps?u1:u0+(u1-u0)*frac;
+                            double p[3];p[other]=v;
+                            if(order==0) {
+                                p[axis]=cur_a;p[across]=cur_u;
+                                if(next_u!=cur_u && !witness.segment(across,p,next_u)) {ok=false;break;}
+                                cur_u=next_u;
+                                p[axis]=cur_a;p[across]=cur_u;
+                                if(next_a!=cur_a && !witness.segment(axis,p,next_a)) {ok=false;break;}
+                                cur_a=next_a;
+                            } else {
+                                p[axis]=cur_a;p[across]=cur_u;
+                                if(next_a!=cur_a && !witness.segment(axis,p,next_a)) {ok=false;break;}
+                                cur_a=next_a;
+                                p[axis]=cur_a;p[across]=cur_u;
+                                if(next_u!=cur_u && !witness.segment(across,p,next_u)) {ok=false;break;}
+                                cur_u=next_u;
+                            }
+                        }
+                        if(ok) return true;
+                    }
+                }
+                return false;
+            };
+            auto try_staircase_3d=[&](const double p0[3],const double p1[3]) -> bool {
+                if(!witness.segment(2,p1,p1[2])) return false;
+                double mid[3]{(p0[0]+p1[0])/2,(p0[1]+p1[1])/2,(p0[2]+p1[2])/2};
+                if(!witness.segment(2,mid,mid[2])) return false;
+                for(uint32_t steps:{1u,4u,16u,64u}) {
+                    for(int perm=0;perm<2;++perm) {
+                        bool ok=true;
+                        double cur[3]{p0[0],p0[1],p0[2]};
+                        const uint32_t ord[2][3]={{0,1,2},{2,1,0}};
+                        for(uint32_t s=1;s<=steps && ok;++s) {
+                            double frac=double(s)/double(steps);
+                            double nxt[3]{s==steps?p1[0]:p0[0]+(p1[0]-p0[0])*frac,
+                                s==steps?p1[1]:p0[1]+(p1[1]-p0[1])*frac,
+                                s==steps?p1[2]:p0[2]+(p1[2]-p0[2])*frac};
+                            for(int c=0;c<3 && ok;++c) {
+                                uint32_t ax=ord[perm][c];
+                                if(nxt[ax]!=cur[ax] && !witness.segment(ax,cur,nxt[ax])) ok=false;
+                                cur[ax]=nxt[ax];
+                            }
+                        }
+                        if(ok) return true;
+                    }
+                }
+                return false;
+            };
+            auto try_adaptive_path=[&](const double p0[3],const double p1[3]) -> bool {
+                if(!witness.segment(2,p1,p1[2])) return false;
+                double cur[3]{p0[0],p0[1],p0[2]};
+                for(int iter=0;iter<80;++iter) {
+                    bool done=true;
+                    for(int k=0;k<3;++k) if(cur[k]!=p1[k]) {done=false;break;}
+                    if(done) return true;
+                    // Try greedy direct completion on remaining axes (both orders).
+                    bool progressed=false;
+                    for(int k=0;k<3;++k) {
+                        uint32_t ax=uint32_t((iter+k)%3);
+                        double rem=p1[ax]-cur[ax];
+                        if(rem==0.0) continue;
+                        if(witness.segment(ax,cur,p1[ax])) {
+                            cur[ax]=p1[ax];
+                            progressed=true;
+                            continue;
+                        }
+                        // Find the largest safe advance along `ax` (halving down to sub-nanometer)
+                        // and move halfway into that certified span to stay centered in narrow wedges.
+                        double f=0.5;
+                        while(std::fabs(rem*f)>1e-10) {
+                            double nxt=cur[ax]+rem*f;
+                            if(witness.segment(ax,cur,nxt)) {
+                                // Refine one step outward, then take 0.5 of the certified reach
+                                // to avoid hugging the cut boundary on the next perpendicular move.
+                                double safe=nxt;
+                                double further=cur[ax]+rem*std::min(1.0,f*1.5);
+                                if(further!=nxt && witness.segment(ax,cur,further)) safe=further;
+                                double move=cur[ax]+(safe-cur[ax])*0.5;
+                                if(move!=cur[ax] && witness.segment(ax,cur,move)) {
+                                    cur[ax]=move;
+                                    progressed=true;
+                                }
+                                break;
+                            }
+                            f*=0.5;
+                        }
+                    }
+                    if(!progressed) return false;
+                }
+                return cur[0]==p1[0] && cur[1]==p1[1] && cur[2]==p1[2];
+            };
+            for(uint32_t pass=0;pass<3 && remaining>1;++pass) {
+                uint32_t axis=(pass+2)%3;
+                const auto &g=*stock_.grid(axis);const auto &d=g.grid();
+                const double h=d.spacing;
+                const uint32_t nu=d.count[0],nv=d.count[1];
+                for(uint32_t j=0;j<nv && remaining>1;++j)
+                for(uint32_t i=0;i<nu && remaining>1;++i) {
+                    size_t a_index=size_t(j)*nu+i;
+                    uint32_t a_beg=offsets_[axis][a_index],a_end=offsets_[axis][a_index+1];
+                    if(a_beg==a_end) continue;
+                    bool cell_small=false;
+                    for(uint32_t o=a_beg;o<a_end;++o) if(group_count[root(labels_[o])]<=64) {cell_small=true;break;}
+                    if(!cell_small) continue;
+                    auto a=g.view(i,j);
+                    const int dirs[8][2]={{-1,0},{1,0},{0,-1},{0,1},{-1,-1},{-1,1},{1,-1},{1,1}};
+                    for(uint32_t x=0;x<a.count && remaining>1;++x) {
+                        uint32_t first=root(labels_[a_beg+x]);
+                        if(group_count[first]>64) continue;
+                        double a_mid=a.lo[x]+(a.hi[x]-a.lo[x])/2;
+                        double p0[3];p0[axis]=a_mid;p0[d.u_axis()]=g.ray_u(i);p0[d.v_axis()]=g.ray_v(j);
+                        bool merged=false;
+                        // For short intervals (where target_a == a_mid), a
+                        // staircase starting at p0 can only succeed if p0
+                        // itself is certified material; otherwise check
+                        // interior quarter-points before falling back to Pass 3.
+                        const bool p0_short = (a.hi[x] - a.lo[x] <= h);
+                        bool p0_certified = witness.segment(axis, p0, p0[axis]);
+                        if (!p0_certified && a.hi[x] - a.lo[x] > 1e-12) {
+                            for (double frac : {0.25, 0.75}) {
+                                double cand = a.lo[x] + (a.hi[x] - a.lo[x]) * frac;
+                                p0[axis] = cand;
+                                if (witness.segment(axis, p0, p0[axis])) {
+                                    a_mid = cand;
+                                    p0_certified = true;
+                                    break;
+                                }
+                            }
+                            if (!p0_certified) p0[axis] = a_mid;
+                        }
+                        const bool try_pass2 = p0_certified || !p0_short;
+                        for(int dir=0;try_pass2 && dir<8 && remaining>1 && !merged;++dir) {
+                            int ni=int(i)+dirs[dir][0],nj=int(j)+dirs[dir][1];
+                            if(ni<0 || nj<0 || ni>=int(nu) || nj>=int(nv)) continue;
+                            size_t b_index=size_t(nj)*nu+uint32_t(ni);
+                            uint32_t b_beg=offsets_[axis][b_index],b_end=offsets_[axis][b_index+1];
+                            if(b_beg==b_end) continue;
+                            auto b=g.view(uint32_t(ni),uint32_t(nj));
+                            bool ortho=(dirs[dir][0]==0 || dirs[dir][1]==0);
+                            uint32_t across=dirs[dir][0]!=0?d.u_axis():d.v_axis();
+                            uint32_t other=dirs[dir][0]!=0?d.v_axis():d.u_axis();
+                            double u0=dirs[dir][0]!=0?g.ray_u(i):g.ray_v(j);
+                            double u1=dirs[dir][0]!=0?g.ray_u(uint32_t(ni)):g.ray_v(uint32_t(nj));
+                            double v=dirs[dir][0]!=0?g.ray_v(j):g.ray_u(i);
+                            for(uint32_t k=0;k<b.count && remaining>1;++k) {
+                                first=root(labels_[a_beg+x]);
+                                uint32_t second=root(labels_[b_beg+k]);
+                                if(first==second) continue;
+                                double gap=std::max(b.lo[k]-a.hi[x],a.lo[x]-b.hi[k]);
+                                if(gap>h) continue;
+                                double b_mid=b.lo[k]+(b.hi[k]-b.lo[k])/2;
+                                double target_a=a_mid;
+                                if(a.hi[x]-a.lo[x]>h)
+                                    target_a=b_mid<a.lo[x]?a.lo[x]+h/4:b_mid>a.hi[x]?a.hi[x]-h/4:b_mid;
+                                bool connected=false;
+                                for(double inset:{h/16,h/4}) {
+                                    double target_b=b_mid;
+                                    if(b.hi[k]-b.lo[k]>2*inset)
+                                        target_b=a_mid<b.lo[k]?b.lo[k]+inset:a_mid>b.hi[k]?b.hi[k]-inset:a_mid;
+                                    if(ortho) {
+                                        if(try_staircase(axis,across,other,target_a,target_b,u0,u1,v)) {connected=true;break;}
+                                        if(p0_certified && a.hi[x]-a.lo[x]<h/8) {
+                                            double pa[3]{p0[0],p0[1],p0[2]},pb[3];
+                                            pa[axis]=target_a;
+                                            pb[axis]=target_b;pb[across]=u1;pb[other]=v;
+                                            if(try_adaptive_path(pa,pb)) {connected=true;break;}
+                                        }
+                                    } else {
+                                        double pa[3]{p0[0],p0[1],p0[2]},pb[3];
+                                        pa[axis]=target_a;
+                                        pb[axis]=target_b;pb[d.u_axis()]=g.ray_u(uint32_t(ni));pb[d.v_axis()]=g.ray_v(uint32_t(nj));
+                                        if(try_staircase_3d(pa,pb) || (p0_certified && a.hi[x]-a.lo[x]<h/8 && try_adaptive_path(pa,pb))) {connected=true;break;}
+                                    }
+                                }
+                                if(connected) {
+                                    uint32_t lo_r=std::min(first,second),hi_r=std::max(first,second);
+                                    parent[hi_r]=lo_r;
+                                    group_count[lo_r]+=group_count[hi_r];
+                                    group_count[hi_r]=0;
+                                    --remaining;
+                                    merged=true;
+                                    break;
+                                }
+                            }
+                        }
+                        if(merged || remaining<=1) continue;
+                        // For small transverse (X/Y) fringes, also check the nearest Z-ray
+                        // columns (within half a grid cell in X/Y) via certified 3D staircase.
+                        if(p0_certified && axis!=2) {
+                            const auto &zg=*stock_.grid(2);const auto &zd=zg.grid();
+                            const auto &l=stock_.lattice();
+                            int ix0=int(std::round((p0[0]-l.origin[0])/l.spacing));
+                            int iy0=int(std::round((p0[1]-l.origin[1])/l.spacing));
+                            for(int dx=-1;dx<=1 && !merged && remaining>1;++dx)
+                            for(int dy=-1;dy<=1 && !merged && remaining>1;++dy) {
+                                int ix=ix0+dx,iy=iy0+dy;
+                                if(ix<0 || iy<0 || ix>=int(zd.count[0]) || iy>=int(zd.count[1])) continue;
+                                size_t zb_index=size_t(iy)*zd.count[0]+uint32_t(ix);
+                                uint32_t zb_beg=offsets_[2][zb_index],zb_end=offsets_[2][zb_index+1];
+                                if(zb_beg==zb_end) continue;
+                                auto zb=zg.view(uint32_t(ix),uint32_t(iy));
+                                for(uint32_t k=0;k<zb.count && !merged;++k) {
+                                    first=root(labels_[a_beg+x]);
+                                    uint32_t second=root(labels_[zb_beg+k]);
+                                    if(first==second) continue;
+                                    double gap=std::max(zb.lo[k]-p0[2],p0[2]-zb.hi[k]);
+                                    if(gap>2*h) continue;
+                                    double z_mid=zb.lo[k]+(zb.hi[k]-zb.lo[k])/2;
+                                    for(double inset:{h/16,h/4}) {
+                                        double tz=z_mid;
+                                        if(zb.hi[k]-zb.lo[k]>2*inset)
+                                            tz=p0[2]<zb.lo[k]?zb.lo[k]+inset:p0[2]>zb.hi[k]?zb.hi[k]-inset:p0[2];
+                                        double pb[3]{zg.ray_u(uint32_t(ix)),zg.ray_v(uint32_t(iy)),tz};
+                                        if(try_staircase_3d(p0,pb) || (a.hi[x]-a.lo[x]<h/8 && try_adaptive_path(p0,pb))) {
+                                            uint32_t lo_r=std::min(first,second),hi_r=std::max(first,second);
+                                            parent[hi_r]=lo_r;
+                                            group_count[lo_r]+=group_count[hi_r];
+                                            group_count[hi_r]=0;
+                                            --remaining;
+                                            merged=true;
+                                            break;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if(merged || remaining<=1) continue;
+                        // Pass 3: if this small interval's midpoint survived Stock::cut ONLY
+                        // due to a sweep's conservative witness inflation skin (outside the
+                        // exact triangulated sweep but inside the inflated witness envelope),
+                        // check if stepping out of that skin (<= ghost margin) enters
+                        // certified material leading to a UNIQUE adjacent group. Never merges
+                        // if two distinct groups are reachable (cannot bridge any kerf).
+                        double ghost = !p0_certified ? witness.chordal_ghost_margin(p0, axis) : 0.0;
+                        if(ghost>0.0) {
+                            uint32_t unique_target=no_interval;
+                            bool ambiguous=false;
+                            auto record_candidate=[&](uint32_t second) {
+                                if(second==first || second==unique_target) return;
+                                if(unique_target==no_interval) unique_target=second;
+                                else ambiguous=true;
+                            };
+                            auto try_ghost_3d=[&](const double pb[3]) -> bool {
+                                double dx=pb[0]-p0[0],dy=pb[1]-p0[1],dz=pb[2]-p0[2];
+                                double dist=std::sqrt(dx*dx+dy*dy+dz*dz);
+                                if(!(dist>0.0)) return false;
+                                double step=std::min(dist*0.5,ghost);
+                                double ps[3]{p0[0]+dx*(step/dist),p0[1]+dy*(step/dist),p0[2]+dz*(step/dist)};
+                                if(!witness.segment(axis,ps,ps[axis])) return false;
+                                return try_staircase_3d(ps,pb);
+                            };
+                            for(int dir=0;dir<8 && !ambiguous;++dir) {
+                                int ni=int(i)+dirs[dir][0],nj=int(j)+dirs[dir][1];
+                                if(ni<0 || nj<0 || ni>=int(nu) || nj>=int(nv)) continue;
+                                size_t b_index=size_t(nj)*nu+uint32_t(ni);
+                                uint32_t b_beg=offsets_[axis][b_index],b_end=offsets_[axis][b_index+1];
+                                if(b_beg==b_end) continue;
+                                auto b=g.view(uint32_t(ni),uint32_t(nj));
+                                bool ortho=(dirs[dir][0]==0 || dirs[dir][1]==0);
+                                uint32_t across=dirs[dir][0]!=0?d.u_axis():d.v_axis();
+                                uint32_t other=dirs[dir][0]!=0?d.v_axis():d.u_axis();
+                                double u0=dirs[dir][0]!=0?g.ray_u(i):g.ray_v(j);
+                                double u1=dirs[dir][0]!=0?g.ray_u(uint32_t(ni)):g.ray_v(uint32_t(nj));
+                                double v=dirs[dir][0]!=0?g.ray_v(j):g.ray_u(i);
+                                double step=std::min(std::fabs(u1-u0)*0.5,ghost);
+                                double u_start=u0+(u1>u0?step:-step);
+                                for(uint32_t k=0;k<b.count && !ambiguous;++k) {
+                                    uint32_t second=root(labels_[b_beg+k]);
+                                    if(second==first || second==unique_target) continue;
+                                    double low=std::max(a.lo[x],b.lo[k]),high=std::min(a.hi[x],b.hi[k]);
+                                    bool ok=false;
+                                    if(ortho && low<high) {
+                                        double mid_ax=low+(high-low)/2;
+                                        double ps[3];ps[axis]=mid_ax;ps[across]=u_start;ps[other]=v;
+                                        if(witness.segment(across,ps,u1)) ok=true;
+                                    }
+                                    if(!ok) {
+                                        double gap=std::max(b.lo[k]-a.hi[x],a.lo[x]-b.hi[k]);
+                                        if(gap<=h) {
+                                            double b_mid=b.lo[k]+(b.hi[k]-b.lo[k])/2;
+                                            double target_b=b.hi[k]-b.lo[k]>h/2
+                                                ? (a_mid<b.lo[k]?b.lo[k]+h/4:a_mid>b.hi[k]?b.hi[k]-h/4:a_mid) : b_mid;
+                                            if(ortho) {
+                                                if(try_staircase(axis,across,other,a_mid,target_b,u_start,u1,v)) ok=true;
+                                            } else {
+                                                double pb[3];
+                                                pb[axis]=target_b;pb[d.u_axis()]=g.ray_u(uint32_t(ni));pb[d.v_axis()]=g.ray_v(uint32_t(nj));
+                                                if(try_ghost_3d(pb)) ok=true;
+                                            }
+                                        }
+                                    }
+                                    if(ok) record_candidate(second);
+                                }
+                            }
+                            if(axis!=2 && !ambiguous) {
+                                const auto &zg=*stock_.grid(2);const auto &zd=zg.grid();
+                                const auto &l=stock_.lattice();
+                                int ix0=int(std::round((p0[0]-l.origin[0])/l.spacing));
+                                int iy0=int(std::round((p0[1]-l.origin[1])/l.spacing));
+                                for(int dx=-1;dx<=1 && !ambiguous;++dx)
+                                for(int dy=-1;dy<=1 && !ambiguous;++dy) {
+                                    int ix=ix0+dx,iy=iy0+dy;
+                                    if(ix<0 || iy<0 || ix>=int(zd.count[0]) || iy>=int(zd.count[1])) continue;
+                                    size_t zb_index=size_t(iy)*zd.count[0]+uint32_t(ix);
+                                    uint32_t zb_beg=offsets_[2][zb_index],zb_end=offsets_[2][zb_index+1];
+                                    if(zb_beg==zb_end) continue;
+                                    auto zb=zg.view(uint32_t(ix),uint32_t(iy));
+                                    for(uint32_t k=0;k<zb.count && !ambiguous;++k) {
+                                        uint32_t second=root(labels_[zb_beg+k]);
+                                        if(second==first || second==unique_target) continue;
+                                        double gap=std::max(zb.lo[k]-p0[2],p0[2]-zb.hi[k]);
+                                        if(gap>2*h) continue;
+                                        double z_mid=zb.lo[k]+(zb.hi[k]-zb.lo[k])/2;
+                                        for(double inset:{h/16,h/4}) {
+                                            double tz=z_mid;
+                                            if(zb.hi[k]-zb.lo[k]>2*inset)
+                                                tz=p0[2]<zb.lo[k]?zb.lo[k]+inset:p0[2]>zb.hi[k]?zb.hi[k]-inset:p0[2];
+                                            double pb[3]{zg.ray_u(uint32_t(ix)),zg.ray_v(uint32_t(iy)),tz};
+                                            if(try_ghost_3d(pb)) {record_candidate(second);break;}
+                                        }
+                                    }
+                                }
+                            }
+                            if(!ambiguous && unique_target!=no_interval) {
+                                first=root(labels_[a_beg+x]);
+                                unique_target=root(unique_target);
+                                if(first!=unique_target) {
+                                    uint32_t lo_r=std::min(first,unique_target),hi_r=std::max(first,unique_target);
+                                    parent[hi_r]=lo_r;
+                                    group_count[lo_r]+=group_count[hi_r];
+                                    group_count[hi_r]=0;
+                                    --remaining;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
     std::vector<uint32_t> result(pieces.size());

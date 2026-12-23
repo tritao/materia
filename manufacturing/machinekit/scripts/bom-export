@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)
 if [[ $# != 1 ]]; then
   echo "Usage: $0 <machine>" >&2
   exit 2
@@ -14,15 +14,15 @@ cd "$root"
 mkdir -p build/bom
 commit=$(git rev-parse HEAD)
 generated=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-native_root=${MATERIA_BOM_NATIVE_ROOT:-$root/machinekit/tests/build/host/native}
+native_root=${MATERIA_BOM_NATIVE_ROOT:-$root/manufacturing/machinekit/tests/build/host/native}
 if [[ ! -f "$native_root/cadkit/libcadkit-core.so" && ! -f "$native_root/cadkit/libcadkit-core.dylib" ]] || \
    [[ ! -f "$native_root/collisionkit-native/libcollisionkit_core.so" && ! -f "$native_root/collisionkit-native/libcollisionkit_core.dylib" ]]; then
   echo "Set MATERIA_BOM_NATIVE_ROOT to an existing MachineKit native build: $native_root" >&2
   exit 1
 fi
-./haxeon/scripts/haxeon build --compiler-only --project machinekit/scripts/haxeon.toml
+./haxeon/scripts/haxeon build --compiler-only --project manufacturing/machinekit/haxeon.scripts.toml
 native_paths=$(printf '%s:' "$native_root"/*/)
 export LD_LIBRARY_PATH="${native_paths}$root/haxeon/out${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export DYLD_LIBRARY_PATH="${native_paths}$root/haxeon/out${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}"
-exec "$root/haxeon/out/sdk/bin/hl" "$root/machinekit/scripts/build/host/main.hl" \
+exec "$root/haxeon/out/sdk/bin/hl" "$root/manufacturing/machinekit/scripts/build/host/main.hl" \
   bom-export "$machine" "$commit" "$generated" "$root/build/bom/$machine.json"

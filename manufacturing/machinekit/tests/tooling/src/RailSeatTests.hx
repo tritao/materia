@@ -4,6 +4,7 @@ import machinekit.design.DesignRequirement;
 import machinekit.milling.MillRailFasteners;
 import machinekit.milling.MillRailPlacement;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.InsertStages;
 import materia.casting.InsertStages.InsertStage;
 
@@ -53,7 +54,7 @@ class RailSeatTests {
         check(raw.filter(hole -> hole.id == requirement.holeId).length == 0,
           "unresolved pre-cast budget schedules transfer drilling without a raw bore");
         var members = assembly.components().filter(member -> member.id == requirement.componentPath);
-        var rail:machinekit.motion.LinearRail = cast members[0].component;
+        var rail = cast(members[0].component, machinekit.motion.LinearRail);
         var id = MillRailFasteners.idFor(location.id, requirement.holeId);
         var componentPose = poses.get(requirement.componentPath), idPose = poses.get(id);
         if (componentPose == null || idPose == null) throw "Missing rail fastener poses";
@@ -70,9 +71,9 @@ class RailSeatTests {
           anchorage: spec.anchorage,
           interfaces: spec.interfaces,
           pose: location.pose,
-          role: cast location.part.parameterToken("role"),
+          role: cast(location.part.parameterToken("role"), materia.casting.InsertSpec.InsertRole),
           label: location.part.parameterToken("label"),
-          finish: cast location.part.parameterToken("finish"),
+          finish: cast(location.part.parameterToken("finish"), materia.casting.InsertSpec.InsertFinish),
           positionTolerance: location.part.parameterNumber("positionTolerance"),
           material: location.part.insertMaterial()
         });
@@ -118,15 +119,8 @@ class RailSeatTests {
       var bad = new MachineAssembly();
       bad.addComponent("steel", location.part);
       var baseRot = F.identity();
-      var rotation:materia.assembly.AssemblyRecord.AssemblyFrame = {
-        x: baseRot.x,
-        y: baseRot.y,
-        z: baseRot.z,
-        qx: Math.sin(0.00005),
-        qy: baseRot.qy,
-        qz: baseRot.qz,
-        qw: Math.cos(0.00005)
-      };
+      var rotation:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(baseRot.x, baseRot.y, baseRot.z,
+        Math.sin(0.00005), baseRot.qy, baseRot.qz, Math.cos(0.00005));
       var changed = tilt ? F.compose(relative, rotation) : F.compose(F.translation(1, 0, 0), relative);
       bad.addComponent("screw", bolt, changed);
       bad.addDesignRequirement(Coaxial("deliberate-misalignment",

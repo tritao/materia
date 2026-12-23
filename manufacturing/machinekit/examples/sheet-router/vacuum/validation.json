@@ -1,10 +1,11 @@
 {
+  "date": "2026-12-23",
   "status": "PASS",
   "assertions": 30,
   "reports": [
     {
       "newSpoilThicknessMm": 25,
-      "minimumServiceThicknessMm": 18,
+      "hydraulicSensitivityThicknessMm": 18,
       "wornSpoilboard": {
         "components": [
           {
@@ -21,10 +22,10 @@
             "component": 0,
             "independent": true,
             "lateralCapacityN": 948.6083365587515,
-            "margin": 1.5810138942645857,
+            "margin": 2.0695423481020896,
             "normalForceN": 1897.216673117503,
             "passes": true,
-            "requiredLateralN": 600,
+            "requiredLateralN": 458.3662361046584,
             "supportAreaM2": 0.15616,
             "supportByZoneM2": [
               0.15616,
@@ -49,10 +50,10 @@
             "component": 1,
             "independent": true,
             "lateralCapacityN": 15.186480797879604,
-            "margin": 0.025310801329799338,
+            "margin": 0.03313176146423683,
             "normalForceN": 30.372961595759207,
             "passes": false,
-            "requiredLateralN": 600,
+            "requiredLateralN": 458.3662361046584,
             "supportAreaM2": 0.0025,
             "supportByZoneM2": [
               0.0025,
@@ -138,10 +139,10 @@
             "component": 0,
             "independent": false,
             "lateralCapacityN": 1083.4561021149016,
-            "margin": 1.8057601701915027,
+            "margin": 2.363734535341117,
             "normalForceN": 2166.912204229803,
             "passes": true,
-            "requiredLateralN": 600,
+            "requiredLateralN": 458.3662361046584,
             "supportAreaM2": 0.158736,
             "supportByZoneM2": [
               0.158736,
@@ -222,10 +223,10 @@
             "component": 0,
             "independent": false,
             "lateralCapacityN": 1092.3958746132803,
-            "margin": 1.8206597910221338,
+            "margin": 2.3832380934006108,
             "normalForceN": 2184.7917492265606,
             "passes": true,
-            "requiredLateralN": 600,
+            "requiredLateralN": 458.3662361046584,
             "supportAreaM2": 0.16,
             "supportByZoneM2": [
               0.16,
@@ -305,10 +306,10 @@
             "component": 0,
             "independent": false,
             "lateralCapacityN": 399.7480186937321,
-            "margin": 0.6662466978228868,
+            "margin": 0.8721148880661836,
             "normalForceN": 799.4960373874642,
             "passes": false,
-            "requiredLateralN": 600,
+            "requiredLateralN": 458.3662361046584,
             "supportAreaM2": 0.16,
             "supportByZoneM2": [
               0.16,
@@ -394,10 +395,10 @@
             "component": 0,
             "independent": true,
             "lateralCapacityN": 1065.855234061041,
-            "margin": 1.776425390101735,
+            "margin": 2.325335397997498,
             "normalForceN": 2131.710468122082,
             "passes": true,
-            "requiredLateralN": 600,
+            "requiredLateralN": 458.3662361046584,
             "supportAreaM2": 0.15616,
             "supportByZoneM2": [
               0.15616,
@@ -422,10 +423,10 @@
             "component": 1,
             "independent": true,
             "lateralCapacityN": 17.063512328077632,
-            "margin": 0.02843918721346272,
+            "margin": 0.03722680900994971,
             "normalForceN": 34.127024656155264,
             "passes": false,
-            "requiredLateralN": 600,
+            "requiredLateralN": 458.3662361046584,
             "supportAreaM2": 0.0025,
             "supportByZoneM2": [
               0.0025,
@@ -511,10 +512,10 @@
             "component": 0,
             "independent": false,
             "lateralCapacityN": 1092.0802934169672,
-            "margin": 1.820133822361612,
+            "margin": 2.38254960203398,
             "normalForceN": 2184.1605868339343,
             "passes": true,
-            "requiredLateralN": 600,
+            "requiredLateralN": 458.3662361046584,
             "supportAreaM2": 0.16,
             "supportByZoneM2": [
               0.16,
@@ -594,10 +595,10 @@
             "component": 0,
             "independent": true,
             "lateralCapacityN": 532.9276170305205,
-            "margin": 0.8882126950508675,
+            "margin": 1.162667698998749,
             "normalForceN": 2131.710468122082,
-            "passes": false,
-            "requiredLateralN": 600,
+            "passes": true,
+            "requiredLateralN": 458.3662361046584,
             "supportAreaM2": 0.15616,
             "supportByZoneM2": [
               0.15616,
@@ -622,10 +623,10 @@
             "component": 1,
             "independent": true,
             "lateralCapacityN": 8.531756164038816,
-            "margin": 0.01421959360673136,
+            "margin": 0.018613404504974854,
             "normalForceN": 34.127024656155264,
             "passes": false,
-            "requiredLateralN": 600,
+            "requiredLateralN": 458.3662361046584,
             "supportAreaM2": 0.0025,
             "supportByZoneM2": [
               0.0025,
@@ -690,11 +691,6 @@
         "warnings": [
           {
             "code": "freed_part_slipping",
-            "component": 0,
-            "line": 43
-          },
-          {
-            "code": "freed_part_slipping",
             "component": 1,
             "line": 43
           }
@@ -716,10 +712,10 @@
             "component": 0,
             "independent": true,
             "lateralCapacityN": 808.8600655469309,
-            "margin": 1.3481001092448848,
+            "margin": 1.764658916461387,
             "normalForceN": 1617.7201310938617,
             "passes": true,
-            "requiredLateralN": 600,
+            "requiredLateralN": 458.3662361046584,
             "supportAreaM2": 0.15616,
             "supportByZoneM2": [
               0.15616,
@@ -744,10 +740,10 @@
             "component": 1,
             "independent": true,
             "lateralCapacityN": 12.949219799355326,
-            "margin": 0.021582032998925544,
+            "margin": 0.028250815132898753,
             "normalForceN": 25.898439598710652,
             "passes": false,
-            "requiredLateralN": 600,
+            "requiredLateralN": 458.3662361046584,
             "supportAreaM2": 0.0025,
             "supportByZoneM2": [
               0.0025,
@@ -820,7 +816,7 @@
     },
     {
       "newSpoilThicknessMm": 25,
-      "minimumServiceThicknessMm": 18,
+      "hydraulicSensitivityThicknessMm": 18,
       "wornSpoilboard": {
         "components": [
           {
@@ -837,10 +833,10 @@
             "component": 0,
             "independent": true,
             "lateralCapacityN": 861.5242125850464,
-            "margin": 1.435873687641744,
+            "margin": 1.8795542619075791,
             "normalForceN": 1723.0484251700927,
             "passes": true,
-            "requiredLateralN": 600,
+            "requiredLateralN": 458.3662361046584,
             "supportAreaM2": 0.15616,
             "supportByZoneM2": [
               0.15616,
@@ -865,10 +861,10 @@
             "component": 1,
             "independent": true,
             "lateralCapacityN": 13.7923317844686,
-            "margin": 0.022987219640780997,
+            "margin": 0.030090200145805258,
             "normalForceN": 27.5846635689372,
             "passes": false,
-            "requiredLateralN": 600,
+            "requiredLateralN": 458.3662361046584,
             "supportAreaM2": 0.0025,
             "supportByZoneM2": [
               0.0025,
@@ -954,10 +950,10 @@
             "component": 0,
             "independent": false,
             "lateralCapacityN": 1003.2595090064087,
-            "margin": 1.6720991816773478,
+            "margin": 2.188772710512943,
             "normalForceN": 2006.5190180128175,
             "passes": true,
-            "requiredLateralN": 600,
+            "requiredLateralN": 458.3662361046584,
             "supportAreaM2": 0.158736,
             "supportByZoneM2": [
               0.158736,
@@ -1038,10 +1034,10 @@
             "component": 0,
             "independent": false,
             "lateralCapacityN": 1011.5205966440444,
-            "margin": 1.6858676610734074,
+            "margin": 2.2067956078970106,
             "normalForceN": 2023.0411932880888,
             "passes": true,
-            "requiredLateralN": 600,
+            "requiredLateralN": 458.3662361046584,
             "supportAreaM2": 0.16,
             "supportByZoneM2": [
               0.16,
@@ -1121,10 +1117,10 @@
             "component": 0,
             "independent": false,
             "lateralCapacityN": 343.14389199650236,
-            "margin": 0.5719064866608373,
+            "margin": 0.7486238404308484,
             "normalForceN": 686.2877839930047,
             "passes": false,
-            "requiredLateralN": 600,
+            "requiredLateralN": 458.3662361046584,
             "supportAreaM2": 0.16,
             "supportByZoneM2": [
               0.16,
@@ -1210,10 +1206,10 @@
             "component": 0,
             "independent": true,
             "lateralCapacityN": 986.9624391944199,
-            "margin": 1.6449373986573663,
+            "margin": 2.1532180196821207,
             "normalForceN": 1973.9248783888397,
             "passes": true,
-            "requiredLateralN": 600,
+            "requiredLateralN": 458.3662361046584,
             "supportAreaM2": 0.15616,
             "supportByZoneM2": [
               0.15616,
@@ -1238,10 +1234,10 @@
             "component": 1,
             "independent": true,
             "lateralCapacityN": 15.800500115177062,
-            "margin": 0.02633416685862844,
+            "margin": 0.03447134380894789,
             "normalForceN": 31.601000230354124,
             "passes": false,
-            "requiredLateralN": 600,
+            "requiredLateralN": 458.3662361046584,
             "supportAreaM2": 0.0025,
             "supportByZoneM2": [
               0.0025,
@@ -1327,10 +1323,10 @@
             "component": 0,
             "independent": false,
             "lateralCapacityN": 1011.2455218458272,
-            "margin": 1.6854092030763785,
+            "margin": 2.206195487782242,
             "normalForceN": 2022.4910436916543,
             "passes": true,
-            "requiredLateralN": 600,
+            "requiredLateralN": 458.3662361046584,
             "supportAreaM2": 0.16,
             "supportByZoneM2": [
               0.16,
@@ -1410,10 +1406,10 @@
             "component": 0,
             "independent": true,
             "lateralCapacityN": 493.48121959720993,
-            "margin": 0.8224686993286832,
+            "margin": 1.0766090098410603,
             "normalForceN": 1973.9248783888397,
-            "passes": false,
-            "requiredLateralN": 600,
+            "passes": true,
+            "requiredLateralN": 458.3662361046584,
             "supportAreaM2": 0.15616,
             "supportByZoneM2": [
               0.15616,
@@ -1438,10 +1434,10 @@
             "component": 1,
             "independent": true,
             "lateralCapacityN": 7.900250057588531,
-            "margin": 0.01316708342931422,
+            "margin": 0.017235671904473945,
             "normalForceN": 31.601000230354124,
             "passes": false,
-            "requiredLateralN": 600,
+            "requiredLateralN": 458.3662361046584,
             "supportAreaM2": 0.0025,
             "supportByZoneM2": [
               0.0025,
@@ -1506,11 +1502,6 @@
         "warnings": [
           {
             "code": "freed_part_slipping",
-            "component": 0,
-            "line": 43
-          },
-          {
-            "code": "freed_part_slipping",
             "component": 1,
             "line": 43
           }
@@ -1532,10 +1523,10 @@
             "component": 0,
             "independent": true,
             "lateralCapacityN": 717.8871441419237,
-            "margin": 1.1964785735698729,
+            "margin": 1.566186790376962,
             "normalForceN": 1435.7742882838475,
             "passes": true,
-            "requiredLateralN": 600,
+            "requiredLateralN": 458.3662361046584,
             "supportAreaM2": 0.15616,
             "supportByZoneM2": [
               0.15616,
@@ -1560,10 +1551,10 @@
             "component": 1,
             "independent": true,
             "lateralCapacityN": 11.492814167231106,
-            "margin": 0.019154690278718512,
+            "margin": 0.025073430942254133,
             "normalForceN": 22.985628334462213,
             "passes": false,
-            "requiredLateralN": 600,
+            "requiredLateralN": 458.3662361046584,
             "supportAreaM2": 0.0025,
             "supportByZoneM2": [
               0.0025,
@@ -1637,7 +1628,7 @@
   ],
   "coreAssertions": 16,
   "basis": {
-    "cuttingAllowanceN": 300,
+    "cuttingAllowanceN": 229.1831180523292,
     "safetyFactor": 2,
     "friction": 0.5,
     "effectiveAreaFactor": 0.8,
@@ -1647,17 +1638,18 @@
     "freeFlowM3PerHour": 300,
     "shutoffPa": 25000,
     "curve": "assumed linear, not a purchased pump rating",
-    "physicalOvercutAndSurfacedDatumQualified": false
+    "physicalOvercutAndSurfacedDatumQualified": false,
+    "cuttingAllowanceSource": "SheetRouterCutting.forceEnvelopeN"
   },
   "sourceSha256": {
-    "machinekit/examples/sheet-router/SheetRouterVacuum.hx": "668e4f062fa698b203b63c5f8898ae3bfb8055b459bd5d77e0a0483d2ee3b748",
-    "machinekit/examples/sheet-router/SheetRouterVacuumChecks.hx": "b72075a7d83fca034a327635ed50c47448f3eaa327e7040e3677f46efe26c059",
-    "stockkit/haxe/stockkit/StockComponents.hx": "5ee4aba1fdcf5893b85c914167d37998442c5f03c1bf190de2e405fc33e40764",
-    "stockkit/tests/components/src/StockComponentsChecks.hx": "c85e5357ab54d7ffedbea6163f430e399d0e2175fe3ba27c101b1b73f5a01b6b",
-    "machinekit/haxe/src/machinekit/routing/Spoilboard.hx": "4037659f60cf2c350cea0c3a79458483f0f05b479344682259653c0b00b63893",
-    "machinekit/haxe/src/machinekit/routing/VacuumBlower.hx": "d67d93a604ab2017eaaa4e5b25c424dfd285fa52ed64a04dcaafa62d13f286db",
-    "machinekit/haxe/src/machinekit/routing/VacuumTable.hx": "4679e308a370f995ab9d0d947218fd9c1aeebee77bd6bf7223e67cbac683b7f7",
-    "machinekit/examples/sheet-router/SheetRouter.hx": "7c8eb8a1bd84ea3ce290f756db9598f2527011408f19356973189e1727a5e282",
-    "machinekit/examples/sheet-router/SheetRouterSpec.hx": "e9bd8a9ea938fc77e67469086a3689412777b749ef6d6454901bb324bb578ca3"
+    "manufacturing/machinekit/examples/sheet-router/SheetRouterVacuum.hx": "b597571f623e0cf99aeb365fdf868b32282be40cf5805723c82001875f224c62",
+    "manufacturing/machinekit/examples/sheet-router/SheetRouterVacuumChecks.hx": "887aa3d9461c9e3df7e76a71603e81adefea1c1aa06371f6d4af2ad3f656e2d9",
+    "manufacturing/stockkit/haxe/stockkit/StockComponents.hx": "f4a44663ff766efd373474d13c4e1571bea6c4dae2cb476393249f2ea2959fe9",
+    "manufacturing/stockkit/tests/components/src/StockComponentsChecks.hx": "671b8e325dd0b093a05ab19aff0fd17225305b9c9eac7fe563605eb077fb160e",
+    "manufacturing/machinekit/haxe/src/machinekit/routing/Spoilboard.hx": "ea6610ce0f76f1a8af3fc1a1fc56109524f6a52fd0af6fd8c80b82395fcff7b9",
+    "manufacturing/machinekit/haxe/src/machinekit/routing/VacuumBlower.hx": "fe2e98293f0a59b1477ce51af5209f23d10a911ae9981e7ee15aec11daf74672",
+    "manufacturing/machinekit/haxe/src/machinekit/routing/VacuumTable.hx": "2c1cfcd6b6db07c7c92c8f67fa50a4792b031c78543aa8c14a2a62b1526668f0",
+    "manufacturing/machinekit/examples/sheet-router/SheetRouter.hx": "67b2f3de8952e28e7d3322aea194e4aaa0176e9dac80813bcb257e385d2d5e84",
+    "manufacturing/machinekit/examples/sheet-router/SheetRouterSpec.hx": "85ac74e2b0d4c718d8a0c3babc597ecb69e8efa10f493121e74e07b104acd78c"
   }
 }

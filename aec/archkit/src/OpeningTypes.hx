@@ -39,20 +39,26 @@ class OpeningTypes {
     default: [];
   };
 
+  /** The embedded building schema; one that does not parse is a bug in the kit. */
+  static function schema():Schema return switch Plan.schema() {
+    case Ok(parsed): parsed;
+    case Err(error): throw new Exception('Invalid building schema: $error');
+  };
+
   public static function parameters(kind:String):ComponentContract {
     final spec = family(kind);
-    return new ComponentContract(spec, Plan.schema().unwrap(), unit, key -> switch key {
+    return new ComponentContract(spec, schema(), unit, key -> switch key {
       case "mullions", "transoms": new ParameterHints([], 0, 6);
       default: new ParameterHints(choices(kind, key));
     });
   }
 
   public static function properties(kind:String):Array<String>
-    return family(kind).properties(Plan.schema().unwrap());
+    return family(kind).properties(schema());
 
   public static function shared(kind:String, name:String):Bool
     return (kind == "door" || kind == "window" || kind == "doorType" || kind == "windowType")
-      && family(kind).contains(Plan.schema().unwrap(), name);
+      && family(kind).contains(schema(), name);
 
   internal static function contract(source:String):Result<Schema, String> {
     final schema = try Schema.parse(source);
@@ -208,14 +214,16 @@ class OpeningTypes {
   static function value(plan:Plan, block:Block, name:String):Result<String, String>
     return TypeFamily.encode(try plan.binding.model.resolve(Plan.path(block) + "." + name), unit);
 
-  internal static function copyProperties(plan:Plan, id:String):String {
-    final block = opening(plan, id).unwrap();
+  internal static function copyProperties(plan:Plan, id:String):Result<String, String> {
+    final block = try opening(plan, id);
     final fields:Array<String> = [];
     final type = typeId(block);
     if (type != "") fields.push("type = " + Json.print(Text(type)));
-    for (name in properties(block.kind)) if (block.field(name) != null)
-      fields.push(name + " = " + value(plan, block, name).unwrap());
-    return fields.join(" ");
+    for (name in properties(block.kind)) if (block.field(name) != null) {
+      final text = try value(plan, block, name);
+      fields.push(name + " = " + text);
+    }
+    return Ok(fields.join(" "));
   }
 
   public static function assign(plan:Plan, id:String, type:String):Result<Plan, String> {

@@ -6,6 +6,7 @@ import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
+import machinekit.component.Procurement.ProcurementCodec;
 import machinekit.component.Solids;
 import machinekit.fluid.PressureSource;
 
@@ -21,6 +22,7 @@ class PressureRegulator extends MachineComponent implements PressureSource {
     if (!(pressurePa > 0) || !Math.isFinite(pressurePa)) throw "Air regulator needs a finite positive setting";
     super('AIR-REGULATOR-$pressurePa', "Reference precision relieving air regulator", "aluminium 6061", true);
     this.pressurePa = pressurePa;
+    addFacet(machinekit.component.EngineeringMetadata.assumed(""));
     addConnector("mount", Mount, materia.assembly.AssemblyFrames.axial(0, 0, 0));
     addPort({name: "in", kind: Pneumatic, role: Consumer, iface: PushIn(6), required: true});
     addPort({name: "out", kind: Pneumatic, role: Supply, iface: PushIn(6), required: false});
@@ -45,7 +47,11 @@ class PressureRegulator extends MachineComponent implements PressureSource {
     if (recipe == null) recipe = new ComponentType("machinekit.pneumatic.pressure-regulator", [
       new machinekit.component.ComponentParameter("pressurePa", Scalar, Number(300000), "Pa", 0)
     ], v -> new PressureRegulator(v.number("pressurePa")))
-      .numbered(v -> 'AIR-REGULATOR-ASSUMED-${Dimension.format(v.number("pressurePa"))}PA');
+      .numbered(v -> 'AIR-REGULATOR-ASSUMED-${Dimension.format(v.number("pressurePa"))}PA')
+      .procured(_ -> Buy(null, null, null)).requiring(v -> [
+        ProcurementCodec.requirement("pressure", "Pa", v.number("pressurePa")),
+        ProcurementCodec.requirement("tubeOutsideDiameter", "mm", null, null, 6)
+      ]);
     return recipe;
   }
   override public function componentType():Null<ComponentType> return recipeType();

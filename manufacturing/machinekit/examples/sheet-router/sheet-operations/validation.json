@@ -1,9 +1,9 @@
 {
-  "date": "2026-10-21",
+  "date": "2026-12-23",
   "step": "SR11",
   "status": "pass",
   "core_assertions": 46,
-  "legacy_assertions": 293,
+  "legacy_assertions": 263,
   "cabinet_assertions": 10,
   "cabinet": {
     "assertions": 10,
@@ -11,7 +11,7 @@
       {
         "workY": 2600,
         "spacingMm": 1,
-        "forcePerPartN": 300,
+        "forcePerPartN": 229.1831180523292,
         "safetyFactor": 2,
         "unsafe": {
           "components": [
@@ -29,10 +29,10 @@
               "component": 0,
               "independent": true,
               "lateralCapacityN": 15078.654631881494,
-              "margin": 25.131091053135822,
+              "margin": 32.89652126217821,
               "normalForceN": 30157.30926376299,
               "passes": true,
-              "requiredLateralN": 600,
+              "requiredLateralN": 458.3662361046584,
               "supportAreaM2": 4.156188,
               "supportByZoneM2": [
                 0.6936,
@@ -57,10 +57,10 @@
               "component": 1,
               "independent": true,
               "lateralCapacityN": 9.069917921939414,
-              "margin": 0.015116529869899023,
+              "margin": 0.01978749132793561,
               "normalForceN": 18.139835843878828,
               "passes": false,
-              "requiredLateralN": 600,
+              "requiredLateralN": 458.3662361046584,
               "supportAreaM2": 0.0025,
               "supportByZoneM2": [
                 0,
@@ -134,61 +134,61 @@
           {
             "operation": "small-hole",
             "components": 1,
-            "holdingMargin": 25.157092540106582,
+            "holdingMargin": 32.93055712903227,
             "retainedWebNeedsForceQualification": true,
             "removedM3": 2.5599999994851963e-07
           },
           {
             "operation": "small-profile",
             "components": 1,
-            "holdingMargin": 25.14758806825033,
+            "holdingMargin": 32.918115804465664,
             "retainedWebNeedsForceQualification": true,
             "removedM3": 2.2991999995378154e-05
           },
           {
             "operation": "panel-0-0-profile",
             "components": 1,
-            "holdingMargin": 24.99259310794862,
+            "holdingMargin": 32.71522787587096,
             "retainedWebNeedsForceQualification": true,
             "removedM3": 0.0003181799999361634
           },
           {
             "operation": "panel-0-1-profile",
             "components": 1,
-            "holdingMargin": 24.837452931986725,
+            "holdingMargin": 32.51214986042158,
             "retainedWebNeedsForceQualification": true,
             "removedM3": 0.00031817999993613566
           },
           {
             "operation": "panel-1-0-profile",
             "components": 1,
-            "holdingMargin": 24.682828633070745,
+            "holdingMargin": 32.3097471264462,
             "retainedWebNeedsForceQualification": true,
             "removedM3": 0.00031819199993637914
           },
           {
             "operation": "panel-1-1-profile",
             "components": 1,
-            "holdingMargin": 24.528801663259934,
+            "holdingMargin": 32.10812629444106,
             "retainedWebNeedsForceQualification": true,
             "removedM3": 0.0003181919999364069
           },
           {
             "operation": "panel-2-0-profile",
             "components": 1,
-            "holdingMargin": 24.37618988058291,
+            "holdingMargin": 31.908357938062146,
             "retainedWebNeedsForceQualification": true,
             "removedM3": 0.0003181799999367463
           },
           {
             "operation": "panel-2-1-profile",
             "components": 1,
-            "holdingMargin": 24.224154620888378,
+            "holdingMargin": 31.709344248502582,
             "retainedWebNeedsForceQualification": true,
             "removedM3": 0.00031817999993676016
           }
         ],
-        "minimumHoldingMargin": 24.224154620888378,
+        "minimumHoldingMargin": 31.709344248502582,
         "finalReport": {
           "components": [
             {
@@ -205,10 +205,10 @@
               "component": 0,
               "independent": false,
               "lateralCapacityN": 14534.492772533027,
-              "margin": 24.224154620888378,
+              "margin": 31.709344248502582,
               "normalForceN": 29068.985545066054,
               "passes": true,
-              "requiredLateralN": 600,
+              "requiredLateralN": 458.3662361046584,
               "supportAreaM2": 4.053928,
               "supportByZoneM2": [
                 0.667275,
@@ -277,7 +277,7 @@
       {
         "workY": 3150,
         "spacingMm": 1,
-        "forcePerPartN": 300,
+        "forcePerPartN": 229.1831180523292,
         "safetyFactor": 2,
         "unsafe": {
           "components": [
@@ -295,10 +295,10 @@
               "component": 0,
               "independent": true,
               "lateralCapacityN": 16046.115662490345,
-              "margin": 26.743526104150575,
+              "margin": 35.007193808285976,
               "normalForceN": 32092.23132498069,
               "passes": true,
-              "requiredLateralN": 600,
+              "requiredLateralN": 458.3662361046584,
               "supportAreaM2": 5.036187999999999,
               "supportByZoneM2": [
                 0.84,
@@ -323,10 +323,10 @@
               "component": 1,
               "independent": true,
               "lateralCapacityN": 7.965282914784453,
-              "margin": 0.013275471524640755,
+              "margin": 0.01737755158947996,
               "normalForceN": 15.930565829568906,
               "passes": false,
-              "requiredLateralN": 600,
+              "requiredLateralN": 458.3662361046584,
               "supportAreaM2": 0.0025,
               "supportByZoneM2": [
                 0,
@@ -400,75 +400,75 @@
           {
             "operation": "small-hole",
             "components": 1,
-            "holdingMargin": 26.76724799993792,
+            "holdingMargin": 35.03824569725878,
             "retainedWebNeedsForceQualification": true,
             "removedM3": 2.5599999994851963e-07
           },
           {
             "operation": "small-profile",
             "components": 1,
-            "holdingMargin": 26.75802119006599,
+            "holdingMargin": 35.02616783137973,
             "retainedWebNeedsForceQualification": true,
             "removedM3": 2.2991999995364276e-05
           },
           {
             "operation": "panel-0-0-profile",
             "components": 1,
-            "holdingMargin": 26.6246179330916,
+            "holdingMargin": 34.85154337634819,
             "retainedWebNeedsForceQualification": true,
             "removedM3": 0.0003037439999390573
           },
           {
             "operation": "panel-0-1-profile",
             "components": 1,
-            "holdingMargin": 26.491657626159885,
+            "holdingMargin": 34.677498741566644,
             "retainedWebNeedsForceQualification": true,
             "removedM3": 0.00030374399993902956
           },
           {
             "operation": "panel-1-0-profile",
             "components": 1,
-            "holdingMargin": 26.359141626296122,
+            "holdingMargin": 34.50403570337702,
             "retainedWebNeedsForceQualification": true,
             "removedM3": 0.00030374399993929324
           },
           {
             "operation": "panel-1-1-profile",
             "components": 1,
-            "holdingMargin": 26.227050522445538,
+            "holdingMargin": 34.33112885276803,
             "retainedWebNeedsForceQualification": true,
             "removedM3": 0.0003037439999393071
           },
           {
             "operation": "panel-2-0-profile",
             "components": 1,
-            "holdingMargin": 26.095392622760325,
+            "holdingMargin": 34.15878906508548,
             "retainedWebNeedsForceQualification": true,
             "removedM3": 0.00030374399993965406
           },
           {
             "operation": "panel-2-1-profile",
             "components": 1,
-            "holdingMargin": 25.96415638962473,
+            "holdingMargin": 33.98700123762565,
             "retainedWebNeedsForceQualification": true,
             "removedM3": 0.00030374399993965406
           },
           {
             "operation": "panel-3-0-profile",
             "components": 1,
-            "holdingMargin": 25.833361429080856,
+            "holdingMargin": 33.815791034637655,
             "retainedWebNeedsForceQualification": true,
             "removedM3": 0.0003037439999396402
           },
           {
             "operation": "panel-3-1-profile",
             "components": 1,
-            "holdingMargin": 25.702988905412862,
+            "holdingMargin": 33.6451338002271,
             "retainedWebNeedsForceQualification": true,
             "removedM3": 0.0003037439999396402
           }
         ],
-        "minimumHoldingMargin": 25.702988905412862,
+        "minimumHoldingMargin": 33.6451338002271,
         "finalReport": {
           "components": [
             {
@@ -485,10 +485,10 @@
               "component": 0,
               "independent": false,
               "lateralCapacityN": 15421.793343247717,
-              "margin": 25.702988905412862,
+              "margin": 33.6451338002271,
               "normalForceN": 30843.586686495433,
               "passes": true,
-              "requiredLateralN": 600,
+              "requiredLateralN": 458.3662361046584,
               "supportAreaM2": 4.905391999999999,
               "supportByZoneM2": [
                 0.8104399999999999,
@@ -562,15 +562,14 @@
     "MotionKit OM-R1 and modal commissioning before SR13/SR16 acceptance"
   ],
   "source_sha256": {
-    "camkit/haxe/camkit/CamJob.hx": "45dd300d47cc9b82b9fcbbafeac688f06b36bd4029579ea4bae2407c877f30c4",
-    "camkit/haxe/camkit/CamSheetProfiles.hx": "c973dc53205761f873e9cd844a347e6dba1e87d4f9a8f8b80de05971f6cbbc87",
-    "camkit/haxe/camkit/CamSheetProfile.hx": "7f10c2a955bf172c68ab735bf1eb9cfa510866340df5bdd0e4528a401b6d36b8",
-    "camkit/haxe/camkit/CamSheetOrder.hx": "c1471f49ee10caf903f7d73c431ccf9b09c444af122829bea061f2520999b71c",
-    "machinekit/examples/sheet-router/SheetRouterSheetChecks.hx": "b701d70fc2e9871d141ef4eead319f99f26c42f0bd4ad38527ff3fc27f6789d7",
-    "machinekit/examples/sheet-router/haxeon.sheet-ops.json": "71f1c8cc597559991b72b92eddeecc1d605156b01ad3ac06ad187595069ba507",
-    "camkit/tests/sheets/haxeon.regression.json": "407debfd29d0e39892e6be274fc10024a226969167e2f49830d58f7a27034792",
-    "camkit/tests/sheets/haxeon.json": "bb2f923c26192e54ab432f7ba7bc659cd24699d72faab09dbaf26f7f5aca9b1c",
-    "camkit/tests/sheets/SheetOperationsChecks.hx": "1cde07463419851c81af04fc17eb89fa92a3f6d3cd52a33cc111bb2c224fbeb1",
-    "camkit/tests/sheets/SheetLegacyChecks.hx": "d9406b476c2984dd99ab4b8be1945b8876aa43a7f49fd07cb6e5aecd57b2c6f5"
+    "manufacturing/camkit/haxe/camkit/CamJob.hx": "3ec85d5f9900672caebda9d24e8da44bf44c799d3f7395443fcbc938cee88b52",
+    "manufacturing/camkit/haxe/camkit/CamSheetProfiles.hx": "7f78172866eebcf327958b8c1e298b81b66eb1f8632b04fcfcef9c3a1a2a9252",
+    "manufacturing/camkit/haxe/camkit/CamSheetProfile.hx": "890dcf80d2e47aa23da4ab8b2a3bed55586f0d9af3c54286de80a3ddc37639b7",
+    "manufacturing/camkit/haxe/camkit/CamSheetOrder.hx": "5b01f9ec4dae6af949a52aa9e3cb6c6473d0170e68f7ba828599c9e81b28937a",
+    "manufacturing/machinekit/examples/sheet-router/SheetRouterSheetChecks.hx": "5b69df4df43451f6295dbcd1b2d180905b5a11bc5146304bdcc8dc29066526e5",
+    "manufacturing/machinekit/examples/sheet-router/haxeon.checks.toml": "941fc550453eded5b0772e2d30e1f07198db6271242b67e25b14cab9a378b1fc",
+    "manufacturing/camkit/tests/haxeon.toml": "ededd71fa5bef6f5b6c37c730ccd0dbac35645b14881298ddec79351dad79ab5",
+    "manufacturing/camkit/tests/sheets/SheetOperationsChecks.hx": "ad9ceb94b091c3c9d6ff206429005e125f8dbea99fd41e11b8b203fa66eb1f43",
+    "manufacturing/camkit/tests/sheets/SheetLegacyChecks.hx": "6f552604e992124bbe707565d174206c0f94b6433488c439f3c7a61024d88be4"
   }
 }

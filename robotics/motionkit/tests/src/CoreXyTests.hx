@@ -1,3 +1,4 @@
+import motionkit.testing.MotionKitTestSupport;
 import cadbridge.AssemblyPhysicalPartView;
 import cadbridge.AssemblySimulationBridge;
 import materia.project.SceneArtifact;

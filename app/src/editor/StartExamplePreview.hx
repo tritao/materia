@@ -202,6 +202,8 @@ class StartExamplePreview {
         desktopRouter(o, d);
       case "sheet-router":
         sheetRouter(o, d);
+      case "foam-cutter":
+        foamCutter(o, d);
       case "press-brake":
         pressBrake(o, d);
       case "printer":
@@ -541,6 +543,18 @@ class StartExamplePreview {
     d.circle(109, 44, 5);
     for (i in 0...8) d.circle(198, 13.5 + i * 8.7, 3);
     d.rect(192, 8, 12, 72);
+  }
+
+  /** Two towers holding a hot wire across a foam block on a table. */
+  static function foamCutter(o:PreviewPen, d:PreviewPen):Void {
+    o.line([40, 80, 40, 12]);
+    o.line([186, 80, 186, 12]);
+    o.rect(34, 34, 12, 12);
+    o.rect(180, 34, 12, 12);
+    d.line([46, 40, 180, 40]);
+    o.line([64, 74, 162, 74]);
+    o.line([80, 74, 80, 28, 146, 28, 146, 74]);
+    d.line([26, 80, 200, 80]);
   }
 
   /** A press brake from the front, its ram above a V-die and a bent sheet. */

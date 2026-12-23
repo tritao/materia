@@ -37,8 +37,13 @@ struct NamedElevation {
   }
 
   public static function list(plan:Plan):Array<NamedElevation>
-    return [for (v in plan.binding.value.elevation)
-      new NamedElevation(v.header.id ?? "", v.header.labels[0], parse(v.from).unwrap())];
+    return [for (v in plan.binding.value.elevation) {
+      final side = switch parse(v.from) {
+        case Ok(face): face;
+        case Err(error): throw new Exception('Elevation #${v.header.id}: $error');
+      };
+      new NamedElevation(v.header.id ?? "", v.header.labels[0], side);
+    }];
 
   public static function find(plan:Plan, id:String):Null<NamedElevation>
     return list(plan).find(v -> v.id == id);

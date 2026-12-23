@@ -1,5 +1,7 @@
 package materia.automation.facility;
 
+import std.collections.ReadonlyArray;
+
 /** Shared conflict region whose configured lanes require exclusive passage. */
 class Intersection {
   public final id:String;
@@ -24,5 +26,5 @@ class Intersection {
     this.frameId = frameId;
   }
 
-  public function lanes():Array<String> return laneValues.copy();
+  public function lanes():ReadonlyArray<String> return laneValues;
 }

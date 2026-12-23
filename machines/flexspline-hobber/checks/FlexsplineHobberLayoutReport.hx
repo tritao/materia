@@ -1,6 +1,18 @@
 import hobber.*;
 import hobber.HobberDrives;
 import materia.assembly.AssemblyFrames as F;
+
+/** The continuous thrust an axis's drive keeps over its design demand. */
+typedef HobberDriveMargin = {
+  var axis:String;
+  var movingMassKg:Float;
+  var continuousThrustWith20PercentReserveN:Float;
+  var designDemandN:Float;
+  var thrustMarginN:Float;
+  var passed:Bool;
+  var basis:String;
+}
+
 class FlexsplineHobberLayoutReport {
   static function requirePose(poses:Map<String, materia.assembly.AssemblyRecord.AssemblyFrame>,
       id:String):materia.assembly.AssemblyRecord.AssemblyFrame {
@@ -8,7 +20,7 @@ class FlexsplineHobberLayoutReport {
     if (pose == null) throw "Missing pose for " + id;
     return pose;
   }
-  public static function sceneBounds(path:String):Dynamic {
+  public static function sceneBounds(path:String) {
     var data = materia.project.SceneArtifact.decode(std.fs.Files.read(path).unwrap());
     var definition = data.assemblyDefinition;
     if (definition == null) throw "scene definition required";
@@ -129,7 +141,7 @@ class FlexsplineHobberLayoutReport {
     lines.push('</g></svg>');
     std.fs.Files.writeText(path, lines.join("\n")).unwrap();
   }
-  public static function measure(machine:FlexsplineHobber):Dynamic {
+  public static function measure(machine:FlexsplineHobber) {
     var poses = machine.solvedPoses(),
       members = machine.components(),
       def = machine.definition(),
@@ -152,7 +164,7 @@ class FlexsplineHobberLayoutReport {
         Math.abs((tool.x - frame.x) * normal.x + (tool.y - frame.y) * normal.y + (tool.z - frame.z)
         * normal.z));
     }
-    var collisionPieces:Array<Dynamic> = [], collisionTotal = 0;
+    var collisionPieces:Array<{part:String, hulls:Int}> = [], collisionTotal = 0;
     for (m in members) {
       var facet = machinekit.component.CollisionHullFacet.of(m.component),
         count = facet == null ? 1 : facet.hulls.length;
@@ -175,7 +187,7 @@ class FlexsplineHobberLayoutReport {
       for (id in ids.keys()) if (masses.exists(id)) mass += masses.get(id);
       moving.set(axis, mass);
     }
-    var drives:Array<Dynamic> = [];
+    var drives:Array<HobberDriveMargin> = [];
     for (axis in ["X", "Y", "Z"]) {
       var motor = cast(members.filter(m -> m.id == HobberDrives.member(axis,
         "motor"))[0].component, machinekit.motion.ServoMotor);

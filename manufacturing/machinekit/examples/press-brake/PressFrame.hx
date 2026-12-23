@@ -54,15 +54,8 @@ class PressFrame extends MachineComponent {
       join('guide-pad$name', 'upper$name');
       plate('scale-pad$name', side < 0 ? -855 : 850, 175, 1020, side < 0 ? -850 : 855, 185, 1160);
       join('scale-pad$name', 'upper$name');
-      var scalePose:AssemblyFrame = {
-        x: side * 856,
-        y: 180.0,
-        z: 1020.0,
-        qx: 0.0,
-        qy: 0.0,
-        qz: Math.sqrt(0.5),
-        qw: Math.sqrt(0.5)
-      };
+      var scalePose:AssemblyFrame = new AssemblyFrame(side * 856, 180.0, 1020.0, 0.0, 0.0, Math.sqrt(0.5),
+        Math.sqrt(0.5));
       addConnector('scale$name', Mount, AssemblyFrames.compose(scalePose, AssemblyFrames.axial(0, 0, 0)));
       plate('curtain-arm$name', side < 0 ? -915 : 850, -315, 580, side < 0 ? -850 : 915, -85, 600);
       join('curtain-arm$name', 'lower$name');
@@ -74,15 +67,8 @@ class PressFrame extends MachineComponent {
       var railPose = machinekit.assembly.AxisBuilder.orient(side * 200, 170, 655, [0.0, 0.0, 1.0], [0.0, 1.0, 0.0]);
       addConnector('gaugeRail$name', Mount, AssemblyFrames.compose(railPose, AssemblyFrames.translation(0, -8, 0)));
       seat('guide$name', side * 775, -50, 1000);
-      addConnector('cylinder$name', Mount, AssemblyFrames.compose({
-        x: side * 650,
-        y: 0,
-        z: 1570,
-        qx: 1,
-        qy: 0,
-        qz: 0,
-        qw: 0
-      }, AssemblyFrames.axial(0, 0, 0)));
+      addConnector('cylinder$name', Mount,
+        AssemblyFrames.compose(new AssemblyFrame(side * 650, 0, 1570, 1, 0, 0, 0), AssemblyFrames.axial(0, 0, 0)));
       seat('support$name', side * 450, -25, 780);
     }
     plate("gauge-drive-post", -40, 480, 500, 40, 500, 560);
@@ -112,7 +98,7 @@ class PressFrame extends MachineComponent {
     join("depth-motor-column", "top");
     join("depth-near-pad", "depth-motor-column");
     join("depth-far-pad", "depth-motor-column");
-    var flipZ:AssemblyFrame = {x: 640, y: 500, z: 1000, qx: 0, qy: 0, qz: 1, qw: 0};
+    var flipZ:AssemblyFrame = new AssemblyFrame(640, 500, 1000, 0, 0, 1, 0);
     addConnector("depthRail", Mount, flipZ);
     addConnector("depthMotorPlate", Mount, AssemblyFrames.translation(730, 407, 945));
     for (end in 0...2) addConnector(end == 0 ? "depthNearSupport" : "depthFarSupport", Mount,

@@ -2,6 +2,7 @@ import machinekit.structural.*;
 import machinekit.component.*;
 import materia.assembly.AssemblyFrames as F;
 import cadkit.modeling.Part;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Review assembly only; frozen router remains untouched. Shared stock, source
  * holes, real hardware and assumed replication all retain their own identities. */
@@ -114,15 +115,7 @@ class LinearMountAssemblyTests {
         var baseH = InsertHoles.records(InsertHoles.through(d, pair.depth))[0];
         pair.rows.push({
           id: id,
-          frame: {
-            x: x,
-            y: y,
-            z: baseH.frame.z,
-            qx: baseH.frame.qx,
-            qy: baseH.frame.qy,
-            qz: baseH.frame.qz,
-            qw: baseH.frame.qw
-          },
+          frame: new AssemblyFrame(x, y, baseH.frame.z, baseH.frame.qx, baseH.frame.qy, baseH.frame.qz, baseH.frame.qw),
           diameter: baseH.diameter,
           depth: baseH.depth,
           extent: baseH.extent,
@@ -172,7 +165,7 @@ class LinearMountAssemblyTests {
     }
     var output = std.process.Environment.variable("LINEAR_MOUNT_EXPORT");
     if (output != null && !std.fs.Files.metadata(output).isOk()) std.fs.Files.createDirectory(output).unwrap();
-    var selected:Array<Dynamic> = [];
+    var selected:Array<std.json.JsonValue> = [];
     {
       defer {
         for (p in parts) p.close();
@@ -232,12 +225,12 @@ class LinearMountAssemblyTests {
         assembly.addComponent('anchor-bolt${i+1}', bolt.screw, bolt.screwPose);
         assembly.addComponent('anchor-nut${i+1}', bolt.nut, bolt.nutPose);
         assembly.addComponent('anchor-washer${i+1}', bolt.washer, bolt.washerPose);
-        selected.push({
+        selected.push(materia.project.CanonicalJson.toJsonValue({
           connector: ids[i],
           lengthMm: bolt.screw.length,
           gripMm: bolt.gripMm,
           projectionMm: bolt.projectionMm
-        });
+        }));
       }
       for (i in 0...stations.length) {
         var screw = machinekit.standard.SocketSetScrew.forThread(thread4.mating(), 12);

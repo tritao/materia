@@ -1,8 +1,8 @@
 package cadkit.sheetmetal.process;
 
-import cadkit.sheetmetal.SheetDiagnosis;
 import materia.sheetmetal.ProcessRuleRecord.ProcessToolingRecord;
 import materia.sheetmetal.ProcessRuleRecord.ProcessToolingRecords;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Tool contact dimensions in millimetres; included tool angles are radians. */
 class ProcessTooling {

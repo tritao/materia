@@ -1,13 +1,14 @@
 package cadkit.parametric;
 
 import cadkit.Shape;
+import std.collections.ReadonlyArray;
 
 /** Ordered, explicit picks on one producer. Each member keeps its own geometry guard. */
 class SelectionSet {
   final picks:Array<SelectionRecipe>;
   public var count(get, never):Int;
   function get_count():Int return picks.length;
-  public function members():Array<SelectionRecipe> return picks.copy();
+  public function members():ReadonlyArray<SelectionRecipe> return picks;
 
   public function new(members:Array<SelectionRecipe>) {
     if (members.length == 0) throw new ParametricError("Choose at least one edge");

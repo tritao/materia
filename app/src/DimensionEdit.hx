@@ -134,9 +134,9 @@ class DimensionEdit implements Observable {
       && (dimension.kind != "clear" || editor.clearFaces);
 
   public function type(key:UiKey):Bool {
-    final code:Int = cast key;
-    final zero:Int = cast UiKey.Value0;
-    final keypad:Int = cast UiKey.Kp0;
+    final code = key.rawValue;
+    final zero = UiKey.Value0.rawValue;
+    final keypad = UiKey.Kp0.rawValue;
     if (key == UiKey.M && typed != "" && dimension.kind != "wallAngle") {
       // After a number M is a unit, as it is while drawing a wall. "mm" is complete.
       if (!typed.endsWith("mm") && Float.parse(typed.endsWith("m") ? typed.substr(0, typed.length - 1) : typed).isOk())

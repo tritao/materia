@@ -50,9 +50,12 @@ class FaceFeature extends Feature {
   private function selectFace(sourceShape:Shape):Shape {
     if (fingerprint == null) {
       var face = sourceShape.faces().at(index);
+      defer face.close();
       var result = face.cloneShape();
-      face.close();
-      fingerprint = TopologyFingerprint.capture(result);
+      try fingerprint = TopologyFingerprint.capture(result) catch (error:Exception) {
+        result.close();
+        throw error;
+      }
       return result;
     }
 

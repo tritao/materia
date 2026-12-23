@@ -1,6 +1,7 @@
 #include "nativekit.h"
 #include "nativekit_scene_render.hpp"
 #include "nativekit_window.h"
+#include "render_thread.h"
 #include "scene_internal.hpp"
 #include "section_contours.hpp"
 #include <cassert>
@@ -169,7 +170,7 @@ void cache_and_motion(nkgpu_renderer renderer) {
 
 int main() {
     mesh_intersection_and_cache();
-    nk_init_options init{};init.struct_size=sizeof(init);init.api_version=NK_API_VERSION;assert(nk_init(&init)==NK_OK);
+    nk_init_options init{};init.struct_size=sizeof(init);init.api_version=NK_API_VERSION;init.render_thread=nkscene_test_render_thread();assert(nk_init(&init)==NK_OK);
     nk_window_options options{};options.struct_size=sizeof(options);options.width=options.height=side;options.title="Section contours";
     nk_window window{};nk_surface surface{};nkgpu_renderer renderer{};assert(nk_window_create(&options,&window)==NK_OK);assert(nkgpu_surface_create(window,side,side,&surface)==NKGPU_OK);
     bool ready=false;for(int i=0;i<500&&!ready;++i){nk_event e{};e.struct_size=sizeof(e);assert(nk_poll_event(&e)==NK_OK);ready=e.kind==NK_EVENT_SURFACE_READY&&e.source==surface;nk_event_release(&e);std::this_thread::sleep_for(std::chrono::milliseconds(1));}

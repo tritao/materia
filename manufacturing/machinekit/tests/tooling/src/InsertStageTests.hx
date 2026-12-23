@@ -6,6 +6,7 @@ import machinekit.structural.CastInsert;
 import machinekit.structural.InsertHoles;
 import machinekit.tooling.ToolingInsertCad;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.InsertManufacturing;
 import materia.casting.InsertManufacturing.InsertManufacturingCodec;
 import materia.casting.InsertSpec.InsertBodyCodec;
@@ -89,8 +90,8 @@ class InsertStageTests {
       decoded = materia.tooling.ToolingCodec.decodeInput(encoded);
     check(decoded.postCureInserts[0].bond.receiver.id == "hatch-receiver",
       "delivered source retains receiver provenance");
-    var oldFormat:Dynamic = cadkit.parametric.DocumentCodec.parseJson(encoded);
-    oldFormat.version = 24;
+    var oldFormat = materia.casting.CastingRecordCodec
+      .withField(materia.casting.CastingRecordCodec.parseJsonValue(encoded), "version", 24);
     rejects(() -> materia.tooling.ToolingCodec.decodeInput(materia.project.CanonicalJson.write(oldFormat)),
       "Unsupported tooling source format or version");
     var fingerprint = materia.tooling.ToolingCodec.inputFingerprint(input);
@@ -123,8 +124,8 @@ class InsertStageTests {
       && check.status == materia.tooling.ToolingDiagnostic.ToolingCheckStatus.Pending).length == 1,
       "adhesive input blocks all bonded installations once");
     var saved = machinekit.assembly.MachineAssembly.decode(foundation.encode());
-    var casting:machinekit.structural.MineralCasting = cast saved.components().filter(row -> row.id
-      == "casting")[0].component;
+    var casting = cast(saved.components().filter(row -> row.id
+      == "casting")[0].component, machinekit.structural.MineralCasting);
     check(casting.postCureBonds()[0].receiver.depth == 12, "portable assembly retains the post-cure source holes");
     rejects(() -> new machinekit.structural.MineralFoundation(values(), []),
       "receivers and insert placements must agree");
@@ -132,7 +133,7 @@ class InsertStageTests {
       var rf = receiver.frame;
       return {
         id: receiver.id,
-        frame: {x: x, y: rf.y, z: rf.z, qx: rf.qx, qy: rf.qy, qz: rf.qz, qw: rf.qw},
+        frame: new AssemblyFrame(x, rf.y, rf.z, rf.qx, rf.qy, rf.qz, rf.qw),
         diameter: receiver.diameter,
         depth: receiver.depth,
         extent: receiver.extent,
@@ -185,7 +186,7 @@ class InsertStageTests {
     var holes = InsertHoles.records(pattern), h0 = holes[0], h0f = h0.frame;
     var first:materia.casting.InsertHole = {
       id: "pre",
-      frame: {x: -12, y: h0f.y, z: h0f.z, qx: h0f.qx, qy: h0f.qy, qz: h0f.qz, qw: h0f.qw},
+      frame: new AssemblyFrame(-12, h0f.y, h0f.z, h0f.qx, h0f.qy, h0f.qz, h0f.qw),
       diameter: h0.diameter,
       depth: h0.depth,
       extent: h0.extent,
@@ -203,7 +204,7 @@ class InsertStageTests {
       s0f = s0.frame;
     var second:materia.casting.InsertHole = {
       id: "post",
-      frame: {x: 12, y: s0f.y, z: s0f.z, qx: s0f.qx, qy: s0f.qy, qz: s0f.qz, qw: s0f.qw},
+      frame: new AssemblyFrame(12, s0f.y, s0f.z, s0f.qx, s0f.qy, s0f.qz, s0f.qw),
       diameter: s0.diameter,
       depth: s0.depth,
       extent: s0.extent,
@@ -274,7 +275,7 @@ class InsertStageTests {
     var assembly = new machinekit.assembly.MachineAssembly();
     assembly.addComponent("blank", raw);
     var restored = machinekit.assembly.MachineAssembly.decode(assembly.encode());
-    var restoredPart:CastInsert = cast restored.components()[0].component;
+    var restoredPart = cast(restored.components()[0].component, CastInsert);
     var restoredFacet = DesignInterfaces.of(restoredPart);
     if (restoredFacet == null) throw "Missing restored pre-cast interfaces";
     check(restoredPart.buildStage() == InsertStage.BeforeCasting && restoredFacet.holes.length == 1,

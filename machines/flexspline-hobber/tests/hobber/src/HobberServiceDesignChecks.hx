@@ -27,7 +27,7 @@ class HobberServiceDesignChecks {
     var poses = machine.solvedPoses(),
       back = F.inverse(hobber.HobberSkeleton.reference().workFrame()),
       members = machine.components();
-    var screw:machinekit.motion.HzMotionDrawingScrew = cast members.filter(m -> m.id == "Xscrew")[0].component;
+    var screw = cast(members.filter(m -> m.id == "Xscrew")[0].component, machinekit.motion.HzMotionDrawingScrew);
     var initial = machine.travel.filter(t -> t.id == "X")[0].initial, reserve = 1e9, barrel = 1e9;
     for (x in [HobberSkeleton.reference().xMin - 5, HobberSkeleton.reference().xRetract + 5]) {
       var delta = F.transformVector(hobber.HobberSkeleton.reference().workFrame(), x - initial, 0, 0);

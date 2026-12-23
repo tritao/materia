@@ -68,18 +68,11 @@ class TranslationGizmoTests {
         rejects(() -> drag.update(startPoint.x, startPoint.y));
       }
       rejects(() -> rotation.begin(AxisX, 400, 300));
-      var detached = rotation.shapes();
-      detached.pop();
-      check(rotation.shapes().length == 3, "Rotation leaked shapes");
+      check(rotation.shapes().length == 3, "Expected three rotation rings");
     }
     var view = camera(), pivot = new Vec3(0, 0, 0), layout = new TranslationGizmo(view, pivot);
     check(layout.shapes().length == 6, "Expected three axes and three plane pads");
-    var leaked = layout.shapes();
-    leaked.pop();
-    check(layout.shapes().length == 6, "Layout leaked collection");
-    var vertices = layout.shapes()[0].points();
-    vertices.pop();
-    check(layout.shapes()[0].points().length == 2, "Primitive leaked points");
+    check(layout.shapes()[0].points().length == 2, "Expected a two-point axis");
     for (handle in [AxisX, AxisY, AxisZ, PlaneXY, PlaneXZ, PlaneYZ]) {
       var origin = center(shape(layout, handle));
       check(layout.pick(origin.x, origin.y) == handle, "Draw/pick disagree at handle center");

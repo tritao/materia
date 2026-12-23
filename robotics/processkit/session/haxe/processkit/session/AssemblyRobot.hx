@@ -2,6 +2,7 @@ package processkit.session;
 
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
+import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactPlace;
 import robotkit.autonomy.mobile.MobileBase;
@@ -43,6 +44,8 @@ class AssemblyRobot {
   public final shapes:Array<RobotRuntimeLinkShape>;
   /** Parts whose collision shape could not be made exact, each tagged with its part. */
   public final warnings:Array<String>;
+  /** Each joint's assembly coordinate at the model's zero, SI (`AssemblySimulationModel.jointPlacements`). */
+  public final jointPlacements:Map<String, Float>;
   /**
    * The drive of a wheeled assembly, which takes body twists; its wheels roll the chassis over the
    * floor in the simulation. Null for an assembly fixed to the world.
@@ -70,7 +73,8 @@ class AssemblyRobot {
       toolFrames:Map<String, robotkit.model.Frame>,
       missionFrames:Map<String, robotkit.model.Frame>,
       heaters:Null<robotkit.simulation.VirtualHeaters>,
-      ?sensorFrames:Map<String, robotkit.model.Frame>) {
+      ?sensorFrames:Map<String, robotkit.model.Frame>,
+      ?jointPlacements:Map<String, Float>) {
     this.heaters = heaters;
     this.robot = robot;
     this.runtime = runtime;
@@ -79,6 +83,7 @@ class AssemblyRobot {
     this.parts = parts;
     this.shapes = shapes;
     this.warnings = warnings;
+    this.jointPlacements = jointPlacements == null ? new Map<String, Float>():jointPlacements;
     this.mobile = mobile;
     this.toolFrames = toolFrames;
     this.sensorFrames = sensorFrames == null ? new Map<String, robotkit.model.Frame>():sensorFrames;
@@ -138,22 +143,17 @@ class AssemblyRobot {
     };
   }
 
-  /** Compose a link pose and part offset into reusable frame storage. */
-  public static function composeComponentsInto(position:Array<Float>,
-      rotation:Array<Float>,
-      offset:materia.assembly.AssemblyRecord.AssemblyFrame,
-      target:AssemblyFrame):Void {
-    var x = rotation[0], y = rotation[1], z = rotation[2], w = rotation[3];
-    var tx = 2 * (y * offset.z - z * offset.y);
-    var ty = 2 * (z * offset.x - x * offset.z);
-    var tz = 2 * (x * offset.y - y * offset.x);
-    target.x = position[0] + offset.x + w * tx + y * tz - z * ty;
-    target.y = position[1] + offset.y + w * ty + z * tx - x * tz;
-    target.z = position[2] + offset.z + w * tz + x * ty - y * tx;
-    target.qx = w * offset.qx + x * offset.qw + y * offset.qz - z * offset.qy;
-    target.qy = w * offset.qy - x * offset.qz + y * offset.qw + z * offset.qx;
-    target.qz = w * offset.qz + x * offset.qy - y * offset.qx + z * offset.qw;
-    target.qw = w * offset.qw - x * offset.qx - y * offset.qy - z * offset.qz;
+  /** The frame of a part `offset` from its link, for a link pose given as position and xyzw rotation. */
+  public static function composeFrame(position:Array<Float>, rotation:Array<Float>,
+      offset:AssemblyFrame):AssemblyFrame {
+    return AssemblyFrames.compose(new AssemblyFrame(position[0],
+      position[1],
+      position[2],
+      rotation[0],
+      rotation[1],
+      rotation[2],
+      rotation[3]),
+      offset);
   }
 
   /** `v` turned by the xyzw quaternion `q`. */

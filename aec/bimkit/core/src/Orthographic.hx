@@ -159,6 +159,40 @@ class Orthographic {
         final first = faces.length;
         final low = part.bottom, high = low + part.height;
         final kind = part.floor ? Floor : WallBody;
+        if (part.sloping()) {
+          // A rectangular outdoor course has parallel, pitched upper and lower faces.
+          final a = part.path[0], b = part.path[2];
+          final l = alongX ? a.x : a.y, r = alongX ? b.x : b.y;
+          final near = alongX ? a.y : a.x, far = alongX ? b.y : b.x;
+          if (!exterior && (offset < near || offset >= far)) continue;
+          function rise(u:Float, v:Float):Float return alongX ? part.rise(u, v) : part.rise(v, u);
+          function course(left:Float, right:Float, height:Float, depth:Float, layer:Null<Layer>, index:Int):Void {
+            final x = reverse ? -r : l, y = reverse ? -l : r;
+            final from = reverse ? right : left, to = reverse ? left : right;
+            final face = new SectionFace(part.id, kind, x, y, Math.min(from, to), Math.max(from, to) + height,
+              [{u: x, z: from}, {u: y, z: to}, {u: y, z: to + height}, {u: x, z: from + height}], layer, index);
+            if (exterior) layers.push({face: face, depth: depth, order: layers.length});
+            else faces.push(face);
+            bottom = Math.min(bottom, face.bottom);
+            top = Math.max(top, face.top);
+          }
+          if (exterior) {
+            final depth = fromHigh ? far : near;
+            final lower = Math.min(rise(l, near), rise(l, far));
+            final extra = Math.abs(rise(l, near) - rise(l, far));
+            course(low + lower, low + lower + rise(r, depth) - rise(l, depth), part.height + extra,
+              fromHigh ? -depth : depth, null, 0);
+          } else {
+            final left = low + rise(l, offset), right = low + rise(r, offset);
+            final courses = part.layers();
+            if (courses.length == 0) course(left, right, part.height, 0, null, 0);
+            for (j in 0...courses.length) {
+              final c = courses[j];
+              course(left + c.offset, right + c.offset, c.layer.thickness, 0, c.layer, j);
+            }
+          }
+          continue;
+        }
         final hits = polygonHits(part.path, part.id, kind, low, high);
         final courses = part.assembly?.layers ?? [];
         var i = 1;
@@ -249,7 +283,9 @@ class Orthographic {
             project(opening.id, opening.kind == "door" ? Door : Window, start, end, sill, sill + opening.height, depth);
             continue;
           }
-          subtract(first, alongX != w.vertical, start, end, sill - opening.cutBelow(), sill + opening.height);
+          final gap = opening.installationGap;
+          subtract(first, alongX != w.vertical, start - gap, end + gap, sill - opening.cutBelow() - gap,
+            sill + opening.height + gap);
           if (opening.lintelHeight > 0) subtract(first, alongX != w.vertical,
             start - opening.bearing(), end + opening.bearing(), sill + opening.height,
             sill + opening.height + opening.lintelHeight);

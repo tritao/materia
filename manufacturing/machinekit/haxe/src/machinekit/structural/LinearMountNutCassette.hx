@@ -1,5 +1,7 @@
 package machinekit.structural;
 
+import materia.project.JsonText;
+import materia.project.Patterns;
 import cadkit.modeling.Vector;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
@@ -47,7 +49,7 @@ class LinearMountNutCassette extends MachineComponent {
       .toHex()).setToken("stations",
       '[{"connector":"metadata-example","x":0,"y":0}]'))
       .numbered(v -> 'NUT-CASSETTE-${v.token("size")}-${v.token("layout").toUpperCase()}').purchaseKeyed(v -> {
-        var rows = std.json.Json.parse(v.token("stations")).unwrap().asList();
+        var rows = JsonText.parse(v.token("stations"), "nut cassette stations").asList();
         if (rows == null) throw "Nut cassette needs actual element connectors";
         var coordinates = [for (entry in rows) {
           var row = entry.asObject();
@@ -74,12 +76,12 @@ class LinearMountNutCassette extends MachineComponent {
     nut = machinekit.standard.HexNut.metric(v.token("size"));
     washer = machinekit.standard.FlatWasher.metric(v.token("size"));
     sourceFingerprint = v.token("sourceFingerprint");
-    if (!std.regex.Regex.compile("^[0-9a-f]{64}$").unwrap().isMatch(sourceFingerprint))
+    if (!Patterns.compile("^[0-9a-f]{64}$").isMatch(sourceFingerprint))
       throw "Nut cassette needs its mounted-element source identity";
     if (!Math.isFinite(length) || !Math.isFinite(width)
       || length <= 0 || width < washer.outerDiameter + 4) throw "Nut cassette stock does not enclose its hardware";
     stations = [];
-    var raw = std.json.Json.parse(v.token("stations")).unwrap().asList(),
+    var raw = JsonText.parse(v.token("stations"), "nut cassette stations").asList(),
       seen:Map<String, Bool> = [];
     if (raw == null || raw.length == 0) throw "Nut cassette needs actual element connectors";
     for (entry in raw) {

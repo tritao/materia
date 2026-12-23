@@ -1,5 +1,6 @@
 package machinekit.tooling;
 
+import materia.project.FileAccess;
 import materia.tooling.casting.CastingMoldPlanner;
 
 import cadkit.modeling.Part;
@@ -280,19 +281,19 @@ class MoldPlayback {
         parts.push(part);
       }
       var filename = (frame.phase:String) + "-" + '${++index}'.padStart(3, "0") + ".mtrg";
-      std.fs.Files.write(folder + "/" + filename,
-        SceneArtifact.encode(scene(parts, "playback-" + index, frame, liftedEPS))).unwrap();
+      FileAccess.write(folder + "/" + filename,
+        SceneArtifact.encode(scene(parts, "playback-" + index, frame, liftedEPS)));
       records.push({file: "sequence/" + filename, frame: frame});
       instructions.push("- [" + filename + "](" + filename + "): " + frame.stepId + " (" + frame.status + ")");
     }
-    std.fs.Files.writeText(dir + "/sequence-playback.json",
+    FileAccess.writeText(dir + "/sequence-playback.json",
       ToolingCodec.canonical({
         version: 1,
         sourceFingerprint: review.fingerprint,
         limitation: "Static checked-order snapshots. Loose hardware, bond release, EPS breakup and lifting/flip qualification remain manual/pending. No new trajectory simulation.",
         frames: records
-      }) + "\n").unwrap();
-    std.fs.Files.writeText(folder + "/README.md", instructions.join("\n") + "\n").unwrap();
+      }) + "\n");
+    FileAccess.writeText(folder + "/README.md", instructions.join("\n") + "\n");
     return sequence;
   }
 }

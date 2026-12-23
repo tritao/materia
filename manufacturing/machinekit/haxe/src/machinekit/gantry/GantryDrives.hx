@@ -23,6 +23,7 @@ import machinekit.transmission.SpurGear;
 import machinekit.transmission.TimingBelt;
 import machinekit.transmission.TimingPulley;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Drive sizing, motor driver selection, screw/belt/rack drive builders for `Gantry`. */
 class GantryDrives {
@@ -296,7 +297,7 @@ class GantryDrives {
           width);
         gantry.attach(clampId,
           new GantryBeltClamp(gantry.drawing(clampId), width, belt.thickness),
-          {x: clampPoint.x, y: clampPoint.y, z: clampPoint.z, qx: plane.qx, qy: plane.qy, qz: plane.qz, qw: plane.qw},
+          new AssemblyFrame(clampPoint.x, clampPoint.y, clampPoint.z, plane.qx, plane.qy, plane.qz, plane.qw),
           clampParent);
         gantry.addBeltPath({
           belt: beltId,

@@ -1,5 +1,7 @@
 import camkit.CamToolingPanels.PanelCamSettings;
 import materia.tooling.ToolingRecipe;
+import materia.tooling.ToolingRecipe.CoreWireAxis;
+import materia.tooling.ToolingRecipe.FixtureReceiver;
 import materia.tooling.export.FabricationSpec;
 import materia.tooling.panel.PanelJoints;
 import materia.tooling.panel.PanelPlan;
@@ -30,17 +32,27 @@ class CastingShopRecipe {
   public static inline var FORMER_CORNER_MARGIN_MM = 0.2;
   public static function formerCornerRadiusMm():Float return FORMER_PROFILE_DIAMETER_MM / 2 + FORMER_CORNER_MARGIN_MM;
   public static function anchorDiametersMm():Array<Float> return [5, 6, 8, 10, 12, 14, 16];
-  public static function featureRules():Array<materia.tooling.casting.CastingStrategies.CastingStrategyRule> {
+  /** The shop's strategies; `serviceOpeningAxis` replaces the preferred withdrawal axis of service openings. */
+  public static function featureRules(?serviceOpeningAxis:materia.tooling.casting.CastingStrategies
+    .WithdrawalAxis):Array<materia.tooling.casting.CastingStrategies.CastingStrategyRule> {
     return [for (rule in materia.tooling.casting.CastingStrategies.standardRules()) {
       kind: rule.kind,
       opening: rule.opening,
       strategy: rule.strategy,
       priority: rule.priority,
-      preferredAxis: rule.preferredAxis,
+      preferredAxis: serviceOpeningAxis != null
+        && rule.kind == materia.casting.CastingFeature.CastingFeatureKind.ServiceOpening
+        ? serviceOpeningAxis : rule.preferredAxis,
       useEPSAboveBoardThickness: true
     }];
   }
-  public static function tooling(id:String, thickness:Float = BOARD_THICKNESS_MM):ToolingRecipe {
+  /** The shop's recipe; the optional arguments are the choices a casting's own geometry decides. */
+  public static function tooling(id:String,
+      thickness:Float = BOARD_THICKNESS_MM,
+      coreWireAxis:CoreWireAxis = CoreWireAxis.Y,
+      sealMarginMm:Float = 3,
+      fixtureReceiver:FixtureReceiver = FixtureReceiver.IndependentDatums,
+      ?serviceOpeningAxis:materia.tooling.casting.CastingStrategies.WithdrawalAxis):ToolingRecipe {
     var baseStock = PanelJoints.stock(thickness);
     var stock:materia.tooling.panel.PanelStockSpec = {
       materialSpec: "coated particleboard",
@@ -92,7 +104,7 @@ class CastingShopRecipe {
           }
         ]
       },
-      featureRules: featureRules(),
+      featureRules: featureRules(serviceOpeningAxis),
       id: id,
       revision: 1,
       panel: stock,
@@ -109,7 +121,7 @@ class CastingShopRecipe {
       },
       jointLiningAllowance: 0.0,
       jointMachiningAllowance: 0.05,
-      coreWireAxis: materia.tooling.ToolingRecipe.CoreWireAxis.Y,
+      coreWireAxis: coreWireAxis,
       adhesiveLineThickness: 0.2,
       mixDensityKgM3: 2400,
       steelDensityKgM3: 7850,
@@ -117,7 +129,7 @@ class CastingShopRecipe {
       hardware: {
         plugDepth: 5,
         plugMaterial: "steel",
-        sealMargin: 3,
+        sealMargin: sealMarginMm,
         sealMaterial: "pending compatible sealing compound",
         minimumBridgeWidth: 40,
         locatingPinDiameter: 6,
@@ -132,7 +144,7 @@ class CastingShopRecipe {
         formerFlangeMargin: 10,
         fixturePinDiameter: 3,
         fixturePinEmbed: 3,
-        fixtureReceiver: materia.tooling.ToolingRecipe.FixtureReceiver.IndependentDatums,
+        fixtureReceiver: fixtureReceiver,
         fixturePinSpacing: 8,
         fixtureSlotToolDiameter: 3
       },

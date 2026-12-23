@@ -13,36 +13,37 @@ import nativekit.sim.SimObject;
 import kinematicskit.*;
 import robotkit.simulation.Simulation;
 
+typedef TendingReturnProof = {
+  var passed:Bool;
+  var edgesChecked:Int;
+  var stockPose:Transform3;
+  var pointReserveMm:Float;
+  var maximumCarrierMismatchMm:Float;
+  var continuous:Bool;
+  var scope:String;
+}
+
+typedef TendingReturnQueryControls = {
+  var positiveControl:TendingReturnProof;
+  var negativeControlRejectsOverlap:Bool;
+  var syntheticQueryOnly:Bool;
+}
+
 /** Recheck only the changed released-stock pair set; never waive a live contact. */
 class TendingReleasedStockReturnCheck {
   static final RESERVE = 0.00012;
   static function pose(f:AssemblyFrame):Transform3 return new Transform3(f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw);
   static function physical(sim:Simulation, link:Int):AssemblyFrame {
     var p = sim.linkPose(0, link);
-    return {
-      x: p.position[0],
-      y: p.position[1],
-      z: p.position[2],
-      qx: p.rotation[0],
-      qy: p.rotation[1],
-      qz: p.rotation[2],
-      qw: p.rotation[3]
-    };
+    return new AssemblyFrame(p.position[0], p.position[1], p.position[2], p.rotation[0], p.rotation[1], p.rotation[2],
+      p.rotation[3]);
   }
-  static function frame(t:Transform3):AssemblyFrame return {
-    x: t.x,
-    y: t.y,
-    z: t.z,
-    qx: t.qx,
-    qy: t.qy,
-    qz: t.qz,
-    qw: t.qw
-  };
+  static function frame(t:Transform3):AssemblyFrame return new AssemblyFrame(t.x, t.y, t.z, t.qx, t.qy, t.qz, t.qw);
   public static function run(scene:TendingElectricSimScene,
       sim:Simulation,
       stock:SimObject,
       carried:Array<SimObject>,
-      edges:Array<Dynamic>):Dynamic return check(scene,
+      edges:Array<{from:Array<Float>, to:Array<Float>}>):TendingReturnProof return check(scene,
     sim,
     stock,
     carried,
@@ -52,10 +53,10 @@ class TendingReleasedStockReturnCheck {
       sim:Simulation,
       stock:SimObject,
       carried:Array<SimObject>,
-      edges:Array<Dynamic>,
-      released:Transform3):Dynamic {
+      edges:Array<{from:Array<Float>, to:Array<Float>}>,
+      released:Transform3):TendingReturnProof {
     var model = scene.arm.model, kinematic = robotkit.kinematics.RobotKinematics.compile(model);
-    var identity:RobotRuntimeIdentity = cast scene.blueprint.identity;
+    var identity:RobotRuntimeIdentity = scene.blueprint.identity ?? throw new Exception("Missing identity");
     var reference = new KinematicState(kinematic), armDofs = [for (i in 1...7) kinematic.dofIndex("j" + i)];
     for (i in 0...kinematic.dofCount()) {
       var joint = identity.jointIndex(model.joints[kinematic.dofJoint[i]].id);
@@ -119,7 +120,7 @@ class TendingReleasedStockReturnCheck {
       if (object.handle.rawValue == stock.handle.rawValue) throw "Released stock is still marked carried";
       var p = sim.objectPose(object),
         local = AssemblyFrames.compose(inverse,
-          {x: p.x, y: p.y, z: p.z, qx: p.qx, qy: p.qy, qz: p.qz, qw: p.qw});
+          new AssemblyFrame(p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw));
       var body = bodies.carry(flange, "observed-payload-" + object.handle.rawValue, 2);
       description.addObject("retained payload",
         body,
@@ -158,7 +159,7 @@ class TendingReleasedStockReturnCheck {
       return value;
     }
     for (edge in edges) {
-      var a = full(cast edge.from), b = full(cast edge.to);
+      var a = full(edge.from), b = full(edge.to);
       if (!space.edgesClear(a.concat(b),
         1)[0]) throw "Measured released-stock return edge is blocked or unproven: " + checked;
       checked++;
@@ -175,11 +176,12 @@ class TendingReleasedStockReturnCheck {
     return result;
   }
   /** Positive and deliberately overlapping QUERY controls; never move a physical object. */
-  public static function controls(scene:TendingElectricSimScene, sim:Simulation, stock:SimObject):Dynamic {
+  public static function controls(scene:TendingElectricSimScene, sim:Simulation,
+      stock:SimObject):TendingReturnQueryControls {
     var q = [for (j in scene.armJoints) sim.jointSample(0, j).get_position()], next = q.copy();
     next[0] += 0.01;
-    var edges:Array<Dynamic> = [{from: q, to: next}], positive = run(scene, sim, stock, [], edges);
-    var identity:RobotRuntimeIdentity = cast scene.blueprint.identity;
+    var edges = [{from: q, to: next}], positive = run(scene, sim, stock, [], edges);
+    var identity:RobotRuntimeIdentity = scene.blueprint.identity ?? throw new Exception("Missing identity");
     var selected = [for (piece in scene.blueprint.linkCollisionShapes) {
       var pieceId = identity.linkId(piece.link);
       if (pieceId != null && pieceId.startsWith("electric/")) piece;

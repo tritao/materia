@@ -9,6 +9,7 @@ import motionkit.trajectory.PlanDiagnostic.PlanCheckResult;
 import runtime.memory.NativeSpan;
 import runtime.memory.NativeSpanOwner;
 import std.Int64;
+import std.collections.ReadonlyArray;
 import std.text.StringBuilder;
 
 /**
@@ -43,7 +44,7 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
   public function duration():Float return durationSeconds;
   public final jointCount:Int;
   final storedEvents:Array<TimedEvent>;
-  public var events(get, never):Array<TimedEvent>;
+  public var events(get, never):ReadonlyArray<TimedEvent>;
   final storedStartPositions:Array<Float>;
   final storedStartVelocities:Array<Float>;
   final storedStartAccelerations:Array<Float>;
@@ -119,7 +120,7 @@ class ExecutionPlan extends NativeSpanOwner implements TimedJointTrajectory {
     }
   }
 
-  function get_events():Array<TimedEvent> return storedEvents.copy();
+  function get_events():ReadonlyArray<TimedEvent> return storedEvents;
 
   /** Coefficients stored per joint and segment in `segmentCoefficients`: degree zero through five. */
   public static inline final COEFFICIENT_STRIDE = TrajectoryCoreConstants.MK_MAX_DEGREE + 1;

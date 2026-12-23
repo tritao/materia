@@ -3,6 +3,7 @@ package cadkit.sheetmetal;
 import cadkit.modeling.Location;
 import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Evaluated bend strip. Its neutral length is fixed; its intermediate radius is derived from angle. */
 class BendZone {

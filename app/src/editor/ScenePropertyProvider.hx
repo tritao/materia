@@ -4,13 +4,13 @@ import app.EditorScene;
 import app.SceneCodec;
 import cadkit.parametric.features.ExtrudeFeature;
 import cadkit.parametric.features.FilletFeature;
-import materia.project.Appearance.Appearances;
-import materia.project.MaterialLibrary;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
+import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyOption;
 import haxeon.ui.properties.PropertyValue.PropertyType;
-import haxeon.ui.properties.PropertyValue;
+import materia.project.Appearance.Appearances;
+import materia.project.MaterialLibrary;
 
 /** Builds inspector descriptors against a retained scene and stable object identity. */
 @:access(app.EditorScene) class ScenePropertyProvider {
@@ -74,7 +74,7 @@ import haxeon.ui.properties.PropertyValue;
     if (importedShape) {
       var model = scene.cadSession(id).model;
       if ((model is app.CadImportedModel)) {
-        var product = (cast model:app.CadImportedModel).supplierProduct();
+        var product = cast(model, app.CadImportedModel).supplierProduct();
         if (product != null) {
           var supplierOptions = new PropertyDescriptorOptions();
           supplierOptions.category = "Supplier";
@@ -86,7 +86,7 @@ import haxeon.ui.properties.PropertyValue;
           field("supplier-url", "Product page", product.productUrl);
           field("supplier-cad", "CAD correspondence", scene.requiredObject(id).kind == "cad-step"
             ? "User-selected STEP; not independently verified"
-            : (cast model:app.CadExtrusionModel).supplierHardware() != null
+            : cast(model, app.CadExtrusionModel).supplierHardware() != null
             ? "Pinned supplier hardware CAD and nominal mounting frames"
             : "Verified nominal supplier profile section");
         }
@@ -98,7 +98,7 @@ import haxeon.ui.properties.PropertyValue;
     scene.appendSheetProperties(result, id, prefix);
     var selectedFeature = scene.selectedCadFeature(id);
     if (selectedFeature != null && selectedFeature.active && (selectedFeature is ExtrudeFeature)) {
-      var extrusion:ExtrudeFeature = cast selectedFeature;
+      var extrusion = cast(selectedFeature, ExtrudeFeature);
       if (extrusion.amount != null) result.push(scene.extrusionDepthProperty(id, extrusion.id.toInt(), prefix));
     }
     if (selectedFeature != null && selectedFeature.active

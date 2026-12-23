@@ -713,7 +713,7 @@ setbacks; these define new fixtures, with no existing baseline-number changes.
 - When native work needs a build (SM3 mapped bend regions, then SM5): configure CadKit in the worktree with
   `CADKIT_OCCT_DIR=/home/joao/dev/materia-cache/occt-f1dc4efb-release` set **before** the first
   configure (`-DCADKIT_BUILD_OCCT=OFF`). Never build OCCT.
-- Tests: `cadkit/scripts/test-haxeon` with `CADKIT_SMOKE_ENTRY=<entry>`. Add a
+- Tests: `cadkit/scripts/test-haxeon` with `--only <suite>`. Add a
   `SheetMetalSmoke.hx` entry in `cadkit/haxe/tests/` and keep `HaxeonSmoke` passing.
 - Gates: `/home/joao/dev/materia-cache/claude-scratch/sm-suite.sh <tag>` (quick: cadkit,
   SheetMetalSmoke, projectkit, manufacturingkit, machinekit) and `sm-suite.sh <tag> full` (adds

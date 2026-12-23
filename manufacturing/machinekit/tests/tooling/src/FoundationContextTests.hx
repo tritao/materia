@@ -5,6 +5,8 @@ import machinekit.structural.MineralFoundation;
 import machinekit.structural.MineralFoundation.CastInsertPlacement;
 import machinekit.tooling.FoundationAssemblyContext;
 import machinekit.tooling.FoundationToolingAdapter;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingInterfaceContext.InterfaceContextSource;
 import materia.casting.InterfaceRequirement;
 import materia.casting.InterfaceRelationship;
@@ -71,13 +73,13 @@ class FoundationContextTests {
       var declared = materia.casting.InterfaceRequirement.InterfaceRequirements.copy(requirements);
       declared[0].relationshipIds.push(side < 0 ? "seat-axis-left" : "seat-axis-right");
       {
-        id:side < 0 ? "left" : "right", purpose:materia.casting.InsertSpec.InsertRole.GuideSeat,
-          part:new CastInsert(values.copy().setToken("interfaces",
+        id: side < 0 ? "left" : "right", purpose: materia.casting.InsertSpec.InsertRole.GuideSeat,
+        part: new CastInsert(values.copy().setToken("interfaces",
           materia.project.CanonicalJson
           .write(materia.casting.InterfaceRequirement.InterfaceRequirements.records(declared)))),
-          pose:F.translation(side * 25,
+        pose: F.translation(side * 25,
           0,
-          40), openings:[materia.casting.CastingPatterns.face("body.z-max")]
+          40), openings: [materia.casting.CastingPatterns.face("body.z-max")]
       };
     }];
     var foundation = new MineralFoundation(new ComponentValues().setNumber("width", 100).setNumber("depth",
@@ -94,7 +96,7 @@ class FoundationContextTests {
       "mount",
       "axisWitness",
       "mount",
-      {x: 0, y: 1, z: 0});
+      new AssemblyVector(0, 1, 0));
     var relationship:InterfaceRelationship = {
       id: "seat-pair",
       kind: Parallel,
@@ -157,9 +159,8 @@ class FoundationContextTests {
     if (alteredContext == null) throw "Expected a source context";
     var alteredSources = [for (source in alteredContext.sources) switch source {
       case Precision(member, requirement, pose):
-        member == "base/left" ? Precision(member, requirement, {
-          x: pose.x + 1, y: pose.y, z: pose.z, qx: pose.qx, qy: pose.qy, qz: pose.qz, qw: pose.qw
-        }) : source;
+        member == "base/left" ? Precision(member, requirement,
+          new AssemblyFrame(pose.x + 1, pose.y, pose.z, pose.qx, pose.qy, pose.qz, pose.qw)) : source;
       case Axis(_, _, _):
         source;
     }];

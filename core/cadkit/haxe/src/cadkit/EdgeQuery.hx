@@ -115,29 +115,28 @@ class EdgeQuery implements std.Disposable {
   }
 
   public function all():Array<Edge> {
+    defer owner.close();
     var values:Array<Edge> = [];
     var collection = owner.edges();
-    for (index in 0...collection.count()) {
-      var candidate = collection.at(index);
-      if (matches(candidate)) values.push(candidate);
-      else candidate.close();
+    try {
+      for (index in 0...collection.count()) {
+        var candidate = collection.at(index);
+        values.push(candidate);
+        if (!matches(candidate)) {
+          values.pop();
+          candidate.close();
+        }
+      }
+      return values;
+    } catch (error:Exception) {
+      for (value in values) value.close();
+      throw error;
     }
-    owner.close();
-    return values;
   }
 
   public function first():Null<Edge> {
-    var collection = owner.edges();
-    for (index in 0...collection.count()) {
-      var candidate = collection.at(index);
-      if (matches(candidate)) {
-        owner.close();
-        return candidate;
-      }
-      candidate.close();
-    }
-    owner.close();
-    return null;
+    defer owner.close();
+    return owner.edges().first(matches);
   }
 
   public function unique():Edge {

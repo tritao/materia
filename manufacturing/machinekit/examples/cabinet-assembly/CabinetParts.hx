@@ -1,8 +1,7 @@
-import cadkit.modeling.Part;
-import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.MachineComponent;
 import machinekit.component.ComponentDetail;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 import machinekit.component.DrilledCollision;
 import machinekit.component.DrilledCollision.CollisionBore;
@@ -59,22 +58,22 @@ class CabinetParts extends MachineComponent {
 
   override public function hasGeometry():Bool return true;
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    if (kind == "spacer") return Solids.named(Solids.cut(Part.cylinderSpan(width / 2, 0, height),
-      [Part.cylinderSpan(1.25, -1, height + 1)]), "spacer");
-    var body = Part.box(width, depth, height);
-    if (kind == "enclosure") body = Solids.cut(body,
-      [Part.box(width - 4, depth - 4, height).translated(new Vector(0, 0, 2))]);
-    if (kind == "module") {
-      body.close();
-      body = Solids.union([
-        Part.box(width, depth, 3),
-        Part.box(width - 22, depth - 8, height - 3).translated(new Vector(0, 0, 3))
-      ]);
-    }
-    if (detail == Preview && bores.length > 0) body = Solids.cut(body,
-      [for (hole in bores) Part.cylinderSpan(hole.radius, -1, height + 1, hole.x, hole.y)]);
-    return Solids.named(body, kind);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    if (kind == "spacer") return b.label(b.cutAll(b.label(b.cylinderZ(width / 2, 0, height), "Post"),
+      [b.cylinderZ(1.25, -1, height + 1)], ["Bore"]), "Spacer");
+    /** A block centred on the part, `inset` in from each side in x and y. */
+    function block(insetX:Float, insetY:Float, z0:Float, z1:Float, label:String):Feature
+      return b.label(b.boxBetween(insetX - width / 2, width / 2 - insetX, insetY - depth / 2, depth / 2 - insetY, z0,
+        z1), label);
+    var body:Feature = switch kind {
+      case "enclosure": b.label(b.cutAll(block(0, 0, 0, height, "Outside"), [block(2, 2, 2, height + 2, "Inside")]),
+        "Enclosure");
+      case "module": b.label(b.unionAll([block(0, 0, 0, 3, "Flange"), block(11, 4, 3, height, "Housing")]), "Module");
+      case _: block(0, 0, 0, height, "Plate");
+    };
+    if (detail == Envelope || bores.length == 0) return body;
+    return b.label(b.cutAll(body, [for (k => hole in bores)
+      b.label(b.cylinderZ(hole.radius, -1, height + 1, hole.x, hole.y), 'Hole ${k + 1}')]), "Holes");
   }
 }
 
@@ -112,13 +111,14 @@ class CabinetHarness extends MachineComponent {
     }
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var parts:Array<Part> = [];
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    var runs:Array<Feature> = [];
     for (i in 1...points.length) {
-      var a = points[i - 1], b = points[i];
-      parts.push(Part.box(Math.abs(b.x - a.x) + 3, Math.abs(b.y - a.y) + 3, Math.abs(b.z - a.z) + 3)
-        .translated(new Vector((a.x + b.x) / 2, (a.y + b.y) / 2, Math.min(a.z, b.z) - 1.5)));
+      var from = points[i - 1], to = points[i];
+      runs.push(b.label(b.boxBetween(Math.min(from.x, to.x) - radiusMm, Math.max(from.x, to.x) + radiusMm,
+        Math.min(from.y, to.y) - radiusMm, Math.max(from.y, to.y) + radiusMm,
+        Math.min(from.z, to.z) - radiusMm, Math.max(from.z, to.z) + radiusMm), 'Run $i'));
     }
-    return Solids.named(Solids.union(parts), "route-envelope");
+    return b.label(b.unionAll(runs), "Route envelope");
   }
 }

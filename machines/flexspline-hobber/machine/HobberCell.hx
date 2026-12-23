@@ -1,9 +1,9 @@
 import machinekit.assembly.MachineAssembly;
-import machinekit.enclosure.EnclosureRules;
 import machinekit.enclosure.GeneratedEnclosure;
+import machinekit.panels.EnclosureRules;
 
 typedef HobberInstalledCell = {
-  assembly:MachineAssembly, shell:GeneratedEnclosure, machine:FlexsplineHobber, report:Dynamic
+  assembly:MachineAssembly, shell:GeneratedEnclosure, machine:FlexsplineHobber, report:Any
 };
 
 /** Physical cell: machine, enclosure and their installed interfaces. */

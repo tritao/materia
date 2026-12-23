@@ -10,6 +10,19 @@ import cadkit.modeling.AssemblyState;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
+private typedef TravelClearance = {travel_mm:Float, a:String, b:String, intersection_mm3:Float};
+private typedef ScrewEngagement = {
+  id:String,
+  size:String,
+  length_mm:Float,
+  grip_mm:Float,
+  engagement_mm:Float,
+  available_depth_mm:Float,
+  minimum_engagement_mm:Float,
+  status:String,
+  interfacePair:String
+};
+
 class RbkSfuAxisChecks {
   static function check(ok:Bool, message:String):Void {
     if (!ok) throw message;
@@ -101,7 +114,7 @@ class RbkSfuAxisChecks {
       if (h.interfacePair == "rbk/base") comparisons.push(["rbk", h.id]);
       if (h.interfacePair == "bf12/base") comparisons.push(["bf12", h.id]);
     }
-    var results:Array<Dynamic> = [], failures = 0;
+    var results:Array<TravelClearance> = [], failures = 0;
     for (travel in [0.0, 100, 200]) {
       axis.setTravel(state, travel);
       var poses = loaded.solvedPoses(state), world:Map<String, Part> = [];
@@ -132,7 +145,7 @@ class RbkSfuAxisChecks {
       for (p in world) p.close();
       trace('Travel checked: $travel mm; accumulated clashes: $failures');
     }
-    var engagements:Array<Dynamic> = [];
+    var engagements:Array<ScrewEngagement> = [];
     for (h in axis.hardware) {
       var clamp = h.interfacePair.startsWith("coupling/");
       var valid = clamp ? h.engagement > 0

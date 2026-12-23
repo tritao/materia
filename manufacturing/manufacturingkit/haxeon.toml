@@ -1,7 +1,6 @@
 version = 1
 sourceRoots = ["haxe/src"]
-target = "host"
-nullSafety = "strict"
+rootPackage = "materia"
 [package]
 name = "manufacturingkit"
 
@@ -13,6 +12,3 @@ spatialkit = { workspace = true }
 indent = "spaces"
 indentWidth = 2
 lineWidth = 120
-
-[lint]
-enable = ["no-unsafe-cast", "no-untyped"]

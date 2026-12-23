@@ -1,7 +1,6 @@
 version = 1
 sourceRoots = ["haxe"]
-target = "host"
-nullSafety = "strict"
+rootPackage = "camkit"
 [package]
 name = "camkit"
 
@@ -9,6 +8,7 @@ name = "camkit"
 cadkit = { workspace = true }
 gearkit = { workspace = true }
 manufacturingkit = { workspace = true }
+materialkit = { workspace = true }
 spatialkit = { workspace = true }
 toolpathkit = { workspace = true }
 
@@ -16,6 +16,3 @@ toolpathkit = { workspace = true }
 indent = "spaces"
 indentWidth = 2
 lineWidth = 120
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

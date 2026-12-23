@@ -22,7 +22,9 @@ fn profile(name: &str) -> (CompiledProfile, Vec<Vec<u8>>) {
     let f: Vec<&str> = line.split(' ').collect();
     let mut compiled = CompiledProfile::from_record(&unhex(f[2])).unwrap();
     if f[3] != "-" {
-        for reason in f[3].split(';') { compiled.set_reason(&unhex(reason)).unwrap(); }
+        for reason in f[3].split(';') {
+            compiled.set_reason(&unhex(reason)).unwrap();
+        }
     }
     let labels = if f[4] == "-" { vec![] } else { f[4].split(';').map(unhex).collect() };
     (compiled, labels)
@@ -51,7 +53,9 @@ struct Loop<'a> {
 impl<'a> Loop<'a> {
     fn new(profile: &'a CompiledProfile, labels: &[Vec<u8>]) -> Self {
         let mut service = OperatorService::new(profile);
-        for label in labels { service.on_operator_frame(&operator_frame_of(OperatorMessage::Config, label), 0).unwrap(); }
+        for label in labels {
+            service.on_operator_frame(&operator_frame_of(OperatorMessage::Config, label), 0).unwrap();
+        }
         Loop {
             core: PendantCore::new(0),
             service,
@@ -72,14 +76,20 @@ impl<'a> Loop<'a> {
             if self.ms.is_multiple_of(100) {
                 self.host_sequence += 1;
                 let mut payload = [0u8; OperatorState::SIZE];
-                OperatorState { sequence: self.host_sequence, jog_allowed: 1, reserved: 0 }.encode(&mut payload).unwrap();
+                OperatorState { sequence: self.host_sequence, jog_allowed: 1, reserved: 0 }
+                    .encode(&mut payload)
+                    .unwrap();
                 self.service.on_operator_frame(&operator_frame_of(OperatorMessage::State, &payload), now_us).unwrap();
             }
             // The pendant: its heartbeat reaches the controller if the cable is there.
             if let Some(frame) = self.core.tick(self.ms, &self.inputs) {
                 if self.cable {
-                    const { assert!(STATE_ID != 0); }
-                    if let Some(event) = self.service.on_pendant_frame(&frame, now_us, self.active).unwrap() { self.events.push(event); }
+                    const {
+                        assert!(STATE_ID != 0);
+                    }
+                    if let Some(event) = self.service.on_pendant_frame(&frame, now_us, self.active).unwrap() {
+                        self.events.push(event);
+                    }
                 }
             }
             // The controller: LEDs, lease and status every 100 ms, and one label a moment later.
@@ -103,11 +113,17 @@ impl<'a> Loop<'a> {
         screen.rows[row].iter().map(|&c| c as char).collect::<String>().trim_end().to_string()
     }
 
-    fn screen(&self) -> Vec<String> { (0..8).map(|r| self.row(r)).collect() }
+    fn screen(&self) -> Vec<String> {
+        (0..8).map(|r| self.row(r)).collect()
+    }
 
-    fn select(&mut self, position: u8) { self.inputs.position = position; }
+    fn select(&mut self, position: u8) {
+        self.inputs.position = position;
+    }
 
-    fn distance(&self) -> i32 { self.events.iter().map(|e| e.distance).sum() }
+    fn distance(&self) -> i32 {
+        self.events.iter().map(|e| e.distance).sum()
+    }
 }
 
 #[test]
@@ -152,7 +168,10 @@ fn turning_the_wheel_reaches_the_host_and_shows_the_step_and_the_enable() {
     }
     sim.run(10);
     assert_eq!(sim.distance() - before, 500);
-    assert!(sim.events.iter().any(|e| e.axis == 4 && e.flags & 1 == 1), "the pendant holds authority on position 3, host axis 4");
+    assert!(
+        sim.events.iter().any(|e| e.axis == 4 && e.flags & 1 == 1),
+        "the pendant holds authority on position 3, host axis 4"
+    );
     assert_eq!(sim.row(0).trim(), "Z");
     assert_eq!(sim.row(2), "POS 3  STEP X10   WHL");
 }

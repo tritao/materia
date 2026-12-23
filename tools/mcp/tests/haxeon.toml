@@ -1,0 +1,13 @@
+version = 1
+sourceRoots = ["src"]
+rootPackage = "materia.mcp.tests"
+
+[package]
+name = "materia-mcp-tests"
+
+[dependencies]
+archkit = { workspace = true }
+cadkit = { workspace = true }
+materia-mcp = { workspace = true }
+projectkit = { workspace = true }
+simkit = { workspace = true }

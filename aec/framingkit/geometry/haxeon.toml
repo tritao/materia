@@ -1,11 +1,8 @@
 version = 1
-nullSafety = "strict"
+rootPackage = "framingkit.geometry"
 [package]
 name = "framingkit.geometry"
 
 [dependencies]
 "framingkit" = { workspace = true }
 "cadkit" = { workspace = true }
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

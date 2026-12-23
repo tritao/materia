@@ -14,7 +14,7 @@ class SteelAssembly {
   public static inline final CUSTOM = "Custom";
 
   public static function custom(id:String, label:String, core:Float, layers:Array<Layer>):Result<Assembly, String> {
-    if (!SteelPreset.catalog().exists(preset -> preset.web == core))
+    if (!SteelPreset.catalog().any(preset -> preset.web == core))
       return Err('Unsupported steel core depth in assembly #$id');
     return Assembly.framed(id, label, SteelFraming.ID, new Layer(id + "/core", "Steel framing", core), layers);
   }

@@ -20,7 +20,9 @@ pub const UNUSED: u8 = 0xFF;
 pub const MAX_WHEEL_DELTA_PER_FRAME: i16 = 100;
 
 /// The bit of an OperatorCondition in the active-condition mask the controller builds itself.
-pub const fn condition_bit(c: OperatorCondition) -> u32 { 1 << c as u8 }
+pub const fn condition_bit(c: OperatorCondition) -> u32 {
+    1 << c as u8
+}
 
 /// Refuse jogging `axis` while bit `condition` of the active mask is set; `reason` is a profile text id.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -109,7 +111,15 @@ pub struct Authority<'a> {
 
 impl<'a> Authority<'a> {
     pub fn new(cfg: Config<'a>) -> Self {
-        Authority { cfg, ever_seen: false, last_sequence: None, last_seen: 0, alive: false, needs_release: false, previous: None }
+        Authority {
+            cfg,
+            ever_seen: false,
+            last_sequence: None,
+            last_seen: 0,
+            alive: false,
+            needs_release: false,
+            previous: None,
+        }
     }
 
     /// True while a live pendant has its axis switch away from OFF. The HMI must not jog then.
@@ -148,7 +158,9 @@ impl<'a> Authority<'a> {
         self.tick(now_us);
         if let Some(last) = self.last_sequence {
             let ahead = s.sequence.wrapping_sub(last);
-            if ahead == 0 || ahead >= 0x8000 { return None; }
+            if ahead == 0 || ahead >= 0x8000 {
+                return None;
+            }
         }
         self.ever_seen = true;
         self.last_sequence = Some(s.sequence);
@@ -159,7 +171,13 @@ impl<'a> Authority<'a> {
         let spindle_bit = self.cfg.spindle_key.map_or(0, |k| BUTTON_F1 << k);
         if self.needs_release {
             if wheel_enable || s.buttons & spindle_bit != 0 {
-                return Some(Output { movement: None, refusal: Refusal::ReleaseKeys, authority: false, spindle_jog: false, pressed: 0 });
+                return Some(Output {
+                    movement: None,
+                    refusal: Refusal::ReleaseKeys,
+                    authority: false,
+                    spindle_jog: false,
+                    pressed: 0,
+                });
             }
             self.needs_release = false;
         }
@@ -167,7 +185,13 @@ impl<'a> Authority<'a> {
         let pressed = before.map_or(0, |b| s.buttons & !b.buttons);
         let authority = s.position != 0;
         if s.flags & FLAG_CHAIN_CLOSED == 0 {
-            return Some(Output { movement: None, refusal: Refusal::ChainOpen, authority, spindle_jog: false, pressed });
+            return Some(Output {
+                movement: None,
+                refusal: Refusal::ChainOpen,
+                authority,
+                spindle_jog: false,
+                pressed,
+            });
         }
         let mut refusal = Refusal::None;
         let mut movement = None;
@@ -180,15 +204,19 @@ impl<'a> Authority<'a> {
                 refusal = Refusal::NotJogMode;
             } else if axis == UNUSED {
                 refusal = Refusal::NoAxis;
-            } else if let Some(rule) = self.cfg.rules.iter().find(|r| r.axis == axis && active & (1 << r.condition) != 0) {
+            } else if let Some(rule) =
+                self.cfg.rules.iter().find(|r| r.axis == axis && active & (1 << r.condition) != 0)
+            {
                 refusal = Refusal::Rule(rule.reason);
             } else if wheel_enable && before.is_some_and(|b| b.flags & FLAG_WHEEL_ENABLE != 0) && s.wheel_delta != 0 {
-                let clamped_delta = i32::from(s.wheel_delta.clamp(-MAX_WHEEL_DELTA_PER_FRAME, MAX_WHEEL_DELTA_PER_FRAME));
+                let clamped_delta =
+                    i32::from(s.wheel_delta.clamp(-MAX_WHEEL_DELTA_PER_FRAME, MAX_WHEEL_DELTA_PER_FRAME));
                 let distance = clamped_delta.saturating_mul(self.cfg.step_units[s.step as usize]);
                 movement = Some(Move { axis, distance });
             }
         }
-        let spindle_jog = self.cfg.has_spindle && authority && jog_mode && refusal == Refusal::None && s.buttons & spindle_bit != 0;
+        let spindle_jog =
+            self.cfg.has_spindle && authority && jog_mode && refusal == Refusal::None && s.buttons & spindle_bit != 0;
         Some(Output { movement, refusal, authority, spindle_jog, pressed })
     }
 }
@@ -353,7 +381,8 @@ mod tests {
         a.tick(after_timeout);
         assert_eq!(a.lease(after_timeout), LeaseState::Lost);
         // Pendant reboots and sends sequence 0 (behind 5_001 in 16-bit space).
-        let rebooted = PendantState { sequence: 0, wheel_delta: 0, position: 3, step: 1, buttons: 0, flags: FLAG_CHAIN_CLOSED };
+        let rebooted =
+            PendantState { sequence: 0, wheel_delta: 0, position: 3, step: 1, buttons: 0, flags: FLAG_CHAIN_CLOSED };
         let out = a.accept(&rebooted, after_timeout + 10_000, true, 0).unwrap();
         assert_eq!((out.refusal, out.authority), (Refusal::None, true));
         assert_eq!(a.lease(after_timeout + 10_000), LeaseState::Granted);

@@ -1,5 +1,7 @@
 package machinekit.tooling;
 
+import materia.project.FileAccess;
+
 /** Generated output trees also work in fresh checkouts with no prior tooling build. */
 class ToolingFiles {
   public static function directory(path:String):Void {
@@ -14,7 +16,7 @@ class ToolingFiles {
     _p == null ? "" : _p.toString();
     });
     if (parent != "" && parent != path) directory(parent);
-    std.fs.Files.createDirectory(path).unwrap();
+    FileAccess.createDirectory(path);
     if (!std.fs.Files.metadata(path).isOk()
       || !(switch std.fs.Files.metadata(path) {
         case Ok(_m): _m.isDirectory();

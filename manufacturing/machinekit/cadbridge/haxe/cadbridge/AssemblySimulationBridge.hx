@@ -364,15 +364,9 @@ class AssemblySimulationBridge {
     var placement = new AssemblyState(sourceDefinition, savedState);
     // Robot membership is not dynamic-body ownership: stationary external assemblies may be joined.
     if (mobileBase != null && mobileBase.robot != null) definition = selectRobot(definition, mobileBase.robot);
-    var rootFrame = mobileBase == null || mobileBase.origin == null ? AssemblyFrames.identity() : {
-      x: mobileBase.origin.x / scale,
-      y: mobileBase.origin.y / scale,
-      z: 0.0,
-      qx: 0.0,
-      qy: 0.0,
-      qz: Math.sin(mobileBase.origin.yaw / 2),
-      qw: Math.cos(mobileBase.origin.yaw / 2)
-    };
+    var rootFrame = mobileBase == null || mobileBase.origin == null
+      ? AssemblyFrames.identity() : new AssemblyFrame(mobileBase.origin.x / scale, mobileBase.origin.y / scale, 0.0,
+      0.0, 0.0, Math.sin(mobileBase.origin.yaw / 2), Math.cos(mobileBase.origin.yaw / 2));
     var model = new RobotModel(definition.id);
     model.floatingBase = floatingBase;
     var profile = new robotkit.profile.RobotProfile();

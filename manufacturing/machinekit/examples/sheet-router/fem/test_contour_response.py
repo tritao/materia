@@ -111,7 +111,7 @@ class ControlledExportTests(unittest.TestCase):
     def setUp(self):
         from curved_error import load_export
         self.load = load_export
-        temporary_root = Path(__file__).resolve().parents[4]/'build/tests/router-contour'
+        temporary_root = Path(__file__).resolve().parents[5]/'build/tests/router-contour'
         temporary_root.mkdir(parents=True, exist_ok=True)
         self.temporary = tempfile.TemporaryDirectory(dir=temporary_root)
         self.addCleanup(self.temporary.cleanup)

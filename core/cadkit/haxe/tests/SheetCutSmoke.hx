@@ -12,7 +12,6 @@ import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetCutFeature;
 import cadkit.sheetmetal.SheetCutGeometry;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetSide;
 import cadkit.sheetmetal.WallOutline;
 import cadkit.sketch.ConstrainedSketch;
@@ -20,6 +19,7 @@ import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
 import materia.sheetmetal.BoundaryOrigin;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** Through-wall cuts follow staged solved geometry and persistent support faces on either sheet side. */
@@ -74,7 +74,7 @@ class SheetCutSmoke {
     throw "missing test wall surface";
   }
   static function names(cut:SheetCutFeature):String {
-    var result = SheetMetalSmoke.shapeOf(cut).elementNames(CadKit.ShapeKind.Face);
+    var result = SheetMetalSmoke.shapeOf(cut).elementNames(CadKit.ShapeKind.Face).copy();
     std.Comparison.sort(result);
     return result.join("|");
   }

@@ -21,7 +21,7 @@ retain the same input and runtime when comparing changes.
 Run both browser backends in headless Chrome:
 
 ```sh
-python3 projectkit/tests/decoding/benchmark-browser.py /path/to/artifact.mtrg
+python3 core/projectkit/tests/decoding/benchmark-browser.py /path/to/artifact.mtrg
 ```
 
 This builds temporary guest modules, transfers the input outside the timed region,

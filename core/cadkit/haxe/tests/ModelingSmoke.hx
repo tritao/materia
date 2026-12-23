@@ -1,4 +1,5 @@
 import CadKit;
+import cadkit.Edge;
 import cadkit.Shape;
 import cadkit.modeling.Axis;
 import cadkit.modeling.BuildLine;
@@ -36,7 +37,36 @@ class ModelingSmoke {
     return shape;
   }
 
+  /** A closed handle refuses to be measured. */
+  static function isReleased(edge:Edge):Bool {
+    try edge.length() catch (_:Exception) return true;
+    return false;
+  }
+
+  /** An edge search hands over only the edge it returns: rejected ones are closed, also when the predicate throws. */
+  static function edgeSearchReleasesRejectedEdges():Void {
+    var box = Shape.box(1, 2, 3);
+    defer box.close();
+    var seen:Array<Edge> = [];
+    var found = box.edges().first(edge -> {
+      seen.push(edge);
+      return seen.length == 3;
+    });
+    if (found == null) throw "the third edge matches";
+    check(seen.length == 3 && isReleased(seen[0]) && isReleased(seen[1]), "rejected edges are closed");
+    check(!isReleased(found), "the found edge stays open for its caller");
+    found.close();
+    var last:Null<Edge> = null, failed = false;
+    try box.edges().first(edge -> {
+      last = edge;
+      throw "predicate failure";
+    }) catch (_:Exception) failed = true;
+    check(failed && last != null, "a predicate's failure reaches the caller");
+    if (last != null) check(isReleased(last), "the edge a predicate failed on is closed");
+  }
+
   public static function run():Void {
+    edgeSearchReleasesRejectedEdges();
     var span = Part.cylinderSpan(2, 1, 5);
     near(span.volume(), 16 * Math.PI);
     near(span.shape.bounds().get_min().get_z(), 1);

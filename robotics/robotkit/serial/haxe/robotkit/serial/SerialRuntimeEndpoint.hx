@@ -1,5 +1,6 @@
 package robotkit.serial;
 import RobotKitRuntime;
+import robotkit.core.HexDigits;
 import robotkit.device.DeviceBinding;
 import robotkit.runtime.NativeRuntimeEndpoint;
 import robotkit.runtime.RobotRuntime;
@@ -24,7 +25,7 @@ class SerialRuntimeEndpoint {
     if (blueprint == null) throw "Serial runtime requires a compiled blueprint";
     if (devicePath == null || devicePath.trim().length == 0) throw "Serial runtime requires a device path";
     if (binding == null) throw "Serial runtime requires a device binding";
-    if (controllerHex == null || !std.regex.Regex.compile("^[0-9a-fA-F]{32}$").unwrap().isMatch(controllerHex)
+    if (controllerHex == null || !HexDigits.matches(controllerHex, 32)
       || controllerHex.toLowerCase()
       == "00000000000000000000000000000000") throw "Serial runtime requires a nonzero 32-digit controller id";
     if (!Math.isFinite(maxTargetError)

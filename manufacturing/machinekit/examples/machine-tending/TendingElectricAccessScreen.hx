@@ -2,6 +2,7 @@ import TendingElectricAccessSupport.AccessBody;
 import TendingElectricAccessSupport.AccessHit;
 import TendingElectricAccessSupport.AccessResult;
 import TendingElectricAccessSupport.AccessStation;
+import TendingElectricRecords;
 import cadkit.modeling.AssemblyState;
 import collisionkit.native.NativeCollisionWorld;
 import machinekit.robotics.CobotArm;
@@ -19,7 +20,7 @@ class TendingElectricAccessScreen {
       setback:Float,
       sides:Array<String>,
       stations:Array<AccessStation>,
-      priorRows:Array<Dynamic>,
+      priorRows:Array<TendingAccessRow>,
       results:Array<AccessResult>,
       cell:EnclosedBenchMill,
       arm:CobotArm,
@@ -172,9 +173,7 @@ class TendingElectricAccessScreen {
       preferredRows.reverse();
       for (previous in preferredRows) if (previous.profile == profile
         && previous.station == station.id && previous.side == side) {
-        var values:Array<Dynamic> = cast previous.q;
-        if (values.length == 6 && previous.ikStatus != "not attempted")
-          seeds.unshift(TendingElectricAccessSupport.readNumbers(previous.q));
+        if (previous.q.length == 6 && previous.ikStatus != "not attempted") seeds.unshift(previous.q.copy());
       }
       seeds.push(arm.ready());
       var alternative = arm.ready();
@@ -350,13 +349,10 @@ class TendingElectricAccessScreen {
             if (seedIndex == 1) for (previous in priorRows) if (previous.profile == profile
               && previous.station == station.id && previous.side == side
               && previous.yawDegrees == template.yawDegrees) {
-              var savedRoute:Dynamic = previous.routeQ;
-              if (savedRoute != null) {
-                var values:Array<Dynamic> = cast savedRoute;
-                if (values.length > 0) {
-                  seed = TendingElectricAccessSupport.readNumbers(values[0]);
-                  break;
-                }
+              var savedRoute = previous.routeQ;
+              if (savedRoute != null && savedRoute.length > 0) {
+                seed = savedRoute[0].copy();
+                break;
               }
             }
             var routeClear = true, progressIndex = -1;

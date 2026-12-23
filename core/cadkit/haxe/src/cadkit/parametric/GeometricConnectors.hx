@@ -11,7 +11,9 @@ import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyConnector;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.project.JsonText;
 import std.wire.JsonWire;
+import std.wire.WireFailure;
 
 /**
 	What a face or edge defines for a mate, independent of how it is cut:
@@ -30,9 +32,9 @@ enum abstract GeometricFeatureKind(String) to String {
 }
 
 /** A measured planar face in the owning part's local CAD coordinate frame. */
-typedef PlanarFaceDescriptor = {
-  var origin:cadkit.modeling.Vector;
-  var normal:cadkit.modeling.Vector;
+struct PlanarFaceDescriptor {
+  public final origin:cadkit.modeling.Vector;
+  public final normal:cadkit.modeling.Vector;
 }
 
 /**
@@ -311,10 +313,9 @@ class GeometricConnectors {
     for (candidate in parseDescriptors(descriptors)) {
       var feature = candidate.feature;
       if (feature.kind != Plane) continue;
-      result.push({
-        origin: new cadkit.modeling.Vector(feature.origin[0], feature.origin[1], feature.origin[2]),
-        normal: new cadkit.modeling.Vector(feature.direction[0], feature.direction[1], feature.direction[2])
-      });
+      result.push(new PlanarFaceDescriptor(origin: new cadkit.modeling.Vector(feature.origin[0], feature.origin[1],
+        feature.origin[2]),
+        normal: new cadkit.modeling.Vector(feature.direction[0], feature.direction[1], feature.direction[2])));
     }
     return result;
   }
@@ -358,7 +359,10 @@ class GeometricConnectors {
 	*/
   public static function reframe(definition:AssemblyDefinition,
       geometry:(String, String) -> Array<GeometricCandidates>):AssemblyDefinition {
-    var copy:AssemblyDefinition = JsonWire.decode<AssemblyDefinition>(JsonWire.encode(definition)).unwrap();
+    var copy:AssemblyDefinition = switch JsonWire.decode<AssemblyDefinition>(JsonWire.encode(definition)) {
+      case Ok(copied): copied;
+      case Err(error): throw new WireFailure(error);
+    };
     reframeScope("", copy.definitions, geometry);
     var nestedScopes = copy.assemblies;
     if (nestedScopes != null) for (nested in nestedScopes) reframeScope(nested.id, nested.definitions, geometry);
@@ -543,19 +547,19 @@ class GeometricConnectors {
     var result:Array<GeometricCandidate> = [];
     for (index in 0...shape.subshapeCount(kind)) {
       var subshape = shape.subshape(kind, index);
+      defer subshape.close();
       try {
         var feature = tryDescribe(subshape);
         if (feature != null) result.push(new GeometricCandidate(index, feature, TopologyFingerprint.capture(subshape)));
       } catch (_:cadkit.CadKitError) {
         // Skip subshapes that cannot be described as geometric connector features.
       }
-      subshape.close();
     }
     return result;
   }
 
   static function parseDescriptors(text:String):Array<GeometricCandidate> {
-    var records = std.json.Json.parse(text).unwrap().asList();
+    var records = JsonText.parse(text, "face descriptors").asList();
     if (records == null) throw "Face descriptors must be a JSON array";
     return [for (recordValue in records) {
       var record = recordValue.asObject();

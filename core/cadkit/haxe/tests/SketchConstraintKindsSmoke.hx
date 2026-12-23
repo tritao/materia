@@ -154,7 +154,7 @@ class SketchConstraintKindsSmoke {
     document.add(new ConstrainedSketchFeature(sketch));
     var text = DocumentCodec.encode(document);
     var reloaded = DocumentCodec.decode(text, false, false);
-    var loaded:ConstrainedSketchFeature = cast reloaded.featureAt(0);
+    var loaded = cast(reloaded.featureAt(0), ConstrainedSketchFeature);
     var before = [for (constraint in sketch.constraints()) describe(constraint)].join("\n");
     var after = [for (constraint in loaded.sketch().constraints()) describe(constraint)].join("\n");
     expect(before == after, "constraints changed in the round trip\n" + before + "\n--\n" + after);

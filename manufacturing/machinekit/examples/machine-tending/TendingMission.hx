@@ -7,6 +7,7 @@ import cnckit.controller.RobotCellAlarm;
 import cnckit.controller.RobotInterfaceClient;
 import cnckit.controller.RobotInterfaceClient.RobotInterfaceExchange;
 import machinekit.robotics.DualArmGripperTool;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact.SceneArtifactJointTarget;
 import materia.project.SceneArtifact.SceneArtifactLook;
 import materia.project.SceneArtifact.SceneArtifactLookSite;
@@ -111,15 +112,7 @@ class TendingMission {
       timeoutSeconds: MOTION_TIMEOUT,
       approachDistance: cell.production.electricProcess ? 0 : cell.reach.handlingApproachMm / 1000,
       toolYaw: TendingReach.toolYaw(cell.reach, At(site, Contact), tool),
-      grasp: {
-        x: grasp.x / 1000,
-        y: grasp.y / 1000,
-        z: grasp.z / 1000,
-        qx: grasp.qx,
-        qy: grasp.qy,
-        qz: grasp.qz,
-        qw: grasp.qw
-      }
+      grasp: new AssemblyFrame(grasp.x / 1000, grasp.y / 1000, grasp.z / 1000, grasp.qx, grasp.qy, grasp.qz, grasp.qw)
     });
     function place(target:SceneArtifactPlace, site:TendingSite, tool:String):Void result.push({
       kind: "place",

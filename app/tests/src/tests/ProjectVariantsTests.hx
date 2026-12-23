@@ -10,6 +10,9 @@ import cadkit.parametric.DocumentCodec;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.widgets.text.Text;
 import materia.project.SceneArtifact;
+import std.json.JsonField;
+import std.json.JsonObject;
+import std.json.JsonValue;
 
 @:access(app.Main.ReferenceEditorApp) class ProjectVariantsTests {
   static function check(ok:Bool, label:String):Void {
@@ -179,8 +182,12 @@ import materia.project.SceneArtifact;
     editor.documentChanged();
     check(editor.session.projectVariant == "large",
       "saved configuration regenerates selected geometry");
-    var removed:Dynamic = DocumentCodec.parseJson(std.fs.Files.readText(saved).unwrap());
-    removed.project.jobId = "large";
+    var savedRoot = DocumentCodec.parseJsonObject(std.fs.Files.readText(saved).unwrap());
+    var savedProject = savedRoot.object("project") ?? throw "Saved workspace has no project record";
+    var removedProject = [for (field in savedProject) field];
+    removedProject.push(new JsonField("jobId", JsonValue.Text("large")));
+    var removed = JsonObject.of([for (field in savedRoot)
+      field.name == "project" ? new JsonField("project", JsonValue.Object(JsonObject.of(removedProject))) : field]);
     rejects(() -> SceneCodec.decodeProjectRoot(removed), "a saved jobId is refused");
     var artifact = MateriaProjectRunner.exportArtifact(source, "large"), decoded = SceneArtifact.decodeView(artifact);
     var portable:Null<materia.project.SceneArtifact.SceneArtifactProject> = decoded.project;

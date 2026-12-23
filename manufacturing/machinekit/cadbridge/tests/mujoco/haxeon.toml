@@ -1,9 +1,7 @@
 version = 1
 entry = "tests.EndEffectorContactMuJoCo"
-sources = ["src/tests/EndEffectorContactMuJoCo.hx", "../../../examples/eoat/EndEffectorExample.hx"]
-sourceRoots = ["src", "../../../examples"]
-target = "host"
-nullSafety = "strict"
+sources = ["src/tests/EndEffectorContactMuJoCo.hx"]
+sourceRoots = ["src"]
 outputDir = "build"
 
 [package]
@@ -15,9 +13,10 @@ cadkit = { workspace = true }
 collisionkit-native = { workspace = true }
 haxeon-platform = { workspace = true }
 machinekit = { workspace = true }
+machinekit-eoat-example = { workspace = true }
 machinekit-process = { workspace = true }
 processkit = { workspace = true }
 robotkit = { workspace = true }
 
 [native]
-cmake = { target = "robotd_native", inputs = ["../../../../../robotics/robotkit/runtime/include/robotkit_runtime.h", "../../../../../robotics/robotkit/runtime/include/robotkit_simkit.h", "../../../../../sim/simkit/CMakeLists.txt", "../../../../../core/cadkit/CMakeLists.txt", "../../../../../robotics/robotkit/inference/CMakeLists.txt", "../../../../../robotics/robotkit/inference/src/inference.cpp", "../../../../../robotics/robotkit/inference/include/robotkit_inference.h", "../../../../../robotics/robotkit/policy/CMakeLists.txt", "../../../../../robotics/robotkit/policy/src/policy.cpp", "../../../../../robotics/robotkit/policy/include/robotkit_policy.h"], libraries = ["nativekit", "nativekit_scene", "nativekit_sim_core", "trajectory_core", "robotkit_runtime", "robotkit_inference", "nativekit_sim_mujoco", "robotkit_policy"], source = "../../../../../robotics/robotkit/robotd/native-mujoco" }
+cmake = { target = "robotd_native", inputs = ["${workspace}/robotics/robotkit/runtime/include/robotkit_runtime.h", "${workspace}/robotics/robotkit/runtime/include/robotkit_simkit.h", "${workspace}/sim/simkit/CMakeLists.txt", "${workspace}/core/cadkit/CMakeLists.txt", "${workspace}/robotics/robotkit/inference/CMakeLists.txt", "${workspace}/robotics/robotkit/inference/src/inference.cpp", "${workspace}/robotics/robotkit/inference/include/robotkit_inference.h", "${workspace}/robotics/robotkit/policy/CMakeLists.txt", "${workspace}/robotics/robotkit/policy/src/policy.cpp", "${workspace}/robotics/robotkit/policy/include/robotkit_policy.h"], libraries = ["nativekit", "nativekit_scene", "nativekit_sim_core", "trajectory_core", "robotkit_runtime", "robotkit_inference", "nativekit_sim_mujoco", "robotkit_policy"], source = "${workspace}/robotics/robotkit/robotd/native-mujoco" }

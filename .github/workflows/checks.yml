@@ -5,9 +5,11 @@ on:
     branches: [main]
   pull_request:
 
+# A run of main finishes and the newest push waits for it: pushes that come faster than the tests would otherwise cancel
+# every one, and a broken kit would go unseen.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   HAXEON_UNIT_CACHE: "off"
@@ -49,32 +51,39 @@ jobs:
           python3 -B -c "import sys, unittest; sys.path.insert(0, 'manufacturing/machinekit/examples/bench-mill/fem'); mods = ['test_column_foot_corners', 'test_compliance', 'test_independent_static', 'test_leveling', 'test_mesh_cache', 'test_modal_mass', 'test_modal_motion', 'test_pose_sweep', 'test_resource_guard', 'test_tool_cases']; res = unittest.TextTestRunner(verbosity=1).run(unittest.TestLoader().loadTestsFromNames(mods)); sys.exit(0 if res.wasSuccessful() else 1)"
       - name: Run flexspline-hobber budget resume regression
         run: python3 -B machines/flexspline-hobber/tests/hobber/test_budget_resume.py
+      - name: Check that made parts are recorded
+        run: python3 -B tools/check-made-parts.py
+      - name: Check immediate geometry calls against the baseline
+        run: python3 -B tools/check-immediate-geometry.py
+      - name: Check that library code does not unwrap
+        run: python3 -B tools/check-library-unwrap.py
+      # Follows RobotKit's dependencies into haxeon/packages.
+      - name: Check out haxeon
+        run: git submodule update --init --depth 1 haxeon
+      - name: Check RobotKit package boundaries
+        run: python3 -B tools/check-robotkit-packages.py
+      - name: Check project-source dependencies
+        run: python3 -B app/tools/check-project-source-dependencies.py
 
   rust:
     name: Host Rust crates
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Test host Rust crates
+      - name: Check Rust formatting
         run: |
           set -euo pipefail
-          cargo test --offline --manifest-path robotics/robotkit/device_protocol/Cargo.toml --features std
-          cargo test --offline --manifest-path robotics/robotkit/device_virtual/Cargo.toml
-          cargo test --offline --manifest-path manufacturing/machinekit/operator_link/Cargo.toml
-          cargo test --offline --manifest-path manufacturing/machinekit/pendant_core/Cargo.toml
-          cargo test --offline --manifest-path manufacturing/machinekit/cabinet_node/Cargo.toml
-          cargo test --offline --manifest-path manufacturing/machinekit/pendant_virtual/Cargo.toml
+          cargo fmt --version >/dev/null 2>&1 || rustup component add rustfmt
+          cargo fmt --all -- --check
+      - name: Test host Rust crates
+        run: cargo test --locked --workspace
       - name: Clippy host Rust crates
         run: |
           set -euo pipefail
           cargo clippy --version >/dev/null 2>&1 || rustup component add clippy
-          # robotics/robotkit/device_protocol still has 8 lints in scheduled_core.rs and step_generator.rs (pending follow-up).
-          # cargo fmt --check is not gated yet because the crates have no rustfmt.toml and pre-existing style drift.
-          cargo clippy --offline --all-targets --manifest-path robotics/robotkit/device_virtual/Cargo.toml -- -D warnings
-          cargo clippy --offline --all-targets --manifest-path manufacturing/machinekit/operator_link/Cargo.toml -- -D warnings
-          cargo clippy --offline --all-targets --manifest-path manufacturing/machinekit/pendant_core/Cargo.toml -- -D warnings
-          cargo clippy --offline --all-targets --manifest-path manufacturing/machinekit/cabinet_node/Cargo.toml -- -D warnings
-          cargo clippy --offline --all-targets --manifest-path manufacturing/machinekit/pendant_virtual/Cargo.toml -- -D warnings
+          cargo clippy --locked --workspace --all-targets -- -D warnings
+          # The workspace build turns on robotkit-device-protocol's std feature; the MCU builds these crates without it.
+          cargo clippy --locked --lib -p robotkit-device-protocol -p operator-link -p pendant-core -p cabinet-node -- -D warnings
 
   native-ctest:
     name: Fast native C++ CTest suites
@@ -89,9 +98,16 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-release-${{ hashFiles('.github/workflows/checks.yml', 'robotics/trajectorykit/native/**', 'manufacturing/stockkit/native/**', 'core/collisionkit/native/CMakeLists.txt', 'core/collisionkit/native/src/**', 'core/collisionkit/native/include/**', 'core/collisionkit/native/tests/**', 'robotics/robotkit/CMakeLists.txt', 'robotics/robotkit/runtime/**', 'robotics/motionkit/native/CMakeLists.txt', 'robotics/motionkit/native/src/**', 'robotics/motionkit/native/include/**', 'robotics/motionkit/native/tests/**', 'robotics/motionkit/native/tools/**', 'core/kinematicskit/native/CMakeLists.txt', 'core/kinematicskit/native/src/**', 'core/kinematicskit/native/include/**', 'core/kinematicskit/native/tests/**', 'core/scenekit/**', 'sim/simkit/CMakeLists.txt', 'sim/simkit/sim_core/**', 'sim/simkit/sim_mujoco/**', 'robotics/sensorkit/**') }}
+          key: ccache-${{ runner.os }}-release-${{ hashFiles('.github/workflows/checks.yml', 'robotics/trajectorykit/native/**', 'manufacturing/stockkit/native/**', 'core/collisionkit/native/CMakeLists.txt', 'core/collisionkit/native/src/**', 'core/collisionkit/native/include/**', 'core/collisionkit/native/tests/**', 'robotics/robotkit/CMakeLists.txt', 'robotics/robotkit/runtime/**', 'robotics/motionkit/native/CMakeLists.txt', 'robotics/motionkit/native/src/**', 'robotics/motionkit/native/include/**', 'robotics/motionkit/native/tests/**', 'robotics/motionkit/native/tools/**', 'core/kinematicskit/native/CMakeLists.txt', 'core/kinematicskit/native/src/**', 'core/kinematicskit/native/include/**', 'core/kinematicskit/native/tests/**', 'core/scenekit/**', 'sim/simkit/CMakeLists.txt', 'sim/simkit/sim_core/**', 'sim/simkit/sim_mujoco/**', 'robotics/sensorkit/**', 'robotics/visionkit/native/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-release-
+      # VisionKit accepts only its own trimmed build of the OpenCV version it pins, so no Ubuntu package will do.
+      - name: Cache VisionKit's OpenCV
+        id: visionkit-opencv
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/visionkit-opencv
+          key: visionkit-opencv-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('robotics/visionkit/native/cmake/OpenCV.cmake') }}
       - name: Check out lightweight native submodules
         run: |
           git submodule update --init --depth 1 \
@@ -114,13 +130,13 @@ jobs:
             sim/simkit/vendor/mujoco-deps/tinyxml2 \
             haxeon
           git -C robotics/motionkit/native/vendor/eaik submodule update --init --depth 1 CPP/external/ik-geo
-          git -C haxeon submodule update --init --depth 1 vendor/nativekit
+          git -C haxeon submodule update --init --depth 1 vendor/nativekit packages/animation/native/vendor/stb
           git -C haxeon/vendor/nativekit submodule update --init --depth 1 vendor/sokol
       - name: Install build tools and native dependencies
         run: |
           echo "CCACHE_DIR=$RUNNER_TEMP/ccache" >> "$GITHUB_ENV"
           echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
-          sudo apt-get update && sudo apt-get install -y ninja-build ccache libeigen3-dev libboost-dev libgl-dev
+          sudo apt-get update && sudo apt-get install -y ninja-build ccache libeigen3-dev libboost-dev libgl-dev zlib1g-dev
           CCACHE_DIR="$RUNNER_TEMP/ccache" ccache --zero-stats
       - name: Build and test trajectorykit
         run: |
@@ -203,6 +219,7 @@ jobs:
           ctest --test-dir build/ci/robotkit-simkit --output-on-failure -R '^robotkit_simkit$'
       - name: Build and test sensorkit (sensor_core, sensor_io, sensor_sim)
         run: |
+          # sensor_wire_haxe needs a built Haxeon; haxe-unit runs that check as the sensorkit-wire-vectors project.
           # robotics/sensorkit/CMakeLists.txt forces NK_BUILD_TESTS=OFF on its simkit subdirectory, so
           # simkit and sensorkit stay separate CMake builds; ccache reuses the shared objects.
           cmake -S robotics/sensorkit -B build/ci/sensorkit -G Ninja -DCMAKE_BUILD_TYPE=Release \
@@ -212,6 +229,21 @@ jobs:
             nativekit_sensor_core_tests nativekit_sensor_wire_tests nativekit_sensor_stream_tests nativekit_sensor_sim_tests
           ctest --test-dir build/ci/sensorkit --output-on-failure --parallel "$(nproc)" \
             -R '^sensor_(core|wire|wire_codegen|stream|sim)$'
+      - name: Build VisionKit's OpenCV
+        if: steps.visionkit-opencv.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          cmake -S robotics/visionkit/native -B build/ci/visionkit-opencv -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DVK_BUILD_TESTS=OFF -DVK_BUILD_CALIBRATE=OFF
+          cmake --build build/ci/visionkit-opencv --target vk_opencv_build
+          mv build/ci/visionkit-opencv/opencv-install "$RUNNER_TEMP/visionkit-opencv"
+      - name: Build and test visionkit
+        run: |
+          cmake -S robotics/visionkit/native -B build/ci/visionkit -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DVISIONKIT_OPENCV_DIR="$RUNNER_TEMP/visionkit-opencv" \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
+          cmake --build build/ci/visionkit --parallel "$(nproc)"
+          ctest --test-dir build/ci/visionkit --output-on-failure --parallel "$(nproc)"
       - name: Show ccache statistics
         if: always()
         run: ccache --show-stats
@@ -224,8 +256,9 @@ jobs:
       matrix:
         include:
           - shard: core
-            apt_packages: ninja-build ccache libeigen3-dev
+            apt_packages: ninja-build ccache libeigen3-dev zlib1g-dev
             submodules: >-
+              haxeon
               core/collisionkit/native/vendor/coal
               core/collisionkit/native/vendor/v-hacd
               robotics/robotkit/vendor/mcap
@@ -271,7 +304,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/ccache
-          key: ccache-${{ runner.os }}-asan-core-${{ hashFiles('.github/workflows/checks.yml', 'robotics/trajectorykit/native/**', 'manufacturing/stockkit/native/**', 'core/collisionkit/native/CMakeLists.txt', 'core/collisionkit/native/src/**', 'core/collisionkit/native/include/**', 'core/collisionkit/native/tests/**', 'robotics/robotkit/CMakeLists.txt', 'robotics/robotkit/runtime/**') }}
+          key: ccache-${{ runner.os }}-asan-core-${{ hashFiles('.github/workflows/checks.yml', 'robotics/trajectorykit/native/**', 'manufacturing/stockkit/native/**', 'core/collisionkit/native/CMakeLists.txt', 'core/collisionkit/native/src/**', 'core/collisionkit/native/include/**', 'core/collisionkit/native/tests/**', 'robotics/robotkit/CMakeLists.txt', 'robotics/robotkit/runtime/**', 'robotics/visionkit/native/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-asan-core-
       - name: Cache ccache (ASan+UBSan, motion)
@@ -298,11 +331,21 @@ jobs:
           key: ccache-${{ runner.os }}-asan-mujoco-${{ hashFiles('.github/workflows/checks.yml', 'core/scenekit/**', 'sim/simkit/CMakeLists.txt', 'sim/simkit/sim_core/**', 'sim/simkit/sim_mujoco/**') }}
           restore-keys: |
             ccache-${{ runner.os }}-asan-mujoco-
+      # VisionKit accepts only its own trimmed build of the OpenCV version it pins, so no Ubuntu package will do.
+      - name: Cache VisionKit's OpenCV
+        id: visionkit-opencv
+        if: matrix.shard == 'core'
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/visionkit-opencv
+          key: visionkit-opencv-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('robotics/visionkit/native/cmake/OpenCV.cmake') }}
       - name: Check out native submodules (${{ matrix.shard }})
         run: |
           set -euo pipefail
           git submodule update --init --depth 1 ${{ matrix.submodules }}
-          if [ "${{ matrix.shard }}" = "motion" ]; then
+          if [ "${{ matrix.shard }}" = "core" ]; then
+            git -C haxeon submodule update --init --depth 1 packages/animation/native/vendor/stb
+          elif [ "${{ matrix.shard }}" = "motion" ]; then
             git -C robotics/motionkit/native/vendor/eaik submodule update --init --depth 1 CPP/external/ik-geo
           elif [ "${{ matrix.shard }}" = "scene-sim-sensor" ] || [ "${{ matrix.shard }}" = "mujoco" ]; then
             git -C haxeon submodule update --init --depth 1 vendor/nativekit
@@ -366,6 +409,27 @@ jobs:
             -DRK_BUILD_TESTS=ON
           cmake --build build/ci-asan/robotkit --parallel "$(nproc)"
           ctest --test-dir build/ci-asan/robotkit --output-on-failure -LE rust --parallel "$(nproc)"
+      - name: Build VisionKit's OpenCV
+        if: matrix.shard == 'core' && steps.visionkit-opencv.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          cmake -S robotics/visionkit/native -B build/ci-asan/visionkit-opencv -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DVK_BUILD_TESTS=OFF -DVK_BUILD_CALIBRATE=OFF
+          cmake --build build/ci-asan/visionkit-opencv --target vk_opencv_build
+          mv build/ci-asan/visionkit-opencv/opencv-install "$RUNNER_TEMP/visionkit-opencv"
+      - name: Build and test visionkit (ASan+UBSan)
+        if: matrix.shard == 'core'
+        run: |
+          # OpenCV itself is the same uninstrumented release build that native-ctest links.
+          cmake -S robotics/visionkit/native -B build/ci-asan/visionkit -G Ninja \
+            -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+            -DVISIONKIT_OPENCV_DIR="$RUNNER_TEMP/visionkit-opencv" \
+            -DCMAKE_C_COMPILER_LAUNCHER=ccache -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+            -DCMAKE_CXX_FLAGS="$SAN_FLAGS" -DCMAKE_C_FLAGS="$SAN_FLAGS" \
+            -DCMAKE_EXE_LINKER_FLAGS="$SAN_LINK_FLAGS" \
+            -DCMAKE_SHARED_LINKER_FLAGS="$SAN_LINK_FLAGS"
+          cmake --build build/ci-asan/visionkit --parallel "$(nproc)"
+          ctest --test-dir build/ci-asan/visionkit --output-on-failure --parallel "$(nproc)"
       - name: Build and test motionkit (ASan+UBSan)
         if: matrix.shard == 'motion'
         run: |
@@ -474,79 +538,69 @@ jobs:
         if: always()
         run: ccache --show-stats
 
-  haxe-unit:
-    name: Pure-Haxe unit test suites
+  # Types only: no C++ is built, so no submodule is checked out beyond the ones setup-haxeon needs for the compiler itself.
+  haxeon-check:
+    name: Haxeon type-check
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup-haxeon
       - name: Check FFI ABI stamps
         run: haxeon/scripts/haxeon ffi sync --check --workspace materia.workspace.toml
+      # The stamps above only say the headers have not changed since each .hxi was written. This audits every [[ffi.audit]]
+      # header with clang on all its targets and writes its .hxi anew, so it also finds a layout that differs between targets
+      # and an .hxi edited by hand.
+      - name: Audit FFI bindings against their C headers
+        run: |
+          set -euo pipefail
+          command -v clang >/dev/null || sudo apt-get install -y clang
+          haxeon/scripts/haxeon ffi sync --force --workspace materia.workspace.toml
+          git diff --exit-code -- '*.hxi'
+      # Every [[projects]] entry, whatever its tags: a tag names what running a project needs, and checking one needs none of it.
       - name: Type-check workspace projects
         run: haxeon/scripts/haxeon workspace check --workspace materia.workspace.toml --jobs 4 --compilers 2
+      # Every library package in the workspace checked in standalone isolation against only its own declared dependencies.
+      - name: Type-check workspace libraries
+        run: haxeon/scripts/haxeon check --workspace materia.workspace.toml --libraries -j 4
+      # Manifests that are not test projects, so materia.workspace.toml does not list them.
       - name: Type-check secondary manifests
         run: |
           set -euo pipefail
           manifests=(
+            app/tests/performance/haxeon.toml
             aec/archkit/benchmarks/haxeon.toml
             aec/archkit/examples/haxeon.toml
             aec/archkit/ifc/haxeon.toml
             manufacturing/machinekit/examples/bench-mill/haxeon.checks.toml
-            manufacturing/machinekit/examples/cabinet-assembly/haxeon.checks.toml
             manufacturing/machinekit/examples/dh-gripper/haxeon.checks.toml
             manufacturing/machinekit/examples/machine-tending/haxeon.checks.toml
             manufacturing/machinekit/examples/press-brake/haxeon.sheet-simulation.toml
             manufacturing/machinekit/examples/sheet-router/haxeon.checks.toml
             manufacturing/machinekit/examples/spindle-drive-study/haxeon.catalog.toml
             manufacturing/machinekit/examples/supplier-fasteners/haxeon.hzmotion-preview.toml
-            machines/flexspline-hobber/haxeon.enclosure.toml
+            manufacturing/machinekit/haxeon.scripts.toml
+            machines/flexspline-hobber/haxeon.toml
             robotics/processkit/tests/laser/haxeon.replay.toml
             core/projectkit/tests/decoding/haxeon.toml
+            tools/humanoid/haxeon.toml
           )
           for manifest in "${manifests[@]}"; do
             echo "::group::$manifest"
             haxeon/scripts/haxeon check --project "$manifest"
             echo "::endgroup::"
           done
+
+  haxe-unit:
+    name: Pure-Haxe unit test suites
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup-haxeon
       - name: Compile app bytecode
         run: haxeon/scripts/haxeon build --project app --compiler-only && rm -rf app/build
+      # Every workspace project without a tag: a tag names what a project needs beyond Haxeon itself (native is a C++ build),
+      # so a new pure-Haxe suite runs here as soon as materia.workspace.toml lists it.
       - name: Run pure-Haxe test suites
-        run: |
-          set -euo pipefail
-          suites=(
-            core/spatialkit/tests/haxeon.toml
-            robotics/sensorkit/tests/haxeon.toml
-            core/projectkit/tests/haxeon.toml
-            core/kinematicskit/tests/haxeon.toml
-            manufacturing/gearkit/tests/haxeon.toml
-            manufacturing/toolpathkit/tests/haxeon.toml
-            manufacturing/manufacturingkit/tests/haxeon.toml
-            core/scenekit/scene_interaction/tests/gizmo/haxeon.toml
-            manufacturing/machinekit/tests/enclosure/haxeon.toml
-            manufacturing/machinekit/tests/actuator/haxeon.toml
-          )
-          for suite in "${suites[@]}"; do
-            echo "::group::$suite"
-            haxeon/scripts/haxeon run --project="$suite"
-            rm -rf "$(dirname "$suite")/build"
-            echo "::endgroup::"
-          done
-      - name: Run pure-Haxe discovery test suites
-        run: |
-          set -euo pipefail
-          suites=(
-            core/materialkit/tests/haxeon.toml
-            aec/steelkit/tests/haxeon.toml
-            core/componentkit/tests/haxeon.toml
-            aec/bimkit/core/tests/haxeon.toml
-            core/projectkit/authoring/tests/haxeon.toml
-            aec/cabinetrykit/tests/haxeon.toml
-            aec/framingkit/tests/haxeon.toml
-            aec/archkit/tests/haxeon.toml
-          )
-          for suite in "${suites[@]}"; do
-            echo "::group::$suite"
-            haxeon/scripts/haxeon test --project "$suite"
-            rm -rf "$(dirname "$suite")/build"
-            echo "::endgroup::"
-          done
+        run: >-
+          haxeon/scripts/haxeon workspace test --workspace materia.workspace.toml
+          --exclude-tag native,cadkit,mujoco,opencv,peer,web --jobs 4

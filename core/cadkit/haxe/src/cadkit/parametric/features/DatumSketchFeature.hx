@@ -42,8 +42,7 @@ class DatumSketchFeature extends Feature {
       plane) : Sketch.slot(width.value,
       height.value,
       plane);
-    var result = EvaluationResult.fromShape(sketch.shape.cloneShape());
-    sketch.close();
-    return result;
+    defer sketch.close();
+    return EvaluationResult.fromShape(sketch.shape.cloneShape());
   }
 }

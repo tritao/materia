@@ -67,6 +67,7 @@ class HobberScenePresentation {
     };
     var definition = scene.assemblyDefinition;
     if (definition == null) throw "Unified scene needs its assembly";
+    stateDriveJerk(scene, assembly, definition);
     var motion:materia.project.SceneArtifact.SceneArtifactMachineMotion = {
       belts: existingMotion != null ? existingMotion.belts : [],
       program: existingMotion != null ? existingMotion.program : null,
@@ -123,5 +124,29 @@ class HobberScenePresentation {
       printing: scene.printing,
       wireCutting: scene.wireCutting
     }, machine, "machine/");
+  }
+
+  /**
+   * State the jerk ceilings of X, Y, Z and the table that follow from the assembled drives and their amplifiers' assumed
+   * current loop. The swivel's amplifier states no current loop, so its ceiling is the machine's own (`FlexsplineHobber.A_JERK`).
+   */
+  static function stateDriveJerk(scene:materia.project.SceneArtifact.SceneArtifactData,
+      assembly:MachineAssembly,
+      definition:materia.assembly.AssemblyDefinition):Void {
+    var physical = cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene);
+    var model = cadbridge.AssemblySimulationBridge.toRobotModel(definition, physical, scene.assemblyState).model;
+    var drives = ["machine/Xdrive", "machine/Ydrive", "machine/Zdrive", "machine/table-drive"];
+    var drivers = new Map<String, machinekit.motion.MotorDriver>();
+    for (entry in assembly.components()) for (drive in drives) if (entry.id == drive + "-driver") {
+      var driver = entry.component.motorDriver();
+      if (driver != null) drivers.set(drive, driver);
+    }
+    cadbridge.ServoJerkAssumptions.apply(definition,
+      model,
+      drivers,
+      ["machine/X", "machine/" + FlexsplineHobber.Y, "machine/Z", "machine/" + FlexsplineHobber.C],
+      0.1,
+      physical.metresPerUnit,
+      "hobber servo commissioning; configuration-invariant axis loads");
   }
 }

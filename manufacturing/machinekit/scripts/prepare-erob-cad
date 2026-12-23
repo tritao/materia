@@ -3,7 +3,7 @@ set -euo pipefail
 # usage: prepare-erob-cad <eRob110I-18EX-V6-MC2E.DX.zip>
 # Unpacks the maker's STEP into the hash-addressed supplier library (build/suppliers/zeroerr/cad/assets/<sha256>.step).
 zip="${1:?usage: prepare-erob-cad <zip from ZeroErr>}"
-repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
+repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)"
 library="${MATERIA_ZEROERR_ROOT:-$repo_root/build/suppliers/zeroerr}"
 expected=81eaf3294a6d38ed70cc42d6a0bca8718f3eacf76f7c5adc0edd054ee0c166ad
 work="$(mktemp -d)"

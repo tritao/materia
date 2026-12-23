@@ -1,9 +1,10 @@
-import cadkit.modeling.Part;
+import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.CollisionHullFacet;
 import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
-import machinekit.component.Solids;
 import materia.assembly.AssemblyFrames;
 
 /** Reference open-front collar for a 60 mm changer half. Retention is a dock
@@ -31,6 +32,13 @@ class CabinetToolDock extends MachineComponent {
     addConnector("capture", Mount, AssemblyFrames.axial(0, 0, 0));
   }
   override public function hasGeometry():Bool return true;
-  override public function geometry(detail:ComponentDetail = Preview):Part
-    return Solids.union([for (profile in profiles) Part.prism(profile, LOWER, UPPER)]);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
+    // The half ring as one section: out along the wide arc, back along the bore.
+    var section = [for (piece in profiles) piece[1]];
+    section.push(profiles[profiles.length - 1][2]);
+    section.push(profiles[profiles.length - 1][3]);
+    for (k in 1...profiles.length + 1) section.push(profiles[profiles.length - k][0]);
+    var plane = new Plane(new Vector(0, 0, LOWER), Vector.X(), Vector.Z());
+    return b.label(b.extrude(b.polygon(section, plane), UPPER - LOWER), "Collar");
+  }
 }

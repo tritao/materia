@@ -481,8 +481,7 @@ Decisions TN-D1..D15 recorded above; nothing implemented yet. Next: TN0.
 ### 2026-10-01 — TN0 done: robustness suite and baseline
 
 - `haxe/tests/NamingRobustnessSmoke.hx` (in `HaxeonSmoke`; alone with
-  `CADKIT_SMOKE_ENTRY=NamingFocused scripts/test-haxeon`, which now takes
-  an entry). Each row rebuilds its model, captures the reference, applies
+  `scripts/test-haxeon --only "Naming*"`). Each row rebuilds its model, captures the reference, applies
   one edit and classes the result. The suite also checks that every oracle
   singles out exactly one element, so "correct" cannot be vacuous. `EXPECTED`
   pins every row; raise rows there as stages land.

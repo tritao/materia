@@ -3,6 +3,7 @@ package cadkit.sheetmetal;
 import CadKit;
 import cadkit.Shape;
 import cadkit.modeling.Vector;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /**
  * One wall boundary segment by permanent graph identity: the wall id and the segment's authored

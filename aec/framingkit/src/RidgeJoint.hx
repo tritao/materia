@@ -3,6 +3,7 @@ package framingkit;
 import bimkit.core.WallContribution.WallComponent;
 import bimkit.core.WallContribution.WallSection;
 import framingkit.FramingMachining.MemberSchedule;
+import framingkit.SheetPiece.SectionPoint;
 import framingkit.SteelFraming.CutMember;
 
 /** Symmetric joint. Positive Y runs uphill and positive Z points out of the roof. */
@@ -31,16 +32,15 @@ class RidgeJoint {
     // The plumb centre plane is y = p*z. Its parallel bearing face is one gauge downhill.
     final seat = -t * sec;
     track = new SheetPiece([
-      {y: -setback, z: -leg}, {y: -setback + t, z: -leg}, {y: -setback + t, z: -t},
-      {y: 2 * seat - p * t, z: -t},
-      {y: -leg * s - 2 * t * c, z: -leg * c + 2 * t * s}, {y: -leg * s - t * c, z: -leg * c + t * s},
-      {y: seat, z: 0.0}, {y: -setback, z: 0.0}
+      new SectionPoint(-setback, -leg), new SectionPoint(-setback + t, -leg), new SectionPoint(-setback + t, -t),
+      new SectionPoint(2 * seat - p * t, -t),
+      new SectionPoint(-leg * s - 2 * t * c, -leg * c + 2 * t * s),
+      new SectionPoint(-leg * s - t * c, -leg * c + t * s),
+      new SectionPoint(seat, 0.0), new SectionPoint(-setback, 0.0)
     ], 0, 0, 90 - angle, t);
     plate = new SheetPiece([
-      {y: -leg * s - t * c, z: -leg * c + t * s}, {y: -leg * s, z: -leg * c}, {y: 0.0, z: 0.0}, {
-        y: seat,
-        z: 0.0
-      }
+      new SectionPoint(-leg * s - t * c, -leg * c + t * s), new SectionPoint(-leg * s, -leg * c),
+      new SectionPoint(0.0, 0.0), new SectionPoint(seat, 0.0)
     ], angle, leg);
   }
 

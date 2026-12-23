@@ -14,7 +14,7 @@ class WristCableQualification {
     if (source.subshapeCount(CadKit.ShapeKind.Solid) != 37) throw "Changed supplier solid inventory";
     var solid = source.subshape(CadKit.ShapeKind.Solid, first.solidIndex);
     if (solid.subshapeCount(CadKit.ShapeKind.Face) != 566) throw "Changed terminal face inventory";
-    var observations:Array<Dynamic> = [];
+    var observations:Array<std.json.JsonObject> = [];
     for (id in ["rs485", "io"]) {
       var binding = ReferenceWristInterfaces.requireObservedGeometry(profile, id);
       if (binding.solidIndex != first.solidIndex
@@ -46,21 +46,22 @@ class WristCableQualification {
       for (radius in boundaryRadii) if (Math.abs(radius - 4) < 1e-6) outerArcs++;
       if (nonCircular != 0
         || outerArcs != 2 || error > 0.00001) throw "Insert boundary changed; re-inspect possible key geometry";
-      observations.push({
-        port: id,
-        insertFace: binding.insertFaceIndex,
-        centreStepMm: centre,
-        outwardNormalStep: normal,
-        contactCount: port.contactCount,
-        contactRadiiMm: radii,
-        areaMm2: area,
-        circularDiscMinusContactsAreaMm2: expectedArea,
-        areaResidualMm2: error,
-        outerRadiusMm: 4,
-        outerSemicircularEdges: outerArcs,
-        nonCircularEdges: nonCircular,
-        conclusion: "Insert face is a circular disc minus contact holes. No key notch is represented on this face; cable seating and key clocking cannot be qualified from it."
-      });
+      observations.push(StudyReport.row([
+        "port" => id,
+        "insertFace" => binding.insertFaceIndex,
+        "centreStepMm" => centre,
+        "outwardNormalStep" => normal,
+        "contactCount" => port.contactCount,
+        "contactRadiiMm" => radii,
+        "areaMm2" => area,
+        "circularDiscMinusContactsAreaMm2" => expectedArea,
+        "areaResidualMm2" => error,
+        "outerRadiusMm" => 4,
+        "outerSemicircularEdges" => outerArcs,
+        "nonCircularEdges" => nonCircular,
+        "conclusion"
+          => "Insert face is a circular disc minus contact holes. No key notch is represented on this face; cable seating and key clocking cannot be qualified from it."
+      ]));
       face.close();
     }
     solid.close();

@@ -1,3 +1,4 @@
+import machinekit.testing.AxisBuilderChecks;
 import cadkit.modeling.Part;
 import cadkit.modeling.AssemblyModel;
 import cadkit.modeling.AssemblyState;

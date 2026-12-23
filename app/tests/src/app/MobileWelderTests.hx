@@ -26,21 +26,21 @@ import robotkit.world.RobotWorld;
     var manifest = std.fs.Files.canonical(root
       + "/manufacturing/machinekit/examples/robot-welder/materia.mobilemission.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
-    var authored:materia.project.SceneArtifact.SceneArtifactMission = cast Present.of(generated.missions)[0];
+    var authored:materia.project.SceneArtifact.SceneArtifactMission = Present.of(generated.missions)[0];
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);
     var simulation = new ApplicationSimulation(new RobotWorld());
     simulation.setBackend(ApplicationSimulation.DETERMINISTIC);
     try {
       if (!simulation.rebuild(session.sensors, session.scene, session)) throw Present.of(simulation.error);
-      var mission:MissionPlayer = cast processkit.session.MissionSessionProvider.player(simulation);
+      var mission:MissionPlayer = Present.of(processkit.session.MissionSessionProvider.player(simulation));
       while (mission.stepIndex == 0 && Present.of(simulation.activeSession()).simulationTime() < 60) {
         simulation.step();
         if (mission.failure != null) throw mission.failure;
       }
       if (mission.stepIndex != 1) throw "Wire-clearance replay did not reach the parking station";
       Present.of(simulation.activeSession()).stop();
-      var physics:robotkit.simulation.Simulation = cast simulation.simulation;
+      var physics:robotkit.simulation.Simulation = Present.of(simulation.simulation);
       var base = physics.linkPose(mission.robotIndex, 0);
       var before = spatialkit.Transform3.from(spatialkit.Vec3.fromArray(base.position),
         spatialkit.Quat.fromArray(base.rotation));
@@ -48,7 +48,7 @@ import robotkit.world.RobotWorld;
         spatialkit.Quat.fromRollPitchYaw(0, 0, 0.025)));
       physics.placeRobotBase(mission.robotIndex, shifted.translation().toArray(), shifted.rotation().toArray());
       mission.robot.robot.stop(robotkit.core.StopMode.Normal);
-      var job:materia.project.SceneContactRegistration.SceneContactWork = cast authored.steps[1].contactWork;
+      var job:materia.project.SceneContactRegistration.SceneContactWork = Present.of(authored.steps[1].contactWork);
       var factory = torch(mission).makeRegistration;
       var registration = factory(job);
       var planner = registration.probe.planner;
@@ -104,7 +104,7 @@ import robotkit.world.RobotWorld;
       if (wire == null) throw "Wire-clearance replay lacks the described CAD wire";
       var tip = planner.arm.tcpPose(q).translation();
       var welder:processkit.simulation.SimulatedWelder =
-        cast processkit.session.SimulatedToolsSessionProvider.welder(simulation);
+        Present.of(processkit.session.SimulatedToolsSessionProvider.welder(simulation));
       var tool = physics.linkPose(mission.robotIndex, welder.linkIndex);
       var actualWorld = spatialkit.Transform3.from(spatialkit.Vec3.fromArray(tool.position),
         spatialkit.Quat.fromArray(tool.rotation))
@@ -153,12 +153,12 @@ import robotkit.world.RobotWorld;
     var manifest = std.fs.Files.canonical(root
       + "/manufacturing/machinekit/examples/robot-welder/materia.mobilemission.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
-    var authored:materia.project.SceneArtifact.SceneArtifactMission = cast Present.of(generated.missions)[0];
+    var authored:materia.project.SceneArtifact.SceneArtifactMission = Present.of(generated.missions)[0];
     if (authored.steps[1].kind != "findWork") throw "Mobile mission lacks contact registration after parking";
-    var job:materia.project.SceneContactRegistration.SceneContactWork = cast authored.steps[1].contactWork;
+    var job:materia.project.SceneContactRegistration.SceneContactWork = Present.of(authored.steps[1].contactWork);
     generated.missions = [{steps: authored.steps.slice(0, 3)}];
     var backends:Array<Int> = onlyBackend == null ? [ApplicationSimulation.DETERMINISTIC,
-      ApplicationSimulation.MUJOCO] : [cast onlyBackend];
+      ApplicationSimulation.MUJOCO] : [onlyBackend];
     for (backend in backends) {
       var session = new ProjectDocumentSession(null, false);
       session.openGeneratedProject(generated, manifest);
@@ -166,18 +166,18 @@ import robotkit.world.RobotWorld;
       simulation.setBackend(backend);
       try {
         if (!simulation.rebuild(session.sensors, session.scene, session)) throw Present.of(simulation.error);
-        var mission:MissionPlayer = cast processkit.session.MissionSessionProvider.player(simulation);
+        var mission:MissionPlayer = Present.of(processkit.session.MissionSessionProvider.player(simulation));
         var torches = [for (tool in mission.project.robotTools()) if (tool.kind == "torch") tool];
         if (torches.length != 1) throw 'Contact registration needs one torch, found ${torches.length}';
         var torchChannel = torches[0].channel;
-        var physics:robotkit.simulation.Simulation = cast simulation.simulation;
+        var physics:robotkit.simulation.Simulation = Present.of(simulation.simulation);
         var injected = false;
         var cutoffInjected = false, cutoffAt = 0.0;
         var touchEpisodes = 0, touching = false;
         var probeProgress = "";
         var worstTipError = 0.0;
         var welder:processkit.simulation.SimulatedWelder =
-          cast processkit.session.SimulatedToolsSessionProvider.welder(simulation);
+          Present.of(processkit.session.SimulatedToolsSessionProvider.welder(simulation));
         // Calibrated stopping can make near-singular probe branches slower than the requested recipe.
         while (!mission.finished && Present.of(simulation.activeSession()).simulationTime() < 1200
           && (!cutoffInjected || Present.of(simulation.activeSession()).simulationTime() < cutoffAt + 60)) {
@@ -209,8 +209,9 @@ import robotkit.world.RobotWorld;
           var weldStep = mission.weldingStep();
           if (weldStep >= 0 && welder.reading().arc) {
             if (voltageCutoff && !cutoffInjected) {
-              var power:SimulatedMobilePower = cast processkit.session.MissionSessionProvider.power(simulation);
-              if (power == null) throw "Voltage-cutoff scenario has no CAD pack model";
+              var powerMember = processkit.session.MissionSessionProvider.power(simulation);
+              if (powerMember == null) throw "Voltage-cutoff scenario has no CAD pack model";
+              var power = cast(powerMember, SimulatedMobilePower);
               // Inject a pack-state fault after strike. Its open-circuit voltage lies
               // halfway between the CAD empty voltage and cutoff, with energy still stored.
               power.battery.chargeFraction = 0.5 * (power.profile.cutoffVoltage
@@ -218,7 +219,7 @@ import robotkit.world.RobotWorld;
               cutoffInjected = true;
               cutoffAt = Present.of(simulation.activeSession()).simulationTime();
             }
-            var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast authored.steps[weldStep].weld;
+            var weld:materia.project.SceneArtifact.SceneArtifactWeld = Present.of(authored.steps[weldStep].weld);
             var live = mission.assemblyParts.get("project:" + job.frame).pose();
             var work = spatialkit.Transform3.from(spatialkit.Vec3.fromArray(live.position),
               spatialkit.Quat.fromArray(live.rotation));
@@ -235,7 +236,9 @@ import robotkit.world.RobotWorld;
             worstTipError = Math.max(worstTipError, nearest);
           }
           if (mission.stepIndex == 1) {
-            var finding:processkit.skill.FindContactWork = cast mission.runner.activeSkill();
+            var activeSkill = mission.runner.activeSkill();
+            var finding:Null<processkit.skill.FindContactWork> = (activeSkill is processkit.skill.FindContactWork)
+              ? cast(activeSkill, processkit.skill.FindContactWork) : null;
             var registration = finding == null ? null : finding.runner;
             if (registration != null) {
               var sequence = registration.sequence;
@@ -247,7 +250,7 @@ import robotkit.world.RobotWorld;
                 println('mobile contact registration ($backend): probe $progress at ${Present.of(simulation.activeSession()).simulationTime()} s$speed');
                 if (boundary && registration.probe.contact != null && sequence.activeStage() != null) {
                   var stage:processkit.perception.ContactRegistrationSequence.ContactRegistrationStage =
-                    cast sequence.activeStage();
+                    Present.of(sequence.activeStage());
                   var body = physics.linkPose(mission.robotIndex, 0);
                   var observedRoot = spatialkit.Transform3.from(spatialkit.Vec3.fromArray(body.position),
                     spatialkit.Quat.fromArray(body.rotation));
@@ -256,7 +259,7 @@ import robotkit.world.RobotWorld;
                     spatialkit.Quat.fromArray(live.rotation));
                   var point =
                     actualWork.inverse()
-                    .transformPointVec(observedRoot.transformPointVec(cast registration.probe.contact));
+                    .transformPointVec(observedRoot.transformPointVec(Present.of(registration.probe.contact)));
                   println('mobile boundary contact: ${point.toArray().join(",")}; plane residual ${stage.normal.dot(point) - stage.offset} m');
                 }
               }
@@ -282,7 +285,8 @@ import robotkit.world.RobotWorld;
           }
         }
         if (voltageCutoff) {
-          var power:SimulatedMobilePower = cast processkit.session.MissionSessionProvider.power(simulation);
+          var powerMember = processkit.session.MissionSessionProvider.power(simulation);
+          var power:Null<SimulatedMobilePower> = powerMember == null ? null : cast(powerMember, SimulatedMobilePower);
           var state = power == null ? null : power.batteryState();
           var failure = mission.failure;
           if (!cutoffInjected || touchEpisodes != 12 || power == null
@@ -321,7 +325,7 @@ import robotkit.world.RobotWorld;
         // rather than comparing two map anchors after an injected parking error.
         var measuredRoot = robotkit.spatial.SpatialOps.fromPose2(estimated.pose).inverse().compose(measuredWorld);
         var actualRoot = root.inverse().compose(actualWorld);
-        var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast authored.steps[2].weld;
+        var weld:materia.project.SceneArtifact.SceneArtifactWeld = Present.of(authored.steps[2].weld);
         for (segment in weld.path) for (pose in [segment.start, segment.stop]) {
           var point = spatialkit.Vec3.fromArray(pose.position);
           error = Math.max(error,
@@ -329,7 +333,7 @@ import robotkit.world.RobotWorld;
         }
         if (error > 0.0001) throw 'Mobile measured work frame misses the real seam by $error m';
         if (worstTipError > 0.0015) throw 'Registered weld tip misses the real seam by $worstTipError m';
-        var beads:WeldBeads = cast processkit.session.MissionSessionProvider.beads(simulation);
+        var beads:WeldBeads = Present.of(processkit.session.MissionSessionProvider.beads(simulation));
         for (entry in beads.beads) if (Math.abs(entry.bead.meanLeg(0.3, 0.7) - entry.weld.legSize) > 0.0005
           || entry.bead.gaps() > 0) throw "Registered mobile weld has a wrong leg or gap";
         println('mobile contact registration ($backend): $touchEpisodes touch episodes, '
@@ -387,7 +391,7 @@ import robotkit.world.RobotWorld;
       simulation.setBackend(backend);
       try {
         if (!simulation.rebuild(session.sensors, session.scene, session)) throw Present.of(simulation.error);
-        var mission:MissionPlayer = cast processkit.session.MissionSessionProvider.player(simulation);
+        var mission:MissionPlayer = Present.of(processkit.session.MissionSessionProvider.player(simulation));
         mission.finished = true; // Drive the skills explicitly so the test can insert a second owner.
         execute(simulation, mission, mission.jointMove(first));
         var arm = mission.toolArm(tool);
@@ -434,18 +438,18 @@ import robotkit.world.RobotWorld;
     var generated = MateriaProjectRunner.loadProject(manifest);
     if (deratedPack) {
       // Keep the CAD enclosure and ratings intact while injecting a reduced usable-capacity test pack.
-      var mobile:materia.project.SceneArtifact.SceneArtifactMobileBase = cast generated.mobileBase;
-      var energy:materia.project.SceneArtifact.SceneArtifactMobileEnergy = cast mobile.energy;
+      var mobile:materia.project.SceneArtifact.SceneArtifactMobileBase = Present.of(generated.mobileBase);
+      var energy:materia.project.SceneArtifact.SceneArtifactMobileEnergy = Present.of(mobile.energy);
       energy.capacityWh = 1800.0;
       energy.initialChargeFraction = 0.25;
     }
-    var authored:materia.project.SceneArtifact.SceneArtifactMission = cast Present.of(generated.missions)[0];
+    var authored:materia.project.SceneArtifact.SceneArtifactMission = Present.of(generated.missions)[0];
     var expected = new Map<String, Bool>();
     var stations = 0;
     for (step in authored.steps) {
       if (step.kind == "goTo") stations++;
       if (step.kind == "weld") {
-        var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast step.weld;
+        var weld:materia.project.SceneArtifact.SceneArtifactWeld = Present.of(step.weld);
         for (segment in weld.path) {
           if (expected.exists(segment.seam)) throw 'Mobile mission repeats ${segment.seam}';
           expected.set(segment.seam, true);
@@ -456,7 +460,7 @@ import robotkit.world.RobotWorld;
     for (_ in expected.keys()) seamCount++;
     if (stations == 0 || seamCount != 10) throw 'Mobile mission has $stations stations and $seamCount seams';
     var backends:Array<Int> = onlyBackend == null ? [ApplicationSimulation.DETERMINISTIC,
-      ApplicationSimulation.MUJOCO] : [cast onlyBackend];
+      ApplicationSimulation.MUJOCO] : [onlyBackend];
     for (backend in backends) {
       var session = new ProjectDocumentSession(null, false);
       session.openGeneratedProject(generated, manifest);
@@ -470,9 +474,10 @@ import robotkit.world.RobotWorld;
         if (mission == null || beads == null || welder == null) throw "Mobile welding mission is incomplete";
         var trips = mission.energy;
         if (trips == null) throw "Mobile welding mission has no battery model";
-        var power:SimulatedMobilePower = cast processkit.session.MissionSessionProvider.power(simulation);
-        if (power == null) throw "Mobile welding mission has no CAD pack integration";
-        var initialBattery:robotkit.power.BatteryState = cast power.batteryState();
+        var powerMember = processkit.session.MissionSessionProvider.power(simulation);
+        if (powerMember == null) throw "Mobile welding mission has no CAD pack integration";
+        var power = cast(powerMember, SimulatedMobilePower);
+        var initialBattery = power.batteryState();
         if (initialBattery == null) throw "Mobile pack did not report its initial state";
         var initialEnergy = initialBattery.remainingEnergyWattHours;
         if (initialEnergy == null) throw "Mobile pack did not report stored energy";
@@ -499,7 +504,7 @@ import robotkit.world.RobotWorld;
         while (!mission.finished && Present.of(simulation.activeSession()).simulationTime() < limit) {
           simulation.step();
           tick++;
-          var battery:robotkit.power.BatteryState = cast power.batteryState();
+          var battery = power.batteryState();
           if (battery == null || !Math.isFinite(battery.voltageVolts)
             || !Math.isFinite(battery.currentAmps) || !Math.isFinite(power.packLoadWatts)
             || power.packLoadWatts < 0) throw "Executed mobile power integration has invalid measurements";
@@ -551,7 +556,7 @@ import robotkit.world.RobotWorld;
               registrationStart = [for (joint in armJoints) mission.robot.robot.snapshot().positions.get(joint)];
               if (previousStep >= 0 && authored.steps[previousStep].kind == "goTo") {
                 var job:materia.project.SceneContactRegistration.SceneContactWork =
-                  cast authored.steps[reportedStep].contactWork;
+                  Present.of(authored.steps[reportedStep].contactWork);
                 var target = MissionPlayer.floorPose(authored.steps[previousStep]);
                 var localized = mission.localization.state();
                 if (localized == null) throw 'Station ${reportedStep} has no measured pose after goTo';
@@ -569,7 +574,7 @@ import robotkit.world.RobotWorld;
                 println('mobile welding ($backend): station ${reportedStep} parked within ${positionError} m / ${headingError} rad');
               }
             } else if (kind == "weld" && previousStep >= 0 && authored.steps[previousStep].kind == "findWork") {
-              var start:Array<Float> = cast registrationStart;
+              var start:Array<Float> = Present.of(registrationStart);
               var positions = mission.robot.robot.snapshot().positions;
               for (index in 0...armJoints.length) if (Math.abs(positions.get(armJoints[index]) - start[index])
                 > 0.005) throw 'Contact registration changed the planned starting posture at joint ${armJoints[index]}';
@@ -578,7 +583,9 @@ import robotkit.world.RobotWorld;
             }
           }
           if (mission.stepIndex < authored.steps.length && authored.steps[mission.stepIndex].kind == "findWork") {
-            var finding:processkit.skill.FindContactWork = cast mission.runner.activeSkill();
+            var activeSkill = mission.runner.activeSkill();
+            var finding:Null<processkit.skill.FindContactWork> = (activeSkill is processkit.skill.FindContactWork)
+              ? cast(activeSkill, processkit.skill.FindContactWork) : null;
             if (finding != null) lastFinding = finding;
             if (finding != null && finding.runner != null) {
               var active = finding.runner;
@@ -670,7 +677,7 @@ import robotkit.world.RobotWorld;
                 .clearance(() -> new collisionkit.native.NativeCollisionWorld());
             }
             if (tick % 5 == 0) {
-              var clear:robotkit.collision.CollisionClearance = cast stowClearance;
+              var clear:robotkit.collision.CollisionClearance = Present.of(stowClearance);
               var positions = mission.robot.robot.snapshot().positions;
               var q = [for (joint in stowJoints) positions.get(joint)];
               var hit = clear.violation(q);
@@ -698,7 +705,7 @@ import robotkit.world.RobotWorld;
           throw 'Full mobile pack made an unnecessary charging trip: ${trips.dockTrips} trips, '
             + '${trips.chargedWattHours} Wh';
         }
-        var finalBattery:robotkit.power.BatteryState = cast power.batteryState();
+        var finalBattery = power.batteryState();
         if (finalBattery == null) throw "Mobile pack did not report its final state";
         var finalEnergy = finalBattery.remainingEnergyWattHours;
         if (finalEnergy == null || !(weldEnergy > 0) || !(busEnergy > weldEnergy)
@@ -794,19 +801,19 @@ import robotkit.world.RobotWorld;
         var mission = processkit.session.MissionSessionProvider.player(simulation);
         var beads = processkit.session.MissionSessionProvider.beads(simulation);
         if (mission == null || beads == null) throw "External mobile weld has no mission or bead host";
-        var step:materia.project.SceneArtifact.SceneArtifactWeld = cast cast(Present.of(generated.missions)[0],
-          materia.project.SceneArtifact.SceneArtifactMission).steps[0].weld;
+        var step:materia.project.SceneArtifact.SceneArtifactWeld = Present.of(cast(Present.of(generated.missions)[0],
+          materia.project.SceneArtifact.SceneArtifactMission).steps[0].weld);
         var frame = mission.assemblyParts.get("project:" + step.frame);
         var host = mission.assemblyParts.get("project:" + step.metal);
         if (frame.pieces.length == 0
           || host.id != "project:work/weldMetal") throw "External weld lost CAD physical geometry";
         var before = frame.pose();
-        var designed = new cadkit.modeling.AssemblyState(cast generated.assemblyDefinition,
-          generated.assemblyState).worldPose(cast step.frame);
+        var designed = new cadkit.modeling.AssemblyState(Present.of(generated.assemblyDefinition),
+          generated.assemblyState).worldPose(Present.of(step.frame));
         for (axis in 0...3) if (Math.abs(before.position[axis] - [designed.x,
           designed.y, designed.z][axis] * 0.001) > 1e-6) throw "External CAD frame is displaced by its preview centre";
         var object = [for (entry in simulation.simulatedObjects) if (entry.id == frame.id) entry.object][0];
-        var physics:robotkit.simulation.Simulation = cast simulation.simulation;
+        var physics:robotkit.simulation.Simulation = Present.of(simulation.simulation);
         var body = physics.objectPose(object);
         object.teleport(new spatialkit.Transform3(body.x + 0.012,
           body.y - 0.008,
@@ -829,7 +836,7 @@ import robotkit.world.RobotWorld;
         var arm = mission.toolArm(tool);
         var positions = mission.robot.robot.snapshot().positions;
         var q = [for (target in arm.toJointTargets([for (_ in 0...arm.dofCount()) 0.0])) positions.get(target.joint)];
-        var clear = mission.collisionScene(arm, [cast step.metal])
+        var clear = mission.collisionScene(arm, [step.metal])
           .clearance(() -> new collisionkit.native.NativeCollisionWorld());
         var prior = clear.violation(q);
         if (prior != null) throw 'Mobile carrier ready pose is not clear: ${prior.a}/${prior.b}';
@@ -838,7 +845,7 @@ import robotkit.world.RobotWorld;
         var rotatedCenter = AssemblyRobot.rotate(nozzlePose.rotation, nozzlePart.center);
         var nozzle = [for (axis in 0...3) nozzlePose.position[axis] + rotatedCenter[axis]];
         object.teleport(new spatialkit.Transform3(nozzle[0], nozzle[1], nozzle[2], body.qx, body.qy, body.qz, body.qw));
-        var blocked = mission.collisionScene(arm, [cast step.metal])
+        var blocked = mission.collisionScene(arm, [step.metal])
           .clearance(() -> new collisionkit.native.NativeCollisionWorld()).violation(q);
         var workpiece = step.frame;
         if (blocked == null || (blocked.a != workpiece && blocked.b != workpiece))

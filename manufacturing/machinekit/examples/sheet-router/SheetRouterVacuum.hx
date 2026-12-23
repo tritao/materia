@@ -171,7 +171,7 @@ class SheetRouterVacuum {
       conductance.push(Math.max(0, zoneAreaM2 - covered[i]) / boardResistance + coveredFlow[i] * scale);
       automatic.push(covered[i] > 1e-12);
     }
-    var open = openMask == null ? automatic : (cast openMask:Array<Bool>).copy(),
+    var open = openMask == null ? automatic : openMask.copy(),
       point = operatingPoint(open,
         conductance);
     var line = stock.history.length == 0 ? 0 : stock.history[stock.history.length - 1].provenance.line;
@@ -205,9 +205,8 @@ class SheetRouterVacuum {
     }
     var kerfArea = 0.0;
     if (initialCoverage != null) {
-      var original:Array<Float> = cast initialCoverage;
-      if (original.length != zoneCount) throw "Initial coverage zone count mismatch";
-      for (i in 0...zoneCount) kerfArea += Math.max(0, original[i] - covered[i]);
+      if (initialCoverage.length != zoneCount) throw "Initial coverage zone count mismatch";
+      for (i in 0...zoneCount) kerfArea += Math.max(0, initialCoverage[i] - covered[i]);
     }
     var kerfWidth = stock.history.length == 0 ? 0 : stock.history[stock.history.length - 1].tool.diameter;
     var thin = false;

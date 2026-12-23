@@ -1,8 +1,8 @@
 # Casting shop declaration
 
 `CastingShopRecipe` supplies fresh tooling, compaction, process, fabrication and
-panel-CAM records to casting examples. Add this directory as a Haxeon source root;
-it is example configuration, not a library default or a separate package.
+panel-CAM records to casting examples. Depend on the `casting-shop` workspace package
+to use it; it is example configuration, not a library default.
 
 Production compound, equipment and coupon evidence remain unresolved; mix design,
 mixing and batch plans, post-cure cycle and coupon tests are in

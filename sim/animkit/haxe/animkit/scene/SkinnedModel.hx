@@ -55,6 +55,7 @@ class SkinnedModel {
     for (geometry in scene.createGeometryBatch(data)) geometries.push(geometry);
 
     var transaction = scene.beginTransaction();
+    defer transaction.dispose();
     root = transaction.createNode();
     if (parent != null) transaction.setParent(root, parent);
     transaction.setName(root, name != null ? name : "Animated model");

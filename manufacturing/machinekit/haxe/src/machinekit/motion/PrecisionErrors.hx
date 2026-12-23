@@ -2,7 +2,7 @@ package machinekit.motion;
 
 import machinekit.component.ComponentFacet;
 import machinekit.component.MachineComponent;
-import machinekit.transmission.ValueBasis;
+import materialkit.ValueBasis;
 
 /** A stated error bound, not an injected waveform. Units and interpretation travel with it.
     Runout bounds are TIR; eccentricity and cogging are amplitudes. */

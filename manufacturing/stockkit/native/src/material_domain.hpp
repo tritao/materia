@@ -34,11 +34,24 @@ class MaterialWitness {
 public:
     MaterialWitness(const Stock &stock,WitnessBudget &budget);
     bool segment(uint32_t axis,const double point[3],double end);
+    /** Returns the positive inflation/deviation skin bound (> 0) only when
+     * `point` lies inside the source, outside all discard masks, outside every
+     * cut's exact triangulated sweep, and strictly inside one or more cuts'
+     * conservatively inflated witness sweeps. Returns 0 otherwise. */
+    double chordal_ghost_margin(const double point[3],uint32_t axis=2);
 private:
     const Stock &stock_;
     WitnessBudget &budget_;
     Profile profile_; // Must outlive the wire sweeps' profile references.
-    struct Sweep {std::unique_ptr<SweptVolume> solid;uint64_t strips;};
+    struct Sweep {
+        std::unique_ptr<SweptVolume> solid;
+        Motion motion;
+        Bounds bounds;
+        uint64_t strips;
+        double inflated;
+        double twist_norm;
+        double deviation;
+    };
     struct Node {Bounds bounds{};uint32_t begin=0,end=0,left=0,right=0;};
     std::vector<Sweep> sweeps_;
     std::vector<uint32_t> order_;
@@ -46,6 +59,8 @@ private:
     std::vector<const DexelGrid *> masks_;
     double margin_=0;
     uint32_t build(uint32_t begin,uint32_t end);
+    SweptVolume &solid_of(Sweep &sweep);
+    bool refine_hit(const Sweep &sweep,uint32_t axis,const double low[3],const double high[3]);
     bool cut_hits(uint32_t node,uint32_t axis,const double low[3],const double high[3]);
     bool mask_hits(const DexelGrid &grid,const double low[3],const double high[3]);
 };

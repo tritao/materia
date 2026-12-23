@@ -1,0 +1,87 @@
+import archkit.Plan;
+import cadkit.parametric.Document;
+import cadkit.parametric.DocumentCodec;
+import cadkit.parametric.DocumentCodecError.DocumentCodecErrors;
+import materia.assembly.AssemblyDefinitionCodec;
+import materia.assembly.AssemblyDefinitionError.AssemblyDefinitionErrors;
+import materia.commands.McpProtocol;
+import materia.commands.ProjectCommandHandler;
+import materia.hxd.AssemblyHxd;
+import materia.project.SceneArtifact;
+import materia.project.SceneArtifactError.SceneArtifactErrors;
+import std.fs.Files;
+import std.io.BufferedReader;
+import std.io.IoError;
+import std.io.Reader;
+import std.io.Stdio;
+import std.io.Writer;
+import std.process.ArgumentParser;
+import std.process.Environment;
+
+/** Answers the messages of `input`, one JSON text on each line, on `output` until the input ends. */
+function serve(server:McpProtocol, input:Reader, output:Writer):Result<Void, IoError> {
+  final lines = new BufferedReader(input);
+  while (true) {
+    final line = try lines.readLine();
+    if (line == null) return Ok();
+    if (line.trim() == "") continue;
+    final response = server.handle(line);
+    if (response == null) continue;
+    try output.writeText(response + "\n");
+    try output.flush();
+  }
+}
+
+/** Opens a project file of any kind that `project.save` writes. */
+function openProject(path:Null<String>):Result<Null<ProjectDocument>, String> {
+  if (path == null) return Ok(null);
+  if (path.endsWith(".assembly.hxd"))
+    return Ok(try ProjectDocument.ofAssembly(try AssemblyHxd.loadFile(path)).mapErr(error -> error.toString()));
+  if (path.endsWith(".assembly.json")) {
+    final source = try Files.readText(path).mapErr(error -> 'Cannot read $path: $error');
+    final definition = try AssemblyDefinitionCodec.tryDecode(source).mapErr(AssemblyDefinitionErrors.format);
+    return Ok(try ProjectDocument.ofDefinition(definition).mapErr(error -> error.toString()));
+  }
+  final bytes = try Files.read(path).mapErr(error -> 'Cannot read $path: $error');
+  final scene = try SceneArtifact.tryDecode(bytes).mapErr(SceneArtifactErrors.format);
+  return Ok(try ProjectDocument.ofScene(scene).mapErr(error -> error.toString()));
+}
+
+function openPlan(building:Null<String>):Result<Null<Plan>, String> {
+  if (building == null) return Ok(null);
+  return Ok(try Plan.load(try Files.readText(building).mapErr(error -> 'Cannot read $building: $error')));
+}
+
+function openPart(part:Null<String>):Result<Null<Document>, String> {
+  if (part == null) return Ok(null);
+  final source = try Files.readText(part).mapErr(error -> 'Cannot read $part: $error');
+  return Ok(try DocumentCodec.tryDecode(source).mapErr(DocumentCodecErrors.format));
+}
+
+function run():Result<Void, String> {
+  final arguments = new ArgumentParser("materia-mcp",
+    "Serves Materia's project, building, CAD, assembly and simulation commands to an MCP client over standard input and output.")
+    .option("project", "Open a scene artifact (.mtrg), an .assembly.hxd file or an .assembly.json definition")
+    .option("building", "Open a building .hxd file")
+    .option("part", "Open the JSON of a parametric CAD document");
+  final given = switch arguments.parse(Environment.arguments()) {
+    case Ok(parsed): parsed;
+    case Err(HelpRequested):
+      println(arguments.help());
+      return Ok();
+    case Err(error): return Err('$error\n\n${arguments.help()}');
+  };
+  final project = try openProject(given.value("project")), plan = try openPlan(given.value("building"));
+  final session = new McpSession(project, try openPart(given.value("part")), plan);
+  defer session.dispose();
+  Stdio.setBinary();
+  return serve(session.protocol(), Stdio.stdin(), Stdio.stdout()).mapErr(error -> '$error');
+}
+
+/** The output carries only the protocol, so problems go to the error stream. */
+function main():Int return switch run() {
+  case Ok(): 0;
+  case Err(problem):
+    _ = Stdio.stderr().writeText(problem + "\n");
+    1;
+}

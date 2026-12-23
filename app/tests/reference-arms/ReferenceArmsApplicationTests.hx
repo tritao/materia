@@ -1,4 +1,5 @@
 import app.Main.ReferenceEditorApp;
+import app.Present;
 import app.ProjectSourceLoader;
 import app.editor.ExampleCatalog;
 import std.text.StringBuilder;
@@ -77,7 +78,14 @@ class ReferenceArmsApplicationTests {
       var program = machinekit.process.program.MachineProgramSessionProvider.player(editor.simulation);
       if (program == null) throw "Missing single-pass program";
       var maximumMotion = 0.0, maximumSpeed = 0.0, maximumEffort = 0.0, released = false, finishedAt = -1;
-      var initial = robot.snapshot().positions.toArray(), samples:Array<Dynamic> = [];
+      var initial = robot.snapshot().positions.toArray(),
+        samples:Array<{
+          t:Float,
+          q:Array<Float>,
+          velocity:Array<Float>,
+          effort:Array<Float>,
+          brakeReleased:Array<Float>
+        }> = [];
       for (i in 0...2000) {
         editor.simulation.step();
         var state = robot.snapshot(),
@@ -160,13 +168,17 @@ class ReferenceArmsApplicationTests {
     var reports:Array<{model:String, parts:Int, jointMotion:Float, maxTrackingError:Float}> = [];
     for (id in ["ur5e", "fairino5_v6"]) {
       var generated = ProjectSourceLoader.load(root + "/materia.project.hxd", null, null, id);
-      var manifest:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files
+      var manifest = cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files
         .readText(root + "/build/" + id + "/manifest.json").unwrap());
-      var links:Array<Dynamic> = manifest.links, expectedVisuals = 0, expectedMass = 0.0;
-      for (link in links) {
-        var visuals:Array<Dynamic> = link.visuals;
+      var links = manifest.array("links") ?? throw 'Manifest of $id has no links',
+        expectedVisuals = 0,
+        expectedMass = 0.0;
+      for (entry in links) {
+        var link = entry.asObject() ?? throw 'Manifest of $id has a link that is not an object';
+        var visuals = link.array("visuals") ?? throw 'Manifest of $id has a link without visuals';
         expectedVisuals += visuals.length;
-        if (visuals.length > 0) expectedMass += link.massKg;
+        if (visuals.length > 0) expectedMass += link.number("massKg")
+          ?? throw 'Manifest of $id has a link without a mass';
       }
       check(generated.objects.length == expectedVisuals && generated.projectVariant == id,
         "Source job must retain every visual material region");
@@ -249,11 +261,11 @@ class ReferenceArmsApplicationTests {
         var rawRange = limitsDeg == null ? null : limitsDeg.array(id);
         var range:Array<Float> = rawRange == null ? [] : [for (v in rawRange) v.asNumber() ?? 0.0];
         check(restricted.length == 1, "Comparison needs the restricted joint");
-        var lower:Float = cast restricted[0].limits.lower, upper:Float = cast restricted[0].limits.upper;
+        var lower:Float = Present.of(restricted[0].limits.lower), upper:Float = Present.of(restricted[0].limits.upper);
         check(Math.abs(lower - range[0] * Math.PI / 180) < 1e-12 && Math.abs(upper - range[1] * Math.PI / 180) < 1e-12,
           "Comparison must preserve reviewed planning window");
         var state = new cadkit.modeling.AssemblyState(definition), rejected = false;
-        try state.setJoint(restricted[0].id, upper + 1e-4) catch (error:Exception) rejected = true;
+        try state.setJoint(restricted[0].id, upper + 1e-4) catch (_:Exception) rejected = true;
         check(rejected, "Imported prototype must reject coordinates beyond the planning window");
       }
       comparisonMountings.push(mounting);
@@ -277,7 +289,8 @@ class ReferenceArmsApplicationTests {
           var rawRange = limitsDeg == null ? null : limitsDeg.array(name);
           var range:Array<Float> = rawRange == null ? [] : [for (v in rawRange) v.asNumber() ?? 0.0];
           check(restricted.length == 1, "Registered scene needs the restricted joint");
-          var lower:Float = cast restricted[0].limits.lower, upper:Float = cast restricted[0].limits.upper;
+          var lower:Float = Present.of(restricted[0].limits.lower),
+            upper:Float = Present.of(restricted[0].limits.upper);
           check(Math.abs(lower - range[0] * Math.PI / 180) < 1e-12
             && Math.abs(upper - range[1] * Math.PI / 180) < 1e-12,
             "Registered scene must preserve planning restrictions");

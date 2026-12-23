@@ -15,7 +15,7 @@ import std.text.StringBuilder;
  */
 class SupplierCadVerification {
   static function main():Void {
-    var report:Array<Dynamic> = [];
+    var report:Array<std.json.JsonValue> = [];
     for (id in SupplierSectionData.ids()) {
       var info = SupplierSectionData.info(id);
       var path = 'build/extrusion-supplier-research/$id.stp';
@@ -40,7 +40,7 @@ class SupplierCadVerification {
         throw 'Invalid supplier solid: $id';
       if (Math.abs(rawVolume - generatedVolume) / rawVolume > 1e-6 || Math.abs(difference) / rawVolume > 1e-6)
         throw 'Supplier geometry differs from STEP: $id, symmetric difference=$difference mm3, volume=$rawVolume mm3';
-      report.push({
+      report.push(materia.project.CanonicalJson.toJsonValue({
         id: id,
         source: info.cadUrl,
         sha256: info.sha256,
@@ -49,7 +49,7 @@ class SupplierCadVerification {
         sectionArea: rawVolume / (max.get_z() - min.get_z()),
         symmetricDifference: Math.abs(difference),
         relativeTolerance: 1e-6
-      });
+      }));
       reference.close();
       generated.close();
     }

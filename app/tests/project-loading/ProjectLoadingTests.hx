@@ -1,9 +1,10 @@
-import app.Present;
 import app.CadPreviewGeometry;
 import app.MateriaProjectRunner;
 import app.PreparedProjectCache;
+import app.Present;
 import app.ProjectLoadControl;
 import cadkit.cache.DiskStore;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.project.CanonicalJson;
 import materia.project.SceneArtifact;
 import std.bytes.Bytes;
@@ -21,9 +22,9 @@ class ProjectLoadingTests {
   }
 
   static function hasPhase(control:ProjectLoadControl, name:String):Bool {
-    var recorded:Null<Array<Dynamic>> = control.profile().phases;
-    var phases = Present.of(recorded);
-    for (phase in phases) if (phase.phase == name) return true;
+    var profile = Present.of(CanonicalJson.toJsonValue(control.profile()).asObject());
+    for (phase in Present.of(profile.array("phases"))) if (Present.of(phase.asObject()).string("phase") == name)
+      return true;
     return false;
   }
 
@@ -348,7 +349,7 @@ class ProjectLoadingTests {
         parentConnector: "pin",
         child: "arm",
         childConnector: "pin",
-        axis: {x: 1.0, y: 0.0, z: 0.0},
+        axis: new AssemblyVector(1.0, 0.0, 0.0),
         limits: {lower: -10.0, upper: 10.0, velocity: null, effort: null},
         defaultValue: 0.0
       }]
@@ -359,8 +360,7 @@ class ProjectLoadingTests {
       "editable definitions retain snapshot isolation");
     var model = cadkit.modeling.CompiledAssembly.takeOwnership(definition);
     check(model.definition == definition, "owned flat topology is transferred without copying");
-    var root = materia.assembly.AssemblyFrames.identity();
-    root.x = 3.0;
+    var root = materia.assembly.AssemblyFrames.translation(3.0, 0, 0);
     var saved:materia.assembly.AssemblyDefinition.AssemblyStateRecord = {
       schemaVersion: materia.assembly.AssemblyDefinitionCodec.VERSION,
       definition: definition.id,
@@ -372,15 +372,12 @@ class ProjectLoadingTests {
     check(first.model == second.model && first.model.kinematics == second.model.kinematics,
       "states share topology and compiled kinematics");
     first.setJoint("slide", 5.0);
-    root.x = 90.0;
+    saved.rootPoses[0].pose = materia.assembly.AssemblyFrames.translation(90.0, 0, 0);
     check(first.worldPose("arm").x == 8.0 && second.worldPose("arm").x == 5.0,
       "joint values, root inputs and evaluated poses remain independent");
-    var placement = materia.assembly.AssemblyFrames.identity();
-    placement.x = 4.0;
-    first.setRootPose("base", placement);
-    placement.x = 99.0;
+    first.setRootPose("base", materia.assembly.AssemblyFrames.translation(4.0, 0, 0));
     var record = first.record();
-    record.rootPoses[0].pose.x = 100.0;
+    record.rootPoses[0].pose = materia.assembly.AssemblyFrames.translation(100.0, 0, 0);
     check(first.worldPose("arm").x == 9.0 && second.worldPose("arm").x == 5.0,
       "setters and exported records cannot alias mutable root poses");
     var replacement = cadkit.modeling.CompiledAssembly.snapshot(definition);

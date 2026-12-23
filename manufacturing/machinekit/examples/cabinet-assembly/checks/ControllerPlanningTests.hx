@@ -1,5 +1,6 @@
 import cadbridge.CadKinematicCell;
 import collisionkit.native.NativeCollisionWorld;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import spatialkit.Quat;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
@@ -141,15 +142,8 @@ class ControllerPlanningTests {
     var before = robot.coordinates();
     check(!robot.solveFlange(impossible),
       "An unreachable cabinet target must be refused");
-    var nonfinite:materia.assembly.AssemblyRecord.AssemblyFrame = {
-      x: Math.NaN,
-      y: impossible.y,
-      z: impossible.z,
-      qx: impossible.qx,
-      qy: impossible.qy,
-      qz: impossible.qz,
-      qw: impossible.qw
-    };
+    var nonfinite:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(Math.NaN, impossible.y,
+      impossible.z, impossible.qx, impossible.qy, impossible.qz, impossible.qw);
     check(!robot.solveFlange(nonfinite), "A nonfinite target must be refused");
     for (i in 0...before.length) check(robot.coordinates()[i] == before[i],
       "A failed IK solve must preserve the last accepted arm state");
@@ -186,15 +180,8 @@ class ControllerPlanningTests {
         "Actual full-cell FK must reach the requested socket after joint playback");
     }
     var presenter = state.worldPose(presenterId), screwPose = state.worldPose(job.screw);
-    var pickup = materia.assembly.AssemblyFrames.compose(presenter, {
-      x: pick.x * 1000,
-      y: pick.y * 1000,
-      z: pick.z * 1000,
-      qx: pick.qx,
-      qy: pick.qy,
-      qz: pick.qz,
-      qw: pick.qw
-    });
+    var pickup = materia.assembly.AssemblyFrames.compose(presenter,
+      new AssemblyFrame(pick.x * 1000, pick.y * 1000, pick.z * 1000, pick.qx, pick.qy, pick.qz, pick.qw));
     var robot = new CabinetPlanningRobot();
     check(robot.solveToolFrame(pickup), "Actual first presenter must be reachable");
     var contact = robot.coordinates();
@@ -213,25 +200,11 @@ class ControllerPlanningTests {
     rejects(() -> planner.carry(job.screw, handoff, stale), "Pickup handoff must match the current robot state");
     planner.carry(job.screw, handoff, planner.coordinates());
     var work = state.worldPose(job.frame);
-    var entryBase = materia.assembly.AssemblyFrames.compose(work, {
-      x: job.entry.x * 1000,
-      y: job.entry.y * 1000,
-      z: job.entry.z * 1000,
-      qx: job.entry.qx,
-      qy: job.entry.qy,
-      qz: job.entry.qz,
-      qw: job.entry.qw
-    });
+    var entryBase = materia.assembly.AssemblyFrames.compose(work, new AssemblyFrame(job.entry.x * 1000,
+      job.entry.y * 1000, job.entry.z * 1000, job.entry.qx, job.entry.qy, job.entry.qz, job.entry.qw));
     var axis = materia.assembly.AssemblyFrames.transformVector(entryBase, 0, 0, 1);
-    var entry:materia.assembly.AssemblyRecord.AssemblyFrame = {
-      x: entryBase.x - axis.x * 40,
-      y: entryBase.y - axis.y * 40,
-      z: entryBase.z - axis.z * 40,
-      qx: entryBase.qx,
-      qy: entryBase.qy,
-      qz: entryBase.qz,
-      qw: entryBase.qw
-    };
+    var entry:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(entryBase.x - axis.x * 40,
+      entryBase.y - axis.y * 40, entryBase.z - axis.z * 40, entryBase.qx, entryBase.qy, entryBase.qz, entryBase.qw);
     check(robot.solveToolFrame(entry), "Actual work approach must be reachable");
     play(entry);
     var atWork = planner.coordinates();
@@ -251,15 +224,9 @@ class ControllerPlanningTests {
     var pickup2 = materia.assembly.AssemblyFrames.compose(state.worldPose(presenter2), scaled(pick2));
     var pickAxis = materia.assembly.AssemblyFrames.transformVector(pickup2, 0, 0, 1);
     var approach2Base = materia.assembly.AssemblyFrames.compose(pickup2, materia.assembly.AssemblyFrames.identity());
-    var approach2:materia.assembly.AssemblyRecord.AssemblyFrame = {
-      x: approach2Base.x - pickAxis.x * 40,
-      y: approach2Base.y - pickAxis.y * 40,
-      z: approach2Base.z - pickAxis.z * 40,
-      qx: approach2Base.qx,
-      qy: approach2Base.qy,
-      qz: approach2Base.qz,
-      qw: approach2Base.qw
-    };
+    var approach2:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(approach2Base.x - pickAxis.x * 40,
+      approach2Base.y - pickAxis.y * 40, approach2Base.z - pickAxis.z * 40, approach2Base.qx, approach2Base.qy,
+      approach2Base.qz, approach2Base.qw);
     check(robot.solveToolFrame(approach2), "Second pickup approach must be reachable");
     play(approach2);
     var atSecond = planner.coordinates();
@@ -275,15 +242,9 @@ class ControllerPlanningTests {
     var work2 = state.worldPose(second.frame),
       entry2Base = materia.assembly.AssemblyFrames.compose(work2, scaled(second.entry));
     var axis2 = materia.assembly.AssemblyFrames.transformVector(entry2Base, 0, 0, 1);
-    var entry2:materia.assembly.AssemblyRecord.AssemblyFrame = {
-      x: entry2Base.x - axis2.x * 40,
-      y: entry2Base.y - axis2.y * 40,
-      z: entry2Base.z - axis2.z * 40,
-      qx: entry2Base.qx,
-      qy: entry2Base.qy,
-      qz: entry2Base.qz,
-      qw: entry2Base.qw
-    };
+    var entry2:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(entry2Base.x - axis2.x * 40,
+      entry2Base.y - axis2.y * 40, entry2Base.z - axis2.z * 40, entry2Base.qx, entry2Base.qy, entry2Base.qz,
+      entry2Base.qw);
     check(robot.solveToolFrame(entry2), "Second actual work approach must be reachable");
     play(entry2);
     check(planner.timeSeconds > firstClock && metric(planner.state.worldPose(job.screw)).translation()
@@ -329,6 +290,6 @@ class ControllerPlanningTests {
   static function metric(p:materia.assembly.AssemblyRecord.AssemblyFrame):Transform3
     return Transform3.from(new Vec3(p.x * 0.001, p.y * 0.001, p.z * 0.001), new Quat(p.qx, p.qy, p.qz, p.qw));
   static function scaled(p:materia.assembly.AssemblyRecord.AssemblyFrame):materia.assembly.AssemblyRecord.AssemblyFrame
-    return {x: p.x * 1000, y: p.y * 1000, z: p.z * 1000, qx: p.qx, qy: p.qy, qz: p.qz, qw: p.qw};
+    return new AssemblyFrame(p.x * 1000, p.y * 1000, p.z * 1000, p.qx, p.qy, p.qz, p.qw);
 
 }

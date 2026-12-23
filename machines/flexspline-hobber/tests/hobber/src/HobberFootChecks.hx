@@ -116,17 +116,13 @@ class HobberFootChecks {
       }
     }
     var base = FlexsplineHobberBaseReport.measure(machine);
-    check(base.feet != null && base.feet.worstReactionN != null,
-      "gravity reactions are reported independently of beam support");
-    var reaction:Float = base.feet.worstReactionN;
+    var reaction = base.feet.worstReactionN;
     check(Math.isFinite(reaction) && reaction > 0, "worst foot reaction is finite and positive");
-    var samples:Null<Array<Dynamic>> = base.beam.samples;
-    if (samples == null) throw "Missing beam samples";
+    var samples = base.beam.samples;
     check(samples.length == 21, "gravity study covers the full declared X positions");
     for (sample in samples) {
-      var forces:Null<Array<Float>> = sample.footReactionN, sum = 0.0;
-      if (forces == null) throw "Missing foot reactions";
-      for (force in forces) {
+      var sum = 0.0;
+      for (force in sample.footReactionN) {
         check(Math.isFinite(force) && force > 0, "each primary foot carries a positive finite load");
         sum += force;
       }

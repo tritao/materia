@@ -4,6 +4,20 @@ import machinekit.standard.*;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.InsertHole;
 
+/** One screw engaged in one tapped hole, with the lengths its acceptance rests on. */
+typedef ThreadFit = {
+  host:String,
+  screw:String,
+  hole:String,
+  diameterMm:Float,
+  pitchMm:Float,
+  engagementMm:Float,
+  minEngagementMm:Float,
+  fullThreadTipGapMm:Float,
+  drillTipGapMm:Float,
+  policy:String
+};
+
 /** A thread exception is a checked coaxial mating thread, never an occurrence
  * name exemption. Head/plain shank/tip constraints remain part of the check. */
 class RackMountInterfaces {
@@ -19,9 +33,9 @@ class RackMountInterfaces {
       if (pair(p + "Preload", p + "PivotThrustFront") || pair(p + "Preload",
         p + "PivotThrustRear")) return "coaxial planar thrust fit; native bounds and selected axial endplay";
       if (pair(p + "PivotBush", p + "PivotThrustFront") || pair(p + "PivotBush", p + "PivotThrustRear")) {
-        var bush:machinekit.standard.Bushing = cast machine.component(p + "PivotBush");
+        var bush = cast(machine.component(p + "PivotBush"), machinekit.standard.Bushing);
         var thrustId = a == p + "PivotBush" ? b : a;
-        var thrust:machinekit.standard.Bushing = cast machine.component(thrustId);
+        var thrust = cast(machine.component(thrustId), machinekit.standard.Bushing);
         var relative = F.compose(F.inverse(machine.zeroPose(p + "PivotBush")), machine.zeroPose(thrustId));
         var axis = F.transformVector(relative, 0, 0, 1);
         if (Math.abs(relative.x) + Math.abs(relative.y) + Math.abs(axis.x) + Math.abs(axis.y) + Math.abs(axis.z - 1)
@@ -48,8 +62,8 @@ class RackMountInterfaces {
       reducerId = b;
       shaftId = a;
     } else return null;
-    var reducer:machinekit.motion.PlanetaryReducer = cast machine.component(reducerId),
-      shaft:machinekit.motion.SteppedShaft = cast machine.component(shaftId);
+    var reducer = cast(machine.component(reducerId), machinekit.motion.PlanetaryReducer),
+      shaft = cast(machine.component(shaftId), machinekit.motion.SteppedShaft);
     var relative = F.compose(F.inverse(machine.zeroPose(reducerId)),
       machine.zeroPose(shaftId)),
       axis = F.transformVector(relative,
@@ -92,7 +106,7 @@ class RackMountInterfaces {
   public static function clearanceBore(machine:AxisBuilder, hostId:String, screwId:String):Bool {
     var host = machine.component(hostId), screw = machine.component(screwId), holes:Array<InsertHole>;
     if (!(screw is SocketHeadCapScrew)) return false;
-    var bolt:SocketHeadCapScrew = cast screw;
+    var bolt = cast(screw, SocketHeadCapScrew);
     if ((host is MountDrilledPlate)) holes = cast(host, MountDrilledPlate).holes();
     else if ((host is RectTubeMember)) holes = cast(host, RectTubeMember).drilling;
     else if ((host is LinearMountReplication)) holes = InsertHoles.records(host.values().token("holes"));
@@ -107,9 +121,8 @@ class RackMountInterfaces {
     return false;
   }
   public static function validateThreadSolid(machine:AxisBuilder,
-      cache:machinekit.assembly.PosedParts, fit:Dynamic):Void {
-    var hostId:Null<String> = fit.host, screwId:Null<String> = fit.screw, holeId:Null<String> = fit.hole;
-    if (hostId == null || screwId == null || holeId == null) throw "Thread fit lost host, screw, or hole identity";
+      cache:machinekit.assembly.PosedParts, fit:ThreadFit):Void {
+    var hostId = fit.host, screwId = fit.screw, holeId = fit.hole;
     var host = machine.component(hostId), screw = machine.component(screwId);
     var holes = (host is MountDrilledPlate) ? cast(host, MountDrilledPlate).holes() : (host is LinearMountNutCassette)
       ? cast(host,
@@ -137,7 +150,7 @@ class RackMountInterfaces {
     if (volume > 0.001) throw 'Interference outside declared thread: ${fit.host} / ${fit.screw}: $volume mm3';
     checked.set(key, true);
   }
-  public static function threadFit(machine:AxisBuilder, hostId:String, screwId:String):Null<Dynamic> {
+  public static function threadFit(machine:AxisBuilder, hostId:String, screwId:String):Null<ThreadFit> {
     var host = machine.component(hostId), screw = machine.component(screwId), holes:Array<InsertHole>;
     if ((host is MountDrilledPlate)) holes = cast(host, MountDrilledPlate).holes();
     else if ((host is LinearMountNutCassette)) holes = cast(host, LinearMountNutCassette).serviceThreads();
@@ -145,13 +158,13 @@ class RackMountInterfaces {
     else return null;
     var diameter:Float, pitch:Float, length:Float, threadLength:Float;
     if ((screw is SocketHeadCapScrew)) {
-      var s:SocketHeadCapScrew = cast screw;
+      var s = cast(screw, SocketHeadCapScrew);
       diameter = s.diameter;
       pitch = s.pitch;
       length = s.length;
       threadLength = s.threadLength;
     } else if ((screw is SocketSetScrew)) {
-      var s:SocketSetScrew = cast screw;
+      var s = cast(screw, SocketSetScrew);
       diameter = s.thread.majorDiameter;
       pitch = s.thread.pitch;
       length = s.length;
@@ -169,7 +182,8 @@ class RackMountInterfaces {
       var tip = p.z + length,
         plainEnd = tip - threadLength,
         threadStart = counterbore == null ? 0.0 : counterbore.depth;
-      var fullEnd:Float = cast h.threadDepth, rules = materia.casting.InsertHole.InsertHoleCodec.threadLimits(h);
+      var fullEnd:Float = h.threadDepth ?? throw new Exception("Missing thread depth"),
+        rules = materia.casting.InsertHole.InsertHoleCodec.threadLimits(h);
       var engagement = Math.min(tip, fullEnd) - Math.max(plainEnd, Math.max(0, threadStart));
       if (engagement + 1e-6 < rules.minEngagement
         || plainEnd > threadStart + 1e-6) throw 'Insufficient thread engagement / plain shank: $hostId / $screwId';

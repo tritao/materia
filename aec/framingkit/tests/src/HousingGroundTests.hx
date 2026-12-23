@@ -34,7 +34,7 @@ function closeGround(actual:Float, expected:Float):Void Expect.that(Math.abs(act
     Expect.equal(c.get("foundation_package"), 16396.49);
     Expect.equal(c.get("floor_package"), 8042.78);
     Expect.equal(c.get("ground_package"), 24439.27);
-    Expect.equal(c.get("self_house"), 125555.43);
+    Expect.equal(c.get("self_house"), 125544.59);
   }
 }
 

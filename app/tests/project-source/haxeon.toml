@@ -1,9 +1,6 @@
 version = 1
 entry = "app.ProjectSourceTests"
-sourceRoots = ["../src", "../../../manufacturing/machinekit/examples/press-brake", "../../../robotics/processkit/tests/moonraker", "../../../manufacturing/machinekit/examples/robot-arm", "../../../manufacturing/machinekit/examples/bench-mill", "../../../machines/casting-shop", "../../../manufacturing/machinekit/examples/machine-tending", "../../../manufacturing/machinekit/examples", "../../../manufacturing/machinekit/examples/cnc-router", "../../../manufacturing/machinekit/examples/mobile-base", "../../../manufacturing/machinekit/examples/robot-welder", "../../../manufacturing/machinekit/examples/corexy", "../../../manufacturing/machinekit/examples/printer", "../../../manufacturing/machinekit/examples/cobot-arm", "../../../manufacturing/machinekit/examples/gantry-picker", "../../../manufacturing/machinekit/examples/track-arm", "../../../manufacturing/machinekit/examples/overhead-arm", "../../../machines/flexspline-hobber/machine", "../../../machines/flexspline-hobber/scenes", "../../../machines/flexspline-hobber/checks", "../../../machines/flexspline-hobber/studies"]
-scopeSourceRoots = false
-target = "host"
-nullSafety = "strict"
+sourceRoots = ["../src", "${workspace}/robotics/processkit/tests/moonraker"]
 outputDir = "build"
 
 [package]
@@ -11,6 +8,23 @@ name = "project-source-tests"
 
 [dependencies]
 app = { workspace = true }
+casting-shop = { workspace = true }
+flexspline-hobber = { workspace = true }
+machinekit-bench-mill-example = { workspace = true }
+machinekit-cnc-router-example = { workspace = true }
+machinekit-cobot-arm-example = { workspace = true }
+machinekit-corexy-plotter-example = { workspace = true }
+machinekit-corexy-printer-example = { workspace = true }
+machinekit-foam-cutter-example = { workspace = true }
+machinekit-gantry-picker-example = { workspace = true }
+machinekit-machine-tending-example = { workspace = true }
+machinekit-mobile-base-example = { workspace = true }
+machinekit-motion = { workspace = true }
+machinekit-overhead-arm-example = { workspace = true }
+machinekit-press-brake-example = { workspace = true }
+machinekit-robot-arm-example = { workspace = true }
+machinekit-robot-welder-example = { workspace = true }
+machinekit-track-arm-example = { workspace = true }
 processkit = { workspace = true }
 sensorkit-laser = { workspace = true }
 sensorkit-render = { workspace = true }

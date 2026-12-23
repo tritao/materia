@@ -2,6 +2,7 @@ package cadkit.parametric;
 
 
 import cadkit.Shape;
+import materia.project.FileAccess;
 import std.text.StringBuilder;
 
 /**
@@ -42,14 +43,17 @@ class PinnedAssets {
 
   static function read(file:String, sha256:String):Shape {
     if (!std.fs.Files.metadata(file).isOk()) throw new ParametricError('pinned asset $sha256 is missing: $file');
-    var digest = std.crypto.Sha256.digest(std.fs.Files.read(file).unwrap()), hex = new StringBuilder();
+    var digest = std.crypto.Sha256.digest(FileAccess.read(file)), hex = new StringBuilder();
     for (i in 0...digest.length) hex.append(std.text.Format.hex(digest.get(i), 2));
     if (hex.toString() != sha256) throw new ParametricError('pinned asset $file does not match its digest $sha256');
     var shape = Shape.importStep(file);
-    if (shape.subshapeCount(CadKit.ShapeKind.Solid) == 0 || CadKit.shapeValidChecked(shape.borrowHandle()) == 0) {
+    try {
+      if (shape.subshapeCount(CadKit.ShapeKind.Solid) == 0 || CadKit.shapeValidChecked(shape.borrowHandle()) == 0)
+        throw new ParametricError('pinned asset $sha256 has no valid solid');
+      return shape;
+    } catch (error:Exception) {
       shape.close();
-      throw new ParametricError('pinned asset $sha256 has no valid solid');
+      throw error;
     }
-    return shape;
   }
 }

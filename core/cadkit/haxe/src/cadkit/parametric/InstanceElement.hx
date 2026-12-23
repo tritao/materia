@@ -1,5 +1,6 @@
 package cadkit.parametric;
 
+import cadkit.parametric.DefinitionInput;
 import std.json.JsonValue;
 
 class InstanceElement extends Element {
@@ -20,9 +21,9 @@ class InstanceElement extends Element {
     return value == null ? null : value.asNumber();
   }
 
-  public function typedOverrideValue(name:String):Dynamic {
+  public function typedOverrideValue(name:String):Null<DefinitionValue> {
     var value = overrides.get(name);
-    return value == null ? null : DocumentCodec.fromJson(value);
+    return value == null ? null : DefinitionValue.fromJson(value);
   }
 
   public function overrideNames():Array<String> {
@@ -35,12 +36,12 @@ class InstanceElement extends Element {
   public function resolved(name:String):Float {
     var input = document.definition(definitionId).input(name);
     if (!input.isNumeric()) throw new ParametricError("definition input is not numeric: " + name);
-    return (cast resolvedValue(name):Float);
+    return resolvedValue(name).toFloat();
   }
 
-  public function resolvedValue(name:String):Dynamic {
+  public function resolvedValue(name:String):DefinitionValue {
     var value = overrides.get(name);
-    return value == null ? document.definition(definitionId).input(name).defaultValue : DocumentCodec.fromJson(value);
+    return value == null ? document.definition(definitionId).input(name).defaultValue : DefinitionValue.fromJson(value);
   }
 
   public function resolvedBoolean(name:String):Bool {
@@ -67,7 +68,7 @@ class InstanceElement extends Element {
     unit);
 
   public function setTypedOverride(name:String,
-      value:Dynamic):Void document.setInstanceOverrideTyped(this, name, value);
+      value:DefinitionValue):Void document.setInstanceOverrideTyped(this, name, value);
 
   public function connector(name:String):Placement return document.worldPlacement(this)
     .compose(DefinitionEvaluatorRegistry.connector(document.definition(definitionId),
@@ -83,7 +84,7 @@ class InstanceElement extends Element {
 
   public function removeOverride(name:String):Void document.removeInstanceOverride(this, name);
 
-  public function restoreOverride(name:String, value:Dynamic):Void {
+  public function restoreOverride(name:String, value:Null<DefinitionValue>):Void {
     var next = new Map<String, JsonValue>();
     for (key in overrides.keys()) if (key != name) next.set(key, overrides.get(key));
     if (value != null) next.set(name, DocumentCodec.toJsonValue(value));

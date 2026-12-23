@@ -4,6 +4,7 @@ import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.HoleClearanceBudget.HoleClearanceBudgets;
 import materia.casting.InsertManufacturing.InsertHoleRoute;
+import materia.project.Patterns;
 
 /** A source mounting-hole interface: permissions and accuracy allocations are
  * independent of the precision face's finishing route. The hole owns its entry
@@ -28,7 +29,7 @@ class InsertMountHoleRequirements {
       componentPath: row.componentPath,
       componentFingerprint: row.componentFingerprint,
       connectorId: row.connectorId,
-      connectorFrame: row.connectorFrame,
+      connectorFrame: materia.assembly.AssemblyFrames.record(row.connectorFrame),
       clearanceReference: CastingInput.CastingInputs.textRecord(row.clearanceReference),
       permittedRoutes: row.permittedRoutes.copy(),
       budget: HoleClearanceBudgets.record(row.budget)
@@ -36,13 +37,9 @@ class InsertMountHoleRequirements {
   }
 
   public static function copy(rows:Array<InsertMountHoleRequirement>):Array<InsertMountHoleRequirement>
-    return readList(std.json.JsonValue.List(records(rows)));
+    return snapshot(std.json.JsonValue.List(records(rows)));
 
-  /** Polymorphic boundary retained for Wave 34C `LinearMountSteel.hx` (`DocumentCodec.parseJson`). */
-  public static function snapshot(raw:Dynamic):Array<InsertMountHoleRequirement>
-    return readList(materia.project.CanonicalJson.toJsonValue(raw));
-
-  static function readList(raw:std.json.JsonValue):Array<InsertMountHoleRequirement> {
+  public static function snapshot(raw:std.json.JsonValue):Array<InsertMountHoleRequirement> {
     var rows = raw.asList();
     if (rows == null) throw "Invalid mounting-hole requirements";
     if (rows.length > 256) throw "Too many mounting-hole requirements";
@@ -68,7 +65,7 @@ class InsertMountHoleRequirements {
       CastingRecordCodec.referencePath(component);
       if (component.length > 512) throw "Mounting component path is too long: " + id;
       var fingerprint = CastingRecordCodec.jsonString(row, "componentFingerprint");
-      if (!std.regex.Regex.compile("^[a-f0-9]{64}$").unwrap().isMatch(fingerprint))
+      if (!Patterns.compile("^[a-f0-9]{64}$").isMatch(fingerprint))
         throw "Invalid mounting component fingerprint: " + id;
       var connector = CastingRecordCodec.jsonString(row, "connectorId");
       CastingFeatureCodec.identifier(connector);

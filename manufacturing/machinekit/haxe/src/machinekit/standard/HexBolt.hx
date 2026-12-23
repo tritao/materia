@@ -22,6 +22,7 @@ import machinekit.component.ConnectorRole;
 import machinekit.component.Dimension;
 import machinekit.component.MachineComponent;
 import machinekit.component.Solids;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** ISO 4017 hex bolt, threaded to the head. Threads are semantic (diameter, pitch, length), not modelled.
  * CAD frame: head bearing face at z=0, head toward +Z, shank toward -Z, matching
@@ -192,27 +193,13 @@ class HexBolt extends MachineComponent implements ScrewFastener {
 
   override public function hasGeometry():Bool return true;
 
-  public function bearingFrame():materia.assembly.AssemblyRecord.AssemblyFrame return {
-    x: 0,
-    y: 0,
-    z: 0,
-    qx: 1,
-    qy: 0,
-    qz: 0,
-    qw: 0
-  };
+  public function bearingFrame():materia.assembly.AssemblyRecord.AssemblyFrame return new AssemblyFrame(0, 0, 0, 1, 0,
+    0, 0);
   public function headClearanceRadius():Float return acrossCorners / 2;
   public function headBearingRadius():Float return spec.acrossFlats / 2;
   public function screwDrive():ScrewDrive return drive;
-  public function driveFrame():materia.assembly.AssemblyRecord.AssemblyFrame return {
-    x: 0,
-    y: 0,
-    z: spec.headHeight,
-    qx: 1,
-    qy: 0,
-    qz: 0,
-    qw: 0
-  };
+  public function driveFrame():materia.assembly.AssemblyRecord.AssemblyFrame return new AssemblyFrame(0, 0,
+    spec.headHeight, 1, 0, 0, 0);
   public function threadSpec():ThreadSpec return thread;
   public function fastenerClass():PropertyClass return propertyClass;
   public function shankLength():Float return length;

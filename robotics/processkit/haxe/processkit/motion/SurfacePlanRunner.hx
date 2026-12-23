@@ -18,6 +18,7 @@ import robotkit.execution.FiredProcessEvent;
 import robotkit.manipulation.KinematicGroup;
 import spatialkit.Transform3;
 import spatialkit.Vec3;
+import std.collections.ReadonlyArray;
 
 /** Lowers one raster patch into approach, process and retract plans. */
 class SurfacePlanRunner implements processkit.skill.SurfacePlanRunner {
@@ -139,5 +140,5 @@ class SurfacePlanRunner implements processkit.skill.SurfacePlanRunner {
   public function completed():Bool return motion.completed;
   public function failure():Null<String> return motion.failure;
   public function firedEvents():Array<FiredProcessEvent> return motion.firedEvents();
-  public function jointIndices():Array<Int> return motion.jointIndices.copy();
+  public function jointIndices():ReadonlyArray<Int> return motion.jointIndices;
 }

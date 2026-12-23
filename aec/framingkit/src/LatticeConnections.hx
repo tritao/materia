@@ -6,6 +6,7 @@ import framingkit.ConnectionPattern.Bore;
 import framingkit.ConnectionPattern.Rivet;
 import framingkit.FramingMachining.MachiningOperation;
 import framingkit.FramingMachining.MemberSchedule;
+import framingkit.SheetPiece.SectionPoint;
 import framingkit.SteelFraming.CutMember;
 
 /** Lattice X/Z elevations. Rivet coordinates are relative to the host underside. */
@@ -71,7 +72,12 @@ class LatticeConnections {
     final t = unit.joint.gauge, width = 30.0;
     final tips = lowerTips(unit.schedule, t);
     // Each strap runs on one side of every opening and only drills the segments it meets.
-    final piece = new SheetPiece([{y: lo, z: -t}, {y: hi, z: -t}, {y: hi, z: 0.0}, {y: lo, z: 0.0}], 0, hi - lo);
+    final piece = new SheetPiece([
+      new SectionPoint(lo, -t),
+      new SectionPoint(hi, -t),
+      new SectionPoint(hi, 0.0),
+      new SectionPoint(lo, 0.0)
+    ], 0, hi - lo);
     for (side in ["start", "end"]) {
       for (i in 0...Math.floor(unit.length / 10)) {
         final distance = 65 + 5 * i;

@@ -8,6 +8,20 @@ import machinekit.structural.DrawingExtrusionProfile;
 import machinekit.structural.SlideInSlotNut;
 import machinekit.structural.TSlotExtrusion;
 import sourcing.SourcingPlan;
+import std.json.JsonObject;
+
+private typedef SlotFitResult = {
+  family_id:Null<String>,
+  section_sha256:Null<String>,
+  nut_sku:String,
+  nut_dimensions:JsonObject,
+  face:Int,
+  offset_mm:Float,
+  ridge_top_depth_mm:Float,
+  intersection_mm3:Float,
+  status:String,
+  compatibility_verified:Bool
+};
 
 /** Exact section/envelope intersections. A collision is inconclusive where chamfers
  * are unspecified; a clear position does not qualify bearing contact or tolerances. */
@@ -20,45 +34,24 @@ class SlotHardwareChecks {
     if (root == null) root = std.fs.Files.workingDirectory().toString();
     var dir = root + "/build/suppliers/vallder/";
     var registry = MachineKitComponents.standard();
-    var hardware:Dynamic =
-      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(dir + "hardware.json").unwrap());
+    var hardware = SupplierJson.read(dir + "hardware.json");
     var library = new SupplierRecipeLibrary(materia.project.CanonicalJson.write(hardware), registry);
-    var recipes:Array<Dynamic> = hardware.recipes;
+    var recipes = SupplierJson.rows(hardware, "recipes");
     var assembly = new MachineAssembly();
     var plan = new SourcingPlan();
-    var catalog:Dynamic =
-      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(dir + "catalog.json").unwrap());
-    var variants:Array<Dynamic> = catalog.variants;
+    var variants = SupplierJson.rows(SupplierJson.read(dir + "catalog.json"), "variants");
     for (r in recipes) {
-      var nut = library.create("vallder", r.sku), shape = nut.geometry();
+      var sku = SupplierJson.text(r, "sku"), nut = library.create("vallder", sku), shape = nut.geometry();
       check(shape.valid() && shape.solidCount() == 1, "Valid threaded nut solid");
       var rebuilt = registry.byId("machinekit.structural.slide-in-slot-nut").create(nut.values());
       check(nut.bom.partNumber == rebuilt.bom.partNumber, "Nut recipe/BOM identity round trip");
-      assembly.addComponent("nut-" + r.sku, nut);
-      var variant:Dynamic = null;
-      for (v in variants) if (v.supplier_product_id == r.supplier_product_id) variant = v;
-      check(variant != null, "Exact sourcing variant exists");
-      var price:Dynamic = variant.price.raw;
-      var minor:Null<Int> = price.price == null
-        || price.price == "" ? null : (switch Int.parse('${price.price}'.trim()) {
-          case Ok(v): v;
-          case Err(_): null;
-        });
-      if (minor != null && '$minor' != price.price) throw "Invalid price minor units";
-      plan.add({
-        id: "vallder:" + r.sku,
-        partNumber: nut.bom.partNumber,
-        supplierId: "vallder",
-        supplierSku: r.sku,
-        productUrl: variant.url,
-        observedAt: variant.source.fetched_at,
-        currency: price.currency_code,
-        currencyMinorUnit: price.currency_minor_unit,
-        unitPriceMinor: minor,
-        taxBasis: variant.price.tax_basis,
-        inStock: variant.availability.is_in_stock == true,
-        compatibilityVerified: false
-      }, SourcingPlan.find(SourcingDocuments.procurement(assembly), nut.bom.partNumber));
+      assembly.addComponent("nut-" + sku, nut);
+      var productId = SupplierJson.int(r, "supplier_product_id"), variant:Null<JsonObject> = null;
+      for (v in variants) if (v.int("supplier_product_id") == productId) variant = v;
+      if (variant == null) throw "Exact sourcing variant exists";
+      plan.add(SupplierJson.offer(variant, "vallder:" + sku, nut.bom.partNumber, "vallder", sku,
+        SupplierJson.priceMinor(variant)),
+        SourcingPlan.find(SourcingDocuments.procurement(assembly), nut.bom.partNumber));
       shape.close();
     }
     var saved = assembly.encode(), reloaded = MachineAssembly.decode(saved);
@@ -79,20 +72,22 @@ class SlotHardwareChecks {
       trace('Slot nut geometry and assembly checks passed: ${recipes.length} recipes');
       return;
     }
-    var sections:Dynamic =
-      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(dir + "profiles.json").unwrap());
-    var profiles:Array<Dynamic> = sections.profiles;
-    var results:Array<Dynamic> = [];
+    var profiles = SupplierJson.rows(SupplierJson.read(dir + "profiles.json"), "profiles");
+    var results:Array<SlotFitResult> = [];
     for (section in profiles) {
-      if (section.system_id == null) continue;
-      var dims:Array<Float> = section.dimensions_mm;
+      var systemId = section.string("system_id");
+      if (systemId == null) continue;
+      var dims = SupplierJson.numbers(section, "dimensions_mm"), familyId = section.string("family_id");
       var sectionProfile = new DrawingExtrusionProfile(section);
-      var layout = TSlotExtrusion.forSystem(section.system_id, dims[0], dims[1], sectionProfile);
+      var layout = TSlotExtrusion.forSystem(systemId, dims[0], dims[1],
+        sectionProfile);
       var stock = sectionProfile.geometry(40);
-      var r:Dynamic = null;
-      for (entry in recipes) if (entry.candidate_system_id == section.system_id && entry.values.size == "M6") r = entry;
-      check(r != null, "M6 dimension binding exists");
-      var nut:SlideInSlotNut = cast library.create("vallder", r.sku);
+      var r:Null<JsonObject> = null;
+      for (entry in recipes) if (entry.string("candidate_system_id") == systemId
+        && SupplierJson.object(entry, "values").string("size") == "M6") r = entry;
+      if (r == null) throw "M6 dimension binding exists";
+      var nutSku = SupplierJson.text(r, "sku");
+      var nut = cast(library.create("vallder", nutSku), SlideInSlotNut);
       var envelope = nut.fitEnvelope();
       for (face in 0...4) for (offset in layout.slotPositions(face)) {
         var best = 1e30, bestDepth = 0.0;
@@ -123,10 +118,10 @@ class SlotHardwareChecks {
           if (volume < 0.000001) break;
         }
         results.push({
-          family_id: section.family_id,
-          section_sha256: section.source_sha256,
-          nut_sku: r.sku,
-          nut_dimensions: r.values,
+          family_id: familyId,
+          section_sha256: section.string("source_sha256"),
+          nut_sku: nutSku,
+          nut_dimensions: SupplierJson.object(r, "values"),
           face: face,
           offset_mm: offset,
           ridge_top_depth_mm: bestDepth,
@@ -137,7 +132,7 @@ class SlotHardwareChecks {
       }
       envelope.close();
       stock.close();
-      trace('Checked measured slots: ${section.family_id}');
+      trace('Checked measured slots: $familyId');
     }
     var report = {
       schema_version: 1,

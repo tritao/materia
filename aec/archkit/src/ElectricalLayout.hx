@@ -59,7 +59,7 @@ class ElectricalLayout {
   public static function csv(plan:Plan):String {
     final rows = ["point,tag,device,circuit,name,level,fixture,x_mm,y_mm,z_mm"];
     final seen:Map<String, Bool> = [];
-    for (s in ServiceLayout.resolve(plan).unwrap()) for (p in [s.a, s.b]) {
+    for (s in ServiceLayout.segments(plan)) for (p in [s.a, s.b]) {
       if (p.device == "" || seen.exists(p.id)) continue;
       seen.set(p.id, true);
       final fields =

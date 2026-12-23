@@ -2,6 +2,11 @@ cmake_minimum_required(VERSION 3.21)
 
 project(materia_robotd_native LANGUAGES C CXX)
 
+# The repository root; a parent project may have set it.
+if(NOT DEFINED MATERIA_ROOT)
+    get_filename_component(MATERIA_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../../../.." ABSOLUTE)
+endif()
+
 include(CTest)
 
 option(ROBOTD_BUILD_TESTS "Build RobotKit endpoint tests for robotd" OFF)
@@ -23,7 +28,7 @@ set(NK_BUILD_TESTS OFF CACHE BOOL "Disable SimKit tests in robotd" FORCE)
 set(NK_BUILD_EXAMPLES OFF CACHE BOOL "Disable SimKit examples in robotd" FORCE)
 option(NKSIM_BUILD_MUJOCO "Build the optional MuJoCo simulation backend" OFF)
 
-add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../../../../sim/simkit" simkit)
+add_subdirectory("${MATERIA_ROOT}/sim/simkit" simkit)
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/../.." robotkit)
 
 foreach(target_name

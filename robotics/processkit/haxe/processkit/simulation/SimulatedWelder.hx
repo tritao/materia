@@ -45,7 +45,7 @@ class SimulatedWelder implements SimulationStepObserver {
   public var supplyReady:Bool = true;
   /** Optional device supply; its real feedback also controls the bead model. */
   public var supply:Null<SimulationWelderSupply> = null;
-  var deviceReading:WeldReading = {arc: false, currentA: 0.0, voltageV: 0.0, touch: false, fault: 0, powerW: 0.0};
+  var deviceReading:WeldReading = WeldSensor.idle();
 
   final work:processkit.tool.GroundedWork;
   final tipPosition:Array<Float>;

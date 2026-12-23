@@ -1,6 +1,7 @@
 import motionkit.planner.PlannerSpace;
 import motionkit.planner.RrtConnect;
 import motionkit.robot.JointPathTiming;
+import motionkit.testing.MotionKitTestSupport;
 
 /** Exact planar wall and gap, independent of the planner's edge subdivision. */
 private class WallGapSpace implements PlannerSpace {

@@ -54,7 +54,7 @@ class GripperIntegrityTests {
     if (report.statesChecked < 6) throw '$label: jaw travel was not swept';
     checkPorts(effector, label);
     if ((tool is DualArmGripperTool)) {
-      var dual:DualArmGripperTool = cast tool;
+      var dual:DualArmGripperTool = tool;
       var minX = Math.POSITIVE_INFINITY, minY = minX;
       var maxX = Math.NEGATIVE_INFINITY, maxY = maxX;
       var poses = effector.solvedPoses();
@@ -78,7 +78,7 @@ class GripperIntegrityTests {
   static function checkPorts(effector:EndEffector, label:String):Void {
     var poses = effector.solvedPoses();
     for (entry in effector.components()) if ((entry.component is RoutedHose)) {
-      var hose:RoutedHose = cast entry.component;
+      var hose = cast(entry.component, RoutedHose);
       var dual = entry.id.startsWith("airHosevalve");
       var valve = dual ? (entry.id.indexOf("valveA") >= 0 ? "valveA" : "valveB") : "valve";
       var gripper = dual ? (valve == "valveA" ? "gripperA" : "gripperB") : "gripper";

@@ -214,24 +214,24 @@ import std.json.JsonValue;
   public function resolvedInputKey(instance:InstanceElement):String return DocumentDefinitions.instanceKey(this,
     instance, definition(instance.definitionId).primaryGeometryOutput().name);
 
-  public function definitionOutput(instance:InstanceElement, output:String):Shape
+  @:borrowed public function definitionOutput(instance:InstanceElement, output:String):Shape
     return DocumentDefinitions.definitionOutput(this, instance, output);
 
   public function setDefinitionDefault(definition:Definition, name:String, value:Float, ?unit:String):Void
     DocumentDefinitions.setDefinitionDefault(this, definition, name, value, unit, false);
 
-  public function setDefinitionDefaultTyped(definition:Definition, name:String, value:Dynamic):Void
+  public function setDefinitionDefaultTyped(definition:Definition, name:String, value:DefinitionValue):Void
     DocumentDefinitions.setDefinitionDefaultTyped(this, definition, name, value, false);
 
   public function setUserEditedDefinitionDefault(definition:Definition, name:String, value:Float, ?unit:String):Void
     DocumentDefinitions.setDefinitionDefault(this, definition, name, value, unit, true);
 
-  public function setUserEditedDefinitionDefaultTyped(definition:Definition, name:String, value:Dynamic):Void
+  public function setUserEditedDefinitionDefaultTyped(definition:Definition, name:String, value:DefinitionValue):Void
     DocumentDefinitions.setDefinitionDefaultTyped(this, definition, name, value, true);
 
   public function restoreDefinitionDefault(definition:Definition,
       name:String,
-      value:Dynamic,
+      value:DefinitionValue,
       revision:Int,
       editedByUser:Bool):Void {
     definition.restoreDefault(name, value, revision, editedByUser);
@@ -241,13 +241,13 @@ import std.json.JsonValue;
   public function setInstanceOverride(instance:InstanceElement, name:String, value:Float, ?unit:String):Void
     DocumentDefinitions.setInstanceOverride(this, instance, name, value, unit);
 
-  public function setInstanceOverrideTyped(instance:InstanceElement, name:String, value:Dynamic):Void
+  public function setInstanceOverrideTyped(instance:InstanceElement, name:String, value:DefinitionValue):Void
     DocumentDefinitions.setInstanceOverrideTyped(this, instance, name, value);
 
   public function removeInstanceOverride(instance:InstanceElement, name:String):Void
     DocumentDefinitions.removeInstanceOverride(this, instance, name);
 
-  public function restoreInstanceOverride(instance:InstanceElement, name:String, value:Dynamic):Void
+  public function restoreInstanceOverride(instance:InstanceElement, name:String, value:Null<DefinitionValue>):Void
     DocumentDefinitions.restoreInstanceOverride(this, instance, name, value);
 
   public function createElement(name:String, output:Feature):Element
@@ -460,7 +460,7 @@ import std.json.JsonValue;
   }
 
   /** The feature whose faces carry `tag` (`tagOf`): the one of that name, or `f<id>`'s; null when there is none. */
-  public function featureByTag(tag:String):Null<Feature> return DocumentRecompute.featureByTag(this, tag);
+  @:borrowed public function featureByTag(tag:String):Null<Feature> return DocumentRecompute.featureByTag(this, tag);
 
   /** Whether `name` is taken in this document. */
   public function hasFeatureNamed(name:String):Bool return featuresByName.exists(name);
@@ -471,7 +471,8 @@ import std.json.JsonValue;
    */
   public function nameFeature(feature:Feature, name:String):Void DocumentRecompute.nameFeature(this, feature, name);
 
-  public function add<T:Feature>(feature:T):T {
+  /** Attaches a feature to the document, which closes it, and returns the same feature. */
+  @:borrowed public function add<T:Feature>(feature:T):T {
     ensureOpen();
     if (feature.document != null) throw new ParametricError("feature is already attached to a document");
     if (rollbackIndex >= 0) throw new ParametricError("roll the timeline forward before adding features");
@@ -590,7 +591,7 @@ import std.json.JsonValue;
   }
 
   /** The feature a view shows: the output, or while rolled back the last active feature at or before the marker. */
-  public function displayedFeature():Null<Feature> {
+  @:borrowed public function displayedFeature():Null<Feature> {
     ensureOpen();
     if (rollbackIndex < 0) return outputFeatureOrNull();
     var index = rollbackIndex;
@@ -602,14 +603,14 @@ import std.json.JsonValue;
   }
 
   /** The shape of `displayedFeature`; it must have been evaluated. */
-  public function displayedShape():Shape {
+  @:borrowed public function displayedShape():Shape {
     var feature = displayedFeature();
     var shape = feature == null ? null : feature.currentShape();
     if (shape == null) throw new ParametricError("displayed feature has not been evaluated");
     return shape;
   }
 
-  public function outputFeatureOrNull():Null<Feature> {
+  @:borrowed public function outputFeatureOrNull():Null<Feature> {
     ensureOpen();
     if (selectedOutput != null && selectedOutput.active) return selectedOutput;
     if (!implicitOutputEnabled) return null;
@@ -620,14 +621,14 @@ import std.json.JsonValue;
     return null;
   }
 
-  public function outputFeature():Feature {
+  @:borrowed public function outputFeature():Feature {
     var result = outputFeatureOrNull();
     if (result == null) throw new ParametricError("document has no output feature");
     return result;
   }
 
   /** Borrow the last successfully committed output. Recompute dirty edits explicitly. */
-  public function result():Shape {
+  @:borrowed public function result():Shape {
     var shape = outputFeature().currentShape();
     if (shape == null) throw new ParametricError("document output has not been evaluated");
     return shape;
@@ -648,12 +649,12 @@ import std.json.JsonValue;
 
   public function featureCount():Int return features.length;
 
-  public function featureAt(index:Int):Feature {
+  @:borrowed public function featureAt(index:Int):Feature {
     if (index < 0 || index >= features.length) throw new ParametricError("feature index is out of range");
     return features[index];
   }
 
-  public function featureById(featureId:Int):Null<Feature> return byId.get(featureId);
+  @:borrowed public function featureById(featureId:Int):Null<Feature> return byId.get(featureId);
 
   /** Register a validation or observer that runs before staged recompute work. */
   public function addBeforeRecomputeHook(callback:Void->Void):Int {

@@ -8,6 +8,7 @@ import machinekit.motion.PowerSupply;
 import machinekit.motion.ServoMotor;
 import machinekit.motion.ShaftBrakePart;
 import machinekit.robotics.RobotFlange;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 
 /** Brake recipes and bindings survive saved and nested mechanical assemblies. */
 class MotorBrakeTests {
@@ -22,7 +23,7 @@ class MotorBrakeTests {
     // The shell is bought as part of the brake whose purchase line is its hub.
     assembly.addComponent("brakeHub", new ShaftBrakePart(19, "hub"));
     assembly.connectPorts("power", "supply", "power1", "driver", "power");
-    assembly.addMateOnAxis("turn", "continuous", "base", "face", "servo", "shaftAxis", {x: 0, y: 1, z: 0});
+    assembly.addMateOnAxis("turn", "continuous", "base", "face", "servo", "shaftAxis", new AssemblyVector(0, 1, 0));
     assembly.addMotor("motor", "turn", "servo", "driver");
     assembly.bindMotorBrake("motor", "brake", "brake.release", "brake.released", 250, 30);
     return assembly;

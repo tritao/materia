@@ -77,7 +77,7 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
   static final table = new machinekit.cache.Once<Array<ServoRating>>();
 
   public final rating:ServoRating;
-  public final ratingsBasis:machinekit.transmission.ValueBasis;
+  public final ratingsBasis:materialkit.ValueBasis;
 
   public static function ratings():Array<ServoRating> {
     return table.get(() -> {
@@ -198,7 +198,7 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
   }
 
   /** Named generic or Leadshine servo. Vendor rows retain their catalog provenance. */
-  public static function model(designation:String, basis:machinekit.transmission.ValueBasis = Assumed):ServoMotor {
+  public static function model(designation:String, basis:materialkit.ValueBasis = Assumed):ServoMotor {
     if (LeadshineServo.catalog().exists(designation)) return LeadshineServo.model(designation);
     for (rating in ratings()) if (rating.designation
       == designation) return basis == Assumed ? new CatalogServoMotor(rating) : new ServoMotor(rating,
@@ -206,7 +206,7 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
     throw 'Unknown servo motor "$designation"; known: ${[for (rating in ratings()) rating.designation].join(", ")}';
   }
 
-  public static function basisFromToken(token:String):machinekit.transmission.ValueBasis return switch token {
+  public static function basisFromToken(token:String):materialkit.ValueBasis return switch token {
     case "derived":
       Derived;
     case "catalog":
@@ -234,7 +234,7 @@ class ServoMotor extends MachineComponent implements MotorDrive implements Encod
       "measured";
   };
 
-  public function new(rating:ServoRating, ratingsBasis:machinekit.transmission.ValueBasis = Stated) {
+  public function new(rating:ServoRating, ratingsBasis:materialkit.ValueBasis = Stated) {
     if (!(rating.ratedTorque > 0) || !(rating.peakTorque >= rating.ratedTorque) || !(rating.ratedSpeed > 0)
       || !(rating.maxSpeed >= rating.ratedSpeed) || !(rating.rotorInertia >= 0) || !(rating.encoderCounts
       >= 0)) throw "A servo needs 0 < rated torque <= peak torque, 0 < rated speed <= maximum speed and finite ratings";

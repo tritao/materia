@@ -4,6 +4,7 @@ import cadkit.parametric.features.ConstrainedSketchFeature;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SolvedSketch;
 import std.bytes.Bytes;
+import std.collections.ReadonlyArray;
 import std.document.Document;
 import std.document.Field;
 import std.document.StructureEdit;
@@ -215,7 +216,7 @@ class HxdSketchPatch {
       }
     }
     final resized:Array<{id:String, name:String, text:String}> = [];
-    function references(items:Array<String>):String
+    function references(items:ReadonlyArray<String>):String
       return "[" + [for (item in items) '"' + ref(item) + '"'].join(", ") + "]";
     final patterns = [for (p in original.patterns()) p.id => p];
     for (p in candidate.patterns()) {

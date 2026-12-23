@@ -135,7 +135,8 @@ class HobbingErrorJob {
     var cross = inspectionCross && inspection != null ? InspectionRingStock.create(blank.grid, inspection) : null;
     var stocks = cross == null ? [blank] : cross.stocks;
     if (cross != null) blank.dispose();
-    var rings:GearRings = cross == null ? cast blank : cast cross;
+    var rings:GearRings = blank;
+    if (cross != null) rings = cross;
     if (faceEndpoints) {
       try {
         var ends = new FaceEndpointStock(rings, stocks, blank.grid, spec.faceWidth);

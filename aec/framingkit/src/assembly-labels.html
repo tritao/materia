@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assembly labels · Materia</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:1100px;background:#edf2f2;color:#12333d;font:15px system-ui}
+header{padding:20px;position:sticky;top:0;background:#12333d;color:white}h1{font-size:22px;margin:0}
+nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center}select,input,button{padding:9px;border:none;border-radius:4px}button{background:#ffcb6b;font-weight:bold;cursor:pointer}output{margin-left:auto}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:6px;padding:8px}
+article{break-inside:avoid;background:white;border:1px dashed #748f94;border-left:5px solid #19726e;padding:12px;overflow-wrap:anywhere}
+.flag{border-left-color:#d97b16}small,footer{display:block;color:#385564}b,em{font-size:18px;font-style:normal;font-weight:750}
+#kits b{display:block;font-size:30px}footer{margin-top:5px;font-weight:600} [hidden]{display:none}
+section{display:flex;flex-wrap:wrap;align-items:center;background:white;margin:8px;padding:12px}
+svg{width:min(100%,520px)}aside{flex:1;min-width:220px;padding:12px}aside h2{margin:0}aside button{margin:0 6px 6px 0}
+[data-host]{cursor:pointer;fill:#226e72}svg text{text-anchor:middle;fill:white;font:bold 12px system-ui}
+g:hover,g:focus,g.current{fill:#b94816}button.current{background:#b94816;color:white}
+@page{size:A4 portrait;margin:8mm}
+@media print{
+header,section{display:none}body{background:white;color:black}
+main{display:flex;flex-wrap:wrap;gap:0;padding:0}
+article{width:50%;height:69mm;padding:4mm;font-size:10pt;border-left-width:1mm}
+#parts article{width:33.33%;height:34mm;padding:2mm;font-size:7.7pt;line-height:1.28}
+#parts b,#parts em{font-size:10pt}#parts footer{margin-top:1mm;font-size:7pt}
+}
+</style>
+<script>
+function refresh(){
+  const get=id=>document.getElementById(id).value;
+  const mode=get('mode'),host=get('host'),kit=get('kit').trim().toUpperCase();
+  document.querySelectorAll('[data-host]').forEach(node=>node.classList.toggle('current',node.dataset.host===host));
+  let count=0;
+  for(const list of document.querySelectorAll('main')){
+    list.hidden=list.id!==mode;
+    if(list.hidden)continue;
+    for(const card of list.children){
+      card.hidden=!!((host&&card.querySelector('span').textContent!==host)||(kit&&card.querySelector('b').textContent!==kit));
+      if(!card.hidden)count++;
+    }
+  }
+  document.querySelector('output').textContent=count+' selected';
+  document.querySelector('button').disabled=!count;
+}
+document.addEventListener('input',refresh);
+function pick(event){
+  const node=event.target.closest('[data-host]');
+  if(!node)return;
+  const host=document.getElementById('host');
+  host.value=host.value===node.dataset.host?'':node.dataset.host;
+  document.getElementById('kit').value='';
+  refresh();
+}
+document.addEventListener('click',pick);
+document.addEventListener('keydown',event=>{
+  if(event.target.matches('g[data-host]') && ['Enter',' '].includes(event.key)){
+    event.preventDefault();
+    pick(event);
+  }
+});
+</script>
+</head><body><header>

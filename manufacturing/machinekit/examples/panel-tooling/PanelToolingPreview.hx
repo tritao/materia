@@ -13,8 +13,10 @@ import machinekit.standard.HexNut;
 import machinekit.standard.SocketHeadCapScrew;
 import machinekit.tooling.PanelDrawing;
 import machinekit.tooling.PanelKit;
+import machinekit.tooling.SweptRemoval.RemovalReport;
 import machinekit.tooling.ToolingPanel;
 import machinekit.tooling.ToolingPin;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingProfileGeometry;
@@ -23,9 +25,19 @@ import materia.tooling.panel.PanelAssemblyPlan;
 import materia.tooling.panel.PanelCodec;
 import materia.tooling.panel.PanelCoupon;
 import materia.tooling.panel.PanelJoints;
+import materia.tooling.panel.PanelJoints.PanelClosure;
 import materia.tooling.panel.PanelJoints.PanelJointPair;
 import materia.tooling.panel.PanelPlan;
 import spatialkit.Vec2;
+
+/** One joint of `review.json`: its blocking report and the panels it was made from. */
+private typedef PanelPairReport = {
+  id:String,
+  report:RemovalReport,
+  closure:PanelClosure,
+  panelFingerprints:Array<{id:String, sha256:String}>,
+  note:String
+}
 
 /** Generic joinery demonstrator: no mill or casting-specific dependencies. */
 class PanelToolingPreview {
@@ -105,7 +117,8 @@ class PanelToolingPreview {
     },
       true);
     var pairs = [keyed, PanelJoints.rebate("rebate", stock), PanelJoints.pinBolt("pins", stock)];
-    var assembled = new MachineAssembly(), reports:Array<Dynamic> = [];
+    var assembled = new MachineAssembly();
+    var reports:Array<PanelPairReport> = [];
     assembled.group("Panel tooling");
     var offsets = new Map<String, materia.assembly.AssemblyDefinition.AssemblyVector>();
     for (i in 0...pairs.length) {
@@ -128,7 +141,7 @@ class PanelToolingPreview {
       for (offset in record.explode) {
         var id = offset.select.occurrence, a = poses.get(id), b = frame.poses.get(id);
         if (a == null || b == null) throw "Missing panel display pose";
-        offsets.set(pair.joint.id + "/" + id, {x: b.x - a.x, y: b.y - a.y, z: b.z - a.z});
+        offsets.set(pair.joint.id + "/" + id, new AssemblyVector(b.x - a.x, b.y - a.y, b.z - a.z));
       }
       if (pair.joint.id == "pins") {
         addPinHardware(kit, pair, base);

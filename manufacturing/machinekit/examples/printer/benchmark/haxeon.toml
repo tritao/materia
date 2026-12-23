@@ -1,8 +1,6 @@
 version = 1
 entry = "PrintingBenchmark"
-sourceRoots = ["src", ".."]
-target = "host"
-nullSafety = "strict"
+sourceRoots = ["src"]
 outputDir = "build"
 
 [package]
@@ -15,6 +13,7 @@ camkit = { workspace = true }
 cnckit = { workspace = true }
 haxeon-platform = { workspace = true }
 machinekit = { workspace = true }
+machinekit-corexy-printer-example = { workspace = true }
 motionkit-robot = { workspace = true }
 processkit = { workspace = true }
 projectkit = { workspace = true }

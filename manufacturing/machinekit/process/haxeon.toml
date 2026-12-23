@@ -1,13 +1,13 @@
 version = 1
 sourceRoots = ["haxe"]
-target = "host"
-nullSafety = "strict"
+rootPackage = "machinekit.process"
 [package]
 name = "machinekit-process"
 
 [dependencies]
 cadkit = { workspace = true }
 machinekit = { workspace = true }
+materialkit = { workspace = true }
 motionkit = { workspace = true }
 motionkit-robot = { workspace = true }
 processkit = { workspace = true }
@@ -18,6 +18,3 @@ robotkit-core = { workspace = true }
 robotkit-sim = { workspace = true }
 simkit = { workspace = true }
 spatialkit = { workspace = true }
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

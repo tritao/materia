@@ -18,6 +18,8 @@ import machinekit.component.ComponentValues;
 import machinekit.component.MachineComponent;
 import machinekit.component.MachineKitComponents;
 import machinekit.component.ToolSpec;
+import materia.project.FileAccess;
+import materia.project.JsonText;
 
 /** CadKit evaluator registration for editable MachineKit single-part recipes. */
 class MachineKitRecipes {
@@ -69,7 +71,7 @@ class MachineKitRecipes {
   }
 
   static function setOptional(values:ComponentValues, name:String, inner:ComponentParameterType, text:String):Void {
-    var decoded = std.json.Json.parse(text).unwrap();
+    var decoded = JsonText.parse(text, 'parameter $name');
     if (decoded == Null) {
       values.setUnset(name);
       return;
@@ -171,8 +173,8 @@ class MachineKitRecipes {
     var tracePath =
       (#if wasm (null:Null<String>) #else std.process.Environment.variable("MATERIA_RECONCILE_TRACE") #end);
     if (tracePath != null && tracePath.length > 0) {
-      var previous = std.fs.Files.metadata(tracePath).isOk() ? std.fs.Files.readText(tracePath).unwrap() : "";
-      std.fs.Files.writeText(tracePath, previous + "reconcile\n").unwrap();
+      var previous = std.fs.Files.metadata(tracePath).isOk() ? FileAccess.readText(tracePath) : "";
+      FileAccess.writeText(tracePath, previous + "reconcile\n");
     }
     var saved:cadkit.parametric.Document;
     saved = decode(savedText);
@@ -271,7 +273,7 @@ class MachineKitRecipes {
             diagnostics.push('Saved input "${input.name}" on "${entry.id}" changed type in source');
             continue;
           }
-          var value = input.isNumeric() ? UnitConversion.fromCanonical(oldInput.defaultValue,
+          var value:DefinitionValue = input.isNumeric() ? UnitConversion.fromCanonical(oldInput.defaultValue.toFloat(),
             input.kind, input.unit) : oldInput.defaultValue;
           try input.normalize(value, input.unit) catch (error:Exception) {
             diagnostics.push('Saved input "${input.name}" on "${entry.id}" is no longer valid: ${error}');
@@ -295,9 +297,9 @@ class MachineKitRecipes {
           continue;
         }
         var value = entry.prior.typedOverrideValue(name);
-        if (input.isNumeric()) value = UnitConversion.fromCanonical(value, input.kind, input.unit);
-        var normalized:Dynamic;
-        try normalized = input.normalize(value, input.unit) catch (error:Exception) {
+        if (value == null) continue;
+        if (input.isNumeric()) value = UnitConversion.fromCanonical(value.toFloat(), input.kind, input.unit);
+        var normalized = try input.normalize(value, input.unit) catch (error:Exception) {
           diagnostics.push('Saved override "$name" on "${entry.id}" is no longer valid: ${error}');
           continue;
         }
@@ -326,8 +328,9 @@ class MachineKitRecipes {
 
   static function resolvedInputSignature(instance:InstanceElement):String {
     var definition = instance.document.definition(instance.definitionId);
-    var values:Array<Dynamic> = [];
-    for (input in definition.inputs()) values.push({name: input.name, value: instance.resolvedValue(input.name)});
+    var values:Array<{name:String, value:Null<Any>}> = [
+      for (input in definition.inputs()) {name: input.name, value: instance.resolvedValue(input.name)}
+    ];
     return materia.project.CanonicalJson.write({recipe: definition.recipe, values: values});
   }
 

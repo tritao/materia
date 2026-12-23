@@ -5,6 +5,7 @@ import machinekit.component.ComponentDetail;
 import machinekit.component.MachineComponent;
 import machinekit.standard.SocketHeadCapScrew;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Custom bowl/track equipment; dimensions are explicit design assumptions, not vendor specifications. */
 class ScrewBowlFeeder extends MachineAssembly {
@@ -39,26 +40,12 @@ class ScrewBowlFeeder extends MachineAssembly {
     var centerZ = headSeat - drop / 2;
     for (side in [-1, 1]) addComponent(side < 0 ? "trackLeft" : "trackRight",
       new FeederSolid("Head-supported guide rail", railWidth, distance, 8),
-      {
-        x: side * (trackGap + railWidth) / 2,
-        y: centerY + 8 * Math.sin(tilt),
-        z: centerZ - 8 * Math.cos(tilt),
-        qx: qx,
-        qy: 0,
-        qz: 0,
-        qw: qw
-      });
+      new AssemblyFrame(side * (trackGap + railWidth) / 2, centerY + 8 * Math.sin(tilt), centerZ - 8 * Math.cos(tilt),
+      qx, 0, 0, qw));
     addComponent("cover",
       new FeederSolid("Single-layer track guide", trackGap + 2 * railWidth, distance, 3),
-      {
-        x: 0,
-        y: centerY - guideHeight * Math.sin(tilt),
-        z: centerZ + guideHeight * Math.cos(tilt),
-        qx: qx,
-        qy: 0,
-        qz: 0,
-        qw: qw
-      });
+      new AssemblyFrame(0, centerY - guideHeight * Math.sin(tilt), centerZ + guideHeight * Math.cos(tilt), qx, 0, 0,
+      qw));
     exposeConnector("mount", "drive", "mount");
     addMemberConnector("trackLeft", "outlet", AssemblyFrames.translation((trackGap + railWidth) / 2, distance / 2, 8));
     exposeConnector("outlet", "trackLeft", "outlet");

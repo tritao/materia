@@ -12,12 +12,22 @@ struct RimIssue {
   public final blocked:Bool = false;
 }
 
-typedef RimSupport = {
-  target:String, mode:String, lo:Float, hi:Float, wall:Null<ResolvedWallFraming>
+struct RimSupport {
+  public final target:String;
+  public final mode:String;
+  public final lo:Float;
+  public final hi:Float;
+  public final wall:Null<ResolvedWallFraming>;
 }
 
-typedef RimContact = {
-  u:Float, x:Float, y:Float, target:String, rail:Null<MemberSchedule>, station:Float, across:Float
+struct RimContact {
+  public final u:Float;
+  public final x:Float;
+  public final y:Float;
+  public final target:String;
+  public final rail:Null<MemberSchedule>;
+  public final station:Float;
+  public final across:Float;
 }
 
 /** All spans and stations are measured along the rim, including reversed X-span decks. */
@@ -38,7 +48,7 @@ class RimLayout {
     function add(id:String, a:Float, b:Float, wall:Null<ResolvedWallFraming>):Void {
       final lo = Math.max(0, Math.min(local(a), local(b)));
       final hi = Math.min(length, Math.max(local(a), local(b)));
-      if (hi > lo) list.push({target: id, mode: wall == null ? "concreteBeam" : "wall", lo: lo, hi: hi, wall: wall});
+      if (hi > lo) list.push(new RimSupport(id, wall == null ? "concreteBeam" : "wall", lo, hi, wall));
     }
     for (lower in frame.walls) {
       final w = lower.wall;
@@ -158,22 +168,14 @@ class RimLayout {
             continue;
           }
           final m = rail.member, across = (w.vertical ? w.x - x : y - w.y) - m.component.offset;
-          contacts.push({
-            u: u,
-            x: x,
-            y: y,
-            target: s.target,
-            rail: rail,
-            station: along - m.component.along,
-            across: across
-          });
+          contacts.push(new RimContact(u, x, y, s.target, rail, station: along - m.component.along, across:));
         } else {
           if (beam == null || x < beam.left + 60 || x > beam.left + beam.sizeX() - 60
             || y < beam.south + 60 || y > beam.south + beam.sizeY() - 60) {
             if (blocked != null) blocked(u, s.target);
             continue;
           }
-          contacts.push({u: u, x: x, y: y, target: s.target, rail: null, station: 0.0, across: 0.0});
+          contacts.push(new RimContact(u, x, y, s.target, null, station: 0, across: 0));
         }
         groups.push(i);
       }

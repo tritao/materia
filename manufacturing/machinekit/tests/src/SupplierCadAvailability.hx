@@ -1,5 +1,6 @@
 import machinekit.assembly.HzMotionCatalog;
 import machinekit.catalog.SupplierLibraries;
+import machinekit.milling.ZppComponent;
 import machinekit.motion.HgReferenceData;
 
 /**
@@ -28,6 +29,17 @@ class SupplierCadAvailability {
       var path = SupplierLibraries.asset(root, sha);
       if (!std.fs.Files.metadata(path).isOk()) {
         println('$testLabel: skipped, HG reference $model STEP is missing at $path (python3 tools/suppliers/hg.py --prepare, or set MATERIA_HG_REFERENCE)');
+        return false;
+      }
+    }
+    return true;
+  }
+
+  public static function hasZpp(models:Array<String>, testLabel:String):Bool {
+    for (model in models) {
+      var path = ZppComponent.directory() + "/" + model + ".stp";
+      if (!std.fs.Files.metadata(path).isOk()) {
+        println('$testLabel: skipped, ZPP $model STEP is missing at $path (python3 tools/suppliers/zppcnc.py --prepare, or set MATERIA_ZPP_ROOT)');
         return false;
       }
     }

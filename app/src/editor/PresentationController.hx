@@ -3,6 +3,7 @@ package app.editor;
 import std.Observable;
 
 import materia.assembly.AssemblyDefinition;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.presentation.AssemblyPresentation;
@@ -143,9 +144,13 @@ class PresentationController implements Observable {
     for (view in record.views) if (view.id == frame.view) display = view.displayTransform;
     var shown = display == null ? AssemblyFrames.identity() : display;
     frame.sections = [for (plane in cut.planes) {
-      occurrence: null,
-      point: AssemblyFrames.transformPoint(shown, plane.point.x, plane.point.y, plane.point.z),
-      normal: AssemblyFrames.transformVector(shown, plane.normal.x, plane.normal.y, plane.normal.z)
+      var p = AssemblyFrames.transformPoint(shown, plane.point.x, plane.point.y, plane.point.z);
+      var n = AssemblyFrames.transformVector(shown, plane.normal.x, plane.normal.y, plane.normal.z);
+      {
+        occurrence: null,
+        point: new AssemblyVector(p.x, p.y, p.z),
+        normal: new AssemblyVector(n.x, n.y, n.z)
+      };
     }];
     return frame;
   }

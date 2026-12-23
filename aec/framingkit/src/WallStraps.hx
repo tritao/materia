@@ -7,6 +7,7 @@ import framingkit.ConnectionPattern.Rivet;
 import framingkit.FramingMachining.MachiningOperation;
 import framingkit.FramingMachining.MemberSchedule;
 import framingkit.ResolvedFraming.ResolvedWallFraming;
+import framingkit.SheetPiece.SectionPoint;
 import framingkit.SteelFraming.CutMember;
 
 /** Developed strip centreline in wall elevation. Stations start at the left cut. */
@@ -66,7 +67,12 @@ class WallStraps {
       final y = side * system.web / 2;
       final item = new WallComponent(id, "Wall strap " + name, x, z, extent, height, t,
         new WallSection(t, 0, true, false), y + side * t / 2);
-      final piece = new SheetPiece([{y: 0.0, z: 0.0}, {y: t, z: 0.0}, {y: t, z: width * 1.0}, {y: 0.0, z: width * 1.0}],
+      final piece = new SheetPiece([
+        new SectionPoint(0.0, 0.0),
+        new SectionPoint(t, 0.0),
+        new SectionPoint(t, width * 1.0),
+        new SectionPoint(0.0, width * 1.0)
+      ],
         0, width);
       final entry = new MemberSchedule(new CutMember(item, 'Strap ${width}x$t', length, "wall-strap", line.z, false,
         panel, sheetPiece: piece, strap: line), []);

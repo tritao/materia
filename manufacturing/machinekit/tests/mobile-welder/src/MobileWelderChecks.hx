@@ -75,11 +75,13 @@ class MobileWelderChecks {
       || mass.mass < 230 + 55 + 45 + 75) throw "Carried equipment mass is not accounted for";
     println('Carried mass ${Math.round(mass.mass * 10) / 10} kg; equipment footprint and clearance passed');
     var scene = SceneArtifact.decode(MobileWelderPreview.cell());
-    var drive:materia.project.SceneArtifact.SceneArtifactMobileBase = cast scene.mobileBase;
+    var drive:materia.project.SceneArtifact.SceneArtifactMobileBase = scene.mobileBase
+      ?? throw new Exception("Missing mobile base");
     if (scene.mobileBase == null || scene.robotTools == null
       || scene.robotTools.length != 1 || scene.robotTools[0].kind != "torch" || scene.mobileBase.footprintLength
       != carrier.length / 1000) throw "The mobile scene lost its CAD drive or torch";
-    var definition:materia.assembly.AssemblyDefinition = cast scene.assemblyDefinition;
+    var definition:materia.assembly.AssemblyDefinition = scene.assemblyDefinition
+      ?? throw new Exception("Missing assembly definition");
     var count = materia.assembly.AssemblyDefinitionFlattener.flatten(definition).occurrences.length;
     var physical = AssemblyPhysicalPartView.fromSceneArtifact(scene);
     var converted = AssemblySimulationBridge.toRobotModel(definition,
@@ -100,7 +102,8 @@ class MobileWelderChecks {
       null,
       scene.mobileBase) catch (_:Exception) rejected = true;
     if (!rejected) throw "A genuinely dynamic part must still reject a fixed joint";
-    var baseMobile:materia.project.SceneArtifact.SceneArtifactMobileBase = cast scene.mobileBase;
+    var baseMobile:materia.project.SceneArtifact.SceneArtifactMobileBase = scene.mobileBase
+      ?? throw new Exception("Missing mobile base");
     var wrong:materia.project.SceneArtifact.SceneArtifactMobileBase = {
       leftWheel: baseMobile.leftWheel,
       rightWheel: baseMobile.rightWheel,
@@ -122,7 +125,8 @@ class MobileWelderChecks {
     if (!rejected) throw "A robot selection must reject joints crossing its boundary";
     var robotTools = scene.robotTools;
     if (robotTools == null) throw "Missing robot tools";
-    var torch:materia.project.SceneArtifact.SceneArtifactTorch = cast robotTools[0].torch;
+    var torch:materia.project.SceneArtifact.SceneArtifactTorch = robotTools[0].torch
+      ?? throw new Exception("Missing torch");
     if (torch.groundedWork.indexOf("work/basePlate") < 0 || torch.groundedWork.indexOf("robot/basePlate")
       >= 0) throw "The work clamp must ground the work, not the floating chassis";
     if (drive.maxLinearAcceleration >= MobileBase.MAX_LINEAR_ACCELERATION)

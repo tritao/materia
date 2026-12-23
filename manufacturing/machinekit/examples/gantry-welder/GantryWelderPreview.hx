@@ -51,7 +51,7 @@ function main():Void {
   var mission:materia.project.SceneArtifact.SceneArtifactMission = missions[0];
   var seams = 0;
   for (step in mission.steps) {
-    var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast step.weld;
+    var weld:materia.project.SceneArtifact.SceneArtifactWeld = step.weld ?? throw new Exception("Missing weld");
     seams += weld.path.length;
   }
   if (mission.steps.length != 4 || seams != 10) throw "The gantry must weld all ten seams in four runs";

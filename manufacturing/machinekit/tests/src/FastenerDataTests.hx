@@ -32,8 +32,8 @@ class FastenerDataTests {
       for (token in PropertyClasses.tokens()) {
         var type = SocketHeadCapScrew.recipeType();
         var values = new ComponentValues().setToken("size", size).setToken("propertyClass", token);
-        var first:SocketHeadCapScrew = cast type.create(values);
-        var restored:SocketHeadCapScrew = cast type.create(first.values());
+        var first = cast(type.create(values), SocketHeadCapScrew);
+        var restored = cast(type.create(first.values()), SocketHeadCapScrew);
         check(first.propertyClass == PropertyClasses.parse(token), "recipe states property class");
         check(first.bom.material == PropertyClasses.material(first.propertyClass), "class supplies material");
         check(first.bom.partNumber == restored.bom.partNumber, "class survives recipe round trip");
@@ -86,7 +86,7 @@ class FastenerDataTests {
     saved.addComponent("bolt", HexBolt.metric("M6", 25, A270));
     var loaded = machinekit.assembly.MachineAssembly.decode(saved.encode());
     for (entry in loaded.components()) {
-      var fastener:ScrewFastener = cast entry.component;
+      var fastener = cast(entry.component, ScrewFastener);
       check(fastener.fastenerClass() == (entry.id == "screw" ? Steel109 : A270), "class survives machine format");
     }
     var drive = SocketHeadCapScrew.metric("M6", 25).drive;
@@ -95,7 +95,7 @@ class FastenerDataTests {
     var reopened = cadkit.parametric.DocumentCodec.decode(cadkit.parametric.DocumentCodec.encode(document));
     var rebuilt = machinekit.document.MachineAssemblyDocuments.rebuildAssembly(reopened.element(root.id));
     for (entry in rebuilt.components()) {
-      var fastener:ScrewFastener = cast entry.component;
+      var fastener = cast(entry.component, ScrewFastener);
       check(fastener.fastenerClass() == (entry.id == "screw" ? Steel109 : A270), "class survives CadKit document");
     }
     reopened.close();

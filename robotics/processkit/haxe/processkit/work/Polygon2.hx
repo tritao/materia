@@ -3,7 +3,12 @@ package processkit.work;
 import spatialkit.Vec2;
 
 /** Axis-aligned bounding box of a Polygon2, in its own plane. */
-typedef PolygonBounds = {minX:Float, minY:Float, maxX:Float, maxY:Float};
+struct PolygonBounds {
+  public final minX:Float;
+  public final minY:Float;
+  public final maxX:Float;
+  public final maxY:Float;
+}
 
 /** Immutable simple polygon in a WorkSurface's own XY plane; vertices counter-clockwise. */
 class Polygon2 {
@@ -43,7 +48,7 @@ class Polygon2 {
       if (point.y < minY) minY = point.y;
       if (point.y > maxY) maxY = point.y;
     }
-    return {minX: minX, minY: minY, maxX: maxX, maxY: maxY};
+    return new PolygonBounds(minX, minY, maxX, maxY);
   }
 
   /** X-intervals (ascending, non-overlapping) where the horizontal line at `y` is inside this polygon. */

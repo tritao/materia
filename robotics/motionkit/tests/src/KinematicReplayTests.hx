@@ -133,8 +133,10 @@ class KinematicReplayTests {
         nativekit.sim.SimulationAcceptance.observe(SimulationFidelity.Test);
       }),
         "diagnostic comparison cannot satisfy Physical");
-    var absent:Dynamic = null;
-    throws(() -> nativekit.sim.SimulationAcceptance.run("missing declaration", cast absent, () -> {}),
+    var absent = {requirement: nativekit.sim.SimulationRequirement.Model};
+    runtime.DynamicAccess.setField(absent, "requirement", null);
+    throws(() -> nativekit.sim.SimulationAcceptance.run("missing declaration",
+      absent.requirement, () -> {}),
       "an absent requirement is not Model");
     throws(() -> nativekit.sim.SimulationAcceptance.run("model parent", nativekit.sim.SimulationRequirement.Model,
       () -> {

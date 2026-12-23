@@ -19,7 +19,8 @@ void robot_mount_observations_come_from_physics() {
     assert(rk_simulation_add_robot(fixture.simulation, model.get(), nullptr, &parent) == RK_OK);
     model->floating_base = 1;
     for (uint32_t index = 1; index <= 2; ++index) {
-        rk_simulation_robot_desc pose{};
+        const auto pose_storage = std::make_unique<rk_simulation_robot_desc>();
+        auto &pose = *pose_storage;
         pose.struct_size = sizeof(pose);
         pose.initial_pose.struct_size = sizeof(pose.initial_pose);
         pose.initial_pose.position[0] = index == 1 ? 0.2 : -0.2;

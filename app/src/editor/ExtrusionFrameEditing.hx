@@ -14,6 +14,7 @@ import machinekit.extrusion.ExtrusionFrameSettings;
 import machinekit.extrusion.ExtrusionMember;
 import machinekit.extrusion.ExtrusionMount;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 
 /** Regenerates the existing project inside its shared history; authored attachments keep stable parent IDs. */
@@ -54,7 +55,7 @@ import materia.project.SceneArtifact;
     if (settings(session) == null) return ["This project is not a rectangular extrusion frame"];
     var result:Array<String> = [], members:Map<String, ExtrusionMember> = [];
     for (entry in proposed.build().components()) if ((entry.component is ExtrusionMember))
-      members.set("project:" + entry.id, cast entry.component);
+      members.set("project:" + entry.id, cast(entry.component, ExtrusionMember));
     for (item in session.scene.items()) {
       var mate = session.scene.extrusionPlacement.mate(item.id);
       if (mate == null || !mate.parent.startsWith("project:")) continue;
@@ -69,7 +70,7 @@ import materia.project.SceneArtifact;
         result.push(item.label + ": unsupported attachment");
         continue;
       }
-      try ExtrusionMount.placement(parent, cast component, mate) catch (failure:Exception)
+      try ExtrusionMount.placement(parent, cast(component, ExtrusionAccessory), mate) catch (failure:Exception)
         result.push(item.label + ": " + '$failure');
     }
     return result;
@@ -112,15 +113,8 @@ import materia.project.SceneArtifact;
       var newGrid = new machinekit.extrusion.ExtrusionProfile(proposed.profile).series.grid;
       var shift = AssemblyFrames.transformVector(root, (newGrid - oldGrid) / 2, (newGrid - oldGrid) / 2, 0);
       afterState.jointCoordinates = beforeState.jointCoordinates.copy();
-      for (pose in afterState.rootPoses) if (pose.occurrence == "post-0-0") pose.pose = {
-        x: root.x + shift.x,
-        y: root.y + shift.y,
-        z: root.z + shift.z,
-        qx: root.qx,
-        qy: root.qy,
-        qz: root.qz,
-        qw: root.qw
-      };
+      for (pose in afterState.rootPoses) if (pose.occurrence == "post-0-0") pose.pose =
+        new AssemblyFrame(root.x + shift.x, root.y + shift.y, root.z + shift.z, root.qx, root.qy, root.qz, root.qw);
     }
     var recordBefore = saved.record, authored = saved.authored, materials = session.customMaterials;
     var recordAfter:app.ProjectSceneRecord = {

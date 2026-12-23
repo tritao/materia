@@ -80,7 +80,7 @@ class MachineAssemblyQueries {
    * move it. Included assemblies contribute their own initial solved pose. */
   public static function constructionPose(assembly:MachineAssembly, id:String):AssemblyFrame {
     var own = assembly.mechanical.member(id);
-    if (own != null) return MachineAssembly.copyFrame(own.pose);
+    if (own != null) return own.pose;
     var slash = id.indexOf("/");
     if (slash < 0) throw 'Missing construction member "$id"';
     var included = assembly.mechanical.subassembly(id.substr(0, slash));

@@ -205,7 +205,7 @@ class SketchEditController implements Observable {
 
   public function projectionTool():Null<ProjectGeometryTool> {
     final tool = editor()?.tool();
-    return tool is ProjectGeometryTool ? cast tool : null;
+    return tool is ProjectGeometryTool ? cast(tool, ProjectGeometryTool) : null;
   }
 
   public function supportsTool(name:String):Bool {

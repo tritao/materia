@@ -1,3 +1,5 @@
+import manufacturingkit.testing.SpecFixtures;
+import manufacturingkit.testing.ToolingTestRules;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.CastingFeature.CastingGeometrySolid;
 import materia.casting.CastingProfiles as Profiles;
@@ -150,7 +152,7 @@ class RegionCorePlannerTests {
 
   static function packageEvidence(plan:CastingMoldPlan,
       process:materia.tooling.process.CastingProcessAnalysis.CastingProcessReport):Void {
-    var fabrication = materia.tooling.export.ToolingFabrication.plan(plan, FabricationTests.spec(), process);
+    var fabrication = materia.tooling.export.ToolingFabrication.plan(plan, SpecFixtures.fabrication(), process);
     var directory = std.fs.Files.workingDirectory().toString() + "/build/tooling/nonbox-core-"
       + fabrication.fingerprint.substr(0, 12);
     machinekit.tooling.ToolingFiles.directory(directory);
@@ -160,7 +162,7 @@ class RegionCorePlannerTests {
       9.80665,
       directory,
       null,
-      FabricationTests.spec(),
+      SpecFixtures.fabrication(),
       null,
       process));
     var castability = materia.casting.CastingRecordCodec
@@ -192,7 +194,7 @@ class RegionCorePlannerTests {
       9.80665,
       directory,
       null,
-      FabricationTests.spec(),
+      SpecFixtures.fabrication(),
       null,
       staleProcess),
       "Stale process export report");
@@ -371,7 +373,7 @@ class RegionCorePlannerTests {
       "every real EPS stock piece has exact finished section drawings");
     check(Math.abs(R.volume(core.cavity, core.id) - 192000) < 1e-5,
       "gross triangular cavity agrees with its independent analytic volume");
-    var baseSpec = ProcessTests.spec();
+    var baseSpec = SpecFixtures.process();
     var spec:materia.tooling.process.CastingProcessSpec = {
       id: baseSpec.id,
       revision: baseSpec.revision,
@@ -386,7 +388,7 @@ class RegionCorePlannerTests {
     var process = materia.tooling.process.CastingProcessAnalysis.analyze(plan,
       spec,
       9.80665,
-      FabricationTests.spec(),
+      SpecFixtures.fabrication(),
       machinekit.tooling.CastingFillAnalysis.fromPlan);
     var fill = process.fill;
     check(fill != null, "non-box EPS keeps the native fill analysis in the shared process pipeline");

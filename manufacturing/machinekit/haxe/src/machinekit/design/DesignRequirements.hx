@@ -2,12 +2,16 @@ package machinekit.design;
 
 import machinekit.design.DesignRequirement;
 import std.wire.JsonWire;
+import std.wire.WireFailure;
 
 /** Copies portable data and remaps every reference when nesting an assembly. */
 class DesignRequirements {
   public static function copy(requirement:DesignRequirement, map:String->String,
       ?frame:materia.assembly.AssemblyRecord.AssemblyFrame):DesignRequirement {
-    var r:DesignRequirement = JsonWire.decode<DesignRequirement>(JsonWire.encode(requirement)).unwrap();
+    var r:DesignRequirement = switch JsonWire.decode<DesignRequirement>(JsonWire.encode(requirement)) {
+      case Ok(copied): copied;
+      case Err(error): throw new WireFailure(error);
+    };
     return switch (r) {
       case FastenerJoint(id, screw, target, through):
         FastenerJoint(map(id),
@@ -41,7 +45,7 @@ class DesignRequirements {
           var v = materia.assembly.AssemblyFrames.transformVector(frame, step.direction[0], step.direction[1],
             step.direction[2]);
           {
-            direction:[v.x, v.y, v.z], distance:step.distance
+            direction: [v.x, v.y, v.z], distance: step.distance
           };
         }];
         ServiceRemoval(map(id),

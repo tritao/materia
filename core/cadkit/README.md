@@ -183,16 +183,16 @@ generation and the runtime smoke test.
 
 Compiling OCCT takes most of an hour, so a build never starts it by accident. CadKit uses a prebuilt install of the
 pinned source, found through `CADKIT_OCCT_DIR` or in the shared cache at
-`<checkout>/../materia-cache/occt-<revision>-release` (the revision is the last commit that touched
-`third_party/occt`; `MATERIA_CACHE_DIR` moves the cache). Create it once with:
+`<checkout>/../materia-cache/occt-<source id>-release` (the id is a hash of the content of `third_party/occt`;
+`MATERIA_CACHE_DIR` moves the cache). Create it once with:
 
 ```sh
-cadkit/scripts/build-occt-prefix.sh
+core/cadkit/scripts/build-occt-prefix.sh
 ```
 
 Every checkout and worktree next to that cache then finds it automatically. If it is missing, configuring fails with
 that instruction. To compile OCCT as part of one build instead, pass `-DCADKIT_BUILD_OCCT_FROM_SOURCE=ON` (or set the
-environment variable of the same name). A changed OCCT pin changes the revision, so the old prefix is not reused.
+environment variable of the same name). A changed OCCT pin changes the id, so the old prefix is not reused.
 
 STEP export honors `SOURCE_DATE_EPOCH` (nonnegative Unix seconds, UTC) when set.
 This fixes the creation timestamp and numbers generated product/occurrence

@@ -137,7 +137,7 @@ class DocumentDefinitions {
       var raw = overrides.get(key);
       if (raw == null) continue;
       result.restoreOverride(key,
-        input.normalize(DocumentCodec.fromJson(raw),
+        input.normalize(DefinitionValue.fromJson(raw),
         input.isNumeric() ? UnitConversion.canonicalUnit(input.kind) : input.unit));
     }
     DocumentElements.installRecord(doc, result);
@@ -167,7 +167,7 @@ class DocumentDefinitions {
     for (input in source.inputs()) inputs.push(new DefinitionInput(input.name,
       input.kind,
       input.unit,
-      input.isNumeric() ? UnitConversion.fromCanonical(input.defaultValue, input.kind, input.unit) : input.defaultValue,
+      input.authoredValue(),
       input.allowedValues,
       input.editedByUser));
     var outputs:Array<DefinitionOutput> = [];
@@ -251,12 +251,12 @@ class DocumentDefinitions {
     return parts.join("|");
   }
 
-  public static function resolveInstanceShape(doc:Document, instance:InstanceElement):Shape {
+  @:borrowed public static function resolveInstanceShape(doc:Document, instance:InstanceElement):Shape {
     var definition = doc.definition(instance.definitionId);
     return definitionOutput(doc, instance, definition.primaryGeometryOutput().name);
   }
 
-  public static function definitionOutput(doc:Document, instance:InstanceElement, output:String):Shape {
+  @:borrowed public static function definitionOutput(doc:Document, instance:InstanceElement, output:String):Shape {
     DocumentElements.validateOwnedElement(doc, instance);
     var key = instanceKey(doc, instance, output);
     var known = doc.definitionCache.get(key);
@@ -302,7 +302,7 @@ class DocumentDefinitions {
   public static function setDefinitionDefaultTyped(doc:Document,
       definition:Definition,
       name:String,
-      value:Dynamic,
+      value:DefinitionValue,
       userEdited:Bool):Void {
     var input = definition.input(name);
     setDefinitionDefaultCanonical(doc, definition, name, input.normalize(value, input.unit), userEdited);
@@ -311,7 +311,7 @@ class DocumentDefinitions {
   static function setDefinitionDefaultCanonical(doc:Document,
       definition:Definition,
       name:String,
-      canonical:Dynamic,
+      canonical:DefinitionValue,
       userEdited:Bool):Void {
     var input = definition.input(name);
     var before = input.defaultValue;
@@ -352,7 +352,7 @@ class DocumentDefinitions {
   public static function setInstanceOverrideTyped(doc:Document,
       instance:InstanceElement,
       name:String,
-      value:Dynamic):Void {
+      value:DefinitionValue):Void {
     DocumentElements.validateOwnedElement(doc, instance);
     var input = doc.definition(instance.definitionId).input(name);
     setInstanceOverrideCanonical(doc, instance, name, input.normalize(value, input.unit));
@@ -361,7 +361,7 @@ class DocumentDefinitions {
   static function setInstanceOverrideCanonical(doc:Document,
       instance:InstanceElement,
       name:String,
-      canonical:Dynamic):Void {
+      canonical:DefinitionValue):Void {
     var before = instance.typedOverrideValue(name);
     instance.restoreOverride(name, canonical);
     try {
@@ -394,7 +394,7 @@ class DocumentDefinitions {
   public static function restoreInstanceOverride(doc:Document,
       instance:InstanceElement,
       name:String,
-      value:Dynamic):Void {
+      value:Null<DefinitionValue>):Void {
     instance.restoreOverride(name, value);
     instance.restoreDirectShape(resolveInstanceShape(doc, instance));
     DocumentRecompute.invalidateFrom(doc, DependencyNode.ElementNode(instance.id.value));

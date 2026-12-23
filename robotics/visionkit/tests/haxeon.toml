@@ -1,8 +1,6 @@
 version = 1
 entry = "tests.VisionKitSmokeTests"
 sourceRoots = ["src"]
-target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]

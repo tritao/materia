@@ -6,6 +6,7 @@ import haxeon.ui.editing.EditorDocument;
 import materia.project.CanonicalJson;
 import robotkit.runtime.RobotRuntimeCompiler;
 import std.json.Json;
+import std.json.JsonValue;
 
 typedef ScriptMaterialization = {
   var scene:EditorScene;
@@ -96,8 +97,7 @@ class ScriptOwnership {
   public function materialize():ScriptMaterialization {
     var source = baseline.sensors;
     if (source == null) throw "Script baseline sensors are unavailable";
-    var record:Dynamic = DocumentCodec.fromJson(DocumentCodec.toJsonValue(source.records()));
-    var sensors = new SensorConfiguration(record, document);
+    var sensors = new SensorConfiguration(source.records(), document);
     try {
       var objects = cloneObjects();
       var settings:ScriptSettings = {backend: baseline.backend, timestep: baseline.timestep};
@@ -128,23 +128,23 @@ class ScriptOwnership {
   }
   public function sensorRateOrigin(robotId:String, sensorId:String):String return origin(robotId + "/" + sensorId,
     "updateRate");
-  public function setOverride(targetId:String, property:String, kind:String, value:Dynamic):Bool {
+  public function setOverride(targetId:String, property:String, kind:String, value:Null<Any>):Bool {
     if (!overridesEnabled) throw "Enable overrides before changing script-owned values";
     var next = overrideRecord(targetId, property, kind, value);
     validateOverride(next);
-    var k = key(targetId, property), had = overrides.exists(k), before = overrides.get(k);
-    if (had && before != null && before.kind == next.kind && before.encodedValue == next.encodedValue) return false;
+    final k = key(targetId, property), before = overrides.get(k);
+    if (before != null && before.kind == next.kind && before.encodedValue == next.encodedValue) return false;
     overrides.set(k, next);
     try validateCandidate(k) catch (error:Exception) {
-      if (had) overrides.set(k, cast before);
+      if (before != null) overrides.set(k, before);
       else overrides.remove(k);
       refreshDiagnostics();
       throw error;
     }
-    if (had) overrides.set(k, cast before);
+    if (before != null) overrides.set(k, before);
     else overrides.remove(k);
     document.apply(new EditOperation("Override " + property, () -> overrides.set(k, next), () -> {
-      if (had) overrides.set(k, cast before);
+      if (before != null) overrides.set(k, before);
       else overrides.remove(k);
     }));
     refreshDiagnostics();
@@ -152,11 +152,11 @@ class ScriptOwnership {
   }
   public function revertOverride(targetId:String, property:String):Bool {
     var k = key(targetId, property);
-    if (!overrides.exists(k)) return false;
-    var before = overrides.get(k);
+    final before = overrides.get(k);
+    if (before == null) return false;
     document.apply(new EditOperation("Revert " + property,
       () -> overrides.remove(k),
-      () -> overrides.set(k, cast before)));
+      () -> overrides.set(k, before)));
     refreshDiagnostics();
     return true;
   }
@@ -198,11 +198,11 @@ class ScriptOwnership {
   }
   public function backend():Int {
     var item = overrides.get(key(SIMULATION_TARGET, "backend"));
-    return overridesEnabled && item != null ? cast overrideValue(item) : baseline.backend;
+    return overridesEnabled && item != null ? cast(overrideValue(item), Int) : baseline.backend;
   }
   public function timestep():Float {
     var item = overrides.get(key(SIMULATION_TARGET, "timestep"));
-    return overridesEnabled && item != null ? cast overrideValue(item) : baseline.timestep;
+    return overridesEnabled && item != null ? numberValue(overrideValue(item)) : baseline.timestep;
   }
   public function markSaved():Void {
     savedVersion = configurationVersion;
@@ -252,14 +252,12 @@ class ScriptOwnership {
     var found = new Map<String, Bool>();
     var orderedKeys = [for (k in overrides.keys()) k];
     orderedKeys.sort((left, right) -> {
-      var leftItem:ScriptOverrideRecord = cast overrides.get(left);
-      var rightItem:ScriptOverrideRecord = cast overrides.get(right);
-      var leftPriority = leftItem.property == "mount.frameId" ? 0 : 1;
-      var rightPriority = rightItem.property == "mount.frameId" ? 0 : 1;
+      var leftPriority = overrides.get(left)?.property == "mount.frameId" ? 0 : 1;
+      var rightPriority = overrides.get(right)?.property == "mount.frameId" ? 0 : 1;
       return leftPriority == rightPriority ? std.Comparison.compare(left, right) : leftPriority - rightPriority;
     });
     for (k in orderedKeys) {
-      var item:ScriptOverrideRecord = cast overrides.get(k);
+      var item = overrides.get(k) ?? throw "Missing script override: " + k;
       var applied = false;
       if (item.targetId == SIMULATION_TARGET) applied = applySimulation(item, settings);
       if (!applied) for (robot in sensors.robotModels()) {
@@ -287,8 +285,7 @@ class ScriptOwnership {
     try {
       var source = baseline.sensors;
       if (source == null) throw "Script baseline sensors are unavailable";
-      var records:Dynamic = DocumentCodec.fromJson(DocumentCodec.toJsonValue(source.records()));
-      sensors = new SensorConfiguration(records);
+      sensors = new SensorConfiguration(source.records());
       var objects = cloneObjects();
       var settings:ScriptSettings = {backend: baseline.backend, timestep: baseline.timestep};
       applyOverrides(sensors, objects, settings);
@@ -301,8 +298,7 @@ class ScriptOwnership {
   function validateCandidate(changedKey:String):Void {
     var source = baseline.sensors;
     if (source == null) throw "Script baseline sensors are unavailable";
-    var records:Dynamic = DocumentCodec.fromJson(DocumentCodec.toJsonValue(source.records()));
-    var sensors = new SensorConfiguration(records);
+    var sensors = new SensorConfiguration(source.records());
     try {
       var objects = cloneObjects();
       var settings:ScriptSettings = {backend: baseline.backend, timestep: baseline.timestep};
@@ -326,7 +322,7 @@ class ScriptOwnership {
     if (issues.length > 0) throw issues[0].code + ": " + issues[0].message;
   }
   function cloneObjects():Array<SceneObjectData> {
-    var objects:Array<Dynamic> = [];
+    var objects:Array<JsonValue> = [];
     for (object in baseline.objects) objects.push(SceneCodec.encodeObject(object));
     return SceneCodec.decode(Json.print(DocumentCodec.toJsonValue({
       format: SceneCodec.FORMAT,
@@ -346,11 +342,11 @@ class ScriptOwnership {
   function applySimulation(item:ScriptOverrideRecord, settings:ScriptSettings):Bool switch item.property {
     case "backend":
       if (item.kind != "integer") return false;
-      if (overridesEnabled) settings.backend = cast overrideValue(item);
+      if (overridesEnabled) settings.backend = cast(overrideValue(item), Int);
       return true;
     case "timestep":
       if (item.kind != "number") return false;
-      if (overridesEnabled) settings.timestep = cast overrideValue(item);
+      if (overridesEnabled) settings.timestep = numberValue(overrideValue(item));
       return true;
     default:
       return false;
@@ -376,25 +372,25 @@ class ScriptOwnership {
     switch item.property {
       case "updateRate":
         if (item.kind != "number") return false;
-        if (overridesEnabled) sensor.updateRate = cast overrideValue(item);
+        if (overridesEnabled) sensor.updateRate = numberValue(overrideValue(item));
       case "rayCount":
         if (item.kind != "integer") return false;
-        if (overridesEnabled) sensor.rayCount = cast overrideValue(item);
+        if (overridesEnabled) sensor.rayCount = cast(overrideValue(item), Int);
       case "maxRange":
         if (item.kind != "number") return false;
-        if (overridesEnabled) sensor.maxRange = cast overrideValue(item);
+        if (overridesEnabled) sensor.maxRange = numberValue(overrideValue(item));
       case "startAngleRadians":
         if (item.kind != "number") return false;
-        if (overridesEnabled) sensor.startAngleRadians = cast overrideValue(item);
+        if (overridesEnabled) sensor.startAngleRadians = numberValue(overrideValue(item));
       case "fieldOfViewRadians":
         if (item.kind != "number") return false;
-        if (overridesEnabled) sensor.fieldOfViewRadians = cast overrideValue(item);
+        if (overridesEnabled) sensor.fieldOfViewRadians = numberValue(overrideValue(item));
       case "noiseStddev":
         if (item.kind != "number") return false;
-        if (overridesEnabled) sensor.noiseStddev = cast overrideValue(item);
+        if (overridesEnabled) sensor.noiseStddev = numberValue(overrideValue(item));
       case "noiseSeed":
         if (item.kind != "integer") return false;
-        if (overridesEnabled) sensor.noiseSeed = cast overrideValue(item);
+        if (overridesEnabled) sensor.noiseSeed = cast(overrideValue(item), Int);
       case "mount.position":
         if (item.kind != "vector" || frame == null) return false;
         if (overridesEnabled) frame.position = vectorValue(item);
@@ -429,16 +425,16 @@ class ScriptOwnership {
         object.depth = value[2];
       case "mass":
         if (item.kind != "number") return false;
-        object.mass = cast overrideValue(item);
+        object.mass = numberValue(overrideValue(item));
       case "collisionEnabled":
         if (item.kind != "boolean") return false;
-        object.collisionEnabled = cast overrideValue(item);
+        object.collisionEnabled = cast(overrideValue(item), Bool);
       case "dynamicBody":
         if (item.kind != "boolean") return false;
-        object.dynamicBody = cast overrideValue(item);
+        object.dynamicBody = cast(overrideValue(item), Bool);
       case "visible":
         if (item.kind != "boolean") return false;
-        object.visible = cast overrideValue(item);
+        object.visible = cast(overrideValue(item), Bool);
       default:
         return false;
     }
@@ -460,9 +456,8 @@ class ScriptOwnership {
     switch item.kind {
       case "number":
         var raw = overrideValue(item);
-        if (!(raw is Float) && !(raw is Int)) throw "Override must be numeric";
-        var value:Float = cast raw;
-        if (!Math.isFinite(value)) throw "Override must be finite";
+        if (!(raw is Float)) throw "Override must be numeric";
+        if (!Math.isFinite(numberValue(raw))) throw "Override must be finite";
       case "integer":
         if (!(overrideValue(item) is Int)) throw "Override must be an integer";
       case "boolean":
@@ -470,9 +465,9 @@ class ScriptOwnership {
       case "text":
         if (!(overrideValue(item) is String)) throw "Override must be text";
       case "vector":
-        var value:Array<Dynamic> = cast overrideValue(item);
-        if (value == null
-          || value.length < 2 || value.length > 4) throw "Override vector must contain two to four values";
+        var raw = overrideValue(item);
+        var value = raw is Array ? cast(raw, Array<Null<Any>>) : [];
+        if (value.length < 2 || value.length > 4) throw "Override vector must contain two to four values";
         for (component in value) {
           var number = Float.parse('$component'.trim()).unwrapOr(Math.NaN);
           if ((component is Bool) || (component is String)
@@ -519,18 +514,18 @@ class ScriptOwnership {
     }
   }
   static function requireVector(item:ScriptOverrideRecord, length:Int):Void {
-    var values:Null<Array<Dynamic>> = overrideValue(item);
-    if (item.kind != "vector" || values == null || values.length != length)
+    var value = overrideValue(item);
+    if (item.kind != "vector" || !(value is Array) || cast(value, Array<Null<Any>>).length != length)
       throw 'Override ${item.property} requires $length values';
   }
-  static function numberValue(value:Dynamic):Float return value;
+  static function numberValue(value:Any):Float return cast(value, Float);
   static function vectorValue(item:ScriptOverrideRecord):Array<Float> {
-    var values:Null<Array<Dynamic>> = overrideValue(item);
-    if (values == null) throw 'Override ${item.property} requires vector values';
-    return [for (value in values) numberValue(value)];
+    var value = overrideValue(item);
+    if (!(value is Array)) throw 'Override ${item.property} requires vector values';
+    return [for (component in cast(value, Array<Any>)) numberValue(component)];
   }
   public static function overrideRecord(targetId:String,
-      property:String, kind:String, value:Dynamic):ScriptOverrideRecord {
+      property:String, kind:String, value:Null<Any>):ScriptOverrideRecord {
     return {
       targetId: targetId,
       property: property,
@@ -538,9 +533,9 @@ class ScriptOwnership {
       encodedValue: Json.print(DocumentCodec.toJsonValue(value))
     };
   }
-  static function overrideValue(item:ScriptOverrideRecord):Dynamic {
+  static function overrideValue(item:ScriptOverrideRecord):Any {
     try {
-      return DocumentCodec.parseJson(item.encodedValue);
+      return DocumentCodec.parseJson(item.encodedValue) ?? throw "the value is null";
     } catch (error:Exception) {
       throw 'Invalid ${item.property} override value: ' + '$error';
     }

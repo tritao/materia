@@ -130,7 +130,7 @@ class SteelFraming implements WallContribution {
     if (assembly.wallContribution != ID)
       throw new Exception('Steel framing settings on wall #${id} need the $ID contribution');
     if (core != 0 && core != selected.web
-      && !SteelPreset.catalog().exists(p -> p.web == core && SteelPreset.compatible(selected, p)))
+      && !SteelPreset.catalog().any(p -> p.web == core && SteelPreset.compatible(selected, p)))
       throw new Exception('Wall #${id} needs a ${selected.web} mm steel core for ${selected.profile}');
     return selected;
   }
@@ -248,7 +248,7 @@ class SteelFraming implements WallContribution {
       } else panelMember(id, label, x, z, length, role, flipped);
     }
 
-    final openings = wall.openings.copy();
+    final openings = [for (o in wall.openings) o.framingCut()];
     openings.sort((a, b) -> a.along - b.along);
     final anchors = [new StudAnchor(0, "end-start", "End stud", false)];
     final liner = wall.assembly.openingLiner?.thickness ?? 0;

@@ -2,8 +2,6 @@ version = 1
 entry = "LinearStagePreview"
 sources = ["LinearStage.hx", "LinearStagePreview.hx"]
 sourceRoots = ["."]
-target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]

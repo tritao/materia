@@ -39,11 +39,11 @@ void check_brake(double holding_force, bool holds, bool implicit_clock = false, 
         blueprint->links[i].mass = i == 0 ? 1.0 : 10.0;
         blueprint->links[i].inertia_tensor[0] = blueprint->links[i].inertia_tensor[4] = blueprint->links[i].inertia_tensor[8] = 0.01;
     }
-    blueprint->joints[0] = {0, RK_RUNTIME_JOINT_PRISMATIC, 0, 1, -5.0, 5.0, 1000.0};
+    blueprint->joints[0] = {0, RK_RUNTIME_JOINT_PRISMATIC, 0, 1, -5.0, 5.0, 1000.0, {}, {}, {}, {}, {}, 0, 0, 0, 0};
     blueprint->joints[0].limit_flags |= RK_LIMIT_EFFORT;
     blueprint->joints[0].axis[2] = 1.0;
     blueprint->joints[0].parent_frame_rotation[3] = blueprint->joints[0].child_frame_rotation[3] = 1.0;
-    blueprint->joint_servo[0] = {1.0e6, 7000.0};
+    blueprint->joint_servo[0] = {1.0e6, 7000.0, 0.0};
     blueprint->channel_count = 1;
     std::strcpy(blueprint->channels[0].id, "z.brake.release");
     blueprint->channels[0].kind = blueprint->channels[0].safe_value.kind = RK_EVENT_DIGITAL;

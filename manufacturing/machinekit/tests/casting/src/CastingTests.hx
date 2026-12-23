@@ -4,6 +4,7 @@ import machinekit.component.ComponentRecipeSupport as P;
 import machinekit.structural.MineralCasting;
 import machinekit.structural.MineralFoundation;
 import machinekit.structural.CastInsert;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingPatterns;
 import machinekit.structural.FoundationIntegrity;
 import machinekit.structural.MineralFoundation.CastInsertPlacement;
@@ -144,15 +145,8 @@ class CastingTests {
     check(!FoundationIntegrity.check(foundation).hasErrors(), "nominal insert planes");
     var movedSeat = poses.get("seat");
     if (movedSeat == null) throw "Missing seat pose";
-    poses.set("seat", {
-      x: movedSeat.x,
-      y: movedSeat.y,
-      z: movedSeat.z + 0.02,
-      qx: movedSeat.qx,
-      qy: movedSeat.qy,
-      qz: movedSeat.qz,
-      qw: movedSeat.qw
-    });
+    poses.set("seat", new AssemblyFrame(movedSeat.x, movedSeat.y, movedSeat.z + 0.02, movedSeat.qx, movedSeat.qy,
+      movedSeat.qz, movedSeat.qw));
     check(FoundationIntegrity.check(foundation, poses).hasErrors(), "insert plane displacement is detected");
     check(FoundationIntegrity.checkMounts(foundation, [{name: "bad", parent: "casting"}]).hasErrors(),
       "precision mount requires steel");

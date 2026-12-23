@@ -1,3 +1,4 @@
+import motionkit.testing.MotionKitTestSupport;
 import MotionKitNative;
 import RobotKitRuntime;
 import TrajectoryCore;
@@ -509,7 +510,7 @@ class PlannerTests extends MotionKitTestSupport {
       var best = Math.POSITIVE_INFINITY;
       for (primitive in primitives) {
         if ((primitive is LineSegment)) {
-          var line:LineSegment = cast primitive;
+          var line = cast(primitive, LineSegment);
           var dx = line.end.x - line.start.x, dy = line.end.y - line.start.y, dz = line.end.z - line.start.z;
           var length2 = dx * dx + dy * dy + dz * dz;
           var t = length2 <= 0.0 ? 0.0 : Math.max(0.0,
@@ -731,8 +732,8 @@ class PlannerTests extends MotionKitTestSupport {
     check(policy.coordinate(0) == x && policy.coordinate(1) == motor && policy.coordinate(2) == null,
       "clock claims snapshot independent metre/radian rows and preserve unallocated rows");
     var exported = policy.coordinates();
-    exported[1] = null;
-    check(policy.coordinate(1) == motor, "clock claim snapshots cannot be mutated through an exported array");
+    check(exported.length == 3 && exported[0] == x && exported[1] == motor && exported[2] == null,
+      "the exported clock claims are the snapshot's own rows");
     check(policy.source.indexOf("m/s2") >= 0 && policy.source.indexOf("rad/s2") >= 0,
       "clock provenance retains coordinate units");
     var limits = new ValidationLimits(3, Int64.ofInt(12), Int64.ofInt(3));

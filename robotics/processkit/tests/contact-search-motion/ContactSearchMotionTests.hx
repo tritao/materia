@@ -1,4 +1,5 @@
-import CollisionFixture;
+import robotkit.testing.ArmFixture;
+import robotkit.testing.CollisionFixture;
 import collisionkit.native.NativeCollisionWorld;
 import motionkit.robot.ManipulatorMotion;
 import motionkit.robot.ServoSession;
@@ -27,7 +28,7 @@ import spatialkit.Transform3;
 import spatialkit.Vec3;
 import std.Int64;
 
-@:access(WeldPlanningTests) @:access(processkit.ContactRegistrationRunner) @:access(processkit.ContactProbeRunner) class ContactSearchMotionTests {
+@:access(processkit.ContactRegistrationRunner) @:access(processkit.ContactProbeRunner) class ContactSearchMotionTests {
   static var checks = 0;
   static function check(ok:Bool, message:String):Void {
     checks++;
@@ -137,7 +138,8 @@ import std.Int64;
         0.003,
         1) catch (_:Exception) globalRejected = true;
       check(globalRejected && solver.discoveries > 0, "Full preparation retains global discovery after local failure");
-      var locked = probePlanner.approachJoints(cast preparedProbe.approachJoints, [0.0]);
+      var locked = probePlanner.approachJoints(preparedProbe.approachJoints
+        ?? throw new Exception("Missing approach joints"), [0.0]);
       check(arm.tcpPose(locked.endJoints).translation().sub(preparedProbe.approach.translation()).norm() < 0.0001,
         "Joint-goal execution preserves the prepared TCP approach");
       check(!probePlanner.corridorReachable([0.09], new Vec3(0, 0, 1), 0.04),
@@ -418,7 +420,7 @@ import std.Int64;
         "Stale feedback stops well before the material");
     } else {
       check(runner.completed() && runner.search.failure == null, 'Executed contact succeeds: ${runner.search.failure}');
-      var contact:Vec3 = cast runner.search.contact;
+      var contact:Vec3 = runner.search.contact ?? throw new Exception("Missing contact");
       check(Math.abs(contact.z + 0.02) < 0.00006,
         "Calibrated measured contact recovers the physical plane within one servo period");
       check(Math.abs(contact.z - (firstTouch - WeldArcModel.TOUCH_TOLERANCE)) < 1e-12,
@@ -543,7 +545,7 @@ import std.Int64;
     check(probe.completed() && probe.failure == null,
       'The complete checked/refined probe succeeds: ${probe.failure}, tick=$tick, q=${robot.snapshot().positions.get(0)}, contacts=$touchEpisodes');
     check(fineRangeChecked, "Fine contact refinement executes with its bounded material distance");
-    var point:Vec3 = cast probe.contact;
+    var point:Vec3 = probe.contact ?? throw new Exception("Missing contact point");
     check(point != null && Math.abs(point.z + 0.02) < 0.000006,
       "Fine probing improves the calibrated observation to within 6 micrometres");
     if (precision) check(Math.abs(point.z + 0.02) <= 0.000001,
@@ -556,7 +558,7 @@ import std.Int64;
     harness.dispose();
   }
   static function sixAxisPreparation():Void {
-    var fixture = WeldPlanningTests.arm();
+    var fixture = ArmFixture.arm();
     var planning = WeldingPlanRunner.planning(fixture.arm, 1.0);
     var prepared = new processkit.ProbePosePlanner(new ProbeMotionPlanner(fixture.arm, planning.compiler));
     var start = [0.0, -1.5708, 1.5708, -1.5708, -1.5708, 0.0];
@@ -564,13 +566,14 @@ import std.Int64;
       var request = prepared.prepare(new Vec3(0.35, 0.2, 0.15), normal, 0.02, start, 0.0005);
       check(request.approach.rotation().rotate(new Vec3(0, 0, 1)).sub(normal.scale(-1)).norm() < 1e-8,
         "Six-axis preparation aligns the wire with each independent CAD normal");
-      var speed = prepared.motion.sensingSpeed(cast request.approachJoints,
+      var speed = prepared.motion.sensingSpeed(request.approachJoints ?? throw new Exception("Missing approach joints"),
         request.direction,
         request.distance,
         0.01,
         request.contactOffset);
       check(speed > 0 && speed <= 0.01, "Each checked six-axis sensing branch has a positive bounded stopping speed");
-      var move = prepared.motion.approachJoints(cast request.approachJoints, start);
+      var move =
+        prepared.motion.approachJoints(request.approachJoints ?? throw new Exception("Missing approach joints"), start);
       check(fixture.arm.tcpPose(move.endJoints).translation().sub(request.approach.translation()).norm() < 0.0001,
         "Six-axis checked approach reaches the prepared uncertain contact pose");
       var near = move.endJoints.copy();
@@ -792,7 +795,7 @@ import std.Int64;
       "Five-axis contact screening constrains the wire axis without requiring independent tool spin");
     var prepared = preparation.prepareObserved(point, outward, 0.01, start, 0.0005, 0.003, 1);
     check(solver.discoveries == 0, "Five-axis preparation uses observed continuation only");
-    var actual = arm.tcpPose(cast prepared.approachJoints);
+    var actual = arm.tcpPose(prepared.approachJoints ?? throw new Exception("Missing approach joints"));
     check(actual.rotation().rotate(new Vec3(0, 0, 1)).dot(outward.scale(-1))
       >= Math.cos(compiler.ikTolerance.orientation),
       "Selected roll retains the inward wire axis tolerance");
@@ -807,9 +810,11 @@ import std.Int64;
       spin.y,
       spin.z,
       spin.w);
-    check(solver.solvePose(fixed, cast prepared.approachJoints, compiler.ikTolerance) == null,
+    check(solver.solvePose(fixed, prepared.approachJoints ?? throw new Exception("Missing approach joints"),
+      compiler.ikTolerance) == null,
       "An unreachable independent spin does not invalidate the reachable contact-axis task");
-    var replay = motion.approachJoints(cast prepared.approachJoints, start);
+    var replay = motion.approachJoints(prepared.approachJoints ?? throw new Exception("Missing approach joints"),
+      start);
     check(motion.corridorReachable(replay.endJoints, outward.scale(-1), prepared.distance),
       "The locked five-axis goal retains a fully checked sensing corridor");
   }

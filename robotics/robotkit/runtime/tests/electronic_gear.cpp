@@ -82,10 +82,10 @@ int main() {
         spec->links[i].inertia_tensor[0] = spec->links[i].inertia_tensor[4] = spec->links[i].inertia_tensor[8] = .01;
     }
     for (unsigned i = 0; i < 2; ++i) {
-        spec->joints[i] = {i, RK_RUNTIME_JOINT_REVOLUTE, 0, i + 1, -100000, 100000, 100};
+        spec->joints[i] = {i, RK_RUNTIME_JOINT_REVOLUTE, 0, i + 1, -100000, 100000, 100, {}, {}, {}, {}, {}, 0, 0, 0, 0};
         spec->joints[i].axis[2] = 1;
         spec->joints[i].parent_frame_rotation[3] = spec->joints[i].child_frame_rotation[3] = 1;
-        spec->joint_servo[i] = {100, 10};
+        spec->joint_servo[i] = {100, 10, 0.0};
     }
     spec->channel_count = 1; std::strcpy(spec->channels[0].id, "motion.gear/1");
     spec->channels[0].kind = RK_EVENT_PROCESS; spec->channels[0].safe_value = value("gear.release");

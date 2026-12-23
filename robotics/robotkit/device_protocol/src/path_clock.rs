@@ -35,10 +35,7 @@ impl RateCurve {
         if !u.is_finite()
             || !(0.0..=1.0).contains(&u)
             || self.period_ns == 0
-            || self
-                .rate
-                .iter()
-                .any(|x| !x.is_finite() || !(0.0..=1.0).contains(x))
+            || self.rate.iter().any(|x| !x.is_finite() || !(0.0..=1.0).contains(x))
         {
             return None;
         }
@@ -74,10 +71,7 @@ pub struct TickCursor {
 }
 impl TickCursor {
     pub fn new(origin: u64) -> Self {
-        Self {
-            whole_ticks: origin,
-            fraction_ticks: 0.0,
-        }
+        Self { whole_ticks: origin, fraction_ticks: 0.0 }
     }
     pub fn advance(&mut self, relative_ticks: f64) -> bool {
         if !relative_ticks.is_finite()
@@ -181,12 +175,7 @@ impl<const MAX: usize> RateFilter<MAX> {
     fn curve_weights(&self, m: i64) -> [i64; 4] {
         let left = self.cumulative(m) - self.cumulative(m - 1);
         let right = self.cumulative(m + 1) - self.cumulative(m);
-        [
-            left,
-            left + self.density(m) - self.density(m - 1),
-            right - self.density(m + 1) + self.density(m),
-            right,
-        ]
+        [left, left + self.density(m) - self.density(m - 1), right - self.density(m + 1) + self.density(m), right]
     }
     fn history(&self, index: usize) -> f64 {
         self.history[index / MAX][index % MAX]
@@ -224,18 +213,14 @@ impl<const MAX: usize> RateFilter<MAX> {
         let mut mean_sum = 0u64;
         let mut curve_sums = [0u64; 4];
         for m in 0..count {
-            let value =
-                u32::try_from(result.cumulative(m as i64 + 1) - result.cumulative(m as i64))
-                    .ok()?;
+            let value = u32::try_from(result.cumulative(m as i64 + 1) - result.cumulative(m as i64)).ok()?;
             result.sample[m / MAX][m % MAX] = value;
             sample_sum += value as u64;
         }
         for m in 0..=count {
             let t = m as i64;
-            let value = u32::try_from(
-                result.primitive(t + 1) + result.primitive(t - 1) - 2 * result.primitive(t),
-            )
-            .ok()?;
+            let value =
+                u32::try_from(result.primitive(t + 1) + result.primitive(t - 1) - 2 * result.primitive(t)).ok()?;
             if m == count {
                 result.mean_last = value;
             } else {
@@ -286,10 +271,7 @@ impl<const MAX: usize> RateFilter<MAX> {
     }
     pub fn interval(&self) -> RateCurve {
         if self.settled() {
-            return RateCurve {
-                rate: [self.target; 4],
-                period_ns: self.period_ns,
-            };
+            return RateCurve { rate: [self.target; 4], period_ns: self.period_ns };
         }
         let mut rate = [0.0; 4];
         for m in 0..=3 * self.width {
@@ -302,19 +284,11 @@ impl<const MAX: usize> RateFilter<MAX> {
         for value in &mut rate {
             *value /= self.sample_denominator as f64;
         }
-        RateCurve {
-            rate,
-            period_ns: self.period_ns,
-        }
+        RateCurve { rate, period_ns: self.period_ns }
     }
     pub fn state(&self) -> Jet {
         if self.settled() {
-            return Jet {
-                rate: self.target,
-                first: 0.0,
-                second: 0.0,
-                third: 0.0,
-            };
+            return Jet { rate: self.target, first: 0.0, second: 0.0, third: 0.0 };
         }
         let mut value = 0.0;
         let mut first = 0.0;
@@ -327,8 +301,8 @@ impl<const MAX: usize> RateFilter<MAX> {
                 second += change * self.density_derivative(m as i64 + 1) as f64;
             }
         }
-        let third = self.target - 3.0 * self.past(self.width) + 3.0 * self.past(2 * self.width)
-            - self.past(3 * self.width);
+        let third =
+            self.target - 3.0 * self.past(self.width) + 3.0 * self.past(2 * self.width) - self.past(3 * self.width);
         let n = self.width as f64;
         let t = self.seconds;
         Jet {
@@ -345,11 +319,7 @@ impl<const MAX: usize> RateFilter<MAX> {
         let count = 3 * self.width;
         let mut integral = self.mean[0][0] as f64 * self.target;
         for m in 1..=count {
-            let weight = if m == count {
-                self.mean_last
-            } else {
-                self.mean[m / MAX][m % MAX]
-            };
+            let weight = if m == count { self.mean_last } else { self.mean[m / MAX][m % MAX] };
             integral += weight as f64 * self.past(m);
         }
         self.history[self.head / MAX][self.head % MAX] = self.target;
@@ -437,20 +407,21 @@ impl<const MAX: usize> OwnerClock<MAX> {
         if self.phase_ticks == 0 {
             self.filter.state()
         } else {
-            self.curve
-                .evaluate(self.phase_ticks as f64 / self.period_ticks as f64)
-                .unwrap()
-                .0
+            self.curve.evaluate(self.phase_ticks as f64 / self.period_ticks as f64).unwrap().0
         }
     }
 
     /// Caller proves there is no executable geometry and physical V/A are zero.
     /// Preserve the exact cursor; a future rest-start source consumes retained
     /// feed without a spurious idle-to-feed ramp or a dummy trajectory.
-    pub(crate) fn reset_at_rest(&mut self, rate:f64) -> bool {
-        let Some(filter)=RateFilter::new(self.filter.width,self.filter.period_ns,rate) else {return false;};
-        self.curve=filter.interval();self.filter=filter;
-        self.phase_ticks=0;self.requested_rate=rate;
+    pub(crate) fn reset_at_rest(&mut self, rate: f64) -> bool {
+        let Some(filter) = RateFilter::new(self.filter.width, self.filter.period_ns, rate) else {
+            return false;
+        };
+        self.curve = filter.interval();
+        self.filter = filter;
+        self.phase_ticks = 0;
+        self.requested_rate = rate;
         true
     }
 
@@ -458,9 +429,7 @@ impl<const MAX: usize> OwnerClock<MAX> {
     /// exhausted integer clock is refused before any state changes. There is
     /// no extrapolation of an uncertified interval after a missed deadline.
     pub fn advance(&mut self, elapsed_ticks: u64) -> Option<Jet> {
-        if elapsed_ticks > self.period_ticks
-            || self.cursor.whole_ticks.checked_add(elapsed_ticks).is_none()
-        {
+        if elapsed_ticks > self.period_ticks || self.cursor.whole_ticks.checked_add(elapsed_ticks).is_none() {
             return None;
         }
         let mut remaining = elapsed_ticks;

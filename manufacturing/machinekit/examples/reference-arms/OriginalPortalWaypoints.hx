@@ -3,20 +3,30 @@ import materia.assembly.AssemblyRecord.AssemblyFrame;
 import motionkit.kinematics.IkTolerance;
 import motionkit.path.PoseMath;
 import spatialkit.Transform3;
+import std.json.JsonObject;
+
+/** The clear waypoints and the record of how they were found. */
+typedef PortalWaypoints = {
+  var points:Array<Array<Float>>;
+  var report:JsonObject;
+}
 
 /** Explicit study waypoints in front of the machine; no fixture/axis changes. */
 class OriginalPortalWaypoints {
   public static function generate(solvers:Map<String, ReferenceKinematics>,
       goals:Map<String, Array<Float>>,
       base:AssemblyFrame,
-      worlds:Array<robotkit.collision.CollisionClearance>):Dynamic {
-    var inverse = AssemblyFrames.inverse(base), points:Array<Array<Float>> = [], targets:Array<Dynamic> = [];
+      worlds:Array<robotkit.collision.CollisionClearance>):PortalWaypoints {
+    var inverse = AssemblyFrames.inverse(base), points:Array<Array<Float>> = [], targets:Array<JsonObject> = [];
     for (channel in ["A", "B"]) {
-      var solver = solvers.get(channel), q = goals.get(channel), goal = solver.forward(q);
+      var solver = solvers.get(channel), q = goals.get(channel);
+      if (solver == null || q == null) throw "Portal waypoints need a solver and a vise approach for channel "
+        + channel;
+      var goal = solver.forward(q);
       var world = AssemblyFrames.compose(base,
-        {x: goal.x, y: goal.y, z: goal.z, qx: goal.qx, qy: goal.qy, qz: goal.qz, qw: goal.qw});
+        new AssemblyFrame(goal.x, goal.y, goal.z, goal.qx, goal.qy, goal.qz, goal.qw));
       for (y in [-0.35, -0.5, -0.65]) for (lift in [-0.1, 0.0, 0.1]) {
-        var frame = {x: world.x, y: y, z: world.z + lift, qx: world.qx, qy: world.qy, qz: world.qz, qw: world.qw};
+        var frame = new AssemblyFrame(world.x, y, world.z + lift, world.qx, world.qy, world.qz, world.qw);
         var local = AssemblyFrames.compose(inverse, frame),
           wanted = new Transform3(local.x,
             local.y,
@@ -44,18 +54,22 @@ class OriginalPortalWaypoints {
             accepted++;
           }
         }
-        targets.push({
-          channel: channel,
-          worldFrameMetres: frame,
-          candidates: candidates.length,
-          clearInFourOpenDoorStates: accepted
-        });
+        targets.push(StudyReport.row([
+          "channel" => channel,
+          "worldFrameMetres" => frame,
+          "candidates" => candidates.length,
+          "clearInFourOpenDoorStates" => accepted
+        ]));
       }
     }
     return {
       points: points,
-      targets: targets,
-      scope: "Explicit front-entry TCP waypoints, all IK candidates checked in all four open-door holding states. Every connecting path still requires continuous review."
+      report: StudyReport.row([
+        "points" => points,
+        "targets" => targets,
+        "scope"
+          => "Explicit front-entry TCP waypoints, all IK candidates checked in all four open-door holding states. Every connecting path still requires continuous review."
+      ])
     };
   }
 }

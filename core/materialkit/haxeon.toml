@@ -1,8 +1,5 @@
 version = 1
 sourceRoots = ["src"]
-nullSafety = "strict"
+rootPackage = "materialkit"
 [package]
 name = "materialkit"
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

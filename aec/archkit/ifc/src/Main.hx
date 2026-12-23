@@ -3,6 +3,12 @@ import bimkit.geometry.LiveModel;
 import std.fs.Files;
 import std.process.Environment;
 
+function save(path:String, text:String):Void
+  switch Files.writeAtomicText(path, text) {
+    case Ok(_):
+    case Err(error): throw new Exception('Could not write $path: ${error.describe()}');
+  }
+
 function main():Void {
   final args = Environment.arguments();
   final fabrication = args[0] == "--fabrication";
@@ -11,15 +17,22 @@ function main():Void {
   if (args.length != 2 || !args[0].endsWith(".hxd")
     || !args[1].endsWith(fabrication ? ".zip" : audit ? ".csv" : ".ifc"))
     throw new Exception("Expected building.hxd output.ifc, --audit building.hxd report.csv or --fabrication building.hxd issue.zip");
-  final plan = Plan.load(Files.readText(args[0]).unwrap()).unwrap();
+  final source = switch Files.readText(args[0]) {
+    case Ok(text): text;
+    case Err(error): throw new Exception('Could not read ${args[0]}: ${error.describe()}');
+  };
+  final plan = switch Plan.load(source) {
+    case Ok(loaded): loaded;
+    case Err(error): throw new Exception('${args[0]}: $error');
+  };
   if (audit) {
     final report = new framingkit.ConnectionAudit(new framingkit.ResolvedFraming(plan.building));
-    Files.writeAtomicText(args[1], report.csv()).unwrap();
+    save(args[1], report.csv());
     println(report.summary());
     return;
   }
   final live = new LiveModel(plan.building);
   defer live.close();
   if (fabrication) FabricationIssue.write(live, args[1]);
-  else Files.writeAtomicText(args[1], BuildingIfc.encode(live)).unwrap();
+  else save(args[1], BuildingIfc.encode(live));
 }

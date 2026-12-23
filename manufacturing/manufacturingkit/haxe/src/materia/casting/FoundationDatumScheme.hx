@@ -204,7 +204,7 @@ class FoundationDatums {
     return materia.project.CanonicalJson.toJsonValue({
       id: d.id,
       reference: referenceRecord(d.reference),
-      frame: d.frame
+      frame: materia.assembly.AssemblyFrames.record(d.frame)
     });
   }
 

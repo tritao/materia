@@ -1,9 +1,7 @@
 version = 1
 entry = "MobileBasePreview"
-sources = ["MobileBase.hx", "MobileBaseCell.hx", "MobileBasePreview.hx", "../robot-arm/RobotArm.hx"]
-sourceRoots = [".", "../robot-arm"]
-target = "host"
-nullSafety = "strict"
+sources = ["MobileBase.hx", "MobileBaseCell.hx", "MobileBasePreview.hx"]
+sourceRoots = ["."]
 outputDir = "build"
 
 [package]
@@ -13,4 +11,5 @@ name = "machinekit-mobile-base-example"
 cadkit = { workspace = true }
 machinekit = { workspace = true }
 machinekit-robot = { workspace = true }
+machinekit-robot-arm-example = { workspace = true }
 projectkit = { workspace = true }

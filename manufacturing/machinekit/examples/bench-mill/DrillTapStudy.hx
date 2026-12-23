@@ -92,13 +92,15 @@ class DrillTapStudy {
     ];
     var members = a.components();
     var amplifiers:Array<MillDriveCabinet.MillAmplifier> = [for (s in servos) {
-      var motor:machinekit.motion.ServoMotor = cast members.filter(row -> row.id == s.motor)[0].component.motorDrive(),
+      var drive = members.filter(row -> row.id == s.motor)[0].component.motorDrive();
+      if (drive == null) throw 'Missing motor drive ${s.motor}';
+      var motor = cast(drive, machinekit.motion.ServoMotor),
         winding = motor.electricalRating();
       if (winding == null) throw '${s.motor} has no published winding';
       var w:machinekit.motion.ServoElectricalRating = winding;
       {
-        id:s.id + "Amplifier", designation:DrillTapLayout.AMPLIFIER,
-          current:new machinekit.power.PhaseRmsCurrent(motor.rating.peakTorque / w.torqueConstant)
+        id: s.id + "Amplifier", designation: DrillTapLayout.AMPLIFIER,
+        current: new machinekit.power.PhaseRmsCurrent(motor.rating.peakTorque / w.torqueConstant)
       };
     }];
     var mains = new machinekit.power.AcMains(ThreePhase, new machinekit.power.AcRmsVoltage(230), 50);
@@ -121,8 +123,8 @@ class DrillTapStudy {
 	 * cylinders are counterbalances on Z, so the Z servo holds only what the regulator's 1 kPa setting step leaves. */
   static function installCounterbalance(a:MachineAssembly):Void {
     var lifted = MillAxisSizing.movingMass(a, "zAxis/blockLeftLower");
-    var barrel:MillZCounterbalance = cast a.components().filter(row -> row.id
-      == "zAxis/counterbalanceBarrel1")[0].component;
+    var barrel = cast(a.components().filter(row -> row.id
+      == "zAxis/counterbalanceBarrel1")[0].component, MillZCounterbalance);
     var setting = Math.round(lifted * 9.80665 / (2 * barrel.liftArea() * 1e-6) / 1000) * 1000.0;
     // The panel parts stand off the cabinet's +X side (away from the shell), their bottoms at the given heights.
     var side = DrillTapLayout.cabinetValues().number("width") / 2 + 10;
@@ -241,8 +243,8 @@ class DrillTapStudy {
     // Z drive on BK25/BF25 (DT3b): the screw's datums meet the audited support seats, the coupling grips shaft and
     // screw without them touching, and every stationary drive part clears the frame.
     var zl = c.zLayout(),
-      drive:MillSupportedScrewDrive = cast zl.drive,
-      screw:machinekit.motion.SfsDrawingScrew = cast zl.screw;
+      drive = cast(zl.drive, MillSupportedScrewDrive),
+      screw = cast(zl.screw, machinekit.motion.SfsDrawingScrew);
     var bk = requirePose(poses, "zAxis/fixedBearing"), bf = requirePose(poses, "zAxis/floatingBearing");
     check(Math.abs(bk.z + machinekit.motion.VallderSupportSeats.datum("BK25",
       "raceShoulder") - (zl.screwTop - screw.fixedEnd)) < 1e-6,
@@ -272,7 +274,7 @@ class DrillTapStudy {
     // X drive (DT3b): over the whole X travel the table, nut and nut bracket clear the saddle-side drive parts, and the
     // screw seats on the BK25's rear sleeve.
     var xb = requirePose(poses, "xyStage/fixedBearingX"), xs = requirePose(poses, "xyStage/screwX");
-    var xScrew:machinekit.motion.SfsDrawingScrew = cast rowsById.get("xyStage/screwX");
+    var xScrew = cast(requirePart(rowsById, "xyStage/screwX"), machinekit.motion.SfsDrawingScrew);
     check(Math.abs(xb.x + machinekit.motion.VallderSupportSeats.datum("BK25",
       "raceShoulder") - (xs.x - xScrew.fixedEnd)) < 1e-6,
       "X screw shoulder seats on the BK25's rear sleeve");
@@ -295,15 +297,7 @@ class DrillTapStudy {
           pq = requirePose(poses, q),
           cp = requirePart(rowsById, p),
           cq = requirePart(rowsById, q),
-          moved = {
-            x: pp.x + dx,
-            y: pp.y,
-            z: pp.z,
-            qx: pp.qx,
-            qy: pp.qy,
-            qz: pp.qz,
-            qw: pp.qw
-          };
+          moved = new AssemblyFrame(pp.x + dx, pp.y, pp.z, pp.qx, pp.qy, pp.qz, pp.qw);
         if (PosedParts.apart(xCache.box(cp, moved), xCache.box(cq, pq), 0)) continue;
         var v = xCache.overlap(cp, moved, cq, pq);
         check(v < 1e-3, '$p at X ${Math.round(dx)} clears $q ($v mm³)');
@@ -313,7 +307,7 @@ class DrillTapStudy {
     // Y drive (DT3b): over the whole Y travel the saddle and its nut clear the drive parts in the base, and the screw
     // seats on the BK25.
     var yb = requirePose(poses, "xyStage/fixedBearingY"), ys = requirePose(poses, "xyStage/screwY");
-    var yScrew:machinekit.motion.SfsDrawingScrew = cast rowsById.get("xyStage/screwY");
+    var yScrew = cast(requirePart(rowsById, "xyStage/screwY"), machinekit.motion.SfsDrawingScrew);
     check(Math.abs(yb.y - machinekit.motion.VallderSupportSeats.datum("BK25",
       "raceShoulder") - (ys.y + yScrew.fixedEnd)) < 1e-6,
       "Y screw shoulder seats on the BK25's rear sleeve");
@@ -336,15 +330,7 @@ class DrillTapStudy {
           pq = requirePose(poses, q),
           cp = requirePart(rowsById, p),
           cq = requirePart(rowsById, q),
-          moved = {
-            x: pp.x,
-            y: pp.y + dy,
-            z: pp.z,
-            qx: pp.qx,
-            qy: pp.qy,
-            qz: pp.qz,
-            qw: pp.qw
-          };
+          moved = new AssemblyFrame(pp.x, pp.y + dy, pp.z, pp.qx, pp.qy, pp.qz, pp.qw);
         if (PosedParts.apart(yCache.box(cp, moved), yCache.box(cq, pq), 0)) continue;
         var v = yCache.overlap(cp, moved, cq, pq);
         check(v < 1e-3, '$p at Y ${Math.round(dy)} clears $q ($v mm³)');
@@ -353,7 +339,7 @@ class DrillTapStudy {
     yCache.close();
     // Counterbalance (DT3): two cylinders carry the moving Z mass at a regulated pressure within shop air.
     var lifted = MillAxisSizing.movingMass(a, "zAxis/blockLeftLower");
-    var cylinder:MillZCounterbalance = cast rowsById.get("zAxis/counterbalanceBarrel1");
+    var cylinder = cast(requirePart(rowsById, "zAxis/counterbalanceBarrel1"), MillZCounterbalance);
     var pressure = lifted * 9.80665 / (2 * cylinder.liftArea());
     check(pressure <= 0.5,
       'Counterbalance carries ${Math.round(lifted)} kg at ${Math.round(pressure * 100) / 10} bar (≤ 5)');

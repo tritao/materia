@@ -1,6 +1,6 @@
 version = 1
-nullSafety = "strict"
 sourceRoots = ["src"]
+rootPackage = "machinekit.authoring"
 
 [package]
 name = "machinekit.authoring"
@@ -10,6 +10,3 @@ name = "machinekit.authoring"
 "componentkit" = { workspace = true }
 "cadkit" = { workspace = true }
 "projectkit" = { workspace = true }
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

@@ -241,7 +241,7 @@ class InsertAnchorPatternSolver {
         true;
       case Casting(body, pose, _):
         var owned:Array<Part> = [], accepted = true, bolts = new PosedParts();
-        function keep(part:Part):Part {
+        @:borrowed function keep(part:Part):Part {
           owned.push(part);
           return part;
         }

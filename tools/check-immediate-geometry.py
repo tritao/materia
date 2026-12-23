@@ -2,8 +2,9 @@
 """Keep immediate geometry authoring from spreading: parts are recorded as CadKit documents (MachineComponent.record).
 
 Counts the immediate-API call sites (`Part.box(`, `Part.cylinder*(`, `Part.prism(`, ... , `Solids.*(`,
-`PosedParts.moved(`) in every Haxe file outside CadKit, and compares them with the checked-in baseline
-(tools/immediate-geometry-baseline.json). A file may lose call sites but never gain them, and no new file may start
+`PosedParts.moved(`) in the Haxe files that author machine components (manufacturing/machinekit/ and machines/), and
+compares them with the checked-in baseline (tools/immediate-geometry-baseline.json). Other kits draw geometry that is
+not a MachineComponent, so they are not counted. A file may lose call sites but never gain them, and no new file may start
 using the API. When a file has fewer than its baseline, rerun with --write to tighten the baseline.
 
 Usage: tools/check-immediate-geometry.py [--write]
@@ -16,17 +17,16 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 BASELINE = ROOT / 'tools' / 'immediate-geometry-baseline.json'
 PATTERN = re.compile(r'\b(?:Part\.(?:box|cylinder\w*|prism|sphere|loft|cone|torus)|Solids\.\w+|PosedParts\.moved)\(')
-# CadKit is the kernel the documents evaluate with; its own sources use the immediate API by design.
-EXCLUDED_TOP = {'haxeon', 'build', 'docs'}
-EXCLUDED_PREFIXES = ('core/cadkit/',)
+# Where MachineComponent parts are authored.
+GUARDED = ('manufacturing/machinekit', 'machines')
 EXCLUDED_PARTS = {'build', 'out', 'vendor', 'node_modules', '.git'}
 
 
 def counts():
     result = {}
-    for path in sorted(ROOT.rglob('*.hx')):
+    for path in sorted(path for top in GUARDED for path in (ROOT / top).rglob('*.hx')):
         relative = path.relative_to(ROOT)
-        if relative.parts[0] in EXCLUDED_TOP or relative.as_posix().startswith(EXCLUDED_PREFIXES) or EXCLUDED_PARTS & set(relative.parts):
+        if EXCLUDED_PARTS & set(relative.parts):
             continue
         found = len(PATTERN.findall(path.read_text(errors='ignore')))
         if found:

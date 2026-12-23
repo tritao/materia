@@ -1,3 +1,4 @@
+import motionkit.testing.MotionKitTestSupport;
 import RobotKitRuntime;
 import motionkit.axis.MotionAxisBlueprint;
 import motionkit.event.EventValue;
@@ -389,7 +390,7 @@ import std.Int64;
       var owned = held.plan.retainContext();
       check(owned != null && (owned is PathExecutionContext), "rapid retains its materialized geometry owner");
       if (owned != null) {
-        var context:PathExecutionContext = cast owned;
+        var context = cast(owned, PathExecutionContext);
         check(context.path == null && context.retimingBudget != null,
           "free motion retains a finite restart geometry reserve");
         owned.dispose();

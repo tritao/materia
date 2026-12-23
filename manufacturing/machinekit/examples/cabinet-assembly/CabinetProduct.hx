@@ -114,7 +114,7 @@ class CabinetProduct {
 
   function wire(id:String, from:String, to:String, lane:Float):Void {
     var a = member(from), b = member(to);
-    var ac:CabinetParts = cast a.component, bc:CabinetParts = cast b.component;
+    var ac = cast(a.component, CabinetParts), bc = cast(b.component, CabinetParts);
     var index = connections.length;
     function terminal(part:String, component:CabinetParts):Float {
       var count = connectorCounts.exists(part) ? connectorCounts.get(part) : 0;

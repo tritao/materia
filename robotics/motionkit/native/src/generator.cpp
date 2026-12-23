@@ -52,6 +52,83 @@ mk_result map_result(ruckig::Result result) {
     }
 }
 
+// Rounding a jerk phase's end to the clock extends its ramp by up to half a nanosecond. Validation
+// allows a relative 1e-6 over the acceleration limit; where a stiff jerk limit exceeds that, plan
+// below the limit by the extension, so the rounded ramp still ends within it.
+double clock_safe_acceleration(const mk_state_to_state_request &request, uint32_t joint) {
+    constexpr double validation_slack = 1e-6;
+    const double limit = request.max_acceleration[joint];
+    const double extension = request.max_jerk[joint] * 0.5e-9;
+    if (!(extension > validation_slack * limit)) return limit;
+    const double reduced = limit - extension;
+    const double boundary = std::max(std::abs(request.current_acceleration[joint]),
+        std::abs(request.target_acceleration[joint]));
+    // A ramp of a few ticks has no room for the reserve, and a requested boundary state must stay admissible.
+    return reduced > 0.5 * limit && boundary <= reduced ? reduced : limit;
+}
+
+bool moves_from_rest_to_rest(const mk_state_to_state_request &request) {
+    bool rest = request.control_mode == MK_CONTROL_POSITION;
+    for (uint32_t joint = 0; joint < request.joint_count; ++joint)
+        rest = rest && request.current_velocity[joint] == 0.0 &&
+            request.current_acceleration[joint] == 0.0 &&
+            request.target_velocity[joint] == 0.0 && request.target_acceleration[joint] == 0.0;
+    return rest;
+}
+
+/**
+  Appends the one-joint move from rest to rest whose jerk ramps last `ramp`, whose speed ramps last
+  `rise` (a jerk ramp, a plateau and a jerk ramp) and which takes `duration`, all in seconds.
+
+  The move is symmetric, so these three times and the distance determine it. Rounding the times to
+  the clock and solving the jerk from the distance keeps position, velocity and acceleration
+  continuous at every boundary and exact at the target. Rounding the boundaries of a solved profile
+  instead leaves a gap of the jerk over half a tick, which a stiff drive makes significant.
+**/
+mk_result append_rest_to_rest(const mk_state_to_state_request &request, double ramp, double rise,
+                              double duration, Trajectory &trajectory) {
+    const long double distance = static_cast<long double>(request.target_position[0]) -
+        request.current_position[0];
+    constexpr long double tick = 1e-9L;
+    // Rounding up, except for arithmetic roundoff: the speed is the distance over the cruise time
+    // (mid-rise to mid-fall), the acceleration that over the rise and the jerk that over the ramp,
+    // so longer times keep all three within the limits the profile was solved for.
+    const auto ticks = [](double seconds) {
+        return static_cast<int64_t>(std::ceil(seconds * 1e9 * (1.0 - 1e-14)));
+    };
+    const int64_t ramp_ns = std::max<int64_t>(1, ticks(ramp));
+    const int64_t rise_ns = std::max(ramp_ns, ticks(rise));
+    const int64_t cruise_ns = std::max(ramp_ns + rise_ns, ticks(duration - rise - ramp));
+    const long double signed_jerk = distance / (cruise_ns * tick) / (rise_ns * tick) / (ramp_ns * tick);
+    const int64_t plateau_ns = rise_ns - ramp_ns, coast_ns = cruise_ns - rise_ns - ramp_ns;
+    const struct { int64_t duration_ns; int direction; } phases[] = {{ramp_ns, 1}, {plateau_ns, 0},
+        {ramp_ns, -1}, {coast_ns, 0}, {ramp_ns, -1}, {plateau_ns, 0}, {ramp_ns, 1}};
+    long double position = request.current_position[0], velocity = 0.0L, reached = 0.0L;
+    int64_t start_ns = 0;
+    for (const auto &phase : phases) {
+        if (phase.duration_ns == 0) continue;
+        const long double phase_jerk = signed_jerk * phase.direction;
+        mk_segment segment{};
+        segment.struct_size = sizeof(segment);
+        segment.t0_ns = start_ns;
+        segment.duration_ns = phase.duration_ns;
+        segment.degree = 3;
+        segment.joint_count = 1;
+        auto &coefficients = segment.coefficients[0].value;
+        coefficients[0] = static_cast<double>(position);
+        coefficients[1] = static_cast<double>(velocity);
+        coefficients[2] = static_cast<double>(reached / 2);
+        coefficients[3] = static_cast<double>(phase_jerk / 6);
+        if (!trajectory.append(segment)) return MK_ERROR_GENERATION;
+        const long double seconds = phase.duration_ns * tick;
+        position += seconds * (velocity + seconds * (reached / 2 + seconds * phase_jerk / 6));
+        velocity += seconds * (reached + seconds * phase_jerk / 2);
+        reached += seconds * phase_jerk;
+        start_ns += phase.duration_ns;
+    }
+    return MK_OK;
+}
+
 } // namespace
 
 mk_result generate(const mk_state_to_state_request &request, Trajectory &trajectory,
@@ -66,13 +143,7 @@ mk_result generate(const mk_state_to_state_request &request, Trajectory &traject
     // limits are the intersection of every scaled joint limit. This guarantees
     // the requested phase relationship even when no individual axis supplies
     // the limiting velocity, acceleration and jerk simultaneously.
-    bool stopped_phase = request.synchronization == MK_SYNCHRONIZATION_PHASE &&
-        request.control_mode == MK_CONTROL_POSITION;
-    for (uint32_t joint = 0; joint < request.joint_count; ++joint)
-        stopped_phase = stopped_phase && request.current_velocity[joint] == 0.0 &&
-            request.current_acceleration[joint] == 0.0 &&
-            request.target_velocity[joint] == 0.0 && request.target_acceleration[joint] == 0.0;
-    if (stopped_phase) {
+    if (request.synchronization == MK_SYNCHRONIZATION_PHASE && moves_from_rest_to_rest(request)) {
         auto progress_request = request;
         progress_request.joint_count = 1;
         progress_request.synchronization = MK_SYNCHRONIZATION_TIME;
@@ -128,7 +199,7 @@ mk_result generate(const mk_state_to_state_request &request, Trajectory &traject
         input.target_velocity[joint] = request.target_velocity[joint];
         input.target_acceleration[joint] = request.target_acceleration[joint];
         input.max_velocity[joint] = request.max_velocity[joint];
-        input.max_acceleration[joint] = request.max_acceleration[joint];
+        input.max_acceleration[joint] = clock_safe_acceleration(request, joint);
         input.max_jerk[joint] = request.max_jerk[joint];
     }
     ruckig::Ruckig<ruckig::DynamicDOFs> calculator(dofs);
@@ -170,6 +241,11 @@ mk_result generate(const mk_state_to_state_request &request, Trajectory &traject
     const auto profiles = reference.get_profiles();
     if (profiles.size() != 1 || profiles.front().size() != dofs)
         return MK_ERROR_GENERATION; // Waypoint/cloud profiles are intentionally unsupported.
+    if (dofs == 1 && moves_from_rest_to_rest(request) && duration > 0.0) {
+        const auto &phases = profiles.front().front().t;
+        return append_rest_to_rest(request, phases[0] * time_scale,
+            (phases[0] + phases[1]) * time_scale, duration, trajectory);
+    }
     for (const auto &profile : profiles.front()) {
         auto add_boundary = [&](double seconds) {
             seconds *= time_scale;

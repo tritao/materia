@@ -60,7 +60,7 @@ class SolidFeatureTypes {
     new ToolCollectionCodec()
   ];
 
-  public static function toVector(v:Vector):AssemblyVector return {x: v.x, y: v.y, z: v.z};
+  public static function toVector(v:Vector):AssemblyVector return new AssemblyVector(v.x, v.y, v.z);
 
   public static function fromVector(v:AssemblyVector):Vector return new Vector(v.x, v.y, v.z);
 
@@ -638,14 +638,14 @@ private class ConstrainedSketchCodec extends SolidCodec {
         var reference = external.reference;
         var fingerprint = reference == null ? external.fingerprint : reference.fingerprintData();
         {
-          id:external.id,
-            kind:external.kind,
-            shape:external.shape,
-            source:external.source == null ? null : context.featureId(external.source),
-            mode:external.mode,
-            axis:external.axis,
-            fingerprint:DocumentCodec.toFingerprintRecord(fingerprint),
-            group:external.group
+          id: external.id,
+          kind: external.kind,
+          shape: external.shape,
+          source: external.source == null ? null : context.featureId(external.source),
+          mode: external.mode,
+          axis: external.axis,
+          fingerprint: DocumentCodec.toFingerprintRecord(fingerprint),
+          group: external.group
         };
       }];
     var regions = value.selectedRegions();
@@ -673,9 +673,9 @@ private class ConstrainedSketchCodec extends SolidCodec {
       patterns: [for (p in sketch.patterns()) {
         id: p.id,
         count: p.count,
-        members: p.members,
-        links: p.links,
-        helpers: p.helpers
+        members: p.members.copy(),
+        links: p.links.copy(),
+        helpers: p.helpers.copy()
       }],
       externals: externalRecords
     };

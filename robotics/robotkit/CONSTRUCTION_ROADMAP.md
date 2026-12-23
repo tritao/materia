@@ -285,7 +285,7 @@ Also stop dropping frame rotations: extend `nksim_joint_desc`
 (`sim_core/src/PhysicsBackend.hpp`) with `rotation_a[4]` / `rotation_b[4]`
 (xyzw), appended after existing fields and before `reserved`, honoring
 `struct_size` (old-size callers get identity). Update `.hxi`/`.hxmap`
-bindings and run `sim_core/tools/update-haxeon-hxi.sh` / `check-haxeon.sh`.
+bindings with `haxeon ffi sync` and run `sim_core/tools/check-haxeon-runtime.sh`.
 In MuJoCo, place the hinge/slide at the joint frame (child-local
 `anchor_b`/`rotation_b`) and verify that parent-side `anchor_a` agrees with
 the rest poses (assert or diagnose, don't silently ignore).
@@ -848,7 +848,7 @@ further, per the handoff's own "fix only if M9 needs it."
 `RobotDriveConfiguration.Holonomic`/`RobotRuntimeDriveConfiguration.Holonomic`
 roles through `RobotRuntimeCompiler` and `MobileBase.fromBlueprint` (a
 three-wheel "kiwi" omnidirectional base, mirroring `DifferentialDrive`/
-`DifferentialDrivePlant`); `robotkit/tests/src/tests/WallFinishingScenarioTests.hx`
+`DifferentialDrivePlant`); `robotkit/tests/scenarios/WallFinishingScenarioTests.hx`
 (+ `WallFinishingMuJoCoRunner.hx`), called from `RobotWorldTests.main()`.
 The robot fixture is an omni base carrying a UR5-style 6R arm (the same
 published DH-equivalent offsets `KinematicsTests`/`PlacementTests` already

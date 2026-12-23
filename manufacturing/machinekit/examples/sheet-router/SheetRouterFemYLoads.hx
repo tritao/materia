@@ -1,11 +1,10 @@
-import machinekit.sizing.LinearDriveSizing;
-import machinekit.sizing.LinearDriveSizing.LinearDriveInput;
-import machinekit.sizing.RackDriveSizing;
-import machinekit.transmission.HelicalPinion;
-import machinekit.transmission.PreloadedPinionMount;
-import machinekit.transmission.HelicalRack;
 import machinekit.motion.PlanetaryReducer;
 import machinekit.motion.ServoMotor;
+import machinekit.sizing.LinearDriveSizing;
+import machinekit.sizing.RackDriveSizing;
+import machinekit.transmission.HelicalPinion;
+import machinekit.transmission.HelicalRack;
+import machinekit.transmission.PreloadedPinionMount;
 
 import std.json.JsonObject;
 import std.json.JsonValue;
@@ -37,33 +36,23 @@ class SheetRouterFemYLoads {
       if (worst == null) throw "Missing FE Y branch reactions";
       var machine = new SheetRouter(new SheetRouterSpec(length));
       var baseline = SheetRouterSizing.report(machine, "y");
-      var src = baseline.input;
-      var input:LinearDriveInput = {
+      var input = baseline.input with {
         massKg: number(worst, "effectiveMassKg"),
         motors: 1,
-        metresPerRadian: src.metresPerRadian,
-        efficiency: src.efficiency,
-        rotaryInertiaKgM2: src.rotaryInertiaKgM2,
-        acceleration: src.acceleration,
-        velocity: src.velocity,
-        strokeM: src.strokeM,
         cuttingForceN: number(worst, "cuttingForceN"),
-        dragForceN: 15,
-        gravityForceN: src.gravityForceN,
-        rotaryDragNm: src.rotaryDragNm,
-        reserve: src.reserve
+        dragForceN: 15
       };
-      var motor:ServoMotor = cast machine.component("motorYLeft");
+      var motor = cast(machine.component("motorYLeft"), ServoMotor);
       var demand = LinearDriveSizing.demand(input, motor.rating);
-      var pinion:HelicalPinion = cast machine.component("pinionYLeft");
-      var preload:PreloadedPinionMount = cast machine.component("pinionYLeftPreload");
+      var pinion = cast(machine.component("pinionYLeft"), HelicalPinion);
+      var preload = cast(machine.component("pinionYLeftPreload"), PreloadedPinionMount);
       var tooth = RackDriveSizing.strength(pinion, demand.peakForcePerMotorN * input.reserve, 1.5, preload.preload());
       var failures = demand.failures.copy();
       if (!preload.resists(tooth.separatingN)) failures.push("preload: eccentric separating force at reserved peak");
-      var reducer:PlanetaryReducer = cast machine.component("pinionYLeftReducer");
+      var reducer = cast(machine.component("pinionYLeftReducer"), PlanetaryReducer);
       var radius = pinion.pitchDiameter() / 2000;
       var rack:HelicalRack = machinekit.transmission.RackGeometry.nominalHelical(machine.component("rackYLeft"));
-      var rotary:Float = cast baseline.rotatingOutputInertiaKgM2;
+      var rotary = baseline.rotatingOutputInertiaKgM2;
       var outputPeak = demand.peakForcePerMotorN * radius / rack.n("efficiency") + rotary * input.acceleration / radius;
       var outputRated = (input.cuttingForceN + input.dragForceN) * radius / rack.n("efficiency");
       var radial = tooth.radialBearingN + preload.preload() * input.reserve;
@@ -78,7 +67,7 @@ class SheetRouterFemYLoads {
         rack,
         demand.peakForcePerMotorN * input.reserve,
         tooth.flankNormalN);
-      if (!(cast catalogue.passes:Bool))
+      if (!catalogue.passes)
         failures.push("rack: manufacturer feed-force rating including preload and mounting derating");
       output.push(JsonValue.Object(JsonObject.of([
         new std.json.JsonField("workY", JsonValue.Number(length)),

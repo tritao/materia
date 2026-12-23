@@ -131,7 +131,7 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
       return match.value;
     }
     if (kind == "sweep") {
-      final sweep:Null<SweepFeature> = cast feature;
+      final sweep = cast(feature, Null<SweepFeature>);
       if (edgeSource != null) pathLabel = edgeSource.label + " #" + edgeSource.id;
       if (sweep != null && sweep.pathEdge != null) {
         final guide = sweep.path;
@@ -159,7 +159,7 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
       return;
     }
     if (kind == "loft") {
-      final loft:Null<LoftFeature> = cast feature;
+      final loft = cast(feature, Null<LoftFeature>);
       sections = new PartLoftSections(doc, id, loft, options, reference);
       final ruled = block?.field("ruled");
       choices.push(new SolidChoice("ruled", "Surface", [
@@ -171,7 +171,7 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
     }
     if (kind == "boolean") {
       if (options.length < 2) throw new Exception("Choose two earlier solids with persistent IDs");
-      final operation:Null<BooleanFeature> = feature is BooleanFeature ? cast feature : null;
+      final operation:Null<BooleanFeature> = feature is BooleanFeature ? cast(feature, BooleanFeature) : null;
       final output = doc.document.outputFeature();
       final target = options.find(item -> item.value == preferred)
         ?? options.find(item -> doc.featureByBlockId(item.value) == output) ?? options[options.length - 2];
@@ -210,12 +210,12 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
       choices.push(new SolidChoice(key, label, axes, axis, editable));
     }
     if (kind == "shell") {
-      final shell:Null<ShellFeature> = cast feature;
+      final shell = cast(feature, Null<ShellFeature>);
       dimension("thickness", "Thickness (− inward, + outward)", shell == null ? -1 : shell.thickness.value * mm);
       return;
     }
     if (kind == "draft") {
-      final taper:Null<DraftFeature> = cast feature;
+      final taper = cast(feature, Null<DraftFeature>);
       final normal = support?.normal ?? taper?.selection?.parallel ?? throw new Exception("Choose a planar wall");
       final up = Math.abs(normal.z) < 0.99 ? Vector.Z() : Vector.Y();
       final pull = taper == null ? up.subtract(normal.scale(normal.dot(up))).normalized() : taper.pull;
@@ -239,12 +239,12 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
       function vector(v:Vector):String return '[${v.x}, ${v.y}, ${v.z}]';
       switch kind {
         case "linearPattern":
-          final line:Null<LinearPatternFeature> = cast feature;
+          final line = cast(feature, Null<LinearPatternFeature>);
           axisChoice("direction", "Direction", line == null ? directions[0] : vector(line.direction));
           dimension("count", "Instances", line == null ? 3 : line.count.value);
           dimension("spacing", "Spacing", line == null ? Math.ceil(width * 1.2) : line.spacing.value * mm);
         case "circularPattern":
-          final ring:Null<PolarPatternFeature> = cast feature;
+          final ring = cast(feature, Null<PolarPatternFeature>);
           axisChoice("axis", "Axis", ring == null ? directions[2] : vector(ring.axisDirection));
           final orient = block?.field("orient");
           choices.push(new SolidChoice("orient", "Orientation", [
@@ -258,7 +258,7 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
           dimension("start", "Start (°)", ring == null ? 0 : degrees(ring.startAngle.value * 180 / Math.PI));
           dimension("span", "Span (°)", ring == null ? 360 : degrees(ring.angularSpan.value * 180 / Math.PI));
         case "mirror":
-          final mirror:Null<MirrorFeature> = cast feature;
+          final mirror = cast(feature, Null<MirrorFeature>);
           axisChoice("normal", "Plane", mirror == null ? directions[0] : vector(mirror.planeNormal));
           choice("mode", "Result", [
             {value: "both", label: "Keep both"},
@@ -272,7 +272,7 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
       return;
     }
     if (kind != "revolve" || options.length == 0) throw new Exception("Choose a profile with a persistent ID");
-    final rev:Null<RevolveFeature> = feature is RevolveFeature ? cast feature : null;
+    final rev:Null<RevolveFeature> = feature is RevolveFeature ? cast(feature, RevolveFeature) : null;
     final initial = options.find(item -> item.value == preferred) ?? options[options.length - 1];
     choice("source", "Profile", options, rev == null ? initial.value : reference(rev.source));
     var origin = [0.0, 0.0, 0.0];
@@ -359,7 +359,7 @@ class PartSolidDraft implements std.Observable implements app.PartFeatureDraft.P
     if (shape.subshapeCount(CadKit.ShapeKind.Solid) == 0 || CadKit.shapeValidChecked(shape.borrowHandle()) == 0
       || !(shape.volume() > 0)) throw new Exception("The operation must produce a valid solid");
     if (feature is BooleanFeature) {
-      final operation:BooleanFeature = cast feature;
+      final operation = cast(feature, BooleanFeature);
       final target = operation.first.currentShape() ?? throw new Exception("Missing target");
       if (operation.operation.match(Cut)
         && shape.volume() >= target.volume()) throw new Exception("The tool misses the target");

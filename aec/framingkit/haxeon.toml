@@ -1,5 +1,5 @@
 version = 1
-nullSafety = "strict"
+rootPackage = "framingkit"
 [package]
 name = "framingkit"
 
@@ -7,6 +7,3 @@ name = "framingkit"
 "steelkit" = { workspace = true }
 "bimkit.core" = { workspace = true }
 "drawingkit" = { workspace = true }
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

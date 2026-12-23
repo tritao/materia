@@ -5,6 +5,7 @@ import cadkit.modeling.Part;
 import cadkit.modeling.Scope;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
+import materia.project.FileAccess;
 import materia.tooling.ReleasePlan;
 import materia.tooling.ReleaseSystem;
 import materia.tooling.casting.CastingMoldPlan;
@@ -315,9 +316,9 @@ class ToolingReleaseExport {
       new std.json.JsonField("chemicalCompatibility", materia.project.CanonicalJson.toJsonValue(chemical)),
       new std.json.JsonField("validation", materia.project.CanonicalJson.toJsonValue(checks))
     ]) fields.push(entry);
-    std.fs.Files.writeText(dir + "/release-system.json",
+    FileAccess.writeText(dir + "/release-system.json",
       materia.tooling.ToolingCodec.canonical(std.json.JsonValue.Object(std.json.JsonObject.of(fields)))
-      + "\n").unwrap();
+      + "\n");
     var rows = [["sequence", "part_id", "action", "coat", "time", "face_ids"]],
       lines = [
         "# Release and sealing procedure",
@@ -352,9 +353,9 @@ class ToolingReleaseExport {
     lines.push("\nDo not coat the must-not-coat faces in release-system.json. Mask the listed adjacent bonding faces, protect "
       + "clean steel during handling, and remove temporary masks without contaminating bonding surfaces before the "
       + "pour. Board/grip, product timing and physical coupon qualification remain required.");
-    std.fs.Files.writeText(dir + "/release-operations.csv",
-      materia.tooling.export.ToolingFabrication.csv(rows)).unwrap();
-    std.fs.Files.writeText(dir + "/release-system.md", lines.join("\n") + "\n").unwrap();
+    FileAccess.writeText(dir + "/release-operations.csv",
+      materia.tooling.export.ToolingFabrication.csv(rows));
+    FileAccess.writeText(dir + "/release-system.md", lines.join("\n") + "\n");
     return checks;
   }
 }

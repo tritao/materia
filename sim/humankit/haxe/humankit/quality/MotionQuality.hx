@@ -4,25 +4,25 @@ import haxeon.animation.rig.HumanPose;
 import humankit.Mat4;
 
 /** What a run of poses did to one arm, in model space (+Z up, +X forward). */
-typedef ArmQuality = {
+struct ArmQuality {
   /** Fastest turn of the elbow's bend plane, in radians per second; a flip shows as a spike. */
-  var planeTurnRate:Float;
+  public final planeTurnRate:Float;
   /** Highest the elbow rose above the shoulder, in metres (negative while it stays below). */
-  var elbowAboveShoulder:Float;
+  public final elbowAboveShoulder:Float;
   /** Sharpest elbow bend, as the angle between upper arm and forearm in degrees (180 is straight). */
-  var minElbowAngle:Float;
+  public final minElbowAngle:Float;
   /** Fastest wrist, in metres per second. */
-  var maxHandSpeed:Float;
+  public final maxHandSpeed:Float;
   /** Hardest wrist acceleration, in metres per second squared. */
-  var maxHandAcceleration:Float;
+  public final maxHandAcceleration:Float;
   /** Closest the wrist came to the front of the chest, in metres; negative is behind it. */
-  var handAheadOfChest:Float;
+  public final handAheadOfChest:Float;
   /** The sample index at which the plane turn, hand speed and hand acceleration peaked. */
-  var planeTurnAt:Int;
-  var handSpeedAt:Int;
-  var handAccelerationAt:Int;
+  public final planeTurnAt:Int;
+  public final handSpeedAt:Int;
+  public final handAccelerationAt:Int;
   /** The sample index at which the elbow bent sharpest. */
-  var minElbowAt:Int;
+  public final minElbowAt:Int;
 }
 
 /**
@@ -134,16 +134,14 @@ private class ArmQualityState {
     handAheadOfChest = Math.POSITIVE_INFINITY;
   }
 
-  public function toQuality():ArmQuality return {
-    planeTurnRate: planeTurnRate,
-    elbowAboveShoulder: elbowAboveShoulder,
-    minElbowAngle: minElbowAngle,
-    maxHandSpeed: maxHandSpeed,
-    maxHandAcceleration: maxHandAcceleration,
-    handAheadOfChest: handAheadOfChest,
-    planeTurnAt: planeTurnAt,
-    handSpeedAt: handSpeedAt,
-    handAccelerationAt: handAccelerationAt,
-    minElbowAt: minElbowAt
-  };
+  public function toQuality():ArmQuality return new ArmQuality(planeTurnRate:,
+    elbowAboveShoulder:,
+    minElbowAngle:,
+    maxHandSpeed:,
+    maxHandAcceleration:,
+    handAheadOfChest:,
+    planeTurnAt:,
+    handSpeedAt:,
+    handAccelerationAt:,
+    minElbowAt:);
 }

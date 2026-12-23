@@ -10,9 +10,9 @@ import app.EditorScene;
 import app.SceneObjectData;
 import haxeon.ui.properties.PropertyDescriptor;
 
-/** The single list of kinds known to the editor. */
+/** The single list of kinds known to the editor: its own, and those the workbenches of opened documents define. */
 class ObjectKindRegistry {
-  static final providers:Array<ObjectKindProvider> = [
+  static final builtin:Array<ObjectKindProvider> = [
     new BuiltinObjectKind("rectangle", "Primitive", "Rectangle", "scene.create", false, false),
     new BuiltinObjectKind("cad-part", "CAD", "Empty CAD part", "scene.create-part", true, true),
     new BuiltinObjectKind("cad-plate", "CAD", "Mounting plate", "scene.create-plate", true, true),
@@ -23,6 +23,24 @@ class ObjectKindRegistry {
     new StockSimulationKind(),
     new HumanWorkerKind()
   ];
+
+  /** Replaced and never edited, so a list being read stays whole. */
+  static var providers = builtin;
+
+  /**
+   * Adds the kinds a workbench defines, for the rest of the run. Each document has workbenches of its own, so a kind that
+   * another document's workbench has added stays as it is. Throws, adding nothing, for a kind of the editor's own.
+   */
+  public static function contribute(kinds:Array<ObjectKindProvider>):Void {
+    final added:Array<ObjectKindProvider> = [];
+    for (kind in kinds) {
+      final id = kind.id(), known = find(id);
+      if (known != kind && builtin.exists(item -> item.id() == id))
+        throw new Exception('Object kind "$id" is the editor\'s own');
+      if (known == null && !added.exists(item -> item.id() == id)) added.push(kind);
+    }
+    if (added.length > 0) providers = providers.concat(added);
+  }
 
   public static function all():Array<ObjectKindProvider> return providers.copy();
 

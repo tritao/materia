@@ -59,9 +59,9 @@ class MotorShaftBearingsPreview {
     var example = new MotorShaftBearings();
     var instances = new Map<String, InstanceElement>();
     for (element in editable.allElements()) if (element.kind == "instance") {
-      var instance:InstanceElement = cast element;
+      var instance = cast(element, InstanceElement);
       var identity = instance.property("machinekit.occurrence");
-      var id:String = identity == null ? instance.name : cast identity.value;
+      var id:String = identity == null ? instance.name : cast(identity.value, String);
       if (instances.exists(id)) throw 'Duplicate MachineKit occurrence "$id"';
       instances.set(id, instance);
     }

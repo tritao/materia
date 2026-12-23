@@ -10,6 +10,7 @@ enum SessionClaimKind {
   MotionTrack;
   Mission;
   Weld;
+  WireCutting;
 }
 
 /** Two claims that cannot hold together on one owner. */
@@ -53,10 +54,13 @@ class SessionClaims {
     case MotionTrack: "robot motion track";
     case Mission: "mission";
     case Weld: "welding program";
+    case WireCutting: "wire-cutting job";
   }
 
   static function pair(a:SessionClaimKind, b:SessionClaimKind):Bool return switch [a, b] {
     case [Press, Cnc] | [Cnc, Print] | [AxisProgram, Cnc] | [AxisProgram, Press] | [Press, MotionTrack]: true;
+    case [WireCutting, Cnc] | [WireCutting, Print] | [WireCutting, Press] | [WireCutting, AxisProgram]
+      | [WireCutting, DigitalProgram]: true;
     case [DigitalProgram, MotionTrack] | [DigitalProgram, Cnc] | [DigitalProgram, AxisProgram] | [
       DigitalProgram,
       Mission

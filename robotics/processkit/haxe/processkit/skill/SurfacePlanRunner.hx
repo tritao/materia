@@ -4,6 +4,7 @@ import processkit.manipulation.WorkPatch;
 import robotkit.execution.FiredProcessEvent;
 import robotkit.skill.*;
 import spatialkit.Transform3;
+import std.collections.ReadonlyArray;
 
 /** Plan execution boundary used by finishing skills without a MotionKit dependency. */
 interface SurfacePlanRunner {
@@ -16,5 +17,5 @@ interface SurfacePlanRunner {
   function completed():Bool;
   function failure():Null<String>;
   function firedEvents():Array<FiredProcessEvent>;
-  function jointIndices():Array<Int>;
+  function jointIndices():ReadonlyArray<Int>;
 }

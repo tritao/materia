@@ -1,13 +1,13 @@
 package machinekit.process.pressbrake;
 
 import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetState;
 import machinekit.pressbrake.planning.BendSetupResult;
 import machinekit.pressbrake.planning.ManufacturedSheetMotion;
 import machinekit.pressbrake.planning.PressGeometry;
 import machinekit.pressbrake.planning.PressSheetPose;
 import machinekit.pressbrake.planning.SheetGrip;
+import materialkit.sheetmetal.SheetDiagnosis;
 import processkit.tool.BendFollowTarget;
 import spatialkit.Quat;
 import spatialkit.Transform3;

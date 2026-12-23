@@ -172,6 +172,7 @@ class ArchitectureHierarchy implements SceneHierarchyProvider {
       if (raft != null && raft.spec.level == storey.id && available.exists("hxd:" + raft.id)) {
         ensureStorey();
         attach("hxd:" + raft.id, storeyKey, "Raft foundation");
+        for (part in building.raftEdge) attach("hxd:" + part.id, "hxd:" + raft.id, part.label);
       }
       final strip = building.foundation;
       if (strip != null && strip.spec.level == storey.id && available.exists("hxd:" + strip.id)) {

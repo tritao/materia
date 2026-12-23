@@ -1,13 +1,12 @@
 version = 1
 entry = "LinearModulePreview"
 sources = ["LinearModulePreview.hx"]
-sourceRoots = [".", "../../../../machines/flexspline-hobber/machine"]
-target = "host"
-nullSafety = "strict"
+sourceRoots = ["."]
 outputDir = "build"
 
 [package]
 name = "machinekit-linear-module-example"
 
 [dependencies]
+flexspline-hobber-parts = { workspace = true }
 machinekit = { workspace = true }

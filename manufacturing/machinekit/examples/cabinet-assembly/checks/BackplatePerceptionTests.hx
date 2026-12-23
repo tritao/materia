@@ -34,11 +34,11 @@ class BackplatePerceptionTests {
       (members, now) -> [for (member in members) if (fault != "missing" || member != "work/backplate") {
         var acquired = fault == "stale" ? now - Int64.ofInt(50000001) : now;
         {
-          member:member, frame:new SensorFrame("camera", "pose_estimate", fault == "frame" ? "wrong" : "camera",
+          member: member, frame: new SensorFrame("camera", "pose_estimate", fault == "frame" ? "wrong" : "camera",
             Int64.ofInt(1), acquired, [], now, "", null, null, fault == "clock" ? "wrong" : fault == "target-clock"
             ? "other-planning" : "cabinet-planning", fault == "target-clock" ? "other-planning" : "cabinet-planning"),
-            frameTmember:assembly.owner.worldPose(member), confidence:1.0,
-            positionErrorM:fault == "uncertain" ? 0.001 : 0.000005, angleErrorRad:0.000005
+          frameTmember: assembly.owner.worldPose(member), confidence: 1.0,
+          positionErrorM: fault == "uncertain" ? 0.001 : 0.000005, angleErrorRad: 0.000005
         };
       }]);
   }

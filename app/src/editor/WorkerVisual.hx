@@ -26,7 +26,7 @@ class WorkerVisual {
       instance.publish();
       builtCharacter = instance;
     } catch (error:Exception) {
-      var cleanupError:Dynamic = null;
+      var cleanupError:Null<Exception> = null;
       if (created != null) {
         try destroyCharacterNodes(scene, created) catch (failure:Exception) cleanupError = failure;
         try created.dispose() catch (failure:Exception) if (cleanupError == null) cleanupError = failure;
@@ -41,7 +41,7 @@ class WorkerVisual {
   public function nodes():Array<NodeId> return [character.root].concat(character.model.primitiveNodes);
 
   public function dispose(scene:Scene, destroyNode:Bool):Void {
-    var failure:Dynamic = null;
+    var failure:Null<Exception> = null;
     if (destroyNode) try destroyCharacterNodes(scene, character) catch (error:Exception) failure = error;
     try character.dispose() catch (error:Exception) if (failure == null) failure = error;
     asset.dispose();

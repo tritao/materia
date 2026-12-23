@@ -2,6 +2,11 @@ cmake_minimum_required(VERSION 3.21)
 
 project(SensorKit VERSION 0.1.0 LANGUAGES CXX)
 
+# The repository root; a parent project may have set it.
+if(NOT DEFINED MATERIA_ROOT)
+    get_filename_component(MATERIA_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
+endif()
+
 include(GNUInstallDirs)
 include(CTest)
 
@@ -9,9 +14,9 @@ option(NK_BUILD_SHARED "Build SensorKit as a shared library" ON)
 option(NK_BUILD_TESTS "Build SensorKit tests" ${BUILD_TESTING})
 option(NKSENSOR_BUILD_SIM "Build the SimKit truth bridge" ON)
 option(NKSENSOR_BUILD_RENDER "Build the SceneKit rendering bridge" ON)
-set(NKSENSOR_SIMKIT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../sim/simkit" CACHE PATH
+set(NKSENSOR_SIMKIT_DIR "${MATERIA_ROOT}/sim/simkit" CACHE PATH
     "Path to the SimKit source checkout")
-set(NKSENSOR_SCENEKIT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../core/scenekit" CACHE PATH
+set(NKSENSOR_SCENEKIT_DIR "${MATERIA_ROOT}/core/scenekit" CACHE PATH
     "Path to the SceneKit source checkout")
 
 set(NK_LIBRARY_TYPE STATIC)
@@ -53,7 +58,7 @@ foreach(test_target IN ITEMS nativekit_sensor_core_tests nativekit_sensor_wire_t
         if(MSVC)
             target_compile_options(${test_target} PRIVATE /UNDEBUG)
         else()
-            target_compile_options(${test_target} PRIVATE -UNDEBUG)
+            target_compile_options(${test_target} PRIVATE -UNDEBUG -Wall -Wextra -Wframe-larger-than=32768)
         endif()
     endif()
 endforeach()

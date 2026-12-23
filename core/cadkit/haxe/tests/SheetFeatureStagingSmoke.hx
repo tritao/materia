@@ -5,11 +5,11 @@ import cadkit.parametric.FeatureId;
 import cadkit.parametric.Parameter;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetFeature;
 import cadkit.sheetmetal.SheetGraphEvaluator;
 import cadkit.sheetmetal.SheetIdentityLedger;
 import cadkit.sheetmetal.WallOutline;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Graph publication must share the document's atomic shape and undo semantics. */
 class SheetFeatureStagingSmoke {

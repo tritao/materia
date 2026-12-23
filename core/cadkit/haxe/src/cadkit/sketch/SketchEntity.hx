@@ -1,5 +1,7 @@
 package cadkit.sketch;
 
+import std.collections.ReadonlyArray;
+
 /**
 	Stable authored entity. Lines reference their two end points; circles a centre point and a radius;
 	arcs a centre, a start and an end point (every curve end is a point, ). An arc runs from its
@@ -145,9 +147,9 @@ class SketchEntity {
   }
 
   /** The entity's point ids, in the order of `first`, `second`, `third`. */
-  public function pointIds():Array<String> {
+  public function pointIds():ReadonlyArray<String> {
     if (kind == "spline")
-      return controls.copy();
+      return controls;
     var result = [first];
     if (second != null) result.push(second);
     if (third != null) result.push(third);

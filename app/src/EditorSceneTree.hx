@@ -1,17 +1,17 @@
 package app;
 
+import app.editor.AssemblyHierarchy;
+import app.editor.LegacyAssemblyVisibility;
+import app.editor.SceneHierarchyProvider;
+import app.editor.SceneHierarchyProvider.SceneHierarchyGroup;
+import app.editor.SceneTreeRow;
+import app.editor.SceneVisibility;
 import haxeon.ui.core.View;
-import haxeon.ui.widgets.collections.TreeView.TreeViewModel;
+import haxeon.ui.icons.IconName;
 import haxeon.ui.widgets.collections.TreeView;
 import haxeon.ui.widgets.collections.TreeView.TreeController;
 import haxeon.ui.widgets.collections.TreeView.TreeRootMetadata;
-import haxeon.ui.icons.IconName;
-import app.editor.SceneVisibility;
-import app.editor.SceneTreeRow;
-import app.editor.AssemblyHierarchy;
-import app.editor.SceneHierarchyProvider;
-import app.editor.SceneHierarchyProvider.SceneHierarchyGroup;
-import app.editor.LegacyAssemblyVisibility;
+import haxeon.ui.widgets.collections.TreeView.TreeViewModel;
 import materia.assembly.AssemblyDefinition;
 
 /** Authored assembly ownership and CAD features. Physical motion does not reparent part occurrences. */
@@ -473,22 +473,15 @@ import materia.assembly.AssemblyDefinition;
     var group = partsOf.get(scene.selectedId);
     return group == null ? "" : group;
   }
-  public function rootCount():Int {
+  /** Top-level items are the tree's roots; an empty scene shows its Scene row. */
+  function rootKeys():Array<String> {
     var top = visibleChildren("scene");
-    return top.length > 0 ? top.length : 1;
+    return top.length > 0 ? top : ["scene"];
   }
-  public function rootRange(start:Int, count:Int):Array<TreeRootMetadata> {
-    var top = visibleChildren("scene");
-    if (top.length == 0) return start <= 0 && count > 0 ? [new TreeRootMetadata("scene", false)] : [];
-    var clampedStart = start < 0 ? 0 : start;
-    var end = (Math.min(top.length, clampedStart + count)).toInt();
-    var out:Array<TreeRootMetadata> = [];
-    for (i in clampedStart...end) {
-      var key = top[i];
-      out.push(new TreeRootMetadata(key, visibleChildren(key).length > 0));
-    }
-    return out;
-  }
+  public function rootCount():Int return rootKeys().length;
+  public function rootRange(start:Int, count:Int):Array<TreeRootMetadata>
+    return [for (key in rootKeys().slice(Math.max(start, 0).toInt(), Math.max(start + count, 0).toInt()))
+      new TreeRootMetadata(key, visibleChildren(key).length > 0)];
   public function childCount(parentKey:String):Int {
     return visibleChildren(parentKey).length;
   }

@@ -102,7 +102,7 @@ class EndEffectorPlate extends MachineComponent {
     return [for (i in 0...count) {
       var angle = 2 * Math.PI * i / count;
       {
-        x:r * Math.cos(angle), y:r * Math.sin(angle)
+        x: r * Math.cos(angle), y: r * Math.sin(angle)
       };
     }];
   }

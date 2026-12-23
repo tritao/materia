@@ -7,71 +7,70 @@ class TendingElectricRuntimeChecksMain {
   public static function run(args:Array<String>):Void {
     var file = args[0],
       text = std.fs.Files.readText(file).unwrap(),
-      report:Dynamic = cadkit.parametric.DocumentCodec.parseJson(text);
-    var sources:Array<Dynamic> = cast report.sources;
-    for (source in sources)
+      report = TendingElectricReports.cycleReview(TendingRecordReader.parse(text, "Electric cycle review"));
+    for (source in report.sources)
       if (std.crypto.Sha256
-        .digest(std.bytes.Bytes.ofString(std.fs.Files.readText((cast source.path:std.fs.Path)).unwrap())).toHex()
+        .digest(std.bytes.Bytes.ofString(std.fs.Files.readText(source.path).unwrap())).toHex()
         != source.sha256) throw "Runtime review source changed";
-    var profiles:Array<Dynamic> = cast report.runtimeProfiles;
-    if (profiles == null || profiles.length != 28) throw "All 28 electric profiles are required";
+    var profiles = report.runtimeProfiles;
+    if (profiles.length != 28) throw "All 28 electric profiles are required";
     var supportProfiles = 0;
     for (profile in profiles) {
-      var outgoing:Array<Dynamic> = cast profile.outgoing;
-      var incoming:Array<Dynamic> = cast profile.incoming;
+      var outgoing = profile.outgoing, incoming = profile.incoming, seating = profile.seating;
       if (incoming[incoming.length - 1].stockOwner == "tool") {
-        var seating:Dynamic = profile.seating;
         if (seating == null) throw "Placement needs explicit support confirmation after release";
-        var supports:Array<String> = cast seating.supportContacts;
-        if (supports == null || supports.length == 0) throw "Placement needs named support contacts after release";
+        if (seating.supportContacts.length == 0) throw "Placement needs named support contacts after release";
       }
-      if ('${profile.caseReference}'.startsWith("vise-load/")) {
-        if (profile.seating.datum != "supported-load" || profile.seating.requireSupportLoad != true || profile.clamping
-          == null || profile.clamping.datum != "seat") throw "Vise loading and clamped datums must remain distinct";
+      if (profile.caseReference.startsWith("vise-load/")) {
+        var clamping = profile.clamping, locating = profile.locating;
+        if (seating == null || seating.datum != "supported-load" || seating.requireSupportLoad != true
+          || clamping == null || clamping.datum != "seat") throw "Vise loading and clamped datums must remain distinct";
         if (report.placementStrategy == "clearance-first and guarded locating") {
-          if (profile.seating.orientationConstraint != "support-normal" || profile.clamping.orientationConstraint
+          if (seating.orientationConstraint != "support-normal" || clamping.orientationConstraint
             != "full-pose") throw "Vise support level and final jaw orientation must remain separate checks";
-          if (profile.locating == null || profile.locating.limits.commandCorridorClear != true
-            || profile.locating.limits.returnCorridorClear != true || profile.locating.limits.restGapLimitMm
+          if (locating == null || locating.limits.commandCorridorClear != true
+            || !locating.limits.returnCorridorClear || locating.limits.restGapLimitMm
             != 0.01) throw "Vise locating needs checked insertion and return corridors";
-          var samples:Array<Array<Float>> = cast profile.locating.samples;
+          var samples = locating.samples;
           if (samples.length < 2 || !TendingElectricRuntimeProfile.same(samples[0],
-            (cast incoming[incoming.length - 1].to:Array<Float>)))
+            incoming[incoming.length - 1].to))
             throw "Vise locating must start at the insertion endpoint";
         }
       }
       if (report.placementStrategy == "clearance-first and guarded locating"
-        && '${profile.caseReference}'.startsWith("outfeedTray-")) {
-        if (profile.placing == null || profile.seating.orientationConstraint
+        && profile.caseReference.startsWith("outfeedTray-")) {
+        var placing = profile.placing;
+        if (placing == null || seating == null || seating.orientationConstraint
           != "full-pose") throw "Tray placement needs guarded support search and full final orientation";
-        var samples:Array<Array<Float>> = cast profile.placing.samples,
-          entry:Array<Dynamic> = cast profile.placing.incoming,
-          exit:Array<Dynamic> = cast profile.placing.outgoing;
-        var original:Dynamic = incoming[incoming.length - 1],
-          a:Array<Float> = cast original.from,
-          b:Array<Float> = cast original.to,
-          t:Float = profile.placing.limits.entryFraction;
+        var samples = placing.samples,
+          entry = placing.incoming,
+          exit = placing.outgoing;
+        var original = incoming[incoming.length - 1],
+          a = original.from,
+          b = original.to,
+          t = placing.limits.entryFraction;
+        if (t == null) throw "Support search needs its entry fraction";
         var subset = [for (j in 0...6) a[j] + t * (b[j] - a[j])];
         if (samples.length != 2 || !TendingElectricRuntimeProfile.same(samples[0],
           subset) || !TendingElectricRuntimeProfile.same(samples[1],
-          b) || !TendingElectricRuntimeProfile.same((cast entry[entry.length - 1].to:Array<Float>),
-          samples[0]) || !TendingElectricRuntimeProfile.same((cast exit[0].from:Array<Float>),
-          samples[0]) || !TendingElectricRuntimeProfile.same((cast exit[0].to:Array<Float>),
-          (cast outgoing[0].to:Array<Float>))) throw "Support search/return left its reviewed segment subsets";
+          b) || !TendingElectricRuntimeProfile.same(entry[entry.length - 1].to,
+          samples[0]) || !TendingElectricRuntimeProfile.same(exit[0].from,
+          samples[0]) || !TendingElectricRuntimeProfile.same(exit[0].to,
+          outgoing[0].to)) throw "Support search/return left its reviewed segment subsets";
         supportProfiles++;
       }
       if (report.placementStrategy == "clearance-first and guarded locating"
-        && '${profile.caseReference}'.startsWith("vise-seat/")) {
-        if (profile.registration == null
-          || profile.registration.maximumPointMotionMm != 0.12 || profile.registration.hardwareQualified != false
-          || profile.registration.extraction == null || profile.registration.extraction.numericalPenetrationLimitMm
+        && profile.caseReference.startsWith("vise-seat/")) {
+        var registration = profile.registration, extraction = registration == null ? null : registration.extraction;
+        if (registration == null || registration.maximumPointMotionMm != 0.12 || registration.hardwareQualified
+          || extraction == null || extraction.numericalPenetrationLimitMm
           != 0.001) throw "Vise regrasp needs bounded observed registration, with hardware qualification withheld";
         var rejected = false;
         try TendingElectricRuntimeProfile.ordinaryWaypoints(profile) catch (_:Exception) rejected = true;
         if (!rejected) throw "Registered grasp was flattened into ordinary waypoint playback";
       }
       if (outgoing[0].stockOwner == "tool" && (outgoing[0].kind != "guardedJointEdge"
-        || outgoing[0].separating != true)) throw "Pickup must separate from its support under contact supervision";
+        || !outgoing[0].separating)) throw "Pickup must separate from its support under contact supervision";
     }
     var base = TendingElectricRuntimeChecks.run(profiles);
     var checks = {

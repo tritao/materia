@@ -1,21 +1,22 @@
+import cadbridge.AssemblyPhysicalPartView;
+import cadbridge.AssemblySimulationBridge;
+import cadkit.modeling.AssemblyState;
+import machinekit.assembly.AssemblyPreview;
+import machinekit.component.ComponentValues;
 import machinekit.gantry.Gantry;
 import machinekit.gantry.GantrySpec;
 import machinekit.gantry.GantrySpec.GantryDrive;
-import machinekit.assembly.AssemblyPreview;
 import machinekit.motion.LeadScrewThread;
 import machinekit.motion.LeadScrewThread.LeadScrewThreadFamily;
+import machinekit.motion.NemaStepper;
+import machinekit.testing.GantryClearanceChecks;
+import machinekit.transmission.SpurGear;
 import machinekit.transmission.TimingBeltProfile;
 import machinekit.transmission.TimingPulley;
-import machinekit.transmission.ValueBasis;
-import machinekit.transmission.SpurGear;
-import machinekit.component.ComponentValues;
+import materialkit.ValueBasis;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyFrames;
-import machinekit.motion.NemaStepper;
-import cadkit.modeling.AssemblyState;
-import cadbridge.AssemblySimulationBridge;
-import cadbridge.AssemblyPhysicalPartView;
 
 /** Physical FK, transmission and coupled-drive checks for each supported gantry drive. */
 class GantryChecks {
@@ -59,11 +60,11 @@ class GantryChecks {
       SpurGear.STANDARD_PRESSURE_ANGLE).setNumber("profileShift",
       0).setNumber("backlash",
       0);
-    var blank:SpurGear = cast SpurGear.recipeType().create(legacy);
+    var blank = cast(SpurGear.recipeType().create(legacy), SpurGear);
     check(blank.boreDiameter == 0 && blank.designation == "SPUR-M1-20T",
       "old gear recipe retains its solid blank and designation");
     var bored = new SpurGear(1, 20, 8, SpurGear.STANDARD_PRESSURE_ANGLE, 0, 0, 6.35);
-    var rebuilt:SpurGear = cast SpurGear.recipeType().create(bored.values());
+    var rebuilt = cast(SpurGear.recipeType().create(bored.values()), SpurGear);
     near(rebuilt.boreDiameter, 6.35, "shaft bore survives recipe reconstruction");
     check(bored.designation != blank.designation, "bored and blank gears do not share geometry or BOM identity");
     var before = blank.geometry(), after = bored.geometry();
@@ -89,10 +90,10 @@ class GantryChecks {
       var child = gantry.component(joint.child);
       var width:Float;
       if ((child is TimingPulley)) {
-        var pulley:TimingPulley = cast child;
+        var pulley = cast(child, TimingPulley);
         width = pulley.thickness;
       } else if ((child is SpurGear)) {
-        var gear:SpurGear = cast child;
+        var gear = cast(child, SpurGear);
         width = gear.faceWidth;
       } else continue;
       var tip = state.worldConnector(joint.parent, "shaftTip");
@@ -204,16 +205,16 @@ class GantryChecks {
         false;
     }) {
       for (id in ["screwX", "screwYLeft", "screwYRight", "screwZ"]) {
-        var screw:machinekit.motion.LeadScrew = cast gantry.component(id);
-        var support:machinekit.motion.ScrewSupportUnit = cast gantry.component(id + "Fixed");
-        var nut:machinekit.motion.LeadScrewNut = cast gantry.component(id + "Nut");
+        var screw = cast(gantry.component(id), machinekit.motion.LeadScrew);
+        var support = cast(gantry.component(id + "Fixed"), machinekit.motion.ScrewSupportUnit);
+        var nut = cast(gantry.component(id + "Nut"), machinekit.motion.LeadScrewNut);
         check(support.designation == machinekit.motion.ScrewSupportUnit.forScrew(screw.thread.screwDiameter,
           true).designation,
           "fixed bearing is the catalogue BK unit for the screw size");
         check(support.fixed && nut.axialStiffness() != null, "ball screw has a bearing and a ball nut");
         var supportType = support.componentType();
         if (supportType == null) throw "bearing has no component type";
-        var rebuilt:machinekit.motion.ScrewSupportUnit = cast supportType.create(support.values());
+        var rebuilt = cast(supportType.create(support.values()), machinekit.motion.ScrewSupportUnit);
         near(rebuilt.boreDiameter, support.boreDiameter, "bearing bore survives the component recipe");
       }
       for (coupling in couplings) check(coupling.stiffnessLaw != null,

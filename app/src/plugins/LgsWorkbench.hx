@@ -12,12 +12,12 @@ import archkit.SteelEdit;
 import archkit.SteelLayout;
 import archkit.SteelLayout.SteelRules;
 import archkit.SteelTemplates;
-import haxeon.ui.widgets.text.TextField;
 import bimkit.core.Wall;
 import framingkit.SteelFraming;
 import framingkit.SteelPreset;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
+import haxeon.ui.core.Command;
 import haxeon.ui.icons.IconName;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
@@ -27,10 +27,14 @@ import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Select;
 import haxeon.ui.widgets.controls.Select.SelectOption;
+import haxeon.ui.widgets.text.TextField;
 import std.Observable;
 
 /** Document-local LGS commands. Changes are committed through the architecture session. */
 class LgsWorkbench implements ArchitectureWorkbench implements Observable {
+  /** The view modes, in the order they are offered. */
+  static final VIEWS = ["Architecture", "Steel", "Combined", "Isolate"];
+
   public var mode(default, null) = "Combined";
   public var isolated(default, null) = "";
   public var profile = "C90S41";
@@ -250,7 +254,7 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
 
   public function view(state:ArchitectureSession, scene:EditorScene, next:String):Void {
     final selected = wall(state, scene);
-    if (!["Steel", "Architecture", "Combined", "Isolate"].contains(next)) return;
+    if (!VIEWS.contains(next)) return;
     if (next == "Isolate" && (selected == null || selected.assembly.wallContribution != SteelFraming.ID)) {
       state.reportFramingStatus("Select a framed wall or one of its members.");
       return;
@@ -398,26 +402,58 @@ class LgsWorkbench implements ArchitectureWorkbench implements Observable {
     _ = scene.select(target);
   }
 
+  function openAndMark(state:ArchitectureSession, scene:EditorScene):Void {
+    if (!enabled) toggle(state, scene);
+    mark(state, scene);
+  }
+
+  function openAndFrame(state:ArchitectureSession, scene:EditorScene):Void {
+    if (!enabled) toggle(state, scene);
+    frameWalls(state, scene);
+  }
+
+  /** What the ribbon tab offers, for the command palette and shortcuts. */
+  public function commands(state:ArchitectureSession):Array<Command> {
+    final views = [for (name in VIEWS) new Command("lgs.view-" + name.toLowerCase(), "LGS view: " + name,
+      () -> view(state, state.currentScene(), name), checked: () -> enabled && mode == name)];
+    return [
+      new Command("lgs.toggle", "LGS framing controls", () -> toggle(state, state.currentScene()),
+        checked: () -> enabled),
+      new Command("lgs.mark-wall", "Mark wall for LGS framing", () -> openAndMark(state, state.currentScene()),
+        enabled: () -> wall(state, state.currentScene()) != null),
+      new Command("lgs.frame-walls", "Frame walls with LGS", () -> openAndFrame(state, state.currentScene()),
+        enabled: () -> batch.length > 0 || wall(state, state.currentScene()) != null)
+    ].concat(views);
+  }
+
   public function tab(state:ArchitectureSession, scene:EditorScene):RibbonTab {
     function command(key:String, label:String, icon:IconName, hint:String, run:Void->Void,
         pressed:Bool = false):app.editor.RibbonBar.RibbonItem
       return {id: "lgs-" + key, label: label, icon: icon, hint: hint, onClick: run, active: pressed};
-    return {id: id(), label: title(), groups: [{id: "framing", items: [command("open", enabled
-      ? "Close LGS" : "Open LGS", IconName.Sliders, "Toggle framing controls", () -> toggle(state, scene), enabled),
-      command("mark", "Mark wall", IconName.Plus, "Include this wall in the batch", () -> {
-        if (!enabled) toggle(state, scene);
-        mark(state, scene);
-      }),
-        command("frame", "Frame walls", IconName.Building, "Apply the current stud profile and spacing", () -> {
-      if (!enabled) toggle(state, scene);
-      frameWalls(state, scene);
-    })]},
-      {
-        id: "display",
-        items: [for (name in ["Architecture", "Steel", "Combined", "Isolate"])
-          command(name, name, IconName.Cube, name + " in the 3D viewport", () -> view(state, scene, name),
-          enabled && mode == name)]
-      }]};
+    return {
+      id: id(),
+      label: title(),
+      groups: [
+        {
+          id: "framing",
+          items: [
+            command("open", enabled
+              ? "Close LGS" : "Open LGS", IconName.Sliders, "Toggle framing controls", () -> toggle(state, scene),
+              enabled),
+            command("mark", "Mark wall", IconName.Plus, "Include this wall in the batch",
+              () -> openAndMark(state, scene)),
+            command("frame", "Frame walls", IconName.Building, "Apply the current stud profile and spacing",
+              () -> openAndFrame(state, scene))
+          ]
+        },
+        {
+          id: "display",
+          items: [for (name in VIEWS)
+            command(name, name, IconName.Cube, name + " in the 3D viewport", () -> view(state, scene, name),
+            enabled && mode == name)]
+        }
+      ]
+    };
   }
 
   public function properties(state:ArchitectureSession, selected:String, rows:Array<PropertyDescriptor>):Void {

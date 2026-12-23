@@ -255,7 +255,10 @@ class Part extends Model {
       for (tool in tools) if (tool.shape.key == null || tool.shape.threadAttributes.length > 0) cuttable = false;
       if (cuttable) {
         var many = new Part(shape.cutMany([for (tool in tools) tool.shape]));
-        if (cadkit.cache.DiskStore.verifying()) checkAgainstFusedTools(many, tools);
+        if (cadkit.cache.DiskStore.verifying()) try checkAgainstFusedTools(many, tools) catch (error:Exception) {
+          many.close();
+          throw error;
+        }
         return many;
       }
     }
@@ -268,14 +271,14 @@ class Part extends Model {
   /** Verify mode: the one-cut result must be the solid that fusing the tools first gives (same volume, solids and faces). */
   function checkAgainstFusedTools(many:Part, tools:Array<Part>):Void {
     var fused = Part.fuseAll(tools);
+    defer fused.close();
     var reference = joined(this, fused, Subtract);
-    fused.close();
+    defer reference.close();
     var a = many.volume(), b = reference.volume();
     var solids = many.shape.subshapeCount(CadKit.ShapeKind.Solid),
       referenceSolids = reference.shape.subshapeCount(CadKit.ShapeKind.Solid);
     var faces = many.shape.subshapeCount(CadKit.ShapeKind.Face),
       referenceFaces = reference.shape.subshapeCount(CadKit.ShapeKind.Face);
-    reference.close();
     if (Math.abs(a - b) > 1e-6 * Math.max(1.0, Math.abs(b)) || solids != referenceSolids || faces != referenceFaces)
       throw 'multi-tool cut differs from cutting the fused tools: volume $a vs $b, solids $solids vs $referenceSolids, faces $faces vs $referenceFaces';
   }

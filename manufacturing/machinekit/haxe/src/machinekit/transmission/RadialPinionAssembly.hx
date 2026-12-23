@@ -9,6 +9,7 @@ import machinekit.gantry.GantryParts.GantryPlate;
 import machinekit.transmission.PinionPreloadHardware.PinionPreloadAdjuster;
 import machinekit.transmission.PinionPreloadHardware.PinionDiscSpringPack;
 import machinekit.transmission.PinionPreloadHardware.PinionSpringCup;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.InsertHole;
@@ -56,7 +57,7 @@ class RadialPinionAssembly {
       'to-$carrierId',
       carrierId,
       'attach-$carrierId',
-      shaft,
+      AssemblyVector.of(shaft),
       0,
       {lower: lowerAngle(), upper: upperAngle(), velocity: null, effort: null});
     builder.setPassive(id + "-preload-pivot", true);

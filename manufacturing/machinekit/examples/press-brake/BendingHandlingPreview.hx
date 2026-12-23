@@ -2,6 +2,7 @@ import cadkit.sheetmetal.SheetDefinitionCodec;
 import machinekit.milling.MillPanel;
 import machinekit.robotics.CobotClass;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import spatialkit.Quat;
 import spatialkit.Transform3;
@@ -41,30 +42,16 @@ class BendingHandlingPreview {
     var stock = Transform3.from(new Vec3(stockFrame.x * 0.001, stockFrame.y * 0.001, stockFrame.z * 0.001),
       stockRotation);
     var st = stock.translation();
-    cell.addComponent("blank", new BendingBlank(part.sheet), {
-      x: st.x * 1000,
-      y: st.y * 1000,
-      z: st.z * 1000,
-      qx: stockRotation.x,
-      qy: stockRotation.y,
-      qz: stockRotation.z,
-      qw: stockRotation.w
-    });
+    cell.addComponent("blank", new BendingBlank(part.sheet), new AssemblyFrame(st.x * 1000, st.y * 1000, st.z * 1000,
+      stockRotation.x, stockRotation.y, stockRotation.z, stockRotation.w));
     var location = part.sheet.evaluate(part.sheet.flat()).wall(grip.wall).compose(grip.localFrame(part.sheet));
     var plane = location.plane, x = plane.xDirection, y = plane.yDirection, z = plane.normal, p = plane.origin;
     var local = Transform3.from(new Vec3(p.x * 0.001, p.y * 0.001, p.z * 0.001),
       Quat.fromColumnMajorMatrix([x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z]))
       .compose(BendingVacuumTool.gripFromTcp());
     var lt = local.translation(), lr = local.rotation();
-    cell.addMemberConnector("blank", "grasp", {
-      x: lt.x * 1000,
-      y: lt.y * 1000,
-      z: lt.z * 1000,
-      qx: lr.x,
-      qy: lr.y,
-      qz: lr.z,
-      qw: lr.w
-    });
+    cell.addMemberConnector("blank", "grasp",
+      new AssemblyFrame(lt.x * 1000, lt.y * 1000, lt.z * 1000, lr.x, lr.y, lr.z, lr.w));
     var orientation = rootFromPress.compose(stock).compose(local).rotation();
     var landingFrame = AssemblyFrames.compose(outfeedTablePose, outfeedSeat);
     var landing = Transform3.from(new Vec3(landingFrame.x * 0.001, landingFrame.y * 0.001, landingFrame.z * 0.001),

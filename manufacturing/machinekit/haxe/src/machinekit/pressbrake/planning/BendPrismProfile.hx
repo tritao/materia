@@ -4,8 +4,8 @@ import cadkit.modeling.Vector;
 import cadkit.sheetmetal.Bend;
 import cadkit.sheetmetal.BendZone;
 import cadkit.sheetmetal.OutlineBoolean;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.WallOutline;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** Evaluated bend material as convex pieces, with explicit curvature and cut-mapping error in mm. */

@@ -1,3 +1,4 @@
+import motionkit.testing.MotionKitTestSupport;
 import std.Equality;
 import std.Int64;
 import machinekit.assembly.LinearAxis;
@@ -32,10 +33,10 @@ import robotkit.core.RobotCommand;
 import robotkit.execution.ProcessChannelDeclaration;
 import robotkit.execution.ProcessEventValue;
 
-import MotionKitTestSupport.LaggingRobot;
-import MotionKitTestSupport.PendingRestartRuntime;
-import MotionKitTestSupport.SessionTransitionRig;
 import TrajectoryCore;
+import motionkit.testing.MotionKitTestSupport.LaggingRobot;
+import motionkit.testing.MotionKitTestSupport.PendingRestartRuntime;
+import motionkit.testing.MotionKitTestSupport.SessionTransitionRig;
 
 class SessionTests extends MotionKitTestSupport {
   public function new() {
@@ -653,7 +654,8 @@ class SessionTests extends MotionKitTestSupport {
       var chunkStart = @:privateAccess stream.references.get(Int64.toStr(observation.trajectoryTag));
       check(chunkStart != null, "replacement resolves the executing publication tag");
       var origin = Int64.sub(observation.trajectoryTimeNs,
-        Int64.add(Trajectory.nanoseconds(cast chunkStart), observation.trajectoryTagTimeNs));
+        Int64.add(Trajectory.nanoseconds(chunkStart ?? throw new Exception("Missing chunk start")),
+        observation.trajectoryTagTimeNs));
       check(Int64.compare(planned.sourceNs, Int64.sub(anchorNs, origin)) == 0,
         "replacement preserves integer source clock and chunk offset");
       if (submitted == 1) throw new RobotRuntimeError(RobotKitRuntimeConstants.RK_ERROR_INVALID_STATE,

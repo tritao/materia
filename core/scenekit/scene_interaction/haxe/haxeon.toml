@@ -1,13 +1,9 @@
 version = 1
 sourceRoots = ["src"]
-target = "host"
-nullSafety = "strict"
+rootPackage = "nativekit.scene.gizmo"
 
 [package]
 name = "scenekit-gizmo"
 
 [dependencies]
 spatialkit = { workspace = true }
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

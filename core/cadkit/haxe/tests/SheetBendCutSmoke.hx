@@ -14,7 +14,6 @@ import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetCutFeature;
 import cadkit.sheetmetal.SheetCutGeometry;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetEdgeFlangeFeature;
 import cadkit.sheetmetal.SheetEdgeReference;
 import cadkit.sheetmetal.SheetHem;
@@ -28,6 +27,7 @@ import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** Developed cuts cross walls and bends with exact curves, conserved axes and named native faces. */
@@ -42,7 +42,7 @@ class SheetBendCutSmoke {
       label + ": expected " + expected + ", got " + actual);
   }
   static function names(shape:Shape):String {
-    var names = shape.elementNames(CadKit.ShapeKind.Face);
+    var names = shape.elementNames(CadKit.ShapeKind.Face).copy();
     std.Comparison.sort(names);
     for (i in 0...names.length) check(names[i] != "" && (i == 0 || names[i] != names[i - 1]),
       "trimmed faces have unique identities");

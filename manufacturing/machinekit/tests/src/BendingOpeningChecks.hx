@@ -1,7 +1,7 @@
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.process.AirBending;
 import machinekit.pressbrake.planning.*;
 import machinekit.robotics.CobotClass;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** A closing-safe grip can still put the tool in the rising punch's path. */

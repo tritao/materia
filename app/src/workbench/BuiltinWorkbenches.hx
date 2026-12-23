@@ -1,0 +1,193 @@
+package app.workbench;
+
+import app.ArchitectureWorkbench;
+import app.CncSessionProvider;
+import app.LaserProfileSessionProvider;
+import app.PrintSessionProvider;
+import app.SheetStockSessionProvider;
+import app.StockSimulationSession;
+import app.WireCutSessionProvider;
+import app.WorkforceSessionProvider;
+import app.editor.ExtrusionObjectKind;
+import app.editor.HumanWorkerKind;
+import app.editor.ObjectKindProvider;
+import app.editor.ObjectKindRegistry;
+import app.editor.SketchCommands;
+import cadkit.sketch.edit.SketchConstrainer;
+import hobber.session.HobbingSessionProvider;
+import machinekit.process.guard.EnclosureGuardSessionProvider;
+import machinekit.process.pressbrake.PressBrakeSessionProvider;
+import machinekit.process.program.MachineDigitalProgramSessionProvider;
+import machinekit.process.program.MachineProgramSessionProvider;
+import processkit.session.MissionSessionProvider;
+import processkit.session.RobotMotionSessionProvider;
+import processkit.session.SessionProvider;
+import processkit.session.SimulatedToolsSessionProvider;
+import std.Observable;
+
+/** The workbenches the editor ships with, the same on the desktop and in the browser. */
+class BuiltinWorkbenches {
+  /**
+   * The workbenches every document has. The editor itself installs their commands and panels. A simulation asks the session
+   * providers in the order they have here, and some use what an earlier one shared: the sheets come before the tools that
+   * hold them, and the machines before the missions that tend them.
+   */
+  public static function registerDefaults(registry:WorkbenchRegistry):Void {
+    registry.register(new BuiltinWorkbench(new WorkbenchDescriptor("cad", "CAD", Cad,
+      "Model parts from features, sheet metal and imported STEP files", true, [
+        "scene.create-part",
+        "scene.create-plate",
+        "scene.create-bracket",
+        "scene.import-step",
+        "scene.export-step",
+        "scene.add-face-hole",
+        "scene.create-pocket",
+        "scene.create-vertical-fillet",
+        "scene.create-sheet-base",
+        "scene.create-sheet-flange",
+        "scene.export-sheet-dxf",
+        "scene.export-sheet-svg",
+        "scene.roll-back-to-feature",
+        "scene.roll-forward"
+      ]), [
+        "cad-part",
+        "cad-plate",
+        "cad-bracket",
+        "cad-step",
+        "cad-preview"
+      ]));
+    registry.register(new BuiltinWorkbench(new WorkbenchDescriptor("sketch", "Sketch", Sketch,
+      "Draw and constrain the profiles of part features", true, sketchCommands())));
+    registry.register(new BuiltinWorkbench(new WorkbenchDescriptor("assembly", "Assembly", Assembly,
+      "Join parts and mount extrusion accessories", true, [
+        "assembly.mate-planar",
+        "assembly.mate-coaxial",
+        "assembly.mate-parallel",
+        "assembly.mate-perpendicular",
+        "assembly.convert-to-joint",
+        "scene.create-extrusion",
+        "extrusion.browse",
+        "extrusion.frame-edit",
+        "extrusion.mount-selected",
+        "extrusion.detach",
+        "motedis.browse"
+      ]), [ExtrusionObjectKind.KIND]));
+    registry.register(new BuiltinWorkbench(new WorkbenchDescriptor("cnc", "CNC", Machining,
+      "Run machining programs and prints, and cut stock", true, [
+        "scene.create-stock-simulation",
+        "printer.connect",
+        "printer.disconnect",
+        "printer.send",
+        "printer.install-config",
+        "printer.pause",
+        "printer.resume",
+        "printer.cancel",
+        "printer.mirror"
+      ], [
+        Cad,
+        Assembly
+      ]), [StockSimulationSession.KIND], [
+        new SheetStockSessionProvider(),
+        new CncSessionProvider(),
+        new PressBrakeSessionProvider(),
+        new PrintSessionProvider(),
+        new WireCutSessionProvider(),
+        new MachineProgramSessionProvider(),
+        new MachineDigitalProgramSessionProvider(),
+        new HobbingSessionProvider(),
+        new EnclosureGuardSessionProvider()
+      ]));
+    registry.register(new BuiltinWorkbench(new WorkbenchDescriptor("simulation", "Simulation", Simulation,
+      "Run the scene's machines, robots and workers", true, [
+        "sim.play",
+        "sim.preview",
+        "sim.pause",
+        "sim.toggle",
+        "sim.step",
+        "sim.stop",
+        "sim.reset",
+        "sim.rebuild",
+        "sim.retry-mission",
+        "sim.emergency-stop",
+        "scene.create-worker",
+        "scene.worker-add-step",
+        "scene.worker-remove-step",
+        "scene.worker-step-up",
+        "scene.worker-step-down"
+      ], [
+        Cad,
+        Assembly
+      ]), [HumanWorkerKind.KIND], [
+        new RobotMotionSessionProvider(),
+        new SimulatedToolsSessionProvider(),
+        new MissionSessionProvider(),
+        new LaserProfileSessionProvider(),
+        new WorkforceSessionProvider()
+      ]));
+  }
+
+  public static function standard():WorkbenchRegistry {
+    final registry = new WorkbenchRegistry();
+    registerDefaults(registry);
+    return registry;
+  }
+
+  /** New instances of the workbenches each building document has. */
+  public static function architecture():Array<ArchitectureWorkbench> return [new app.plugins.LgsWorkbench()];
+
+  static function sketchCommands():Array<String> {
+    final ids = [for (tool in SketchCommands.tools()) "sketch.tool." + tool[0]];
+    for (kind in SketchConstrainer.kinds()) ids.push("sketch.constrain." + kind);
+    for (name in [
+      "create-sketch",
+      "create-face-sketch",
+      "edit-sketch",
+      "repair-sketch-support-face",
+      "apply-sketch",
+      "cancel-sketch",
+      "add-sketch-rectangle",
+      "clear-sketch-draft"
+    ]) ids.push("scene." + name);
+    for (name in [
+      "fully-define",
+      "select-culprits",
+      "resolve",
+      "remove-redundant",
+      "delete",
+      "construction",
+      "undo",
+      "redo",
+      "look-at",
+      "slice",
+      "copy",
+      "paste",
+      "escape",
+      "enter"
+    ]) ids.push("sketch." + name);
+    return ids;
+  }
+}
+
+/**
+ * A workbench whose interface and commands the editor provides: beside its descriptor and active state, it brings the object
+ * kinds of the editor it is about and what builds its part of a simulation.
+ */
+private class BuiltinWorkbench implements Workbench implements Observable {
+  final description:WorkbenchDescriptor;
+  final kinds:Array<String>;
+  final providers:Array<SessionProvider>;
+  var enabled:Bool;
+
+  public function new(description:WorkbenchDescriptor, ?kinds:Array<String>, ?providers:Array<SessionProvider>) {
+    this.description = description;
+    this.kinds = kinds ?? [];
+    this.providers = providers ?? [];
+    enabled = description.defaultEnabled;
+  }
+
+  public function descriptor():WorkbenchDescriptor return description;
+  public function active():Bool return enabled;
+  public function setActive(enabled:Bool):Void this.enabled = enabled;
+  public function sessionProviders():Array<SessionProvider> return providers.copy();
+  public function objectKindProviders():Array<ObjectKindProvider> return kinds.map(ObjectKindRegistry.require);
+}

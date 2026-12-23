@@ -79,7 +79,7 @@
       {
        "name": "breakpoints",
        "kind": "method",
-       "signature": "():Array<Float>",
+       "signature": "():ReadonlyArray<Float>",
        "doc": "Angles in (0, pi/2) where w is only piecewise smooth (arc joins)."
       }
      ]
@@ -230,18 +230,18 @@
       {
        "name": "flankSamples",
        "kind": "method",
-       "signature": "():Array<Vec2>",
-       "doc": "Copies: callers cannot alter the recovered envelope."
+       "signature": "():ReadonlyArray<Vec2>",
+       "doc": "Read-only views: callers cannot alter the recovered envelope."
       },
       {
        "name": "cornerSamples",
        "kind": "method",
-       "signature": "():Array<Vec2>"
+       "signature": "():ReadonlyArray<Vec2>"
       },
       {
        "name": "rootSamples",
        "kind": "method",
-       "signature": "():Array<Vec2>"
+       "signature": "():ReadonlyArray<Vec2>"
       },
       {
        "name": "flankAt",
@@ -302,7 +302,7 @@
       {
        "name": "breakpoints",
        "kind": "method",
-       "signature": "():Array<Float>",
+       "signature": "():ReadonlyArray<Float>",
        "doc": "Angles in (0, pi/2) where w is only piecewise smooth (arc joins)."
       }
      ]
@@ -2085,7 +2085,7 @@
       {
        "name": "integrate",
        "kind": "method",
-       "signature": "(f:(Float) -> Float, a:Float, b:Float, breaks:Array<Float>, maxPanel:Float):Float",
+       "signature": "(f:(Float) -> Float, a:Float, b:Float, breaks:ReadonlyArray<Float>, maxPanel:Float):Float",
        "static": true,
        "doc": "Integral over [a, b], split at the given interior breakpoints and at panels no longer than `maxPanel`."
       }
@@ -2130,7 +2130,7 @@
       {
        "name": "breakpoints",
        "kind": "method",
-       "signature": "():Array<Float>",
+       "signature": "():ReadonlyArray<Float>",
        "doc": "Angles in (0, pi/2) where w is only piecewise smooth (arc joins)."
       }
      ]
@@ -2368,7 +2368,7 @@
       {
        "name": "breakpoints",
        "kind": "method",
-       "signature": "():Array<Float>",
+       "signature": "():ReadonlyArray<Float>",
        "doc": "Angles in (0, pi/2) where w is only piecewise smooth (arc joins)."
       },
       {

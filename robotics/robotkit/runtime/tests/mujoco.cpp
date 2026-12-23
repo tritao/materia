@@ -165,7 +165,7 @@ static void ideal_rejects_step_counter_devices() {
         link.mass = 1.0;
         link.inertia_tensor[0] = link.inertia_tensor[4] = link.inertia_tensor[8] = 1.0;
     }
-    model.joints[0] = {0, RK_RUNTIME_JOINT_REVOLUTE, 0, 1, -3.14, 3.14, 100.0};
+    model.joints[0] = {0, RK_RUNTIME_JOINT_REVOLUTE, 0, 1, -3.14, 3.14, 100.0, {}, {}, {}, {}, {}, 0, 0, 0, 0};
     model.joints[0].parent_frame_rotation[3] = model.joints[0].child_frame_rotation[3] = 1.0;
     model.joints[0].axis[2] = 1.0;
     auto desc = std::make_unique<rk_simulation_robot_desc>();
@@ -192,7 +192,7 @@ static void convex_link_and_box_link_build() {
         link.mass = 1.0;
         link.inertia_tensor[0] = link.inertia_tensor[4] = link.inertia_tensor[8] = 1.0;
     }
-    model.joints[0] = {0, RK_RUNTIME_JOINT_REVOLUTE, 0, 1, -3.14, 3.14, 100.0};
+    model.joints[0] = {0, RK_RUNTIME_JOINT_REVOLUTE, 0, 1, -3.14, 3.14, 100.0, {}, {}, {}, {}, {}, 0, 0, 0, 0};
     model.joints[0].limit_flags |= RK_LIMIT_EFFORT;
     model.joints[0].parent_frame_rotation[3] = model.joints[0].child_frame_rotation[3] = 1.0;
     model.joints[0].axis[2] = 1.0;
@@ -282,7 +282,8 @@ static void physical_link_hulls_replace_the_generic_robot_box() {
     model.links[0].mass = 1.0;
     model.links[0].inertia_tensor[0] = model.links[0].inertia_tensor[4] =
         model.links[0].inertia_tensor[8] = 1.0;
-    rk_simulation_robot_desc desc{};
+    const auto desc_storage = std::make_unique<rk_simulation_robot_desc>();
+    auto &desc = *desc_storage;
     desc.struct_size = sizeof(desc);
     desc.initial_pose.struct_size = sizeof(desc.initial_pose);
     desc.initial_pose.rotation[3] = 1.0;
@@ -562,7 +563,7 @@ static void carried_object_contact_wrench_is_attributed_to_tool_link(bool nested
         model.links[index].inertia_tensor[0] = model.links[index].inertia_tensor[4] =
             model.links[index].inertia_tensor[8] = 0.01;
     }
-    model.joints[0] = {0, RK_RUNTIME_JOINT_FIXED, 0, 1, 0.0, 0.0, 0.0};
+    model.joints[0] = {0, RK_RUNTIME_JOINT_FIXED, 0, 1, 0.0, 0.0, 0.0, {}, {}, {}, {}, {}, 0, 0, 0, 0};
     model.joints[0].parent_frame_position[2] = 0.05;
     model.joints[0].parent_frame_rotation[3] = model.joints[0].child_frame_rotation[3] = 1.0;
     model.joints[0].axis[2] = 1.0;
@@ -662,7 +663,8 @@ static void carried_object_contact_with_its_own_link_is_not_external_load() {
     model.links[0].mass = 1.0;
     model.links[0].inertia_tensor[0] = model.links[0].inertia_tensor[4] =
         model.links[0].inertia_tensor[8] = 0.01;
-    rk_simulation_robot_desc desc{};
+    const auto desc_storage = std::make_unique<rk_simulation_robot_desc>();
+    auto &desc = *desc_storage;
     desc.struct_size = sizeof(desc);
     desc.initial_pose.struct_size = sizeof(desc.initial_pose);
     desc.initial_pose.rotation[3] = 1.0;
@@ -718,7 +720,7 @@ static void floating_base_falls_and_settles(bool floating) {
         model.links[i].inertia_tensor[0] = model.links[i].inertia_tensor[4] =
             model.links[i].inertia_tensor[8] = 0.02 / 3.0;
     }
-    model.joints[0] = {0, RK_RUNTIME_JOINT_REVOLUTE, 0, 1, -3.14, 3.14, 100.0};
+    model.joints[0] = {0, RK_RUNTIME_JOINT_REVOLUTE, 0, 1, -3.14, 3.14, 100.0, {}, {}, {}, {}, {}, 0, 0, 0, 0};
     model.joints[0].limit_flags |= RK_LIMIT_EFFORT;
     model.joints[0].parent_frame_position[0] = 0.25;
     model.joints[0].parent_frame_rotation[3] = model.joints[0].child_frame_rotation[3] = 1.0;
@@ -796,7 +798,7 @@ static void robot_base_can_be_pushed(bool floating) {
         model.links[i].inertia_tensor[0] = model.links[i].inertia_tensor[4] =
             model.links[i].inertia_tensor[8] = 0.02 / 3.0;
     }
-    model.joints[0] = {0, RK_RUNTIME_JOINT_REVOLUTE, 0, 1, -3.14, 3.14, 100.0};
+    model.joints[0] = {0, RK_RUNTIME_JOINT_REVOLUTE, 0, 1, -3.14, 3.14, 100.0, {}, {}, {}, {}, {}, 0, 0, 0, 0};
     model.joints[0].limit_flags |= RK_LIMIT_EFFORT;
     model.joints[0].parent_frame_position[0] = 0.25;
     model.joints[0].parent_frame_rotation[3] = model.joints[0].child_frame_rotation[3] = 1.0;
@@ -873,7 +875,8 @@ static void link_primitives_collide_in_link_frame() {
     capsule.rotation[3] = std::sqrt(0.5);
 
     rk_robot_runtime robot = 0;
-    auto invalid = robot_desc;
+    const auto invalid_storage = std::make_unique<rk_simulation_robot_desc>(robot_desc);
+    auto &invalid = *invalid_storage;
     invalid.link_shapes[1].link = 1;
     assert(rk_simulation_add_robot(simulation, &model, &invalid, &robot) != RK_OK);
     invalid = robot_desc;
@@ -908,7 +911,7 @@ static rk_robot_runtime_blueprint gravity_arm(double max_effort, double friction
         link.inertia_tensor[0] = link.inertia_tensor[4] = link.inertia_tensor[8] = 0.01;
     }
     model.links[1].center_of_mass[0] = 0.5;
-    model.joints[0] = {0, RK_RUNTIME_JOINT_REVOLUTE, 0, 1, -3.14, 3.14, max_effort};
+    model.joints[0] = {0, RK_RUNTIME_JOINT_REVOLUTE, 0, 1, -3.14, 3.14, max_effort, {}, {}, {}, {}, {}, 0, 0, 0, 0};
     model.joints[0].limit_flags |= RK_LIMIT_EFFORT;
     model.joints[0].parent_frame_rotation[3] = model.joints[0].child_frame_rotation[3] = 1.0;
     model.joints[0].axis[1] = 1.0;
@@ -927,7 +930,6 @@ static ArmRun run_gravity_arm(const rk_robot_runtime_blueprint &model,
                               const rk_robot_command &command, double seconds) {
     SessionFixture fixture(0.01, 5);
     auto simulation = fixture.simulation;
-    auto session = fixture.session;
     rk_robot_runtime robot = 0;
     assert(rk_simulation_add_robot(simulation, &model, nullptr, &robot) == RK_OK);
     if (command.target_count > 0) assert(rk_robot_runtime_submit(robot, &command) == RK_OK);
@@ -1037,7 +1039,6 @@ static void servo_target_runs_through_the_runtime() {
     // Feedforward beyond the joint's effort limit is refused like an effort target.
     SessionFixture fixture(0.01, 1);
     auto simulation = fixture.simulation;
-    auto session = fixture.session;
     const auto model = gravity_arm(3.0);
     rk_robot_runtime robot = 0;
     assert(rk_simulation_add_robot(simulation, &model, nullptr, &robot) == RK_OK);
@@ -1170,7 +1171,6 @@ static rk_result arm_on_its_stop(double tolerance, double &position) {
     model.observed_limit_tolerance = tolerance;
     SessionFixture fixture(0.01, 5);
     auto simulation = fixture.simulation;
-    auto session = fixture.session;
     rk_robot_runtime robot = 0;
     assert(rk_simulation_add_robot(simulation, &model, nullptr, &robot) == RK_OK);
     rk_result result = RK_OK;
@@ -1284,7 +1284,7 @@ static void fixed_joint_targets_are_ignored() {
     model.links[2].mass = 0.5;
     model.links[2].inertia_tensor[0] = model.links[2].inertia_tensor[4] =
         model.links[2].inertia_tensor[8] = 0.01;
-    model.joints[1] = {1, RK_RUNTIME_JOINT_FIXED, 1, 2, 0.0, 0.0, 0.0};
+    model.joints[1] = {1, RK_RUNTIME_JOINT_FIXED, 1, 2, 0.0, 0.0, 0.0, {}, {}, {}, {}, {}, 0, 0, 0, 0};
     model.joints[1].limit_flags |= RK_LIMIT_EFFORT;
     model.joints[1].parent_frame_rotation[3] = model.joints[1].child_frame_rotation[3] = 1.0;
     model.joints[1].parent_frame_position[0] = 1.0;
@@ -1318,7 +1318,7 @@ static void fixed_object_follower_tracks_and_releases_a_live_cad_body() {
         model.links[i].inertia_tensor[0] = model.links[i].inertia_tensor[4] =
             model.links[i].inertia_tensor[8] = 1.0;
     }
-    model.joints[0] = {0, RK_RUNTIME_JOINT_REVOLUTE, 0, 1, -3.14, 3.14, 100.0};
+    model.joints[0] = {0, RK_RUNTIME_JOINT_REVOLUTE, 0, 1, -3.14, 3.14, 100.0, {}, {}, {}, {}, {}, 0, 0, 0, 0};
     model.joints[0].limit_flags |= RK_LIMIT_EFFORT;
     model.joints[0].parent_frame_rotation[3] = model.joints[0].child_frame_rotation[3] = 1.0;
     model.joints[0].axis[2] = 1.0;
@@ -1413,7 +1413,7 @@ static void articulated_robot_follower_tracks_and_releases_without_losing_tool_j
             model.links[link].inertia_tensor[0] = model.links[link].inertia_tensor[4] =
                 model.links[link].inertia_tensor[8] = 1.0;
         }
-        model.joints[0] = {0, RK_RUNTIME_JOINT_REVOLUTE, 0, 1, -3.14, 3.14, 100.0};
+        model.joints[0] = {0, RK_RUNTIME_JOINT_REVOLUTE, 0, 1, -3.14, 3.14, 100.0, {}, {}, {}, {}, {}, 0, 0, 0, 0};
         model.joints[0].limit_flags |= RK_LIMIT_EFFORT;
         model.joints[0].parent_frame_rotation[3] = model.joints[0].child_frame_rotation[3] = 1.0;
         model.joints[0].axis[2] = 1.0;
@@ -1565,7 +1565,6 @@ static void link_shape_contact_filters_reach_the_backend() {
 
     SessionFixture fixture(0.01, 1);
     auto simulation = fixture.simulation;
-    auto session = fixture.session;
     const auto model = gravity_arm(0.0);
     auto robot_desc_storage = std::make_unique<rk_simulation_robot_desc>();
     auto &robot_desc = *robot_desc_storage;
@@ -1625,7 +1624,7 @@ static void shapeless_link_without_approximation_collides_with_nothing() {
 static void stepper_feedback_is_not_physical_deflection() {
     for (double scale : {1000.0, -1000.0}) {
         auto model = gravity_arm(50.0);
-        model.joint_servo[0] = {100.0, 10.0};
+        model.joint_servo[0] = {100.0, 10.0, 0.0};
         model.joint_stepper[0] = {scale, 0.0};
         model.sensor_count = 2;
         model.sensors[0].kind = RK_SENSOR_ENCODER;
@@ -1731,7 +1730,7 @@ static void stepper_counter_rounding_preserves_analytic_hold_reference() {
 // Calibration must translate both ends of an interpolated reference into endpoint coordinates.
 static void calibrated_stepper_interpolation_keeps_counter_origin() {
     auto model = gravity_arm(50.0);
-    model.joint_servo[0] = {100.0, 10.0};
+    model.joint_servo[0] = {100.0, 10.0, 0.0};
     model.joint_stepper[0] = {1000.0, 0.0};
     SessionFixture fixture(0.001, 2);
     rk_robot_runtime robot = 0;
@@ -1779,7 +1778,7 @@ static void squared_stepper_holds_share_the_load() {
     model.links[1].mass = 1.0;
     for (uint32_t joint = 0; joint < 4; ++joint) {
         model.joints[joint] = {joint, joint == 0 ? RK_RUNTIME_JOINT_PRISMATIC : RK_RUNTIME_JOINT_REVOLUTE,
-            0, joint + 1, -1.0, 1.0, 100.0};
+            0, joint + 1, -1.0, 1.0, 100.0, {}, {}, {}, {}, {}, 0, 0, 0, 0};
         model.joints[joint].limit_flags = RK_LIMIT_EFFORT;
         model.joints[joint].axis[2] = 1.0;
         model.joints[joint].parent_frame_rotation[3] = model.joints[joint].child_frame_rotation[3] = 1.0;
@@ -1787,10 +1786,10 @@ static void squared_stepper_holds_share_the_load() {
     model.coupling_count = 2;
     model.couplings[0] = {0, 1, 1000.0, 0.0};
     model.couplings[1] = {0, 2, 1000.0, 0.0};
-    model.joint_servo[1] = {2.0, 0.02};
-    model.joint_servo[2] = {6.0, 0.02};
+    model.joint_servo[1] = {2.0, 0.02, 0.0};
+    model.joint_servo[2] = {6.0, 0.02, 0.0};
     model.joint_stepper[1] = model.joint_stepper[2] = {1000.0, 0.0};
-    model.joint_servo[3] = {10.0, 0.1};
+    model.joint_servo[3] = {10.0, 0.1, 0.0};
     model.joint_stepper[3] = {1000.0, 0.0};
     SessionFixture fixture(0.001, 10);
     rk_robot_runtime robot = 0;
@@ -1926,7 +1925,7 @@ int main() {
         model.links[i].mass = 1.0;
         model.links[i].inertia_tensor[0] = model.links[i].inertia_tensor[4] = model.links[i].inertia_tensor[8] = 1.0;
     }
-    model.joints[0] = {0, RK_RUNTIME_JOINT_REVOLUTE, 0, 1, -3.14, 3.14, 100.0};
+    model.joints[0] = {0, RK_RUNTIME_JOINT_REVOLUTE, 0, 1, -3.14, 3.14, 100.0, {}, {}, {}, {}, {}, 0, 0, 0, 0};
     model.joints[0].limit_flags |= RK_LIMIT_EFFORT;
     model.joints[0].parent_frame_rotation[3] = model.joints[0].child_frame_rotation[3] = 1.0;
     model.joints[0].axis[2] = 1.0;

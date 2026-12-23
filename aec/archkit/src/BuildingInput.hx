@@ -210,6 +210,8 @@ struct LevelInput {
   public final raftProjection:Quantity;
   public final raftEdgeWidth:Quantity;
   public final raftEdgeDrop:Quantity;
+  public final raftEdgeAssembly:String;
+  public final raftExposure:Quantity;
   public final padFootings:Bool;
   public final stripWidth:Quantity;
   public final stripDepth:Quantity;
@@ -535,6 +537,7 @@ struct RoofInput {
   public final downpipe:String;
   public final downpipeSize:Quantity;
   public final downpipeInset:Quantity;
+  public final downpipeGap:Quantity;
   public final downpipeMaterial:String;
   public final parapet:Bool;
   public final parapetHeight:Quantity;
@@ -548,6 +551,8 @@ struct RoofInput {
   public final soffit:String;
   public final soffitThickness:Quantity;
   public final soffitMaterial:String;
+  public final rimAssembly:String;
+  public final rimInset:Quantity;
   public final cassetteCover:String;
   public final ventGap:Quantity;
   public final cassettePattern:String;
@@ -575,6 +580,10 @@ struct SheetInput {
 }
 
 struct ViewportInput {
+  public final cropLeft:Quantity;
+  public final cropBottom:Quantity;
+  public final cropWidth:Quantity;
+  public final cropHeight:Quantity;
   public final services:String;
   public final dimensions:Bool;
   public final header:BlockHeader;
@@ -662,6 +671,9 @@ struct DeckInput {
   public final width:Quantity;
   public final depth:Quantity;
   public final thickness:Quantity;
+  public final jointWidth:Quantity;
+  public final outwardFall:Quantity;
+  public final wallGap:Quantity;
   public final drop:Quantity;
   public final surface:String;
   public final guard:String;
@@ -785,6 +797,8 @@ struct DoorInput {
   public final setback:Quantity;
   public final lintelHeight:Quantity;
   public final lintelBearing:Quantity;
+  public final bracketPitch:Quantity;
+  public final installationGap:Quantity;
   public final steelReinforced:Bool;
   public final frameFinish:String;
   public final handle:String;
@@ -815,6 +829,8 @@ struct WindowInput {
   public final setback:Quantity;
   public final lintelHeight:Quantity;
   public final lintelBearing:Quantity;
+  public final bracketPitch:Quantity;
+  public final installationGap:Quantity;
   public final steelReinforced:Bool;
   public final sillThickness:Quantity;
   public final sillProjection:Quantity;

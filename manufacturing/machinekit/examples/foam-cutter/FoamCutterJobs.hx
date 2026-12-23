@@ -101,6 +101,7 @@ class FoamCutterJobs {
     var code = HotWireWriter.write(authored, controller, initial,
       new HotWirePostSettings(0.00001, 100000, 0.5, 0.000001, 0.1));
     var scene = AssemblyPreview.scene(cutter, "foam-" + name), definition = scene.assemblyDefinition;
+    FoamCutterPreview.applyAxisJerk(cutter, scene);
     var machine = scene.machineMotion;
     if (definition == null) throw "Foam job lost its assembly";
     if (machine == null) throw "Foam job lost its controller";
@@ -121,7 +122,7 @@ class FoamCutterJobs {
     });
     scene.parts.push(AssemblyPreview.part("wire-target",
       name == "star" ? "Star prism target" : "NACA 2412 wing target", target, "eps", 0.01));
-    scene.wireCutting = FoamCutterHeating.sceneJob(cutter, code, ["foam"], 0.5, heat, "wire-target", material);
-    return SceneArtifact.encode(scene);
+    var cutting = FoamCutterHeating.sceneJob(cutter, code, ["foam"], 0.5, heat, "wire-target", material);
+    return SceneArtifact.encode(AssemblyPreview.withWork(scene, wireCutting: cutting));
   }
 }

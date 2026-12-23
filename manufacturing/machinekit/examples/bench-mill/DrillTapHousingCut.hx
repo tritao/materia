@@ -166,7 +166,17 @@ class DrillTapHousingCut {
     var stock = Stock.box(lattice, box.minX / 1000, box.minY / 1000, box.minZ / 1000, box.maxX / 1000, box.maxY / 1000,
       box.maxZ / 1000);
     var initial = stock.volume();
-    var rows:Array<Dynamic> = [];
+    var rows:Array<{
+      setup:String,
+      moves:Int,
+      removedCm3:Float,
+      rapidContacts:Int,
+      holderContacts:Int,
+      leftoverCm3:Float,
+      deepestStepMm:Float,
+      gougeMm3:Float,
+      deepestGougeMm:Float
+    }> = [];
     for (p in programs) {
       if (p.setup == "op2") {
         // The transfer: the cell parts the housing from the bar ends and takes them away.
@@ -258,7 +268,7 @@ class DrillTapHousingCut {
       ax += c.x / datum.centres.length;
       ay += c.y / datum.centres.length;
     }
-    var coaxial:Array<Dynamic> = [];
+    var coaxial:Array<{feature:String, coaxiality:Float}> = [];
     for (b in bores) if (b.feature == "stator-bore" || b.feature == "rotor-bearing-seat") {
       var worstOffset = 0.0;
       for (c in b.centres) worstOffset = Math.max(worstOffset,

@@ -3,7 +3,7 @@ import machinekit.motion.*;
 import machinekit.component.*;
 class SupportFamilyChecks {
   public static function main():Void {
-    var rows:Array<Dynamic> = [];
+    var rows:Array<std.json.JsonValue> = [];
     for (model in VallderSupportData.models().concat(["FK17", "FF17"])) {
       var s = VallderSupportData.get(model),
         path = machinekit.catalog.SupplierLibraries.vallder() + "/cad/assets/" + s.sha256 + ".step";
@@ -11,7 +11,7 @@ class SupportFamilyChecks {
       var part = (model == "FK17"
         || model == "FF17") ? new Part(cadkit.Shape.importStep(path)) : ScrewSupportUnit.model(model,
         "vallder").geometry(),
-        holes:Array<Dynamic> = [];
+        holes:Array<{position:Array<Float>, overlapMm3:Float, controlMm3:Float, pass:Bool}> = [];
       var positions:Array<Vector> = [];
       if (s.base) {
         for (x in [-s.pitch / 2, s.pitch / 2]) for (z in (s.longitudinalPitch == 0 ? [0.0] : [
@@ -63,10 +63,15 @@ class SupportFamilyChecks {
       common.close();
       probe.close();
       var failed = false;
-      for (h in holes) if (h.pass != true) failed = true;
+      for (h in holes) if (!h.pass) failed = true;
       if (failed != (model == "FK17"
         || model == "FF17") || shaft > 0.001) throw "Unexpected support probe result: " + model;
-      rows.push({model: model, sha256: s.sha256, boreProbeMm3: shaft, holes: holes});
+      rows.push(materia.project.CanonicalJson.toJsonValue({
+        model: model,
+        sha256: s.sha256,
+        boreProbeMm3: shaft,
+        holes: holes
+      }));
       part.close();
     }
     std.fs.Files.writeText(machinekit.catalog.SupplierLibraries.vallder() + "/support-bore-checks.json",

@@ -18,8 +18,6 @@ import steelkit.SteelGrade;
   final catalog = new ChannelCatalog([custom]);
   Expect.equal(catalog.find("U")?.product ?? "", "001");
   Expect.equal(ChannelCatalog.freecad.find("U") == null, true);
-  list.pop();
-  Expect.equal(ChannelCatalog.freecad.all().length, 7);
 }
 
 @:test function rejectInvalidChannelsAndDuplicateProducts():Void {

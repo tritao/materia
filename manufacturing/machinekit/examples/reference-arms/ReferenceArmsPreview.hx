@@ -82,7 +82,7 @@ class ReferenceArmsPreview {
       std.fs.Files.write(ROOT + id + "/" + id + ".scene", bytes).unwrap();
       std.fs.Files.write(ROOT + id + "/" + id + ".mtrg", bytes).unwrap();
       var scene = SceneArtifact.decode(bytes);
-      var converted = AssemblySimulationBridge.toRobotModel(scene.assemblyDefinition,
+      var converted = AssemblySimulationBridge.toRobotModel(SceneDefinitions.of(scene),
         AssemblyPhysicalPartView.fromSceneArtifact(scene));
       var expectedMass = 0.001, expectedCollisions = 0;
       for (link in source.manifest.links) if (link.visuals.length > 0) {
@@ -115,7 +115,7 @@ class ReferenceArmsPreview {
       check(arm.group.count() == 6, "Reference must compile to six moving joints");
       var numeric = new ManipulatorKinematics(arm), solver = new ReferenceKinematics(arm);
       var roundTrips = 0, maxBranches = 0, numericFallbacks = 0;
-      var state = new cadkit.modeling.AssemblyState(scene.assemblyDefinition);
+      var state = new cadkit.modeling.AssemblyState(SceneDefinitions.of(scene));
       var moving = [for (j in source.manifest.joints) if (j.type != "fixed") j];
       for (sample in 0...source.manifest.probes.length) {
         var probe = source.manifest.probes[sample], q = probe.q;
@@ -143,7 +143,7 @@ class ReferenceArmsPreview {
         if (candidates.length == 0) {
           var seed = [for (i in 0...6) q[i] + 0.025 * Math.sin(i + 1)];
           var solved = solver.solvePose(target, seed, new motionkit.kinematics.IkTolerance(1e-6, 1e-6, 400, 0.005));
-          check(solved != null, '$id: analytic and numerical inverse lost sample $sample: ${solver.lastFailure}');
+          if (solved == null) throw '$id: analytic and numerical inverse lost sample $sample: ${solver.lastFailure}';
           var pose = numeric.forward(solved);
           check(PoseMath.distance(target, pose) < 1e-6 && PoseMath.angle(target, pose) < 1e-6,
             "Numerical fallback fails FK");

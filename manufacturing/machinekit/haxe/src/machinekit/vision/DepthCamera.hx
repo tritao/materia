@@ -50,7 +50,7 @@ class DepthCamera extends MachineComponent {
   /** Its optical centre on the front face: +X along the view (CAD +Z), +Z the image's up (CAD +Y). */
   public static function opticalFrame():AssemblyFrame {
     // Columns X = (0, 0, 1), Y = (1, 0, 0), Z = (0, 1, 0): a turn of -120 degrees about (1, 1, 1).
-    return {x: 0, y: 0, z: DEPTH_MM, qx: -0.5, qy: -0.5, qz: -0.5, qw: 0.5};
+    return new AssemblyFrame(0, 0, DEPTH_MM, -0.5, -0.5, -0.5, 0.5);
   }
 
   override public function hasGeometry():Bool return true;

@@ -29,8 +29,8 @@ import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextDecoration;
-import haxeon.ui.widgets.text.TextField;
 import haxeon.ui.widgets.text.TextEditorState.TextSelection;
+import haxeon.ui.widgets.text.TextField;
 import std.Observable;
 
 class HxdCodeState implements Observable {
@@ -309,7 +309,7 @@ class HxdCodePanel implements View {
       paintRunProvider: (start, end) -> index.colors(start, end, tokens.textPrimary, tokens.textSecondary,
       tokens.accent),
       decorationProvider: (_, _) -> marks,
-      lineNumbers: true, revealOffset: revealOffset))));
+      lineNumbers: true, revealOffset:))));
     // Always there, so that pointing at a reference neither moves the text nor hides the status.
     rows.push(new Keyed("hover", new Row([new Keyed("text",
       new MiddleEllipsisText(code.hover == "" ? "Ctrl-click a reference to jump to it" : code.hover, false,

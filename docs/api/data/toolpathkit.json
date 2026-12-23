@@ -158,65 +158,85 @@
     },
     {
      "name": "WireKerfRange",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/toolpathkit/haxe/toolpathkit/foam/WireKerf.hx",
      "fields": [
       {
-       "name": "maxKerf",
+       "name": "minNormalSpeed",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "maxNormalSpeed",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
        "name": "minKerf",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
       },
       {
-       "name": "minNormalSpeed",
+       "name": "maxKerf",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(minNormalSpeed:Float, maxNormalSpeed:Float, minKerf:Float, maxKerf:Float)"
       }
      ]
     },
     {
      "name": "WireKerfSample",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/toolpathkit/haxe/toolpathkit/foam/WireKerf.hx",
      "fields": [
       {
-       "name": "kerf",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
-       "name": "normalSpeed",
-       "kind": "var",
-       "signature": ":Float"
-      },
-      {
        "name": "position",
        "kind": "var",
-       "signature": ":Array<Float>"
-      },
-      {
-       "name": "powered",
-       "kind": "var",
-       "signature": ":Bool"
-      },
-      {
-       "name": "tilt",
-       "kind": "var",
-       "signature": ":Float"
+       "signature": ":Array<Float>",
+       "final": true
       },
       {
        "name": "velocity",
        "kind": "var",
-       "signature": ":Array<Float>"
+       "signature": ":Array<Float>",
+       "final": true
+      },
+      {
+       "name": "normalSpeed",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "tilt",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "kerf",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "powered",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(position:Array<Float>, velocity:Array<Float>, normalSpeed:Float, tilt:Float, kerf:Float, powered:Bool)"
       }
      ]
     }
@@ -3290,26 +3310,35 @@
     },
     {
      "name": "LayerVolume",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/toolpathkit/haxe/toolpathkit/path/LayerVolume.hx",
+     "doc": "Material laid on one layer, in m^3.",
      "fields": [
       {
        "name": "index",
        "kind": "var",
-       "signature": ":Int"
-      },
-      {
-       "name": "volume",
-       "kind": "var",
-       "signature": ":Float"
+       "signature": ":Int",
+       "final": true
       },
       {
        "name": "z",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "volume",
+       "kind": "var",
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(index:Int, z:Float, volume:Float)",
+       "doc": "Material laid on one layer, in m^3."
       }
-     ],
-     "doc": "Material laid on one layer, in m^3."
+     ]
     },
     {
      "name": "MoveKind",
@@ -3351,21 +3380,29 @@
     },
     {
      "name": "ObjectVolume",
-     "kind": "typedef",
+     "kind": "class",
      "file": "manufacturing/toolpathkit/haxe/toolpathkit/path/ObjectVolume.hx",
+     "doc": "Material laid for one printed object, in m^3.",
      "fields": [
       {
        "name": "name",
        "kind": "var",
-       "signature": ":String"
+       "signature": ":String",
+       "final": true
       },
       {
        "name": "volume",
        "kind": "var",
-       "signature": ":Float"
+       "signature": ":Float",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(name:String, volume:Float)",
+       "doc": "Material laid for one printed object, in m^3."
       }
-     ],
-     "doc": "Material laid for one printed object, in m^3."
+     ]
     },
     {
      "name": "PrintFeature",
@@ -4427,7 +4464,7 @@
       {
        "name": "offsets",
        "kind": "var",
-       "signature": "(get, never):Array<Vec3>"
+       "signature": "(get, never):ReadonlyArray<Vec3>"
       },
       {
        "name": "new",

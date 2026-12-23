@@ -45,6 +45,81 @@ private typedef AxisData = {
   var travel:Float;
   var vertical:Bool;
 }
+/** One catalogue servo screened against an axis's duty. */
+typedef ServoCandidate = {
+  var motor:String;
+  var watts:Int;
+  var voltage:Float;
+  var brake:Bool;
+  var rmsNm:Float;
+  var peakNm:Float;
+  var inertiaRatio:Float;
+  var torqueAndSpeedScreenPass:Bool;
+  var sustainedCutScreenPass:Bool;
+  var studyInertiaTargetPass:Bool;
+  var mountingCompatibleConfirmed:Bool;
+  var brakeHoldingCapacityConfirmed:Bool;
+}
+/** Holding torque a vertical axis needs with the servo unpowered. */
+typedef HoldingReport = {
+  var frictionlessHoldingNm:Float;
+  var requiredHoldingWithReserveNm:Float;
+  var internalBrakePresent:Bool;
+  var holdingCapacityQualified:Bool;
+  var qualification:String;
+}
+typedef AxisSizingReport = {
+  var axis:String;
+  var status:String;
+  var motor:String;
+  var ratingsBasis:String;
+  var cadMovingMassKg:Float;
+  var payloadKg:Float;
+  var totalTranslatingMassKg:Float;
+  var movingMembers:Array<{member:String, kg:Float}>;
+  var rotatingInertiaMembers:Array<{member:String, ownAxisKgM2:Float, referredToMotorKgM2:Float}>;
+  var rotaryLoadInertiaAtMotorKgM2:Float;
+  var leadMm:Float;
+  var screwRevolutionsPerMotorRevolution:Float;
+  var efficiency:Float;
+  var runningRotaryDragNm:Float;
+  var dutyStrokeMm:Float;
+  var travelMm:Float;
+  var demand:Demand;
+  var ratedTorqueNm:Float;
+  var peakTorqueNm:Float;
+  var rmsUtilizationWithReserve:Float;
+  var peakUtilizationWithReserve:Float;
+  var motorRatedRpm:Float;
+  var motorMaxRpm:Float;
+  var requiredScrewRpm:Float;
+  var screwSpeedLimitRpm:Float;
+  var bearingSpanMm:Float;
+  var sustainedCutTorqueNm:Float;
+  var sustainedCutUtilizationWithReserve:Float;
+  var sustainedCutScreenPass:Bool;
+  var ratedSpeedRegion:Bool;
+  var torqueAndSpeedScreenPass:Bool;
+  var studyInertiaTargetPass:Bool;
+  /** Null for a horizontal axis. */
+  var zHolding:Null<HoldingReport>;
+  var leadshineCandidates:Array<ServoCandidate>;
+}
+/** A larger spindle motor on the head: the Z axis that carries it and the spindle's own power screen. */
+private typedef SpindleVariant = {
+  var spindleMotor:String;
+  var zAxis:AxisSizingReport;
+  var spindle:{
+    targetRpm:Int,
+    targetOutputWatts:Int,
+    motorRpmAtTarget:Float,
+    motorRatedRpm:Float,
+    outputWattsAtRatedPoint:Float,
+    ratedPowerScreenPass:Bool,
+    continuousAtTargetQualified:Bool,
+    missing:String
+  };
+}
 
 /** Local-model screening. Conservative torque magnitudes deliberately do not
  * cancel gravity, cutting or inertia; the reported RMS is an upper bound.
@@ -180,8 +255,8 @@ class MillAxisSizing {
     if (d.rmsNm > d.peakNm) throw "RMS cannot exceed peak";
     println("Axis sizing analytical checks passed");
   }
-  static function axisReport(a:MachineAssembly, data:AxisData):Dynamic {
-    var parents = a.mateParents(), mass = 0.0, masses:Array<Dynamic> = [];
+  static function axisReport(a:MachineAssembly, data:AxisData):AxisSizingReport {
+    var parents = a.mateParents(), mass = 0.0, masses:Array<{member:String, kg:Float}> = [];
     for (m in a.components()) if (descends(m.id, data.root, parents)) {
       var p = m.component.massProperties();
       mass += p.mass;
@@ -201,7 +276,7 @@ class MillAxisSizing {
       beltEfficiency = transmission.efficiency;
       beltDrag = transmission.drag == null ? 0 : transmission.drag;
     }
-    var rotary = 0.0, inertias:Array<Dynamic> = [];
+    var rotary = 0.0, inertias:Array<{member:String, ownAxisKgM2:Float, referredToMotorKgM2:Float}> = [];
     for (id in data.rotating) {
       var p = member(a, id).massProperties();
       if (p.inertia == null) throw 'Missing rotating inertia for $id';
@@ -224,7 +299,7 @@ class MillAxisSizing {
     var powerPass = d.rmsNm <= availableRated
       && d.peakNm * RESERVE <= motor.rating.peakTorque && d.maximumRpm <= ratedSpeed && screwRpm <= critical;
     var hold = gravity * q; // frictionless backdrive is conservative; no reliance on guide friction.
-    var candidates:Array<Dynamic> = [];
+    var candidates:Array<ServoCandidate> = [];
     for (name in LeadshineServo.catalog().designations()) {
       var candidate = LeadshineServo.model(name), r = candidate.rating;
       var cd = demand(loaded, q, efficiency, rotary, r.rotorInertia, gravity, drag, data.stroke);
@@ -341,7 +416,7 @@ class MillAxisSizing {
       near(axis.requiredScrewRpm, 2000, "5 mm lead and 10 m/min direct or equal-pulley drive");
       if (axis.demand.rmsNm > axis.demand.peakNm) throw "Model RMS exceeds peak";
     }
-    var variants:Array<Dynamic> = [];
+    var variants:Array<SpindleVariant> = [];
     for (p in [
       {name: "ELM2L-1500LA100FT-H MS1AE", motor: 80, spindle: 30},
       {name: "ELM2M-2000LB130F-H", motor: 80, spindle: 25},

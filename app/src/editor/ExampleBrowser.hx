@@ -13,16 +13,10 @@ typedef ExampleFamily = {
 
 /** Start-page navigation state and searchable groups; opening still uses the original catalogue entries. */
 class ExampleBrowser implements Observable {
-  public static final categories = [
-    "All",
-    "Robotics & handling",
-    "Welding",
-    "Machining",
-    "Gear cutting",
-    "3D printing",
-    "CAD & design",
-    "People & simulation"
-  ];
+  /** "All", then every category in the order the Start page lists them. */
+  public static final categories:Array<String> = ["All"].concat([
+    for (category in ExampleCatalog.categories)(category:String)
+  ]);
   public var query:String = "";
   public var category:String = "All";
 
@@ -43,7 +37,9 @@ class ExampleBrowser implements Observable {
       var id = familyId(entry.id);
       var group = groups.get(id);
       if (group == null) {
-        group = {id: id, title: familyTitle(id, entry.title), category: categoryOf(entry.id), examples: []};
+        var entryCategory = entry.category;
+        if (entryCategory == null) throw 'Example "${entry.id}" needs a Start-page category';
+        group = {id: id, title: familyTitle(id, entry.title), category: entryCategory, examples: []};
         groups.set(id, group);
         result.push(group);
       }
@@ -102,29 +98,6 @@ class ExampleBrowser implements Observable {
       "Bench mills";
     default:
       fallback;
-  };
-
-  public static function categoryOf(id:String):String return switch id {
-    case "robot-welder", "robot-welder-seam", "robot-welder-post", "robot-welder-weave",
-      "robot-welder-multipass", "mobile-robot-welder", "mobile-welding-mission", "gantry-welder", "track-welder":
-      "Welding";
-    case "flexspline-hobber":
-      "Gear cutting";
-    case "mill", "bench-mill", "enclosed-bench-mill", "cnc-router", "sheet-router", "press-brake":
-      "Machining";
-    case "printer":
-      "3D printing";
-    case "motor-shaft-bearings", "cad-modeling", "extrusion-frame":
-      "CAD & design";
-    case "two-robot", "worker-rack-to-table", "worker-gallery":
-      "People & simulation";
-    case "robot-screwdriver", "robot-screw-registration",
-      "robot-screw-feeder", "robot-screw-blow-feed", "robot-pick-place-fasten", "picking-station",
-      "robot-arm", "reference-arms", "arm-comparison", "cobot-reach500", "cobot-reach850", "cobot-reach900",
-      "cobot-reach1300", "gantry-picker", "overhead-arm", "mobile-base", "tending-controllers", "machine-tending":
-      "Robotics & handling";
-    default:
-      throw 'Example "$id" needs a Start-page category';
   };
 
   public static function variantTitle(entry:ExampleEntry):String return switch entry.id {

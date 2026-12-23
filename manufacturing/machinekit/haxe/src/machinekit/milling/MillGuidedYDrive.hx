@@ -3,6 +3,7 @@ package machinekit.milling;
 import machinekit.assembly.AxisBuilder;
 import machinekit.component.ComponentValues;
 import machinekit.motion.*;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
 /** Where the guided cross-slide's Y drive sits (stage frame, mm), derived from the drive, the rails and the travel. */
@@ -84,11 +85,8 @@ class MillGuidedYDrive {
     stage.place("screwY", screw, along(p.topY, 1));
     stage.connect("fixedBearingY", "screwY");
     // The stage's connectors are world-aligned, so the screw turns about its own axis given in world terms: +Y.
-    stage.addMateOnAxis("screwY-turn", "continuous", "fixedBearingY", "to-screwY", "screwY", "attach-screwY", {
-      x: 0,
-      y: 1,
-      z: 0
-    });
+    stage.addMateOnAxis("screwY-turn", "continuous", "fixedBearingY", "to-screwY", "screwY", "attach-screwY",
+      new AssemblyVector(0, 1, 0));
     stage.attach("motorShaftY", drive.motor.shaft(), along(p.faceY, 1), "screwY");
     stage.attach("couplingY", drive.coupling, along(p.faceY + drive.couplingTop, 1), "screwY");
     stage.attach("nutBracketY",

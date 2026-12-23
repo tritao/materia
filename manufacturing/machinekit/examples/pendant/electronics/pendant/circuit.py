@@ -1,4 +1,4 @@
-"""Pendant board v1: the jog pendant's controller board (machinekit/PENDANT_PLAN.md, "Board v1 and the enclosure", EN4).
+"""Pendant board v1: the jog pendant's controller board (manufacturing/machinekit/PENDANT_PLAN.md, "Board v1 and the enclosure", EN4).
 
 24 V from the M12 pigtail (fuse, TVS, reverse diode) feeds a 65 V buck to 5 V and an LDO to 3.3 V. An STM32H503RBT6 reads
 the hand wheel (through a 5 V-tolerant Schmitt buffer), the axis and step selectors (two 74HC165 on SPI1), seven keys and

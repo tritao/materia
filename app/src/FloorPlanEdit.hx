@@ -321,9 +321,9 @@ class FloorPlanEdit implements Observable {
       }
       return true;
     }
-    final code:Int = cast key;
-    final zero:Int = cast UiKey.Value0;
-    final keypad:Int = cast UiKey.Kp0;
+    final code = key.rawValue;
+    final zero = UiKey.Value0.rawValue;
+    final keypad = UiKey.Kp0.rawValue;
     if (key == UiKey.Backspace) input = input.substr(0, (Math.max(0, input.length - 1)).toInt());
     else if (key == UiKey.Minus || key == UiKey.KpSubtract)
       input = input.startsWith("-") ? input.substr(1) : "-" + input;

@@ -33,7 +33,7 @@ class SheetStockSessionProvider implements SessionProvider {
   /** The physical sheet stock for scene id `id`, or null when absent. */
   public static function stock(members:SessionMembers, id:String):Null<SimulatedSheetStock> {
     for (member in members.membersOf(ID)) {
-      var candidate:SimulatedSheetStock = cast member;
+      var candidate = cast(member, SimulatedSheetStock);
       if (candidate.id == id) return candidate;
     }
     return null;

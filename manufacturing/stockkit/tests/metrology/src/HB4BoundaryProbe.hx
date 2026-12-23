@@ -71,10 +71,10 @@ class HB4BoundaryProbe {
       var e = entry.asObject();
       if (e == null) throw "boundary probe expected entry must be object";
       {
-        lo:requireNumber(e, "lo"),
-          hi:requireNumber(e, "hi"),
-          loPass:requireInt(e, "loPass"),
-          hiPass:requireInt(e, "hiPass")
+        lo: requireNumber(e, "lo"),
+        hi: requireNumber(e, "hi"),
+        loPass: requireInt(e, "loPass"),
+        hiPass: requireInt(e, "hiPass")
       };
     }],
       source: source};

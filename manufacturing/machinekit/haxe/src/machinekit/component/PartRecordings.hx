@@ -26,6 +26,7 @@ class PartRecordings {
   public static function document(component:MachineComponent, detail:ComponentDetail):Null<Document> {
     var builder = recorder(component, detail, component.recordingDocumentId(detail));
     if (builder == null) return null;
+    defer builder.close();
     var document = builder.finish();
     try {
       checkParameters(component, document);

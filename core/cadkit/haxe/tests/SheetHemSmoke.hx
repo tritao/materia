@@ -7,7 +7,7 @@ import cadkit.sheetmetal.SheetBaseFeature;
 import cadkit.sheetmetal.SheetBuilder;
 import cadkit.sheetmetal.SheetHemFeature;
 import cadkit.sheetmetal.SheetEdgeReference;
-import cadkit.sheetmetal.SheetDiagnosis;
+import materialkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.HemSpec;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchPoint;
@@ -77,7 +77,7 @@ class SheetHemSmoke {
     throw "missing hem test side";
   }
   static function names(feature:SheetHemFeature):String {
-    var result = SheetMetalSmoke.shapeOf(feature).elementNames(CadKit.ShapeKind.Face);
+    var result = SheetMetalSmoke.shapeOf(feature).elementNames(CadKit.ShapeKind.Face).copy();
     std.Comparison.sort(result);
     return result.join("|");
   }

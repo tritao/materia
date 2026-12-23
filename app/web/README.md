@@ -74,6 +74,11 @@ against both guest targets:
 MATERIA_WEB_TARGET=wasm32 ./app/web/build.sh && ./app/web/test.sh --tour
 ```
 
+CI builds the wasm-gc editor and runs the first two on every push to main
+(`.github/workflows/web.yml`), without the downloadable examples: their exporter
+needs OCCT to build, so CI only type-checks it. Run `--missions` and `--examples`
+here when a change concerns them.
+
 ## Guest target
 
 `build.sh` compiles the guest with Haxeon's `wasm-gc` backend, which keeps Haxe

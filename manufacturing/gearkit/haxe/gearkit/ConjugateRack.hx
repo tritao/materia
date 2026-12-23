@@ -1,6 +1,7 @@
 package gearkit;
 
 import spatialkit.Vec2;
+import std.collections.ReadonlyArray;
 
 /** Numerically generated conjugate rack in its unshifted normal plane.
     X is the right gear-flank coordinate; Y is height above the gear pitch datum.
@@ -74,10 +75,10 @@ class ConjugateRack {
     return new Vec2(spec.sign() * (rack.x - q * phi), rack.y - q - spec.sign() * spec.profileShift * spec.module);
   }
 
-  /** Copies: callers cannot alter the recovered envelope. */
-  public function flankSamples():Array<Vec2> return flankPoints.copy();
-  public function cornerSamples():Array<Vec2> return cornerPoints.copy();
-  public function rootSamples():Array<Vec2> return rootPoints.copy();
+  /** Read-only views: callers cannot alter the recovered envelope. */
+  public function flankSamples():ReadonlyArray<Vec2> return flankPoints;
+  public function cornerSamples():ReadonlyArray<Vec2> return cornerPoints;
+  public function rootSamples():ReadonlyArray<Vec2> return rootPoints;
 
   /** Piecewise-linear flank value inside its measured range; extrapolation is rejected. */
   public function flankAt(height:Float):Vec2 {

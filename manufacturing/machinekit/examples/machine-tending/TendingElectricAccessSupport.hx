@@ -65,15 +65,8 @@ class TendingElectricAccessSupport {
     f.z / 1000),
     new Quat(f.qx, f.qy, f.qz, f.qw));
 
-  public static function yaw(a:Float):AssemblyFrame return {
-    x: 0,
-    y: 0,
-    z: 0,
-    qx: 0,
-    qy: 0,
-    qz: Math.sin(a / 2),
-    qw: Math.cos(a / 2)
-  };
+  public static function yaw(a:Float):AssemblyFrame return new AssemblyFrame(0, 0, 0, 0, 0, Math.sin(a / 2),
+    Math.cos(a / 2));
 
   public static function shift(f:AssemblyFrame,
       x:Float,
@@ -83,13 +76,6 @@ class TendingElectricAccessSupport {
   public static function find(scene:SceneArtifactData, id:String):SceneArtifactPart {
     for (p in scene.parts) if (p.id == id) return p;
     throw 'Missing scene mesh $id';
-  }
-
-  public static function readNumbers(value:Dynamic):Array<Float> {
-    var values:Array<Dynamic> = cast value;
-    var result = [for (v in values) Float.parse('$v'.trim()).unwrapOr(Float.NaN)];
-    for (v in result) if (!Math.isFinite(v)) throw "Saved route contains a non-finite coordinate";
-    return result;
   }
 
   public static function copyResult(r:AccessResult):AccessResult return {
@@ -109,19 +95,6 @@ class TendingElectricAccessSupport {
     openingAtSnapshot: r.openingAtSnapshot,
     geometryHits: r.geometryHits
   };
-
-  public static function readFrame(value:Dynamic):AssemblyFrame {
-    function n(v:Dynamic):Float return Float.parse('$v'.trim()).unwrapOr(Float.NaN);
-    return {
-      x: n(value.x),
-      y: n(value.y),
-      z: n(value.z),
-      qx: n(value.qx),
-      qy: n(value.qy),
-      qz: n(value.qz),
-      qw: n(value.qw)
-    };
-  }
 
   public static function requirePose(a:AssemblyFrame, b:AssemblyFrame, label:String):Void {
     var dx = a.x - b.x, dy = a.y - b.y, dz = a.z - b.z;
@@ -204,26 +177,26 @@ class TendingElectricAccessSupport {
     add(tool, ts, "tool/", wrist);
     var definition:materia.assembly.AssemblyDefinition = {var raw = model.definition("electric-access-static-snapshot");
     {
-      schemaVersion:raw.schemaVersion,
-        id:raw.id,
-        lengthUnit:raw.lengthUnit,
-        definitions:[for (d in raw.definitions) {
-          id: d.id,
-          connectors: d.connectors,
-          robotFlangeConnector: d.robotFlangeConnector,
-          collisionHulls: []
-        }],
-        occurrences:raw.occurrences,
-        joints:raw.joints,
-        couplings:raw.couplings,
-        assemblies:raw.assemblies,
-        exposedConnectors:raw.exposedConnectors,
-        mates:raw.mates,
-        actuators:raw.actuators,
-        encoders:raw.encoders,
-        elasticNetworks:raw.elasticNetworks,
-        sensors:raw.sensors,
-        switches:raw.switches
+      schemaVersion: raw.schemaVersion,
+      id: raw.id,
+      lengthUnit: raw.lengthUnit,
+      definitions: [for (d in raw.definitions) {
+        id: d.id,
+        connectors: d.connectors,
+        robotFlangeConnector: d.robotFlangeConnector,
+        collisionHulls: []
+      }],
+      occurrences: raw.occurrences,
+      joints: raw.joints,
+      couplings: raw.couplings,
+      assemblies: raw.assemblies,
+      exposedConnectors: raw.exposedConnectors,
+      mates: raw.mates,
+      actuators: raw.actuators,
+      encoders: raw.encoders,
+      elasticNetworks: raw.elasticNetworks,
+      sensors: raw.sensors,
+      switches: raw.switches
     };
     };
     std.fs.Files.write(path,

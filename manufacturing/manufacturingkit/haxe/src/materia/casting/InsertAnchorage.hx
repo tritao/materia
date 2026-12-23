@@ -1,5 +1,6 @@
 package materia.casting;
 
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.InsertHole;
@@ -450,10 +451,12 @@ class EmbeddedAnchors {
   }
   public static function records(rows:Array<EmbeddedInsertAnchors>):Array<std.json.JsonValue> {
     var raw = std.json.JsonValue.List([for (row in rows) materia.project.CanonicalJson.toJsonValue({
-      owner: row.owner, pose: row.pose, spec: InsertSpec.InsertSpecCodec.record(row.spec)
+      owner: row.owner, pose: materia.assembly.AssemblyFrames.record(row.pose),
+      spec: InsertSpec.InsertSpecCodec.record(row.spec)
     })]);
     return [for (row in snapshot(raw)) materia.project.CanonicalJson.toJsonValue({
-      owner: row.owner, pose: row.pose, spec: InsertSpec.InsertSpecCodec.record(row.spec)
+      owner: row.owner, pose: materia.assembly.AssemblyFrames.record(row.pose),
+      spec: InsertSpec.InsertSpecCodec.record(row.spec)
     })];
   }
 }
@@ -729,7 +732,7 @@ class InsertAnchorSelection {
 	 * They propose attachment positions, not rigging or compound capacity.
 	 */
   public static function liftingPositions(body:Box3,
-      center:materia.assembly.AssemblyDefinition.AssemblyVector,
+      center:{x:Float, y:Float, z:Float},
       count:Int):Array<materia.assembly.AssemblyDefinition.AssemblyVector> {
     if (count < 1) throw "Lifting pattern needs a positive count";
     var rx = Math.min(center.x - body.x, body.x + body.width - center.x) / 2;
@@ -737,10 +740,8 @@ class InsertAnchorSelection {
     if (rx <= 0 || ry <= 0) return [];
     return [for (index in 0...count) {
       var angle = 2 * Math.PI * (index + 0.5) / count;
-      {
-        x:center.x + (count == 1 ? 0 : rx * Math.cos(angle)),
-          y:center.y + (count == 1 ? 0 : ry * Math.sin(angle)), z:body.z + body.height
-      };
+      new AssemblyVector(center.x + (count == 1 ? 0 : rx * Math.cos(angle)),
+        center.y + (count == 1 ? 0 : ry * Math.sin(angle)), body.z + body.height);
     }];
   }
 

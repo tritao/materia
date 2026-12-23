@@ -11,6 +11,10 @@ struct TrimSpec {
   public final horizontal:Bool = false;
   public final drainage:Null<RoofDrainage> = null;
   public final parapet:Null<Parapet> = null;
+  /** Courses closing the roof frame above the walls, from the wall core outwards. */
+  public final rim:Array<Layer> = [];
+  /** Distance from the finished wall face to the outermost rim course. */
+  public final rimInset:Int = 0;
 }
 
 /** Cross-section in YZ when vertical, XZ otherwise. Swept along the other axis. */
@@ -65,6 +69,36 @@ struct RoofTrim {
     + ":" + [for (w in wedges) w.bottom.key(0, 0, 0) + "/" + w.top.key(0, 0, 0)].join(";") + ":" + [for (p in prisms)
     p.vertical + ":" + p.start + ":" + p.end + ":" + [for (v in p.path) v.u + "," + v.z].join("/")].join(";");
 
+  /** Continue the wall insulation from the wall head to the underside of the covering. */
+  static function closeRim(s:RoofSpec, level:Storey, surface:RoofSurface, result:Array<RoofTrim>):Result<Void, String> {
+    final trim = s.trim;
+    if (trim == null || trim.rim.length == 0) return Ok();
+    final wall = new RoofFootprint(level, 0);
+    if (s.cassetteCover == null || !wall.rectangular())
+      return Err("A roof rim needs a cassette covering over a rectangular outline");
+    final underside = new RoofPanels([for (face in surface.faces)[for (i in face) surface.vertices[i]]]);
+    var inset = trim.rimInset * 1.0;
+    for (layer in trim.rim) inset += layer.thickness;
+    if (trim.rimInset < 0 || 2 * inset >= Math.min(wall.east() - wall.west(), wall.north() - wall.south()))
+      return Err("Invalid roof rim thickness or inset");
+    for (layer in trim.rim) {
+      final outer = inset - layer.thickness;
+      final west = wall.west() + outer, east = wall.east() - outer;
+      final south = wall.south() + outer, north = wall.north() - outer, t = layer.thickness;
+      final faces:Array<Array<RoofVertex>> = [];
+      for (r in [
+        [west, south, east, south + t],
+        [west, north - t, east, north],
+        [west, south + t, west + t, north - t],
+        [east - t, south + t, east, north - t]
+      ]) for (face in underside.band(true, r[0], r[2]).band(false, r[1], r[3]).faces) faces.push(face);
+      result.push(new RoofTrim(s.id + ":derived:rim-" + layer.id, "Roof rim / " + layer.material, layer,
+        new RoofPanels(faces), s.frameTop() + s.ventGap * s.slopeFactor(), []));
+      inset = outer;
+    }
+    return Ok();
+  }
+
   internal static function resolve(s:RoofSpec, level:Storey, surface:RoofSurface, low:Float,
       west:Float, south:Float, east:Float, north:Float):Result<Array<RoofTrim>, String> {
     final result:Array<RoofTrim> = [];
@@ -78,7 +112,7 @@ struct RoofTrim {
         for (face in surface.faces) faces.push([for (index in face) {
           final p = surface.vertices[index];
           {
-            x:p.x, y:p.y, z:p.z + z
+            x: p.x, y: p.y, z: p.z + z
           };
         }]);
         final height = layer.thickness * factor;
@@ -89,6 +123,7 @@ struct RoofTrim {
     }
     final trim = s.trim;
     if (trim == null) return Ok(result);
+    try closeRim(s, level, surface, result);
     final fascia = trim.fascia, soffit = trim.soffit;
     if (fascia != null) {
       if (fascia.thickness <= 0 || trim.drop < 0 || low - trim.drop <= level.elevation)

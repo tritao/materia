@@ -1,7 +1,6 @@
 version = 1
 sourceRoots = ["haxe"]
-target = "host"
-nullSafety = "strict"
+rootPackage = "toolpathkit.motion"
 [package]
 name = "toolpathkit-motion"
 
@@ -20,6 +19,3 @@ simkit = { workspace = true }
 spatialkit = { workspace = true }
 stockkit = { workspace = true }
 toolpathkit = { workspace = true }
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

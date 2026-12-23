@@ -51,7 +51,7 @@ class PackedCableChainMeshTests {
     var registry = machinekit.component.MachineKitComponents.standard();
     var rebuilt = registry.byId(machinekit.gantry.GantryCableChain.recipeType().id).create(routed.values());
     check((rebuilt is machinekit.gantry.GantryCableChain), "routed chain recipe survives reload");
-    var copy:machinekit.gantry.GantryCableChain = cast rebuilt;
+    var copy = cast(rebuilt, machinekit.gantry.GantryCableChain);
     check(copy.fixedHost == "host" && copy.movingHost == "carrier" && copy.axis == "y",
       "end bindings survive recipe reload");
     println('PackedCableChainMeshTests: $checks assertions passed');

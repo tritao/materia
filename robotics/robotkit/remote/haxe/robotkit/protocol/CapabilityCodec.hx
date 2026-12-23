@@ -17,7 +17,7 @@ class CapabilityCodec {
       case Servo:
         "servo";
     }];
-    result.streams = value.streams;
+    result.streams = value.streams.copy();
     var source = value.execution;
     var execution = new ExecutionCapabilitiesMsg();
     execution.plans = source.plans;

@@ -1,8 +1,7 @@
 version = 1
-sources = ["haxe/src/sourcing/SourcingPlan.hx", "haxe/src/sourcing/SupplierOffer.hx", "../../manufacturing/machinekit/haxe/src/machinekit/bomschema/BomV1.hx"]
+sources = ["haxe/src/sourcing/SourcingPlan.hx", "haxe/src/sourcing/SupplierOffer.hx", "${workspace}/manufacturing/machinekit/haxe/src/machinekit/bomschema/BomV1.hx"]
 sourceRoots = ["haxe/src"]
-target = "host"
-nullSafety = "strict"
+rootPackage = "sourcing"
 
 [package]
 name = "materia-sourcing"

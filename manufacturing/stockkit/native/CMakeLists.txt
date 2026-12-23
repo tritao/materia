@@ -55,7 +55,7 @@ if(MSVC)
 else()
     # fma must stay a real fused multiply-add for the exact predicates, and
     # plain operations must not be contracted into one.
-    target_compile_options(stockkit_core PRIVATE -Wall -Wextra -ffp-contract=off)
+    target_compile_options(stockkit_core PRIVATE -Wall -Wextra -Wframe-larger-than=32768 -ffp-contract=off)
 endif()
 add_library(stockkit::core ALIAS stockkit_core)
 
@@ -116,4 +116,12 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR AND BUILD_TESTING)
     add_executable(stockkit_core_bench tests/bench.cpp)
     target_link_libraries(stockkit_core_bench PRIVATE stockkit_core)
     target_compile_features(stockkit_core_bench PRIVATE cxx_std_17)
+
+    if(NOT MSVC)
+        foreach(test_target IN ITEMS stockkit_rake_tests stockkit_ring_tests stockkit_sweep_tests
+                stockkit_mesh_tests stockkit_stock_tests stockkit_sheet_tests stockkit_wire_tests
+                stockkit_component_memory_tests stockkit_wire_bench stockkit_core_bench)
+            target_compile_options(${test_target} PRIVATE -Wall -Wextra -Wframe-larger-than=32768)
+        endforeach()
+    endif()
 endif()

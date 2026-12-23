@@ -406,6 +406,12 @@
        "doc": "Bounded rectangular enclosure of remaining Z-column material. Every\naxial gap retains at least half its width; transverse holes stay empty."
       },
       {
+       "name": "materialPrisms",
+       "kind": "method",
+       "signature": "(axialExpansion:Float = 0, maxPrisms:Int = 1024, maxWork:Int = 10000000):StockMaterialPrisms",
+       "doc": "Bounded 8-vertex vertical convex prism enclosure of remaining Z-column\nmaterial. Flat patches produce exact axis-aligned boxes; sloped surfaces\ncoalesce into tilted planar prisms while preserving all holes and gaps."
+      },
+      {
        "name": "massProperties",
        "kind": "method",
        "signature": "(density:Float):StockMassProperties",
@@ -1121,6 +1127,71 @@
      "doc": "Rectangular enclosure of Z-represented material. Transverse columns retain\ntheir lattice footprint; only axial endpoints grow, by axialMargin at most.\nAdjacent faces may grow by at most a quarter of their original gap, so at\nleast half each gap stays open. Grid uncertainty is separate. This envelope\nsupplies geometry, never mass."
     },
     {
+     "name": "StockMaterialPrism",
+     "kind": "typedef",
+     "file": "manufacturing/stockkit/haxe/stockkit/StockMaterialPrisms.hx",
+     "fields": [
+      {
+       "name": "hiZ",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "loZ",
+       "kind": "var",
+       "signature": ":Array<Float>"
+      },
+      {
+       "name": "maxX",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "maxY",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minX",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "minY",
+       "kind": "var",
+       "signature": ":Float"
+      }
+     ]
+    },
+    {
+     "name": "StockMaterialPrisms",
+     "kind": "typedef",
+     "file": "manufacturing/stockkit/haxe/stockkit/StockMaterialPrisms.hx",
+     "fields": [
+      {
+       "name": "axialMargin",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "gridMargin",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "prisms",
+       "kind": "var",
+       "signature": ":Array<StockMaterialPrism>"
+      },
+      {
+       "name": "work",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "8-vertex vertical convex prism enclosure of Z-represented material. Each\nprism covers [minX, maxX] x [minY, maxY] with planar bottom and top faces;\nflat patches have constant loZ/hiZ. Every column interval is enclosed at all\nfour corners, outward axial growth stays within axialMargin and at most a\nquarter of any adjacent axial gap, and transverse holes stay empty."
+    },
+    {
      "name": "StockMesh",
      "kind": "class",
      "file": "manufacturing/stockkit/haxe/stockkit/StockMesh.hx",
@@ -1678,6 +1749,44 @@
      ]
     },
     {
+     "name": "HobbingDomainChange",
+     "kind": "typedef",
+     "file": "manufacturing/stockkit/haxe/stockkit/hobbing/HobbingSweepProgress.hx",
+     "fields": [
+      {
+       "name": "axialIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "domain",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "maxArcChangeMm",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "radialIndex",
+       "kind": "var",
+       "signature": ":Int"
+      },
+      {
+       "name": "radiusMm",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      },
+      {
+       "name": "zMm",
+       "kind": "var",
+       "signature": ":Null<Float>"
+      }
+     ],
+     "doc": "How one inspection domain changed between two refinements; the indices are -1 and the position null when it did not."
+    },
+    {
      "name": "HobbingKeyframe",
      "kind": "class",
      "file": "manufacturing/stockkit/haxe/stockkit/hobbing/HobbingKeyframe.hx",
@@ -1937,7 +2046,7 @@
       {
        "name": "cutMany",
        "kind": "method",
-       "signature": "(stocks:Array<RingStock>, axesAt:(Float) -> HobbingAxes, passes:Array<GashPass>, maxRefinements:Int = 3, maxTimeStep:Float = 0.001, ?progress:(Dynamic) -> Void):HobbingReport",
+       "signature": "(stocks:Array<RingStock>, axesAt:(Float) -> HobbingAxes, passes:Array<GashPass>, maxRefinements:Int = 3, maxTimeStep:Float = 0.001, ?progress:(HobbingSweepProgress) -> Void):HobbingReport",
        "doc": "Converged inspection domains: retain every sampled circle, share poses,\nand require the same arc-change bound on every domain at each refinement."
       },
       {
@@ -1957,6 +2066,32 @@
        "kind": "method",
        "signature": "():Void",
        "doc": "Releases what the resource holds. Afterwards the value must not be used."
+      }
+     ]
+    },
+    {
+     "name": "HobbingSweepProgress",
+     "kind": "enum",
+     "file": "manufacturing/stockkit/haxe/stockkit/hobbing/HobbingSweepProgress.hx",
+     "doc": "What `HobbingSweep.cutMany` reports while it refines; `seconds` counts from the start of the refinement `level`.",
+     "fields": [
+      {
+       "name": "Start",
+       "kind": "case",
+       "signature": "(level:Int, pathToleranceMm:Float, domains:Int, windows:Int)",
+       "doc": "A refinement begins."
+      },
+      {
+       "name": "Cut",
+       "kind": "case",
+       "signature": "(level:Int, completed:Int, windows:Int, poses:Int, seconds:Float)",
+       "doc": "`completed` of the `windows` gash passes are cut, sampling `poses` poses."
+      },
+      {
+       "name": "Comparison",
+       "kind": "case",
+       "signature": "(level:Int, pathToleranceMm:Float, toleranceMm:Float, maxArcChangeMm:Float, converged:Bool, worst:Null<HobbingDomainChange>, domains:Array<HobbingDomainChange>, poses:Int, seconds:Float)",
+       "doc": "The stock was compared with the previous refinement; `worst` is the largest of the `domains` changes, or null for none."
       }
      ]
     },
@@ -2432,7 +2567,7 @@
       {
        "name": "statistics",
        "kind": "method",
-       "signature": "(start:Float, end:Float):Dynamic"
+       "signature": "(start:Float, end:Float):HobbingForceStatistics"
       },
       {
        "name": "writeCsv",
@@ -2519,6 +2654,94 @@
        "doc": "Scalar rating check, with declared reserve. Does not include acceleration,\nfriction or unresolved tooth peaks; these still belong to PlanCheck."
       }
      ]
+    },
+    {
+     "name": "HobbingForceStatistics",
+     "kind": "typedef",
+     "file": "manufacturing/stockkit/haxe/stockkit/hobbing/forces/HobbingForceHistory.hx",
+     "fields": [
+      {
+       "name": "activeMeanRadialN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "activeSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "basis",
+       "kind": "var",
+       "signature": ":String"
+      },
+      {
+       "name": "endSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "perPassRadialMaxN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "perPassRadialMaxStepN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "perPassRadialMinN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "perPassRadialRmsStepN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "radialMeanN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "radialMinN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "radialPeakDeviationFromMeanN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "radialPeakN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "radialRangeN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "radialStdDevN",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "startSeconds",
+       "kind": "var",
+       "signature": ":Float"
+      },
+      {
+       "name": "windows",
+       "kind": "var",
+       "signature": ":Int"
+      }
+     ],
+     "doc": "Radial force over an interval of the history; `basis` states how the values are formed."
     },
     {
      "name": "HobbingForces",

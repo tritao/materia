@@ -9,19 +9,12 @@ import materia.project.SceneArtifact.SceneArtifactData;
 /** A diagnostic scene at the chosen candidate base, with frozen mill and jaw states. */
 class RegisteredCellPreview {
   static final ROOT = ReferenceAssetLocation.DIRECTORY + "/cell-registration";
-  static function scaled(f:AssemblyFrame, s:Float):AssemblyFrame return {
-    x: f.x * s,
-    y: f.y * s,
-    z: f.z * s,
-    qx: f.qx,
-    qy: f.qy,
-    qz: f.qz,
-    qw: f.qw
-  };
+  static function scaled(f:AssemblyFrame, s:Float):AssemblyFrame return new AssemblyFrame(f.x * s, f.y * s, f.z * s,
+    f.qx, f.qy, f.qz, f.qw);
   static function frozen(file:String, toolOnly:Bool = false):SceneArtifactData {
     var scene = SceneArtifact.decode(std.fs.Files.read(ROOT + "/" + file).unwrap());
-    var state = new cadkit.modeling.AssemblyState(scene.assemblyDefinition, scene.assemblyState);
-    var flat = AssemblyDefinitionFlattener.flatten(scene.assemblyDefinition);
+    var state = new cadkit.modeling.AssemblyState(SceneDefinitions.of(scene), scene.assemblyState);
+    var flat = AssemblyDefinitionFlattener.flatten(SceneDefinitions.of(scene));
     var definition:AssemblyDefinition = {
       schemaVersion: AssemblyDefinitionCodec.VERSION,
       id: flat.id + "-snapshot",
@@ -151,7 +144,7 @@ class RegisteredCellPreview {
           id: "pedestal",
           definition: "pedestal",
           grounded: true,
-          initialPose: {x: base.x, y: base.y, z: 0.0, qx: 0.0, qy: 0.0, qz: 0.0, qw: 1.0}
+          initialPose: new AssemblyFrame(base.x, base.y, 0.0, 0.0, 0.0, 0.0, 1.0)
         }],
         joints: []
       }
@@ -163,7 +156,7 @@ class RegisteredCellPreview {
       mountZ:AssemblyFrame,
       tcpA:AssemblyFrame,
       pedestalWidth:Float,
-      seats:Array<Dynamic>):Void {
+      seats:Array<std.json.JsonObject>):Void {
     var output:SceneArtifactData = {
       lengthUnit: "m",
       metresPerUnit: 1,
@@ -185,13 +178,13 @@ class RegisteredCellPreview {
     ComparisonProject.append(output, frozen("mill.mtrg"), "mill/", AssemblyFrames.identity());
     ComparisonProject.append(output, frozen("trays.mtrg"), "trays/", AssemblyFrames.identity());
     ComparisonProject.append(output, pedestal(pedestalWidth, base.z, base), "stand/", AssemblyFrames.identity());
-    var definition:AssemblyDefinition = output.assemblyDefinition;
+    var definition:AssemblyDefinition = SceneDefinitions.of(output);
     var stock = [for (o in definition.occurrences) if (o.id == "mill/mill/stock") o][0];
     for (seat in seats) definition.occurrences.push({
-      id: "inventory/" + '${seat.name}',
+      id: "inventory/" + StudyInput.text(seat, "name"),
       definition: stock.definition,
       grounded: true,
-      initialPose: scaled(CellRegistration.readFrame(seat.frame), 0.001)
+      initialPose: scaled(CellRegistration.readFrame(StudyInput.object(seat, "frame")), 0.001)
     });
     var moving = [for (j in definition.joints) if (j.type != "fixed") j];
     var state = new cadkit.modeling.AssemblyState(definition);
@@ -200,8 +193,10 @@ class RegisteredCellPreview {
       && d.robotFlangeConnector != null) o];
     if (terminal.length != 1) throw "Registered preview requires one robot flange";
     var root = terminal[0], component = [for (d in definition.definitions) if (d.id == root.definition) d][0];
-    var connector = [for (c in component.connectors) if (c.name == component.robotFlangeConnector) c][0];
-    var worldFlange = state.worldConnector(root.id, component.robotFlangeConnector);
+    var flangeConnector = component.robotFlangeConnector;
+    if (flangeConnector == null) throw "Registered preview flange has no connector";
+    var connector = [for (c in component.connectors) if (c.name == flangeConnector) c][0];
+    var worldFlange = state.worldConnector(root.id, flangeConnector);
     var tool = frozen("tool-empty.mtrg", true);
     var inverseMount = AssemblyFrames.inverse(scaled(mountZ, 0.001));
     var localPoses = [for (o in (cast tool.assemblyDefinition:AssemblyDefinition).occurrences) {
@@ -219,7 +214,7 @@ class RegisteredCellPreview {
         parentConnector: name,
         child: entry.id,
         childConnector: "registrationOrigin",
-        axis: {x: 0, y: 0, z: 1},
+        axis: new AssemblyVector(0, 0, 1),
         limits: {lower: null, upper: null, velocity: null, effort: null},
         defaultValue: 0
       });
@@ -228,7 +223,7 @@ class RegisteredCellPreview {
     for (i in 0...moving.length) state.setJoint(moving[i].id, q[i]);
     output.assemblyState = state.record();
     var bytes = SceneArtifact.encode(output), saved = SceneArtifact.decode(bytes);
-    var actual = new cadkit.modeling.AssemblyState(saved.assemblyDefinition, saved.assemblyState);
+    var actual = new cadkit.modeling.AssemblyState(SceneDefinitions.of(saved), saved.assemblyState);
     var expectedTcp = AssemblyFrames.compose(worldFlange, AssemblyFrames.compose(inverseMount, scaled(tcpA, 0.001)));
     var savedTcp = actual.worldConnector("eoat/tool/gripperA/body", "tcp");
     if (Math.abs(expectedTcp.x - savedTcp.x) + Math.abs(expectedTcp.y
@@ -236,7 +231,7 @@ class RegisteredCellPreview {
     std.fs.Files.write(ROOT + "/" + id + "-cell.mtrg", bytes).unwrap();
     var meshDirectory = ROOT + "/" + id + "-preview";
     std.fs.Files.createDirectory(meshDirectory).unwrap();
-    var entries:Array<Dynamic> = [];
+    var entries:Array<std.json.JsonObject> = [];
     for (part in saved.parts) {
       var stem = part.id.split("/").join("_");
       std.fs.Files.write(meshDirectory + "/" + stem + ".vertices", part.vertices).unwrap();
@@ -244,12 +239,12 @@ class RegisteredCellPreview {
     }
     for (o in (cast saved.assemblyDefinition:AssemblyDefinition).occurrences) {
       var part = [for (p in saved.parts) if (p.id == o.definition) p][0];
-      entries.push({
-        id: o.id,
-        stem: part.id.split("/").join("_"),
-        pose: actual.worldPose(o.id),
-        color: [part.red, part.green, part.blue]
-      });
+      entries.push(StudyReport.row([
+        "id" => o.id,
+        "stem" => part.id.split("/").join("_"),
+        "pose" => actual.worldPose(o.id),
+        "color" => [part.red, part.green, part.blue]
+      ]));
     }
     std.fs.Files.writeText(meshDirectory + "/meshes.json", materia.project.CanonicalJson.write(entries)).unwrap();
     println(id + " saved registered CAD review with checked physical tool TCP");

@@ -6,12 +6,12 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
 import cadkit.sheetmetal.OutlineBoolean;
 import cadkit.sheetmetal.Sheet;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetEvaluation;
 import cadkit.sheetmetal.SheetSolid;
 import cadkit.sheetmetal.SheetState;
 import cadkit.sheetmetal.Wall;
 import cadkit.sheetmetal.WallOutline;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** Fixed material patches for rigid simulation bodies; geometry and mass come from the developed stock. */

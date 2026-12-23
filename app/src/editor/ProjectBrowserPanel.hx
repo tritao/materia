@@ -1,12 +1,12 @@
 package app.editor;
 
+import app.editor.DocumentTabBar.DocumentTab;
 import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.LayoutStyle;
 import haxeon.ui.LayoutStyle.LayoutAlignmentX;
 import haxeon.ui.LayoutStyle.LayoutAlignmentY;
 import haxeon.ui.LayoutStyle.LayoutDirection;
-import app.editor.DocumentTabBar.DocumentTab;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
 import haxeon.ui.icons.IconName;
@@ -15,10 +15,10 @@ import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
 import haxeon.ui.widgets.controls.Button.ButtonVariant;
 import haxeon.ui.widgets.layout.Column;
-import haxeon.ui.widgets.scroll.ScrollView;
-import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.overlays.Tooltip;
 import haxeon.ui.widgets.overlays.Tooltip.TooltipPlacement;
+import haxeon.ui.widgets.scroll.ScrollView;
+import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.text.MiddleEllipsisText;
 import haxeon.ui.widgets.text.Text;
 import projectkit.authoring.ProjectModel.ProjectLink;
@@ -52,11 +52,11 @@ class ProjectBrowserPanel {
   static inline final SIMULATION_LOCK = "Stop the simulation before opening another document";
 
   /**
-   * The documents a design project links. `tabs` are the open ones, to mark which are open and unsaved. While
-   * `simulating`, only the current document can be chosen.
+   * The documents a design project links, with `controls` for the current one below them. `tabs` are the open ones, to
+   * mark which are open and unsaved. While `simulating`, only the current document can be chosen.
    */
   public static function documents(project:DesignProject, current:Null<String>, select:ProjectLink->Void,
-      tokens:ThemeTokens, ?tabs:Array<DocumentTab>, simulating:Bool = false):View {
+      controls:ProjectLink->View, tokens:ThemeTokens, ?tabs:Array<DocumentTab>, simulating:Bool = false):View {
     final sections:Array<ProjectBrowserSection> = [];
     for (kind in [projectkit.authoring.ProjectModel.DocumentKind.Building, Assembly, Part]) {
       final title = switch kind {
@@ -77,7 +77,7 @@ class ProjectBrowserPanel {
         final session = tabs?.find(tab -> tab.session.path == location)?.session;
         items.push({
           id: link.id,
-          label: link.label,
+          label: link.id == project.rootId ? link.label + " (startup)" : link.label,
           icon: icon,
           active: active,
           onSelect: () -> select(chosen),
@@ -88,12 +88,13 @@ class ProjectBrowserPanel {
       }
       sections.push({id: title, title: title, items: items});
     }
-    return build(project.name, sections, tokens);
+    final selected = project.links.find(link -> project.location(link) == current);
+    return build(project.name, sections, tokens, selected == null ? null : controls(selected));
   }
 
   public static function build(documentTitle:String,
       sections:Array<ProjectBrowserSection>,
-      tokens:ThemeTokens):View {
+      tokens:ThemeTokens, ?actions:View):View {
     var rootStyle = new LayoutStyle();
     rootStyle.width = LayoutAxis.grow();
     rootStyle.height = LayoutAxis.grow();
@@ -130,6 +131,7 @@ class ProjectBrowserPanel {
       sectionRows.push(new Keyed(section.id, new Column(rows, secStyle)));
     }
 
+    if (actions != null) sectionRows.push(new Keyed("project-actions", actions));
     var scrollStyle = new LayoutStyle();
     scrollStyle.width = LayoutAxis.grow();
     scrollStyle.height = LayoutAxis.grow();

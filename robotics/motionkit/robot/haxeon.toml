@@ -1,7 +1,6 @@
 version = 1
 sourceRoots = ["haxe"]
-target = "host"
-nullSafety = "strict"
+rootPackage = "motionkit.robot"
 [package]
 name = "motionkit-robot"
 
@@ -15,6 +14,3 @@ robotkit-core = { workspace = true }
 robotkit-policy = { workspace = true }
 simkit = { workspace = true }
 spatialkit = { workspace = true }
-
-[lint]
-enable = ["no-unsafe-cast", "no-untyped"]

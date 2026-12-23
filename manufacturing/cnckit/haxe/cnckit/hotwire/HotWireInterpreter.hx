@@ -76,7 +76,7 @@ class HotWireInterpreter {
     return ops.copy();
   }
 
-  function fail(block:CncBlock, message:String, ?word:CncWord):Dynamic throw new CncDiagnostic(Error,
+  @:noReturn function fail(block:CncBlock, message:String, ?word:CncWord):Void throw new CncDiagnostic(Error,
     "CNC_HOT_WIRE",
     word == null ? block.span : word.span,
     message);

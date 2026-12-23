@@ -1,6 +1,6 @@
 # Casa Pátio · Windows, doors and shading
 
-[Compare installed offers](examples/housing-joinery.html) · [Portuguese enquiry draft](PATAIAS-VAOS-OPCOES.md) · [W1 detail requirements](PATAIAS-VAOS.md)
+[Compare installed offers](examples/housing-joinery.html) · [M2 enquiry draft](PATAIAS-VAOS-OPCOES.md) · [Current M3 request](PATAIAS-VAOS.md)
 
 **Quote W1 and O1 first.** Both retain the tilt setting, four repeated clear windows, the privacy window and the same modelled glass area. Ask for the supplier's stock finish. White is a test colour and carries no assumed discount in the standard catalogue. Keep O3 as a kitchen alternative if the tap conflicts with the inward swing. Obtain the actual tap height and location and a sash sweep before deciding.
 

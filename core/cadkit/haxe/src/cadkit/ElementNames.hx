@@ -1,6 +1,7 @@
 package cadkit;
 
 import CadKit;
+import std.collections.ReadonlyArray;
 
 /** How a stored name matches one candidate (see `ElementNames.match`). */
 struct ElementMatch implements Hashable {
@@ -25,7 +26,7 @@ class ElementNames {
   public static inline var EXACT:Int = 3;
 
   /** How `reference` matches each of `candidates`. */
-  public static function match(reference:String, candidates:Array<String>):Array<ElementMatch> {
+  public static function match(reference:String, candidates:ReadonlyArray<String>):Array<ElementMatch> {
     if (candidates.length == 0) return [];
     var bytes = CadKit.elementNameMatchBytesChecked(reference, candidates.join("\n"));
     return [for (index in 0...candidates.length) new ElementMatch(bytes.getInt32(index * 16),

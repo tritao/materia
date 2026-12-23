@@ -1,7 +1,6 @@
 version = 1
 sourceRoots = ["haxe"]
-target = "host"
-nullSafety = "strict"
+rootPackage = "robotkit.policy"
 [package]
 name = "robotkit-policy"
 
@@ -34,6 +33,3 @@ dependencyHxi = ["../runtime/bindings/robotkit-runtime.hxi"]
 includes = ["include", "../runtime/include"]
 excludeHeaders = ["../runtime/include/robotkit_runtime.h"]
 sourceLabel = "policy/bindings/robotkit_policy_import.h"
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

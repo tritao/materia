@@ -28,14 +28,15 @@ class FloorMapTests {
     check(standing.length == 1 && standing[0].id == "barrier",
       "Floor and overhead geometry do not block a floor route");
     var grid = FloorMap.rasterize(obstacles, [start, goal], 0.05, 1, 1, "map");
-    var center:robotkit.navigation.GridCell2 = cast grid.worldToCell(new Pose2());
+    var center:robotkit.navigation.GridCell2 = grid.worldToCell(new Pose2())
+      ?? throw new Exception("Missing center cell");
     check(grid.cell(center.x, center.y) == OccupancyCell.Occupied, "The posed barrier occupies its centre");
     var costs = new Costmap2(grid, 0.2);
     var planner = new AStarPlanner(costs);
     var route = planner.plan(start, goal);
     check(route.length > 3.0, "Navigation finds a detour around a rotated CAD obstacle");
     for (pose in route.poses()) {
-      var cell:robotkit.navigation.GridCell2 = cast grid.worldToCell(pose);
+      var cell:robotkit.navigation.GridCell2 = grid.worldToCell(pose) ?? throw new Exception("Missing cell");
       check(costs.isTraversable(cell.x, cell.y), "Every planned waypoint clears the inflated obstacle");
     }
     var rejected = false;
@@ -45,8 +46,9 @@ class FloorMapTests {
     var expanded = FloorMap.rasterize(obstacles, [start, goal, new Pose2(-3.127, 2.013)], 0.05, 1, 1, "map");
     for (x in 0...20) for (y in 0...20) {
       var pose = new Pose2(-0.975 + x * 0.1, -0.975 + y * 0.1);
-      var old:robotkit.navigation.GridCell2 = cast grid.worldToCell(pose);
-      var added:robotkit.navigation.GridCell2 = cast expanded.worldToCell(pose);
+      var old:robotkit.navigation.GridCell2 = grid.worldToCell(pose) ?? throw new Exception("Missing original cell");
+      var added:robotkit.navigation.GridCell2 = expanded.worldToCell(pose)
+        ?? throw new Exception("Missing expanded cell");
       check(grid.cell(old.x, old.y) == expanded.cell(added.x, added.y),
         "Extra candidate goals do not move rasterized world obstacles");
     }

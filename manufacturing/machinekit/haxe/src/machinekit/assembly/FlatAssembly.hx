@@ -70,7 +70,7 @@ class FlatAssembly {
     var entry:AssemblyComponentDefinition = {
       id: id,
       connectors: [for (connector in component.connectors()) {
-        name: connector.name, frame: MachineAssembly.copyFrame(connector.frame)
+        name: connector.name, frame: connector.frame
       }],
       robotFlangeConnector: flange == null ? null : flange.connector,
       collisionHulls: collision == null ? null : [for (hull in collision.hulls) hull.copy()]
@@ -82,7 +82,7 @@ class FlatAssembly {
 
   public function addConnector(id:String, name:String, frame:AssemblyFrame):Void requireDefinition(id).connectors.push({
     name: name,
-    frame: MachineAssembly.copyFrame(frame)
+    frame: frame
   });
 
   public function hasMember(id:String):Bool return memberById.exists(id);

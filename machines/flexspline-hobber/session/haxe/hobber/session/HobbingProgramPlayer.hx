@@ -423,7 +423,7 @@ class HobbingProgramPlayer implements SessionMember implements SessionWallClock 
       if (trace && session.simulationTime() - traceTime >= 0.25) {
         traceTime = session.simulationTime();
         var contactCount = -1;
-        var pairs:Array<Dynamic> = [];
+        var pairs:Array<{a:String, b:String, distanceM:Float}> = [];
         try {
           var contacts = simulation.robotContacts(robot.runtime);
           contactCount = contacts.length;

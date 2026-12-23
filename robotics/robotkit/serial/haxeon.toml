@@ -1,7 +1,6 @@
 version = 1
 sourceRoots = ["haxe"]
-target = "host"
-nullSafety = "strict"
+rootPackage = "robotkit"
 [package]
 name = "robotkit-serial"
 
@@ -16,6 +15,3 @@ kind = "hxd-schema"
 input = "schemas/device_layout.schema.hxd"
 package = "robotkit.device"
 name = "DeviceLayoutHxdSchema"
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

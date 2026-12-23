@@ -13,6 +13,7 @@ import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import spatialkit.LengthUnit;
 import std.wire.JsonWire;
+import std.wire.WireFailure;
 
 /** Records an assembly definition and solves its poses lazily through AssemblyState. */
 class AssemblyModel {
@@ -142,7 +143,7 @@ class AssemblyModel {
       child:String,
       childConnector:String,
       value:Float = 0):Void {
-    mateOnAxis(id, kind, parent, parentConnector, child, childConnector, {x: 0, y: 1, z: 0}, value);
+    mateOnAxis(id, kind, parent, parentConnector, child, childConnector, new AssemblyVector(0, 1, 0), value);
   }
 
   /**
@@ -324,7 +325,7 @@ class AssemblyModel {
       child:String,
       childConnector:String,
       ?tolerance:Float):Void {
-    constrainOnAxis(id, kind, parent, parentConnector, child, childConnector, {x: 0, y: 1, z: 0}, tolerance);
+    constrainOnAxis(id, kind, parent, parentConnector, child, childConnector, new AssemblyVector(0, 1, 0), tolerance);
   }
 
   /** Records a closure using its explicit unit axis in the parent connector frame. */
@@ -453,8 +454,11 @@ class AssemblyModel {
 
   /** Add a geometry-derived switch record; the definition codec validates its references. */
   public function addSwitch(contact:materia.assembly.AssemblyDefinition.AssemblySwitch):Void {
-    switches.push(std.wire.JsonWire
-      .decode<materia.assembly.AssemblyDefinition.AssemblySwitch>(std.wire.JsonWire.encode(contact)).unwrap());
+    switches.push(switch std.wire.JsonWire
+      .decode<materia.assembly.AssemblyDefinition.AssemblySwitch>(std.wire.JsonWire.encode(contact)) {
+        case Ok(copied): copied;
+        case Err(error): throw new WireFailure(error);
+      });
   }
 
   /** Add derived span energies separately from nominal motion couplings. */
@@ -481,7 +485,10 @@ class AssemblyModel {
       sensors: sensors.length > 0 ? sensors : null,
       switches: switches.length > 0 ? switches : null
     };
-    var copy:AssemblyDefinition = JsonWire.decode<AssemblyDefinition>(JsonWire.encode(raw)).unwrap();
+    var copy:AssemblyDefinition = switch JsonWire.decode<AssemblyDefinition>(JsonWire.encode(raw)) {
+      case Ok(copied): copied;
+      case Err(error): throw new WireFailure(error);
+    };
     AssemblyDefinitionCodec.validate(copy);
     return copy;
   }

@@ -22,7 +22,7 @@ class MillFramePreview {
     var z = state.get("railZLeft");
     var column = state.get("column");
     if (z == null || column == null) throw "Missing reference pose for railZLeft or column";
-    var zRail:LinearRail = cast reference.components().filter(row -> row.id == "railZLeft")[0].component;
+    var zRail = cast(reference.components().filter(row -> row.id == "railZLeft")[0].component, LinearRail);
     var rise = stageRise(reference);
     if (yTravel == null) yTravel = new machinekit.milling.MillYTravel();
     var guide = machinekit.motion.LinearRailBlock.metric(BenchMill.RAIL);
@@ -274,7 +274,7 @@ class MillFramePreview {
       frame:BenchMillFrame,
       directory:String,
       clearancesVerified:Bool,
-      ?extraPose:{x:Float, y:Float, z:Float}):Dynamic {
+      ?extraPose:{x:Float, y:Float, z:Float}):Void {
     var l = frame.layout;
     var z = frame.zAxis;
     var xy = frame.xyAxis;
@@ -328,7 +328,6 @@ class MillFramePreview {
     };
     std.fs.Files.writeText(directory + "/mill-frame-concept.json",
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(report), "  ")).unwrap();
-    return report;
   }
 
   public static function main():Void {

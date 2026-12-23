@@ -175,7 +175,7 @@ class EndEffectorComponentTests {
     var customBody = new ParallelGripperBody(new ParallelGripperSpec(32, 70, 60, 16, false, 46, 6));
     var customRecipe = customBody.componentType();
     if (customRecipe == null) throw "Gripper housing needs a saved component recipe";
-    var restoredBody:ParallelGripperBody = cast customRecipe.create(customBody.values());
+    var restoredBody = cast(customRecipe.create(customBody.values()), ParallelGripperBody);
     if (restoredBody.spec.fingerWidth != 6 || restoredBody.spec.fingerDepth != 46)
       throw "Gripper housing reconstruction must preserve the custom contact-pad dimensions";
     var restoredGrips = [for (facet in restoredBody.facets()) if ((facet is machinekit.robotics.GripFacet)) cast(facet,

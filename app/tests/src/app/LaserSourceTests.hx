@@ -81,7 +81,7 @@ class LaserSourceTests {
       var recorded = cast(source.sensor, RecordedLaserProfiler).recorded(capture.profile.sequence);
       var depthPath = root + "/app/build/p5-cad-laser-depth.bin";
       Files.write(depthPath, recorded.depth).unwrap();
-      var data:Dynamic = {format: "materia.laser-diagnostic",
+      var data = {format: "materia.laser-diagnostic",
         version: 1,
         rawDepth: depthPath,
         renderCamera: recorded.camera,
@@ -109,13 +109,13 @@ class LaserSourceTests {
         },
         points: [for (point in capture.profile.points)[point.x, point.y, point.z]],
         segments: [for (segment in problem.plan.segments) {
-          var prior:processkit.WeldJointGeometry = cast segment.joint;
+          var prior:processkit.WeldJointGeometry = Present.of(segment.joint);
           {
-            name:segment.name,
-              start:vector(prior.start),
-              stop:vector(prior.stop),
-              faceA:vector(prior.faceA),
-              faceB:vector(prior.faceB)
+            name: segment.name,
+            start: vector(prior.start),
+            stop: vector(prior.stop),
+            faceA: vector(prior.faceA),
+            faceB: vector(prior.faceB)
           };
         }]};
       var path = root + "/app/build/p5-cad-laser-failure.json";
@@ -150,9 +150,9 @@ class LaserSourceTests {
       var generated = MateriaProjectRunner.loadProject(manifest);
       session.openGeneratedProject(generated, manifest);
       if (!simulation.rebuild(session.sensors, session.scene, session)) throw Present.of(simulation.error);
-      var mission:MissionPlayer = cast MissionSessionProvider.player(simulation);
-      var host:SimulatedLaserProfiles = cast LaserProfileSessionProvider.host(simulation);
-      if (host == null) throw "Tracked mobile cell did not attach its rendered source";
+      var mission:MissionPlayer = Present.of(MissionSessionProvider.player(simulation));
+      var host:SimulatedLaserProfiles = LaserProfileSessionProvider.host(simulation)
+        ?? throw "Tracked mobile cell did not attach its rendered source";
       var sensors = [for (sensor in session.robotSensors) if (sensor.kind == "laser") sensor];
       if (sensors.length != 1) throw "Tracked cell did not export one laser source";
       var id = sensors[0].id;
@@ -172,7 +172,7 @@ class LaserSourceTests {
           if (host.failure != null) throw 'Application laser capture failed: ${host.failure}';
           if (mission.failure != null) throw mission.failure;
           var observation = host.latestObservation(id, "map", Transform3.identity());
-          if (observation != null) return cast observation;
+          if (observation != null) return observation;
         }
         throw "Application rendered source never delivered an observation";
       }
@@ -207,8 +207,8 @@ class LaserSourceTests {
         var limit = Present.of(simulation.activeSession()).simulationTime() + (wholeMission ? 3000 : 1500);
         var lastPhase = "", lastDistanceBucket = -1;
         var tipSamples = 0, maxTipError = 0.0;
-        var measuredBeads:WeldBeads = cast MissionSessionProvider.beads(simulation);
-        var welder:processkit.simulation.SimulatedWelder = cast SimulatedToolsSessionProvider.welder(simulation);
+        var measuredBeads:WeldBeads = Present.of(MissionSessionProvider.beads(simulation));
+        var welder:processkit.simulation.SimulatedWelder = Present.of(SimulatedToolsSessionProvider.welder(simulation));
         var scenario = std.process.Environment.variable("LASER_WELD_FAULT");
         if (scenario != null && ["missing", "stale", "arc-loss", "crater-dropout", "offset", "noise"].indexOf(scenario)
           < 0) throw 'Unknown CAD laser fault scenario "$scenario"';
@@ -279,15 +279,15 @@ class LaserSourceTests {
             }
           }
           if (!injected && scenario == "offset" && tracked != null && tracked.phaseName() == "Approaching") {
-            var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast authored.steps[firstWeld].weld;
-            var frame:String = cast weld.frame, parts = frame.split("/");
+            var weld:materia.project.SceneArtifact.SceneArtifactWeld = Present.of(authored.steps[firstWeld].weld);
+            var frame:String = Present.of(weld.frame), parts = frame.split("/");
             parts.pop();
             var prefix = "project:" + parts.join("/") + "/";
             var reference = measuredBeads.referenceOf(firstWeld);
             var rot = reference.rotation();
             var shift = AssemblyRobot.rotate([rot.x, rot.y, rot.z, rot.w],
               measuredBeads.beadOf(firstWeld).beads[0].normalB);
-            var moved = 0, plant:robotkit.simulation.Simulation = cast simulation.simulation;
+            var moved = 0, plant:robotkit.simulation.Simulation = Present.of(simulation.simulation);
             for (record in simulation.simulatedObjects) if (record.id.startsWith(prefix)) {
               var p = plant.objectPose(record.object);
               record.object.setPoseForNextTick(new Transform3(p.x + 0.001 * shift[0],
@@ -352,7 +352,7 @@ class LaserSourceTests {
           if (mission.stepIndex <= firstWeld) throw "Tracked CAD welding did not complete its first seam";
           if ((diagnosticProject != null || wholeMission) && !mission.finished)
             throw "Tracked CAD mission did not complete its checked stow";
-          var beads:WeldBeads = cast MissionSessionProvider.beads(simulation);
+          var beads:WeldBeads = Present.of(MissionSessionProvider.beads(simulation));
           var checked = 0;
           var completedSteps:Map<Int, Bool> = new Map();
           for (entry in beads.beads) if (wholeMission || entry.step == firstWeld) {

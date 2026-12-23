@@ -7,7 +7,12 @@ import std.document.StructureEdit;
 import std.expression.Value;
 import std.json.Json;
 
-/** Material references are explicit. Matching an existing layer label never links it. */
+/**
+ * The materials of one architectural plan: resolves the references its layers, openings and roofs make, and edits the
+ * `material` blocks they name. It holds no catalogue; built-in materials come from `materialkit.MaterialLibrary`.
+ *
+ * Material references are explicit. Matching an existing layer label never links it.
+ */
 class MaterialLibrary {
   static function quote(value:String):String return Json.print(Text(value));
 

@@ -1,5 +1,14 @@
 package steelkit;
 
+/** Gross area in mm² and centroidal second moments in mm⁴. X runs from the outer web face towards
+    the lips. Y is parallel to the web. */
+struct SectionProperties {
+  public final area:Float;
+  public final centroidX:Float;
+  public final ix:Float;
+  public final iy:Float;
+}
+
 /** Symmetric sharp-corner channel, outside dimensions in mm. Zero lip denotes a U. */
 class Channel {
   public final profile:String;
@@ -36,9 +45,8 @@ class Channel {
     return area * lengthMm * grade.density / 1e9;
   }
 
-  /** X runs from the outer web face towards the lips. Y is parallel to the web.
-      Gross area in mm² and centroidal second moments in mm⁴. */
-  public function properties():{area:Float, centroidX:Float, ix:Float, iy:Float} {
+  /** Gross section, before any holes. */
+  public function properties():SectionProperties {
     final t = thickness, span = flange - t, tip = Math.max(0, lip - t);
     final aw = web * t, af = span * t, al = tip * t;
     final area = aw + 2 * (af + al);
@@ -47,6 +55,6 @@ class Channel {
     function moment(a:Float, size:Float, d:Float):Float return a * (size * size / 12 + d * d);
     final ix = moment(aw, web, 0) + 2 * (moment(af, t, (web - t) / 2) + moment(al, tip, web / 2 - t - tip / 2));
     final iy = moment(aw, t, xw - x) + 2 * (moment(af, span, xf - x) + moment(al, t, xl - x));
-    return {area: area, centroidX: x, ix: ix, iy: iy};
+    return new SectionProperties(area, x, ix, iy);
   }
 }

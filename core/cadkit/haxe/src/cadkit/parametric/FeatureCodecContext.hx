@@ -122,7 +122,7 @@ class FeatureCodecContext {
   }
 
   /** An earlier feature of the document being decoded, by saved id. */
-  public function feature(id:Int):Feature {
+  @:borrowed public function feature(id:Int):Feature {
     var found = document.featureById(id);
     if (found == null) throw new ParametricError('feature dependency is missing: $id');
     return found;

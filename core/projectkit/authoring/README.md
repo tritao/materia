@@ -43,6 +43,23 @@ final part = opened.byId("c1");
 
 `ProjectFiles.open` also reads each linked file, parses its HXD syntax and checks the declared kind. A bad link fails the entire open and identifies the document in the diagnostic. Domain kits remain responsible for engineering validation and geometry. The [desktop browser](../../../app/README.md#browsing-a-design-project) opens the root and lets you select the other designs in separate tabs.
 
+Use `ProjectFiles.create(path, "Workshop", "Pivot lug", "parts/lug.part.hxd")` to create a manifest around an existing design. The path must end in `.project.hxd`. The reader checks the startup link before the exclusive file creation. The result contains the validated snapshot, ready for further edits.
+
+Pass HXD source text as the optional fifth argument to create the startup design alongside the manifest. ProjectKit validates the pair first and creates each file exclusively. If manifest creation fails, it checks that the new design still matches the template before removing it. The two creations are separate filesystem operations. A process interruption can leave the design by itself. Template selection and geometry validation belong to the application.
+
+Use `ProjectFiles.setRoot(path, opened.source, "c1")` to change the startup document by ID. It validates the edited manifest and all linked files, checks the original source against disk, then replaces the manifest atomically. Keep the returned source for subsequent edits. The check and replacement are separate filesystem operations, so callers should coordinate concurrent writes.
+
+Pass a `ProjectEdit` to `ProjectFiles.edit` to get an updated, validated snapshot. Use `AddLink` for a file already on disk. Use `CreateLink("Bracket", "bracket.part.hxd", templateText)` to create the file and link it in one edit. The latter uses the same exclusive design creation and rollback as template project creation. Other edits write only the manifest.
+
+```haxe
+final added = ProjectFiles.edit(path, opened.source, AddLink("Bracket", "parts/bracket.part.hxd")).unwrap();
+final id = added.documents[added.documents.length - 1].link.id;
+final named = ProjectFiles.edit(path, added.source, RenameLink(id, "Front bracket")).unwrap();
+final removed = ProjectFiles.edit(path, named.source, RemoveLink(id)).unwrap();
+```
+
+Adding an existing file assigns a fresh ID and infers its kind from the HXD root. Renaming preserves the ID. Use `SetStartup(id)` before removing the current startup link. Reuse the returned snapshot for the next operation so stale edits are rejected.
+
 ## Generator projects
 
 A generator declares how to build a scene. See the [linear module](../../../manufacturing/machinekit/examples/linear-module/materia.project.hxd) for variants and the [picking station](../../../manufacturing/machinekit/examples/picking-station/materia.project.hxd) for a UI extension. Rendering the linear module requires the [HG rail reference and HZMotion support models](../../../tools/suppliers/README.md#hzmotion-motor-mounts-and-screw-supports). You can inspect its manifest without downloading supplier models.
@@ -64,10 +81,6 @@ project "Machine" {
 `ProjectReader.parseGenerator` validates entrypoints and variants and rejects document projects. The build manifest path is relative to the project. Haxeon owns that file and its build settings. ProjectKit never runs generators or UI commands. Desktop Open asks for approval before execution.
 
 Caching defaults to off. Enable it for deterministic generators. The runner records file reads automatically. Set `documentInput = true` for generators that accept recipe text. Only these entrypoints may set `reconcilesSavedRecipe = true`.
-
-## Migrating older projects
-
-Run `python3 tools/migrate-projects.py path/to/materia.project.toml` with Python 3.11 or newer. It creates a sibling `.project.hxd` file, leaves the input intact and refuses to overwrite an existing output. Review it, update stored project paths and remove the old project file. Legacy demo variants become configurations. Manual cache input lists are dropped with a warning. Keep Haxeon build manifests in TOML.
 
 ## Verification
 

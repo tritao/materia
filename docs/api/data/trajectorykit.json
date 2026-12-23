@@ -48,7 +48,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(windowNs:std.Int64, resolutionNs:std.Int64, coordinates:Array<Null<ClockStepCoordinate>>)"
+       "signature": "(windowNs:std.Int64, resolutionNs:std.Int64, coordinates:ReadonlyArray<Null<ClockStepCoordinate>>)"
       },
       {
        "name": "coordinate",
@@ -65,7 +65,7 @@
       {
        "name": "coordinates",
        "kind": "method",
-       "signature": "():Array<Null<ClockStepCoordinate>>"
+       "signature": "():ReadonlyArray<Null<ClockStepCoordinate>>"
       }
      ]
     },

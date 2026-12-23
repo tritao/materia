@@ -5,17 +5,18 @@ import haxeon.ui.widgets.text.Text;
 
 import bimkit.BimSchema;
 import cadkit.parametric.Definition;
+import cadkit.parametric.DefinitionInput;
+import cadkit.parametric.DefinitionInput.DefinitionValue;
 import cadkit.parametric.Element;
 import cadkit.parametric.InstanceElement;
-import cadkit.parametric.DefinitionInput;
 import cadkit.parametric.QuantityKind;
 import cadkit.parametric.TypedProperty;
 import cadkit.parametric.UnitConversion;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
-import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.properties.PropertyValue.PropertyOption;
+import haxeon.ui.properties.PropertyValue.PropertyType;
 
 /** Adapts persistent CadKit values into the shared typed property inspector. */
 class BimInspectorDescriptors {
@@ -110,13 +111,13 @@ class BimInspectorDescriptors {
   private static function definitionValue(definition:Definition, input:DefinitionInput):PropertyValue
     return switch input.kind {
       case TypedProperty.TypeBoolean:
-        PropertyValue.Bool(cast definition.input(input.name).defaultValue);
+        PropertyValue.Bool(cast(definition.input(input.name).defaultValue, Bool));
       case TypedProperty.TypeInteger:
-        PropertyValue.Int(cast definition.input(input.name).defaultValue);
+        PropertyValue.Int(cast(definition.input(input.name).defaultValue, Int));
       case TypedProperty.TypeToken:
-        PropertyValue.Enum(cast definition.input(input.name).defaultValue);
+        PropertyValue.Enum(cast(definition.input(input.name).defaultValue, String));
       default:
-        PropertyValue.Float(UnitConversion.fromCanonical(definition.input(input.name).defaultValue,
+        PropertyValue.Float(UnitConversion.fromCanonical(definition.input(input.name).defaultValue.toFloat(),
           input.kind,
           input.unit));
     };
@@ -147,10 +148,11 @@ class BimInspectorDescriptors {
       () -> restoreOverride(instance, input, before));
   }
 
-  private static function restoreOverride(instance:InstanceElement, input:DefinitionInput, before:Dynamic):Void {
+  private static function restoreOverride(instance:InstanceElement, input:DefinitionInput,
+      before:Null<DefinitionValue>):Void {
     if (before == null) instance.removeOverride(input.name);
     else if (input.isNumeric()) instance.setOverride(input.name,
-      UnitConversion.fromCanonical(before, input.kind, input.unit),
+      UnitConversion.fromCanonical(before.toFloat(), input.kind, input.unit),
       input.unit);
     else instance.setTypedOverride(input.name, before);
   }
@@ -178,7 +180,7 @@ class BimInspectorDescriptors {
     var beforeEditedByUser = definition.input(input.name).editedByUser;
     apply(edit, "Set " + input.name, () -> writeDefinitionInput(definition, input, value, true), () -> {
       if (input.isNumeric()) definition.setDefault(input.name,
-        UnitConversion.fromCanonical(before, input.kind, input.unit),
+        UnitConversion.fromCanonical(before.toFloat(), input.kind, input.unit),
         input.unit);
       else definition.setTypedDefault(input.name, before);
       definition.restoreEditedMarker(input.name, beforeEditedByUser);
@@ -295,20 +297,20 @@ class BimInspectorDescriptors {
   private static function editableValue(property:TypedProperty):PropertyValue {
     return switch property.type {
       case TypedProperty.TypeBoolean:
-        PropertyValue.Bool(cast property.value);
+        PropertyValue.Bool(cast(property.value, Bool));
       case TypedProperty.TypeInteger:
-        PropertyValue.Int(cast property.value);
+        PropertyValue.Int(cast(property.value, Int));
       case TypedProperty.TypeText, TypedProperty.TypeToken:
-        PropertyValue.Text(cast property.value);
+        PropertyValue.Text(cast(property.value, String));
       case QuantityKind.Scalar, QuantityKind.Length, QuantityKind.Angle, QuantityKind.Area, QuantityKind.Volume:
-        PropertyValue.Float(cast property.value);
+        PropertyValue.Float(cast(property.value, Float));
       default:
         PropertyValue.Unavailable;
     };
   }
 
   private static function edited(schema:TypedProperty, value:PropertyValue):TypedProperty {
-    var next:Dynamic;
+    var next:Any;
     switch schema.type {
       case TypedProperty.TypeBoolean:
         switch value {
@@ -357,7 +359,7 @@ class BimInspectorDescriptors {
 
   private static function display(property:TypedProperty):String {
     if (property.type == TypedProperty.TypePlacement) {
-      var value:cadkit.parametric.Placement = cast property.value;
+      var value = cast(property.value, cadkit.parametric.Placement);
       var origin = value.location.plane.origin;
       return "(" + origin.x + ", " + origin.y + ", " + origin.z + ")";
     }

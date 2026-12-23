@@ -14,7 +14,7 @@ robot, skill and tool interfaces. RobotKit does not depend on ProcessKit.
 The package also owns the welding plan runners and process-device interfaces.
 Consumers declare a `processkit` dependency and import these types directly;
 there are no RobotKit or MotionKit re-export aliases. CAD face and BIM wall conversion to
-work surfaces (`cadbridge.process`) lives above ProcessKit, in `manufacturing/machinekit/cadbridge/process`. Mechanical geometry,
+work surfaces (`cadbridge.process`, `cadbridge.bim`) lives above ProcessKit, in `manufacturing/machinekit/cadbridge`. Mechanical geometry,
 generic manipulation and tool control remain in RobotKit. The low-level runtime
 continues to validate the frozen external sensor frame contract at publication;
 process state, planning and simulated arc behavior belong here.

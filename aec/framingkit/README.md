@@ -1,6 +1,19 @@
 # Residential steel framing
 
 Start with the [housing pilot brief](HOUSING-PILOT.md) and [LGS roadmap](ROADMAP.md).
+Review the [M2 buildability findings](HOUSING-BUILDABILITY.md) before requesting a kit or issuing site work.
+Compare the [M3 wet core and service reservations](HOUSING-M3.md) with M2.
+Review [M3 foundation, sleeves, drainage and waterproofing](HOUSING-M3-FOUNDATION.md).
+Review [M3 external insulation, openings, terrace and roof junctions](HOUSING-M3-ENVELOPE.md).
+Review [M3-C01 window and door installation](HOUSING-M3-INSTALLATION.md).
+Review [M3-D01 exterior floors, thresholds and passive drainage](HOUSING-M3-OUTDOORS.md).
+Start with the [M3 review package](HOUSING-M3-PACKAGE.md) for the drawings, registers and order of work.
+Review [M3-G01 roof edges and condensation](HOUSING-M3-ROOF.md).
+Review [M3-F01 raft edge, ground level and waterproofing](HOUSING-M3-EDGE.md).
+Review [M3-E01 gutters, downpipes and buried rainwater drains](HOUSING-M3-RAINWATER.md).
+Review [M2 manufacturing families and standardisation options](HOUSING-MANUFACTURING.md).
+Compare [steel purchasing, cut batches and delivery limits](HOUSING-PRODUCTION.md).
+Open the [assembly study](HOUSING-ASSEMBLY.md) and [generate](HOUSING-ASSEMBLY.md#regenerate) the kit labels, whole-house manual and illustrated south wall review.
 Compare accepted designs using the [Pataias quantity and price workflow](HOUSING-COSTS.md).
 Review the [roof alternatives](HOUSING-ROOFS.md) and [test a panel quote](examples/housing-roofs.html).
 Compare [wall framing](HOUSING-WALLS.md) and [test steel and insulation offers](examples/housing-walls.html).
@@ -55,7 +68,7 @@ haxeon/scripts/haxeon run --project framingkit/examples -- --openings framingkit
 The nominal base is the sill or finished floor. The wall cut starts below
 that elevation by the sill board thickness or the threshold pocket inside
 the wall. Steel sill channels sit below the return lining. Compare the
-[quotation CSV](examples/housing-openings.csv) with the [supplier questions](PATAIAS-VAOS.md)
+[quotation CSV](examples/housing-openings.csv) with the [window](PATAIAS-VAOS.md) and [façade and roof](PATAIAS-ENVOLVENTE.md) requests
 before using the dimensions. They are provisional design sizes.
 
 ## Edit walls in Materia

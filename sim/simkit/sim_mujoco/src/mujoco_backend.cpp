@@ -9,6 +9,17 @@
 
 #include <mujoco/mujoco.h>
 
+// The stages mj_step2 runs under the discrete integrator that MuJoCo does not declare publicly. Contact references are
+// made between them, and correcting those needs the stages one at a time.
+extern "C" {
+void mjd_effBuild(const mjModel *m, mjData *d, int active, int flg_factor);
+void mjd_effActuation(const mjModel *m, mjData *d);
+void mjd_effSolve(const mjModel *m, mjData *d, mjtNum *x, const mjtNum *b);
+void mjd_effPrec(const mjModel *m, mjData *d, mjtNum *x, const mjtNum *b);
+void mj_regularizeConstraint(const mjModel *m, mjData *d, int flg_AR);
+void mj_discrete(const mjModel *m, mjData *d);
+}
+
 #include <algorithm>
 #include <atomic>
 #include <array>
@@ -73,6 +84,20 @@ struct BodyRecord {
 bool can_be_dynamic(const BodyRecord &body) {
     return body.desc.motion_type == NKSIM_MOTION_DYNAMIC ||
         (body.desc.motion_type == NKSIM_MOTION_KINEMATIC && body.free_inertia_saved);
+}
+
+// The surface of a contact between two parts, as MuJoCo mixes geoms of equal priority: the larger friction, the mean
+// softness. A zero field is unset, so the other part's value stands alone rather than being mixed with a default: a
+// plain sheet neither softens a contact authored stiff nor adds friction to one authored frictionless.
+nksim::BackendShapePart combined_surface(const nksim::BackendShapePart &first, const nksim::BackendShapePart &second) {
+    const auto mean = [](double a, double b) { return a > 0.0 && b > 0.0 ? (a + b) * 0.5 : std::max(a, b); };
+    nksim::BackendShapePart surface;
+    surface.friction_dimensions = std::max(first.friction_dimensions, second.friction_dimensions);
+    for (std::size_t axis = 0; axis < surface.friction.size(); ++axis)
+        surface.friction[axis] = std::max(first.friction[axis], second.friction[axis]);
+    surface.contact_time_constant = mean(first.contact_time_constant, second.contact_time_constant);
+    surface.contact_damping_ratio = mean(first.contact_damping_ratio, second.contact_damping_ratio);
+    return surface;
 }
 
 struct RestBox {
@@ -327,9 +352,51 @@ bool geometries_overlap_at_rest(const BodyRecord &a, const BodyRecord &b) {
     // the rest box, as they do for a hull inside a compound shape.
     if (a.desc.shape_parts.size() > 1 || b.desc.shape_parts.size() > 1 ||
         has_convex_part(a) || has_convex_part(b)) {
-        for (const auto &first : rest_piece_boxes(a))
-            for (const auto &second : rest_piece_boxes(b))
-                if (rest_boxes_overlap(first, second)) return true;
+        struct BoundedBox {
+            RestBox box;
+            double min_x, max_x, min_y, max_y, min_z, max_z;
+        };
+        auto build = [](const BodyRecord &body) {
+            auto raw = rest_piece_boxes(body);
+            std::vector<BoundedBox> out;
+            out.reserve(raw.size());
+            for (const auto &box : raw) {
+                const double ex = box.half[0] * std::abs(box.axis[0][0]) +
+                                  box.half[1] * std::abs(box.axis[1][0]) +
+                                  box.half[2] * std::abs(box.axis[2][0]);
+                const double ey = box.half[0] * std::abs(box.axis[0][1]) +
+                                  box.half[1] * std::abs(box.axis[1][1]) +
+                                  box.half[2] * std::abs(box.axis[2][1]);
+                const double ez = box.half[0] * std::abs(box.axis[0][2]) +
+                                  box.half[1] * std::abs(box.axis[1][2]) +
+                                  box.half[2] * std::abs(box.axis[2][2]);
+                out.push_back({box,
+                    box.center[0] - ex, box.center[0] + ex,
+                    box.center[1] - ey, box.center[1] + ey,
+                    box.center[2] - ez, box.center[2] + ez});
+            }
+            std::sort(out.begin(), out.end(), [](const BoundedBox &u, const BoundedBox &v) {
+                return u.min_x < v.min_x;
+            });
+            return out;
+        };
+        const auto boxes_a = build(a);
+        if (boxes_a.empty()) return false;
+        const auto boxes_b = build(b);
+        if (boxes_b.empty()) return false;
+        std::size_t start_b = 0;
+        for (const auto &first : boxes_a) {
+            while (start_b < boxes_b.size() && boxes_b[start_b].max_x < first.min_x)
+                ++start_b;
+            for (std::size_t j = start_b; j < boxes_b.size() && boxes_b[j].min_x <= first.max_x; ++j) {
+                const auto &second = boxes_b[j];
+                if (second.max_x < first.min_x ||
+                    first.max_y < second.min_y || second.max_y < first.min_y ||
+                    first.max_z < second.min_z || second.max_z < first.min_z)
+                    continue;
+                if (rest_boxes_overlap(first.box, second.box)) return true;
+            }
+        }
         return false;
     }
     if (a.desc.shape_type == NKSIM_SHAPE_BOX && b.desc.shape_type == NKSIM_SHAPE_BOX)
@@ -407,6 +474,7 @@ public:
         case NKSIM_INTEGRATOR_EULER: spec->option.integrator = mjINT_EULER; break;
         case NKSIM_INTEGRATOR_IMPLICIT_FAST: spec->option.integrator = mjINT_IMPLICITFAST; break;
         case NKSIM_INTEGRATOR_RK4: spec->option.integrator = mjINT_RK4; break;
+        case NKSIM_INTEGRATOR_DISCRETE: spec->option.integrator = mjINT_DISCRETE; break;
         default: break;
         }
         if (desc.friction_cone == NKSIM_FRICTION_CONE_PYRAMIDAL)
@@ -759,12 +827,15 @@ public:
         const auto found = bodies.find(body_id);
         if (found == bodies.end() || !model) return;
         const auto &record = found->second;
-        for (std::size_t part = 0; part < record.desc.shape_parts.size(); ++part) {
-            const auto name = record.name + "_part_" + std::to_string(part);
-            const auto geom_id = mj_name2id(model, mjOBJ_GEOM, name.c_str());
-            if (geom_id < 0) continue;
+        const int mj_body = model_body_id(body_id);
+        if (mj_body < 0) return;
+        const int adr = model->body_geomadr[mj_body];
+        const int num = model->body_geomnum[mj_body];
+        const double dynamic_flag = can_be_dynamic(record) ? 1.0 : 0.0;
+        for (int offset = 0; offset < num; ++offset) {
+            const int geom_id = adr + offset;
             model->geom_user[kGeomUser * geom_id] = kGeomMarker;
-            model->geom_user[kGeomUser * geom_id + 1] = can_be_dynamic(record) ? 1.0 : 0.0;
+            model->geom_user[kGeomUser * geom_id + 1] = dynamic_flag;
         }
     }
 
@@ -1207,7 +1278,8 @@ public:
 
     nksim_result configure_integration(std::uint32_t integrator) override {
         const int selected = integrator == NKSIM_INTEGRATOR_IMPLICIT_FAST ? mjINT_IMPLICITFAST
-            : integrator == NKSIM_INTEGRATOR_RK4 ? mjINT_RK4 : mjINT_EULER;
+            : integrator == NKSIM_INTEGRATOR_RK4 ? mjINT_RK4
+            : integrator == NKSIM_INTEGRATOR_DISCRETE ? mjINT_DISCRETE : mjINT_EULER;
         spec->option.integrator = selected;
         if (model) model->opt.integrator = selected;
         return NKSIM_OK;
@@ -1223,10 +1295,99 @@ public:
         model->opt.noslip_tolerance = base_noslip_tolerance / std::max(mjMINVAL, scale);
     }
 
-    bool uses_stiction_bias() const {
-        return model->opt.noslip_iterations > 0 &&
-            (model->opt.integrator == mjINT_EULER || model->opt.integrator == mjINT_IMPLICITFAST ||
-             model->opt.integrator == mjINT_IMPLICIT);
+    bool uses_stiction_bias() const { return model->opt.noslip_iterations > 0 && splits_step(); }
+
+    /** Whether mj_step1 and mj_step2 make the whole step; RK4 keeps its own intermediate evaluations. */
+    bool splits_step() const { return model->opt.integrator != mjINT_RK4; }
+
+    bool discrete() const { return model->opt.integrator == mjINT_DISCRETE; }
+
+    /**
+     * Gives the no-slip pass the response of the bodies as the belts and leads couple them. MuJoCo assembles it from
+     * the part of the discrete metric its factor covers, B, which keeps a tendon's own diagonal but not its coupling
+     * between joints, E. The pass would then hold a brake or a grip against an acceleration the step does not take, and
+     * what it holds would creep. With H = B + E the missing part of J inv(H) J' is -J inv(H) E inv(B) J'.
+     */
+    void couple_noslip_response() {
+        const int nv = model->nv, rows = data->nefc;
+        if (!rows || !data->nefmT || !data->efc_AR) return;
+        coupled_dofs.clear();
+        for (int index = 0; index < data->nefmT; ++index) {
+            const int tendon = data->efm_tid[index];
+            for (int term = 0; term < model->ten_J_rownnz[tendon]; ++term)
+                coupled_dofs.push_back(model->ten_J_colind[model->ten_J_rowadr[tendon] + term]);
+        }
+        std::sort(coupled_dofs.begin(), coupled_dofs.end());
+        coupled_dofs.erase(std::unique(coupled_dofs.begin(), coupled_dofs.end()), coupled_dofs.end());
+        const std::size_t size = coupled_dofs.size();
+        const auto slot = [&](int dof) {
+            return std::lower_bound(coupled_dofs.begin(), coupled_dofs.end(), dof) - coupled_dofs.begin();
+        };
+        coupled_metric.assign(size * size, 0.0);
+        for (int index = 0; index < data->nefmT; ++index) {
+            const int tendon = data->efm_tid[index], first = model->ten_J_rowadr[tendon];
+            for (int a = first; a < first + model->ten_J_rownnz[tendon]; ++a)
+                for (int b = first; b < first + model->ten_J_rownnz[tendon]; ++b)
+                    if (a != b) coupled_metric[slot(model->ten_J_colind[a]) * size + slot(model->ten_J_colind[b])] +=
+                        data->efm_ts[index] * data->ten_J[a] * data->ten_J[b];
+        }
+        // Each coupled joint's unit force as the constraint rows feel it, through H and through B.
+        coupled_unit.assign(nv, 0.0);
+        coupled_response.resize(nv);
+        full_rows.resize(size * rows);
+        factor_rows.resize(size * rows);
+        for (std::size_t index = 0; index < size; ++index) {
+            coupled_unit[coupled_dofs[index]] = 1.0;
+            mjd_effSolve(model, data, coupled_response.data(), coupled_unit.data());
+            mj_mulJacVec(model, data, full_rows.data() + index * rows, coupled_response.data());
+            mjd_effPrec(model, data, coupled_response.data(), coupled_unit.data());
+            mj_mulJacVec(model, data, factor_rows.data() + index * rows, coupled_response.data());
+            coupled_unit[coupled_dofs[index]] = 0.0;
+        }
+        for (std::size_t a = 0; a < size; ++a) for (std::size_t b = 0; b < size; ++b) {
+            const double metric = coupled_metric[a * size + b];
+            if (metric == 0.0) continue;
+            for (int row = 0; row < rows; ++row) {
+                const double scale = metric * full_rows[a * rows + row];
+                if (scale != 0.0) mju_addToScl(data->efc_AR + static_cast<std::size_t>(row) * rows,
+                    factor_rows.data() + b * rows, -scale, rows);
+            }
+        }
+    }
+
+    /**
+     * Finishes the forward pass after prepare_contact_step() with the contact references corrected. MuJoCo builds the
+     * references from the position and velocity stages, except under the discrete integrator, where they need the
+     * drives' share of the metric and so follow the actuation.
+     */
+    void solve_with_contact_bias() {
+        if (!discrete()) {
+            correct_stiction_acceleration_bias();
+            mj_forwardSkip(model, data, mjSTAGE_VEL, 0);
+            return;
+        }
+        mj_fwdActuation(model, data);
+        mjd_effActuation(model, data);
+        mj_regularizeConstraint(model, data, 1);
+        couple_noslip_response();
+        mj_referenceConstraint(model, data);
+        correct_stiction_acceleration_bias();
+        mj_fwdAcceleration(model, data);
+        mj_fwdConstraint(model, data);
+        data->flg_rnepost = 0;
+        mj_sensorAcc(model, data);
+    }
+
+    /** Solves the prepared contacts with their references corrected, and advances the state. */
+    void advance_with_contact_bias() {
+        if (!discrete()) {
+            correct_stiction_acceleration_bias();
+            mj_step2(model, data);
+            return;
+        }
+        solve_with_contact_bias();
+        mj_checkAcc(model, data);
+        mj_discrete(model, data);
     }
 
     void grow_contact_arena(std::size_t required) {
@@ -1252,6 +1413,8 @@ public:
     }
 
     void prepare_contact_step() {
+        // A belt couples constraint rows a sparse response has no entries for; see couple_noslip_response().
+        if (discrete() && model->opt.noslip_iterations > 0) model->opt.jacobian = mjJAC_DENSE;
         for (;;) {
             const auto prev_contact_warn = data->warning[mjWARN_CONTACTFULL];
             const auto prev_cnstr_warn = data->warning[mjWARN_CNSTRFULL];
@@ -1270,7 +1433,10 @@ public:
                 continue;
             }
             const bool reduced = nksim_mujoco::detail::reduce_coplanar_contacts(model, data);
-            if (reduced) { mj_makeConstraint(model, data); mj_island(model, data); }
+            if (reduced) {
+                mj_makeConstraint(model, data);
+                mj_island(model, data);
+            }
             if (data->warning[mjWARN_CNSTRFULL].number != prev_cnstr_warn.number) {
                 grow_contact_arena(2 * data->narena);
                 data->warning[mjWARN_CONTACTFULL] = prev_contact_warn;
@@ -1299,7 +1465,11 @@ public:
                 data->warning[mjWARN_CNSTRFULL] = prev_cnstr_warn;
                 continue;
             }
-            if (reduced) mj_fwdVelocity(model, data);
+            if (reduced) {
+                // The remade rows took the storage behind the contacts, where the metric was.
+                if (discrete()) mjd_effBuild(model, data, 1, 1);
+                mj_fwdVelocity(model, data);
+            }
             return;
         }
     }
@@ -1350,19 +1520,18 @@ public:
         if (model->opt.noslip_iterations > 0) resolve_noslip_tolerance();
         if (!uses_stiction_bias()) { mj_forward(model, data); return; }
         prepare_contact_step();
-        correct_stiction_acceleration_bias();
         // Refresh dynamics and sensors without advancing integration or
         // rebuilding the raw per-piece contact matrix.
-        mj_forwardSkip(model, data, mjSTAGE_VEL, 0);
+        solve_with_contact_bias();
     }
 
     nksim_result step(double dt, std::uint32_t substeps) override {
         if (!model || !data || !std::isfinite(dt) || dt <= 0.0 || substeps == 0)
             return NKSIM_ERROR_INVALID_ARGUMENT;
-        // A belt's spring is integrated explicitly: a light pulley on it resolves the stretch at a rate the caller's step
-        // may not (a free pulley on a gantry turns at hundreds of radians a second), so the step is divided until it does.
-        // Its damper on a pulley of grams is stiffer still: the integrator that takes dampers implicitly is the one for it.
-        const double interval = std::min(coupling_interval, hold_interval);
+        // A belt's spring vibrates at a rate the caller's step may not resolve, so the step is divided until it does: the
+        // rate of its light pulley where springs are explicit, or of its load where they are implicit. Its damper on a
+        // pulley of grams is stiffer still, and explicit Euler can not take it.
+        const double interval = std::min(belt_interval(), hold_interval);
         if (interval < dt) {
             const double required = std::ceil(dt / interval);
             if (!std::isfinite(required) || required > std::numeric_limits<std::uint32_t>::max())
@@ -1411,32 +1580,27 @@ public:
             // force solve: flow-source load compensation reads its contact forces.
             const bool split_step = derived_stale && model->nplugin == 0 &&
                 !mjcb_control && !mjcb_passive && !mjcb_sensor &&
-                (model->opt.integrator == mjINT_EULER ||
-                 model->opt.integrator == mjINT_IMPLICITFAST ||
-                 model->opt.integrator == mjINT_IMPLICIT) &&
+                splits_step() &&
                 std::any_of(joint_order.begin(), joint_order.end(),
                     [&](auto id) { return joints.at(id).target_mode != 0; });
             if (split_step) {
                 if (uses_stiction_bias()) {
                     prepare_contact_step();
-                    correct_stiction_acceleration_bias();
+                    solve_with_contact_bias();
                 } else {
                     mj_step1(model, data);
+                    mj_forwardSkip(model, data, mjSTAGE_VEL, 0);
                 }
-                mj_forwardSkip(model, data, mjSTAGE_VEL, 0);
                 derived_stale = false;
             }
             apply_joint_targets();
-            if (split_step) {
-                mj_step2(model, data);
-            } else if (uses_stiction_bias()) {
-                // These integrators support split stepping; RK4 keeps its
-                // own intermediate forward-dynamics evaluations.
-                prepare_contact_step();
-                correct_stiction_acceleration_bias();
-                mj_step2(model, data);
-            } else {
+            if (!split_step && !uses_stiction_bias()) {
                 mj_step(model, data);
+            } else {
+                if (!split_step) prepare_contact_step();
+                // The first solve of a split step corrected the references, which last unless the solve remakes them.
+                if (!split_step || (discrete() && uses_stiction_bias())) advance_with_contact_bias();
+                else mj_step2(model, data);
             }
             // MuJoCo can auto-reset an unstable state and return finite values.
             // Treat that as a failed tick instead of presenting a fresh fling.
@@ -1750,6 +1914,7 @@ private:
             return NKSIM_ERROR_BACKEND;
 
         rebuild_bodies.clear();
+        rebuild_geoms.clear();
         std::unordered_set<std::uint64_t> added;
         for (const auto body_id : body_order) {
             if (parent_joint_id(body_id) == 0) {
@@ -1927,13 +2092,13 @@ private:
         restore_model_state();
         geom_owner.clear();
         for (const auto body_id : body_order) {
-            const auto &record = bodies.at(body_id);
-            for (std::size_t part = 0; part < record.desc.shape_parts.size(); ++part) {
-                const auto name = record.name + "_part_" + std::to_string(part);
-                const auto geom_id = mj_name2id(model, mjOBJ_GEOM, name.c_str());
-                if (geom_id >= 0) geom_owner.emplace(geom_id,
-                    std::make_pair(body_id, static_cast<std::int32_t>(part)));
-
+            const int mj_body = model_body_id(body_id);
+            if (mj_body < 0) continue;
+            const int adr = model->body_geomadr[mj_body];
+            const int num = model->body_geomnum[mj_body];
+            for (int offset = 0; offset < num; ++offset) {
+                geom_owner.emplace(adr + offset,
+                    std::make_pair(body_id, static_cast<std::int32_t>(offset)));
             }
         }
         for (const auto body_id : body_order) mark_geoms(body_id);
@@ -1990,11 +2155,12 @@ private:
 
     struct ServoReference { double position, velocity, acceleration; };
 
-    ServoReference servo_reference(const JointRecord &joint) const {
+    /** What a streamed target asks for now, or `ahead` seconds from now. */
+    ServoReference servo_reference(const JointRecord &joint, double ahead = 0.0) const {
         ServoReference result{joint.target, joint.target_velocity, 0.0};
         if (joint.reference_duration <= 0.0) return result;
         const double duration = joint.reference_duration;
-        const double elapsed = data->time - joint.reference_epoch;
+        const double elapsed = data->time + ahead - joint.reference_epoch;
         const double t = std::clamp(elapsed, 0.0, duration);
         const double delta = joint.end_position - joint.target;
         const double c2 = (3.0 * delta / duration - 2.0 * joint.target_velocity - joint.end_velocity) / duration;
@@ -2189,7 +2355,35 @@ private:
         }
     }
 
+    /**
+     * The damper to give a belt's tendon for it to damp as `damping` does. The discrete integrator takes the spring's
+     * force at the end of the step, where it opposes the velocity as a damper of the step times the stiffness would.
+     * Take that out of the belt's own damper: the metric keeps the stiffness, which is what holds the step stable.
+     */
+    double spring_damper(double stiffness, double damping) const {
+        return discrete() ? damping - model->opt.timestep * stiffness : damping;
+    }
+
+    /**
+     * The longest step the belts' springs allow, seconds. Taken explicitly a spring has to be stepped at the pace of
+     * its light pulley, at the stiffest it can become. The discrete integrator is stable at any step, so it follows the
+     * load the belt moves, at the stiffness the belt has now.
+     */
+    double belt_interval() {
+        if (!discrete()) return coupling_interval;
+        double interval = std::numeric_limits<double>::infinity();
+        const auto resolve = [&](double stiffness, double load_inverse) {
+            interval = std::min(interval, kLoadRadiansPerStep / std::sqrt(stiffness * load_inverse));
+        };
+        for (const auto &spring : constant_springs) resolve(spring.stiffness, spring.load_inverse);
+        for (const auto &response : position_springs)
+            resolve(model->tendon_stiffness[response.tendon], response.load_inverse);
+        return interval;
+    }
+
     bool update_position_stiffness() {
+        for (const auto &spring : constant_springs)
+            model->tendon_damping[spring.tendon] = spring_damper(spring.stiffness, spring.damping);
         if (position_springs.empty()) return true;
         std::fill(next_position_force.begin(), next_position_force.end(), 0.0);
         for (const auto &response : position_springs) {
@@ -2215,7 +2409,8 @@ private:
             const double ratio = damped / stiffness;
             stiffness /= response.parts.size();
             model->tendon_stiffness[response.tendon] = stiffness;
-            model->tendon_damping[response.tendon] = 2.0 * ratio * std::sqrt(stiffness / response.load_inverse);
+            model->tendon_damping[response.tendon] =
+                spring_damper(stiffness, 2.0 * ratio * std::sqrt(stiffness / response.load_inverse));
         }
         for (int dof = 0; dof < model->nv; ++dof) data->qfrc_applied[dof] += next_position_force[dof] - position_force[dof];
         position_force.swap(next_position_force);
@@ -2278,6 +2473,7 @@ private:
             }
         }
         position_springs.clear();
+        constant_springs.clear();
         position_force.assign(model->nv, 0.0);
         next_position_force.assign(model->nv, 0.0);
         coupling_interval = std::numeric_limits<double>::infinity();
@@ -2347,9 +2543,10 @@ private:
                     response.parts.push_back(std::move(part));
                 }
                 coupling_interval = std::min(coupling_interval, 0.5 / std::sqrt((largest / softs.at(follower_id)) * (follower_inverse + load)));
-                if (response.variable) position_springs.push_back(std::move(response));
                 model->tendon_stiffness[tendon] = stiffness;
                 model->tendon_damping[tendon] = 2.0 * ratio * std::sqrt(stiffness / load);
+                if (response.variable) position_springs.push_back(std::move(response));
+                else constant_springs.push_back({tendon, stiffness, model->tendon_damping[tendon], load});
                 model->tendon_lengthspring[2 * tendon] = model->tendon_lengthspring[2 * tendon + 1] = rest;
                 continue;
             }
@@ -2386,6 +2583,7 @@ private:
             coupling_interval = std::min(coupling_interval, 0.5 / std::sqrt(stiffness * inverse));
             model->tendon_stiffness[tendon] = stiffness;
             model->tendon_damping[tendon] = 2.0 * joint.desc.lead_damping_ratio * std::sqrt(stiffness / inverse);
+            constant_springs.push_back({tendon, stiffness, model->tendon_damping[tendon], inverse});
             model->tendon_lengthspring[2 * tendon] = model->tendon_lengthspring[2 * tendon + 1] = 0.0;
         }
     }
@@ -2506,15 +2704,28 @@ private:
     // Explicit pairs, and for each part that also meets the environment, one
     // pair with every layered part of every body outside its articulation.
     nksim_result add_contact_pairs() {
-        const auto geom_name = [&](std::uint64_t body, std::size_t part) {
-            return bodies.at(body).name + "_part_" + std::to_string(part);
+        const auto ensure_named = [&](std::uint64_t body, std::size_t part, std::string &out_name) -> nksim_result {
+            const auto found = rebuild_geoms.find(body);
+            if (found == rebuild_geoms.end() || part >= found->second.size())
+                return NKSIM_ERROR_INVALID_STATE;
+            auto *geom = found->second[part];
+            out_name = bodies.at(body).name + "_part_" + std::to_string(part);
+            const auto *existing = mjs_getName(geom->element);
+            if (!existing || existing->empty()) {
+                if (mjs_setName(geom->element, out_name.c_str()) != 0)
+                    return NKSIM_ERROR_BACKEND;
+            }
+            return NKSIM_OK;
         };
         const auto add_pair = [&](std::uint64_t body_a, std::size_t part_a, std::uint64_t body_b,
-                                  std::size_t part_b, const nksim::BackendShapePart &surface, bool inherit_surfaces = false) {
+                                  std::size_t part_b, const nksim::BackendShapePart &surface) -> nksim_result {
+            std::string name_a, name_b;
+            if (const auto r = ensure_named(body_a, part_a, name_a); r != NKSIM_OK) return r;
+            if (const auto r = ensure_named(body_b, part_b, name_b); r != NKSIM_OK) return r;
             auto *pair = mjs_addPair(spec, nullptr);
             if (!pair) return NKSIM_ERROR_OUT_OF_MEMORY;
-            mjs_setString(pair->geomname1, geom_name(body_a, part_a).c_str());
-            mjs_setString(pair->geomname2, geom_name(body_b, part_b).c_str());
+            mjs_setString(pair->geomname1, name_a.c_str());
+            mjs_setString(pair->geomname2, name_b.c_str());
             // Zero surface fields keep MuJoCo's pair defaults.
             if (surface.friction_dimensions != 0)
                 pair->condim = static_cast<int>(surface.friction_dimensions);
@@ -2523,21 +2734,6 @@ private:
             if (surface.friction[2] > 0.0) pair->friction[3] = pair->friction[4] = surface.friction[2];
             if (surface.contact_time_constant > 0.0) pair->solref[0] = surface.contact_time_constant;
             if (surface.contact_damping_ratio > 0.0) pair->solref[1] = surface.contact_damping_ratio;
-            if (inherit_surfaces) {
-                // Automatically generated environment pairs change filtering only. Resolve the actual geom
-                // defaults and combine both surfaces as ordinary equal-priority MuJoCo contacts do.
-                const auto *first = mjs_asGeom(mjs_findElement(spec, mjOBJ_GEOM, geom_name(body_a, part_a).c_str()));
-                const auto *second = mjs_asGeom(mjs_findElement(spec, mjOBJ_GEOM, geom_name(body_b, part_b).c_str()));
-                if (!first || !second) return NKSIM_ERROR_INVALID_STATE;
-                pair->condim = std::max(first->condim, second->condim);
-                pair->friction[0] = pair->friction[1] = std::max(first->friction[0], second->friction[0]);
-                pair->friction[2] = std::max(first->friction[1], second->friction[1]);
-                pair->friction[3] = pair->friction[4] = std::max(first->friction[2], second->friction[2]);
-                for (int axis = 0; axis < mjNREF; ++axis)
-                    pair->solref[axis] = (first->solref[axis] + second->solref[axis]) * 0.5;
-                for (int axis = 0; axis < mjNIMP; ++axis)
-                    pair->solimp[axis] = (first->solimp[axis] + second->solimp[axis]) * 0.5;
-            }
             const auto &a = bodies.at(body_a).desc.shape_parts[part_a];
             const auto &b = bodies.at(body_b).desc.shape_parts[part_b];
             pair->margin = std::max(a.margin, b.margin);
@@ -2580,7 +2776,8 @@ private:
                          other_part < other_body.shape_parts.size(); ++other_part) {
                         if (other_body.shape_parts[other_part].contact_filter != NKSIM_CONTACT_LAYERS)
                             continue;
-                        const auto result = add_pair(body_id, part, other, other_part, parts[part], true);
+                        const auto result = add_pair(body_id, part, other, other_part,
+                            combined_surface(parts[part], other_body.shape_parts[other_part]));
                         if (result != NKSIM_OK) return result;
                     }
                 }
@@ -2730,8 +2927,8 @@ private:
             (found->second.free_center != Vec3{} ||
              found->second.free_rotation != std::array<double, 4>{1, 0, 0, 0}))
             body->simple = 0;
-        const auto body_result = configure_body(*body, found->second.desc, incoming,
-                                                free_kinematic_root(id), found->second.name);
+        const auto body_result = configure_body(*body, id, found->second.desc, incoming,
+                                                free_kinematic_root(id));
         if (body_result != NKSIM_OK)
             return body_result;
 
@@ -2747,10 +2944,10 @@ private:
     }
 
     nksim_result configure_body(mjsBody &body,
+                                       std::uint64_t body_id,
                                        const nksim::BackendBodyDesc &desc,
                                        const JointRecord *incoming,
-                                       bool kinematic_root,
-                                       const std::string &body_name) {
+                                       bool kinematic_root) {
         // A KINEMATIC root (e.g. a walking actor's capsule, or a robot's own
         // base link) is externally scripted from its owning World's scene
         // node or an nksim_body_drive() every outer step
@@ -2873,15 +3070,83 @@ private:
 
         if (desc.shape_parts.empty())
             return NKSIM_OK;
+        auto &body_geoms = rebuild_geoms[body_id];
+        body_geoms.reserve(desc.shape_parts.size());
         for (std::size_t index = 0; index < desc.shape_parts.size(); ++index) {
             const auto &part = desc.shape_parts[index];
             auto *geom = mjs_addGeom(&body, nullptr);
             if (!geom) return NKSIM_ERROR_OUT_OF_MEMORY;
-            const auto geom_name = body_name + "_part_" + std::to_string(index);
-            if (mjs_setName(geom->element, geom_name.c_str()) != 0)
-                return NKSIM_ERROR_BACKEND;
+            body_geoms.push_back(geom);
+            // Defer mjs_setName to geoms referenced by explicit contact pairs:
+            // MuJoCo's mjs_setName runs an O(ngeom log ngeom) duplicate check per call.
             std::optional<ConvexBox> box;
-            if (part.type == NKSIM_SHAPE_CONVEX) box = exact_convex_box(part.vertices);
+            if (part.type == NKSIM_SHAPE_CONVEX) {
+                box = exact_convex_box(part.vertices);
+                if (!box && part.vertices.size() >= 12 && part.vertices.size() % 3 == 0) {
+                    // A valid double-precision thin or skewed hull can collapse
+                    // or lose positive inertia eigenvalues after float32 mesh
+                    // quantization in MuJoCo/Qhull. Enclose such hulls as a box.
+                    const std::size_t nvert = part.vertices.size() / 3;
+                    std::array<double, 3> lo{part.vertices[0], part.vertices[1], part.vertices[2]};
+                    std::array<double, 3> hi = lo;
+                    bool finite = true;
+                    for (std::size_t i = 0; i < part.vertices.size(); ++i) {
+                        const double v = part.vertices[i];
+                        if (!std::isfinite(v)) { finite = false; break; }
+                        lo[i % 3] = std::min(lo[i % 3], v);
+                        hi[i % 3] = std::max(hi[i % 3], v);
+                    }
+                    bool degenerate = false;
+                    if (finite) {
+                        if (hi[0] - lo[0] < 1e-5 || hi[1] - lo[1] < 1e-5 || hi[2] - lo[2] < 1e-5) {
+                            degenerate = true;
+                        } else {
+                            auto fv = [&](std::size_t idx) -> Vec3 {
+                                return Vec3{
+                                    static_cast<double>(static_cast<float>(part.vertices[3 * idx])),
+                                    static_cast<double>(static_cast<float>(part.vertices[3 * idx + 1])),
+                                    static_cast<double>(static_cast<float>(part.vertices[3 * idx + 2]))
+                                };
+                            };
+                            const Vec3 p0 = fv(0);
+                            std::size_t i1 = 0;
+                            double d1_sq = -1.0;
+                            for (std::size_t i = 1; i < nvert; ++i) {
+                                const Vec3 d = subtract(fv(i), p0);
+                                const double s = dot(d, d);
+                                if (s > d1_sq) { d1_sq = s; i1 = i; }
+                            }
+                            const double d1 = std::sqrt(std::max(0.0, d1_sq));
+                            const Vec3 e1 = subtract(fv(i1), p0);
+                            Vec3 best_cross{0.0, 0.0, 0.0};
+                            double area2_sq = -1.0;
+                            for (std::size_t i = 1; i < nvert; ++i) {
+                                const Vec3 c = cross(e1, subtract(fv(i), p0));
+                                const double s = dot(c, c);
+                                if (s > area2_sq) { area2_sq = s; best_cross = c; }
+                            }
+                            const double area2 = std::sqrt(std::max(0.0, area2_sq));
+                            double h3 = 0.0;
+                            if (d1 > 1e-6 && area2 > 1e-12) {
+                                const Vec3 n = {best_cross[0] / area2, best_cross[1] / area2, best_cross[2] / area2};
+                                for (std::size_t i = 1; i < nvert; ++i) {
+                                    h3 = std::max(h3, std::abs(dot(subtract(fv(i), p0), n)));
+                                }
+                            }
+                            const double tet_vol = area2 * h3 / 6.0;
+                            if (h3 < 5e-5 || tet_vol < 1e-12) degenerate = true;
+                        }
+                    }
+                    if (finite && degenerate) {
+                        ConvexBox fallback{};
+                        for (int axis = 0; axis < 3; ++axis) {
+                            fallback.center[axis] = (lo[axis] + hi[axis]) * 0.5;
+                            fallback.half[axis] = std::max((hi[axis] - lo[axis]) * 0.5, 5e-6);
+                        }
+                        box = fallback;
+                    }
+                }
+            }
             switch (part.type) {
             case NKSIM_SHAPE_BOX:
                 geom->type = mjGEOM_BOX;
@@ -3193,7 +3458,9 @@ private:
                 const bool servoing = !ideal && joint.target_mode == NKSIM_JOINT_TARGET_SERVO && limit >= 0.0;
                 auto *servo_gain = model->actuator_gainprm + mjNGAIN * servo;
                 auto *servo_bias = model->actuator_biasprm + mjNBIAS * servo;
-                const auto reference = servo_reference(joint);
+                // The discrete integrator holds the joint to its reference at the end of the step; the one at the start
+                // would leave a moving joint a step's travel behind.
+                const auto reference = servo_reference(joint, discrete() ? model->opt.timestep : 0.0);
                 const int native_joint = model_joint_id(joint);
                 const double inertia_effort = native_joint >= 0
                     ? servo_effort[model->jnt_dofadr[native_joint]] : 0.0;
@@ -3341,6 +3608,10 @@ private:
     };
     std::map<std::pair<std::uint64_t, std::uint64_t>, std::vector<nksim::BackendComplianceSpring>> coupling_laws;
     std::vector<PositionSpringResponse> position_springs;
+    struct ConstantSpring { int tendon; double stiffness; double damping; double load_inverse; };
+    std::vector<ConstantSpring> constant_springs;
+    /** How far a belt's load may turn in its vibration in one implicit step: its frequency stays within a few percent. */
+    static constexpr double kLoadRadiansPerStep = 0.3;
     std::vector<double> position_force, next_position_force;
     std::vector<nksim::BackendJointCoupling> couplings;
     // How the solver treats a rigid coupling's equality: MuJoCo's standard reference, a time constant and a damping
@@ -3373,9 +3644,12 @@ private:
     std::vector<mjtNum> servo_accelerations, servo_qacc, servo_mass_effort, servo_effort, drive_limits;
     std::vector<mjtNum> generic_reference_accelerations, generic_reference_effort;
     std::vector<mjtNum> stiction_position_jacobian, stiction_rotation_jacobian;
+    std::vector<int> coupled_dofs;
+    std::vector<mjtNum> coupled_metric, coupled_unit, coupled_response, full_rows, factor_rows;
     double base_noslip_tolerance = holding_cost_tolerance;
     std::vector<nksim::BackendClosure> closures;
     std::unordered_map<std::uint64_t, mjsBody *> rebuild_bodies;
+    std::unordered_map<std::uint64_t, std::vector<mjsGeom *>> rebuild_geoms;
     std::unordered_map<std::uint64_t, BodyRecord> saved_bodies;
     std::vector<std::uint64_t> saved_body_order;
     std::unordered_map<std::uint64_t, JointRecord> saved_joints;

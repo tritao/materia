@@ -1,3 +1,4 @@
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.tooling.casting.MoldAssemblyPlanner;
 import materia.tooling.casting.MoldAssemblyPlanner.MoldAssemblyStep;
 import materia.tooling.casting.MoldAssemblyPlanner.MoldAssemblyStepKind;
@@ -17,7 +18,7 @@ class MoldAssemblyPlannerTests {
     memberIds: [id],
     highlightIds: [id],
     dependsOn: dependencies,
-    clearance: {x: 0, y: 0, z: 0},
+    clearance: new AssemblyVector(0, 0, 0),
     evidence: {kind: ManualOperation, checkedMember: null, blockers: [], travelMm: 0, toleranceMm3: 0}
   };
   static function rejects(steps:Array<MoldAssemblyStep>):Bool {

@@ -3,7 +3,8 @@
 
 Walks the editor's package graph (app/haxeon.toml) like the browser build does, groups the
 packages by kit (their top directory, or the package name for Haxeon's own packages), and runs
-`haxeon doc` on each package: Haxeon types it and describes its public API in its own JSON model
+`haxeon doc --from-project app --output-dir` once: one compiler process types what the packages share a
+single time and describes each one's public API in Haxeon's own JSON model
 (haxeon/docs/design/API_MODEL.md). This script keeps each kit's described API (not what it
 declares `internal`) and turns it into compact JSON for the site (docs/site/scripts/sync.mjs
 renders it), writing types as Haxeon's own reference does: by their short names.
@@ -16,7 +17,6 @@ MATERIA_API_SOURCE to a clean checkout (git worktree add --detach DIR HEAD) to g
 committed sources only.
 """
 
-import concurrent.futures
 import json
 import os
 import subprocess
@@ -94,10 +94,17 @@ def kit_of(directory, manifest):
     return relative[0]
 
 
+def manifest_path(directory, path):
+    """A path of the manifest in `directory`: relative to it, or to SOURCE when it starts with `${workspace}`."""
+    if path == "${workspace}" or path.startswith("${workspace}/"):
+        return os.path.normpath(SOURCE + path[len("${workspace}"):])
+    return os.path.join(directory, path)
+
+
 def has_sources(directory, manifest):
     """Whether a package has Haxe sources (haxeon-nativekit is native code alone)."""
     for root in manifest.get("sourceRoots", ["src"]):
-        for _, _, files in os.walk(os.path.join(directory, root)):
+        for _, _, files in os.walk(manifest_path(directory, root)):
             if any(name.endswith(".hx") for name in files):
                 return True
     return False
@@ -239,33 +246,23 @@ def declaration(node, file):
     return entry
 
 
-def worker_count(total):
-    raw = os.environ.get("MATERIA_API_JOBS")
-    if raw:
-        try:
-            jobs = int(raw)
-        except ValueError:
-            raise SystemExit(f"invalid MATERIA_API_JOBS={raw!r}: expected a positive integer")
-        if jobs < 1:
-            raise SystemExit(f"invalid MATERIA_API_JOBS={raw!r}: expected a positive integer")
-        return max(1, min(total, jobs))
-    return max(1, min(total, min(8, os.cpu_count() or 4)))
-
-
-def describe(directory, scratch):
-    """The API model `haxeon doc` writes for the package in `directory`, its build state kept in `scratch`."""
-    rel = os.path.relpath(directory, SOURCE)
-    name = rel.replace(os.sep, "_")
-    output = os.path.join(scratch, name + ".json")
-    result = subprocess.run([HAXEON, "doc", "--project", directory, "--build-dir", os.path.join(scratch, name),
-                             "--output", output, "-v", "quiet", "--color=never"],
-                            cwd=SOURCE, capture_output=True, text=True)
-    if result.returncode != 0:
-        detail = (result.stdout + result.stderr).strip()
-        message = f"haxeon doc failed for {rel}"
-        raise RuntimeError(f"{message}\n{detail}" if detail else message)
-    with open(output, encoding="utf-8") as handle:
-        return json.load(handle)
+def describe(directories):
+    """The API model `haxeon doc` writes for each package in `directories`, all from one compiler process."""
+    with tempfile.TemporaryDirectory() as scratch:
+        output = os.path.join(scratch, "models")
+        result = subprocess.run([HAXEON, "doc", "--from-project", os.path.join(SOURCE, "app"), "--output-dir", output,
+                                 "--build-dir", os.path.join(scratch, "build"), "-v", "quiet", "--color=never"],
+                                cwd=SOURCE, capture_output=True, text=True)
+        if result.returncode != 0:
+            sys.stderr.write((result.stdout + result.stderr).strip() + "\nhaxeon doc failed\n")
+            raise SystemExit(1)
+        models = {}
+        for directory in directories:
+            # `haxeon doc` names each file after its package, a "/" in the name written "-".
+            name = load_manifest(directory)["package"]["name"].replace("/", "-")
+            with open(os.path.join(output, name + ".json"), encoding="utf-8") as handle:
+                models[directory] = json.load(handle)
+        return models
 
 
 def convert(kit, models):
@@ -306,38 +303,12 @@ def convert(kit, models):
 
 def generate():
     grouped = sorted(kits().items())
-    unique_directories = sorted({directory for _, directories in grouped for directory in directories})
-    models = {}
+    models = describe(sorted({directory for _, directories in grouped for directory in directories}))
     outputs = {}
-    with tempfile.TemporaryDirectory() as scratch:
-        if unique_directories:
-            jobs = worker_count(len(unique_directories))
-            if jobs == 1:
-                for directory in unique_directories:
-                    try:
-                        models[directory] = describe(directory, scratch)
-                    except RuntimeError as error:
-                        sys.stderr.write(str(error) + "\n")
-                        raise SystemExit(1)
-            else:
-                with concurrent.futures.ThreadPoolExecutor(max_workers=jobs) as executor:
-                    futures = {
-                        executor.submit(describe, directory, scratch): directory
-                        for directory in unique_directories
-                    }
-                    try:
-                        for future in concurrent.futures.as_completed(futures):
-                            directory = futures[future]
-                            models[directory] = future.result()
-                    except RuntimeError as error:
-                        for pending in futures:
-                            pending.cancel()
-                        sys.stderr.write(str(error) + "\n")
-                        raise SystemExit(1)
-        for kit, directories in grouped:
-            data = convert(kit, [(directory, models[directory]) for directory in directories])
-            if data["packages"]:
-                outputs[kit + ".json"] = json.dumps(data, indent=1, ensure_ascii=False, sort_keys=False) + "\n"
+    for kit, directories in grouped:
+        data = convert(kit, [(directory, models[directory]) for directory in directories])
+        if data["packages"]:
+            outputs[kit + ".json"] = json.dumps(data, indent=1, ensure_ascii=False, sort_keys=False) + "\n"
     return outputs
 
 

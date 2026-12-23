@@ -64,7 +64,7 @@ class GantryWelder extends machinekit.gantry.Gantry {
       100,
       500,
       250), "GWL");
-    var head:machinekit.gantry.RotaryHead = cast this.head;
+    var head:machinekit.gantry.RotaryHead = this.head ?? throw new Exception("Missing head");
     tool = new ArmWeldingTool().build(head.flange);
     work = workpiece == null ? new WeldingWorkpiece() : workpiece;
     group("Welding tool");

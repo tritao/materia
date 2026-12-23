@@ -5,6 +5,7 @@ import machinekit.component.MachineComponent;
 import machinekit.motion.MotorDriver;
 import machinekit.motion.PowerSupply;
 import machinekit.standard.SocketHeadCapScrew;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 
 /** Offset six-axis arm assembled from source modules and the published class DH
@@ -72,7 +73,7 @@ class CobotArm extends MachineAssembly {
         "rotor",
         linkId,
         "start",
-        {x: 0, y: 1, z: 0},
+        new AssemblyVector(0, 1, 0),
         0,
         {lower: -2 * Math.PI, upper: 2 * Math.PI, velocity: null, effort: null});
       if (i < 5) {

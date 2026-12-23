@@ -5,6 +5,7 @@ import cadkit.modeling.Vector;
 import cadkit.sheetmetal.BendSeam.SeamInterval;
 import cadkit.sheetmetal.FlatDomain.FlatOwner;
 import spatialkit.Vec2;
+import std.collections.ReadonlyArray;
 
 /** A fresh exact developed blank. Its X axis follows material grain when grain is authored. */
 class FlatPattern {
@@ -24,14 +25,14 @@ class FlatPattern {
     regionData = regions.copy();
     bendData = bends.copy();
   }
-  public function domains():Array<FlatDomain> {
-    return domainData.copy();
+  public function domains():ReadonlyArray<FlatDomain> {
+    return domainData;
   }
-  public function regions():Array<WallOutline> {
-    return regionData.copy();
+  public function regions():ReadonlyArray<WallOutline> {
+    return regionData;
   }
-  public function bends():Array<FlatBend> {
-    return bendData.copy();
+  public function bends():ReadonlyArray<FlatBend> {
+    return bendData;
   }
   public function area():Float {
     var result = 0.0;

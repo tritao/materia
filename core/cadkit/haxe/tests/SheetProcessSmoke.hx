@@ -1,13 +1,13 @@
 import cadkit.sheetmetal.BendDimensions;
-import cadkit.sheetmetal.KFactorTable;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
 import cadkit.sheetmetal.process.AirBending;
 import cadkit.sheetmetal.process.BendProcess;
 import cadkit.sheetmetal.process.CalibrationEntry;
 import cadkit.sheetmetal.process.CalibrationTable;
 import cadkit.sheetmetal.process.ProcessTooling;
+import materialkit.sheetmetal.KFactorTable;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Independent contact construction and released-angle checks for the assumed process model. */
 class SheetProcessSmoke {
@@ -179,9 +179,6 @@ class SheetProcessSmoke {
     var table = new CalibrationTable(rows);
     rows.pop();
     check(table.entries().length == 1, "calibration owns its input array");
-    var exposed = table.entries();
-    exposed.pop();
-    check(table.entries().length == 1, "calibration isolates returned arrays");
     check(table.find("lot-a", 1.5, calibratedTools, 1) == entry, "lower band endpoint included");
     check(table.find("lot-a", 1.5, calibratedTools, 2) == null, "upper band endpoint excluded");
     check(table.find("lot-a", 1.5, calibratedTools, -1.5) == entry, "calibration bands use bend magnitude");

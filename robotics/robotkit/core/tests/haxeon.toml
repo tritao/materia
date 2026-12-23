@@ -1,8 +1,6 @@
 version = 1
 entry = "CorePackageTests"
 sourceRoots = ["src"]
-target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]
@@ -12,4 +10,4 @@ name = "robotkit-core-tests"
 robotkit-core = { workspace = true }
 
 [native]
-cmake = { target = "robotkit_core_consumer_native", inputs = ["../../CMakeLists.txt", "../../runtime/CMakeLists.txt", "../../runtime/include/robotkit_runtime.h", "../../../../haxeon/vendor/nativekit/CMakeLists.txt", "native/CMakeLists.txt"], library = "robotkit_runtime", source = "native" }
+cmake = { target = "robotkit_core_consumer_native", inputs = ["../../CMakeLists.txt", "../../runtime/CMakeLists.txt", "../../runtime/include/robotkit_runtime.h", "${workspace}/haxeon/vendor/nativekit/CMakeLists.txt", "native/CMakeLists.txt"], library = "robotkit_runtime", source = "native" }

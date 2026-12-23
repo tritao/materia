@@ -419,7 +419,7 @@ class ScrewRecoveryTests {
       && finalResult.outcome == ScrewdriverContract.NO_START && finalResult.diagnostic == "registered spiral exhausted",
       "Recovered no-start remains an identified failed attempt and never reports a tightened screw");
     var report = new FasteningRunReport(request.fastening);
-    report.record(0, "force-search-screw", cast(result));
+    report.record(0, "force-search-screw", result ?? throw new Exception("Missing screwdriving result"));
     report.recovered();
     report.finish();
     check(report.failed && report.attempts[0].disposition == Rejected

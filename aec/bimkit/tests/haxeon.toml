@@ -1,8 +1,6 @@
 version = 1
 entry = "BimHxdTests"
-sourceRoots = ["../haxe/tests", "../examples"]
-target = "host"
-nullSafety = "strict"
+sourceRoots = ["src"]
 outputDir = "build/tests"
 
 [package]
@@ -10,6 +8,7 @@ name = "bimkit-tests"
 
 [dependencies]
 bimkit = { workspace = true }
+bimkit-examples = { workspace = true }
 cadkit = { workspace = true }
 haxeon-document = { workspace = true }
 haxeon-expression = { workspace = true }

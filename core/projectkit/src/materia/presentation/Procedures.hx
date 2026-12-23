@@ -1,5 +1,6 @@
 package materia.presentation;
 
+import std.wire.WireFailure;
 import materia.assembly.AssemblyDefinition.AssemblyJointCoordinate;
 import materia.presentation.AssemblyPresentation;
 import materia.presentation.AssemblyPresentation.Procedure;
@@ -73,6 +74,9 @@ class Procedures {
       case Service:
         Service;
     }, start: procedure.start == Assembled ? Disassembled : Assembled, steps: reversed, source: procedure.source};
-    return std.wire.JsonWire.decode<Procedure>(std.wire.JsonWire.encode(result)).unwrap();
+    return switch std.wire.JsonWire.decode<Procedure>(std.wire.JsonWire.encode(result)) {
+      case Ok(copied): copied;
+      case Err(error): throw new WireFailure(error);
+    };
   }
 }

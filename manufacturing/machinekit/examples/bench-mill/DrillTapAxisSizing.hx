@@ -2,6 +2,47 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.motion.*;
 import MillAxisSizing.AxisDuty;
 
+/** The smallest servo that carries one screw's duty with the reserve. */
+typedef DriveMotorChoice = {
+  motor:String,
+  watts:Int,
+  rmsNm:Float,
+  peakNm:Float,
+  inertiaRatio:Float,
+  motorRpm:Float,
+  holdingNm:Float
+};
+
+/** One catalogue screw screened on an axis; `motor` is null when no servo carries it. */
+typedef ScrewCandidate = {
+  screw:String,
+  lead:Float,
+  diameter:Float,
+  screwRpm:Float,
+  criticalRpm:Float,
+  dn:Float,
+  meanLoadN:Float,
+  l10Hours:Float,
+  stiffnessNPerUm:Float,
+  deflectionMm:Float,
+  screwPass:Bool,
+  motor:Null<DriveMotorChoice>,
+  pass:Bool
+};
+
+/** An axis's screened screws and the one with the smallest passing servo, null when none passes. */
+typedef AxisDriveScreen = {
+  axis:String,
+  root:String,
+  movingMassKg:Float,
+  travelMm:Float,
+  bearingSpanMm:Float,
+  vertical:Bool,
+  counterbalanced:Bool,
+  candidates:Array<ScrewCandidate>,
+  chosen:Null<ScrewCandidate>
+};
+
 /** DT3 axis-drive screen for the drill-tap configuration: high-lead SFS screws (pinned spec sheet) against the
  * Leadshine catalogue, with the drill-tap's own moving masses (4th axis and part on X, the cross-slide on Y, the
  * direct-drive head on Z). Same torque, inertia and RMS model as `MillAxisSizing`, at the drill-tap targets.
@@ -67,8 +108,8 @@ class DrillTapAxisSizing {
 
   /** `counterbalanced`: a cylinder carries the weight on a vertical axis, leaving its seal friction. */
   static function screen(axis:String, a:MachineAssembly, root:String, travel:Float, span:Float, vertical:Bool,
-      counterbalanced:Bool = false):Dynamic {
-    var mass = MillAxisSizing.movingMass(a, root), rows:Array<Dynamic> = [];
+      counterbalanced:Bool = false):AxisDriveScreen {
+    var mass = MillAxisSizing.movingMass(a, root), rows:Array<ScrewCandidate> = [];
     var gravity = vertical ? (counterbalanced ? COUNTERBALANCE_FRICTION : mass * G) : 0.0;
     for (model in SfsFamilyData.models()) {
       var nut = SfsFamilyData.nut(model), s = screw(model, span);
@@ -92,7 +133,7 @@ class DrillTapAxisSizing {
       var life = Math.pow(nut.dynamicLoad / mean, 3) * 1e6 / (revs / probe.cycleSeconds) / 3600;
       var stiffness = axialStiffness(model, span), deflection = DUTY.cuttingN / stiffness / 1000;
       var screwOk = screwRpm <= critical && dn <= DN_LIMIT && life >= LIFE_HOURS && deflection <= DEFLECTION_LIMIT;
-      var best:Null<Dynamic> = null;
+      var best:Null<DriveMotorChoice> = null;
       for (name in LeadshineServo.catalog().designations()) {
         var motor = LeadshineServo.model(name), rating = motor.rating;
         if (vertical && !motor.spec.brake) continue;
@@ -128,10 +169,16 @@ class DrillTapAxisSizing {
         pass: screwOk && best != null
       });
     }
-    var passing = rows.filter(row -> row.pass);
-    var chosen:Null<Dynamic> = null;
-    for (row in passing) if (chosen == null || row.motor.watts < chosen.motor.watts
-      || (row.motor.watts == chosen.motor.watts && row.diameter > chosen.diameter)) chosen = row;
+    var chosen:Null<ScrewCandidate> = null, chosenWatts = 0;
+    for (row in rows) {
+      var motor = row.motor;
+      if (!row.pass || motor == null) continue;
+      if (chosen == null || motor.watts < chosenWatts
+        || (motor.watts == chosenWatts && row.diameter > chosen.diameter)) {
+        chosen = row;
+        chosenWatts = motor.watts;
+      }
+    }
     return {
       axis: axis,
       root: root,
@@ -145,8 +192,16 @@ class DrillTapAxisSizing {
     };
   }
 
+  /** The screw and servo chosen for `screen`'s axis, or null when none passes. */
+  public static function chosenDrive(screen:AxisDriveScreen):Null<{screw:ScrewCandidate, motor:DriveMotorChoice}> {
+    var screw = screen.chosen;
+    if (screw == null) return null;
+    var motor = screw.motor;
+    return motor == null ? null : {screw: screw, motor: motor};
+  }
+
   /** The X, Y and Z screens (Z counterbalanced) for the drill-tap assembly `a`. */
-  public static function select(l:DrillTapLayout, a:MachineAssembly):Array<Dynamic> {
+  public static function select(l:DrillTapLayout, a:MachineAssembly):Array<AxisDriveScreen> {
     var c = l.capacity, s = spans(a);
     return [
       screen("x", a, "xyStage/blockX0", c.xTravel, s.x, false),
@@ -163,16 +218,19 @@ class DrillTapAxisSizing {
     check(axes[1].movingMassKg > axes[0].movingMassKg, "Y carries the X stage and the 4th axis");
     check(axes[0].movingMassKg > l.indexer.number("mass"), "X carries the 4th axis");
     for (axis in axes) {
-      check(axis.chosen != null, '${axis.axis}: some SFS screw and Leadshine servo meet 30 m/min at 5 m/s²');
-      var chosen = axis.chosen;
+      var drive = chosenDrive(axis), label = '${axis.axis}: some SFS screw and Leadshine servo meet 30 m/min at 5 m/s²';
+      check(drive != null, label);
+      if (drive == null) throw label;
+      var chosen = drive.screw, motor = drive.motor;
       println('${axis.axis.toUpperCase()}: ${Math.round(axis.movingMassKg)} kg moving; ${chosen.screw} (lead ${chosen.lead}) at '
         + '${Math.round(chosen.screwRpm)} rpm, critical ${Math.round(chosen.criticalRpm)}, L10 ${Math.round(chosen.l10Hours)} h, '
         + '${Math.round(chosen.deflectionMm * 1000)} um under the cut; '
-        + '${chosen.motor.motor} RMS ${Math.round(chosen.motor.rmsNm * 100) / 100} N m, inertia ratio ${Math.round(chosen.motor.inertiaRatio * 10) / 10}');
+        + '${motor.motor} RMS ${Math.round(motor.rmsNm * 100) / 100} N m, inertia ratio ${Math.round(motor.inertiaRatio * 10) / 10}');
     }
-    if (unbalanced.chosen != null) println('Z without a counterbalance: ${unbalanced.chosen.motor.motor}, RMS '
-      + '${Math.round(unbalanced.chosen.motor.rmsNm * 100) / 100} N m');
-    check(unbalanced.chosen == null || unbalanced.chosen.motor.watts > axes[2].chosen.motor.watts,
+    var heavy = chosenDrive(unbalanced), balanced = chosenDrive(axes[2]);
+    if (heavy != null) println('Z without a counterbalance: ${heavy.motor.motor}, RMS '
+      + '${Math.round(heavy.motor.rmsNm * 100) / 100} N m');
+    check(heavy == null || (balanced != null && heavy.motor.watts > balanced.motor.watts),
       "The counterbalance lets Z use a smaller servo");
     var dir = std.process.Environment.variable("MATERIA_ROOT")
       + "/manufacturing/machinekit/examples/bench-mill/build/drill-tap";

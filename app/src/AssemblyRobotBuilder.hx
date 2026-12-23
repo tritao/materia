@@ -5,6 +5,7 @@ import cadbridge.AssemblySimulationBridge;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyDefinitionFlattener;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.MaterialLibrary;
 import materia.project.SceneArtifact.SceneArtifactCellController;
 import materia.project.SceneArtifact.SceneArtifactPlace;
@@ -120,15 +121,8 @@ class AssemblyRobotBuilder {
     if (carrier == null) throw '"$name" is not mounted on a part of the robot';
     var connector = AssemblyRobot.connectorFrame(assembly, at);
     var placed = AssemblyFrames.compose(carrier.offset,
-      {
-        x: connector.x * scale,
-        y: connector.y * scale,
-        z: connector.z * scale,
-        qx: connector.qx,
-        qy: connector.qy,
-        qz: connector.qz,
-        qw: connector.qw
-      });
+      new AssemblyFrame(connector.x * scale, connector.y * scale, connector.z * scale, connector.qx, connector.qy,
+      connector.qz, connector.qw));
     var frame = converted.model.addFrame(new robotkit.model.Frame(name, converted.model.links[carrier.link]));
     frame.position = [placed.x, placed.y, placed.z];
     frame.rotation = [placed.qx, placed.qy, placed.qz, placed.qw];
@@ -153,6 +147,11 @@ class AssemblyRobotBuilder {
     var physical = session.projectPhysical;
     if (physical == null) throw "Assembly physical properties are unavailable";
     var free = freeOccurrences(scene, assembly);
+    // Process stock must retain its own body: baking it into the machine's
+    // fixed root would leave the original full-solid collider after a cut.
+    // Its authored motion remains the environment object's reset description.
+    var cuttingJob = session.wireJob;
+    if (cuttingJob != null) for (source in cuttingJob.stockSources) free.set(source.occurrence, true);
     var unowned = floating == null ? unownedOccurrences(session, assembly, free) : free;
     var sceneParts = new Map<String, SceneObjectData>();
     for (record in scene.records()) sceneParts.set(record.id, record);
@@ -273,14 +272,7 @@ class AssemblyRobotBuilder {
         var friction = SimulationContactSurfaces.materialFriction(record.materialId, session.customMaterials);
         if (surface != null) {
           simulationShape.surface = SimulationContactSurfaces.declared(surface, friction);
-          simulationShape.contact = switch surface.filter {
-            case Layers:
-              ShapeContact.Layers;
-            case PairsOnly:
-              ShapeContact.PairsOnly;
-            case PairsAndEnvironment:
-              ShapeContact.PairsAndEnvironment;
-          };
+          simulationShape.contact = surface.filter;
         } else {
           var padSurface = fingerPadSurfaces.get(hull.shape.name);
           simulationShape.surface = padSurface != null ? padSurface : SimulationContactSurfaces.robotPart(friction);
@@ -358,6 +350,20 @@ class AssemblyRobotBuilder {
       mount.position = [carrier.offset.x, carrier.offset.y, carrier.offset.z];
       sensor.frame = mount;
     }
+    var loadedWire = floating == null ? session.wireJob : null;
+    var wireJob = loadedWire == null ? null : loadedWire.specification;
+    if (wireJob != null && control != null && wireJob.program.controllerId != control.id) wireJob = null;
+    var wireConfig = wireJob == null ? null : new WireCutConfiguration(wireJob);
+    if (wireConfig != null && wireJob != null) {
+      var carrier = converted.partLinks.get(wireJob.supply.mount), setup = wireConfig.newHeaterSetup();
+      if (carrier == null) throw "Wire supply is not in its controller's assembly";
+      var sensor = converted.model.addSensor(new robotkit.model.Sensor(setup.sensorId,
+        robotkit.tool.HeaterSensor.KIND, 0.0, setup.sensorId));
+      var mount = converted.model.addFrame(new robotkit.model.Frame(setup.sensorId + " mount",
+        converted.model.links[carrier.link]));
+      mount.position = [carrier.offset.x, carrier.offset.y, carrier.offset.z];
+      sensor.frame = mount;
+    }
     // A frame on a link at a connector of the part riding it, in the link's frame and metres.
     final scale = physical.metresPerUnit;
     function mountFrame(name:String, at:SceneArtifactPlace):robotkit.model.Frame
@@ -379,7 +385,7 @@ class AssemblyRobotBuilder {
       if (lidar != null) {
         var sensor = converted.model.addSensor(new robotkit.model.Sensor(declared.id,
           declared.kind,
-          declared.updateRate == null ? 0.0 : cast declared.updateRate,
+          declared.updateRate ?? 0.0,
           declared.id));
         sensor.rayCount = lidar.rayCount;
         sensor.maxRange = lidar.maxRange;
@@ -389,7 +395,7 @@ class AssemblyRobotBuilder {
         var id = declared.id + "/" + stream;
         var sensor = converted.model.addSensor(new robotkit.model.Sensor(id,
           "camera",
-          declared.updateRate == null ? 0.0 : cast declared.updateRate,
+          declared.updateRate ?? 0.0,
           id));
         sensor.camera = new robotkit.model.Sensor.CameraIntrinsics(camera.width,
           camera.height,
@@ -402,7 +408,7 @@ class AssemblyRobotBuilder {
       if (lidar == null && camera == null) {
         var sensor = converted.model.addSensor(new robotkit.model.Sensor(declared.id,
           declared.kind,
-          declared.updateRate == null ? 0.0 : cast declared.updateRate,
+          declared.updateRate ?? 0.0,
           declared.id));
         sensor.frame = frame;
       }
@@ -442,6 +448,7 @@ class AssemblyRobotBuilder {
     }
     var machine = floating == null ? session.machineMotion : null;
     var device:Null<robotkit.runtime.VirtualDeviceOptions> = null;
+    var virtualBinding:Null<robotkit.device.DeviceBinding> = null;
     var extruder:Null<robotkit.simulation.VirtualHeaters.HeaterExtruder> = null;
     if (virtualWelder || virtualNutrunner) device = robotkit.simulation.VirtualServoOptions.fromModel(converted.model);
     else if (printJob != null) {
@@ -452,20 +459,38 @@ class AssemblyRobotBuilder {
         robotkit.device.DeviceLayout.forActuators(converted.model),
         printJob.controller.stepTickHz);
       converted.model = binding.model;
+      virtualBinding = binding;
       device = new robotkit.runtime.VirtualDeviceOptions();
       device.actuators = binding.virtualActuators();
       device.baud = PrintProgramPlayer.LINK_BAUD;
       extruder = PrintProgramPlayer.extruderOnDevice(binding, printJob.extruder);
-    } else if (machine != null && machine.virtualDevice == true) {
+    } else if (wireJob != null) {
+      var controllerSpec = wireJob.program.controller;
+      if (controllerSpec == null) throw "Wire job needs its controller step rate";
       var binding = robotkit.device.DeviceBinding.bind(converted.model,
-        robotkit.device.DeviceLayout.forActuators(converted.model),
-        40000);
+        robotkit.device.DeviceLayout.withSwitchInputs(converted.model),
+        controllerSpec.stepTickHz);
       converted.model = binding.model;
+      virtualBinding = binding;
       device = new robotkit.runtime.VirtualDeviceOptions();
       device.actuators = binding.virtualActuators();
+      device.inputs = binding.virtualInputs();
+      // Four motors' jerk-limited home ramps require more than the default 921600-baud link.
+      device.baud = 2000000;
+    } else if (machine != null && machine.virtualDevice == true) {
+      // Each home or limit switch is read by the board beside its motor, as on the machine.
+      var binding = robotkit.device.DeviceBinding.bind(converted.model,
+        robotkit.device.DeviceLayout.withSwitchInputs(converted.model),
+        40000);
+      converted.model = binding.model;
+      virtualBinding = binding;
+      device = new robotkit.runtime.VirtualDeviceOptions();
+      device.actuators = binding.virtualActuators();
+      device.inputs = binding.virtualInputs();
+      if (device.actuators.length > 2) device.baud = 2000000;
     }
-    if (machine != null
-      && (machine.program != null || machine.pressBrake != null)) converted.model.materializeLimits(true);
+    if (wireJob != null || (machine != null
+      && (machine.program != null || machine.pressBrake != null))) converted.model.materializeLimits(true);
     if (virtualWelder || virtualNutrunner) {
       // The device's braking bound is the same arm-program policy, rather than an invented motor acceleration.
       for (joint in converted.model.joints) {
@@ -545,6 +570,11 @@ class AssemblyRobotBuilder {
       if (extruder == null) throw "Print job extruder is missing";
       heaterSetups = PrintProgramPlayer.heaterSetups(printJob, extruder);
       for (heater in printJob.heaters) blueprint.addTool(new robotkit.tool.HeaterChannels(heater.target, heater.fan));
+      robotkit.simulation.VirtualHeaters.configure(device, blueprint, heaterSetups);
+    }
+    if (wireConfig != null && device != null) {
+      heaterSetups = [wireConfig.newHeaterSetup()];
+      blueprint.addTool(wireConfig.heaterChannels);
       robotkit.simulation.VirtualHeaters.configure(device, blueprint, heaterSetups);
     }
     if (control != null && floating == null) for (name in control.channels) {
@@ -639,6 +669,10 @@ class AssemblyRobotBuilder {
       true,
       simulationExcludes(converted.model, simulationShapes),
       restContactGroup);
+    if (virtualBinding != null && virtualBinding.inputs.length > 0) {
+      var switches = new robotkit.device.DeviceSwitchSensorAdapter(blueprint, runtime, virtualBinding);
+      runtime.installSensorPoller(snapshot -> switches.poll(snapshot));
+    }
     var offsetJob = session.cncJob;
     if (floating != null || (offsetJob != null && control != null && offsetJob.controllerId != control.id))
       offsetJob = null;
@@ -708,7 +742,7 @@ class AssemblyRobotBuilder {
         center: [for (coordinate in center) coordinate * physical.metresPerUnit]
       });
     }
-    var heaters = printJob == null ? null : new robotkit.simulation.VirtualHeaters(candidate,
+    var heaters = printJob == null && wireConfig == null ? null : new robotkit.simulation.VirtualHeaters(candidate,
       runtime,
       robotIndex,
       heaterSetups);
@@ -723,6 +757,7 @@ class AssemblyRobotBuilder {
       toolFrames,
       missionFrames,
       heaters,
-      sensorFrames);
+      sensorFrames,
+      converted.jointPlacements);
   }
 }

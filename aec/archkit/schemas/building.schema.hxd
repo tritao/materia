@@ -207,6 +207,7 @@ schema "Building" {
     field "downpipe" { type = "String" default = "auto" }
     field "downpipeSize" { type = "quantity:length" default = 80mm }
     field "downpipeInset" { type = "quantity:length" default = 250mm }
+    field "downpipeGap" { type = "quantity:length" default = 25mm }
     field "downpipeMaterial" { type = "String" default = "" }
     field "parapet" { type = "Bool" default = false }
     field "parapetHeight" { type = "quantity:length" default = 600mm }
@@ -220,6 +221,8 @@ schema "Building" {
     field "soffit" { type = "String" default = "none" }
     field "soffitThickness" { type = "quantity:length" default = 16mm }
     field "soffitMaterial" { type = "String" default = "" }
+    field "rimAssembly" { type = "String" default = "" }
+    field "rimInset" { type = "quantity:length" default = 0mm }
     field "cassetteCover" { type = "String" default = "" }
     field "ventGap" { type = "quantity:length" default = 0mm }
     field "cassettePattern" { type = "String" default = "" }
@@ -253,6 +256,10 @@ schema "Building" {
   }
   block "viewport" {
     labels = 1
+    field "cropLeft" { type = "quantity:length" default = 0mm }
+    field "cropBottom" { type = "quantity:length" default = 0mm }
+    field "cropWidth" { type = "quantity:length" default = 0mm }
+    field "cropHeight" { type = "quantity:length" default = 0mm }
     field "services" { type = "String" default = "" }
     field "dimensions" { type = "Bool" default = false }
     field "view" { type = "String" }
@@ -375,6 +382,8 @@ schema "Building" {
     field "raftProjection" { type = "quantity:length" default = 200mm }
     field "raftEdgeWidth" { type = "quantity:length" default = 600mm }
     field "raftEdgeDrop" { type = "quantity:length" default = 300mm }
+    field "raftEdgeAssembly" { type = "String" default = "" }
+    field "raftExposure" { type = "quantity:length" default = 0mm }
     field "padFootings" { type = "Bool" default = false }
     field "stripWidth" { type = "quantity:length" default = 0mm }
     field "stripDepth" { type = "quantity:length" default = 300mm }
@@ -529,6 +538,9 @@ schema "Building" {
     field "width" { type = "quantity:length" }
     field "depth" { type = "quantity:length" }
     field "thickness" { type = "quantity:length" default = 180mm }
+    field "jointWidth" { type = "quantity:length" default = 0mm }
+    field "outwardFall" { type = "quantity:length" default = 0mm }
+    field "wallGap" { type = "quantity:length" default = 0mm }
     field "drop" { type = "quantity:length" default = 0mm }
     field "surface" { type = "String" default = "" }
     field "guard" { type = "String" default = "auto" }
@@ -664,6 +676,8 @@ schema "Building" {
     field "setback" { type = "quantity:length" default = 0mm }
     field "lintelHeight" { type = "quantity:length" default = 0mm }
     field "lintelBearing" { type = "quantity:length" default = 0mm }
+    field "bracketPitch" { type = "quantity:length" default = 0mm }
+    field "installationGap" { type = "quantity:length" default = 0mm }
     field "steelReinforced" { type = "Bool" default = false }
     field "frameFinish" { type = "String" default = "timber" }
     field "handle" { type = "String" default = "auto" }
@@ -716,6 +730,8 @@ schema "Building" {
     field "setback" { type = "quantity:length" default = 0mm }
     field "lintelHeight" { type = "quantity:length" default = 0mm }
     field "lintelBearing" { type = "quantity:length" default = 0mm }
+    field "bracketPitch" { type = "quantity:length" default = 0mm }
+    field "installationGap" { type = "quantity:length" default = 0mm }
     field "steelReinforced" { type = "Bool" default = false }
     field "sillThickness" { type = "quantity:length" default = 0mm }
     field "sillProjection" { type = "quantity:length" default = 0mm }

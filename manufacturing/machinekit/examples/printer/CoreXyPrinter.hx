@@ -25,6 +25,7 @@ import machinekit.transmission.SpurGear;
 import machinekit.transmission.TimingBelt;
 import machinekit.transmission.TimingBelt.BeltWrap;
 import machinekit.transmission.TimingPulley;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 
 /**
@@ -424,7 +425,7 @@ class CoreXyPrinter extends AxisBuilder {
       "to-extruderGear",
       "extruderGear",
       "attach-extruderGear",
-      {x: 0, y: 1, z: 0});
+      new AssemblyVector(0, 1, 0));
     hang("extruderPinion", pinion, AxisBuilder.orient(motorShaft, gearFront, zE, up, alongY), "motorE");
     addMateOnAxis("motorE-turn",
       "continuous",
@@ -432,7 +433,7 @@ class CoreXyPrinter extends AxisBuilder {
       "to-extruderPinion",
       "extruderPinion",
       "attach-extruderPinion",
-      {x: 0, y: 1, z: 0});
+      new AssemblyVector(0, 1, 0));
     addTransmission("extruder-gear",
       "e",
       "motorE-turn",

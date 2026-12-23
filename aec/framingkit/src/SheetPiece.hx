@@ -1,6 +1,9 @@
 package framingkit;
 
-typedef SectionPoint = {y:Float, z:Float};
+struct SectionPoint {
+  public final y:Float;
+  public final z:Float;
+}
 
 /** Sharp-corner design section in the cassette Y/Z plane, relative to the connection datum. */
 class SheetPiece {

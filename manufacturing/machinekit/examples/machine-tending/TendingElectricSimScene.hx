@@ -1,5 +1,6 @@
 import cadbridge.AssemblySimulationBridge;
 import cadbridge.AssemblyPhysicalPartView;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
 import materia.assembly.AssemblyFrames;
@@ -36,7 +37,8 @@ class TendingElectricSimScene {
     arm = AssemblySimulationBridge.toRobotModel(armDef,
       AssemblyPhysicalPartView.fromSceneArtifact(armScene));
     // Reference blanks are illustration geometry, not a second copy of the cell stock.
-    var rawDefinition:materia.assembly.AssemblyDefinition = cast toolScene.assemblyDefinition;
+    var rawDefinition:materia.assembly.AssemblyDefinition = toolScene.assemblyDefinition
+      ?? throw new Exception("Missing tool scene assembly definition");
     var referenceState = new AssemblyState(rawDefinition),
       referenceGrasps:Map<String, materia.assembly.AssemblyRecord.AssemblyFrame> = [];
     for (side in ["a", "b"]) referenceGrasps.set(side, referenceState.worldPose(side + "-blank-60"));
@@ -65,11 +67,11 @@ class TendingElectricSimScene {
     for (side in ["a", "b"]) jawOriginMm.set(side, authored.joint(side + "-jaw-opening"));
     var physical = AssemblyPhysicalPartView.fromSceneArtifact(toolScene);
     var inflation:Map<String, Float> = [];
-    var reference:Dynamic =
-      cadkit.parametric.DocumentCodec
-      .parseJson(std.fs.Files.readText("manufacturing/machinekit/examples/dh-gripper/build/reference-frame.json")
-      .unwrap());
-    var offset:Array<Float> = cast reference.offset;
+    var reference =
+      TendingElectricReports.referenceFrame(std.fs.Files
+      .readText("manufacturing/machinekit/examples/dh-gripper/build/reference-frame.json")
+      .unwrap()),
+      offset = reference.offset;
     var updatedDefinitions:Array<materia.assembly.AssemblyDefinition.AssemblyComponentDefinition> = [];
     for (d in definition.definitions) {
       var hulls:Array<Array<Float>>;
@@ -104,9 +106,9 @@ class TendingElectricSimScene {
         var cache = "manufacturing/machinekit/examples/machine-tending/build/electric-simulation-inputs/convex-v1-"
           + toolSha256 + "-" + d.id + ".json";
         if (std.fs.Files.metadata(cache).isOk()) {
-          var saved:Dynamic = cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(cache).unwrap());
-          hulls = cast saved.pieces;
-          inflation.set(d.id, saved.inflationMm);
+          var saved = TendingRecordReader.parse(std.fs.Files.readText(cache).unwrap(), "Convex piece cache");
+          hulls = saved.samples("pieces");
+          inflation.set(d.id, saved.number("inflationMm"));
         } else {
           println("Decomposing electric service geometry: " + d.id);
           var decomposed = new collisionkit.native.NativeConvexDecomposer().decompose(vertices, indices, 32, 0);
@@ -170,9 +172,11 @@ class TendingElectricSimScene {
       }
       snapshot.evaluate(state);
       for (side in ["a", "b"]) for (member in ["jaw-left", "jaw-right", "finger-left", "finger-right"]) {
-        var id = side + "-" + member, part:AssemblySimulationBridge.AssemblyPartLink = cast tool.partLinks.get(id);
+        var id = side + "-" + member,
+          part:AssemblySimulationBridge.AssemblyPartLink = tool.partLinks.get(id)
+            ?? throw new Exception('Missing tool part link $id');
         var p = snapshot.bodyPose(kinematic.bodyIndex(tool.model.links[part.link].id));
-        var actual = AssemblyFrames.compose({x: p.x, y: p.y, z: p.z, qx: p.qx, qy: p.qy, qz: p.qz, qw: p.qw},
+        var actual = AssemblyFrames.compose(new AssemblyFrame(p.x, p.y, p.z, p.qx, p.qy, p.qz, p.qw),
           part.offset),
           expected = authored.worldPose(id);
         var orientation = actual.qx
@@ -190,12 +194,12 @@ class TendingElectricSimScene {
       var groups:Map<String, Array<CollisionShape>> = [];
       for (shape in link.collisionShapes) {
         if (!groups.exists(shape.name)) groups.set(shape.name, []);
-        var values:Array<CollisionShape> = cast groups.get(shape.name);
+        var values:Array<CollisionShape> = groups.get(shape.name);
         values.push(shape);
       }
       var compact:Array<CollisionShape> = [];
       for (name in groups.keys()) {
-        var values:Array<CollisionShape> = cast groups.get(name);
+        var values:Array<CollisionShape> = groups.get(name);
         if (values.length > 1
           && (name.indexOf("Bolt") >= 0 || name.indexOf("bolt") >= 0 || name.indexOf("screw") >= 0)) {
           var points:Array<Float> = [];
@@ -237,8 +241,10 @@ class TendingElectricSimScene {
       "electric/" + c.follower,
       c.ratio,
       c.offset));
-    var carrier:AssemblySimulationBridge.AssemblyPartLink = cast arm.partLinks.get("toolFlange");
-    var adapter:AssemblySimulationBridge.AssemblyPartLink = cast tool.partLinks.get("adapter");
+    var carrier:AssemblySimulationBridge.AssemblyPartLink = arm.partLinks.get("toolFlange")
+      ?? throw new Exception("Missing arm tool flange");
+    var adapter:AssemblySimulationBridge.AssemblyPartLink = tool.partLinks.get("adapter")
+      ?? throw new Exception("Missing tool adapter");
     flangeLink = carrier.link;
     flangeOffset = carrier.offset;
     var adapterLink = linkMap.get(tool.model.links[adapter.link].id);
@@ -255,18 +261,20 @@ class TendingElectricSimScene {
     for (link in model.links) for (shape in link.collisionShapes) shape.surface = shape.name.indexOf("finger-")
       >= 0 ? SimulatedContactSurfaces.gripperFinger(0.5) : SimulatedContactSurfaces.robotPart();
     for (side in ["a", "b"]) {
-      var at = AssemblyFrames.compose(cast referenceGrasps.get(side), TendingStockDatum.local(reference, graspProfile));
+      var at = AssemblyFrames.compose(referenceGrasps.get(side) ?? throw new Exception('Missing reference grasp $side'),
+        TendingStockDatum.local(reference, graspProfile));
       graspFrames.set(side,
         AssemblyFrames.compose(carrier.offset,
-        {x: at.x * 0.001, y: at.y * 0.001, z: at.z * 0.001, qx: at.qx, qy: at.qy, qz: at.qz, qw: at.qw}));
+        new AssemblyFrame(at.x * 0.001, at.y * 0.001, at.z * 0.001, at.qx, at.qy, at.qz, at.qw)));
     }
     var graspFrame = model.addFrame(new Frame("observed-grasp-carrier", model.links[carrier.link]));
-    var base:AssemblySimulationBridge.AssemblyPartLink = cast arm.partLinks.get("baseFlange");
+    var base:AssemblySimulationBridge.AssemblyPartLink = arm.partLinks.get("baseFlange")
+      ?? throw new Exception("Missing arm base flange");
     graspManipulator = new robotkit.manipulation.Manipulator(model, model.links[base.link].id, graspFrame.id);
     // Imported CAD hulls define collision coverage. Coordinate-only links have no fallback volume.
     model.collisionApproximation = CollisionApproximation.None;
     blueprint = RobotRuntimeCompiler.compile(model, arm.profile);
-    var identity:RobotRuntimeIdentity = cast blueprint.identity;
+    var identity:RobotRuntimeIdentity = blueprint.identity ?? throw new Exception("Missing runtime identity");
     gravity = new robotkit.kinematics.GravityTorques(model, identity);
     armJoints = [for (j in 1...7) identity.jointIndex("j" + j)];
     for (side in ["a", "b"]) {

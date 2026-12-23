@@ -1,3 +1,4 @@
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneScrewDefinition;
 import materia.project.SceneScrewDefinition.SceneScrew;
 import materia.assembly.AssemblyFrames;
@@ -53,15 +54,8 @@ class SceneScrewTests {
     };
   }
   static function withFrame(f:materia.assembly.AssemblyRecord.AssemblyFrame, ?x:Float, ?z:Float, ?qx:Float,
-      ?qw:Float):materia.assembly.AssemblyRecord.AssemblyFrame return {
-        x: x ?? f.x,
-        y: f.y,
-        z: z ?? f.z,
-        qx: qx ?? f.qx,
-        qy: f.qy,
-        qz: f.qz,
-        qw: qw ?? f.qw
-      };
+      ?qw:Float):materia.assembly.AssemblyRecord.AssemblyFrame return new AssemblyFrame(x ?? f.x, f.y, z ?? f.z,
+    qx ?? f.qx, f.qy, f.qz, qw ?? f.qw);
 
   static function withProgram(p:SceneScrewDefinition.TighteningSettings, ?targetTorqueSource:String,
       clearSource:Bool = false, ?minimumStroke:Float,
@@ -198,7 +192,7 @@ class SceneScrewTests {
       occurrences: occs,
       sensors: sensors
     };
-    var hole:materia.assembly.AssemblyRecord.AssemblyFrame = {x: 0.004, y: 0.005, z: 0.006, qx: 1, qy: 0, qz: 0, qw: 0};
+    var hole:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(0.004, 0.005, 0.006, 1, 0, 0, 0);
     var candidate = withJob(job(), null, null, null, null, null, null, hole,
       AssemblyFrames.compose(hole, AssemblyFrames.translation(0, 0, 0.01)), hole, 2, -1);
     SceneScrewDefinition.validateScene(candidate, flat, data);

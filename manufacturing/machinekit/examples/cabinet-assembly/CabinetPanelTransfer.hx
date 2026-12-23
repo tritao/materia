@@ -23,7 +23,7 @@ class CabinetPanelTransfer {
   }
   function part(id:String):CabinetParts {
     if (id != "backplate" && id != "cover") throw "Lifter transfer requires a named product panel";
-    return cast product.member(id).component;
+    return cast(product.member(id).component, CabinetParts);
   }
   function grasp(id:String):Transform3 {
     var panel = part(id);

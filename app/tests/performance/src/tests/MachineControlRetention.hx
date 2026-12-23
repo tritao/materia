@@ -9,6 +9,7 @@ import haxeon.ui.core.UiEvent.UiEventKind;
 import haxeon.ui.core.UiKey;
 import haxeon.ui.docking.DockNode;
 import haxeon.ui.semantics.Semantics.AccessibilityRole;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import tests.HeadlessEditorProfile.Target;
 
@@ -23,9 +24,10 @@ import tests.HeadlessEditorProfile.Target;
       model.connector(id, "axis", AssemblyFrames.identity());
       centers.set(id, [0, 0, 0]);
     }
-    model.mateOnAxis("x", "prismatic", "base", "axis", "slide", "axis", {x: 1, y: 0, z: 0}, 0,
+    model.mateOnAxis("x", "prismatic", "base", "axis", "slide", "axis", new AssemblyVector(1, 0, 0), 0,
       {lower: -100, upper: 100, velocity: null, effort: null});
-    model.mateOnAxis("spindle/rotor-turn", "continuous", "base", "axis", "rotor", "axis", {x: 0, y: 0, z: 1}, 0,
+    model.mateOnAxis("spindle/rotor-turn", "continuous", "base", "axis", "rotor", "axis", new AssemblyVector(0, 0, 1),
+      0,
       {lower: null, upper: null, velocity: null, effort: null, detents: [0, Math.PI / 2, Math.PI]});
     var data:Array<app.SceneObjectData> = [for (id in ids) {
       id: "project:" + id, label: id, type: "rectangle", x: 0.0, y: 0.0, z: 0.0, width: 0.01, height: 0.01,

@@ -1,6 +1,7 @@
 import machinekit.tooling.CastingMoldView;
 import materia.assembly.AssemblyDefinition;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.presentation.PresentationEvaluator;
 import materia.presentation.PresentationGeometry;
 import materia.presentation.Presentations;
@@ -116,7 +117,11 @@ class CastingMoldViewTests {
     frame = PresentationEvaluator.evaluate(definition, solved, presentation, cursor, fingerprint);
     check(frame.highlight.indexOf("lifting-insert") >= 0, "Identification step highlights lifting inserts");
     check(frame.evidence == null, "Identification never claims lifting qualification");
-    presentation.views[1].sections = [{occurrence: null, point: {x: 1, y: 2, z: 3}, normal: {x: 0, y: 0, z: 1}}];
+    presentation.views[1].sections = [{
+      occurrence: null,
+      point: new AssemblyVector(1, 2, 3),
+      normal: new AssemblyVector(0, 0, 1)
+    }];
     cursor = PresentationEvaluator.reset(presentation);
     cursor = new materia.presentation.PresentationEvaluator.PresentationCursor(CastingMoldView.REFERENCE_ID,
       cursor.explode, cursor.procedure, cursor.step, cursor.progress);
@@ -132,7 +137,7 @@ class CastingMoldViewTests {
       "Artifact round trip retains the complete geometry fingerprint");
     var restoredFrame = restoredPresentation.views[1].displayTransform;
     check(restoredFrame != null && restoredFrame.qx == 1, "Display orientation survives artifact encoding");
-    presentation.views[1].displayTransform = {x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 2};
+    presentation.views[1].displayTransform = new AssemblyFrame(0, 0, 0, 0, 0, 0, 2);
     var rejected = false;
     try materia.presentation.PresentationCodec.validate(definition, presentation) catch (_:Exception) rejected = true;
     check(rejected, "Invalid display rotations are rejected");

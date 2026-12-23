@@ -1,3 +1,5 @@
+import machinekit.testing.AxisBuilderChecks;
+
 /** Separate process per bed/check keeps native CAD within the router case cap. */
 class RouterRackMountChecks {
   public static function main():Void {
@@ -9,7 +11,6 @@ class RouterRackMountChecks {
   public static function run(mode:String = "contracts", bed:Float = 2600.0):Void {
     switch mode {
       case "contracts":
-        AssemblyLargePartsTests.main();
         AxisBuilderChecks.run();
         AssemblyIntegrityTests.run();
         RealRackMountTests.main();
@@ -24,9 +25,9 @@ class RouterRackMountChecks {
             b: b,
             designationA: machine.component(a).designation,
             designationB: machine.component(b).designation,
-            relative: materia.assembly.AssemblyFrames
+            relative: materia.assembly.AssemblyFrames.record(materia.assembly.AssemblyFrames
               .compose(materia.assembly.AssemblyFrames.inverse(machine.zeroPose(a)),
-              machine.zeroPose(b)),
+              machine.zeroPose(b))),
             parametersA: machine.component(a).values(),
             qualification: RackMountInterfaces.boundedMotionFit(machine, a, b)
           }));

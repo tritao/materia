@@ -201,6 +201,12 @@ class AggregateGate {
     return evaluate(document.input.id, sourceFingerprint, limits, gaps);
   }
 
+  /** The identity a gap's group is kept and ordered by. */
+  static function groupKey(kind:AggregateGapKind, featurePair:Array<String>):String {
+    var identity:Array<Any> = [kind, featurePair];
+    return ToolingCodec.canonical(identity);
+  }
+
   static function envelope(a:Box3, b:Box3):Box3 {
     var x = Math.min(a.x, b.x), y = Math.min(a.y, b.y), z = Math.min(a.z, b.z);
     return {
@@ -225,7 +231,7 @@ class AggregateGate {
     sorted.sort((a, b) -> std.Comparison.compare(a.id, b.id));
     var grouped = new Map<String, GroupAccum>(), failures:Array<AggregateFinding> = [];
     for (gap in sorted) {
-      var key = ToolingCodec.canonical([gap.kind, gap.featurePair]);
+      var key = groupKey(gap.kind, gap.featurePair);
       var group = grouped.get(key), minimum = required(gap.kind, limits);
       if (group == null) {
         group = new GroupAccum(gap.kind,
@@ -261,8 +267,8 @@ class AggregateGate {
       >= 0).length > 0).length > 0) group.status = Unsupported;
     for (group in accums) std.Comparison.sort(group.sourceIds);
     var groups:Array<AggregateGroup> = [for (group in accums) group.toRecord()];
-    groups.sort((a, b) -> std.Comparison.compare(ToolingCodec.canonical([a.kind, a.featurePair]),
-      ToolingCodec.canonical([b.kind, b.featurePair])));
+    groups.sort((a, b) -> std.Comparison.compare(groupKey(a.kind, a.featurePair),
+      groupKey(b.kind, b.featurePair)));
     var checks:Array<ToolingValidation> = [];
     for (kind in kinds()) {
       var rows = groups.filter(group -> group.kind == kind), failed = rows.filter(group -> group.status == Fail);

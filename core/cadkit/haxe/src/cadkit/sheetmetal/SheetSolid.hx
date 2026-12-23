@@ -11,6 +11,7 @@ import cadkit.modeling.Plane;
 import cadkit.modeling.Scope;
 import cadkit.modeling.Sketch;
 import cadkit.modeling.Vector;
+import materialkit.sheetmetal.SheetDiagnosis;
 import spatialkit.Vec2;
 
 /** Owning solids derived from the graph. Native history maps authored outline segments to extrusion faces. */
@@ -130,11 +131,9 @@ class SheetSolid {
         ["wall:" + wall.id]);
       for (i in 0...op.historyCount(CadKit.HistoryRelation.Generated)) {
         var source = op.historySourceAt(CadKit.HistoryRelation.Generated, i);
+        defer source.close();
         var target = op.historyTargetAt(CadKit.HistoryRelation.Generated, i);
-        defer {
-          source.close();
-          target.close();
-        }
+        defer target.close();
         if (source.kind() == CadKit.ShapeKind.Edge && target.kind() == CadKit.ShapeKind.Face) {
           var id = sourceId(source, sketch.shape, sources);
           if (id != null) assignTarget(raw, target, ids, id);
@@ -296,11 +295,9 @@ class SheetSolid {
       }
       for (i in 0...operation.historyCount(CadKit.HistoryRelation.Generated)) {
         var source = operation.historySourceAt(CadKit.HistoryRelation.Generated, i);
+        defer source.close();
         var target = operation.historyTargetAt(CadKit.HistoryRelation.Generated, i);
-        defer {
-          source.close();
-          target.close();
-        }
+        defer target.close();
         if (source.kind() == CadKit.ShapeKind.Edge && target.kind() == CadKit.ShapeKind.Face) {
           var identity = sourceId(source, sketch.shape, sources);
           if (identity == null) throw new SheetDiagnosis("sheet.solid-naming",

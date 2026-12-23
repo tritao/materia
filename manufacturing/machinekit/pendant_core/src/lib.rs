@@ -7,11 +7,11 @@
 #[cfg(test)]
 extern crate std;
 
+pub mod core;
 pub mod font;
+pub mod hardware;
 pub mod screen;
 pub mod view;
-pub mod core;
-pub mod hardware;
 
 pub use crate::core::{DisplayPower, Inputs, PendantCore};
 pub use screen::{Framebuffer, Screen, Style};

@@ -64,6 +64,7 @@ class SketchEditBenchmark {
       documentSolveTimes.push(model.document.lastSketchSolveSeconds);
       profileTimes.push(model.document.lastSketchProfileSeconds);
       var shape = model.finish.currentShape();
+      if (shape == null) throw "the bracket has no shape after its recompute";
       var started = std.time.Clock.unixTime();
       shape.tessellate(0.1, 0.35);
       fineTessellationTimes.push(std.time.Clock.unixTime() - started);

@@ -1,7 +1,6 @@
 version = 1
 sourceRoots = ["haxe"]
-target = "host"
-nullSafety = "strict"
+rootPackage = "collisionkit.native"
 [package]
 name = "collisionkit-native"
 
@@ -23,6 +22,3 @@ interface = "CollisionKitNative"
 profile = "portable"
 includes = ["include"]
 sourceLabel = "native/bindings/collisionkit_import.h"
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

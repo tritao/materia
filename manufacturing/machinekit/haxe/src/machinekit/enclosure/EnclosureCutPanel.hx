@@ -9,6 +9,7 @@ import machinekit.component.ComponentRecipeSupport as R;
 import machinekit.component.ComponentType;
 import machinekit.component.ComponentValues;
 import machinekit.component.Dimension;
+import machinekit.panels.PanelCatalogue;
 
 /** One through opening in a panel blank: rectangular interface or round extraction port. */
 class EnclosureCutPanel extends EnclosurePanel {

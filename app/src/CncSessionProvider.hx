@@ -48,10 +48,12 @@ class CncSessionProvider implements SessionProvider {
     return cnc == null ? null : cnc.stock;
   }
 
-  /** The player of the project's G-code job, whatever the machine: CNC or print. */
+  /** The player of the project's G-code job, whatever the machine: CNC, print or hot-wire. */
   public static function toolpath(members:SessionMembers):Null<ToolpathPlayer> {
     var cnc = player(members);
-    return cnc != null ? cnc : PrintSessionProvider.player(members);
+    if (cnc != null) return cnc;
+    var print = PrintSessionProvider.player(members);
+    return print != null ? print : WireCutSessionProvider.player(members);
   }
 
   public function channels(build:SessionBuild, controller:SessionController):Void {

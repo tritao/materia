@@ -419,7 +419,7 @@ class CamToolingPanelTests {
     }
     check(skin && removed, "onion skin is left before a separate final removal pass");
     check(pecks >= 5, "deep drilling uses explicit pecks beyond the declared depth/diameter ratio");
-    var blindStock:toolpathkit.setup.SetupStock = cast setups[0].setup.stock;
+    var blindStock = setups[0].setup.stock ?? throw new Exception("Missing blind setup stock");
     check(blindStock.breakthroughAllowance == 0, "blind-only setup receives no spoilboard breakthrough allowance");
     var invalidVacuum = settings(vacuumHold: {
       reference: "bare capacity",

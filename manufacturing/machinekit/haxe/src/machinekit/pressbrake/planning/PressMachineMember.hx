@@ -2,7 +2,7 @@ package machinekit.pressbrake.planning;
 
 import cadkit.modeling.Location;
 import cadkit.modeling.Vector;
-import cadkit.sheetmetal.SheetDiagnosis;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Local collision material placed by the assembly's compiled forward kinematics. */
 class PressMachineMember {

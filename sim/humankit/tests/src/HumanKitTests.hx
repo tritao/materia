@@ -338,15 +338,15 @@ class HumanKitTests {
     if (HumanJobSpec.parse(spec.toJson()).steps.length != 2) throw "Job JSON round trip failed";
     var built = HumanJobBuilder.build(spec, targets, body);
     if (built.holds.length != 2) throw "Pick/place bindings missing";
-    var pick:Pick = cast built.holds[0].action;
-    var place:Place = cast built.holds[1].action;
+    var pick = cast(built.holds[0].action, Pick);
+    var place = cast(built.holds[1].action, Place);
     if (Math.abs(pick.target[2] - 1.16) > 1e-6) throw "Grasp height is wrong";
     if (Math.abs(place.target[0] - 1.9) > 1e-6 || Math.abs(place.target[1] - 1.2) > 1e-6
       || Math.abs(place.target[2] - 1.1) > 1e-6) throw 'Rotated place point is wrong: ${place.target}';
     var pressSpec =
       HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"press","target":{"point":[0.8,0.2,1.35]}}]}');
     var pressJob = HumanJobBuilder.build(pressSpec, targets, body).job;
-    var press:humankit.action.Press = cast pressJob.orderedActions()[1];
+    var press = cast(pressJob.orderedActions()[1], humankit.action.Press);
     if (Math.abs(press.point[2] - 1.35) > 1e-6) throw "Explicit press height was lost";
     var pointError = "";
     try HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"press","target":{"point":[0.8,0.2]}}]}')
@@ -417,7 +417,7 @@ class HumanKitTests {
     var frontSpec =
       HumanJobSpec.parse('{"version":1,"loop":false,"steps":[{"action":"walkTo","target":{"point":[3,0]}},{"action":"press","target":{"object":"button","anchor":"front"}}]}');
     var frontJob = HumanJobBuilder.build(frontSpec, walkTargets, body).job;
-    var frontPress:humankit.action.Press = cast frontJob.orderedActions()[2];
+    var frontPress = cast(frontJob.orderedActions()[2], humankit.action.Press);
     for (_ in 0...900) if (!frontJob.isDone()) frontJob.advance(0.02);
     if (!frontJob.isDone() || frontJob.failure() != null || Math.abs(frontPress.point[0] - 2.2)
       > 0.01)
@@ -426,8 +426,8 @@ class HumanKitTests {
     body.advance(0.0);
     var animationBuilt = HumanJobBuilder.build(spec, targets, body);
     var animation = animationBuilt.job;
-    var animationPick:Pick = cast animationBuilt.holds[0].action;
-    var animationPlace:Place = cast animationBuilt.holds[1].action;
+    var animationPick = cast(animationBuilt.holds[0].action, Pick);
+    var animationPlace = cast(animationBuilt.holds[1].action, Place);
     for (_ in 0...3000) {
       if (animation.isDone()) break;
       animation.advance(0.02);
@@ -1290,7 +1290,7 @@ class HumanKitTests {
     try targets.surfaceBox("missing") catch (_:Exception) threw = true;
     if (!threw) throw "An unknown station was accepted";
     // With no place point given, the part is set down on the station's surface, at its middle and resting on it.
-    var place:Place = cast FacilityJobs.fetch(facility, "rack", "B3").deliver("table").orderedActions()[4];
+    var place = cast(FacilityJobs.fetch(facility, "rack", "B3").deliver("table").orderedActions()[4], Place);
     if (distance(place.target,
       [4.65, 1.0, 1.03]) > 1e-9) throw 'The part was not set down on the station surface: ${place.target}';
     var undescribed = false;

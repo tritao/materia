@@ -2,7 +2,7 @@ package machinekit.milling;
 
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
-import machinekit.transmission.ValueBasis;
+import materialkit.ValueBasis;
 
 typedef MillIndexerField = {name:String, value:Float, unit:String, basis:ValueBasis, reason:String};
 

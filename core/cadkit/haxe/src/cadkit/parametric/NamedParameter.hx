@@ -3,6 +3,7 @@ package cadkit.parametric;
 import cadkit.parametric.ParameterExpression;
 import cadkit.parametric.ParameterKind;
 import cadkit.parametric.UnitConversion;
+import std.collections.ReadonlyArray;
 
 /** Document-owned typed value, optionally derived from an expression and bound to feature slots. */
 class NamedParameter {
@@ -78,8 +79,8 @@ class NamedParameter {
     return targets.copy();
   }
 
-  public function dependencies():Array<String> {
-    return expression == null ? [] : expression.dependencies.copy();
+  public function dependencies():ReadonlyArray<String> {
+    return expression == null ? [] : expression.dependencies;
   }
 
   public function contains(parameter:Parameter):Bool {

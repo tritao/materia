@@ -2,6 +2,7 @@ import machinekit.assembly.MachineAssembly;
 import machinekit.design.AssemblyDesignChecks;
 import machinekit.design.DesignRequirement;
 import machinekit.structural.CastInsert;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames as F;
 import materia.casting.InterfaceRelationship;
 import materia.casting.InterfaceRequirement;
@@ -146,7 +147,7 @@ class FoundationRelationshipTests {
       "mount",
       "right",
       "mount",
-      {x: 0, y: 0, z: 1});
+      new AssemblyVector(0, 0, 1));
     check(!AssemblyDesignChecks.check(rotating).hasErrors(),
       "machine axis resolves to an explicitly named directed joint");
     var station = new MachineAssembly();

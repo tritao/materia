@@ -1,6 +1,7 @@
 import SheetRouterAtc.RouterAtcAction;
 import SheetRouterAtc.RouterAtcSignals;
 import cadkit.modeling.AssemblyState;
+import machinekit.testing.GantryClearanceChecks;
 
 typedef RouterAtcRunResult = {
   var tool:Int;
@@ -191,8 +192,8 @@ class SheetRouterAtcSimulation {
     }
   }
   function move(dt:Float):Void {
-    if (motion == null) return;
-    var active:SheetRouterAtcTiming = cast motion;
+    var active = motion;
+    if (active == null) return;
     var before = q.copy();
     q = active.at(now - motionStart);
     if (measuring != 0 && !probeLatched && injected != "setter_no_trigger") {

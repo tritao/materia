@@ -1,3 +1,4 @@
+import manufacturingkit.testing.TestInsertHoles;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.InsertAnchorage;
@@ -21,15 +22,8 @@ class AnchorCapacityTests {
     try fn() catch (value:Exception) error = '$value';
     check(error.indexOf(expected) >= 0, "Expected " + expected + ", got " + error);
   }
-  static function withFrameX(frame:AssemblyFrame, x:Float):AssemblyFrame return {
-    x: x,
-    y: frame.y,
-    z: frame.z,
-    qx: frame.qx,
-    qy: frame.qy,
-    qz: frame.qz,
-    qw: frame.qw
-  };
+  static function withFrameX(frame:AssemblyFrame, x:Float):AssemblyFrame return new AssemblyFrame(x, frame.y, frame.z,
+    frame.qx, frame.qy, frame.qz, frame.qw);
   static function withHoleFrame(hole:InsertHole, frame:AssemblyFrame):InsertHole return {
     id: hole.id,
     frame: frame,
@@ -239,13 +233,9 @@ class AnchorCapacityTests {
     // Validate the controlled source fixture before exercising its capacity inputs.
     C.references(C.snapshot(C.record(insert.anchorage)), insert.body, insert.holes, insert.origin, insert.interfaces);
     near(C.demandN(rules), 15000, "named design factor applies to the resolved demand");
-    var lockingBase:Dynamic = C.record(insert.anchorage);
-    var baseAnchors = materia.casting.CastingRecordCodec.array(lockingBase, "anchors");
-    function withFirstLocking(locking:Dynamic):std.json.JsonValue {
-      var updated = [for (i in 0...baseAnchors.length) i == 0
-        ? materia.casting.CastingRecordCodec.withField(baseAnchors[i], "locking", locking) : baseAnchors[i]];
-      return materia.casting.CastingRecordCodec.withField(lockingBase, "anchors", updated);
-    }
+    var anchorageRecord = materia.project.CanonicalJson.toJsonValue(C.record(insert.anchorage));
+    function withFirstLocking(locking:Any):std.json.JsonValue
+      return JsonEdit.set(anchorageRecord, "anchors.0.locking", locking);
     var lockingRaw = withFirstLocking({
       kind: "retaining-compound",
       reference: {kind: "known", value: "Declared process trial"}

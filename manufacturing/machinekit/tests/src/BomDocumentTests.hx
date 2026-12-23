@@ -32,8 +32,8 @@ private class BomIncludedPart extends MachineComponent {
 }
 
 class BomDocumentTests {
-  static function expectFields(value:Dynamic, expected:Array<String>, label:String):Void {
-    var obj = materia.casting.CastingRecordCodec.asObject(value);
+  static function expectFields(value:Null<std.json.JsonValue>, expected:Array<String>, label:String):Void {
+    var obj = value?.asObject();
     var actual = obj == null ? [] : [for (entry in obj) entry.name];
     std.Comparison.sort(actual);
     std.Comparison.sort(expected);
@@ -115,7 +115,7 @@ class BomDocumentTests {
     var basePanel = new machinekit.enclosure.EnclosurePanel(100, 200).bom;
     var baseProps = basePanel.properties;
     if (baseProps == null) throw "Panel metadata missing";
-    var heat:machinekit.enclosure.LaminatedPanel.PanelProperty = {value: 80, basis: Assumed, source: "test"};
+    var heat:machinekit.panels.LaminatedPanel.PanelProperty = {value: 80, basis: Assumed, source: "test"};
     var baseC = baseProps.construction;
     var baseQ = baseC.qualifications;
     var sourcePanel:machinekit.component.BomItem.BomProperties = {
@@ -209,15 +209,15 @@ class BomDocumentTests {
       || parsed.procurement[0].item.partNumber != doc.procurement[0].item.partNumber)
       throw "BOM JSON reader";
     // Inspect the raw export: the typed reader deliberately copies known fields.
-    var raw:Dynamic = cadkit.parametric.DocumentCodec.parseJson(json);
+    var raw = cadkit.parametric.DocumentCodec.parseJsonValue(json);
     expectFields(raw, ["schema", "version", "machineId", "sourceCommit", "generatedAt", "assembly", "procurement"],
       "document");
-    expectFields(raw.assembly, ["path", "lines", "children"], "assembly");
-    var parsedLines:Null<Array<Dynamic>> = raw.procurement;
+    expectFields(raw.field("assembly"), ["path", "lines", "children"], "assembly");
+    var parsedLines = raw.field("procurement")?.asList();
     if (parsedLines == null) throw "BOM export missing procurement array";
-    var parsedLine:Dynamic = parsedLines[0];
+    var parsedLine = parsedLines[0], parsedItem = parsedLine.field("item");
     expectFields(parsedLine, ["item", "uses"], "line");
-    expectFields(parsedLine.item, [
+    expectFields(parsedItem, [
       "partNumber",
       "description",
       "quantity",
@@ -237,12 +237,13 @@ class BomDocumentTests {
       "releasedRevision",
       "releaseCurrent"
     ], "item");
-    expectFields(parsedLine.item.quantity, ["value", "unit"], "quantity");
-    expectFields(parsedLine.item.procurement, ["kind", "process", "manufacturer", "mpn", "standard"], "procurement");
-    var parsedUses:Null<Array<Dynamic>> = parsedLine.uses;
+    expectFields(parsedItem?.field("quantity"), ["value", "unit"], "quantity");
+    expectFields(parsedItem?.field("procurement"), ["kind", "process", "manufacturer", "mpn", "standard"],
+      "procurement");
+    var parsedUses = parsedLine.field("uses")?.asList();
     if (parsedUses == null) throw "BOM export line missing uses array";
     expectFields(parsedUses[0], ["kind", "path", "quantity"], "use");
-    var requirementJson:Dynamic = cadkit.parametric.DocumentCodec.parseJson(materia.project.CanonicalJson
+    var requirementJson = cadkit.parametric.DocumentCodec.parseJsonValue(materia.project.CanonicalJson
       .write(machinekit.component.Procurement.ProcurementCodec.requirement("length", "mm", null, null, 1)));
     expectFields(requirementJson, ["name", "min", "max", "nominal", "unit"], "requirement");
     for (invalid in [

@@ -38,10 +38,10 @@ class ExtrusionProjectSchedule {
       if (occurrence == null) continue;
       var id = "project:" + '${occurrence.value}';
       if (scene.object(id) == null || included.exists(id)) continue;
-      var component = MachineKitRecipes.component(cast element);
+      var component = MachineKitRecipes.component(cast(element, cadkit.parametric.InstanceElement));
       var supplier:Null<machinekit.catalog.MotedisCatalog.MotedisProduct> = null;
       if ((component is machinekit.extrusion.ExtrusionMember)) {
-        var member:machinekit.extrusion.ExtrusionMember = cast component;
+        var member = cast(component, machinekit.extrusion.ExtrusionMember);
         supplier = machinekit.catalog.MotedisCatalog.productForPartId("profile:" + member.section.spec.designation);
       }
       schedule.add(component, supplier);

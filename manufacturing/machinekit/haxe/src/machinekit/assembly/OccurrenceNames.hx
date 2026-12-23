@@ -1,13 +1,15 @@
 package machinekit.assembly;
 
+import materia.project.Patterns;
+
 /** Occurrences describe installed roles; geometry keys belong to component definitions. */
 class OccurrenceNames {
   public static function problems(id:String):Array<String> {
     var result:Array<String> = [];
     if (id == null || id.length == 0) return ["empty occurrence id"];
-    if (std.regex.Regex.compile("[0-9a-fA-F]{8,}").unwrap().isMatch(id))
+    if (Patterns.compile("[0-9a-fA-F]{8,}").isMatch(id))
       result.push("hexadecimal run of eight or more characters");
-    if (std.regex.Regex.compile("([0-9]+\\.[0-9]*|\\.[0-9]+)").unwrap().isMatch(id)) result.push("decimal coordinate");
+    if (Patterns.compile("([0-9]+\\.[0-9]*|\\.[0-9]+)").isMatch(id)) result.push("decimal coordinate");
     return result;
   }
 

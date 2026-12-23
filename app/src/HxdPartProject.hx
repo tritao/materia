@@ -229,7 +229,7 @@ class HxdPartProject implements std.Observable {
   static function solvedFeature(session:HxdDocumentSession, id:String):Null<ConstrainedSketchFeature> {
     final feature = session.partDocument?.featureByBlockId(id);
     if (!(feature is ConstrainedSketchFeature) || !feature.active) return null;
-    final sketch:ConstrainedSketchFeature = cast feature;
+    final sketch = cast(feature, ConstrainedSketchFeature);
     return sketch.solvedSketch() == null ? null : sketch;
   }
 
@@ -279,7 +279,7 @@ class HxdPartProject implements std.Observable {
     var feature = historyId == null ? part.document.displayedFeature() : part.featureByBlockId(historyId);
     var visible = true;
     if (historyId != null && feature is ConstrainedSketchFeature) {
-      final sketch:ConstrainedSketchFeature = cast feature;
+      final sketch = cast(feature, ConstrainedSketchFeature);
       // The shared sketch editor draws the evolving profile. Only show its supporting geometry.
       visible = sketch.support != null;
       feature = sketch.support ?? sketch;

@@ -1,5 +1,7 @@
 package gearkit;
 
+import std.collections.ReadonlyArray;
+
 /** `w = w0 cos 2 phi`: the closed-form reference cam. */
 class CosineCam implements Cam {
   final amplitude:Float;
@@ -13,5 +15,5 @@ class CosineCam implements Cam {
   public function w0():Float return amplitude;
   public function w(phi:Float):Float return amplitude * Math.cos(2 * phi);
   public function dw(phi:Float):Float return -2 * amplitude * Math.sin(2 * phi);
-  public function breakpoints():Array<Float> return [];
+  public function breakpoints():ReadonlyArray<Float> return [];
 }

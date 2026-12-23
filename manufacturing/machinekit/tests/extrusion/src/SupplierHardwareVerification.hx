@@ -8,7 +8,7 @@ import std.fs.Files;
 
 /** Independent fit checks against pinned supplier profile sections and original hardware CAD. */
 class SupplierHardwareVerification {
-  static function additional(report:Array<Dynamic>):Void {
+  static function additional(report:Array<std.json.JsonValue>):Void {
     for (id in [SupplierHardware.NUT, SupplierHardware.CAP20, SupplierHardware.CAP2040]) {
       var info = SupplierHardware.info(id);
       var hardware = new SupplierHardware(id,
@@ -71,7 +71,7 @@ class SupplierHardwareVerification {
           }
           common.close();
           placed.close();
-          report.push({
+          report.push(materia.project.CanonicalJson.toJsonValue({
             product: id,
             profile: profile,
             face: spec.face,
@@ -79,7 +79,7 @@ class SupplierHardwareVerification {
             end: spec.end,
             collisionVolume: overlap,
             sourceVolume: raw.volume()
-          });
+          }));
         }
         stock.close();
       }
@@ -90,7 +90,7 @@ class SupplierHardwareVerification {
   static function main():Void {
     var text = Files.readText("build/extrusion-supplier-research/bracket-I5-20.stp").unwrap();
     var hardware = new SupplierHardware(SupplierHardware.BRACKET, text), raw = hardware.geometry();
-    var report:Array<Dynamic> = [];
+    var report:Array<std.json.JsonValue> = [];
     additional(report);
     // M4 shank envelopes through both 3 mm walls must pass through the source screw windows.
     var first = Part.cylinderAlongY(2, -1, 4);
@@ -130,7 +130,7 @@ class SupplierHardwareVerification {
           throw "Source mounting frame did not seat on the slot station";
         if (Math.abs(volume - 0.021111843315) > 1e-6)
           throw 'Hardware intersects $profile face $face slot $slot by $volume mm3';
-        report.push({
+        report.push(materia.project.CanonicalJson.toJsonValue({
           product: hardware.productId,
           profile: profile,
           face: face,
@@ -145,15 +145,15 @@ class SupplierHardwareVerification {
             contactMax.get_z()
           ],
           sourceVolume: raw.volume()
-        });
+        }));
       }
       stock.close();
     }
     var bounds = raw.shape.bounds(), min = bounds.get_min(), max = bounds.get_max();
-    report.push({
+    report.push(materia.project.CanonicalJson.toJsonValue({
       sourceBounds: [min.get_x(), min.get_y(), min.get_z(), max.get_x(), max.get_y(), max.get_z()],
       sha256: SupplierHardware.SHA256
-    });
+    }));
     var inMount = raw.placed(ExtrusionMount.location(AssemblyFrames.inverse(hardware.connector("mount").frame)));
     var extent = inMount.shape.bounds(), low = extent.get_min(), high = extent.get_max();
     var limits = hardware.longitudinalLimits();

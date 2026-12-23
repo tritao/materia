@@ -71,7 +71,7 @@ class ExtrusionProfile implements StructuralProfile {
     var offset = (slot + 0.5) * series.grid - count * series.grid / 2;
     var p = sectionPoint(face, offset, 0);
     var angle = (face - 1) * Math.PI / 2;
-    return {x: p.x, y: p.y, z: distance, qx: 0, qy: 0, qz: Math.sin(angle / 2), qw: Math.cos(angle / 2)};
+    return new AssemblyFrame(p.x, p.y, distance, 0, 0, Math.sin(angle / 2), Math.cos(angle / 2));
   }
 
   /** Map across-slot coordinate and inward depth onto a face. */
@@ -110,18 +110,22 @@ class ExtrusionProfile implements StructuralProfile {
       var body = Part.box(width, height, length);
       owned.push(body);
       var tools:Array<Part> = [];
+      // Each cutter tags the walls it leaves; without a tag the walls of every slot would share their names.
+      function cutter(solid:Part, tag:String):Void {
+        defer solid.close();
+        var tagged = solid.named(tag);
+        owned.push(tagged);
+        tools.push(tagged);
+      }
+      // Numbered as the member's slot connectors are, so a wall's name says which slot it bounds.
       for (face in 0...4) for (index in 0...slotCount(face)) {
         var offset = (index + 0.5) * series.grid - slotCount(face) * series.grid / 2;
-        var tool = Part.prism([for (p in chamber(isOpen(face))) sectionPoint(face, offset + p.x, p.y)],
-          -0.1, length + 0.1);
-        owned.push(tool);
-        tools.push(tool);
+        cutter(Part.prism([for (p in chamber(isOpen(face))) sectionPoint(face, offset + p.x, p.y)],
+          -0.1, length + 0.1), 'slot-$face-$index');
       }
       for (x in 0...spec.columns) for (y in 0...spec.rows) {
-        var bore = Part.cylinderSpan(series.bore / 2, -0.1, length + 0.1,
-          (x + 0.5) * series.grid - width / 2, (y + 0.5) * series.grid - height / 2);
-        owned.push(bore);
-        tools.push(bore);
+        cutter(Part.cylinderSpan(series.bore / 2, -0.1, length + 0.1,
+          (x + 0.5) * series.grid - width / 2, (y + 0.5) * series.grid - height / 2), 'bore-$x-$y');
       }
       return Solids.cut(body, tools);
     });

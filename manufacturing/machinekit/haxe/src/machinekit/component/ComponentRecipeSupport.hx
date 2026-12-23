@@ -1,4 +1,5 @@
 package machinekit.component;
+import materia.project.JsonText;
 import cadkit.modeling.Vector;
 import machinekit.catalog.CatalogIndex;
 import machinekit.component.ComponentParameterType.*;
@@ -258,7 +259,7 @@ class ComponentRecipeSupport {
   }
 
   public static function route(text:String):Array<Vector> {
-    var points = std.json.Json.parse(text).unwrap().asList();
+    var points = JsonText.parse(text, "route points").asList();
     if (points == null) throw "Route points must be a JSON array";
     return [for (p in points) {
       var obj = p.asObject();

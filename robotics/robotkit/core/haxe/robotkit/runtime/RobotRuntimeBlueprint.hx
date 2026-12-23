@@ -5,6 +5,7 @@ import robotkit.execution.ProcessChannelDeclaration;
 import robotkit.execution.ProcessEventCodec;
 import robotkit.execution.ProcessEventValue;
 import robotkit.tool.ToolChannels;
+import std.collections.ReadonlyArray;
 
 /**
  * Immutable-at-execution compiled robot description consumed by RobotRuntime.
@@ -30,11 +31,12 @@ class RobotRuntimeBlueprint {
     for (joint in joints) rate = Math.max(rate, joint.positionLoopRate);
     return rate > 0.0 ? rate : null;
   }
-  /** Conservative integration interval from servo gain and reflected inertia, seconds. */
-  public function servoStabilityInterval(?onCompliantLoads:Bool = false):Float {
+  /** Conservative integration interval from servo gain and reflected inertia, seconds: of the servos that hold a load
+   * through a spring, whose own inertia is only the rotor's and the pulley's, or of those that hold it rigidly. */
+  public function servoStabilityInterval(onCompliantLoads:Bool):Float {
     var interval = Math.POSITIVE_INFINITY;
     for (joint in joints) if (joint.servoStiffness > 0
-      && joint.reflectedInertia > 0 && (!onCompliantLoads || joint.compliantLoad)) interval = Math.min(interval,
+      && joint.reflectedInertia > 0 && joint.compliantLoad == onCompliantLoads) interval = Math.min(interval,
       0.5 * Math.sqrt(joint.reflectedInertia / joint.servoStiffness));
     return interval;
   }
@@ -162,8 +164,8 @@ class RobotRuntimeBlueprint {
   /** Compiled user-layer roles; null for manually assembled native blueprints. */
   public final configuration:Null<RobotRuntimeConfiguration>;
 
-  public function sensorLayout():Array<RobotRuntimeSensorBlueprint> {
-    if (sensors.length > 0) return sensors.copy();
+  public function sensorLayout():ReadonlyArray<RobotRuntimeSensorBlueprint> {
+    if (sensors.length > 0) return sensors;
     var children = [for (joint in joints) joint.childLink];
     var root = 0;
     for (i in 0...linkCount) if (children.indexOf(i) < 0) {

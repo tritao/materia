@@ -6,6 +6,7 @@ import machinekit.structural.CastInsert;
 import machinekit.structural.InsertHoles;
 import machinekit.structural.MineralFoundation;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.FoundationJoint;
 import materia.casting.InterfaceRequirement;
 
@@ -125,16 +126,16 @@ class FoundationJointDesignTests {
   }
   /** One hash-integrity regression covers every listed package artifact. */
   static function packageIntegrity(directory:String):Void {
-    var manifest:Dynamic =
-      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(directory + "/manifest.json").unwrap());
-    check(manifest.version == 16, "the package has one strict boundary format");
-    var report:Dynamic = cadkit.parametric.DocumentCodec
-      .parseJson(std.fs.Files.readText(directory + "/tooling-section-drawings.json").unwrap());
-    var records:Array<Dynamic> = cast report.drawings;
-    var rendered = records.filter(record -> record.validation.status == "pass");
+    var manifest =
+      cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(directory + "/manifest.json").unwrap());
+    check(manifest.int("version") == 16, "the package has one strict boundary format");
+    var report = cadkit.parametric.DocumentCodec
+      .parseJsonObject(std.fs.Files.readText(directory + "/tooling-section-drawings.json").unwrap());
+    var records = materia.casting.CastingRecordCodec.array(report, "drawings");
+    var rendered = records.filter(record -> materia.casting.CastingRecordCodec
+      .string(materia.casting.CastingRecordCodec.field(record, "validation"), "status") == "pass");
     check(rendered.length > 0, "the package includes finished tooling sections");
-    var renderedId:Null<String> = rendered[0].id;
-    if (renderedId == null) throw "Rendered section drawing missing id";
+    var renderedId = materia.casting.CastingRecordCodec.string(rendered[0], "id");
     var path = directory + "/" + machinekit.tooling.ToolingSectionReview.filename(renderedId) + ".svg";
     var original = std.fs.Files.readText(path).unwrap();
     try {
@@ -174,12 +175,13 @@ class FoundationJointDesignTests {
     check(materia.tooling.ToolingCodec.canonical(checks.concat(fabrication.validation)) == validationBefore,
       "the input summary preserves every detailed validation record");
 
-    var manifest:Dynamic =
-      cadkit.parametric.DocumentCodec.parseJson(std.fs.Files.readText(directory + "/manifest.json").unwrap());
-    var rows:Array<Dynamic> =
-      cast cadkit.parametric.DocumentCodec
-      .parseJson(std.fs.Files.readText(directory + "/" + manifest.validation).unwrap());
-    check(rows.filter(row -> '${row.rule}'.startsWith("tooling.foundation-joint.")).length == 18,
+    var manifest =
+      cadkit.parametric.DocumentCodec.parseJsonObject(std.fs.Files.readText(directory + "/manifest.json").unwrap());
+    var rows = cadkit.parametric.DocumentCodec.parseJsonValue(std.fs.Files.readText(directory + "/"
+      + materia.casting.CastingRecordCodec.string(manifest, "validation")).unwrap()).asList()
+      ?? throw "Validation report is not a list";
+    check(rows.filter(row -> materia.casting.CastingRecordCodec.string(row,
+      "rule").startsWith("tooling.foundation-joint.")).length == 18,
       "generation retains every source joint check in the detailed report");
     var synthetic = [
       materia.tooling.ToolingValidation.ToolingReadiness.pending("tooling.insert.anchorage.a.capacity.bearing",
@@ -362,7 +364,7 @@ class FoundationJointDesignTests {
     check(!passes("thread-tip-gap"), "a screw short of the drill floor can still violate usable-thread tip clearance");
     reset();
     var bf = screw().bearingFrame;
-    setScrewBearing({x: bf.x + 0.1, y: bf.y, z: bf.z, qx: bf.qx, qy: bf.qy, qz: bf.qz, qw: bf.qw});
+    setScrewBearing(new AssemblyFrame(bf.x + 0.1, bf.y, bf.z, bf.qx, bf.qy, bf.qz, bf.qw));
     check(!passes("thread-axis"), "an offset screw cannot qualify by interval overlap alone");
     reset();
     setScrewBearing(F.compose(screw().bearingFrame, F.turnY(0.001)));
@@ -638,7 +640,7 @@ class FoundationJointDesignTests {
       "removing the declaration restores the real source request in the mold planner");
     var old = materia.casting.CastingRecordCodec
       .withField(materia.casting.CastingRecordCodec.parseJsonValue(materia.tooling.ToolingCodec.canonical(options)),
-      "groutedJoints", new Array<Dynamic>());
+      "groutedJoints", new Array<std.json.JsonValue>());
     rejects(() -> materia.tooling.casting.CastingMoldPlan.MoldOptions.read(old), "Invalid mold process record");
   }
   static function headlessJack():Void {

@@ -255,7 +255,7 @@ class MineralFoundation extends MachineAssembly {
       body.castingEnvelope(), body.castingFeatures(), [for (insert in inserts) {
         var specification = insert.part.insertSpec();
         {
-          id:insert.id, pose:insert.pose, holes:specification.holes, interfaces:specification.interfaces
+          id: insert.id, pose: insert.pose, holes: specification.holes, interfaces: specification.interfaces
         };
       }], interfaces);
     for (datum in unresolved) diagnostics.warning("casting.datum.unsupported",

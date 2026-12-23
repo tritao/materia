@@ -5,6 +5,7 @@ import machinekit.tooling.BoxMoldCad;
 import machinekit.tooling.CastingMoldCad;
 import machinekit.tooling.ToolingBlock;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.InsertSpec.InsertBodyCodec as InsertBodies;
 import materia.tooling.ToolingCodec;
 import materia.tooling.casting.CastingMoldPlanner;
@@ -80,7 +81,7 @@ class BoxMoldTests {
     var protection = machinekit.tooling.ToolingPin.boreMask(hole, 5);
     check((protection is machinekit.standard.SocketSetScrew),
       "tapped-hole protection is standard threaded hardware");
-    var plug:machinekit.standard.SocketSetScrew = cast protection;
+    var plug = cast(protection, machinekit.standard.SocketSetScrew);
     check(plug.thread.majorDiameter == (cast hole.thread:materia.casting.InsertHole.InsertThread).majorDiameter
       && plug.thread.pitch == (cast hole.thread:materia.casting.InsertHole.InsertThread).pitch && !plug.thread.internal,
       "plug carries the mating source thread, rather than a smooth tap-drill pin");
@@ -174,15 +175,7 @@ class BoxMoldTests {
       anchorage: mi0.anchorage,
       interfaces: mi0.interfaces,
       material: mi0.material,
-      pose: {
-        x: mi0.pose.x,
-        y: mi0.pose.y,
-        z: newPoseZ,
-        qx: mi0.pose.qx,
-        qy: mi0.pose.qy,
-        qz: mi0.pose.qz,
-        qw: mi0.pose.qw
-      },
+      pose: new AssemblyFrame(mi0.pose.x, mi0.pose.y, newPoseZ, mi0.pose.qx, mi0.pose.qy, mi0.pose.qz, mi0.pose.qw),
       role: mi0.role,
       label: mi0.label,
       positionTolerance: mi0.positionTolerance,
@@ -194,15 +187,8 @@ class BoxMoldTests {
         kind: feature.kind,
         geometry: {
           solid: materia.casting.CastingFeature.CastingGeometrySolid.Insert(newBody),
-          pose: {
-            x: feature.geometry.pose.x,
-            y: feature.geometry.pose.y,
-            z: newPoseZ,
-            qx: feature.geometry.pose.qx,
-            qy: feature.geometry.pose.qy,
-            qz: feature.geometry.pose.qz,
-            qw: feature.geometry.pose.qw
-          }
+          pose: new AssemblyFrame(feature.geometry.pose.x, feature.geometry.pose.y, newPoseZ, feature.geometry.pose.qx,
+            feature.geometry.pose.qy, feature.geometry.pose.qz, feature.geometry.pose.qw)
         },
         openings: feature.openings,
         draft: feature.draft,
@@ -285,7 +271,7 @@ class BoxMoldTests {
     var hardware = BoxMoldCad.assembly(selected);
     var screws = 0;
     for (row in hardware.components()) if ((row.component is machinekit.standard.SocketHeadCapScrew)) {
-      var screw:machinekit.standard.SocketHeadCapScrew = cast row.component;
+      var screw = cast(row.component, machinekit.standard.SocketHeadCapScrew);
       check(screw.diameter == 8, "CAD hardware follows recipe M8 selection");
       screws++;
     }
@@ -335,20 +321,20 @@ class BoxMoldTests {
       if (open.operationId == "insert-fixing-fixing" && open.protection != null) {
         var pr = open.protection;
         {
-          panelId:open.panelId,
-            operationId:open.operationId,
-            kind:open.kind,
-            sealingIds:open.sealingIds,
-            sealSpec:open.sealSpec,
-            protection:{
-              kind:pr.kind,
-              insertId:pr.insertId,
-              sourceHoleId:pr.sourceHoleId,
-              coreId:pr.coreId,
-              sealMargin:19,
-              sealingFace:pr.sealingFace,
-              plug:pr.plug
-            }
+          panelId: open.panelId,
+          operationId: open.operationId,
+          kind: open.kind,
+          sealingIds: open.sealingIds,
+          sealSpec: open.sealSpec,
+          protection: {
+            kind: pr.kind,
+            insertId: pr.insertId,
+            sourceHoleId: pr.sourceHoleId,
+            coreId: pr.coreId,
+            sealMargin: 19,
+            sealingFace: pr.sealingFace,
+            plug: pr.plug
+          }
         };
       } else open];
     p = withPlan(p, sealedOpenings);
@@ -461,15 +447,8 @@ class BoxMoldTests {
     rejects(() -> BoxMoldCad.review(p), "missing core geometry rejected");
     p = CastingMoldPlanner.planSinglePocket(SinglePocketSetup.document());
     var south = p.panels.members.filter(m -> m.panel.id == "south")[0];
-    var southPose:materia.assembly.AssemblyRecord.AssemblyFrame = {
-      x: south.pose.x,
-      y: south.pose.y - 0.5,
-      z: south.pose.z,
-      qx: south.pose.qx,
-      qy: south.pose.qy,
-      qz: south.pose.qz,
-      qw: south.pose.qw
-    };
+    var southPose:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(south.pose.x, south.pose.y - 0.5,
+      south.pose.z, south.pose.qx, south.pose.qy, south.pose.qz, south.pose.qw);
     var fixedFrame = F.compose(F.inverse(p.panels.members[0].pose), southPose);
     p = withPlan(p, null, null, {
       id: p.panels.id,

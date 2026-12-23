@@ -37,7 +37,7 @@ class HobberDriveSupportChecks {
       gap.close();
       solid.close();
       {
-        label:p.label, missingMm3:v
+        label: p.label, missingMm3: v
       };
     }];
   }
@@ -82,7 +82,7 @@ class HobberDriveSupportChecks {
     backing.close();
     var n = 0,
       measureOnly = std.process.Environment.arguments().indexOf("measure-only") >= 0,
-      probes:Array<Dynamic> = [];
+      probes:Array<{label:String, missingMm3:Float}> = [];
     defer {
       intermediate.close();
       composite.close();

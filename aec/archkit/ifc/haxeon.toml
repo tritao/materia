@@ -1,5 +1,4 @@
 version = 1
-nullSafety = "strict"
 sourceRoots = ["src"]
 entry = "Main"
 
@@ -10,6 +9,3 @@ name = "archkit-ifc"
 "framingkit.geometry" = { workspace = true }
 "archkit" = { workspace = true }
 "bimkit.geometry" = { workspace = true }
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

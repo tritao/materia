@@ -6,6 +6,7 @@ import haxeon.ui.core.UiEvent.UiEventPhase;
 import app.ApplicationSimulation;
 import app.ProjectArtifactLoader;
 import app.ProjectDocumentSession;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.project.SceneArtifact;
 import robotkit.world.RobotWorld;
 
@@ -79,7 +80,7 @@ class EnclosureRuntimeTests {
     var badProject = badCamera.presentation;
     if (badProject == null) throw "Missing presentation";
     badProject.views[1].camera = Anchored({occurrence: "missing-camera-target", subtree: false},
-      {x: 0, y: 0, z: 0},
+      new AssemblyVector(0, 0, 0),
       40,
       0,
       0);
@@ -90,7 +91,8 @@ class EnclosureRuntimeTests {
       cameraRejected = true;
     }
     check(cameraRejected, "Artifact rejects missing camera anchors");
-    badProject.views[1].camera = Anchored({occurrence: "machine/blank", subtree: false}, {x: 0, y: 0, z: 0}, -1, 0, 0);
+    badProject.views[1].camera = Anchored({occurrence: "machine/blank", subtree: false}, new AssemblyVector(0, 0, 0),
+      -1, 0, 0);
     cameraRejected = false;
     try {
       SceneArtifact.encode(badCamera);

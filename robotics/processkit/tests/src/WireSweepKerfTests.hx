@@ -49,6 +49,28 @@ class WireSweepKerfTests {
     var face = new WireKerf([0, 0, 0, 1, 1, 0], [0, 0, 0.01, 0, 0, 0.01], [0, 1, 0]).at(0.5, material, 20, 0.0001);
     check(tilt.length == 1, "uniform tilted translation needs one slab");
     near(tilt[0].radius, face.kerf * Math.cos(face.tilt) / 2, "perpendicular sweep radius undoes face tilt once");
+    // Tapered sweep where one wire end moves slowly (saturated at maxKerf) and
+    // the other end moves rapidly across the transition: must split along s
+    // cleanly within the default depth budget, and support clipped s-bounds.
+    var tapered = new WireSweepKerf([0, 0, 0, 0, 1, 0], [0.0002, 0, 0, 0.006, 1, 0], 1, [0, 1, 0], material, 20,
+      0.0001);
+    var taperedPieces = tapered.pieces(tolerance);
+    check(taperedPieces.length > 1 && taperedPieces.length < 1024,
+      "saturated-to-fast tapered sweep resolves within depth budget");
+    var taperedArea = 0.0;
+    for (piece in taperedPieces) {
+      taperedArea += (piece.to - piece.from) * (piece.end - piece.start);
+      check(piece.radius - piece.minRadius <= tolerance, "tapered sweep cells satisfy radius tolerance");
+    }
+    near(taperedArea, 1, "tapered sweep covers full wire span");
+    var clipped = tapered.pieces(tolerance, 4096, 20, 0.25, 0.75);
+    check(clipped.length > 0 && clipped.length < 1024, "clipped s-bounds resolve cleanly");
+    var clippedArea = 0.0;
+    for (piece in clipped) {
+      check(piece.from >= 0.25 - 1e-12 && piece.to <= 0.75 + 1e-12, "clipped cells stay within requested s-bounds");
+      clippedArea += (piece.to - piece.from) * (piece.end - piece.start);
+    }
+    near(clippedArea, 0.5, "clipped s-bounds cover requested wire sub-span exactly once");
     refuses(() -> {
       sweep.pieces(tolerance, 1);
     }, "cell budget");

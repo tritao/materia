@@ -1,6 +1,8 @@
 import TrajectoryCore;
 import motionkit.axis.MotionAxisBlueprint;
+import motionkit.path.ArcSegment;
 import motionkit.path.CornerBlender;
+import motionkit.path.GeometricPath;
 import motionkit.planner.AffinePathTiming;
 import motionkit.planner.PathTimingBackend;
 import motionkit.planner.ToppraPathTiming;
@@ -10,6 +12,7 @@ import motionkit.robot.AxisKinematics;
 import motionkit.robot.MotionSystemBlueprint;
 import motionkit.robot.ProgramCompiler;
 import motionkit.robot.StartTolerances;
+import motionkit.testing.RouterContourFixture;
 import motionkit.trajectory.ExecutionPlan;
 import motionkit.trajectory.InputShaper;
 import motionkit.trajectory.ValidationLimits;
@@ -21,6 +24,7 @@ import std.Int64;
 import std.fs.Files;
 import std.json.Json;
 import std.json.JsonObject;
+import std.json.JsonValue;
 import std.text.StringBuilder;
 
 /** Source-timing ablation only. These variants are not executor policies and
@@ -43,7 +47,7 @@ private class PublicationReserveAblation extends motionkit.robot.PublishedPathCl
       case "restart":
         var bounds = restartBounds();
         {
-          first:bounds.acceleration, second:bounds.jerk
+          first: bounds.acceleration, second: bounds.jerk
         };
       case _:
         super.planningDerivativeBounds();
@@ -66,6 +70,26 @@ private typedef SamplerConfig = {
 /** Offline FE excitation from the normal compiler, never an execution backend.
     The Cartesian fixture supplies stated axis bounds, not a selected drive model. */
 class RouterContourSampler {
+  /** Authored XY geometry for the existing modal-history CSV consumer. */
+  static function describe(path:GeometricPath):Array<JsonValue> {
+    return [for (piece in path.primitives) cadkit.parametric.DocumentCodec.toJsonValue(switch piece.kind() {
+      case Line:
+        var a = piece.pointAt(0), b = piece.pointAt(piece.length());
+        {
+          kind: "line", start: [a.x, a.y], end: [b.x, b.y]
+        };
+      case Arc:
+        var arc = cast(piece, ArcSegment);
+        {
+          kind: "arc",
+          center: [arc.center.x, arc.center.y], radius: arc.radius, startAngle: arc.startAngle,
+          sweepAngle: arc.sweepAngle
+        };
+      default:
+        throw "Router authored export requires lines and XY arcs";
+    })];
+  }
+
   static function number(raw:JsonObject, name:String):Float {
     var value = raw.field(name);
     var result:Null<Float> = value == null ? null : switch value {
@@ -324,7 +348,7 @@ class RouterContourSampler {
         scope: "Source timing only; ablated reservations do not qualify executor hold/override"
       },
       executorContinuity: executorContinuity,
-      geometry: RouterContourFixture.describe(authored),
+      geometry: describe(authored),
       processStartTimeS: processStart,
       entryDistanceM: config.entry == "rapid-x" ? 0.3 : 0.0,
       blendToleranceM: tolerance,

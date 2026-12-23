@@ -1,8 +1,6 @@
 version = 1
 entry = "SupplierFastenersChecks"
 sourceRoots = ["."]
-target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]

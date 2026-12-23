@@ -177,7 +177,7 @@ class HobberZSaddle extends HobberMadePart {
       [for (i in 0...machinekit.motion.ErobActuatorData.FIXED_BOLT_COUNT) {
         var b = machinekit.motion.ErobActuatorPart.fixedBolt(i);
         {
-          x:b.x, y:b.y
+          x: b.x, y: b.y
         };
       }], machinekit.standard.SocketHeadCapScrew.catalog().get("M4").clearanceMedium,
         skeleton.swivelNativeX - machinekit.motion.ErobActuatorPart.SEAT_Z - HobberZSaddle.SWIVEL_PLATE_FRONT,

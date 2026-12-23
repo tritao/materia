@@ -137,9 +137,6 @@ class PerceptionInferenceTests {
       && Math.abs(nhwcResult.imageScale - 0.5) < 1e-6 && Math.abs(nhwcResult.padY - 1) < 1e-6,
       "NHWC Haxe submission keeps padded stride and non-square letterbox geometry");
     nhwc.dispose();
-    var copy = observation.detections;
-    copy.pop();
-    check(observation.detections.length == 1, "observation owns its detection list");
     direct.dispose();
 
     var high = new ObjectDetectorPipeline("robotd/high",

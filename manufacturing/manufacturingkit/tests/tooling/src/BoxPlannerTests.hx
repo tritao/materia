@@ -1,4 +1,7 @@
+import manufacturingkit.testing.SpecFixtures;
+import manufacturingkit.testing.TestInsertHoles;
 import materia.assembly.AssemblyFrames as F;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.CastingRecordCodec;
 import materia.casting.InsertSpec.InsertBodyCodec as InsertBodies;
 import materia.project.CanonicalJson;
@@ -29,15 +32,8 @@ class BoxPlannerTests {
   public static function main():Void run(ToolingTests.fixture());
 
   static function withFrame(f:materia.assembly.AssemblyRecord.AssemblyFrame, ?x:Float, ?y:Float,
-      ?z:Float):materia.assembly.AssemblyRecord.AssemblyFrame return {
-        x: x != null ? x : f.x,
-        y: y != null ? y : f.y,
-        z: z != null ? z : f.z,
-        qx: f.qx,
-        qy: f.qy,
-        qz: f.qz,
-        qw: f.qw
-      };
+      ?z:Float):materia.assembly.AssemblyRecord.AssemblyFrame return new AssemblyFrame(x != null ? x : f.x,
+    y != null ? y : f.y, z != null ? z : f.z, f.qx, f.qy, f.qz, f.qw);
   static function withDoc(d:ToolingDocument, ?input:materia.tooling.casting.CastingToolingInput,
       ?setup:materia.tooling.casting.CastingSetup,
       ?recipe:materia.tooling.ToolingRecipe):ToolingDocument return {
@@ -692,7 +688,7 @@ class BoxPlannerTests {
     check(solidError.indexOf("Invalid ruled core cutting definition") >= 0,
       "finished cutting solid cannot change behind its source foam geometry");
     var missingSolid = CastingMoldPlanner.planSinglePocket(d);
-    (missingSolid.cores[0].layers[0]:Dynamic).solid = (null:Dynamic);
+    runtime.DynamicAccess.setField(missingSolid.cores[0].layers[0], "solid", null);
     rejects(() -> CastingMoldPlanner.validate(missingSolid), "Invalid ruled core cutting definition");
     p.cores[0].layers[0] = withCutting(p.cores[0].layers[0], null, {x: 1, y: 1, z: 0});
     rejects(() -> CastingMoldPlanner.validate(p), "unsupported wire direction rejected");
@@ -733,7 +729,7 @@ class BoxPlannerTests {
     check(Math.abs(MoldCores.singleBox(core.foamEnvelope, core.id).z - bed.cavity.z) < 1e-7
       && foot.foam.z < bed.cavity.z,
       "main core height preserved and foot buried");
-    var effort = materia.tooling.export.ToolingFabrication.effort(bed, FabricationTests.spec());
+    var effort = materia.tooling.export.ToolingFabrication.effort(bed, SpecFixtures.fabrication());
     var mainBlank = core.layers[0].block, footBlank = foot.cutting.block;
     check(Math.abs(effort.sacrificialEPSVolumeMm3 - mainBlank.width
       * mainBlank.depth * mainBlank.height - footBlank.width * footBlank.depth * footBlank.height) < 1e-7,

@@ -10,15 +10,6 @@ import motionkit.robot.JointPathTiming;
 /** Saved data proposes a solution; current targets and physical-state spaces decide whether it survives. */
 class TendingReachReuse {
   static function frame(f:AssemblyFrame):Array<Float> return [f.x, f.y, f.z, f.qx, f.qy, f.qz, f.qw];
-  public static function copyFrame(f:AssemblyFrame):AssemblyFrame return {
-    x: f.x,
-    y: f.y,
-    z: f.z,
-    qx: f.qx,
-    qy: f.qy,
-    qz: f.qz,
-    qw: f.qw
-  };
   public static function layoutKey(r:TendingReachResult):String return materia.project.CanonicalJson.write({
     cls: '${r.cls}',
     riser: r.riser,

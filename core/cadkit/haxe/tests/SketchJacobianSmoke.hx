@@ -309,10 +309,14 @@ class SketchJacobianSmoke {
     for (entity in source.entities())
       result.addEntity(switch entity.kind {
         case "circle": SketchEntity.circle(entity.id, entity.first, entity.radius * factor);
-        case "ellipse": SketchEntity.ellipse(entity.id, entity.first, cast entity.second, entity.radius * factor);
+        case "ellipse": SketchEntity.ellipse(entity.id, entity.first,
+          entity.second ?? throw new Exception("Missing second point"), entity.radius * factor);
         case "spline": entity;
-        case "ellipseArc": SketchEntity.ellipseArc(entity.id, entity.first, cast entity.second, entity.radius * factor,
-          cast entity.third, cast entity.fourth, entity.clockwise);
+        case "ellipseArc": SketchEntity.ellipseArc(entity.id, entity.first,
+          entity.second ?? throw new Exception("Missing second point"), entity.radius * factor,
+          entity.third ?? throw new Exception("Missing third point"),
+          entity.fourth ?? throw new Exception("Missing fourth point"),
+          entity.clockwise);
         default: entity;
       });
     for (constraint in source.constraints())

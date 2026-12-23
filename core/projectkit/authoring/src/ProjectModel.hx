@@ -12,8 +12,13 @@ class ProjectModel {
     this.content = content;
   }
 
-  static final validId = std.regex.Regex.compile("[A-Za-z0-9_][A-Za-z0-9_-]*").unwrap();
-  static final identifier = std.regex.Regex.compile("[A-Za-z_][A-Za-z0-9_]*").unwrap();
+  static final validId = pattern("[A-Za-z0-9_][A-Za-z0-9_-]*");
+  static final identifier = pattern("[A-Za-z_][A-Za-z0-9_]*");
+
+  static function pattern(source:String):std.regex.Regex return switch std.regex.Regex.compile(source) {
+    case Ok(regex): regex;
+    case Err(error): throw new Exception('Invalid pattern "$source": $error');
+  };
 
   internal static function generator(name:String, build:ProjectGenerator):Result<ProjectModel, String> {
     final entries = new Map<String, Bool>();

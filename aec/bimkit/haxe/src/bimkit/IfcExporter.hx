@@ -38,7 +38,10 @@ class IfcExporter {
 
   public static function save(document:Document, path:String, ?timestamp:String):Void {
     if (path == null || path.trim() == "") throw new BimError("IFC export path must not be empty");
-    std.fs.Files.writeText(path, encode(document, timestamp)).unwrap();
+    switch std.fs.Files.writeText(path, encode(document, timestamp)) {
+      case Ok(_):
+      case Err(error): throw new BimError('Could not write IFC file $path: ${error.describe()}');
+    }
   }
 }
 
@@ -113,8 +116,13 @@ private class Ifc4Document {
       ["#" + user, "#" + application, "$", ".ADDED.", "$", "$", "$", creationTimestamp]);
   }
 
+  static function regex(source:String):std.regex.Regex return switch std.regex.Regex.compile(source) {
+    case Ok(compiled): compiled;
+    case Err(error): throw new BimError('Invalid pattern "$source": $error');
+  };
+
   static function timestampToUnix(value:String):String {
-    var pattern = std.regex.Regex.compile("^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})$").unwrap();
+    var pattern = regex("^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2})$");
     var rawMatched = pattern.find(value);
     if (rawMatched == null) throw new BimError("IFC timestamp must use YYYY-MM-DDTHH:MM:SS");
     var matched = rawMatched;
@@ -255,7 +263,7 @@ private class Ifc4Document {
       final parts = wallParts.get(element.id.value);
       final footing = classification == BimSchema.Slab && parts != null && parts.exists(p -> p.role == "pad-footing");
       if (footing) ifcType = "IFCFOOTING";
-      var representation = parts != null && parts.length > 0 ? "$"
+      var representation = filling == null && parts != null && parts.length > 0 ? "$"
         : filling != null && filling.layeredHost ? "#" + addJoinery(cast(element, InstanceElement))
         : (classification == BimSchema.Roof || classification == BimSchema.Stair
         || classification == BimSchema.Column || classification == BimSchema.Beam)
@@ -328,7 +336,8 @@ private class Ifc4Document {
     for (wallKey in sortedKeys(wallParts)) {
       final covering = ceilings.get(wallKey);
       var wall = productIds.get(wallKey);
-      var parentPlacement = productPlacements.get(wallKey);
+      final filling = fillingPlacements.get(wallKey);
+      var parentPlacement = filling == null ? productPlacements.get(wallKey) : filling.placement;
       var parentId = rootIds.get(wallKey);
       if (covering != null) {
         final storey = productIds.get(covering.storey);
@@ -357,12 +366,12 @@ private class Ifc4Document {
           "#" + storey
         ]);
       }
-      if ((covering == null && classByElement.get(wallKey) != BimSchema.Wall
+      if ((covering == null && filling == null && classByElement.get(wallKey) != BimSchema.Wall
         && classByElement.get(wallKey) != BimSchema.Slab
         && classByElement.get(wallKey) != BimSchema.Roof && classByElement.get(wallKey) != BimSchema.Beam
         && classByElement.get(wallKey) != BimSchema.Column)
         || wall == null || parentPlacement == null || parentId == null)
-        throw new BimError("IFC parts require a valid parent wall, slab, beam, column or roof: " + wallKey);
+        throw new BimError("IFC parts require a valid parent wall, filling, slab, beam, column or roof: " + wallKey);
       final children:Array<Int> = [];
       for (part in wallParts.get(wallKey) ?? throw new BimError("Missing parts for " + wallKey)) {
         final guid = registerGuid(part.globalId);
@@ -612,13 +621,15 @@ private class Ifc4Document {
         + relationship.id.value);
       var wallPlacement = productPlacements.get(wall.id.value);
       if (wallPlacement == null) throw new BimError("IFC host wall has no product placement: " + wall.id.value);
-      var localOpening = new Plane(new Vector(lengthProperty(relationship, "along"), -OpeningOverlap,
-        lengthProperty(relationship, "sill")),
+      final gap = cutAllowance(opening, "InstallationGap");
+      final bottom = gap + cutAllowance(opening, "CutBelow");
+      var localOpening = new Plane(new Vector(lengthProperty(relationship, "along") - gap, -OpeningOverlap,
+        lengthProperty(relationship, "sill") - bottom),
         Vector.X(),
         Vector.Z());
       var openingPlacement = addLocalPlacementRelative(wallPlacement, localOpening);
       openingPlacements.set(relationship.id.value, openingPlacement);
-      var localFilling = new Plane(new Vector(0, OpeningOverlap, 0), Vector.X(), Vector.Z());
+      var localFilling = new Plane(new Vector(gap, OpeningOverlap, bottom), Vector.X(), Vector.Z());
       var fillingPlacement = addLocalPlacementRelative(openingPlacement, localFilling);
       final parts = wallParts.get(wall.id.value);
       fillingPlacements.set(opening.id.value,
@@ -646,7 +657,9 @@ private class Ifc4Document {
     var width = instanceDimension(instance, "width");
     var height = instanceDimension(instance, "height");
     final parts = wallParts.get(wallKey);
-    var shape = addBoxRepresentation(width, openingDepth, height, parts != null && parts.length > 0);
+    final gap = cutAllowance(instance, "InstallationGap");
+    var shape = addBoxRepresentation(width + 2 * gap, openingDepth,
+      height + 2 * gap + cutAllowance(instance, "CutBelow"), parts != null && parts.length > 0);
     // A hosted instance has exactly one opening. Preserve that identity on re-import.
     final explicitId = instance.property(BimSchema.GlobalId);
     function hostedGuid(role:String):String {
@@ -788,7 +801,7 @@ private class Ifc4Document {
     var meta = property.metadata == null ? null : property.metadata.asObject();
     var sourceType = meta == null ? null : meta.string("sourceType");
     var hasSourceType = sourceType != null
-      && std.regex.Regex.compile("^Ifc[A-Za-z0-9]+$").unwrap().isMatch(sourceType);
+      && regex("^Ifc[A-Za-z0-9]+$").isMatch(sourceType);
     var raw = property.value;
     if ((raw is PersistentReference)) {
       var reference = cast(raw, PersistentReference);
@@ -955,6 +968,16 @@ private class Ifc4Document {
       return new IfcBoxDimensions(box.width.value, box.depth.value, box.height(document));
     }
     return null;
+  }
+
+  function cutAllowance(element:Element, key:String):Float {
+    final property = element.property("ifc.ArchKit." + key);
+    if (property == null) return 0;
+    if (property.type != QuantityKind.Length || property.unit != "mm")
+      throw new BimError("Invalid opening allowance " + key);
+    final value = (cast property.value:Float);
+    if (!Math.isFinite(value) || value < 0) throw new BimError("Invalid opening allowance " + key);
+    return value;
   }
 
   function instanceDimension(element:Element, name:String):Float {
@@ -1169,7 +1192,7 @@ private class Ifc4Document {
   }
 
   static function validIfcGuid(value:String):Bool return value != null
-    && std.regex.Regex.compile("^[0-3][0-9A-Za-z_$]{21}$").unwrap().isMatch(value);
+    && regex("^[0-3][0-9A-Za-z_$]{21}$").isMatch(value);
 
   static function toMeters(value:Float, unit:Null<String>):Float {
     if (unit == null) throw new BimError("IFC length value is missing its unit");

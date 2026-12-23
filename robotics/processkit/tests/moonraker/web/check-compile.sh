@@ -1,13 +1,22 @@
 #!/usr/bin/env bash
+# Compiles the Moonraker client for the browser. `haxeon build` has no wasm32 provider for the native packages, so the
+# manifest's packages reach the compiler as they do for the editor's browser guest (app/web/build.sh).
 set -euo pipefail
-root=$(cd "$(dirname "$0")/../../../../.." && pwd)
-mkdir -p "$root/build/rf4-web-client"
-cd "$root/haxeon"
-.tools/haxe/haxe common.hxml --run compiler.driver.CompilerMain \
-  --target=wasm32 --entry=MoonrakerWebCompile --output=../build/rf4-web-client/client.wasm \
-  --root=../robotics/processkit/tests/moonraker/web --root=../robotics/processkit/haxe --root=packages/platform/src \
-  --ffi-interface=packages/platform/bindings/nativekit.hxi \
-  --ffi-projection=packages/platform/bindings/nativekit.hxmap \
-  --ffi-interface=packages/platform/bindings/nativekit-net.hxi \
-  --ffi-projection=packages/platform/bindings/nativekit-net.hxmap \
-  ../robotics/processkit/tests/moonraker/web/MoonrakerWebCompile.hx
+here=$(cd "$(dirname "$0")" && pwd)
+root=$(cd "$here/../../../../.." && pwd)
+haxeon="$root/haxeon"
+out="$here/build"
+mkdir -p "$out"
+rm -f "$out/client.wasm"
+compiler=$("$haxeon/scripts/haxeon" dev tool-path compiler.driver.CompilerMain)
+hashlink=$("$haxeon/scripts/hashlink-path.sh")
+python3 "$root/tools/web/guest-arguments.py" "$here/haxeon.toml" --generated="$out/generated" > "$out/guest-arguments.txt"
+mapfile -t arguments < "$out/guest-arguments.txt"
+(cd "$haxeon" && LD_LIBRARY_PATH="$haxeon/out${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}" \
+	"$hashlink/hl" "$compiler" --target=wasm32 --entry=MoonrakerWebCompile --output="$out/client.wasm" \
+	"${arguments[@]}") > "$out/compile.log" 2>&1 || true
+if [[ ! -f "$out/client.wasm" ]]; then
+	grep -vE '^(loading|compiler|driver) ' "$out/compile.log" | tail -20 >&2
+	exit 1
+fi
+echo "Moonraker web client compiled"

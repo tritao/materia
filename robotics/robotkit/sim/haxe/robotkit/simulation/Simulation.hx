@@ -88,7 +88,7 @@ class Simulation implements std.Disposable {
   }
 
   /** Adds topology before the first start or step. */
-  public function addRobot(blueprint:RobotRuntimeBlueprint,
+  @:borrowed public function addRobot(blueprint:RobotRuntimeBlueprint,
       ?initialPose:Pose2,
       ?virtualDevice:VirtualDeviceOptions,
       ?tool:Array<CollisionShape>,
@@ -110,7 +110,7 @@ class Simulation implements std.Disposable {
   /** Adds a robot with a resettable 3D pose. Tool padding defaults to a proximity
    * gap; pass toolMargin to make it physical.
    */
-  public function addRobotAtPose(blueprint:RobotRuntimeBlueprint,
+  @:borrowed public function addRobotAtPose(blueprint:RobotRuntimeBlueprint,
       position:Array<Float>,
       rotation:Array<Float>,
       ?virtualDevice:VirtualDeviceOptions,
@@ -676,18 +676,25 @@ class Simulation implements std.Disposable {
 }
 
 /** Omni-wheel plant state; see Simulation.omniDriveState. */
-typedef SimulationOmniDriveState = {enabled:Bool, x:Float, y:Float, yaw:Float, height:Float, wheelRates:Array<Float>};
+struct SimulationOmniDriveState {
+  public final enabled:Bool;
+  public final x:Float;
+  public final y:Float;
+  public final yaw:Float;
+  public final height:Float;
+  public final wheelRates:Array<Float>;
+}
 
 /** Differential-drive plant state; see Simulation.differentialDriveState. */
-typedef SimulationDifferentialDriveState = {
-  enabled:Bool,
-  x:Float,
-  y:Float,
-  yaw:Float,
-  height:Float,
-  leftWheelRate:Float,
-  rightWheelRate:Float
-};
+struct SimulationDifferentialDriveState {
+  public final enabled:Bool;
+  public final x:Float;
+  public final y:Float;
+  public final yaw:Float;
+  public final height:Float;
+  public final leftWheelRate:Float;
+  public final rightWheelRate:Float;
+}
 
 /**
  * Solver choices for a session's world (SimWorldOptions.integrator and

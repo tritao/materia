@@ -7,6 +7,7 @@ import machinekit.welding.WeldProbeParkingBounds;
 import machinekit.welding.WeldProbePatterns;
 import machinekit.welding.WeldProbeUncertainty.WeldProbeObservedBounds;
 import materia.assembly.AssemblyFrames;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import processkit.perception.ContactPoseEnvelope;
 import processkit.perception.ContactRegistration.PlaneContact;
 import processkit.perception.ContactRegistration;
@@ -129,15 +130,8 @@ class WeldProbeTests {
       var bound = envelope.region(face, p);
       for (x in [-20.0, 20.0]) for (y in [-20.0, 20.0]) for (i in 0...17) {
         var angle = (i / 16 * 4 - 2) * Math.PI / 180;
-        var error:materia.assembly.AssemblyRecord.AssemblyFrame = {
-          x: x,
-          y: y,
-          z: 0,
-          qx: 0,
-          qy: 0,
-          qz: Math.sin(angle / 2),
-          qw: Math.cos(angle / 2)
-        };
+        var error:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(x, y, 0, 0, 0, Math.sin(angle / 2),
+          Math.cos(angle / 2));
         var changed = AssemblyFrames.compose(chassis, AssemblyFrames.compose(error, nominalInverse));
         var actual = AssemblyFrames.transformPoint(changed, p.x, p.y, p.z);
         var out = AssemblyFrames.transformVector(changed, face.normal.x, face.normal.y, face.normal.z);
@@ -360,15 +354,8 @@ class WeldProbeTests {
     for (face in useful) for (point in face.samples(5, 1)) if (work.exposed(face, point, 100)) exposed++;
     check(exposed > 20, "The actual workpiece has exposed CAD-derived contact samples");
     var displaced:Map<String, materia.assembly.AssemblyRecord.AssemblyFrame> = new Map();
-    var shift:materia.assembly.AssemblyRecord.AssemblyFrame = {
-      x: 12,
-      y: -8,
-      z: 3,
-      qx: 0,
-      qy: 0,
-      qz: Math.sin(0.3 / 2),
-      qw: Math.cos(0.3 / 2)
-    };
+    var shift:materia.assembly.AssemblyRecord.AssemblyFrame = new AssemblyFrame(12, -8, 3, 0, 0, Math.sin(0.3 / 2),
+      Math.cos(0.3 / 2));
     for (id in poses.keys()) displaced.set(id, AssemblyFrames.compose(shift, poses.get(id)));
     var moved = WeldProbeGeometry.findIn(cell, weldment, displaced, ["table", "clamp"]);
     check(moved.faces.length == work.faces.length, "Global displacement preserves contact-patch count");

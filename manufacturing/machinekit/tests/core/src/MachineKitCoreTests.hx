@@ -7,11 +7,18 @@ class MachineKitCoreTests {
     if (code != 0) throw '$name failed with exit code $code';
   }
 
+  /** Every casting's aggregate review; the hobber's castings only where their supplier CAD is installed. */
+  static function aggregateReview():Void {
+    var hobber = SupplierCadAvailability.hasHzMotion(["M60D-BK12-C", "BF12"],
+      "CastingAggregateReview (hobber castings)");
+    CastingAggregateReview.run(null, hobber ? null : CastingAggregateReview.MILL);
+  }
+
   public static function main():Void {
     var everything = Shards.run([
       {
-        name: "PackedTimingBeltMeshTests",
-        run: () -> checkExit("PackedTimingBeltMeshTests", PackedTimingBeltMeshTests.main)
+        name: "TimingBeltPartsTests",
+        run: () -> checkExit("TimingBeltPartsTests", TimingBeltPartsTests.main)
       },
       {name: "CastingTests", run: CastingTests.run},
       {name: "EnclosureGeometryChecks", run: EnclosureGeometryChecks.main},
@@ -52,7 +59,7 @@ class MachineKitCoreTests {
       {name: "LinearMountContactTests", run: LinearMountContactTests.main},
       {name: "LinearMountTests", run: LinearMountTests.main},
       {name: "PowerComponentTests", run: PowerComponentTests.main},
-      {name: "CastingAggregateReview", run: () -> CastingAggregateReview.run(), weight: 2.0},
+      {name: "CastingAggregateReview", run: () -> aggregateReview(), weight: 2.0},
       {name: "AggregateSourceChecks", run: AggregateSourceChecks.main, weight: 2.0},
       {name: "AggregateWallTests", run: AggregateWallTests.main},
       {name: "InsertAnchorFocused", run: InsertAnchorFocused.main},

@@ -140,30 +140,30 @@ class DriveFluids {
             var phases = cylinderPhases(record, cylinder.strokeMm());
             if (phases == null) throw "Hydraulic cylinder binding lost its explicit phase profile";
             {
-              id:record.actuator,
-                joint:record.joint,
-                maxEffort:cylinder.extendForce(pressure),
-                maxRate:phases.maximumSpeed(),
-                drive:"cylinder",
-                assumed:[
-                  "cylinder envelope",
-                  "hydraulic phase speeds",
-                  "installed hydraulic fittings"
-                ],
-                cylinder:{
-                  bore:cylinder.boreMm(),
-                  rod:cylinder.rodMm(),
-                  stroke:cylinder.strokeMm(),
-                  pressurePa:pressure,
-                  channelA:record.valve + (reversed ? "/coilB" : "/coilA"),
-                  channelB:record.valve + (reversed ? "/coilA" : "/coilB"),
-                  extendSign:extendSign,
-                  control:materia.assembly.AssemblyDefinition.AssemblyCylinderControl.Hydraulic(phases.approach,
-                    phases.working,
-                    phases.returning,
-                    phases.changePoint),
-                  supply:source.supply
-                }
+              id: record.actuator,
+              joint: record.joint,
+              maxEffort: cylinder.extendForce(pressure),
+              maxRate: phases.maximumSpeed(),
+              drive: "cylinder",
+              assumed: [
+                "cylinder envelope",
+                "hydraulic phase speeds",
+                "installed hydraulic fittings"
+              ],
+              cylinder: {
+                bore: cylinder.boreMm(),
+                rod: cylinder.rodMm(),
+                stroke: cylinder.strokeMm(),
+                pressurePa: pressure,
+                channelA: record.valve + (reversed ? "/coilB" : "/coilA"),
+                channelB: record.valve + (reversed ? "/coilA" : "/coilB"),
+                extendSign: extendSign,
+                control: materia.assembly.AssemblyDefinition.AssemblyCylinderControl.Hydraulic(phases.approach,
+                  phases.working,
+                  phases.returning,
+                  phases.changePoint),
+                supply: source.supply
+              }
             };
         }
     };

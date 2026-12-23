@@ -1,3 +1,5 @@
+import manufacturingkit.testing.TestInsertHoles;
+import manufacturingkit.testing.ToolingTestRules;
 import materia.assembly.AssemblyFrames as F;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.casting.BoxAlgebra;
@@ -67,15 +69,8 @@ class CastingMoldTests {
     check(failed, label);
   }
 
-  static function withFrame(f:AssemblyFrame, ?x:Float, ?y:Float, ?z:Float):AssemblyFrame return {
-    x: x == null ? f.x : x,
-    y: y == null ? f.y : y,
-    z: z == null ? f.z : z,
-    qx: f.qx,
-    qy: f.qy,
-    qz: f.qz,
-    qw: f.qw
-  };
+  static function withFrame(f:AssemblyFrame, ?x:Float, ?y:Float, ?z:Float):AssemblyFrame return new AssemblyFrame(x
+    == null ? f.x : x, y == null ? f.y : y, z == null ? f.z : z, f.qx, f.qy, f.qz, f.qw);
 
   static function withDocument(d:ToolingDocument,
       ?input:CastingToolingInput,
@@ -1265,7 +1260,7 @@ class CastingMoldTests {
     p.openings.pop();
     rejects(() -> CastingMoldPlanner.validate(p), "unclassified opening rejected");
     var legacyOptions = materia.casting.CastingRecordCodec.withField(materia.casting.CastingRecordCodec
-      .parseJsonValue(ToolingCodec.canonical(o)), "anchorage", new Array<Dynamic>());
+      .parseJsonValue(ToolingCodec.canonical(o)), "anchorage", new Array<Any>());
     rejects(() -> MoldOptions.read(legacyOptions), "obsolete duplicate process anchorage rejected");
     var raw = materia.casting.CastingRecordCodec.withField(MoldOptions.record(o), "requiresFlip", 1);
     rejects(() -> MoldOptions.read(raw), "handling follows source orientation");

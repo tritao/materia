@@ -2,8 +2,6 @@ version = 1
 entry = "VariantPreview"
 sources = ["VariantPreview.hx"]
 sourceRoots = ["."]
-target = "host"
-nullSafety = "strict"
 outputDir = "build"
 
 [package]

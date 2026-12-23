@@ -7,7 +7,7 @@ class FootprintGeometry {
     case Shifted(inner, dx, dy):
       var r = resolve(inner);
       {
-        shape:r.shape, dx:r.dx + dx, dy:r.dy + dy
+        shape: r.shape, dx: r.dx + dx, dy: r.dy + dy
       };
     case _:
       {shape: f, dx: 0.0, dy: 0.0};
@@ -124,15 +124,18 @@ class FootprintGeometry {
     case Circle(d):
       Part.cylinderSpan(d / 2, z0, z1, x, y);
     case Rect(w, h):
-      var raw = Part.box(w, h, z1 - z0);
-      var moved = raw.translated(new Vector(x, y, z0));
-      raw.close();
-      moved;
+      block(w, h, x, y, z0, z1);
     case Shifted(inner, dx, dy):
       solid(inner, x + dx, y + dy, z0, z1);
     case _:
       throw "Unknown footprint";
   };
+
+  static function block(w:Float, h:Float, x:Float, y:Float, z0:Float, z1:Float):Part {
+    var raw = Part.box(w, h, z1 - z0);
+    defer raw.close();
+    return raw.translated(new Vector(x, y, z0));
+  }
 
   static function radius(f:Footprint):Float return switch f {
     case Circle(d):

@@ -4,6 +4,7 @@ package machinekit.motion;
 import machinekit.cache.Once;
 import machinekit.motion.LinearRailProfile.LinearRailProfileSpec;
 import machinekit.motion.LinearRailProfile.LinearRailRating;
+import materia.project.JsonText;
 import std.json.Json;
 import std.json.JsonObject;
 import std.json.JsonValue;
@@ -27,7 +28,8 @@ class HgReferenceData {
   static final CACHE = new Once<HgReferenceTables>();
 
   static function tables():HgReferenceTables return CACHE.get(() -> {
-    var root = requireObject(Json.parse(Embed.text("hg-reference-data.json")).unwrap(), "hg-reference-data.json");
+    var root = requireObject(JsonText.parse(Embed.text("hg-reference-data.json"), "hg-reference-data.json"),
+      "hg-reference-data.json");
     var entriesObj = requireObject(root.field("entries"), "entries");
     var entries = new Map<String, HgReferenceEntry>();
     for (field in entriesObj) {
@@ -143,15 +145,15 @@ class HgReferenceData {
     var ratings:Array<LinearRailRating> = [for (raw in requireArray(obj.field("ratings"), "ratings")) {
       var r = requireObject(raw, "rating");
       {
-        source:requireString(r.field("source"), "source"),
-          reference:requireString(r.field("reference"), "reference"),
-          dynamicLoad:requireNumber(r.field("dynamicLoad"), "dynamicLoad"),
-          staticLoad:requireNumber(r.field("staticLoad"), "staticLoad"),
-          lifeBasisKm:requireNumber(r.field("lifeBasisKm"), "lifeBasisKm"),
-          rollMoment:requireNumber(r.field("rollMoment"), "rollMoment"),
-          pitchMoment:requireNumber(r.field("pitchMoment"), "pitchMoment"),
-          yawMoment:requireNumber(r.field("yawMoment"), "yawMoment"),
-          original:requireBool(r.field("original"), "original")
+        source: requireString(r.field("source"), "source"),
+        reference: requireString(r.field("reference"), "reference"),
+        dynamicLoad: requireNumber(r.field("dynamicLoad"), "dynamicLoad"),
+        staticLoad: requireNumber(r.field("staticLoad"), "staticLoad"),
+        lifeBasisKm: requireNumber(r.field("lifeBasisKm"), "lifeBasisKm"),
+        rollMoment: requireNumber(r.field("rollMoment"), "rollMoment"),
+        pitchMoment: requireNumber(r.field("pitchMoment"), "pitchMoment"),
+        yawMoment: requireNumber(r.field("yawMoment"), "yawMoment"),
+        original: requireBool(r.field("original"), "original")
       };
     }];
     var screw = {

@@ -60,7 +60,7 @@ class EndEffectorTests {
     var rotated = new EndEffector();
     var half = Math.sqrt(0.5);
     rotated.addComponent("plate",
-      new EndEffectorTestPart("ROTATED", 2, {x: 10, y: 0, z: 0, qx: 0, qy: 0, qz: half, qw: half}));
+      new EndEffectorTestPart("ROTATED", 2, new AssemblyFrame(10, 0, 0, 0, 0, half, half)));
     rotated.mount("plate", "mount");
     rotated.workingFrame("tip", "plate", "tip", true);
     rotated.validate();

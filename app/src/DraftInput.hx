@@ -15,8 +15,8 @@ class DraftInput {
     if (key == UiKey.M) return component == "" || component.endsWith("mm") ? null : text + "m";
     if (component.endsWith("m")) return null;
     if (key == UiKey.Period) return component.contains(".") ? text : text + ".";
-    final code:Int = cast key;
-    final zero:Int = cast UiKey.Value0, keypad:Int = cast UiKey.Kp0;
+    final code = key.rawValue;
+    final zero = UiKey.Value0.rawValue, keypad = UiKey.Kp0.rawValue;
     final digit = code >= keypad ? code - keypad : code - zero;
     if (digit < 0 || digit > 9) return null;
     return component.length < 12 ? text + '${digit}' : text;

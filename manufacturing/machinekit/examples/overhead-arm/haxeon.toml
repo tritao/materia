@@ -1,9 +1,7 @@
 version = 1
 entry = "OverheadArmPreview"
-sources = ["OverheadArm.hx", "OverheadArmPreview.hx", "../robot-arm/RobotArm.hx"]
-sourceRoots = [".", "../robot-arm"]
-target = "host"
-nullSafety = "strict"
+sources = ["OverheadArm.hx", "OverheadArmPreview.hx"]
+sourceRoots = ["."]
 outputDir = "build"
 
 [package]
@@ -14,4 +12,5 @@ cadkit = { workspace = true }
 collisionkit-native = { workspace = true }
 machinekit = { workspace = true }
 machinekit-robot = { workspace = true }
+machinekit-robot-arm-example = { workspace = true }
 projectkit = { workspace = true }

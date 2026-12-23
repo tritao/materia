@@ -80,7 +80,10 @@ impl Controller {
         if due(now_ms, self.next_host_ms) {
             self.host_sequence = self.host_sequence.wrapping_add(1);
             let mut payload = [0u8; OperatorState::SIZE];
-            if (OperatorState { sequence: self.host_sequence, jog_allowed: 1, reserved: 0 }).encode(&mut payload).is_ok() {
+            if (OperatorState { sequence: self.host_sequence, jog_allowed: 1, reserved: 0 })
+                .encode(&mut payload)
+                .is_ok()
+            {
                 let _ = self.service().on_operator_frame(&frame_of(OperatorMessage::State, &payload), now_us);
             }
             self.next_host_ms = now_ms.wrapping_add(HOST_PERIOD_MS);
@@ -89,7 +92,9 @@ impl Controller {
             if let Ok(Some(event)) = self.service().on_pendant_frame(&frame, now_us, active) {
                 if event.distance != 0 {
                     match self.jogs.back_mut() {
-                        Some((axis, distance)) if *axis == event.axis => *distance = distance.saturating_add(event.distance),
+                        Some((axis, distance)) if *axis == event.axis => {
+                            *distance = distance.saturating_add(event.distance)
+                        }
                         _ => self.jogs.push_back((event.axis, event.distance)),
                     }
                     // A host that never takes them cannot grow this without bound.

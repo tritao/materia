@@ -1,11 +1,13 @@
 package materialkit.sheetmetal;
 
+import std.collections.ReadonlyArray;
+
 /** A sheet failure names the rule and the geometry that failed it. */
 class SheetDiagnosis extends Exception {
   public final code:String;
-  public final elements:Array<String>;
+  public final elements:ReadonlyArray<String>;
 
-  public function new(code:String, message:String, ?elements:Array<String>) {
+  public function new(code:String, message:String, ?elements:ReadonlyArray<String>) {
     this.code = code;
     this.elements = elements == null ? [] : elements.copy();
     super(message);

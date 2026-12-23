@@ -12,6 +12,7 @@ import machinekit.structural.Sections;
 import machinekit.structural.StructuralFrame;
 import materia.assembly.AssemblyDefinition.AssemblyJointType;
 import materia.project.SceneArtifact;
+import materia.project.SceneArtifact.SceneArtifactData;
 import materia.project.SceneWireCutting.SceneWireCuttingCodec;
 import std.bytes.Bytes;
 import toolpathkit.path.HeatSetpoint;
@@ -24,28 +25,62 @@ class FoamCutterPreview {
   public static function wing():Bytes return FoamCutterJobs.wing();
 
   /**
+   * Apply commissioning stepper jerk ceilings to the four independent hot-wire axes from their
+   * installed NEMA motors and assembly inertia.
+   */
+  public static function applyAxisJerk(cutter:FoamCutter, scene:SceneArtifactData):Void {
+    var definition = scene.assemblyDefinition;
+    if (definition == null) throw "Foam cutter preview lost its assembly";
+    var physical = cadbridge.AssemblyPhysicalPartView.fromSceneArtifact(scene);
+    var model = cadbridge.AssemblySimulationBridge.toRobotModel(definition, physical, scene.assemblyState).model;
+    var motors = new Map<String, machinekit.motion.NemaStepper>();
+    for (row in cutter.components())
+      if ((row.component is machinekit.motion.NemaStepper)) motors.set(row.id,
+        cast(row.component, machinekit.motion.NemaStepper));
+    cadbridge.StepperJerkAssumptions.apply(definition,
+      model,
+      motors,
+      ["x", "y", "u", "v"],
+      FoamCutter.SUPPLY_VOLTS,
+      0.1,
+      physical.metresPerUnit,
+      "foam-cutter commissioning; configuration-invariant Cartesian inertia");
+  }
+
+  /**
    * Geometry, joints and initial pose of the cutter. The demo program moves the wire's two ends round a tapered
    * rectangle, the right end's smaller than the left's (axis units are metres).
    */
   public static function cutter():Bytes {
-    var scene = AssemblyPreview.scene(new FoamCutter(), ASSEMBLY_ID);
+    var cutter = new FoamCutter();
+    var scene = AssemblyPreview.scene(cutter, ASSEMBLY_ID);
+    applyAxisJerk(cutter, scene);
     var machine = scene.machineMotion;
     if (machine == null) throw "Foam cutter preview lost its machine motion";
-    machine.virtualDevice = true;
-    machine.program = {
-      positionTolerance: 2.5e-5,
-      axes: ["x", "y", "u", "v"],
-      loop: true,
-      waypoints: [
-        [1.0, 0.3, 1.0, 0.3],
-        [1.3, 0.3, 1.25, 0.35],
-        [1.3, 0.6, 1.25, 0.55],
-        [1.0, 0.6, 1.05, 0.55],
-        [1.0, 0.3, 1.05, 0.35],
-        [1.0, 0.3, 1.0, 0.3]
-      ]
-    };
-    return SceneArtifact.encode(scene);
+    return SceneArtifact.encode(AssemblyPreview.withWork(scene, machineMotion: {
+      belts: machine.belts,
+      program: {
+        positionTolerance: 2.5e-5,
+        axes: ["x", "y", "u", "v"],
+        loop: true,
+        waypoints: [
+          [1.0, 0.3, 1.0, 0.3],
+          [1.3, 0.3, 1.25, 0.35],
+          [1.3, 0.6, 1.25, 0.55],
+          [1.0, 0.6, 1.05, 0.55],
+          [1.0, 0.3, 1.05, 0.35],
+          [1.0, 0.3, 1.0, 0.3]
+        ]
+      },
+      virtualDevice: true,
+      contacts: machine.contacts,
+      digitalProgram: machine.digitalProgram,
+      pressBrake: machine.pressBrake,
+      hobbing: machine.hobbing,
+      enclosureGuard: machine.enclosureGuard,
+      cableChains: machine.cableChains,
+      printedPatterns: machine.printedPatterns
+    }));
   }
 }
 

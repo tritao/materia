@@ -1,10 +1,24 @@
 import machinekit.transmission.HelicalPinion;
 import machinekit.transmission.HelicalRack;
 
+typedef RouterRackRating = {
+  var permissibleFeedN:Float;
+  var mountingDeratedFeedN:Float;
+  var demandN:Float;
+  var utilization:Float;
+  var passes:Bool;
+  var source:String;
+  var catalogue:String;
+  var standardRackWidthMm:Float;
+  var selectedEnvelopeWidthMm:Float;
+  var sourceBasis:String;
+  var qualification:String;
+}
+
 /** Purchasing requirement and catalogue screen; does not qualify an arbitrary steel rack. */
 class SheetRouterRackRating {
   public static function check(pinion:HelicalPinion,
-      rack:HelicalRack, reservedForceN:Float, flankNormalN:Float):Dynamic {
+      rack:HelicalRack, reservedForceN:Float, flankNormalN:Float):RouterRackRating {
     rack.relation(pinion);
     if (!Math.isFinite(reservedForceN) || !Math.isFinite(flankNormalN)
       || reservedForceN < 0 || flankNormalN < 0) throw "Rack rating requires finite non-negative demand";

@@ -60,8 +60,10 @@ class WireSweepKerf {
   /** All cells are resolved before returning. Excessive work refuses without
       giving a caller a partial set to cut. Radius overestimate is at most
       radiusTolerance; StockKit's slab approximation has its own tolerance. */
-  public function pieces(radiusTolerance:Float, maxCells:Int = 4096, maxDepth:Int = 24):Array<WireKerfPiece> {
-    if (!Math.isFinite(radiusTolerance) || radiusTolerance <= 0 || maxCells < 1 || maxDepth < 0 || maxDepth > 48)
+  public function pieces(radiusTolerance:Float, maxCells:Int = 4096, maxDepth:Int = 24,
+      sMin:Float = 0, sMax:Float = 1):Array<WireKerfPiece> {
+    if (!Math.isFinite(radiusTolerance) || radiusTolerance <= 0 || maxCells < 1 || maxDepth < 0 || maxDepth > 48
+      || !Math.isFinite(sMin) || !Math.isFinite(sMax) || sMin < 0 || sMax > 1 || sMin >= sMax)
       throw "Wire sweep kerf needs positive accuracy and finite subdivision budgets";
     var result:Array<WireKerfPiece> = [];
     var cells = 0;
@@ -73,7 +75,9 @@ class WireSweepKerf {
         return;
       }
       if (depth >= maxDepth) throw "Wire sweep kerf exhausted its depth budget";
-      // Split where it reduces the worst uncertainty most. Pure translation
+      // Split where it reduces uncertainty most across both halves. Using the
+      // sum instead of max avoids starving axial splits when one half saturates
+      // at maxKerf while the other still spans the transition. Pure translation
       // needs axial pieces only; do not multiply those by needless time cells.
       var sm = (s0 + s1) / 2;
       var tm = (t0 + t1) / 2;
@@ -81,7 +85,16 @@ class WireSweepKerf {
       var sb = range(sm, s1, t0, t1);
       var ta = range(s0, s1, t0, tm);
       var tb = range(s0, s1, tm, t1);
-      if (Math.max(sa.max - sa.min, sb.max - sb.min) <= Math.max(ta.max - ta.min, tb.max - tb.min)) {
+      var sSum = (sa.max - sa.min) + (sb.max - sb.min);
+      var tSum = (ta.max - ta.min) + (tb.max - tb.min);
+      var width = bound.max - bound.min;
+      var sGain = 2 * width - sSum;
+      var tGain = 2 * width - tSum;
+      var splitS = if (Math.max(sGain, tGain) < 0.05 * width) s1 - s0 >= t1 - t0
+        else if (sSum < tSum) true
+        else if (tSum < sSum) false
+        else s1 - s0 >= t1 - t0;
+      if (splitS) {
         visit(s0, sm, t0, t1, depth + 1);
         visit(sm, s1, t0, t1, depth + 1);
       } else {
@@ -89,7 +102,7 @@ class WireSweepKerf {
         visit(s0, s1, tm, t1, depth + 1);
       }
     }
-    visit(0, 1, 0, 1, 0);
+    visit(sMin, sMax, 0, 1, 0);
     return result;
   }
 

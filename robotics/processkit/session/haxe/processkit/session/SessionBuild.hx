@@ -63,7 +63,7 @@ class SessionBuild {
   final entries:Array<SessionEntry> = [];
   final claims:Array<{owner:String, kind:SessionClaimKind}> = [];
   final channelsByRobot = new Map<String, Array<ProcessChannelDeclaration>>();
-  final values = new Map<String, Dynamic>();
+  final values = new Map<String, Any>();
   var preferred:Null<String> = null;
 
   public function new(context:Null<SessionBuildContext>,
@@ -176,5 +176,5 @@ class SessionBuild {
   public function put<T>(key:SessionKey<T>, value:T):Void values.set(key.name, value);
 
   /** The value shared under `key`, or null. */
-  public function get<T>(key:SessionKey<T>):Null<T> return values.get(key.name);
+  public function get<T>(key:SessionKey<T>):Null<T> return (cast values.get(key.name):Null<T>);
 }

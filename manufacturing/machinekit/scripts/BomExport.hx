@@ -1,4 +1,5 @@
 import machinekit.assembly.MachineAssembly;
+import materia.project.FileAccess;
 
 private class BomExample {
   public final name:String;
@@ -22,10 +23,10 @@ class BomExport {
     var machine = build(args[0]);
     var releasePath = "manufacturing/machinekit/examples/" + args[0] + "/releases.json";
     var releases = std.fs.Files.metadata(releasePath).isOk()
-      ? machinekit.component.BomReleases.parse(std.fs.Files.readText(releasePath).unwrap()) : null;
-    std.fs.Files.writeText(args[3],
+      ? machinekit.component.BomReleases.parse(FileAccess.readText(releasePath)) : null;
+    FileAccess.writeText(args[3],
       std.json.Json.print(cadkit.parametric.DocumentCodec.toJsonValue(machine.bomDocument(args[0], args[1], args[2],
-      releases)), "  ") + "\n").unwrap();
+      releases)), "  ") + "\n");
   }
 
   /** The names supported by the command and by example-BOM validation. */

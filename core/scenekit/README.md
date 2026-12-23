@@ -54,7 +54,7 @@ ctest --test-dir build -L scene --output-on-failure
 ```
 
 Override sibling checkout locations with `NKSCENE_NATIVEKIT_DIR` at CMake
-configure time, or `NATIVEKIT_DIR` and `HAXEON_DIR` when running binding tools.
+configure time, or `HAXEON_DIR` when running binding tools.
 The Haxeon end-to-end smoke test uses the SceneKit build directory:
 
 ```sh

@@ -14,7 +14,10 @@ import std.schema.Schema;
 
 /** Only literal project metadata is accepted. No file reads, evaluation of user code or generator launch. */
 class ProjectReader {
-  static final schema = Schema.parse(Embed.text("../project.schema.hxd")).unwrap();
+  static final schema = switch Schema.parse(Embed.text("../project.schema.hxd")) {
+    case Ok(parsed): parsed;
+    case Err(error): throw new Exception('Invalid project.schema.hxd: $error');
+  };
 
   public static function parse(path:String, source:String):Result<ProjectModel, String> {
     if (!path.endsWith(".project.hxd")) return Err("Expected .project.hxd: " + path);
@@ -62,11 +65,8 @@ class ProjectReader {
         case "part": Part;
         default: return Err('Document #$id has unknown kind "$kind"');
       };
-      if (source.contains("\\") || source.contains(":")
-        || source.split("/").exists(p -> p == "" || p == "." || p == ".."))
-        return Err('Document #$id requires a project-relative source: $source');
-      if (!source.endsWith(".hxd") || source.endsWith(".project.hxd") || source.endsWith(".schema.hxd")
-        || source.endsWith(".part.hxd") != (linkKind == Part))
+      _ = try checkSource(source).mapErr(e -> 'Document #$id $e');
+      if (source.endsWith(".part.hxd") != (linkKind == Part))
         return Err('Document #$id has an invalid $kind filename: $source');
       if (paths.exists(source)) return Err('Duplicate source "$source" for #${paths.get(source)} and #$id');
       paths.set(source, id);
@@ -77,7 +77,16 @@ class ProjectReader {
     return Ok(new ProjectModel(project.labels[0], Documents(root, documents)));
   }
 
-  static function path(block:Block):String {
+  internal static function checkSource(source:String):Result<Void, String> {
+    if (source.contains("\\") || source.contains(":")
+      || source.split("/").exists(p -> p == "" || p == "." || p == ".."))
+      return Err('requires a project-relative source: $source');
+    if (!source.endsWith(".hxd") || source.endsWith(".project.hxd") || source.endsWith(".schema.hxd"))
+      return Err('has an invalid filename: $source');
+    return Ok();
+  }
+
+  internal static function path(block:Block):String {
     return switch block.kind {
       case "project", "uiExtension": block.kind;
       case "document": "document.id_" + (block.id ?? "missing_" + block.start);

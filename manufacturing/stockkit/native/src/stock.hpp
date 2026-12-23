@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cstdint>
 #include <limits>
 #include <memory>
@@ -15,6 +16,7 @@ namespace stockkit {
 
 struct MaterialSource;
 struct MaterialTrace;
+class Components;
 
 constexpr uint32_t kSourceStock = 0xFFFFFFFFu;
 
@@ -263,6 +265,7 @@ public:
     uint32_t tiles_across() const { return tiles_i_; }
     uint32_t tiles_down() const { return tiles_j_; }
     const std::vector<uint64_t> &revisions() const { return revisions_; }
+    uint64_t generation() const { return generation_.load(std::memory_order_relaxed); }
     /** Gives a tile a new revision without changing it. */
     void touch(uint32_t index) { ++revisions_[index]; }
 
@@ -328,6 +331,7 @@ private:
     uint32_t tiles_i_ = 0, tiles_j_ = 0;
     std::vector<std::shared_ptr<Tile>> tiles_;
     std::vector<uint64_t> revisions_;
+    std::atomic<uint64_t> generation_{0};
 
 public:
     struct Snapshot {
@@ -401,6 +405,7 @@ public:
 
     void pack();
     uint64_t bytes() const;
+    std::shared_ptr<const Components> components() const;
 
 private:
     void run(const std::vector<MoveSweep> &moves, MoveResult *results, CutStats *summary, bool adding);
@@ -415,6 +420,8 @@ private:
     std::vector<CutWorker> workers_;
     std::shared_ptr<const MaterialSource> material_source_;
     std::shared_ptr<MaterialTrace> material_trace_;
+    mutable std::shared_ptr<const Components> cached_components_;
+    mutable std::array<uint64_t, 3> cached_components_gen_ = {0, 0, 0};
     void record_cuts(const std::vector<MoveSweep> &moves);
     uint64_t domain_bytes() const;
 };

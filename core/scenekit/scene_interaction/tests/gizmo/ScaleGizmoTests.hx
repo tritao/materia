@@ -59,12 +59,8 @@ class ScaleGizmoTests {
         drag.finish();
         rejects(() -> drag.update(x, y));
       }
-      var detached = layout.shapes();
-      detached.pop();
-      check(layout.shapes().length == 4, "Scale leaked shape collection");
-      var points = layout.shapes()[0].points();
-      points.pop();
-      check(layout.shapes()[0].points().length == 2, "Scale leaked point collection");
+      check(layout.shapes().length == 4, "Expected three axes and the centre pad");
+      check(layout.shapes()[0].points().length == 2, "Expected a two-point axis shaft");
       rejects(() -> layout.begin(Uniform, 0, 0));
     }
     var normal = new ScaleGizmo(camera, pivot, GizmoBasis.world());

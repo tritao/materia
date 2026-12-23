@@ -10,6 +10,11 @@ namespace nkscene::render_internal {
 // and picking data are never replaced. Error includes the weighted normal metric.
 inline constexpr double surface_lod_pixel_error = 0.05;
 inline constexpr std::size_t surface_lod_min_triangles = 8192;
+// How many frames a changed geometry must stay unchanged before it is simplified again. Simplifying takes far longer
+// than drawing, so geometry that moves every frame is drawn as it is. The wait doubles each time geometry changes after
+// it was simplified, up to surface_lod_settle_doublings times, for what stops and starts again.
+inline constexpr unsigned surface_lod_settle_frames = 30;
+inline constexpr unsigned surface_lod_settle_doublings = 5;
 
 struct SurfaceLod {
     std::vector<std::uint32_t> indices;

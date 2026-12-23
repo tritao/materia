@@ -68,13 +68,15 @@ class RingMetrologyTests {
     if (output == null) output = "build/flexspline-hb4-accelerated";
     var comparisons:Array<JsonValue> = [];
     var convergence = sweep.cutMany(ends.stocks,
-      job.axesAt, job.schedule(grid), 5, 0.001, function(event:Dynamic):Void {
+      job.axesAt, job.schedule(grid), 5, 0.001, function(event:HobbingSweepProgress):Void {
         var encoded = @:privateAccess HB4ConvergenceProbe.sweepEventJson(event);
         println("RING_SWEEP_PROGRESS " + Json.print(encoded));
         _ = std.io.Stdio.stdout().flush();
-        if (event.phase == "comparison") {
-          comparisons.push(encoded);
-          std.fs.Files.writeText(output + "/convergence.json", Json.print(List(comparisons))).unwrap();
+        switch event {
+          case Comparison(_, _, _, _, _, _, _, _, _):
+            comparisons.push(encoded);
+            std.fs.Files.writeText(output + "/convergence.json", Json.print(List(comparisons))).unwrap();
+          case Start(_, _, _, _), Cut(_, _, _, _, _):
         }
       });
     cross.assertOverlap();

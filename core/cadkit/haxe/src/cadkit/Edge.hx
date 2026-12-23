@@ -24,9 +24,8 @@ class Edge implements std.Disposable {
 
   public function startPosition():CadKit.Vec3 {
     var vertex = shape.subshape(CadKit.ShapeKind.Vertex, 0);
-    var position = vertex.position();
-    vertex.close();
-    return position;
+    defer vertex.close();
+    return vertex.position();
   }
 
   public function cloneShape():Shape {

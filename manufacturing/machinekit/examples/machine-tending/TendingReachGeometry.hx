@@ -300,21 +300,14 @@ class TendingReachGeometry {
       .multiply(new Quat(grasp.qx, grasp.qy, grasp.qz, grasp.qw))
       .multiply(aim.tilt);
     var view = rotation.rotate(new Vec3(0, 0, 1));
-    return {
-      x: aim.centre[0] - view.x * aim.distance,
-      y: aim.centre[1] - view.y * aim.distance,
-      z: aim.centre[2] - view.z * aim.distance,
-      qx: rotation.x,
-      qy: rotation.y,
-      qz: rotation.z,
-      qw: rotation.w
-    };
+    return new AssemblyFrame(aim.centre[0] - view.x * aim.distance, aim.centre[1] - view.y * aim.distance,
+      aim.centre[2] - view.z * aim.distance, rotation.x, rotation.y, rotation.z, rotation.w);
   }
 
   public static function graspFrame(point:Array<Float>, grasp:AssemblyFrame, yaw:Float):AssemblyFrame {
     var roll = Quat.fromAxisAngle(new Vec3(0, 0, 1), yaw);
     var rotation = roll.multiply(new Quat(grasp.qx, grasp.qy, grasp.qz, grasp.qw));
-    return {x: point[0], y: point[1], z: point[2], qx: rotation.x, qy: rotation.y, qz: rotation.z, qw: rotation.w};
+    return new AssemblyFrame(point[0], point[1], point[2], rotation.x, rotation.y, rotation.z, rotation.w);
   }
 
   /** Resolve the base-flange part frame created by the cell's fixed riser mate. */

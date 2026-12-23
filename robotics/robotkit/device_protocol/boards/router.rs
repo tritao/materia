@@ -1,6 +1,7 @@
 //! SR15 portable router timing and stop policy. No register access or wire-format changes.
 //! The SR18 adapter must apply `SafeOutputs` to timer/DMA gates and physical outputs.
 #[path = "nucleo-g474re/src/router_profile.rs"]
+#[rustfmt::skip] // its hash is recorded in the sheet-router firmware validation evidence
 pub mod g474;
 
 pub const TIMER_HZ: u64 = 10_000_000;
@@ -42,11 +43,7 @@ impl StepDir {
             return Err(TimingFault::Horizon);
         }
         let changed = self.last.map(|p| p.direction != direction).unwrap_or(true);
-        let direction_at = if changed {
-            Some(rise.checked_sub(DIR_SETUP).ok_or(TimingFault::TooSoon)?)
-        } else {
-            None
-        };
+        let direction_at = if changed { Some(rise.checked_sub(DIR_SETUP).ok_or(TimingFault::TooSoon)?) } else { None };
         if let Some(at) = direction_at {
             if at < now {
                 return Err(TimingFault::TooSoon);
@@ -57,21 +54,13 @@ impl StepDir {
                 return Err(TimingFault::Rate);
             }
             if let Some(at) = direction_at {
-                let earliest = last
-                    .fall
-                    .checked_add(DIR_HOLD)
-                    .ok_or(TimingFault::Overflow)?;
+                let earliest = last.fall.checked_add(DIR_HOLD).ok_or(TimingFault::Overflow)?;
                 if at < earliest {
                     return Err(TimingFault::DirectionHold);
                 }
             }
         }
-        let p = Pulse {
-            direction_at,
-            direction,
-            rise,
-            fall,
-        };
+        let p = Pulse { direction_at, direction, rise, fall };
         self.last = Some(p);
         Ok(p)
     }
@@ -100,8 +89,7 @@ pub struct Feedback {
 }
 impl Feedback {
     fn fault(&self, axis: usize) -> Option<RouterStop> {
-        if self.counts_per_step_num <= 0 || self.counts_per_step_den <= 0 || self.limit_counts <= 0
-        {
+        if self.counts_per_step_num <= 0 || self.counts_per_step_den <= 0 || self.limit_counts <= 0 {
             return Some(RouterStop::Configuration);
         }
         if self.alarm || !self.ready {
@@ -110,9 +98,7 @@ impl Feedback {
         let expected = (self.emitted_steps as i128).checked_mul(self.counts_per_step_num as i128);
         let actual = (self.encoder_counts as i128).checked_mul(self.counts_per_step_den as i128);
         let bound = (self.limit_counts as i128).checked_mul(self.counts_per_step_den as i128);
-        let difference = expected
-            .and_then(|e| actual.and_then(|a| e.checked_sub(a)))
-            .and_then(|v| v.checked_abs());
+        let difference = expected.and_then(|e| actual.and_then(|a| e.checked_sub(a))).and_then(|v| v.checked_abs());
         match (difference, bound) {
             (Some(error), Some(limit)) if error <= limit => None,
             (Some(_), Some(_)) => Some(RouterStop::FollowingError(axis)),
@@ -141,10 +127,7 @@ impl SafeOutputs {
         feed_iwdg: false,
     };
     /// All physical outputs inhibited while keeping the supervisor watchdog refreshed.
-    pub const SAFE_IDLE: Self = Self {
-        feed_iwdg: true,
-        ..Self::OFF
-    };
+    pub const SAFE_IDLE: Self = Self { feed_iwdg: true, ..Self::OFF };
 }
 /// 1 kHz supervisor; fault latches across healthy samples. Only explicit manual
 /// reset at rest may re-arm. Hardware IWDG still resets a CPU which never calls tick.
@@ -155,11 +138,7 @@ pub struct RouterGuard {
 }
 impl RouterGuard {
     pub fn new(now_us: u64) -> Self {
-        Self {
-            last_tick: now_us,
-            armed: false,
-            fault: None,
-        }
+        Self { last_tick: now_us, armed: false, fault: None }
     }
     fn inspect_liveness(&self, now: u64) -> Option<RouterStop> {
         if now < self.last_tick {
@@ -252,12 +231,7 @@ impl RouterGuard {
             None if !self.armed => SafeOutputs::SAFE_IDLE,
             None => {
                 // Process outputs remain separately gated; this is permission, not a run request.
-                SafeOutputs {
-                    enables: true,
-                    step_dma: true,
-                    feed_iwdg: true,
-                    ..SafeOutputs::OFF
-                }
+                SafeOutputs { enables: true, step_dma: true, feed_iwdg: true, ..SafeOutputs::OFF }
             }
         }
     }
@@ -274,20 +248,14 @@ pub struct Encoder16 {
 }
 impl Encoder16 {
     pub fn new(raw: u16, total: i64) -> Self {
-        Self {
-            previous: raw,
-            total,
-        }
+        Self { previous: raw, total }
     }
     pub fn sample(&mut self, raw: u16) -> Result<i64, RouterStop> {
         let delta = raw.wrapping_sub(self.previous) as i16;
         if delta == i16::MIN {
             return Err(RouterStop::Configuration);
         }
-        let value = self
-            .total
-            .checked_add(delta as i64)
-            .ok_or(RouterStop::Configuration)?;
+        let value = self.total.checked_add(delta as i64).ok_or(RouterStop::Configuration)?;
         self.previous = raw;
         self.total = value;
         Ok(value)
@@ -433,15 +401,9 @@ mod tests {
     #[test]
     fn router_watchdog_latches() {
         let mut g = armed();
-        assert_eq!(
-            g.tick(20_000, 20_000, 100_000, &feedback()),
-            SafeOutputs::OFF
-        );
+        assert_eq!(g.tick(20_000, 20_000, 100_000, &feedback()), SafeOutputs::OFF);
         assert_eq!(g.fault(), Some(RouterStop::Watchdog));
-        assert_eq!(
-            g.tick(20_001, 20_001, 100_000, &feedback()),
-            SafeOutputs::OFF
-        );
+        assert_eq!(g.tick(20_001, 20_001, 100_000, &feedback()), SafeOutputs::OFF);
         assert!(g.reset(21_000, 21_000, 100_000, &feedback(), true, true));
         assert!(g.tick(22_000, 22_000, 100_000, &feedback()).feed_iwdg);
     }

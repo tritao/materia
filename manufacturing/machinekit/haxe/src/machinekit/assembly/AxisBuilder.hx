@@ -16,6 +16,7 @@ import machinekit.transmission.TimingBelt.BeltWrap;
 import machinekit.transmission.TimingPulley;
 import machinekit.transmission.Rack;
 import machinekit.assembly.Sense.SenseTools;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyFrames;
 import materia.assembly.AssemblyRecord.AssemblyFrame;
 
@@ -199,7 +200,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
       seatName,
       id,
       "rail",
-      {x: 0, y: sense, z: 0},
+      new AssemblyVector(0, sense, 0),
       spec.initial,
       {
         lower: spec.lower,
@@ -282,7 +283,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
       'to-$id',
       id,
       'attach-$id',
-      axis,
+      AssemblyVector.of(axis),
       spec.initial,
       {
         lower: spec.lower,
@@ -329,7 +330,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
       'to-$id',
       id,
       'attach-$id',
-      axis,
+      AssemblyVector.of(axis),
       spec.initial,
       {
         lower: spec.lower,
@@ -388,15 +389,8 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
     var couplingId = id + "Coupling";
     addComponent(couplingId, coupling);
     zeroPoses.set(couplingId,
-      {
-        x: pose.x - along[0] * grip,
-        y: pose.y - along[1] * grip,
-        z: pose.z - along[2] * grip,
-        qx: pose.qx,
-        qy: pose.qy,
-        qz: pose.qz,
-        qw: pose.qw
-      });
+      new AssemblyFrame(pose.x - along[0] * grip, pose.y - along[1] * grip, pose.z - along[2] * grip, pose.qx, pose.qy,
+      pose.qz, pose.qw));
     connect(stage.parent, couplingId);
     attach(id, screw, pose, couplingId);
     // The screw's thread sets the ratio; the joint starts where the axis puts it.
@@ -418,7 +412,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
       'to-$couplingId',
       couplingId,
       'attach-$couplingId',
-      {x: along[0], y: along[1], z: along[2]},
+      new AssemblyVector(along[0], along[1], along[2]),
       ratio * axis.initial);
     // The input is fixed and the far end free; the moving nut is no bending support. Use the whole
     // shaft as a conservative unsupported length. Ball-screw layouts must also place the physical
@@ -487,7 +481,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
       'to-$id',
       id,
       'attach-$id',
-      {x: about[0], y: about[1], z: about[2]},
+      new AssemblyVector(about[0], about[1], about[2]),
       defaultAngle == null ? angle : defaultAngle);
   }
 
@@ -588,7 +582,8 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
       Transmission.RackAndPinion(id, rackId),
       placement.sense);
     var about = AssemblyFrames.transformVector(pose, 0, 0, 1);
-    addMateOnAxis('$id-turn', "continuous", stage.parent, 'to-$id', id, 'attach-$id', about, ratio * axis.initial);
+    addMateOnAxis('$id-turn', "continuous", stage.parent, 'to-$id', id, 'attach-$id', AssemblyVector.of(about),
+      ratio * axis.initial);
     addMotor(motor, '$id-turn', motor, driverForMotor(motor), 0.5, stage.id);
     mountOutputShaft(id, id, tip, stage.id, mount);
     if (preload != null) {
@@ -696,12 +691,12 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
     var tripLocal = if (inductive) {
       var spec = cast(sensor, machinekit.motion.ProximitySwitch).spec;
       {
-        x:0.0, z:spec.length + spec.sensingDistance
+        x: 0.0, z: spec.length + spec.sensingDistance
       };
     } else {
       var spec = cast(sensor, machinekit.motion.LimitSwitch).spec;
       {
-        x:spec.width * 0.4, z:spec.depth + spec.rollerDiameter - spec.pretravel
+        x: spec.width * 0.4, z: spec.depth + spec.rollerDiameter - spec.pretravel
       };
     }
     // orient(up = transverse, along = normal): local x is up x along.
@@ -782,12 +777,12 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
     var tripLocal = if (inductive) {
       var spec = cast(sensor, machinekit.motion.ProximitySwitch).spec;
       {
-        x:0.0, z:spec.length + spec.sensingDistance
+        x: 0.0, z: spec.length + spec.sensingDistance
       };
     } else {
       var spec = cast(sensor, machinekit.motion.LimitSwitch).spec;
       {
-        x:spec.width * 0.4, z:spec.depth + spec.rollerDiameter - spec.pretravel
+        x: spec.width * 0.4, z: spec.depth + spec.rollerDiameter - spec.pretravel
       };
     }
     var localX = cross(transverse, normal);
@@ -873,7 +868,7 @@ class AxisBuilder extends MachineAssembly implements machinekit.cover.WayCover.C
       AssemblyFrames.inverse(fold.connector("center").frame)));
     var jointId = id + "FoldTravel";
     // Its own coordinate counts from where it is with the axis at its initial value.
-    addMateOnAxis(jointId, "prismatic", troughId, seatName, foldId, "center", {x: 0, y: 1, z: 0}, 0, {
+    addMateOnAxis(jointId, "prismatic", troughId, seatName, foldId, "center", new AssemblyVector(0, 1, 0), 0, {
       lower: (axis.lower - axis.initial) / 2,
       upper: (axis.upper - axis.initial) / 2,
       velocity: null,

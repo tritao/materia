@@ -1,8 +1,6 @@
 version = 1
 entry = "LaserCaptureReplay"
 sourceRoots = ["."]
-target = "host"
-nullSafety = "strict"
 outputDir = "build-replay"
 
 [package]

@@ -1,7 +1,17 @@
-import machinekit.transmission.ValueBasis;
+import materialkit.ValueBasis;
 
 /** One error contribution, micrometres. `compensable`: the controller can map it out (pitch or thermal tables). */
 typedef BudgetTerm = {name:String, microns:Float, basis:ValueBasis, source:String, compensable:Bool};
+
+/** One target's verdict: its contributors combined statistically and worst-case against the limit, micrometres. */
+typedef BudgetResult = {
+  target:String,
+  limitMicrons:Float,
+  rssMicrons:Float,
+  worstMicrons:Float,
+  verdict:String,
+  terms:Array<BudgetTerm>
+};
 
 /** DT10 error budget for the drill-tap configuration (DRILL_TAP_PLAN.md DT10): each target's contributors, from the model
  * where it gives them (travels, screw stiffness, feature radii and depths) and from labelled assumptions otherwise.
@@ -133,7 +143,7 @@ class DrillTapErrorBudget {
       ]
     });
 
-    var rows:Array<Dynamic> = [];
+    var rows:Array<BudgetResult> = [];
     for (b in budgets) {
       var r = rss(b.terms), w = worst(b.terms), limit = largest(b.terms);
       var verdict = r <= b.limit
@@ -148,7 +158,7 @@ class DrillTapErrorBudget {
       });
       println('${b.target}: RSS ${Math.round(r * 10) / 10} µm, worst ${Math.round(w * 10) / 10} µm vs ${b.limit} µm — $verdict');
     }
-    function row(prefix:String):Dynamic {
+    function row(prefix:String):BudgetResult {
       for (r in rows) if (r.target.startsWith(prefix)) return r;
       throw 'No budget $prefix';
     }

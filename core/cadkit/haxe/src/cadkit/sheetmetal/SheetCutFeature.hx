@@ -4,6 +4,7 @@ import cadkit.parametric.EvaluationContext;
 import cadkit.parametric.Feature;
 import cadkit.parametric.FeatureId;
 import cadkit.parametric.features.ConstrainedSketchFeature;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Sheet cuts consume the staged exact sketch profile on an authored wall and sheet side. */
 class SheetCutFeature extends SheetFeature implements SheetGraphEvaluator {

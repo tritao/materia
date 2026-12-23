@@ -114,7 +114,8 @@ class ConstrainedSketchSmoke {
     openSketch.addPoint(new SketchPoint("draft.a", 0, 0)).addPoint(new SketchPoint("draft.b", 4, 1));
     openSketch.addEntity(SketchEntity.line("draft.edge", "draft.a", "draft.b"));
     var sketchSession = new SketchSession(openSketch);
-    var underconstrainedSolution:cadkit.sketch.SolvedSketch = cast sketchSession.solution;
+    var underconstrainedSolution:cadkit.sketch.SolvedSketch = sketchSession.solution
+      ?? throw new Exception("Missing underconstrained solution");
     check(sketchSession.isSolved
       && sketchSession.degreesOfFreedom == 4 && underconstrainedSolution.diagnostic.status == "under-constrained",
       "unfinished open sketches expose a solved state and remaining freedom");
@@ -131,7 +132,8 @@ class ConstrainedSketchSmoke {
       "draft.b",
       10))),
       "conflicting draft edit is reported without discarding the authored draft");
-    var conflictDiagnostic:cadkit.sketch.SolveDiagnostic = cast sketchSession.diagnostic;
+    var conflictDiagnostic:cadkit.sketch.SolveDiagnostic = sketchSession.diagnostic
+      ?? throw new Exception("Missing conflict diagnostic");
     check(!sketchSession.isSolved && conflictDiagnostic.status == "conflicting"
       && sketchSession.conflictingConstraintIds.indexOf("draft.conflict") >= 0
       && sketchSession.lastValidSolution == previousDraftSolution,
@@ -358,7 +360,7 @@ class ConstrainedSketchSmoke {
     near(unitFeature.sketch().constraints()[5].value, 12);
     near(unitDocument.result().area(), 6000);
     var unitReload = DocumentCodec.decode(DocumentCodec.encode(unitDocument));
-    var unitReloadFeature:ConstrainedSketchFeature = cast unitReload.featureAt(0);
+    var unitReloadFeature = cast(unitReload.featureAt(0), ConstrainedSketchFeature);
     near(unitReloadFeature.dimension("width").value, 120);
     check(unitReloadFeature.sketch().units == "cm", "authored sketch units persist");
     near(unitReloadFeature.sketch().constraints()[5].value, 12);
@@ -402,7 +404,7 @@ class ConstrainedSketchSmoke {
     document.recompute();
     check(feature.sketch().constraints().length == baseConstraintCount + 1, "constraint addition redone");
     var editedReload = DocumentCodec.decode(DocumentCodec.encode(document));
-    var editedFeature:ConstrainedSketchFeature = cast editedReload.featureAt(0);
+    var editedFeature = cast(editedReload.featureAt(0), ConstrainedSketchFeature);
     check(editedFeature.sketch().constraints().length == baseConstraintCount + 1, "constraint addition reload");
     editedReload.close();
     feature.removeConstraint("edit.parallel");
@@ -437,7 +439,7 @@ class ConstrainedSketchSmoke {
     try widthIdentity.set(13) catch (_:Exception) failed = true;
     check(failed, "removed dimension parameters cannot be edited through stale handles");
     var removedDimensionReload = DocumentCodec.decode(DocumentCodec.encode(document), false, false);
-    var removedDimensionFeature:ConstrainedSketchFeature = cast removedDimensionReload.featureAt(0);
+    var removedDimensionFeature = cast(removedDimensionReload.featureAt(0), ConstrainedSketchFeature);
     var removedNamedWidth = removedDimensionReload.parameter("width");
     failed = false;
     try removedDimensionFeature.dimension("width") catch (_:Exception) failed = true;

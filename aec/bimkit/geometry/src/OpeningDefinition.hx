@@ -45,12 +45,15 @@ class OpeningDefinition {
       graph.defineTypedParameter("overlap", 1, QuantityKind.Length, "mm");
       length("panelOffset", "(frameDepth - panelDepth) / 2");
       // Host depth always drives the cutter. The frame and its infill move as one assembly.
-      final cutter = graph.add(BlockFeature.corner(o.width, wall + 2, o.height + o.cutBelow()));
-      graph.parameter("width").bind(cutter.x);
+      final gap = o.installationGap;
+      final cutter = graph.add(BlockFeature.corner(o.width + 2 * gap, wall + 2, o.height + o.cutBelow() + 2 * gap));
+      graph.defineTypedParameter("installationGap", gap, QuantityKind.Length, "mm");
+      graph.defineExpression("cutWidth", QuantityKind.Length, "mm", "width + 2 * installationGap").bind(cutter.x);
       graph.defineTypedParameter("sillThickness", o.cutBelow(), QuantityKind.Length, "mm");
-      graph.defineExpression("cutHeight", QuantityKind.Length, "mm", "height + sillThickness").bind(cutter.z);
+      graph.defineExpression("cutHeight", QuantityKind.Length, "mm",
+        "height + sillThickness + 2 * installationGap").bind(cutter.z);
       graph.defineExpression("cutDepth", QuantityKind.Length, "mm", "depth + 2 * overlap").bind(cutter.y);
-      var opening:Feature = graph.add(PlaceFeature.offset(cutter, 0, -1, -o.cutBelow()));
+      var opening:Feature = graph.add(PlaceFeature.offset(cutter, -gap, -1, -o.cutBelow() - gap));
 
       final parts:Array<Feature> = [];
       final labels:Array<String> = [];

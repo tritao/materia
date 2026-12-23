@@ -1,8 +1,8 @@
 package tests;
 
-import app.Present;
 import app.AppSettings;
 import app.Main.ReferenceEditorApp;
+import app.Present;
 import haxeon.ui.FontCollection;
 import haxeon.ui.LayoutFrame;
 import haxeon.ui.core.RenderNode;
@@ -40,7 +40,7 @@ import haxeon.ui.theme.Theme;
     var fontPath = TestPaths.font();
     check(std.fs.Files.metadata(fontPath).isOk(), "a test font is available");
     var fonts = FontCollection.create();
-    fonts.add(cast fontPath);
+    fonts.add(fontPath);
     var editor = new ReferenceEditorApp(fonts, DIRECTORY + "/workspace.json");
     var frame = new LayoutFrame(1320.0, 900.0);
     editor.submit(frame);

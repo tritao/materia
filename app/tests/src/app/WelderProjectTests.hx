@@ -5,6 +5,7 @@ import app.MateriaProjectRunner;
 import app.ProjectDocumentSession;
 import app.ProjectSourceTestSupport.check;
 import cadkit.modeling.AssemblyState;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactMissionStep;
 import processkit.session.MissionPlayer;
@@ -139,7 +140,7 @@ class WelderProjectTests {
     var onlyStep = example == "gantry-welder" ? std.process.Environment.variable("GANTRY_WELD_ONLY_STEP") : null;
     var cell = openWelder(root, example == "track-arm" ? "materia.welder.project.hxd" : "materia.project.hxd",
       onlyStep == null ? null : generated -> {
-        var mission:materia.project.SceneArtifact.SceneArtifactMission = cast Present.of(generated.missions)[0];
+        var mission:materia.project.SceneArtifact.SceneArtifactMission = Present.of(generated.missions)[0];
         var index = (switch Int.parse(Present.of(onlyStep).trim()) {
           case Ok(v): (v:Null<Int>);
           case Err(_): null;
@@ -177,8 +178,8 @@ class WelderProjectTests {
         done = mission.completed;
         println('welder ($label): run $done planned in ' + mission.planReport());
         if (std.process.Environment.variable("PROCESS_PATH_BENCHMARK") == "1") {
-          var planning:processkit.WeldingPlanRunner = cast(cast mission.welding:MissionWelding).runner;
-          var chosen:processkit.WeldPathPlanner.PlannedWeld = cast planning.lastPlan();
+          var planning = cast(Present.of(mission.welding).runner, processkit.WeldingPlanRunner);
+          var chosen:processkit.WeldPathPlanner.PlannedWeld = Present.of(planning.lastPlan());
           println("PROCESS_PATH_RUN " + materia.project.CanonicalJson.write({
             example: example,
             backend: backend,
@@ -209,11 +210,11 @@ class WelderProjectTests {
         if (welder.reading().arc) {
           strayed = Math.max(strayed, best);
           if (example == "gantry-welder" || example == "track-arm") {
-            var welding:processkit.WeldingPlanRunner = cast(cast mission.welding:MissionWelding).runner;
+            var welding = cast(Present.of(mission.welding).runner, processkit.WeldingPlanRunner);
             var motion = welding.motion;
             var observed = mission.robot.robot.snapshot();
             if (example == "track-arm") {
-              var solver:motionkit.robot.ManipulatorKinematics = cast motion.compiler.solver;
+              var solver = cast(motion.compiler.solver, motionkit.robot.ManipulatorKinematics);
               check(solver.manipulator.external[0] && solver.manipulator.swivel == null,
                 "track welding derives one external axis without a swivel");
               var q = [for (index in motion.jointIndices) observed.positions.get(index)];
@@ -226,7 +227,7 @@ class WelderProjectTests {
               }
               previousArm = q;
             }
-            var seam:motionkit.path.PosePath = cast welding.seam;
+            var seam:motionkit.path.PosePath = Present.of(welding.seam);
             var desired = seam.poseAt(welding.travelled());
             var actual =
               motion.compiler.solver.forward([for (index in motion.jointIndices) observed.positions.get(index)]);
@@ -337,10 +338,10 @@ class WelderProjectTests {
     if (mission == null
       || welder == null || beads == null) throw "the welding cell has no mission, welder or weld metal";
     if (example == "gantry-welder") {
-      var welding:processkit.WeldingPlanRunner = cast(cast mission.welding:MissionWelding).runner;
+      var welding = cast(Present.of(mission.welding).runner, processkit.WeldingPlanRunner);
       var motion = welding.motion;
       check(motion.compiler.solver.jointCount() == 5, "the gantry welds with XYZ and CA");
-      var solver:motionkit.robot.ManipulatorKinematics = cast motion.compiler.solver;
+      var solver = cast(motion.compiler.solver, motionkit.robot.ManipulatorKinematics);
       check(processkit.WeldingPlanRunner.wristJointIndices(solver.manipulator).length == 2,
         "the gantry welding wrist derives its two rotary limits");
     }
@@ -365,7 +366,7 @@ class WelderProjectTests {
         != null)
         throw 'the weld failed after ${Present.of(simulation.activeSession()).simulationTime()} s: ${mission.failure}';
       // Once the torch is filling the crater the supply drops out for a moment.
-      var welding:processkit.WeldingPlanRunner = cast(cast mission.welding:MissionWelding).runner;
+      var welding = cast(Present.of(mission.welding).runner, processkit.WeldingPlanRunner);
       var reached = welding.progress();
       if (!dropped && reached != null
         && reached.phase == processkit.WeldPathProgram.WeldExecutionPhase.FillingCrater) {
@@ -406,21 +407,22 @@ class WelderProjectTests {
       var pose = table[0].initialPose;
       // The table's own origin is its centre; its pose is turned about it and moved (millimetres).
       var q = [pose.qx, pose.qy, pose.qz, pose.qw], r = [0.0, 0.0, Math.sin(turn / 2), Math.cos(turn / 2)];
-      pose.qx = r[3] * q[0] + r[0] * q[3] + r[1] * q[2] - r[2] * q[1];
-      pose.qy = r[3] * q[1] - r[0] * q[2] + r[1] * q[3] + r[2] * q[0];
-      pose.qz = r[3] * q[2] + r[0] * q[1] - r[1] * q[0] + r[2] * q[3];
-      pose.qw = r[3] * q[3] - r[0] * q[0] - r[1] * q[1] - r[2] * q[2];
-      pose.x += shiftX;
-      pose.y += shiftY;
+      table[0].initialPose = new AssemblyFrame(pose.x + shiftX,
+        pose.y + shiftY,
+        pose.z,
+        r[3] * q[0] + r[0] * q[3] + r[1] * q[2] - r[2] * q[1],
+        r[3] * q[1] - r[0] * q[2] + r[1] * q[3] + r[2] * q[0],
+        r[3] * q[2] + r[0] * q[1] - r[1] * q[0] + r[2] * q[3],
+        r[3] * q[3] - r[0] * q[0] - r[1] * q[1] - r[2] * q[2]);
     });
     var simulation = cell.simulation, mission = cell.mission, welder = cell.welder, beads = cell.beads;
     var generated = MateriaProjectRunner.loadProject(std.fs.Files.canonical(root
       + "/manufacturing/machinekit/examples/robot-welder/materia.seam.project.hxd").unwrap().toString());
-    var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast cast(Present.of(generated.missions)[0],
-      materia.project.SceneArtifact.SceneArtifactMission).steps[0].weld;
+    var weld:materia.project.SceneArtifact.SceneArtifactWeld = Present.of(cast(Present.of(generated.missions)[0],
+      materia.project.SceneArtifact.SceneArtifactMission).steps[0].weld);
     var live = beads.referenceOf(0);
     // Where the plate stood as designed: the seam's start in the world is the start in the plate's frame placed by the plate's pose.
-    var designed = new cadkit.modeling.AssemblyState(cast generated.assemblyDefinition,
+    var designed = new cadkit.modeling.AssemblyState(Present.of(generated.assemblyDefinition),
       generated.assemblyState).worldPose("work/basePlate");
     var moved = Math.sqrt(Math.pow(live.x - designed.x * 0.001,
       2) + Math.pow(live.y - designed.y * 0.001,
@@ -473,8 +475,8 @@ class WelderProjectTests {
     var simulation = cell.simulation, mission = cell.mission, welder = cell.welder, beads = cell.beads;
     var generated = MateriaProjectRunner.loadProject(std.fs.Files.canonical(root
       + "/manufacturing/machinekit/examples/robot-welder/materia.post.project.hxd").unwrap().toString());
-    var weld:materia.project.SceneArtifact.SceneArtifactWeld = cast cast(Present.of(generated.missions)[0],
-      materia.project.SceneArtifact.SceneArtifactMission).steps[0].weld;
+    var weld:materia.project.SceneArtifact.SceneArtifactWeld = Present.of(cast(Present.of(generated.missions)[0],
+      materia.project.SceneArtifact.SceneArtifactMission).steps[0].weld);
     check(weld.path.length == 4, "the post's step is a path of four sides");
     var path = beads.beadOf(0);
     var strayed = 0.0;
@@ -532,8 +534,8 @@ class WelderProjectTests {
       std.fs.Files.canonical(root
       + "/manufacturing/machinekit/examples/robot-welder/materia.seam.project.hxd").unwrap().toString();
     var generated = MateriaProjectRunner.loadProject(manifest);
-    var work:materia.project.SceneArtifact.SceneArtifactMission = cast Present.of(generated.missions)[0];
-    var seam:materia.project.SceneArtifact.SceneArtifactWeld = cast work.steps[0].weld;
+    var work:materia.project.SceneArtifact.SceneArtifactMission = Present.of(generated.missions)[0];
+    var seam:materia.project.SceneArtifact.SceneArtifactWeld = Present.of(work.steps[0].weld);
     // Move the seam off the work, 30 mm out of the corner on its open side: the torch follows it 30 mm above the plate and
     // 30 mm from the upright.
     for (end in [seam.path[0].start, seam.path[0].stop]) {
@@ -576,9 +578,9 @@ class WelderProjectTests {
     var tools = generated.robotTools;
     check(tools != null && tools.length == 1 && tools[0].kind == "torch" && tools[0].torch != null,
       "the cell carries a torch tool");
-    var work:materia.project.SceneArtifact.SceneArtifactMission = cast Present.of(generated.missions)[0];
+    var work:materia.project.SceneArtifact.SceneArtifactMission = Present.of(generated.missions)[0];
     check(work != null && work.steps.length == 1 && work.steps[0].kind == "weld", "the cell's mission welds one seam");
-    var seam:materia.project.SceneArtifact.SceneArtifactWeld = cast work.steps[0].weld;
+    var seam:materia.project.SceneArtifact.SceneArtifactWeld = Present.of(work.steps[0].weld);
     var session = new ProjectDocumentSession(null, false);
     session.openGeneratedProject(generated, manifest);
     var simulation = new ApplicationSimulation(new RobotWorld());
@@ -625,7 +627,8 @@ class WelderProjectTests {
         var reading = welder.reading();
         // Observe the actual host barriers, after their native plans finish, rather than inferring dwell from cycle time.
         var torch = mission.welding;
-        var active:Null<processkit.WeldingPlanRunner> = torch == null ? null : cast torch.runner;
+        var active:Null<processkit.WeldingPlanRunner> = torch == null ? null : cast(torch.runner,
+          processkit.WeldingPlanRunner);
         if (active != null) {
           switch active.motion.progress().barrier {
             case Dwell(seconds):

@@ -112,7 +112,7 @@ class ViewportRobotAnnotations {
       var links:Array<SimulationPoseVisual> = [for (body in 0...model.bodyCount()) {
         var pose = snapshot.bodyPose(body);
         {
-          id:model.bodyIds[body], position:[pose.x, pose.y, pose.z], rotation:[pose.qx, pose.qy, pose.qz, pose.qw]
+          id: model.bodyIds[body], position: [pose.x, pose.y, pose.z], rotation: [pose.qx, pose.qy, pose.qz, pose.qw]
         };
       }];
       result.push({

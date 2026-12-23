@@ -1,5 +1,8 @@
 package machinekit.component;
 
+import materia.project.JsonText;
+import materia.project.Patterns;
+
 /** One issued drawing revision, in chronological release order. */
 typedef BomRelease = {
   var partNumber:String;
@@ -17,10 +20,10 @@ class BomReleases {
     if (records == null) throw "Release records are required";
     for (record in records) {
       if (record == null || record.partNumber == null || record.partNumber == ""
-        || record.revision == null || !std.regex.Regex.compile("^[A-Z]+$").unwrap().isMatch(record.revision)
-        || record.fingerprint == null || !std.regex.Regex.compile("^[0-9a-f]{64}$").unwrap().isMatch(record.fingerprint)
+        || record.revision == null || !Patterns.compile("^[A-Z]+$").isMatch(record.revision)
+        || record.fingerprint == null || !Patterns.compile("^[0-9a-f]{64}$").isMatch(record.fingerprint)
         || record.date == null
-        || !std.regex.Regex.compile("^[0-9]{4}-[0-9]{2}-[0-9]{2}$").unwrap().isMatch(record.date))
+        || !Patterns.compile("^[0-9]{4}-[0-9]{2}-[0-9]{2}$").isMatch(record.date))
         throw "Invalid BOM release record";
       var key = record.partNumber + "|" + record.revision;
       if (seen.exists(key)) throw 'Duplicate BOM release: $key';
@@ -38,7 +41,7 @@ class BomReleases {
   }
 
   public static function parse(json:String):BomReleases {
-    var document = std.json.Json.parse(json).unwrap().asObject();
+    var document = JsonText.parse(json, "BOM releases").asObject();
     if (document == null || document.int("version") != 1)
       throw "Unsupported BOM release schema";
     var raw = document.array("releases");

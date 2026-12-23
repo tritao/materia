@@ -15,6 +15,14 @@ typedef SheetServiceProbe = {
   var lo:Array<Float>;
   var hi:Array<Float>;
 }
+typedef SheetServiceReport = {
+  var status:String;
+  var assertions:Int;
+  var errors:Array<String>;
+  var routes:Array<SheetServiceRoute>;
+  var basis:String;
+  var valveReachMm:Float;
+}
 
 /** Conservative native-B-rep checks of service routes, removal spaces and top access. */
 class SheetRouterServiceChecks {
@@ -131,7 +139,7 @@ class SheetRouterServiceChecks {
     for (i in 0...3) if (a.lo[i] > b.hi[i] || a.hi[i] < b.lo[i]) return false;
     return true;
   }
-  public static function check(machine:SheetRouter, prep:SheetRouterFramePreparation):Dynamic {
+  public static function check(machine:SheetRouter, prep:SheetRouterFramePreparation):SheetServiceReport {
     var paths = routes(machine), probes:Array<SheetServiceProbe> = [], assertions = 0, errors:Array<String> = [];
     for (path in paths) {
       var points = rounded(path.points, path.diameterMm == 60 ? 75 : 100, path.id), r = path.diameterMm / 2 + 5;

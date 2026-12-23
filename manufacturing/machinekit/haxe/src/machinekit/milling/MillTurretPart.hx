@@ -1,7 +1,9 @@
 package machinekit.milling;
 
-import cadkit.modeling.Part;
+import cadkit.modeling.Plane;
 import cadkit.modeling.Vector;
+import cadkit.parametric.Feature;
+import cadkit.parametric.recording.DocumentBuilder;
 import machinekit.component.*;
 import machinekit.component.ComponentRecipeSupport as P;
 
@@ -103,44 +105,39 @@ class MillTurretPart extends MachineComponent {
     return out;
   }
 
-  override public function geometry(detail:ComponentDetail = Preview):Part {
-    var g = geometryOf(values()),
-      pitch = parameterNumber("pitchRadius"),
-      rim = pitch + parameterNumber("rim"),
-      n = values().integer("pockets");
-    var arm = Math.sqrt(g.centreX * g.centreX + g.centreY * g.centreY);
+  override public function record(b:DocumentBuilder, detail:ComponentDetail):Null<Feature> {
     return switch role {
       case "bracket":
         // Above the carrier arm, so the arm swings underneath it; the carrier hub turns in its bore.
-        var rx = parameterNumber("bracketReachX"),
-          ry = parameterNumber("bracketReachY"),
-          top = BRACKET_BOTTOM + parameterNumber("bracketHeight");
-        Solids.cut(Solids.union([
-          Solids.named(Part.cylinderSpan(60, BRACKET_BOTTOM, top), "hub"),
-          Solids.named(Part.box(rx + 45, ry + 45,
-            top - BRACKET_BOTTOM).translated(new Vector((45 - rx) / 2, (ry - 45) / 2, BRACKET_BOTTOM)), "arm")
-        ]),
-          [Solids.named(Part.cylinderSpan(41, BRACKET_BOTTOM - 1, top + 1), "pivot-bore")]);
+        var top = BRACKET_BOTTOM + parameterNumber("bracketHeight");
+        var body = b.unionAll([
+          b.label(b.cylinderZ(60, BRACKET_BOTTOM, top), "Hub"),
+          b.label(b.boxBetween(-parameterNumber("bracketReachX"), 45, -45, parameterNumber("bracketReachY"),
+            BRACKET_BOTTOM, top), "Arm")
+        ]);
+        b.label(b.cutAll(b.label(body, "Bracket"), [b.cylinderZ(41, BRACKET_BOTTOM - 1, top + 1)], ["Pivot bore"]),
+          "Bored bracket");
       case "carrier":
         // Hub on the pivot, an arm along the pivot-to-centre line above the disc, and the index drive over the centre.
-        var a = Math.atan2(g.centreY, g.centreX), beam = Part.box(arm, 60, 30).translated(new Vector(arm / 2, 0, 0));
-        defer beam.close();
-        Solids.union([
-          Solids.named(Part.cylinderSpan(40, 5, BRACKET_BOTTOM + parameterNumber("bracketHeight")), "hub"),
-          Solids.named(beam.placed(new cadkit.modeling.Location(new cadkit.modeling.Plane(new Vector(0, 0, 60),
-            new Vector(Math.cos(a), Math.sin(a), 0),
-            Vector.Z()))), "arm"),
-          Solids.named(Part.cylinderSpan(parameterNumber("driveRadius"), 5, parameterNumber("driveHeight"), g.centreX,
-            g.centreY), "drive")
-        ]);
+        var g = geometryOf(values()), reach = Math.sqrt(g.centreX * g.centreX + g.centreY * g.centreY);
+        var arm = b.label(b.boxBetween(0, reach, -30, 30, 0, 30), "Arm");
+        b.label(b.unionAll([
+          b.label(b.cylinderZ(40, 5, BRACKET_BOTTOM + parameterNumber("bracketHeight")), "Hub"),
+          b.placeIn(arm, new Plane(new Vector(0, 0, 60), new Vector(g.centreX / reach, g.centreY / reach, 0),
+            Vector.Z())),
+          b.label(b.cylinderZ(parameterNumber("driveRadius"), 5, parameterNumber("driveHeight"), g.centreX, g.centreY),
+            "Index drive")
+        ]), "Carrier");
       default:
-        var path = mouthPath(), cuts:Array<Part> = [];
-        for (k in 0...n) {
-          var a = k * 2 * Math.PI / n, c = Math.cos(a), s = Math.sin(a), j = 0;
-          for (p in path) cuts.push(Solids.named(Part.cylinderSpan(POCKET / 2, -DISC - 1, 1, c * p.x - s * p.y,
-            s * p.x + c * p.y), 'pocket-$k-${j++}'));
+        var path = mouthPath(), pockets = values().integer("pockets"), cuts:Array<Feature> = [];
+        for (k in 0...pockets) {
+          var a = k * 2 * Math.PI / pockets, c = Math.cos(a), s = Math.sin(a);
+          for (p in path) cuts.push(b.label(b.cylinderZ(POCKET / 2, -DISC - 1, 1, c * p.x - s * p.y, s * p.x + c * p.y),
+            'Pocket ${k + 1}'));
         }
-        Solids.cut(Solids.named(Part.cylinderSpan(rim, -DISC, 0), "disc"), cuts);
+        b.label(b.cutAll(b.label(b.cylinderZ(parameterNumber("pitchRadius") + parameterNumber("rim"), -DISC, 0),
+          "Disc"),
+          cuts), "Pockets");
     };
   }
 }

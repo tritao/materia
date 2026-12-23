@@ -1,6 +1,8 @@
 package app;
 
 import NativeKitScene;
+import app.workbench.ArchitectureWorkbenchAdapter;
+import app.workbench.WorkbenchRegistry;
 import bimkit.core.Building;
 import bimkit.core.WallContribution;
 import bimkit.geometry.GeometryIndex;
@@ -28,14 +30,14 @@ class ArchitectureGeometry {
   static final additiveWallContributions:Array<WallContribution> = [new BaseCabinets()];
   var cache = new Map<String, CachedMesh>();
   public var detailedWall:Null<String>;
-  public final workbenches:Array<ArchitectureWorkbench> = [];
+  final workbenches:WorkbenchRegistry;
   public var framing(default, null):Null<framingkit.ResolvedFraming>;
   var sectionCache = new Map<String, GeometryData>();
   var previous:Null<GeometryIndex>;
   var revision = 0;
   public var tessellations(default, null):Int = 0;
 
-  public function new() {}
+  public function new(workbenches:WorkbenchRegistry) this.workbenches = workbenches;
 
   public static function sourceId(sceneId:String):String {
     final id = sceneId.substr(4);
@@ -701,7 +703,8 @@ class ArchitectureGeometry {
     final priorFrame = framing;
     framing = connected;
     try {
-      for (plugin in workbenches) plugin.project(this, records);
+      for (bench in workbenches.all()) if (bench is ArchitectureWorkbenchAdapter)
+        bench.workbench.project(this, records);
       if (scene != null) scene.replaceGeneratedGeometry(records, meshes);
     } catch (error:Exception) {
       framing = priorFrame;

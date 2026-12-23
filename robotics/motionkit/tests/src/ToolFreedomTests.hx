@@ -14,6 +14,7 @@ import motionkit.robot.ManipulatorKinematics;
 import motionkit.robot.ProgramCompiler;
 import motionkit.robot.StartTolerances;
 import motionkit.robot.ToolFreedom;
+import motionkit.testing.MotionKitTestSupport;
 import motionkit.trajectory.ValidationLimits;
 import robotkit.manipulation.IkOptions;
 import robotkit.manipulation.KinematicGroup;
@@ -73,7 +74,7 @@ class ToolFreedomTests extends MotionKitTestSupport {
     check(preferred != null, "An unreachable full orientation preference falls back to hard tool-axis rows");
     if (preferred == null) throw "expected preferred orientation fallback";
     near(preferred[3], 0.2, "Soft orientation preference reaches the closest permitted C orientation", 1e-5);
-    var forked:ManipulatorKinematics = cast solver.fork();
+    var forked = cast(solver.fork(), ManipulatorKinematics);
     check(forked.preferredOrientation == solver.preferredOrientation,
       "Worker retains the immutable orientation preference");
     solver.preferredOrientation = null;
@@ -82,7 +83,7 @@ class ToolFreedomTests extends MotionKitTestSupport {
     check(authored != null, "A target orientation preference leaves unreachable spin free");
     if (authored == null) throw "expected target-orientation preference solution";
     near(authored[3], 0.2, "An explicit target preference selects the closest permitted spin", 1e-5);
-    var targetFork:ManipulatorKinematics = cast solver.fork();
+    var targetFork = cast(solver.fork(), ManipulatorKinematics);
     check(targetFork.preferTargetOrientation, "Worker retains the target orientation preference");
     solver.preferTargetOrientation = false;
     var compiler = compilerFor(solver);

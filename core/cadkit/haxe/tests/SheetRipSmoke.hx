@@ -7,7 +7,6 @@ import cadkit.parametric.recording.DocumentBuilder;
 import cadkit.sheetmetal.HemSpec;
 import cadkit.sheetmetal.Sheet;
 import cadkit.sheetmetal.SheetDemoParts;
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetEdgeReference;
 import cadkit.sheetmetal.SheetFeature;
 import cadkit.sheetmetal.SheetGraphEvaluator;
@@ -20,6 +19,7 @@ import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchConstraint;
 import cadkit.sketch.SketchEntity;
 import cadkit.sketch.SketchPoint;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Zero-gap graph seams open a closure and retain its allowance strip. */
 class SheetRipSmoke {

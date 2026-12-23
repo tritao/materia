@@ -1,7 +1,6 @@
 version = 1
 sourceRoots = ["haxe"]
-target = "host"
-nullSafety = "strict"
+rootPackage = "humankit.facility"
 [package]
 name = "humankit-facility"
 
@@ -9,8 +8,4 @@ name = "humankit-facility"
 humankit = { workspace = true }
 materia-automation = { workspace = true }
 robotkit-autonomy = { workspace = true }
-robotkit-core = { workspace = true }
 spatialkit = { workspace = true }
-
-[lint]
-enable = ["no-unsafe-cast", "no-dynamic", "no-untyped"]

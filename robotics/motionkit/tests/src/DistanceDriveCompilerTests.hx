@@ -1,4 +1,5 @@
-import MotionKitTestSupport.PlanarSolver;
+import motionkit.testing.MotionKitTestSupport;
+import motionkit.testing.MotionKitTestSupport.PlanarSolver;
 import motionkit.kinematics.KinematicsSolver;
 import motionkit.kinematics.PathRequest;
 import motionkit.kinematics.Twist6;

@@ -1,8 +1,8 @@
 package cadkit.sheetmetal.process;
 
-import cadkit.sheetmetal.SheetDiagnosis;
 import cadkit.sheetmetal.SheetMaterial;
 import materia.project.MaterialDef.MaterialMechanical;
+import materialkit.sheetmetal.SheetDiagnosis;
 
 /** Assumed air-bending formulas. Calibration and catalogue ratings remain separate inputs. */
 class AirBending implements BendProcess {
@@ -40,12 +40,8 @@ class AirBending implements BendProcess {
       loadedRadius = tooling.punchRadius;
       innerRadius = unloadRadius(loadedRadius, thickness, mechanical);
     }
-    return {
-      innerRadius: innerRadius,
-      loadedRadius: loadedRadius,
-      calibration: entry,
-      radiusBend: tooling.punchRadius > naturalRadius
-    };
+    return new BendRadii(innerRadius:, loadedRadius:, calibration: entry,
+      radiusBend: tooling.punchRadius > naturalRadius);
   }
 
   public function predict(material:SheetMaterial,
@@ -73,21 +69,19 @@ class AirBending implements BendProcess {
     if (!Math.isFinite(force)
       || !Math.isFinite(analyticDepth + depthOffset)) throw new SheetDiagnosis("sheet.process-range",
       "Process dimensions exceed the finite calculation range");
-    return {
-      innerRadius: innerRadius,
-      loadedRadius: loadedRadius,
-      targetAngle: targetAngle,
-      loadedAngle: loadedAngle,
+    return new BendProcessResult(innerRadius:,
+      loadedRadius:,
+      targetAngle:,
+      loadedAngle:,
       overbend: loadedAngle - targetAngle,
       depth: analyticDepth + depthOffset,
-      analyticDepth: analyticDepth,
-      depthOffset: depthOffset,
+      analyticDepth:,
+      depthOffset:,
       calibrated: entry != null,
-      force: force,
+      force:,
       minimumFlange: minimumFlange(tooling.vWidth),
       radiusBend: bend.radiusBend,
-      recommendedOpening: tooling.vWidth >= 6 * thickness && tooling.vWidth <= 12 * thickness
-    };
+      recommendedOpening: tooling.vWidth >= 6 * thickness && tooling.vWidth <= 12 * thickness);
   }
 
   /** Assumed thin-stock default V=8T; thicker stock requires an explicit tooling choice. */

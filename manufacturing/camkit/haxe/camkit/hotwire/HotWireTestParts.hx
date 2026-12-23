@@ -28,7 +28,7 @@ class HotWireTestParts {
       var angle = Math.PI / 2 + Math.PI * i / tips;
       var radius = i % 2 == 0 ? outer : inner;
       {
-        x:radius * Math.cos(angle), z:outer + radius * Math.sin(angle)
+        x: radius * Math.cos(angle), z: outer + radius * Math.sin(angle)
       };
     }];
 

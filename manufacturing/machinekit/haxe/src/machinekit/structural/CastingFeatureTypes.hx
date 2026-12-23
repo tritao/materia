@@ -178,17 +178,15 @@ private class BodyCodec extends CastingCodec {
   override public function decode(data:JsonObject, context:FeatureCodecContext):Feature {
     var envelope:Array<CastingPrism> = [for (rawPrism in context.array(data, "envelope")) {
       var p = context.requireObject(rawPrism, "envelope");
-      {
-        id:context.string(p, "id"),
-          profile:[for (rawPoint in context.array(p, "profile")) {
-            var q = context.requireObject(rawPoint, "profile");
-            {
-              x:context.number(q, "x"), y:context.number(q, "y")
-            };
-          }],
-            height:context.number(p, "height"),
-            pose:CastingRecordCodec.frame(context.field(p, "pose"))
-      };
+      {id: context.string(p, "id"),
+        profile: [for (rawPoint in context.array(p, "profile")) {
+          var q = context.requireObject(rawPoint, "profile");
+          {
+            x: context.number(q, "x"), y: context.number(q, "y")
+          };
+        }],
+          height: context.number(p, "height"),
+          pose: CastingRecordCodec.frame(context.field(p, "pose"))};
     }];
     return new CastingBodyFeature(envelope, CastingPatterns.decode(context.string(data, "features")));
   }

@@ -15,7 +15,6 @@ class PackedCableChainMesh {
   public final minimum = [0.0, 0.0, 0.0];
   public final maximum = [0.0, 0.0, 0.0];
   final rings:Array<Float> = [for (_ in 0...35 * 24) 0.0];
-  final transformed:{x:Float, y:Float, z:Float} = {x: 0.0, y: 0.0, z: 0.0};
   var count = 0;
   public function new() {}
   public function update(chain:CableChain,
@@ -68,7 +67,7 @@ class PackedCableChainMesh {
       var sign = k < 2 ? -1 : 1, half = (h + (layer == 0 ? 2 * wall : 0)) / 2;
       var yy = y - sign * half * Math.sin(a), zz = z + sign * half * Math.cos(a);
       if (frame != null) {
-        F.transformPointInto(frame, x, yy, zz, transformed);
+        var transformed = F.transformPoint(frame, x, yy, zz);
         x = transformed.x;
         yy = transformed.y;
         zz = transformed.z;

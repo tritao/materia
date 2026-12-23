@@ -6,6 +6,7 @@ import cadkit.parametric.features.ExtrudeFeature;
 import cadkit.sketch.ConstrainedSketch;
 import cadkit.sketch.SketchBuilder;
 import cadkit.sketch.SketchRegion;
+import std.collections.ReadonlyArray;
 
 /**
 	a feature that takes chosen regions of a sketch, so curves may overlap. The choice is an
@@ -37,7 +38,7 @@ class SketchRegionSelectionSmoke {
     return document.result().volume();
   }
 
-  static function names(regions:Array<SketchRegion>, filledOnly:Bool, lensOnly:Bool):Array<String> {
+  static function names(regions:ReadonlyArray<SketchRegion>, filledOnly:Bool, lensOnly:Bool):Array<String> {
     var result:Array<String> = [];
     for (region in regions)
       if ((!filledOnly || region.filled()) && (!lensOnly || !region.filled()))
@@ -56,7 +57,7 @@ class SketchRegionSelectionSmoke {
     expect(refused, "overlapping circles are an error by default");
     feature.selectRegions(names(feature.availableRegions(), false, true));
     near(volume(document), LENS * 2, "the lens, extruded", 1e-4);
-    var chosen:Array<String> = cast feature.selectedRegions();
+    var chosen:Array<String> = feature.selectedRegions() ?? throw new Exception("Missing chosen regions");
     expect(chosen.length == 1, "one region chosen");
 
     // Choosing the crescents instead is one undoable change.
@@ -75,9 +76,9 @@ class SketchRegionSelectionSmoke {
     feature.selectRegions(names(all, false, true));
     var text = DocumentCodec.encode(document);
     var reloaded = DocumentCodec.decode(text);
-    var loaded:ConstrainedSketchFeature = cast reloaded.featureAt(0);
-    var savedNames:Array<String> = cast loaded.selectedRegions(),
-      currentNames:Array<String> = cast feature.selectedRegions();
+    var loaded = cast(reloaded.featureAt(0), ConstrainedSketchFeature);
+    var savedNames:Array<String> = loaded.selectedRegions() ?? throw new Exception("Missing saved regions"),
+      currentNames:Array<String> = feature.selectedRegions() ?? throw new Exception("Missing current regions");
     expect(savedNames.join(",") == currentNames.join(","), "the regions survive a save");
     near(volume(reloaded), LENS * 2, "and rebuild the same solid", 1e-4);
     expect(DocumentCodec.encode(reloaded) == text, "re-encoding is unchanged");
@@ -100,7 +101,7 @@ class SketchRegionSelectionSmoke {
     gap.set(8);
     var thinner = 2 * 25 * Math.acos(0.8) - 4 * Math.sqrt(100 - 64);
     near(volume(document), thinner, "the lens at a gap of 8, found by its name", 1e-4);
-    var kept:Array<String> = cast feature.selectedRegions();
+    var kept:Array<String> = feature.selectedRegions() ?? throw new Exception("Missing kept part");
     expect(kept.join(",") == lensName.join(","), "the choice did not change");
     document.close();
   }

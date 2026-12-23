@@ -107,7 +107,7 @@ private class SliceRun implements std.Disposable {
     close();
   }
 
-  function keep(region:PlanarRegion):PlanarRegion {
+  @:borrowed function keep(region:PlanarRegion):PlanarRegion {
     regions.push(region);
     return region;
   }

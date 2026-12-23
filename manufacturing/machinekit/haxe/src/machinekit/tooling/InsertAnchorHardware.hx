@@ -198,7 +198,7 @@ class InsertAnchorHardware {
     var occupied = C.occupiedHoleIds(spec.anchorage);
     if (occupied.length == 0) return;
     var shapes:Map<String, cadkit.modeling.Part> = [];
-    function envelope(hole:materia.casting.InsertHole):cadkit.modeling.Part {
+    @:borrowed function envelope(hole:materia.casting.InsertHole):cadkit.modeling.Part {
       var cached = shapes.get(hole.id);
       if (cached != null) return cached;
       var shape = machinekit.component.Solids.building([], owned -> {

@@ -126,7 +126,7 @@ class ModifiedInvoluteStudy {
     var lo = 0.0, hi = 0.99 * M;
     for (_ in 0...40) {
       var mid = (lo + hi) / 2, ok = true;
-      try make(mid) catch (e:Exception) ok = false;
+      try make(mid) catch (_:Exception) ok = false;
       if (ok) lo = mid;
       else hi = mid;
     }
@@ -135,7 +135,6 @@ class ModifiedInvoluteStudy {
 
   /** Geometry of a variant's flexspline tooth: tip land, thickness at the pitch circle, root fillet room and the hob rack. */
   static function geometry(spec:String):Void {
-    var v = parse(spec);
     try {
       var pair = flexPair(spec, 1.0), p = pair.profile, g = pair.flex;
       var tipEnd = p.tipFillet(1), land = 2 * g.tipRadius() * Math.atan2(tipEnd.x, tipEnd.y);
@@ -180,7 +179,7 @@ class ModifiedInvoluteStudy {
     for (spec in specs) {
       geometry(spec);
       var ok = true;
-      try flexPair(spec, 1.0) catch (e:Exception) ok = false;
+      try flexPair(spec, 1.0) catch (_:Exception) ok = false;
       if (!ok) continue;
       for (kd in [1.0, 1.1]) {
         var cs:Null<CircularSpline> = null;
