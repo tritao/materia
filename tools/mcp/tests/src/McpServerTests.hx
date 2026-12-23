@@ -1,15 +1,17 @@
-import MateriaMcpMain.protocol;
+import MateriaMcpMain.openPart;
+import MateriaMcpMain.openPlan;
+import MateriaMcpMain.openProject;
 import MateriaMcpMain.serve;
-import archkit.ArchCommandHandler;
 import archkit.Plan;
-import cadkit.commands.AssemblyCommandHandler;
-import cadkit.commands.CadCommandHandler;
-import materia.commands.ProjectCommandHandler;
-import nativekit.sim.commands.SimulationCommandHandler;
+import materia.commands.McpProtocol;
 import std.bytes.Bytes;
+import std.fs.Files;
+import std.fs.TempDir;
 import std.io.IoError;
 import std.io.Reader;
 import std.io.Writer;
+import std.json.Json;
+import std.json.JsonValue;
 import std.test.Expect;
 
 /** Hands out its text a few bytes at a time, as a pipe may. */
@@ -39,11 +41,10 @@ private class TextOutput implements Writer {
 }
 
 @:test function servesEveryKitLineByLine():Void {
-  final arch = new ArchCommandHandler(Plan.load(Embed.text("../../../../aec/archkit/examples/stack.hxd")).unwrap());
-  final cad = new CadCommandHandler(), simulation = new SimulationCommandHandler();
-  defer cad.dispose();
-  defer simulation.dispose();
-  final server = protocol(new ProjectCommandHandler(), arch, cad, new AssemblyCommandHandler(), simulation);
+  final session = new McpSession(null, null,
+    Plan.load(Embed.text("../../../../aec/archkit/examples/stack.hxd")).unwrap());
+  defer session.dispose();
+  final server = session.protocol();
   final output = new TextOutput();
   final input = new TextInput([
     '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}',
@@ -69,4 +70,139 @@ private class TextOutput implements Writer {
     && lines[2].contains('"structuredContent":{"error":{"code":"no_document"'));
   Expect.that(lines[3].startsWith('{"jsonrpc":"2.0","id":4,') && lines[3].endsWith('"isError":false}}'));
   Expect.that(lines[3].contains("\\\"areaM2\\\":13.5"));
+}
+
+/** Calls a tool and returns its structured answer: the result, or the error when it `refuses`. */
+function call(server:McpProtocol, name:String, args:String = "{}", refuses:Bool = false):JsonValue {
+  final answer =
+    server.handle('{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"$name","arguments":$args}}');
+  final result = Json.parse(answer ?? "").unwrap().field("result");
+  if (result?.field("isError")?.asBool() != refuses) throw new Exception('$name $args: $answer');
+  return Json.parse(result?.field("content")?.at(0)?.field("text")?.asText() ?? "").unwrapOr(Null);
+}
+
+function refusal(server:McpProtocol, name:String, args:String = "{}"):String {
+  final answer =
+    server.handle('{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"$name","arguments":$args}}');
+  final error = Json.parse(answer ?? "").unwrap().field("result")?.field("structuredContent")?.field("error");
+  return error?.field("code")?.asText() ?? "";
+}
+
+function project(server:McpProtocol, field:String):Int
+  return call(server, "project.summarize_scene").field(field)?.asInteger()?.toInt() ?? -1;
+
+/** Where the project says an occurrence is. */
+function height(server:McpProtocol, occurrence:String):Float
+  return call(server, "project.inspect_occurrence", '{"occurrence":"$occurrence"}').field("occurrence")
+    ?.field("initialPose")?.field("z")?.asNumber() ?? Math.NaN;
+
+@:test function anAssemblyMadeByCommandsIsTheProject():Void {
+  final directory = TempDir.create().unwrap();
+  defer directory.dispose();
+  final session = new McpSession();
+  defer session.dispose();
+  final server = session.protocol();
+  Expect.equal(refusal(server, "assembly.list_occurrences"), "no_assembly");
+  _ = call(server, "assembly.new_assembly", '{"id":"stack"}');
+  Expect.equal(project(server, "occurrences"), 0);
+  final path = '${directory.path}/stack.assembly.hxd';
+  Expect.equal(refusal(server, "project.save", '{"path":"$path"}'), "empty_assembly");
+
+  _ = call(server, "assembly.set_occurrence", '{"occurrence":"plate","component":"plate","grounded":true}');
+  _ = call(server, "assembly.set_occurrence",
+    '{"occurrence":"block","component":"block","pose":{"x":40,"y":-1.25,"z":70}}');
+  Expect.equal(project(server, "occurrences"), 2);
+  Expect.equal(height(server, "block"), 70.0);
+  for (component => z in ["plate" => 10, "block" => -5]) _ = call(server, "assembly.set_connector",
+    '{"component":"$component","connector":"face","pose":{"x":0,"y":0,"z":$z}}');
+  _ = call(server, "assembly.set_mate",
+    '{"mate":"seat","kind":"Planar","first":"plate","firstConnector":"face","second":"block","secondConnector":"face","value":2}');
+  _ = call(server, "assembly.solve");
+  Expect.near(height(server, "block"), 17, 1e-4);
+
+  // Either service takes back and repeats what the other changed.
+  _ = call(server, "project.undo");
+  Expect.equal(height(server, "block"), 70.0);
+  _ = call(server, "assembly.redo");
+  Expect.near(height(server, "block"), 17, 1e-4);
+  _ = call(server, "project.set_occurrence_visibility", '{"occurrence":"plate","visible":false}');
+  _ = call(server, "assembly.undo");
+  Expect.equal(project(server, "hiddenOccurrences"), 0);
+  _ = call(server, "assembly.redo");
+
+  _ = call(server, "project.save", '{"path":"$path"}');
+  Expect.equal(refusal(server, "project.save", '{"path":"$path"}'), "file_exists");
+  final again = new McpSession(openProject(path).unwrap());
+  defer again.dispose();
+  final reopened = again.protocol();
+  Expect.equal(project(reopened, "mates"), 1);
+  Expect.equal(project(reopened, "hiddenOccurrences"), 1);
+  Expect.near(height(reopened, "block"), 17, 1e-4);
+  Expect.that(call(reopened, "assembly.check_mates").field("converged")?.asBool() == true);
+
+  // The bare definition is saved and opened too.
+  final json = '${directory.path}/stack.assembly.json';
+  _ = call(server, "project.save", '{"path":"$json"}');
+  final bare = new McpSession(openProject(json).unwrap());
+  defer bare.dispose();
+  Expect.equal(project(bare.protocol(), "mates"), 1);
+}
+
+@:test function assemblyCommandsEditTheOpenProjectFile():Void {
+  final directory = TempDir.create().unwrap();
+  defer directory.dispose();
+  final path = '${directory.path}/bracket.assembly.hxd';
+  Files.writeText(path, Embed.text("../../../../core/projectkit/examples/bracket-assembly.assembly.hxd")).unwrap();
+  final session = new McpSession(openProject(path).unwrap());
+  defer session.dispose();
+  final server = session.protocol();
+  _ = call(server, "assembly.set_occurrence", '{"occurrence":"arm","pose":{"x":0,"y":0,"z":50}}');
+  _ = call(server, "assembly.set_occurrence", '{"occurrence":"spare","component":"sensor_bracket"}');
+  _ = call(server, "assembly.remove_mate", '{"mate":"sensor_seat"}');
+  Expect.equal(project(server, "occurrences"), 5);
+  Expect.equal(project(server, "mates"), 0);
+  final source = call(server, "project.read_assembly_hxd").field("source")?.asText() ?? "";
+  Expect.that(source.contains("// primary carriage travel") && source.contains("z = 50mm"));
+
+  // A source compiled through the project is what the assembly commands then edit.
+  _ = call(server, "project.compile_assembly_hxd", '{"source":${Json.print(Text(source))}}');
+  Expect.equal(call(server, "assembly.list_occurrences").field("occurrences")?.asList()?.length ?? 0, 5);
+  _ = call(server, "project.save", '{"path":"$path","overwrite":true}');
+  final again = new McpSession(openProject(path).unwrap());
+  defer again.dispose();
+  Expect.equal(height(again.protocol(), "arm"), 50.0);
+  Expect.equal(project(again.protocol(), "occurrences"), 5);
+}
+
+@:test function thePartAndThePlanAreInTheSameSession():Void {
+  final directory = TempDir.create().unwrap();
+  defer directory.dispose();
+  final session = new McpSession(null, null,
+    Plan.load(Embed.text("../../../../aec/archkit/examples/stack.hxd")).unwrap());
+  defer session.dispose();
+  final server = session.protocol();
+  function part(of:McpProtocol):Null<JsonValue> return call(of, "project.inspect_session").field("part");
+  function width(of:McpProtocol):Float return part(of)?.field("size")?.field("x")?.asNumber() ?? Math.NaN;
+  final empty = call(server, "project.inspect_session");
+  Expect.that(empty.field("project")?.asText() == null && (empty.field("plan")?.field("rooms")?.asNumber() ?? 0) > 0);
+
+  _ = call(server, "cad.new_document");
+  Expect.equal(part(server)?.field("features")?.asNumber() ?? -1, 0.0);
+  final box = call(server, "cad.add_box", '{"x":20,"y":30,"z":10}');
+  Expect.near(width(server), 20, 1e-4);
+  final wide = box.field("parameters")?.asList()?.find(item -> item.field("value")?.asNumber() == 20);
+  _ = call(server, "cad.set_parameter",
+    '{"name":${wide?.field("name")?.toString()},"value":50,"feature":${box.field("id")?.toString()}}');
+  Expect.near(width(server), 50, 1e-4);
+
+  final path = '${directory.path}/box.json', building = '${directory.path}/stack.hxd';
+  _ = call(server, "cad.save_document", '{"path":"$path"}');
+  Expect.equal(refusal(server, "cad.save_document", '{"path":"$path"}'), "file_exists");
+  _ = call(server, "arch.resize_room", '{"room":"a0","side":"East","target":4500}');
+  _ = call(server, "arch.save_plan", '{"path":"$building"}');
+  final again = new McpSession(null, openPart(path).unwrap(), openPlan(building).unwrap());
+  defer again.dispose();
+  Expect.near(width(again.protocol()), 50, 1e-4);
+  Expect.that((call(again.protocol(), "arch.read_hxd").field("source")?.asText() ?? "")
+    == (call(server, "arch.read_hxd").field("source")?.asText() ?? "-"));
 }

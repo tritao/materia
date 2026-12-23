@@ -2,6 +2,8 @@ package archkit;
 
 import archkit.ArchCommandService;
 import bimkit.core.Boundary.Face;
+import std.bytes.Bytes;
+import std.fs.Files;
 
 /** Holds the open plan and its undo history, and carries out the building commands on it. */
 class ArchCommandHandler implements ArchCommandService {
@@ -79,6 +81,16 @@ class ArchCommandHandler implements ArchCommandService {
     // A side already in place leaves the source, and so the history, as it was.
     if (after.binding.document.source != before.binding.document.source) open(after);
     return Ok(ResizeRoomResult(resized, others));
+  }
+
+  public function savePlan(request:SavePlanRequest):Result<SavedPlan, String> {
+    final path = request.path, content = Bytes.ofString((try current()).binding.document.source);
+    try (request.overwrite ? Files.writeAtomic(path, content) : Files.create(path,
+      content)).mapErr(error -> switch error {
+        case AlreadyExists: 'There is already a file at "$path"; set overwrite to replace it';
+        case _: 'Cannot write $path: $error';
+      });
+    return Ok(SavedPlan(path));
   }
 
   public function undo():Result<PlanSummary, String> return step(done, undone, "undo");

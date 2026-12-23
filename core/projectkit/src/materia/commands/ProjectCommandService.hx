@@ -2,6 +2,7 @@ package materia.commands;
 
 import materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence;
 import materia.assembly.AssemblyDefinition.AssemblyMate;
+import materia.assembly.AssemblyDefinition.AssemblyVector;
 import materia.assembly.AssemblyDefinition.KinematicJoint;
 import materia.assembly.AssemblyRecord.AssemblyConnector;
 import materia.presentation.AssemblyPresentation.ExplodeOffset;
@@ -75,6 +76,44 @@ import std.rpc.ServiceDispatch;
   public final procedures:Int;
 }
 
+/** The parametric CAD document that is open, which the `cad` commands edit. */
+@:wire struct OpenPartSummary {
+  public final lengthUnit:String;
+  /** The active features. */
+  public final features:Int;
+  /** The extent of the document's result along each axis; null while it has no shape. */
+  public final size:Null<AssemblyVector>;
+}
+
+/** The building plan that is open, which the `arch` commands edit. */
+@:wire struct OpenPlanSummary {
+  public final id:String;
+  public final label:String;
+  public final levels:Int;
+  public final rooms:Int;
+}
+
+/** Every document the session has open; null for what it has not. */
+@:wire struct SessionSummary {
+  /** The project, whose assembly the `project` and `assembly` commands share. */
+  public final project:Null<ProjectSummary>;
+  public final part:Null<OpenPartSummary>;
+  public final plan:Null<OpenPlanSummary>;
+}
+
+@:wire struct SaveProjectRequest {
+  /** The file to write: `.mtrg` for a scene, else `.assembly.hxd`, or `.assembly.json` for the bare definition. */
+  @:pattern("\\.(mtrg|assembly\\.hxd|assembly\\.json)$") public final path:String;
+  /** Replace a file that is already there. */
+  public final overwrite:Bool = false;
+}
+
+@:wire struct SavedProject {
+  public final path:String;
+  /** What the document has that the file's format cannot hold, and so was not saved. */
+  public final leftOut:Null<String>;
+}
+
 @:wire struct AssemblyCheck {
   public final valid:Bool;
   /** What is wrong with an invalid source. */
@@ -146,6 +185,10 @@ interface ProjectCommandService {
   @:readOnly @:name("project.summarize_scene")
   function summarizeScene():Result<ProjectSummary, CommandError>;
 
+  /** Reports every document the session has open, with the changes made to each: the project, the CAD part and the plan. */
+  @:readOnly @:name("project.inspect_session")
+  function inspectSession():SessionSummary;
+
   /** Lists the open document's views and its assembly and service procedures. */
   @:readOnly @:name("project.list_presentations")
   function listPresentations():Result<PresentationList, CommandError>;
@@ -154,7 +197,7 @@ interface ProjectCommandService {
   @:readOnly @:name("project.validate_assembly_hxd")
   function validateAssemblyHxd(request:AssemblySourceRequest):AssemblyCheck;
 
-  /** Returns the source of the open HXD assembly, with the changes made to it. */
+  /** Returns the HXD source of the open assembly, with the changes made to it. */
   @:readOnly @:name("project.read_assembly_hxd")
   function readAssemblyHxd():Result<AssemblySource, CommandError>;
 
@@ -169,6 +212,10 @@ interface ProjectCommandService {
   /** Adds, replaces or removes an authored view or exploded-view offset. */
   @:mutating @:name("project.apply_presentation_edit")
   function applyPresentationEdit(request:ApplyPresentationEditRequest):Result<PresentationList, CommandError>;
+
+  /** Writes the open document to a file, with the changes made to it. */
+  @:mutating @:name("project.save")
+  function save(request:SaveProjectRequest):Result<SavedProject, CommandError>;
 
   /** Takes back the last change, or the opening of a document over another. */
   @:mutating @:name("project.undo")

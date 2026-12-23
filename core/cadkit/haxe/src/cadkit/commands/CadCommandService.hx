@@ -127,6 +127,13 @@ import std.rpc.ServiceDispatch;
   public final overwrite:Bool = false;
 }
 
+@:wire struct SaveCadDocumentRequest {
+  /** The file to write. */
+  @:minLength(1) public final path:String;
+  /** Replace a file that is already there. */
+  public final overwrite:Bool = false;
+}
+
 @:wire struct ExportedFile {
   public final path:String;
 }
@@ -171,6 +178,10 @@ interface CadCommandService {
   /** Measures the mass, volume, centre of mass and inertia of a solid of one density. */
   @:readOnly @:name("cad.measure_mass")
   function measureMass(request:CadMassRequest):Result<CadMassProperties, CadCommandError>;
+
+  /** Writes the open document to a file as JSON, with the changes made to it. */
+  @:mutating @:name("cad.save_document")
+  function saveDocument(request:SaveCadDocumentRequest):Result<ExportedFile, CadCommandError>;
 
   /** Writes the document's result to a STEP file. */
   @:mutating @:name("cad.export_step")

@@ -86,6 +86,17 @@ import std.rpc.ServiceDispatch;
   @:minLength(1) public final source:String;
 }
 
+@:wire struct SavePlanRequest {
+  /** The building file to write, ending in `.hxd`. */
+  @:pattern("\\.hxd$") public final path:String;
+  /** Replace a file that is already there. */
+  public final overwrite:Bool = false;
+}
+
+@:wire struct SavedPlan {
+  public final path:String;
+}
+
 @:wire struct ResizeRoomRequest {
   /** The room's ID. */
   @:minLength(1) public final room:String;
@@ -131,6 +142,10 @@ interface ArchCommandService {
   /** Moves one side of a rectangular room. Rooms that share the side, and dimensions tied to it, follow. */
   @:mutating @:name("arch.resize_room")
   function resizeRoom(request:ResizeRoomRequest):Result<ResizeRoomResult, String>;
+
+  /** Writes the open plan to a file, with the changes made to it. */
+  @:mutating @:name("arch.save_plan")
+  function savePlan(request:SavePlanRequest):Result<SavedPlan, String>;
 
   /** Takes back the last change, or the opening of a plan over another. */
   @:mutating @:name("arch.undo")

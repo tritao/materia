@@ -14,6 +14,7 @@ import cadkit.parametric.RecomputeError.RecomputeOutcomeError;
 import cadkit.parametric.UnitConversion;
 import cadkit.parametric.features.BlockFeature;
 import cadkit.parametric.features.CylinderAlongFeature;
+import std.bytes.Bytes;
 import std.fs.Files;
 
 /** Holds the open parametric document and carries out the CAD commands on it. It owns the document, and closes it. */
@@ -158,12 +159,23 @@ class CadCommandHandler implements CadCommandService implements std.Disposable {
       return Err(CadCommandError("measure_failed", error.message));
   }
 
+  public function saveDocument(request:SaveCadDocumentRequest):Result<ExportedFile, CadCommandError> {
+    final path = request.path, content = Bytes.ofString(DocumentCodec.encode(try current()));
+    try (request.overwrite ? Files.writeAtomic(path, content) : Files.create(path,
+      content)).mapErr(error -> switch error {
+        case AlreadyExists: fileExists(path);
+        case _: CadCommandError("save_failed", 'Cannot write $path: $error');
+      });
+    return Ok(ExportedFile(path));
+  }
+
+  static function fileExists(path:String):CadCommandError
+    return CadCommandError("file_exists", 'There is already a file at "$path"', "Set overwrite to replace it");
+
   public function exportStep(request:ExportStepRequest):Result<ExportedFile, CadCommandError> {
     final shape = (try current()).outputFeatureOrNull()?.currentShape();
     if (shape == null) return Err(CadCommandError("no_shape", "The document has no evaluated shape"));
-    if (!request.overwrite && Files.metadata(request.path).isOk())
-      return Err(CadCommandError("file_exists", 'There is already a file at "${request.path}"',
-        "Set overwrite to replace it"));
+    if (!request.overwrite && Files.metadata(request.path).isOk()) return Err(fileExists(request.path));
     try shape.tryExportStep(request.path).mapErr(error -> CadCommandError("export_failed", '$error'));
     return Ok(ExportedFile(request.path));
   }

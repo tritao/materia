@@ -258,7 +258,7 @@ function plateAndBlock():AssemblyCommandHandler {
 
 @:test function assemblyRefusesInvalidEdits():Void {
   final assembly = plateAndBlock();
-  final before = assembly.definition;
+  final before = assembly.readDefinition().unwrap().source;
   function mate(kind:MateKind, second:String, connector:String, ?value:Float):String
     return cadCode(assembly.setMate(SetAssemblyMateRequest("m", kind, "plate", "face", second, connector,
       value:)));
@@ -273,7 +273,8 @@ function plateAndBlock():AssemblyCommandHandler {
     pose: AssemblyPose(0, 0, 0, qw: 0)))),
     "invalid_edit");
   Expect.equal(cadCode(assembly.inspectOccurrence(AssemblyOccurrenceRequest("nope"))), "unknown_occurrence");
-  Expect.that(assembly.definition == before);
+  Expect.equal(assembly.readDefinition().unwrap().source, before);
+  Expect.equal(cadCode(assembly.redo()), "nothing_to_redo");
 }
 
 @:test function assemblyOverMcp():Void {

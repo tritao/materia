@@ -2519,6 +2519,78 @@
      ]
     },
     {
+     "name": "OpenPartSummary",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
+     "doc": "The parametric CAD document that is open, which the `cad` commands edit.",
+     "fields": [
+      {
+       "name": "lengthUnit",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "features",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true,
+       "doc": "The active features."
+      },
+      {
+       "name": "size",
+       "kind": "var",
+       "signature": ":Null<AssemblyVector>",
+       "final": true,
+       "doc": "The extent of the document's result along each axis; null while it has no shape."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(lengthUnit:String, features:Int, size:Null<AssemblyVector>)",
+       "doc": "The parametric CAD document that is open, which the `cad` commands edit."
+      }
+     ]
+    },
+    {
+     "name": "OpenPlanSummary",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
+     "doc": "The building plan that is open, which the `arch` commands edit.",
+     "fields": [
+      {
+       "name": "id",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "label",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "levels",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "rooms",
+       "kind": "var",
+       "signature": ":Int",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(id:String, label:String, levels:Int, rooms:Int)",
+       "doc": "The building plan that is open, which the `arch` commands edit."
+      }
+     ]
+    },
+    {
      "name": "PartSummary",
      "kind": "class",
      "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
@@ -2669,7 +2741,7 @@
       {
        "name": "new",
        "kind": "method",
-       "signature": "(?document:ProjectDocument)"
+       "signature": "(?document:ProjectDocument, ?beside:SessionDocuments)"
       },
       {
        "name": "open",
@@ -2696,6 +2768,12 @@
        "doc": "Counts what the open document holds."
       },
       {
+       "name": "inspectSession",
+       "kind": "method",
+       "signature": "():SessionSummary",
+       "doc": "Reports every document the session has open, with the changes made to each: the project, the CAD part and the plan."
+      },
+      {
        "name": "listPresentations",
        "kind": "method",
        "signature": "():Result<PresentationList, CommandError>",
@@ -2711,7 +2789,7 @@
        "name": "readAssemblyHxd",
        "kind": "method",
        "signature": "():Result<AssemblySource, CommandError>",
-       "doc": "Returns the source of the open HXD assembly, with the changes made to it."
+       "doc": "Returns the HXD source of the open assembly, with the changes made to it."
       },
       {
        "name": "compileAssemblyHxd",
@@ -2730,6 +2808,12 @@
        "kind": "method",
        "signature": "(request:ApplyPresentationEditRequest):Result<PresentationList, CommandError>",
        "doc": "Adds, replaces or removes an authored view or exploded-view offset."
+      },
+      {
+       "name": "save",
+       "kind": "method",
+       "signature": "(request:SaveProjectRequest):Result<SavedProject, CommandError>",
+       "doc": "Writes the open document to a file, with the changes made to it."
       },
       {
        "name": "undo",
@@ -2770,6 +2854,12 @@
        "doc": "Counts what the open document holds."
       },
       {
+       "name": "inspectSession",
+       "kind": "method",
+       "signature": "():SessionSummary",
+       "doc": "Reports every document the session has open, with the changes made to each: the project, the CAD part and the plan."
+      },
+      {
        "name": "listPresentations",
        "kind": "method",
        "signature": "():Result<PresentationList, CommandError>",
@@ -2785,7 +2875,7 @@
        "name": "readAssemblyHxd",
        "kind": "method",
        "signature": "():Result<AssemblySource, CommandError>",
-       "doc": "Returns the source of the open HXD assembly, with the changes made to it."
+       "doc": "Returns the HXD source of the open assembly, with the changes made to it."
       },
       {
        "name": "compileAssemblyHxd",
@@ -2804,6 +2894,12 @@
        "kind": "method",
        "signature": "(request:ApplyPresentationEditRequest):Result<PresentationList, CommandError>",
        "doc": "Adds, replaces or removes an authored view or exploded-view offset."
+      },
+      {
+       "name": "save",
+       "kind": "method",
+       "signature": "(request:SaveProjectRequest):Result<SavedProject, CommandError>",
+       "doc": "Writes the open document to a file, with the changes made to it."
       },
       {
        "name": "undo",
@@ -2880,9 +2976,34 @@
        "doc": "The document of a compiled HXD assembly, with the default view unless `presentation` gives others."
       },
       {
+       "name": "ofDefinition",
+       "kind": "method",
+       "signature": "(definition:AssemblyDefinition, ?presentation:AssemblyPresentation):Result<ProjectDocument, CommandError>",
+       "static": true,
+       "doc": "The document of a bare definition, which may still be empty and which the caller must not change afterwards."
+      },
+      {
        "name": "withPresentation",
        "kind": "method",
        "signature": "(next:AssemblyPresentation):Result<ProjectDocument, CommandError>"
+      },
+      {
+       "name": "withDefinition",
+       "kind": "method",
+       "signature": "(next:AssemblyDefinition):Result<ProjectDocument, CommandError>",
+       "doc": "The document with its assembly changed to `next`: in its HXD source, or in the scene, which must have the geometry of\nevery component. Authored views stay."
+      },
+      {
+       "name": "hxd",
+       "kind": "method",
+       "signature": "():Result<String, CommandError>",
+       "doc": "The HXD source of the assembly, written anew for one that was not opened from HXD."
+      },
+      {
+       "name": "encode",
+       "kind": "method",
+       "signature": "(path:String):Result<Bytes, CommandError>",
+       "doc": "The bytes of the file `path`, in the format its name asks for."
       },
       {
        "name": "withVisibility",
@@ -2917,6 +3038,12 @@
        "name": "Scene",
        "kind": "case",
        "signature": "(scene:SceneArtifactData)"
+      },
+      {
+       "name": "Definition",
+       "kind": "case",
+       "signature": "",
+       "doc": "Nowhere yet: it was made, or opened as a bare definition."
       }
      ]
     },
@@ -2992,6 +3119,108 @@
        "name": "new",
        "kind": "method",
        "signature": "(assembly:String, lengthUnit:String, occurrences:Int, hiddenOccurrences:Int, components:Int, joints:Int, mates:Int, parts:Int, views:Int, procedures:Int)"
+      }
+     ]
+    },
+    {
+     "name": "SaveProjectRequest",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The file to write: `.mtrg` for a scene, else `.assembly.hxd`, or `.assembly.json` for the bare definition."
+      },
+      {
+       "name": "overwrite",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Replace a file that is already there."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:String, overwrite:Bool = false)"
+      }
+     ]
+    },
+    {
+     "name": "SavedProject",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "leftOut",
+       "kind": "var",
+       "signature": ":Null<String>",
+       "final": true,
+       "doc": "What the document has that the file's format cannot hold, and so was not saved."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:String, leftOut:Null<String>)"
+      }
+     ]
+    },
+    {
+     "name": "SessionDocuments",
+     "kind": "interface",
+     "file": "core/projectkit/src/materia/commands/ProjectCommandHandler.hx",
+     "doc": "What the session has open beside the project, which other kits' commands edit. Asked anew each time, so it is current.",
+     "fields": [
+      {
+       "name": "part",
+       "kind": "method",
+       "signature": "():Null<OpenPartSummary>"
+      },
+      {
+       "name": "plan",
+       "kind": "method",
+       "signature": "():Null<OpenPlanSummary>"
+      }
+     ]
+    },
+    {
+     "name": "SessionSummary",
+     "kind": "class",
+     "file": "core/projectkit/src/materia/commands/ProjectCommandService.hx",
+     "doc": "Every document the session has open; null for what it has not.",
+     "fields": [
+      {
+       "name": "project",
+       "kind": "var",
+       "signature": ":Null<ProjectSummary>",
+       "final": true,
+       "doc": "The project, whose assembly the `project` and `assembly` commands share."
+      },
+      {
+       "name": "part",
+       "kind": "var",
+       "signature": ":Null<OpenPartSummary>",
+       "final": true
+      },
+      {
+       "name": "plan",
+       "kind": "var",
+       "signature": ":Null<OpenPlanSummary>",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(project:Null<ProjectSummary>, part:Null<OpenPartSummary>, plan:Null<OpenPlanSummary>)",
+       "doc": "Every document the session has open; null for what it has not."
       }
      ]
     },
@@ -4275,6 +4504,19 @@
        "kind": "method",
        "signature": "(blockId:String):Result<AssemblyHxd, String>",
        "doc": "Delete an unreferenced block losslessly and recompile."
+      },
+      {
+       "name": "withDefinition",
+       "kind": "method",
+       "signature": "(next:AssemblyDefinition):Result<AssemblyHxd, String>",
+       "doc": "The assembly changed to `next`, whose components, connectors, occurrences, mates and joint defaults may differ. Only the fields that\ndiffer change in the source. `Err` for a difference this does not write, such as a joint's changed limits."
+      },
+      {
+       "name": "ofDefinition",
+       "kind": "method",
+       "signature": "(definition:AssemblyDefinition):Result<AssemblyHxd, String>",
+       "static": true,
+       "doc": "New HXD source for an assembly of components, occurrences and mates. `Err` when it has more than those, such as joints\nor nested assemblies."
       }
      ]
     },

@@ -2494,25 +2494,13 @@
      "implements": [
       "AssemblyCommandService"
      ],
-     "doc": "Holds the open assembly definition and carries out the assembly commands on it.",
+     "doc": "Carries out the assembly commands on the open assembly of a document.",
      "fields": [
-      {
-       "name": "definition",
-       "kind": "var",
-       "signature": "(default, null):Null<AssemblyDefinition>",
-       "doc": "The open assembly, for a caller to show or save. A change replaces it and never edits it in place."
-      },
       {
        "name": "new",
        "kind": "method",
-       "signature": "(?definition:AssemblyDefinition)",
-       "doc": "Opens `definition`, which is valid and which the caller no longer edits."
-      },
-      {
-       "name": "open",
-       "kind": "method",
-       "signature": "(next:AssemblyDefinition):Void",
-       "doc": "Opens `next` in place of the current assembly, as the constructor does."
+       "signature": "(?document:AssemblyDocument)",
+       "doc": "Edits the assembly of `document`, or one of its own when left out."
       },
       {
        "name": "newAssembly",
@@ -2598,7 +2586,7 @@
      "name": "AssemblyCommandService",
      "kind": "interface",
      "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandService.hx",
-     "doc": "What can be asked of an open assembly definition and done to it, without a user interface. Each change leaves a valid\ndefinition or is refused; `assembly.undo` takes it back.",
+     "doc": "What can be asked of an open assembly definition and done to it, without a user interface. Each change leaves a valid\ndefinition or is refused; `assembly.undo` takes it back. In a program with a project open, the assembly is the project's.",
      "fields": [
       {
        "name": "newAssembly",
@@ -2735,6 +2723,91 @@
        "name": "new",
        "kind": "method",
        "signature": "(source:String)"
+      }
+     ]
+    },
+    {
+     "name": "AssemblyDocument",
+     "kind": "interface",
+     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandHandler.hx",
+     "doc": "Where the open assembly lives, with its undo history. A program that already has one, such as a project, lets the\nassembly commands edit that one. A change replaces the definition and never edits it in place.",
+     "fields": [
+      {
+       "name": "current",
+       "kind": "method",
+       "signature": "():Null<AssemblyDefinition>",
+       "doc": "The open assembly, or null when there is none."
+      },
+      {
+       "name": "open",
+       "kind": "method",
+       "signature": "(next:AssemblyDefinition):Result<Void, CadCommandError>",
+       "doc": "Opens `next`, which may still be empty, in place of the current assembly."
+      },
+      {
+       "name": "change",
+       "kind": "method",
+       "signature": "(next:AssemblyDefinition):Result<Void, CadCommandError>",
+       "doc": "Makes `next`, which is valid, the open assembly as one step of the undo history."
+      },
+      {
+       "name": "undo",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Goes back a step; false when there is none."
+      },
+      {
+       "name": "redo",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Repeats the step last undone; false when there is none."
+      }
+     ]
+    },
+    {
+     "name": "AssemblyHistory",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/AssemblyCommandHandler.hx",
+     "implements": [
+      "AssemblyDocument"
+     ],
+     "doc": "An assembly document of its own, held in memory.",
+     "fields": [
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(?definition:AssemblyDefinition)",
+       "doc": "Opens `definition`, which is valid and which the caller no longer edits."
+      },
+      {
+       "name": "current",
+       "kind": "method",
+       "signature": "():Null<AssemblyDefinition>",
+       "doc": "The open assembly, or null when there is none."
+      },
+      {
+       "name": "open",
+       "kind": "method",
+       "signature": "(next:AssemblyDefinition):Result<Void, CadCommandError>",
+       "doc": "Opens `next`, which may still be empty, in place of the current assembly."
+      },
+      {
+       "name": "change",
+       "kind": "method",
+       "signature": "(next:AssemblyDefinition):Result<Void, CadCommandError>",
+       "doc": "Makes `next`, which is valid, the open assembly as one step of the undo history."
+      },
+      {
+       "name": "undo",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Goes back a step; false when there is none."
+      },
+      {
+       "name": "redo",
+       "kind": "method",
+       "signature": "():Bool",
+       "doc": "Repeats the step last undone; false when there is none."
       }
      ]
     },
@@ -3234,6 +3307,12 @@
        "doc": "Measures the mass, volume, centre of mass and inertia of a solid of one density."
       },
       {
+       "name": "saveDocument",
+       "kind": "method",
+       "signature": "(request:SaveCadDocumentRequest):Result<ExportedFile, CadCommandError>",
+       "doc": "Writes the open document to a file as JSON, with the changes made to it."
+      },
+      {
        "name": "exportStep",
        "kind": "method",
        "signature": "(request:ExportStepRequest):Result<ExportedFile, CadCommandError>",
@@ -3312,6 +3391,12 @@
        "kind": "method",
        "signature": "(request:CadMassRequest):Result<CadMassProperties, CadCommandError>",
        "doc": "Measures the mass, volume, centre of mass and inertia of a solid of one density."
+      },
+      {
+       "name": "saveDocument",
+       "kind": "method",
+       "signature": "(request:SaveCadDocumentRequest):Result<ExportedFile, CadCommandError>",
+       "doc": "Writes the open document to a file as JSON, with the changes made to it."
       },
       {
        "name": "exportStep",
@@ -3804,6 +3889,32 @@
        "name": "new",
        "kind": "method",
        "signature": "(mate:String)"
+      }
+     ]
+    },
+    {
+     "name": "SaveCadDocumentRequest",
+     "kind": "class",
+     "file": "core/cadkit/haxe/src/cadkit/commands/CadCommandService.hx",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The file to write."
+      },
+      {
+       "name": "overwrite",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Replace a file that is already there."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:String, overwrite:Bool = false)"
       }
      ]
     },

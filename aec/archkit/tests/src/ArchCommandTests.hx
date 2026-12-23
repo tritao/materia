@@ -82,7 +82,8 @@ function callJson(handler:ArchCommandHandler, name:String, args:String):String {
 @:test function dispatchOverJson():Void {
   final handler = stack();
   Expect.equal([for (command in archCommands(handler))(command.readOnly ? "" : "!") + command.name].join(" "),
-    "arch.list_rooms arch.inspect_plan arch.validate_plan arch.read_hxd !arch.apply_hxd !arch.resize_room !arch.undo !arch.redo");
+    "arch.list_rooms arch.inspect_plan arch.validate_plan arch.read_hxd !arch.apply_hxd !arch.resize_room !arch.save_plan !arch.undo "
+    + "!arch.redo");
   final schema = archCommands(handler).find(item -> item.name == "arch.resize_room")?.inputSchema;
   Expect.equal(schema?.field("required")?.toString() ?? "", '["room","side","target"]');
   Expect.equal(schema?.field("properties")?.field("side")?.field("enum")?.toString() ?? "",

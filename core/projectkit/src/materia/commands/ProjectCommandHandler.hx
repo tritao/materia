@@ -5,6 +5,7 @@ import materia.assembly.AssemblyDefinition.AssemblyComponentOccurrence;
 import materia.assembly.AssemblyDefinitionCodec;
 import materia.assembly.AssemblyDefinitionError.AssemblyDefinitionErrors;
 import materia.assembly.AssemblyDefinitionFlattener;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.commands.ProjectCommandService;
 import materia.hxd.AssemblyHxd;
 import materia.presentation.AssemblyPresentation;
@@ -13,12 +14,17 @@ import materia.presentation.AssemblyPresentation.PresentationSource;
 import materia.presentation.AssemblyPresentation.PresentationView;
 import materia.presentation.PresentationCodec;
 import materia.presentation.Presentations;
+import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
+import std.bytes.Bytes;
+import std.fs.Files;
 
 /** Where a document's assembly was read from, and so where a change to it is written. */
 enum ProjectDocumentOrigin {
   Hxd(assembly:AssemblyHxd);
   Scene(scene:SceneArtifactData);
+  /** Nowhere yet: it was made, or opened as a bare definition. */
+  Definition;
 }
 
 /** One immutable state of an open project. A change makes another, which shares what it leaves alone. */
@@ -50,12 +56,18 @@ class ProjectDocument {
       ?presentation:AssemblyPresentation):Result<ProjectDocument, CommandError>
     return create(Hxd(assembly), assembly.definition, presentation);
 
+  /** The document of a bare definition, which may still be empty and which the caller must not change afterwards. */
+  public static function ofDefinition(definition:AssemblyDefinition,
+      ?presentation:AssemblyPresentation):Result<ProjectDocument, CommandError>
+    return create(Definition, definition, presentation);
+
   static function create(origin:ProjectDocumentOrigin, definition:AssemblyDefinition,
       presentation:Null<AssemblyPresentation>):Result<ProjectDocument, CommandError> {
-    switch AssemblyDefinitionCodec.tryValidate(definition) {
-      case Ok(_):
-      case Err(error): return Err(CommandError("invalid_assembly", AssemblyDefinitionErrors.format(error)));
-    }
+    // One that was just made has nothing to validate or show, and cannot be saved.
+    if (origin.match(Definition) && definition.occurrences.length == 0)
+      return Ok(new ProjectDocument(origin, definition, definition, Presentations.assembled(definition)));
+    try AssemblyDefinitionCodec.tryValidate(definition)
+      .mapErr(error -> CommandError("invalid_assembly", AssemblyDefinitionErrors.format(error)));
     final shown = presentation ?? Presentations.assembled(definition);
     try PresentationCodec.validate(definition, shown) catch (error:Exception)
       return Err(CommandError("invalid_presentation", error.message));
@@ -64,9 +76,73 @@ class ProjectDocument {
 
   public function withPresentation(next:AssemblyPresentation):Result<ProjectDocument, CommandError>
     return create(switch origin {
-      case Hxd(_): origin;
+      case Hxd(_), Definition: origin;
       case Scene(scene): Scene(scene with {presentation: next});
     }, definition, next);
+
+  /**
+   * The document with its assembly changed to `next`: in its HXD source, or in the scene, which must have the geometry of
+   * every component. Authored views stay.
+   */
+  public function withDefinition(next:AssemblyDefinition):Result<ProjectDocument, CommandError> return switch origin {
+    case Hxd(assembly):
+      final edited = try assembly.withDefinition(next).mapErr(message -> CommandError("edit_failed", message));
+      ofAssembly(edited, presentationOf(next));
+    case Definition: ofDefinition(next, presentationOf(next));
+    case Scene(scene):
+      for (component in next.definitions) if (!definition.definitions.exists(item -> item.id == component.id)
+        && !scene.parts.exists(part -> part.id == component.id))
+        return Err(CommandError("no_geometry", 'The scene has no part for the component "${component.id}"'));
+      final state = scene.assemblyState;
+      create(Scene(scene with {
+        assemblyDefinition: next, assemblyState: state == null ? null : state with {
+          rootPoses: [for (root in state.rootPoses) root with {pose: movedPose(next, root.occurrence) ?? root.pose}]
+        }
+      }), next, presentation);
+  }
+
+  /** Where `next` puts an occurrence it moves, which the scene's saved state must follow. */
+  function movedPose(next:AssemblyDefinition, id:String):Null<AssemblyFrame> {
+    final pose = next.occurrences.find(item -> item.id == id)?.initialPose;
+    return pose == definition.occurrences.find(item -> item.id == id)?.initialPose ? null : pose;
+  }
+
+  /** The presentation with its generated views made again for `next`, which may have other parts. */
+  function presentationOf(next:AssemblyDefinition):AssemblyPresentation {
+    final fresh = Presentations.assembled(next).views;
+    return presentation with {views: [for (view in presentation.views) switch view.source {
+      case Generated(_): fresh.find(item -> item.id == view.id) ?? view;
+      case _: view;
+    }]};
+  }
+
+  /** The HXD source of the assembly, written anew for one that was not opened from HXD. */
+  public function hxd():Result<String, CommandError> return switch origin {
+    case Hxd(assembly): Ok(assembly.source);
+    case Definition:
+      try hasContent();
+      AssemblyHxd.ofDefinition(definition).map(assembly -> assembly.source)
+        .mapErr(message -> CommandError("not_hxd", message));
+    case Scene(_): Err(CommandError("not_hxd", "The open document is a scene, which has no HXD source"));
+  }
+
+  /** The bytes of the file `path`, in the format its name asks for. */
+  public function encode(path:String):Result<Bytes, CommandError> {
+    try hasContent();
+    if (path.endsWith(".assembly.hxd")) return Ok(Bytes.ofString(try hxd()));
+    switch origin {
+      case Scene(scene) if (path.endsWith(".mtrg")):
+        try return Ok(SceneArtifact.encode(scene)) catch (error:Exception)
+          return Err(CommandError("invalid_scene", error.message));
+      case Hxd(_), Definition if (path.endsWith(".assembly.json")):
+        return Ok(Bytes.ofString(AssemblyDefinitionCodec.encode(definition)));
+      case Scene(_): return Err(CommandError("wrong_format", "A scene is saved as .mtrg"));
+      case _: return Err(CommandError("wrong_format", "An assembly is saved as .assembly.hxd or .assembly.json"));
+    }
+  }
+
+  function hasContent():Result<Void, CommandError> return definition.occurrences.length > 0 ? Ok()
+    : Err(CommandError("empty_assembly", "The assembly has no occurrences"));
 
   /** The document with an occurrence shown or hidden by default: in its HXD source, or in the scene's assembly. */
   public function withVisibility(id:String, visible:Bool):Result<ProjectDocument, CommandError> {
@@ -86,11 +162,10 @@ class ProjectDocument {
         final edited = try assembly.setField(block, "visible", visible ? "true" : "false")
           .mapErr(message -> CommandError("edit_failed", message));
         return ofAssembly(edited, presentation);
-      case Scene(scene):
-        final next = definition with {
+      case Scene(_), Definition:
+        return withDefinition(definition with {
           occurrences: [for (item in definition.occurrences) item.id == id ? item with {visible: visible} : item]
-        };
-        return create(Scene(scene with {assemblyDefinition: next}), next, presentation);
+        });
     }
   }
 
@@ -107,11 +182,17 @@ class ProjectDocument {
     joints: flat.joints.length,
     mates: flat.mates?.length ?? 0,
     parts: switch origin {
-      case Hxd(_): 0;
+      case Hxd(_), Definition: 0;
       case Scene(scene): scene.parts.length;
     },
       views: presentation.views.length,
       procedures: presentation.procedures.length);
+}
+
+/** What the session has open beside the project, which other kits' commands edit. Asked anew each time, so it is current. */
+interface SessionDocuments {
+  function part():Null<OpenPartSummary>;
+  function plan():Null<OpenPlanSummary>;
 }
 
 /** Holds the open document and its undo history, and carries out the project commands on it. */
@@ -124,7 +205,12 @@ class ProjectCommandHandler implements ProjectCommandService {
   final undone:Array<ProjectDocument> = [];
   final done:Array<ProjectDocument> = [];
 
-  public function new(?document:ProjectDocument) this.document = document;
+  final beside:Null<SessionDocuments>;
+
+  public function new(?document:ProjectDocument, ?beside:SessionDocuments) {
+    this.document = document;
+    this.beside = beside;
+  }
 
   /** Makes `next` the open document, as a change that can be undone. */
   public function open(next:ProjectDocument):Void {
@@ -158,7 +244,7 @@ class ProjectCommandHandler implements ProjectCommandService {
     final id = request.occurrence, flat = open.flat;
     final item = try open.occurrence(id);
     final part = switch open.origin {
-      case Hxd(_): null;
+      case Hxd(_), Definition: null;
       case Scene(scene): scene.parts.find(part -> part.id == item.definition);
     };
     return Ok(OccurrenceDetails(item,
@@ -171,6 +257,9 @@ class ProjectCommandHandler implements ProjectCommandService {
 
   public function summarizeScene():Result<ProjectSummary, CommandError> return Ok((try current()).summary());
 
+  public function inspectSession():SessionSummary
+    return SessionSummary(document?.summary(), beside?.part(), beside?.plan());
+
   public function listPresentations():Result<PresentationList, CommandError> return Ok(presentations(try current()));
 
   public function validateAssemblyHxd(request:AssemblySourceRequest):AssemblyCheck
@@ -179,10 +268,8 @@ class ProjectCommandHandler implements ProjectCommandService {
       case Err(error): AssemblyCheck(false, error.message, null);
     };
 
-  public function readAssemblyHxd():Result<AssemblySource, CommandError> return switch (try current()).origin {
-    case Hxd(assembly): Ok(AssemblySource(assembly.source));
-    case Scene(_): Err(CommandError("not_hxd", "The open document is a scene, which has no HXD source"));
-  }
+  public function readAssemblyHxd():Result<AssemblySource, CommandError> return Ok(AssemblySource(try
+    (try current()).hxd()));
 
   public function compileAssemblyHxd(request:AssemblySourceRequest):Result<ProjectSummary, CommandError> {
     final compiled = try compile(request.source);
@@ -201,6 +288,22 @@ class ProjectCommandHandler implements ProjectCommandService {
     final next = try open.withPresentation(try edited(open.presentation, request.edit));
     this.open(next);
     return Ok(presentations(next));
+  }
+
+  public function save(request:SaveProjectRequest):Result<SavedProject, CommandError> {
+    final open = try current(), path = request.path;
+    final content = try open.encode(path);
+    try (request.overwrite ? Files.writeAtomic(path, content) : Files.create(path,
+      content)).mapErr(error -> switch error {
+        case AlreadyExists: CommandError("file_exists", 'There is already a file at "$path"',
+          "Set overwrite to replace it");
+        case _: CommandError("save_failed", 'Cannot write $path: $error');
+      });
+    final presentation = open.presentation;
+    final authored = presentation.views.exists(view -> isAuthored(view.source))
+      || presentation.explode.exists(offset -> isAuthored(offset.source));
+    return Ok(SavedProject(path, authored && !open.origin.match(Scene(_))
+      ? "The authored views and exploded-view offsets, which only a scene holds" : null));
   }
 
   public function undo():Result<ProjectSummary, CommandError> return step(done, undone, "undo");

@@ -136,6 +136,12 @@
        "doc": "Moves one side of a rectangular room. Rooms that share the side, and dimensions tied to it, follow."
       },
       {
+       "name": "savePlan",
+       "kind": "method",
+       "signature": "(request:SavePlanRequest):Result<SavedPlan, String>",
+       "doc": "Writes the open plan to a file, with the changes made to it."
+      },
+      {
        "name": "undo",
        "kind": "method",
        "signature": "():Result<PlanSummary, String>",
@@ -190,6 +196,12 @@
        "kind": "method",
        "signature": "(request:ResizeRoomRequest):Result<ResizeRoomResult, String>",
        "doc": "Moves one side of a rectangular room. Rooms that share the side, and dimensions tied to it, follow."
+      },
+      {
+       "name": "savePlan",
+       "kind": "method",
+       "signature": "(request:SavePlanRequest):Result<SavedPlan, String>",
+       "doc": "Writes the open plan to a file, with the changes made to it."
       },
       {
        "name": "undo",
@@ -7059,6 +7071,50 @@
        "name": "new",
        "kind": "method",
        "signature": "(id:String, label:String, number:String, level:String, areaM2:Float, bounds:Null<RoomBounds>)"
+      }
+     ]
+    },
+    {
+     "name": "SavePlanRequest",
+     "kind": "class",
+     "file": "aec/archkit/src/ArchCommandService.hx",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true,
+       "doc": "The building file to write, ending in `.hxd`."
+      },
+      {
+       "name": "overwrite",
+       "kind": "var",
+       "signature": ":Bool",
+       "final": true,
+       "doc": "Replace a file that is already there."
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:String, overwrite:Bool = false)"
+      }
+     ]
+    },
+    {
+     "name": "SavedPlan",
+     "kind": "class",
+     "file": "aec/archkit/src/ArchCommandService.hx",
+     "fields": [
+      {
+       "name": "path",
+       "kind": "var",
+       "signature": ":String",
+       "final": true
+      },
+      {
+       "name": "new",
+       "kind": "method",
+       "signature": "(path:String)"
       }
      ]
     },

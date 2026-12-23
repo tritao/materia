@@ -1,4 +1,7 @@
+import materia.assembly.AssemblyDefinition.AssemblyMateKind;
 import materia.assembly.AssemblyDefinition.AssemblyVector;
+import materia.assembly.AssemblyDefinitionCodec;
+import materia.assembly.AssemblyRecord.AssemblyFrame;
 import materia.commands.CommandError;
 import materia.commands.CommandRegistry;
 import materia.commands.McpProtocol;
@@ -7,7 +10,10 @@ import materia.commands.ProjectCommandService;
 import materia.commands.ProjectCommandService.projectCommands;
 import materia.hxd.AssemblyHxd;
 import materia.presentation.AssemblyPresentation.PresentationView;
+import materia.project.SceneArtifact;
 import materia.project.SceneArtifact.SceneArtifactData;
+import std.fs.Files;
+import std.fs.TempDir;
 import std.json.Json;
 import std.json.JsonField;
 import std.json.JsonObject;
@@ -132,8 +138,8 @@ class CommandTests {
     }
     same([for (name => item in byName)
       if (item.field("annotations")?.field("readOnlyHint")?.asBool() == false) name].join(" "),
-      "project.compile_assembly_hxd project.set_occurrence_visibility project.apply_presentation_edit project.undo "
-      + "project.redo", "the tools without readOnlyHint");
+      "project.compile_assembly_hxd project.set_occurrence_visibility project.apply_presentation_edit project.save "
+      + "project.undo project.redo", "the tools without readOnlyHint");
     same(byName.get("project.set_occurrence_visibility")?.field("inputSchema")?.toString() ?? "",
       '{"type":"object","properties":{"occurrence":{"type":"string","minLength":1,"description":"An occurrence of the document\'s own '
       + 'assembly, not of one nested in it."},"visible":{"type":"boolean"}},"required":["occurrence","visible"],'
@@ -209,6 +215,74 @@ class CommandTests {
     refused(handler.redo(), "nothing_to_redo");
   }
 
+  /** A changed definition is written into the source it came from, where only what differs changes. */
+  static function definitionEdits():Void {
+    final document = ProjectDocument.ofAssembly(AssemblyHxd.parse(source()).unwrap()).unwrap();
+    final before = document.definition, still = new AssemblyFrame(0, 0, 0, 0, 0, 0, 1);
+    same(document.withDefinition(before).unwrap().hxd().unwrap(), source(),
+      "no difference leaves the source as it was");
+
+    final turned = new AssemblyFrame(1.5, -2, 0, 0, 0, 1, 0);
+    // The second component's ID has the slug of the first one's label, so its block needs another label.
+    final next = document.withDefinition(before with {
+      definitions: [for (item in before.definitions) item.id == "carriage"
+        ? item with {connectors: item.connectors.concat([{name: "stop", frame: turned}])} : item].concat([
+          {id: "base-plate", connectors: [{name: "face", frame: still}]}
+        ]),
+      occurrences: [for (item in before.occurrences) item.id == "arm" ? item with {initialPose: turned} : item].concat([
+        {id: "spare", definition: "base-plate", initialPose: turned, grounded: true}
+      ]),
+      joints: [for (item in before.joints) item.id == "slide_x" ? item with {defaultValue: 30} : item],
+      mates: [{
+        id: "tilt", kind: AssemblyMateKind.Angle, first: "base", firstConnector: "aux_mount", second: "spare",
+        secondConnector: "face", axis: new AssemblyVector(0, 0, 1), value: 0.5
+      }]
+    }).unwrap();
+    final text = next.hxd().unwrap(), read = AssemblyHxd.parse(text).unwrap().definition;
+    check(AssemblyDefinitionCodec.same(read, next.definition), "the source compiles to the document's definition");
+    same(read.occurrences.map(item -> item.id).join(","), "spare,base,aux_sensor,carriage,arm", "occurrences");
+    final arm = read.occurrences.find(item -> item.id == "arm");
+    check(arm?.initialPose == turned && arm?.groupPath == "motion", "the arm moved within its group");
+    check(read.definitions.find(item -> item.id == "carriage")?.connectors?.length == 3, "a new connector");
+    check(read.mates?.length == 1 && (read.mates ?? [])[0]?.value == 0.5, "a mate in place of another");
+    check(read.joints[0].defaultValue == 30 && read.joints[0].limits.upper == 120, "a joint's default");
+    check(text.contains("// primary carriage travel") && text.contains("upper = param.rail_span.value"),
+      "comments and other formulas stay");
+    same('${next.presentation.views[0].camera.match(Frame(_, _, _, _))} ${next.summary().occurrences}', "true 5",
+      "the generated view is made again");
+
+    refused(document.withDefinition(before with {joints: []}), "edit_failed");
+    final anonymous = source().replace('occurrence "Arm" #0503', 'occurrence "Arm"');
+    refused(ProjectDocument.ofAssembly(AssemblyHxd.parse(anonymous).unwrap()).unwrap()
+      .withDefinition(next.definition), "edit_failed");
+  }
+
+  static function saving():Void {
+    final directory = TempDir.create().unwrap();
+    defer directory.dispose();
+    final handler = opened(), path = '${directory.path}/arm.assembly.hxd';
+    refused(new ProjectCommandHandler().save(SaveProjectRequest(path)), "no_document");
+    _ = handler.setOccurrenceVisibility(SetOccurrenceVisibilityRequest("arm", false)).unwrap();
+    check(handler.save(SaveProjectRequest(path)).unwrap().leftOut == null, "everything is saved");
+    same(Files.readText(path).unwrap(), handler.readAssemblyHxd().unwrap().source, "the file is the edited source");
+    refused(handler.save(SaveProjectRequest(path)), "file_exists");
+    check(handler.save(SaveProjectRequest(path, overwrite: true)).isOk(), "replaces a file when asked to");
+    refused(handler.save(SaveProjectRequest('${directory.path}/none/a.assembly.hxd')), "save_failed");
+    refused(handler.save(SaveProjectRequest('${directory.path}/arm.mtrg')), "wrong_format");
+    final json = '${directory.path}/arm.assembly.json';
+    _ = handler.save(SaveProjectRequest(json)).unwrap();
+    final definition = AssemblyDefinitionCodec.decode(Files.readText(json).unwrap());
+    check(definition.occurrences.count(item -> item.visible == false) == 1, "the bare definition has the change");
+    // It has joints, which are not written to new HXD source.
+    refused(ProjectDocument.ofDefinition(definition).unwrap().hxd(), "not_hxd");
+
+    final view = new PresentationView("tip", "Arm tip", Frame([{occurrence: "arm", subtree: false}], 0, 0.5, 1.2), [],
+      [], 0.5);
+    _ = handler.applyPresentationEdit(ApplyPresentationEditRequest(SaveView(view))).unwrap();
+    check(handler.save(SaveProjectRequest(path, overwrite: true)).unwrap().leftOut != null,
+      "says that the view is not in the file");
+  }
+
   static function presentationEdits():Void {
     final handler = opened();
     function apply(edit:PresentationEdit):Result<PresentationList, CommandError>
@@ -255,6 +329,32 @@ class CommandTests {
     };
     check(hidden == 1, "the scene's assembly has the change");
     check(definition.occurrences.count(item -> item.visible == false) == 0, "the scene given is left alone");
+    refused(handler.document?.withDefinition(definition with {
+      definitions: definition.definitions.concat([{id: "new", connectors: []}])
+    }) ?? throw new Exception("No scene is open"), "no_geometry");
+
+    // A scene that is whole is written and read back with its change, its saved state included.
+    final frame = new AssemblyFrame(0, 0, 0, 0, 0, 0, 1);
+    final whole = ProjectDocument.ofScene(scene with {
+      presentation: null,
+      assemblyDefinition: {
+        schemaVersion: AssemblyDefinitionCodec.VERSION, id: "whole", lengthUnit: scene.lengthUnit,
+        definitions: [{id: scene.parts[0].id, connectors: []}],
+        occurrences: [{id: "one", definition: scene.parts[0].id, initialPose: frame}], joints: []
+      },
+      assemblyState: {
+        schemaVersion: AssemblyDefinitionCodec.VERSION, definition: "whole", jointCoordinates: [],
+        rootPoses: [{occurrence: "one", pose: frame}]
+      }
+    }).unwrap();
+    final up = new AssemblyFrame(0, 0, 7, 0, 0, 0, 1);
+    final moved = whole.withDefinition(whole.definition with {
+      occurrences: [whole.definition.occurrences[0] with {initialPose: up}]
+    }).unwrap();
+    final read = SceneArtifact.tryDecode(moved.encode("whole.mtrg").unwrap()).unwrap();
+    check((read.assemblyDefinition?.occurrences ?? [])[0]?.initialPose == up
+      && (read.assemblyState?.rootPoses ?? [])[0]?.pose == up, "the scene file has the move");
+    refused(moved.encode("whole.assembly.json"), "wrong_format");
   }
 
   public static function run(scene:SceneArtifactData):Int {
@@ -264,6 +364,8 @@ class CommandTests {
     toolList();
     toolCalls();
     hxdCommands();
+    definitionEdits();
+    saving();
     presentationEdits();
     sceneCommands(scene);
     return assertions;
