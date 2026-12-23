@@ -15,13 +15,12 @@ and between them a dock of panels that you can rearrange.
 **Redo**, the open documents, and **More**. **Save** is filled while the document
 has unsaved changes.
 
-- With one document open, the bar shows its path, or the project manifest for a
-  generated scene, with `*` when there are unsaved changes. A path too long for
-  the bar is shortened from the left; hover over it to see all of it.
-- With several open, each has a tab with its file name, a dot when it has
-  unsaved changes, and a close button. The **+** button (Ctrl+T) adds an empty
-  tab. See [Document tabs](start-and-projects.md#document-tabs).
-- **More** opens a menu with Save As, Export STEP, Undo, Redo, Frame selected,
+- Each open document has a tab with its file name, a dot when it has unsaved
+  changes, and a close button. When two files have the same name, their folders are
+  added to tell them apart. Long names are shortened; hover over a tab to see the
+  whole path. The **+** button (Ctrl+T) adds an empty tab. See
+  [Document tabs](start-and-projects.md#document-tabs).
+- **More** opens a menu with New part, Save As, Export STEP, Undo, Redo, Frame selected,
   Fit all, Reset perspective view, the three lighting presets, Toggle grid,
   Viewport overlays, Toggle dark theme, Show Start page, Open command palette,
   Editor Settings..., a **Panels** section, and Reset workspace. See
@@ -32,10 +31,11 @@ beside options that are on.
 
 **Bottom row (mode and simulation).** From left to right: the **Design** and
 **Simulate** mode buttons, the transport controls (**Play** or **Pause**,
-**Preview**, **Step**, **Reset**, **Stop**), a state chip, and **Frame**. Hover
+**Preview**, **Step**, **Reset**, **Stop**) and a state chip. Hover
 over a transport button to see what it does and its shortcut, if it has one. The
 chip reads **Design**, **Paused** or **Running**, or the mission's state while
-one runs, with "rebuild pending" when the scene changed since the simulation was
+one runs, followed by the fidelity level while a simulation exists, and by "rebuild
+pending" when the scene changed since the simulation was
 built.
 The whole row is tinted while a simulation exists. See
 [Simulating](simulate.md).
@@ -68,7 +68,8 @@ From left to right:
 - **Mates**, when the open assembly has mates: whether they are satisfied,
   in red when they conflict.
 - **Grid and snap**, on wide windows: "Grid 0.2 m · Snap Off".
-- **Runtime**: Design, Paused or Running (with "Rebuild pending"), the physics
+- **Runtime**: Design, Paused or Running (with the fidelity level and "Rebuild
+  pending"), the physics
   backend (MuJoCo or Test backend), and the robot world's state (World
   Offline, Connecting, Ready or Fault).
 
@@ -108,12 +109,12 @@ Hierarchy, BIM, 3D, Inspector and Sensors cannot be closed, so their tabs have n
 close button.
 
 To bring a panel back, choose it under **Panels** in **More**: Hierarchy,
-Inspector, Sensors, Machine, Console or Telemetry. A check mark shows which are
+Inspector, Cutting Plan, Sensors, Machine, CNC, Console or Telemetry. A check mark shows which are
 open. The panel returns beside the panels it usually sits with and the rest of
 the layout stays as it is; choosing one that is already open brings it to the
 front. The palette has the same commands as **Show Console**, **Show Machine**
-and so on. Mission and CNC are not in the list; if you close one, **Reset
-workspace** brings it back.
+and so on. Mission is not in the list; if you close it, use **Show steps** or **Show
+mission** on the card in the 3D view, or **Reset workspace**.
 
 Each mode remembers its layout for the rest of the session. Only the Design
 layout is saved, to `workspace.json` in your
@@ -128,6 +129,14 @@ a layout.
 
 The Start page: new file, recent files, and the example catalog. See
 [Starting the editor](start-and-projects.md#the-start-page).
+
+### Documents
+
+For a document that belongs to a design project: the project's **BUILDINGS**,
+**ASSEMBLIES** and **PARTS**. The current one is highlighted, and the others say
+whether they are open or have unsaved changes. Click one to switch to its tab, or to
+open it in a new one. During a simulation the others are disabled; press **Stop**
+first.
 
 ### Hierarchy
 
@@ -171,9 +180,24 @@ visibility still works. The Inspector shows the same hint and button.
 
 ### BIM
 
-The building model editor: **Spatial** and **Types** trees with the selected
-object's or type's properties, and its own **Undo BIM** and **Redo BIM**. It is
-empty unless the document has a BIM model (the `--demo` scene has one).
+What it shows depends on the document:
+
+- **A building** (`.hxd`): its floor plans, views, sheets and schedules, library and
+  source, under the heading **Documents**. Click an entry to open it.
+- **A scene**: the building model's **Spatial** and **Types** trees with the selected
+  object's or type's properties. Use the toolbar's Undo and Redo for changes made
+  here. Without a building model, as in most scenes, the panel offers **Go to Start
+  page** and **Open building**. The `--demo` scene has a model.
+
+### 2D Plan and Code
+
+Only for buildings. **2D Plan** draws and edits the open floor plan and the other
+drawing views.
+
+**Code** is the building's HXD text. What you type is checked as you go, and changes
+the building when you choose **Apply** (Ctrl+Enter). **Revert** drops it. The panel
+says whether the text is in sync, being checked, not applied or in error. Click an
+error to go to its line. Ctrl+click a reference to jump to what it names.
 
 ### 3D
 
@@ -209,27 +233,73 @@ object to edit its properties."
 - Projects with a UI extension (the picking station) add their own rows and
   buttons here.
 
+### Extrusions
+
+The extrusion library, opened by **Add > Extrusion library…** in the Hierarchy.
+
+- Search, or filter by series and type, then pick a part to preview it. A cut length
+  can have a unit, such as `1.2 m`.
+- **Insert part** adds it, and **Repeat last** adds the same part again. An accessory
+  can be mounted to a slot or an end of a profile.
+- **Build rectangular frame…** makes a whole frame, in a new tab when you choose
+  **Create new frame project…**.
+- **Cut list & BOM…** lists the parts to buy and cut, plans the stock bars, and
+  exports CSV files.
+- **Motedis product catalog…** opens the supplier's catalog.
+
+Extrusions can be added only to scene documents. In others the panel says why and
+offers **New scene**.
+
+### Cutting Plan
+
+How to cut sheet parts from stock sheets, for projects that make them, such as the
+picking station. The plan is a file beside the project, named after it with
+`.sheet.json` added. Open the panel from **Panels** in **More**. While it is closed,
+an existing plan is shown at the bottom of the Inspector instead.
+
+- Without a plan, **Create cutting plan** makes the file, with one stock sheet and no
+  parts. Save a new document first. Parts are added by editing the file; **Reload
+  plan file** reads it again.
+- The drawing shows the parts numbered, the cuts in red and the reusable remnants in
+  green. **Validate** checks the plan. **Export CSV…** and **Export SVG…** ask where to
+  save.
+- **Changes are saved immediately**, separately from the document. The panel has its
+  own Undo and Redo.
+- **Show operations** follows real sheets: **Register sheet…** records one you have,
+  with its measured size; **Allocate** and **Release** reserve it for the plan;
+  **Confirm completed cutting…** records the cut after asking, and **Revert last cut**
+  takes that back.
+
 ### Machine
 
 Design positions for every movable joint, under **MACHINE CONTROL**. It opens
 in front automatically when a project with movable joints opens.
 
-- Each linear axis has a slider, a number field in millimetres with **Set**,
-  and **Min**, **Max** and **Initial**.
-- Each rotary axis has a dial, a horizontal scrubber that turns endlessly, and
-  a number field in degrees with **Apply** and **Reset**. Hold Shift while
-  dragging for one-tenth sensitivity.
+- Each linear axis has a slider and a field in millimetres. Each rotary axis has a
+  dial, a horizontal scrubber that turns endlessly, and a field in degrees.
+- Type a position and press Enter or **Apply**. One outside the travel is refused,
+  with the reason in red at the top of the panel.
+- **Min**, **Max**, **Reset** (the initial position) and, where it differs, **Zero**
+  move the axis there.
+- Hold Shift while dragging for one-tenth sensitivity. With the keyboard, the arrows
+  step, Shift+arrows step finely, Page Up and Page Down step far, and Home and End go
+  to the limits.
+- An axis with fixed positions, such as a selector, snaps to them. **Turn freely**
+  lets it stop in between.
+- The axis of the selected part is highlighted.
 - **Inspect** beside an axis frames its moving part and cuts away the near half
-  of the view. **Flip side** reverses the cut; **Close section** removes it.
-- **Save current pose as initial** makes the current joint positions the
-  machine's starting pose.
-- Joints that follow another axis (screws, belts, closed loops) move with it
-  and have no control of their own.
+  of the view. **Flip side** reverses the cut; **Close section** returns to the view
+  and camera you had before.
+- **Save as initial** makes the pose shown now the one **Reset** returns to. Undo
+  restores the previous one.
+- Joints that follow another axis (screws, belts, closed loops) have no control of
+  their own. They are listed under **Joints that move with the others**.
 
 Slider drags preview live and become one undo step when you release. These are
-design positions, not machine commands. The panel is read-only while a
-simulation exists ("Stop simulation to edit these design positions") or while
-a setup script owns the machine. Machines with a guarded enclosure also show
+design positions, not machine commands. The panel is read-only while a simulation
+exists, with a **Stop** button beside the reason, or while a setup script owns the
+machine. During a simulation each axis shows its **Live** position beside the design
+one. Machines with a guarded enclosure also show
 door preview controls here, and in Simulate the guard's state. See
 [Machine-axis views](../concepts/motion/machine-axes.md).
 
@@ -237,11 +307,13 @@ door preview controls here, and in Simulate the guard's state. See
 
 The robots and sensors in the document, and the simulation's configuration.
 
-- **ROBOTS** lists the configured robots; click one to select it.
-- **SENSORS** lists its sensors. **LiDAR**, **IMU** and **Camera** add one;
-  **Remove** removes the selected one. The selected sensor's settings appear
-  below.
+- Problems, such as a camera or laser that has stopped, are at the top in red.
+- **ROBOTS** lists the configured robots; click one to select it. **Add robot** adds
+  one in a scene without an assembly.
 - **PHYSICS** names the backend, with a choice of **Test backend** or **MuJoCo**.
+- **DEVICES** lists the robot's sensors. **LiDAR**, **IMU** and **Camera mount** add
+  one; **Remove** removes the selected one, whose settings appear below. While
+  simulating, each shows its latest reading. See [Sensors](simulate.md#sensors).
 - **PREVIEW FIDELITY** sets what **Preview** in the toolbar runs.
 - **SIMULATION** has **Apply**, or **Rebuild** once a simulation has been built.
   It is the filled button only while a simulation exists and has changes waiting;
@@ -265,12 +337,13 @@ In Simulate, for projects with a mission. See
 
 ### CNC
 
-In Simulate, for projects with a machining or print program. See
-[Simulating](simulate.md#cnc-and-print-programs).
+The machining or print program and its controls, and the real printer for print
+projects. See [Simulating](simulate.md#cnc-and-print-programs) and
+[A real printer](simulate.md#a-real-printer). It is part of the Simulate layout.
 
 ### Inspection camera
 
-In Simulate only: a second live view that follows a part. See
+In Simulate only: a second live view of the assembly. See
 [Simulating](simulate.md#the-inspection-camera).
 
 ### Console
@@ -283,9 +356,9 @@ edits**.
 
 ### Telemetry
 
-Under **TELEMETRY**: a frame-time plot, the physics step number and simulated
-time, and, for each simulated worker, its current step, the zones it is in and
-its distance from each robot. The plot has data only in the `--demo` scene.
+Under **TELEMETRY**: a plot of the editor's own frame time, the physics step number
+and simulated time, and, for each simulated worker, its current step, the zones it
+is in and its distance from each robot. See [Telemetry](simulate.md#telemetry).
 
 ## See also
 
@@ -296,19 +369,12 @@ its distance from each robot. The plot has data only in the `--demo` scene.
 
 ## Open questions
 
-- **No shortcut for Reset workspace.** `app/README.md:13-14` lists a keyboard
-  shortcut for workspace reset; `workspace.reset` is registered without one
-  (`DockWorkspaceCommands` in
-  `haxeon/packages/ui/src/docking/DockWorkspaceModel.hx`).
 - **The Project panel is unreachable.** A `project` panel is registered
   (`createWorkspaceModel` in `app/src/Main.hx`) but is in neither default layout
   nor the **Panels** menu (`app/src/EditorWorkspaceLayout.hx`), and nothing
   opens it; variants are reachable only from the card in the 3D view.
-  `app/README.md:731` says the selectors are in "the viewport card or Project
+  `app/README.md:733` says the selectors are in "the viewport card or Project
   panel".
-- **Add menu sections.** `app/README.md:774` says **Add → People → Worker**; the
+- **Add menu sections.** `app/README.md:776` says **Add → People → Worker**; the
   menu has no People section, and **Worker** is directly in it
   (`app/src/editor/SceneAddMenu.hx`).
-- **Telemetry plot.** The frame-time plot is filled only with generated sample
-  data in demo mode (`app/src/editor/TelemetryPanel.hx`); otherwise it
-  stays empty.

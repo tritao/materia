@@ -8,7 +8,9 @@ status: draft
 
 The **3D** panel shows the open scene. It has a toolbar along its top, a
 view-angle button in the top-left corner of the picture, and, for projects with
-variants or a mission, a card below that button.
+assembly views, variants or a mission, a
+[scene controls card](simulate.md#the-scene-controls-card) that you can drag to any
+corner.
 
 ## Move the camera
 
@@ -134,8 +136,8 @@ its name and shortcut):
   collisions.
 
 Machines with an enclosure scenario, such as the flexspline hobber, add a row
-below the toolbar with **Play scenario** (Idle / doors, Cutting, Load / cut /
-unload) and **Enclosure** (Visible, Transparent, Hidden).
+below the toolbar with **Scenario**: Idle / doors, Cutting, or Load / cut / unload.
+Pause a running simulation to change it; changing it resets the run.
 
 ## Collisions and section views
 
@@ -148,8 +150,8 @@ summarises what it found. The tint never changes the parts' materials. See
 
 **Section views.** **Inspect** beside an axis in the Machine panel frames its
 moving part and cuts away the near half of the model. **Flip side** reverses
-the cut and **Close section** removes it. A section changes only the view and
-picking.
+the cut and **Close section** returns to the view and camera you had before. A section
+changes only the view and picking, not the document.
 
 ## Simulation overlays
 
@@ -164,13 +166,3 @@ of every sensor when **Sensor readings** is on. **Viewport overlays** (in the
 - [Frames and transforms](../concepts/foundations/frames.md)
 - [The workspace](workspace.md)
 - [Commands and shortcuts](commands.md)
-
-## Open questions
-
-- **Click selection.** `app/README.md:814-817` says a click selects the outer
-  group and repeated clicks descend one level at a time.
-  `app/README.md:20-22` says a click selects the hit part directly, which is
-  what the code does (`EditorScene.selectHit`, `app/src/EditorScene.hx`).
-- **Shift axis lock.** `app/README.md:856` says holding Shift while
-  dragging locks movement to the first dominant axis. The object drag has no
-  axis lock (`app/src/PerspectiveSceneDrag.hx`).

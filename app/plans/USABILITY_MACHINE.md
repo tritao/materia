@@ -10,11 +10,13 @@ built, and neither the editor nor any test was run. Every finding was checked ag
 the code it cites. Findings marked *trace* depend on a sequence of calls, or on how
 something is drawn, and should be reproduced before being fixed.
 
-**Status updated 2026-12-23**, after wave 12 in `7b97c6f8f1`. All P0 items are **Done** (wave 10 in
-`620eff8ca2`, then wave 11A for the leftovers of P0-5 and P0-10). Of the P1 items, 1, 5, 6, 8, 9, 11
-and 12 are **Done**; 2, 3 and 7 are **Partly done**; 4 and 10 are **Open**. The fixes were read in the code, not
-tried in the editor. P0-1 is also covered by `MachineControlTests`; the scenarios in section 3 are
-not written yet. The wave 11 run of UsabilitySuite passed 19/19 with `--strict`: 0 findings across
+**Status updated 2026-12-23**, after wave 15 in `bedf80a0c6`. All P0 items are **Done** (wave 10 in
+`620eff8ca2`, then wave 11A for the leftovers of P0-5 and P0-10). Of the P1 items, 1, 5 to 9, 11
+and 12 are **Done**; 2, 3 and 10 are **Partly done**; 4 is **Open**. Wave 14 (`a016a9ea03`) also fixed
+five defects found while running the machine and CNC controls. The fixes were read in the code, not
+tried in the editor. P0-1 is also covered by `MachineControlTests`. Two journeys cover
+parts of section 3: `machineControlAndCnc` (wave 13) parts of M1 and M5, and
+`previewAvailabilityAndTelemetry` parts of M3 and M6. M2 and M4 are not written. The wave 11 run of UsabilitySuite passed 19/19 with `--strict`: 0 findings across
 123 frames. The corrections to `docs/manual/simulate.md` are Done. Descriptions of a problem, their
 line numbers and the "Today" predictions say how the code was at the audit.
 
@@ -39,17 +41,17 @@ Paths are relative to `app/src/editor/`, except `Main.hx` and other files marked
 | P1-1 | Slider and dial ergonomics | Machine | Done |
 | P1-2 | Axis rows are long, and named and labelled inconsistently | Machine | Partly done |
 | P1-3 | Locked states do not offer the way out | Several | Partly done |
-| P1-4 | The machine panel shows no live positions while running | Machine | Open |
+| P1-4 | The machine panel shows no live positions while running | Machine | Done |
 | P1-5 | The CNC listing pulls the user back to the current line | CNC | Done |
 | P1-6 | The speed override has no visible label, and the manual has the wrong range | CNC | Done |
-| P1-7 | Rows of buttons do not wrap in narrow panels | Several | Partly done |
+| P1-7 | Rows of buttons do not wrap in narrow panels | Several | Done |
 | P1-8 | The scene card hides mission status when Play starts | Scene card | Done |
 | P1-9 | View controls are hidden behind an unrelated label | Scene card | Done |
-| P1-10 | Variant switching gives little context | Variants | Open |
+| P1-10 | Variant switching gives little context | Variants | Done |
 | P1-11 | Mission details are raw numbers, and program markers may not draw | Mission | Done |
 | P1-12 | Hobber scenarios reset a paused run without asking | Hobber | Done |
 
-Next: P1-4 and P1-10, then the rest of P1-2, P1-3 and P1-7. Leftovers of the finished items are listed under each.
+Next: P1-4, then the rest of P1-10, P1-3 and P1-2. Leftovers of the finished items are listed under each.
 
 ## 1. P0: broken or confusing basics
 
@@ -331,8 +333,8 @@ with the rest on expand. Highlight the axis of the selected part, and list linke
 
 **Status: Partly done.** Linear joints have readable titles, with the ID in the tooltip, and both
 kinds use **Apply** and **Reset**. The selected part's axis is highlighted, linked joints are listed
-with what they follow, and **Save current pose as initial** says what it changes. Open: axes cannot
-be collapsed or filtered.
+with what they follow, and the button that sets the initial pose says what it changes; it is now labelled **Save as
+initial**. Open: axes cannot be collapsed or filtered.
 
 ### P1-3. Locked states do not offer the way out
 
@@ -408,9 +410,9 @@ expanded card can outgrow a short viewport.
 
 **Fix.** Use the wrapping style in all of these, and let the card's body scroll.
 
-**Status: Partly done.** The CNC, enclosure guard, fidelity and procedure rows wrap, and so do the
-mission's recovery buttons. The scene card's body scrolls in a short viewport. Open: the camera tools
-row (`InspectionCameraPanel.hx:158`).
+**Status: Done.** The CNC, enclosure guard, fidelity and procedure rows wrap, and so do the
+mission's recovery buttons and, since wave 15, the camera tools (`InspectionCameraPanel.toolRowStyle`).
+The scene card's body scrolls in a short viewport.
 
 ### P1-8. The scene card hides mission status when Play starts
 
@@ -449,6 +451,11 @@ part, with a reason.
 
 **Fix.** Show each summary in the list. Say "Study replaces the configuration". Make the
 placeholder unselectable.
+
+**Status: Partly done.** The placeholder is offered only while no variant of that kind is installed.
+After a cancelled, refused or failed switch the list names the installed variant again, and **Try
+again** stands beside the error (Code P0-7). Open: summaries of the variants that are not installed,
+and a note that a study replaces the configuration.
 
 ### P1-11. Mission details
 
@@ -620,4 +627,4 @@ The same commit's fixes made two more statements there out of date. Both are now
   (`CncPanel.hx:146`), including Hold, Resume and speed.
 - Whether the enclosure guard's messages are clear; its button conditions were read
   (`EnclosureGuardStatus.hx:98-103`) and looked consistent.
-- Real printer control through Moonraker.
+- Real printer control through Moonraker; see [USABILITY_PRINT_VISION.md](USABILITY_PRINT_VISION.md).

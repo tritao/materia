@@ -2,7 +2,6 @@ package app.editor;
 
 import app.Main.ReferenceEditorApp;
 import app.PrinterMirror;
-import app.ProjectDocumentSession;
 import app.editor.CncPanel.PrinterControls;
 import haxeon.ui.core.Command;
 import machinekit.printing.KlipperConfig;
@@ -13,28 +12,44 @@ import machinekit.printing.KlipperConfig;
  * (`PrinterLink.confirmation`), and done when the user agrees.
  */
 @:access(app.Main.ReferenceEditorApp) class PrinterCommands {
+  static inline final MIRRORING = "Mirror is on: the model follows the real printer.";
+
   public static function install(app:ReferenceEditorApp):Void {
     var link = app.printerLink;
     app.cncPanel.printerControls = new PrinterControls(link, app.commands);
-    /** The document that follows the machine while `app.mirrorPrinter` is on. */
-    var mirrored:Null<ProjectDocumentSession> = null;
+    /** The document that follows the machine while `app.mirrorPrinter` is on, and its design pose. */
+    var mirrored:Null<PrinterMirror> = null;
     function mirrorBlocked():Null<String> return PrinterMirror.blocked(app.session, app.simulation.isActive(),
       app.kinematicPreview != null);
-    function stopMirror(note:Null<String>):Void {
+    /** Ends the mirror and puts the model back in its design pose; `why` is null when the user turned it off. */
+    function stopMirror(why:Null<String>):String {
+      var mirror = mirrored;
       app.mirrorPrinter = false;
       mirrored = null;
-      app.cncPanel.mirrorNote = note;
+      var note = why == null ? "Mirror is off." : 'Mirror stopped: $why.';
+      // A closed tab has no model left to put back.
+      if (mirror != null) for (tab in app.openTabs) if (tab.session == mirror.project) {
+        try {
+          mirror.restore();
+          note += " The model is back in its design pose.";
+        } catch (error:Exception) note += ' The design pose could not be restored: ${error.message}';
+      }
+      app.cncPanel.mirrorNote = why == null ? null : note;
+      return note;
     }
     // The twin follows the machine: each state the machine reports moves the printer in the model there.
     link.onStatus = status -> {
-      if (!app.mirrorPrinter) return;
-      var why = app.session != mirrored ? "another document is in front" : mirrorBlocked();
-      if (why == null) try PrinterMirror.follow(app.session, status) catch (error:Exception) why = error.message;
-      if (why != null) {
-        var note = 'Mirror stopped: $why. The model stays where the printer last was.';
-        stopMirror(note);
-        app.reportFailure(note);
-      }
+      var mirror = mirrored;
+      if (!app.mirrorPrinter || mirror == null) return;
+      var why = app.session != mirror.project ? "another document is in front" : mirrorBlocked();
+      if (why == null) try {
+        var limit = mirror.follow(status);
+        if (limit != null) {
+          app.cncPanel.mirrorNote = '$MIRRORING $limit';
+          app.log(limit);
+        }
+      } catch (error:Exception) why = error.message;
+      if (why != null) app.reportFailure(stopMirror(why));
       app.invalidateView();
     };
     link.onEvent = (text, failed) -> {
@@ -55,6 +70,7 @@ import machinekit.printing.KlipperConfig;
     }
     function address():String return link.active() ? link.endpoint : configured();
     function connect(endpoint:String):Void {
+      if (app.mirrorPrinter) app.log(stopMirror("the printer is being connected again"));
       link.connect(endpoint);
       app.log(link.note);
     }
@@ -87,6 +103,10 @@ import machinekit.printing.KlipperConfig;
       guarded(() -> connect(configured())),
       null,
       () -> available() && !link.connected() && !link.connecting()));
+    app.commands.register(new Command("printer.settings", "Printer: Open printer settings", () -> {
+      app.openSettings();
+      app.settingsPanel?.select("machine/printer");
+    }, null, available));
     app.commands.register(new Command("printer.reconnect",
       "Printer: Reconnect",
       guarded(() -> link.reconnect()),
@@ -94,8 +114,7 @@ import machinekit.printing.KlipperConfig;
       () -> link.endpoint.length > 0 && !link.connected() && !link.connecting()));
     app.commands.register(new Command("printer.disconnect", "Printer: Disconnect", guarded(() -> {
       link.disconnect();
-      if (app.mirrorPrinter)
-        stopMirror("Mirror stopped: the printer is disconnected. The model stays where it last was.");
+      if (app.mirrorPrinter) app.log(stopMirror("the printer is disconnected"));
       app.log("Disconnected from the printer");
     }), null, () -> link.active()));
     app.commands.register(new Command("printer.upload",
@@ -155,15 +174,14 @@ import machinekit.printing.KlipperConfig;
       () -> link.dismissable()));
     app.commands.register(new Command("printer.mirror", "Printer: Mirror the machine in the model", guarded(() -> {
       if (app.mirrorPrinter) {
-        stopMirror(null);
-        app.log("The printer model no longer follows the machine, and stays where it last was");
+        app.log(stopMirror(null));
         return;
       }
       var why = mirrorBlocked();
       if (why != null) throw 'Cannot mirror the machine: $why';
-      mirrored = app.session;
+      mirrored = new PrinterMirror(app.session);
       app.mirrorPrinter = true;
-      app.cncPanel.mirrorNote = "Mirror is on: the model follows the real printer.";
+      app.cncPanel.mirrorNote = MIRRORING;
       app.log("The printer model follows the machine");
     }), null, () -> app.mirrorPrinter || available() && hasJob() && link.connected(), () -> app.mirrorPrinter));
   }

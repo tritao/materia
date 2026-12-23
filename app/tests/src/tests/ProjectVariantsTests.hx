@@ -96,6 +96,19 @@ import materia.project.SceneArtifact;
     check(UiQuery.find(ui, "Configuration") != null && UiQuery.find(ui, "Study") != null
       && UiQuery.find(ui, "Demo") == null,
       "project selector separates configurations and studies without a demo chooser");
+    check(UiQuery.find(ui, "Active: small") != null && UiQuery.find(ui, "Variant fixture small") != null,
+      "the active variant is named and described");
+    check(UiQuery.find(ui, "large: Variant fixture large") == null, "other variants are described on request");
+    editor.projectVariants.comparing = true;
+    ui = editor.ui.submit(new ContextView(context -> editor.viewportWithControls(context, new Text("Scene"), 800)),
+      frame);
+    check(UiQuery.find(ui, "large: Variant fixture large") != null, "other variants are described before loading");
+    editor.projectVariants.comparing = false;
+    var stops = 0;
+    ui = editor.ui.submit(new ContextView(_ -> app.editor.ProjectVariantView.build(editor.projectVariants,
+      editor.appearance.theme.tokens, true, () -> stops++)), frame);
+    UiQuery.click(editor.ui, UiQuery.require(ui, "Stop to switch variants"));
+    check(stops == 1, "a locked list offers Stop");
     check(UiQuery.find(ui, "Mission job") == null, "configuration UI has no mission-job selector");
     var mission = editor.ui.submit(new MissionPanel().build(editor.missionController, editor.appearance.theme.tokens),
       frame);

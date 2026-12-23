@@ -64,6 +64,7 @@ import haxeon.ui.properties.PropertyValue.PropertyType;
 import haxeon.ui.properties.PropertyValue;
 import haxeon.ui.core.RenderNode;
 import app.editor.ReadScope;
+import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.Shortcut;
 import haxeon.ui.core.UiContext;
 import haxeon.ui.core.UiEvent;
@@ -1032,11 +1033,37 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     if (openTabs.length <= 1 || documents.blocked()) return;
     var next = (activeTabIndex + delta) % openTabs.length;
     if (next < 0) next += openTabs.length;
-    switchTab(next);
+    requestTab(next);
+  }
+
+  /** The tab, by ID, that waits for the user to give up the simulation of the active one. */
+  var pendingTab:Null<String> = null;
+
+  /** Switches tabs for the user, who is asked first when that would discard a simulation. */
+  function requestTab(index:Int):Void {
+    if (index == activeTabIndex || index < 0 || index >= openTabs.length || documents.blocked()) return;
+    if (!simulation.isActive()) {
+      switchTab(index);
+      return;
+    }
+    pendingTab = openTabs[index].id;
+    invalidateView();
+  }
+
+  /** Answers the question `requestTab` asked. */
+  function resolvePendingTab(switching:Bool):Void {
+    var id = pendingTab;
+    pendingTab = null;
+    if (switching) for (i in 0...openTabs.length) if (openTabs[i].id == id) {
+      switchTab(i);
+      break;
+    }
+    invalidateView();
   }
 
   function activateTab(index:Int):Void {
     if (index < 0 || index >= openTabs.length) return;
+    pendingTab = null;
     if (simulation.isActive() || kinematicPreview != null) {
       closeGeometryPreview();
       simulation.clear();
@@ -1551,6 +1578,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     updateProjectUiExtension();
     if (workspace.isOpen("machine-control")) machineControlPanel.update(this);
     else machineControlPanel.cancelGesture();
+    machineControlPanel.updateLive(this, workspace.isOpen("machine-control"));
     if (workspace.isOpen("mission")) missionPanel.update(missionController);
     if (workspace.isOpen("cnc")) cncPanel.update(simulation, session);
     var preview = kinematicPreview;
@@ -2031,8 +2059,10 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       characterPreview.advance(scene);
       if (hostContext != null) hostContext.requestFrame();
     }
+    for (text in scene.takeLiveDisplayNotices()) log(text);
     if (scene.hasLiveDisplays()
-      && scene.advanceLiveDisplays(new app.editor.LiveControls(MachineControlModel.axes(session)))
+      && scene.advanceLiveDisplays(new app.editor.LiveControls(MachineControlModel.axes(session),
+      simulationStop == null ? app.editor.LiveControls.simulated(simulation) : null))
       && hostContext != null) hostContext.requestFrame();
     var jogs = scene.takeLiveJogs();
     if (jogs.length > 0) session.applyLiveJogs(jogs);
@@ -2539,7 +2569,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     }
     var _ = tabRevision;
     items.push(new Keyed("doc-tabs", app.editor.DocumentTabBar.build(openTabs, activeTabIndex,
-      appearance.theme.tokens, switchTab, closeTab, openNewTab, "New tab" + shortcutHint("editor.new-tab"))));
+      appearance.theme.tokens, requestTab, closeTab, openNewTab, "New tab" + shortcutHint("editor.new-tab"))));
     var more = new Button(compact ? "" : "More", null, () -> {
       toolbarMenuVisible = !toolbarMenuVisible;
       invalidateView();
@@ -2927,6 +2957,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     result.register(new DockPanelDescriptor("inspection-camera", "Inspection camera", true, true, IconName.Inspect));
     result.register(new DockPanelDescriptor("machine-control", "Machine", true, true, IconName.Settings));
     result.register(new DockPanelDescriptor("inspector", "Inspector", false, true, IconName.Sliders));
+    result.register(new DockPanelDescriptor("cutting-plan", "Cutting Plan", true, true, IconName.Grid));
     result.register(new DockPanelDescriptor("sketch", "Sketch", true, true, IconName.Grid));
     result.register(new DockPanelDescriptor("sensors", "Sensors", false, true, IconName.Radar));
     result.register(new DockPanelDescriptor("console", "Console", true, true, IconName.Terminal));
@@ -2965,6 +2996,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     }), DockPanelContent.observing("machine-control",
       context -> kinematicPreview != null ? machinePreviewLock(context) : machineControlPanel.build(this, context)),
       DockPanelContent.observing("inspector", context -> InspectorPanel.build(this, context)),
+      DockPanelContent.observing("cutting-plan", _ -> app.editor.SheetWorkflowPanel.panel(this)),
       DockPanelContent.observing("sketch", context -> app.editor.SketchPanel.build(this, context)),
       DockPanelContent.observing("sensors", context -> scene.part == null ? SensorPanel.build(this, context)
       : new Text("Sensor editing is available in scene documents.")),
@@ -2975,7 +3007,7 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
       appearance.theme.tokens.textSecondary,
       simulation)), DockPanelContent.observing("project",
       context -> app.editor.ProjectVariantView.build(projectVariants, appearance.theme.tokens,
-      kinematicPreview != null)),
+      kinematicPreview != null, stopForVariants)),
       DockPanelContent.observing("mission",
       _ -> missionPanel.build(missionController, appearance.theme.tokens, () -> {
         workspace.open("cnc", "inspector");
@@ -2995,6 +3027,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
     })];
   }
 
+
+  function stopForVariants():Void _ = commands.execute("sim.stop");
 
   function updateReadOnlyRobots():Void {
     var simulatedIds = simulation.simulatedRobotIds();
@@ -3353,7 +3387,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
         () -> editPresentationOffset(controlsViewport))));
     }
     if (variantState.variants.length > 0 || variantState.error != null) sceneControls.push(new Keyed("project",
-      app.editor.ProjectVariantView.build(projectVariants, appearance.theme.tokens, kinematicPreview != null)));
+      app.editor.ProjectVariantView.build(projectVariants, appearance.theme.tokens, kinematicPreview != null,
+      stopForVariants)));
     if (missionController.hasWork()) sceneControls.push(new Keyed("mission",
       app.editor.MissionStatusView.build(missionController, appearance.theme.tokens, () -> {
         workspace.open("mission", workspace.isOpen("sensors") ? "sensors" : "inspector");
@@ -3713,6 +3748,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
           invalidateView();
         }, null, null, () -> workspace.isOpen(panel)));
     }
+    commands.register(new Command("sheet.create-plan", "Create cutting plan",
+      () -> app.editor.SheetWorkflowPanel.createPlan(this), null, () -> !documents.blocked()));
     SceneObjectCommands.install(this);
     app.editor.SketchCommands.install(this);
     EditorDocumentCommands.install(this);
@@ -3915,6 +3952,25 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
 
   }
 
+  /** Asks before another tab takes over: the simulation belongs to the active document and does not outlive the switch. */
+  function makeTabSwitchDialog():View {
+    var keep = () -> resolvePendingTab(false);
+    var style = new LayoutStyle();
+    style.width = LayoutAxis.grow();
+    style.childGap = 12.0;
+    style.padding = new Insets(16, 16, 16, 16);
+    return new Dialog("Stop simulation and switch?", new Column([
+      new Keyed("message", new Text("Switching tabs stops the simulation of " + session.label()
+        + " and discards its progress. The document itself does not change.", null, null,
+        TextStyleOverride.paragraph(TextWrap.WordCharacter))),
+      new Keyed("buttons", new Row([
+        new Keyed("switch", new Button("Stop and switch", null, () -> resolvePendingTab(true), null,
+          ButtonVariant.Primary)),
+        new Keyed("keep", new Button("Keep running", null, keep))
+      ]))
+    ], style), keep, 520.0, dismissOnOutside: false);
+  }
+
   function makeDocumentDialog():Null<View> {
     var _ = printerRevision;
     var asked = printerLink.confirmation;
@@ -3939,7 +3995,8 @@ class ReferenceEditorApp implements UiApplication implements UiDiagnosticsProvid
           invalidateView();
         }, null, ButtonVariant.Primary))]))], body), close, 520.0, dismissOnOutside: false);
     }
-    if (!documents.needsConfirmation() && !documents.needsTrustConfirmation() && documents.error == null) return null;
+    if (!documents.needsConfirmation() && !documents.needsTrustConfirmation() && documents.error == null)
+      return pendingTab == null ? null : makeTabSwitchDialog();
     var style = new LayoutStyle();
     style.width = LayoutAxis.grow();
     style.childGap = 12.0;

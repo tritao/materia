@@ -13,14 +13,31 @@ means `haxeon/packages/ui/src/`.
 `git show e461e12cb:app/src/Main.hx`). Descriptions of a problem say how the code
 was at that commit.
 
+## The six usability plans
+
+| Plan | Covers | Audited at | Still open, as of wave 16 |
+|---|---|---|---|
+| This one | Launching, documents, selecting, moving, Play | `e461e12cb` | Leftovers of P0-6, P1-1, P1-3 and P1-10; F-4 |
+| [CAD](USABILITY_CAD.md) | Authoring parts and sketches | `241cc5e44` | P1-5, P1-8, P1-10 and P1-12, each partly done |
+| [Machine](USABILITY_MACHINE.md) | Machine, Mission, CNC, preview, variants | `9fcec4b622` | P1-2 and P1-3 partly done |
+| [BIM](USABILITY_BIM.md) | Building plan, BIM panel, Code | `9fcec4b622` | P1-2, P1-4, P1-5, P1-6, P1-10 and P1-11, each partly done |
+| [Code](USABILITY_CODE.md) | Code, tabs, Documents, catalogs, sheets | `7b97c6f8f1` | P1-2, P1-3 and P1-4 partly done; P2 |
+| [Print and vision](USABILITY_PRINT_VISION.md) | Real printer, sensors, cameras, displays | `7b97c6f8f1` | P1-10 partly done; P2 |
+
+All **50 P0s** across all six plans are Done. In all six, problem descriptions,
+line numbers and "Today" predictions say how the code was at the audit, and **Done** means
+that the fix was implemented and verified in code/tests.
+
+## Status of this plan
+
 **Status updated 2026-12-23**, after improvement waves 1 to 4 and the Start page
-pictures. Waves 1 to 3 are in `241cc5e44`; wave 4 and the pictures are in `44179b120`.
+pictures, and checked again after wave 15. Waves 1 to 3 are in `241cc5e44`; wave 4 and the pictures are in `44179b120`.
 **Done** means the fix was read in the code. The "Done when" checks were not all
 gone through; see [Not verified](#not-verified).
 
-**UsabilitySuite passes 12/12**: the 11 journeys in `app/tests/usability` and the
-check of the audit's own rules. Across 68 audited frames it reports 0 UiAudit
-findings and 0 observations.
+**UsabilitySuite** passed 12/12 after wave 4, and 19/19 with `--strict` in wave 11. It has
+since gained the `editorSettingsAndShortcuts` (wave 12) and `machineControlAndCnc`
+(wave 13) journeys. It was not run for this update.
 
 ## Summary
 
@@ -31,7 +48,7 @@ findings and 0 observations.
 | P0-3 | The simulation hint names a button that does not unlock editing | Done |
 | P0-4 | Delete does not delete | Done |
 | P0-5 | The viewport context menu is built but can never open | Done |
-| P0-6 | A closed panel can only come back by resetting the whole layout | Done; Project panel still unreachable |
+| P0-6 | A closed panel can only come back by resetting the whole layout | Done; Project panel still unreachable, Mission not in the Panels menu |
 | P0-7 | New replaces the document, while Open adds a tab | Done |
 | P1-1 | Errors go only to the Console | Done; a few messages left |
 | P1-2 | Deleting a profile with accessories throws outside the handled errors | Done |
@@ -187,12 +204,12 @@ most errors go only there (P1-1). The Project panel is in neither default layout
 (`EditorWorkspaceLayout.hx:36-65`), and nothing opens it.
 
 **Status: Done.** `workspace.show.` commands exist for Hierarchy, Inspector,
-Sensors, Machine, Console and Telemetry, and are listed under **Panels** in More
-with check marks. Remaining:
+Sensors, Machine, CNC (since wave 13), Console and Telemetry, and are listed under
+**Panels** in More with check marks. Remaining:
 
 - The Project panel is still registered, and nothing opens it.
-- Mission and CNC are not in the list. A closed CNC panel returns only through
-  Reset workspace, or **Open CNC program** in a mission.
+- Mission is not in the list. A closed Mission panel returns through **Show steps** or
+  **Show mission** on the scene card, or Reset workspace.
 
 Closable dock tabs now have a close button, and a middle-click closes them too.
 
@@ -296,7 +313,8 @@ palette and the scripted Sensors controls.
 `activateTab` calls `simulation.clear()` (`Main.hx:921`) but does not leave
 Simulate mode or log anything. *Fix:* report "Simulation stopped" and return to
 the earlier mode. *Partly:* it returns to Design and logs "Simulation stopped",
-but only in the Console.
+but only in the Console. Since wave 15 the rows of the Documents panel are disabled
+during a simulation instead (Code P1-6).
 
 **P1-10. Opening a manifest through Open blocks the window (*trace*).** After the
 trust prompt, a `.toml` project loads synchronously
@@ -388,11 +406,10 @@ key as its accessible name (UI library `widgets/collections/TreeView.hx`,
 ID such as `rectangle-1` instead of "Rectangle". *Fix:* let the tree model supply
 a readable name, with the key as the fallback, and use it in the Hierarchy, BIM
 and Visibility trees. *Done when:* the `basicSceneEditing` journey in
-`app/tests/usability` no longer reports this observation. **Status: Done** for the
-Hierarchy and BIM trees, through `TreeViewModel.accessibleLabel`; the journey
-reports nothing. Remaining: `editor/VisibilityPanel.hx` does not supply a name, so
-rows of the Visibility tree still announce the key, although the checkbox in each
-row has a readable name.
+`app/tests/usability` no longer reports this observation. **Status: Done**
+for all three trees, through `TreeViewModel.accessibleLabel`; the Visibility tree
+followed in wave 13. The arrows are named after their rows too, such as "Collapse
+Usability mill", so the journeys no longer exempt repeated names.
 
 **F-4. Leftovers of finished items.** **Status: Partly.** Done: the viewport context
 menu is shorter (P0-5), dock tabs have close buttons (P0-6), and a cancelled Open

@@ -7,6 +7,7 @@ import haxeon.ui.LayoutStyle;
 import haxeon.ui.TextStyle.TextWrap;
 import haxeon.ui.core.TextStyleOverride;
 import haxeon.ui.core.View;
+import haxeon.ui.icons.IconName;
 import haxeon.ui.theme.ThemeTokens;
 import haxeon.ui.widgets.Keyed;
 import haxeon.ui.widgets.controls.Button;
@@ -19,9 +20,15 @@ import haxeon.ui.widgets.text.Text;
 
 /** Project scene selection; this view has no mission progress or playback controls. */
 class ProjectVariantView {
-  /** `previewing` is set while a geometry preview is open, which locks the selection like a simulation does. */
-  public static function build(controller:ProjectVariantController, tokens:ThemeTokens, previewing:Bool = false):View {
+  /**
+   * `previewing` is set while a geometry preview is open, which locks the selection like a simulation does. `stop` ends
+   * either; it is offered beside the reason for the lock.
+   */
+  public static function build(controller:ProjectVariantController, tokens:ThemeTokens, previewing:Bool = false,
+      ?stop:Void->Void):View {
     var state = controller.snapshot(), rows:Array<Keyed> = [];
+    function paragraph(text:String):Text
+      return new Text(text, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter));
     for (group in ["configuration", "study"]) {
       var variants = state.variants.filter(v -> v.kind == group);
       if (variants.length == 0) continue;
@@ -48,12 +55,31 @@ class ProjectVariantView {
       // A select keeps the user's choice, so each attempt mounts a new one that names the installed variant.
       rows.push(new Keyed(group + "-" + state.attempt, select));
     }
-    if (state.summary != "") rows.push(new Keyed("summary",
-      new Text(state.summary, null, tokens.textSecondary, TextStyleOverride.paragraph(TextWrap.WordCharacter))));
-    if (state.simulationActive) rows.push(new Keyed("locked",
-      new Text("Stop simulation to change the project selection.", null, tokens.textSecondary)));
-    else if (previewing && state.variants.length > 0) rows.push(new Keyed("locked",
-      new Text("Stop preview to switch variants.", null, tokens.textSecondary)));
+    var studies = state.variants.filter(v -> v.kind == "study").length;
+    if (studies > 0 && studies < state.variants.length)
+      rows.push(new Keyed("exclusive", paragraph("A study replaces the configuration. Only one is open at a time.")));
+    if (state.activeLabel != null) rows.push(new Keyed("active",
+      new Text("Active: " + state.activeLabel, null, tokens.accent,
+      TextStyleOverride.paragraph(TextWrap.WordCharacter))));
+    if (state.summary != "") rows.push(new Keyed("summary", paragraph(state.summary)));
+    var others = state.variants.filter(v -> v.id != state.selected && v.summary != "");
+    if (others.length > 0) {
+      rows.push(new Keyed("compare",
+        new Button(controller.comparing ? "Hide other variants" : "Describe other variants", null,
+        () -> controller.comparing = !controller.comparing)));
+      if (controller.comparing) for (variant in others)
+        rows.push(new Keyed("other-" + variant.id, paragraph(variant.label + ": " + variant.summary)));
+    }
+    if (state.variants.length > 0) {
+      if (state.simulationActive || previewing) {
+        rows.push(new Keyed("locked", paragraph(state.simulationActive
+          ? "Variants are locked during a simulation. Stop it to switch."
+          : "Variants are locked during a geometry preview. Stop it to switch.")));
+        if (stop != null) rows.push(new Keyed("stop",
+          new Button("Stop", null, stop, leadingIcon: IconName.Stop, accessibilityLabel: "Stop to switch variants")));
+      } else if (!state.switchAllowed && !state.loading) rows.push(new Keyed("locked",
+        paragraph("Variants are locked until the open dialog or file operation finishes.")));
+    }
     if (state.loading) {
       var progressStyle = new LayoutStyle();
       progressStyle.width = LayoutAxis.grow();
@@ -79,14 +105,5 @@ class ProjectVariantView {
     style.width = LayoutAxis.grow();
     style.childGap = 6;
     return new Column(rows, style);
-  }
-
-  /** Everything the view shows of a state; its variants are listed by id, label and kind. */
-  static function stateKey(state:app.ProjectVariantController.ProjectVariantState):String {
-    return [for (variant in state.variants) variant.id + "\t" + variant.label + "\t" + variant.kind].join("\n") + "|"
-      + state.selected
-      + "|" + state.summary + "|" + state.switchAllowed + "|" + state.simulationActive + "|" + state.loading + "|"
-      + state.status
-      + "|" + state.error + "|" + state.attempt;
   }
 }

@@ -9,14 +9,15 @@ run, nothing was built and no tests were run. Line numbers refer to that commit.
 Findings marked *trace* depend on a sequence of calls or on layout, so reproduce them
 before fixing. Paths are relative to `app/src/` unless they start with `haxeon/` or `aec/`.
 
-**Status updated 2026-12-23**, after wave 12 in `7b97c6f8f1`. All P0 items are **Done** (wave 10 in
+**Status updated 2026-12-23**, after wave 15 in `bedf80a0c6`. All P0 items are **Done** (wave 10 in
 `620eff8ca2`, then wave 11A for P0-3 and P0-5). Of the P1 items, 1, 3, 7, 8, 9, 12, 13 and 14 are
 **Done**, and 2, 4, 5, 6, 10 and 11 are **Partly done**. The fixes were read in the code, not tried in
 the editor. Wave 10 also made the `BimModelEditor` toolbar wrap and its tree and inspector
 stretch to a narrow pane. The new `bimAndTelemetryBasics` journey covers the Spatial and Types
 trees and Telemetry. The wave 11 run of UsabilitySuite passed 19/19 with `--strict`: 0 findings
 across 123 frames. No journey covers the plan or Code yet, so the
-P0-1 to P0-6 fixes have none. Descriptions, line numbers and "Today" predictions say how the
+P0-1 to P0-6 fixes have none. Wave 15 did the click-to-error half of P1-11; the rest of Code is in
+[USABILITY_CODE.md](USABILITY_CODE.md). Descriptions, line numbers and "Today" predictions say how the
 code was at the audit.
 
 **Two different things are called BIM:**
@@ -26,6 +27,8 @@ code was at the audit.
 | `.hxd` building | Project browser: floor plans, views, sheets, library, source (`Main.hx:2885`, `editor/ArchitectureDomain.hx:109-229`) | HXD text, through `ArchitectureSession` |
 | Scene document | `BimModelEditor`: Spatial and Types trees with an inspector (`Main.hx:2890`) | `session.bim` |
 | `.part.hxd` | One line: "BIM editing is available in scene documents." (`Main.hx:2889`) | None |
+
+Since wave 15 the building's list is headed **Documents**, although its dock tab still says BIM.
 
 The Spatial and Types trees are therefore never shown for an HXD building, although the
 building's live model is a `BimDocument` (`ProjectDocumentSession.hx:237`).
@@ -108,7 +111,7 @@ clears only when the draft changes.
 which gives the reason (`SceneDocumentController.invalidCode`). It offers **Save last valid
 version**, **Don't save** when closing, and **Cancel**. Saving writes the accepted building, and the
 text stays in Code if the document stays open. Code has its own **Save last valid version** too.
-Leftover: the prompt has no **Go to error**.
+Leftover: the prompt has no **Go to error**, although the error in Code itself is now a link (P1-11).
 
 ### P0-4. Code has a second undo history (*trace*)
 
@@ -290,8 +293,9 @@ as "Edit HXD" (`ArchitectureSession.hx:628`), and each 0.4 s pause in typing val
 consecutive Code edits.
 
 **Status: Partly done.** Adding or deleting an element is named, such as "Add door"; typing in Code is
-"Edit code", and consecutive Code edits merge until they are applied. Other changes, such as moving a
-wall, are all "Edit building". Open: marking the error in the source and jumping to it.
+"Edit code", and consecutive Code edits merge until they are applied. Since wave 15 the
+line with the error is highlighted, and clicking the message goes to it. Open: other changes, such as
+moving a wall, are all named "Edit building" (`ArchitectureSession.editLabel`).
 
 **P1-12. Panels that stay open.** With Opening types or Assemblies open, the Inspector ignores
 the selection, so clicking a wall shows nothing about it (`ArchKitPanel.hx:1370-1371`). The
@@ -402,7 +406,7 @@ untested (P1-10).
 ## Suggested order
 
 Waves 10 and 11A did the P0 items, and wave 12 most of the P1 items. Next: encode B3 and B1, then
-finish P1-5, P1-11, P1-2, P1-4, P1-6 and P1-10.
+finish P1-5, P1-2, P1-4, P1-6 and P1-10, and name the remaining edits (P1-11).
 
 1. **Protect work:** P0-1, P0-2, P0-3 and P0-4 together, since all four concern the draft and its
    history. Encode B3 first.

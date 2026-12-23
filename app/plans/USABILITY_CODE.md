@@ -11,12 +11,19 @@ neither the editor nor any test was run. Findings marked *trace* depend on a seq
 or on layout, so reproduce them before fixing. Paths are relative to `app/src/` unless they
 start with another top-level directory.
 
+**Status updated 2026-12-23**, after waves 14 (`a016a9ea03`) and 15 (`bedf80a0c6`). Of the P0 items, 5
+is **Partly done** and the rest are **Done**. Of the P1 items, 2, 3, 4 and 6 are **Partly done** and
+the rest are **Done**. What is open is in the table and under each unfinished item. The fixes were
+read in the code, not tried in the editor. The scenarios in section 4 are not written as journeys.
+The P2 items are still open. Descriptions, line numbers and "Today" predictions say how the code was
+at the audit.
+
 **Two different things are called a sheet:**
 
 | Panel | What it edits | Where it is stored |
 |---|---|---|
 | `SheetInspector` | Drawing sheets of a building | The `.hxd` text, with undo |
-| `SheetWorkflowPanel` | Stock sheets and cutting plans | A `.sheet.json` file beside the project, without undo |
+| `SheetWorkflowPanel` | Stock sheets and cutting plans | A `.sheet.json` file beside the project; since wave 14 with its own undo |
 
 ## Summary
 
@@ -26,7 +33,7 @@ start with another top-level directory.
 | P0-2 | One click records a finished cut, with no confirmation or undo | Cutting plan | Done |
 | P0-3 | Cutting plan edits go straight to disk, and **Save** suggests otherwise | Cutting plan | Done |
 | P0-4 | Cutting plan errors and results appear only in the Console | Cutting plan | Done |
-| P0-5 | The shipped cutting plan never opens, and nothing says the feature exists | Cutting plan | Partly done (renamed + fixed build bug; dock panel / Create cutting plan still open) |
+| P0-5 | The shipped cutting plan never opens, and nothing says the feature exists | Cutting plan | Done |
 | P0-6 | Drawing sheet edits are lost on switching sheets, and missing from the PDF | Drawing sheets | Done |
 | P0-7 | After a cancelled or failed load, the variant list names the wrong variant | Variants | Done |
 | P1-1 | Valid restored text is reported as "Draft has errors" | Code | Done |
@@ -34,7 +41,7 @@ start with another top-level directory.
 | P1-3 | Parts and assemblies have no Code panel, but messages send users to HXD | Code | Partly done (messages name the file; read-only Code panel still open) |
 | P1-4 | Tabs do not tell files with the same name apart, and can overflow | Tabs | Partly done (parent folders, unsaved name/tooltip, 200 px cap; overflow menu open) |
 | P1-5 | The last document cannot be closed | Tabs | Done |
-| P1-6 | During a simulation, Documents ignores clicks and tabs stop the run | Browser, tabs | Partly done (Documents rows disabled with tooltip during simulation) |
+| P1-6 | During a simulation, Documents ignores clicks and tabs stop the run | Browser, tabs | Done |
 | P1-7 | The project browser is titled BIM, and shows no open or unsaved state | Browser | Done (heading "Documents" + Open/Unsaved state; dock tab title left "BIM") |
 | P1-8 | The extrusion library gives the wrong reason for being locked | Extrusions | Done |
 | P1-9 | An extrusion preview error can disappear, and typing rebuilds geometry | Extrusions | Done |
@@ -109,6 +116,8 @@ start with another top-level directory.
 - **Fix:** rename the example file. Give the cutting plan its own dock panel and command, with
   an empty state that offers **Create cutting plan**.
 - **Done when:** the example shows its plan, and the palette finds the feature in any project.
+- **Status: Partly done.** The example file is renamed, so the picking station shows its plan in the
+  Inspector. Open: a dock panel, a command and **Create cutting plan**.
 
 ### P0-6. Drawing sheet edits are lost, and missing from the PDF
 
@@ -161,6 +170,8 @@ the danger colour (the message has no colour now, `HxdCodePanel.hx:163-165`).
 *Fix:* a clickable error with a mark in the gutter, Ctrl+F, F12 for references, automatic
 indentation, and a separate line for hover text. If Tab indents, keep a documented way out for
 keyboard users. Add Ctrl+Enter for **Apply**, and name both shortcuts in tooltips.
+*Partly done:* the error is a link and its line is highlighted, Ctrl+Enter applies, and hover text
+has its own line. Open: find, F12 and automatic indentation.
 
 **P1-3. No Code for parts and assemblies.** `HxdDocumentSession` holds text for all three kinds
 (`HxdDocumentSession.hx:101-111`), but only the building domain registers a Code panel
@@ -168,6 +179,7 @@ keyboard users. Add Ctrl+Enter for **Apply**, and name both shortcuts in tooltip
 dimensions" and "Edit the driving expression instead" (`HxdDocumentSession.hx:527`, `531`),
 which the editor gives no place to do. *Fix:* start with a read-only Code panel for parts and
 assemblies that follows the selection. Until then, name the file to edit in the message.
+*Partly done:* the messages name the file. Open: the Code panel.
 
 **P1-4. Tab labels and overflow.**
 - The title is only the file name (`editor/DocumentTabBar.hx:59`), so two `frame.part.hxd` files
@@ -178,7 +190,7 @@ assemblies that follows the selection. Until then, name the file to edit in the 
   can push **+** and **More** out of view (*trace*). The 600 px journey uses one tab.
 
 *Fix:* add the parent folder to duplicate names, add "unsaved" to the accessible name and
-tooltip, shorten long names, and list hidden tabs in a menu.
+tooltip, shorten long names, and list hidden tabs in a menu. *Partly done:* all but the menu.
 
 **P1-5. The last document cannot be closed.** With one document the strip becomes a path with no
 close button (`editor/DocumentTabBar.hx:51-52`), and Ctrl+W is disabled (`Main.hx:3723-3724`).
@@ -187,7 +199,8 @@ close button (`editor/DocumentTabBar.hx:51-52`), and Ctrl+W is disabled (`Main.h
 **P1-6. Documents during a simulation.** Clicking a document returns without a message
 (`Main.hx:1000`), while clicking a tab stops the run and discards it, saying so only in the
 Console (`1039-1047`; BASICS P1-9). *Fix:* one rule for both. Prefer asking "Stop simulation and
-switch?", and disable browser rows with that reason until then.
+switch?", and disable browser rows with that reason until then. *Partly done:* the rows are disabled
+with a reason. Open: tabs still stop the run, and only the Console says so.
 
 **P1-7. Project browser.** For a building, the plans, sheets, library and source are in a panel
 titled **BIM** (`Main.hx:2909`, `2937-2940`); linked files are in another, **Documents**
@@ -197,6 +210,8 @@ titled **BIM** (`Main.hx:2909`, `2937-2940`); linked files are in another, **Doc
 (`ProjectBrowserPanel.hx:107-109`), and there is no search. With no sheets, the section offers no
 way to add one (`ArchitectureDomain.hx:161-187`). *Fix:* title it **Project** for buildings, mark
 open and unsaved documents, shorten names with a tooltip, and add **New sheet** to the section.
+*Done* for the heading (**Documents**) and the open and unsaved states. Leftovers: the dock tab still
+says BIM, **3D Model** and **Code** are never highlighted, and there is no search or **New sheet**.
 
 **P1-8. Wrong lock reason.** Inserting needs `canEditObjects()`, which is false for buildings,
 parts and scripted scenes (`Main.hx:3836-3840`). Outside a simulation the panel always says
@@ -350,12 +365,13 @@ consider the list's own state.
 
 ## Suggested order
 
-1. **Cutting plan safety:** P0-1 to P0-5 with C1. Rename the example file first, since the rest
-   cannot be reproduced in the editor without it.
-2. **Lost or misreported state:** P0-6, P0-7, P1-1 and P1-13, with C2 and C6.
-3. **Documents:** P1-4 to P1-7 and P1-11, with C4.
-4. **Code:** P1-2 with C3, then P1-3.
-5. **Catalogs and polish:** P1-8 to P1-10, P1-12 and P1-14 with C5, then the P2 items.
+The P0 items and most of the P1 items are done. Next:
+
+1. **Finish P0-5**, then encode C1.
+2. **Documents:** the rest of P1-6 and P1-4, with C4.
+3. **Code:** the rest of P1-2 with C3, then P1-3.
+4. **Tests for finished work:** C2, C5 and C6.
+5. **Polish:** the P2 items.
 
 ## Not covered
 

@@ -19,6 +19,10 @@ in the code. `UsabilitySuite` has five CAD journeys, and the wave 10 run of the 
 passed `--strict` with 0 findings; it was not run again for this update. The "Done when"
 checks and scenarios C1 to C6 were not gone through in full.
 
+Waves 10 to 15 changed no status here. In wave 15, the message for a dimension that cannot
+be edited started to name the `.part.hxd` file to change; parts still have no Code panel
+(Code P1-3). For all six plans, see the table in [USABILITY_BASICS.md](USABILITY_BASICS.md).
+
 Wave 7 also fixed seven Start page examples: flexspline hobber, machine tending, machine
 tending controllers, mill, press brake, robot screwdriver and sheet router. Their
 pictures in `app/assets/previews/` were added or retaken. Descriptions of a problem, their line numbers and the "Today" predictions in

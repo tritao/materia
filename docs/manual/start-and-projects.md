@@ -111,14 +111,16 @@ These are for automated checks and kit development rather than everyday use.
 The Start page is a tab beside the 3D view. It has four parts, top to bottom:
 
 1. **New file**: **Empty scene** (the New command), **New part** (the New part
-   command) and **Open file...** (the Open command).
+   command) and **Open file...** (the Open command). Builds with building support
+   also have **New building**: Empty, House or Apartment.
 2. **Recent files**: the three most recent files that still exist. Click one
-   to open it. Files appear here once you open or save them.
+   to open it. Files appear here once you open or save them. A card shows a picture
+   of the 3D view from the last save, if there is one.
 3. **Examples**: a search field, category buttons, and one card per example.
    Categories are All, Robotics & handling, Welding, Machining, Gear cutting,
    3D printing, CAD & design, and People & simulation. Related examples (the
    welding cells, the cobots, the mills) appear together under a family
-   heading. Search matches titles, families, categories and descriptions;
+   heading. Cards show a picture of the model. Search matches titles, families, categories and descriptions;
    **Clear filters** resets both. Only examples whose files exist next to this
    build are listed.
 4. **Show this page at startup**: untick it to stop the page opening at
@@ -192,14 +194,28 @@ tabs as they were.
 | Close the tab | Ctrl+W, or the tab's close button |
 | Next or previous tab | Ctrl+Tab, Ctrl+Shift+Tab |
 
-The last tab cannot be closed. Switching tabs keeps an open sketch, but stops a
-running simulation.
+Closing the last tab leaves an empty document behind the Start page. Switching tabs
+keeps an open sketch, but discards a simulation, so the editor asks first: **Stop and
+switch** or **Keep running**.
 
-**Unsaved changes.** With one document open the toolbar shows its path, with `*`
-when it has unsaved changes; with several, a tab with unsaved changes has a dot.
+A document that belongs to a design project also has a **Documents** panel, which
+opens the project's other buildings, assemblies and parts in tabs. During a simulation
+its entries are disabled until you press **Stop**. See
+[The workspace](workspace.md#documents).
+
+**Unsaved changes.** A tab with unsaved changes has a dot, and its tooltip shows the
+path with "(unsaved)". When two open files have the same name, their tabs add the
+folder.
+
 Closing such a tab or the window asks **Save**, **Discard** or **Cancel** first.
 Changes to an open sketch count. Cancelling the prompt or the chooser, or a save
-that fails, keeps the document and any open sketch as they were.
+that fails, keeps the document and any open sketch as they were. Two cases have more
+to choose from:
+
+- A part with an unfinished edit offers **Apply and save**, **Discard edit and save**,
+  **Don't save** and **Cancel**.
+- A building whose Code has an error offers **Save last valid version**, **Don't
+  save** and **Cancel**.
 
 **Running project code.** Opening a project manifest, or a saved document that
 belongs to a project or a setup script, runs that code. The editor asks **Run project code?** and
@@ -236,6 +252,7 @@ Selection, camera, undo history and panel layout are not saved in documents.
 | `~/.config/Materia/workspace.json` | The saved Design layout | The editor, automatically |
 | `~/.config/Materia/settings.json` | Settings, shortcuts and recent files | The editor, automatically |
 | `app/build/recordings/*.jsonl` | Session recordings | `--record` |
+| `~/.cache/Materia/thumbnails/` | Pictures for the recent files on the Start page | Save; safe to delete |
 | `~/.cache/materia/` | Compiled generators, cached artifacts and prepared scenes | The editor; safe to delete |
 
 The two configuration paths are Linux's; macOS keeps them in

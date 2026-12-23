@@ -351,7 +351,10 @@ class PrinterControls {
       }
       if (link.reconnecting()) add("Reconnect", "printer.reconnect", "Try to reach the printer again now");
       if (link.active()) add("Disconnect", "printer.disconnect", "Close the link; a print goes on without it");
-      else add("Connect", "printer.connect", "Connect to the address under Editor Settings > Machine > Printer");
+      else {
+        add("Connect", "printer.connect", "Connect to the address under Editor Settings > Machine > Printer");
+        add("Open printer settings", "printer.settings", "Set the printer's address and its Klipper config file");
+      }
       if (headingState.printing) add("Upload & print…", "printer.send",
         link.sendProgress() != null ? "A program is still being sent."
         : link.connecting() ? "The printer has not answered yet."

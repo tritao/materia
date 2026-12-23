@@ -29,6 +29,8 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
   /** Clicks are spaced this far apart, so two of them in a journey are never read as a double click. */
   static inline var CLICK_SPACING = 1.0;
   static inline var MAX_SETTLE_FRAMES = 60;
+  /** How far one notch of the wheel scrolls; a long panel is scrolled by as many as it takes. */
+  static inline var WHEEL_NOTCH = 60.0;
   /** The accessible name of the 3D view. */
   static inline var MODEL_VIEW = "Scene perspective GPU view";
   /** How the text over the 3D view that names the active sketch tool starts. */
@@ -77,6 +79,15 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
     var copy = folder + "/" + std.fs.Path.of(example).name();
     std.fs.Files.writeText(copy, change == null ? source : change(source)).unwrap();
     return new UiDriver(fonts, directory, width, height, copy, UiHostContext.detached(fonts, events));
+  }
+
+  /**
+   * Opens the saved scene at `path` in the active tab, as choosing it in Open does. The system's file dialog has no
+   * window here, so this stands in for the dialog's answer.
+   */
+  public function openFile(path:String):RenderNode {
+    app.documents.requestOpenPath(path);
+    return settle();
   }
 
   public function dispose():Void app.dispose();
@@ -502,7 +513,9 @@ import haxeon.ui.semantics.Semantics.AccessibilityState;
       var above = bounds.y < clip.y, below = bounds.y + bounds.height > clip.y + clip.height;
       if (!above && !below) return node;
       if (above && below && onScreen(node)) return node;
-      scrollAt(clip.x + clip.width / 2, clip.y + clip.height / 2, above ? -60.0 : 60.0);
+      var past = above ? clip.y - bounds.y : bounds.y + bounds.height - clip.y - clip.height;
+      var turn = Math.fceil(past / WHEEL_NOTCH) * WHEEL_NOTCH;
+      scrollAt(clip.x + clip.width / 2, clip.y + clip.height / 2, above ? -turn : turn);
       node = locate();
     }
     throw "Scrolling does not bring " + describe(node) + " on screen";

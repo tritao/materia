@@ -32,8 +32,8 @@ yet). Settings that need a restart are marked with
 | Editors › 3D › Simulation | Show Viewport Overlays | On | Show the enabled annotations and, while a simulation runs, a mission's route, costmap, sensed obstacles and odometry. |
 | Editors › 3D › Collision | Show Collisions | On | While editing, tint colliding objects red and near ones amber, and join their closest points. |
 | Editors › 3D › Collision | Near Distance | 10 mm | How close two objects must be to count as near, 0 to 1000 mm. |
-| Machine › Printer | Moonraker Address | empty | `host` or `host:port` (port 7125 unless given) of the Klipper printer that the Printer commands talk to. |
-| Machine › Printer | Klipper Config File | empty | The `printer.cfg` that **Printer: Install Klipper config** uploads. |
+| Machine › Printer | Moonraker Address | empty | `host` or `host:port` (port 7125 unless given) of the Klipper printer that the Printer commands and the CNC panel's **REAL PRINTER** section talk to. |
+| Machine › Printer | Klipper Config File | empty | The `printer.cfg` that **Printer: Install Klipper config…** uploads. |
 
 The anti-aliasing default is the viewport's standard sample count, 4; a
 graphics card that cannot do it uses as many as it supports. The definitions
@@ -80,8 +80,9 @@ file, and `settings.json` moves with it, into the same directory.
 
 `settings.json` holds only values that differ from their defaults, under
 `values` keyed by setting path (for example `editors/3d/grid/spacing`), plus a
-`state` object with `recent` (the last ten files opened or saved) and
-`shortcuts` (for example `{"editor.save": ["ctrl+s"]}`). It is rewritten in one
+`state` object with `recent` (the last ten files opened or saved), `shortcuts` (for
+example `{"editor.save": ["ctrl+s"]}`) and `sceneCard` (where the card in the 3D view
+rests, and whether it is folded). It is rewritten in one
 step on every change. A value that no longer fits its setting falls back to the
 default, values for settings this build does not know are kept, and a damaged
 file only resets these conveniences. Delete the file to return to every

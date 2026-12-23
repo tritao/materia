@@ -41,6 +41,8 @@ private typedef LiveDisplay = {
   var source:LiveDisplaySource;
   var image:SceneImage;
   var texture:Texture;
+  /** Names the display and its driver in a message. */
+  var label:String;
 }
 private typedef ThreadNode = {
   var node:NodeId;
@@ -220,9 +222,19 @@ private typedef ThreadGroup = {
       id:String, kind:String, parent:NodeId, detail:CadDetailGeometry):Null<ThreadNode> {
     var bindings:Map<String, String> = [];
     for (binding in detail.source.bindings) bindings.set(binding.signal, binding.joint);
-    var source = LiveDisplays.create(new LiveDisplayConfig(detail.source.source, detail.source.profile, bindings,
-      detail.source.channel));
-    if (source == null) return null;
+    var driver = detail.source.source, face = detail.source.faceName;
+    var source:Null<LiveDisplaySource> = null;
+    try source = LiveDisplays.create(new LiveDisplayConfig(driver, detail.source.profile, bindings,
+      detail.source.channel)) catch (error:Exception) {
+        notice('start:$driver:$id:$face',
+          'the live display "$face" on $id stays blank: its driver "$driver" could not start: ${error.message}');
+        return null;
+      }
+    if (source == null) {
+      notice('missing:$driver',
+        'no driver "$driver" for the live display "$face" on $id in this editor; it stays blank');
+      return null;
+    }
     if (sampler == null) {
       sampler = owner.scene.createSampler();
       owner.scene.setSamplerData(sampler, new SamplerData().setWrap(NksceneSamplerWrap.Repeat,
@@ -253,7 +265,12 @@ private typedef ThreadGroup = {
       material: material,
       textureKey: null,
       faceIndex: detail.source.faceIndex,
-      live: {source: source, image: image, texture: texture}
+      live: {
+        source: source,
+        image: image,
+        texture: texture,
+        label: '"$face" on $id (driver "$driver")'
+      }
     };
   }
 
@@ -276,6 +293,22 @@ private typedef ThreadGroup = {
   }
 
   final jogs:Array<LiveJog> = [];
+  /** Problems already told, by what they are about: displays are made anew on edits and drawn every frame. */
+  final noticed:Map<String, Bool> = [];
+  final notices:Array<String> = [];
+
+  /** Tells a problem with a live display once. */
+  function notice(key:String, text:String):Void {
+    if (noticed.exists(key)) return;
+    noticed.set(key, true);
+    notices.push(text);
+    println('materia: $text');
+  }
+
+  /** What went wrong with the live displays since it was last taken; each problem is told once. */
+  public function takeNotices():Array<String> {
+    return notices.splice(0, notices.length);
+  }
 
   public function hasLiveDisplays():Bool {
     for (group in groups) for (entry in group.nodes) if (entry.live != null) return true;
@@ -287,18 +320,29 @@ private typedef ThreadGroup = {
     return jogs.splice(0, jogs.length);
   }
 
-  /** Lets every display's source draw its next picture; true when any picture changed. */
+  /**
+   * Lets every display's source draw its next picture; true when any picture changed. A display whose source throws keeps
+   * its last picture, and the others go on.
+   */
   public function advance(owner:EditorScene, nowMs:Int, controls:LiveControls):Bool {
     var changed = false;
     for (group in groups) for (entry in group.nodes) {
       var live = entry.live;
       if (live == null) continue;
-      var rgba = live.source.advance(nowMs, controls);
-      for (jog in live.source.takeJogs()) jogs.push(jog);
-      if (rgba == null) continue;
+      var next:Null<ImageData> = null;
+      try {
+        var rgba = live.source.advance(nowMs, controls);
+        for (jog in live.source.takeJogs()) jogs.push(jog);
+        if (rgba != null) next = picture(live.source, rgba);
+      } catch (error:Exception) {
+        notice('advance:${live.label}',
+          'the live display ${live.label} failed and keeps its last picture: ${error.message}');
+        continue;
+      }
+      if (next == null) continue;
       // The picture is the image's new content. Publishing the node is how the editor tells the renderer a scene resource changed: it
       // refreshes the presentation snapshot the viewport draws from and marks the scene visually changed.
-      owner.scene.setImageData(live.image, picture(live.source, rgba));
+      owner.scene.setImageData(live.image, next);
       owner.publishRuntimeNodes([entry.node]);
       changed = true;
     }

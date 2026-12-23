@@ -730,8 +730,7 @@ are read-only here.
 ## Project configurations and views
 
 Project variants select complete generated scenes independently of runtime missions.
-Use **Configuration** and **Study** in the viewport card or **Project**
-panel. These selectors are separate from the Mission panel and never create a
+Use **Configuration** and **Study** in the viewport card. These selectors are separate from the Mission panel and never create a
 mission or playback status for a plain machine. Open the source `.project.hxd`;
 a prebuilt `.mtrg` contains only the selected geometry and cannot regenerate another
 configuration. Source selection is locked while simulation is running or paused.
@@ -773,7 +772,7 @@ with a `jobId`, is refused. Projects without variants keep their `defaultEntrypo
 
 ## Workers in scene documents
 
-Use **Add → People → Worker** to place a worker in the scene. Select it to
+Use **+ → Worker** (under **People** in the Hierarchy **+** menu) to place a worker in the scene. Select it to
 edit its asset, floor position, yaw, job, and safety zones in the Inspector.
 **Add step**, **Remove step**, and **Move step up/down** edit the ordered job;
 each step exposes its action and relevant object, hand, point, or duration

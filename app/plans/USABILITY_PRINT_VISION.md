@@ -9,6 +9,12 @@ basics are in [USABILITY_BASICS.md](USABILITY_BASICS.md).
 nothing was built and no tests were run. Findings marked *trace* depend on a sequence of calls, on
 layout, or on how a real printer answers: reproduce them before fixing.
 
+**Status updated 2026-12-23**, after waves 14 (`a016a9ea03`) and 15 (`bedf80a0c6`). All P0 items are
+**Done**. Of the P1 items, 2, 4, 10 and 13 have parts left and the rest are **Done**. The fixes were
+read in the code; they were not tried in the editor or on a real printer. The scenarios in section 4
+are not written as journeys. The P2 items are still open. Descriptions, line numbers and "Today"
+predictions say how the code was at the audit.
+
 Paths are relative to `app/src/`. "Moonraker" files are in
 `robotics/processkit/haxe/processkit/moonraker/`.
 
@@ -16,9 +22,10 @@ Paths are relative to `app/src/`. "Moonraker" files are in
 
 - There is no slicer: no slice settings, layer preview, or time and filament estimate. A print is
   G-code made by the project's generator, shown in the CNC panel.
-- The real printer has eight command palette entries, two settings and one line of text in the CNC
-  panel. It has no panel, button or menu.
-- Simulated camera frames and laser profiles go only to missions. No panel shows them.
+- The real printer has a **REAL PRINTER** section with buttons in the CNC panel, 13 command palette
+  entries and two settings. At the audit it had only eight palette entries and a line of text.
+- Simulated camera frames and laser profiles go only to missions. Sensors shows their state and
+  failures, but not the pictures.
 
 ## Summary
 
@@ -36,9 +43,9 @@ Paths are relative to `app/src/`. "Moonraker" files are in
 | P0-10 | LiDAR rays are drawn in the wrong directions | Sensors | Done |
 | P0-11 | The inspection camera ignores a geometry preview | Camera | Done |
 | P1-1 | The real printer is hard to find and has no controls on screen | Printer | Done |
-| P1-2 | Printer messages go only to the Console, and flood it | Printer | Done (phase-only logging + status bar rejections; "Open printer settings" button open) |
+| P1-2 | Printer messages go only to the Console, and flood it | Printer | Done |
 | P1-3 | Printer commands do not follow the printer's state | Printer | Done |
-| P1-4 | **Mirror** overwrites the shown pose and can stop silently | Printer | Partly done (guarded vs sim/preview + status notices; pose restore & axis clamp open) |
+| P1-4 | **Mirror** overwrites the shown pose and can stop silently | Printer | Done |
 | P1-5 | A print job without heaters is skipped silently | Printing | Done |
 | P1-6 | Sensor sliders cover up to ±1,000,000 m | Sensors | Done |
 | P1-7 | Angles are in radians, and rotation is a raw quaternion | Sensors | Done |
@@ -47,7 +54,7 @@ Paths are relative to `app/src/`. "Moonraker" files are in
 | P1-10 | Camera frames, laser profiles and laser failures are invisible | Vision | Partly done (status + failures in Sensors & status bar; image/profile preview open) |
 | P1-11 | Picture in picture is cramped and cannot be closed | Camera | Done |
 | P1-12 | Telemetry does not scroll and shows raw numbers | Telemetry | Done |
-| P1-13 | Live displays fail silently and ignore the simulation | Displays | Partly done (missing-joint warning; driver errors & live sim poses open) |
+| P1-13 | Live displays fail silently and ignore the simulation | Displays | Done |
 
 P2 items are in section 3.
 
@@ -241,6 +248,9 @@ Explode and procedures also stay enabled there, although the main view locks the
 temperatures, progress, message, and the P0-2 actions. Label the other controls **Simulated
 print**, and add a show command for CNC.
 
+**Status: Done**, as a **REAL PRINTER** section of the CNC panel rather than a panel of its own. The
+simulation's controls are headed **SIMULATED PRINT**, and `workspace.show.cnc` exists.
+
 ### P1-2. Printer messages go only to the Console, and flood it
 
 - Every rejection uses `log`, not `reportFailure` (`editor/PrinterCommands.hx:26`, `30`, `37`), so
@@ -252,6 +262,9 @@ print**, and add a show command for CNC.
 
 **Fix.** Report failures in the status bar, with **Open printer settings**. Log state changes only,
 not temperatures.
+
+**Status: Partly done.** Failures reach the status bar, and only state changes are logged. Open:
+**Open printer settings**.
 
 ### P1-3. Printer commands do not follow the printer's state
 
@@ -278,6 +291,10 @@ command from its state, and give the reason when disabled.
 
 **Fix.** Show the mirrored pose as a temporary overlay with a **Live printer** badge and its age.
 Tie it to one document, restore the design pose at the end, and clamp and mark out-of-range axes.
+
+**Status: Partly done.** Mirror needs a connection and belongs to one document. It stops with a
+message when a simulation or preview starts or another document comes to the front. Open: restoring
+the design pose, clamping axes, and a badge with the pose's age.
 
 ### P1-5. A print job without heaters is skipped silently (*trace*)
 
@@ -369,6 +386,9 @@ the top. Move the properties under the device list, and mark the selected backen
 latency, and **Trigger** for cameras. Show laser failures there and in the status bar. Rename the
 toolbar button **Second view**.
 
+**Status: Partly done.** Sensors shows the state of cameras and lasers, and failures there and in the
+status bar. Open: a preview of the picture or profile, and the toolbar button's name.
+
 ### P1-11. Picture in picture is cramped and cannot be closed (*trace*)
 
 - The overlay is 180 to 360 px wide and 280 px high (`Main.hx:3355-3362`). The view list, **Reset
@@ -385,6 +405,9 @@ toolbar button **Second view**.
 
 **Fix.** Give the overlay a surface, a one-line header with view, zoom, Dock and **Close**, and a
 drag-to-resize edge. Add `scene.inspection-camera`, disabled with a reason when there is no assembly.
+
+**Status: Done** for the surface, the wrapping tools, the zoom level and **Close**. Leftovers: the
+resize edge, the command, and **Camera** being enabled without an assembly.
 
 ### P1-12. Telemetry does not scroll and shows raw numbers
 
@@ -418,6 +441,9 @@ drag-to-resize edge. Add `scene.inspection-camera`, disabled with a reason when 
 **Fix.** Show "No driver: …" on the display's face, and log missing joints once when loading. Use
 live positions while simulating, and the shared "design is editable" check for jogs. Turn off only
 the display that failed.
+
+**Status: Partly done.** A binding to a missing joint is reported. Open: driver errors, live positions
+while simulating, and the check for jogs.
 
 ## 3. P2: polish
 
@@ -525,12 +551,13 @@ Today: 1 and 3 fail; 2 and 4 depend on the layout.
 
 ## Suggested order
 
-1. **Data and crashes:** P0-5, P0-6 and P0-7 together, since all three are the sensor property rows.
-   Then P0-8. Encode V3 and V4 first.
-2. **Real hardware:** P0-1 to P0-4, with V1 and V2, before anyone relies on the link for a long print.
-3. **Truthful views:** P0-10 and P0-11. Both are small.
-4. **Printer panel:** P1-1 to P1-4, which build on the P0-1 states.
-5. **Vision:** P0-9 and P1-10 together, as one sensor viewer.
+The P0 items and most of the P1 items are done. Next:
+
+1. **Tests for finished work:** V1 and V2 with the fake printer before anyone relies on the link for a
+   long print, then V3 and V4.
+2. **Mirror and displays:** the rest of P1-4 and P1-13.
+3. **Vision:** the picture and profile preview in P1-10.
+4. **Polish:** the P2 items and the leftovers of P1-2 and P1-11.
 
 ## Not covered
 

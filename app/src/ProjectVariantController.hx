@@ -8,6 +8,8 @@ typedef ProjectVariantState = {
   var variants:Array<ProjectVariant>;
   var selected:Null<String>;
   var summary:String;
+  /** The installed variant's label, or null when none of `variants` is installed. */
+  var activeLabel:Null<String>;
   var switchAllowed:Bool;
   var simulationActive:Bool;
   var loading:Bool;
@@ -36,6 +38,8 @@ class ProjectVariantController implements Observable {
   var loadGeneration = -1;
   var loadingLabel = "";
   var targetSelection:Null<String>;
+  /** Whether the view lists what the other variants are, so they can be compared without loading them. */
+  public var comparing = false;
   var attempt = 0;
   var requested = "";
   /** The load behind `failure`, or null when the list of variants itself could not be read. */
@@ -102,12 +106,16 @@ class ProjectVariantController implements Observable {
       ProjectVariants.read(path) catch (error:Exception) failure = '$error';
   }
   public function snapshot():ProjectVariantState {
-    var selected = session.projectVariant, summary = "";
-    for (variant in variants) if (variant.id == selected) summary = variant.summary;
+    var selected = session.projectVariant, summary = "", activeLabel:Null<String> = null;
+    for (variant in variants) if (variant.id == selected) {
+      summary = variant.summary;
+      activeLabel = variant.label;
+    }
     return {
       variants: variants.copy(),
       selected: selected,
       summary: summary,
+      activeLabel: activeLabel,
       switchAllowed: !simulation.isActive() && loading == null && !blocked(),
       simulationActive: simulation.isActive(),
       loading: loading != null,

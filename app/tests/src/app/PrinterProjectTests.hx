@@ -991,6 +991,37 @@ class PrinterProjectTests {
       + '(${Math.round(rings[0] / Math.max(rings[1], 1e-9))}x less; ${Math.round(rings[2] * 1e6)} um at -10 %, ${Math.round(rings[3] * 1e6)} um at +10 %), ${swings[0]} crossings plain');
   }
 
+  /** A machine past the model's travel holds the model at its limit, says so once, and stopping restores the design pose. */
+  static function checkMirrorLimits(session:ProjectDocumentSession):Void {
+    var job = session.printJob, definition = session.projectAssemblyDefinition;
+    if (job == null || definition == null) throw "the printer project has no print to mirror";
+    function at(id:String):Float {
+      var state = session.projectAssemblyState;
+      if (state != null) for (joint in state.jointCoordinates) if (joint.joint == id) return joint.value;
+      throw 'no joint $id';
+    }
+    var driven = job.axes.concat([job.extruder]);
+    var design = [for (id in driven) at(id)];
+    var upper:Null<Float> = null;
+    for (joint in definition.joints) if (joint.id == job.axes[0]) upper = joint.limits.upper;
+    if (upper == null) throw "the printer's X axis has no upper limit";
+    function status(x:Float):MoonrakerStatus {
+      var cold = {temperature: 20.0, target: 0.0};
+      return new MoonrakerStatus("printing", "part.gcode", 0.5, [x, 20.0, 5.0, 3.0], 0.0, 0.0, [x, 20.0, 5.0, 3.0],
+        cold,
+        cold, "");
+    }
+    var mirror = new PrinterMirror(session);
+    var first = mirror.follow(status(1.0e5));
+    check(first != null && first.contains(job.axes[0]) && at(job.axes[0]) == upper,
+      'an axis past its travel stays at the limit and is told: $first');
+    check(mirror.follow(status(1.0e5)) == null, "the limit is told once");
+    check(mirror.follow(status(30.0)) == null && at(job.axes[0]) < upper, "back in range the model follows again");
+    mirror.restore();
+    for (index in 0...driven.length) check(at(driven[index]) == design[index],
+      'the design pose of ${driven[index]} is back');
+  }
+
   /**
    * The editor's link to a printer: the print is sent to a Moonraker (a fake on a real socket) and started, and the
    * printer model follows the machine over the WebSocket subscription, each update putting the model's axes and
@@ -1010,13 +1041,15 @@ class PrinterProjectTests {
     check(PrinterMirror.blocked(session, false, false) == null && PrinterMirror.blocked(session, true, false) != null
       && PrinterMirror.blocked(session, false, true) != null,
       "the model mirrors the machine unless a simulation or a preview moves it");
+    checkMirrorLimits(session);
+    var mirror = new PrinterMirror(session);
     var runtime = Runtime.start();
     var fake = FakeMoonrakerServer.start(runtime, 36292);
     var link = new PrinterLink(runtime.events);
     var seen:Array<MoonrakerStatus> = [];
     link.onStatus = status -> {
       seen.push(status);
-      PrinterMirror.follow(session, status);
+      _ = mirror.follow(status);
     };
     check(PrinterLink.parse("printer.local").port == 7125 && PrinterLink.parse("10.0.0.5:80").port == 80,
       "an address is host or host:port");

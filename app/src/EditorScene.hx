@@ -2315,14 +2315,17 @@ class EditorScene implements Observable implements processkit.session.SessionRun
 
   var liveDisplayClock:Float = -1;
 
-  /** Lets the displays on the scene's models draw their next picture; true when any changed and the view needs a frame. */
   public function hasLiveDisplays():Bool return presentation.threads.hasLiveDisplays();
 
+  /** Lets the displays on the scene's models draw their next picture; true when any changed and the view needs a frame. */
   public function advanceLiveDisplays(controls:app.editor.LiveControls):Bool {
     var now = std.time.Clock.unixTime();
     if (liveDisplayClock < 0) liveDisplayClock = now;
     return presentation.threads.advance(this, ((now - liveDisplayClock) * 1000).toInt(), controls);
   }
+
+  /** Problems with the live displays (a missing driver, one that throws) since they were last taken; each is told once. */
+  public function takeLiveDisplayNotices():Array<String> return presentation.threads.takeNotices();
 
   /** The moves the live displays' devices asked of the model since they were last taken (see `LiveDisplaySource.takeJogs`). */
   public function takeLiveJogs():Array<materia.project.LiveDisplay.LiveJog> return presentation.threads.takeJogs();

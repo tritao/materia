@@ -26,6 +26,7 @@ import std.fs.Files;
   public static function main():Int {
     try {
       cuttingPlan();
+      newCuttingPlan();
       drawingSheets();
       materialForm();
       println("Sheet panels: retained updates, confirmation, undo, results and pending form edits passed");
@@ -121,6 +122,37 @@ import std.fs.Files;
     check([for (cut in saved().plan(PLAN).cuts) cut.id].join(" ") == order, "Undo restores and saves the edit");
     check(shows(editor, "Plan valid"), "undoing an edit updates the panel");
     check(button(editor, "Redo: Edit " + PLAN).enabled, "an undone edit can be repeated");
+  }
+
+  /** Every document finds the feature: an unsaved one is told to save, and a saved one gets a plan it can open. */
+  static function newCuttingPlan():Void {
+    var folder = TestPaths.of("build/sheet-panels-" + std.random.Random.fromEntropy().int(100000000));
+    var editor = createEditor(folder);
+    check(editor.commands.execute("workspace.show.cutting-plan") && editor.workspace.isOpen("cutting-plan"),
+      "the panel opens by command");
+    check(shows(editor, "Save the project first") && button(editor, "Save project…").enabled,
+      "an unsaved document says what is missing");
+    _ = editor.commands.execute("sheet.create-plan");
+    check(shows(editor, "Save the project first"), "creating without a file only explains");
+
+    var project = folder + "/materia.project.hxd", path = project + ".sheet.json";
+    editor.session.projectReference = project;
+    press(editor, "Create cutting plan");
+    var made = SheetInventory.open(path);
+    check(made.record.plans.length == 1 && made.preview(made.record.plans[0].id).valid, "the new plan is valid");
+    check(shows(editor, "Plan valid") && shows(editor, "This plan has no parts yet."),
+      "the panel shows the new plan in the next frame");
+    var written = Files.readText(path).unwrap();
+    _ = editor.commands.execute("sheet.create-plan");
+    check(Files.readText(path).unwrap() == written, "creating again keeps the plan");
+
+    // The example's parts, written to the file by hand.
+    Files.writeText(path,
+      Files.readText(TestPaths.of("manufacturing/machinekit/examples/picking-station/materia.project.hxd.sheet.json"))
+      .unwrap()).unwrap();
+    press(editor, "Reload plan file");
+    check(shows(editor, "operator-bench/worktop"), "reloading reads the edited file");
+    editor.dispose();
   }
 
   static function drawingSheets():Void {

@@ -756,7 +756,7 @@ class HxdPartProject implements std.Observable {
         return false;
       }
       if (current.inspectorRow(id, field)?.isEditableLiteral != true) {
-        report("Edit the driving expression instead");
+        report(current.drivenDimensionProblem());
         return false;
       }
     } else if (binding == null) return false;
@@ -828,7 +828,7 @@ class HxdPartProject implements std.Observable {
     if (expected != revision || current.isDisposed) return Err("The part changed while editing");
     if (current.isReferenceDimension(id)) return Err("Reference dimensions are measured");
     final row = current.inspectorRow(id, field);
-    if (row == null || !row.isEditableLiteral) return Err("Edit the driving expression instead");
+    if (row == null || !row.isEditableLiteral) return Err(current.drivenDimensionProblem());
     final part = current.partDocument;
     if (part == null) return Err("Missing part");
     if (field == "angle" && part.blockById(id)?.kind == "revolve") switch value {

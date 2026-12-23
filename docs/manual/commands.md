@@ -56,7 +56,7 @@ and `workspace.reset`, which come from `DockWorkspaceCommands` in
 | `editor.mode.design` | Design mode | Ctrl+1 | Toolbar mode buttons |
 | `editor.mode.simulate` | Simulate mode | Ctrl+2 | Toolbar mode buttons |
 | `editor.new-tab` | New document tab | Ctrl+T | Toolbar **+** |
-| `editor.close-tab` | Close document tab | Ctrl+W | A document tab's close button |
+| `editor.close-tab` | Close document tab | Ctrl+W | A document tab's close button; works on the last tab too |
 | `editor.next-tab` | Next document tab | Ctrl+Tab | Keyboard and palette |
 | `editor.prev-tab` | Previous document tab | Ctrl+Shift+Tab | Keyboard and palette |
 | `editor.toggle-dark-theme` | Toggle dark theme | | **More** |
@@ -65,12 +65,17 @@ and `workspace.reset`, which come from `DockWorkspaceCommands` in
 | `workspace.save` | Save workspace | | Palette only |
 | `workspace.show.hierarchy` | Show Hierarchy | | **More > Panels** |
 | `workspace.show.inspector` | Show Inspector | | **More > Panels** |
+| `workspace.show.cutting-plan` | Show Cutting Plan | | **More > Panels** |
 | `workspace.show.sensors` | Show Sensors | | **More > Panels** |
 | `workspace.show.machine` | Show Machine | | **More > Panels** |
+| `workspace.show.cnc` | Show CNC | | **More > Panels** |
 | `workspace.show.console` | Show Console | | **More > Panels** |
 | `workspace.show.telemetry` | Show Telemetry | | **More > Panels** |
 | `workspace.reset` | Reset workspace | | **More** |
 | `workspace.close` | Close panel | | Palette. A closable panel's tab has its own close button |
+
+Closing the last tab leaves an empty document behind the Start page. See
+[Document tabs](start-and-projects.md#document-tabs).
 
 ## Simulation
 
@@ -94,13 +99,16 @@ rebinding **Simulation: Play / Pause** changes its key and its tooltip together.
 `sim.play` and `sim.pause` remain as separate commands for a key that only starts
 or only pauses.
 
+While a [geometry preview](simulate.md#geometry-preview) is open, `sim.toggle`
+pauses and resumes the preview, and `sim.stop` ends it.
+
 ## View
 
 Defined in `app/src/editor/SceneViewCommands.hx`. See [The 3D viewport](viewport.md).
 
 | ID | Label | Shortcut | Where |
 |---|---|---|---|
-| `scene.frame-selected` | Frame selected | F | Toolbar **Frame**; viewport **Frame**; **More**; Hierarchy row menu; viewport context menu |
+| `scene.frame-selected` | Frame selected | F | Viewport **Frame**; **More**; Hierarchy row menu; viewport context menu |
 | `scene.fit-all` | Fit all | Home | Viewport **Fit**; **More**; viewport context menu |
 | `scene.reset-perspective` | Reset perspective view | | Viewport **Reset**; **More** |
 | `scene.toggle-orthographic` | Toggle orthographic view | | Viewport **Ortho** |
@@ -148,8 +156,9 @@ Nudges move the selected object by 0.1 m, or 1 m with Shift.
 
 ## Objects and CAD
 
-Defined in `app/src/editor/SceneObjectCommands.hx`, except the `extrusion.` and
-`motedis.` commands, which are in `installCommands` in `app/src/Main.hx`. The Add
+Defined in `app/src/editor/SceneObjectCommands.hx`, except the `extrusion.`,
+`motedis.` and `sheet.` commands, which are in `installCommands` in
+`app/src/Main.hx`. The Add
 menu is built by `app/src/editor/SceneAddMenu.hx` from
 `app/src/editor/ObjectKindRegistry.hx`; the Inspector buttons by
 `app/src/editor/InspectorPanel.hx`. The sketch tools (`sketch.`) are defined in
@@ -188,13 +197,14 @@ are not listed here.
 | `scene.worker-remove-step` | Remove job step | | Inspector, for a worker |
 | `scene.worker-step-up` | Move job step up | | Inspector, for a worker |
 | `scene.worker-step-down` | Move job step down | | Inspector, for a worker |
-| `scene.roll-back-to-feature` | Roll back to here | | Inspector |
+| `scene.roll-back-to-feature` | Roll back to selected feature | | Inspector **Roll back to here** |
 | `scene.roll-forward` | Roll forward to the end | | Inspector **Roll forward** |
 | `extrusion.browse` | Extrusion library… | | Hierarchy **Add** |
 | `extrusion.mount-selected` | Mount selected extrusion accessory… | | Palette only |
 | `extrusion.detach` | Detach from slot | | Palette only |
 | `extrusion.frame-edit` | Edit current extrusion frame… | | Palette only |
-| `motedis.browse` | Motedis product catalog… | | Palette only |
+| `motedis.browse` | Motedis product catalog… | | Extrusion library **Motedis product catalog…** |
+| `sheet.create-plan` | Create cutting plan | | Cutting Plan panel, when the document has no plan |
 
 Delete is disabled while a sketch is being edited, where the key deletes the
 selected sketch geometry or constraints instead.
@@ -219,14 +229,23 @@ Defined in `app/src/editor/PrinterCommands.hx`. See
 
 | ID | Label | Shortcut | Where |
 |---|---|---|---|
-| `printer.connect` | Printer: Connect | | Palette only |
-| `printer.disconnect` | Printer: Disconnect | | Palette only |
-| `printer.send` | Printer: Send to printer | | Palette only |
-| `printer.install-config` | Printer: Install Klipper config | | Palette only |
-| `printer.pause` | Printer: Pause print | | Palette only |
-| `printer.resume` | Printer: Resume print | | Palette only |
-| `printer.cancel` | Printer: Cancel print | | Palette only |
-| `printer.mirror` | Printer: Mirror the machine in the model | | Palette only |
+| `printer.connect` | Printer: Connect | | CNC **Connect** |
+| `printer.settings` | Printer: Open printer settings | | CNC **Open printer settings** |
+| `printer.reconnect` | Printer: Reconnect | | CNC **Reconnect**, while a lost link is being reopened |
+| `printer.disconnect` | Printer: Disconnect | | CNC **Disconnect** |
+| `printer.upload` | Printer: Upload G-code | | Palette only. Stores the file without printing it |
+| `printer.send` | Printer: Upload and print… | | CNC **Upload & print…**. Asks first |
+| `printer.install-config` | Printer: Install Klipper config… | | Palette only. Asks first |
+| `printer.pause` | Printer: Pause print | | CNC **Pause print** |
+| `printer.resume` | Printer: Resume print | | CNC **Resume print** |
+| `printer.cancel` | Printer: Cancel print… | | CNC **Cancel print…**. Asks first |
+| `printer.confirm` | Printer: Confirm | | Palette; the confirm button of the open question |
+| `printer.dismiss-confirmation` | Printer: Do not confirm | | Palette; **Go back** in the open question |
+| `printer.dismiss-error` | Printer: Dismiss printer error | | CNC **Dismiss** |
+| `printer.mirror` | Printer: Mirror the machine in the model | | Palette only, with a check mark while on |
+
+"CNC" means the **REAL PRINTER** section of the CNC panel. Each command is enabled
+only when the printer's state allows it.
 
 ## Keys that are not commands
 
@@ -252,5 +271,12 @@ be rebound.
 | Panel tab | Middle-click | Close the panel, if it can be closed | `haxeon/packages/ui/src/widgets/controls/Tabs.hx` |
 | Command palette | Up, Down | Move between enabled commands | `haxeon/packages/ui/src/widgets/commands/CommandPalette.hx` |
 | Console | Ctrl+C | Copy the selected text | the Console's text area |
+| Code | Ctrl+Enter | Apply the text | `app/src/HxdCodePanel.hx` |
+| Code | Ctrl+click a reference | Jump to what it names | same |
 | Machine panel | Shift while dragging | One-tenth sensitivity | `app/src/editor/MachineControlPanel.hx` |
+| Machine panel, on an axis | Arrows, Shift+arrows, Page Up and Page Down | Step; step finely; step far | same |
+| Machine panel, on an axis | Home, End | Go to the lower or upper limit | same |
+| Cutting plan | Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y | Undo and redo the cutting plan, not the document | `app/src/editor/SheetWorkflowPanel.hx` |
+| Inspection camera, picture in picture | Escape | Close it, while the focus is inside | `app/src/editor/InspectionCameraPanel.hx` |
+| Material form | Enter, Escape | Save; cancel | `app/src/MaterialPanel.hx` |
 | Shortcuts tab | Escape while recording | Cancel recording | `haxeon/packages/ui/src/settings/ShortcutsPanel.hx` |

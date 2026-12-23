@@ -29,6 +29,9 @@ import haxeon.ui.widgets.scroll.ScrollView.ScrollAxis;
 import haxeon.ui.widgets.scroll.ScrollController;
 import haxeon.ui.widgets.text.Text;
 import haxeon.ui.widgets.text.TextField;
+import nativekit.sim.SimSession;
+import spatialkit.Metres;
+import spatialkit.Radians;
 
 /** Manual travel testing in design mode, independent of the selected component. */
 @:access(app.Main
@@ -45,6 +48,11 @@ import haxeon.ui.widgets.text.TextField;
   var pointer:Null<{id:Int, x:Float, y:Float}>;
   /** Set while the edit in progress is a held key's, which letting go of the key commits. */
   @:unobservable var keyHeld = false;
+  /** What each simulated axis reads now, by joint ID, as shown; empty while nothing is simulated. */
+  var live:Map<String, String> = [];
+  /** The simulation the live readouts follow, and each axis's design position when it was built, in display units. */
+  @:unobservable var liveSession:Null<SimSession>;
+  @:unobservable var livePlacements:Map<String, Float> = [];
   public function new() {}
   public function dragging():Bool return edit != null;
   public function commitGesture():Void finishGesture(true);
@@ -142,6 +150,69 @@ import haxeon.ui.widgets.text.TextField;
     }
     if (app.simulation.isActive() || app.session.scriptOwnership != null || app.documents.blocked()) cancelGesture();
   }
+
+  /**
+   * Reads the simulated axes, once per frame and before the build. A robot counts its joints from where the assembly
+   * stood when the simulation was built, so that position is kept: an undo can still move the design meanwhile. The
+   * robots are only read while `shown`, and keep their last readouts while a stop is releasing them.
+   */
+  public function updateLive(app:ReferenceEditorApp, shown:Bool):Void {
+    var simulation = app.simulation, running = simulation.activeSession();
+    if (running == null) {
+      liveSession = null;
+      if (live.keys().hasNext()) live = [];
+      return;
+    }
+    if (running != liveSession) {
+      liveSession = running;
+      livePlacements = [];
+      for (axis in MachineControlModel.axes(app.session)) livePlacements.set(axis.id, axis.value);
+    }
+    if (!shown || app.simulationStop != null) return;
+    var next:Map<String, String> = [], changed = false;
+    for (axis in MachineControlModel.axes(app.session)) {
+      var travel = simulatedTravel(simulation, axis.id), placement = livePlacements.get(axis.id);
+      if (travel == null || placement == null) continue;
+      var value = placement + (axis.unit == "mm" ? Metres.of(travel).toMillimetres().value
+        : Radians.of(travel).toDegrees().value);
+      var text = liveText(axis, value);
+      next.set(axis.id, text);
+      if (live.get(axis.id) != text) changed = true;
+    }
+    for (id in live.keys()) if (!next.exists(id)) changed = true;
+    if (changed) live = next;
+  }
+
+  /** How far a joint of the simulated assembly has moved since the simulation was built, in metres or radians. */
+  static function simulatedTravel(simulation:app.ApplicationSimulation, joint:String):Null<Float> {
+    for (id in simulation.simulatedRobotIds()) {
+      // Robots set up in the scene can have joints of the same name; the machine's axes are the assembly's.
+      if (!id.startsWith("assembly:")) continue;
+      var robot = simulation.world.robot(id);
+      if (robot == null) continue;
+      var index = robot.description().joints.indexOf(joint);
+      if (index < 0) continue;
+      var positions = robot.snapshot().positions;
+      if (index < positions.length) return positions.get(index);
+    }
+    return null;
+  }
+
+  /** A measured position. Two decimals: a third would only show the servo's noise. */
+  static function liveText(axis:MachineControlAxis, value:Float):String {
+    var rounded = Math.fround(value * 100) / 100;
+    if (MachineControlModel.wrapsAngle(axis)) rounded = Math.fround(MachineControlModel.wrapDegrees(rounded) * 100)
+      / 100;
+    return number(rounded) + (axis.unit == "deg" ? "°" : " " + axis.unit);
+  }
+
+  /** An axis's live readout. It alone is built again as the simulation steps, not the whole panel. */
+  function liveReadout(app:ReferenceEditorApp, id:String):View
+    return new ReadScope("live-" + id, _ -> {
+      var tokens = app.appearance.theme.tokens, reading = live.get(id);
+      return new Text(reading == null ? "Live · not simulated" : "Live · " + reading, null,
+        reading == null ? tokens.textSecondary : tokens.accent);
+    });
 
   public function build(app:ReferenceEditorApp, context:BuildContext):View {
     _ = app.session.projectAssemblyDefinition;
@@ -254,6 +325,8 @@ import haxeon.ui.widgets.text.TextField;
         : active ? "These are the design positions. The simulated machine in the viewport moves on its own."
         : owned ? "The project's script controls this machine, so its axes cannot be moved here."
         : "Axes are locked until the open dialog or file operation finishes.")));
+      if (active) rows.push(new Keyed("live-hint",
+        caption("Live is where each simulated axis is now. Stop returns to the design positions.")));
       if (editable) {
         // Short enough for a narrow dock; assistive technology reads the full wording.
         var savePose = new Button("Save as initial", null, () -> {
@@ -276,12 +349,15 @@ import haxeon.ui.widgets.text.TextField;
       var definition = app.session.projectAssemblyDefinition, selectedPart = app.scene.selectedId;
       if (definition != null) for (joint in definition.joints) if ("project:" + joint.child == selectedPart)
         selectedJoint = joint.id;
-      var linked:Array<String> = [];
+      var linked:Array<{id:String, text:String}> = [];
       for (axis in axes) {
         if (axis.follows != null) {
           var source = axis.follows;
           for (other in axes) if (other.id == axis.follows) source = axisTitle(other);
-          linked.push(axisTitle(axis) + (axis.follows == "closure" ? " closes a linkage" : " follows " + source));
+          linked.push({
+            id: axis.id,
+            text: axisTitle(axis) + (axis.follows == "closure" ? " closes a linkage" : " follows " + source)
+          });
           continue;
         }
         var id = axis.id;
@@ -362,8 +438,10 @@ import haxeon.ui.widgets.text.TextField;
         var keys = "\nArrow keys step; Shift+arrows step finely; Page Up and Page Down step far."
           + (axis.minimum != null && axis.maximum != null ? "\nHome and End go to the limits." : "");
         var controls:Array<Keyed> = [new Keyed("label",
-          explained(new Text((rotary ? title : title + " · " + number(axis.value) + " " + axis.unit)
+          explained(new Text((rotary ? title
+          : title + (active ? " · design " : " · ") + number(axis.value) + " " + axis.unit)
           + (carriesSelection ? " · selected part" : "")), id + keys))];
+        if (active) controls.push(new Keyed("live", liveReadout(app, id)));
         var minimum = axis.minimum, maximum = axis.maximum;
         // The range the field accepts, said once, under the field it describes.
         var unit = rotary ? "°" : " " + axis.unit;
@@ -415,7 +493,8 @@ import haxeon.ui.widgets.text.TextField;
           var dialColumn = new Column([
             new Keyed("dial", dial),
             new Keyed("readout",
-              new Text(position + "°", null, tokens.textPrimary, haxeon.ui.core.TextStyleOverride.text(Length.px(12))))
+              new Text((active ? "Design " : "") + position + "°", null,
+              active ? tokens.textSecondary : tokens.textPrimary, haxeon.ui.core.TextStyleOverride.text(Length.px(12))))
           ],
             dialStyle);
           var angleStyle = ReferenceEditorApp.actionRowStyle();
@@ -537,7 +616,10 @@ import haxeon.ui.widgets.text.TextField;
       }
       if (linked.length > 0) {
         rows.push(new Keyed("linked", new Text("Joints that move with the others")));
-        for (index in 0...linked.length) rows.push(new Keyed("linked-" + index, caption(linked[index])));
+        for (joint in linked) {
+          rows.push(new Keyed("linked-" + joint.id, caption(joint.text)));
+          if (active) rows.push(new Keyed("linked-live-" + joint.id, liveReadout(app, joint.id)));
+        }
       }
     }
     // Above the scrolling axes, so a refused edit is seen wherever the panel is scrolled to.

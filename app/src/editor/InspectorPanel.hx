@@ -118,7 +118,7 @@ import spatialkit.Radians;
         new Keyed("heading", sectionHeading("INSPECTOR")),
         new Keyed("hint", new Text("Select an object to edit its properties."))
       ];
-      var sheetWorkflow = SheetWorkflowPanel.build(app);
+      var sheetWorkflow = SheetWorkflowPanel.inspectorSection(app);
       var projectPanel = app.projectUiPanel();
       if (projectPanel != null) emptyRows.push(new Keyed("project-ui", projectPanel));
       if (sheetWorkflow != null) emptyRows.push(new Keyed("sheet-workflow", sheetWorkflow));
@@ -382,7 +382,7 @@ import spatialkit.Radians;
     }
     // Each selected object has its own mount and keeps its state (`inspectorState`) when the selection moves away and back.
     rows.push(new Keyed("properties:" + modelKey, inspector));
-    var sheetWorkflow = SheetWorkflowPanel.build(app);
+    var sheetWorkflow = SheetWorkflowPanel.inspectorSection(app);
     var projectPanel = app.projectUiPanel();
     if (projectPanel != null) rows.push(new Keyed("project-ui", projectPanel));
     if (sheetWorkflow != null) rows.push(new Keyed("sheet-workflow", sheetWorkflow));

@@ -14,7 +14,7 @@ robot, skill and tool interfaces. RobotKit does not depend on ProcessKit.
 The package also owns the welding plan runners and process-device interfaces.
 Consumers declare a `processkit` dependency and import these types directly;
 there are no RobotKit or MotionKit re-export aliases. CAD face and BIM wall conversion to
-work surfaces (`cadbridge.process`) lives above ProcessKit, in `machinekit/cadbridge/process`. Mechanical geometry,
+work surfaces (`cadbridge.process`) lives above ProcessKit, in `manufacturing/machinekit/cadbridge/process`. Mechanical geometry,
 generic manipulation and tool control remain in RobotKit. The low-level runtime
 continues to validate the frozen external sensor frame contract at publication;
 process state, planning and simulated arc behavior belong here.
@@ -61,7 +61,7 @@ and current ratings are checked before execution.
 Run wire-heat tests via:
 
 ```sh
-PROCESSKIT_ONLY=wire-heat haxeon run --project processkit/tests/haxeon.toml
+PROCESSKIT_ONLY=wire-heat haxeon run --project robotics/processkit/tests/haxeon.toml
 ```
 
 Screwdriving uses `ScrewdriverOutputs`, `ScrewdriverFeedback` and
@@ -172,8 +172,9 @@ reapplication to an already calibrated or changed model. Use
 transmission override.
 
 Build the focused check programs with:
-`./haxeon/scripts/haxeon build --project machinekit/cadbridge/tests/haxeon.resonance.json` and
-`./haxeon/scripts/haxeon build --project processkit/tests/moonraker/haxeon.toml`.
+`./haxeon/scripts/haxeon build --project manufacturing/machinekit/cadbridge/tests/haxeon.toml`
+(`BeltResonanceTests`, among the other CadBridge tests) and
+`./haxeon/scripts/haxeon build --project robotics/processkit/tests/moonraker/haxeon.toml`.
 
 Upstream formats and assumptions:
 [Klipper resonance measurement](https://www.klipper3d.org/Measuring_Resonances.html),
@@ -182,21 +183,51 @@ Upstream formats and assumptions:
 
 ## Moonraker networking
 
-`MoonrakerClient(host, port, events, timeout, secure)` uses NativeKit HTTP; `MoonrakerSocket` uses its WebSocket message
-transport at `/websocket`. Pass the same `EventPump` that the application owns and drain it every frame, then call
+`MoonrakerClient(host, port, events, timeout = 2.0, secure = false)` uses NativeKit HTTP; `MoonrakerSocket` takes the same
+arguments and uses its WebSocket message transport at `/websocket`. Pass the same `EventPump` that the application owns and drain it every frame, then call
 `poll(now)` on the clients. Client callbacks run from `poll`, after native response data has been copied into managed memory.
-Closing disposes event subscriptions and native handles and suppresses late completions. Reconnect by creating new clients.
+Closing disposes event subscriptions and native handles and suppresses late completions. Reconnect by creating new clients;
+the editor's `PrinterLink` does that automatically (see below).
 The optional `secure` flag selects HTTPS/WSS with normal certificate verification; it defaults to plain HTTP/WS for Klipper's
 usual local endpoint. NativeKit supplies the browser transport and fetch backend under its ABI32 bindings; browser CORS and
 mixed-content rules apply. The editor still accepts its existing host/port address format.
+
+### Requests and failures
+
+Each request belongs to a `MoonrakerLane`. A lane sends one request at a time, in order, and the lanes run side by side, so a
+long upload does not hold up a cancel.
+
+| Lane | Used for | Time allowed |
+|---|---|---|
+| `Query` | Short questions, such as the status | `timeout` |
+| `Action` | Orders, answered only when the machine has carried them out | `actionTimeout`, 120 s |
+| `Transfer` | Uploads and downloads | `transferTimeout(bytes)`: 60 s, plus the size at 50 kB/s |
+| `Urgent` | Cancelling a print; accepted even when the 64-request queue is full | `actionTimeout` |
+
+A failed request is not a lost connection. An error status, an unusable reply, or an order or file that is not answered in
+time goes to that request's `failed` callback and to `lastFailure`, and the client goes on. Only a `Query` that cannot be
+delivered or answered sets the client's `fault`. That ends the client and fails everything outstanding.
+
+- `upload(filename, content, print, …)` stores a file in the `gcodes` root, and starts printing it only when `print` is true.
+  The returned `MoonrakerRequest` reports `progress()`, and `abort(request)` drops it.
+- `MoonrakerSocket` subscribes again when Klippy comes back, for example after a firmware restart. Until then `klippyProblem`
+  says why there is no live state. A refused call goes to its caller and does not end the socket.
+- `ConfigInstaller` replaces a `printer.cfg`. It refuses while the machine prints, keeps the old file under another name
+  (`backup`), uploads the new one, restarts the firmware, waits up to 30 s for Klippy, and compares the running
+  configuration with the file (`mismatches`, or `failure` if it did not get that far).
+
+In the editor, `app/src/PrinterLink.hx` owns the clients. It reopens a lost link by itself, waiting up to 15 s between tries,
+and holds the question that an action such as a print or a config install must have answered first. See
+[A real printer](../../docs/manual/simulate.md#a-real-printer) in the manual.
 
 Multipart bodies and Moonraker JSON-RPC id matching remain here. HTTP framing, WebSocket negotiation, message reassembly,
 masking and control frames belong to NativeKit. The old wire helpers exist only in the loopback fake-server tests.
 `sentBytes` counts submitted request-body bytes; NativeKit owns wire-header accounting.
 
 The Moonraker test's native provider builds NativeKit with HTTP enabled, without the robotd aggregate. Linux builds require
-libcurl development files. Run the loopback suite with `haxeon build --project processkit/tests/moonraker/haxeon.toml` and
-its generated binary. `bash processkit/tests/moonraker/web/check-compile.sh` checks the production client against ABI32.
+libcurl development files. Run the loopback suite with
+`haxeon build --project robotics/processkit/tests/moonraker/haxeon.toml` and its generated binary.
+`bash robotics/processkit/tests/moonraker/web/check-compile.sh` checks the production client against ABI32.
 
 ## Enclosure guard interface
 
@@ -209,8 +240,8 @@ controls. Setup speed and feedback timeout are required explicit policy inputs.
 
 The interface is a simulation/control contract. Physical actuator sizing,
 stop-distance validation and safety qualification belong to each machine.
-Run its focused interlock regression with:
+Its interlock regression, `EnclosureGuardTests`, runs with the ProcessKit suite:
 
 ```sh
-./haxeon/scripts/haxeon run --jobs=1 --project=processkit/tests/guard/haxeon.json
+./haxeon/scripts/haxeon run --jobs=1 --project=robotics/processkit/tests/haxeon.toml
 ```

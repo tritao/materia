@@ -27,8 +27,8 @@ opens only prebuilt examples and artifacts; see
 - [The 3D viewport](viewport.md): moving the camera, selecting, hovering,
   dragging parts, and the view options.
 - [Simulating](simulate.md): Design and Simulate modes, Play, Pause, Step,
-  Reset and Stop, missions and CNC jobs, project variants, and session
-  recordings.
+  Reset and Stop, missions and CNC jobs, a real 3D printer, sensors, project
+  variants, and session recordings.
 - [Commands and shortcuts](commands.md): every command, where it appears and
   its default shortcut.
 - [Settings](settings.md): the Editor Settings dialog, shortcut rebinding, and

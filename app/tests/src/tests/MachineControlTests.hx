@@ -1,13 +1,15 @@
 package tests;
 
 import app.MachineControlModel;
+import app.Present;
 import app.ProjectDocumentSession;
 import app.SceneObjectData;
 import cadkit.modeling.AssemblyModel;
 import materia.assembly.AssemblyFrames;
 
 @:access(app.Main
-  .ReferenceEditorApp) @:access(app.ProjectDocumentSession) @:access(app.EditorScene) class MachineControlTests {
+  .ReferenceEditorApp) @:access(app.ProjectDocumentSession) @:access(app.EditorScene) @:access(app.editor
+  .MachineControlPanel) class MachineControlTests {
   static function panelView(panel:app.editor.MachineControlPanel,
       editor:app.Main.ReferenceEditorApp):haxeon.ui.core.View {
     panel.update(editor);
@@ -437,6 +439,73 @@ import materia.assembly.AssemblyFrames;
       throw error;
     }
   }
+  /** Live readouts follow the simulated joints, and a tab switch asks before it discards that simulation. */
+  static function simulatedPanel():Void {
+    var fonts = haxeon.ui.FontCollection.create();
+    fonts.add(TestPaths.font());
+    var editor = new app.Main.ReferenceEditorApp(fonts, null, null, null, null, null, null, null, true);
+    var session = fixture("mm", editor.session), panel = editor.machineControlPanel;
+    var frame = new haxeon.ui.LayoutFrame(1600, 2400);
+    try {
+      session.projectPhysical = {
+        metresPerUnit: 0.001,
+        parts: [for (occurrence in Present.of(session.projectAssemblyDefinition).occurrences) {
+          id: occurrence.definition,
+          materialId: "aluminum",
+          volume: 1.0e6,
+          density: 2700.0,
+          centerOfMass: [0.0, 0.0, 0.0],
+          inertia: [1.0e9, 0.0, 0.0, 0.0, 1.0e9, 0.0, 0.0, 0.0, 1.0e9]
+        }]
+      };
+      editor.documentChanged();
+      MachineControlModel.set(session, "x", 25, true);
+      check(!panel.live.keys().hasNext(), "nothing is live before a simulation");
+      check(editor.simulation.rebuild(editor.sensors, editor.scene, session),
+        "machine simulation builds: " + editor.simulation.error);
+      editor.workspace.activate("machine-control");
+      function shows(text:String):Bool return UiQuery.labels(editor.submit(frame)).indexOf(text) >= 0;
+      check(shows("X · design 25 mm"), "the design position is named as such");
+      check(shows("Live · 25 mm"), "a live axis starts at its design position");
+      var id = editor.simulation.simulatedRobotIds()[0], robot = Present.of(editor.simulation.world.robot(id));
+      var x = robot.description().joints.indexOf("x");
+      robot.submit(robotkit.core.RobotCommand.JointTargets([robotkit.core.JointTarget.position(x, 0.01)], null));
+      for (_ in 0...400) editor.simulation.step();
+      var moved = robot.snapshot().positions.get(x) * 1000;
+      check(Math.abs(moved) > 1, "the simulated axis moves: " + moved);
+      editor.submit(frame);
+      check(panel.live.get("x") == '${Math.fround((25 + moved) * 100) / 100} mm',
+        "the readout adds the travel to the design position: " + panel.live.get("x"));
+      check(shows("Live · " + panel.live.get("x")), "the panel shows the new position in the next frame");
+      near(MachineControlModel.axes(session).filter(a -> a.id == "x")[0].value, 25, "the design pose stays");
+
+      editor.openTabs.push(editor.makeTab(new ProjectDocumentSession(null, false)));
+      var button = haxeon.ui.semantics.Semantics.AccessibilityRole.Button;
+      function press(label:String):Void
+        UiQuery.click(editor.ui, UiQuery.require(editor.submit(frame), label, button));
+      _ = editor.commands.execute("editor.next-tab");
+      check(shows("Stop simulation and switch?") && editor.activeTabIndex == 0 && editor.simulation.isActive(),
+        "switching asks first");
+      press("Keep running");
+      check(!shows("Stop simulation and switch?") && editor.activeTabIndex == 0 && editor.simulation.isActive(),
+        "Keep running changes nothing");
+      _ = editor.commands.execute("editor.prev-tab");
+      press("Stop and switch");
+      check(editor.activeTabIndex == 1 && !editor.simulation.isActive(), "Stop and switch does both");
+      _ = editor.commands.execute("editor.next-tab");
+      check(editor.activeTabIndex == 0 && !shows("Stop simulation and switch?"), "no simulation, no question");
+      check(!panel.live.keys().hasNext(), "live readouts end with the simulation");
+      check(editor.simulation.rebuild(editor.sensors, editor.scene, session), "the machine simulates again");
+      editor.switchTab(1);
+      check(editor.activeTabIndex == 1 && !editor.simulation.isActive(), "a direct switch stays immediate");
+      editor.dispose();
+      fonts.dispose();
+    } catch (error:Exception) {
+      editor.dispose();
+      fonts.dispose();
+      throw error;
+    }
+  }
   static function responsiveness(path:String):Void {
     var generated = app.ProjectSourceLoader.load(path), fonts = haxeon.ui.FontCollection.create();
     fonts.add(TestPaths.font());
@@ -788,6 +857,7 @@ import materia.assembly.AssemblyFrames;
     retainedControls();
     orientationEntry();
     orientationPanel();
+    simulatedPanel();
     near(MachineControlModel.parsePosition(" -1.25e2 "), -125, "numeric entry accepts scientific notation");
     for (text in ["", "-", "1abc", "NaN", "Infinity"]) refused(() -> {
       MachineControlModel.parsePosition(text);

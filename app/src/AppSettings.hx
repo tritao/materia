@@ -79,7 +79,8 @@ class AppSettings {
 
     var printer = new SettingOptions();
     printer.label = "Moonraker Address";
-    printer.tooltip = "The host (and port, 7125 unless given) of the Klipper printer that Send to printer talks to.";
+    printer.tooltip =
+      "The host (and port, 7125 unless given) of the Klipper printer that Upload G-code and Upload and print… talk to.";
     registry.define(PRINTER_ENDPOINT, PropertyType.Text, PropertyValue.Text(""), printer);
     var config = new SettingOptions();
     config.label = "Klipper Config File";

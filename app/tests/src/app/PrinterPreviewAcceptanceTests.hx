@@ -167,6 +167,10 @@ class PrinterPreviewAcceptanceTests {
     shown = editor.submit(frame);
     check(tests.UiQuery.first(shown, node -> node.text != null && node.text.indexOf("Set the printer's address") >= 0)
       != null, "connecting without an address says so in the status bar");
+    check(enabled("Open printer settings") && editor.commands.execute("printer.settings"),
+      "the settings are one click from Connect");
+    check(editor.settingsPanel?.selectedCategory == "machine/printer", "they open at the printer's own");
+    editor.closeSettings();
     editor.dispose();
     fonts.dispose();
     runtime.dispose();

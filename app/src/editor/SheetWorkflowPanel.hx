@@ -1,6 +1,8 @@
 package app.editor;
 
 import app.drawing.DrawingSurface;
+import app.EditorWorkspaceLayout;
+import haxeon.ui.Insets;
 import haxeon.ui.LayoutAxis;
 import haxeon.ui.Color;
 import haxeon.ui.Path.PathBuilder;
@@ -14,6 +16,8 @@ import materia.sheet.SheetPartRequirement;
 import materia.sheet.SheetPlanExporter;
 import materia.sheet.SheetPlanValidation;
 import materia.sheet.SheetPlanValidator;
+import materia.sheet.SheetProjectCodec;
+import materia.sheet.SheetProjectRecord;
 import haxeon.ui.properties.PropertyDescriptor;
 import haxeon.ui.properties.PropertyDescriptor.PropertyDescriptorOptions;
 import haxeon.ui.properties.PropertyValue.PropertyOption;
@@ -86,6 +90,13 @@ private class SheetWorkflowState implements Observable {
     failed = false;
     confirming = null;
   }
+}
+
+/** Counts the plan files created or read again here, so that views of them are built again. */
+private class SheetPlanFiles implements Observable {
+  public var revision = 0;
+
+  public function new() {}
 }
 
 /** Keeps the shaped labels of one layout drawing. */
@@ -194,25 +205,103 @@ private class SheetDrawing implements Stateful<SheetDrawingState> {
 /** Stock selection, manual plan editing, validation, exports, and cut confirmation in Materia. */
 @:access(app.Main.ReferenceEditorApp) @:access(app.editor.HierarchyPanel) class SheetWorkflowPanel {
   static var workflow:Null<SheetWorkflowState> = null;
+  static final files = new SheetPlanFiles();
 
-  /** Says how a project gets a cutting plan, for a host that shows this section in a project without one. */
+  /** The dock panel: the document's cutting plan, or how to make one. */
+  public static function panel(app:ReferenceEditorApp):View {
+    var style = ReferenceEditorApp.fillStyle();
+    style.padding = new Insets(12, 12, 12, 12);
+    style.background = app.appearance.theme.tokens.surface;
+    return new Column([new Keyed("plan", build(app) ?? emptyState(app))], style);
+  }
+
+  /** The Inspector's copy of an existing plan, which gives way to the dock panel while that is open. */
+  public static function inspectorSection(app:ReferenceEditorApp):Null<View>
+    return app.workspace.isOpen("cutting-plan") ? null : build(app);
+
+  /** Says that the document has no cutting plan, and offers to create one or, before that, to save the document. */
   public static function emptyState(app:ReferenceEditorApp):View {
-    var tokens = app.appearance.theme.tokens, project = app.session.projectReference;
+    var tokens = app.appearance.theme.tokens, path = planPath(app), locked = app.documents.blocked();
+    var action = path == null
+      ? new Button("Save project…", null, () -> _ = app.commands.execute("editor.save"), !locked)
+      : new Button("Create cutting plan", null, () -> createPlan(app), !locked, ButtonVariant.Primary);
     return new Column([
       new Keyed("heading", new Text("Sheet cutting plan")),
       new Keyed("empty", paragraph("This project has no cutting plan.", tokens.textPrimary)),
-      new Keyed("how", paragraph(project == null
-        ? "Cutting plans belong to projects. Open a project that makes sheet parts to plan its cuts."
-        : "Plans are read from " + project
-        + ".sheet.json. When that file has a plan, its layout, stock sheets and exports appear here.",
-        tokens.textSecondary))
+      new Keyed("how", paragraph(path == null
+        ? "A cutting plan is a file beside its project. Save the project first, then create the plan here."
+        : "Creates " + path + " with one birch plywood sheet to start from.", tokens.textSecondary)),
+      new Keyed("action", action)
     ], sectionStyle());
   }
 
+  /** The plan's file, beside the source project or the saved document; null for a document that has no file yet. */
+  static function planPath(app:ReferenceEditorApp):Null<String> {
+    var owner = app.session.projectReference ?? app.session.path;
+    return owner == null ? null : owner + ".sheet.json";
+  }
+
+  /** Shows the cutting plan, first creating one when the document has none. A file without plans keeps its records. */
+  public static function createPlan(app:ReferenceEditorApp):Void {
+    EditorWorkspaceLayout.showPanel(app.workspace, "cutting-plan");
+    app.invalidateView();
+    var path = planPath(app);
+    if (path == null) {
+      app.reportFailure("Save the project before creating a cutting plan.");
+      return;
+    }
+    try {
+      var record = std.fs.Files.metadata(path).isOk() ? SheetInventory.open(path).record : SheetProjectCodec.empty();
+      if (record.plans.length > 0) return;
+      addStarterPlan(record);
+      AtomicWrite.text(path, SheetProjectCodec.encode(record));
+      reload();
+      app.log("Created cutting plan " + path);
+    } catch (error:Exception) app.reportFailure("Could not create the cutting plan: " + error.message);
+  }
+
+  /** A plan with nothing to cut yet, on the record's first stock or on a common plywood sheet. */
+  static function addStarterPlan(record:SheetProjectRecord):Void {
+    if (record.stockSpecs.length == 0) record.stockSpecs.push({
+      id: "birch-ply-18-2440x1220",
+      revision: 1,
+      materialId: "plywood-birch",
+      lengthUnit: "mm",
+      width: 2440.0,
+      height: 1220.0,
+      thickness: 18.0
+    });
+    var stock = record.stockSpecs[0];
+    // A 3 mm saw kerf and a 10 mm trimmed edge, in the stock's own unit.
+    var millimetre = 1 / SheetPlanValidator.millimetres(1, stock.lengthUnit);
+    record.plans.push({
+      schemaVersion: SheetPlanValidator.VERSION,
+      id: "sheet-1",
+      revision: 1,
+      stockSpecId: stock.id,
+      stockSpecRevision: stock.revision,
+      stockSpecFingerprint: SheetPlanValidator.stockFingerprint(stock),
+      lengthUnit: stock.lengthUnit,
+      kerf: 3 * millimetre,
+      edgeMargin: 10 * millimetre,
+      requirements: [],
+      placements: [],
+      cuts: [],
+      retainedRegionIds: []
+    });
+  }
+
+  /** Reads the plan's file again, whether it was created or edited outside the panel. */
+  static function reload():Void {
+    workflow = null;
+    files.revision++;
+  }
+
   public static function build(app:ReferenceEditorApp):Null<View> {
-    var projectReference = app.session.projectReference;
-    if (projectReference == null) return null;
-    var path = projectReference + ".sheet.json";
+    // The file itself cannot be observed.
+    var _ = files.revision;
+    var path = planPath(app);
+    if (path == null) return null;
     if (!std.fs.Files.metadata(path).isOk()) return null;
     var opened:SheetWorkflowState;
     try {
@@ -273,6 +362,12 @@ private class SheetDrawing implements Stateful<SheetDrawingState> {
       planningChildren.push(new Keyed("finished-bom-" + item.id,
         paragraph("Finished part · " + item.partId + " rev " + item.partRevision + " · quantity " + item.quantity,
         tokens.textPrimary)));
+    }
+    if (selectedPlan.requirements.length == 0) {
+      planningChildren.push(new Keyed("no-parts",
+        paragraph("This plan has no parts yet. Add requirements and placements to "
+        + path + ", then reload it.", tokens.textPrimary)));
+      planningChildren.push(new Keyed("reload", new Button("Reload plan file", null, reload)));
     }
     var allocated = selectedPiece != null
       && selectedPiece.state == "allocated" && selectedPiece.allocationPlanId == selectedPlanId;
