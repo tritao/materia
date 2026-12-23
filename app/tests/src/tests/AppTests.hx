@@ -42,6 +42,7 @@ class AppTests {
       {name: "NestedAssemblyTests", run: NestedAssemblyTests.run},
       {name: "AssemblyContractTests", run: AssemblyContractTests.run},
       {name: "FastenerPlacementTests", run: FastenerPlacementTests.run},
+      {name: "FastenerStackTests", run: FastenerStackTests.run},
       {name: "PrismaticJointTests", run: PrismaticJointTests.run},
       {name: "RevoluteJointTests", run: RevoluteJointTests.run},
       {name: "AssemblyConvergenceTests", run: AssemblyConvergenceTests.run},

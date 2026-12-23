@@ -1,0 +1,13 @@
+assembly "Servo mount" {
+  version = 1
+  // A drilled 60 mm servo flange. Select the plate and place its through bolts.
+  recipe "motor" "machinekit.motion.servo-motor" #b1 { version = 1 }
+  recipe "plate" "machinekit.assembly.motor-plate" #b2 { version = 1 }
+
+  motorType "Servo" #a1 { designation = "ELM2H-0400LA60F" }
+  plateType "Mount" #a2 { motor = motor.id_c1.designation thickness = 8mm }
+
+  motor "Drive" #c1 { type = "a1" }
+  plate "Carrier" #c2 { type = "a2" }
+  fixedMate #d1 { parent = "c1" parentConnector = "mountFace" child = "c2" childConnector = "motor" }
+}

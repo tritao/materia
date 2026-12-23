@@ -67,6 +67,12 @@ class MotorPlate extends MachineComponent {
     addConnector("motor", Mount, AssemblyFrames.axial(0, 0, 0));
     var i = 1;
     for (point in flange.holes) addConnector('bolt${i++}', Face, AssemblyFrames.axial(point.x, point.y, thickness));
+    // Behind a drilled flange, where the nut's washer seats against it.
+    if (MotorBoltStack.drilled(flange) && flange.flangeThickness > 0) {
+      i = 1;
+      for (point in flange.holes) addConnector('nutSeat${i++}', Face,
+        AssemblyFrames.axial(point.x, point.y, -flange.flangeThickness));
+    }
     i = 1;
     for (point in profileHolePositions()) addConnector('profileBolt${i++}',
       Face,
