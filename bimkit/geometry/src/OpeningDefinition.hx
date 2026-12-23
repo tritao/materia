@@ -45,12 +45,12 @@ class OpeningDefinition {
       graph.defineTypedParameter("overlap", 1, QuantityKind.Length, "mm");
       length("panelOffset", "(frameDepth - panelDepth) / 2");
       // Host depth always drives the cutter. The frame and its infill move as one assembly.
-      final cutter = graph.add(BlockFeature.corner(o.width, wall + 2, o.height + o.sillThickness));
+      final cutter = graph.add(BlockFeature.corner(o.width, wall + 2, o.height + o.cutBelow()));
       graph.parameter("width").bind(cutter.x);
-      graph.defineTypedParameter("sillThickness", o.sillThickness, QuantityKind.Length, "mm");
+      graph.defineTypedParameter("sillThickness", o.cutBelow(), QuantityKind.Length, "mm");
       graph.defineExpression("cutHeight", QuantityKind.Length, "mm", "height + sillThickness").bind(cutter.z);
       graph.defineExpression("cutDepth", QuantityKind.Length, "mm", "depth + 2 * overlap").bind(cutter.y);
-      var opening:Feature = graph.add(PlaceFeature.offset(cutter, 0, -1, -o.sillThickness));
+      var opening:Feature = graph.add(PlaceFeature.offset(cutter, 0, -1, -o.cutBelow()));
 
       final parts:Array<Feature> = [];
       final labels:Array<String> = [];
@@ -165,6 +165,8 @@ class OpeningDefinition {
           }
         }
       }
+      if (o.shadeProjection > 0)
+        detail("shade",0,(o.inside == 1 ? -o.shadeProjection : wall)-start,o.height,o.width,o.shadeProjection,o.shadeHeight());
       final trim = o.trim;
       if (trim != null) {
         var index = 0;
@@ -224,7 +226,7 @@ class OpeningDefinition {
     final axis = tilt ? Vector.X() : new Vector(c, sign * s, 0);
     final normal = tilt ? new Vector(0, s, c) : Vector.Z();
     function member(label:String, x:Float, z:Float, width:Float, height:Float, glass:Bool = false):Void {
-      final thickness = glass ? Math.min(8, d) : d;
+      final thickness = glass ? o.panelDepth(depth) : d;
       final u = sign == 1 ? x : x - w;
       final v = (o.inside > 0 ? -d : 0.0) + (d - thickness) / 2;
       final p = new Vector(originX + (tilt ? u : u*c - v*sign*s),

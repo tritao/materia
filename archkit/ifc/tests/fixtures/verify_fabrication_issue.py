@@ -19,6 +19,11 @@ CHANNELS = {
     "C250S75-2.5": (250, 75, 20, 2.5),
     "C250S75-3.0": (250, 75, 20, 3),
     "U153S41": (153, 41, 0, 0.8382),
+    # FERMAC Light Steel Framing, catalog page 3.
+    "FERMAC-LSF01": (93, 43, 0, 1.5),
+    "FERMAC-LSF02": (90, 43, 15, 1.5),
+    "FERMAC-LSF03": (153, 43, 0, 1.5),
+    "FERMAC-LSF04": (150, 43, 15, 1.5),
 }
 
 
@@ -31,8 +36,18 @@ def verify_finishes(model, takeoff):
     totals = {}
     seen = set()
     settings = geom.settings()
+    room_roles = ("floor-finish", "skirting", "room-ceiling")
+    room_tags = {r["wall"] for r in takeoff if any(marker in r["wall"] for marker in
+                 (":derived:finish-", ":derived:skirting-", ":derived:ceiling-")) and "/" in r["wall"]}
     for part in model.by_type("IfcBuildingElementPart"):
-        if "/sheathing/" in (part.Tag or ""):
+        if part.ObjectType in room_roles:
+            host = part.Tag
+            room_tags.remove(host)
+            parent = part.Decomposes[0].RelatingObject
+            assert parent.is_a("IfcSlab") and parent.Representation is None
+            source = get_psets(parent)["CadKitProperties"]["ifc.ArchKit.Source"]
+            assert host.startswith(source + "/")
+        elif "/sheathing/" in (part.Tag or ""):
             host = part.Tag.split("/sheathing/")[0]
         elif part.Decomposes and part.Decomposes[0].RelatingObject.is_a("IfcCovering"):
             ceiling = part.Decomposes[0].RelatingObject
@@ -49,7 +64,7 @@ def verify_finishes(model, takeoff):
         props = get_psets(part)
         thickness = props["Pset_MateriaPart"]["Thickness"]
         quantities = props["Qto_MateriaPart"]
-        if material in ("EPS", "Rock wool"):
+        if material in ("EPS", "Rock wool") and part.ObjectType not in room_roles:
             assert part.PredefinedType == "INSULATION"
         solid = geom.create_shape(settings, part)
         volume = get_volume(solid.geometry)
@@ -58,6 +73,7 @@ def verify_finishes(model, takeoff):
         assert math.isclose(volume / thickness, quantities["NetArea"], abs_tol=1e-7), part.Tag
         key = (host, material, f"{thickness * 1000:g} mm")
         totals.setdefault(key, []).append(volume)
+    assert not room_tags, room_tags
     for (wall, material, spec), volumes in totals.items():
         row, = [r for r in takeoff if r["wall"] == wall and r["material"] == material and r["specification"] == spec]
         assert int(row["pieces"]) == len(volumes)
@@ -138,7 +154,8 @@ def verify_cassettes(model, panels, takeoff):
     from ifcopenshell.util.placement import get_local_placement
 
     insulation = {m.Tag: m for m in model.by_type("IfcBuildingElementPart") if m.ObjectType == "top-insulation"}
-    assert len(insulation) == len(panels)
+    assert len(insulation) == sum(bool(p["panel"]) for p in panels)
+    covered = {}
     frames, ridges, totals = {}, {}, {}
     for p in panels:
         def vector(prefix):
@@ -154,6 +171,20 @@ def verify_cassettes(model, panels, takeoff):
         frame[:3, 3] = origin / 1000
         start = origin + y * float(p["width_mm"])
         ridges[host] = (start, start + x * float(p["length_mm"]), p["neighbor"])
+        if not p["panel"]:
+            # An independently modeled covering replaces the tapered EPS stock.
+            assert host not in frames and float(p["eps_trim_mm"]) == 0
+            area = float(p["length_mm"]) * float(p["width_mm"]) / 1e6
+            rows = [r for r in takeoff if r["wall"] == host and float(r["area_m2"]) > 0]
+            assert rows and all(math.isclose(float(r["area_m2"]), area, abs_tol=1e-8) for r in rows)
+            for row in rows:
+                t = float(row["specification"].split()[0])
+                assert math.isclose(float(row["volume_m3"]), area * t / 1000, abs_tol=1e-8)
+            covered[host] = [(r["material"], float(r["volume_m3"])) for r in rows]
+            frame[:3, 3] -= n * float(p["depth_mm"]) / 1000
+            frames[host] = frame
+            continue
+        assert host not in covered
         part = insulation[host + "/eps/" + p["panel"]]
         assert part.Decomposes[0].RelatingObject.is_a("IfcRoof")
         transform = np.linalg.inv(frame) @ get_local_placement(part.ObjectPlacement)
@@ -177,9 +208,34 @@ def verify_cassettes(model, panels, takeoff):
             np.testing.assert_allclose([start, end], [other_end, other_start], atol=0.001)
         else:
             assert sum(k.rsplit("/", 1)[0] == host.rsplit("/", 1)[0] for k in ridges) == 1
+        if host in covered:
+            continue
         row, = [r for r in takeoff if r["wall"] == host and r["material"] == "EPS"]
         assert int(row["pieces"]) == len(totals[host])
         assert math.isclose(float(row["volume_m3"]), sum(totals[host]), abs_tol=1e-8)
+    if covered:
+        import ifcopenshell.geom as geom
+        from ifcopenshell.util.shape import get_volume
+        expected, measured = {}, {}
+        for host, rows in covered.items():
+            roof = host.split("/cassette/")[0]
+            for name, volume in rows:
+                key = (roof, name)
+                expected[key] = expected.get(key, 0) + volume
+        settings = geom.settings()
+        roofs = {get_psets(item).get("CadKitProperties", {}).get("ifc.ArchKit.Source", ""): item
+                 for item in model.by_type("IfcRoof")}
+        for source, item in roofs.items():
+            if ":derived:cover-" in source:
+                host = source.split(":derived:cover-")[0]
+                prefix = roofs[host].Name + " / "
+                assert item.Name.startswith(prefix)
+                key = (host, item.Name[len(prefix):])
+                solid = geom.create_shape(settings, item)
+                measured[key] = measured.get(key, 0) + get_volume(solid.geometry)
+        assert expected.keys() == measured.keys()
+        for key in expected:
+            assert math.isclose(expected[key], measured[key], rel_tol=2e-6, abs_tol=1e-8), key
     return frames
 
 
@@ -440,7 +496,8 @@ def verify_fasteners(model, members, machining, takeoff, anchors):
     from ifcopenshell.util.placement import get_local_placement
 
     pairs = defaultdict(list)
-    nested_hosts = {r["wall"] for r in machining if r.get("profile") == "U153S41"}
+    tracks = {"U153S41": "C150S41", "FERMAC-LSF01": "FERMAC-LSF02", "FERMAC-LSF03": "FERMAC-LSF04"}
+    nested_hosts = {r["wall"]: r["profile"] for r in machining if r.get("profile") in tracks}
     for row in machining:
         if row["operation"] == "CONNECTION_HOLE" or (row["operation"] == "FLANGE_DIMPLE" and row.get("fastener")):
             pairs[row["fastener"]].append(row)
@@ -539,21 +596,23 @@ def verify_fasteners(model, members, machining, takeoff, anchors):
         if nested_return:
             returning, = [r for r in pairs[pin.Tag] if r["wall"] == owner]
             backing, = [r for r in pairs[pin.Tag] if r["wall"] == peer]
-            assert backing["profile"] == "C150S41"
-            clearance = (153 - 150) / 2
+            rail = nested_hosts[peer]
+            assert backing["profile"] == tracks[rail]
+            clearance = (CHANNELS[rail][0] - CHANNELS[backing["profile"]][0]) / 2
             spec += f" with {clearance:g} mm junction spacer OD {2*head_radius:g} mm"
         if flange:
             profiles = {r["profile"] for r in pairs[pin.Tag]}
-            if "U153S41" in profiles:
-                assert profiles == {"U153S41", "C150S41"}
-                gauge = 0.8382
-                spacer = (153 - 150) / 2 - gauge
+            if profiles.intersection(tracks):
+                rail, = profiles.intersection(tracks)
+                assert profiles == {rail, tracks[rail]}
+                gauge = CHANNELS[rail][3]
+                spacer = (CHANNELS[rail][0] - CHANNELS[tracks[rail]][0]) / 2 - gauge
             else:
                 profile, = profiles
                 gauge = CHANNELS[profile][3]
                 spacer = 2*gauge
             assert math.isclose(pin.NominalLength * 1000, 2*gauge + spacer)
-            spec += f" flush with {spacer:g} mm spacer"
+            spec += f" flush with {spacer:g} mm spacer" if spacer else " flush"
         if base:
             spec = "Foundation anchor 10 mm embed 80 mm" if concrete else "Floor rivet " + spec[6:]
             if hanger:
@@ -659,7 +718,8 @@ def verify_fasteners(model, members, machining, takeoff, anchors):
             points = np.asarray(pin.Representation.Representations[0].Items[0].Coordinates.CoordList)*1000
             radii = np.linalg.norm(points[:, :2], axis=1)
             head = points[np.abs(radii-head_radius)<0.001, 2]
-            for z in [gauge,gauge/2,0,-spacer,-spacer-gauge,-spacer-gauge-head_height]:
+            seats = [0, -spacer] if spacer else []
+            for z in [gauge,gauge/2,*seats,-spacer-gauge,-spacer-gauge-head_height]:
                 assert np.any(np.abs(head-z)<0.001), (pin.Tag, z)
             continue
         if nested_return:
@@ -781,6 +841,16 @@ def verify(path, fasteners=None):
     covered = [r["host"] + "/" + r["member"] for r in findings if r["code"] in paths]
     assert sorted(covered) == sorted(members)
     verify_dowels(model, dowels, takeoff)
+    # Concrete orders use the gross raft. IFC carries the drilled solid.
+    for row in takeoff:
+        if row["specification"] != "Raft gross" or row["material"] != "Concrete":
+            continue
+        bores = [a for a in anchors.values() if a["mode"] == "raft" and a["panel"] == row["wall"]]
+        if bores:
+            concrete, = [p for p in model.by_type("IfcBuildingElementPart") if p.Tag == row["wall"] + "/concrete"]
+            net = get_psets(concrete)["Qto_MateriaPart"]["NetVolume"]
+            removed = sum(math.pi * (float(a["hole_mm"])/2)**2 * float(a["drill_depth_mm"]) for a in bores)
+            assert math.isclose(net + removed/1e9, float(row["volume_m3"]), abs_tol=1e-8)
     verify_fasteners(model, members, machining, takeoff, anchors)
     if fasteners is not None:
         for pin in model.by_type("IfcMechanicalFastener"):
@@ -797,6 +867,8 @@ def verify(path, fasteners=None):
             assert (host + "/" + role in members) == bool(section["neighbor"])
         if not section["neighbor"]:
             assert all(float(section[k]) == 0 for k in ("setback_mm", "eps_trim_mm", "leg_mm"))
+        if not section["panel"]:
+            continue
         eps_end = max(float(p["y_mm"]) + float(p["panel_width_mm"]) for p in panels if p["cassette"] == host)
         assert math.isclose(eps_end, float(section["width_mm"]) - float(section["eps_trim_mm"]))
     verify_lattices(members, machining, takeoff, frames, joints)

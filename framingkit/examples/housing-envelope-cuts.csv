@@ -1,0 +1,841 @@
+batch,product,material,thickness_mm,group_id,sheet,sheet_width_mm,sheet_length_mm,mark,x_mm,y_mm,width_mm,height_mm,net_m2
+wall,lining,"Gypsum",12.5,10/b1,1,1200,3000,10/b1/sheathing/cb1/4/2,0,0,1200,1220,1.464
+wall,lining,"Gypsum",12.5,10/b1,1,1200,3000,10/b1/sheathing/cb1/4/4,0,1223,1200,1220,1.464
+wall,lining,"Gypsum",12.5,10/b1,2,1200,3000,10/b1/sheathing/cb1/4/5,0,0,1200,1220,1.464
+wall,lining,"Gypsum",12.5,10/b1,2,1200,3000,10/b1/sheathing/cb1/7/0,0,1223,1200,750,0.9
+wall,lining,"Gypsum",12.5,10/b1,2,1200,3000,10/b1/sheathing/cb1/7/1,0,1976,1200,750,0.9
+wall,lining,"Gypsum",12.5,10/b1,3,1200,3000,10/b1/sheathing/cb1/7/2,0,0,1200,750,0.9
+wall,lining,"Gypsum",12.5,10/b1,3,1200,3000,10/b1/sheathing/cb1/7/3,0,753,1200,750,0.9
+wall,lining,"Gypsum",12.5,10/b1,3,1200,3000,10/b1/sheathing/cb1/7/4,0,1506,1200,750,0.9
+wall,lining,"Gypsum",12.5,10/b1,4,1200,3000,10/b1/sheathing/cb1/7/5,0,0,1200,750,0.9
+wall,lining,"Gypsum",12.5,10/b1,4,1200,3000,10/b1/sheathing/cb1/7/6,0,753,1200,750,0.9
+wall,lining,"Gypsum",12.5,10/b1,4,1200,3000,10/b1/sheathing/cb1/7/7,0,1506,1200,750,0.9
+wall,lining,"Gypsum",12.5,10/b1,5,1200,3000,10/b1/sheathing/cb1/7/8,0,0,1200,750,0.9
+wall,lining,"Gypsum",12.5,10/b1,1,1200,3000,10/b1/sheathing/cb1/2/2,0,2446,1200,466,0.5592
+wall,lining,"Gypsum",12.5,10/b1,3,1200,3000,10/b1/sheathing/cb1/2/3,0,2259,1200,466,0.5592
+wall,lining,"Gypsum",12.5,10/b1,4,1200,3000,10/b1/sheathing/cb1/2/4,0,2259,1200,466,0.5592
+wall,lining,"Gypsum",12.5,10/b1,5,1200,3000,10/b1/sheathing/cb1/2/5,0,753,1200,466,0.5592
+wall,lining,"Gypsum",12.5,10/b1,5,1200,3000,10/b1/sheathing/cb1/3/2,0,1222,1200,430,0.516
+wall,lining,"Gypsum",12.5,10/b1,5,1200,3000,10/b1/sheathing/cb1/3/3,0,1655,1200,430,0.516
+wall,lining,"Gypsum",12.5,10/b1,5,1200,3000,10/b1/sheathing/cb1/3/4,0,2088,1200,430,0.516
+wall,lining,"Gypsum",12.5,10/b1,5,1200,3000,10/b1/sheathing/cb1/3/5,0,2521,1200,430,0.516
+wall,lining,"Gypsum",12.5,10/b1,2,1200,3000,10/b1/sheathing/cb1/0/0,0,2729,1200,134,0.1608
+wall,lining,"Gypsum",12.5,10/b1,2,1200,3000,10/b1/sheathing/cb1/0/1,0,2866,1200,134,0.1608
+wall,lining,"Gypsum",12.5,10/b1,3,1200,3000,10/b1/sheathing/cb1/0/2,0,2728,1200,134,0.1608
+wall,lining,"Gypsum",12.5,10/b1,3,1200,3000,10/b1/sheathing/cb1/0/3,0,2865,1200,134,0.1608
+wall,lining,"Gypsum",12.5,10/b1,4,1200,3000,10/b1/sheathing/cb1/0/4,0,2728,1200,134,0.1608
+wall,lining,"Gypsum",12.5,10/b1,4,1200,3000,10/b1/sheathing/cb1/0/5,0,2865,1200,134,0.1608
+wall,lining,"Gypsum",12.5,10/b1,6,1200,3000,10/b1/sheathing/cb1/0/6,0,0,1200,134,0.1608
+wall,lining,"Gypsum",12.5,10/b1,6,1200,3000,10/b1/sheathing/cb1/0/7,0,137,1200,134,0.1608
+wall,lining,"Gypsum",12.5,10/b1,6,1200,3000,10/b1/sheathing/cb1/0/8,0,274,1200,134,0.1608
+wall,lining,"Gypsum",12.5,10/b1,6,1200,3000,10/b1/sheathing/cb1/4/3,0,411,900,1220,1.098
+wall,lining,"Gypsum",12.5,10/b1,6,1200,3000,10/b1/sheathing/cb1/2/6,0,1634,900,466,0.4194
+wall,lining,"Gypsum",12.5,10/b1,6,1200,3000,10/b1/sheathing/cb1/3/6,0,2103,900,430,0.387
+wall,lining,"Gypsum",12.5,10/b1,7,1200,3000,10/b1/sheathing/cb1/4/0,0,0,687.25,1220,0.838445
+wall,lining,"Gypsum",12.5,10/b1,7,1200,3000,10/b1/sheathing/cb1/4/1,0,1223,687.25,1220,0.838445
+wall,lining,"Gypsum",12.5,10/b1,8,1200,3000,10/b1/sheathing/cb1/4/6,0,0,687.25,1220,0.838445
+wall,lining,"Gypsum",12.5,10/b1,8,1200,3000,10/b1/sheathing/cb1/4/7,0,1223,687.25,1220,0.838445
+wall,lining,"Gypsum",12.5,10/b1,7,1200,3000,10/b1/sheathing/cb1/2/0,0,2446,687.25,466,0.3202585
+wall,lining,"Gypsum",12.5,10/b1,8,1200,3000,10/b1/sheathing/cb1/2/1,0,2446,687.25,466,0.3202585
+wall,lining,"Gypsum",12.5,10/b1,9,1200,2400,10/b1/sheathing/cb1/2/7,0,0,687.25,466,0.3202585
+wall,lining,"Gypsum",12.5,10/b1,9,1200,2400,10/b1/sheathing/cb1/2/8,0,469,687.25,466,0.3202585
+wall,lining,"Gypsum",12.5,10/b1,6,1200,3000,10/b1/sheathing/cb1/3/0,0,2536,687.25,430,0.2955175
+wall,lining,"Gypsum",12.5,10/b1,9,1200,2400,10/b1/sheathing/cb1/3/1,0,938,687.25,430,0.2955175
+wall,lining,"Gypsum",12.5,10/b1,9,1200,2400,10/b1/sheathing/cb1/3/7,0,1371,687.25,430,0.2955175
+wall,lining,"Gypsum",12.5,10/b1,9,1200,2400,10/b1/sheathing/cb1/3/8,0,1804,687.25,430,0.2955175
+wall,lining,"Gypsum",12.5,10/b1,7,1200,3000,10/b1/sheathing/cb1/7/9,690.25,0,349,750,0.26175
+wall,lining,"Gypsum",12.5,10/b1,6,1200,3000,10/b1/sheathing/cb1/0/9,690.25,2536,349,134,0.046766
+wall,lining,"Gypsum",12.5,10/b10,1,1200,2400,10/b10/sheathing/ca1/1/0,0,0,1200,2400,2.88
+wall,lining,"Gypsum",12.5,10/b10,2,1200,2400,10/b10/sheathing/ca1/1/1,0,0,1200,2400,2.88
+wall,lining,"Gypsum",12.5,10/b10,3,1200,2400,10/b10/sheathing/ca2/1/0,0,0,1200,2400,2.88
+wall,lining,"Gypsum",12.5,10/b10,4,1200,2400,10/b10/sheathing/ca2/1/1,0,0,1200,2400,2.88
+wall,lining,"Gypsum",12.5,10/b10,5,1200,3000,10/b10/sheathing/ca1/0/0,0,0,1200,600,0.72
+wall,lining,"Gypsum",12.5,10/b10,5,1200,3000,10/b10/sheathing/ca1/0/1,0,603,1200,600,0.72
+wall,lining,"Gypsum",12.5,10/b10,5,1200,3000,10/b10/sheathing/ca2/0/0,0,1206,1200,600,0.72
+wall,lining,"Gypsum",12.5,10/b10,5,1200,3000,10/b10/sheathing/ca2/0/1,0,1809,1200,600,0.72
+wall,lining,"Gypsum",12.5,10/b10,6,1200,2400,10/b10/sheathing/ca1/1/2,0,0,1170,2400,2.808
+wall,lining,"Gypsum",12.5,10/b10,7,1200,2400,10/b10/sheathing/ca2/1/2,0,0,1170,2400,2.808
+wall,lining,"Gypsum",12.5,10/b10,8,1200,2400,10/b10/sheathing/ca1/0/2,0,0,1170,600,0.702
+wall,lining,"Gypsum",12.5,10/b10,8,1200,2400,10/b10/sheathing/ca2/0/2,0,603,1170,600,0.702
+wall,lining,"Gypsum",12.5,10/b12,1,1200,2400,10/b12/sheathing/ca1/1/0,0,0,1200,2400,2.88
+wall,lining,"Gypsum",12.5,10/b12,2,1200,2400,10/b12/sheathing/ca1/1/1,0,0,1200,2400,2.88
+wall,lining,"Gypsum",12.5,10/b12,3,1200,2400,10/b12/sheathing/ca2/1/0,0,0,1200,2400,2.88
+wall,lining,"Gypsum",12.5,10/b12,4,1200,2400,10/b12/sheathing/ca2/1/1,0,0,1200,2400,2.88
+wall,lining,"Gypsum",12.5,10/b12,5,1200,3000,10/b12/sheathing/ca1/0/0,0,0,1200,600,0.72
+wall,lining,"Gypsum",12.5,10/b12,5,1200,3000,10/b12/sheathing/ca1/0/1,0,603,1200,600,0.72
+wall,lining,"Gypsum",12.5,10/b12,5,1200,3000,10/b12/sheathing/ca2/0/0,0,1206,1200,600,0.72
+wall,lining,"Gypsum",12.5,10/b12,5,1200,3000,10/b12/sheathing/ca2/0/1,0,1809,1200,600,0.72
+wall,lining,"Gypsum",12.5,10/b12,6,1200,2400,10/b12/sheathing/ca1/1/2,0,0,1170,2400,2.808
+wall,lining,"Gypsum",12.5,10/b12,7,1200,2400,10/b12/sheathing/ca2/1/2,0,0,1170,2400,2.808
+wall,lining,"Gypsum",12.5,10/b12,8,1200,2400,10/b12/sheathing/ca1/0/2,0,0,1170,600,0.702
+wall,lining,"Gypsum",12.5,10/b12,8,1200,2400,10/b12/sheathing/ca2/0/2,0,603,1170,600,0.702
+wall,lining,"Gypsum",12.5,10/b13,1,1200,3000,10/b13/sheathing/d5/end,0,0,93,2100,0.1953
+wall,lining,"Gypsum",12.5,10/b13,1,1200,3000,10/b13/sheathing/d5/start,96,0,93,2100,0.1953
+wall,lining,"Gypsum",12.5,10/b13,1,1200,3000,10/b13/sheathing/ca1/2/1,192,0,300,1650,0.495
+wall,lining,"Gypsum",12.5,10/b13,1,1200,3000,10/b13/sheathing/ca2/2/1,495,0,255,1650,0.42075
+wall,lining,"Gypsum",12.5,10/b13,1,1200,3000,10/b13/sheathing/ca1/2/0,753,0,241,1650,0.39765
+wall,lining,"Gypsum",12.5,10/b13,2,1200,3000,10/b13/sheathing/ca2/2/0,0,0,241,1650,0.39765
+wall,lining,"Gypsum",12.5,10/b13,1,1200,3000,10/b13/sheathing/d5/head,997,0,93,925,0.086025
+wall,lining,"Gypsum",12.5,10/b13,1,1200,3000,10/b13/sheathing/d5/sill,1093,0,93,925,0.086025
+wall,lining,"Gypsum",12.5,10/b13,1,1200,3000,10/b13/sheathing/ca1/3/0,0,2103,720.5,750,0.540375
+wall,lining,"Gypsum",12.5,10/b13,2,1200,3000,10/b13/sheathing/ca1/3/1,244,0,720.5,750,0.540375
+wall,lining,"Gypsum",12.5,10/b13,2,1200,3000,10/b13/sheathing/ca2/3/0,244,753,698,750,0.5235
+wall,lining,"Gypsum",12.5,10/b13,2,1200,3000,10/b13/sheathing/ca2/3/1,0,1653,698,750,0.5235
+wall,lining,"Gypsum",12.5,10/b13,1,1200,3000,10/b13/sheathing/ca1/1/1,723.5,2103,300,450,0.135
+wall,lining,"Gypsum",12.5,10/b13,2,1200,3000,10/b13/sheathing/ca2/1/1,945,753,255,450,0.11475
+wall,lining,"Gypsum",12.5,10/b13,2,1200,3000,10/b13/sheathing/ca1/1/0,701,1653,241,450,0.10845
+wall,lining,"Gypsum",12.5,10/b13,2,1200,3000,10/b13/sheathing/ca2/1/0,945,1653,241,450,0.10845
+wall,lining,"Gypsum",12.5,10/b13,1,1200,3000,10/b13/sheathing/ca1/0/0,192,1653,720.5,150,0.108075
+wall,lining,"Gypsum",12.5,10/b13,1,1200,3000,10/b13/sheathing/ca1/0/1,192,1806,720.5,150,0.108075
+wall,lining,"Gypsum",12.5,10/b13,2,1200,3000,10/b13/sheathing/ca2/0/0,0,2406,698,150,0.1047
+wall,lining,"Gypsum",12.5,10/b13,2,1200,3000,10/b13/sheathing/ca2/0/1,0,2559,698,150,0.1047
+wall,lining,"Gypsum",12.5,10/b14,1,1200,2400,10/b14/sheathing/ca1/1/0,0,0,870.3333333333334,2400,2.0888
+wall,lining,"Gypsum",12.5,10/b14,2,1200,2400,10/b14/sheathing/ca1/1/1,0,0,870.3333333333334,2400,2.0888
+wall,lining,"Gypsum",12.5,10/b14,3,1200,3000,10/b14/sheathing/ca1/0/0,0,0,870.3333333333334,600,0.5222
+wall,lining,"Gypsum",12.5,10/b14,3,1200,3000,10/b14/sheathing/ca1/0/1,0,603,870.3333333333334,600,0.5222
+wall,lining,"Gypsum",12.5,10/b14,4,1200,2400,10/b14/sheathing/ca1/1/2,0,0,870.3333333333333,2400,2.0887999999999995
+wall,lining,"Gypsum",12.5,10/b14,3,1200,3000,10/b14/sheathing/ca1/0/2,0,1206,870.3333333333333,600,0.5221999999999999
+wall,lining,"Gypsum",12.5,10/b14,5,1200,2400,10/b14/sheathing/ca2/1/0,0,0,855.3333333333334,2400,2.0528
+wall,lining,"Gypsum",12.5,10/b14,6,1200,2400,10/b14/sheathing/ca2/1/1,0,0,855.3333333333334,2400,2.0528
+wall,lining,"Gypsum",12.5,10/b14,3,1200,3000,10/b14/sheathing/ca2/0/0,0,1809,855.3333333333334,600,0.5132
+wall,lining,"Gypsum",12.5,10/b14,7,1200,2400,10/b14/sheathing/ca2/0/1,0,0,855.3333333333334,600,0.5132
+wall,lining,"Gypsum",12.5,10/b14,8,1200,2400,10/b14/sheathing/ca2/1/2,0,0,855.3333333333333,2400,2.0528
+wall,lining,"Gypsum",12.5,10/b14,7,1200,2400,10/b14/sheathing/ca2/0/2,0,603,855.3333333333333,600,0.5132
+wall,lining,"Gypsum",12.5,10/b15,1,1200,3000,10/b15/sheathing/d6/end,0,0,93,2100,0.1953
+wall,lining,"Gypsum",12.5,10/b15,1,1200,3000,10/b15/sheathing/d6/start,96,0,93,2100,0.1953
+wall,lining,"Gypsum",12.5,10/b15,1,1200,3000,10/b15/sheathing/ca2/2/1,192,0,300,1650,0.495
+wall,lining,"Gypsum",12.5,10/b15,1,1200,3000,10/b15/sheathing/ca1/2/1,495,0,255,1650,0.42075
+wall,lining,"Gypsum",12.5,10/b15,1,1200,3000,10/b15/sheathing/ca1/2/0,753,0,241,1650,0.39765
+wall,lining,"Gypsum",12.5,10/b15,2,1200,3000,10/b15/sheathing/ca2/2/0,0,0,241,1650,0.39765
+wall,lining,"Gypsum",12.5,10/b15,1,1200,3000,10/b15/sheathing/d6/head,997,0,93,925,0.086025
+wall,lining,"Gypsum",12.5,10/b15,1,1200,3000,10/b15/sheathing/d6/sill,1093,0,93,925,0.086025
+wall,lining,"Gypsum",12.5,10/b15,1,1200,3000,10/b15/sheathing/ca2/3/0,0,2103,720.5,750,0.540375
+wall,lining,"Gypsum",12.5,10/b15,2,1200,3000,10/b15/sheathing/ca2/3/1,244,0,720.5,750,0.540375
+wall,lining,"Gypsum",12.5,10/b15,2,1200,3000,10/b15/sheathing/ca1/3/0,244,753,698,750,0.5235
+wall,lining,"Gypsum",12.5,10/b15,2,1200,3000,10/b15/sheathing/ca1/3/1,0,1653,698,750,0.5235
+wall,lining,"Gypsum",12.5,10/b15,1,1200,3000,10/b15/sheathing/ca2/1/1,723.5,2103,300,450,0.135
+wall,lining,"Gypsum",12.5,10/b15,2,1200,3000,10/b15/sheathing/ca1/1/1,945,753,255,450,0.11475
+wall,lining,"Gypsum",12.5,10/b15,2,1200,3000,10/b15/sheathing/ca1/1/0,701,1653,241,450,0.10845
+wall,lining,"Gypsum",12.5,10/b15,2,1200,3000,10/b15/sheathing/ca2/1/0,945,1653,241,450,0.10845
+wall,lining,"Gypsum",12.5,10/b15,1,1200,3000,10/b15/sheathing/ca2/0/0,192,1653,720.5,150,0.108075
+wall,lining,"Gypsum",12.5,10/b15,1,1200,3000,10/b15/sheathing/ca2/0/1,192,1806,720.5,150,0.108075
+wall,lining,"Gypsum",12.5,10/b15,2,1200,3000,10/b15/sheathing/ca1/0/0,0,2406,698,150,0.1047
+wall,lining,"Gypsum",12.5,10/b15,2,1200,3000,10/b15/sheathing/ca1/0/1,0,2559,698,150,0.1047
+wall,lining,"Gypsum",12.5,10/b16,1,1200,2400,10/b16/sheathing/ca2/1/0,0,0,870.3333333333334,2400,2.0888
+wall,lining,"Gypsum",12.5,10/b16,2,1200,2400,10/b16/sheathing/ca2/1/1,0,0,870.3333333333334,2400,2.0888
+wall,lining,"Gypsum",12.5,10/b16,3,1200,3000,10/b16/sheathing/ca2/0/0,0,0,870.3333333333334,600,0.5222
+wall,lining,"Gypsum",12.5,10/b16,3,1200,3000,10/b16/sheathing/ca2/0/1,0,603,870.3333333333334,600,0.5222
+wall,lining,"Gypsum",12.5,10/b16,4,1200,2400,10/b16/sheathing/ca2/1/2,0,0,870.3333333333333,2400,2.0887999999999995
+wall,lining,"Gypsum",12.5,10/b16,3,1200,3000,10/b16/sheathing/ca2/0/2,0,1206,870.3333333333333,600,0.5221999999999999
+wall,lining,"Gypsum",12.5,10/b16,5,1200,2400,10/b16/sheathing/ca1/1/0,0,0,855.3333333333334,2400,2.0528
+wall,lining,"Gypsum",12.5,10/b16,6,1200,2400,10/b16/sheathing/ca1/1/1,0,0,855.3333333333334,2400,2.0528
+wall,lining,"Gypsum",12.5,10/b16,3,1200,3000,10/b16/sheathing/ca1/0/0,0,1809,855.3333333333334,600,0.5132
+wall,lining,"Gypsum",12.5,10/b16,7,1200,2400,10/b16/sheathing/ca1/0/1,0,0,855.3333333333334,600,0.5132
+wall,lining,"Gypsum",12.5,10/b16,8,1200,2400,10/b16/sheathing/ca1/1/2,0,0,855.3333333333333,2400,2.0528
+wall,lining,"Gypsum",12.5,10/b16,7,1200,2400,10/b16/sheathing/ca1/0/2,0,603,855.3333333333333,600,0.5132
+wall,lining,"Gypsum",12.5,10/b17,1,1200,3000,10/b17/sheathing/ca1/3/0,0,0,1200,750,0.9
+wall,lining,"Gypsum",12.5,10/b17,1,1200,3000,10/b17/sheathing/ca2/3/0,0,753,1200,750,0.9
+wall,lining,"Gypsum",12.5,10/b17,1,1200,3000,10/b17/sheathing/ca1/0/0,0,1506,1200,150,0.18
+wall,lining,"Gypsum",12.5,10/b17,1,1200,3000,10/b17/sheathing/ca2/0/0,0,1659,1200,150,0.18
+wall,lining,"Gypsum",12.5,10/b17,1,1200,3000,10/b17/sheathing/ca1/3/1,0,1812,841,750,0.63075
+wall,lining,"Gypsum",12.5,10/b17,1,1200,3000,10/b17/sheathing/ca1/0/1,0,2565,841,150,0.12615
+wall,lining,"Gypsum",12.5,10/b17,2,1200,3000,10/b17/sheathing/ca2/3/1,0,0,796,750,0.597
+wall,lining,"Gypsum",12.5,10/b17,1,1200,3000,10/b17/sheathing/ca2/0/1,0,2718,796,150,0.1194
+wall,lining,"Gypsum",12.5,10/b17,2,1200,3000,10/b17/sheathing/ca1/2/1,0,753,600,1650,0.99
+wall,lining,"Gypsum",12.5,10/b17,2,1200,3000,10/b17/sheathing/ca1/1/1,0,2406,600,450,0.27
+wall,lining,"Gypsum",12.5,10/b17,2,1200,3000,10/b17/sheathing/ca2/2/1,603,753,555,1650,0.91575
+wall,lining,"Gypsum",12.5,10/b17,2,1200,3000,10/b17/sheathing/ca2/1/1,603,2406,555,450,0.24975
+wall,lining,"Gypsum",12.5,10/b17,3,1200,2400,10/b17/sheathing/ca1/2/0,0,0,541,1650,0.89265
+wall,lining,"Gypsum",12.5,10/b17,3,1200,2400,10/b17/sheathing/ca2/2/0,544,0,541,1650,0.89265
+wall,lining,"Gypsum",12.5,10/b17,3,1200,2400,10/b17/sheathing/ca1/1/0,0,1653,541,450,0.24345
+wall,lining,"Gypsum",12.5,10/b17,3,1200,2400,10/b17/sheathing/ca2/1/0,544,1653,541,450,0.24345
+wall,lining,"Gypsum",12.5,10/b17,4,1200,2400,10/b17/sheathing/d7/end,0,0,93,2100,0.1953
+wall,lining,"Gypsum",12.5,10/b17,4,1200,2400,10/b17/sheathing/d7/start,96,0,93,2100,0.1953
+wall,lining,"Gypsum",12.5,10/b17,3,1200,2400,10/b17/sheathing/d7/head,1088,0,93,925,0.086025
+wall,lining,"Gypsum",12.5,10/b17,4,1200,2400,10/b17/sheathing/d7/sill,192,0,93,925,0.086025
+wall,lining,"Gypsum",12.5,10/b18,1,1200,3000,10/b18/sheathing/d8/end,0,0,93,2100,0.1953
+wall,lining,"Gypsum",12.5,10/b18,1,1200,3000,10/b18/sheathing/d8/start,96,0,93,2100,0.1953
+wall,lining,"Gypsum",12.5,10/b18,1,1200,3000,10/b18/sheathing/ca1/2/0,192,0,300,1650,0.495
+wall,lining,"Gypsum",12.5,10/b18,1,1200,3000,10/b18/sheathing/ca2/2/0,495,0,255,1650,0.42075
+wall,lining,"Gypsum",12.5,10/b18,1,1200,3000,10/b18/sheathing/ca1/2/1,753,0,241,1650,0.39765
+wall,lining,"Gypsum",12.5,10/b18,2,1200,3000,10/b18/sheathing/ca2/2/1,0,0,241,1650,0.39765
+wall,lining,"Gypsum",12.5,10/b18,1,1200,3000,10/b18/sheathing/d8/head,997,0,93,925,0.086025
+wall,lining,"Gypsum",12.5,10/b18,1,1200,3000,10/b18/sheathing/d8/sill,1093,0,93,925,0.086025
+wall,lining,"Gypsum",12.5,10/b18,1,1200,3000,10/b18/sheathing/ca1/3/0,0,2103,720.5,750,0.540375
+wall,lining,"Gypsum",12.5,10/b18,2,1200,3000,10/b18/sheathing/ca1/3/1,244,0,720.5,750,0.540375
+wall,lining,"Gypsum",12.5,10/b18,2,1200,3000,10/b18/sheathing/ca2/3/0,244,753,698,750,0.5235
+wall,lining,"Gypsum",12.5,10/b18,2,1200,3000,10/b18/sheathing/ca2/3/1,0,1653,698,750,0.5235
+wall,lining,"Gypsum",12.5,10/b18,1,1200,3000,10/b18/sheathing/ca1/1/0,723.5,2103,300,450,0.135
+wall,lining,"Gypsum",12.5,10/b18,2,1200,3000,10/b18/sheathing/ca2/1/0,945,753,255,450,0.11475
+wall,lining,"Gypsum",12.5,10/b18,2,1200,3000,10/b18/sheathing/ca1/1/1,701,1653,241,450,0.10845
+wall,lining,"Gypsum",12.5,10/b18,2,1200,3000,10/b18/sheathing/ca2/1/1,945,1653,241,450,0.10845
+wall,lining,"Gypsum",12.5,10/b18,1,1200,3000,10/b18/sheathing/ca1/0/0,192,1653,720.5,150,0.108075
+wall,lining,"Gypsum",12.5,10/b18,1,1200,3000,10/b18/sheathing/ca1/0/1,192,1806,720.5,150,0.108075
+wall,lining,"Gypsum",12.5,10/b18,2,1200,3000,10/b18/sheathing/ca2/0/0,0,2406,698,150,0.1047
+wall,lining,"Gypsum",12.5,10/b18,2,1200,3000,10/b18/sheathing/ca2/0/1,0,2559,698,150,0.1047
+wall,lining,"Gypsum",12.5,10/b19,1,1200,2400,10/b19/sheathing/ca1/1/2,0,0,850.6666666666667,2400,2.0416000000000003
+wall,lining,"Gypsum",12.5,10/b19,2,1200,2400,10/b19/sheathing/ca2/1/2,0,0,850.6666666666667,2400,2.0416000000000003
+wall,lining,"Gypsum",12.5,10/b19,3,1200,3000,10/b19/sheathing/ca1/0/2,0,0,850.6666666666667,600,0.5104000000000001
+wall,lining,"Gypsum",12.5,10/b19,3,1200,3000,10/b19/sheathing/ca2/0/2,0,603,850.6666666666667,600,0.5104000000000001
+wall,lining,"Gypsum",12.5,10/b19,4,1200,2400,10/b19/sheathing/ca1/1/0,0,0,850.6666666666666,2400,2.0416
+wall,lining,"Gypsum",12.5,10/b19,5,1200,2400,10/b19/sheathing/ca1/1/1,0,0,850.6666666666666,2400,2.0416
+wall,lining,"Gypsum",12.5,10/b19,6,1200,2400,10/b19/sheathing/ca2/1/0,0,0,850.6666666666666,2400,2.0416
+wall,lining,"Gypsum",12.5,10/b19,7,1200,2400,10/b19/sheathing/ca2/1/1,0,0,850.6666666666666,2400,2.0416
+wall,lining,"Gypsum",12.5,10/b19,3,1200,3000,10/b19/sheathing/ca1/0/0,0,1206,850.6666666666666,600,0.5104
+wall,lining,"Gypsum",12.5,10/b19,3,1200,3000,10/b19/sheathing/ca1/0/1,0,1809,850.6666666666666,600,0.5104
+wall,lining,"Gypsum",12.5,10/b19,8,1200,2400,10/b19/sheathing/ca2/0/0,0,0,850.6666666666666,600,0.5104
+wall,lining,"Gypsum",12.5,10/b19,8,1200,2400,10/b19/sheathing/ca2/0/1,0,603,850.6666666666666,600,0.5104
+wall,lining,"Gypsum",12.5,10/b2,1,1200,2400,10/b2/sheathing/cb1/1/2,0,0,1200,2297.8,2.61336
+wall,lining,"Gypsum",12.5,10/b2,2,1200,2400,10/b2/sheathing/cb1/1/1,0,0,1200,2057.8,2.32536
+wall,lining,"Gypsum",12.5,10/b2,3,1200,2400,10/b2/sheathing/cb1/1/0,0,0,1200,1817.8000000000002,2.03736
+wall,lining,"Gypsum",12.5,10/b2,4,1200,3000,10/b2/sheathing/cb1/0/0,0,0,1200,1474.8999999999996,1.7698799999999992
+wall,lining,"Gypsum",12.5,10/b2,4,1200,3000,10/b2/sheathing/cb1/0/1,0,1477.8999999999996,1200,1474.8999999999996,1.7698799999999992
+wall,lining,"Gypsum",12.5,10/b2,5,1200,2400,10/b2/sheathing/cb1/0/2,0,0,1200,1474.8999999999996,1.7698799999999992
+wall,lining,"Gypsum",12.5,10/b2,6,1200,2400,10/b2/sheathing/cb1/1/3,0,0,466,2391,1.0924904000000002
+wall,lining,"Gypsum",12.5,10/b2,6,1200,2400,10/b2/sheathing/cb1/0/3,469,0,466,1474.8999999999996,0.6873033999999999
+wall,lining,"Gypsum",12.5,10/b3,1,1200,3000,10/b3/sheathing/cb1/3/2,0,0,1200,1522.6999999999998,1.6832399999999998
+wall,lining,"Gypsum",12.5,10/b3,1,1200,3000,10/b3/sheathing/cb1/3/1,0,1525.6999999999998,1200,1282.6999999999998,1.3952399999999998
+wall,lining,"Gypsum",12.5,10/b3,2,1200,3000,10/b3/sheathing/cb1/3/0,0,0,1200,1042.6999999999998,1.1072399999999998
+wall,lining,"Gypsum",12.5,10/b3,2,1200,3000,10/b3/sheathing/cb1/0/0,0,1045.6999999999998,1200,1030,1.236
+wall,lining,"Gypsum",12.5,10/b3,3,1200,3000,10/b3/sheathing/cb1/0/1,0,0,1200,1030,1.236
+wall,lining,"Gypsum",12.5,10/b3,3,1200,3000,10/b3/sheathing/cb1/0/2,0,1033,1200,1030,1.236
+wall,lining,"Gypsum",12.5,10/b3,2,1200,3000,10/b3/sheathing/cb1/2/0,0,2078.7,1200,775.1000000000004,0.9301200000000005
+wall,lining,"Gypsum",12.5,10/b3,3,1200,3000,10/b3/sheathing/cb1/1/0,0,2066,1200,444.89999999999964,0.5338799999999996
+wall,lining,"Gypsum",12.5,10/b3,4,1200,2400,10/b3/sheathing/cb1/2/2,0,0,1155,775.1000000000004,0.8952405000000004
+wall,lining,"Gypsum",12.5,10/b3,3,1200,3000,10/b3/sheathing/cb1/1/2,0,2513.8999999999996,1155,444.89999999999964,0.5138594999999997
+wall,lining,"Gypsum",12.5,10/b3,4,1200,2400,10/b3/sheathing/cb1/2/1,0,778.1000000000004,511,775.1000000000004,0.3960761000000002
+wall,lining,"Gypsum",12.5,10/b3,4,1200,2400,10/b3/sheathing/cb1/1/1,514,778.1000000000004,511,444.89999999999964,0.22734389999999982
+wall,lining,"Gypsum",12.5,10/b3,5,1200,2400,10/b3/sheathing/cb1/3/3,0,0,466,1615.8999999999996,0.7312938
+wall,lining,"Gypsum",12.5,10/b3,5,1200,2400,10/b3/sheathing/cb1/0/3,469,0,466,1030,0.47998
+wall,lining,"Gypsum",12.5,10/b4,1,1200,2400,10/b4/sheathing/cb1/1/0,0,0,1200,2391,2.7252
+wall,lining,"Gypsum",12.5,10/b4,2,1200,2400,10/b4/sheathing/cb1/1/1,0,0,1200,2151,2.4372
+wall,lining,"Gypsum",12.5,10/b4,3,1200,2400,10/b4/sheathing/cb1/1/2,0,0,1200,1911,2.1492
+wall,lining,"Gypsum",12.5,10/b4,4,1200,3000,10/b4/sheathing/cb1/0/0,0,0,1200,1474.9,1.76988
+wall,lining,"Gypsum",12.5,10/b4,4,1200,3000,10/b4/sheathing/cb1/0/1,0,1477.9,1200,1474.9,1.76988
+wall,lining,"Gypsum",12.5,10/b4,5,1200,2400,10/b4/sheathing/cb1/0/2,0,0,1200,1474.9,1.76988
+wall,lining,"Gypsum",12.5,10/b4,6,1200,2400,10/b4/sheathing/cb1/1/3,0,0,466,1671,0.7569703999999999
+wall,lining,"Gypsum",12.5,10/b4,6,1200,2400,10/b4/sheathing/cb1/0/3,469,0,466,1474.9,0.6873034
+wall,lining,"Gypsum",12.5,10/b5,1,1200,2400,10/b5/sheathing/cb1/1/0,0,0,1200,2391,2.7252
+wall,lining,"Gypsum",12.5,10/b5,2,1200,2400,10/b5/sheathing/cb1/1/1,0,0,1200,2151,2.4372
+wall,lining,"Gypsum",12.5,10/b5,3,1200,2400,10/b5/sheathing/cb1/1/2,0,0,1200,1911,2.1492
+wall,lining,"Gypsum",12.5,10/b5,4,1200,3000,10/b5/sheathing/cb1/0/0,0,0,1200,1474.9,1.76988
+wall,lining,"Gypsum",12.5,10/b5,4,1200,3000,10/b5/sheathing/cb1/0/1,0,1477.9,1200,1474.9,1.76988
+wall,lining,"Gypsum",12.5,10/b5,5,1200,2400,10/b5/sheathing/cb1/0/2,0,0,1200,1474.9,1.76988
+wall,lining,"Gypsum",12.5,10/b5,6,1200,2400,10/b5/sheathing/cb1/1/3,0,0,466,1671,0.7569703999999999
+wall,lining,"Gypsum",12.5,10/b5,6,1200,2400,10/b5/sheathing/cb1/0/3,469,0,466,1474.9,0.6873034
+wall,lining,"Gypsum",12.5,10/b6,1,1200,3000,10/b6/sheathing/cb1/2/2,0,0,1155,1220,1.4091
+wall,lining,"Gypsum",12.5,10/b6,1,1200,3000,10/b6/sheathing/cb1/3/0,0,1223,932.375,750,0.69928125
+wall,lining,"Gypsum",12.5,10/b6,1,1200,3000,10/b6/sheathing/cb1/3/1,0,1976,932.375,750,0.69928125
+wall,lining,"Gypsum",12.5,10/b6,2,1200,3000,10/b6/sheathing/cb1/3/2,0,0,932.375,750,0.69928125
+wall,lining,"Gypsum",12.5,10/b6,2,1200,3000,10/b6/sheathing/cb1/3/3,0,753,932.375,750,0.69928125
+wall,lining,"Gypsum",12.5,10/b6,2,1200,3000,10/b6/sheathing/cb1/0/0,0,1506,932.375,600,0.559425
+wall,lining,"Gypsum",12.5,10/b6,2,1200,3000,10/b6/sheathing/cb1/0/1,0,2109,932.375,600,0.559425
+wall,lining,"Gypsum",12.5,10/b6,3,1200,3000,10/b6/sheathing/cb1/0/2,0,0,932.375,600,0.559425
+wall,lining,"Gypsum",12.5,10/b6,3,1200,3000,10/b6/sheathing/cb1/0/3,0,603,932.375,600,0.559425
+wall,lining,"Gypsum",12.5,10/b6,3,1200,3000,10/b6/sheathing/cb1/1/0,0,1206,932.375,430,0.40092125
+wall,lining,"Gypsum",12.5,10/b6,3,1200,3000,10/b6/sheathing/cb1/1/1,0,1639,932.375,430,0.40092125
+wall,lining,"Gypsum",12.5,10/b6,3,1200,3000,10/b6/sheathing/cb1/1/2,0,2072,932.375,430,0.40092125
+wall,lining,"Gypsum",12.5,10/b6,3,1200,3000,10/b6/sheathing/cb1/1/3,0,2505,932.375,430,0.40092125
+wall,lining,"Gypsum",12.5,10/b6,4,1200,3000,10/b6/sheathing/cb1/2/0,0,0,687.25,1220,0.838445
+wall,lining,"Gypsum",12.5,10/b6,4,1200,3000,10/b6/sheathing/cb1/2/1,0,1223,687.25,1220,0.838445
+wall,lining,"Gypsum",12.5,10/b7,1,1200,3000,10/b7/sheathing/cb1/1/0,0,0,1200,1030,1.236
+wall,lining,"Gypsum",12.5,10/b7,1,1200,3000,10/b7/sheathing/cb1/1/1,0,1033,810,1030,0.8343
+wall,lining,"Gypsum",12.5,10/b7,2,1200,2400,10/b7/sheathing/cb1/3/0,0,0,1200,750,0.9
+wall,lining,"Gypsum",12.5,10/b7,1,1200,3000,10/b7/sheathing/cb1/3/1,0,2066,810,750,0.6075
+wall,lining,"Gypsum",12.5,10/b7,2,1200,2400,10/b7/sheathing/cb1/2/0,0,753,705,620,0.4371
+wall,lining,"Gypsum",12.5,10/b7,2,1200,2400,10/b7/sheathing/cb1/2/1,0,1376,705,620,0.4371
+wall,lining,"Gypsum",12.5,10/b7,3,1200,2400,10/b7/sheathing/cb1/0/0,0,0,1200,600,0.72
+wall,lining,"Gypsum",12.5,10/b7,3,1200,2400,10/b7/sheathing/cb1/0/1,0,603,810,600,0.486
+wall,lining,"Gypsum",12.5,10/b8,1,1200,2400,10/b8/sheathing/cb1/1/0,0,0,705,2400,1.692
+wall,lining,"Gypsum",12.5,10/b8,2,1200,2400,10/b8/sheathing/cb1/1/1,0,0,705,2400,1.692
+wall,lining,"Gypsum",12.5,10/b8,3,1200,2400,10/b8/sheathing/cb1/0/0,0,0,705,600,0.423
+wall,lining,"Gypsum",12.5,10/b8,3,1200,2400,10/b8/sheathing/cb1/0/1,0,603,705,600,0.423
+wall,lining,"Gypsum",12.5,10/b9,1,1200,3000,10/b9/sheathing/cb1/2/0,0,0,1155,1220,1.4091
+wall,lining,"Gypsum",12.5,10/b9,1,1200,3000,10/b9/sheathing/cb1/3/0,0,1223,932.375,750,0.69928125
+wall,lining,"Gypsum",12.5,10/b9,1,1200,3000,10/b9/sheathing/cb1/3/1,0,1976,932.375,750,0.69928125
+wall,lining,"Gypsum",12.5,10/b9,2,1200,3000,10/b9/sheathing/cb1/3/2,0,0,932.375,750,0.69928125
+wall,lining,"Gypsum",12.5,10/b9,2,1200,3000,10/b9/sheathing/cb1/3/3,0,753,932.375,750,0.69928125
+wall,lining,"Gypsum",12.5,10/b9,2,1200,3000,10/b9/sheathing/cb1/0/0,0,1506,932.375,600,0.559425
+wall,lining,"Gypsum",12.5,10/b9,2,1200,3000,10/b9/sheathing/cb1/0/1,0,2109,932.375,600,0.559425
+wall,lining,"Gypsum",12.5,10/b9,3,1200,3000,10/b9/sheathing/cb1/0/2,0,0,932.375,600,0.559425
+wall,lining,"Gypsum",12.5,10/b9,3,1200,3000,10/b9/sheathing/cb1/0/3,0,603,932.375,600,0.559425
+wall,lining,"Gypsum",12.5,10/b9,3,1200,3000,10/b9/sheathing/cb1/1/0,0,1206,932.375,430,0.40092125
+wall,lining,"Gypsum",12.5,10/b9,3,1200,3000,10/b9/sheathing/cb1/1/1,0,1639,932.375,430,0.40092125
+wall,lining,"Gypsum",12.5,10/b9,3,1200,3000,10/b9/sheathing/cb1/1/2,0,2072,932.375,430,0.40092125
+wall,lining,"Gypsum",12.5,10/b9,3,1200,3000,10/b9/sheathing/cb1/1/3,0,2505,932.375,430,0.40092125
+wall,lining,"Gypsum",12.5,10/b9,4,1200,3000,10/b9/sheathing/cb1/2/1,0,0,687.25,1220,0.838445
+wall,lining,"Gypsum",12.5,10/b9,4,1200,3000,10/b9/sheathing/cb1/2/2,0,1223,687.25,1220,0.838445
+wall,sheathing,"Exterior board",12,10/b1,1,1200,3000,10/b1/sheathing/cb2/4/2,0,0,1200,1220,1.464
+wall,sheathing,"Exterior board",12,10/b1,1,1200,3000,10/b1/sheathing/cb2/4/4,0,1223,1200,1220,1.464
+wall,sheathing,"Exterior board",12,10/b1,2,1200,3000,10/b1/sheathing/cb2/4/5,0,0,1200,1220,1.464
+wall,sheathing,"Exterior board",12,10/b1,2,1200,3000,10/b1/sheathing/cb2/4/3,0,1223,900,1220,1.098
+wall,sheathing,"Exterior board",12,10/b1,3,1200,3000,10/b1/sheathing/cb2/7/9,0,0,1095.300000000001,750,0.8214750000000008
+wall,sheathing,"Exterior board",12,10/b1,3,1200,3000,10/b1/sheathing/cb2/7/0,0,753,1095.3,750,0.821475
+wall,sheathing,"Exterior board",12,10/b1,3,1200,3000,10/b1/sheathing/cb2/7/1,0,1506,1095.3,750,0.821475
+wall,sheathing,"Exterior board",12,10/b1,4,1200,3000,10/b1/sheathing/cb2/7/2,0,0,1095.3,750,0.821475
+wall,sheathing,"Exterior board",12,10/b1,4,1200,3000,10/b1/sheathing/cb2/7/3,0,753,1095.3,750,0.821475
+wall,sheathing,"Exterior board",12,10/b1,4,1200,3000,10/b1/sheathing/cb2/7/4,0,1506,1095.3,750,0.821475
+wall,sheathing,"Exterior board",12,10/b1,5,1200,3000,10/b1/sheathing/cb2/7/5,0,0,1095.3,750,0.821475
+wall,sheathing,"Exterior board",12,10/b1,5,1200,3000,10/b1/sheathing/cb2/7/6,0,753,1095.3,750,0.821475
+wall,sheathing,"Exterior board",12,10/b1,5,1200,3000,10/b1/sheathing/cb2/7/7,0,1506,1095.3,750,0.821475
+wall,sheathing,"Exterior board",12,10/b1,6,1200,3000,10/b1/sheathing/cb2/7/8,0,0,1095.3,750,0.821475
+wall,sheathing,"Exterior board",12,10/b1,6,1200,3000,10/b1/sheathing/cb2/4/0,0,753,638.25,1220,0.778665
+wall,sheathing,"Exterior board",12,10/b1,7,1200,3000,10/b1/sheathing/cb2/4/1,0,0,638.25,1220,0.778665
+wall,sheathing,"Exterior board",12,10/b1,7,1200,3000,10/b1/sheathing/cb2/4/6,0,1223,638.25,1220,0.778665
+wall,sheathing,"Exterior board",12,10/b1,8,1200,3000,10/b1/sheathing/cb2/4/7,0,0,638.25,1220,0.778665
+wall,sheathing,"Exterior board",12,10/b1,1,1200,3000,10/b1/sheathing/cb2/2/2,0,2446,1200,466,0.5592
+wall,sheathing,"Exterior board",12,10/b1,9,1200,3000,10/b1/sheathing/cb2/2/3,0,0,1200,466,0.5592
+wall,sheathing,"Exterior board",12,10/b1,9,1200,3000,10/b1/sheathing/cb2/2/4,0,469,1200,466,0.5592
+wall,sheathing,"Exterior board",12,10/b1,9,1200,3000,10/b1/sheathing/cb2/2/5,0,938,1200,466,0.5592
+wall,sheathing,"Exterior board",12,10/b1,9,1200,3000,10/b1/sheathing/cb2/3/2,0,1407,1200,430,0.516
+wall,sheathing,"Exterior board",12,10/b1,9,1200,3000,10/b1/sheathing/cb2/3/3,0,1840,1200,430,0.516
+wall,sheathing,"Exterior board",12,10/b1,9,1200,3000,10/b1/sheathing/cb2/3/4,0,2273,1200,430,0.516
+wall,sheathing,"Exterior board",12,10/b1,10,1200,2400,10/b1/sheathing/cb2/3/5,0,0,1200,430,0.516
+wall,sheathing,"Exterior board",12,10/b1,2,1200,3000,10/b1/sheathing/cb2/2/6,0,2446,900,466,0.4194
+wall,sheathing,"Exterior board",12,10/b1,3,1200,3000,10/b1/sheathing/cb2/3/6,0,2259,900,430,0.387
+wall,sheathing,"Exterior board",12,10/b1,6,1200,3000,10/b1/sheathing/d1/end,641.25,753,153,2116,0.323748
+wall,sheathing,"Exterior board",12,10/b1,6,1200,3000,10/b1/sheathing/d1/start,797.25,753,153,2116,0.323748
+wall,sheathing,"Exterior board",12,10/b1,7,1200,3000,10/b1/sheathing/d2/end,641.25,0,153,2116,0.323748
+wall,sheathing,"Exterior board",12,10/b1,7,1200,3000,10/b1/sheathing/d2/start,797.25,0,153,2116,0.323748
+wall,sheathing,"Exterior board",12,10/b1,7,1200,3000,10/b1/sheathing/cb2/2/0,0,2446,638.25,466,0.2974245
+wall,sheathing,"Exterior board",12,10/b1,6,1200,3000,10/b1/sheathing/cb2/2/1,0,1976,638.25,466,0.2974245
+wall,sheathing,"Exterior board",12,10/b1,6,1200,3000,10/b1/sheathing/cb2/2/7,0,2445,638.25,466,0.2974245
+wall,sheathing,"Exterior board",12,10/b1,4,1200,3000,10/b1/sheathing/cb2/2/8,0,2259,638.25,466,0.2974245
+wall,sheathing,"Exterior board",12,10/b1,3,1200,3000,10/b1/sheathing/wrap-face/end/cb2,1098.300000000001,0,98,3000,0.294
+wall,sheathing,"Exterior board",12,10/b1,4,1200,3000,10/b1/sheathing/wrap-face/start/cb2,1098.3,0,98,3000,0.294
+wall,sheathing,"Exterior board",12,10/b1,7,1200,3000,10/b1/sheathing/d2/head,953.25,0,153,1824,0.279072
+wall,sheathing,"Exterior board",12,10/b1,8,1200,3000,10/b1/sheathing/d2/sill,641.25,0,153,1824,0.279072
+wall,sheathing,"Exterior board",12,10/b1,5,1200,3000,10/b1/sheathing/cb2/3/0,0,2259,638.25,430,0.2744475
+wall,sheathing,"Exterior board",12,10/b1,8,1200,3000,10/b1/sheathing/cb2/3/1,0,1223,638.25,430,0.2744475
+wall,sheathing,"Exterior board",12,10/b1,8,1200,3000,10/b1/sheathing/cb2/3/7,0,1656,638.25,430,0.2744475
+wall,sheathing,"Exterior board",12,10/b1,8,1200,3000,10/b1/sheathing/cb2/3/8,0,2089,638.25,430,0.2744475
+wall,sheathing,"Exterior board",12,10/b1,2,1200,3000,10/b1/sheathing/d3/head,903,1223,153,1224,0.187272
+wall,sheathing,"Exterior board",12,10/b1,8,1200,3000,10/b1/sheathing/d3/sill,797.25,0,153,1224,0.187272
+wall,sheathing,"Exterior board",12,10/b1,8,1200,3000,10/b1/sheathing/d3/end,797.25,1227,153,1220,0.18666
+wall,sheathing,"Exterior board",12,10/b1,8,1200,3000,10/b1/sheathing/d3/start,953.25,0,153,1220,0.18666
+wall,sheathing,"Exterior board",12,10/b1,9,1200,3000,10/b1/sheathing/cb2/0/9,0,2706,1095.300000000001,134,0.14677020000000016
+wall,sheathing,"Exterior board",12,10/b1,9,1200,3000,10/b1/sheathing/cb2/0/0,0,2843,1095.3,134,0.1467702
+wall,sheathing,"Exterior board",12,10/b1,10,1200,2400,10/b1/sheathing/cb2/0/1,0,433,1095.3,134,0.1467702
+wall,sheathing,"Exterior board",12,10/b1,10,1200,2400,10/b1/sheathing/cb2/0/2,0,570,1095.3,134,0.1467702
+wall,sheathing,"Exterior board",12,10/b1,10,1200,2400,10/b1/sheathing/cb2/0/3,0,707,1095.3,134,0.1467702
+wall,sheathing,"Exterior board",12,10/b1,10,1200,2400,10/b1/sheathing/cb2/0/4,0,844,1095.3,134,0.1467702
+wall,sheathing,"Exterior board",12,10/b1,10,1200,2400,10/b1/sheathing/cb2/0/5,0,981,1095.3,134,0.1467702
+wall,sheathing,"Exterior board",12,10/b1,10,1200,2400,10/b1/sheathing/cb2/0/6,0,1118,1095.3,134,0.1467702
+wall,sheathing,"Exterior board",12,10/b1,10,1200,2400,10/b1/sheathing/cb2/0/7,0,1255,1095.3,134,0.1467702
+wall,sheathing,"Exterior board",12,10/b1,10,1200,2400,10/b1/sheathing/cb2/0/8,0,1392,1095.3,134,0.1467702
+wall,sheathing,"Exterior board",12,10/b1,7,1200,3000,10/b1/sheathing/d1/head,953.25,1827,153,924,0.141372
+wall,sheathing,"Exterior board",12,10/b1,8,1200,3000,10/b1/sheathing/d1/sill,641.25,1827,153,924,0.141372
+wall,sheathing,"Exterior board",12,10/b1,7,1200,3000,10/b1/sheathing/wrap-return/end/cb2,1109.25,0,12,3000,0.036
+wall,sheathing,"Exterior board",12,10/b1,7,1200,3000,10/b1/sheathing/wrap-return/start/cb2,1124.25,0,12,3000,0.036
+wall,sheathing,"Exterior board",12,10/b2,1,1200,2400,10/b2/sheathing/cb2/1/2,0,0,1200,2297.8,2.61336
+wall,sheathing,"Exterior board",12,10/b2,2,1200,2400,10/b2/sheathing/cb2/1/1,0,0,1200,2057.8,2.32536
+wall,sheathing,"Exterior board",12,10/b2,3,1200,2400,10/b2/sheathing/cb2/1/0,0,0,1200,1817.8000000000002,2.03736
+wall,sheathing,"Exterior board",12,10/b2,4,1200,3000,10/b2/sheathing/cb2/0/0,0,0,1200,1474.8999999999996,1.7698799999999992
+wall,sheathing,"Exterior board",12,10/b2,4,1200,3000,10/b2/sheathing/cb2/0/1,0,1477.8999999999996,1200,1474.8999999999996,1.7698799999999992
+wall,sheathing,"Exterior board",12,10/b2,5,1200,2400,10/b2/sheathing/cb2/0/2,0,0,1200,1474.8999999999996,1.7698799999999992
+wall,sheathing,"Exterior board",12,10/b2,6,1200,2400,10/b2/sheathing/cb2/1/3,0,0,511,2400,1.2002879000000002
+wall,sheathing,"Exterior board",12,10/b2,6,1200,2400,10/b2/sheathing/cb2/0/3,514,0,511,1474.8999999999996,0.7536738999999998
+wall,sheathing,"Exterior board",12,10/b3,1,1200,3000,10/b3/sheathing/cb2/3/2,0,0,1200,1522.6999999999998,1.6832399999999998
+wall,sheathing,"Exterior board",12,10/b3,1,1200,3000,10/b3/sheathing/cb2/3/1,0,1525.6999999999998,1200,1282.6999999999998,1.3952399999999998
+wall,sheathing,"Exterior board",12,10/b3,2,1200,3000,10/b3/sheathing/cb2/3/0,0,0,1200,1042.6999999999998,1.1072399999999998
+wall,sheathing,"Exterior board",12,10/b3,2,1200,3000,10/b3/sheathing/cb2/0/0,0,1045.6999999999998,1200,1030,1.236
+wall,sheathing,"Exterior board",12,10/b3,3,1200,3000,10/b3/sheathing/cb2/0/1,0,0,1200,1030,1.236
+wall,sheathing,"Exterior board",12,10/b3,3,1200,3000,10/b3/sheathing/cb2/0/2,0,1033,1200,1030,1.236
+wall,sheathing,"Exterior board",12,10/b3,2,1200,3000,10/b3/sheathing/cb2/2/0,0,2078.7,1200,775.1000000000004,0.9301200000000005
+wall,sheathing,"Exterior board",12,10/b3,3,1200,3000,10/b3/sheathing/cb2/2/2,0,2066,1200,775.1000000000004,0.9301200000000005
+wall,sheathing,"Exterior board",12,10/b3,4,1200,3000,10/b3/sheathing/cb2/1/0,0,0,1200,444.89999999999964,0.5338799999999996
+wall,sheathing,"Exterior board",12,10/b3,4,1200,3000,10/b3/sheathing/cb2/1/2,0,447.89999999999964,1200,444.89999999999964,0.5338799999999996
+wall,sheathing,"Exterior board",12,10/b3,4,1200,3000,10/b3/sheathing/cb2/3/3,0,895.7999999999993,511,1624.8999999999996,0.8042117999999998
+wall,sheathing,"Exterior board",12,10/b3,4,1200,3000,10/b3/sheathing/cb2/0/3,514,895.7999999999993,511,1030,0.52633
+wall,sheathing,"Exterior board",12,10/b3,5,1200,2400,10/b3/sheathing/cb2/2/1,0,0,511,775.1000000000004,0.39607610000000026
+wall,sheathing,"Exterior board",12,10/b3,4,1200,3000,10/b3/sheathing/cb2/1/1,514,1928.7999999999993,511,444.89999999999964,0.22734389999999982
+wall,sheathing,"Exterior board",12,10/b3,5,1200,2400,10/b3/sheathing/d4/head,0,778.1000000000004,153,1224,0.187272
+wall,sheathing,"Exterior board",12,10/b3,5,1200,2400,10/b3/sheathing/d4/sill,156,778.1000000000004,153,1224,0.187272
+wall,sheathing,"Exterior board",12,10/b3,5,1200,2400,10/b3/sheathing/d4/end,312,778.1000000000004,153,1220,0.18666
+wall,sheathing,"Exterior board",12,10/b3,5,1200,2400,10/b3/sheathing/d4/start,468,778.1000000000004,153,1220,0.18666
+wall,sheathing,"Exterior board",12,10/b4,1,1200,2400,10/b4/sheathing/cb2/1/0,0,0,1200,2400,2.736
+wall,sheathing,"Exterior board",12,10/b4,2,1200,2400,10/b4/sheathing/cb2/1/1,0,0,1200,2160,2.448
+wall,sheathing,"Exterior board",12,10/b4,3,1200,2400,10/b4/sheathing/cb2/1/2,0,0,1200,1920,2.16
+wall,sheathing,"Exterior board",12,10/b4,4,1200,3000,10/b4/sheathing/cb2/0/0,0,0,1200,1474.9,1.76988
+wall,sheathing,"Exterior board",12,10/b4,4,1200,3000,10/b4/sheathing/cb2/0/1,0,1477.9,1200,1474.9,1.76988
+wall,sheathing,"Exterior board",12,10/b4,5,1200,2400,10/b4/sheathing/cb2/0/2,0,0,1200,1474.9,1.76988
+wall,sheathing,"Exterior board",12,10/b4,6,1200,2400,10/b4/sheathing/cb2/1/3,0,0,511,1680,0.8323678999999999
+wall,sheathing,"Exterior board",12,10/b4,6,1200,2400,10/b4/sheathing/cb2/0/3,514,0,511,1474.9,0.7536739
+wall,sheathing,"Exterior board",12,10/b5,1,1200,2400,10/b5/sheathing/cb2/1/0,0,0,1200,2400,2.736
+wall,sheathing,"Exterior board",12,10/b5,2,1200,2400,10/b5/sheathing/cb2/1/1,0,0,1200,2160,2.448
+wall,sheathing,"Exterior board",12,10/b5,3,1200,2400,10/b5/sheathing/cb2/1/2,0,0,1200,1920,2.16
+wall,sheathing,"Exterior board",12,10/b5,4,1200,3000,10/b5/sheathing/cb2/0/0,0,0,1200,1474.9,1.76988
+wall,sheathing,"Exterior board",12,10/b5,4,1200,3000,10/b5/sheathing/cb2/0/1,0,1477.9,1200,1474.9,1.76988
+wall,sheathing,"Exterior board",12,10/b5,5,1200,2400,10/b5/sheathing/cb2/0/2,0,0,1200,1474.9,1.76988
+wall,sheathing,"Exterior board",12,10/b5,6,1200,2400,10/b5/sheathing/cb2/1/3,0,0,511,1680,0.8323678999999999
+wall,sheathing,"Exterior board",12,10/b5,6,1200,2400,10/b5/sheathing/cb2/0/3,514,0,511,1474.9,0.7536739
+wall,sheathing,"Exterior board",12,10/b6,1,1200,3000,10/b6/sheathing/wrap-face/start/cb2,0,0,251,3000,0.753
+wall,sheathing,"Exterior board",12,10/b6,1,1200,3000,10/b6/sheathing/wrap-return/start/cb2,254,0,12,3000,0.036
+wall,sheathing,"Exterior board",12,10/b6,1,1200,3000,10/b6/sheathing/e5/head,269,0,153,1224,0.187272
+wall,sheathing,"Exterior board",12,10/b6,1,1200,3000,10/b6/sheathing/e5/sill,425,0,153,1224,0.187272
+wall,sheathing,"Exterior board",12,10/b6,2,1200,3000,10/b6/sheathing/cb2/2/1,0,0,1200,1220,1.464
+wall,sheathing,"Exterior board",12,10/b6,2,1200,3000,10/b6/sheathing/cb2/2/0,0,1223,1123.5,1220,1.37067
+wall,sheathing,"Exterior board",12,10/b6,1,1200,3000,10/b6/sheathing/e5/end,581,0,153,1220,0.18666
+wall,sheathing,"Exterior board",12,10/b6,1,1200,3000,10/b6/sheathing/e5/start,737,0,153,1220,0.18666
+wall,sheathing,"Exterior board",12,10/b6,3,1200,3000,10/b6/sheathing/cb2/3/0,0,0,1200,750,0.9
+wall,sheathing,"Exterior board",12,10/b6,3,1200,3000,10/b6/sheathing/cb2/3/1,0,753,1200,750,0.9
+wall,sheathing,"Exterior board",12,10/b6,3,1200,3000,10/b6/sheathing/cb2/3/2,0,1506,1123.5,750,0.842625
+wall,sheathing,"Exterior board",12,10/b6,3,1200,3000,10/b6/sheathing/cb2/0/0,0,2259,1200,600,0.72
+wall,sheathing,"Exterior board",12,10/b6,4,1200,2400,10/b6/sheathing/cb2/0/1,0,0,1200,600,0.72
+wall,sheathing,"Exterior board",12,10/b6,4,1200,2400,10/b6/sheathing/cb2/0/2,0,603,1123.5,600,0.6741
+wall,sheathing,"Exterior board",12,10/b6,2,1200,3000,10/b6/sheathing/cb2/1/0,0,2446,1200,430,0.516
+wall,sheathing,"Exterior board",12,10/b6,4,1200,2400,10/b6/sheathing/cb2/1/1,0,1206,1200,430,0.516
+wall,sheathing,"Exterior board",12,10/b6,4,1200,2400,10/b6/sheathing/cb2/1/2,0,1639,1123.5,430,0.483105
+wall,sheathing,"Exterior board",12,10/b7,1,1200,3000,10/b7/sheathing/cb2/1/0,0,0,1200,1030,1.236
+wall,sheathing,"Exterior board",12,10/b7,1,1200,3000,10/b7/sheathing/cb2/3/0,0,1033,1200,750,0.9
+wall,sheathing,"Exterior board",12,10/b7,1,1200,3000,10/b7/sheathing/cb2/0/0,0,1786,1200,600,0.72
+wall,sheathing,"Exterior board",12,10/b7,2,1200,3000,10/b7/sheathing/cb2/1/1,0,0,900,1030,0.927
+wall,sheathing,"Exterior board",12,10/b7,2,1200,3000,10/b7/sheathing/cb2/3/1,0,1033,900,750,0.675
+wall,sheathing,"Exterior board",12,10/b7,1,1200,3000,10/b7/sheathing/cb2/0/1,0,2389,900,600,0.54
+wall,sheathing,"Exterior board",12,10/b7,2,1200,3000,10/b7/sheathing/cb2/2/0,0,1786,750,620,0.465
+wall,sheathing,"Exterior board",12,10/b7,3,1200,2400,10/b7/sheathing/cb2/2/1,0,0,750,620,0.465
+wall,sheathing,"Exterior board",12,10/b7,2,1200,3000,10/b7/sheathing/e7/head,903,1033,153,624,0.095472
+wall,sheathing,"Exterior board",12,10/b7,2,1200,3000,10/b7/sheathing/e7/sill,903,0,153,624,0.095472
+wall,sheathing,"Exterior board",12,10/b7,2,1200,3000,10/b7/sheathing/e7/end,753,1786,153,620,0.09486
+wall,sheathing,"Exterior board",12,10/b7,2,1200,3000,10/b7/sheathing/e7/start,909,1786,153,620,0.09486
+wall,sheathing,"Exterior board",12,10/b8,1,1200,2400,10/b8/sheathing/cb2/1/0,0,0,1200,2400,2.88
+wall,sheathing,"Exterior board",12,10/b8,2,1200,2400,10/b8/sheathing/cb2/0/0,0,0,1200,600,0.72
+wall,sheathing,"Exterior board",12,10/b8,3,1200,2400,10/b8/sheathing/cb2/1/1,0,0,300,2400,0.72
+wall,sheathing,"Exterior board",12,10/b8,3,1200,2400,10/b8/sheathing/cb2/0/1,303,0,300,600,0.18
+wall,sheathing,"Exterior board",12,10/b9,1,1200,3000,10/b9/sheathing/wrap-face/end/cb2,0,0,251,3000,0.753
+wall,sheathing,"Exterior board",12,10/b9,1,1200,3000,10/b9/sheathing/wrap-return/end/cb2,254,0,12,3000,0.036
+wall,sheathing,"Exterior board",12,10/b9,1,1200,3000,10/b9/sheathing/e6/head,269,0,153,1224,0.187272
+wall,sheathing,"Exterior board",12,10/b9,1,1200,3000,10/b9/sheathing/e6/sill,425,0,153,1224,0.187272
+wall,sheathing,"Exterior board",12,10/b9,2,1200,3000,10/b9/sheathing/cb2/2/0,0,0,1200,1220,1.464
+wall,sheathing,"Exterior board",12,10/b9,2,1200,3000,10/b9/sheathing/cb2/2/1,0,1223,1123.5,1220,1.37067
+wall,sheathing,"Exterior board",12,10/b9,1,1200,3000,10/b9/sheathing/e6/end,581,0,153,1220,0.18666
+wall,sheathing,"Exterior board",12,10/b9,1,1200,3000,10/b9/sheathing/e6/start,737,0,153,1220,0.18666
+wall,sheathing,"Exterior board",12,10/b9,3,1200,3000,10/b9/sheathing/cb2/3/0,0,0,1200,750,0.9
+wall,sheathing,"Exterior board",12,10/b9,3,1200,3000,10/b9/sheathing/cb2/3/1,0,753,1200,750,0.9
+wall,sheathing,"Exterior board",12,10/b9,3,1200,3000,10/b9/sheathing/cb2/3/2,0,1506,1123.5,750,0.842625
+wall,sheathing,"Exterior board",12,10/b9,3,1200,3000,10/b9/sheathing/cb2/0/0,0,2259,1200,600,0.72
+wall,sheathing,"Exterior board",12,10/b9,4,1200,2400,10/b9/sheathing/cb2/0/1,0,0,1200,600,0.72
+wall,sheathing,"Exterior board",12,10/b9,4,1200,2400,10/b9/sheathing/cb2/0/2,0,603,1123.5,600,0.6741
+wall,sheathing,"Exterior board",12,10/b9,2,1200,3000,10/b9/sheathing/cb2/1/0,0,2446,1200,430,0.516
+wall,sheathing,"Exterior board",12,10/b9,4,1200,2400,10/b9/sheathing/cb2/1/1,0,1206,1200,430,0.516
+wall,sheathing,"Exterior board",12,10/b9,4,1200,2400,10/b9/sheathing/cb2/1/2,0,1639,1123.5,430,0.483105
+pooled,lining,"Gypsum",12.5,all,1,1200,3000,10/b10/sheathing/ca1/1/0,0,0,1200,2400,2.88
+pooled,lining,"Gypsum",12.5,all,2,1200,3000,10/b10/sheathing/ca1/1/1,0,0,1200,2400,2.88
+pooled,lining,"Gypsum",12.5,all,3,1200,3000,10/b10/sheathing/ca2/1/0,0,0,1200,2400,2.88
+pooled,lining,"Gypsum",12.5,all,4,1200,3000,10/b10/sheathing/ca2/1/1,0,0,1200,2400,2.88
+pooled,lining,"Gypsum",12.5,all,5,1200,3000,10/b12/sheathing/ca1/1/0,0,0,1200,2400,2.88
+pooled,lining,"Gypsum",12.5,all,6,1200,3000,10/b12/sheathing/ca1/1/1,0,0,1200,2400,2.88
+pooled,lining,"Gypsum",12.5,all,7,1200,3000,10/b12/sheathing/ca2/1/0,0,0,1200,2400,2.88
+pooled,lining,"Gypsum",12.5,all,8,1200,3000,10/b12/sheathing/ca2/1/1,0,0,1200,2400,2.88
+pooled,lining,"Gypsum",12.5,all,9,1200,3000,10/b4/sheathing/cb1/1/0,0,0,1200,2391,2.7252
+pooled,lining,"Gypsum",12.5,all,10,1200,3000,10/b5/sheathing/cb1/1/0,0,0,1200,2391,2.7252
+pooled,lining,"Gypsum",12.5,all,11,1200,3000,10/b10/sheathing/ca1/1/2,0,0,1170,2400,2.808
+pooled,lining,"Gypsum",12.5,all,12,1200,3000,10/b10/sheathing/ca2/1/2,0,0,1170,2400,2.808
+pooled,lining,"Gypsum",12.5,all,13,1200,3000,10/b12/sheathing/ca1/1/2,0,0,1170,2400,2.808
+pooled,lining,"Gypsum",12.5,all,14,1200,3000,10/b12/sheathing/ca2/1/2,0,0,1170,2400,2.808
+pooled,lining,"Gypsum",12.5,all,15,1200,3000,10/b2/sheathing/cb1/1/2,0,0,1200,2297.8,2.61336
+pooled,lining,"Gypsum",12.5,all,16,1200,3000,10/b4/sheathing/cb1/1/1,0,0,1200,2151,2.4372
+pooled,lining,"Gypsum",12.5,all,17,1200,3000,10/b5/sheathing/cb1/1/1,0,0,1200,2151,2.4372
+pooled,lining,"Gypsum",12.5,all,18,1200,3000,10/b2/sheathing/cb1/1/1,0,0,1200,2057.8,2.32536
+pooled,lining,"Gypsum",12.5,all,19,1200,3000,10/b4/sheathing/cb1/1/2,0,0,1200,1911,2.1492
+pooled,lining,"Gypsum",12.5,all,20,1200,3000,10/b5/sheathing/cb1/1/2,0,0,1200,1911,2.1492
+pooled,lining,"Gypsum",12.5,all,21,1200,3000,10/b2/sheathing/cb1/1/0,0,0,1200,1817.8000000000002,2.03736
+pooled,lining,"Gypsum",12.5,all,22,1200,3000,10/b14/sheathing/ca1/1/0,0,0,870.3333333333334,2400,2.0888
+pooled,lining,"Gypsum",12.5,all,23,1200,3000,10/b14/sheathing/ca1/1/1,0,0,870.3333333333334,2400,2.0888
+pooled,lining,"Gypsum",12.5,all,24,1200,3000,10/b16/sheathing/ca2/1/0,0,0,870.3333333333334,2400,2.0888
+pooled,lining,"Gypsum",12.5,all,25,1200,3000,10/b16/sheathing/ca2/1/1,0,0,870.3333333333334,2400,2.0888
+pooled,lining,"Gypsum",12.5,all,26,1200,2400,10/b14/sheathing/ca1/1/2,0,0,870.3333333333333,2400,2.0887999999999995
+pooled,lining,"Gypsum",12.5,all,27,1200,2400,10/b16/sheathing/ca2/1/2,0,0,870.3333333333333,2400,2.0887999999999995
+pooled,lining,"Gypsum",12.5,all,28,1200,2400,10/b14/sheathing/ca2/1/0,0,0,855.3333333333334,2400,2.0528
+pooled,lining,"Gypsum",12.5,all,29,1200,2400,10/b14/sheathing/ca2/1/1,0,0,855.3333333333334,2400,2.0528
+pooled,lining,"Gypsum",12.5,all,30,1200,2400,10/b16/sheathing/ca1/1/0,0,0,855.3333333333334,2400,2.0528
+pooled,lining,"Gypsum",12.5,all,31,1200,2400,10/b16/sheathing/ca1/1/1,0,0,855.3333333333334,2400,2.0528
+pooled,lining,"Gypsum",12.5,all,32,1200,2400,10/b14/sheathing/ca2/1/2,0,0,855.3333333333333,2400,2.0528
+pooled,lining,"Gypsum",12.5,all,33,1200,2400,10/b16/sheathing/ca1/1/2,0,0,855.3333333333333,2400,2.0528
+pooled,lining,"Gypsum",12.5,all,34,1200,2400,10/b19/sheathing/ca1/1/2,0,0,850.6666666666667,2400,2.0416000000000003
+pooled,lining,"Gypsum",12.5,all,35,1200,2400,10/b19/sheathing/ca2/1/2,0,0,850.6666666666667,2400,2.0416000000000003
+pooled,lining,"Gypsum",12.5,all,36,1200,2400,10/b19/sheathing/ca1/1/0,0,0,850.6666666666666,2400,2.0416
+pooled,lining,"Gypsum",12.5,all,37,1200,2400,10/b19/sheathing/ca1/1/1,0,0,850.6666666666666,2400,2.0416
+pooled,lining,"Gypsum",12.5,all,38,1200,2400,10/b19/sheathing/ca2/1/0,0,0,850.6666666666666,2400,2.0416
+pooled,lining,"Gypsum",12.5,all,39,1200,2400,10/b19/sheathing/ca2/1/1,0,0,850.6666666666666,2400,2.0416
+pooled,lining,"Gypsum",12.5,all,40,1200,3000,10/b3/sheathing/cb1/3/2,0,0,1200,1522.6999999999998,1.6832399999999998
+pooled,lining,"Gypsum",12.5,all,41,1200,3000,10/b4/sheathing/cb1/0/0,0,0,1200,1474.9,1.76988
+pooled,lining,"Gypsum",12.5,all,41,1200,3000,10/b4/sheathing/cb1/0/1,0,1477.9,1200,1474.9,1.76988
+pooled,lining,"Gypsum",12.5,all,42,1200,3000,10/b4/sheathing/cb1/0/2,0,0,1200,1474.9,1.76988
+pooled,lining,"Gypsum",12.5,all,42,1200,3000,10/b5/sheathing/cb1/0/0,0,1477.9,1200,1474.9,1.76988
+pooled,lining,"Gypsum",12.5,all,43,1200,3000,10/b5/sheathing/cb1/0/1,0,0,1200,1474.9,1.76988
+pooled,lining,"Gypsum",12.5,all,43,1200,3000,10/b5/sheathing/cb1/0/2,0,1477.9,1200,1474.9,1.76988
+pooled,lining,"Gypsum",12.5,all,44,1200,3000,10/b2/sheathing/cb1/0/0,0,0,1200,1474.8999999999996,1.7698799999999992
+pooled,lining,"Gypsum",12.5,all,44,1200,3000,10/b2/sheathing/cb1/0/1,0,1477.8999999999996,1200,1474.8999999999996,1.7698799999999992
+pooled,lining,"Gypsum",12.5,all,45,1200,3000,10/b2/sheathing/cb1/0/2,0,0,1200,1474.8999999999996,1.7698799999999992
+pooled,lining,"Gypsum",12.5,all,46,1200,2400,10/b8/sheathing/cb1/1/0,0,0,705,2400,1.692
+pooled,lining,"Gypsum",12.5,all,47,1200,2400,10/b8/sheathing/cb1/1/1,0,0,705,2400,1.692
+pooled,lining,"Gypsum",12.5,all,40,1200,3000,10/b3/sheathing/cb1/3/1,0,1525.6999999999998,1200,1282.6999999999998,1.3952399999999998
+pooled,lining,"Gypsum",12.5,all,45,1200,3000,10/b1/sheathing/cb1/4/2,0,1477.8999999999996,1200,1220,1.464
+pooled,lining,"Gypsum",12.5,all,48,1200,3000,10/b1/sheathing/cb1/4/4,0,0,1200,1220,1.464
+pooled,lining,"Gypsum",12.5,all,48,1200,3000,10/b1/sheathing/cb1/4/5,0,1223,1200,1220,1.464
+pooled,lining,"Gypsum",12.5,all,49,1200,3000,10/b6/sheathing/cb1/2/2,0,0,1155,1220,1.4091
+pooled,lining,"Gypsum",12.5,all,49,1200,3000,10/b9/sheathing/cb1/2/0,0,1223,1155,1220,1.4091
+pooled,lining,"Gypsum",12.5,all,19,1200,3000,10/b3/sheathing/cb1/3/0,0,1914,1200,1042.6999999999998,1.1072399999999998
+pooled,lining,"Gypsum",12.5,all,20,1200,3000,10/b3/sheathing/cb1/0/0,0,1914,1200,1030,1.236
+pooled,lining,"Gypsum",12.5,all,21,1200,3000,10/b3/sheathing/cb1/0/1,0,1820.8000000000002,1200,1030,1.236
+pooled,lining,"Gypsum",12.5,all,50,1200,3000,10/b3/sheathing/cb1/0/2,0,0,1200,1030,1.236
+pooled,lining,"Gypsum",12.5,all,50,1200,3000,10/b7/sheathing/cb1/1/0,0,1033,1200,1030,1.236
+pooled,lining,"Gypsum",12.5,all,46,1200,2400,10/b2/sheathing/cb1/1/3,708,0,466,2391,1.0924904000000002
+pooled,lining,"Gypsum",12.5,all,51,1200,3000,10/b1/sheathing/cb1/4/3,0,0,900,1220,1.098
+pooled,lining,"Gypsum",12.5,all,51,1200,3000,10/b17/sheathing/ca1/2/1,0,1223,600,1650,0.99
+pooled,lining,"Gypsum",12.5,all,16,1200,3000,10/b3/sheathing/cb1/2/0,0,2154,1200,775.1000000000004,0.9301200000000005
+pooled,lining,"Gypsum",12.5,all,51,1200,3000,10/b17/sheathing/ca2/2/1,603,1223,555,1650,0.91575
+pooled,lining,"Gypsum",12.5,all,17,1200,3000,10/b1/sheathing/cb1/7/0,0,2154,1200,750,0.9
+pooled,lining,"Gypsum",12.5,all,50,1200,3000,10/b1/sheathing/cb1/7/1,0,2066,1200,750,0.9
+pooled,lining,"Gypsum",12.5,all,18,1200,3000,10/b1/sheathing/cb1/7/2,0,2060.8,1200,750,0.9
+pooled,lining,"Gypsum",12.5,all,52,1200,3000,10/b1/sheathing/cb1/7/3,0,0,1200,750,0.9
+pooled,lining,"Gypsum",12.5,all,52,1200,3000,10/b1/sheathing/cb1/7/4,0,753,1200,750,0.9
+pooled,lining,"Gypsum",12.5,all,52,1200,3000,10/b1/sheathing/cb1/7/5,0,1506,1200,750,0.9
+pooled,lining,"Gypsum",12.5,all,53,1200,3000,10/b1/sheathing/cb1/7/6,0,0,1200,750,0.9
+pooled,lining,"Gypsum",12.5,all,53,1200,3000,10/b1/sheathing/cb1/7/7,0,753,1200,750,0.9
+pooled,lining,"Gypsum",12.5,all,53,1200,3000,10/b1/sheathing/cb1/7/8,0,1506,1200,750,0.9
+pooled,lining,"Gypsum",12.5,all,54,1200,3000,10/b17/sheathing/ca1/3/0,0,0,1200,750,0.9
+pooled,lining,"Gypsum",12.5,all,54,1200,3000,10/b17/sheathing/ca2/3/0,0,753,1200,750,0.9
+pooled,lining,"Gypsum",12.5,all,54,1200,3000,10/b7/sheathing/cb1/3/0,0,1506,1200,750,0.9
+pooled,lining,"Gypsum",12.5,all,55,1200,3000,10/b3/sheathing/cb1/2/2,0,0,1155,775.1000000000004,0.8952405000000004
+pooled,lining,"Gypsum",12.5,all,55,1200,3000,10/b17/sheathing/ca1/2/0,0,778.1000000000004,541,1650,0.89265
+pooled,lining,"Gypsum",12.5,all,55,1200,3000,10/b17/sheathing/ca2/2/0,544,778.1000000000004,541,1650,0.89265
+pooled,lining,"Gypsum",12.5,all,56,1200,3000,10/b1/sheathing/cb1/4/0,0,0,687.25,1220,0.838445
+pooled,lining,"Gypsum",12.5,all,56,1200,3000,10/b1/sheathing/cb1/4/1,0,1223,687.25,1220,0.838445
+pooled,lining,"Gypsum",12.5,all,57,1200,3000,10/b1/sheathing/cb1/4/6,0,0,687.25,1220,0.838445
+pooled,lining,"Gypsum",12.5,all,57,1200,3000,10/b1/sheathing/cb1/4/7,0,1223,687.25,1220,0.838445
+pooled,lining,"Gypsum",12.5,all,58,1200,3000,10/b6/sheathing/cb1/2/0,0,0,687.25,1220,0.838445
+pooled,lining,"Gypsum",12.5,all,58,1200,3000,10/b6/sheathing/cb1/2/1,0,1223,687.25,1220,0.838445
+pooled,lining,"Gypsum",12.5,all,59,1200,3000,10/b9/sheathing/cb1/2/1,0,0,687.25,1220,0.838445
+pooled,lining,"Gypsum",12.5,all,59,1200,3000,10/b9/sheathing/cb1/2/2,0,1223,687.25,1220,0.838445
+pooled,lining,"Gypsum",12.5,all,60,1200,3000,10/b7/sheathing/cb1/1/1,0,0,810,1030,0.8343
+pooled,lining,"Gypsum",12.5,all,47,1200,2400,10/b4/sheathing/cb1/1/3,708,0,466,1671,0.7569703999999999
+pooled,lining,"Gypsum",12.5,all,60,1200,3000,10/b5/sheathing/cb1/1/3,0,1033,466,1671,0.7569703999999999
+pooled,lining,"Gypsum",12.5,all,60,1200,3000,10/b3/sheathing/cb1/3/3,469,1033,466,1615.8999999999996,0.7312938
+pooled,lining,"Gypsum",12.5,all,9,1200,3000,10/b10/sheathing/ca1/0/0,0,2394,1200,600,0.72
+pooled,lining,"Gypsum",12.5,all,10,1200,3000,10/b10/sheathing/ca1/0/1,0,2394,1200,600,0.72
+pooled,lining,"Gypsum",12.5,all,15,1200,3000,10/b10/sheathing/ca2/0/0,0,2300.8,1200,600,0.72
+pooled,lining,"Gypsum",12.5,all,52,1200,3000,10/b10/sheathing/ca2/0/1,0,2259,1200,600,0.72
+pooled,lining,"Gypsum",12.5,all,53,1200,3000,10/b12/sheathing/ca1/0/0,0,2259,1200,600,0.72
+pooled,lining,"Gypsum",12.5,all,54,1200,3000,10/b12/sheathing/ca1/0/1,0,2259,1200,600,0.72
+pooled,lining,"Gypsum",12.5,all,61,1200,3000,10/b12/sheathing/ca2/0/0,0,0,1200,600,0.72
+pooled,lining,"Gypsum",12.5,all,61,1200,3000,10/b12/sheathing/ca2/0/1,0,603,1200,600,0.72
+pooled,lining,"Gypsum",12.5,all,61,1200,3000,10/b7/sheathing/cb1/0/0,0,1206,1200,600,0.72
+pooled,lining,"Gypsum",12.5,all,61,1200,3000,10/b10/sheathing/ca1/0/2,0,1809,1170,600,0.702
+pooled,lining,"Gypsum",12.5,all,62,1200,3000,10/b10/sheathing/ca2/0/2,0,0,1170,600,0.702
+pooled,lining,"Gypsum",12.5,all,62,1200,3000,10/b12/sheathing/ca1/0/2,0,603,1170,600,0.702
+pooled,lining,"Gypsum",12.5,all,62,1200,3000,10/b12/sheathing/ca2/0/2,0,1206,1170,600,0.702
+pooled,lining,"Gypsum",12.5,all,62,1200,3000,10/b6/sheathing/cb1/3/0,0,1809,932.375,750,0.69928125
+pooled,lining,"Gypsum",12.5,all,63,1200,3000,10/b6/sheathing/cb1/3/1,0,0,932.375,750,0.69928125
+pooled,lining,"Gypsum",12.5,all,63,1200,3000,10/b6/sheathing/cb1/3/2,0,753,932.375,750,0.69928125
+pooled,lining,"Gypsum",12.5,all,63,1200,3000,10/b6/sheathing/cb1/3/3,0,1506,932.375,750,0.69928125
+pooled,lining,"Gypsum",12.5,all,64,1200,3000,10/b9/sheathing/cb1/3/0,0,0,932.375,750,0.69928125
+pooled,lining,"Gypsum",12.5,all,64,1200,3000,10/b9/sheathing/cb1/3/1,0,753,932.375,750,0.69928125
+pooled,lining,"Gypsum",12.5,all,64,1200,3000,10/b9/sheathing/cb1/3/2,0,1506,932.375,750,0.69928125
+pooled,lining,"Gypsum",12.5,all,65,1200,3000,10/b9/sheathing/cb1/3/3,0,0,932.375,750,0.69928125
+pooled,lining,"Gypsum",12.5,all,65,1200,3000,10/b4/sheathing/cb1/0/3,0,753,466,1474.9,0.6873034
+pooled,lining,"Gypsum",12.5,all,65,1200,3000,10/b5/sheathing/cb1/0/3,469,753,466,1474.9,0.6873034
+pooled,lining,"Gypsum",12.5,all,66,1200,3000,10/b2/sheathing/cb1/0/3,0,0,466,1474.8999999999996,0.6873033999999999
+pooled,lining,"Gypsum",12.5,all,65,1200,3000,10/b17/sheathing/ca1/3/1,0,2230.9,841,750,0.63075
+pooled,lining,"Gypsum",12.5,all,66,1200,3000,10/b7/sheathing/cb1/3/1,0,1477.8999999999996,810,750,0.6075
+pooled,lining,"Gypsum",12.5,all,66,1200,3000,10/b17/sheathing/ca2/3/1,0,2230.8999999999996,796,750,0.597
+pooled,lining,"Gypsum",12.5,all,63,1200,3000,10/b6/sheathing/cb1/0/0,0,2259,932.375,600,0.559425
+pooled,lining,"Gypsum",12.5,all,64,1200,3000,10/b6/sheathing/cb1/0/1,0,2259,932.375,600,0.559425
+pooled,lining,"Gypsum",12.5,all,67,1200,3000,10/b6/sheathing/cb1/0/2,0,0,932.375,600,0.559425
+pooled,lining,"Gypsum",12.5,all,67,1200,3000,10/b6/sheathing/cb1/0/3,0,603,932.375,600,0.559425
+pooled,lining,"Gypsum",12.5,all,67,1200,3000,10/b9/sheathing/cb1/0/0,0,1206,932.375,600,0.559425
+pooled,lining,"Gypsum",12.5,all,67,1200,3000,10/b9/sheathing/cb1/0/1,0,1809,932.375,600,0.559425
+pooled,lining,"Gypsum",12.5,all,68,1200,3000,10/b9/sheathing/cb1/0/2,0,0,932.375,600,0.559425
+pooled,lining,"Gypsum",12.5,all,68,1200,3000,10/b9/sheathing/cb1/0/3,0,603,932.375,600,0.559425
+pooled,lining,"Gypsum",12.5,all,48,1200,3000,10/b1/sheathing/cb1/2/2,0,2446,1200,466,0.5592
+pooled,lining,"Gypsum",12.5,all,49,1200,3000,10/b1/sheathing/cb1/2/3,0,2446,1200,466,0.5592
+pooled,lining,"Gypsum",12.5,all,56,1200,3000,10/b1/sheathing/cb1/2/4,0,2446,1200,466,0.5592
+pooled,lining,"Gypsum",12.5,all,57,1200,3000,10/b1/sheathing/cb1/2/5,0,2446,1200,466,0.5592
+pooled,lining,"Gypsum",12.5,all,66,1200,3000,10/b13/sheathing/ca1/3/0,469,0,720.5,750,0.540375
+pooled,lining,"Gypsum",12.5,all,68,1200,3000,10/b13/sheathing/ca1/3/1,0,1206,720.5,750,0.540375
+pooled,lining,"Gypsum",12.5,all,68,1200,3000,10/b15/sheathing/ca2/3/0,0,1959,720.5,750,0.540375
+pooled,lining,"Gypsum",12.5,all,69,1200,3000,10/b15/sheathing/ca2/3/1,0,0,720.5,750,0.540375
+pooled,lining,"Gypsum",12.5,all,69,1200,3000,10/b18/sheathing/ca1/3/0,0,753,720.5,750,0.540375
+pooled,lining,"Gypsum",12.5,all,69,1200,3000,10/b18/sheathing/ca1/3/1,0,1506,720.5,750,0.540375
+pooled,lining,"Gypsum",12.5,all,58,1200,3000,10/b3/sheathing/cb1/1/0,0,2446,1200,444.89999999999964,0.5338799999999996
+pooled,lining,"Gypsum",12.5,all,70,1200,3000,10/b13/sheathing/ca2/3/0,0,0,698,750,0.5235
+pooled,lining,"Gypsum",12.5,all,70,1200,3000,10/b13/sheathing/ca2/3/1,0,753,698,750,0.5235
+pooled,lining,"Gypsum",12.5,all,70,1200,3000,10/b15/sheathing/ca1/3/0,0,1506,698,750,0.5235
+pooled,lining,"Gypsum",12.5,all,71,1200,3000,10/b15/sheathing/ca1/3/1,0,0,698,750,0.5235
+pooled,lining,"Gypsum",12.5,all,71,1200,3000,10/b18/sheathing/ca2/3/0,0,753,698,750,0.5235
+pooled,lining,"Gypsum",12.5,all,71,1200,3000,10/b18/sheathing/ca2/3/1,0,1506,698,750,0.5235
+pooled,lining,"Gypsum",12.5,all,69,1200,3000,10/b14/sheathing/ca1/0/0,0,2259,870.3333333333334,600,0.5222
+pooled,lining,"Gypsum",12.5,all,70,1200,3000,10/b14/sheathing/ca1/0/1,0,2259,870.3333333333334,600,0.5222
+pooled,lining,"Gypsum",12.5,all,71,1200,3000,10/b16/sheathing/ca2/0/0,0,2259,870.3333333333334,600,0.5222
+pooled,lining,"Gypsum",12.5,all,72,1200,3000,10/b16/sheathing/ca2/0/1,0,0,870.3333333333334,600,0.5222
+pooled,lining,"Gypsum",12.5,all,72,1200,3000,10/b14/sheathing/ca1/0/2,0,603,870.3333333333333,600,0.5221999999999999
+pooled,lining,"Gypsum",12.5,all,72,1200,3000,10/b16/sheathing/ca2/0/2,0,1206,870.3333333333333,600,0.5221999999999999
+pooled,lining,"Gypsum",12.5,all,62,1200,3000,10/b1/sheathing/cb1/3/2,0,2562,1200,430,0.516
+pooled,lining,"Gypsum",12.5,all,59,1200,3000,10/b1/sheathing/cb1/3/3,0,2446,1200,430,0.516
+pooled,lining,"Gypsum",12.5,all,55,1200,3000,10/b1/sheathing/cb1/3/4,0,2431.1000000000004,1200,430,0.516
+pooled,lining,"Gypsum",12.5,all,61,1200,3000,10/b1/sheathing/cb1/3/5,0,2412,1200,430,0.516
+pooled,lining,"Gypsum",12.5,all,67,1200,3000,10/b3/sheathing/cb1/1/2,0,2412,1155,444.89999999999964,0.5138594999999997
+pooled,lining,"Gypsum",12.5,all,72,1200,3000,10/b14/sheathing/ca2/0/0,0,1809,855.3333333333334,600,0.5132
+pooled,lining,"Gypsum",12.5,all,73,1200,3000,10/b14/sheathing/ca2/0/1,0,0,855.3333333333334,600,0.5132
+pooled,lining,"Gypsum",12.5,all,73,1200,3000,10/b16/sheathing/ca1/0/0,0,603,855.3333333333334,600,0.5132
+pooled,lining,"Gypsum",12.5,all,73,1200,3000,10/b16/sheathing/ca1/0/1,0,1206,855.3333333333334,600,0.5132
+pooled,lining,"Gypsum",12.5,all,73,1200,3000,10/b14/sheathing/ca2/0/2,0,1809,855.3333333333333,600,0.5132
+pooled,lining,"Gypsum",12.5,all,74,1200,3000,10/b16/sheathing/ca1/0/2,0,0,855.3333333333333,600,0.5132
+pooled,lining,"Gypsum",12.5,all,74,1200,3000,10/b19/sheathing/ca1/0/2,0,603,850.6666666666667,600,0.5104000000000001
+pooled,lining,"Gypsum",12.5,all,74,1200,3000,10/b19/sheathing/ca2/0/2,0,1206,850.6666666666667,600,0.5104000000000001
+pooled,lining,"Gypsum",12.5,all,74,1200,3000,10/b19/sheathing/ca1/0/0,0,1809,850.6666666666666,600,0.5104
+pooled,lining,"Gypsum",12.5,all,75,1200,3000,10/b19/sheathing/ca1/0/1,0,0,850.6666666666666,600,0.5104
+pooled,lining,"Gypsum",12.5,all,75,1200,3000,10/b19/sheathing/ca2/0/0,0,603,850.6666666666666,600,0.5104
+pooled,lining,"Gypsum",12.5,all,75,1200,3000,10/b19/sheathing/ca2/0/1,0,1206,850.6666666666666,600,0.5104
+pooled,lining,"Gypsum",12.5,all,22,1200,3000,10/b13/sheathing/ca1/2/1,873.3333333333334,0,300,1650,0.495
+pooled,lining,"Gypsum",12.5,all,23,1200,3000,10/b15/sheathing/ca2/2/1,873.3333333333334,0,300,1650,0.495
+pooled,lining,"Gypsum",12.5,all,24,1200,3000,10/b18/sheathing/ca1/2/0,873.3333333333334,0,300,1650,0.495
+pooled,lining,"Gypsum",12.5,all,75,1200,3000,10/b7/sheathing/cb1/0/1,0,1809,810,600,0.486
+pooled,lining,"Gypsum",12.5,all,56,1200,3000,10/b3/sheathing/cb1/0/3,690.25,0,466,1030,0.47998
+pooled,lining,"Gypsum",12.5,all,66,1200,3000,10/b7/sheathing/cb1/2/0,469,753,705,620,0.4371
+pooled,lining,"Gypsum",12.5,all,76,1200,3000,10/b7/sheathing/cb1/2/1,0,0,705,620,0.4371
+pooled,lining,"Gypsum",12.5,all,76,1200,3000,10/b8/sheathing/cb1/0/0,0,623,705,600,0.423
+pooled,lining,"Gypsum",12.5,all,76,1200,3000,10/b8/sheathing/cb1/0/1,0,1226,705,600,0.423
+pooled,lining,"Gypsum",12.5,all,25,1200,3000,10/b13/sheathing/ca2/2/1,873.3333333333334,0,255,1650,0.42075
+pooled,lining,"Gypsum",12.5,all,26,1200,2400,10/b15/sheathing/ca1/2/1,873.3333333333333,0,255,1650,0.42075
+pooled,lining,"Gypsum",12.5,all,27,1200,2400,10/b18/sheathing/ca2/2/0,873.3333333333333,0,255,1650,0.42075
+pooled,lining,"Gypsum",12.5,all,72,1200,3000,10/b1/sheathing/cb1/2/6,0,2412,900,466,0.4194
+pooled,lining,"Gypsum",12.5,all,73,1200,3000,10/b6/sheathing/cb1/1/0,0,2412,932.375,430,0.40092125
+pooled,lining,"Gypsum",12.5,all,74,1200,3000,10/b6/sheathing/cb1/1/1,0,2412,932.375,430,0.40092125
+pooled,lining,"Gypsum",12.5,all,75,1200,3000,10/b6/sheathing/cb1/1/2,0,2412,932.375,430,0.40092125
+pooled,lining,"Gypsum",12.5,all,1,1200,3000,10/b6/sheathing/cb1/1/3,0,2403,932.375,430,0.40092125
+pooled,lining,"Gypsum",12.5,all,2,1200,3000,10/b9/sheathing/cb1/1/0,0,2403,932.375,430,0.40092125
+pooled,lining,"Gypsum",12.5,all,3,1200,3000,10/b9/sheathing/cb1/1/1,0,2403,932.375,430,0.40092125
+pooled,lining,"Gypsum",12.5,all,4,1200,3000,10/b9/sheathing/cb1/1/2,0,2403,932.375,430,0.40092125
+pooled,lining,"Gypsum",12.5,all,5,1200,3000,10/b9/sheathing/cb1/1/3,0,2403,932.375,430,0.40092125
+pooled,lining,"Gypsum",12.5,all,28,1200,2400,10/b13/sheathing/ca1/2/0,858.3333333333334,0,241,1650,0.39765
+pooled,lining,"Gypsum",12.5,all,29,1200,2400,10/b13/sheathing/ca2/2/0,858.3333333333334,0,241,1650,0.39765
+pooled,lining,"Gypsum",12.5,all,30,1200,2400,10/b15/sheathing/ca1/2/0,858.3333333333334,0,241,1650,0.39765
+pooled,lining,"Gypsum",12.5,all,31,1200,2400,10/b15/sheathing/ca2/2/0,858.3333333333334,0,241,1650,0.39765
+pooled,lining,"Gypsum",12.5,all,32,1200,2400,10/b18/sheathing/ca1/2/1,858.3333333333333,0,241,1650,0.39765
+pooled,lining,"Gypsum",12.5,all,33,1200,2400,10/b18/sheathing/ca2/2/1,858.3333333333333,0,241,1650,0.39765
+pooled,lining,"Gypsum",12.5,all,76,1200,3000,10/b3/sheathing/cb1/2/1,0,1829,511,775.1000000000004,0.3960761000000002
+pooled,lining,"Gypsum",12.5,all,6,1200,3000,10/b1/sheathing/cb1/3/6,0,2403,900,430,0.387
+pooled,lining,"Gypsum",12.5,all,7,1200,3000,10/b1/sheathing/cb1/2/0,0,2403,687.25,466,0.3202585
+pooled,lining,"Gypsum",12.5,all,8,1200,3000,10/b1/sheathing/cb1/2/1,0,2403,687.25,466,0.3202585
+pooled,lining,"Gypsum",12.5,all,11,1200,3000,10/b1/sheathing/cb1/2/7,0,2403,687.25,466,0.3202585
+pooled,lining,"Gypsum",12.5,all,12,1200,3000,10/b1/sheathing/cb1/2/8,0,2403,687.25,466,0.3202585
+pooled,lining,"Gypsum",12.5,all,13,1200,3000,10/b1/sheathing/cb1/3/0,0,2403,687.25,430,0.2955175
+pooled,lining,"Gypsum",12.5,all,14,1200,3000,10/b1/sheathing/cb1/3/1,0,2403,687.25,430,0.2955175
+pooled,lining,"Gypsum",12.5,all,22,1200,3000,10/b1/sheathing/cb1/3/7,0,2403,687.25,430,0.2955175
+pooled,lining,"Gypsum",12.5,all,23,1200,3000,10/b1/sheathing/cb1/3/8,0,2403,687.25,430,0.2955175
+pooled,lining,"Gypsum",12.5,all,76,1200,3000,10/b17/sheathing/ca1/1/1,514,1829,600,450,0.27
+pooled,lining,"Gypsum",12.5,all,65,1200,3000,10/b1/sheathing/cb1/7/9,844,2230.9,349,750,0.26175
+pooled,lining,"Gypsum",12.5,all,24,1200,3000,10/b17/sheathing/ca2/1/1,0,2403,555,450,0.24975
+pooled,lining,"Gypsum",12.5,all,24,1200,3000,10/b17/sheathing/ca1/1/0,558,2403,541,450,0.24345
+pooled,lining,"Gypsum",12.5,all,25,1200,3000,10/b17/sheathing/ca2/1/0,0,2403,541,450,0.24345
+pooled,lining,"Gypsum",12.5,all,25,1200,3000,10/b3/sheathing/cb1/1/1,544,2403,511,444.89999999999964,0.22734389999999982
+pooled,lining,"Gypsum",12.5,all,34,1200,2400,10/b13/sheathing/d5/end,853.6666666666667,0,93,2100,0.1953
+pooled,lining,"Gypsum",12.5,all,34,1200,2400,10/b13/sheathing/d5/start,949.6666666666667,0,93,2100,0.1953
+pooled,lining,"Gypsum",12.5,all,34,1200,2400,10/b15/sheathing/d6/end,1045.6666666666667,0,93,2100,0.1953
+pooled,lining,"Gypsum",12.5,all,35,1200,2400,10/b15/sheathing/d6/start,853.6666666666667,0,93,2100,0.1953
+pooled,lining,"Gypsum",12.5,all,35,1200,2400,10/b17/sheathing/d7/end,949.6666666666667,0,93,2100,0.1953
+pooled,lining,"Gypsum",12.5,all,35,1200,2400,10/b17/sheathing/d7/start,1045.6666666666667,0,93,2100,0.1953
+pooled,lining,"Gypsum",12.5,all,36,1200,2400,10/b18/sheathing/d8/end,853.6666666666666,0,93,2100,0.1953
+pooled,lining,"Gypsum",12.5,all,36,1200,2400,10/b18/sheathing/d8/start,949.6666666666666,0,93,2100,0.1953
+pooled,lining,"Gypsum",12.5,all,61,1200,3000,10/b17/sheathing/ca1/0/0,0,2845,1200,150,0.18
+pooled,lining,"Gypsum",12.5,all,73,1200,3000,10/b17/sheathing/ca2/0/0,0,2845,1200,150,0.18
+pooled,lining,"Gypsum",12.5,all,55,1200,3000,10/b1/sheathing/cb1/0/0,0,2864.1000000000004,1200,134,0.1608
+pooled,lining,"Gypsum",12.5,all,52,1200,3000,10/b1/sheathing/cb1/0/1,0,2862,1200,134,0.1608
+pooled,lining,"Gypsum",12.5,all,53,1200,3000,10/b1/sheathing/cb1/0/2,0,2862,1200,134,0.1608
+pooled,lining,"Gypsum",12.5,all,54,1200,3000,10/b1/sheathing/cb1/0/3,0,2862,1200,134,0.1608
+pooled,lining,"Gypsum",12.5,all,63,1200,3000,10/b1/sheathing/cb1/0/4,0,2862,1200,134,0.1608
+pooled,lining,"Gypsum",12.5,all,64,1200,3000,10/b1/sheathing/cb1/0/5,0,2862,1200,134,0.1608
+pooled,lining,"Gypsum",12.5,all,69,1200,3000,10/b1/sheathing/cb1/0/6,0,2862,1200,134,0.1608
+pooled,lining,"Gypsum",12.5,all,70,1200,3000,10/b1/sheathing/cb1/0/7,0,2862,1200,134,0.1608
+pooled,lining,"Gypsum",12.5,all,71,1200,3000,10/b1/sheathing/cb1/0/8,0,2862,1200,134,0.1608
+pooled,lining,"Gypsum",12.5,all,69,1200,3000,10/b13/sheathing/ca1/1/1,873.3333333333334,2259,300,450,0.135
+pooled,lining,"Gypsum",12.5,all,70,1200,3000,10/b15/sheathing/ca2/1/1,873.3333333333334,2259,300,450,0.135
+pooled,lining,"Gypsum",12.5,all,71,1200,3000,10/b18/sheathing/ca1/1/0,873.3333333333334,2259,300,450,0.135
+pooled,lining,"Gypsum",12.5,all,74,1200,3000,10/b17/sheathing/ca1/0/1,0,2845,841,150,0.12615
+pooled,lining,"Gypsum",12.5,all,75,1200,3000,10/b17/sheathing/ca2/0/1,0,2845,796,150,0.1194
+pooled,lining,"Gypsum",12.5,all,72,1200,3000,10/b13/sheathing/ca2/1/1,903,2412,255,450,0.11475
+pooled,lining,"Gypsum",12.5,all,63,1200,3000,10/b15/sheathing/ca1/1/1,935.375,2259,255,450,0.11475
+pooled,lining,"Gypsum",12.5,all,64,1200,3000,10/b18/sheathing/ca2/1/0,935.375,2259,255,450,0.11475
+pooled,lining,"Gypsum",12.5,all,67,1200,3000,10/b13/sheathing/ca1/1/0,935.375,0,241,450,0.10845
+pooled,lining,"Gypsum",12.5,all,67,1200,3000,10/b13/sheathing/ca2/1/0,935.375,603,241,450,0.10845
+pooled,lining,"Gypsum",12.5,all,67,1200,3000,10/b15/sheathing/ca1/1/0,935.375,1206,241,450,0.10845
+pooled,lining,"Gypsum",12.5,all,67,1200,3000,10/b15/sheathing/ca2/1/0,935.375,1809,241,450,0.10845
+pooled,lining,"Gypsum",12.5,all,68,1200,3000,10/b18/sheathing/ca1/1/1,935.375,0,241,450,0.10845
+pooled,lining,"Gypsum",12.5,all,68,1200,3000,10/b18/sheathing/ca2/1/1,935.375,603,241,450,0.10845
+pooled,lining,"Gypsum",12.5,all,1,1200,3000,10/b13/sheathing/ca1/0/0,0,2836,720.5,150,0.108075
+pooled,lining,"Gypsum",12.5,all,2,1200,3000,10/b13/sheathing/ca1/0/1,0,2836,720.5,150,0.108075
+pooled,lining,"Gypsum",12.5,all,3,1200,3000,10/b15/sheathing/ca2/0/0,0,2836,720.5,150,0.108075
+pooled,lining,"Gypsum",12.5,all,4,1200,3000,10/b15/sheathing/ca2/0/1,0,2836,720.5,150,0.108075
+pooled,lining,"Gypsum",12.5,all,5,1200,3000,10/b18/sheathing/ca1/0/0,0,2836,720.5,150,0.108075
+pooled,lining,"Gypsum",12.5,all,6,1200,3000,10/b18/sheathing/ca1/0/1,0,2836,720.5,150,0.108075
+pooled,lining,"Gypsum",12.5,all,13,1200,3000,10/b13/sheathing/ca2/0/0,0,2836,698,150,0.1047
+pooled,lining,"Gypsum",12.5,all,14,1200,3000,10/b13/sheathing/ca2/0/1,0,2836,698,150,0.1047
+pooled,lining,"Gypsum",12.5,all,22,1200,3000,10/b15/sheathing/ca1/0/0,0,2836,698,150,0.1047
+pooled,lining,"Gypsum",12.5,all,23,1200,3000,10/b15/sheathing/ca1/0/1,0,2836,698,150,0.1047
+pooled,lining,"Gypsum",12.5,all,50,1200,3000,10/b18/sheathing/ca2/0/0,0,2819,698,150,0.1047
+pooled,lining,"Gypsum",12.5,all,18,1200,3000,10/b18/sheathing/ca2/0/1,0,2813.8,698,150,0.1047
+pooled,lining,"Gypsum",12.5,all,28,1200,2400,10/b13/sheathing/d5/head,1102.3333333333335,0,93,925,0.086025
+pooled,lining,"Gypsum",12.5,all,29,1200,2400,10/b13/sheathing/d5/sill,1102.3333333333335,0,93,925,0.086025
+pooled,lining,"Gypsum",12.5,all,30,1200,2400,10/b15/sheathing/d6/head,1102.3333333333335,0,93,925,0.086025
+pooled,lining,"Gypsum",12.5,all,31,1200,2400,10/b15/sheathing/d6/sill,1102.3333333333335,0,93,925,0.086025
+pooled,lining,"Gypsum",12.5,all,32,1200,2400,10/b17/sheathing/d7/head,1102.3333333333333,0,93,925,0.086025
+pooled,lining,"Gypsum",12.5,all,33,1200,2400,10/b17/sheathing/d7/sill,1102.3333333333333,0,93,925,0.086025
+pooled,lining,"Gypsum",12.5,all,55,1200,3000,10/b18/sheathing/d8/head,1088,778.1000000000004,93,925,0.086025
+pooled,lining,"Gypsum",12.5,all,36,1200,2400,10/b18/sheathing/d8/sill,1045.6666666666665,0,93,925,0.086025
+pooled,lining,"Gypsum",12.5,all,74,1200,3000,10/b1/sheathing/cb1/0/9,844,2845,349,134,0.046766
+pooled,sheathing,"Exterior board",12,all,1,1200,3000,10/b4/sheathing/cb2/1/0,0,0,1200,2400,2.736
+pooled,sheathing,"Exterior board",12,all,2,1200,3000,10/b5/sheathing/cb2/1/0,0,0,1200,2400,2.736
+pooled,sheathing,"Exterior board",12,all,3,1200,3000,10/b8/sheathing/cb2/1/0,0,0,1200,2400,2.88
+pooled,sheathing,"Exterior board",12,all,4,1200,3000,10/b2/sheathing/cb2/1/2,0,0,1200,2297.8,2.61336
+pooled,sheathing,"Exterior board",12,all,5,1200,3000,10/b4/sheathing/cb2/1/1,0,0,1200,2160,2.448
+pooled,sheathing,"Exterior board",12,all,6,1200,3000,10/b5/sheathing/cb2/1/1,0,0,1200,2160,2.448
+pooled,sheathing,"Exterior board",12,all,7,1200,3000,10/b2/sheathing/cb2/1/1,0,0,1200,2057.8,2.32536
+pooled,sheathing,"Exterior board",12,all,8,1200,3000,10/b4/sheathing/cb2/1/2,0,0,1200,1920,2.16
+pooled,sheathing,"Exterior board",12,all,9,1200,3000,10/b5/sheathing/cb2/1/2,0,0,1200,1920,2.16
+pooled,sheathing,"Exterior board",12,all,10,1200,3000,10/b2/sheathing/cb2/1/0,0,0,1200,1817.8000000000002,2.03736
+pooled,sheathing,"Exterior board",12,all,11,1200,3000,10/b3/sheathing/cb2/3/2,0,0,1200,1522.6999999999998,1.6832399999999998
+pooled,sheathing,"Exterior board",12,all,12,1200,3000,10/b4/sheathing/cb2/0/0,0,0,1200,1474.9,1.76988
+pooled,sheathing,"Exterior board",12,all,12,1200,3000,10/b4/sheathing/cb2/0/1,0,1477.9,1200,1474.9,1.76988
+pooled,sheathing,"Exterior board",12,all,13,1200,3000,10/b4/sheathing/cb2/0/2,0,0,1200,1474.9,1.76988
+pooled,sheathing,"Exterior board",12,all,13,1200,3000,10/b5/sheathing/cb2/0/0,0,1477.9,1200,1474.9,1.76988
+pooled,sheathing,"Exterior board",12,all,14,1200,3000,10/b5/sheathing/cb2/0/1,0,0,1200,1474.9,1.76988
+pooled,sheathing,"Exterior board",12,all,14,1200,3000,10/b5/sheathing/cb2/0/2,0,1477.9,1200,1474.9,1.76988
+pooled,sheathing,"Exterior board",12,all,15,1200,3000,10/b2/sheathing/cb2/0/0,0,0,1200,1474.8999999999996,1.7698799999999992
+pooled,sheathing,"Exterior board",12,all,15,1200,3000,10/b2/sheathing/cb2/0/1,0,1477.8999999999996,1200,1474.8999999999996,1.7698799999999992
+pooled,sheathing,"Exterior board",12,all,16,1200,3000,10/b2/sheathing/cb2/0/2,0,0,1200,1474.8999999999996,1.7698799999999992
+pooled,sheathing,"Exterior board",12,all,11,1200,3000,10/b3/sheathing/cb2/3/1,0,1525.6999999999998,1200,1282.6999999999998,1.3952399999999998
+pooled,sheathing,"Exterior board",12,all,16,1200,3000,10/b1/sheathing/cb2/4/2,0,1477.8999999999996,1200,1220,1.464
+pooled,sheathing,"Exterior board",12,all,17,1200,3000,10/b1/sheathing/cb2/4/4,0,0,1200,1220,1.464
+pooled,sheathing,"Exterior board",12,all,17,1200,3000,10/b1/sheathing/cb2/4/5,0,1223,1200,1220,1.464
+pooled,sheathing,"Exterior board",12,all,18,1200,3000,10/b6/sheathing/cb2/2/1,0,0,1200,1220,1.464
+pooled,sheathing,"Exterior board",12,all,18,1200,3000,10/b9/sheathing/cb2/2/0,0,1223,1200,1220,1.464
+pooled,sheathing,"Exterior board",12,all,19,1200,3000,10/b6/sheathing/cb2/2/0,0,0,1123.5,1220,1.37067
+pooled,sheathing,"Exterior board",12,all,19,1200,3000,10/b9/sheathing/cb2/2/1,0,1223,1123.5,1220,1.37067
+pooled,sheathing,"Exterior board",12,all,8,1200,3000,10/b3/sheathing/cb2/3/0,0,1923,1200,1042.6999999999998,1.1072399999999998
+pooled,sheathing,"Exterior board",12,all,9,1200,3000,10/b3/sheathing/cb2/0/0,0,1923,1200,1030,1.236
+pooled,sheathing,"Exterior board",12,all,10,1200,3000,10/b3/sheathing/cb2/0/1,0,1820.8000000000002,1200,1030,1.236
+pooled,sheathing,"Exterior board",12,all,20,1200,3000,10/b3/sheathing/cb2/0/2,0,0,1200,1030,1.236
+pooled,sheathing,"Exterior board",12,all,20,1200,3000,10/b7/sheathing/cb2/1/0,0,1033,1200,1030,1.236
+pooled,sheathing,"Exterior board",12,all,21,1200,3000,10/b2/sheathing/cb2/1/3,0,0,511,2400,1.2002879000000002
+pooled,sheathing,"Exterior board",12,all,22,1200,3000,10/b1/sheathing/cb2/4/3,0,0,900,1220,1.098
+pooled,sheathing,"Exterior board",12,all,5,1200,3000,10/b3/sheathing/cb2/2/0,0,2163,1200,775.1000000000004,0.9301200000000005
+pooled,sheathing,"Exterior board",12,all,6,1200,3000,10/b3/sheathing/cb2/2/2,0,2163,1200,775.1000000000004,0.9301200000000005
+pooled,sheathing,"Exterior board",12,all,22,1200,3000,10/b7/sheathing/cb2/1/1,0,1223,900,1030,0.927
+pooled,sheathing,"Exterior board",12,all,20,1200,3000,10/b6/sheathing/cb2/3/0,0,2066,1200,750,0.9
+pooled,sheathing,"Exterior board",12,all,7,1200,3000,10/b6/sheathing/cb2/3/1,0,2060.8,1200,750,0.9
+pooled,sheathing,"Exterior board",12,all,23,1200,3000,10/b7/sheathing/cb2/3/0,0,0,1200,750,0.9
+pooled,sheathing,"Exterior board",12,all,23,1200,3000,10/b9/sheathing/cb2/3/0,0,753,1200,750,0.9
+pooled,sheathing,"Exterior board",12,all,23,1200,3000,10/b9/sheathing/cb2/3/1,0,1506,1200,750,0.9
+pooled,sheathing,"Exterior board",12,all,21,1200,3000,10/b4/sheathing/cb2/1/3,514,0,511,1680,0.8323678999999999
+pooled,sheathing,"Exterior board",12,all,24,1200,3000,10/b5/sheathing/cb2/1/3,0,0,511,1680,0.8323678999999999
+pooled,sheathing,"Exterior board",12,all,25,1200,3000,10/b6/sheathing/cb2/3/2,0,0,1123.5,750,0.842625
+pooled,sheathing,"Exterior board",12,all,25,1200,3000,10/b9/sheathing/cb2/3/2,0,753,1123.5,750,0.842625
+pooled,sheathing,"Exterior board",12,all,24,1200,3000,10/b3/sheathing/cb2/3/3,514,0,511,1624.8999999999996,0.8042117999999998
+pooled,sheathing,"Exterior board",12,all,25,1200,3000,10/b1/sheathing/cb2/7/9,0,1506,1095.300000000001,750,0.8214750000000008
+pooled,sheathing,"Exterior board",12,all,26,1200,3000,10/b1/sheathing/cb2/7/0,0,0,1095.3,750,0.821475
+pooled,sheathing,"Exterior board",12,all,26,1200,3000,10/b1/sheathing/cb2/7/1,0,753,1095.3,750,0.821475
+pooled,sheathing,"Exterior board",12,all,26,1200,3000,10/b1/sheathing/cb2/7/2,0,1506,1095.3,750,0.821475
+pooled,sheathing,"Exterior board",12,all,27,1200,3000,10/b1/sheathing/cb2/7/3,0,0,1095.3,750,0.821475
+pooled,sheathing,"Exterior board",12,all,27,1200,3000,10/b1/sheathing/cb2/7/4,0,753,1095.3,750,0.821475
+pooled,sheathing,"Exterior board",12,all,27,1200,3000,10/b1/sheathing/cb2/7/5,0,1506,1095.3,750,0.821475
+pooled,sheathing,"Exterior board",12,all,28,1200,3000,10/b1/sheathing/cb2/7/6,0,0,1095.3,750,0.821475
+pooled,sheathing,"Exterior board",12,all,28,1200,3000,10/b1/sheathing/cb2/7/7,0,753,1095.3,750,0.821475
+pooled,sheathing,"Exterior board",12,all,28,1200,3000,10/b1/sheathing/cb2/7/8,0,1506,1095.3,750,0.821475
+pooled,sheathing,"Exterior board",12,all,29,1200,3000,10/b1/sheathing/cb2/4/0,0,0,638.25,1220,0.778665
+pooled,sheathing,"Exterior board",12,all,29,1200,3000,10/b1/sheathing/cb2/4/1,0,1223,638.25,1220,0.778665
+pooled,sheathing,"Exterior board",12,all,30,1200,3000,10/b1/sheathing/cb2/4/6,0,0,638.25,1220,0.778665
+pooled,sheathing,"Exterior board",12,all,30,1200,3000,10/b1/sheathing/cb2/4/7,0,1223,638.25,1220,0.778665
+pooled,sheathing,"Exterior board",12,all,29,1200,3000,10/b4/sheathing/cb2/0/3,641.25,0,511,1474.9,0.7536739
+pooled,sheathing,"Exterior board",12,all,29,1200,3000,10/b5/sheathing/cb2/0/3,641.25,1477.9,511,1474.9,0.7536739
+pooled,sheathing,"Exterior board",12,all,30,1200,3000,10/b2/sheathing/cb2/0/3,641.25,0,511,1474.8999999999996,0.7536738999999998
+pooled,sheathing,"Exterior board",12,all,22,1200,3000,10/b6/sheathing/wrap-face/start/cb2,903,0,251,3000,0.753
+pooled,sheathing,"Exterior board",12,all,31,1200,3000,10/b9/sheathing/wrap-face/end/cb2,0,0,251,3000,0.753
+pooled,sheathing,"Exterior board",12,all,4,1200,3000,10/b6/sheathing/cb2/0/0,0,2300.8,1200,600,0.72
+pooled,sheathing,"Exterior board",12,all,23,1200,3000,10/b6/sheathing/cb2/0/1,0,2259,1200,600,0.72
+pooled,sheathing,"Exterior board",12,all,32,1200,3000,10/b7/sheathing/cb2/0/0,0,0,1200,600,0.72
+pooled,sheathing,"Exterior board",12,all,32,1200,3000,10/b8/sheathing/cb2/0/0,0,603,1200,600,0.72
+pooled,sheathing,"Exterior board",12,all,32,1200,3000,10/b9/sheathing/cb2/0/0,0,1206,1200,600,0.72
+pooled,sheathing,"Exterior board",12,all,32,1200,3000,10/b9/sheathing/cb2/0/1,0,1809,1200,600,0.72
+pooled,sheathing,"Exterior board",12,all,31,1200,3000,10/b8/sheathing/cb2/1/1,254,0,300,2400,0.72
+pooled,sheathing,"Exterior board",12,all,33,1200,3000,10/b7/sheathing/cb2/3/1,0,0,900,750,0.675
+pooled,sheathing,"Exterior board",12,all,34,1200,3000,10/b6/sheathing/cb2/0/2,0,0,1123.5,600,0.6741
+pooled,sheathing,"Exterior board",12,all,34,1200,3000,10/b9/sheathing/cb2/0/2,0,603,1123.5,600,0.6741
+pooled,sheathing,"Exterior board",12,all,17,1200,3000,10/b1/sheathing/cb2/2/2,0,2446,1200,466,0.5592
+pooled,sheathing,"Exterior board",12,all,18,1200,3000,10/b1/sheathing/cb2/2/3,0,2446,1200,466,0.5592
+pooled,sheathing,"Exterior board",12,all,32,1200,3000,10/b1/sheathing/cb2/2/4,0,2412,1200,466,0.5592
+pooled,sheathing,"Exterior board",12,all,1,1200,3000,10/b1/sheathing/cb2/2/5,0,2403,1200,466,0.5592
+pooled,sheathing,"Exterior board",12,all,22,1200,3000,10/b7/sheathing/cb2/0/1,0,2256,900,600,0.54
+pooled,sheathing,"Exterior board",12,all,2,1200,3000,10/b3/sheathing/cb2/1/0,0,2403,1200,444.89999999999964,0.5338799999999996
+pooled,sheathing,"Exterior board",12,all,3,1200,3000,10/b3/sheathing/cb2/1/2,0,2403,1200,444.89999999999964,0.5338799999999996
+pooled,sheathing,"Exterior board",12,all,21,1200,3000,10/b3/sheathing/cb2/0/3,514,1683,511,1030,0.52633
+pooled,sheathing,"Exterior board",12,all,35,1200,3000,10/b1/sheathing/cb2/3/2,0,0,1200,430,0.516
+pooled,sheathing,"Exterior board",12,all,35,1200,3000,10/b1/sheathing/cb2/3/3,0,433,1200,430,0.516
+pooled,sheathing,"Exterior board",12,all,35,1200,3000,10/b1/sheathing/cb2/3/4,0,866,1200,430,0.516
+pooled,sheathing,"Exterior board",12,all,35,1200,3000,10/b1/sheathing/cb2/3/5,0,1299,1200,430,0.516
+pooled,sheathing,"Exterior board",12,all,35,1200,3000,10/b6/sheathing/cb2/1/0,0,1732,1200,430,0.516
+pooled,sheathing,"Exterior board",12,all,35,1200,3000,10/b6/sheathing/cb2/1/1,0,2165,1200,430,0.516
+pooled,sheathing,"Exterior board",12,all,36,1200,2400,10/b9/sheathing/cb2/1/0,0,0,1200,430,0.516
+pooled,sheathing,"Exterior board",12,all,36,1200,2400,10/b9/sheathing/cb2/1/1,0,433,1200,430,0.516
+pooled,sheathing,"Exterior board",12,all,19,1200,3000,10/b6/sheathing/cb2/1/2,0,2446,1123.5,430,0.483105
+pooled,sheathing,"Exterior board",12,all,34,1200,3000,10/b9/sheathing/cb2/1/2,0,1206,1123.5,430,0.483105
+pooled,sheathing,"Exterior board",12,all,26,1200,3000,10/b7/sheathing/cb2/2/0,0,2259,750,620,0.465
+pooled,sheathing,"Exterior board",12,all,27,1200,3000,10/b7/sheathing/cb2/2/1,0,2259,750,620,0.465
+pooled,sheathing,"Exterior board",12,all,28,1200,3000,10/b1/sheathing/cb2/2/6,0,2259,900,466,0.4194
+pooled,sheathing,"Exterior board",12,all,24,1200,3000,10/b3/sheathing/cb2/2/1,0,1683,511,775.1000000000004,0.39607610000000026
+pooled,sheathing,"Exterior board",12,all,25,1200,3000,10/b1/sheathing/cb2/3/6,0,2259,900,430,0.387
+pooled,sheathing,"Exterior board",12,all,21,1200,3000,10/b1/sheathing/d1/end,1028,0,153,2116,0.323748
+pooled,sheathing,"Exterior board",12,all,24,1200,3000,10/b1/sheathing/d1/start,1028,0,153,2116,0.323748
+pooled,sheathing,"Exterior board",12,all,33,1200,3000,10/b1/sheathing/d2/end,903,0,153,2116,0.323748
+pooled,sheathing,"Exterior board",12,all,31,1200,3000,10/b1/sheathing/d2/start,557,0,153,2116,0.323748
+pooled,sheathing,"Exterior board",12,all,29,1200,3000,10/b1/sheathing/cb2/2/0,0,2446,638.25,466,0.2974245
+pooled,sheathing,"Exterior board",12,all,30,1200,3000,10/b1/sheathing/cb2/2/1,0,2446,638.25,466,0.2974245
+pooled,sheathing,"Exterior board",12,all,34,1200,3000,10/b1/sheathing/cb2/2/7,0,1639,638.25,466,0.2974245
+pooled,sheathing,"Exterior board",12,all,34,1200,3000,10/b1/sheathing/cb2/2/8,0,2108,638.25,466,0.2974245
+pooled,sheathing,"Exterior board",12,all,26,1200,3000,10/b1/sheathing/wrap-face/end/cb2,1098.3,0,98,3000,0.294
+pooled,sheathing,"Exterior board",12,all,27,1200,3000,10/b1/sheathing/wrap-face/start/cb2,1098.3,0,98,3000,0.294
+pooled,sheathing,"Exterior board",12,all,31,1200,3000,10/b1/sheathing/d2/head,713,0,153,1824,0.279072
+pooled,sheathing,"Exterior board",12,all,31,1200,3000,10/b1/sheathing/d2/sill,869,0,153,1824,0.279072
+pooled,sheathing,"Exterior board",12,all,33,1200,3000,10/b1/sheathing/cb2/3/0,0,753,638.25,430,0.2744475
+pooled,sheathing,"Exterior board",12,all,33,1200,3000,10/b1/sheathing/cb2/3/1,0,1186,638.25,430,0.2744475
+pooled,sheathing,"Exterior board",12,all,33,1200,3000,10/b1/sheathing/cb2/3/7,0,1619,638.25,430,0.2744475
+pooled,sheathing,"Exterior board",12,all,33,1200,3000,10/b1/sheathing/cb2/3/8,0,2052,638.25,430,0.2744475
+pooled,sheathing,"Exterior board",12,all,24,1200,3000,10/b3/sheathing/cb2/1/1,0,2461.1000000000004,511,444.89999999999964,0.22734389999999982
+pooled,sheathing,"Exterior board",12,all,31,1200,3000,10/b1/sheathing/d3/head,1025,0,153,1224,0.187272
+pooled,sheathing,"Exterior board",12,all,31,1200,3000,10/b1/sheathing/d3/sill,1025,1227,153,1224,0.187272
+pooled,sheathing,"Exterior board",12,all,33,1200,3000,10/b3/sheathing/d4/head,641.25,753,153,1224,0.187272
+pooled,sheathing,"Exterior board",12,all,34,1200,3000,10/b3/sheathing/d4/sill,641.25,1639,153,1224,0.187272
+pooled,sheathing,"Exterior board",12,all,34,1200,3000,10/b6/sheathing/e5/head,797.25,1639,153,1224,0.187272
+pooled,sheathing,"Exterior board",12,all,34,1200,3000,10/b6/sheathing/e5/sill,953.25,1639,153,1224,0.187272
+pooled,sheathing,"Exterior board",12,all,24,1200,3000,10/b9/sheathing/e6/head,514,1627.8999999999996,153,1224,0.187272
+pooled,sheathing,"Exterior board",12,all,24,1200,3000,10/b9/sheathing/e6/sill,670,1627.8999999999996,153,1224,0.187272
+pooled,sheathing,"Exterior board",12,all,24,1200,3000,10/b1/sheathing/d3/end,826,1627.8999999999996,153,1220,0.18666
+pooled,sheathing,"Exterior board",12,all,30,1200,3000,10/b1/sheathing/d3/start,641.25,1477.8999999999996,153,1220,0.18666
+pooled,sheathing,"Exterior board",12,all,30,1200,3000,10/b3/sheathing/d4/end,797.25,1477.8999999999996,153,1220,0.18666
+pooled,sheathing,"Exterior board",12,all,30,1200,3000,10/b3/sheathing/d4/start,953.25,1477.8999999999996,153,1220,0.18666
+pooled,sheathing,"Exterior board",12,all,36,1200,2400,10/b6/sheathing/e5/end,0,866,153,1220,0.18666
+pooled,sheathing,"Exterior board",12,all,36,1200,2400,10/b6/sheathing/e5/start,156,866,153,1220,0.18666
+pooled,sheathing,"Exterior board",12,all,36,1200,2400,10/b9/sheathing/e6/end,312,866,153,1220,0.18666
+pooled,sheathing,"Exterior board",12,all,36,1200,2400,10/b9/sheathing/e6/start,468,866,153,1220,0.18666
+pooled,sheathing,"Exterior board",12,all,26,1200,3000,10/b8/sheathing/cb2/0/1,753,2259,300,600,0.18
+pooled,sheathing,"Exterior board",12,all,23,1200,3000,10/b1/sheathing/cb2/0/9,0,2862,1095.300000000001,134,0.14677020000000016
+pooled,sheathing,"Exterior board",12,all,10,1200,3000,10/b1/sheathing/cb2/0/0,0,2853.8,1095.3,134,0.1467702
+pooled,sheathing,"Exterior board",12,all,2,1200,3000,10/b1/sheathing/cb2/0/1,0,2850.8999999999996,1095.3,134,0.1467702
+pooled,sheathing,"Exterior board",12,all,3,1200,3000,10/b1/sheathing/cb2/0/2,0,2850.8999999999996,1095.3,134,0.1467702
+pooled,sheathing,"Exterior board",12,all,20,1200,3000,10/b1/sheathing/cb2/0/3,0,2819,1095.3,134,0.1467702
+pooled,sheathing,"Exterior board",12,all,7,1200,3000,10/b1/sheathing/cb2/0/4,0,2813.8,1095.3,134,0.1467702
+pooled,sheathing,"Exterior board",12,all,11,1200,3000,10/b1/sheathing/cb2/0/5,0,2811.3999999999996,1095.3,134,0.1467702
+pooled,sheathing,"Exterior board",12,all,16,1200,3000,10/b1/sheathing/cb2/0/6,0,2700.8999999999996,1095.3,134,0.1467702
+pooled,sheathing,"Exterior board",12,all,16,1200,3000,10/b1/sheathing/cb2/0/7,0,2837.8999999999996,1095.3,134,0.1467702
+pooled,sheathing,"Exterior board",12,all,35,1200,3000,10/b1/sheathing/cb2/0/8,0,2598,1095.3,134,0.1467702
+pooled,sheathing,"Exterior board",12,all,33,1200,3000,10/b1/sheathing/d1/head,641.25,1980,153,924,0.141372
+pooled,sheathing,"Exterior board",12,all,31,1200,3000,10/b1/sheathing/d1/sill,713,1827,153,924,0.141372
+pooled,sheathing,"Exterior board",12,all,21,1200,3000,10/b7/sheathing/e7/head,1028,2119,153,624,0.095472
+pooled,sheathing,"Exterior board",12,all,24,1200,3000,10/b7/sheathing/e7/sill,1028,2119,153,624,0.095472
+pooled,sheathing,"Exterior board",12,all,33,1200,3000,10/b7/sheathing/e7/end,903,2119,153,620,0.09486
+pooled,sheathing,"Exterior board",12,all,31,1200,3000,10/b7/sheathing/e7/start,557,2119,153,620,0.09486
+pooled,sheathing,"Exterior board",12,all,21,1200,3000,10/b1/sheathing/wrap-return/end/cb2,1184,0,12,3000,0.036
+pooled,sheathing,"Exterior board",12,all,24,1200,3000,10/b1/sheathing/wrap-return/start/cb2,1184,0,12,3000,0.036
+pooled,sheathing,"Exterior board",12,all,31,1200,3000,10/b6/sheathing/wrap-return/start/cb2,1181,0,12,3000,0.036
+pooled,sheathing,"Exterior board",12,all,22,1200,3000,10/b9/sheathing/wrap-return/end/cb2,1157,0,12,3000,0.036

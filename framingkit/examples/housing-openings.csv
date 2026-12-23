@@ -1,0 +1,12 @@
+tag,id,type_id,type,location,storey,wall,face,kind,operation,hinge,swing,width_mm,height_mm,base_mm,head_mm,cut_base_mm,frame_width_mm,frame_depth_mm,exterior_reveal_mm,frame,panel,panel_mm,panels,threshold,threshold_mm,sill_mm,sill_projection_mm,shade_projection_mm,shade_thickness_mm
+"D01","d1","de1","Entry","Entry","Ground","b1","south","door","single","start","in",900,2100,150,2250,134,55,90,86.75,"Graphite frames","Ochre entry panel",40,1,"flush",16,0,0,600,40
+"D02","d2","de2","Terrace","Garden","Ground","b1","south","door","sliding","","",1800,2100,150,2250,134,55,120,71.75,"Graphite frames","Clear double glazing",24,2,"flush",16,0,0,600,40
+"W01","d3","fe1","Standard","Living","Ground","b1","south","window","tilt-and-turn","start","",1200,1200,1050,2250,1030,55,80,91.75,"Graphite frames","Clear double glazing",24,1,"none",0,20,40,600,40
+"W02","d4","fe1","Standard","Kitchen","Ground","b3","west","window","tilt-and-turn","start","",1200,1200,1050,2250,1030,55,80,91.75,"Graphite frames","Clear double glazing",24,1,"none",0,20,40,0,0
+"D03","d5","de3","Internal","Bedroom 1 door","Ground","b13","east","door","single","start","in",900,2100,150,2250,150,45,90,14,"Warm white leaf","Warm white leaf",40,1,"none",0,0,0,0,0
+"W03","e5","fe1","Standard","Bedroom 1 window","Ground","b6","north","window","tilt-and-turn","start","",1200,1200,1050,2250,1030,55,80,91.75,"Graphite frames","Clear double glazing",24,1,"none",0,20,40,0,0
+"D04","d6","de3","Internal","Bedroom 2 door","Ground","b15","east","door","single","start","out",900,2100,150,2250,150,45,90,14,"Warm white leaf","Warm white leaf",40,1,"none",0,0,0,0,0
+"D05","d7","de3","Internal","Bathroom door","Ground","b17","north","door","single","start","out",900,2100,150,2250,150,45,90,14,"Warm white leaf","Warm white leaf",40,1,"none",0,0,0,0,0
+"D06","d8","de3","Internal","Laundry door","Ground","b18","north","door","single","start","out",900,2100,150,2250,150,45,90,14,"Warm white leaf","Warm white leaf",40,1,"none",0,0,0,0,0
+"W04","e7","fe2","Privacy","Bathroom","Ground","b7","north","window","tilt-and-turn","start","",600,600,1650,2250,1630,55,80,91.75,"Graphite frames","Privacy double glazing",24,1,"none",0,20,40,0,0
+"W05","e6","fe1","Standard","Bedroom 2 window","Ground","b9","north","window","tilt-and-turn","start","",1200,1200,1050,2250,1030,55,80,91.75,"Graphite frames","Clear double glazing",24,1,"none",0,20,40,0,0

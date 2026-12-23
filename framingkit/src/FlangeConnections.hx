@@ -45,7 +45,7 @@ class FlangeConnections {
           final mate = original.with(station:original.station+shift);
           if (!clear(other,mate,rule.edgeDistance)) continue;
           final gap = nested ? (item.depth-c.depth)/2-t : spacer(other,mate.station,t,rule.edgeDistance);
-          if (gap <= 0) continue;
+          if (gap < 0 || (!nested && gap == 0)) continue;
           final id = host+"/fastener/flange/"+item.id+"/"+c.id;
           final y = floor ? height : item.offset+transverse;
           final z = floor ? t : height+shift;
@@ -55,7 +55,7 @@ class FlangeConnections {
           final by = floor ? 0.0 : transverse, bz = floor ? transverse : 0.0;
           entry.operations[i] = op.with(diameter:spec.hole,bore:new Bore(id,by,bz+shift,dy,dz,seat,seatRadius:spec.headRadius));
           other.operations[j] = mate.with(diameter:spec.hole,bore:new Bore(id,by,bz,dy,dz));
-          pins.push(new Rivet(id,x,y,z,dy,dz,t,t+gap,item.id,c.id,gap,code:rule.rivet));
+          pins.push(new Rivet(id,x,y,z,dy,dz,t,t+gap,item.id,c.id,gap,code:rule.rivet,recessed:true));
           break;
         }
       }

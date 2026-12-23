@@ -72,7 +72,7 @@ class Orthographic {
         } else if ((p > offset) != (q > offset)) hits.push(u+(offset-p)*(v-u)/(q-p));
         a = b;
       }
-      hits.sort(Reflect.compare);
+      hits.sort((a,b) -> std.Comparison.compare(a,b));
       return hits;
     }
     if (!exterior) for (pad in building.pads) for (p in pad.parts) {
@@ -103,7 +103,7 @@ class Orthographic {
         final first = cuts[i++];
         var end = first.right, base = first.base, low = base;
         final path:Array<Roof.ProfilePoint> = [{u:first.left,z:strip.top},{u:first.left,z:base}];
-        while (i < cuts.length && cuts[i].left == end) {
+        while (i < cuts.length && Math.abs(cuts[i].left-end) < 0.000001) {
           final next = cuts[i++];
           if (next.base != base) {
             path.push({u:end,z:base});
@@ -157,17 +157,7 @@ class Orthographic {
         final first = faces.length;
         final low = part.bottom, high = low+part.height;
         final kind = part.floor ? Floor : WallBody;
-        final hits:Array<Float> = [];
-        var a = part.path[part.path.length-1];
-        for (b in part.path) {
-          final u = alongX ? a.x : a.y, v = alongX ? b.x : b.y;
-          final p = alongX ? a.y : a.x, q = alongX ? b.y : b.x;
-          if (exterior) {
-            project(part.id,kind,Math.min(u,v),Math.max(u,v),low,high,(fromHigh ? -1 : 1)*(p+q)/2);
-          } else if ((p > offset) != (q > offset)) hits.push(u+(offset-p)*(v-u)/(q-p));
-          a = b;
-        }
-        hits.sort((a,b) -> std.Comparison.compare(a,b));
+        final hits = polygonHits(part.path,part.id,kind,low,high);
         final courses = part.assembly?.layers ?? [];
         var i = 1;
         while (i < hits.length) {
@@ -253,22 +243,9 @@ class Orthographic {
             project(opening.id, opening.kind == "door" ? Door : Window, start, end, sill, sill + opening.height, depth);
             continue;
           }
-          // A transverse cut inside a reveal removes the full thickness.
-          final parallel = alongX != w.vertical;
-          if (!parallel && (offset < start || offset >= end)) continue;
-          var i = faces.length;
-          while (i > first) {
-            final f = faces[--i];
-            final l = parallel ? Math.max(f.left, start) : f.left;
-            final r = parallel ? Math.min(f.right, end) : f.right;
-            final low = Math.max(sill-opening.cutBelow(), f.bottom), high = Math.min(sill + opening.height, f.top);
-            if (l >= r || low >= high) continue;
-            faces.splice(i, 1);
-            add(f.id, WallBody, f.left, l, f.bottom, f.top);
-            add(f.id, WallBody, r, f.right, f.bottom, f.top);
-            add(f.id, WallBody, l, r, f.bottom, low);
-            add(f.id, WallBody, l, r, high, f.top);
-          }
+          subtract(first, alongX != w.vertical, start, end, sill - opening.cutBelow(), sill + opening.height);
+          if (opening.lintelHeight > 0) subtract(first, alongX != w.vertical,
+            start - opening.bearing(), end + opening.bearing(), sill + opening.height, sill + opening.height + opening.lintelHeight);
         }
         if (!exterior && head != null && w.openings.length > 0) wallProfile(w, head, head.base);
         if (!exterior && (w.assembly.layers.length > 1 || w.assembly.layers[0].definition != null))
@@ -509,6 +486,10 @@ class Orthographic {
       final pieces = trim.casing(o,t);
       if (trim.threshold != "none") pieces.push(trim.strip(o,t));
       for (p in pieces) piece(WallBody,p.x,p.x+p.width,p.y,p.y+p.depth,p.z,p.z+p.height);
+    }
+    if (o.shadeProjection > 0) {
+      final start = o.inside == 1 ? -o.shadeProjection : t;
+      piece(WallBody,0,o.width,start,start+o.shadeProjection,o.height,o.height+o.shadeHeight());
     }
     if (o.sillThickness > 0) piece(WallBody,0,o.width,o.inside == 1 ? -o.sillProjection : 0,
       t + (o.inside == 1 ? 0 : o.sillProjection),-o.sillThickness,0);

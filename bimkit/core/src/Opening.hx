@@ -31,6 +31,10 @@ struct Opening {
 
   /** Absolute difference between two interior finished floors. */
   public final floorStep:Int = 0;
+  public final shadeProjection:Int = 0;
+  public final panelThickness:Int = 0;
+  public function shadeHeight():Int return shadeProjection > 0 ? 40 : 0;
+  public function cutBase():Float return sill-cutBelow();
 
   public function withAlong(offset:Int):Opening return positioned(offset,sill,floorStep);
   public function onFloor(base:Int,step:Int):Opening return positioned(along,base,step);
@@ -38,7 +42,7 @@ struct Opening {
   function positioned(offset:Int,base:Int,step:Int):Opening
     return new Opening(id,label,kind,offset,width,height,base,frameWidth,mullions,transoms,
       operation,openPercent,frameFinish,hinge,openingMode,inside,handle,frameDepth,framePosition,
-      setback,lintelHeight,lintelBearing,sillThickness,sillProjection,trim,steelReinforced,materials,step);
+      setback,lintelHeight,lintelBearing,sillThickness,sillProjection,trim,steelReinforced,materials,step,shadeProjection,panelThickness);
 
   // The portion of the threshold above the slab cuts the wall. Only the
   // remainder reaches the structural slab below the storey datum.
@@ -71,6 +75,9 @@ struct Opening {
   public function frameProblem():Null<String> {
     if (!["aluminium","white","black","timber"].contains(frameFinish)) return "Unknown frame finish";
     if (!["centre","exterior","interior","custom"].contains(framePosition)) return "Unknown frame position";
+    if (shadeProjection < 0 || panelThickness < 0) return "Shade projection and panel thickness must be nonnegative";
+    if (shadeProjection > 0 && trim != null && trim.exterior != "none") return "Shade conflicts with exterior casing";
+    if (panelThickness > 0 && frameDepth > 0 && panelThickness > panelLimit(frameDepth)) return "Panel exceeds frame or sash depth";
     if (frameDepth < 0 || setback < 0) return "Frame depth and setback must be nonnegative";
     if (mullions < 0 || mullions > 6 || transoms < 0 || transoms > 6
       || (kind == "door" && (mullions != 0 || transoms != 0)))
@@ -99,6 +106,7 @@ struct Opening {
   public function detailProblem(wall:Float):Null<String> {
     final problem = specificationProblem();
     if (problem != null) return problem;
+    if (panelThickness > panelLimit(depthIn(wall))) return "Panel exceeds frame or sash depth";
     if (depthIn(wall) > wall || exteriorReveal(wall) + depthIn(wall) > wall)
       return "Frame depth and setback must fit the wall";
     return null;
@@ -157,12 +165,15 @@ struct Opening {
   public function uprights():Array<Float>
     return sliding() || hinged() ? [0.0, width - frame()] : [for (i in 0...(mullions + 2)) (width - frame()) * i / (mullions + 1)];
 
-  public function panelDepth(depth:Float):Float return Math.min(sliding() ? depth / 3 : depth, kind == "door" ? 40 : 8);
+  function panelLimit(depth:Float):Float return sliding() ? depth / 3 : hinged() ? sashDepth(depth) : depth;
+  public function panelDepth(depth:Float):Float
+    return panelThickness > 0 ? panelThickness : Math.min(panelLimit(depth), kind == "door" ? 40 : 8);
 
   public function layoutKey(wall:Float):String {
     final depth = depthIn(wall);
     final detail = '$wall:$depth:${frameStart(wall)}:${cutKey()}:$inside:$sillProjection';
     final base = '$detail:$operation:${sliding() || hinged() ? openPercent : 0}:$mullions:$transoms:${panelDepth(depth)}';
+    if (shadeProjection > 0) return '$base:shade:$shadeProjection:$width:$height:${frame()}:$hinge:${handleStyle()}:${trim?.key() ?? ""}:${tilting()}';
     if (trim != null) return '$base:$width:$height:${frame()}:$hinge:${handleStyle()}:${trim.key()}';
     if (hinged()) return '$base:$width:$height:${frame()}:$depth:$inside:$hinge:${tilting()}';
     if (kind == "door" && handleStyle() != "none") return '$base:$width:$height:${frame()}:$depth:$hinge:${handleStyle()}';
@@ -176,7 +187,7 @@ struct Opening {
   public function fits(wall:Wall, clearance:Int):Bool
     return width > 0 && height > 0 && along >= 0 && sill >= 0 && along - bearing() >= wall.startTrim && sill >= sillThickness
       && along <= wall.length - width && along <= wall.length - wall.endTrim - width - bearing()
-      && sill <= clearance - height - lintelHeight;
+      && sill <= clearance - height - Math.max(lintelHeight,shadeHeight());
 
   public function intersectsJunction(w:Wall, nodes:Array<WallNetwork.WallJunction>):Bool {
     for (node in nodes) {
@@ -198,6 +209,9 @@ struct Opening {
   }
 
   public function overlaps(other:Opening):Bool {
+    if (along < other.along + other.width && other.along < along + width
+      && sill-cutBelow() < other.sill+other.height+other.shadeHeight()
+      && other.sill-other.cutBelow() < sill+height+shadeHeight()) return true;
     // Face boards can cover a neighbouring opening, but can pass over a lintel.
     if (trim?.cased() == true || other.trim?.cased() == true) for (side in [-1,1]) {
       final a = casingAt(side), b = other.casingAt(side);

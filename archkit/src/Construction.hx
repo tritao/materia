@@ -162,7 +162,8 @@ internal class Construction {
         d.frameFinish, d.hinge, "turn", inside, d.handle,
         try Plan.mm(d.frameDepth, id), d.framePosition, try Plan.mm(d.setback, id),
         try Plan.mm(d.lintelHeight, id), try Plan.mm(d.lintelBearing, id), trim:trim,steelReinforced:d.steelReinforced,
-        materials:MaterialLibrary.openingMaterials(links,d.frameMaterial,d.panelMaterial,d.trimMaterial,d.casingMaterial,d.thresholdMaterial)));
+        materials:MaterialLibrary.openingMaterials(links,d.frameMaterial,d.panelMaterial,d.trimMaterial,d.casingMaterial,d.thresholdMaterial),
+        shadeProjection:try Plan.mm(d.shadeProjection,id),panelThickness:try Plan.mm(d.panelThickness,id)));
     }
     for (w in windows) {
       final id = try Plan.identity(w.header);
@@ -175,7 +176,8 @@ internal class Construction {
         w.frameFinish, w.hinge, w.openingMode, inside, "none",
         try Plan.mm(w.frameDepth, id), w.framePosition, try Plan.mm(w.setback, id),
         try Plan.mm(w.lintelHeight, id), try Plan.mm(w.lintelBearing, id), try Plan.mm(w.sillThickness, id), try Plan.mm(w.sillProjection, id),steelReinforced:w.steelReinforced,
-        materials:MaterialLibrary.openingMaterials(links,w.frameMaterial,w.panelMaterial,w.trimMaterial)));
+        materials:MaterialLibrary.openingMaterials(links,w.frameMaterial,w.panelMaterial,w.trimMaterial),
+        shadeProjection:try Plan.mm(w.shadeProjection,id),panelThickness:try Plan.mm(w.panelThickness,id)));
     }
     return Ok(result);
   }
@@ -184,7 +186,10 @@ internal class Construction {
     final assemblies:Map<String, Assembly>= [];
     for (a in input.assembly) {
       final key = try Plan.identity(a.header);
-      if (a.steelAssembly != "") {
+      final custom = a.steelAssembly == framingkit.SteelAssembly.CUSTOM;
+      if (custom && a.wallContribution != "" && a.wallContribution != framingkit.SteelFraming.ID)
+        return Err('Custom steel assembly #$key has a conflicting contribution');
+      if (a.steelAssembly != "" && !custom) {
         if (a.layer.length != 0 || (a.wallContribution != "" && a.wallContribution != framingkit.SteelFraming.ID))
           return Err('Catalog steel assembly #$key supplies its own layers and framing contribution');
         final core = try Plan.mm(a.steelCore, key, true);
@@ -195,12 +200,20 @@ internal class Construction {
       var total = 0;
       for (l in a.layer) {
         final layerId = try Plan.identity(l.header);
-        final t = try Plan.mm(l.thickness, layerId, true);
-        if (total > 2147483647 - t) return Err('Assembly #$key exceeds thickness range');
-        total += t;
+        if (!custom && l.face != "") return Err('Layer #$layerId needs a Custom steel assembly to specify a face');
+        final t:Float = custom ? l.thickness.amount : try Plan.mm(l.thickness, layerId, true);
+        if (!custom) {
+          if (total > 2147483647 - t) return Err('Assembly #$key exceeds thickness range');
+          total += Std.int(t);
+        }
         final link = materials.get(l.material);
-        layers.push(link == null ? new Layer(layerId,l.header.labels[0],t)
-          : new Layer(layerId,link.definition.name,t,definition:link.definition,origin:link.ref.origin));
+        layers.push(link == null ? new Layer(layerId,l.header.labels[0],t,l.face)
+          : new Layer(layerId,link.definition.name,t,l.face,link.definition,link.ref.origin));
+      }
+      if (custom) {
+        final core = try Plan.mm(a.steelCore,key,true);
+        assemblies.set(key,try framingkit.SteelAssembly.custom(key,a.header.labels[0],core,layers));
+        continue;
       }
       if (total == 0) return Err('Assembly #$key needs layers');
       assemblies.set(key, new Assembly(key, a.header.labels[0], total, layers, a.wallContribution));
@@ -511,9 +524,11 @@ internal class Construction {
         final id = try Plan.identity(e.header);
         eaves.push(new bimkit.core.RoofEnd.EaveSpec(id,e.owner,e.face,try Plan.mm(e.overhang,id)));
       }
+      final cover = assemblies.get(r.cassetteCover);
+      if (r.cassetteCover != "" && cover == null) return Err('Unknown cassette cover #${r.cassetteCover}');
       final assembly = assemblies.get(r.assembly);
       if (r.assembly != "" && assembly == null) return Err('Unknown roof assembly #${r.assembly}');
-      final thickness = assembly == null ? try Plan.mm(r.thickness,key,true) : (assembly.thickness).toInt();
+      final thickness = assembly == null ? try Plan.mm(r.thickness,key,true) : Std.int(assembly.thickness);
       if (!["none","horizontal","sloped"].contains(r.soffit)) return Err('Unknown soffit on roof #$key');
       final drop = try Plan.mm(r.fasciaDrop,key+".fasciaDrop");
       final ft = try Plan.mm(r.fasciaThickness,key+".fasciaThickness",true);
@@ -572,7 +587,8 @@ internal class Construction {
       }
       roofs.push(new bimkit.core.Roof.RoofSpec(key, r.header.labels[0], r.level, r.form, r.ridge, r.pitch,
         thickness, try Plan.mm(r.overhang, key), gables, slopes, eaves, assembly, r.cassettePattern,
-        try Plan.mm(r.cassetteSpacing, key + ".cassetteSpacing", true),trim,lights,dormers,penetrations));
+        try Plan.mm(r.cassetteSpacing, key + ".cassetteSpacing", true),trim,lights,dormers,penetrations,
+        cover,try Plan.mm(r.ventGap,key+".ventGap"),cover == null ? 0 : framingkit.EaveBearing.clearance));
     }
     final stairs:Array<bimkit.core.Stair.StairSpec> = [];
     for (s in input.stair) {

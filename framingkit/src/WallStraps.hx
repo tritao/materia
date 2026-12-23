@@ -58,7 +58,7 @@ class WallStraps {
       for (o in w.openings) {
         final start = o.along-w.startTrim;
         final za = a+(start-left)*dz/dx, zb = za+o.width*dz/dx;
-        if (Math.max(za,zb)+width/(2*dx) >= o.sill && Math.min(za,zb)-width/(2*dx) <= o.sill+o.height)
+        if (Math.max(za,zb)+width/(2*dx) >= o.cutBase() && Math.min(za,zb)-width/(2*dx) <= o.sill+o.height)
           fail('Strip crosses opening #${o.id}');
       }
       final y = side*system.web/2;

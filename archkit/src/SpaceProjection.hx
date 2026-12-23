@@ -98,7 +98,7 @@ internal class SpaceProjection {
         }
         final x = length("x"), y = length("y"), width = length("width"), depth = length("depth");
         if (x == null || y == null || width == null || depth == null) return null;
-        items.push(new SpaceInput(s.floorFinish, s.ceilingAssembly, s.ceilingHeight, s.skirtingAssembly, s.skirtingHeight, s.part, s.header, s.number, s.use, x, y, width, depth));
+        items.push(new SpaceInput(s.floorFinish, s.ceilingAssembly, s.ceilingHeight, s.skirtingAssembly, s.skirtingHeight, s.part, s.furniture, s.header, s.number, s.use, x, y, width, depth));
       }
       levels.push(new LevelInput(level.frameFixing,level.floorSupport,level.floorVoid,level.joistAxis,level.ceiling,level.polygonRoom, level.wallDistance, level.openingAlign, level.openingArray, level.align, level.lock, level.room, level.partition, level.header, level.elevation,
         level.height, level.slab, level.slabAssembly, level.floorProfile, level.joistSpacing, level.latticePattern, level.latticeDepth, level.braceSpacing,
@@ -106,6 +106,6 @@ internal class SpaceProjection {
         level.stripStepAxis,level.stripStepRun,level.stripStepRise,level.stripEmbedment,level.floorFoundation, items));
     }
     applied = true;
-    return new BuildingInput(input.terrain, input.doorType, input.windowType, input.header, input.exterior, input.partition, input.material, input.assembly, input.wall, levels, input.column, input.beam, input.section, input.elevation, input.sheet, input.schedule, input.roof, input.stair);
+    return new BuildingInput(input.servicePoint,input.serviceRun,input.terrain, input.doorType, input.windowType, input.header, input.exterior, input.partition, input.material, input.assembly, input.wall, levels, input.column, input.beam, input.section, input.elevation, input.sheet, input.schedule, input.roof, input.stair);
   }
 }

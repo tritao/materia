@@ -35,7 +35,7 @@ class GeometryIndex {
       keys.set(c.id, '$section:${c.x}:${c.y}:${c.bottom}');
     }
     for (level in snapshot.storeys) {
-      for (room in level.polygons) for (part in room.parts) {
+      for (part in snapshot.polygonParts(level)) {
         final key = part.key();
         keys.set(part.id,key);
         for (o in part.openings) keys.set(o.id,key+":"+o.id);

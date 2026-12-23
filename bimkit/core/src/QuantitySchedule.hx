@@ -165,10 +165,16 @@ class QuantitySchedule {
       }
       for (room in level.spaces) finish(room.id);
       for (room in level.polygons) finish(room.id);
+      // Framed panels are spatial hosts. Their physical steel is scheduled by FramingKit.
       for (s in level.slabs) if (s.floorProfile == "") panel(level.id,Slabs,s.id,s.assembly,s.layers,s.thickness,s.volume(),0);
     }
     for (r in building.roofs) if (r.spec.cassettePattern == "") panel(r.spec.level,Roofs,r.spec.id,r.spec.assembly,r.layers,r.spec.thickness,r.volume(),r.netSurfaceM2);
     for (r in building.roofs) for (part in r.trim) {
+      if (part.covering) {
+        add(r.spec.level,Roofs,r.spec.id,r.spec.cassetteCover,part.layer,part.layer.thickness,
+          part.volume(),part.panels.area*r.spec.slopeFactor()/1e6,false,part.panels.area);
+        continue;
+      }
       final d = r.spec.dormers.find(d -> part.id == d.id+":derived:roof");
       final slope = d == null || d.form == "flat" ? 0.0 : d.pitch/100;
       var projected = part.panels.area;

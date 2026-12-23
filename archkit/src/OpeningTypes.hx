@@ -124,7 +124,8 @@ class OpeningTypes {
       try Plan.mm(d.height,id,true),0,try Plan.mm(d.frameWidth,id),operation:d.operation,frameFinish:d.frameFinish,
       handle:d.handle,frameDepth:try Plan.mm(d.frameDepth,id),framePosition:d.framePosition,
       setback:try Plan.mm(d.setback,id),lintelHeight:try Plan.mm(d.lintelHeight,id),
-      lintelBearing:try Plan.mm(d.lintelBearing,id),trim:trim,materials:materials));
+      lintelBearing:try Plan.mm(d.lintelBearing,id),trim:trim,materials:materials,
+      shadeProjection:try Plan.mm(d.shadeProjection,id),panelThickness:try Plan.mm(d.panelThickness,id)));
   }
 
   static function windowModel(w:WindowTypeInput,?materials:bimkit.core.OpeningMaterials):Result<Opening,String> {
@@ -134,7 +135,8 @@ class OpeningTypes {
       w.mullions,w.transoms,w.operation,frameFinish:w.frameFinish,frameDepth:try Plan.mm(w.frameDepth,id),
       framePosition:w.framePosition,setback:try Plan.mm(w.setback,id),lintelHeight:try Plan.mm(w.lintelHeight,id),
       lintelBearing:try Plan.mm(w.lintelBearing,id),sillThickness:try Plan.mm(w.sillThickness,id),
-      sillProjection:try Plan.mm(w.sillProjection,id),materials:materials));
+      sillProjection:try Plan.mm(w.sillProjection,id),materials:materials,
+      shadeProjection:try Plan.mm(w.shadeProjection,id),panelThickness:try Plan.mm(w.panelThickness,id)));
   }
 
   /** A host-independent specimen, including types without placed instances. */

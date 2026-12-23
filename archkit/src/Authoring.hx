@@ -87,7 +87,7 @@ class Authoring {
       "threshold", "thresholdThickness", "thresholdRecess", "thresholdFinish"].contains(name);
 
   public static function isOpeningDetail(name:String):Bool
-    return ["steelReinforced", "frameDepth", "framePosition", "setback", "lintelHeight", "lintelBearing", "sillThickness", "sillProjection"].contains(name);
+    return ["steelReinforced", "shadeProjection", "panelThickness", "frameDepth", "framePosition", "setback", "lintelHeight", "lintelBearing", "sillThickness", "sillProjection"].contains(name);
 
   public static function openingOption(plan:Plan, id:String, name:String, scalar:std.expression.Value):Result<Plan,String> {
     final kind = plan.binding.document.byId(id)?.kind;
@@ -142,7 +142,7 @@ class Authoring {
   }
 
   public static function cassetteOption(plan:Plan, id:String, name:String, scalar:std.expression.Value):Result<Plan,String> {
-    if (plan.binding.document.byId(id)?.kind != "roof" || (name != "cassettePattern" && name != "cassetteSpacing"))
+    if (plan.binding.document.byId(id)?.kind != "roof" || (name != "cassettePattern" && name != "cassetteSpacing" && name != "ventGap"))
       return Err("Select a roof cassette setting");
     return option(plan, id, name, scalar);
   }
@@ -351,6 +351,8 @@ class Authoring {
       final a = level.spaces.find(s -> s.id == w.owner);
       final b = level.spaces.find(s -> s.id == w.neighbor);
       if (a == null || b == null) return Err("Missing adjacent room");
+      if (b.furniture.length > 0 || (a.furniture.length > 0 && (b.x < a.x || b.y < a.y)))
+        return Err("Move furniture before merging these rooms");
       final rectangle = a.parts.length == 1 && b.parts.length == 1
         && (w.vertical ? a.y == b.y && a.depth == b.depth : a.x == b.x && a.width == b.width);
       if (w.openings.length > 0) return Err("Remove openings on the partition first");
@@ -517,7 +519,7 @@ class Authoring {
         for (level in plan.levels) if (level.walls.exists(w -> w.id == id))
           return OpeningMarks.preserve(plan,try PlanTransaction.restructure(plan, level.id, try plan.binding.restructure(changes)));
         return Err("Missing wall");
-      case "deck", "door", "window", "part", "room", "column", "beam", "stair", "polygonRoom", "corner":
+      case "deck", "door", "window", "part", "furniture", "room", "column", "beam", "stair", "polygonRoom", "corner":
       default: return Err("Select a room, column, beam, independent wall, opening or storey");
     }
     for (w in plan.binding.value.wall) if (rooms.contains(w.owner) || rooms.contains(w.neighbor)) {
@@ -557,7 +559,7 @@ class Authoring {
       ids.set(s.id, id);
       final primary = s.parts[0];
       var room = spaceText(id, s.label, s.use, primary.x, primary.y, primary.width, primary.depth,finishOf(plan,s.id));
-      if (s.parts.length > 1) {
+      if (s.parts.length > 1 || s.furniture.length > 0) {
         room = room.substr(0, room.length - 1);
         for (i in 1...s.parts.length) {
           final part = s.parts[i];
@@ -566,6 +568,10 @@ class Authoring {
           final block = plan.binding.document.byId(part.id);
           if (block == null) return Err("Missing footprint part");
           room += "  " + partText(partId, block.labels[0], part) + "\n";
+        }
+        for (item in s.furniture) {
+          final b = item.bounds;
+          room += '  furniture ${quote(item.label)} #${fresh()} { x = ${b.x-primary.x}mm y = ${b.y-primary.y}mm width = ${b.width}mm depth = ${b.depth}mm }\n';
         }
         room += "}";
       }

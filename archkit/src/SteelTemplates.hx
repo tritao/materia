@@ -61,10 +61,11 @@ class SteelTemplates {
       rows.push('  steelAssembly = ${quote(a.steelAssembly)} steelCore = ${wall.assembly.coreThickness}mm');
     } else {
       rows.push('  wallContribution = ${quote(SteelFraming.ID)}');
-      for (l in a.layer) {
-        final material = l.material == "" ? "" : ' material = ${quote(l.material)}';
-        rows.push('  layer ${quote(l.header.labels[0])} #${fresh()} { thickness = ${l.thickness.amount}mm$material }');
-      }
+    }
+    for (l in a.layer) {
+      final material = l.material == "" ? "" : ' material = ${quote(l.material)}';
+      final face = l.face == "" ? "" : ' face = ${quote(l.face)}';
+      rows.push('  layer ${quote(l.header.labels[0])} #${fresh()} { thickness = ${l.thickness.amount}mm$material$face }');
     }
     rows.push("}");
     return Plan.resolve(try plan.binding.restructure([Insert(plan.binding.document.roots[0], rows.join("\n"))]));

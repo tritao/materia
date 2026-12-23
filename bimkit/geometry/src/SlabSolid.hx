@@ -3,6 +3,7 @@ package bimkit.geometry;
 import bimkit.BimDocument;
 import bimkit.BimSchema;
 import bimkit.core.Slab;
+import cadkit.modeling.Vector;
 import cadkit.parametric.Element;
 import cadkit.parametric.Feature;
 import cadkit.parametric.TypedProperty;
@@ -15,14 +16,26 @@ import cadkit.parametric.features.ToolCollectionFeature;
     and offsets can change in place while the ordered layer IDs are stable. */
 internal class SlabSolid {
   public static function foundation(model:BimDocument,storey:Element,strip:bimkit.core.StripFoundation):Element {
-    return concrete(model,storey,"Strip foundation",strip.bottom,strip.boxes);
+    return concrete(model,storey,"Strip foundation",strip.bottom,strip.boxes,strip);
   }
 
   public static function concrete(model:BimDocument,storey:Element,label:String,bottom:Float,
-      parts:Array<bimkit.core.PadFooting.ConcreteBox>):Element {
+      parts:Array<bimkit.core.PadFooting.ConcreteBox>,?strip:bimkit.core.StripFoundation):Element {
     final tools:Array<Feature> = [];
     final labels:Array<String> = [];
+    if (strip != null) for (pour in strip.pours) {
+      final path = pour.path;
+      final points = [for (p in path) new Vector(p.x,p.y,pour.base-bottom)];
+      if (bimkit.core.PolygonRoom.area(path) < 0) points.reverse();
+      labels.push("concrete-"+tools.length);
+      tools.push(Materialize.verticalPanel(model,points,strip.top-pour.base));
+    }
     for (p in parts) {
+      if (p.path != null) {
+        labels.push("concrete-"+tools.length);
+        tools.push(Materialize.verticalPanel(model,[for (v in p.path) new Vector(v.x,v.y,p.bottom-bottom)],p.top-p.bottom));
+        continue;
+      }
       final block = model.cad.add(BlockFeature.corner(p.east-p.west,p.north-p.south,p.top-p.bottom));
       model.cad.trackFeatureCreation(block);
       final solid = model.cad.add(PlaceFeature.offset(block,p.west,p.south,p.bottom-bottom));

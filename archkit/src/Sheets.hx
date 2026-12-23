@@ -21,6 +21,9 @@ class Sheets {
         final id = try Plan.identity(v.header);
         _ = try Plan.mm(v.x, 'Viewport #$id x');
         _ = try Plan.mm(v.y, 'Viewport #$id y');
+        if (v.services != "" && (!["water","waste-extract","waste","extract","electrical","all"].contains(v.services)
+            || !plan.levels.exists(l -> l.id == v.view)))
+          return Err('Choose water, waste-extract, waste, extract, electrical or all on a floor viewport #$id');
         if (v.dimensions && !plan.levels.exists(l -> l.id == v.view))
           return Err('Dimension chains require a floor plan on viewport #$id');
         if (Schedules.find(plan,v.view) != null) {
@@ -97,10 +100,10 @@ class Sheets {
     final view = new Viewport(v.header.id ?? "", v.header.labels[0], v.x.amount, v.y.amount, v.scale, left, bottom, right, top);
     final y = view.py(bottom) + 6;
     final a = view.px(left), b = view.px(right);
-    if (b - a > 20) {
+    if (v.services == "" && b - a > 20) {
       for (x in [a, b]) view.marks.push(Line(x, y - 1.5, x, y + 1.5, Sheet.dark, 0.18));
       view.marks.push(Line(a, y, b, y, Sheet.dark, 0.13));
-      view.label((a + b) / 2, y - 2, '${right - left}', 2.6, b - a);
+      view.label((a + b) / 2, y - 2, Std.string(Math.fround((right - left) * 10) / 10), 2.6, b - a);
     }
     return view;
   }
@@ -163,6 +166,11 @@ class Sheets {
     if (site != null && level.id == plan.levels[0].id) {
       minX = Math.min(minX,site.low.x); minY = Math.min(minY,site.low.y);
       maxX = Math.max(maxX,site.high.x); maxY = Math.max(maxY,site.high.y);
+    }
+    final routes = v.services == "" ? [] : ServiceLayout.resolve(plan).unwrap().filter(r -> r.a.level == level.id && r.visible(v.services));
+    for (r in routes) for (p in [r.a,r.b]) {
+      minX = Math.min(minX,p.x-100); maxX = Math.max(maxX,p.x+100);
+      minY = Math.min(minY,p.y-100); maxY = Math.max(maxY,p.y+100);
     }
     var view:Viewport;
     if (v.dimensions) {
@@ -258,7 +266,12 @@ class Sheets {
       final p = s.labelPart;
       final x = view.px(p.x + p.width / 2), y = view.py(p.y + p.depth / 2);
       final limit = p.width / v.scale - 4;
-      if (p.depth / v.scale > 12) {
+      for (item in s.furniture) {
+        final b = item.bounds;
+        view.rect(b.x,b.y,b.east(),b.north(),"#e4dbcb",0.15);
+        view.label(view.px(b.x + b.width / 2),view.py(b.y + b.depth / 2),item.label,2.1,b.width / v.scale - 1);
+      }
+      if (s.furniture.length == 0 && p.depth / v.scale > 12) {
         view.label(x, y - 2, plan.roomTag(s.id, plan.roomLabel(level, s)), 3.2, limit);
         view.label(x, y + 2, Numbers.fixed(s.areaM2(), 1) + " m²", 2.7, limit, Sheet.accent);
       }
@@ -331,7 +344,7 @@ class Sheets {
       view.rect(b.left, b.south, b.left + b.sizeX(), b.south + b.sizeY(), "#7193a3");
     for (c in plan.building.columns) if (c.crosses(level))
       view.rect(c.left(), c.south(), c.left() + c.width, c.south() + c.depth, "#c89262");
-    for (cut in NamedSection.list(plan)) {
+    if (v.services == "") for (cut in NamedSection.list(plan)) {
       if (cut.alongX ? cut.offset < bottom || cut.offset > top : cut.offset < left || cut.offset > right) continue;
       final at = cut.alongX ? view.py(cut.offset) : view.px(cut.offset);
       final end = cut.alongX ? view.px(right) : view.py(bottom);
@@ -350,6 +363,20 @@ class Sheets {
       if (tag.leader) view.marks.push(Line(tag.anchorX,tag.anchorY,x,y,Sheet.accent,0.16));
       view.marks.push(Box(x-tag.width/2,y-tag.height/2,tag.width,tag.height,"#ffffff",0.12));
       view.label(x,y,tag.text,2.0,tag.width,Sheet.accent);
+    }
+    for (r in routes) {
+      final x = view.px(r.a.x), y = view.py(r.a.y), u = view.px(r.b.x), t = view.py(r.b.y);
+      if (x != u || y != t) view.marks.push(Line(x,y,u,t,r.ink(),0.55));
+      else view.marks.push(Box(x-0.8,y-0.8,1.6,1.6,r.ink(),0.12));
+    }
+    final drawn:Map<String,Bool> = [];
+    for (r in routes) for (p in [r.a,r.b]) if (p.device != "" && !drawn.exists(p.id)) {
+      drawn.set(p.id,true);
+      final x = view.px(p.x), y = view.py(p.y);
+      final tag = ElectricalLayout.tag(p);
+      final color = p.device == "light" || p.device == "switch" ? "#965100" : "#46207a";
+      view.marks.push(Box(x-4.5,y-2.1,9,4.2,"#ffffff",0.15));
+      view.label(x,y,tag,2.4,8.5,color);
     }
     return view;
   }

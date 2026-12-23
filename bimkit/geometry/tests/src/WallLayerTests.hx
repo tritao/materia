@@ -159,3 +159,20 @@ function checkWalls(live:LiveModel):Void {
   Expect.that(live.model.undo() && live.model.undo());
   Expect.that(Math.abs(live.element("floor").shape().volume()-volume)<0.1);
 }
+
+@:test function finishedDoorWallPocket():Void {
+  function sample(base:Int):Building {
+    final trim = new bimkit.core.DoorTrim(threshold:"recessed",thickness:20,recess:5);
+    final door = new Opening("entry","Entry","door",500,900,2100,base,trim:trim);
+    return house("",80,false,insert:door);
+  }
+  final live = new LiveModel(sample(90));
+  defer live.close();
+  checkWalls(live);
+  live.apply(sample(10));
+  checkWalls(live);
+  live.apply(sample(0));
+  checkWalls(live);
+  Expect.that(live.model.undo());
+  checkWalls(live);
+}

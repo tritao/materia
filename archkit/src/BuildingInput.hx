@@ -18,6 +18,7 @@ struct SpaceInput {
   public final skirtingAssembly:String;
   public final skirtingHeight:Quantity;
   public final part:Array<PartInput>;
+  public final furniture:Array<PartInput>;
   public final header:BlockHeader;
   public final number:String;
   public final use:String;
@@ -241,6 +242,8 @@ struct DoorTypeInput {
   public final casingMaterial:String;
   public final thresholdMaterial:String;
   public final frameWidth:Quantity;
+  public final shadeProjection:Quantity;
+  public final panelThickness:Quantity;
   public final frameDepth:Quantity;
   public final framePosition:String;
   public final setback:Quantity;
@@ -260,6 +263,8 @@ struct WindowTypeInput {
   public final panelMaterial:String;
   public final trimMaterial:String;
   public final frameWidth:Quantity;
+  public final shadeProjection:Quantity;
+  public final panelThickness:Quantity;
   public final frameDepth:Quantity;
   public final framePosition:String;
   public final setback:Quantity;
@@ -375,7 +380,27 @@ struct TerrainInput {
   public final surveyPoint:Array<SurveyPointInput>;
 }
 
+struct ServicePointInput {
+  public final device:String;
+  public final circuit:String;
+  public final header:BlockHeader;
+  public final level:String;
+  public final fixture:String;
+  public final x:Quantity;
+  public final y:Quantity;
+  public final z:Quantity;
+}
+
+struct ServiceRunInput {
+  public final header:BlockHeader;
+  public final system:String;
+  public final diameter:Quantity;
+  public final path:Array<String>;
+}
+
 struct BuildingInput {
+  public final servicePoint:Array<ServicePointInput>;
+  public final serviceRun:Array<ServiceRunInput>;
   public final terrain:Array<TerrainInput>;
   public final doorType:Array<DoorTypeInput>;
   public final windowType:Array<WindowTypeInput>;
@@ -523,6 +548,8 @@ struct RoofInput {
   public final soffit:String;
   public final soffitThickness:Quantity;
   public final soffitMaterial:String;
+  public final cassetteCover:String;
+  public final ventGap:Quantity;
   public final cassettePattern:String;
   public final cassetteSpacing:Quantity;
 }
@@ -548,6 +575,7 @@ struct SheetInput {
 }
 
 struct ViewportInput {
+  public final services:String;
   public final dimensions:Bool;
   public final header:BlockHeader;
   public final view:String;
@@ -621,6 +649,7 @@ struct MaterialInput {
 }
 
 struct LayerInput {
+  public final face:String;
   public final material:String;
   public final header:BlockHeader;
   public final thickness:Quantity;
@@ -749,6 +778,8 @@ struct DoorInput {
   public final thresholdRecess:Quantity;
   public final thresholdFinish:String;
   public final type:String;
+  public final shadeProjection:Quantity;
+  public final panelThickness:Quantity;
   public final frameDepth:Quantity;
   public final framePosition:String;
   public final setback:Quantity;
@@ -777,6 +808,8 @@ struct WindowInput {
   public final tagX:Quantity;
   public final tagY:Quantity;
   public final type:String;
+  public final shadeProjection:Quantity;
+  public final panelThickness:Quantity;
   public final frameDepth:Quantity;
   public final framePosition:String;
   public final setback:Quantity;

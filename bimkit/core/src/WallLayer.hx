@@ -8,8 +8,16 @@ struct WallLayer {
 
   public static function ordered(w:Wall):Array<WallLayer> {
     final parts:Array<WallLayer> = [];
-    final layers = w.assembly.layers;
-    final reverse = w.face == "north" || w.face == "west";
+    var layers = w.assembly.layers;
+    var reverse = w.face == "north" || w.face == "west";
+    if (w.assembly.coreThickness > 0) {
+      // Framed face lists run from the core out. Start at the outermost
+      // finish, cross the core, then follow the inside courses to the room.
+      final outside = layers.filter(l -> l.face == "exterior");
+      outside.reverse();
+      layers = outside.concat(layers.filter(l -> l.face == "")).concat(layers.filter(l -> l.face == "interior"));
+      reverse = w.exteriorPositive;
+    }
     var depth = 0.0;
     for (i in 0...layers.length) {
       final layer = layers[reverse ? layers.length - 1 - i : i];

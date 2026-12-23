@@ -127,7 +127,10 @@ class RoofCassette {
   }
 
   function frame(supported:Bool):Void {
-    if (supported) {
+    if (roof.spec.cassetteCover != null) {
+      lift = roof.spec.frameTop()-roof.spec.thickness;
+      origin = {x:origin.x,y:origin.y,z:origin.z+lift};
+    } else if (supported) {
       // Both slopes must move together. The cassette depth is normal to the roof.
       lift = (roof.spec.thickness + EaveBearing.clearance)/normal.z - roof.spec.thickness;
       origin = {x:origin.x,y:origin.y,z:origin.z+lift};
@@ -143,7 +146,7 @@ class RoofCassette {
       if (cut != null) cuts.push(cut);
     }
     final rows = cuts.length > 0 ? CassetteOpening.frame(this,inset,last) : LatticeJoist.rows(SteelPreset.DEFAULT, length, last + web - inset, roof.spec.thickness,
-      spacing, 600, roof.spec.cassettePattern, inset);
+      spacing, 600, roof.spec.cassettePattern, inset, neighbor != 0);
     for (entry in rows) schedule.push(entry);
     for (i in 1...Math.ceil(inset/spacing)) {
       for (entry in LatticeJoist.resolve(SteelPreset.DEFAULT,length,roof.spec.thickness,600,
@@ -155,6 +158,7 @@ class RoofCassette {
     }
     for (bearing in bearings) bearing.append(schedule,joint.gauge);
     if (neighbor != 0) joint.append(schedule, length, width, roof.spec.thickness);
+    if (roof.spec.cassetteCover != null) return;
     final end = width - (neighbor == 0 ? 0 : joint.epsTrim);
     for (row in 0...Math.ceil(end / 2400)) for (column in 0...Math.ceil(length / 1200)) {
       final u = column * 1200.0, v = row * 2400.0;
@@ -186,10 +190,12 @@ class RoofCassette {
       final other = u.neighbor == 0 ? "" : u.roof.spec.id + "/cassette/" + u.neighbor;
       final low = u.bearings.find(b -> !b.high);
       final high = u.bearings.find(b -> b.high);
-      for (p in u.panels) csv.add('${SteelFraming.quote(u.id)},${SteelFraming.quote(other)},${u.neighbor == 0 ? "RAKE/RAKE/EAVE/HIGH" : edges.join("/")},$axes,'
-        + '${u.roof.spec.thickness},${u.roof.spec.cassetteSpacing},${p.index},${p.x},${p.y},${p.length},${p.width},${p.low},${p.high},'
-        + '${u.neighbor == 0 ? 0 : u.joint.setback},${u.neighbor == 0 ? 0 : u.joint.epsTrim},${u.joint.gauge},${u.neighbor == 0 ? 0 : u.joint.leg},${u.joint.angle},${u.lift},'
-        + (low == null ? "" : '${low.row}') + "," + (high == null ? "" : '${high.row}') + '\n');
+      final prefix = '${SteelFraming.quote(u.id)},${SteelFraming.quote(other)},${u.neighbor == 0 ? "RAKE/RAKE/EAVE/HIGH" : edges.join("/")},$axes,'
+        + '${u.roof.spec.thickness},${u.roof.spec.cassetteSpacing},';
+      final suffix = '${u.neighbor == 0 ? 0 : u.joint.setback},${u.neighbor == 0 || u.panels.length == 0 ? 0 : u.joint.epsTrim},${u.joint.gauge},${u.neighbor == 0 ? 0 : u.joint.leg},${u.joint.angle},${u.lift},'
+        + (low == null ? "" : '${low.row}') + "," + (high == null ? "" : '${high.row}') + '\n';
+      if (u.panels.length == 0) csv.add(prefix + ",,,,,,," + suffix);
+      for (p in u.panels) csv.add(prefix + '${p.index},${p.x},${p.y},${p.length},${p.width},${p.low},${p.high},' + suffix);
     }
     return csv.toString();
   }

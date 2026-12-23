@@ -1,9 +1,25 @@
 schema "Building" {
   block "Building" {
     labels = 1
-    children = ["terrain", "doorType", "windowType", "level", "material", "assembly", "wall", "column", "beam", "section", "elevation", "sheet", "schedule", "roof", "stair"]
+    children = ["servicePoint", "serviceRun", "terrain", "doorType", "windowType", "level", "material", "assembly", "wall", "column", "beam", "section", "elevation", "sheet", "schedule", "roof", "stair"]
     field "exterior" { type = "String" default = "" }
     field "partition" { type = "String" default = "" }
+  }
+  block "servicePoint" {
+    field "device" { type = "String" default = "" }
+    field "circuit" { type = "String" default = "" }
+    labels = 1
+    field "level" { type = "String" }
+    field "fixture" { type = "String" default = "" }
+    field "x" { type = "quantity:length" default = 0mm }
+    field "y" { type = "quantity:length" default = 0mm }
+    field "z" { type = "quantity:length" }
+  }
+  block "serviceRun" {
+    labels = 1
+    field "system" { type = "String" }
+    field "diameter" { type = "quantity:length" }
+    field "path" { type = "List<String>" }
   }
   block "terrain" {
     labels = 1
@@ -204,6 +220,8 @@ schema "Building" {
     field "soffit" { type = "String" default = "none" }
     field "soffitThickness" { type = "quantity:length" default = 16mm }
     field "soffitMaterial" { type = "String" default = "" }
+    field "cassetteCover" { type = "String" default = "" }
+    field "ventGap" { type = "quantity:length" default = 0mm }
     field "cassettePattern" { type = "String" default = "" }
     field "cassetteSpacing" { type = "quantity:length" default = 600mm }
     children = ["gable", "slope", "eave", "skylight", "dormer", "penetration"]
@@ -235,6 +253,7 @@ schema "Building" {
   }
   block "viewport" {
     labels = 1
+    field "services" { type = "String" default = "" }
     field "dimensions" { type = "Bool" default = false }
     field "view" { type = "String" }
     field "scale" { type = "Int" }
@@ -448,6 +467,13 @@ schema "Building" {
     field "width" { type = "quantity:length" }
     field "depth" { type = "quantity:length" }
   }
+  block "furniture" {
+    labels = 1
+    field "x" { type = "quantity:length" default = 0mm }
+    field "y" { type = "quantity:length" default = 0mm }
+    field "width" { type = "quantity:length" }
+    field "depth" { type = "quantity:length" }
+  }
   block "space" {
     field "floorFinish" { type = "String" default = "" }
     field "ceilingAssembly" { type = "String" default = "" }
@@ -455,7 +481,7 @@ schema "Building" {
     field "skirtingAssembly" { type = "String" default = "" }
     field "skirtingHeight" { type = "quantity:length" default = 100mm }
     field "number" { type = "String" default = "" }
-    children = ["part"]
+    children = ["part", "furniture"]
     labels = 1
     field "use" { type = "String" }
     field "x" { type = "quantity:length" default = 0mm }
@@ -491,6 +517,7 @@ schema "Building" {
     field "steelTrack" { type = "String" default = "" }
   }
   block "layer" {
+    field "face" { type = "String" default = "" }
     labels = 1
     field "material" { type = "String" default = "" }
     field "thickness" { type = "quantity:length" }
@@ -600,6 +627,8 @@ schema "Building" {
     field "casingMaterial" { type = "String" default = "" }
     field "thresholdMaterial" { type = "String" default = "" }
     field "frameWidth" { type = "quantity:length" default = 0mm }
+    field "shadeProjection" { type = "quantity:length" default = 0mm }
+    field "panelThickness" { type = "quantity:length" default = 0mm }
     field "frameDepth" { type = "quantity:length" default = 0mm }
     field "framePosition" { type = "String" default = "centre" }
     field "setback" { type = "quantity:length" default = 0mm }
@@ -628,6 +657,8 @@ schema "Building" {
     field "thresholdRecess" { type = "quantity:length" default = 8mm }
     field "thresholdFinish" { type = "String" default = "aluminium" }
     field "type" { type = "String" default = "" }
+    field "shadeProjection" { type = "quantity:length" default = 0mm }
+    field "panelThickness" { type = "quantity:length" default = 0mm }
     field "frameDepth" { type = "quantity:length" default = 0mm }
     field "framePosition" { type = "String" default = "centre" }
     field "setback" { type = "quantity:length" default = 0mm }
@@ -656,6 +687,8 @@ schema "Building" {
     field "panelMaterial" { type = "String" default = "" }
     field "trimMaterial" { type = "String" default = "" }
     field "frameWidth" { type = "quantity:length" default = 0mm }
+    field "shadeProjection" { type = "quantity:length" default = 0mm }
+    field "panelThickness" { type = "quantity:length" default = 0mm }
     field "frameDepth" { type = "quantity:length" default = 0mm }
     field "framePosition" { type = "String" default = "centre" }
     field "setback" { type = "quantity:length" default = 0mm }
@@ -676,6 +709,8 @@ schema "Building" {
     field "tagX" { type = "quantity:length" default = 0mm }
     field "tagY" { type = "quantity:length" default = 0mm }
     field "type" { type = "String" default = "" }
+    field "shadeProjection" { type = "quantity:length" default = 0mm }
+    field "panelThickness" { type = "quantity:length" default = 0mm }
     field "frameDepth" { type = "quantity:length" default = 0mm }
     field "framePosition" { type = "String" default = "centre" }
     field "setback" { type = "quantity:length" default = 0mm }

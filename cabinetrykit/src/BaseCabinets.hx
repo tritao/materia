@@ -43,27 +43,36 @@ class BaseCabinets implements WallContribution {
         throw new Exception('Base run #${run.id} intersects opening #${opening.id}');
     }
     final sign = run.positiveSide ? 1 : -1;
-    final labelPrefix = run.label;
-    final inside = WIDTH - 2 * PANEL;
     for (i in 0...run.count) {
       final id = run.id + "/cabinet/" + (i + 1);
-      final along = start + i * WIDTH;
-      function part(key:String, label:String, x:Float, z:Float, y:Float, width:Float, height:Float,
-          depth:Float, cutLength:Float, cutWidth:Float, thickness:Float, material:String):Void {
-        final offset = sign * (wall.assembly.thickness / 2 + y + depth / 2);
-        final component = new WallComponent(id + "/" + key, labelPrefix + " / " + (i + 1) + " / " + label,
-          along + x, z, width, height, depth, offset: offset);
-        result.push(new CabinetPart(component, cutLength, cutWidth, thickness, material));
-      }
-      part("left", "Left side", 0, 0, 0, PANEL, HEIGHT, DEPTH, HEIGHT, DEPTH, PANEL, "carcass");
-      part("right", "Right side", WIDTH - PANEL, 0, 0, PANEL, HEIGHT, DEPTH, HEIGHT, DEPTH, PANEL, "carcass");
-      part("bottom", "Bottom", PANEL, TOE, 0, inside, PANEL, DEPTH, inside, DEPTH, PANEL, "carcass");
-      part("top", "Top", PANEL, HEIGHT - PANEL, 0, inside, PANEL, DEPTH, inside, DEPTH, PANEL, "carcass");
-      part("back", "Back", PANEL, TOE, 0, inside, HEIGHT - TOE, BACK, inside, HEIGHT - TOE, BACK, "back");
-      part("plinth", "Plinth rail", PANEL, 0, DEPTH - SETBACK, inside, TOE, PANEL, inside, TOE,
-        PANEL, "carcass");
+      append(result,id,run.label+" / "+(i+1),start+i*WIDTH,wall.assembly.thickness/2,sign);
     }
     return result;
+  }
+
+  /** A single standard cabinet in local coordinates for independent cut schedules. */
+  public static function standardParts(id:String,label:String):Array<CabinetPart> {
+    final parts:Array<CabinetPart> = [];
+    append(parts,id,label,0,0,1);
+    return parts;
+  }
+
+  static function append(result:Array<CabinetPart>,id:String,labelPrefix:String,along:Float,wallFace:Float,sign:Int):Void {
+    final inside = WIDTH - 2 * PANEL;
+    function part(key:String, label:String, x:Float, z:Float, y:Float, width:Float, height:Float,
+        depth:Float, cutLength:Float, cutWidth:Float, thickness:Float, material:String):Void {
+      final offset = sign * (wallFace + y + depth / 2);
+      final component = new WallComponent(id + "/" + key, labelPrefix + " / " + label,
+        along + x, z, width, height, depth, offset: offset);
+      result.push(new CabinetPart(component, cutLength, cutWidth, thickness, material));
+    }
+    part("left", "Left side", 0, 0, 0, PANEL, HEIGHT, DEPTH, HEIGHT, DEPTH, PANEL, "carcass");
+    part("right", "Right side", WIDTH - PANEL, 0, 0, PANEL, HEIGHT, DEPTH, HEIGHT, DEPTH, PANEL, "carcass");
+    part("bottom", "Bottom", PANEL, TOE, 0, inside, PANEL, DEPTH, inside, DEPTH, PANEL, "carcass");
+    part("top", "Top", PANEL, HEIGHT - PANEL, 0, inside, PANEL, DEPTH, inside, DEPTH, PANEL, "carcass");
+    part("back", "Back", PANEL, TOE, 0, inside, HEIGHT - TOE, BACK, inside, HEIGHT - TOE, BACK, "back");
+    part("plinth", "Plinth rail", PANEL, 0, DEPTH - SETBACK, inside, TOE, PANEL, inside, TOE,
+      PANEL, "carcass");
   }
 
   public static function cutList(building:Building):String {

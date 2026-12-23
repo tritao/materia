@@ -95,7 +95,9 @@ internal class FloorFinishes {
           }
           if (polygon != null) add(polygon.label,polygon.inner);
           else if (room != null) {
-            final cuts:Array<bimkit.core.FootprintPart> = [];
+            // The ceiling above a stairwell belongs to its upper room.
+            final cuts = [for (s in building.stairs) if (s.bottomRoom == id || (!upper && s.topRoom == id))
+              for (p in s.parts(level.id)) p];
             if (!upper) for (hole in spec.floorVoid) cuts.push(try HorizontalLayout.opening(hole));
             final measure = FloorMeasure.fromWalls(room,level.walls,cuts);
             for (p in measure.parts) {

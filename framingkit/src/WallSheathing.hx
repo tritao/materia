@@ -15,6 +15,7 @@ struct SheathingPiece {
   public final face:String;
 
   public final rise:Float = 0;
+  public final source:Null<Layer> = null;
 
   public function area():Float return component.width * (component.height-Math.abs(rise)/2) * component.depth / thickness;
 
@@ -75,9 +76,9 @@ class WallSheathing {
     final openings = wall.openings.copy();
     openings.sort((a, b) -> a.along - b.along);
     final clearOpenings = [for (opening in openings) new SheetCutout(opening.along - wall.startTrim,
-      opening.along - wall.startTrim + opening.width, opening.sill, opening.sill + opening.height)];
+      opening.along - wall.startTrim + opening.width, opening.cutBase(), opening.sill + opening.height)];
     for (opening in openings) {
-      bands.push(opening.sill);
+      bands.push(opening.cutBase());
       bands.push(opening.sill + opening.height);
     }
     bands.sort((a, b) -> a < b ? -1 : a > b ? 1 : 0);
@@ -122,7 +123,7 @@ class WallSheathing {
             final id = 'sheathing/${layer.id}/$band/${part++}';
             final component = new WallComponent(id, layer.material + " " + layer.face, start, bottom,
               width, top - bottom, layer.thickness, offset:);
-            result.push(new SheathingPiece(component, layer.material, layer.thickness, layer.face));
+            result.push(new SheathingPiece(component, layer.material, layer.thickness, layer.face, source:layer));
             start += width;
           }
         }
@@ -144,14 +145,14 @@ class WallSheathing {
         final left = opening.along - wall.startTrim - prior - thickness;
         final right = opening.along - wall.startTrim + opening.width + prior;
         final top = opening.sill + opening.height + prior;
-        final bottom = opening.sill > 0 ? opening.sill-prior : 0.0;
+        final bottom = opening.cutBase() > 0 ? opening.cutBase()-prior : 0.0;
         function reveal(side:String, along:Float, base:Float, width:Float, height:Float):Void {
           final id = 'sheathing/${opening.id}/$side' + (copy == 0 ? "" : "/outer");
           final component = new WallComponent(id, liningMaterial + " lining " + side, along, base, width, height, core);
-          result.push(new SheathingPiece(component, liningMaterial, thickness, "opening"));
+          result.push(new SheathingPiece(component, liningMaterial, thickness, "opening", source:liner));
         }
         reveal("head", left, top, right-left+thickness, thickness);
-        if (opening.sill > 0)
+        if (opening.cutBase() > 0)
           reveal("sill", left, bottom - thickness, right-left+thickness, thickness);
         reveal("start", left, bottom, thickness, top-bottom);
         reveal("end", right, bottom, thickness, top-bottom);
@@ -245,7 +246,7 @@ class WallSheathing {
     final along = start ? 0.0 : wall.span() - overlap;
     final component = new WallComponent('sheathing/wrap-face/$side/${layer.id}', layer.material + " corner face",
       along, 0, overlap, height, layer.thickness, offset:);
-    result.push(new SheathingPiece(component, layer.material, layer.thickness, "wrap-face"));
+    result.push(new SheathingPiece(component, layer.material, layer.thickness, "wrap-face", source:layer));
   }
 
   static function endPanel(result:Array<SheathingPiece>, wall:Wall, layer:Layer, height:Float,
@@ -254,7 +255,7 @@ class WallSheathing {
     final along = start ? -layer.thickness : wall.span();
     final component = new WallComponent('sheathing/$role/$side/${layer.id}', layer.material + " " + role,
       along, 0, layer.thickness, height, high - low, offset: (low + high) / 2);
-    result.push(new SheathingPiece(component, layer.material, layer.thickness, role));
+    result.push(new SheathingPiece(component, layer.material, layer.thickness, role, source:layer));
   }
 
   /** Net installed quantities grouped by wall, material and nominal section or thickness. */
@@ -269,7 +270,7 @@ class WallSheathing {
       final totals:Map<String,Int> = [];
       for (pin in pins) {
         final spec = 'Rivet ${pin.spec().diameter} mm grip ${round(pin.grip())} mm'
-          + (pin.spacer > 0 ? ' flush with ${round(pin.spacer)} mm spacer' : "")
+          + (pin.spacer > 0 ? ' flush with ${round(pin.spacer)} mm spacer' : pin.recessed ? " flush" : "")
           + (pin.junctionShim > 0 ? ' with ${round(pin.junctionShim)} mm junction spacer OD ${round(2*pin.spec().headRadius)} mm' : "");
         totals.set(spec,(totals.get(spec) ?? 0)+1);
       }
@@ -303,7 +304,10 @@ class WallSheathing {
       }
       for (piece in sheathing) {
         final area = piece.area();
-        tally(piece.material + "," + piece.thickness + " mm", 0, area / 1e6, area * piece.thickness / 1e9);
+        final name = piece.material;
+        final material = name.contains(",") || name.contains('"') || name.contains("\n") || name.contains("\r")
+          ? SteelFraming.quote(name) : name;
+        tally(material + "," + piece.thickness + " mm", 0, area / 1e6, area * piece.thickness / 1e9);
       }
       final keys = [for (key in quantities.keys()) key];
       keys.sort((a,b) -> std.Comparison.compare(a,b));
@@ -358,6 +362,14 @@ class WallSheathing {
           + '1,${round(m.length/1000)},0,${round((piece.area*m.length-removed)/1e9)},,${round(stockVolume*7850)}\n');
       }
       hardware(unit.roof.spec.level,unit.id,unit.rivets);
+      if (unit.roof.spec.cassetteCover != null) {
+        for (part in unit.roof.trim) if (part.covering) {
+          final area = unit.length*unit.width;
+          csv.add('${SteelFraming.quote(unit.roof.spec.level)},${SteelFraming.quote(unit.id)},${SteelFraming.quote(part.layer.material)},'
+            + '${part.layer.thickness} mm,1,0,${round(area/1e6)},${round(area*part.layer.thickness/1e9)},,\n');
+        }
+        continue;
+      }
       var area = 0.0, volume = 0.0;
       for (panel in unit.panels) {
         area += panel.area();
@@ -381,6 +393,17 @@ class WallSheathing {
       if (anchors.length == 0) continue;
       csv.add('${SteelFraming.quote(run.storey.id)},${SteelFraming.quote(run.wall.id)},Fastener,'
         + '${anchors[0].description()},${anchors.length},0,0,0,,\n');
+    }
+    for (item in RoomCourse.resolve(building)) {
+      final material = SteelFraming.quote(item.course.layer.material);
+      csv.add(SteelFraming.quote(item.level)+","+SteelFraming.quote(item.id())+','+material+','
+        +item.thickness()+' mm,1,'+round(item.length()/1000)+','+round(item.area()/1e6)+','
+        +round(item.course.volume/1e9)+(stock ? ",," : "")+"\n");
+    }
+    final raft = building.raft;
+    if (raft != null) {
+      csv.add(SteelFraming.quote(raft.spec.level)+","+SteelFraming.quote(raft.id)+',Concrete,Raft gross,1,0,'
+        +round(raft.area/1e6)+','+round(raft.volume()/1e9)+(stock ? ",," : "")+"\n");
     }
     return csv.toString();
   }

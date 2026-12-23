@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Casa Pátio · Wall study</title>
+<style>
+*{box-sizing:border-box}body{max-width:1020px;margin:auto;padding:3%;background:#f4f3ed;color:#173c36;font:16px/1.5 system-ui;font-variant-numeric:tabular-nums}
+header,section{padding:1.3rem;background:white;border-radius:12px;margin-bottom:1rem}
+header{background:#163936;color:white}header small{color:#c3dfd6;letter-spacing:.13em}h1,h2,p{margin:0 0 .6rem}h1{font-size:clamp(25px,4vw,36px)}h2{font-size:19px}
+input{font:inherit;width:105px;border:1px solid #849d94;border-radius:4px;padding:.3rem}
+button{color:white;background:#165952;border:none;padding:.55rem .9rem;border-radius:5px;cursor:pointer}
+label{display:inline-block;margin:0 1rem .7rem 0}table{width:100%;min-width:685px;text-align:right;border-collapse:collapse;font-size:14px}td,th{padding:.52rem;border-bottom:1px solid #d5dfd9}
+th:first-child,td:first-child{text-align:left}th svg{display:block;width:130px;margin-left:auto}
+#scroll{overflow:auto}.best{background:#d8f1de;color:#124a30;font-weight:bold}
+output{display:block;font-weight:600;margin-bottom:.5rem}small{color:#54675f}a{color:#176757}
+@media print{body{padding:0;font-size:12px}header{color:black}td,th{padding:.2rem}section{padding:.3rem}button{display:none}}
+</style>
+<header><small>PATAIAS &nbsp; / &nbsp; CASA PÁTIO T2 &nbsp; / &nbsp; DESIGN REVIEW</small>
+<h1>Which wall system should we quote?</h1>
+<p>90.72 m² grid · R2 gable roof · Team assembles machined profiles</p></header>
+<section><h2>Compare supplier offers</h2>
+<form id="offers">
+<label>Wall steel €/kg <input type="number" step="any" min="0" required value="3.96"></label>
+<label>140 mm EPS system €/m² <input type="number" step="any" min="0" required value="86.43"></label>
+<label>80 mm exterior fill €/m² <input type="number" step="any" min="0" required value="11"></label>
+<button type="reset">Reset</button></form>
+<output id="finding" aria-live="polite"></output>
+<small>Gross rates. Only PT02, PT64 and PT65 vary here. Stock loss, fixings and other allowances stay at catalogue values. The last two inputs affect W3 only.</small></section>
+<section id="scroll"><table><thead><tr><th>Exterior walls</th><th>R2 · 400 mm</th><th>W1 · 600 mm</th><th>W2 · 600 mm</th><th>W3 · 600 mm</th></tr></thead>
+<tbody id="results"></tbody></table></section>
+<section><h2>What changes?</h2>
+<p>R2 and W1 use C150/U153. W2 adds reinforcement to four standard windows on W1. D02 stays unchanged. W3 uses C90/U93 throughout the walls, with 140 mm EPS outside and 80 mm cavity fill. All variants keep 600 mm partitions.</p>
+<p>The assembly hours are a whole-frame estimate based on piece count. The finished house excludes site and project allowances, reserve and unpaid time. Two wall pieces exceed 6 m in each option.</p>
+<small>For review only. Confirm load paths, bracing, fixings, insulation, moisture performance and handling before manufacture. <a href="housing-walls.csv">Quantities and initial costs</a></small></section>
+<script>
+const data=[{"usable_m2": 84.82328, "wall_kg": 1820.956395, "exterior_kg": 1356.415359, "wall_profiles": 4.0, "partition_kg": 464.541036, "wall_members": 251.0, "wall_operations": 1460.0, "wall_rivets": 614.0, "wall_distinct_patterns": 98.0, "wall_distinct_blanks": 54.0, "anchors": 108.0, "unpaid_hours": 266.407011, "PT02": 7210.99, "PT64": 0.0, "PT65": 0.0, "self_house": 126721.15}, {"usable_m2": 84.82328, "wall_kg": 1527.039433, "exterior_kg": 1062.498397, "wall_profiles": 4.0, "partition_kg": 464.541036, "wall_members": 213.0, "wall_operations": 1308.0, "wall_rivets": 538.0, "wall_distinct_patterns": 87.0, "wall_distinct_blanks": 43.0, "anchors": 108.0, "unpaid_hours": 254.566699, "PT02": 6047.08, "PT64": 0.0, "PT65": 0.0, "self_house": 125555.43}, {"usable_m2": 84.82328, "wall_kg": 1592.253947, "exterior_kg": 1127.712911, "wall_profiles": 4.0, "partition_kg": 464.541036, "wall_members": 227.0, "wall_operations": 1436.0, "wall_rivets": 606.0, "wall_distinct_patterns": 93.0, "wall_distinct_blanks": 46.0, "anchors": 108.0, "reinforced_openings": 4.0, "unpaid_hours": 258.928919, "PT02": 6305.33, "PT64": 0.0, "PT65": 0.0, "self_house": 125813.06}, {"usable_m2": 85.93982, "wall_kg": 1252.439291, "exterior_kg": 787.265938, "wall_profiles": 2.0, "partition_kg": 465.173353, "wall_members": 209.0, "wall_operations": 1292.0, "wall_rivets": 530.0, "wall_distinct_patterns": 83.0, "wall_distinct_blanks": 42.0, "anchors": 108.0, "eps_140_m2": 114.416875, "exterior_fill_80_m2": 98.364842, "unpaid_hours": 253.320351, "PT02": 4959.66, "PT64": 9889.05, "PT65": 1082.01, "self_house": 126103.19}];
+const form=document.querySelector('form'), result=document.querySelector('#results'), finding=document.querySelector('#finding');
+const euro=new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'});
+const money=n=>euro.format(n), round=n=>Math.round(n*100)/100;
+function update(){
+  result.replaceChildren();
+  if(!form.checkValidity()){finding.textContent='Enter three non-negative rates.';return}
+  const [steel,eps,wool]=Array.from(form.querySelectorAll('input'),e=>e.valueAsNumber);
+  const costs=data.map(d=>round(d.self_house-d.PT02-d.PT64-d.PT65+round(steel*d.wall_kg)+round(eps*(d.eps_140_m2||0))+round(wool*(d.exterior_fill_80_m2||0))));
+  const min=Math.min(...costs);
+  const winners=['R2','W1','W2','W3'].filter((_,i)=>costs[i]===min);
+  finding.textContent='Lowest finished cost · '+winners.join(' / ')+' at '+money(min)+' · '+money(costs[0]-min)+' below R2';
+  function row(name,values,format=String,best=false){
+    const tr=result.insertRow();
+    tr.insertCell().textContent=name;
+    for(const n of values){
+      const td=tr.insertCell();td.textContent=format(n);
+      if(best&&n===min)td.className='best';
+    }
+  }
+  row('Finished house',costs,money,true);
+  row('Above €110,000 target',costs.map(c=>c-110000),money);
+  row('Change from R2',costs.map(c=>c-costs[0]),money);
+  for(const [name,key,places] of [
+    ['Usable m²','usable_m2',2],['Exterior kg','exterior_kg',1],['Partitions kg','partition_kg',1],['All walls kg','wall_kg',1],
+    ['Wall pieces','wall_members'],['Profiles','wall_profiles'],['Distinct blanks','wall_distinct_blanks'],['Machining patterns','wall_distinct_patterns'],
+    ['Operations','wall_operations'],['Wall rivets','wall_rivets'],['Anchors','anchors'],['Reinforced openings','reinforced_openings'],['Frame hours','unpaid_hours',1]
+  ])row(name,data.map(d=>d[key]||0),n=>n.toFixed(places||0));
+}
+form.oninput=update;form.onreset=()=>setTimeout(update);form.onsubmit=e=>e.preventDefault();update();
+</script></html>

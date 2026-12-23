@@ -51,7 +51,11 @@ class Preview {
         final font = (w / (s.label.length * 0.68 + 1)).min(15.0).min(h / 3);
         out.append('<g id="space-${s.id}"><title>${xml(s.label)} · #${s.id}</title>');
         for (p in s.parts) out.append('<rect x="${x(p.x)}" y="${y(p.north())}" width="${p.width * scale}" height="${p.depth * scale}" fill="${fill(s.use)}"/>');
-        if (font >= 8) {
+        for (item in s.furniture) {
+          final b = item.bounds;
+          out.append('<rect x="${x(b.x)}" y="${y(b.north())}" width="${b.width * scale}" height="${b.depth * scale}" fill="#e4dbcb" stroke="#887966"><title>${xml(item.label)}</title></rect>');
+        }
+        if (s.furniture.length == 0 && font >= 8) {
           out.append('<text x="$cx" y="${cy-3}" text-anchor="middle" font-weight="bold" font-size="$font">${xml(s.label)}</text>');
           out.append('<text x="$cx" y="${cy+font}" text-anchor="middle" font-size="${font*0.88}">${Numbers.fixed(s.areaM2(),1)} m²</text>');
         }

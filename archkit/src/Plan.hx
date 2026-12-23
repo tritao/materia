@@ -211,6 +211,17 @@ class Plan {
     }
     final room = new Space(id, input.header.labels[0], input.use, x, y, width, depth, parts);
     try room.validateFootprint();
+    for (item in input.furniture) {
+      final key = try identity(item.header);
+      final dx = try mm(item.x, key), dy = try mm(item.y, key);
+      final w = try mm(item.width, key, true), d = try mm(item.depth, key, true);
+      if (dx < 0 || dy < 0 || dx > width - w || dy > depth - d)
+        return Err('Furniture #$key exceeds primary space #$id');
+      final bounds = new bimkit.core.FootprintPart(key, x + dx, y + dy, w, d);
+      for (other in room.furniture) if (bounds.overlaps(other.bounds))
+        return Err('Furniture #$key overlaps #${other.bounds.id} in space #$id');
+      room.furniture.push({label:item.header.labels[0], bounds:bounds});
+    }
     return Ok(room);
   }
 

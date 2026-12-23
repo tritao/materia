@@ -44,7 +44,7 @@ class WallBlocking {
         if (a.panel != b.panel) continue;
         final x = web(a,t)+t/2, end = web(b,t)-t/2;
         if (end-x < 0.001) continue; // Touching webs at a ridge.
-        if (w.openings.exists(o -> height >= o.sill && height <= o.sill+o.height
+        if (w.openings.exists(o -> height >= o.cutBase() && height <= o.sill+o.height
             && x < o.along-w.startTrim+o.width && end > o.along-w.startTrim)) continue;
         if (end-x < 2*leg+2) throw new Exception('Blocking bay too narrow on #${w.id} at ${a.component.id}');
         for (e in tracks) {

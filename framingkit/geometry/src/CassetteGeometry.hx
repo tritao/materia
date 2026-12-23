@@ -15,7 +15,7 @@ class CassetteGeometry {
     final h = spec.headHeight, radius = spec.headRadius;
     final shank = Part.cylinderSpan(spec.diameter/2,-r.back,r.front);
     defer shank.close();
-    final head = r.spacer == 0 ? Part.cylinderSpan(radius,r.front,r.front+h) : Part.cylinderSpan(radius,r.front/2,r.front);
+    final head = !r.recessed ? Part.cylinderSpan(radius,r.front,r.front+h) : Part.cylinderSpan(radius,r.front/2,r.front);
     defer head.close();
     final tail = Part.cylinderSpan(radius,-r.back-h,-r.back);
     defer tail.close();

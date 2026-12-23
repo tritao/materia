@@ -1,0 +1,36 @@
+Building "Housing pilot - reference shell" #1 {
+  exterior = "e0"
+  assembly "Standard" #e0 { layer "Core" #e1 { thickness = 150mm } }
+  assembly "Interior 90" #c1 {
+    steelAssembly = "InteriorGypsumBothSides" steelPreset = "C90S41" studSpacing = 600mm
+  }
+  assembly "Exterior 153" #c2 {
+    steelAssembly = "ExteriorWithEPS60" steelCore = 153mm
+    steelPreset = "C150S41" steelTrack = "U153S41" studSpacing = 450mm
+  }
+  level "Ground" #10 {
+    elevation = 0mm height = 3000mm raftThickness = 180mm
+    space "Reference shell" #a1 { use = "living" width = 10000mm depth = 8000mm }
+    partition "Divider" #a2 {
+      assembly = "c1" startX = 500mm startY = 2100mm endX = 4500mm endY = 2100mm
+      steelBase = "raft"
+    }
+  }
+  wall "North" #b2 {
+    owner = "a1" face = "north" assembly = "c2"
+    steelBase = "raft"
+  }
+  wall "Entry" #b1 {
+    owner = "a1" face = "south"
+    window "Living" #d3 { along = 5200mm width = 1800mm height = 1400mm sill = 900mm }
+    door "Entrance" #d1 { along = 1800mm width = 900mm height = 2100mm }
+    assembly = "c2"
+    steelBase = "raft"
+  }
+  roof "Gable roof" #f9 { level = "10" form = "gable" ridge = "x" pitch = 20 thickness = 300mm overhang = 200mm
+    cassettePattern = "WARREN"
+    cassetteSpacing = 600mm
+  }
+  wall "East" #a4 { owner = "a1" face = "east" steelRoofHead = true assembly = "c2" steelBase = "raft" }
+  wall "West" #a5 { owner = "a1" face = "west" steelRoofHead = true assembly = "c2" steelBase = "raft" }
+}

@@ -33,11 +33,11 @@ class LatticeJoist {
   }
 
   public static function rows(system:SteelPreset, length:Float, width:Float, depth:Float, spacing:Float,
-      pitch:Float, pattern:String, inset:Float = 0):Array<MemberSchedule> {
+      pitch:Float, pattern:String, inset:Float = 0, ridge:Bool = false):Array<MemberSchedule> {
     if (width < 2 * system.web || spacing < system.web) throw new Exception("Invalid lattice row spacing or width");
     final result:Array<MemberSchedule> = [];
     function append(slot:String, y:Float):Void {
-      for (entry in resolve(system, length, depth, pitch, pattern, slot, y + inset)) result.push(entry);
+      for (entry in resolve(system, length, depth, pitch, pattern, slot, y + inset, ridge && slot == "end")) result.push(entry);
     }
     append("start", 0);
     var index = 1;
@@ -50,7 +50,7 @@ class LatticeJoist {
   }
 
   public static function resolve(system:SteelPreset, span:Float, depth:Float, spacing:Float,
-      pattern:String, slot:String = "start", offset:Float = 0):Array<MemberSchedule> {
+      pattern:String, slot:String = "start", offset:Float = 0, ridge:Bool = false):Array<MemberSchedule> {
     final f = system.flange;
     final t = system.thickness;
     if (!patterns().contains(pattern) || span < 2 * f || spacing < 4 * f || depth < 2 * (f * 1.05 + t + 2))
@@ -70,7 +70,14 @@ class LatticeJoist {
       piece("post/" + key, "Lattice post", "stud", x, t, depth - 2 * t, false, key == "end");
     }
     post(0, "start");
-    SteelFraming.intermediate(span - f, spacing, f, (x, key) -> post(x, key == "end" ? "mid" : key));
+    SteelFraming.intermediate(span - f, spacing, f, (x, key) -> {
+      // A ridge return is riveted at the clear bay centre. A short last bay
+      // puts that rivet through the diagonal tip. Share the remaining span
+      // between the last two bays, preserving post IDs and maximum pitch.
+      final end = span - f;
+      final balance = ridge && end - x < 4 * f;
+      post(balance ? (stations[stations.length - 1] + end) / 2 : x, key == "end" ? "mid" : key);
+    });
     post(span - f, "end");
     piece("bottom-track", "Lower chord", "bottom-track", 0, 0, span, true, false);
     piece("top-track", "Upper chord", "top-track", 0, depth - f, span, true, true);

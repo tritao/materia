@@ -55,3 +55,13 @@ function closeFinish(actual:Float,expected:Float):Void {
   Expect.equal(AssemblyEdit.users(split,"e2"),2);
   Expect.equal(new QuantitySchedule(split.building).summarize(new QuantityQuery(category:Finishes)).total.elements.length,3);
 }
+
+@:test function stairFinishCoverage():Void {
+  final plan = Plan.load(Embed.text("../../examples/stair.hxd")).unwrap();
+  final next = AssemblyEdit.assignFinish(plan,"a2","e0").unwrap();
+  final level = next.levels[1];
+  final clear = next.roomMeasure(level,level.spaces[0]).areaM2;
+  final totals = new QuantitySchedule(next.building).summarize(new QuantityQuery(category:Finishes));
+  Expect.equal(totals.total.elements.length,1);
+  closeFinish(totals.total.volumeM3,clear*0.24);
+}

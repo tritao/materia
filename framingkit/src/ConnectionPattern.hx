@@ -43,11 +43,13 @@ struct Rivet {
   public final jointOffset:Float = 0;
   /** Installed collar thickness, independent of the measured joint gap. */
   public final junctionShim:Float = 0;
+  /** A flush head can also seat directly against a nested stud without a collar. */
+  public final recessed:Bool = false;
 
   public function spec():WallFasteners.RivetSpec return WallFasteners.spec(code);
 
   public function grip():Float return front+back;
-  public function key():String return "rivet/" + code + "/" + front + "/" + back + "/" + spacer + (jointOffset == 0 ? "" : "/joint/"+jointOffset+"/"+junctionShim);
+  public function key():String return "rivet/" + code + "/" + front + "/" + back + "/" + spacer + (recessed && spacer == 0 ? "/flush" : "") + (jointOffset == 0 ? "" : "/joint/"+jointOffset+"/"+junctionShim);
 }
 
 private typedef EaveFixing = {support:MemberSchedule,along:Float,x:Float}

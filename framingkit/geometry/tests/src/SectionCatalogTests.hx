@@ -18,7 +18,17 @@ import std.test.Expect;
 }
 
 @:test function catalogMembersAndPinsDoNotOverlap():Void {
-  final frame = new ResolvedFraming(Plan.load(Embed.text("../../../examples/sections.hxd")).unwrap().building);
+  checkWallSolids(Embed.text("../../../examples/sections.hxd"));
+}
+
+@:test function flushTrackWithoutSpacer():Void {
+  checkWallSolids(Embed.text("../../../examples/wall.hxd")
+    .replace('wallContribution = "lgs-90"','steelAssembly = "InteriorGypsumBothSides" steelPreset = "FERMAC-LSF02" steelTrack = "FERMAC-LSF01"')
+    .replace('layer "Core" #e11 { thickness = 90mm }','steelCore = 93mm'));
+}
+
+function checkWallSolids(source:String):Void {
+  final frame = new ResolvedFraming(Plan.load(source).unwrap().building);
   for (run in frame.walls) {
     final check = new SolidInterference();
     defer check.close();

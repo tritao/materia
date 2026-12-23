@@ -41,7 +41,7 @@ class OpeningReinforcement {
       pair("left",entry("jack-start"),entry("king-start"),false);
       pair("right",entry("king-end"),entry("jack-end"),false);
       pair("head",entry("header"),entry("header-seat"),true);
-      if (o.sill > 0) pair("sill",entry("sill-cap"),entry("sill"),true);
+      if (o.cutBase() > 0) pair("sill",entry("sill-cap"),entry("sill"),true);
     }
     return result;
   }

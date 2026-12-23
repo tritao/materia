@@ -1,0 +1,35 @@
+point,tag,device,circuit,name,level,fixture,x_mm,y_mm,z_mm
+"ec128","A06","appliance","06","Fridge","10","f101",270,1100,600
+"ec129","A07","appliance","07","Dishwasher","10","f104",270,3230,600
+"ec120","P04","socket","04","Bedroom 1 bedside 5500","10","",270,5500,450
+"ec121","P04","socket","04","Bedroom 1 bedside 7660","10","",270,7660,450
+"ec109","S01","switch","01","Kitchen lighting","10","",950,230,1250
+"ec126","P05","socket","05","Kitchen prep","10","",1150,4040,1300
+"ec101","L01","light","01","Kitchen light","10","",1650,2200,2800
+"ec130","A08","appliance","08","Hob","10","f107",1650,4040,600
+"ec105","L02","light","02","Bedroom 1 light","10","",1800,6300,2800
+"ec110","S01","switch","01","Entry and hall lighting","10","",2200,230,1250
+"ec131","A06","appliance","06","Extractor hood","10","f107",2200,4040,2270
+"ec116","P03","socket","03","Dining","10","",3300,230,450
+"ec100","DB","board","","Entry distribution board","10","",2700,230,1550
+"ec127","P05","socket","05","Kitchen counter","10","",2700,4040,1300
+"ec112","S02","switch","02","Bedroom 1 lighting","10","",3440,5560,1250
+"ec122","P04","socket","04","Bedroom 1 reading","10","",3440,7020,450
+"ec114","S02","switch","02","Bathroom lighting","10","",3980,5530,1250
+"ec102","L01","light","01","Dining light","10","",4600,2000,2800
+"ec107","L02","light","02","Bathroom light","10","",4700,6860,2800
+"ec104","L01","light","01","Hall light","10","",5350,4940,2800
+"ec115","S02","switch","02","Laundry lighting","10","",5800,5530,1250
+"ec132","A09","appliance","09","Washer","10","f126",5900,7600,1250
+"ec108","L02","light","02","Laundry light","10","",6540,6780,2800
+"ec133","A10","appliance","10","Water heater","10","f127",6990,7600,1450
+"ec113","S02","switch","02","Bedroom 2 lighting","10","",7360,5580,1250
+"ec123","P04","socket","04","Bedroom 2 desk","10","",7360,7070,450
+"ec111","S01","switch","01","Living and dining lighting","10","",7470,230,1250
+"ec103","L01","light","01","Living light","10","",8640,2280,2800
+"ec118","P03","socket","03","Media","10","",8640,4020,450
+"ec106","L02","light","02","Bedroom 2 light","10","",8940,6300,2800
+"ec117","P03","socket","03","Living east","10","",10550,1480,450
+"ec119","P03","socket","03","Living corner","10","",10550,3450,450
+"ec124","P04","socket","04","Bedroom 2 bedside 5340","10","",10550,5340,450
+"ec125","P04","socket","04","Bedroom 2 bedside 7000","10","",10550,7000,450

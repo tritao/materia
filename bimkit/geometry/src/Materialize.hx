@@ -406,7 +406,7 @@ class Materialize {
             tag(snapshot.id,member,strip.id);
             checks.push({element:member,volume:strip.volume()});
           }
-          for (room in level.polygons) for (part in room.parts) {
+          for (part in snapshot.polygonParts(level)) {
             final member = polygonPart(model,storey,part);
             for (o in part.openings) _ = hosted(model,snapshot.id,storey,member,part.depth,o.along,o,types);
             tag(snapshot.id,member,part.id);

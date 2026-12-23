@@ -20,6 +20,14 @@ struct RoofSpec {
   public final skylights:Array<Skylight> = [];
   public final dormers:Array<Dormer> = [];
   public final penetrations:Array<RoofPenetration> = [];
+  /** Separate from the cassette structure. All three distances are normal to the slope. */
+  public final cassetteCover:Null<Assembly> = null;
+  public final ventGap:Int = 0;
+  public final seatClearance:Float = 0;
+
+  public function slopeFactor():Float return Math.sqrt(1 + (pitch/100)*(pitch/100));
+  public function frameTop():Float return cassetteCover == null ? thickness : (thickness+seatClearance)*slopeFactor();
+  public function finishedDepth():Float return frameTop() + (ventGap+(cassetteCover?.thickness ?? 0))*slopeFactor();
 }
 
 typedef RoofLayer = PanelLayer;
@@ -74,12 +82,12 @@ struct Roof {
       if ((edge.horizontal ? a.y : a.x) != edge.at || (edge.horizontal ? b.y : b.x) != edge.at) continue;
       final l = edge.horizontal ? a.x : a.y, r = edge.horizontal ? b.x : b.y;
       if (l != r && u >= Math.min(l,r) && u <= Math.max(l,r))
-        return a.z+(b.z-a.z)*(u-l)/(r-l)+spec.thickness;
+        return a.z+(b.z-a.z)*(u-l)/(r-l)+spec.finishedDepth();
     }
-    return low+spec.thickness;
+    return low+spec.finishedDepth();
   }
 
-  public function peak():Float return low + rise + spec.thickness;
+  public function peak():Float return low + rise + spec.finishedDepth();
   public function volume():Float return netArea * spec.thickness;
   public function shapeKey():String
     return [spec.form, alongX() ? "x" : "y", Std.string(spec.pitch), Std.string(spec.thickness),
@@ -101,7 +109,8 @@ struct Roof {
     return section(!alongX(), alongX() ? (west + east) / 2 : (south + north) / 2);
 
   public function section(horizontal:Bool, offset:Float):Array<ProfilePoint>
-    return band(surface.section(horizontal,offset),0,spec.thickness);
+    return band(surface.section(horizontal,offset),spec.seatClearance*spec.slopeFactor(),
+      spec.cassetteCover == null ? spec.thickness : spec.thickness*spec.slopeFactor());
 
   /** CAD sweeps and drawing cuts share the exact same layer interfaces. */
   public static function band(path:Array<ProfilePoint>, offset:Float, thickness:Float):Array<ProfilePoint> {
@@ -120,6 +129,15 @@ struct Roof {
     if (level == null) return Err('Roof #${s.id} needs an existing level');
     if (s.ridge != "x" && s.ridge != "y") return Err("Roof ridge must be x or y");
     if (s.thickness <= 0 || s.overhang < 0) return Err("Roof needs positive thickness and non-negative overhang");
+    final cover = s.cassetteCover;
+    if (s.ventGap < 0 || (s.ventGap != 0 && cover == null))
+      return Err('Roof #${s.id} needs a cassette cover and a non-negative ventilation gap');
+    if (cover != null) {
+      if (s.cassettePattern == "" || s.assembly != null || cover.wallContribution != "" || cover.layers.length == 0)
+        return Err('Roof #${s.id} needs a plain covering assembly and a separate cassette depth');
+      if ((s.form != "gable" && s.form != "mono") || s.skylights.length > 0 || s.penetrations.length > 0 || s.dormers.length > 0)
+        return Err('Cassette covering requires an uninterrupted rectangular gable or mono roof');
+    }
     switch s.form {
       case "flat": if (s.pitch != 0) return Err("Flat roof pitch must be zero");
       case "mono": if (s.pitch == 0) return Err("Mono roof needs nonzero pitch");
@@ -198,6 +216,9 @@ struct Roof {
     }
     var area = panels?.area ?? ((east-west)*(north-south));
     var netSurface = surface.surfaceAreaM2();
+    if (cover != null && (surface.faces.length != (s.form == "gable" ? 2 : 1)
+        || surface.faces.exists(f -> f.length != 4) || low+rise+s.finishedDepth() > 2147483647.0))
+      return Err('Invalid cassette covering extent on roof #${s.id}');
     final trim = try RoofTrim.resolve(s,level,surface,low,west,south,east,north);
     final drainage = s.trim?.drainage;
     if (drainage != null) {

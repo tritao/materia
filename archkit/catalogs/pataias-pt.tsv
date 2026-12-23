@@ -1,0 +1,69 @@
+id	package	scope	unit	measure	factor	gross_eur	basis
+PT01	01	Kit engineering and shop drawings	lot	fixed	1	1250	Allowance
+PT02	01	Wall channels	kg	wall_kg	1	3.96	steel
+PT03	01	Roof channels and formed specials	kg	roof_kg	1	4.25	Allowance
+PT04	01	Extra steel for stock loss	kg	steel_kg	0.05	4.1	Allowance
+PT05	01	Fixings, spares and anchors	lot	fixed	1	1150	Allowance
+PT06	01	Packing, transport and unloading	lot	fixed	1	1200	Allowance
+PT07	02	Trial panel and setup	lot	fixed	1	350	Allowance
+PT08	02	Paid supervision and assistance	h	fixed	40	32	Allowance
+PT09	02	Lifting, tools and temporary works	lot	fixed	1	1650	Allowance
+PT10	02	Rework and replacement parts	lot	fixed	1	550	Allowance
+PT11	03	Assembly and supervision	h	member_ratio	200	32	Allowance
+PT12	03	Equipment, temporary works and call-backs	lot	fixed	1	1850	Allowance
+PT13	04	Site setup, welfare, excavation and disposal	lot	fixed	1	4300	Allowance
+PT14	04	Sub-base, drainage, blinding, formwork and sleeves	lot	fixed	1	4200	Allowance
+PT15	04	Reinforced raft	m³	raft_m3	1	322.19	raft
+PT16	05	Sheathing, weather barrier and tapes	m²	board_m2	1	38	Allowance
+PT17	05	80 mm EPS system with finish	m²	eps_80_m2	1	71.43	etics
+PT64	05	140 mm EPS system with finish	m²	eps_140_m2	1	86.43	Study assumption +15 vs PT17
+PT18	05	Access, reveals, base seals and trims	lot	fixed	1	2300	Allowance
+PT19	05	Roof deck and underlay	m²	built_up_m2	1	32	Allowance
+PT20	05	Metal covering	m²	built_up_m2	1	30.86	roof
+PT21	05	Fascia, soffit and miscellaneous closures	lot	fixed	1	1662.73	Provisional split
+PT55	05	Alaço C5 PIR 60 supply	m²	panel_60_m2	1	38	Allowance
+PT56	05	Alaço C5 PIR 80 supply	m²	panel_80_m2	1	42	Allowance
+PT57	05	Alaço C5 PIR 100 supply	m²	panel_100_m2	1	46	Allowance
+PT58	05	Panel installation incl. fixings	h	panel_m2	0.30	32	Allowance
+PT59	05	Ridge flashing	m	ridge_m	1	25	Provisional split
+PT60	05	High edge closure	m	high_edge_m	1	25	Provisional split
+PT61	05	Rake trim	m	rake_m	1	20	Provisional split
+PT62	05	Gutter	m	gutter_m	1	30	Provisional split
+PT63	05	Downpipes	units	downpipes	1	90	Provisional split
+PT22	05	Fitted windows and sills	m²	window_m2	1	525	Allowance
+PT23	05	Entry and terrace doors	units	external_doors	1	1650	Allowance
+PT24	05	Shade hoods	units	shades	1	320	Allowance
+PT25	06	Plumbing connections, sleeves and setup	lot	fixed	1	2450.12	Allowance
+PT26	06	Electrical board, terminals and testing	lot	fixed	1	2953.6	Allowance
+PT51	06	Water supply runs	m	water_m	1	35	Provisional split
+PT52	06	Waste runs	m	waste_m	1	80	Provisional split
+PT53	06	Electrical containment	m	electrical_m	1	20	Provisional split
+PT54	06	Extract ducts	m	extract_m	1	50	Provisional split
+PT27	06	Hot water equipment	unit	fixed	1	1314	tank
+PT28	06	Hot water installation	lot	fixed	1	950	Allowance
+PT29	06	Ventilation fans, supply and terminals	lot	fixed	1	2006.5	Allowance
+PT30	06	Heating and cooling	lot	fixed	1	3800	Allowance
+PT31	07	Partition and 140 mm exterior fill	m²	standard_fill_m2	1	15	Allowance
+PT65	07	80 mm exterior fill	m²	exterior_fill_80_m2	1	11	Study assumption -4 vs PT31
+PT32	07	Wall linings, joints and paint	m²	lining_m2	1	34	Allowance
+PT33	07	Ceiling, paint and 160 mm wool	m²	ceiling_m2	1	49	Allowance
+PT34	07	Membrane, floor insulation and screed	m²	floor_m2	1	39	Allowance
+PT35	07	Porcelain tile, adhesive and laying	m²	tile_m2	1	46	Allowance
+PT36	07	Skirting	m	skirting_m	1	12	Allowance
+PT37	07	Wet area waterproofing and wall tiles	m²	fixed	20	72	Allowance
+PT38	07	Interior doors and hardware	units	internal_doors	1	465	Allowance
+PT39	08	Kitchen cabinets, worktops, sink and taps	lot	fixed	1	5500	Allowance
+PT40	08	Kitchen appliances and washer	lot	fixed	1	3000	Allowance
+PT41	08	Fitted wardrobes	units	fixed	2	1100	Allowance
+PT42	08	Bathroom fixtures and laundry fittings	lot	fixed	1	3100	Allowance
+PT43	08	Final checks, clean and handover	lot	fixed	1	950	Allowance
+PT44	09	Terrace, base and drainage	m²	terrace_m2	1	215	Allowance
+PT45	10	Survey and ground investigation	lot	fixed	1	1800	Allowance
+PT46	10	Architecture, engineering and site oversight	lot	fixed	1	7200	Allowance
+PT47	10	Municipal fees, inspections and certificates	lot	fixed	1	2200	Allowance
+PT48	10	Service connections at plot boundary	lot	fixed	1	5500	Allowance
+PT49	10	Paths, external works and reinstatement	lot	fixed	1	3500	Allowance
+PT50	10	Plot-specific extra works	lot	fixed	1	0	Allowance
+reserve	input	reserve	%	fixed	1	15	Assumption
+hours	input	hours	h	fixed	1	320	Assumption
+hourly	input	hourly	EUR/h	fixed	1	15	Assumption

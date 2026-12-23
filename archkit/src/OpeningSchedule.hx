@@ -147,6 +147,40 @@ class OpeningSchedule {
     }
   }
 
+  /** One quotation row per resolved insert, including individual type overrides.
+      Heights are relative to the storey datum. These are design openings. */
+  public static function supplierCsv(plan:Plan):String {
+    final rows = ["tag,id,type_id,type,location,storey,wall,face,kind,operation,hinge,swing,width_mm,height_mm,base_mm,head_mm,cut_base_mm,frame_width_mm,frame_depth_mm,exterior_reveal_mm,frame,panel,panel_mm,panels,threshold,threshold_mm,sill_mm,sill_projection_mm,shade_projection_mm,shade_thickness_mm"];
+    final text = QuantityExport.field;
+    for (level in plan.levels) {
+      function append(id:String,face:String,depth:Float,o:bimkit.core.Opening):Void {
+        final block = plan.binding.document.byId(o.id);
+        final type = block == null ? "" : OpeningTypes.typeId(block);
+        final spec = plan.binding.document.byId(type);
+        final door = plan.door(o.id);
+        final threshold = o.trim?.threshold ?? "none";
+        final fields = [text(plan.openingTag(o.id)),text(o.id),text(type),text(spec == null ? "" : spec.labels[0]),
+          text(o.label),text(level.label),text(id),text(face),text(o.kind),text(o.operation),
+          text(o.hinged() || o.operation == "single" ? o.hinge : ""),
+          text(door == null || o.sliding() ? "" : door.swing)];
+        for (v in [o.width,o.height,o.sill,o.sill+o.height,o.cutBase(),o.frame(),o.depthIn(depth),o.exteriorReveal(depth)])
+          fields.push(Std.string(v));
+        fields.push(text(o.materials?.frame?.name ?? o.frameFinish));
+        fields.push(text(o.materials?.panel?.name ?? ""));
+        fields.push(Std.string(o.panelDepth(o.depthIn(depth))));
+        fields.push(Std.string(o.paneCount()));
+        fields.push(text(threshold));
+        for (v in [threshold == "none" ? 0 : (o.trim?.thickness ?? 0),o.sillThickness,o.sillProjection,o.shadeProjection,o.shadeHeight()])
+          fields.push(Std.string(v));
+        rows.push(fields.join(","));
+      }
+      for (w in level.walls) for (o in w.openings) append(w.id,w.face,w.assembly.thickness,o);
+      for (room in level.polygons) for (p in room.parts) if (!p.floor)
+        for (o in p.openings) append(p.start.id,"",p.depth,o);
+    }
+    return rows.join("\r\n")+"\r\n";
+  }
+
   public function csv(keys:Array<String>):String {
     final header = ["Opening ID"];
     for (key in keys) header.push(heading(key));

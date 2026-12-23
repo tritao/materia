@@ -125,7 +125,7 @@ class ConnectionAudit {
       final w = run.wall;
       final block = blocks.get(pin.id);
       final rule = w.fastening ?? bimkit.core.WallFastening.defaults;
-      if (pin.code != rule.rivet || (pin.spacer > 0 && pin.dy != (rule.flangeSide == "positive" ? 1 : -1))) {
+      if (pin.code != rule.rivet || (pin.recessed && pin.dy != (rule.flangeSide == "positive" ? 1 : -1))) {
         issue("error","HOLE_MISMATCH",w.id,"",pin.id,"Check rivet type and installation side.");
         continue;
       }
@@ -487,7 +487,7 @@ class ConnectionAudit {
     var thickness = (bearing?.drop ?? 0.0)+shim;
     final spacer = rivet?.spacer ?? 0;
     final flange = holes.exists(h -> h.op.kind == FlangeDimple);
-    if (flange || spacer != 0) {
+    if (flange || spacer != 0 || rivet?.recessed == true) {
       final rail = holes.find(h -> h.node.entry.member.component.section?.lip == 0);
       final nestedDepth = rail == null ? 0 : rail.node.entry.member.component.depth;
       for (h in holes) {
@@ -500,7 +500,8 @@ class ConnectionAudit {
         final gap = nestedDepth > 0 ? (nestedDepth-m.component.depth)/2-gauge
           : FlangeConnections.spacer(h.node.entry,h.op.station,gauge,edge);
         final recess = inner ? 0.0 : (floor == m.flipped ? -side : side)*gauge/2;
-        if (rivet == null || spacer <= 0 || Math.abs(rivet.front-gauge)>0.001
+        if (rivet == null || !rivet.recessed || spacer < 0 || (nestedDepth == 0 && spacer == 0)
+            || Math.abs(rivet.front-gauge)>0.001
             || b == null || h.op.kind != FlangeDimple || h.op.mate == "" || !targets.contains(host+"/"+h.op.mate)
             || (!inner && b.seatRadius != rivet.spec().headRadius)
             || (h.op.flangeLift() != 0 && (m.role != "header" || m.flipped || m.trackSlope != 0

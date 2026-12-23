@@ -82,7 +82,7 @@ class LiveModel {
     for (c in p.columns) keys.set(c.id, "column:" + c.base);
     for (l in p.storeys) {
       keys.set(l.id, "level");
-      for (room in l.polygons) for (part in room.parts) keys.set(part.id,l.id+":"+part.label+":"+part.key());
+      for (part in p.polygonParts(l)) keys.set(part.id,l.id+":"+part.label+":"+part.key());
       for (s in l.spaces) keys.set(s.id, "room:" + l.id);
       for (panel in l.slabs) {
         final labels = [for (part in panel.layers) part.layer.id].join("|");
@@ -160,7 +160,7 @@ class LiveModel {
       elements().remove(c.id);
     }
     for (l in building.storeys) {
-      for (room in l.polygons) for (part in room.parts) if (removed(part.id)) {
+      for (part in building.polygonParts(l)) if (removed(part.id)) {
         final member = element(part.id);
         for (o in part.openings) {
           final instance:InstanceElement = cast element(o.id);
@@ -291,7 +291,7 @@ class LiveModel {
       final strip = next.foundation;
       if (strip != null && strip.spec.level == l.id && lookup(strip.id) == null)
         register(strip.id,SlabSolid.foundation(model,element(l.id),strip));
-      for (room in l.polygons) for (part in room.parts) if (lookup(part.id) == null) {
+      for (part in next.polygonParts(l)) if (lookup(part.id) == null) {
         final member = Materialize.polygonPart(model,element(l.id),part);
         register(part.id,member);
         for (o in part.openings) elements().set(o.id,Materialize.hosted(model,next.id,element(l.id),member,part.depth,o.along,o,types));
@@ -368,7 +368,7 @@ class LiveModel {
       checks.check(member, c.volume(), solids);
     }
     for (l in next.storeys) {
-      for (room in l.polygons) for (part in room.parts) checks.check(element(part.id),part.volume(),solids);
+      for (part in next.polygonParts(l)) checks.check(element(part.id),part.volume(),solids);
       for (panel in l.slabs)
         checks.check(element(panel.id), panel.volume(), solids);
       for (w in l.walls) {

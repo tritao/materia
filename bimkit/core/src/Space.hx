@@ -11,6 +11,7 @@ class Space {
   public final depth:Int;
   public final parts:Array<FootprintPart>;
   public final labelPart:FootprintPart;
+  public final furniture:Array<{label:String, bounds:FootprintPart}> = [];
 
   public function new(id:String, label:String, use:String, x:Int, y:Int, width:Int, depth:Int,
       ?extensions:Array<FootprintPart>) {

@@ -26,7 +26,7 @@ class WallInfill {
     final liner = wall.assembly.openingLiner?.thickness ?? 0;
     for (o in wall.openings) {
       final start = o.along-wall.startTrim;
-      block(start-liner,start+o.width+liner,o.sill-liner,o.sill+o.height+liner);
+      block(start-liner,start+o.width+liner,o.cutBase()-liner,o.sill+o.height+liner);
     }
     edges.sort((a,b) -> std.Comparison.compare(a,b));
     cuts.sort((a,b) -> std.Comparison.compare(a.low,b.low));
@@ -44,7 +44,7 @@ class WallInfill {
           while (z < top-0.000001) {
             final h = Math.min(2400,top-z);
             final c = new WallComponent('sheathing/${layer.id}/${index++}',layer.material,left,z,width,h,layer.thickness);
-            final piece = new SheathingPiece(c,layer.material,layer.thickness,"cavity");
+            final piece = new SheathingPiece(c,layer.material,layer.thickness,"cavity",source:layer);
             final roof = head;
             if (roof == null) out.push(piece);
             else WallSheathing.clip(out,piece,roof,flange);

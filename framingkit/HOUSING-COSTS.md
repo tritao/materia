@@ -1,0 +1,55 @@
+# Casa Pátio cost comparisons
+
+The [editable house](examples/housing-t2.hxd) is the baseline. The [Portugal rate catalogue](../archkit/catalogs/pataias-pt.tsv) contains 65 gross cost lines and three assumptions. Prices come from the [December feasibility study](examples/housing-budget.html), including its provisional allowances. Confirm actual quotes, tax treatment and site conditions before procurement.
+
+## Compare in Materia
+
+1. Open a copy of the T2 and select **Quantities → Compare costs · Pataias**. The first accepted model becomes the session baseline.
+2. Select **Back to plan**, change the house and reopen **Quantities**. The panel compares the accepted geometry with the pinned snapshot. Use **Load baseline** to compare against another saved HXD without replacing the open design. **Replace baseline** pins the current geometry.
+3. Choose **Save rate template** to write the default TSV. Edit a copy and select **Load rates**. The same prices apply to both sides. A failed import keeps the previous catalogue.
+4. Choose **Export costs** to save quantities, gross line costs and changes in CSV. Negative deltas indicate reductions. Save each design as its own HXD and keep the TSV with the comparison. Baseline selection and imported rates last for the editor session.
+
+## Price entry
+
+Use the [roof study](HOUSING-ROOFS.md) for panel and accessory rates. If you have a 54- or 63-line TSV, save a new template and transfer your offers. Review PT19–21 and PT55–63 together to avoid double counting.
+
+See the [wall study](HOUSING-WALLS.md) for PT17 and PT31 and the new PT64 and PT65 allowances. Transfer rates by ID into the updated template. PT17 now measures only 80 mm EPS and PT31 covers partition fill and 140 mm exterior fill.
+
+Keep the header and first five columns intact. Preserve every ID exactly once. Use UTF-8, tab delimiters and decimal points. Enter gross unit prices in euros, including the applicable tax. Use the basis field for supplier, offer date and inclusions. Replace the three input values in the gross_eur column to change the reserve percentage, unpaid crew hours for the original 1,027 members and hourly time value.
+
+For fixed rows, factor is the quantity. For measured rows, it multiplies the model quantity. For example, PT04 adds 5% of net steel mass for stock loss. The price per kg applies to that extra mass only. PT11 uses 200 hired hours per 1,027 members. This linear proxy ignores connection complexity, crew learning and site access. Replace it with actual productivity data when available.
+
+The services split preserves the original lot budgets to the cent at baseline. PT51–54 assign provisional variable shares of €35/m to water, €80/m to waste, €20/m to shared containment and €50/m to extraction. PT25, PT26 and PT29 retain the remaining fixed costs. For a single fixed offer set the respective variable rates to zero. Shared electrical routes measure containment, not conductor lengths.
+
+## What changes with the model
+
+- Frame schedules supply section stock mass, blanks, channel metres, member counts, machining operations, rivets and anchors. Distinct blanks group profile, length at 0.001 mm and strip width. Distinct patterns also consider forming, slopes, brace rise and sorted local operations. These are comparison indicators. Use the fabrication schedule for manufacturing identity.
+- The raft uses gross concrete volume. Wall layer pieces include returns. Roof quantities use the sloped area of the metal course. Floor, ceiling and skirting come from the room courses. Window area uses nominal openings. Door and shade costs use counts.
+- This catalogue targets the single-storey Casa Pátio layer IDs and cassette roof. Recheck prices and coverage when changing assemblies, material grades, thicknesses or structural systems. The study does not detect every new unpriced feature.
+- Self and hired assembly are alternatives. Finished house includes packages 01, either 02 or 03, and 04–08. Per-m² figures divide this amount by the planning grid. Funding adds the terrace and site packages 09–10 before applying the reserve once. Unpaid time appears only in the economic comparison. Land, financing, carport and abnormal site costs remain outside the estimate.
+
+## Reproduce the worked comparison
+
+Run from the Materia repository root. The command accepts either one HXD for a baseline report, or two in baseline and current order. Omit the prices flag to use the embedded rates.
+
+```sh
+house=framingkit/examples/housing-t2.hxd
+out=$(mktemp -d)
+sed 's/width = 1200mm height = 1200mm sill = 1050mm/width = 1000mm height = 1200mm sill = 1050mm/;s/width = 3600mm depth = 2400mm surface/width = 3600mm depth = 1800mm surface/' "$house" > "$out/compact.hxd"
+haxeon/scripts/haxeon run --project framingkit/examples -- --costs --prices archkit/catalogs/pataias-pt.tsv "$house" "$out/compact.hxd" > "$out/comparison.csv"
+```
+
+The [worked comparison](examples/housing-comparison.csv) changes the four standard windows and reduces terrace depth from 2.4 m to 1.8 m. It is a sensitivity test. Keep the original design pending daylight, access, framing and service review.
+
+| Measure | Baseline | Variant |
+| --- | ---: | ---: |
+| Standard and privacy window area | 6.12 m² | 5.16 m² |
+| Terrace | 8.64 m² | 6.48 m² |
+| Steel | 3,329.97 kg | 3,332.10 kg |
+| Members | 1,027 | 1,022 |
+| Machining operations | 7,260 | 7,240 |
+| Self-assembled finished house | €129,370.22 | €129,020.11 |
+| Self-assembly funding | €174,141.99 | €173,205.31 |
+| Hired assembly funding | €179,224.99 | €178,252.47 |
+
+The offline budget uses rounded initial quantities. Full model precision raises the baseline finished house by €0.18. Each native line rounds to cents after multiplication.

@@ -66,7 +66,7 @@ class CassetteOpening {
     if (pitch < step) throw new Exception("Leave clearance between opening joists");
     function row(name:String, y:Float, x:Float, length:Float):MemberSchedule {
       final entries = LatticeJoist.resolve(system, length, u.roof.spec.thickness, 600, u.roof.spec.cassettePattern,
-        name, y);
+        name, y, u.neighbor != 0 && name == "end");
       var chord:Null<MemberSchedule> = null;
       for (entry in entries) {
         final m = entry.member;

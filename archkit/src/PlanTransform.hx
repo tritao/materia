@@ -224,12 +224,22 @@ class PlanTransform {
       if (copy) reserve(block,fresh);
     }
     for (s in level.spaces) if (ids.contains(s.id)) {
+      final primary = s.parts[0];
       for (p in s.parts) {
         final at = origin(p,s.id);
         position(p.id,at.x,at.y);
         if (copy || exchange) {
           put(p.id,"width",(exchange ? p.depth : p.width)+"mm");
           put(p.id,"depth",(exchange ? p.width : p.depth)+"mm");
+        }
+      }
+      if (orient) for (item in s.furniture) {
+        final b = item.bounds;
+        final base = origin(primary), at = origin(b);
+        position(b.id,at.x-base.x,at.y-base.y);
+        if (exchange) {
+          put(b.id,"width",b.depth+"mm");
+          put(b.id,"depth",b.width+"mm");
         }
       }
     }

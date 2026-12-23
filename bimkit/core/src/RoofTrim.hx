@@ -52,6 +52,7 @@ struct RoofTrim {
   public final runs:Array<RoofDrainage.GutterRun> = [];
   public final wedges:Array<RoofWedge> = [];
   public final sleeves:Array<RoofPenetration.RoofSleeve> = [];
+  public final covering:Bool = false;
 
   public function volume():Float {
     var total = panels.area * height;
@@ -69,6 +70,23 @@ struct RoofTrim {
   internal static function resolve(s:RoofSpec,level:Storey,surface:RoofSurface,low:Float,
       west:Float,south:Float,east:Float,north:Float):Result<Array<RoofTrim>,String> {
     final result:Array<RoofTrim> = [];
+    final cover = s.cassetteCover;
+    if (cover != null) {
+      // Vertical sweeps share the plumb ridge plane. Convert normal stock thickness once.
+      final factor = s.slopeFactor();
+      var z = s.frameTop()+s.ventGap*factor;
+      for (layer in cover.layers) {
+        final faces:Array<Array<RoofVertex>> = [];
+        for (face in surface.faces) faces.push([for (index in face) {
+          final p = surface.vertices[index];
+          {x:p.x,y:p.y,z:p.z+z};
+        }]);
+        final height = layer.thickness*factor;
+        result.push(new RoofTrim(s.id+":derived:cover-"+layer.id,layer.material,layer,
+          new RoofPanels(faces),height,[],covering:true));
+        z += height;
+      }
+    }
     final trim = s.trim;
     if (trim == null) return Ok(result);
     final fascia = trim.fascia, soffit = trim.soffit;
@@ -102,7 +120,7 @@ struct RoofTrim {
           return {x:a.x+dx*u+dy*d,y:a.y+dy*u-dx*d,z:a.z+(b.z-a.z)*u/len-boardDrop};
         faces.push([point(first,0),point(first,fascia.thickness),point(last,fascia.thickness),point(last,0)]);
       }
-      result.push(new RoofTrim(s.id+":derived:fascia","Fascia",fascia,new RoofPanels(faces),s.thickness*1.0+trim.drop,[]));
+      result.push(new RoofTrim(s.id+":derived:fascia","Fascia",fascia,new RoofPanels(faces),s.finishedDepth()+trim.drop,[]));
     }
     if (soffit != null) {
       if (soffit.thickness <= 0 || low-soffit.thickness <= level.elevation) return Err("Invalid soffit thickness");

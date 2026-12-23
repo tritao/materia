@@ -177,6 +177,7 @@ class Building {
             if (a.along - overhang < wall.startTrim || a.along + a.width + overhang > wall.length - wall.endTrim
               || a.sill + 1.0 * a.height + overhang > level.clearHeight) return Err('Casing outside wall #${a.id}');
           }
+          if (a.shadeProjection > 0 && (wall.neighbor != "" || wall.independent())) return Err('Shade requires an exterior wall #${a.id}');
           final detailError = a.detailProblem(wall.assembly.thickness);
           if (detailError != null) return Err('$detailError #${a.id}');
           if (!a.fits(wall, level.clearHeight)) return Err('Opening #${a.id} outside wall');

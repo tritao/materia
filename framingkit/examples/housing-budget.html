@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Casa Pátio · Pataias cost plan</title>
+<style>
+*{box-sizing:border-box}
+body{max-width:1080px;margin:auto;padding:2vw;background:#f4f3ed;color:#173c36;font:15px/1.5 system-ui;font-variant-numeric:tabular-nums}
+header,section,details{margin:1rem 0;padding:1.2rem;background:white;border-radius:12px}
+h1,h2,p{margin:0 0 .6rem}h1{font-size:clamp(25px,4vw,36px)}h2{font-size:19px}
+small,.hint{color:#576960;font-size:13px}a{color:#096855}
+input,button{font:inherit;border:1px solid #bbc8c2;border-radius:5px;padding:.4rem;min-width:0;width:100%}
+input[type=number]{text-align:right}input:invalid{background:#ffe5da}
+button{color:white;background:#165952;width:auto;cursor:pointer;margin:.2rem}
+#summary{background:#163936;color:white}
+table{width:100%;border-collapse:collapse;text-align:right}td,th{padding:.35rem;border-bottom:1px solid #839b9050}
+td:first-child,th:first-child{text-align:left}
+tr:last-child{font-weight:bold}#summary strong{color:#ffdc91}
+.controls,.row{display:grid;align-items:center;gap:.55rem;grid-template-columns:repeat(5,1fr)}
+.row{grid-template-columns:3fr 1fr .65fr 1fr 1.15fr 1.5fr;border-top:1px solid #ddd;padding:.42rem 0}
+.row output{text-align:right;font-weight:600}.row small{display:block}
+h2 span{float:right}summary{cursor:pointer;font-weight:bold}
+@media(max-width:680px){.controls{grid-template-columns:1fr 1fr}.row{grid-template-columns:1fr .5fr 1fr 1.3fr}.row label,.row input:last-child{grid-column:1/-1}.head{display:none}section,header,details{padding:.7rem}body{font-size:13px}}
+@media print{body{padding:0;font-size:11px}section,header{padding:0}button{display:none}#summary,#summary strong{color:black}section,.row{break-inside:avoid}input{padding:0;border:none}}
+</style>
+<header>
+<small>PATAIAS &nbsp; / &nbsp; CASA PÁTIO T2 &nbsp; / &nbsp; 23 DEC 2026</small>
+<h1>What will one rental cost?</h1>
+<p>90.72 m² planning grid · 84.823 m² usable · 8.64 m² terrace</p>
+<p>First-pass estimate in euros, including a tax allowance. No firm quotes. Both options use paid trades outside the steel assembly. Assume a level, accessible plot with nearby utilities, no basement and no retaining walls.</p>
+<p><b>Excluded</b> · Land, acquisition costs, financing, carport, loose furniture, landscaping, abnormal ground works, network extensions and a separate general contractor fee. Our team coordinates trades in both options.</p>
+<button id="save">Save editable copy</button><button onclick="window.print()">Print</button><button id="export">Export cost lines</button> <a href="#sources">Pricing basis</a>
+<p class="hint">Changes stay in this tab until you save a copy. Replace gross rates with quotes and record supplier, scope and date. Clear a required value to flag a missing price. Enter zero for scope covered elsewhere.</p>
+</header>
+<section id="summary" aria-live="polite"></section>
+<section>
+<h2>Comparison assumptions</h2>
+<div class="controls">
+<label>Reserve %<input id="reserve" type="number" min="0" step="any" value="15"></label>
+<label>Unpaid person-hours<input id="hours" type="number" min="0" step="any" value="320"></label>
+<label>Value per hour €<input id="hourly" type="number" min="0" step="any" value="15"></label>
+<label>Delivered kit €<input id="supply" type="number" min="0" step="any" placeholder="Package 01"></label>
+<label>Installed frame €<input id="offer" type="number" min="0" step="any" placeholder="Kit + crew below"></label>
+</div>
+<p class="hint">A delivered offer replaces package 01. The installed offer overrides both kit and hired assembly. Include design, freight, lifting and temporary works. Leave blank for the indicative build-up. Unpaid time assumes four people for ten eight-hour days. The reserve applies once to each cash subtotal.</p>
+<input id="offerNote" aria-label="Offer notes" placeholder="Paired offers · supplier, scope, VAT and date">
+</section>
+<main></main>
+<details id="sources" open>
+<summary>Pricing basis and limitations</summary>
+<p>Portuguese references checked 23 December 2026. CYPE figures are treated as direct costs before tax and multiplied by 1.23 for planning. All editable rates are gross. No extra tax is applied to retail or allowance rows. Confirm the applicable tax treatment for each contract, including any reduced rate, with a Portuguese adviser. <a href="https://info.portaldasfinancas.gov.pt/pt/informacao_fiscal/codigos_tributarios/civa_rep/Pages/iva18.aspx">AT · CIVA art. 18</a>.</p>
+<ul>
+<li id="steel"><a href="https://www.geradordeprecos.info/obra_nova/Estruturas/Metalicas/EAL_Estruturas_leves_%28light_steel_/EAL005_Aco_em_parede_de_estrutura_leve_de__0_0_1_1_0_0_0_0_0_0_0_0_0.html">CYPE EAL005</a> · €3.22/kg material line for 0.8 mm shop-connected wall profiles. Used only as a working proxy for loose machined wall parts. Our walls use 1.5 mm steel. The roof and specials have a separate assumed rate. Confirm 38 long pieces, longest 11.549 m, fabrication yield and transport.</li>
+<li id="raft"><a href="https://www.geradordeprecos.info/obra_nova/Fundacoes/Superficiais/Ensoleiramentos/Ensoleiramento_geral.html">CYPE raft</a> · €261.94/m³ including reference reinforcement and placing. Actual reinforcement and founding conditions are unresolved.</li>
+<li id="etics"><a href="https://www.geradordeprecos.info/obra_nova/Isolamentos_e_impermeabilizacoes/Isolamentos_termicos/NAS_Sistemas_ETICS_de_isolamento_e/NAS120_Sistema_ETICS__WEBER__de_isolamento.html">CYPE Weber ETICS</a> · €58.07/m² for the 80 mm system. Confirm board compatibility, fixings, openings and base details.</li>
+<li id="roof"><a href="https://geradordeprecos.info/obra_nova/Coberturas/QU_Componentes_de_coberturas_incl/QUM_De_chapas_de_aco_e_paineis_san/QUM010_Revestimento_de_cobertura_de_chapa_c16_0.html">CYPE QUM010</a> · €25.09/m² profiled steel covering. Substrate and perimeter details priced separately.</li>
+<li id="tank"><a href="https://www.leroymerlin.pt/produtos/bomba-de-calor-aqs-chao-htw-150-litros-85649632.html">Leroy Merlin Portugal</a> · €1,314 for a 150 L floor unit as a price comparison. Check capacity, cupboard fit, ventilation, noise and access before selection.</li>
+</ul>
+<p>All remaining prices are judgment allowances including normal trade labour, consumables, overhead and waste within their stated scope. No supplier has reviewed the project. Steel quantities are net. The allowance for additional steel covers procurement loss only. The sensitivity below changes all prices together and does not predict site risk.</p>
+<p>Cross-check only · <a href="https://www.imperalsf.com/fornecimento-estruturas-lsf">IMPERA</a> indicates about €170/m² for steel and assembly, or €15,422 on our grid. Confirm area, tax and extras. <a href="https://lsf.com.pt/preco-casa-lsf">LSF Portugal</a> gives €110k–€180k construction for a 100 m² T2. Compare construction scope before fees, connections and reserve. Neither figure is added to the total.</p>
+</details>
+<script>
+const groups=[
+['01 · Delivered machined kit',[
+['Kit engineering and shop drawings',1,'lot',1250],
+['Wall channels',1821,'kg',3.96,'steel','CYPE proxy'],
+['Roof channels and formed specials',1509,'kg',4.25],
+['Extra steel for stock loss',166.5,'kg',4.10,'','Fixed initial 5% of 3,330 kg'],
+['Fixings, spares and anchors',1,'lot',1150,'','2,286 fasteners and 108 anchors'],
+['Packing, transport and unloading',1,'lot',1200]]],
+['02 · Assemble ourselves',[
+['Trial panel and setup',1,'lot',350],
+['Paid supervision and assistance',40,'h',32],
+['Lifting, tools and temporary works',1,'lot',1650],
+['Rework and replacement parts',1,'lot',550]]],
+['03 · Hire a frame crew instead',[
+['Assembly and supervision',200,'h',32,'','Assumed paid person-hours'],
+['Equipment, temporary works and call-backs',1,'lot',1850]]],
+['04 · Ground and foundations',[
+['Site setup, welfare, excavation and disposal',1,'lot',4300],
+['Sub-base, drainage, blinding, formwork and sleeves',1,'lot',4200],
+['Reinforced raft',24.51,'m³',322.19,'raft','Gross volume incl. thickened edges']]],
+['05 · External enclosure',[
+['Sheathing, weather barrier and tapes',117.56,'m²',38],
+['80 mm EPS system with finish',112.87,'m²',71.43,'etics','111.98 m² render included'],
+['Access, reveals, base seals and trims',1,'lot',2300],
+['Roof deck and underlay',107.75,'m²',32],
+['Metal covering',107.75,'m²',30.86,'roof'],
+['Flashings, fascia, soffit and rainwater goods',1,'lot',3200,'','2 gutters and 2 downpipes'],
+['Fitted windows and sills',6.12,'m²',525,'','5 units'],
+['Entry and terrace doors',2,'units',1650,'','5.67 m² incl. thresholds'],
+['Shade hoods',3,'units',320,'','Optional, set to 0 to omit']]],
+['06 · Services and commissioning',[
+['Water and drainage incl. fittings and sleeves',1,'lot',4900,'','45.72 m supply and 10.62 m waste'],
+['Electrical installation, board and testing',1,'lot',5700,'','34 points and 137.32 m shared routes'],
+['Hot water equipment',1,'unit',1314,'tank','Retail comparison'],
+['Hot water installation',1,'lot',950],
+['Ventilation, terminals and extract',1,'lot',2300,'','5.87 m extract plus supply allowance'],
+['Heating and cooling',1,'lot',3800,'','Provisional split system']]],
+['07 · Durable finishes',[
+['Wall cavity insulation',141.20,'m²',15,'','93.15 exterior and 48.05 internal'],
+['Wall linings, joints and paint',224.39,'m²',34],
+['Ceiling, paint and 160 mm wool',84.823,'m²',49],
+['Membrane, floor insulation and screed',84.823,'m²',39],
+['Porcelain tile, adhesive and laying',84.823,'m²',46],
+['Skirting',69.4,'m',12],
+['Wet area waterproofing and wall tiles',20,'m²',72,'','Provisional wall area'],
+['Interior doors and hardware',4,'units',465]]],
+['08 · Fit-out and handover',[
+['Kitchen cabinets, worktops, sink and taps',1,'lot',5500],
+['Kitchen appliances and washer',1,'lot',3000],
+['Fitted wardrobes',2,'units',1100],
+['Bathroom fixtures and laundry fittings',1,'lot',3100],
+['Final checks, clean and handover',1,'lot',950]]],
+['09 · Terrace', [['Terrace, base and drainage',8.64,'m²',215]]],
+['10 · Professional costs and plot allowances',[
+['Survey and ground investigation',1,'lot',1800],
+['Architecture, engineering and site oversight',1,'lot',7200,'','Excludes kit detailing'],
+['Municipal fees, inspections and certificates',1,'lot',2200],
+['Service connections at plot boundary',1,'lot',5500],
+['Paths, external works and reinstatement',1,'lot',3500],
+['Plot-specific extra works',1,'lot',0,'','Add when site is known']]]]
+const main=document.querySelector('main')
+const byId=id=>document.getElementById(id)
+const euro=new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'})
+const fmt=n=>Number.isFinite(n)?euro.format(n):'Incomplete'
+const read=id=>byId(id).validity.valid?byId(id).valueAsNumber:NaN
+const sum=items=>items.reduce((a,b)=>a+b,0)
+const round=n=>Math.round((n+Number.EPSILON)*100)/100
+if(!main.children.length) groups.forEach(([title,items],g)=>{
+  const panel=document.createElement('section')
+  panel.innerHTML='<h2><span id="sum'+g+'"></span>'+title+'</h2><div class="row head hint"><b>Scope</b><b>Quantity</b><b>Unit</b><b>Gross €/unit</b><b>Subtotal</b><b>Quote notes</b></div>'
+  items.forEach(([name,qty,unit,rate,ref,detail],i)=>{
+    const id=g+'-'+i
+    const basis=ref?'<a href="#'+ref+'">Benchmark</a>':'Allowance'
+    panel.insertAdjacentHTML('beforeend',`<div class="row"><label for="r${id}">${name}<small>${basis}${detail?' · '+detail:''}</small></label>
+    <input id="q${id}" type="number" step="any" min="0" aria-label="${name} quantity" value="${qty}"><span>${unit}</span>
+    <input id="r${id}" type="number" step="any" min="0" aria-label="${name} rate" value="${rate}">
+    <output id="v${id}"></output><input id="n${id}" aria-label="${name} notes" placeholder="Supplier / date"></div>`)
+  })
+  main.append(panel)
+})
+function update(){
+  const costs=groups.map(([,items],g)=>{
+    const subtotal=sum(items.map((_,i)=>{
+      const id=g+'-'+i
+      const amount=round(read('q'+id)*read('r'+id))
+      byId('v'+id).textContent=fmt(amount)
+      return amount
+    }))
+    byId('sum'+g).textContent=fmt(subtotal)
+    return subtotal
+  })
+  const [kitEstimate,own,crew,ground,envelope,services,finishes,fitout,terrace,other]=costs
+  const optional=(id,fallback)=>byId(id).value===''&&!byId(id).validity.badInput?fallback:read(id)
+  const kit=optional('supply',kitEstimate)
+  const hired=optional('offer',kit+crew)
+  const hours=read('hours'),time=hours*read('hourly'),reserve=read('reserve')/100
+  const frames=[kit+own,hired]
+  const shell=frames.map(v=>v+ground+envelope)
+  const house=shell.map(v=>v+services+finishes+fitout)
+  const subtotal=house.map(v=>v+terrace+other)
+  const buffer=subtotal.map(v=>round(v*reserve))
+  const cash=subtotal.map((v,i)=>round(v+buffer[i]))
+  const gap=round(hired-frames[0])
+  const line=(label,values)=>'<tr><td>'+label+'</td>'+values.map(v=>'<td>'+fmt(v)+'</td>').join('')+'</tr>'
+  const table=rows=>'<table><thead><tr><th>Scope</th><th>Our assembly</th><th>Hired assembly</th></tr></thead><tbody>'+rows+'</tbody></table>'
+  byId('summary').innerHTML='<h2>Cash needed for one house</h2>'+table(
+    '<tr><td>Delivered kit</td><td>'+fmt(kit)+'</td><td>Included in frame</td></tr>'+line('Assembled frame',frames)+line('Weather-tight shell',shell)+line('Finished house only',house)+
+    line('Terrace, fees and site allowances',[terrace+other,terrace+other])+line('Before reserve',subtotal)+
+    line('Reserve',buffer)+line('Funding target',cash))+
+    '<p>Per grid m² including reserve · '+cash.map(v=>fmt(v/90.72)).join(' / ')+'</p>'+
+    '<p><strong>Frame comparison before reserve</strong> · Hired minus our cash cost '+fmt(gap)+
+    '. Unpaid time '+fmt(time)+'. Net advantage of our assembly '+fmt(gap-time)+'. '+
+    (hours>0&&gap>0?'Break-even at '+fmt(gap/hours)+'/hour.':'')+'</p>'+
+    '<p>Our funding target plus unpaid time · '+fmt(cash[0]+time)+'</p>'+
+    '<details style="color:#163936"><summary>Price sensitivity including reserve</summary>'+
+    table([0.9,1,1.15].map((factor,i)=>line(['−10%','Base','+15%'][i],cash.map(v=>v*factor))).join(''))+
+    'Illustrative stress test across all cash costs, including any entered offer. Unpaid time stays outside cash.</details>'
+  return {costs,frames,house,subtotal,cash,gap,time}
+}
+document.addEventListener('input',update)
+function download(name,content,type){
+  const link=document.createElement('a')
+  link.download=name
+  link.href=URL.createObjectURL(new Blob([content],{type}))
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),10000)
+}
+byId('save').onclick=()=>{
+  for(const field of document.querySelectorAll('input')){
+    if(!field.reportValidity()) return
+    field.setAttribute('value',field.value)
+  }
+  download('pataias-budget.html','<!doctype html>'+document.documentElement.outerHTML,'text/html')
+}
+function csv(){
+  const rows=[['Package','Scope','Quantity','Unit','Gross unit EUR','Total EUR','Initial basis','Notes']]
+  const result=update()
+  groups.forEach(([title,items],g)=>items.forEach(([name,,unit,,ref],i)=>{
+    const id=g+'-'+i
+    rows.push([title,name,read('q'+id),unit,read('r'+id),round(read('q'+id)*read('r'+id)),ref||'Allowance',byId('n'+id).value])
+  }))
+  for(const id of ['hours','hourly','reserve','supply','offer']) rows.push(['Inputs',id,byId(id).value,'','','','',id==='offer'?byId('offerNote').value:''])
+  result.frames.forEach((v,i)=>rows.push(['Assembled frame',i?'Hired':'Self','','','',round(v),'','Alternatives']))
+  result.cash.forEach((v,i)=>rows.push(['Funding',i?'Hired':'Self','','','',v,'','Alternatives']))
+  return rows.map(row=>row.map(v=>{
+    const s=typeof v==='number'&&!Number.isFinite(v)?'':String(v)
+    return '"'+(/^[\s]*[=+@-]/.test(s)?"'":'')+s.replaceAll('"','""')+'"'
+  }).join(',')).join('\r\n')+'\r\n'
+}
+byId('export').onclick=()=>download('pataias-cost-lines.csv',csv(),'text/csv;charset=utf-8')
+update()
+</script>
+</html>

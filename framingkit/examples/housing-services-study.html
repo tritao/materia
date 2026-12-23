@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Casa Pátio · Services study</title>
+<style>
+*{box-sizing:border-box}body{max-width:1020px;margin:auto;padding:3%;background:#f4f3ed;color:#173c36;font:16px/1.5 system-ui;font-variant-numeric:tabular-nums}
+header,section{padding:1.3rem;background:white;border-radius:12px;margin-bottom:1rem}
+header{background:#163936;color:white}header small{color:#c3dfd6;letter-spacing:.13em}h1,h2,p{margin:0 0 .6rem}h1{font-size:clamp(25px,4vw,36px)}h2{font-size:19px}
+input{font:inherit;width:105px;border:1px solid #849d94;border-radius:4px;padding:.3rem}
+button{color:white;background:#165952;border:none;padding:.55rem .9rem;border-radius:5px;cursor:pointer}
+label{display:inline-block;margin:0 1rem .7rem 0}table{width:100%;min-width:685px;text-align:right;border-collapse:collapse;font-size:14px}td,th{padding:.52rem;border-bottom:1px solid #d5dfd9}
+th:first-child,td:first-child{text-align:left}th svg{display:block;width:130px;margin-left:auto}
+#scroll{overflow:auto}.best{background:#d8f1de;color:#124a30;font-weight:bold}
+output{display:block;font-weight:600;margin-bottom:.5rem}small{color:#54675f}a{color:#176757}
+@media print{body{padding:0;font-size:12px}header{color:black}td,th{padding:.2rem}section{padding:.3rem}button{display:none}}
+input{width:93px}select{font:inherit;padding:.35rem}output{color:#175449;font-size:1.05rem}button:disabled{opacity:.5}#prices tr:nth-child(even){background:#f3f6f5}tfoot{font-weight:bold}td,th{padding:.32rem}button{margin:.25rem}.scroll{overflow:auto}.total{background:#e8f4ec}
+</style>
+<header><small>PATAIAS &nbsp; / &nbsp; CASA PÁTIO T2 &nbsp; / &nbsp; DESIGN REVIEW</small>
+<h1>Services · Installation and running costs</h1>
+<p>Same K2 kitchen and bathroom · 34 devices · 10 circuit groups · Three separate extract routes</p></header>
+<section class="scroll"><h2>Route comparison</h2>
+<table><thead><tr><th>Quantity</th><th>K2 · reference</th><th>M1 · shared routes</th><th>M2 · shorter feeds</th></tr></thead><tbody id="routes"></tbody></table>
+<small>Containment is measured once per segment. Circuit routes count the same segment once per circuit group using it. Conductor quantities, capacity, protection and access still require design review. <a href="housing-services-study.csv">All measured quantities</a></small>
+</section>
+<section><h2>Test equipment and maintenance offers</h2>
+<p>Both offers use the same route selection. The initial values are illustrative placeholders. Use comparable supplier data at the same delivered demand, comfort and ventilation service.</p>
+<form id="quotes">
+<label>House <select id="model"><option>K2</option><option>M1</option><option selected>M2</option></select></label>
+<label>Power €/kWh <input id="rate" value="0.22"></label>
+<label>Years <input id="years" value="10"></label><br>
+<label>Heat kWh/year <input id="heat" value="2400"></label>
+<label>Cooling kWh/year <input id="cool" value="900"></label>
+<label>Hot water kWh/year <input id="water" value="1800"></label>
+<div class="scroll"><table><thead><tr><th>Gross price or input</th><th>Offer A</th><th>Offer B</th></tr></thead>
+<tbody id="prices"></tbody><tfoot id="summary"></tfoot></table></div>
+<output id="result" aria-live="polite"></output>
+<label>Save installed rates for <select id="offer"><option>A</option><option>B</option></select></label>
+<button type="button" id="save">Save Materia TSV</button><button type="reset">Reset</button>
+</form>
+<small>PT29 excludes extract duct runs priced under PT54. PT30 should include heating and cooling equipment, controls, pipework, drainage, electrical provisions and installation. Include any extra shared-route costs in the electrical allowance. TSV exports installed rates only. Compare rate files in separate runs.</small></section>
+<section><h2>What the comparison covers</h2>
+<p>Enter annual useful thermal demand above. The calculator divides each demand by its seasonal performance factor, adds average ventilation power over 8,760 hours and applies the electricity rate. Include tank and distribution losses in the hot-water factor or demand, once. No running-cost credit is assumed from shortening pipes or ducts.</p>
+<p>The rental comparison separates equipment electricity from owner upkeep. The combined total includes the self-assembled house, maintenance and the four modelled electricity uses at unchanged prices. It excludes general lighting, appliances, fixed utility charges, financing, replacements and site allowances. Adjust the study period for your comparison.</p>
+<p>There is no site-specific load or airflow calculation here. Confirm equipment locations, maintenance access, noise, air supply, condensate, seasonal performance and circuit requirements before ordering.</p></section>
+<script>
+const data=[{"electrical_m": 137.32, "shared_containment_m": 19.87, "peak_circuit_groups": 10.0, "longest_board_path_m": 18.68, "circuit_routes_m": 217.58, "circuit_01_m": 31.269999999999996, "circuit_02_m": 43.519999999999996, "circuit_03_m": 26.36, "circuit_04_m": 46.959999999999994, "circuit_05_m": 11.38, "circuit_06_m": 12.86, "circuit_07_m": 7.910000000000001, "circuit_08_m": 8.770000000000001, "circuit_09_m": 13.829999999999998, "circuit_10_m": 14.719999999999999, "cold_m": 16.477231, "hot_m": 13.88, "water_m": 30.357231, "waste_m": 12.73067, "extract_m": 5.739, "heater_to_sink_m": 13.35, "heater_to_basin_m": 4.655, "heater_to_shower_m": 3.5, "PT25": 2450.12, "PT26": 2953.6, "PT27": 1314.0, "PT28": 950.0, "PT29": 2006.5, "PT30": 3800.0, "PT51": 1062.5, "PT52": 1018.45, "PT53": 2746.4, "PT54": 286.95, "services_package": 18588.52, "self_house": 125179.95, "self_funding": 169323.18}, {"electrical_m": 114.52, "shared_containment_m": 25.23, "peak_circuit_groups": 10.0, "longest_board_path_m": 18.68, "circuit_routes_m": 207.62, "circuit_01_m": 26.68, "circuit_02_m": 35.04, "circuit_03_m": 26.36, "circuit_04_m": 48.39999999999999, "circuit_05_m": 12.74, "circuit_06_m": 13.17, "circuit_07_m": 7.910000000000001, "circuit_08_m": 8.77, "circuit_09_m": 13.83, "circuit_10_m": 14.719999999999997, "cold_m": 16.477231, "hot_m": 13.88, "water_m": 30.357231, "waste_m": 12.73067, "extract_m": 5.739, "heater_to_sink_m": 13.35, "heater_to_basin_m": 4.655, "heater_to_shower_m": 3.5, "PT25": 2450.12, "PT26": 2953.6, "PT27": 1314.0, "PT28": 950.0, "PT29": 2006.5, "PT30": 3800.0, "PT51": 1062.5, "PT52": 1018.45, "PT53": 2290.4, "PT54": 286.95, "services_package": 18132.52, "self_house": 124723.95, "self_funding": 168798.78}, {"electrical_m": 114.52, "shared_containment_m": 25.23, "peak_circuit_groups": 10.0, "longest_board_path_m": 18.68, "circuit_routes_m": 207.62, "circuit_01_m": 26.68, "circuit_02_m": 35.04, "circuit_03_m": 26.36, "circuit_04_m": 48.39999999999999, "circuit_05_m": 12.74, "circuit_06_m": 13.17, "circuit_07_m": 7.910000000000001, "circuit_08_m": 8.77, "circuit_09_m": 13.83, "circuit_10_m": 14.719999999999997, "cold_m": 15.748313, "hot_m": 13.154394, "water_m": 28.902707, "waste_m": 12.73067, "extract_m": 4.739, "heater_to_sink_m": 12.624394210948767, "heater_to_basin_m": 4.655, "heater_to_shower_m": 3.5, "PT25": 2450.12, "PT26": 2953.6, "PT27": 1314.0, "PT28": 950.0, "PT29": 2006.5, "PT30": 3800.0, "PT51": 1011.59, "PT52": 1018.45, "PT53": 2290.4, "PT54": 236.95, "services_package": 18031.61, "self_house": 124623.04, "self_funding": 168682.74}],catalogue="id\tpackage\tscope\tunit\tmeasure\tfactor\tgross_eur\tbasis\nPT01\t01\tKit engineering and shop drawings\tlot\tfixed\t1\t1250\tAllowance\nPT02\t01\tWall channels\tkg\twall_kg\t1\t3.96\tsteel\nPT03\t01\tRoof channels and formed specials\tkg\troof_kg\t1\t4.25\tAllowance\nPT04\t01\tExtra steel for stock loss\tkg\tsteel_kg\t0.05\t4.1\tAllowance\nPT05\t01\tFixings, spares and anchors\tlot\tfixed\t1\t1150\tAllowance\nPT06\t01\tPacking, transport and unloading\tlot\tfixed\t1\t1200\tAllowance\nPT07\t02\tTrial panel and setup\tlot\tfixed\t1\t350\tAllowance\nPT08\t02\tPaid supervision and assistance\th\tfixed\t40\t32\tAllowance\nPT09\t02\tLifting, tools and temporary works\tlot\tfixed\t1\t1650\tAllowance\nPT10\t02\tRework and replacement parts\tlot\tfixed\t1\t550\tAllowance\nPT11\t03\tAssembly and supervision\th\tmember_ratio\t200\t32\tAllowance\nPT12\t03\tEquipment, temporary works and call-backs\tlot\tfixed\t1\t1850\tAllowance\nPT13\t04\tSite setup, welfare, excavation and disposal\tlot\tfixed\t1\t4300\tAllowance\nPT14\t04\tSub-base, drainage, blinding, formwork and sleeves\tlot\tfixed\t1\t4200\tAllowance\nPT15\t04\tReinforced raft\tm³\traft_m3\t1\t322.19\traft\nPT16\t05\tSheathing, weather barrier and tapes\tm²\tboard_m2\t1\t38\tAllowance\nPT17\t05\t80 mm EPS system with finish\tm²\teps_80_m2\t1\t71.43\tetics\nPT64\t05\t140 mm EPS system with finish\tm²\teps_140_m2\t1\t86.43\tStudy assumption +15 vs PT17\nPT18\t05\tAccess, reveals, base seals and trims\tlot\tfixed\t1\t2300\tAllowance\nPT19\t05\tRoof deck and underlay\tm²\tbuilt_up_m2\t1\t32\tAllowance\nPT20\t05\tMetal covering\tm²\tbuilt_up_m2\t1\t30.86\troof\nPT21\t05\tFascia, soffit and miscellaneous closures\tlot\tfixed\t1\t1662.73\tProvisional split\nPT55\t05\tAlaço C5 PIR 60 supply\tm²\tpanel_60_m2\t1\t38\tAllowance\nPT56\t05\tAlaço C5 PIR 80 supply\tm²\tpanel_80_m2\t1\t42\tAllowance\nPT57\t05\tAlaço C5 PIR 100 supply\tm²\tpanel_100_m2\t1\t46\tAllowance\nPT58\t05\tPanel installation incl. fixings\th\tpanel_m2\t0.30\t32\tAllowance\nPT59\t05\tRidge flashing\tm\tridge_m\t1\t25\tProvisional split\nPT60\t05\tHigh edge closure\tm\thigh_edge_m\t1\t25\tProvisional split\nPT61\t05\tRake trim\tm\trake_m\t1\t20\tProvisional split\nPT62\t05\tGutter\tm\tgutter_m\t1\t30\tProvisional split\nPT63\t05\tDownpipes\tunits\tdownpipes\t1\t90\tProvisional split\nPT22\t05\tFitted windows and sills\tm²\twindow_m2\t1\t525\tAllowance\nPT23\t05\tEntry and terrace doors\tunits\texternal_doors\t1\t1650\tAllowance\nPT24\t05\tShade hoods\tunits\tshades\t1\t320\tAllowance\nPT25\t06\tPlumbing connections, sleeves and setup\tlot\tfixed\t1\t2450.12\tAllowance\nPT26\t06\tElectrical board, terminals and testing\tlot\tfixed\t1\t2953.6\tAllowance\nPT51\t06\tWater supply runs\tm\twater_m\t1\t35\tProvisional split\nPT52\t06\tWaste runs\tm\twaste_m\t1\t80\tProvisional split\nPT53\t06\tElectrical containment\tm\telectrical_m\t1\t20\tProvisional split\nPT54\t06\tExtract ducts\tm\textract_m\t1\t50\tProvisional split\nPT27\t06\tHot water equipment\tunit\tfixed\t1\t1314\ttank\nPT28\t06\tHot water installation\tlot\tfixed\t1\t950\tAllowance\nPT29\t06\tVentilation fans, supply and terminals\tlot\tfixed\t1\t2006.5\tAllowance\nPT30\t06\tHeating and cooling\tlot\tfixed\t1\t3800\tAllowance\nPT31\t07\tPartition and 140 mm exterior fill\tm²\tstandard_fill_m2\t1\t15\tAllowance\nPT65\t07\t80 mm exterior fill\tm²\texterior_fill_80_m2\t1\t11\tStudy assumption -4 vs PT31\nPT32\t07\tWall linings, joints and paint\tm²\tlining_m2\t1\t34\tAllowance\nPT33\t07\tCeiling, paint and 160 mm wool\tm²\tceiling_m2\t1\t49\tAllowance\nPT34\t07\tMembrane, floor insulation and screed\tm²\tfloor_m2\t1\t39\tAllowance\nPT35\t07\tPorcelain tile, adhesive and laying\tm²\ttile_m2\t1\t46\tAllowance\nPT36\t07\tSkirting\tm\tskirting_m\t1\t12\tAllowance\nPT37\t07\tWet area waterproofing and wall tiles\tm²\tfixed\t20\t72\tAllowance\nPT38\t07\tInterior doors and hardware\tunits\tinternal_doors\t1\t465\tAllowance\nPT39\t08\tKitchen cabinets, worktops, sink and taps\tlot\tfixed\t1\t5500\tAllowance\nPT40\t08\tKitchen appliances and washer\tlot\tfixed\t1\t3000\tAllowance\nPT41\t08\tFitted wardrobes\tunits\tfixed\t2\t1100\tAllowance\nPT42\t08\tBathroom fixtures and laundry fittings\tlot\tfixed\t1\t3100\tAllowance\nPT43\t08\tFinal checks, clean and handover\tlot\tfixed\t1\t950\tAllowance\nPT44\t09\tTerrace, base and drainage\tm²\tterrace_m2\t1\t215\tAllowance\nPT45\t10\tSurvey and ground investigation\tlot\tfixed\t1\t1800\tAllowance\nPT46\t10\tArchitecture, engineering and site oversight\tlot\tfixed\t1\t7200\tAllowance\nPT47\t10\tMunicipal fees, inspections and certificates\tlot\tfixed\t1\t2200\tAllowance\nPT48\t10\tService connections at plot boundary\tlot\tfixed\t1\t5500\tAllowance\nPT49\t10\tPaths, external works and reinstatement\tlot\tfixed\t1\t3500\tAllowance\nPT50\t10\tPlot-specific extra works\tlot\tfixed\t1\t0\tAllowance\nreserve\tinput\treserve\t%\tfixed\t1\t15\tAssumption\nhours\tinput\thours\th\tfixed\t1\t320\tAssumption\nhourly\tinput\thourly\tEUR/h\tfixed\t1\t15\tAssumption\n";
+const el=id=>document.getElementById(id), euro=n=>n.toLocaleString('en-IE',{style:'currency',currency:'EUR'}), money=n=>Math.round(n*100)/100;
+function line(section,label,values,format){
+ const row=el(section).insertRow();row.insertCell().textContent=label;
+ for(const v of values)row.insertCell().textContent=format(v);
+}
+for(const [k,name] of Object.entries({electrical_m:'Containment m',circuit_routes_m:'Circuit routes m',shared_containment_m:'Shared containment m',water_m:'Water supply m',heater_to_sink_m:'Heater to sink m',extract_m:'Extract ducts m',services_package:'Services allowance',self_house:'Finished house'}))
+ line('routes',name,data.map(d=>d[k]),k.endsWith('_m')?n=>n.toFixed(2):euro);
+const specs=[
+ ['PT26','Electrical board, terminals and testing €',2953.60,2953.60],
+ ['PT27','Hot water equipment €',1314,1714],
+ ['PT28','Hot water installation €',950,950],
+ ['PT29','Ventilation fans, inlets and terminals €',2006.5,2206.5],
+ ['PT30','Heating and cooling installed €',3800,4300],
+ ['scop','Heating seasonal factor',3,4],['seer','Cooling seasonal factor',4,5],
+ ['dhw','Hot water seasonal factor',2,2.5],['fan','Average total fan W',30,20],
+ ['maintenance','Owner maintenance €/year',150,180]];
+const inputs=[{},{}],form=el('quotes');
+for(const [key,label,a,b] of specs){
+ const tr=el('prices').insertRow();tr.insertCell().textContent=label;
+ [a,b].forEach((value,i)=>{
+ const input=document.createElement('input');input.defaultValue=value;input.setAttribute('aria-label',(i?'B ':'A ')+label);tr.insertCell().append(input);inputs[i][key]=input;
+ });
+}
+for(const field of form.querySelectorAll('input'))Object.assign(field,{type:'number',step:'any',min:'0',max:'1000000',required:true});
+for(const col of inputs){
+ for(const k of ['scop','seer','dhw'])col[k].min=0.01;
+ for(const k of Object.keys(col))if(k.startsWith('PT'))col[k].step='0.01';
+}
+Object.assign(el('years'),{min:'1',step:'1',max:'100'});
+const val=id=>el(id).valueAsNumber;
+function update(){
+ el('summary').replaceChildren();el('save').disabled=!form.checkValidity();
+ if(el('save').disabled){el('result').textContent='Check prices, years and positive performance factors.';return}
+ const d=data[el('model').selectedIndex];
+ const offers=inputs.map(col=>{
+ const v=k=>col[k].valueAsNumber;
+ const delta=Object.keys(col).filter(k=>k.startsWith('PT')).reduce((n,k)=>n+v(k)-d[k],0);
+ const house=money(d.self_house+delta),service=money(d.services_package+delta);
+ const heat=val('heat')/v('scop'),cool=val('cool')/v('seer'),hot=val('water')/v('dhw'),fan=v('fan')*8.76;
+ const kwh=heat+cool+hot+fan,bill=kwh*val('rate'),annual=bill+v('maintenance');
+ return {house,service,heat,cool,hot,fan,kwh,bill,annual,owner:house+val('years')*v('maintenance'),total:house+val('years')*annual};
+ });
+ for(const [k,label] of Object.entries({service:'Services installed',house:'Finished house',heat:'Heating kWh/year',cool:'Cooling kWh/year',hot:'Hot water kWh/year',fan:'Fans kWh/year',kwh:'Equipment kWh/year',bill:'Equipment electricity/year',annual:'Power + upkeep/year',owner:'House + owner upkeep over period',total:'Combined cost over period'}))
+ line('summary',label,offers.map(o=>o[k]),label.includes('kWh')?x=>x.toFixed(1):euro);
+ const diff=money(offers[1].total-offers[0].total);
+ el('result').textContent=diff===0?'Same combined cost':(diff>0?'A':'B')+' costs '+euro(Math.abs(diff))+' less over '+val('years')+' years including electricity and upkeep.';
+}
+form.oninput=update;form.onreset=()=>setTimeout(update);form.onsubmit=e=>e.preventDefault();
+el('save').onclick=()=>{
+ const col=inputs[el('offer').selectedIndex],name=el('model').value+'-'+el('offer').value;
+ const tsv=catalogue.split('\n').map(line=>{const f=line.split('\t');if(Object.hasOwn(col,f[0])&&f[0].startsWith('PT')){f[6]=col[f[0]].valueAsNumber.toFixed(2);f[7]=name+' / services study'}return f.join('\t')}).join('\n');
+ const link=document.createElement('a');link.href=URL.createObjectURL(new Blob([tsv],{type:'text/tab-separated-values'}));link.download=name+'-services.tsv';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+update();
+</script></html>

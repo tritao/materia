@@ -117,3 +117,28 @@ import std.test.Expect;
     }
   }
 }
+
+@:test function narrowEndBayKeepsRidgeReturnClearOfDiagonal():Void {
+  // The T2's original last post at 11400 left a 67 mm clear bay.
+  for (length in [11549,11589]) {
+    final source = Embed.text("../../../examples/cassettes.hxd").replace("width = 2000mm",'width = ${length}mm');
+    final frame = new framingkit.ResolvedFraming(Plan.load(source).unwrap().building);
+    for (unit in frame.cassettes) {
+      final last = unit.schedule.find(e -> e.member.component.id == "lattice/end/brace/20")
+        ?? throw new Exception("Missing diagonal");
+      final m = last.member;
+      final r = unit.rivets.find(p -> p.id.endsWith("/return/20")) ?? throw new Exception("Missing return");
+      final check = new SolidInterference();
+      defer check.close();
+      final stock = MachinedProfile.forMember(last);
+      defer stock.close();
+      final pin = CassetteGeometry.rivet(r);
+      defer pin.close();
+      final brace = MachinedProfile.placementFor(m,false);
+      final center = new Vector(m.centerX(),m.component.offset,m.centerZ()).add(brace.origin);
+      check.add("brace","brace",stock,new Plane(center,brace.xDirection,brace.normal));
+      final axes = CassetteGeometry.rivetAxes(r);
+      check.add("return","return",pin,new Plane(new Vector(r.x,r.y,r.z),axes.xDirection,axes.normal));
+    }
+  }
+}

@@ -256,6 +256,7 @@ private class Ifc4Document {
       final footing = classification == BimSchema.Slab && parts != null && parts.exists(p -> p.role == "pad-footing");
       if (footing) ifcType = "IFCFOOTING";
       var representation = parts != null && parts.length > 0 ? "$"
+        : filling != null && filling.layeredHost ? "#" + addJoinery(cast element)
         : (classification == BimSchema.Roof || classification == BimSchema.Stair
         || classification == BimSchema.Column || classification == BimSchema.Beam)
         ? "#" + addSolidRepresentation(element)
@@ -1055,6 +1056,24 @@ private class Ifc4Document {
     final curve = step.add("IFCPOLYLINE", [idList(points)]);
     final profile = step.add("IFCARBITRARYCLOSEDPROFILEDEF", [".AREA.", "$", "#" + curve]);
     return addSweptRepresentation(profile, length);
+  }
+
+  // Detailed hosts use corner-based local coordinates. Keep touching frame,
+  // glass and hardware solids separate so welding cannot merge their edges.
+  function addJoinery(instance:InstanceElement):Int {
+    final definition = document.definition(instance.definitionId);
+    final shape = document.definitionOutput(instance,definition.primaryGeometryOutput().name);
+    final items:Array<Int> = [];
+    for (i in 0...shape.subshapeCount(CadKit.ShapeKind.Solid)) {
+      final solid = shape.subshape(CadKit.ShapeKind.Solid,i);
+      defer solid.close();
+      switch IfcSolidMesh.geometry(solid.tessellate(0.01,0.1),instance.name) {
+        case Tessellation(vertices,triangles): items.push(addTriangulatedFaceSet(vertices,triangles));
+        default: throw new BimError("Missing hosted solid");
+      }
+    }
+    if (items.length == 0) throw new BimError("Empty hosted joinery: "+instance.name);
+    return addTessellation(items);
   }
 
   function addSolidRepresentation(element:Element):Int {

@@ -182,7 +182,7 @@ struct RoofDrainage {
         selected.push(edge);
       if (selected.length == 0) return Err("Choose a closed parapet edge for the scupper");
     }
-    final rim = low+s.thickness-(scupper ? 0 : 15);
+    final rim = low+s.finishedDepth()-(scupper ? 0 : 15);
     final bottom = round ? radius : depth*1.0;
     var grade = level.elevation;
     for (l in levels) grade = grade.min(l.elevation);
@@ -256,7 +256,7 @@ struct RoofDrainage {
       // Fold the square tube back under the fascia, leaving 25 mm to
       // the finished wall. Four sheet prisms keep the bore open at the bends.
       final shift = Math.max(0,(centre-run.wall)*run.sign-half-25);
-      final bend = -Math.max(bottom+60,s.thickness+(s.trim?.drop ?? 0)+half+30);
+      final bend = -Math.max(bottom+60,s.finishedDepth()+(s.trim?.drop ?? 0)+half+30);
       final across = centre-run.sign*shift;
       final x = run.horizontal ? at : across, y = run.horizontal ? across : at;
       final sample = ground?.sample(x,y);

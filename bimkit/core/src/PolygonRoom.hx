@@ -65,7 +65,7 @@ struct PolygonPart {
       final casing = o.trim != null && o.trim.cased() ? o.trim.overhang(o) : 0.0;
       final extra = Math.max(casing,o.bearing());
       if (o.width <= 0 || o.height <= 0 || o.sill < o.sillThickness || o.along < extra
-        || o.along+1.0*o.width+extra > length() || o.sill+1.0*o.height+Math.max(casing,o.lintelHeight) > height
+        || o.along+1.0*o.width+extra > length() || o.sill+1.0*o.height+Math.max(casing,Math.max(o.lintelHeight,o.shadeHeight())) > height
         || o.openPercent < 0 || o.openPercent > 100 || !["start","end"].contains(o.hinge) || !["turn","tilt"].contains(o.openingMode))
         return Err('Opening #${o.id} outside wall #$id');
       for (u in [o.along-extra+0.0001,o.along+o.width+extra-0.0001]) for (side in [-1,1]) {

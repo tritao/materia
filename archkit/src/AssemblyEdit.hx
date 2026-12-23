@@ -20,7 +20,7 @@ class AssemblyEdit {
       if (room.id == target) return room.parts[0].assembly?.id ?? "";
     for (level in plan.levels) for (panel in level.slabs)
       if (panel.id == target) return panel.assembly?.id ?? "";
-    for (r in plan.building.roofs) if (r.spec.id == target) return r.spec.assembly?.id ?? "";
+    for (r in plan.building.roofs) if (r.spec.id == target) return r.spec.cassetteCover?.id ?? r.spec.assembly?.id ?? "";
     for (level in plan.levels) for (w in level.walls) if (w.id == target) return w.assembly.id;
     return "";
   }
@@ -46,7 +46,7 @@ class AssemblyEdit {
       }
     }
     for (w in plan.binding.value.wall) for (deck in w.deck) if (deck.surface == id) count++;
-    for (r in plan.building.roofs) if (r.spec.assembly?.id == id) count++;
+    for (r in plan.building.roofs) if (r.spec.assembly?.id == id || r.spec.cassetteCover?.id == id) count++;
     for (level in plan.levels) for (w in level.walls) if (w.assembly.id == id) count++;
     return count;
   }
@@ -58,9 +58,38 @@ class AssemblyEdit {
     return Ok(block);
   }
 
-  static function layer(id:String, material:String, mm:Int):Result<String,String> {
+  /** Expand a stock wall in one transaction so shared wall links stay intact. */
+  public static function customize(plan:Plan,id:String):Result<Plan,String> {
+    final a = plan.binding.value.assembly.find(item -> item.header.id == id);
+    final field = plan.binding.document.byId(id)?.field("steelAssembly");
+    if (a == null || field == null) return Err("Choose a steel preset");
+    switch field.expression {
+      case Text(_):
+      default: return Err("Edit the assembly formula in HXD");
+    }
+    final stock = try framingkit.SteelAssembly.resolve(id,a.header.labels[0],a.steelAssembly,a.steelCore.amount);
+    final binding = try plan.binding.edit([{field:field,value:Text(framingkit.SteelAssembly.CUSTOM)}]);
+    final parent = binding.document.byId(id);
+    if (parent == null) return Err("Missing assembly");
+    final fresh = Authoring.allocator(plan);
+    final target:Block = parent;
+    final changes:Array<StructureEdit> = [];
+    function append(part:bimkit.core.Layer):Result<Void,String> {
+      final text = try layer(fresh(),part.material,part.thickness,part.face);
+      changes.push(Insert(target,text));
+      return Ok();
+    }
+    for (part in stock.layers) if (part.face != "") try append(part);
+    if (stock.cavity != null) try append(stock.cavity);
+    if (stock.openingLiner != null) try append(stock.openingLiner);
+    return Plan.resolve(try binding.restructure(changes));
+  }
+
+  static function layer(id:String, material:String, mm:Float, face:String = ""):Result<String,String> {
     if (material.trim() == "" || mm <= 0) return Err("Enter a material and a positive thickness in mm");
-    return Ok('layer ${quote(material.trim())} #$id { thickness = ${mm}mm }');
+    if (!mm.isFinite()) return Err("Invalid thickness");
+    final role = face == "" ? "" : ' face = ${quote(face)}';
+    return Ok('layer ${quote(material.trim())} #$id { thickness = ${mm}mm$role }');
   }
 
   public static function create(plan:Plan, name:String, material:String, mm:Int):Result<Plan,String> {
@@ -78,17 +107,17 @@ class AssemblyEdit {
     return Plan.resolve(try plan.binding.restructure([Rename(block,0,name.trim())]));
   }
 
-  public static function add(plan:Plan, id:String, material:String, mm:Int):Result<Plan,String> {
+  public static function add(plan:Plan, id:String, material:String, mm:Float,face:String = ""):Result<Plan,String> {
     final block = try assembly(plan,id);
-    final text = try layer(Authoring.allocator(plan)(),material,mm);
+    final text = try layer(Authoring.allocator(plan)(),material,mm,face);
     return Plan.resolve(try plan.binding.restructure([Insert(block,text)]));
   }
 
-  public static function edit(plan:Plan, id:String, material:String, mm:Int):Result<Plan,String> {
+  public static function edit(plan:Plan, id:String, material:String, mm:Float,face:String = ""):Result<Plan,String> {
     final block = plan.binding.document.byId(id);
     if (block == null || block.kind != "layer") return Err("Choose a layer");
     final field = block.field("thickness");
-    if (field == null || material.trim() == "" || mm <= 0) return Err("Enter a material and a positive thickness in mm");
+    if (field == null || material.trim() == "" || !mm.isFinite() || mm <= 0) return Err("Enter a material and a positive thickness in mm");
     var binding = plan.binding;
     final value = binding.model.resolve("layer.id_" + id + ".thickness");
     switch value {
@@ -99,6 +128,15 @@ class AssemblyEdit {
           case Decimal(_, _): binding = try binding.edit([{field:field,value:Number(mm,"length")}]);
           default: return Err("Edit the thickness expression in HXD");
         }
+    }
+    if (face != "") {
+      final role = binding.document.byId(id)?.field("face");
+      if (role == null) return Err("Missing layer face");
+      switch role.expression {
+        case Text(currentFace) if (currentFace == face):
+        case Text(_): binding = try binding.edit([{field:role,value:Text(face)}]);
+        default: return Err("Edit the face formula in HXD");
+      }
     }
     if (block.labels[0] != material.trim()) {
       final target = binding.document.byId(id);
@@ -173,9 +211,10 @@ class AssemblyEdit {
     final level = slabLevel(plan,target);
     final block = level == "" ? plan.wallBlock(target) : doc.byId(level);
     if (block != null && (level != "" || block.kind == "wall" || block.kind == "partition" || block.kind == "roof")) {
-      final name = level == "" ? "assembly" : "slabAssembly";
+      final cassette = plan.building.roofs.exists(r -> r.spec.id == target && r.spec.cassettePattern != "");
+      final name = cassette ? "cassetteCover" : level == "" ? "assembly" : "slabAssembly";
       final previous = level != "" && block.field("slab") != null ? "slab"
-        : block.kind == "roof" && block.field("thickness") != null ? "thickness" : name;
+        : !cassette && block.kind == "roof" && block.field("thickness") != null ? "thickness" : name;
       final field = block.field(previous);
       if (field != null) switch field.expression {
         case Text(_), Decimal(_, _):

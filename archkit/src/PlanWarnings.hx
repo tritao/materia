@@ -106,6 +106,8 @@ class PlanWarnings {
       if (!level.walls.exists(w -> w.owner == edge.owner && w.x == edge.x1 && w.y == edge.y1
         && w.endX() == edge.x2 && w.endY() == edge.y2)) connect(edge.owner, edge.neighbor ?? "");
     }
+    for (room in level.polygons) for (part in room.parts) for (o in part.openings)
+      if (o.floorStep > 0) report(o.id,"Floor step of " + o.floorStep + " mm");
     final swings:Array<Swing> = [];
     for (wall in level.walls) for (cut in wall.openings) {
       final door = cut.kind == "door";
@@ -137,6 +139,8 @@ class PlanWarnings {
         report(cut.id, "Swing conflicts with " + other.cut.label + " #" + other.cut.id);
         report(other.cut.id, "Swing conflicts with " + cut.label + " #" + cut.id);
       }
+      // An uneven threshold is advisory and does not disconnect the rooms.
+      if (cut.floorStep > 0) report(cut.id,"Floor step of " + cut.floorStep + " mm");
       for (leaf in leaves) swings.push(leaf);
     }
   }

@@ -120,13 +120,15 @@ class SteelFraming implements WallContribution {
 
   static function selectStud(id:String,assembly:bimkit.core.Assembly,key:String,trackName:String):SteelPreset {
     final core = assembly.coreThickness;
-    final depth = core == 153 || (core == 0 && trackName == "U153S41") ? 150 : core;
-    final selected = key == "" && depth == 0 ? SteelPreset.DEFAULT
-      : SteelPreset.studs().find(p -> key == "" ? p.web == depth : p.profile == key);
+    final guide = SteelPreset.catalog().find(p -> !p.lipped() &&
+      (trackName != "" ? p.profile == trackName : core == p.web));
+    final selected = key == "" && guide == null && core == 0 ? SteelPreset.DEFAULT
+      : SteelPreset.studs().find(p -> key != "" ? p.profile == key :
+        guide != null ? SteelPreset.compatible(p,guide) : p.web == core);
     if (selected == null) throw new Exception('Unknown steel framing preset "$key" on wall #${id}');
     if (assembly.wallContribution != ID)
       throw new Exception('Steel framing settings on wall #${id} need the $ID contribution');
-    if (core != 0 && depth != selected.web)
+    if (core != 0 && core != selected.web && !SteelPreset.catalog().exists(p -> p.web == core && SteelPreset.compatible(selected,p)))
       throw new Exception('Wall #${id} needs a ${selected.web} mm steel core for ${selected.profile}');
     return selected;
   }
@@ -136,7 +138,8 @@ class SteelFraming implements WallContribution {
 
   public static function selectTrack(id:String,assembly:bimkit.core.Assembly,profile:String,trackName:String):SteelPreset {
     final stud = selectStud(id,assembly,profile,trackName), core = assembly.coreThickness;
-    final key = trackName != "" ? trackName : core == 153 ? "U153S41" : stud.profile;
+    final matching = SteelPreset.catalog().find(p -> p.web == core && SteelPreset.compatible(stud,p));
+    final key = trackName != "" ? trackName : matching?.profile ?? stud.profile;
     final section = SteelPreset.catalog().find(s -> s.profile == key);
     if (section == null || !SteelPreset.compatible(stud,section))
       throw new Exception('Incompatible stud ${stud.profile} and track "$key" on wall #${id}');
@@ -259,12 +262,12 @@ class SteelFraming implements WallContribution {
       if (ridge != null && (Math.abs(ridge - left) <= reserve || Math.abs(ridge - right) <= reserve))
         throw new Exception('Opening #${opening.id} needs more clearance between its jambs and the roof ridge');
       if (left - jamb < anchors[anchors.length - 1].along + flange || right + jamb > span - flange
-        || top + flange > height - thickness || (opening.sill > 0 && opening.sill - liner < flange + thickness))
+        || top + flange > height - thickness || (opening.cutBase() > 0 && opening.cutBase() - liner < flange + thickness))
         throw new Exception('Opening #${opening.id} has insufficient edge clearance for $ID');
       final id = opening.id;
       final trackLength = opening.width + 2 * (flange + liner);
       if (reinforced) {
-        if (top + 3*flange+10 > height || (opening.sill > 0 && opening.sill-liner < 3*flange+10))
+        if (top + 3*flange+10 > height || (opening.cutBase() > 0 && opening.cutBase()-liner < 3*flange+10))
           throw new Exception('Opening #$id needs clearance for doubled tracks and cripple ends');
         anchors.push(new StudAnchor(left-2*flange,id+"/king-start","Start king stud",true));
         anchors.push(new StudAnchor(left-flange,id+"/jack-start","Start jack stud",false));
@@ -280,8 +283,8 @@ class SteelFraming implements WallContribution {
         anchors.push(new StudAnchor(right, id + "/jamb-end", "End jamb", false));
         member(id + "/header", "Header", left - flange, top, trackLength, "header", false);
       }
-      if (opening.sill > 0) {
-        final level = opening.sill-liner-(reinforced ? flange : 0);
+      if (opening.cutBase() > 0) {
+        final level = opening.cutBase()-liner-(reinforced ? flange : 0);
         member(id+"/sill","Sill",left-flange,level,trackLength,"sill",true);
         if (reinforced) member(id+"/sill-cap","Upper sill channel",left+4,level,right-left-8,"sill-cap",false);
       } else {
@@ -312,13 +315,13 @@ class SteelFraming implements WallContribution {
         final left = opening.along - wall.startTrim + extension.start - liner;
         if (anchor.along <= left || anchor.along >= left + opening.width + 2 * liner) continue;
         final top = opening.sill + opening.height + liner;
-        if (opening.sill > 0)
+        if (opening.cutBase() > 0)
           member(anchor.id + "/below", "Cripple below opening", anchor.along, thickness,
-            opening.sill - liner - 2 * thickness - (opening.steelReinforced ? flange : 0), "stud", anchor.flipped);
-        final clearance = opening.steelReinforced ? flange+thickness : opening.sill == 0 ? 2 * thickness : thickness;
-        final studCut = opening.sill == 0 && !opening.steelReinforced ? top + liner : top;
+            opening.cutBase() - liner - 2 * thickness - (opening.steelReinforced ? flange : 0), "stud", anchor.flipped);
+        final clearance = opening.steelReinforced ? flange+thickness : opening.cutBase() == 0 ? 2 * thickness : thickness;
+        final studCut = opening.cutBase() == 0 && !opening.steelReinforced ? top + liner : top;
         member(anchor.id + "/above", "Cripple above opening", anchor.along, studCut + clearance,
-          height - studCut - clearance - thickness - (opening.sill == 0 && !opening.steelReinforced ? thickness : 0), "stud", anchor.flipped);
+          height - studCut - clearance - thickness - (opening.cutBase() == 0 && !opening.steelReinforced ? thickness : 0), "stud", anchor.flipped);
         return;
       }
       append(anchor.id, anchor.label, anchor.along, thickness, height - 2 * thickness, "stud", anchor.flipped, bayEnd);
@@ -458,6 +461,14 @@ class SteelFraming implements WallContribution {
     return !enabled ? "" : piece == null ? ",,," : ',${piece.blank},${piece.bevel},${piece.fold}';
   }
 
+  public static function formingOperation(member:CutMember):String {
+    if (member.role == "block-clip") return "FOLD_CLIP";
+    if (member.strap != null || member.role == "transverse-strap") return "CUT_STRIP";
+    if (member.role == "eave-seat") return "FOLD_SEAT";
+    if (member.role == "ridge-track" || member.role == "uplift-tie") return "FOLD_FLANGE";
+    return member.sheetPiece != null ? "EDGE_BEVEL" : "";
+  }
+
   public static function machiningSchedule(building:bimkit.core.Building, ?resolved:ResolvedFraming):String {
     if (resolved != null) resolved.requireSnapshot(building);
     final csv = new StringBuf();
@@ -480,12 +491,8 @@ class SteelFraming implements WallContribution {
         + (!lattice ? "" : line != null ? ',${member.component.offset},${line.dx*member.length},${line.dz*member.length}' : !member.lattice ? ",,," : "," + member.component.offset
           + (member.braceRise == 0 ? ",," : ',${member.braceRun()},${member.braceRise}')) + ridgeColumns(member,ridge);
       final empty = ridge ? ",,,,,,,,," : "";
-      if (member.role == "block-clip") csv.add(prefix + ',FOLD_CLIP,0,${member.length},,,,,${reference}${empty}\n');
-      else if (line != null || member.role == "transverse-strap") csv.add(prefix + ',CUT_STRIP,0,${member.length},,,,,${reference}${empty}\n');
-      else if (member.role == "eave-seat") csv.add(prefix + ',FOLD_SEAT,0,${member.length},,,,,${reference}${empty}\n');
-      else if (member.role == "ridge-track" || member.role == "uplift-tie")
-        csv.add(prefix + ',FOLD_FLANGE,0,${member.length},,,,,${reference}${empty}\n');
-      else if (member.sheetPiece != null) csv.add(prefix + ',EDGE_BEVEL,0,${member.length},,,,,${reference}${empty}\n');
+      final forming = formingOperation(member);
+      if (forming != "") csv.add(prefix + ',$forming,0,${member.length},,,,,${reference}${empty}\n');
       else if (entry.operations.length == 0) csv.add(prefix + ',,,,,,,,$reference$empty\n');
       for (op in entry.operations) {
         final kind:String = op.kind;

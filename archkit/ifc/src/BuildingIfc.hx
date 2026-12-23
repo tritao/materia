@@ -32,6 +32,18 @@ class BuildingIfc {
     defer release();
     final framing = resolved ?? new ResolvedFraming(building);
     framing.requireSnapshot(building);
+    for (item in framingkit.RoomCourse.resolve(building)) {
+      final panel = item.part, course = item.course, tag = item.id();
+      final key = live.element(panel.id).id.value;
+      final children = parts.get(key) ?? [];
+      final path = [for (p in panel.path) new Vector(p.x,p.y,0)];
+      if (bimkit.core.PolygonRoom.area(panel.path) < 0) path.reverse();
+      final material = course.layer.material;
+      children.push(new IfcWallPart(IfcExporter.guidFor('archkit:${building.id}:room-part:$tag'),tag,
+        material,item.role,Panel,material,new Plane(new Vector(0,0,course.offset),Vector.X(),Vector.Z()),
+        Sweep(path,course.layer.thickness),thickness:item.thickness(),area:item.area(),volume:course.volume));
+      parts.set(key,children);
+    }
     function steelParts(host:String, baseline:Float, schedule:Array<framingkit.FramingMachining.MemberSchedule>,
         floor:Bool, guid:String->String, checkJoint:Bool = false):Array<IfcWallPart> {
       final children:Array<IfcWallPart> = [];

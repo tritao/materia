@@ -32,3 +32,23 @@ import std.test.Expect;
   Expect.equal(SteelFraming.preset(wall).profile,"C150S41");
   Expect.equal(SteelFraming.track(wall).profile,"U153S41");
 }
+
+@:test function portugueseWallPairsAndPilot():Void {
+  final source = Embed.text("../../examples/housing-t2.hxd");
+  final plan = Plan.load(source).unwrap();
+  final walls = plan.levels[0].walls;
+  for (wall in walls) {
+    if (wall.steelPreset == "") continue;
+    final stud = SteelFraming.preset(wall), track = SteelFraming.track(wall);
+    Expect.equal(stud.manufacturer,"FERMAC");
+    Expect.equal(stud.flange,43.0);
+    Expect.equal(stud.lip,15.0);
+    Expect.equal(track.inside(),stud.web);
+    Expect.equal(track.thickness,1.5);
+  }
+  final audit = new ConnectionAudit(new ResolvedFraming(plan.building));
+  Expect.equal(audit.errors,0);
+  Expect.equal(audit.reviews,0);
+  Expect.equal(Plan.load(source.replace("FERMAC-LSF01","FERMAC-LSF03")).isErr(),true);
+  Expect.equal(Plan.load(source.replace("FERMAC-LSF04","C150S41")).isErr(),true);
+}

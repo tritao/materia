@@ -11,14 +11,20 @@ class SteelAssembly {
     "ExteriorWithCavityRockWool80AndVaporBarrier"
   ];
 
-  public static function resolve(id:String, label:String, name:String, core:Float):Result<Assembly, String> {
+  public static inline final CUSTOM = "Custom";
+
+  public static function custom(id:String,label:String,core:Float,layers:Array<Layer>):Result<Assembly,String> {
     if (!SteelPreset.catalog().exists(preset -> preset.web == core))
       return Err('Unsupported steel core depth in assembly #$id');
+    return Assembly.framed(id,label,SteelFraming.ID,new Layer(id + "/core","Steel framing",core),layers);
+  }
+
+  public static function resolve(id:String, label:String, name:String, core:Float):Result<Assembly, String> {
     if (!names().contains(name)) return Err('Unknown steel assembly "$name" on #$id');
     final eps = name.startsWith("ExteriorWithEPS60");
     final exterior = name.startsWith("Exterior");
     final doubled = name == "InteriorDoubleGypsumBothSides";
-    final layers = [new Layer(id + "/core","Steel framing",core)];
+    final layers:Array<Layer> = [];
     if (name.endsWith("AndVaporBarrier"))
       layers.push(new Layer(id + "/barrier","Polyethylene",0.2,"interior"));
     layers.push(new Layer(id + "/interior-gypsum","Gypsum",12.5,"interior"));
@@ -33,10 +39,8 @@ class SteelAssembly {
       layers.push(new Layer(id + "/exterior-gypsum","Gypsum",12.5,"exterior"));
       if (doubled) layers.push(new Layer(id + "/exterior-finish","Gypsum",12.5,"exterior"));
     }
-    final liner = new Layer(id + "/liner",exterior ? "MGO" : "Gypsum",exterior ? 12 : doubled ? 25 : 12.5);
-    final cavity = name.contains("RockWool80") ? new Layer(id + "/wool","Rock wool",80,"cavity") : null;
-    var thickness = 0.0;
-    for (layer in layers) thickness += layer.thickness;
-    return Ok(new Assembly(id,label,thickness,layers,SteelFraming.ID,core,liner,cavity));
+    layers.push(new Layer(id + "/liner",exterior ? "MGO" : "Gypsum",exterior ? 12 : doubled ? 25 : 12.5,"opening"));
+    if (name.contains("RockWool80")) layers.push(new Layer(id + "/wool","Rock wool",80,"cavity"));
+    return custom(id,label,core,layers);
   }
 }

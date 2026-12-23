@@ -14,6 +14,7 @@ internal class PlanTransaction {
     if (plan.marks.problem != "") return Err(plan.marks.problem);
     _ = try WallDistance.resolve(plan);
     final aligned = try DimensionLock.validate(try Alignment.validate(plan));
+    _ = try ServiceLayout.resolve(aligned);
     final views = try Sheets.validate(try NamedElevation.validate(try NamedSection.validate(aligned)));
     return OpeningArray.validate(try Schedules.validate(views));
   }

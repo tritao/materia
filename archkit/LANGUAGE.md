@@ -27,6 +27,65 @@ The example puts Study along the east side of Living. Increasing the living room
 * Elevation is absolute. Height is the vertical extent of the level. Levels may meet and may have gaps. Their vertical interiors must be disjoint. They may be declared out of order.
 * A level may start empty, as in the [empty building](examples/empty.hxd). Space interiors cannot overlap on a level. A corner contact has zero length and creates no adjacency. Gaps are allowed. The use string is an open, nonblank classification.
 
+## Furniture in plan
+
+Add rectangular footprints inside a `space`. Coordinates are relative to the
+southwest corner of its primary rectangle and follow the room when it moves.
+
+```hxd
+space "Bedroom" #a2 {
+  use = "bedroom" x = 4m width = 3600mm depth = 4200mm
+  furniture "Bed" #f101 { x = 250mm y = 1600mm width = 2000mm depth = 1600mm }
+}
+```
+
+Widths and depths must be positive. Items can touch but cannot overlap
+or extend outside the primary rectangle. The editor plan, SVG preview and
+plan sheets draw these objects. They do not change floor areas or add 3D
+solids, IFC products or framing. Check wall finishes, door swings and
+circulation separately.
+
+## Service routes
+
+Declare points and runs at building scope. Coordinates use the plan grid and
+the level elevation. With a fixture ID, x and y become offsets from the centre
+of that furniture footprint. Z remains relative to the level. Moving the fixture
+updates attached points and leaves independent waypoints fixed.
+
+```hxd
+servicePoint "Sink" #ad1 { level = "10" fixture = "f103" z = 480mm }
+servicePoint "Below raft" #ad2 { level = "10" fixture = "f103" z = -580mm }
+serviceRun "Sink waste" #ae1 { system = "waste" diameter = 50mm path = ["ad1", "ad2"] }
+```
+
+Use cold, hot, waste, extract or electrical. Diameter defines a circular coordination
+envelope. Share point IDs at junctions within a system. Runs stay on one
+level, each edge must be unique and waste descends in path order.
+A floor viewport accepts `services = "water"` for both supplies,
+`"waste-extract"`, `"waste"`, `"extract"`, `"electrical"` or `"all"`. Omit the field for a
+normal plan. A square marks a vertical segment. The FramingKit example
+exports world coordinates and centreline lengths in mm with `--services`.
+These runs never generate steel operations.
+
+### Electrical routes
+
+Use one `servicePoint` with `device = "board"` per building. Order each
+electrical path away from the board. Reuse an intermediate point to branch.
+Every leaf needs a device (socket, appliance, light or switch) and a circuit
+code. The validator rejects disconnected points, cycles and multiple feeds.
+Device labels identify locations. Drawing tags combine the type and circuit.
+Use the point ID to distinguish devices with the same tag.
+
+```hxd
+servicePoint "Entry" #ec1 { level = "10" device = "board" x = 2700mm y = 230mm z = 1550mm }
+servicePoint "Desk" #ec2 { level = "10" device = "socket" circuit = "03" x = 3300mm y = 230mm z = 450mm }
+serviceRun "Desk feed" #ed1 { system = "electrical" diameter = 20mm path = ["ec1", "ec2"] }
+```
+
+Export device positions with `--electrical`. Supply this file alongside the
+matching `--services` export to coordinate_services.py. The IFC groups devices
+by circuit and represents the shared routes as conduit envelopes.
+
 ## Extending a room
 
 A space starts with a primary rectangle. Each nested `part` adds a rectangle with a unique ID, a label, absolute coordinates and positive dimensions. Parts can appear in any order. They must connect through shared edges and their interiors must be disjoint. A corner touch alone leaves the room disconnected. The room has one use, area and spatial identity.
@@ -119,6 +178,24 @@ The 90 mm frame starts 40 mm from the outside face, so it needs at least
 130 mm of wall depth. A shared frame change must fit every affected wall.
 Increasing the frame depth to 120 mm fails until the light wall is at least
 160 mm thick.
+
+### Panel thickness and exterior shades
+
+Set `panelThickness` on a window or door type, or override it on one
+occurrence. A positive value reserves that depth for each glazed panel or
+door leaf. Zero uses the default. The depth must fit the frame and any
+moving sash or sliding track. A single solid represents each glass unit.
+
+Set `shadeProjection = 600mm` for a horizontal hood at the head of an
+exterior opening. It follows the opening width, projects from the outside
+face and reserves 40 mm vertically. Set zero to remove it. Exterior casing
+and the hood compete for the same space. The hood is a study envelope.
+Design its supports, falls and flashing separately.
+
+See [Casa Pátio](../framingkit/examples/housing-t2.hxd). Its living window
+overrides the standard type with a hood. The remaining standard windows
+inherit zero projection. [Sheet A501](../framingkit/examples/housing-t2.pdf)
+shows both opening lists and sections through the two glazed shade hoods.
 
 ### Opening alignment
 
@@ -383,6 +460,8 @@ roof "Studio roof" #c1 {
 The overhang extends equally in both plan axes. The underside meets the wall-top elevation at the low eaves before overhang. Thickness is vertical. Rectangular levels keep the existing extent calculation including standalone walls and crossing columns.
 
 Pitch is an integer percentage. A rise of 40 mm per 100 mm of run is 40. Use zero for `flat`, a positive pitch for `gable` or a signed nonzero pitch for `mono`. The ridge runs parallel to `x` or `y`. A positive mono pitch rises toward north or east respectively. Negative pitch reverses it. A gable peaks halfway across the span.
+
+For a rectangular gable or mono roof without openings, `cassettePattern = "WARREN" cassetteSpacing = 600mm` uses the explicit roof thickness for steel framing. Set `cassetteCover` to a separate assembly ID to replace the default tapered insulation with layers above the steel. Only a covered cassette accepts `ventGap`, an optional clearance measured perpendicular to the face. See [Casa Pátio](../framingkit/examples/housing-t2.hxd).
 
 On a rectangle, set `form = "hip"` with a positive pitch for four equally pitched faces. The ridge follows the longer dimension automatically. A square produces a pyramid with a single apex. The required `ridge` field is retained for switching back to a mono or gable roof and has no effect on a hip roof.
 

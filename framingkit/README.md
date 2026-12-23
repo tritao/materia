@@ -1,12 +1,62 @@
 # Residential steel framing
 
-See the [FreeCAD port audit and roadmap](FREECAD-PORT.md) for source coverage, missing workflows and reference captures.
+Start with the [housing pilot brief](HOUSING-PILOT.md) and [LGS roadmap](ROADMAP.md).
+Compare accepted designs using the [Pataias quantity and price workflow](HOUSING-COSTS.md).
+Review the [roof alternatives](HOUSING-ROOFS.md) and [test a panel quote](examples/housing-roofs.html).
+Compare [wall framing](HOUSING-WALLS.md) and [test steel and insulation offers](examples/housing-walls.html).
+Review [W1 board purchasing](HOUSING-ENVELOPE.md) and [compare envelope quotes](examples/housing-envelope.html).
+Compare [foundation and ground floor quantities](HOUSING-GROUND.md) and [test a groundworks quote](examples/housing-ground.html).
+Compare [windows, doors and shading](HOUSING-JOINERY.md) and [enter installed offers](examples/housing-joinery.html).
+Review the [kitchen and bathroom options](HOUSING-KITCHEN.md) and [compare layouts and quotes](examples/housing-kitchen.html).
+Review [building services](HOUSING-SERVICES.md) and [compare installation, electricity and upkeep](examples/housing-services-study.html).
+See [electrical coordination](HOUSING-PILOT.md#electrical-coordination) for E101 and the provisional circuits.
+See the [wet core study](HOUSING-PILOT.md#wet-core-and-services-study) for the service schedule, IFC overlay and crossing checks.
+See the [FreeCAD port audit](FREECAD-PORT.md) for historical source coverage and reference captures.
 
 FramingKit resolves the `lgs-90` wall contribution in an HXD assembly to
 straight-wall components and CSV cut lengths. The architecture editor displays
-selectable lipped channels from the same resolver. A door interrupts the bottom
-track. Hosted openings generate jambs, headers and short studs, and windows
-receive sills.
+selectable lipped channels from the same resolver. A door at the wall datum interrupts
+the bottom track. A raised threshold above a room finish generates a sill
+and retains the bottom track. Hosted openings generate jambs, headers
+and short studs.
+
+### Ground floor on a raft
+
+In [Casa Pátio](examples/housing-t2.hxd) the level elevation is the top
+of the concrete. Assign a room `floorFinish` to build up from this plane.
+The tracks stay on the raft. Doors, skirting, room ceilings and the terrace
+follow the finished floor. Recheck authored window sills after an edit.
+
+Generate a [transverse wall base section](examples/housing-base.svg) with
+the following command. Select an exterior U-track wall with a clear raft
+anchor away from openings and corner returns.
+
+```sh
+haxeon/scripts/haxeon run --project framingkit/examples -- --base-detail b1 framingkit/examples/housing-t2.hxd > base.svg
+```
+
+The takeoff uses the `wall` column for the host key. Each room course
+uses its polygon part ID followed by the layer ID. Match it to the IFC
+part tag. Room pieces are geometric regions, not purchase units. Skirting
+length follows the wall. Its net area accounts for mitred ends. Raft
+volume is gross including edge thickening, while the IFC solid accounts
+for drilled holes. See the [pilot assumptions](HOUSING-PILOT.md#ground-floor-and-wall-base).
+
+### Opening enquiries
+
+Generate one row per door or window from the resolved model. Type overrides
+and floor-dependent heights are included. Each `id` matches the ArchKit source
+property on the IFC filling. Use `tag` to find the unit on the plan.
+
+```sh
+haxeon/scripts/haxeon run --project framingkit/examples -- --openings framingkit/examples/housing-t2.hxd > openings.csv
+```
+
+The nominal base is the sill or finished floor. The wall cut starts below
+that elevation by the sill board thickness or the threshold pocket inside
+the wall. Steel sill channels sit below the return lining. Compare the
+[quotation CSV](examples/housing-openings.csv) with the [supplier questions](PATAIAS-VAOS.md)
+before using the dimensions. They are provisional design sizes.
 
 ## Edit walls in Materia
 
@@ -217,8 +267,8 @@ The lowest storey is excluded. **Keep existing floors** protects slabs
 and existing steel floors. **Replace plain slabs and joists** allows
 conversion of a plain upper slab or revision of a solid-web floor.
 The planner retains floor assemblies, lattice floors, floors with
-explicit rim fixings and formula-driven settings. It respects
-authored `floorVoid` openings and `floorSupport` lines. Use the
+explicit rim fixings and formula-driven settings. It respects stair
+cuts, authored `floorVoid` openings and `floorSupport` lines. Use the
 connection audit to check support around openings before fabrication.
 
 For the core API, set `floorProfile`, `joistAxis`, `joistSpacing` and
@@ -615,6 +665,13 @@ The `lgs-90` provider accepts these `steelPreset` values on a partition or wall.
 | C200S70-2.0 | 200 × 70 × 20 | 2 |
 | C250S75-2.5 | 250 × 75 × 20 | 2.5 |
 | C250S75-3.0 | 250 × 75 × 20 | 3 |
+| FERMAC-LSF02 | 90 × 43 × 15 | 1.5 |
+| FERMAC-LSF04 | 150 × 43 × 15 | 1.5 |
+
+The [Pataias example](HOUSING-PILOT.md) pairs these studs with FERMAC-LSF01
+(U93) and FERMAC-LSF03 (U153) respectively. Both guides use 43 mm flanges
+and 1.5 mm steel. The modeled flush joint has zero nominal gap. Confirm
+tolerances and machining before ordering.
 
 Matching C tracks and 400 mm stud spacing are the defaults. Legacy walls
 default to C90S41. An explicit steel core selects the first matching depth.
@@ -634,6 +691,39 @@ authored capture command with `FRAMINGKIT_PROFILE=C150S41` and set
 `FRAMINGKIT_AUTHORED_OUTPUT` to `freecad-authored-c150.json`.
 
 ## Layered steel walls
+
+In the assembly editor select a catalog wall and choose **Make layers editable**.
+This expands the preset in place for all walls sharing its ID. Use **Edit**
+to change thickness or face, **Material** to link a library entry, and
+**Up** or **Down** to reorder layers on the same face. Use **Add layer**
+for a finish, cavity batt or opening liner. Decimal millimetres are supported.
+Save a separate framing template first if you need to retain the original wall.
+
+The [T2](examples/housing-t2.hxd) uses this editable format. A minimal example is
+
+```hxd
+assembly "Insulated wall" #c2 {
+  steelAssembly = "Custom" steelCore = 153mm
+  steelPreset = "FERMAC-LSF04" steelTrack = "FERMAC-LSF03"
+  layer "Gypsum" #cb1 { face = "interior" thickness = 12.5mm }
+  layer "Board" #cb2 { face = "exterior" thickness = 12mm }
+  layer "EPS" #cb3 { face = "exterior" thickness = 80mm }
+  layer "Render" #cb4 { face = "exterior" thickness = 6mm }
+  layer "Wool" #cb5 { face = "cavity" thickness = 140mm }
+  layer "Returns" #cb6 { face = "opening" thickness = 12mm }
+}
+```
+
+Specify at least one layer on each face, ordered from the core outward.
+One optional cavity layer fits within the core. One optional opening liner
+sets the framing allowance at reveals. Both are measured separately from
+the wall width. With the above inputs the total is 263.5 mm. An optional
+`material` reference on a layer supplies its material name and model colour.
+Changing the layer label alone leaves an existing material link intact.
+The material takeoff reports net coverage. For coatings and insulation,
+piece counts represent modeled subdivisions, not purchase units.
+
+### Catalog presets
 
 Choose the assembly in the inspector on a wall that uses a steel catalog
 assembly, or set `steelAssembly` in HXD. Layers below run from the steel out.
@@ -1242,7 +1332,7 @@ Each roof face has its own axes. X follows the eave, Y runs up the slope
 and Z is the outward normal. The origin lies at the top of the nominal
 roof at the start of the eave. As in the FreeCAD capture, the joists
 extend one nominal thickness down the normal. This differs from the
-vertical thickness used by the underlying roof envelope. Tapered EPS
+vertical thickness used by the underlying roof envelope. By default, tapered EPS
 starts at 20 mm, increases 15 mm per metre up the slope and stops at least
 10 mm short of the ridge. Panel limits are 1200 mm across and 2400 mm up the slope.
 
@@ -1253,6 +1343,15 @@ joist base plane. The additional `cassettes.csv` lists each face's origin,
 axes, ridge neighbor and EPS cuts. The edge order is X min, X max, Y min,
 Y max. The material takeoff includes steel stock and tapered EPS volumes.
 IFC groups the machined members and insulation under the host roof.
+
+For an uninterrupted rectangular gable or mono cassette, set
+`cassetteCover = "da1" ventGap = 40mm` as in [Casa Pátio](examples/housing-t2.hxd).
+The referenced assembly replaces the tapered EPS. List the layers from the
+gap outward. Both the optional gap and layer depths are normal to the slope.
+Changing them moves the finished roof and trim while retaining the steel
+depth. The gap reserves space only. The takeoff lists each layer per face,
+IFC includes the covering solids and the EPS cut fields remain blank.
+Roofs with openings currently require the default cassette treatment.
 
 ### Rectangular roof openings
 

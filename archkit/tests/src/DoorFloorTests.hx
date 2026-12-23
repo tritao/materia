@@ -22,6 +22,8 @@ function entrance(plan:Plan,id:String):Opening {
   Expect.equal(door.sill,105);
   Expect.equal(door.floorStep,15);
   Expect.equal(door.height,2100);
+  Expect.equal(uneven.warnings(uneven.levels[0]).get("c2") ?? "","Floor step of 15 mm");
+  Expect.that(uneven.warnings(uneven.levels[0]).get("a2") == null);
   final bare = AssemblyEdit.assignFinish(plan,"a2","").unwrap();
   Expect.equal(entrance(bare,"c2").floorStep,90);
   final reset = AssemblyEdit.assignFinish(bare,"a1","").unwrap();

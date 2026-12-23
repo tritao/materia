@@ -236,7 +236,7 @@ class FabricationSheets {
     }
     paper.marks.push(Label(cx, 165, "RT   Folded track   /   RC   Plumb closure pair at centre", 4, Sheet.dark));
     paper.marks.push(Label(cx, 178, "End joist setback along slope   " + number(joint.setback)
-      + "   /   EPS setback   " + number(joint.epsTrim) + "   /   Steel gauge   " + joint.gauge, 3.5, Sheet.dark));
+      + (spec.cassetteCover == null ? "   /   EPS setback   " + number(joint.epsTrim) : "   /   Separate covering") + "   /   Steel gauge   " + joint.gauge, 3.5, Sheet.dark));
     paper.marks.push(Label(cx, 190, "RT   " + number(unit.length) + " x " + number(joint.track.blank)
       + " nominal strip   /   90 degree fold   /   " + joint.leg + " return against upper chord", 3.5, Sheet.dark));
     paper.marks.push(Label(cx, 202, "RC   " + number(unit.length) + " x " + joint.leg
@@ -256,7 +256,13 @@ class FabricationSheets {
     final view = new Viewport("cassette", "Developed face / mm", 16, 43, scale, 0, 0, unit.length, unit.width, 23, 18);
     paper.views.push(view);
     paper.marks.push(Label(210, 19, label + " / " + unit.roof.spec.pitch + "% pitch", 5, Sheet.dark));
-    if (unit.neighbor == 0) {
+    final cover = unit.roof.spec.cassetteCover;
+    if (cover != null) {
+      paper.marks.push(Label(210,28,cover.label + " / " + number(cover.thickness) + " mm cover / "
+        + unit.roof.spec.ventGap + " mm air gap",3.2,Sheet.accent));
+      if (unit.neighbor != 0) paper.marks.push(Label(210,35,"RT + RC along ridge / End joist setback "
+        + number(unit.joint.setback) + " mm along slope",3,cutInk));
+    } else if (unit.neighbor == 0) {
       paper.marks.push(Label(210, 28, "Mono pitch / Low eave below / High eave above / Full slope EPS", 3.2, Sheet.accent));
     } else {
       paper.marks.push(Label(210, 28, "Rakes left and right / Eave below / Ridge to cassette " + unit.neighbor

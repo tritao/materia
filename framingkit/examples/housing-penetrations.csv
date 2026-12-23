@@ -1,0 +1,55 @@
+run,segment,system,host,envelope_mm,x_mm,y_mm,z_mm,status
+ae01,Cold inlet/1,cold,b8,25.0,6660.0,8442.8,550.0,REVIEW
+ae04,Bathroom cold/2,cold,b19,20.0,5700.0,7900.0,550.0,REVIEW
+ae08,Kitchen cold/3,cold,a5:derived:ceiling,20.0,6300.0,6460.0,2886.5,REVIEW
+ae08,Kitchen cold/6,cold,a1:derived:ceiling,20.0,380.0,3940.0,2886.5,REVIEW
+ae10,Bathroom hot/2,hot,b19,20.0,5700.0,7960.0,720.0,REVIEW
+ae12,Kitchen hot/3,hot,a5:derived:ceiling,20.0,6380.0,6460.0,2886.5,REVIEW
+ae12,Kitchen hot/6,hot,a1:derived:ceiling,20.0,460.0,3860.0,2886.5,REVIEW
+ae13,Kitchen waste/1,waste,10:derived:raft,50.0,520.0,2430.0,0.0,REVIEW
+ae13,Kitchen waste/1,waste,a1:derived:finish,50.0,520.0,2430.0,75.0,REVIEW
+ae15,WC and outlet/1,waste,10:derived:raft,110.0,5140.0,7810.0,0.0,REVIEW
+ae15,WC and outlet/1,waste,a4:derived:finish,110.0,5140.0,7810.0,62.5,REVIEW
+ae16,Washer waste/1,waste,10:derived:raft,50.0,6120.0,7830.0,0.0,REVIEW
+ae16,Washer waste/1,waste,a5:derived:finish,50.0,6120.0,7830.0,75.0,REVIEW
+ae17,Shower waste/1,waste,10:derived:raft,50.0,4230.0,7725.0,0.0,REVIEW
+ae17,Shower waste/1,waste,a4:derived:finish,50.0,4230.0,7725.0,62.5,REVIEW
+ae18,Basin waste/1,waste,10:derived:raft,50.0,3935.0,6805.0,0.0,REVIEW
+ae18,Basin waste/1,waste,a4:derived:finish,50.0,3935.0,6805.0,75.0,REVIEW
+ae19,Bath extract/1,extract,b7,100.0,4160.0,8442.8,2620.0,REVIEW
+ae20,Laundry extract/1,extract,b8,100.0,6300.0,8442.8,2620.0,REVIEW
+ae21,Cooker extract/2,extract,b3,125.0,-42.7,3600.0,2600.0,REVIEW
+ed100,Fridge/1,electrical,a1:derived:ceiling,20.0,270.0,1100.0,2886.5,REVIEW
+ed102,Dishwasher/1,electrical,a1:derived:ceiling,20.0,270.0,3230.0,2886.5,REVIEW
+ed103,Bedroom 1 bedside 5500/1,electrical,a2:derived:ceiling,20.0,270.0,5500.0,2886.5,REVIEW
+ed104,Bedroom 1 bedside 7660/1,electrical,a2:derived:ceiling,20.0,270.0,7660.0,2886.5,REVIEW
+ed106,Kitchen lighting/1,electrical,a1:derived:ceiling,20.0,950.0,230.0,2886.5,REVIEW
+ed108,Kitchen prep/1,electrical,a1:derived:ceiling,20.0,1150.0,4040.0,2886.5,REVIEW
+ed110,Kitchen light/1,electrical,a1:derived:ceiling,20.0,1650.0,2200.0,2891.5,REVIEW
+ed112,Hob/1,electrical,a1:derived:ceiling,20.0,1650.0,4040.0,2886.5,REVIEW
+ed114,Bedroom 1 light/1,electrical,a2:derived:ceiling,20.0,1800.0,6300.0,2891.5,REVIEW
+ed116,Entry and hall lighting/1,electrical,a1:derived:ceiling,20.0,2200.0,230.0,2886.5,REVIEW
+ed118,Extractor hood/1,electrical,a1:derived:ceiling,20.0,2200.0,4040.0,2886.5,REVIEW
+ed120,Dining/2,electrical,a1:derived:ceiling,20.0,3300.0,230.0,2886.5,REVIEW
+ed121,Board riser/1,electrical,a1:derived:ceiling,40.0,2700.0,230.0,2886.5,REVIEW
+ed122,Kitchen counter/1,electrical,a1:derived:ceiling,20.0,2700.0,4040.0,2886.5,REVIEW
+ed124,Bedroom 1 lighting/1,electrical,a2:derived:ceiling,20.0,3440.0,5560.0,2886.5,REVIEW
+ed125,Bedroom 1 reading/1,electrical,a2:derived:ceiling,20.0,3440.0,7020.0,2886.5,REVIEW
+ed127,Bathroom lighting/1,electrical,a3:derived:ceiling,20.0,3980.0,5530.0,2886.5,REVIEW
+ed129,Dining light/1,electrical,a1:derived:ceiling,20.0,4600.0,2000.0,2891.5,REVIEW
+ed131,Bathroom light/1,electrical,a4:derived:ceiling,20.0,4700.0,6860.0,2891.5,REVIEW
+ed133,Hall light/1,electrical,a3:derived:ceiling,20.0,5350.0,4940.0,2891.5,REVIEW
+ed135,Laundry lighting/1,electrical,a3:derived:ceiling,20.0,5800.0,5530.0,2886.5,REVIEW
+ed137,Washer/1,electrical,a5:derived:ceiling,20.0,5900.0,7600.0,2886.5,REVIEW
+ed139,Laundry light/1,electrical,a5:derived:ceiling,20.0,6540.0,6780.0,2891.5,REVIEW
+ed141,Water heater/1,electrical,a5:derived:ceiling,20.0,6990.0,7600.0,2886.5,REVIEW
+ed143,Bedroom 2 lighting/1,electrical,a6:derived:ceiling,20.0,7360.0,5580.0,2886.5,REVIEW
+ed144,Bedroom 2 desk/1,electrical,a6:derived:ceiling,20.0,7360.0,7070.0,2886.5,REVIEW
+ed146,Living and dining lighting/1,electrical,a1:derived:ceiling,20.0,7470.0,230.0,2886.5,REVIEW
+ed148,Living light/1,electrical,a1:derived:ceiling,20.0,8640.0,2280.0,2891.5,REVIEW
+ed150,Media/1,electrical,a1:derived:ceiling,20.0,8640.0,4020.0,2886.5,REVIEW
+ed152,Bedroom 2 light/1,electrical,a6:derived:ceiling,20.0,8940.0,6300.0,2891.5,REVIEW
+ed154,Living east/2,electrical,a1:derived:ceiling,20.0,10550.0,1480.0,2886.5,REVIEW
+ed156,Living corner/2,electrical,a1:derived:ceiling,20.0,10550.0,3450.0,2886.5,REVIEW
+ed157,Bedroom 2 bedside 5340/2,electrical,a6:derived:ceiling,20.0,10550.0,5340.0,2886.5,REVIEW
+ed158,Bedroom 2 bedside 7000/2,electrical,a6:derived:ceiling,20.0,10550.0,7000.0,2886.5,REVIEW
