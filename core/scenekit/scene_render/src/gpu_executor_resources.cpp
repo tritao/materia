@@ -362,7 +362,7 @@ bool ensure_geometry(GpuExecutorState &state, const GeometryResource &resource, 
     const auto &surface_indices = share_vertices(resource, packed_vertices, shared_indices);
     cached.buffer = state.vertices.store(packed_vertices);
     cached.index_buffer = state.indices.store(surface_indices);
-    cached.stroke_buffer = state.vertices.store(stroke_vertices);
+    cached.stroke_buffer = state.stroke_vertices.store(stroke_vertices);
     if (inserted) {
         build_geometry_lods(state, resource, packed_vertices, surface_indices, cached);
     } else {

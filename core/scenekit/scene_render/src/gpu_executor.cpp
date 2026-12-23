@@ -94,6 +94,10 @@ std::uint32_t NativeKitGpuExecutor::set_sample_count(std::uint32_t requested) {
     return resolve_samples(*state_);
 }
 
+void NativeKitGpuExecutor::set_surface_multi_draw(bool enabled) {
+    state_->surface_merge.enabled = enabled;
+}
+
 std::uint32_t NativeKitGpuExecutor::sample_count() {
     return resolve_samples(*state_);
 }
@@ -113,6 +117,8 @@ nkgpu_result NativeKitGpuExecutor::last_result() const noexcept {
 bool NativeKitGpuExecutor::synchronize(const RenderPlan &plan, const SceneSnapshot &snapshot,
                                        GpuExecutionStats &stats) {
     state_->last_result = NKGPU_OK;
+    // Merging decides how the geometry below is laid out.
+    (void)state_->merges_surfaces();
 
     struct DeltaWork {
         bool full_rebuild = false;
@@ -232,7 +238,7 @@ bool NativeKitGpuExecutor::synchronize(const RenderPlan &plan, const SceneSnapsh
         if (status != NKGPU_OK) return set_failure(*state_, stats, status);
     }
 #endif
-    for (auto *pages : {&state_->vertices, &state_->indices, &state_->instances}) {
+    for (auto *pages : {&state_->vertices, &state_->stroke_vertices, &state_->indices, &state_->instances}) {
         const auto result = state_->flush_pages(*pages);
         if (result != NKGPU_OK) return set_failure(*state_, stats, result);
     }
@@ -396,6 +402,7 @@ nkgpu_result NativeKitGpuExecutor::render_offscreen(
         return state_->last_result;
     if(!prepare_caps_pass(*state_,plan,snapshot,width,height,samples,false,stats) ||
        !prepare_contours_pass(*state_,plan,snapshot,line_layer_samples,stats))return state_->last_result;
+    const bool merged = prepare_surface_runs(*state_, plan, snapshot, samples);
     if (profiler) profiler->prepared(timing);
     auto result = nkgpu_frame_begin(state_->renderer);
     if (result != NKGPU_OK) {
@@ -472,7 +479,7 @@ nkgpu_result NativeKitGpuExecutor::render_offscreen(
         lighting_data.ao_viewport = {1.0f / width, 1.0f / height, 0.0f, 0.0f};
         lighting_data.ao_unproject = surface_space(plan.view_projection()).unproject;
     }
-    if ((result = draw_surfaces(*state_, plan, snapshot, clip_data, lighting_data, samples, stats, true)) !=
+    if ((result = draw_surfaces(*state_, plan, snapshot, clip_data, lighting_data, samples, stats, true, merged)) !=
         NKGPU_OK)
         return fail_frame(result);
     if(profiler)profiler->pass("resolve");

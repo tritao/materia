@@ -688,6 +688,13 @@ class NKSRENDER_API NativeKitGpuExecutor {
     std::uint32_t sample_count();
     /** The largest sample count this GPU can render and resolve for captures. */
     std::uint32_t max_sample_count();
+    /**
+     * Draws opaque surfaces that share GPU buffers and material in one call each, in offscreen renders and captures
+     * where the backend can (desktop OpenGL on Linux). Images and picks are the same either way. Off unless
+     * NK_SCENE_SURFACE_MULTI_DRAW is set to 1 in the environment. Turn it on before the first render: geometry
+     * uploaded earlier stays spread over small buffers, which merge less.
+     */
+    void set_surface_multi_draw(bool enabled);
     nkgpu_result last_result() const noexcept;
 
     /**

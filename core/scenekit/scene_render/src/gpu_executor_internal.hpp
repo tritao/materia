@@ -14,6 +14,7 @@
 #include <cstdlib>
 #include <map>
 #include <memory>
+#include <optional>
 #include <unordered_map>
 #include <vector>
 
@@ -241,6 +242,8 @@ inline std::size_t pipeline_slot(std::uint32_t samples) {
 
 struct GpuExecutorState {
     BufferPages vertices{NKGPU_BUFFER_VERTEX, 256 * 1024, true};
+    // Apart from the surface vertices, whose offsets then stay whole vertices: a merged draw names them by index.
+    BufferPages stroke_vertices{NKGPU_BUFFER_VERTEX, 256 * 1024, true};
     BufferPages indices{NKGPU_BUFFER_INDEX, 128 * 1024, true};
     BufferPages instances{NKGPU_BUFFER_VERTEX, 16 * 1024, false};
     BufferPages::Slice stroke_indices{};
@@ -253,7 +256,7 @@ struct GpuExecutorState {
         // Keep the staging data for retry. Give the UI its slots back if the
         // scene cannot fit, including pages uploaded earlier in this frame.
         if (result == NKGPU_ERROR_OUT_OF_MEMORY)
-            for (auto *pool : {&vertices, &indices, &instances, &picks, &contour_pages})
+            for (auto *pool : {&vertices, &stroke_vertices, &indices, &instances, &picks, &contour_pages})
                 pool->evict();
         return result;
     }
@@ -321,6 +324,60 @@ struct GpuExecutorState {
         std::vector<std::uint64_t> transform_revisions;
         std::vector<std::uint32_t> pick_ids;
     };
+
+    /* What a batch draws in the surface pass this frame; nothing when `element_count` is 0. */
+    struct SurfaceDraw {
+        const BatchGpu *batch = nullptr;
+        const GeometryGpu *geometry = nullptr;
+        const GeometryGpu::Lod *lod = nullptr;
+        nkgpu_pipeline pipeline{};
+        std::uint32_t original_count = 0, element_count = 0;
+        bool indexed = false;
+
+        const BufferPages::Slice &indices() const { return lod ? lod->buffer : geometry->index_buffer; }
+    };
+
+    /* Consecutive surface draws. Merged ones share every binding and are drawn by the commands of the same numbers. */
+    struct SurfaceRun {
+        std::uint32_t first = 0, count = 0;
+        bool merged = false;
+    };
+
+    /* One command of nkgpu_multi_draw_indexed_indirect(). */
+    struct SurfaceCommand {
+        std::uint32_t index_count = 0, instance_count = 0, first_index = 0;
+        std::int32_t base_vertex = 0;
+        std::uint32_t base_instance = 0;
+
+        friend bool operator==(const SurfaceCommand &, const SurfaceCommand &) = default;
+    };
+    static_assert(sizeof(SurfaceCommand) == 20);
+
+    /* Opaque surface draws that share buffers and material go to the GPU in one call. */
+    struct SurfaceMerge {
+        bool enabled = false;
+        /** Whether this renderer can merge; unset until it was asked. */
+        std::optional<bool> supported;
+        std::vector<SurfaceDraw> draws;
+        std::vector<SurfaceRun> runs;
+        std::vector<SurfaceCommand> commands, uploaded;
+        nkgpu_buffer buffer{};
+        std::size_t capacity = 0;
+    } surface_merge;
+
+    /* Whether surface draws merge on this renderer. The first call that says so also makes geometry uploaded from then
+       on share large buffers; a backend that cannot merge keeps the small ones. */
+    bool merges_surfaces() {
+        if (!surface_merge.enabled || !renderer.id) return false;
+        if (!surface_merge.supported) {
+            surface_merge.supported = nkgpu_supports_multi_draw_indexed_indirect(renderer) != 0;
+            if (*surface_merge.supported) {
+                vertices.use_large_pages(8 * 1024 * 1024);
+                indices.use_large_pages(4 * 1024 * 1024);
+            }
+        }
+        return *surface_merge.supported;
+    }
 
     struct BatchInstance {
         std::size_t batch = 0;
@@ -445,6 +502,8 @@ struct GpuExecutorState {
             capture_profiler = std::make_unique<render_internal::CaptureProfiler>(path);
             if (!capture_profiler->enabled()) capture_profiler.reset();
         }
+        if (const char *merge = std::getenv("NK_SCENE_SURFACE_MULTI_DRAW"); merge && *merge && *merge != '0')
+            surface_merge.enabled = true;
     }
     ~GpuExecutorState() { release_gpu(); }
 
@@ -538,6 +597,14 @@ struct GpuExecutorState {
             (void)nkgpu_shader_destroy(renderer, postprocess_shader);
         if (renderer.id && workplane_shader.id)
             (void)nkgpu_shader_destroy(renderer, workplane_shader);
+        if (renderer.id && surface_merge.buffer.id)
+            (void)nkgpu_buffer_destroy(renderer, surface_merge.buffer);
+        surface_merge.buffer = {};
+        surface_merge.capacity = 0;
+        surface_merge.supported.reset();
+        surface_merge.uploaded.clear();
+        surface_merge.draws.clear();
+        surface_merge.runs.clear();
         stroke_indices = {};
         stroke_capacity = 0;
         geometry_resources.clear();
@@ -678,7 +745,14 @@ bool draw_stroke_batches(GpuExecutorState &state, const RenderPlan &plan, const 
                          std::uint32_t samples, GpuExecutionStats &stats);
 nkgpu_result draw_surfaces(GpuExecutorState &state, const RenderPlan &plan, const SceneSnapshot &snapshot,
                            const ClipUniformData &clip_data, const LightingUniformData &lighting_data,
-                           std::uint32_t samples, GpuExecutionStats &stats, bool image_lod = false);
+                           std::uint32_t samples, GpuExecutionStats &stats, bool image_lod = false,
+                           bool merged = false);
+/**
+ * Groups this frame's opaque surface draws and uploads their commands, which no pass allows: call it last before the
+ * frame begins. Returns whether draw_surfaces() can draw the groups; when it cannot, the batches are drawn one by one.
+ */
+bool prepare_surface_runs(GpuExecutorState &state, const RenderPlan &plan, const SceneSnapshot &snapshot,
+                          std::uint32_t samples);
 bool prepare_caps_pass(GpuExecutorState &state, const RenderPlan &plan, const SceneSnapshot &snapshot,
                        unsigned width, unsigned height, unsigned samples, bool picking, GpuExecutionStats &stats);
 nkgpu_result draw_caps_pass(GpuExecutorState &state, const RenderPlan &plan, const SceneSnapshot &snapshot,

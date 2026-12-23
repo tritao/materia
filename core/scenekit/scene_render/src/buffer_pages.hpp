@@ -23,6 +23,8 @@ class BufferPages {
         std::vector<std::uint8_t> bytes;
         std::map<std::uint32_t, std::uint32_t> holes;
         bool dirty = true;
+        /** The bytes written since the last flush: all of them until the buffer exists. */
+        std::uint32_t dirty_begin = 0, dirty_end = 0;
 
         explicit Page(std::uint32_t capacity) : bytes(capacity), holes{{0, capacity}} {}
         ~Page() {
@@ -57,11 +59,19 @@ class BufferPages {
             holes.emplace_hint(next, offset, size);
         }
 
-        nkgpu_result flush(nkgpu_renderer owner, nkgpu_buffer_usage usage) {
+        void touch(std::uint32_t offset, std::uint32_t size) {
+            dirty_begin = dirty_end ? std::min(dirty_begin, offset) : offset;
+            dirty_end = std::max(dirty_end, offset + size);
+            dirty = true;
+        }
+
+        nkgpu_result flush(nkgpu_renderer owner, nkgpu_buffer_usage usage, bool ranges) {
             const auto size = static_cast<std::uint32_t>(bytes.size());
             nkgpu_result result;
             if (buffer.id) {
-                result = nkgpu_buffer_update(owner, buffer, 0, bytes.data(), size);
+                const auto begin = ranges ? dirty_begin : 0;
+                result = nkgpu_buffer_update(owner, buffer, begin, bytes.data() + begin,
+                                             ranges ? dirty_end - begin : size);
             } else {
                 nkgpu_buffer_desc desc{};
                 desc.struct_size = sizeof(desc);
@@ -72,7 +82,10 @@ class BufferPages {
                 renderer = owner;
                 result = nkgpu_buffer_create_desc(owner, &desc, &buffer);
             }
-            if (result == NKGPU_OK) dirty = false;
+            if (result == NKGPU_OK) {
+                dirty = false;
+                dirty_begin = dirty_end = 0;
+            }
             return result;
         }
     };
@@ -97,6 +110,14 @@ public:
 
     BufferPages(nkgpu_buffer_usage usage, std::uint32_t capacity, bool share)
         : usage_(usage), capacity_(capacity), share_(share) {}
+
+    // Draws merge only within a page, so merging wants few, large ones. Uploading
+    // such a page whole for one edit would cost too much: send what changed.
+    // Existing pages keep their size.
+    void use_large_pages(std::uint32_t capacity) {
+        capacity_ = capacity;
+        ranges_ = true;
+    }
 
     // Geometry is immutable. Equal packed data can share storage even when the
     // scene ids, materials or transforms differ. Always verify hash collisions.
@@ -141,7 +162,8 @@ public:
         }
         if (share_) shared_.emplace(hash, slice.range);
         std::memcpy(slice.range->page->bytes.data() + offset, values.data(), size);
-        slice.range->page->dirty = dirty_ = true;
+        slice.range->page->touch(offset, size);
+        dirty_ = true;
         return slice;
     }
 
@@ -165,7 +187,8 @@ public:
         if (share_ || !r || start > r->size || size > r->size - start)
             return NKGPU_ERROR_INVALID_ARGUMENT;
         std::memcpy(r->page->bytes.data() + r->offset + start, data, size);
-        r->page->dirty = dirty_ = true;
+        r->page->touch(r->offset + start, size);
+        dirty_ = true;
         return NKGPU_OK;
     }
 
@@ -176,7 +199,7 @@ public:
         for (auto &weak : pages_) {
             auto page = weak.lock();
             if (!page || !page->dirty) continue;
-            const auto result = page->flush(owner, usage_);
+            const auto result = page->flush(owner, usage_, ranges_);
             if (result != NKGPU_OK) return result;
             ++uploads;
         }
@@ -200,7 +223,7 @@ public:
 private:
     nkgpu_buffer_usage usage_;
     std::uint32_t capacity_;
-    bool share_, dirty_ = false;
+    bool share_, dirty_ = false, ranges_ = false;
     std::vector<std::weak_ptr<Page>> pages_;
     std::unordered_multimap<std::size_t, std::weak_ptr<Range>> shared_;
 };
